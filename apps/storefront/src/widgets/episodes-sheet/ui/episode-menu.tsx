@@ -80,41 +80,40 @@ export function EpisodeMenu({ target, tracker, onOpen, onClose }: EpisodeMenuPro
   };
 
   return (
-    <Dropdown.Popover
-      triggerRef={triggerRef}
+    <Dropdown
       isOpen
       onOpenChange={(isOpen) => {
         if (!isOpen) onClose();
       }}
-      placement="bottom start"
-      className="min-w-64"
     >
-      <Dropdown.Menu
-        aria-label={interpolate(labels.label, {
-          code: episodeCode(episode, dict),
-          title: episodeTitle(episode, dict),
-        })}
-        onAction={runAction}
-      >
-        <Dropdown.Item id="open" textValue={labels.open}>
-          <MenuItemLabel icon={<Info />} text={labels.open} />
-        </Dropdown.Item>
-        {isWatched ? (
-          <Dropdown.Item id="unmark" textValue={labels.unmark}>
-            <MenuItemLabel icon={<Undo2 />} text={labels.unmark} />
+      <Dropdown.Popover triggerRef={triggerRef} placement="bottom start" className="min-w-64">
+        <Dropdown.Menu
+          aria-label={interpolate(labels.label, {
+            code: episodeCode(episode, dict),
+            title: episodeTitle(episode, dict),
+          })}
+          onAction={runAction}
+        >
+          <Dropdown.Item id="open" textValue={labels.open}>
+            <MenuItemLabel icon={<Info />} text={labels.open} />
           </Dropdown.Item>
-        ) : null}
-        {isWatched ? null : (
-          <Dropdown.Item id="markOnly" textValue={labels.markOnly}>
-            <MenuItemLabel icon={<Check />} text={labels.markOnly} />
-          </Dropdown.Item>
-        )}
-        {caption ? (
-          <Dropdown.Item id="markThrough" textValue={labels.markThrough}>
-            <MenuItemLabel icon={<CheckCheck />} text={labels.markThrough} caption={caption} />
-          </Dropdown.Item>
-        ) : null}
-      </Dropdown.Menu>
-    </Dropdown.Popover>
+          {isWatched ? (
+            <Dropdown.Item id="unmark" textValue={labels.unmark}>
+              <MenuItemLabel icon={<Undo2 />} text={labels.unmark} />
+            </Dropdown.Item>
+          ) : null}
+          {isWatched ? null : (
+            <Dropdown.Item id="markOnly" textValue={labels.markOnly}>
+              <MenuItemLabel icon={<Check />} text={labels.markOnly} />
+            </Dropdown.Item>
+          )}
+          {caption ? (
+            <Dropdown.Item id="markThrough" textValue={labels.markThrough}>
+              <MenuItemLabel icon={<CheckCheck />} text={labels.markThrough} caption={caption} />
+            </Dropdown.Item>
+          ) : null}
+        </Dropdown.Menu>
+      </Dropdown.Popover>
+    </Dropdown>
   );
 }
