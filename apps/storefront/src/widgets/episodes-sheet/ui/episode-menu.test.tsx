@@ -35,6 +35,14 @@ function renderMenu(target: Episode, tracker: Partial<EpisodesTracker>) {
 }
 
 describe('EpisodeMenu', () => {
+  it('renders as a styled dropdown, not bare text over the list', () => {
+    renderMenu(E4, {});
+
+    const menu = screen.getByRole('menu');
+    expect(menu).toHaveAttribute('data-slot', 'dropdown-menu');
+    expect(menu.closest('[data-slot="dropdown-popover"]')?.className).toMatch(/dropdown__popover/);
+  });
+
   it('offers to mark only this episode or every unwatched one up to it', () => {
     const { tracker, onClose } = renderMenu(E4, { rangeThrough: () => [E2, E3, E4] });
 
