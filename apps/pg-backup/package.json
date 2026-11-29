@@ -1,6 +1,6 @@
 {
   "name": "pg-backup",
-  "version": "0.0.1",
+  "version": "0.0.0",
   "private": true,
   "description": "Daily pg_dump of the production database to the Railway bucket, with upload retries and OTLP metrics",
   "scripts": {

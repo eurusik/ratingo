@@ -29,6 +29,7 @@ Review the changed code before moving on and fix what the reviews find, using th
 - Open PRs against `development` (not `main`); promote with a release PR `development` → `main`; hotfixes go to `main`, then back-merge into `development`
 - `development` deploys to Railway dev, `main` to Railway production. `ratingo.top` is served by the storefront, `admin.ratingo.top` by `web-client`
 - CI (`.github/workflows/ci.yml`) only validates; on PRs only jobs whose paths changed run, and `ci` is the single required check. Read `ci.yml` for the job list
+- The product version lives only in git tags and GitHub Releases (`v2.1.0`, title `v2.1: що нового`): major for a redesign, minor for new features, patch for fixes only. Workspace packages aren't published, so keep them `"private": true` at `"version": "0.0.0"` and don't bump them; runtime builds identify themselves by commit SHA (`toServiceVersion`)
 
 ## Commands
 ```bash

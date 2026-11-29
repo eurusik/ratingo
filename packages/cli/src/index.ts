@@ -1,15 +1,19 @@
+import { createRequire } from 'node:module';
+
 import { Command } from 'commander';
 
 import { policyCommand } from './commands/policy.js';
 import { runCommand } from './commands/run.js';
 import { deployCommand } from './commands/deploy.js';
 
+const { version } = createRequire(import.meta.url)('../package.json') as { version: string };
+
 const program = new Command();
 
 program
   .name('ratingo')
   .description('Ratingo CLI for policy management')
-  .version('0.1.0');
+  .version(version);
 
 // Global options
 program
