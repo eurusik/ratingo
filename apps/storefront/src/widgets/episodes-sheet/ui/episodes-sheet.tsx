@@ -20,6 +20,7 @@ import { ResponsiveDialog } from '@/shared/ui';
 import { useSeasonNavigation, type SlideDirection } from '../model/season-navigation';
 import type { EpisodesShow, EpisodesTracker } from '../model/use-episodes-tracker';
 import { isSeasonComplete } from '../model/season-status';
+import { isEarlierEpisode } from '../model/episode-neighbours';
 import { useOpenedEpisode, type OpenedEpisode } from '../model/use-opened-episode';
 import { useRowHint } from '../model/use-row-hint';
 import { EpisodeDetail } from './episode-detail';
@@ -63,6 +64,11 @@ function revealInScroller(element: HTMLElement): void {
 const SLIDE_IN: Record<SlideDirection, string> = {
   forward: 'motion-safe:animate-season-forward',
   back: 'motion-safe:animate-season-back',
+};
+
+const SCREEN_IN: Record<SlideDirection, string> = {
+  forward: 'motion-safe:animate-screen-forward',
+  back: 'motion-safe:animate-screen-back',
 };
 
 type SheetBodyProps = Pick<
@@ -119,9 +125,20 @@ function SheetBody({
   const prefetchOverview = usePrefetchEpisodeOverview(show.slug);
   const { episode: openedEpisode, listRef: episodeListRef, open, close } = opened;
   const openedKey = openedEpisode ? episodeKey(openedEpisode) : undefined;
-  const listSeason = useRef({ number: season.number, select: navigation.select, canSplit });
+  const [screenMotion, setScreenMotion] = useState<SlideDirection>();
+  const listSeason = useRef({
+    number: season.number,
+    select: navigation.select,
+    canSplit,
+    opened: openedEpisode,
+  });
   useLayoutEffect(() => {
-    listSeason.current = { number: season.number, select: navigation.select, canSplit };
+    listSeason.current = {
+      number: season.number,
+      select: navigation.select,
+      canSplit,
+      opened: openedEpisode,
+    };
   });
   const openEpisode = useCallback(
     (episode: Episode) => {
@@ -129,6 +146,8 @@ function SheetBody({
       if (current.canSplit && episode.seasonNumber !== current.number) {
         current.select(episode.seasonNumber);
       }
+      const isStepBack = current.opened !== undefined && isEarlierEpisode(episode, current.opened);
+      setScreenMotion(isStepBack ? 'back' : 'forward');
       open(episode);
     },
     [open],
@@ -137,8 +156,10 @@ function SheetBody({
     if (openedEpisode && openedEpisode.seasonNumber !== season.number) {
       navigation.select(openedEpisode.seasonNumber);
     }
+    setScreenMotion('back');
     close();
   };
+  const screenIn = canSplit || !screenMotion ? undefined : SCREEN_IN[screenMotion];
 
   const picked = new Set(
     isPicking && pickTarget
@@ -190,10 +211,18 @@ function SheetBody({
     />
   ) : null;
 
-  if (detail && !isPicking && !canSplit) return detail;
+  if (detail && !isPicking && !canSplit) {
+    return (
+      <div className="-mx-4 overflow-x-clip px-4">
+        <div key={openedKey} className={screenIn}>
+          {detail}
+        </div>
+      </div>
+    );
+  }
 
   const list = (
-    <div className="min-w-0">
+    <div className={cn('min-w-0', !openedEpisode && screenMotion === 'back' && screenIn)}>
       {isPicking ? (
         <PickBanner onCancel={onNotStarted ? onClose : () => setPicking(false)} />
       ) : null}

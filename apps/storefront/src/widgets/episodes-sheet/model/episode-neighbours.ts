@@ -5,6 +5,11 @@ export interface EpisodeNeighbours {
   next?: Episode;
 }
 
+export function isEarlierEpisode(episode: Episode, other: Episode): boolean {
+  if (episode.seasonNumber !== other.seasonNumber) return episode.seasonNumber < other.seasonNumber;
+  return episode.number < other.number;
+}
+
 export function episodeNeighbours(seasons: readonly Season[], episode: Episode): EpisodeNeighbours {
   const episodes = seasons.flatMap((season) => season.episodes);
   const key = episodeKey(episode);

@@ -6,6 +6,8 @@
   --animate-signal-ring: signal-ring 3s ease-out infinite;
   --animate-season-forward: season-forward 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   --animate-season-back: season-back 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  --animate-screen-forward: screen-forward 340ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  --animate-screen-back: screen-back 340ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   --animate-brand-play: brand-play 1.6s ease-in-out infinite;
   --animate-oauth-ring: oauth-ring 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
   --animate-oauth-bar: oauth-bar 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
@@ -66,6 +68,19 @@
   @keyframes season-back {
     from {
       transform: translateX(-6rem);
+      opacity: 0;
+    }
+  }
+
+  @keyframes screen-forward {
+    from {
+      transform: translateX(100%);
+    }
+  }
+
+  @keyframes screen-back {
+    from {
+      transform: translateX(-30%);
       opacity: 0;
     }
   }
