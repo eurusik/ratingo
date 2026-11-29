@@ -1,5 +1,5 @@
 import type { Season } from '@/entities/episode';
-import { episodeNeighbours } from './episode-neighbours';
+import { episodeNeighbours, isEarlierEpisode } from './episode-neighbours';
 
 const SEASONS: Season[] = [
   {
@@ -11,6 +11,23 @@ const SEASONS: Season[] = [
   },
   { number: 2, episodes: [{ seasonNumber: 2, number: 1 }] },
 ];
+
+describe('isEarlierEpisode', () => {
+  it('orders by season first, then by episode number', () => {
+    expect(isEarlierEpisode({ seasonNumber: 1, number: 9 }, { seasonNumber: 2, number: 1 })).toBe(
+      true,
+    );
+    expect(isEarlierEpisode({ seasonNumber: 2, number: 1 }, { seasonNumber: 1, number: 9 })).toBe(
+      false,
+    );
+    expect(isEarlierEpisode({ seasonNumber: 1, number: 2 }, { seasonNumber: 1, number: 3 })).toBe(
+      true,
+    );
+    expect(isEarlierEpisode({ seasonNumber: 1, number: 3 }, { seasonNumber: 1, number: 3 })).toBe(
+      false,
+    );
+  });
+});
 
 describe('episodeNeighbours', () => {
   it('steps across the season boundary in both directions', () => {
