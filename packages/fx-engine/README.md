@@ -438,10 +438,6 @@ Selection and playback pipeline:
 - `respectReducedMotion` forces `lite` mode when user prefers reduced motion.
 - Use `setSafeMoment(false)` during critical flows (payment/auth), then enable later.
 
-## Local demo apps
-
-- Standalone demo app: `npm run dev:fx-demo`
-
 ## Exports
 
 Top-level exports include:
