@@ -1,6 +1,6 @@
 {
   "name": "@ratingo/ai-veronica",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "private": true,
   "scripts": {
     "build:packages": "npm run build --workspace=@ratingo/ai-core --workspace=@ratingo/ai-ops-tools --workspace=@ratingo/node-telemetry",
