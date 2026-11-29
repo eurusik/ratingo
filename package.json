@@ -28,11 +28,9 @@
     "build:api": "turbo run build --filter=api",
     "build:client": "turbo run build --filter=web-client",
     "build:storefront": "turbo run build --filter=storefront",
-    "build:fx-demo": "turbo run build --filter=fx-demo",
     "dev:api": "turbo run dev --filter=api",
     "dev:client": "turbo run dev --filter=web-client",
     "dev:storefront": "turbo run dev --filter=storefront",
-    "dev:fx-demo": "turbo run dev --filter=fx-demo",
     "dev:worker": "npm run dev:worker --workspace=api",
     "lint:all": "turbo run lint",
     "lint:api": "turbo run lint --filter=api",
@@ -49,8 +47,7 @@
     "contracts:openapi": "npm run openapi:generate --workspace=api",
     "contracts:types": "npm run generate:types --workspace=@ratingo/api-contract",
     "contracts:update": "npm run contracts:openapi && npm run contracts:types",
-    "system-card:update": "npm run system-card:generate --workspace=api",
-    "ratingo": "node packages/cli/dist/index.js"
+    "system-card:update": "npm run system-card:generate --workspace=api"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
