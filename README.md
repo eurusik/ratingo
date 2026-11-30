@@ -56,32 +56,27 @@ Ratingo я почав робити для себе в листопаді 2025. �
 
 ## Підняти в себе
 
-> Поки це запуск для тих, хто дружить з Docker і консоллю. Версію в одну команду, де потрібен лише ключ TMDB, а все інше за бажанням, я готую в [#549](https://github.com/eurusik/ratingo/issues/549).
-
-Зараз знадобиться Node 24, Docker і безкоштовний ключ [TMDB](https://www.themoviedb.org/settings/api). Ключі [Trakt](https://trakt.tv/oauth/applications) і [OMDb](https://www.omdbapi.com/apikey.aspx) за бажанням: без них Ratingo запуститься і наповнить головну сам, просто без даних Trakt і рейтингів IMDb.
-
-| Ключ | Що дає | Зараз |
-|---|---|---|
-| TMDB | фільми, серіали, серії, постери | обов'язковий |
-| Trakt | тренди і «що всі чекають» | за бажанням |
-| OMDb | рейтинги IMDb і Metacritic | за бажанням |
-| MDBList | Rotten Tomatoes | за бажанням |
-| Google | вхід через Google | за бажанням |
-| S3 (R2, MinIO) | свої аватарки | за бажанням |
+Потрібен лише Docker:
 
 ```bash
-git clone https://github.com/eurusik/ratingo.git && cd ratingo
-npm install
-docker compose up -d redis postgres-v2
-cp apps/api/.env.example apps/api/.env   # сюди свій ключ TMDB
-openssl rand -hex 32                     # двічі: для ACCESS_TOKEN_SECRET і REFRESH_TOKEN_SECRET у apps/api/.env
-npm run db:migrate --workspace=api
-npm run dev:api
-npm run dev:worker                       # наповнює каталог, головна оживе за кілька хвилин
-npm run dev:storefront                   # відкрий localhost:3003
+docker run -d --name ratingo -p 8080:8080 -v ratingo:/data ghcr.io/eurusik/ratingo
 ```
 
-**In English:** Ratingo is an open source (MIT) movie and TV tracker in Ukrainian. You can run the whole stack yourself: NestJS API, BullMQ worker, Next.js site, Postgres and Redis. For now you need Node 24, Docker and a free TMDB key (Trakt and OMDb keys are optional); the commands are above. A one-command setup is coming in [#549](https://github.com/eurusik/ratingo/issues/549).
+Відкрий `http://localhost:8080`, і Ratingo сам проведе далі. Знадобиться тільки безкоштовний ключ TMDB: де його взяти, показано просто на сторінці. За кілька хвилин усе наповниться само.
+
+Щоб оновитись:
+
+```bash
+docker pull ghcr.io/eurusik/ratingo
+docker rm -f ratingo
+docker run -d --name ratingo -p 8080:8080 -v ratingo:/data ghcr.io/eurusik/ratingo
+```
+
+Твої серіали й оцінки при цьому лишаються на місці.
+
+Хочеш покопатись у коді? Дивись [CONTRIBUTING.md](CONTRIBUTING.md).
+
+**In English:** Ratingo is an open source (MIT) movie and TV tracker in Ukrainian. Run it with the command above, open port 8080 and follow the steps. You only need a free TMDB key.
 
 ## Зроби своє
 
