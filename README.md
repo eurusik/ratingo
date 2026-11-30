@@ -4,13 +4,13 @@
 
 <p>
   <a href="https://github.com/eurusik/ratingo/releases/latest"><img src="https://img.shields.io/github/v/release/eurusik/ratingo?label=%D0%B2%D0%B5%D1%80%D1%81%D1%96%D1%8F&color=2563eb" alt="Остання версія" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/eurusik/ratingo?color=2563eb" alt="Ліцензія MIT" /></a>
-  <a href="https://github.com/eurusik/ratingo/stargazers"><img src="https://img.shields.io/github/stars/eurusik/ratingo?color=2563eb" alt="Зірочки" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/eurusik/ratingo?label=%D0%BB%D1%96%D1%86%D0%B5%D0%BD%D0%B7%D1%96%D1%8F&color=2563eb" alt="Ліцензія MIT" /></a>
+  <a href="https://github.com/eurusik/ratingo/stargazers"><img src="https://img.shields.io/github/stars/eurusik/ratingo?style=flat&label=%D0%B7%D1%96%D1%80%D0%BE%D1%87%D0%BA%D0%B8&color=2563eb" alt="Зірочки" /></a>
 </p>
 
 <p>
   <img src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/Next.js-000000?logo=nextdotjs&logoColor=white" alt="Next.js" />
+  <img src="https://img.shields.io/badge/Next.js-4B5563?logo=nextdotjs&logoColor=white" alt="Next.js" />
   <img src="https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB" alt="React" />
   <img src="https://img.shields.io/badge/NestJS-E0234E?logo=nestjs&logoColor=white" alt="NestJS" />
   <img src="https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL" />
