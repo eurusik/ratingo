@@ -65,7 +65,7 @@ async function bootstrap(): Promise<void> {
 
   // Start server
   const port = process.env.PORT || 3001;
-  await app.listen(port, '::');
+  await app.listen(port, process.env.API_LISTEN_HOST || '::');
   logger.log(`Application is running on: ${await app.getUrl()}`);
   closeHttpOnSignals(app, () => appLogger.flush());
 

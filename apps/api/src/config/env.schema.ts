@@ -74,6 +74,10 @@ const sharedEnvKeys = {
 const httpEnvKeys = {
   // Server
   PORT: Joi.number().default(3001),
+  API_LISTEN_HOST: Joi.alternatives()
+    .try(Joi.string().ip(), Joi.string().hostname())
+    .empty('')
+    .optional(),
 
   // Auth (REQUIRED for security)
   ACCESS_TOKEN_SECRET: secretString().required(),

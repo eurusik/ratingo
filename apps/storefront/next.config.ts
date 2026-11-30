@@ -9,6 +9,12 @@ const ADMIN_ORIGIN = (process.env.ADMIN_ORIGIN?.trim() || DEFAULT_ADMIN_ORIGIN).
   '',
 );
 
+const API_PROXY_ORIGIN = process.env.API_PROXY_ORIGIN?.trim().replace(TRAILING_SLASHES, '');
+
+const API_PROXY = API_PROXY_ORIGIN
+  ? [{ source: '/api/:path*', destination: `${API_PROXY_ORIGIN}/api/:path*` }]
+  : [];
+
 const LEGACY_REDIRECTS = [
   { source: '/browse/shows', destination: '/browse/shows-trending', permanent: true },
   { source: '/browse/movies', destination: '/browse/movies-trending', permanent: true },
@@ -68,6 +74,7 @@ const nextConfig: NextConfig = {
     return [
       { source: '/sw.js', destination: '/serwist/sw.js' },
       { source: '/sw.js.map', destination: '/serwist/sw.js.map' },
+      ...API_PROXY,
     ];
   },
 };
