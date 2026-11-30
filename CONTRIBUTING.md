@@ -11,7 +11,17 @@ Thanks for stopping by. Any help counts: a bug report, an idea, a typo fix or a 
 ## Making a change
 
 1. Fork the repo and create a branch from `development`.
-2. Run it locally, see [Підняти в себе](README.md#підняти-в-себе).
+2. Run it locally. You need Node 24, Docker and a free [TMDB](https://www.themoviedb.org/settings/api) key; [Trakt](https://trakt.tv/oauth/applications) and [OMDb](https://www.omdbapi.com/apikey.aspx) keys are optional:
+   ```bash
+   npm install
+   docker compose up -d redis postgres-v2
+   cp apps/api/.env.example apps/api/.env   # put your TMDB key here
+   openssl rand -hex 32                     # twice: ACCESS_TOKEN_SECRET and REFRESH_TOKEN_SECRET in apps/api/.env
+   npm run db:migrate --workspace=api
+   npm run dev:api
+   npm run dev:worker                       # fills the catalog, the home page comes alive in a few minutes
+   npm run dev:storefront                   # open localhost:3003
+   ```
 3. Make your change and run the tests for the part you touched:
    ```bash
    npm run test:storefront
