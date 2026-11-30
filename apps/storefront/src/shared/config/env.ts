@@ -25,17 +25,16 @@ export const SITE_URL = withoutTrailingSlashes(
 
 export const IS_PRODUCTION_SITE = process.env.APP_ENV === 'production';
 
-const DEFAULT_GA_MEASUREMENT_ID = 'G-Y3TXZS9VBK';
+const configuredOnProductionSite = (value: string | undefined): string | null =>
+  IS_PRODUCTION_SITE ? value?.trim() || null : null;
 
-export const GA_MEASUREMENT_ID = IS_PRODUCTION_SITE
-  ? process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || DEFAULT_GA_MEASUREMENT_ID
-  : null;
+export const GA_MEASUREMENT_ID = configuredOnProductionSite(
+  process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID,
+);
 
-const DEFAULT_CLARITY_PROJECT_ID = 'zf60w3prn8';
-
-export const CLARITY_PROJECT_ID = IS_PRODUCTION_SITE
-  ? process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID || DEFAULT_CLARITY_PROJECT_ID
-  : null;
+export const CLARITY_PROJECT_ID = configuredOnProductionSite(
+  process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID,
+);
 
 export const SERVICE_WORKER_ENABLED = process.env.NODE_ENV === 'production';
 
