@@ -60,11 +60,16 @@ export function StepForm({
   const heading = useRef<HTMLHeadingElement>(null);
   const alert = useRef<HTMLDivElement>(null);
   const belongsToField = problem !== null && fieldProblems.includes(problem);
+  const showsAlert = problem !== null && !belongsToField;
 
   useEffect(() => {
     heading.current?.focus();
     window.scrollTo({ top: 0 });
   }, []);
+
+  useEffect(() => {
+    if (showsAlert) alert.current?.focus();
+  }, [showsAlert]);
 
   useEffect(() => {
     document.title = `${title} · ${BRAND_NAME}`;
@@ -86,7 +91,6 @@ export function StepForm({
       }
       setProblem(found);
       if (fieldProblems.includes(found)) onFieldProblem();
-      else alert.current?.focus();
     });
   };
 
@@ -103,7 +107,7 @@ export function StepForm({
         setProblem(null),
       )}
       <div ref={alert} tabIndex={-1} className="outline-none empty:hidden">
-        {problem && !belongsToField ? (
+        {showsAlert ? (
           <Alert status="danger" role="alert">
             <Alert.Indicator />
             <Alert.Content>
