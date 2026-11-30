@@ -19,6 +19,8 @@ export interface MediaScoreData {
   ratingRottenTomatoes: number | null;
   voteCountImdb: number | null;
   voteCountTrakt: number | null;
+  rating: number | null;
+  voteCount: number | null;
   /** Live Trakt watchers count from media_stats (for optional bonus) */
   watchersCount: number | null;
   /** Total Trakt watchers from media_stats (primary popularity signal) */

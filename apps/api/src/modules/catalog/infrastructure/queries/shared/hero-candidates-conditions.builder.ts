@@ -67,7 +67,10 @@ export function buildHeroCandidatesConditions(options: HeroCandidatesConditionsO
     isNotNull(schema.mediaItems.backdropPath),
 
     // Quality thresholds
-    gte(schema.mediaStats.qualityScore, minQualityScore),
+    anyOf(
+      isNull(schema.mediaStats.qualityScore),
+      gte(schema.mediaStats.qualityScore, minQualityScore),
+    ),
     gte(schema.mediaStats.popularityScore, HERO_THRESHOLDS.MIN_POPULARITY_SCORE_FALLBACK),
     gt(schema.mediaStats.watchersCount, 0),
 

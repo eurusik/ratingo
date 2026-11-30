@@ -18,6 +18,8 @@ describe('toScoreInput', () => {
     ratingRottenTomatoes: 88,
     voteCountImdb: 25000,
     voteCountTrakt: 5000,
+    rating: 8.4,
+    voteCount: 30000,
     releaseDate: new Date('2024-01-15'),
     lastAirDate: null,
     ...overrides,
@@ -38,6 +40,8 @@ describe('toScoreInput', () => {
       rottenTomatoesRating: 88,
       imdbVotes: 25000,
       traktVotes: 5000,
+      tmdbRating: 8.4,
+      tmdbVotes: 30000,
       releaseDate: new Date('2024-01-15'),
       lastAirDate: null,
     });

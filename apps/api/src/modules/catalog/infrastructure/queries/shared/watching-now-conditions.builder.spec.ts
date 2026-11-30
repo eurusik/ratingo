@@ -1,3 +1,5 @@
+import { PgDialect } from 'drizzle-orm/pg-core';
+
 import { MS_PER_DAY } from '@/common/constants';
 import { WATCHING_NOW_THRESHOLDS } from '@/modules/catalog/domain/constants/catalog.constants';
 
@@ -94,6 +96,14 @@ describe('watching-now-conditions.builder', () => {
 
         // Quality score condition is #4
         expect(conditions.length).toBe(11);
+      });
+
+      it('keeps titles nobody rated, whose quality score is null', () => {
+        const [, , , quality] = buildWatchingNowConditions({ now });
+        const { sql, params } = new PgDialect().sqlToQuery(quality);
+
+        expect(sql).toMatch(/"quality_score" is null or .*"quality_score" >= \$1/);
+        expect(params).toEqual([WATCHING_NOW_THRESHOLDS.MIN_QUALITY_SCORE]);
       });
     });
 

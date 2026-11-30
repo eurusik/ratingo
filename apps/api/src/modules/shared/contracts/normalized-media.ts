@@ -158,7 +158,7 @@ export interface NormalizedMedia {
 
   // Ratingo Score (calculated)
   ratingoScore?: number; // Main composite score (0-1)
-  qualityScore?: number; // Rating-based component (0-1)
+  qualityScore?: number | null; // Rating-based component (0-1)
   popularityScore?: number; // Popularity-based component (0-1)
   freshnessScore?: number; // Time-based component (0-1)
 

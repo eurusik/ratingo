@@ -149,7 +149,7 @@ module/
 
 ### Shared Services
 
-- **ScoreCalculator**: Ratingo Score (quality + popularity + freshness)
+- **ScoreCalculator**: Ratingo Score (quality + popularity + freshness). Quality comes from IMDb, Trakt, Metacritic and Rotten Tomatoes; when none of them rated a title, the TMDB rating stands in once it has at least 100 votes. A title with no rating at all gets `qualityScore = null` (no score or verdict on the site) and is ranked as if its quality were neutral
 - **DropOffAnalyzer**: Show engagement analysis
 - **Verdict**: Media verdict generation for UI
 - **Cards**: Card rendering service

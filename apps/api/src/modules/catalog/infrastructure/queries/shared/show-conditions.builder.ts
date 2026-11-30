@@ -16,6 +16,7 @@ import { buildRawYearConditions } from './year-range.util';
 
 export interface ShowConditionsOptions extends ScoreFilterOptions {
   listContext?: ListContext;
+  requireLiveWatchers?: boolean;
   genres?: string[];
   voteSource?: VoteSource;
   minVotes?: number;
@@ -46,6 +47,7 @@ export interface ShowConditionsOptions extends ScoreFilterOptions {
 export function buildTrendingShowConditions(options: ShowConditionsOptions): SQL[] {
   const {
     listContext = 'catalog',
+    requireLiveWatchers = true,
     minRatingo,
     minQuality,
     genres,
@@ -70,7 +72,11 @@ export function buildTrendingShowConditions(options: ShowConditionsOptions): SQL
   }
 
   // Trending without audience is just "recent" - enforce minimum traction
-  conditions.push(sql`COALESCE(ms.watchers_count, 0) >= ${TRENDING_THRESHOLDS.MIN_WATCHERS_SHOWS}`);
+  if (requireLiveWatchers) {
+    conditions.push(
+      sql`COALESCE(ms.watchers_count, 0) >= ${TRENDING_THRESHOLDS.MIN_WATCHERS_SHOWS}`,
+    );
+  }
 
   conditions.push(...buildShowScoreConditions({ minRatingo, minQuality }));
 

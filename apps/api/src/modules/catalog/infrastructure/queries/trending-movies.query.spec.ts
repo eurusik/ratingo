@@ -62,7 +62,11 @@ describe('TrendingMoviesQuery', () => {
       }),
     };
 
-    query = new TrendingMoviesQuery(db as any, mockGenreQuery as any);
+    query = new TrendingMoviesQuery(
+      db as any,
+      mockGenreQuery as any,
+      { clientId: 'trakt' } as never,
+    );
   };
 
   it('should return mapped trending movies with genres and flags', async () => {
