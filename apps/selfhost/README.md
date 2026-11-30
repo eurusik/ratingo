@@ -8,6 +8,18 @@ docker run -d --name ratingo -p 8080:8080 -v ratingo:/data --stop-timeout 60 rat
 docker logs ratingo   # the setup code
 ```
 
+## Published image
+
+`.github/workflows/selfhost-image.yml` publishes `ghcr.io/eurusik/ratingo` for `linux/amd64` and `linux/arm64` every time a GitHub release is published. Each architecture is built on its own runner, started with a dummy TMDB key and stopped, and only then pushed.
+
+| Release                    | Tags                          |
+| -------------------------- | ----------------------------- |
+| `v2.3.0`                   | `2.3.0`, `2.3`, `2`, `latest` |
+| a pre-release `v2.3.0`     | `2.3.0` only                  |
+| manual run of the workflow | `edge`                        |
+
+The per-architecture tags (`2.3.0-amd64`, `2.3.0-arm64`) are what the multi-architecture tags point to. To update an install: `docker pull`, remove the container, run it again with the same `/data` volume.
+
 ## First run
 
 With no settings in `/data`, the launcher logs a one-time setup code (`setup.code_issued`) and serves the setup page on port 8080. The page asks for the code, a TMDB key (checked against TMDB), an optional Trakt client id and OMDb key, and the site address. The launcher then writes `/data/settings.json` (mode 0600) with generated secrets and starts the stack. After 30 wrong codes it stops accepting them until the container restarts.
