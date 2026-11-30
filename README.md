@@ -8,7 +8,7 @@
 
 <br />
 
-🆕 **Нове у v2.1:** описи серій українською і нагадування про прем'єри серіалів. [Читати анонс →](https://github.com/eurusik/ratingo/discussions/545)
+🆕 **Нове у v2.3:** Ratingo тепер можна підняти в себе однією командою. [Що нового →](https://github.com/eurusik/ratingo/releases/tag/v2.3.0)
 
 <br />
 
