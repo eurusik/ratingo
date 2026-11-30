@@ -65,7 +65,6 @@ const REQUIRED_ENV = {
   DATABASE_URL: 'postgres://postgres:postgres@localhost:5432/postgres',
   TMDB_API_KEY: 'dummy',
   TRAKT_CLIENT_ID: 'dummy',
-  TRAKT_CLIENT_SECRET: 'dummy',
   OMDB_API_KEY: 'dummy',
 };
 

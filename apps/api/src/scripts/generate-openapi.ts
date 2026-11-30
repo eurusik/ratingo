@@ -23,7 +23,6 @@ const DEFAULT_ENV: Record<string, string> = {
   DATABASE_URL: 'postgres://postgres:postgres@localhost:5432/postgres',
   TMDB_API_KEY: 'dummy',
   TRAKT_CLIENT_ID: 'dummy',
-  TRAKT_CLIENT_SECRET: 'dummy',
   OMDB_API_KEY: 'dummy',
   ACCESS_TOKEN_SECRET: 'dummy-access-token-secret-for-openapi-gen',
   REFRESH_TOKEN_SECRET: 'dummy-refresh-token-secret-for-openapi-gen',

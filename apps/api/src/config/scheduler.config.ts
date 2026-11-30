@@ -19,6 +19,7 @@ export interface ScheduledJobConfig {
   /** Optional job payload data */
   data?: Record<string, unknown>;
   description: string;
+  requiredEnv?: string;
 }
 
 /**
@@ -63,6 +64,7 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     description:
       'Records the daily watcher and rating snapshot of catalog titles that trend charts are built from.',
     data: {},
+    requiredEnv: 'TRAKT_CLIENT_ID',
   },
   {
     name: 'trending',
@@ -131,6 +133,7 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     jobId: 'scheduled-anticipated-shows',
     description: 'Pulls the most anticipated new shows.',
     data: {},
+    requiredEnv: 'TRAKT_CLIENT_ID',
   },
   {
     name: 'mdblistRatings',
@@ -172,9 +175,12 @@ function buildJobConfig(defaultJob: Omit<ScheduledJobConfig, 'enabled'>): Schedu
   const enabledEnv = getEnvOverride(defaultJob.name, 'ENABLED');
   const patternEnv = getEnvOverride(defaultJob.name, 'PATTERN');
 
+  const providerConfigured =
+    !defaultJob.requiredEnv || Boolean(process.env[defaultJob.requiredEnv]?.trim());
+
   return {
     ...defaultJob,
-    enabled: enabledEnv !== 'false', // Enabled by default
+    enabled: enabledEnv !== 'false' && providerConfigured,
     pattern: patternEnv || defaultJob.pattern,
   };
 }
