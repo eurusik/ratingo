@@ -234,6 +234,8 @@ module/
 | `SYNC_TRACKED_SHOW_BATCH`   | Batch sync with diff detection  |
 | `SYNC_SNAPSHOTS_DISPATCHER` | Batch-sync daily snapshots      |
 
+**First run.** Scheduled jobs only fire on their cron, so a fresh install would wait hours for its first catalog. `FirstRunSeedService` (worker role, `onApplicationBootstrap`) queues one pass when `media_items` is empty, an active catalog policy exists and the scheduler is on: trending (2 pages, no Trakt stats), now playing, new releases, upcoming movies, and the now-playing flags 15 minutes later. It reuses each job's payload from `scheduler.config.ts`, skips jobs turned off there, uses `first-run-<job>` job ids so parallel workers don't double-queue, and logs `catalog.first_run.seeded` or the reason it skipped. Once the catalog has a title it never runs again.
+
 ### Stats Jobs
 
 | Job                | Purpose                |

@@ -77,6 +77,8 @@ export interface ICatalogPolicyEvaluator {
    * Used for monitoring pipeline effectiveness.
    */
   getEligibilityStats(context: EvaluationContextType): Promise<EligibilityStats>;
+
+  hasActivePolicy(): Promise<boolean>;
 }
 
 /** DI token for ICatalogPolicyEvaluator. */
