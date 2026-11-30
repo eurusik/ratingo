@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { type ConfigType } from '@nestjs/config';
 
 import { eq, and, sql, type SQL } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
@@ -6,6 +7,7 @@ import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { DatabaseException } from '@/common/exceptions/database.exception';
 import { firstOrUndefined } from '@/common/utils/array.utils';
 import { toError } from '@/common/utils/error.utils';
+import traktConfig, { isTraktConfigured } from '@/config/trakt.config';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
 import {
@@ -71,6 +73,8 @@ export class TrendingMoviesQuery {
     @Inject(DATABASE_CONNECTION)
     private readonly db: PostgresJsDatabase<typeof schema>,
     private readonly genreQuery: GenreQuery,
+    @Inject(traktConfig.KEY)
+    private readonly trakt: ConfigType<typeof traktConfig>,
   ) {}
 
   /**
@@ -119,6 +123,7 @@ export class TrendingMoviesQuery {
 
       const conditions = buildTrendingMovieConditions(this.db, {
         context,
+        requireLiveWatchers: isTraktConfigured(this.trakt),
         minRatingo,
         minQuality,
         genres,

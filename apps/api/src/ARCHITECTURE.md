@@ -149,7 +149,7 @@ module/
 
 ### Shared Services
 
-- **ScoreCalculator**: Ratingo Score (quality + popularity + freshness)
+- **ScoreCalculator**: Ratingo Score (quality + popularity + freshness). Quality comes from IMDb, Trakt, Metacritic and Rotten Tomatoes; when none of them rated a title, the TMDB rating stands in once it has at least 100 votes. A title with no rating at all gets `qualityScore = null` (no score or verdict on the site) and is ranked as if its quality were neutral
 - **DropOffAnalyzer**: Show engagement analysis
 - **Verdict**: Media verdict generation for UI
 - **Cards**: Card rendering service
@@ -233,6 +233,8 @@ module/
 | `SYNC_TRACKED_SHOWS`        | Dispatcher for tracked shows    |
 | `SYNC_TRACKED_SHOW_BATCH`   | Batch sync with diff detection  |
 | `SYNC_SNAPSHOTS_DISPATCHER` | Batch-sync daily snapshots      |
+
+**First run.** Scheduled jobs only fire on their cron, so a fresh install would wait hours for its first catalog. `FirstRunSeedService` (worker role, `onApplicationBootstrap`) queues one pass when `media_items` is empty, an active catalog policy exists and the scheduler is on: trending (2 pages, no Trakt stats), now playing, new releases, upcoming movies, and the now-playing flags 15 minutes later. It reuses each job's payload from `scheduler.config.ts`, skips jobs turned off there, uses `first-run-<job>` job ids so parallel workers don't double-queue, and logs `catalog.first_run.seeded` or the reason it skipped. Once the catalog has a title it never runs again.
 
 ### Stats Jobs
 

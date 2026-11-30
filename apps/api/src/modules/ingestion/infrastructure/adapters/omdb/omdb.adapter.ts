@@ -13,7 +13,7 @@ import {
   type RetryConfig,
   HttpError,
 } from '@/common/http/resilient-http.client';
-import omdbConfig from '@/config/omdb.config';
+import omdbConfig, { OMDB_DISABLED_REASON } from '@/config/omdb.config';
 import {
   type AggregatedRatings,
   type AggregatedRatingsPort,
@@ -52,6 +52,14 @@ const OMDB_RETRY_CONFIG: Partial<RetryConfig> = {
   timeoutMs: 10000,
 };
 
+const noAggregatedRatings = (): AggregatedRatings => ({
+  imdbRating: null,
+  imdbVotes: null,
+  rottenTomatoes: null,
+  metacritic: null,
+  metascore: null,
+});
+
 /**
  * Adapter for OMDb API.
  * Used primarily for fetching additional ratings (IMDb, Rotten Tomatoes, Metacritic).
@@ -78,6 +86,13 @@ export class OmdbAdapter implements AggregatedRatingsPort {
     private readonly eventEmitter: EventEmitter2,
   ) {
     this.httpClient = new ResilientHttpClient(OMDB_RETRY_CONFIG);
+    if (!this.isConfigured()) {
+      this.logger.log({ message: 'omdb.disabled', reason: OMDB_DISABLED_REASON });
+    }
+  }
+
+  private isConfigured(): boolean {
+    return Boolean(this.config.apiKey);
   }
 
   /**
@@ -133,6 +148,7 @@ export class OmdbAdapter implements AggregatedRatingsPort {
    * @returns {Promise<AggregatedRatings>} Object containing available ratings
    */
   async getAggregatedRatings(imdbId: string, type: MediaType): Promise<AggregatedRatings> {
+    if (!this.isConfigured()) return noAggregatedRatings();
     try {
       const omdbType = this.TYPE_MAPPING[type];
       const data = await this.fetch<OmdbResponse>({ i: imdbId, type: omdbType });
@@ -162,13 +178,7 @@ export class OmdbAdapter implements AggregatedRatingsPort {
       const status =
         error instanceof OmdbApiException ? (error.upstreamStatus ?? 'unknown') : 'unknown';
       this.logger.warn(`OMDb enrichment skipped for ${imdbId} (status=${status})`);
-      return {
-        imdbRating: null,
-        imdbVotes: null,
-        rottenTomatoes: null,
-        metacritic: null,
-        metascore: null,
-      };
+      return noAggregatedRatings();
     }
   }
 

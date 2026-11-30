@@ -156,3 +156,9 @@ export const ANTICIPATED_IMPORT_RUN_CAP = 100;
 export const ANTICIPATED_REFRESH_RUN_CAP = 100;
 
 export const ANTICIPATED_REFRESH_MIN_SYNC_AGE_HOURS = 20;
+
+export const FIRST_RUN_TRENDING_PAGES = 2;
+
+export const FIRST_RUN_FLAGS_DELAY_MS = 15 * 60 * 1000;
+
+export const FIRST_RUN_JOB_ID_PREFIX = 'first-run-';

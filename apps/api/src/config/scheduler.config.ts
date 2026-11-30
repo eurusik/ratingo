@@ -2,6 +2,8 @@ import { registerAs } from '@nestjs/config';
 
 import { CATALOG_DEFAULT_NEW_RELEASE_DAYS, NEW_RELEASES_REGION } from '../common/constants';
 
+import { TRAKT_CLIENT_ID_ENV } from './trakt.config';
+
 /**
  * Scheduled job definition.
  */
@@ -19,6 +21,8 @@ export interface ScheduledJobConfig {
   /** Optional job payload data */
   data?: Record<string, unknown>;
   description: string;
+  requiredEnv?: string;
+  disabledReason?: string;
 }
 
 /**
@@ -63,6 +67,7 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     description:
       'Records the daily watcher and rating snapshot of catalog titles that trend charts are built from.',
     data: {},
+    requiredEnv: TRAKT_CLIENT_ID_ENV,
   },
   {
     name: 'trending',
@@ -131,6 +136,7 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     jobId: 'scheduled-anticipated-shows',
     description: 'Pulls the most anticipated new shows.',
     data: {},
+    requiredEnv: TRAKT_CLIENT_ID_ENV,
   },
   {
     name: 'mdblistRatings',
@@ -165,16 +171,28 @@ function getEnvOverride(jobName: string, property: string): string | undefined {
   return process.env[envKey];
 }
 
+function resolveDisabledReason(
+  defaultJob: Omit<ScheduledJobConfig, 'enabled'>,
+  enabledEnv: string | undefined,
+): string | undefined {
+  if (enabledEnv === 'false') return 'turned off by its ENABLED override';
+  const { requiredEnv } = defaultJob;
+  if (requiredEnv && !process.env[requiredEnv]?.trim()) return `${requiredEnv} is not set`;
+  return undefined;
+}
+
 /**
  * Build job config with env overrides.
  */
 function buildJobConfig(defaultJob: Omit<ScheduledJobConfig, 'enabled'>): ScheduledJobConfig {
   const enabledEnv = getEnvOverride(defaultJob.name, 'ENABLED');
   const patternEnv = getEnvOverride(defaultJob.name, 'PATTERN');
+  const disabledReason = resolveDisabledReason(defaultJob, enabledEnv);
 
   return {
     ...defaultJob,
-    enabled: enabledEnv !== 'false', // Enabled by default
+    enabled: !disabledReason,
+    disabledReason,
     pattern: patternEnv || defaultJob.pattern,
   };
 }

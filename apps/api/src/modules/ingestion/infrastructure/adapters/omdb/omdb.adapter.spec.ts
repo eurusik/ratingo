@@ -247,22 +247,31 @@ describe('OmdbAdapter', () => {
       });
     });
 
-    it('should throw if API key is missing', async () => {
-      const moduleWithoutKey = await Test.createTestingModule({
-        providers: [
-          OmdbAdapter,
-          { provide: omdbConfig.KEY, useValue: { ...mockConfig, apiKey: '' } },
-          { provide: EventEmitter2, useValue: { emit: jest.fn() } },
-        ],
-      }).compile();
+    it.each(['', undefined])(
+      'returns no ratings without calling OMDb when the key is %p',
+      async (apiKey) => {
+        const moduleWithoutKey = await Test.createTestingModule({
+          providers: [
+            OmdbAdapter,
+            { provide: omdbConfig.KEY, useValue: { ...mockConfig, apiKey } },
+            { provide: EventEmitter2, useValue: { emit: jest.fn() } },
+          ],
+        }).compile();
+        const adapterWithoutKey = moduleWithoutKey.get<OmdbAdapter>(OmdbAdapter);
+        mockFetch.mockClear();
 
-      const adapterWithoutKey = moduleWithoutKey.get<OmdbAdapter>(OmdbAdapter);
+        const result = await adapterWithoutKey.getAggregatedRatings('tt0137523', MediaType.MOVIE);
 
-      const result = await adapterWithoutKey.getAggregatedRatings('tt0137523', MediaType.MOVIE);
-
-      // Should return nulls due to error handling
-      expect(result.imdbRating).toBeNull();
-    });
+        expect(result).toEqual({
+          imdbRating: null,
+          imdbVotes: null,
+          rottenTomatoes: null,
+          metacritic: null,
+          metascore: null,
+        });
+        expect(mockFetch).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('rating parsing', () => {

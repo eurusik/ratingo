@@ -29,7 +29,7 @@ paths:
 
 ## Core Engines
 - Policy Engine (`catalog-policy/domain/policy-engine.ts`) decides catalog eligibility
-- Score Calculator (`shared/score-calculator/`): popularity 40% (TMDB 24% + Trakt 16%) + quality 40% (avgRating 25% + voteConfidence 15%) + freshness 20%
+- Score Calculator (`shared/score-calculator/`): popularity 40% (TMDB 24% + Trakt 16%) + quality 40% (avgRating 25% + voteConfidence 15%) + freshness 20%; TMDB rating is the fallback when no other source rated a title (100+ votes), and a title with no rating at all has `qualityScore = null`, never a neutral 50
 - Verdict Engine (`shared/verdict/`) produces user-facing recommendations
 
 ## BullMQ Basics

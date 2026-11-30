@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigType } from '@nestjs/config';
 
 import { ErrorCode } from '@/common/enums/error-code.enum';
@@ -17,12 +17,17 @@ const REVALIDATE_RETRY_CONFIG: Partial<RetryConfig> = {
 
 @Injectable()
 export class NextRevalidateAdapter implements WebPageCachePort {
+  private readonly logger = new Logger(NextRevalidateAdapter.name);
   private readonly httpClient = new ResilientHttpClient(REVALIDATE_RETRY_CONFIG);
 
   constructor(
     @Inject(webRevalidationConfig.KEY)
     private readonly config: ConfigType<typeof webRevalidationConfig>,
-  ) {}
+  ) {
+    if (config.disabledReason) {
+      this.logger.warn({ message: 'web-revalidation.disabled', reason: config.disabledReason });
+    }
+  }
 
   async invalidateMediaPage(type: MediaType, slug: string): Promise<void> {
     const { url, secret } = this.config;

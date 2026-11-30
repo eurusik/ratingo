@@ -16,6 +16,7 @@ import { buildYearConditions } from './year-range.util';
 
 export interface TrendingMovieConditionsOptions extends ScoreFilterOptions {
   context: ListContext;
+  requireLiveWatchers?: boolean;
   genres?: string[];
   voteSource?: VoteSource;
   minVotes?: number;
@@ -45,8 +46,18 @@ export function buildTrendingMovieConditions(
   db: PostgresJsDatabase<typeof schema>,
   options: TrendingMovieConditionsOptions,
 ): SQL[] {
-  const { context, minRatingo, minQuality, genres, voteSource, minVotes, year, yearFrom, yearTo } =
-    options;
+  const {
+    context,
+    requireLiveWatchers = true,
+    minRatingo,
+    minQuality,
+    genres,
+    voteSource,
+    minVotes,
+    year,
+    yearFrom,
+    yearTo,
+  } = options;
 
   const conditions: SQL[] = [
     isNotNull(schema.mediaStats.popularityScore),
@@ -62,9 +73,11 @@ export function buildTrendingMovieConditions(
   }
 
   // Trending without audience is just "recent" - enforce minimum traction
-  conditions.push(
-    sql`COALESCE(${schema.mediaStats.watchersCount}, 0) >= ${TRENDING_THRESHOLDS.MIN_WATCHERS_MOVIES}`,
-  );
+  if (requireLiveWatchers) {
+    conditions.push(
+      sql`COALESCE(${schema.mediaStats.watchersCount}, 0) >= ${TRENDING_THRESHOLDS.MIN_WATCHERS_MOVIES}`,
+    );
+  }
 
   conditions.push(...buildMovieScoreConditions({ minRatingo, minQuality }));
 

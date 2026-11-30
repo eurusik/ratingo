@@ -28,7 +28,7 @@ import {
 } from '@/modules/ingestion/domain/ports/aggregated-ratings.port';
 import { NormalizationService } from '@/modules/provider/public';
 import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
-import { ScoreCalculatorService, type ScoreInput } from '@/modules/shared/score-calculator';
+import { ScoreCalculatorService } from '@/modules/shared/score-calculator';
 import { isAwaitingPremiere, premiereFactsOf } from '@/modules/shared/show-premiere';
 import { TmdbAdapter } from '@/modules/tmdb/public';
 import { type TraktRatingsPort, TRAKT_RATINGS_PORT } from '@/modules/trakt/public';
@@ -478,7 +478,7 @@ export class SyncMediaService {
 
   /** Calculates Ratingo composite scores. */
   private calculateScores(media: NormalizedMedia): NormalizedMedia {
-    const scoreInput: ScoreInput = {
+    const scores = this.scoreCalculator.calculate({
       tmdbPopularity: media.popularity,
       traktTotalWatchers: media.totalWatchers ?? 0, // From Trakt /stats endpoint
       traktLiveWatchers: media.watchersCount, // From Trakt /watching endpoint (optional bonus)
@@ -488,11 +488,11 @@ export class SyncMediaService {
       rottenTomatoesRating: media.ratingRottenTomatoes,
       imdbVotes: media.voteCountImdb,
       traktVotes: media.voteCountTrakt,
+      tmdbRating: media.rating,
+      tmdbVotes: media.voteCount,
       releaseDate: media.releaseDate,
       lastAirDate: media.details?.lastAirDate, // For shows: use last episode date for freshness
-    };
-
-    const scores = this.scoreCalculator.calculate(scoreInput);
+    });
 
     return {
       ...media,

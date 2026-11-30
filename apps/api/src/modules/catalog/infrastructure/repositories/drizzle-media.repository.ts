@@ -176,6 +176,8 @@ export class DrizzleMediaRepository implements IMediaRepository {
             ratingRottenTomatoes: schema.mediaItems.ratingRottenTomatoes,
             voteCountImdb: schema.mediaItems.voteCountImdb,
             voteCountTrakt: schema.mediaItems.voteCountTrakt,
+            rating: schema.mediaItems.rating,
+            voteCount: schema.mediaItems.voteCount,
             watchersCount: schema.mediaStats.watchersCount,
             totalWatchers: schema.mediaStats.totalWatchers,
           })
@@ -250,6 +252,8 @@ export class DrizzleMediaRepository implements IMediaRepository {
             ratingRottenTomatoes: schema.mediaItems.ratingRottenTomatoes,
             voteCountImdb: schema.mediaItems.voteCountImdb,
             voteCountTrakt: schema.mediaItems.voteCountTrakt,
+            rating: schema.mediaItems.rating,
+            voteCount: schema.mediaItems.voteCount,
             watchersCount: schema.mediaStats.watchersCount,
             totalWatchers: schema.mediaStats.totalWatchers,
           })
@@ -413,6 +417,17 @@ export class DrizzleMediaRepository implements IMediaRepository {
         .update(schema.mediaItems)
         .set({ lastSyncedAt: date })
         .where(eq(schema.mediaItems.id, id));
+    });
+  }
+
+  async hasAnyMedia(): Promise<boolean> {
+    return withDbError('check catalog has media', this.logger, async () => {
+      const rows = await this.db
+        .select({ id: schema.mediaItems.id })
+        .from(schema.mediaItems)
+        .where(isNull(schema.mediaItems.deletedAt))
+        .limit(1);
+      return rows.length > 0;
     });
   }
 

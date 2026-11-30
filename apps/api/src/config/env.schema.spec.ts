@@ -1,12 +1,29 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { type AppRole } from '../common/runtime/app-role';
 
-import { buildEnvSchema } from './env.schema';
+import { buildEnvSchema, KNOWN_PLACEHOLDER_SECRETS } from './env.schema';
+
+const ENV_EXAMPLE: Record<string, string> = Object.fromEntries(
+  readFileSync(join(__dirname, '../../.env.example'), 'utf8')
+    .split('\n')
+    .map((line) => line.match(/^([A-Z0-9_]+)=(.*)$/))
+    .filter((match): match is RegExpMatchArray => match !== null)
+    .map(([, key, value]) => [key, value]),
+);
+
+const AUTH_SECRET_KEYS = [
+  'ACCESS_TOKEN_SECRET',
+  'REFRESH_TOKEN_SECRET',
+  'OAUTH_STATE_SECRET',
+  'OAUTH_EXCHANGE_CODE_PEPPER',
+];
 
 const BASE_ENV = {
   DATABASE_URL: 'postgres://localhost:5432/ratingo',
   TMDB_API_KEY: 'tmdb',
   TRAKT_CLIENT_ID: 'trakt-id',
-  TRAKT_CLIENT_SECRET: 'trakt-secret',
   OMDB_API_KEY: 'omdb',
 };
 
@@ -19,6 +36,25 @@ const validate = (role: AppRole, env: Record<string, string>) =>
   buildEnvSchema(role).validate(env, { allowUnknown: true, abortEarly: true });
 
 describe('buildEnvSchema', () => {
+  it.each<AppRole>(['api', 'worker', 'all'])(
+    'role "%s" starts with only a TMDB key, Trakt and OMDb unset or empty',
+    (role) => {
+      const tmdbOnly = {
+        DATABASE_URL: BASE_ENV.DATABASE_URL,
+        TMDB_API_KEY: 'tmdb',
+        ...JWT_SECRETS,
+      };
+
+      expect(validate(role, tmdbOnly).error).toBeUndefined();
+      expect(
+        validate(role, { ...tmdbOnly, TRAKT_CLIENT_ID: '', OMDB_API_KEY: '' }).error,
+      ).toBeUndefined();
+      expect(validate(role, { ...JWT_SECRETS, DATABASE_URL: 'x' }).error?.message).toMatch(
+        /TMDB_API_KEY/,
+      );
+    },
+  );
+
   it.each<AppRole>(['api', 'all'])('role "%s" requires the JWT secrets', (role) => {
     expect(validate(role, BASE_ENV).error?.message).toMatch(/ACCESS_TOKEN_SECRET/);
     expect(validate(role, { ...BASE_ENV, ...JWT_SECRETS }).error).toBeUndefined();
@@ -92,6 +128,81 @@ describe('buildEnvSchema', () => {
     expect(withOrigins('https://admin.ratingo.top,http://localhost:3000').error?.message).toMatch(
       /OAUTH_RETURN_ORIGINS/,
     );
+  });
+
+  it.each(AUTH_SECRET_KEYS)('ships %s empty in .env.example so no copy shares a secret', (key) => {
+    expect(ENV_EXAMPLE).toHaveProperty(key, '');
+  });
+
+  it('refuses to boot with the .env.example TMDB key placeholder', () => {
+    expect(ENV_EXAMPLE.TMDB_API_KEY).toBeTruthy();
+    const { error } = validate('api', {
+      ...BASE_ENV,
+      ...JWT_SECRETS,
+      TMDB_API_KEY: ENV_EXAMPLE.TMDB_API_KEY,
+    });
+    expect(error?.message).toMatch(/TMDB_API_KEY.*placeholder from \.env\.example/);
+  });
+
+  it.each([
+    'ACCESS_TOKEN_SECRET',
+    'REFRESH_TOKEN_SECRET',
+    'OAUTH_STATE_SECRET',
+    'OAUTH_EXCHANGE_CODE_PEPPER',
+    'WEB_REVALIDATE_SECRET',
+  ])('rejects any known placeholder as %s, even with surrounding whitespace', (key) => {
+    KNOWN_PLACEHOLDER_SECRETS.forEach((placeholder) => {
+      const { error } = validate('api', {
+        ...BASE_ENV,
+        ...JWT_SECRETS,
+        [key]: ` ${placeholder}\n`,
+      });
+      expect(error?.message).toMatch(new RegExp(`${key}.*placeholder from \\.env\\.example`));
+    });
+  });
+
+  it('treats a whitespace-only secret as missing', () => {
+    const { error } = validate('api', {
+      ...BASE_ENV,
+      ...JWT_SECRETS,
+      ACCESS_TOKEN_SECRET: ' '.repeat(40),
+    });
+    expect(error?.message).toMatch(/ACCESS_TOKEN_SECRET.*required/);
+  });
+
+  it('treats an empty required secret as missing', () => {
+    const { error } = validate('api', { ...BASE_ENV, ...JWT_SECRETS, ACCESS_TOKEN_SECRET: '' });
+    expect(error?.message).toMatch(/ACCESS_TOKEN_SECRET.*required/);
+  });
+
+  it('treats empty optional values as unset', () => {
+    const { error, value } = validate('api', {
+      ...BASE_ENV,
+      ...JWT_SECRETS,
+      REDIS_URL: '',
+      MDBLIST_API_KEY: '',
+      MDBLIST_API_URL: '',
+      WEB_REVALIDATE_ORIGIN: '',
+      WEB_REVALIDATE_SECRET: '',
+      OAUTH_STATE_SECRET: '',
+      OAUTH_EXCHANGE_CODE_PEPPER: '',
+      CORS_ALLOW_VERCEL_PREVIEWS: '',
+      OAUTH_RETURN_ORIGINS: '',
+      OAUTH_ALLOW_VERCEL_PREVIEWS: '',
+    });
+    expect(error).toBeUndefined();
+    expect(value.REDIS_URL).toBeUndefined();
+    expect(value.MDBLIST_API_KEY).toBeUndefined();
+  });
+
+  it('still requires the OAuth secrets in production when they are empty', () => {
+    const { error } = validate('api', {
+      ...BASE_ENV,
+      ...JWT_SECRETS,
+      NODE_ENV: 'production',
+      OAUTH_STATE_SECRET: '',
+    });
+    expect(error?.message).toMatch(/OAUTH_STATE_SECRET.*required/);
   });
 
   it('forbids OAUTH_ALLOW_VERCEL_PREVIEWS=true in production', () => {

@@ -23,6 +23,8 @@ export function toScoreInput(
     rottenTomatoesRating: scoreData.ratingRottenTomatoes,
     imdbVotes: scoreData.voteCountImdb,
     traktVotes: scoreData.voteCountTrakt,
+    tmdbRating: scoreData.rating,
+    tmdbVotes: scoreData.voteCount,
     releaseDate: scoreData.releaseDate,
     lastAirDate: scoreData.lastAirDate,
   };

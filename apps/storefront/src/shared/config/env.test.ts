@@ -26,9 +26,21 @@ describe('site environment gating', () => {
     const env = loadEnv({ APP_ENV: 'production' });
 
     expect(env.IS_PRODUCTION_SITE).toBe(true);
-    expect(env.GA_MEASUREMENT_ID).toBe('G-Y3TXZS9VBK');
-    expect(env.CLARITY_PROJECT_ID).toBe('zf60w3prn8');
   });
+
+  it.each([undefined, '', '   '])(
+    'sends no analytics from a production build when the ids are %p',
+    (id) => {
+      const env = loadEnv({
+        APP_ENV: 'production',
+        NEXT_PUBLIC_GA_MEASUREMENT_ID: id,
+        NEXT_PUBLIC_CLARITY_PROJECT_ID: id,
+      });
+
+      expect(env.GA_MEASUREMENT_ID).toBeNull();
+      expect(env.CLARITY_PROJECT_ID).toBeNull();
+    },
+  );
 
   it.each<[string, DeploymentEnv]>([
     ['the dev deployment', { APP_ENV: 'dev' }],
@@ -46,22 +58,15 @@ describe('site environment gating', () => {
     expect(env.CLARITY_PROJECT_ID).toBeNull();
   });
 
-  it('lets the production site override the analytics property', () => {
+  it('uses the analytics ids the production build is given', () => {
     const env = loadEnv({
       APP_ENV: 'production',
-      NEXT_PUBLIC_GA_MEASUREMENT_ID: 'G-OVERRIDE',
+      NEXT_PUBLIC_GA_MEASUREMENT_ID: ' G-CONFIGURED ',
+      NEXT_PUBLIC_CLARITY_PROJECT_ID: 'configured',
     });
 
-    expect(env.GA_MEASUREMENT_ID).toBe('G-OVERRIDE');
-  });
-
-  it('lets the production site override the Clarity project', () => {
-    const env = loadEnv({
-      APP_ENV: 'production',
-      NEXT_PUBLIC_CLARITY_PROJECT_ID: 'override',
-    });
-
-    expect(env.CLARITY_PROJECT_ID).toBe('override');
+    expect(env.GA_MEASUREMENT_ID).toBe('G-CONFIGURED');
+    expect(env.CLARITY_PROJECT_ID).toBe('configured');
   });
 });
 
