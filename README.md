@@ -2,13 +2,29 @@
 
 <h1><img src="apps/storefront/public/icons/icon-192.png" width="40" height="40" align="absmiddle" alt="" />&nbsp;Ratingo</h1>
 
-<br />
+<p>
+  <a href="https://github.com/eurusik/ratingo/releases/latest"><img src="https://img.shields.io/github/v/release/eurusik/ratingo?label=%D0%B2%D0%B5%D1%80%D1%81%D1%96%D1%8F&color=2563eb" alt="Остання версія" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/eurusik/ratingo?color=2563eb" alt="Ліцензія MIT" /></a>
+  <a href="https://github.com/eurusik/ratingo/stargazers"><img src="https://img.shields.io/github/stars/eurusik/ratingo?color=2563eb" alt="Зірочки" /></a>
+</p>
+
+<p>
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Next.js-000000?logo=nextdotjs&logoColor=white" alt="Next.js" />
+  <img src="https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB" alt="React" />
+  <img src="https://img.shields.io/badge/NestJS-E0234E?logo=nestjs&logoColor=white" alt="NestJS" />
+  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL" />
+  <img src="https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white" alt="Redis" />
+  <img src="https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white" alt="Docker" />
+</p>
 
 🆕 **Нове у v2.3:** Ratingo тепер можна підняти в себе однією командою. [Читати анонс →](https://github.com/eurusik/ratingo/discussions/562)
 
 <br />
 
 <a href="https://ratingo.top"><img src="assets/readme/home.jpg" width="800" height="444" alt="Головна Ratingo: що вийшло цього тижня" /></a>
+
+**[Спробувати на ratingo.top →](https://ratingo.top)**
 
 </div>
 
@@ -22,21 +38,19 @@
 
 І без сміття. Всередині є фільтр, який відсіює те, що лише забиває стрічку: нескінченні мильні опери і потік серіалів, які в Україні майже ніхто не дивиться. Російського і білоруського тут немає зовсім. Те, що лишається, отримує просту відповідь: варто дивитись чи ні.
 
-Тож Ratingo це не ще один трекер. Це додаток, з якого починається вечір, або день чи ранок, у кого як :D
+Тож Ratingo це не ще один трекер. Це застосунок, з якого починається вечір, або день чи ранок, у кого як :D
 
-## Що там можна
+## Що всередині
 
-- Календар прем'єр. Що виходить і коли, з нагадуваннями про серії, які ти відстежуєш.
-- Що зараз у кіно і що в тренді.
-- Трекер. Прогрес по серіалах, історія і статистика: що і скільки ти подивився.
-- Щодня бачити, що вийшло, і чи варто це дивитись
-- Бачити рейтинги TMDB, Trakt, IMDb і Metacritic поруч, а ще Ratingo Score
-- Читати описи серій українською без спойлерів
-- Отримувати нагадування про нові серії та прем'єри
-- Перенести свою історію з Kinobaza, IMDb чи TMDB
-- Поставити сайт на телефон як застосунок
+- **Що вийшло сьогодні.** Нові серії, прем'єри в кіно й на стрімінгах, тренди.
+- **Чи варто дивитись.** Ratingo Score і рейтинги TMDB, Trakt, IMDb та Metacritic поруч.
+- **Календар прем'єр.** З нагадуваннями про серії та фільми, на які ти чекаєш.
+- **Твої серіали.** Прогрес, історія і статистика: що і скільки ти подивився.
+- **Описи серій українською.** Без спойлерів.
+- **Імпорт історії.** З Kinobaza, IMDb чи TMDB.
+- **Як застосунок.** Сайт можна поставити на телефон.
 
-Безкоштовно і без реклами на [ratingo.top](https://ratingo.top).
+Безкоштовно і без реклами.
 
 ## Хто я
 
@@ -48,7 +62,7 @@ Ratingo я почав робити для себе в листопаді 2025. �
 
 ## Твоя історія завжди з тобою
 
-Твоя історія завжди буде в тебе. Раз на місяць Ratingo надсилатиме на пошту файл з усім, що ти відмітив: серіали, серії, оцінки і списки. Навіть якщо сайт колись зникне, твоя історія лишиться в тебе в пошті, і її можна буде перенести куди завгодно. Над цим я зараз працюю в [#550](https://github.com/eurusik/ratingo/issues/550).
+Раз на місяць Ratingo надсилатиме на пошту файл з усім, що ти відмітив: серіали, серії, оцінки і списки. Навіть якщо сайт колись зникне, твоя історія лишиться в тебе в пошті, і її можна буде перенести куди завгодно. Над цим я зараз працюю в [#550](https://github.com/eurusik/ratingo/issues/550).
 
 А якщо піднімеш Ratingo в себе, твої дані будуть тільки на твоєму сервері.
 
@@ -74,7 +88,7 @@ docker run -d --name ratingo -p 8080:8080 -v ratingo:/data ghcr.io/eurusik/ratin
 
 Хочеш покопатись у коді? Дивись [CONTRIBUTING.md](CONTRIBUTING.md).
 
-**In English:** Ratingo is an open source (MIT) movie and TV tracker in Ukrainian. Run it with the command above, open port 8080 and follow the steps. You only need a free TMDB key.
+**In English:** Ratingo is an open source (MIT) home page for everything you watch, in Ukrainian: what's out today, whether it's worth your evening, and where you left off. Run it with the command above, open port 8080 and follow the steps. You only need a free TMDB key.
 
 ## Зроби своє
 
@@ -93,7 +107,7 @@ apps/api          NestJS, Fastify, Drizzle, PostgreSQL, BullMQ
 apps/storefront   Next.js 16, React 19, TanStack Query
 ```
 
-Ratingo Score дає класиці з 200 тисячами голосів і серіалу, що вийшов у п'ятницю, одне число, яке можна чесно порівнювати. Як він рахується, видно в коді. У кожного джерела даних своя черга, тож коли Trakt притормозить, TMDB синхронізується далі.
+Ratingo Score дає класиці з 200 тисячами голосів і серіалу, що вийшов у п'ятницю, одне число, яке можна чесно порівнювати. Як він рахується, видно в коді. У кожного джерела даних своя черга, тож коли Trakt пригальмує, TMDB синхронізується далі.
 
 ---
 
