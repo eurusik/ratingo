@@ -421,6 +421,7 @@ export class DrizzleMediaRepository implements IMediaRepository {
       const rows = await this.db
         .select({ id: schema.mediaItems.id })
         .from(schema.mediaItems)
+        .where(isNull(schema.mediaItems.deletedAt))
         .limit(1);
       return rows.length > 0;
     });

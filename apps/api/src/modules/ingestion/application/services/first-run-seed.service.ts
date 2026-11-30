@@ -17,13 +17,21 @@ import {
   INGESTION_QUEUE,
 } from '@/modules/ingestion/ingestion.constants';
 
+const SKIPPED = 'catalog.first_run.skipped';
+
+export const FIRST_RUN_SKIP_REASON = {
+  SCHEDULER_OFF: 'scheduler is disabled',
+  CATALOG_NOT_EMPTY: 'catalog already has titles',
+  NO_ACTIVE_POLICY: 'no active catalog policy',
+} as const;
+
 interface FirstRunJob {
   scheduledJob: string;
   data?: Record<string, unknown>;
   delay?: number;
 }
 
-export const FIRST_RUN_PLAN: readonly FirstRunJob[] = [
+const FIRST_RUN_PLAN: readonly FirstRunJob[] = [
   { scheduledJob: 'trending', data: { pages: FIRST_RUN_TRENDING_PAGES, syncStats: false } },
   { scheduledJob: 'nowPlaying' },
   { scheduledJob: 'newReleases' },
@@ -58,14 +66,16 @@ export class FirstRunSeedService implements OnApplicationBootstrap {
   }
 
   private async seedEmptyCatalog(): Promise<void> {
-    if (!this.config.enabled) return;
-    if (await this.mediaRepository.hasAnyMedia()) return;
-
+    if (!this.config.enabled) {
+      this.logger.log({ message: SKIPPED, reason: FIRST_RUN_SKIP_REASON.SCHEDULER_OFF });
+      return;
+    }
+    if (await this.mediaRepository.hasAnyMedia()) {
+      this.logger.log({ message: SKIPPED, reason: FIRST_RUN_SKIP_REASON.CATALOG_NOT_EMPTY });
+      return;
+    }
     if (!(await this.policyEvaluator.hasActivePolicy())) {
-      this.logger.warn({
-        message: 'catalog.first_run.skipped',
-        reason: 'no active catalog policy, titles would not be evaluated',
-      });
+      this.logger.warn({ message: SKIPPED, reason: FIRST_RUN_SKIP_REASON.NO_ACTIVE_POLICY });
       return;
     }
 
@@ -74,7 +84,10 @@ export class FirstRunSeedService implements OnApplicationBootstrap {
       jobs.map(({ job, plan }) => ({
         name: job.jobType,
         data: { ...job.data, ...plan.data },
-        opts: { jobId: `${FIRST_RUN_JOB_ID_PREFIX}${job.name}`, delay: plan.delay },
+        opts: {
+          jobId: `${FIRST_RUN_JOB_ID_PREFIX}${job.name}`,
+          ...(plan.delay !== undefined && { delay: plan.delay }),
+        },
       })),
     );
 

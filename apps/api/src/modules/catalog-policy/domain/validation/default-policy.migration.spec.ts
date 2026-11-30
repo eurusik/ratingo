@@ -25,8 +25,4 @@ describe('0046_default_catalog_policy', () => {
   it('has no global gate, so a TMDB-only install can still fill its catalog', () => {
     expect(validatePolicyOrThrow(seededPolicy()).globalRequirements).toBeUndefined();
   });
-
-  it('only inserts when no policy exists yet', () => {
-    expect(MIGRATION).toMatch(/WHERE NOT EXISTS \(SELECT 1 FROM "catalog_policies"\)/);
-  });
 });

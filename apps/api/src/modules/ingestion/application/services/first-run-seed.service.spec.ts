@@ -6,7 +6,7 @@ import {
   FIRST_RUN_TRENDING_PAGES,
 } from '@/modules/ingestion/ingestion.constants';
 
-import { FirstRunSeedService } from './first-run-seed.service';
+import { FIRST_RUN_SKIP_REASON, FirstRunSeedService } from './first-run-seed.service';
 
 const job = (name: string, jobType: string, data: Record<string, unknown> = {}) =>
   ({
@@ -64,22 +64,22 @@ describe('FirstRunSeedService', () => {
       {
         name: 'sync-trending-dispatcher',
         data: { pages: FIRST_RUN_TRENDING_PAGES, syncStats: false },
-        opts: { jobId: 'first-run-trending', delay: undefined },
+        opts: { jobId: 'first-run-trending' },
       },
       {
         name: 'sync-now-playing',
         data: { region: 'UA' },
-        opts: { jobId: 'first-run-nowPlaying', delay: undefined },
+        opts: { jobId: 'first-run-nowPlaying' },
       },
       {
         name: 'sync-new-releases',
         data: { region: 'US', daysBack: 30 },
-        opts: { jobId: 'first-run-newReleases', delay: undefined },
+        opts: { jobId: 'first-run-newReleases' },
       },
       {
         name: 'sync-upcoming-movies',
         data: {},
-        opts: { jobId: 'first-run-upcomingMovies', delay: undefined },
+        opts: { jobId: 'first-run-upcomingMovies' },
       },
       {
         name: 'update-now-playing-flags',
@@ -90,25 +90,34 @@ describe('FirstRunSeedService', () => {
   });
 
   it.each([
-    ['the scheduler is off', { schedulerEnabled: false }],
-    ['the catalog already has titles', { hasMedia: true }],
-    ['there is no active policy', { hasPolicy: false }],
-  ])('queues nothing when %s', async (_case, options) => {
+    [
+      'the scheduler is off',
+      { schedulerEnabled: false },
+      'log',
+      FIRST_RUN_SKIP_REASON.SCHEDULER_OFF,
+    ],
+    [
+      'the catalog already has titles',
+      { hasMedia: true },
+      'log',
+      FIRST_RUN_SKIP_REASON.CATALOG_NOT_EMPTY,
+    ],
+    [
+      'there is no active policy',
+      { hasPolicy: false },
+      'warn',
+      FIRST_RUN_SKIP_REASON.NO_ACTIVE_POLICY,
+    ],
+  ] as const)('queues nothing and says why when %s', async (_case, options, level, reason) => {
     const { queue, service } = setup(options);
 
     await service.onApplicationBootstrap();
 
     expect(queue.addBulk).not.toHaveBeenCalled();
-  });
-
-  it('warns with a reason when there is no active policy', async () => {
-    const { service } = setup({ hasPolicy: false });
-
-    await service.onApplicationBootstrap();
-
-    expect(Logger.prototype.warn).toHaveBeenCalledWith(
-      expect.objectContaining({ message: 'catalog.first_run.skipped' }),
-    );
+    expect(Logger.prototype[level]).toHaveBeenCalledWith({
+      message: 'catalog.first_run.skipped',
+      reason,
+    });
   });
 
   it('skips a job that is turned off in the scheduler', async () => {
