@@ -4,6 +4,7 @@ paths:
   - "apps/ai/**"
   - "apps/storefront/**"
   - "apps/pg-backup/**"
+  - "apps/selfhost/**"
   - "packages/node-telemetry/**"
   - "infra/alloy/**"
 ---
@@ -13,7 +14,7 @@ paths:
 Every service writes one JSON object per line to stdout and ships the same record to Grafana Cloud Loki over OTLP through Alloy. Loki is where Veronica reads logs; Railway keeps only the last days of stdout.
 
 ## Format
-- Shared logger: `createNestLogger` and `resolveLoggerSettings` from `@ratingo/node-telemetry`; `pg-backup` keeps its own copy in `infrastructure/structured-console.ts` because its image has no workspace packages
+- Shared logger: `createNestLogger` and `resolveLoggerSettings` from `@ratingo/node-telemetry`; `pg-backup` keeps its own copy in `infrastructure/structured-console.ts` because its image has no workspace packages; `selfhost` does the same in `infrastructure/json-logger.ts` and only writes to stdout (a home install has no Loki)
 - Fixed fields: `time`, `level` (`debug`, `info`, `warn`, `error`), `service`, `environment`, `context`, `message`; errors add `error_name`, `error_message`, `error_stack` (the whole stack in one field, never split over lines)
 - Correlation fields, only when they exist: `job_id`, `queue`, `job_name` (BullMQ), `request_id`, `http_method`, `http_route` (HTTP), `run_id` (AI agent runs)
 - Put ids and counts in fields, not in the message text: `logger.log({ message: 'ai.run.finished', runId, costUsd })`; `runWithLogContext({ job_id }, fn)` adds fields to every record inside `fn`

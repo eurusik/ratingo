@@ -1,0 +1,10 @@
+@theme {
+  --animate-brand-play: brand-play 1.6s ease-in-out infinite;
+
+  @keyframes brand-play {
+    50% {
+      transform: translateX(3px);
+      opacity: 0.75;
+    }
+  }
+}
