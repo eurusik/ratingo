@@ -8,7 +8,7 @@
 
 <br />
 
-🆕 **Нове у v2.3:** Ratingo тепер можна підняти в себе однією командою. [Що нового →](https://github.com/eurusik/ratingo/releases/tag/v2.3.0)
+🆕 **Нове у v2.3:** Ratingo тепер можна підняти в себе однією командою. [Читати анонс →](https://github.com/eurusik/ratingo/discussions/562)
 
 <br />
 
