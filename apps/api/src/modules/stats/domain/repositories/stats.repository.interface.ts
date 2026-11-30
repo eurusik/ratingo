@@ -21,7 +21,7 @@ export interface MediaStatsData {
   /** Main Ratingo composite score (0-1) */
   ratingoScore?: number;
   /** Quality/rating component score (0-1) */
-  qualityScore?: number;
+  qualityScore?: number | null;
   /** Popularity component score (0-1) */
   popularityScore?: number;
   /** Freshness/recency component score (0-1) */

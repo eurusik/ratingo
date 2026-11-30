@@ -159,7 +159,7 @@ describe('ScoreCalculatorService', () => {
       }
     });
 
-    it('should handle missing ratings gracefully', () => {
+    it('gives no quality score to a title nobody rated', () => {
       const input: ScoreInput = {
         tmdbPopularity: 100,
         traktTotalWatchers: 500,
@@ -169,8 +169,8 @@ describe('ScoreCalculatorService', () => {
 
       const result = service.calculate(input);
 
-      expect(result.ratingoScore).toBeGreaterThanOrEqual(0);
-      expect(result.qualityScore).toBeGreaterThanOrEqual(0);
+      expect(result.ratingoScore).toBeGreaterThan(0);
+      expect(result.qualityScore).toBeNull();
     });
 
     it('should give higher freshness score to recent releases', () => {

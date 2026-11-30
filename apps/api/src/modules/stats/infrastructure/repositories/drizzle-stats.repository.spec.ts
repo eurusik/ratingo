@@ -106,6 +106,25 @@ describe('DrizzleStatsRepository', () => {
       expect(valuesArg.communityAverageRating).toBe(0);
     });
 
+    it('replaces the quality score only when the same write carries new scores', async () => {
+      const mockDb = createMockDb();
+      const module: TestingModule = await Test.createTestingModule({
+        providers: [DrizzleStatsRepository, { provide: DATABASE_CONNECTION, useValue: mockDb }],
+      }).compile();
+      repository = module.get<DrizzleStatsRepository>(DrizzleStatsRepository);
+
+      await repository.upsert({ mediaItemId: 'media-1', ratingoScore: 42, qualityScore: null });
+
+      const thenable = mockDb.insert.mock.results[0].value;
+      expect(thenable.values).toHaveBeenCalledWith(
+        expect.objectContaining({ ratingoScore: 42, qualityScore: null }),
+      );
+      const { set } = thenable.onConflictDoUpdate.mock.calls[0][0];
+      expect(new PgDialect().sqlToQuery(set.qualityScore).sql).toBe(
+        'CASE WHEN excluded.ratingo_score IS NULL THEN media_stats.quality_score ELSE excluded.quality_score END',
+      );
+    });
+
     it('should throw DatabaseException on error', async () => {
       const mockDb = createMockDb({ rejectWith: new Error('DB Error') });
 

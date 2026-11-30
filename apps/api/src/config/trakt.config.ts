@@ -6,6 +6,9 @@ export const TRAKT_CLIENT_ID_ENV = 'TRAKT_CLIENT_ID';
 
 export const TRAKT_DISABLED_REASON = `${TRAKT_CLIENT_ID_ENV} is not set`;
 
+export const isTraktConfigured = (config: { clientId?: string }): boolean =>
+  config.clientId !== undefined;
+
 /**
  * Trakt API Configuration namespace.
  */

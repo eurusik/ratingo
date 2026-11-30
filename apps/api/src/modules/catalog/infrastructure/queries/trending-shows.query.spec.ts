@@ -56,7 +56,7 @@ describe('TrendingShowsQuery', () => {
         return Promise.resolve(result);
       }),
     };
-    query = new TrendingShowsQuery(db as any);
+    query = new TrendingShowsQuery(db as any, { clientId: 'trakt' } as never);
   };
 
   it('should map trending shows with progress and flags', async () => {
@@ -171,7 +171,7 @@ describe('TrendingShowsQuery', () => {
       select: jest.fn().mockReturnValue(createThenable([], new Error('DB error'))),
       execute: jest.fn(),
     };
-    query = new TrendingShowsQuery(db as any);
+    query = new TrendingShowsQuery(db as any, { clientId: 'trakt' } as never);
     await expect(query.execute({})).rejects.toThrow(DatabaseException);
   });
 });

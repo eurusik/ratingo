@@ -23,6 +23,8 @@ const NEUTRAL_CONFIDENCE_DEFAULT = 0.5;
  */
 const IMDB_CONFIDENCE_K = 1000;
 const TRAKT_CONFIDENCE_K = 300;
+export const TMDB_RATING_FALLBACK_MIN_VOTES = 100;
+const TMDB_CONFIDENCE_K = TMDB_RATING_FALLBACK_MIN_VOTES;
 
 /**
  * Input data for score calculation.
@@ -41,10 +43,12 @@ export interface ScoreInput {
   traktRating?: number | null;
   metacriticRating?: number | null; // 0-100
   rottenTomatoesRating?: number | null; // 0-100
+  tmdbRating?: number | null;
 
   // Vote counts
   imdbVotes?: number | null;
   traktVotes?: number | null;
+  tmdbVotes?: number | null;
 
   // Release info
   releaseDate?: Date | null;
@@ -56,7 +60,7 @@ export interface ScoreInput {
  */
 export interface ScoreOutput {
   ratingoScore: number; // Main composite score (0-100)
-  qualityScore: number; // Rating-based component (0-100)
+  qualityScore: number | null; // Rating-based component (0-100)
   popularityScore: number; // Popularity-based component (0-100)
   freshnessScore: number; // Time-based component (0-100)
   avgRating: number; // Pure weighted average rating (0-10 scale)
@@ -69,6 +73,10 @@ export interface ScoreOutput {
 interface RatingSource {
   value: number | null | undefined;
   weight: number;
+}
+
+interface RatedSource extends RatingSource {
+  value: number;
 }
 
 /**
@@ -111,16 +119,23 @@ export class ScoreCalculatorService {
       1,
     );
 
-    const avgRating = this.calculateAvgRating(
+    const ownRating = this.calculateAvgRating(
       input.imdbRating,
       input.traktRating,
       input.metacriticRating,
       input.rottenTomatoesRating,
     );
+    const tmdbFallback = ownRating === null ? this.tmdbRatingFallback(input) : null;
+    const rating = ownRating ?? tmdbFallback?.rating ?? null;
+    const avgRating = rating ?? NEUTRAL_RATING_DEFAULT;
     const avgRatingNorm = this.clamp(avgRating / RATING_SCALE_MAX, 0, 1);
 
-    const totalVotes = this.countedVotes(input.imdbVotes) + this.countedVotes(input.traktVotes);
-    const voteConfidenceNorm = this.calculateVoteConfidence(input.imdbVotes, input.traktVotes);
+    const totalVotes =
+      tmdbFallback?.votes ??
+      this.countedVotes(input.imdbVotes) + this.countedVotes(input.traktVotes);
+    const voteConfidenceNorm = tmdbFallback
+      ? this.confidence(tmdbFallback.votes, TMDB_CONFIDENCE_K)
+      : this.calculateVoteConfidence(input.imdbVotes, input.traktVotes);
 
     const effectiveDate = input.lastAirDate ?? input.releaseDate;
     const freshnessNorm = this.calculateFreshness(
@@ -169,11 +184,14 @@ export class ScoreCalculatorService {
     const popularityWeightSum = weights.tmdbPopularity + weights.traktTotalWatchers;
     return {
       ratingoScore: this.clamp(ratingoScore * PERCENT_SCALE, 0, PERCENT_SCALE),
-      qualityScore: this.clamp(
-        (qualityScore / (weights.avgRating + weights.voteConfidence)) * PERCENT_SCALE,
-        0,
-        PERCENT_SCALE,
-      ),
+      qualityScore:
+        rating !== null
+          ? this.clamp(
+              (qualityScore / (weights.avgRating + weights.voteConfidence)) * PERCENT_SCALE,
+              0,
+              PERCENT_SCALE,
+            )
+          : null,
       popularityScore: this.clamp(
         (popularityScore / popularityWeightSum) * PERCENT_SCALE,
         0,
@@ -185,6 +203,23 @@ export class ScoreCalculatorService {
     };
   }
 
+  private tmdbRatingFallback(input: ScoreInput): { rating: number; votes: number } | null {
+    if (!this.isPositive(input.tmdbRating)) return null;
+
+    const votes = this.countedVotes(input.tmdbVotes);
+    if (votes < TMDB_RATING_FALLBACK_MIN_VOTES) return null;
+
+    return { rating: input.tmdbRating, votes };
+  }
+
+  private isPositive(value?: number | null): value is number {
+    return typeof value === 'number' && Number.isFinite(value) && value > 0;
+  }
+
+  private confidence(votes: number, k: number): number {
+    return 1 - Math.exp(-votes / k);
+  }
+
   /**
    * Calculates weighted average rating from multiple sources.
    * Dynamically normalizes weights based on available ratings.
@@ -194,7 +229,7 @@ export class ScoreCalculatorService {
     traktRating?: number | null,
     mcRating?: number | null,
     rtRating?: number | null,
-  ): number {
+  ): number | null {
     const { ratingWeights } = this.config;
 
     const sources: RatingSource[] = [
@@ -210,17 +245,11 @@ export class ScoreCalculatorService {
       },
     ];
 
-    // Filter out null, undefined, and 0 (0 means "no rating" in TMDB/Trakt)
-    const active = sources.filter(
-      (s) => typeof s.value === 'number' && Number.isFinite(s.value) && s.value > 0,
-    );
-
-    if (active.length === 0) {
-      return NEUTRAL_RATING_DEFAULT; // Neutral default
-    }
+    const active = sources.filter((s): s is RatedSource => this.isPositive(s.value));
+    if (active.length === 0) return null;
 
     const totalWeight = active.reduce((sum, s) => sum + s.weight, 0);
-    return active.reduce((sum, s) => sum + s.value! * s.weight, 0) / totalWeight;
+    return active.reduce((sum, s) => sum + s.value * s.weight, 0) / totalWeight;
   }
 
   /**
@@ -282,7 +311,7 @@ export class ScoreCalculatorService {
     }
 
     // Average confidence across available sources
-    const confidences = sources.map((s) => 1 - Math.exp(-s.votes / s.k));
+    const confidences = sources.map((s) => this.confidence(s.votes, s.k));
     const avgConfidence = confidences.reduce((sum, c) => sum + c, 0) / confidences.length;
 
     return this.clamp(avgConfidence, 0, 1);

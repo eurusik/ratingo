@@ -19,6 +19,8 @@ import {
 /** Rows per INSERT: 500 rows x ~11 bind params stays far below Postgres' 65535 limit. */
 const BULK_UPSERT_CHUNK_SIZE = 500;
 
+const keepQualityScoreUnlessRescored = sql`CASE WHEN excluded.ratingo_score IS NULL THEN media_stats.quality_score ELSE excluded.quality_score END`;
+
 @Injectable()
 export class DrizzleStatsRepository implements IStatsRepository {
   private readonly logger = new Logger(DrizzleStatsRepository.name);
@@ -56,7 +58,7 @@ export class DrizzleStatsRepository implements IStatsRepository {
               trendingRank: sql`COALESCE(excluded.trending_rank, media_stats.trending_rank)`,
               popularity24h: sql`COALESCE(excluded.popularity_24h, media_stats.popularity_24h)`,
               ratingoScore: sql`COALESCE(excluded.ratingo_score, media_stats.ratingo_score)`,
-              qualityScore: sql`COALESCE(excluded.quality_score, media_stats.quality_score)`,
+              qualityScore: keepQualityScoreUnlessRescored,
               popularityScore: sql`COALESCE(excluded.popularity_score, media_stats.popularity_score)`,
               freshnessScore: sql`COALESCE(excluded.freshness_score, media_stats.freshness_score)`,
               communityAverageRating: sql`COALESCE(excluded.community_average_rating, media_stats.community_average_rating)`,
@@ -106,7 +108,7 @@ export class DrizzleStatsRepository implements IStatsRepository {
                 trendingRank: sql`COALESCE(excluded.trending_rank, media_stats.trending_rank)`,
                 popularity24h: sql`COALESCE(excluded.popularity_24h, media_stats.popularity_24h)`,
                 ratingoScore: sql`COALESCE(excluded.ratingo_score, media_stats.ratingo_score)`,
-                qualityScore: sql`COALESCE(excluded.quality_score, media_stats.quality_score)`,
+                qualityScore: keepQualityScoreUnlessRescored,
                 popularityScore: sql`COALESCE(excluded.popularity_score, media_stats.popularity_score)`,
                 freshnessScore: sql`COALESCE(excluded.freshness_score, media_stats.freshness_score)`,
                 communityAverageRating: sql`COALESCE(excluded.community_average_rating, media_stats.community_average_rating)`,

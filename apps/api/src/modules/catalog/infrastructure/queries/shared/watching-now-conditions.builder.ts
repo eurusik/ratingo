@@ -46,7 +46,10 @@ export function buildWatchingNowConditions(options: WatchingNowConditionsOptions
     lte(schema.mediaItems.releaseDate, now),
     isNotNull(schema.mediaItems.posterPath),
     isNotNull(schema.mediaItems.backdropPath),
-    gte(schema.mediaStats.qualityScore, WATCHING_NOW_THRESHOLDS.MIN_QUALITY_SCORE),
+    anyOf(
+      isNull(schema.mediaStats.qualityScore),
+      gte(schema.mediaStats.qualityScore, WATCHING_NOW_THRESHOLDS.MIN_QUALITY_SCORE),
+    ),
     eq(schema.mediaCatalogEvaluations.status, EligibilityStatus.ELIGIBLE),
     eq(schema.mediaCatalogEvaluations.context, EvaluationContext.TRENDING),
     eq(schema.mediaItems.ingestionStatus, IngestionStatus.READY),

@@ -6,6 +6,7 @@ import { type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Test, type TestingModule, type TestingModuleBuilder } from '@nestjs/testing';
 
 import authConfig from '../../src/config/auth.config';
+import traktConfig from '../../src/config/trakt.config';
 import { DATABASE_CONNECTION, POSTGRES_CLIENT } from '../../src/database/database.module';
 import { configureHttpApp, createHttpAdapter } from '../../src/http-app.setup';
 import { ClockModule } from '../../src/modules/shared/clock';
@@ -16,7 +17,7 @@ import { InMemoryQueue } from './in-memory-queue';
 const buildE2eCoreImports = (extraConfigLoaders: ConfigFactory[]) => [
   ConfigModule.forRoot({
     isGlobal: true,
-    load: [authConfig, ...extraConfigLoaders],
+    load: [authConfig, traktConfig, ...extraConfigLoaders],
     ignoreEnvFile: true,
   }),
   EventEmitterModule.forRoot(),

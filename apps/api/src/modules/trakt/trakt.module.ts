@@ -2,7 +2,7 @@ import { Module, type Provider } from '@nestjs/common';
 import { ConfigModule, type ConfigType } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 
-import traktConfig from '@/config/trakt.config';
+import traktConfig, { isTraktConfigured } from '@/config/trakt.config';
 
 import { TRAKT_LISTS_PORT } from './domain/ports/trakt-lists.port';
 import { TRAKT_RATE_LIMIT_PORT } from './domain/ports/trakt-rate-limit.port';
@@ -27,7 +27,7 @@ const traktPort = (
   provide: token,
   inject: [traktConfig.KEY, EventEmitter2],
   useFactory: (config: TraktConfig, eventEmitter: EventEmitter2) =>
-    config.clientId ? new Live(config, eventEmitter) : new Disabled(),
+    isTraktConfigured(config) ? new Live(config, eventEmitter) : new Disabled(),
 });
 
 /**

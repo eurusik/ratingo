@@ -1,3 +1,6 @@
+import { sql, type SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
+
 import { buildTrendingShowConditions, type ShowConditionsOptions } from './show-conditions.builder';
 import {
   CONTEXT_FRESHNESS,
@@ -79,6 +82,16 @@ describe('show-conditions.builder', () => {
         expect(TRENDING_THRESHOLDS.MIN_WATCHERS_SHOWS).toBe(10);
         // Condition is always added (7th base condition)
         expect(conditions.length).toBeGreaterThanOrEqual(7);
+      });
+
+      it('drops the watchers condition when live watchers are not required', () => {
+        const render = (conditions: SQL[]) =>
+          new PgDialect().sqlToQuery(sql.join(conditions, sql` AND `)).sql;
+
+        expect(render(buildTrendingShowConditions({}))).toContain('watchers_count');
+        expect(render(buildTrendingShowConditions({ requireLiveWatchers: false }))).not.toContain(
+          'watchers_count',
+        );
       });
     });
 

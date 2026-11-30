@@ -176,6 +176,8 @@ export class DrizzleMediaRepository implements IMediaRepository {
             ratingRottenTomatoes: schema.mediaItems.ratingRottenTomatoes,
             voteCountImdb: schema.mediaItems.voteCountImdb,
             voteCountTrakt: schema.mediaItems.voteCountTrakt,
+            rating: schema.mediaItems.rating,
+            voteCount: schema.mediaItems.voteCount,
             watchersCount: schema.mediaStats.watchersCount,
             totalWatchers: schema.mediaStats.totalWatchers,
           })
@@ -250,6 +252,8 @@ export class DrizzleMediaRepository implements IMediaRepository {
             ratingRottenTomatoes: schema.mediaItems.ratingRottenTomatoes,
             voteCountImdb: schema.mediaItems.voteCountImdb,
             voteCountTrakt: schema.mediaItems.voteCountTrakt,
+            rating: schema.mediaItems.rating,
+            voteCount: schema.mediaItems.voteCount,
             watchersCount: schema.mediaStats.watchersCount,
             totalWatchers: schema.mediaStats.totalWatchers,
           })
