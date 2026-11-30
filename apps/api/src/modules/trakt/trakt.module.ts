@@ -17,25 +17,18 @@ import { TraktRatingsAdapter } from './infrastructure/adapters/trakt-ratings.ada
 
 type TraktConfig = ConfigType<typeof traktConfig>;
 
-const hasClientId = (config: TraktConfig): boolean => Boolean(config.clientId);
+type LiveTraktAdapter = new (config: TraktConfig, eventEmitter: EventEmitter2) => object;
 
-const traktRatingsProvider: Provider = {
-  provide: TRAKT_RATINGS_PORT,
+const traktPort = (
+  token: symbol,
+  Live: LiveTraktAdapter,
+  Disabled: new () => object,
+): Provider => ({
+  provide: token,
   inject: [traktConfig.KEY, EventEmitter2],
   useFactory: (config: TraktConfig, eventEmitter: EventEmitter2) =>
-    hasClientId(config)
-      ? new TraktRatingsAdapter(config, eventEmitter)
-      : new DisabledTraktRatingsAdapter(),
-};
-
-const traktListsProvider: Provider = {
-  provide: TRAKT_LISTS_PORT,
-  inject: [traktConfig.KEY, EventEmitter2],
-  useFactory: (config: TraktConfig, eventEmitter: EventEmitter2) =>
-    hasClientId(config)
-      ? new TraktListsAdapter(config, eventEmitter)
-      : new DisabledTraktListsAdapter(),
-};
+    config.clientId ? new Live(config, eventEmitter) : new Disabled(),
+});
 
 /**
  * Leaf module for the Trakt external API.
@@ -44,8 +37,8 @@ const traktListsProvider: Provider = {
 @Module({
   imports: [ConfigModule.forFeature(traktConfig)],
   providers: [
-    traktRatingsProvider,
-    traktListsProvider,
+    traktPort(TRAKT_RATINGS_PORT, TraktRatingsAdapter, DisabledTraktRatingsAdapter),
+    traktPort(TRAKT_LISTS_PORT, TraktListsAdapter, DisabledTraktListsAdapter),
     {
       provide: TRAKT_RATE_LIMIT_PORT,
       useClass: SharedTraktRateLimitAdapter,

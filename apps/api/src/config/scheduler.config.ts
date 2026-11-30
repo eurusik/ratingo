@@ -22,6 +22,7 @@ export interface ScheduledJobConfig {
   data?: Record<string, unknown>;
   description: string;
   requiredEnv?: string;
+  disabledReason?: string;
 }
 
 /**
@@ -173,16 +174,25 @@ function getEnvOverride(jobName: string, property: string): string | undefined {
 /**
  * Build job config with env overrides.
  */
+function resolveDisabledReason(
+  defaultJob: Omit<ScheduledJobConfig, 'enabled'>,
+  enabledEnv: string | undefined,
+): string | undefined {
+  if (enabledEnv === 'false') return 'turned off by its ENABLED override';
+  const { requiredEnv } = defaultJob;
+  if (requiredEnv && !process.env[requiredEnv]?.trim()) return `${requiredEnv} is not set`;
+  return undefined;
+}
+
 function buildJobConfig(defaultJob: Omit<ScheduledJobConfig, 'enabled'>): ScheduledJobConfig {
   const enabledEnv = getEnvOverride(defaultJob.name, 'ENABLED');
   const patternEnv = getEnvOverride(defaultJob.name, 'PATTERN');
-
-  const providerConfigured =
-    !defaultJob.requiredEnv || Boolean(process.env[defaultJob.requiredEnv]?.trim());
+  const disabledReason = resolveDisabledReason(defaultJob, enabledEnv);
 
   return {
     ...defaultJob,
-    enabled: enabledEnv !== 'false' && providerConfigured,
+    enabled: !disabledReason,
+    disabledReason,
     pattern: patternEnv || defaultJob.pattern,
   };
 }

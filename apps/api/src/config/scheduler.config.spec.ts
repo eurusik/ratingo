@@ -28,6 +28,19 @@ describe('scheduler config', () => {
     expect(jobs.get('anticipatedShows')).toBe(true);
   });
 
+  it('says why each disabled job is off', () => {
+    process.env = {
+      ...ORIGINAL_ENV,
+      TRAKT_CLIENT_ID: undefined,
+      SCHEDULER_INGESTION_TRACKED_SHOWS_ENABLED: 'false',
+    };
+    const reasons = new Map(schedulerConfig().jobs.map((job) => [job.name, job.disabledReason]));
+
+    expect(reasons.get('snapshots')).toBe('TRAKT_CLIENT_ID is not set');
+    expect(reasons.get('trackedShows')).toBe('turned off by its ENABLED override');
+    expect(reasons.get('trending')).toBeUndefined();
+  });
+
   it('keeps an explicit ENABLED=false override even with the key set', () => {
     const jobs = jobsWith({
       TRAKT_CLIENT_ID: 'client-id',

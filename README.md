@@ -44,9 +44,9 @@ Ratingo я почав робити для себе в листопаді 2025. �
 
 ## Відкритий код, а не твої дані
 
-Відкрито тут тільки код. Твої паролі ніде не лежать у відкритому вигляді: зберігається лише їхній хеш, тож прочитати пароль не може ніхто, навіть я. Ключі від сервера в репозиторій не потрапляють. Що з твоїх списків бачать інші, вирішуєш ти в налаштуваннях приватності.
+Відкрито тут тільки код. Твої паролі ніде не лежать у відкритому вигляді: зберігається лише їхній хеш, тож прочитати пароль не може ніхто, навіть я. Ключі від сервера в репозиторій не потрапляють. Що з твоїх списків бачать інші, вирішуєш ти: за замовчуванням профіль публічний, закрити його можна в налаштуваннях приватності.
 
-Твоя історія завжди буде в тебе. Раз на місяць Ratingo надсилатиме на пошту файл з усім, що ти відмітив: серіали, серії, оцінки і списки. Навіть якщо сайт колись зникне, твоя історія лишиться в тебе в пошті, і її можна буде перенести куди завгодно. Над цим я зараз працюю в [#550](https://github.com/eurusik/ratingo/issues/550).
+Твоя історія завжди буде в тебе. Над цим я зараз працюю в [#550](https://github.com/eurusik/ratingo/issues/550): раз на місяць Ratingo надсилатиме на пошту файл з усім, що ти відмітив, тобто серіалами, серіями, оцінками і списками. Навіть якщо сайт колись зникне, твоя історія лишиться в тебе в пошті, і її можна буде перенести куди завгодно.
 
 А якщо піднімеш Ratingo в себе, твої дані будуть тільки на твоєму сервері.
 
@@ -54,7 +54,7 @@ Ratingo я почав робити для себе в листопаді 2025. �
 
 > Поки це запуск для тих, хто дружить з Docker і консоллю. Версію в одну команду, де потрібен лише ключ TMDB, а все інше за бажанням, я готую в [#549](https://github.com/eurusik/ratingo/issues/549).
 
-Зараз знадобиться Node 22+, Docker і безкоштовний ключ [TMDB](https://www.themoviedb.org/settings/api). Ключі [Trakt](https://trakt.tv/oauth/applications) і [OMDb](https://www.omdbapi.com/apikey.aspx) за бажанням: без них Ratingo запуститься, але без Trakt тренди на головній поки будуть бідними, це наступний крок у [#549](https://github.com/eurusik/ratingo/issues/549).
+Зараз знадобиться Node 24, Docker і безкоштовний ключ [TMDB](https://www.themoviedb.org/settings/api). Ключі [Trakt](https://trakt.tv/oauth/applications) і [OMDb](https://www.omdbapi.com/apikey.aspx) за бажанням: без них Ratingo запуститься, але без Trakt тренди на головній поки будуть бідними, це наступний крок у [#549](https://github.com/eurusik/ratingo/issues/549).
 
 | Ключ | Що дає | Зараз |
 |---|---|---|
@@ -76,7 +76,7 @@ npm run dev:worker
 npm run dev:storefront                   # відкрий localhost:3003
 ```
 
-**In English:** Ratingo is an open source (MIT) movie and TV tracker in Ukrainian. You can run the whole stack yourself: NestJS API, BullMQ worker, Next.js site, Postgres and Redis. For now you need Node 22+, Docker and a free TMDB key (Trakt and OMDb keys are optional); the commands are above. A one-command setup is coming in [#549](https://github.com/eurusik/ratingo/issues/549).
+**In English:** Ratingo is an open source (MIT) movie and TV tracker in Ukrainian. You can run the whole stack yourself: NestJS API, BullMQ worker, Next.js site, Postgres and Redis. For now you need Node 24, Docker and a free TMDB key (Trakt and OMDb keys are optional); the commands are above. A one-command setup is coming in [#549](https://github.com/eurusik/ratingo/issues/549).
 
 ## Зроби своє
 

@@ -52,7 +52,7 @@ const OMDB_RETRY_CONFIG: Partial<RetryConfig> = {
   timeoutMs: 10000,
 };
 
-const NO_AGGREGATED_RATINGS: AggregatedRatings = Object.freeze({
+const noAggregatedRatings = (): AggregatedRatings => ({
   imdbRating: null,
   imdbVotes: null,
   rottenTomatoes: null,
@@ -148,7 +148,7 @@ export class OmdbAdapter implements AggregatedRatingsPort {
    * @returns {Promise<AggregatedRatings>} Object containing available ratings
    */
   async getAggregatedRatings(imdbId: string, type: MediaType): Promise<AggregatedRatings> {
-    if (!this.isConfigured()) return NO_AGGREGATED_RATINGS;
+    if (!this.isConfigured()) return noAggregatedRatings();
     try {
       const omdbType = this.TYPE_MAPPING[type];
       const data = await this.fetch<OmdbResponse>({ i: imdbId, type: omdbType });
@@ -178,7 +178,7 @@ export class OmdbAdapter implements AggregatedRatingsPort {
       const status =
         error instanceof OmdbApiException ? (error.upstreamStatus ?? 'unknown') : 'unknown';
       this.logger.warn(`OMDb enrichment skipped for ${imdbId} (status=${status})`);
-      return NO_AGGREGATED_RATINGS;
+      return noAggregatedRatings();
     }
   }
 
