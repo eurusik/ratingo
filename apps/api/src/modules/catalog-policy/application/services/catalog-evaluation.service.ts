@@ -61,6 +61,10 @@ export class CatalogEvaluationService implements ICatalogPolicyEvaluator {
     return this.policyService.getActiveOrThrow();
   }
 
+  async hasActivePolicy(): Promise<boolean> {
+    return (await this.policyService.getActive()) !== null;
+  }
+
   async evaluateOne(input: EvaluateOneInput): Promise<EvaluationResult> {
     const { mediaItemId, context = DEFAULT_EVALUATION_CONTEXT } = input;
 

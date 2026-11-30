@@ -34,6 +34,7 @@ import { TrendingPipeline } from './application/pipelines/trending.pipeline';
 import { UpcomingMoviesPipeline } from './application/pipelines/upcoming-movies.pipeline';
 import { BulkJobService } from './application/services/bulk-job.service';
 import { EpisodeMergeService } from './application/services/episode-merge.service';
+import { FirstRunSeedService } from './application/services/first-run-seed.service';
 import { IngestionJobStatusService } from './application/services/ingestion-job-status.service';
 import { IngestionSchedulerService } from './application/services/ingestion-scheduler.service';
 import { MediaPageCacheService } from './application/services/media-page-cache.service';
@@ -190,6 +191,7 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
       BackfillWorker,
       RatingsBackfillWorker,
       IngestionSchedulerService,
+      FirstRunSeedService,
       AnticipatedShowsGaugeObserver,
     ),
     // Pipeline classes

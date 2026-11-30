@@ -310,6 +310,12 @@ export class IngestionService {
 }
 ```
 
+### Default policy on a fresh database
+
+Migration `drizzle_v2/0046_default_catalog_policy.sql` inserts policy version 1 as active, only when `catalog_policies` is empty, so prod and dev keep their own policies. It is the production policy without `globalRequirements` (that gate needs IMDb or Trakt votes, which a TMDB-only install doesn't have), with `RU` and `BY` added to `blockedCountries`. `default-policy.migration.spec.ts` checks that the schema accepts it.
+
+`ICatalogPolicyEvaluator.hasActivePolicy()` lets other modules check for an active policy without throwing; the ingestion first-run seed uses it.
+
 ## Background Jobs
 
 Queue: `catalog-policy-queue` (single-threaded to avoid race conditions)

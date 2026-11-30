@@ -91,6 +91,7 @@ const WORKER_PROVIDERS = [
   'CatalogPolicyWorker',
   'StatsWorker',
   'IngestionSchedulerService',
+  'FirstRunSeedService',
   'WatchdogHandler',
   'LinkPendingImportsScheduler',
   'QueueJobMetricsService',

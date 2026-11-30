@@ -416,6 +416,17 @@ export class DrizzleMediaRepository implements IMediaRepository {
     });
   }
 
+  async hasAnyMedia(): Promise<boolean> {
+    return withDbError('check catalog has media', this.logger, async () => {
+      const rows = await this.db
+        .select({ id: schema.mediaItems.id })
+        .from(schema.mediaItems)
+        .where(isNull(schema.mediaItems.deletedAt))
+        .limit(1);
+      return rows.length > 0;
+    });
+  }
+
   async clearStaleTrendingRanks(before: Date): Promise<number> {
     return withDbError('clear stale trending ranks', this.logger, async () => {
       const result = await this.db

@@ -292,6 +292,8 @@ export interface IMediaRepository {
    */
   clearStaleTrendingRanks(before: Date): Promise<number>;
 
+  hasAnyMedia(): Promise<boolean>;
+
   /**
    * Finds homepage candidates with stale stats that need refresh.
    * Covers both Hero and Watching-Now sections.
