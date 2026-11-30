@@ -59,12 +59,8 @@ const sharedEnvKeys = {
     }),
   TMDB_API_URL: Joi.string().uri().default('https://api.themoviedb.org/3'),
 
-  // Trakt
-  TRAKT_CLIENT_ID: Joi.string().required(),
-  TRAKT_CLIENT_SECRET: Joi.string().required(),
-
-  // OMDb
-  OMDB_API_KEY: Joi.string().required(),
+  TRAKT_CLIENT_ID: Joi.string().empty('').optional(),
+  OMDB_API_KEY: Joi.string().empty('').optional(),
 
   // MDBList (optional — used only for Rotten Tomatoes ratings backfill;
   // pipeline no-ops when key is absent)

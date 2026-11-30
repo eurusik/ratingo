@@ -165,7 +165,11 @@ export class IngestionSchedulerService implements OnModuleInit {
 
       const disabledJobs = jobs.filter((job) => !job.enabled);
       for (const job of disabledJobs) {
-        this.logger.log(`[${job.name}] DISABLED`);
+        this.logger.log({
+          message: 'scheduler.job.disabled',
+          job: job.name,
+          reason: job.disabledReason,
+        });
       }
 
       this.logger.log(

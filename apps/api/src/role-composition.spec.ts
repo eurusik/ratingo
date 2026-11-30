@@ -65,7 +65,6 @@ const REQUIRED_ENV = {
   DATABASE_URL: 'postgres://postgres:postgres@localhost:5432/postgres',
   TMDB_API_KEY: 'dummy',
   TRAKT_CLIENT_ID: 'dummy',
-  TRAKT_CLIENT_SECRET: 'dummy',
   OMDB_API_KEY: 'dummy',
 };
 
@@ -294,6 +293,22 @@ describe('role composition', () => {
       expect(emitter.listenerCount(UserMediaRatingChangedEvent.eventName)).toBeGreaterThan(0);
       expect(emitter.listenerCount(UserMediaStateChangedEvent.eventName)).toBeGreaterThan(0);
       expect(emitter.listenerCount(EXTERNAL_API_FAILURE_EVENT)).toBeGreaterThan(0);
+    });
+  });
+
+  describe('APP_ROLE=all with only a TMDB key (self-host minimum)', () => {
+    const { TRAKT_CLIENT_ID: _trakt, OMDB_API_KEY: _omdb, ...tmdbOnly } = REQUIRED_ENV;
+
+    beforeAll(async () => {
+      boot = await bootRole('all', APP_MODULE, { ...tmdbOnly, ...JWT_SECRETS });
+    });
+    afterAll(closeBoot);
+
+    it('boots every processor, scheduler and gated controller without Trakt or OMDb', () => {
+      const { composition } = booted();
+      expect(composition.providers).toEqual(expect.arrayContaining(WORKER_PROVIDERS));
+      expect(composition.controllers).toEqual(expect.arrayContaining(GATED_CONTROLLERS));
+      expect(mockStartedWorkerQueues).toEqual(expect.arrayContaining(WORKER_QUEUES));
     });
   });
 

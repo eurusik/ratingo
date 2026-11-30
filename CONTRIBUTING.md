@@ -11,7 +11,7 @@ Thanks for stopping by. Any help counts: a bug report, an idea, a typo fix or a 
 ## Making a change
 
 1. Fork the repo and create a branch from `development`.
-2. Run it locally, see [Run it yourself](README.md#run-it-yourself).
+2. Run it locally, see [Підняти в себе](README.md#підняти-в-себе).
 3. Make your change and run the tests for the part you touched:
    ```bash
    npm run test:storefront

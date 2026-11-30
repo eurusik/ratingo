@@ -24,7 +24,6 @@ const BASE_ENV = {
   DATABASE_URL: 'postgres://localhost:5432/ratingo',
   TMDB_API_KEY: 'tmdb',
   TRAKT_CLIENT_ID: 'trakt-id',
-  TRAKT_CLIENT_SECRET: 'trakt-secret',
   OMDB_API_KEY: 'omdb',
 };
 
@@ -37,6 +36,25 @@ const validate = (role: AppRole, env: Record<string, string>) =>
   buildEnvSchema(role).validate(env, { allowUnknown: true, abortEarly: true });
 
 describe('buildEnvSchema', () => {
+  it.each<AppRole>(['api', 'worker', 'all'])(
+    'role "%s" starts with only a TMDB key, Trakt and OMDb unset or empty',
+    (role) => {
+      const tmdbOnly = {
+        DATABASE_URL: BASE_ENV.DATABASE_URL,
+        TMDB_API_KEY: 'tmdb',
+        ...JWT_SECRETS,
+      };
+
+      expect(validate(role, tmdbOnly).error).toBeUndefined();
+      expect(
+        validate(role, { ...tmdbOnly, TRAKT_CLIENT_ID: '', OMDB_API_KEY: '' }).error,
+      ).toBeUndefined();
+      expect(validate(role, { ...JWT_SECRETS, DATABASE_URL: 'x' }).error?.message).toMatch(
+        /TMDB_API_KEY/,
+      );
+    },
+  );
+
   it.each<AppRole>(['api', 'all'])('role "%s" requires the JWT secrets', (role) => {
     expect(validate(role, BASE_ENV).error?.message).toMatch(/ACCESS_TOKEN_SECRET/);
     expect(validate(role, { ...BASE_ENV, ...JWT_SECRETS }).error).toBeUndefined();
