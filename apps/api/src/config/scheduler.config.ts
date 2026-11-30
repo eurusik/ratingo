@@ -171,9 +171,6 @@ function getEnvOverride(jobName: string, property: string): string | undefined {
   return process.env[envKey];
 }
 
-/**
- * Build job config with env overrides.
- */
 function resolveDisabledReason(
   defaultJob: Omit<ScheduledJobConfig, 'enabled'>,
   enabledEnv: string | undefined,
@@ -184,6 +181,9 @@ function resolveDisabledReason(
   return undefined;
 }
 
+/**
+ * Build job config with env overrides.
+ */
 function buildJobConfig(defaultJob: Omit<ScheduledJobConfig, 'enabled'>): ScheduledJobConfig {
   const enabledEnv = getEnvOverride(defaultJob.name, 'ENABLED');
   const patternEnv = getEnvOverride(defaultJob.name, 'PATTERN');
