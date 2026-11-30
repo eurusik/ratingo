@@ -1,6 +1,6 @@
 import { type AppRole } from '../common/runtime/app-role';
 
-import { buildEnvSchema } from './env.schema';
+import { buildEnvSchema, KNOWN_PLACEHOLDER_SECRETS } from './env.schema';
 
 const BASE_ENV = {
   DATABASE_URL: 'postgres://localhost:5432/ratingo',
@@ -92,6 +92,55 @@ describe('buildEnvSchema', () => {
     expect(withOrigins('https://admin.ratingo.top,http://localhost:3000').error?.message).toMatch(
       /OAUTH_RETURN_ORIGINS/,
     );
+  });
+
+  it.each([
+    'ACCESS_TOKEN_SECRET',
+    'REFRESH_TOKEN_SECRET',
+    'OAUTH_STATE_SECRET',
+    'OAUTH_EXCHANGE_CODE_PEPPER',
+    'WEB_REVALIDATE_SECRET',
+  ])('rejects every .env.example placeholder as %s', (key) => {
+    const env = { ...BASE_ENV, ...JWT_SECRETS };
+    KNOWN_PLACEHOLDER_SECRETS.forEach((placeholder) => {
+      const { error } = validate('api', { ...env, [key]: placeholder });
+      expect(error?.message).toMatch(new RegExp(`${key}.*placeholder from \\.env\\.example`));
+    });
+  });
+
+  it('treats an empty required secret as missing', () => {
+    const { error } = validate('api', { ...BASE_ENV, ...JWT_SECRETS, ACCESS_TOKEN_SECRET: '' });
+    expect(error?.message).toMatch(/ACCESS_TOKEN_SECRET.*required/);
+  });
+
+  it('treats empty optional values as unset', () => {
+    const { error, value } = validate('api', {
+      ...BASE_ENV,
+      ...JWT_SECRETS,
+      REDIS_URL: '',
+      MDBLIST_API_KEY: '',
+      MDBLIST_API_URL: '',
+      WEB_REVALIDATE_ORIGIN: '',
+      WEB_REVALIDATE_SECRET: '',
+      OAUTH_STATE_SECRET: '',
+      OAUTH_EXCHANGE_CODE_PEPPER: '',
+      CORS_ALLOW_VERCEL_PREVIEWS: '',
+      OAUTH_RETURN_ORIGINS: '',
+      OAUTH_ALLOW_VERCEL_PREVIEWS: '',
+    });
+    expect(error).toBeUndefined();
+    expect(value.REDIS_URL).toBeUndefined();
+    expect(value.MDBLIST_API_KEY).toBeUndefined();
+  });
+
+  it('still requires the OAuth secrets in production when they are empty', () => {
+    const { error } = validate('api', {
+      ...BASE_ENV,
+      ...JWT_SECRETS,
+      NODE_ENV: 'production',
+      OAUTH_STATE_SECRET: '',
+    });
+    expect(error?.message).toMatch(/OAUTH_STATE_SECRET.*required/);
   });
 
   it('forbids OAUTH_ALLOW_VERCEL_PREVIEWS=true in production', () => {

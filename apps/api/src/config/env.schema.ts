@@ -14,6 +14,25 @@ const originListPattern = (scheme: string): RegExp => {
 const ORIGIN_LIST_RE = originListPattern('https?');
 const HTTPS_ORIGIN_LIST_RE = originListPattern('https');
 
+export const KNOWN_PLACEHOLDER_SECRETS = [
+  'your-access-secret-min-32-chars-long',
+  'your-refresh-secret-min-32-chars-long',
+  'your-oauth-state-secret-min-32-chars-long',
+  'your-oauth-exchange-pepper-min-32-chars',
+] as const;
+
+const secretString = () =>
+  Joi.string()
+    .empty('')
+    .min(32)
+    .invalid(...KNOWN_PLACEHOLDER_SECRETS)
+    .messages({
+      'any.invalid':
+        '{{#label}} is the placeholder from .env.example; generate a random value, e.g. openssl rand -hex 32',
+    });
+
+const optionalString = () => Joi.string().empty('');
+
 const sharedEnvKeys = {
   NODE_ENV: Joi.string().valid('development', 'production', 'test').default('development'),
 
@@ -21,7 +40,7 @@ const sharedEnvKeys = {
   DATABASE_URL: Joi.string().required(),
 
   // Redis (BullMQ)
-  REDIS_URL: Joi.string().uri().optional(),
+  REDIS_URL: optionalString().uri().optional(),
   REDIS_HOST: Joi.string().default('localhost'),
   REDIS_PORT: Joi.number().default(6379),
 
@@ -38,11 +57,11 @@ const sharedEnvKeys = {
 
   // MDBList (optional — used only for Rotten Tomatoes ratings backfill;
   // pipeline no-ops when key is absent)
-  MDBLIST_API_KEY: Joi.string().optional(),
-  MDBLIST_API_URL: Joi.string().uri().optional(),
+  MDBLIST_API_KEY: optionalString().optional(),
+  MDBLIST_API_URL: optionalString().uri().optional(),
 
-  WEB_REVALIDATE_ORIGIN: Joi.string().uri().optional(),
-  WEB_REVALIDATE_SECRET: Joi.string().min(32).optional(),
+  WEB_REVALIDATE_ORIGIN: optionalString().uri().optional(),
+  WEB_REVALIDATE_SECRET: secretString().optional(),
 };
 
 const httpEnvKeys = {
@@ -50,24 +69,28 @@ const httpEnvKeys = {
   PORT: Joi.number().default(3001),
 
   // Auth (REQUIRED for security)
-  ACCESS_TOKEN_SECRET: Joi.string().min(32).required(),
-  REFRESH_TOKEN_SECRET: Joi.string().min(32).required(),
+  ACCESS_TOKEN_SECRET: secretString().required(),
+  REFRESH_TOKEN_SECRET: secretString().required(),
   ACCESS_TOKEN_TTL: Joi.string().pattern(DURATION_RE).default('15m'),
   REFRESH_TOKEN_TTL: Joi.string().pattern(DURATION_RE).default('7d'),
   BCRYPT_SALT_ROUNDS: Joi.number().default(12),
   // OAuth state/exchange secrets: required in production (auth.config.ts only has dev fallbacks)
-  OAUTH_STATE_SECRET: Joi.string()
-    .min(32)
-    .when('NODE_ENV', { is: 'production', then: Joi.required(), otherwise: Joi.optional() }),
-  OAUTH_EXCHANGE_CODE_PEPPER: Joi.string()
-    .min(32)
-    .when('NODE_ENV', { is: 'production', then: Joi.required(), otherwise: Joi.optional() }),
+  OAUTH_STATE_SECRET: secretString().when('NODE_ENV', {
+    is: 'production',
+    then: Joi.required(),
+    otherwise: Joi.optional(),
+  }),
+  OAUTH_EXCHANGE_CODE_PEPPER: secretString().when('NODE_ENV', {
+    is: 'production',
+    then: Joi.required(),
+    otherwise: Joi.optional(),
+  }),
 
   // Rate Limiting
   THROTTLE_LIMIT: Joi.number().default(600),
 
-  CORS_ALLOW_VERCEL_PREVIEWS: Joi.string().valid('true', 'false').optional(),
-  OAUTH_RETURN_ORIGINS: Joi.string()
+  CORS_ALLOW_VERCEL_PREVIEWS: optionalString().valid('true', 'false').optional(),
+  OAUTH_RETURN_ORIGINS: optionalString()
     .trim()
     .when('NODE_ENV', {
       is: 'production',
@@ -75,7 +98,7 @@ const httpEnvKeys = {
       otherwise: Joi.string().pattern(ORIGIN_LIST_RE, 'origin list'),
     })
     .optional(),
-  OAUTH_ALLOW_VERCEL_PREVIEWS: Joi.string()
+  OAUTH_ALLOW_VERCEL_PREVIEWS: optionalString()
     .when('NODE_ENV', {
       is: 'production',
       then: Joi.valid('false'),
