@@ -1,0 +1,21 @@
+{
+  "name": "selfhost",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Launcher for the all-in-one Ratingo image: first-run setup page, then Postgres, Redis, API and site in one container",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start:prod": "node dist/main.js",
+    "lint": "cd ../.. && npx eslint \"apps/selfhost/src/**/*.ts\"",
+    "typecheck": "tsc --noEmit",
+    "test": "jest"
+  },
+  "devDependencies": {
+    "@types/jest": "^29.5.0",
+    "@types/node": "^20.0.0",
+    "fast-check": "^4.5.2",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.1.0",
+    "typescript": "^5.0.0"
+  }
+}

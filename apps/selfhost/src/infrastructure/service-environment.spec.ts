@@ -1,0 +1,37 @@
+import { LOOPBACK } from '../domain/runtime';
+import { generateSecrets, type SelfhostSettings } from '../domain/settings';
+
+import { buildApiEnvironment, buildSiteEnvironment, databaseUrl } from './service-environment';
+
+const settings = (overrides: Partial<SelfhostSettings> = {}): SelfhostSettings => ({
+  tmdbApiKey: 'tmdb',
+  siteUrl: 'http://192.168.1.10:8080',
+  secrets: generateSecrets((bytes) => 'a'.repeat(bytes * 2)),
+  ...overrides,
+});
+
+describe('service environments', () => {
+  it('passes optional provider keys to the API only when they are set', () => {
+    expect(buildApiEnvironment(settings())).not.toHaveProperty('TRAKT_CLIENT_ID');
+    expect(buildApiEnvironment(settings())).not.toHaveProperty('OMDB_API_KEY');
+    expect(
+      buildApiEnvironment(settings({ traktClientId: 'trakt', omdbApiKey: 'omdb' })),
+    ).toMatchObject({
+      TRAKT_CLIENT_ID: 'trakt',
+      OMDB_API_KEY: 'omdb',
+    });
+  });
+
+  it('keeps the API on the loopback interface and shares the revalidation secret with the site', () => {
+    const api = buildApiEnvironment(settings());
+    const site = buildSiteEnvironment(settings());
+
+    expect(api.API_LISTEN_HOST).toBe(LOOPBACK);
+    expect(api.WEB_REVALIDATE_SECRET).toBe(site.REVALIDATE_SECRET);
+    expect(site.API_INTERNAL_URL).toBe(`http://${LOOPBACK}:${api.PORT}`);
+  });
+
+  it('escapes the database password in the connection string', () => {
+    expect(databaseUrl('p@ss:/word')).toContain(`:${encodeURIComponent('p@ss:/word')}@`);
+  });
+});
