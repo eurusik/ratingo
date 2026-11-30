@@ -20,7 +20,20 @@ export function resolveRevalidateUrl(rawOrigin: string | undefined): string | nu
   }
 }
 
-export default registerAs('webRevalidation', () => ({
-  url: resolveRevalidateUrl(process.env.WEB_REVALIDATE_ORIGIN),
-  secret: process.env.WEB_REVALIDATE_SECRET || null,
-}));
+export function resolveRevalidationDisabledReason(
+  origin: string | undefined,
+  url: string | null,
+  secret: string | null,
+): string | null {
+  if (origin && !url) return 'WEB_REVALIDATE_ORIGIN is not an allowed https origin';
+  if (url && !secret) return 'WEB_REVALIDATE_ORIGIN is set but WEB_REVALIDATE_SECRET is not';
+  if (secret && !origin) return 'WEB_REVALIDATE_SECRET is set but WEB_REVALIDATE_ORIGIN is not';
+  return null;
+}
+
+export default registerAs('webRevalidation', () => {
+  const origin = process.env.WEB_REVALIDATE_ORIGIN?.trim() || undefined;
+  const secret = process.env.WEB_REVALIDATE_SECRET?.trim() || null;
+  const url = resolveRevalidateUrl(origin);
+  return { url, secret, disabledReason: resolveRevalidationDisabledReason(origin, url, secret) };
+});

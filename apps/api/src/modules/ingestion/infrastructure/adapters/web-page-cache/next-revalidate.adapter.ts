@@ -17,17 +17,15 @@ const REVALIDATE_RETRY_CONFIG: Partial<RetryConfig> = {
 
 @Injectable()
 export class NextRevalidateAdapter implements WebPageCachePort {
+  private readonly logger = new Logger(NextRevalidateAdapter.name);
   private readonly httpClient = new ResilientHttpClient(REVALIDATE_RETRY_CONFIG);
 
   constructor(
     @Inject(webRevalidationConfig.KEY)
     private readonly config: ConfigType<typeof webRevalidationConfig>,
   ) {
-    if (config.url && !config.secret) {
-      new Logger(NextRevalidateAdapter.name).warn({
-        message: 'web-revalidation.disabled',
-        reason: 'WEB_REVALIDATE_ORIGIN is set but WEB_REVALIDATE_SECRET is not',
-      });
+    if (config.disabledReason) {
+      this.logger.warn({ message: 'web-revalidation.disabled', reason: config.disabledReason });
     }
   }
 

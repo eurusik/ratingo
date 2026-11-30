@@ -16,8 +16,12 @@ import { NextRevalidateAdapter } from './next-revalidate.adapter';
 const SECRET = 's'.repeat(40);
 const URL = 'https://ratingo.top/api/revalidate';
 
-function createAdapter(config: { url: string | null; secret: string | null }) {
-  return new NextRevalidateAdapter(config);
+function createAdapter(config: {
+  url: string | null;
+  secret: string | null;
+  disabledReason?: string | null;
+}) {
+  return new NextRevalidateAdapter({ disabledReason: null, ...config });
 }
 
 describe('NextRevalidateAdapter', () => {
@@ -40,17 +44,16 @@ describe('NextRevalidateAdapter', () => {
     );
   });
 
-  it('warns once at startup when the origin is set but the secret is not', () => {
+  it('warns at startup with the reason when revalidation is misconfigured', () => {
     const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const reason = 'WEB_REVALIDATE_ORIGIN is set but WEB_REVALIDATE_SECRET is not';
 
-    createAdapter({ url: URL, secret: null });
+    createAdapter({ url: URL, secret: null, disabledReason: reason });
     createAdapter({ url: null, secret: null });
     createAdapter({ url: URL, secret: SECRET });
 
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn).toHaveBeenCalledWith(
-      expect.objectContaining({ message: 'web-revalidation.disabled' }),
-    );
+    expect(warn).toHaveBeenCalledWith({ message: 'web-revalidation.disabled', reason });
     warn.mockRestore();
   });
 
