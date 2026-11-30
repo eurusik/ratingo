@@ -296,6 +296,22 @@ describe('role composition', () => {
     });
   });
 
+  describe('APP_ROLE=all with only a TMDB key (self-host minimum)', () => {
+    const { TRAKT_CLIENT_ID: _trakt, OMDB_API_KEY: _omdb, ...tmdbOnly } = REQUIRED_ENV;
+
+    beforeAll(async () => {
+      boot = await bootRole('all', APP_MODULE, { ...tmdbOnly, ...JWT_SECRETS });
+    });
+    afterAll(closeBoot);
+
+    it('boots every processor, scheduler and gated controller without Trakt or OMDb', () => {
+      const { composition } = booted();
+      expect(composition.providers).toEqual(expect.arrayContaining(WORKER_PROVIDERS));
+      expect(composition.controllers).toEqual(expect.arrayContaining(GATED_CONTROLLERS));
+      expect(mockStartedWorkerQueues).toEqual(expect.arrayContaining(WORKER_QUEUES));
+    });
+  });
+
   describe('APP_ROLE=all (AppModule, today’s single process)', () => {
     beforeAll(async () => {
       boot = await bootRole('all', APP_MODULE, { ...REQUIRED_ENV, ...JWT_SECRETS });

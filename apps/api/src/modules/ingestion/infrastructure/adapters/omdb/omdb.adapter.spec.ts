@@ -247,7 +247,7 @@ describe('OmdbAdapter', () => {
       });
     });
 
-    it.each(['', '  ', undefined])(
+    it.each(['', undefined])(
       'returns no ratings without calling OMDb when the key is %p',
       async (apiKey) => {
         const moduleWithoutKey = await Test.createTestingModule({

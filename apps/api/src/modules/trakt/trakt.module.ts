@@ -17,7 +17,7 @@ import { TraktRatingsAdapter } from './infrastructure/adapters/trakt-ratings.ada
 
 type TraktConfig = ConfigType<typeof traktConfig>;
 
-const hasClientId = (config: TraktConfig): boolean => Boolean(config.clientId?.trim());
+const hasClientId = (config: TraktConfig): boolean => Boolean(config.clientId);
 
 const traktRatingsProvider: Provider = {
   provide: TRAKT_RATINGS_PORT,

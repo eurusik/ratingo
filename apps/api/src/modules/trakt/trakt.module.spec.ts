@@ -50,8 +50,14 @@ describe('TraktModule', () => {
     const { ratings, lists } = await compileWith(undefined);
 
     await expect(ratings.getMovieRatingsByTmdbId(1)).resolves.toBeNull();
-    await expect(ratings.getMovieStatsByTmdbId(1)).resolves.toBeUndefined();
-    await expect(ratings.getTotalWatchersByTmdbIds('movie', [1])).resolves.toEqual(new Map());
+    await expect(ratings.getMovieStatsByTmdbId(1)).resolves.toBeNull();
+    await expect(ratings.getTotalWatchersByTmdbIds('movie', [1, 2])).resolves.toEqual(
+      new Map([
+        [1, null],
+        [2, null],
+      ]),
+    );
+    await expect(ratings.getShowWatchersByTmdbIds([3])).resolves.toEqual(new Map([[3, null]]));
     await expect(lists.getAnticipatedShows(10)).resolves.toBeNull();
     await expect(lists.getTrendingMoviesWithWatchers(10)).resolves.toEqual([]);
   });

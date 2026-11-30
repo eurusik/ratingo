@@ -1,5 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 
+import { TRAKT_DISABLED_REASON } from '@/config/trakt.config';
 import {
   type AnticipatedShowRanking,
   type TraktListsPort,
@@ -9,15 +10,14 @@ import { type TraktRatingsPort } from '@/modules/trakt/domain/ports/trakt-rating
 type WatchersByTmdbId = Map<number, number | null | undefined>;
 type TrendingWithWatchers = Array<{ tmdbId: number; watchers: number; rank: number }>;
 
-const unknownWatchers = (): Promise<WatchersByTmdbId> =>
-  Promise.resolve(new Map<number, number | null | undefined>());
+const unknownFor = (tmdbIds: number[]): Promise<WatchersByTmdbId> =>
+  Promise.resolve(new Map<number, number | null | undefined>(tmdbIds.map((id) => [id, null])));
 
-@Injectable()
 export class DisabledTraktRatingsAdapter implements TraktRatingsPort {
   constructor() {
     new Logger(DisabledTraktRatingsAdapter.name).log({
       message: 'trakt.disabled',
-      reason: 'TRAKT_CLIENT_ID is not set',
+      reason: TRAKT_DISABLED_REASON,
     });
   }
 
@@ -29,32 +29,31 @@ export class DisabledTraktRatingsAdapter implements TraktRatingsPort {
     return Promise.resolve(null);
   }
 
-  getMovieWatchersByTmdbIds(): Promise<WatchersByTmdbId> {
-    return unknownWatchers();
+  getMovieWatchersByTmdbIds(tmdbIds: number[]): Promise<WatchersByTmdbId> {
+    return unknownFor(tmdbIds);
   }
 
-  getShowWatchersByTmdbIds(): Promise<WatchersByTmdbId> {
-    return unknownWatchers();
+  getShowWatchersByTmdbIds(tmdbIds: number[]): Promise<WatchersByTmdbId> {
+    return unknownFor(tmdbIds);
   }
 
   getShowEpisodesForAnalysis(): Promise<null> {
     return Promise.resolve(null);
   }
 
-  getMovieStatsByTmdbId(): Promise<undefined> {
-    return Promise.resolve(undefined);
+  getMovieStatsByTmdbId(): Promise<null> {
+    return Promise.resolve(null);
   }
 
-  getShowStatsByTmdbId(): Promise<undefined> {
-    return Promise.resolve(undefined);
+  getShowStatsByTmdbId(): Promise<null> {
+    return Promise.resolve(null);
   }
 
-  getTotalWatchersByTmdbIds(): Promise<WatchersByTmdbId> {
-    return unknownWatchers();
+  getTotalWatchersByTmdbIds(_type: 'movie' | 'show', tmdbIds: number[]): Promise<WatchersByTmdbId> {
+    return unknownFor(tmdbIds);
   }
 }
 
-@Injectable()
 export class DisabledTraktListsAdapter implements TraktListsPort {
   getTrendingMoviesWithWatchers(): Promise<TrendingWithWatchers> {
     return Promise.resolve([]);

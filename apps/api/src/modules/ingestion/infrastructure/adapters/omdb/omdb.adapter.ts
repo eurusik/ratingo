@@ -13,7 +13,7 @@ import {
   type RetryConfig,
   HttpError,
 } from '@/common/http/resilient-http.client';
-import omdbConfig from '@/config/omdb.config';
+import omdbConfig, { OMDB_DISABLED_REASON } from '@/config/omdb.config';
 import {
   type AggregatedRatings,
   type AggregatedRatingsPort,
@@ -87,12 +87,12 @@ export class OmdbAdapter implements AggregatedRatingsPort {
   ) {
     this.httpClient = new ResilientHttpClient(OMDB_RETRY_CONFIG);
     if (!this.isConfigured()) {
-      this.logger.log({ message: 'omdb.disabled', reason: 'OMDB_API_KEY is not set' });
+      this.logger.log({ message: 'omdb.disabled', reason: OMDB_DISABLED_REASON });
     }
   }
 
   private isConfigured(): boolean {
-    return Boolean(this.config.apiKey?.trim());
+    return Boolean(this.config.apiKey);
   }
 
   /**

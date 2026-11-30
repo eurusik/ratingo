@@ -2,6 +2,8 @@ import { registerAs } from '@nestjs/config';
 
 import { CATALOG_DEFAULT_NEW_RELEASE_DAYS, NEW_RELEASES_REGION } from '../common/constants';
 
+import { TRAKT_CLIENT_ID_ENV } from './trakt.config';
+
 /**
  * Scheduled job definition.
  */
@@ -64,7 +66,7 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     description:
       'Records the daily watcher and rating snapshot of catalog titles that trend charts are built from.',
     data: {},
-    requiredEnv: 'TRAKT_CLIENT_ID',
+    requiredEnv: TRAKT_CLIENT_ID_ENV,
   },
   {
     name: 'trending',
@@ -133,7 +135,7 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     jobId: 'scheduled-anticipated-shows',
     description: 'Pulls the most anticipated new shows.',
     data: {},
-    requiredEnv: 'TRAKT_CLIENT_ID',
+    requiredEnv: TRAKT_CLIENT_ID_ENV,
   },
   {
     name: 'mdblistRatings',
