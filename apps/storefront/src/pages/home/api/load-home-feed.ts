@@ -76,6 +76,28 @@ export function startHomeFeed(): HomeFeed {
   };
 }
 
+async function sized<T>(
+  section: Promise<Loaded<T>>,
+  sizeOf: (data: T) => number,
+): Promise<Loaded<number>> {
+  const loaded = await section;
+  return loaded.ok ? { ok: true, data: sizeOf(loaded.data) } : loaded;
+}
+
+const listSize = (list: readonly unknown[]) => list.length;
+
+export function feedSectionSizes(feed: HomeFeed): Array<Promise<Loaded<number>>> {
+  return [
+    sized(feed.hero, listSize),
+    sized(feed.trending, ({ shows, movies }) => shows.length + movies.length),
+    sized(feed.newEpisodes, listSize),
+    sized(feed.nowPlaying, listSize),
+    sized(feed.newOnDigital, listSize),
+    sized(feed.premieres, listSize),
+    sized(feed.upcoming, listSize),
+  ];
+}
+
 export function feedSections(feed: HomeFeed): Array<Promise<Loaded<unknown>>> {
   return [feed.hero, feed.trending, feed.newEpisodes, feed.nowPlaying, feed.newOnDigital];
 }

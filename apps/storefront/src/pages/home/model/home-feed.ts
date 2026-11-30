@@ -38,6 +38,13 @@ export function anySectionLoads(
   });
 }
 
+export async function isCatalogFilling(
+  sectionSizes: ReadonlyArray<Promise<Loaded<number>>>,
+): Promise<boolean> {
+  const loaded = (await Promise.all(sectionSizes)).filter((section) => section.ok);
+  return loaded.length > 0 && loaded.every((section) => section.data === 0);
+}
+
 export interface HeroMedia extends TrendingMedia {
   overview?: string;
   wideBackdropUrl?: string;

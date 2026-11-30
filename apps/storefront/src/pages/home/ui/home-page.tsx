@@ -1,7 +1,13 @@
 import { Suspense, type ReactNode } from 'react';
 import { getDictionary, type Locale } from '@/shared/i18n';
-import { feedSections, startHomeFeed, type HomeFeed } from '../api/load-home-feed';
-import { anySectionLoads } from '../model/home-feed';
+import {
+  feedSections,
+  feedSectionSizes,
+  startHomeFeed,
+  type HomeFeed,
+} from '../api/load-home-feed';
+import { anySectionLoads, isCatalogFilling } from '../model/home-feed';
+import { CatalogFilling } from './catalog-filling';
 import { HomeOutage } from './home-outage';
 import {
   HeroSection,
@@ -46,6 +52,11 @@ async function UnlessFeedIsDown({ feed, children }: { feed: HomeFeed; children: 
   return isUp ? children : <HomeOutage />;
 }
 
+async function WhileCatalogFills({ feed }: { feed: HomeFeed }) {
+  const isFilling = await isCatalogFilling(feedSectionSizes(feed));
+  return isFilling ? <CatalogFilling /> : null;
+}
+
 export function HomePage({ locale }: { locale: Locale }) {
   const dict = getDictionary(locale);
   const feed = startHomeFeed();
@@ -55,6 +66,9 @@ export function HomePage({ locale }: { locale: Locale }) {
       <h1 className="sr-only">{dict.home.heading}</h1>
       <Suspense fallback={<HomeFeedSkeleton />}>
         <UnlessFeedIsDown feed={feed}>
+          <Suspense fallback={null}>
+            <WhileCatalogFills feed={feed} />
+          </Suspense>
           <Suspense fallback={<HeroSkeletons />}>
             <HeroSection hero={feed.hero} />
           </Suspense>
