@@ -21,8 +21,11 @@ export const KNOWN_PLACEHOLDER_SECRETS = [
   'your-oauth-exchange-pepper-min-32-chars',
 ] as const;
 
+const TMDB_API_KEY_PLACEHOLDER = 'your_tmdb_api_key';
+
 const secretString = () =>
   Joi.string()
+    .trim()
     .empty('')
     .min(32)
     .invalid(...KNOWN_PLACEHOLDER_SECRETS)
@@ -45,7 +48,15 @@ const sharedEnvKeys = {
   REDIS_PORT: Joi.number().default(6379),
 
   // TMDB
-  TMDB_API_KEY: Joi.string().required(),
+  TMDB_API_KEY: Joi.string()
+    .trim()
+    .empty('')
+    .required()
+    .invalid(TMDB_API_KEY_PLACEHOLDER)
+    .messages({
+      'any.invalid':
+        '{{#label}} is the placeholder from .env.example; get a free key at https://www.themoviedb.org/settings/api',
+    }),
   TMDB_API_URL: Joi.string().uri().default('https://api.themoviedb.org/3'),
 
   // Trakt

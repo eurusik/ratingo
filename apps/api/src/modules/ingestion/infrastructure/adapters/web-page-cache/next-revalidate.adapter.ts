@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigType } from '@nestjs/config';
 
 import { ErrorCode } from '@/common/enums/error-code.enum';
@@ -22,7 +22,14 @@ export class NextRevalidateAdapter implements WebPageCachePort {
   constructor(
     @Inject(webRevalidationConfig.KEY)
     private readonly config: ConfigType<typeof webRevalidationConfig>,
-  ) {}
+  ) {
+    if (config.url && !config.secret) {
+      new Logger(NextRevalidateAdapter.name).warn({
+        message: 'web-revalidation.disabled',
+        reason: 'WEB_REVALIDATE_ORIGIN is set but WEB_REVALIDATE_SECRET is not',
+      });
+    }
+  }
 
   async invalidateMediaPage(type: MediaType, slug: string): Promise<void> {
     const { url, secret } = this.config;

@@ -1,6 +1,26 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { type AppRole } from '../common/runtime/app-role';
 
 import { buildEnvSchema, KNOWN_PLACEHOLDER_SECRETS } from './env.schema';
+
+const ENV_EXAMPLE: Record<string, string> = Object.fromEntries(
+  readFileSync(join(__dirname, '../../.env.example'), 'utf8')
+    .split('\n')
+    .map((line) => line.match(/^([A-Z0-9_]+)=(.+)$/))
+    .filter((match): match is RegExpMatchArray => match !== null)
+    .map(([, key, value]) => [key, value]),
+);
+
+const PLACEHOLDER_CHECKED_KEYS = new Set([
+  'TMDB_API_KEY',
+  'ACCESS_TOKEN_SECRET',
+  'REFRESH_TOKEN_SECRET',
+  'OAUTH_STATE_SECRET',
+  'OAUTH_EXCHANGE_CODE_PEPPER',
+  'WEB_REVALIDATE_SECRET',
+]);
 
 const BASE_ENV = {
   DATABASE_URL: 'postgres://localhost:5432/ratingo',
@@ -94,18 +114,38 @@ describe('buildEnvSchema', () => {
     );
   });
 
+  it.each(Object.entries(ENV_EXAMPLE).filter(([key]) => PLACEHOLDER_CHECKED_KEYS.has(key)))(
+    'refuses to boot with the .env.example value of %s',
+    (key, value) => {
+      const { error } = validate('api', { ...BASE_ENV, ...JWT_SECRETS, [key]: value });
+      expect(error?.message).toMatch(new RegExp(`${key}.*placeholder from \\.env\\.example`));
+    },
+  );
+
   it.each([
     'ACCESS_TOKEN_SECRET',
     'REFRESH_TOKEN_SECRET',
     'OAUTH_STATE_SECRET',
     'OAUTH_EXCHANGE_CODE_PEPPER',
     'WEB_REVALIDATE_SECRET',
-  ])('rejects every .env.example placeholder as %s', (key) => {
-    const env = { ...BASE_ENV, ...JWT_SECRETS };
+  ])('rejects any known placeholder as %s, even with surrounding whitespace', (key) => {
     KNOWN_PLACEHOLDER_SECRETS.forEach((placeholder) => {
-      const { error } = validate('api', { ...env, [key]: placeholder });
+      const { error } = validate('api', {
+        ...BASE_ENV,
+        ...JWT_SECRETS,
+        [key]: ` ${placeholder}\n`,
+      });
       expect(error?.message).toMatch(new RegExp(`${key}.*placeholder from \\.env\\.example`));
     });
+  });
+
+  it('treats a whitespace-only secret as missing', () => {
+    const { error } = validate('api', {
+      ...BASE_ENV,
+      ...JWT_SECRETS,
+      ACCESS_TOKEN_SECRET: ' '.repeat(40),
+    });
+    expect(error?.message).toMatch(/ACCESS_TOKEN_SECRET.*required/);
   });
 
   it('treats an empty required secret as missing', () => {

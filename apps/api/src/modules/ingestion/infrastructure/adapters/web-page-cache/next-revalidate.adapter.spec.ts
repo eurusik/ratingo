@@ -6,6 +6,8 @@ jest.mock('@/common/http/resilient-http.client', () => ({
   },
 }));
 
+import { Logger } from '@nestjs/common';
+
 import { MediaType } from '@/common/enums/media-type.enum';
 import { ExternalApiException } from '@/common/exceptions/external-api.exception';
 
@@ -36,6 +38,20 @@ describe('NextRevalidateAdapter', () => {
       { type: 'show', slug: 'ted-lasso' },
       { Authorization: `Bearer ${SECRET}` },
     );
+  });
+
+  it('warns once at startup when the origin is set but the secret is not', () => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+
+    createAdapter({ url: URL, secret: null });
+    createAdapter({ url: null, secret: null });
+    createAdapter({ url: URL, secret: SECRET });
+
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'web-revalidation.disabled' }),
+    );
+    warn.mockRestore();
   });
 
   it.each([
