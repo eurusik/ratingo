@@ -8,5 +8,5 @@ export const TMDB_DEFAULT_API_URL = 'https://api.themoviedb.org/3';
  */
 export default registerAs('tmdb', () => ({
   apiUrl: process.env.TMDB_API_URL || TMDB_DEFAULT_API_URL,
-  apiKey: process.env.TMDB_API_KEY,
+  apiKey: process.env.TMDB_API_KEY?.trim(),
 }));

@@ -17,3 +17,6 @@ yarn-error.log*
 **/node_modules
 **/.next
 **/.turbo
+**/.env
+**/.env.*
+!**/.env.example

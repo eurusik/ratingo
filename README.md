@@ -69,10 +69,11 @@ Ratingo я почав робити для себе в листопаді 2025. �
 git clone https://github.com/eurusik/ratingo.git && cd ratingo
 npm install
 docker compose up -d redis postgres-v2
-cp apps/api/.env.example apps/api/.env   # сюди свої ключі
+cp apps/api/.env.example apps/api/.env   # сюди свій ключ TMDB
+openssl rand -hex 32                     # двічі: для ACCESS_TOKEN_SECRET і REFRESH_TOKEN_SECRET у apps/api/.env
 npm run db:migrate --workspace=api
 npm run dev:api
-npm run dev:worker
+npm run dev:worker                       # наповнює каталог, головна оживе за кілька хвилин
 npm run dev:storefront                   # відкрий localhost:3003
 ```
 

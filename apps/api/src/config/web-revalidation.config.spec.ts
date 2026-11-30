@@ -1,4 +1,43 @@
-import { resolveRevalidateUrl, WEB_REVALIDATE_PATH } from './web-revalidation.config';
+import webRevalidationConfig, {
+  resolveRevalidateUrl,
+  resolveRevalidationDisabledReason,
+  WEB_REVALIDATE_PATH,
+} from './web-revalidation.config';
+
+const ORIGINAL_ENV = process.env;
+const ORIGIN = 'https://ratingo.top';
+const URL = `${ORIGIN}${WEB_REVALIDATE_PATH}`;
+const SECRET = 's'.repeat(40);
+
+describe('web-revalidation.config / disabled reason', () => {
+  afterEach(() => {
+    process.env = ORIGINAL_ENV;
+  });
+
+  it('is silent when revalidation is fully configured or fully off', () => {
+    expect(resolveRevalidationDisabledReason(ORIGIN, URL, SECRET)).toBeNull();
+    expect(resolveRevalidationDisabledReason(undefined, null, null)).toBeNull();
+  });
+
+  it.each<[string, string | undefined, string | null, string | null, RegExp]>([
+    ['a rejected origin', 'http://ratingo.top', null, SECRET, /not an allowed https origin/],
+    ['an origin without a secret', ORIGIN, URL, null, /WEB_REVALIDATE_SECRET is not/],
+    ['a secret without an origin', undefined, null, SECRET, /WEB_REVALIDATE_ORIGIN is not/],
+  ])('names the reason for %s', (_case, origin, url, secret, reason) => {
+    expect(resolveRevalidationDisabledReason(origin, url, secret)).toMatch(reason);
+  });
+
+  it('treats a whitespace-only secret as missing', () => {
+    process.env = {
+      ...ORIGINAL_ENV,
+      WEB_REVALIDATE_ORIGIN: ORIGIN,
+      WEB_REVALIDATE_SECRET: '   ',
+    };
+    const config = webRevalidationConfig();
+    expect(config.secret).toBeNull();
+    expect(config.disabledReason).toMatch(/WEB_REVALIDATE_SECRET is not/);
+  });
+});
 
 describe('web-revalidation.config / resolveRevalidateUrl', () => {
   it('returns null when the origin is not set', () => {
