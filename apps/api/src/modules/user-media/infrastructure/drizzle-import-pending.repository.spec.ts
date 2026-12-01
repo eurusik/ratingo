@@ -134,12 +134,12 @@ describe('DrizzleImportPendingRepository', () => {
     });
   });
 
-  describe('findActiveBatchesByUser', () => {
+  describe('findRecentBatchesByUser', () => {
     it('queries with userId filter and limit, returning mapped batches', async () => {
       const batchRow = makeBatchRow();
       mockDb.limit.mockResolvedValueOnce([batchRow]);
 
-      const result = await repository.findActiveBatchesByUser('user-1', 5);
+      const result = await repository.findRecentBatchesByUser('user-1', 5);
 
       expect(mockDb.select).toHaveBeenCalled();
       expect(mockDb.where).toHaveBeenCalled();
@@ -153,9 +153,23 @@ describe('DrizzleImportPendingRepository', () => {
     it('returns empty array when no batches found', async () => {
       mockDb.limit.mockResolvedValueOnce([]);
 
-      const result = await repository.findActiveBatchesByUser('user-1', 10);
+      const result = await repository.findRecentBatchesByUser('user-1', 10);
 
       expect(result).toEqual([]);
+    });
+
+    it('lists running batches before finished ones, newest first', async () => {
+      mockDb.limit.mockResolvedValueOnce([]);
+
+      await repository.findRecentBatchesByUser('user-1', 10);
+
+      const [runningFirst, newestFirst] = mockDb.orderBy.mock.calls[0] as SQL[];
+      const { sql: runningSql, params } = new PgDialect().sqlToQuery(runningFirst);
+      expect(runningSql).toBe('"import_batches"."status" = $1 desc');
+      expect(params).toEqual(['processing']);
+      expect(new PgDialect().sqlToQuery(newestFirst).sql).toBe(
+        '"import_batches"."created_at" desc',
+      );
     });
   });
 

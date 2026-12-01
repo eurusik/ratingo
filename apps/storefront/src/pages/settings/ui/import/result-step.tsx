@@ -4,6 +4,8 @@ import { Check } from 'lucide-react';
 import { libraryListRoute } from '@/entities/library';
 import type { MediaImportResult } from '@/shared/api';
 import { formatCount, formatNumber, interpolate, useTranslation } from '@/shared/i18n';
+import { importProgress, type ImportProgress } from '@/pages/settings/model/import/import-batches';
+import { useImportBatches } from '@/pages/settings/model/import/import-queries';
 import type { ImportWizard } from '@/pages/settings/model/import/use-import-wizard';
 import { NotFoundList } from './not-found-list';
 import { PendingBatch } from './pending-batch';
@@ -11,13 +13,18 @@ import { RatedShows } from './rated-shows';
 import { STEP_TITLE, StepHeading } from './step-heading';
 import { WizardActions } from './wizard-actions';
 
-function ResultStats({ result, isDesktop }: { result: MediaImportResult; isDesktop: boolean }) {
+interface ResultStatsProps {
+  progress: ImportProgress;
+  isDesktop: boolean;
+}
+
+function ResultStats({ progress, isDesktop }: ResultStatsProps) {
   const { dict, locale } = useTranslation();
   const copy = dict.settings.import.result;
   const stats = [
-    { label: copy.added, value: result.imported },
-    { label: isDesktop ? copy.existingDesk : copy.existing, value: result.skipped },
-    { label: copy.notFound, value: result.notFound },
+    { label: copy.added, value: progress.added },
+    { label: isDesktop ? copy.existingDesk : copy.existing, value: progress.existing },
+    { label: copy.notFound, value: progress.notFound },
   ];
 
   return (
@@ -43,18 +50,52 @@ interface ResultStepProps {
   origin: string;
 }
 
-export function ResultStep({ wizard, isDesktop, origin }: ResultStepProps) {
+function useImportProgress(result: MediaImportResult, importedAt: number): ImportProgress {
+  const batches = useImportBatches();
+  const isListedSinceImport = batches.dataUpdatedAt >= importedAt;
+  return importProgress(result, isListedSinceImport ? batches.data : undefined);
+}
+
+function useResultTitle(progress: ImportProgress): string {
   const { dict, locale } = useTranslation();
   const copy = dict.settings.import;
-  const { result } = wizard.state;
-  if (!result) return null;
+  if (progress.added > 0) {
+    return interpolate(copy.result.title, {
+      titles: formatCount(progress.added, copy.titles, locale),
+    });
+  }
+  if (progress.searching > 0) {
+    return interpolate(copy.result.searching, {
+      titles: formatCount(progress.searching, copy.titles, locale),
+    });
+  }
+  return copy.result.nothingNew;
+}
 
-  const title =
-    result.imported > 0
-      ? interpolate(copy.result.title, {
-          titles: formatCount(result.imported, copy.titles, locale),
-        })
-      : copy.result.nothingNew;
+export function ResultStep({ wizard, isDesktop, origin }: ResultStepProps) {
+  const { result, finishedAt } = wizard.state;
+  if (!result) return null;
+  return (
+    <ImportResult
+      wizard={wizard}
+      result={result}
+      importedAt={finishedAt ?? 0}
+      isDesktop={isDesktop}
+      origin={origin}
+    />
+  );
+}
+
+interface ImportResultProps extends ResultStepProps {
+  result: MediaImportResult;
+  importedAt: number;
+}
+
+function ImportResult({ wizard, result, importedAt, isDesktop, origin }: ImportResultProps) {
+  const { dict } = useTranslation();
+  const copy = dict.settings.import;
+  const progress = useImportProgress(result, importedAt);
+  const title = useResultTitle(progress);
 
   return (
     <>
@@ -70,9 +111,9 @@ export function ResultStep({ wizard, isDesktop, origin }: ResultStepProps) {
         </StepHeading>
         {isDesktop ? null : <p className="text-[15px] text-muted">{origin}</p>}
       </div>
-      <ResultStats result={result} isDesktop={isDesktop} />
+      <ResultStats progress={progress} isDesktop={isDesktop} />
       {result.pendingBatch ? (
-        <PendingBatch pending={result.pendingBatch} importedAt={wizard.state.finishedAt ?? 0} />
+        <PendingBatch pending={result.pendingBatch} progress={progress} />
       ) : null}
       <RatedShows result={result} isDesktop={isDesktop} />
       <NotFoundList items={result.details.notFound} isDesktop={isDesktop} />

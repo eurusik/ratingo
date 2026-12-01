@@ -16767,6 +16767,11 @@
             "example": 3,
             "description": "Number of items that failed to resolve or ingest"
           },
+          "existingCount": {
+            "type": "number",
+            "example": 3,
+            "description": "Done items the user already had, so the import did not add them"
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -16789,6 +16794,7 @@
           "totalItems",
           "completedCount",
           "failedCount",
+          "existingCount",
           "status",
           "createdAt"
         ]
@@ -16913,6 +16919,20 @@
             "type": "number",
             "example": 1999,
             "nullable": true
+          },
+          "originalTitle": {
+            "type": "string",
+            "example": "Fight Club",
+            "nullable": true,
+            "maxLength": 200
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "movie",
+              "show"
+            ],
+            "nullable": true
           }
         },
         "required": [
@@ -16927,7 +16947,8 @@
             "enum": [
               "kinobaza",
               "imdb",
-              "tmdb"
+              "tmdb",
+              "kinorium"
             ],
             "example": "kinobaza"
           },
@@ -17051,6 +17072,16 @@
             "example": "uuid-here",
             "description": "Batch identifier for polling status"
           },
+          "batchIds": {
+            "example": [
+              "uuid-here"
+            ],
+            "description": "Every batch created for this import (one per 500 queued items)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "totalItems": {
             "type": "number",
             "example": 42,
@@ -17059,6 +17090,7 @@
         },
         "required": [
           "batchId",
+          "batchIds",
           "totalItems"
         ]
       },
@@ -17078,7 +17110,7 @@
           "notFound": {
             "type": "number",
             "example": 135,
-            "description": "Items whose media could not be found in the catalog"
+            "description": "Items that could not be matched and were not queued for background auto-ingestion"
           },
           "durationMs": {
             "type": "number",

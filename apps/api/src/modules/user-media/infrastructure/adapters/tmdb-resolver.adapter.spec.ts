@@ -271,4 +271,131 @@ describe('TmdbResolverAdapter', () => {
       expect(urlArg).toContain('api_key=test-api-key');
     });
   });
+  describe('searchByTitle', () => {
+    it('searches /search/tv with first_air_date_year and returns the title match', async () => {
+      mockGet.mockResolvedValue({
+        success: true,
+        data: {
+          results: [
+            { id: 1, name: 'Tulsa', original_name: 'Tulsa', first_air_date: '2022-03-01' },
+            {
+              id: 153312,
+              name: 'Tulsa King',
+              original_name: 'Tulsa King',
+              first_air_date: '2022-11-13',
+            },
+          ],
+        },
+      });
+
+      const result = await adapter.searchByTitle({ title: 'Tulsa King', year: 2022, type: 'show' });
+
+      expect(result).toEqual({ tmdbId: 153312, type: 'show' });
+      const url = new URL(mockGet.mock.calls[0][0]);
+      expect(url.pathname).toBe('/3/search/tv');
+      expect(url.searchParams.get('query')).toBe('Tulsa King');
+      expect(url.searchParams.get('first_air_date_year')).toBe('2022');
+    });
+
+    it('retries without the year filter when the filtered search has no match', async () => {
+      mockGet
+        .mockResolvedValueOnce({ success: true, data: { results: [] } })
+        .mockResolvedValueOnce({
+          success: true,
+          data: { results: [{ id: 550, title: 'Fight Club', release_date: '1999-10-15' }] },
+        });
+
+      const result = await adapter.searchByTitle({
+        title: 'Fight Club',
+        year: 2000,
+        type: 'movie',
+      });
+
+      expect(result).toEqual({ tmdbId: 550, type: 'movie' });
+      expect(new URL(mockGet.mock.calls[0][0]).searchParams.get('year')).toBe('2000');
+      expect(new URL(mockGet.mock.calls[1][0]).searchParams.has('year')).toBe(false);
+    });
+
+    it('falls back to the Ukrainian title when the original one is romanized', async () => {
+      mockGet
+        .mockResolvedValueOnce({
+          success: true,
+          data: {
+            results: [
+              {
+                id: 129,
+                title: 'Spirited Away',
+                original_title: '千と千尋の神隠し',
+                release_date: '2001-07-20',
+              },
+            ],
+          },
+        })
+        .mockResolvedValueOnce({ success: true, data: { results: [] } })
+        .mockResolvedValueOnce({
+          success: true,
+          data: {
+            results: [
+              {
+                id: 129,
+                title: 'Віднесені привидами',
+                original_title: '千と千尋の神隠し',
+                release_date: '2001-07-20',
+              },
+            ],
+          },
+        });
+
+      const result = await adapter.searchByTitle({
+        title: 'Sen to Chihiro no kamikakushi',
+        localTitle: 'Віднесені привидами',
+        year: 2001,
+        type: 'movie',
+      });
+
+      expect(result).toEqual({ tmdbId: 129, type: 'movie' });
+      const local = new URL(mockGet.mock.calls[2][0]);
+      expect(local.searchParams.get('query')).toBe('Віднесені привидами');
+      expect(local.searchParams.get('language')).toBe('uk-UA');
+    });
+
+    it('searches a Russian local title in Russian', async () => {
+      mockGet.mockResolvedValue({ success: true, data: { results: [] } });
+
+      await adapter.searchByTitle({
+        title: 'Sen to Chihiro no kamikakushi',
+        localTitle: 'Унесённые призраками',
+        year: 2001,
+        type: 'movie',
+      });
+
+      expect(mockGet).toHaveBeenCalledTimes(4);
+      expect(new URL(mockGet.mock.calls[2][0]).searchParams.get('language')).toBe('ru-RU');
+    });
+
+    it('skips the local search when the local title equals the searched one', async () => {
+      mockGet.mockResolvedValue({ success: true, data: { results: [] } });
+
+      await adapter.searchByTitle({
+        title: 'Ти – Космос',
+        localTitle: 'Ти – Космос',
+        year: 2025,
+        type: 'movie',
+      });
+
+      expect(mockGet).toHaveBeenCalledTimes(2);
+    });
+
+    it('returns null when neither search has a matching title', async () => {
+      mockGet.mockResolvedValue({
+        success: true,
+        data: { results: [{ id: 9, title: 'Something Else', release_date: '1999-01-01' }] },
+      });
+
+      await expect(
+        adapter.searchByTitle({ title: 'Fight Club', year: 1999, type: 'movie' }),
+      ).resolves.toBeNull();
+      expect(mockGet).toHaveBeenCalledTimes(2);
+    });
+  });
 });

@@ -17,6 +17,22 @@ export interface ExternalMediaEntry {
   title?: string;
   /** Release year from the source (used to resolve TMDB ambiguity). */
   year?: number;
+  originalTitle?: string;
+  mediaType?: 'movie' | 'show';
+}
+
+export interface TitleSearch {
+  title: string;
+  year: number;
+  type: 'movie' | 'show';
+}
+
+export function titleSearchFor(
+  entry: Pick<ExternalMediaEntry, 'originalTitle' | 'title' | 'year' | 'mediaType'>,
+): TitleSearch | null {
+  const title = (entry.originalTitle || entry.title)?.trim();
+  if (!title || !entry.year || !entry.mediaType) return null;
+  return { title, year: entry.year, type: entry.mediaType };
 }
 
 export interface ImportCommand {
@@ -48,6 +64,7 @@ export interface ImportOutcome {
    */
   pendingBatch?: {
     batchId: string;
+    batchIds: string[];
     totalItems: number;
   };
 }

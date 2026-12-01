@@ -1,5 +1,14 @@
 import { sql } from 'drizzle-orm';
-import { pgTable, text, integer, timestamp, index, pgEnum, uuid } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  pgTable,
+  text,
+  integer,
+  timestamp,
+  index,
+  pgEnum,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
 import { users } from './users';
 
@@ -39,12 +48,14 @@ export const importBatches = pgTable(
     totalItems: integer('total_items').notNull(),
     completedCount: integer('completed_count').notNull().default(0),
     failedCount: integer('failed_count').notNull().default(0),
+    existingCount: integer('existing_count').notNull().default(0),
+    overwriteExisting: boolean('overwrite_existing').notNull().default(false),
     status: importBatchStatusEnum('status').notNull().default('processing'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({
-    // Supports findActiveBatchesByUser: WHERE userId = ? AND status = ? ORDER BY createdAt DESC
+    // Supports findRecentBatchesByUser: WHERE userId = ? ORDER BY status = 'processing' DESC, createdAt DESC
     userStatusCreatedAtIdx: index('import_batches_user_status_created_at_idx').on(
       t.userId,
       t.status,
@@ -69,6 +80,10 @@ export const importPendingItems = pgTable(
     resolvedTmdbId: integer('resolved_tmdb_id'),
     mediaType: text('media_type'),
     title: text('title'),
+    searchTitle: text('search_title'),
+    year: integer('year'),
+    typeHint: text('type_hint'),
+    alreadyExisted: boolean('already_existed'),
     /** Rating on internal 1-100 scale. */
     rating: integer('rating'),
     /** User's intended watch state from the import source ('completed' | 'planned'). */

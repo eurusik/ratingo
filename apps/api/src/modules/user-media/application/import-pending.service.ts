@@ -17,9 +17,21 @@ import {
   MAX_PENDING_ITEMS_PER_BATCH,
   USER_BATCHES_LIMIT,
 } from '../domain/constants/import-pending.constants';
-import { type ExternalMediaEntry } from '../domain/entities/external-media-entry';
+import { type ExternalMediaEntry, titleSearchFor } from '../domain/entities/external-media-entry';
 import { type ImportBatch } from '../domain/entities/import-batch';
-import { type IImportPendingRepository } from '../domain/repositories/import-pending.repository.interface';
+import {
+  type CreatePendingItemInput,
+  type IImportPendingRepository,
+} from '../domain/repositories/import-pending.repository.interface';
+
+function searchFields(
+  item: ExternalMediaEntry,
+): Pick<CreatePendingItemInput, 'searchTitle' | 'year' | 'typeHint'> {
+  if (item.imdbId || item.tmdbId) return {};
+  const search = titleSearchFor(item);
+  if (!search) return {};
+  return { searchTitle: search.title, year: search.year, typeHint: search.type };
+}
 
 /**
  * Application service for managing import pending batches.
@@ -48,6 +60,7 @@ export class ImportPendingService {
     userId: string,
     source: string,
     items: ExternalMediaEntry[],
+    overwriteExisting = false,
   ): Promise<ImportBatch[]> {
     const batches: ImportBatch[] = [];
 
@@ -56,11 +69,12 @@ export class ImportPendingService {
 
       try {
         const batch = await this.pendingRepo.createBatchWithItems(
-          { userId, source, totalItems: chunk.length },
+          { userId, source, totalItems: chunk.length, overwriteExisting },
           chunk.map((item) => ({
             imdbId: item.imdbId ?? null,
             tmdbId: item.tmdbId ?? null,
             title: item.title ?? null,
+            ...searchFields(item),
             rating: item.rating ?? null,
             state: item.state,
           })),
@@ -108,7 +122,7 @@ export class ImportPendingService {
    * Returns the most recent import batches for a user.
    */
   async getUserBatches(userId: string): Promise<ImportBatch[]> {
-    return this.pendingRepo.findActiveBatchesByUser(userId, USER_BATCHES_LIMIT);
+    return this.pendingRepo.findRecentBatchesByUser(userId, USER_BATCHES_LIMIT);
   }
 
   /**

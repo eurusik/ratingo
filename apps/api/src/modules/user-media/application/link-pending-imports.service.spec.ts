@@ -22,6 +22,8 @@ function makeBatch(overrides: Partial<ImportBatch> = {}): ImportBatch {
     totalItems: 1,
     completedCount: 0,
     failedCount: 0,
+    existingCount: 0,
+    overwriteExisting: false,
     status: 'processing',
     createdAt: new Date(),
     updatedAt: new Date(),
@@ -38,6 +40,9 @@ function makePendingItem(overrides: Partial<ImportPendingItem> = {}): ImportPend
     resolvedTmdbId: 550,
     mediaType: 'movie',
     title: 'Test Movie',
+    searchTitle: null,
+    year: null,
+    typeHint: null,
     rating: 80,
     state: 'completed',
     status: IMPORT_PENDING_STATUS.INGESTING,
@@ -61,7 +66,7 @@ describe('LinkPendingImportsService', () => {
       createPendingItems: jest.fn(),
       createBatchWithItems: jest.fn(),
       findBatchById: jest.fn(),
-      findActiveBatchesByUser: jest.fn(),
+      findRecentBatchesByUser: jest.fn(),
       findPendingByBatchAndStatus: jest.fn(),
       findById: jest.fn(),
       findItemsByResolvedTmdb: jest.fn(),
@@ -152,6 +157,7 @@ describe('LinkPendingImportsService', () => {
         {
           status: IMPORT_PENDING_STATUS.DONE,
           mediaItemId: 'media-uuid-1',
+          alreadyExisted: false,
         },
       );
     });
@@ -213,7 +219,7 @@ describe('LinkPendingImportsService', () => {
       expect(pendingRepo.transitionItemStatus).toHaveBeenCalledWith(
         'item-2',
         IMPORT_PENDING_STATUS.LINKING,
-        { status: IMPORT_PENDING_STATUS.DONE, mediaItemId: 'media-uuid-1' },
+        { status: IMPORT_PENDING_STATUS.DONE, mediaItemId: 'media-uuid-1', alreadyExisted: false },
       );
     });
 
@@ -348,6 +354,7 @@ describe('LinkPendingImportsService', () => {
         {
           status: IMPORT_PENDING_STATUS.DONE,
           mediaItemId: 'media-uuid-1',
+          alreadyExisted: false,
         },
       );
     });
@@ -402,7 +409,21 @@ describe('LinkPendingImportsService', () => {
         {
           status: IMPORT_PENDING_STATUS.DONE,
           mediaItemId: 'media-uuid-1',
+          alreadyExisted: true,
         },
+      );
+    });
+
+    it('imports with the overwrite choice the user made for the batch', async () => {
+      pendingRepo.findItemsByResolvedTmdb.mockResolvedValue([makePendingItem()]);
+      pendingRepo.findBatchById.mockResolvedValue({ ...makeBatch(), overwriteExisting: true });
+
+      await service.linkReadyMedia({ tmdbId: 550, type: 'movie', mediaItemId: 'media-uuid-1' });
+
+      expect(userMediaRepo.bulkImport).toHaveBeenCalledWith(
+        expect.any(String),
+        [expect.objectContaining({ mediaItemId: 'media-uuid-1' })],
+        true,
       );
     });
 
@@ -431,6 +452,7 @@ describe('LinkPendingImportsService', () => {
         {
           status: IMPORT_PENDING_STATUS.DONE,
           mediaItemId: 'media-uuid-1',
+          alreadyExisted: false,
         },
       );
     });
@@ -593,12 +615,12 @@ describe('LinkPendingImportsService', () => {
       expect(pendingRepo.transitionItemStatus).toHaveBeenCalledWith(
         'item-1',
         IMPORT_PENDING_STATUS.LINKING,
-        { status: IMPORT_PENDING_STATUS.DONE, mediaItemId: 'media-a' },
+        { status: IMPORT_PENDING_STATUS.DONE, mediaItemId: 'media-a', alreadyExisted: false },
       );
       expect(pendingRepo.transitionItemStatus).toHaveBeenCalledWith(
         'item-2',
         IMPORT_PENDING_STATUS.LINKING,
-        { status: IMPORT_PENDING_STATUS.DONE, mediaItemId: 'media-b' },
+        { status: IMPORT_PENDING_STATUS.DONE, mediaItemId: 'media-b', alreadyExisted: false },
       );
       expect(pendingRepo.findItemsByResolvedTmdb).not.toHaveBeenCalled();
     });

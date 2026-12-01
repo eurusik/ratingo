@@ -10,7 +10,7 @@ export function HowTo({ source, isDesktop }: { source: ImportSource; isDesktop: 
   const guide = copy.sources[source];
 
   return (
-    <CardDisclosure title={interpolate(copy.files.howTo, { source: guide.name })} isInitiallyOpen>
+    <CardDisclosure title={interpolate(copy.files.howTo, { source: guide.from })} isInitiallyOpen>
       <div className="flex flex-col gap-2.5">
         <p className="rounded-xl bg-default px-3 py-2.5 text-sm leading-snug md:bg-transparent md:p-0 md:text-[15px] md:text-muted">
           {isDesktop ? copy.files.websiteOnly : copy.files.computerOnly}
