@@ -41,8 +41,8 @@ export function anySectionLoads(
 export async function isCatalogFilling(
   sectionSizes: ReadonlyArray<Promise<Loaded<number>>>,
 ): Promise<boolean> {
-  const loaded = (await Promise.all(sectionSizes)).filter((section) => section.ok);
-  return loaded.length > 0 && loaded.every((section) => section.data === 0);
+  const sections = await Promise.all(sectionSizes);
+  return sections.length > 0 && sections.every((section) => section.ok && section.data === 0);
 }
 
 export interface HeroMedia extends TrendingMedia {

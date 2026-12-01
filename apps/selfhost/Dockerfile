@@ -113,6 +113,9 @@ COPY --from=web-build /app/apps/selfhost-setup/dist ./setup-page
 
 COPY --from=launcher-build /app/apps/selfhost/dist ./selfhost
 
+RUN printf '#!/bin/sh\nexec node /app/selfhost/cli.js "$@"\n' > /usr/local/bin/ratingo \
+    && chmod +x /usr/local/bin/ratingo
+
 VOLUME /data
 EXPOSE 8080
 STOPSIGNAL SIGTERM

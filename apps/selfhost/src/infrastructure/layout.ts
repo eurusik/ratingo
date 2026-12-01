@@ -4,6 +4,9 @@ export interface ImageLayout {
   dataDir: string;
   postgresDataDir: string;
   redisDataDir: string;
+  backupsDir: string;
+  restoreRequestFile: string;
+  migrationsJournal: string;
   postgresSocketDir: string;
   apiRootDir: string;
   apiDir: string;
@@ -20,13 +23,17 @@ export const imageLayout = (env: NodeJS.ProcessEnv): ImageLayout => {
   const appDir = env.RATINGO_APP_DIR || '/app';
   const siteDir = join(appDir, 'site');
   const apiRootDir = join(appDir, 'api');
+  const apiDir = join(apiRootDir, 'apps', 'api');
   return {
     dataDir,
     postgresDataDir: join(dataDir, 'postgres'),
     redisDataDir: join(dataDir, 'redis'),
+    backupsDir: join(dataDir, 'backups'),
+    restoreRequestFile: join(dataDir, 'restore-request'),
+    migrationsJournal: join(apiDir, 'drizzle_v2', 'meta', '_journal.json'),
     postgresSocketDir: '/tmp',
     apiRootDir,
-    apiDir: join(apiRootDir, 'apps', 'api'),
+    apiDir,
     apiEntry: 'dist/src/main.js',
     siteEntry: 'apps/storefront/server.js',
     siteDir,
