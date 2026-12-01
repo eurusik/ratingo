@@ -71,24 +71,34 @@ Ratingo я почав робити для себе в листопаді 2025. �
 Потрібен лише Docker:
 
 ```bash
-docker run -d --name ratingo -p 8080:8080 -v ratingo:/data ghcr.io/eurusik/ratingo
+curl -fsSL https://github.com/eurusik/ratingo/releases/latest/download/install.sh | sh
 ```
 
-Відкрий `http://localhost:8080`, і Ratingo сам проведе далі. Знадобиться тільки безкоштовний ключ TMDB: де його взяти, показано просто на сторінці. За кілька хвилин усе наповниться само.
+Коли команда закінчить, відкрий у браузері `http://localhost:8080` і введи код, який вона покаже. Далі Ratingo сам проведе. Знадобиться тільки безкоштовний ключ TMDB: де його взяти, показано просто на сторінці. За кілька хвилин усе наповниться само.
 
-Щоб оновитись:
+<p align="center">
+  <img src=".github/assets/ratingo-terminal.png" width="560" alt="Термінал: ratingo start показує адресу і код, ratingo status каже, що Ratingo працює, ratingo stop зупиняє його" />
+</p>
+
+Потім усе робить `ratingo`:
 
 ```bash
-docker pull ghcr.io/eurusik/ratingo
-docker rm -f ratingo
-docker run -d --name ratingo -p 8080:8080 -v ratingo:/data ghcr.io/eurusik/ratingo
+ratingo update     # оновити
+ratingo backup     # зберегти копію
+ratingo stop       # зупинити
 ```
 
-Твої серіали й оцінки при цьому лишаються на місці.
+Твої серіали й оцінки при оновленні лишаються на місці, а копію бази Ratingo сам робить щоночі.
+
+На Windows поки надійніше так:
+
+```bash
+docker run -d --name ratingo -p 8080:8080 -v ratingo:/data ghcr.io/eurusik/ratingo
+```
 
 Хочеш покопатись у коді? Дивись [CONTRIBUTING.md](CONTRIBUTING.md).
 
-**In English:** Ratingo is an open source (MIT) home page for everything you watch, in Ukrainian: what's out today, whether it's worth your evening, and where you left off. Run it with the command above, open port 8080 and follow the steps. You only need a free TMDB key.
+**In English:** Ratingo is an open source (MIT) home page for everything you watch, in Ukrainian: what's out today, whether it's worth your evening, and where you left off. Run it with the install command above (macOS and Linux; on Windows use the `docker run` line), open the address it prints and follow the steps. You only need a free TMDB key.
 
 ## Зроби своє
 
