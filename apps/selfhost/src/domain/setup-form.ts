@@ -6,6 +6,7 @@ export const SETUP_FORM_FIELDS = [
   'siteUrl',
   'traktClientId',
   'omdbApiKey',
+  'mdblistApiKey',
 ] as const;
 
 export type SetupFormField = (typeof SETUP_FORM_FIELDS)[number];

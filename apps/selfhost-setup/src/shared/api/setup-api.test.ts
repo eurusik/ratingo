@@ -6,6 +6,7 @@ const form: SetupForm = {
   siteUrl: 'http://ratingo.local:8080',
   traktClientId: '',
   omdbApiKey: '',
+  mdblistApiKey: '',
 };
 
 const answer = (status: number, body?: unknown) =>

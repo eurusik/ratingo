@@ -40,7 +40,7 @@ With no settings in `/data`, the launcher logs a one-time setup code (`setup.cod
 
 The setup code is written to the log on purpose: reading the container log is the proof that you own the install. It is useless after setup.
 
-Settings can also come from the environment, which skips the page: `TMDB_API_KEY`, optional `TRAKT_CLIENT_ID`, `OMDB_API_KEY` and `SITE_URL`. A value set in the environment replaces the stored one on every start; values that are not set stay as stored. Secrets are generated once and kept.
+Settings can also come from the environment, which skips the page: `TMDB_API_KEY`, optional `TRAKT_CLIENT_ID`, `OMDB_API_KEY`, `MDBLIST_API_KEY` and `SITE_URL`. A value set in the environment replaces the stored one on every start; values that are not set stay as stored. Secrets are generated once and kept.
 
 ## The launcher page
 

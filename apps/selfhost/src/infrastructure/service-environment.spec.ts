@@ -14,11 +14,15 @@ describe('service environments', () => {
   it('passes optional provider keys to the API only when they are set', () => {
     expect(buildApiEnvironment(settings())).not.toHaveProperty('TRAKT_CLIENT_ID');
     expect(buildApiEnvironment(settings())).not.toHaveProperty('OMDB_API_KEY');
+    expect(buildApiEnvironment(settings())).not.toHaveProperty('MDBLIST_API_KEY');
     expect(
-      buildApiEnvironment(settings({ traktClientId: 'trakt', omdbApiKey: 'omdb' })),
+      buildApiEnvironment(
+        settings({ traktClientId: 'trakt', omdbApiKey: 'omdb', mdblistApiKey: 'mdblist' }),
+      ),
     ).toMatchObject({
       TRAKT_CLIENT_ID: 'trakt',
       OMDB_API_KEY: 'omdb',
+      MDBLIST_API_KEY: 'mdblist',
     });
   });
 
