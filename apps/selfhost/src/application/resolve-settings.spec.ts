@@ -59,15 +59,18 @@ describe('resolveSettings', () => {
     expect(store.write).toHaveBeenCalledWith(settings);
   });
 
-  it('adds an optional key from the environment to stored settings', async () => {
+  it.each([
+    ['OMDB_API_KEY', 'omdbApiKey'],
+    ['MDBLIST_API_KEY', 'mdblistApiKey'],
+  ] as const)('adds %s from the environment to stored settings', async (variable, key) => {
     const { settings } = await resolveSettings({
       store: memoryStore(stored),
-      env: { OMDB_API_KEY: 'env-omdb' },
+      env: { [variable]: 'from-env' },
       randomHex,
       requestSetup: neverAsked,
     });
 
-    expect(settings).toEqual({ ...stored, omdbApiKey: 'env-omdb' });
+    expect(settings).toEqual({ ...stored, [key]: 'from-env' });
   });
 
   it('starts from environment variables alone and generates the secrets once', async () => {

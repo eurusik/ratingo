@@ -62,6 +62,9 @@
     "omdbLabel": "Ключ OMDb",
     "omdbHint": "Додає рейтинги IMDb і Metacritic.",
     "omdbLink": "Отримати ключ OMDb",
+    "mdblistLabel": "Ключ MDBList",
+    "mdblistHint": "Додає рейтинги Rotten Tomatoes.",
+    "mdblistLink": "Отримати ключ MDBList",
     "submit": "Запустити Ratingo"
   },
   "problems": {

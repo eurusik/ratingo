@@ -72,6 +72,7 @@ async function main(logger: Logger): Promise<void> {
       site_url: settings.siteUrl,
       has_trakt: settings.traktClientId !== undefined,
       has_omdb: settings.omdbApiKey !== undefined,
+      has_mdblist: settings.mdblistApiKey !== undefined,
     });
     await stack.start(settings, () => page.close());
   } catch (error) {

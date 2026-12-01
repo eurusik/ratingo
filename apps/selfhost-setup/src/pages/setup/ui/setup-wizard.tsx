@@ -19,6 +19,7 @@ export function SetupWizard({ defaultSiteUrl, onAccepted }: SetupWizardProps) {
     siteUrl: defaultSiteUrl,
     traktClientId: '',
     omdbApiKey: '',
+    mdblistApiKey: '',
   });
 
   const change = (name: SetupFieldName, value: string) =>
