@@ -7,6 +7,7 @@ import {
 import { EXIT, type ExitCode } from '../domain/exit-code';
 import { isUp } from '../domain/install';
 
+import { pullShowingProgress } from './download-image';
 import { explainRuntimeFailure } from './explain-failure';
 import { putPreviousBack } from './interrupted-update';
 import { type Cli, Interrupted, RuntimeFailure } from './ports';
@@ -21,11 +22,15 @@ type UpdateDeps = Pick<
 type Fetched = { status: 'newer'; imageId: string } | { status: 'same' | 'unreachable' | 'absent' };
 
 const fetchNewest = async (
-  { runtime, terminal, messages }: UpdateDeps,
+  deps: UpdateDeps,
   image: string,
   runningImageId: string,
 ): Promise<Fetched> => {
-  const pulled = await terminal.whileWaiting(messages.checkingForUpdate, () => runtime.pull(image));
+  const { runtime, messages } = deps;
+  const pulled = await pullShowingProgress(deps, image, {
+    checking: messages.checkingForUpdate,
+    downloading: messages.downloadingUpdate,
+  });
   const newest = await runtime.imageId(image);
   if (newest === null) return { status: 'absent' };
   if (newest !== runningImageId) return { status: 'newer', imageId: newest };

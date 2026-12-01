@@ -10,6 +10,7 @@ import { type AbortSource } from './interrupt-handling';
 const STAND_IN = `#!/bin/sh
 case "$1" in
   say) echo "args: $*"; echo "setting: $EXTRA_SETTING" ;;
+  pull) echo "a12bd3844df3: Pulling fs layer"; echo "a12bd3844df3: Pull complete" ;;
   fail) echo "no space left on device" >&2; exit 3 ;;
   wait) sleep 30 ;;
 esac
@@ -65,6 +66,15 @@ describe('dockerProcess', () => {
       stdout: 'args: say hello\nsetting: key\n',
       stderr: '',
     });
+  });
+
+  it('hands over the output while the command is still running', async () => {
+    const seen: string[] = [];
+
+    const finished = await docker()(['pull'], { onOutput: (text) => void seen.push(text) });
+
+    expect(seen.join('')).toBe(finished.stdout);
+    expect(finished.stdout).toContain('a12bd3844df3: Pull complete');
   });
 
   it('reports the exit code and what was written to stderr', async () => {
