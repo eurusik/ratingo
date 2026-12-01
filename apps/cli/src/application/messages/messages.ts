@@ -47,6 +47,7 @@ export interface Messages {
   commandUpdateIsManual(version: string): string;
 
   checkingForUpdate: string;
+  downloadingUpdate: string;
   offline: string;
   cannotDownload: string;
   upToDate: string;

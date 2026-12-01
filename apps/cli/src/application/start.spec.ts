@@ -27,6 +27,16 @@ describe('start', () => {
     ]);
   });
 
+  it('shows how much of Ratingo has arrived during the first download', async () => {
+    const cli = testCli();
+    cli.runtime.pulledImageId = 'sha256:new';
+    cli.runtime.pullProgress = [{ done: 2, total: 18 }];
+
+    await cli.perform('start');
+
+    expect(cli.terminal.relabeledTo).toEqual([`${cli.messages.downloading} · 2/18`]);
+  });
+
   it('greets with the wordmark only on the very first start', async () => {
     const cli = testCli();
     cli.runtime.pulledImageId = 'sha256:new';

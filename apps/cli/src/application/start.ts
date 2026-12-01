@@ -2,6 +2,7 @@ import { planNewInstall, portOf } from '../domain/container-plan';
 import { EXIT, type ExitCode } from '../domain/exit-code';
 import { type Install, isUp } from '../domain/install';
 
+import { pullShowingProgress } from './download-image';
 import { explainRuntimeFailure } from './explain-failure';
 import { type Cli, RuntimeFailure } from './ports';
 import { readInstall, waitUntilSettled } from './read-install';
@@ -20,16 +21,11 @@ type StartDeps = Pick<
   | 'interruptions'
 >;
 
-const downloadIfAbsent = async ({
-  runtime,
-  config,
-  terminal,
-  messages,
-}: StartDeps): Promise<boolean> => {
+const downloadIfAbsent = async (deps: StartDeps): Promise<boolean> => {
+  const { runtime, config, terminal, messages } = deps;
   if ((await runtime.imageId(config.image)) !== null) return true;
-  if (await terminal.whileWaiting(messages.downloading, () => runtime.pull(config.image))) {
-    return true;
-  }
+  const labels = { checking: messages.downloading, downloading: messages.downloading };
+  if (await pullShowingProgress(deps, config.image, labels)) return true;
   terminal.problem(messages.cannotDownload);
   return false;
 };

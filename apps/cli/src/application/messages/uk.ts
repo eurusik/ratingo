@@ -78,6 +78,7 @@ export const uk: Messages = {
     `Вийшов новіший Ratingo CLI (${version}). Щоб оновити його, виконай ще раз: ${INSTALL_COMMAND}`,
 
   checkingForUpdate: 'Перевіряю, чи є нова версія',
+  downloadingUpdate: 'Завантажую нову версію',
   offline: 'Не вдалося перевірити нову версію (немає інтернету?). Лишаю ту, що є.',
   cannotDownload: 'Не вдалося завантажити Ratingo. Перевір інтернет і спробуй ще раз.',
   upToDate: 'У тебе вже найновіша версія.',

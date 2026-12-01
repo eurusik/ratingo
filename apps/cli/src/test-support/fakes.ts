@@ -10,6 +10,7 @@ import {
   type ContainerRuntime,
   Interrupted,
   type Interruptions,
+  type PullProgress,
   RefusedByRatingo,
   type RunningRatingo,
   type RuntimeAvailability,
@@ -37,6 +38,7 @@ export class FakeRuntime implements ContainerRuntime {
   available: RuntimeAvailability = 'ready';
   logText = '';
   pullSucceeds = true;
+  pullProgress: PullProgress[] = [];
   pulledImageId: string | null = null;
   createFailure: RuntimeFailureReason | null = null;
   startFailure: RuntimeFailureReason | null = null;
@@ -104,8 +106,9 @@ export class FakeRuntime implements ContainerRuntime {
     this.containers.set(to, container);
   };
 
-  pull = async (image: string): Promise<boolean> => {
+  pull = async (image: string, onProgress?: (progress: PullProgress) => void): Promise<boolean> => {
     this.calls.push(`pull ${image}`);
+    this.pullProgress.forEach((progress) => onProgress?.(progress));
     if (this.pullSucceeds && this.pulledImageId !== null) {
       this.images.set(image, this.pulledImageId);
     }
@@ -177,6 +180,7 @@ export class FakeTerminal implements Terminal {
   readonly questions: string[] = [];
   readonly cards: Card[] = [];
   readonly waitedFor: string[] = [];
+  readonly relabeledTo: string[] = [];
   readonly helpVersions: Array<string | null> = [];
   readonly standings: Array<Standing | null> = [];
   readonly welcomes: Array<string | null> = [];
@@ -213,9 +217,12 @@ export class FakeTerminal implements Terminal {
     return this.answer;
   };
 
-  whileWaiting = <T>(label: string, work: () => Promise<T>): Promise<T> => {
+  whileWaiting = <T>(
+    label: string,
+    work: (relabel: (label: string) => void) => Promise<T>,
+  ): Promise<T> => {
     this.waitedFor.push(label);
-    return work();
+    return work((next) => void this.relabeledTo.push(next));
   };
 }
 
