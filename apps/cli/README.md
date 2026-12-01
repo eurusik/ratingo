@@ -62,6 +62,7 @@ In a terminal the command looks like the site. The colors are the tokens of the 
 
 - The main result is a card with rounded corners: the brand mark and name, a state badge (`працює`, `лишився один крок`), then labelled rows such as the address, the version or the setup code.
 - Lines carry a mark that differs in shape, not only in color: `✔` done, `●` a step, `✖` a problem.
+- `ratingo` and `ratingo help` open with the RATINGO wordmark in two blues, `CLI` and the version of the command under it, and one line on how Ratingo stands right now (`● працює · http://localhost:8080`, or what to run when it does not). The wordmark is revealed left to right in about a third of a second. The standing is read from Docker while the wordmark draws and is dropped if Docker takes longer than a second; it is never read when the output is not a terminal. The same wordmark greets the very first `ratingo start`, on stderr.
 - Waiting shows an animated spinner on stderr; nothing is left behind when it ends.
 - Links and commands to run next are in the accent color.
 
@@ -73,7 +74,8 @@ What the terminal can show is decided once, in `infrastructure/terminal-look.ts`
 | `NO_COLOR` is set                                           | no colors; marks and cards stay             |
 | `COLORTERM` is not `truecolor`/`24bit`                      | the nearest of the terminal's own 16 colors |
 | Windows outside Windows Terminal and VS Code, or locale `C` | ASCII marks and box corners                 |
-| `--quiet`                                                   | no steps and no spinner                     |
+| the terminal is narrower than 58 columns                    | one title line instead of the wordmark      |
+| `--quiet`                                                   | no steps, no spinner, no greeting           |
 
 When stdout is not a terminal, `backup` prints the bare path and `version` the bare number, so `file=$(ratingo backup)` works.
 
@@ -149,7 +151,8 @@ src/infrastructure   docker-process    spawns `docker`, cuts short only what is 
                                        exchange with us
                      downloaded-releases, build-info   the newer command and what this one is
                      interrupt-handling  the flag behind Interruptions
-                     node-terminal, terminal-look, terminal-style, terminal-card
+                     node-terminal, terminal-look, terminal-style, terminal-card,
+                     terminal-banner
                      node-host, host-paths   files, clock, where the command lives
 src/main.ts          wires them and maps the result to an exit code
 src/test-support     the in-memory runtime, Ratingo and terminal, a scripted `docker`

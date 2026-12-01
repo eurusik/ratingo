@@ -1,5 +1,5 @@
 import { EXIT } from '../domain/exit-code';
-import { IMAGE, testCli } from '../test-support/fakes';
+import { COMMAND_VERSION, IMAGE, testCli } from '../test-support/fakes';
 
 describe('start', () => {
   it('downloads, creates the container and shows the setup code on a new computer', async () => {
@@ -25,6 +25,25 @@ describe('start', () => {
     expect(cli.terminal.results).toEqual([
       cli.messages.needsSetup('http://localhost:9000', 'ABCD2345'),
     ]);
+  });
+
+  it('greets with the wordmark only on the very first start', async () => {
+    const cli = testCli();
+    cli.runtime.pulledImageId = 'sha256:new';
+
+    await cli.perform('start');
+    await cli.perform('start');
+
+    expect(cli.terminal.welcomes).toEqual([COMMAND_VERSION]);
+  });
+
+  it('does not greet an install that did not come up', async () => {
+    const cli = testCli();
+    cli.runtime.pulledImageId = 'sha256:new';
+    cli.ratingo.currentPhase = 'starting';
+
+    expect(await cli.perform('start')).toBe(EXIT.NOT_READY);
+    expect(cli.terminal.welcomes).toEqual([]);
   });
 
   it('points at the logs when the setup page is up but its code is not found', async () => {

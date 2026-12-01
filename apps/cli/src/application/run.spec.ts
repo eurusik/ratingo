@@ -1,5 +1,5 @@
 import { EXIT } from '../domain/exit-code';
-import { testCli } from '../test-support/fakes';
+import { COMMAND_VERSION, testCli } from '../test-support/fakes';
 
 import { Interrupted, RuntimeFailure } from './ports';
 
@@ -18,6 +18,7 @@ describe('runCommand', () => {
 
     expect(await cli.perform('--help')).toBe(EXIT.DONE);
     expect(cli.terminal.results).toEqual([cli.messages.help]);
+    expect(cli.terminal.helpVersions).toEqual([COMMAND_VERSION]);
   });
 
   it.each([

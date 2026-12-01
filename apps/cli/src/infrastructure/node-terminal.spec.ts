@@ -1,7 +1,7 @@
 import { PassThrough } from 'node:stream';
 
-import { type Card } from '../application/ports';
-import { UNPAINTED_LOOK } from '../test-support/looks';
+import { type Card, type HelpHeading, type Standing } from '../application/ports';
+import { FULL_LOOK, UNPAINTED_LOOK } from '../test-support/looks';
 import { withoutStyling } from '../test-support/styling';
 
 import { NodeTerminal } from './node-terminal';
@@ -12,6 +12,8 @@ const CARD: Card = {
   rows: [['Address', 'http://localhost:8080']],
 };
 const CTRL_C = '\u0003';
+const HIDE_CURSOR = '\u001b[?25l';
+const CURSOR_UP = '\u001b[7A';
 const SHOW_CURSOR = '\u001b[?25h';
 const CLEAN_LINE = `\r\u001b[2K${SHOW_CURSOR}`;
 
@@ -20,6 +22,7 @@ interface Scene {
   quiet?: boolean;
   stdinIsTTY?: boolean;
   readsKeys?: boolean;
+  columns?: number;
 }
 
 const terminalWith = ({
@@ -27,11 +30,15 @@ const terminalWith = ({
   quiet = false,
   stdinIsTTY = false,
   readsKeys = false,
+  columns = 100,
 }: Scene = {}) => {
   const written = { stdout: '', stderr: '' };
   const interruptions: string[] = [];
-  const stdout = new PassThrough().on('data', (chunk: Buffer) => (written.stdout += chunk));
-  const stderr = Object.assign(new PassThrough(), { isTTY: readsKeys }).on(
+  const stdout = Object.assign(new PassThrough(), { columns }).on(
+    'data',
+    (chunk: Buffer) => (written.stdout += chunk),
+  );
+  const stderr = Object.assign(new PassThrough(), { isTTY: readsKeys, columns }).on(
     'data',
     (chunk: Buffer) => (written.stderr += chunk),
   );
@@ -44,6 +51,13 @@ const terminalWith = ({
   });
   return { terminal, written, stdin, interruptions };
 };
+
+const RUNNING: Standing = { tone: 'good', label: 'running', pointer: 'http://localhost:8080' };
+
+const heading = (commandVersion: string | null, standing: Standing | null = null): HelpHeading => ({
+  commandVersion,
+  standing: async () => standing,
+});
 
 describe('NodeTerminal', () => {
   it('writes results to stdout and everything else to stderr', () => {
@@ -81,15 +95,107 @@ describe('NodeTerminal', () => {
     expect(shown.written.stdout).toContain('http://localhost:8080');
   });
 
-  it('leaves the help untouched for a program and gives it a title mark for a person', () => {
-    const piped = terminalWith();
-    const shown = terminalWith({ look: UNPAINTED_LOOK });
+  describe('help', () => {
+    it('gives a program one plain title line and the text as it is', async () => {
+      const piped = terminalWith();
 
-    piped.terminal.help('Ratingo\n\nUsage:');
-    shown.terminal.help('Ratingo\n\nUsage:');
+      await piped.terminal.help('Usage:', heading('2.4.2'));
 
-    expect(piped.written.stdout).toBe('Ratingo\n\nUsage:\n');
-    expect(shown.written.stdout).toBe('▶ Ratingo\n\nUsage:\n');
+      expect(piped.written.stdout).toBe('Ratingo CLI 2.4.2\n\nUsage:\n');
+    });
+
+    it('draws the wordmark above the help for a person, without moving when colors are off', async () => {
+      const shown = terminalWith({ look: UNPAINTED_LOOK });
+
+      await shown.terminal.help('Usage:', heading('2.4.2'));
+
+      const lines = shown.written.stdout
+        .replaceAll(HIDE_CURSOR, '')
+        .replaceAll(SHOW_CURSOR, '')
+        .split('\n');
+      expect(lines[0]).toBe('  ██████╗  █████╗ ████████╗██╗███╗   ██╗ ██████╗  ██████╗ ');
+      expect(lines[6]).toBe('  CLI 2.4.2');
+      expect(lines.slice(7)).toEqual(['', 'Usage:', '']);
+      expect(shown.written.stdout).not.toContain(CURSOR_UP);
+    });
+
+    it('reveals the wordmark in place when there are colors, and leaves the cursor visible', async () => {
+      const shown = terminalWith({ look: FULL_LOOK });
+
+      await shown.terminal.help('Usage:', heading(null));
+
+      expect(shown.written.stdout.split(CURSOR_UP).length).toBeGreaterThan(2);
+      expect(shown.written.stdout.indexOf(HIDE_CURSOR)).toBe(0);
+      expect(shown.written.stdout).toContain(SHOW_CURSOR);
+      expect(withoutStyling(shown.written.stdout).endsWith('  CLI\n\nUsage:\n')).toBe(true);
+    });
+
+    it('puts the standing of Ratingo between the wordmark and the help', async () => {
+      const shown = terminalWith({ look: UNPAINTED_LOOK });
+
+      await shown.terminal.help('Usage:', heading('2.4.2', RUNNING));
+
+      const lines = shown.written.stdout
+        .replaceAll(HIDE_CURSOR, '')
+        .replaceAll(SHOW_CURSOR, '')
+        .split('\n');
+      expect(lines.slice(6)).toEqual([
+        '  CLI 2.4.2',
+        '',
+        '  ● running · http://localhost:8080',
+        '',
+        'Usage:',
+        '',
+      ]);
+    });
+
+    it('does not even look at Ratingo for a program', async () => {
+      const piped = terminalWith();
+      let looked = false;
+
+      await piped.terminal.help('Usage:', {
+        commandVersion: '2.4.2',
+        standing: async () => {
+          looked = true;
+          return RUNNING;
+        },
+      });
+
+      expect(looked).toBe(false);
+      expect(piped.written.stdout).toBe('Ratingo CLI 2.4.2\n\nUsage:\n');
+    });
+
+    it('falls back to one line in a narrow terminal', async () => {
+      const shown = terminalWith({ look: UNPAINTED_LOOK, columns: 40 });
+
+      await shown.terminal.help('Usage:', heading('2.4.2'));
+
+      expect(shown.written.stdout.replaceAll(HIDE_CURSOR, '').replaceAll(SHOW_CURSOR, '')).toBe(
+        '▶ Ratingo CLI 2.4.2\n\nUsage:\n',
+      );
+    });
+  });
+
+  describe('welcome', () => {
+    it('draws the wordmark on stderr, so the result on stdout stays clean', async () => {
+      const shown = terminalWith({ look: UNPAINTED_LOOK });
+
+      await shown.terminal.welcome('2.4.2');
+
+      expect(shown.written.stdout).toBe('');
+      expect(shown.written.stderr).toContain('██████╗');
+    });
+
+    it.each([
+      ['the output is not a terminal', {}],
+      ['it was asked to be quiet', { look: UNPAINTED_LOOK, quiet: true }],
+    ])('says nothing when %s', async (_case, scene) => {
+      const shown = terminalWith(scene);
+
+      await shown.terminal.welcome('2.4.2');
+
+      expect(shown.written.stderr).toBe('');
+    });
   });
 
   it('keeps progress notes to itself when quiet, but never a problem', () => {

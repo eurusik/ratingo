@@ -3,6 +3,8 @@ import {
   BackupNotLocated,
   type Card,
   type Cli,
+  type HelpHeading,
+  type Standing,
   type CommandReleases,
   type CommandReplacement,
   type ContainerRuntime,
@@ -175,6 +177,9 @@ export class FakeTerminal implements Terminal {
   readonly questions: string[] = [];
   readonly cards: Card[] = [];
   readonly waitedFor: string[] = [];
+  readonly helpVersions: Array<string | null> = [];
+  readonly standings: Array<Standing | null> = [];
+  readonly welcomes: Array<string | null> = [];
   answer: string | null = null;
 
   result = (line: string, plainValue?: string): void => {
@@ -187,7 +192,15 @@ export class FakeTerminal implements Terminal {
     this.results.push(plainLine);
   };
 
-  help = (text: string): void => void this.results.push(text);
+  help = async (text: string, heading: HelpHeading): Promise<void> => {
+    this.helpVersions.push(heading.commandVersion);
+    this.standings.push(await heading.standing());
+    this.results.push(text);
+  };
+
+  welcome = async (commandVersion: string | null): Promise<void> => {
+    this.welcomes.push(commandVersion);
+  };
 
   text = (body: string): void => void this.results.push(body);
 
@@ -288,6 +301,7 @@ export const testCli = (options: Partial<Options> = {}, shell: Environment = {})
     clock: {
       now: () => new Date(NOW.getTime() + secondsSlept(cli) * MS_PER_SECOND),
       sleep: async (seconds) => void cli.slept.push(seconds),
+      within: (_seconds, work) => work(),
     },
     interruptions: new FakeInterruptions(),
     perform: (...args) => runCommand(cli, { ...parseInvocation(args), options: cli.options }),

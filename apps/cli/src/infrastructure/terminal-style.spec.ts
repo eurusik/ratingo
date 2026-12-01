@@ -53,14 +53,12 @@ describe('marked lines', () => {
 });
 
 describe('help', () => {
-  const help = 'Ratingo at home\n\nUsage:\n  ratingo start      start it\n  -y, --yes        skip';
+  const help = 'Usage:\n  ratingo start      start it\n  -y, --yes        skip';
 
   it('styles the help without changing a single word of it', () => {
     fc.assert(
       fc.property(anyDecoratedLook, (look) => {
-        const [title, ...rest] = withoutStyling(styledHelp(look, help)).split('\n');
-        expect(title.endsWith('Ratingo at home')).toBe(true);
-        expect(rest.join('\n')).toBe(help.split('\n').slice(1).join('\n'));
+        expect(withoutStyling(styledHelp(look, help))).toBe(help);
       }),
     );
   });
