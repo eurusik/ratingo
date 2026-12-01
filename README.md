@@ -68,27 +68,51 @@ Ratingo я почав робити для себе в листопаді 2025. �
 
 ## Підняти в себе
 
-Потрібен лише Docker:
+**1. Постав Docker**, якщо його ще немає: [docs.docker.com/get-docker](https://docs.docker.com/get-docker/). Запусти його.
+
+**2. Встав у термінал одну команду:**
+
+```bash
+curl -fsSL https://github.com/eurusik/ratingo/releases/latest/download/install.sh | sh
+```
+
+Вона завантажить Ratingo і запустить його. Наприкінці покаже адресу і код:
+
+<p align="center">
+  <img src=".github/assets/ratingo-terminal.png" width="460" alt="Термінал: ratingo start показує адресу http://localhost:8080 і код для входу" />
+</p>
+
+**3. Відкрий `http://localhost:8080`** і введи цей код. Ratingo попросить безкоштовний ключ TMDB і покаже, де його взяти.
+
+Усе. За кілька хвилин каталог наповниться сам.
+
+### Ratingo CLI
+
+У Ratingo є свій CLI. Напиши в терміналі `ratingo` і далі, що зробити.
+
+Оновити до нової версії:
+
+```bash
+ratingo update
+```
+
+Зберегти копію всього, що ти відмітив:
+
+```bash
+ratingo backup
+```
+
+Серіали й оцінки при оновленні лишаються на місці, а копію бази Ratingo сам робить щоночі.
+
+На Windows CLI ще не перевірений. Там замість кроку 2:
 
 ```bash
 docker run -d --name ratingo -p 8080:8080 -v ratingo:/data ghcr.io/eurusik/ratingo
 ```
-
-Відкрий `http://localhost:8080`, і Ratingo сам проведе далі. Знадобиться тільки безкоштовний ключ TMDB: де його взяти, показано просто на сторінці. За кілька хвилин усе наповниться само.
-
-Щоб оновитись:
-
-```bash
-docker pull ghcr.io/eurusik/ratingo
-docker rm -f ratingo
-docker run -d --name ratingo -p 8080:8080 -v ratingo:/data ghcr.io/eurusik/ratingo
-```
-
-Твої серіали й оцінки при цьому лишаються на місці.
 
 Хочеш покопатись у коді? Дивись [CONTRIBUTING.md](CONTRIBUTING.md).
 
-**In English:** Ratingo is an open source (MIT) home page for everything you watch, in Ukrainian: what's out today, whether it's worth your evening, and where you left off. Run it with the command above, open port 8080 and follow the steps. You only need a free TMDB key.
+**In English:** Ratingo is an open source (MIT) home page for everything you watch, in Ukrainian: what's out today, whether it's worth your evening, and where you left off. Install Docker, run the install command above (macOS and Linux; on Windows use the `docker run` line), open the address it prints and follow the steps. You only need a free TMDB key.
 
 ## Зроби своє
 

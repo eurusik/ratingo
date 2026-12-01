@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 
 import { type SetupPrompt } from './application/ports';
 import { resolveSettings } from './application/resolve-settings';
+import { backupSettingsFrom } from './domain/backup';
 import { PUBLIC_PORT } from './domain/runtime';
 import { SETUP_CODE_LENGTH, setupCodeFrom } from './domain/setup-code';
 import { JsonLogger, type Logger } from './infrastructure/json-logger';
@@ -49,7 +50,12 @@ const installShutdownHandlers = (stack: Stack, page: LauncherPage, logger: Logge
 
 async function main(logger: Logger): Promise<void> {
   const layout = imageLayout(process.env);
-  const stack = new Stack(layout, serviceAccountFor(process.getuid?.(), process.env), logger);
+  const stack = new Stack(
+    layout,
+    serviceAccountFor(process.getuid?.(), process.env),
+    logger,
+    backupSettingsFrom(process.env),
+  );
   const page = new LauncherPage(await loadStaticAssets(layout.setupPageDir), logger);
   installShutdownHandlers(stack, page, logger);
   await page.listen(PUBLIC_PORT);

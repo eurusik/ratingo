@@ -1,0 +1,78 @@
+import { planNewInstall, portOf } from '../domain/container-plan';
+import { EXIT, type ExitCode } from '../domain/exit-code';
+import { type Install } from '../domain/install';
+
+import { explainRuntimeFailure } from './explain-failure';
+import { type Cli, RuntimeFailure } from './ports';
+import { readInstall, waitUntilSettled } from './read-install';
+import { reportInstall } from './report-install';
+
+type StartDeps = Pick<
+  Cli,
+  | 'runtime'
+  | 'ratingo'
+  | 'config'
+  | 'terminal'
+  | 'messages'
+  | 'shell'
+  | 'command'
+  | 'clock'
+  | 'interruptions'
+>;
+
+const downloadIfAbsent = async ({
+  runtime,
+  config,
+  terminal,
+  messages,
+}: StartDeps): Promise<boolean> => {
+  if ((await runtime.imageId(config.image)) !== null) return true;
+  if (await terminal.whileWaiting(messages.downloading, () => runtime.pull(config.image))) {
+    return true;
+  }
+  terminal.problem(messages.cannotDownload);
+  return false;
+};
+
+const installFresh = async (deps: StartDeps): Promise<boolean> => {
+  const { runtime, config, terminal, messages, shell, interruptions } = deps;
+  if (!(await downloadIfAbsent(deps))) return false;
+  interruptions.checkpoint();
+  terminal.note(messages.starting);
+  const plan = planNewInstall(config, shell);
+  try {
+    await runtime.create(plan);
+    return true;
+  } catch (error) {
+    if (!(error instanceof RuntimeFailure)) throw error;
+    explainRuntimeFailure(deps, error, { port: plan.port, canBeChosen: true });
+    if (await runtime.describe(config.containerName)) await runtime.remove(config.containerName);
+    return false;
+  }
+};
+
+const startStopped = async (deps: StartDeps, { container }: Install): Promise<boolean> => {
+  const { runtime, config, terminal, messages } = deps;
+  terminal.note(messages.starting);
+  try {
+    await runtime.start(config.containerName);
+    return true;
+  } catch (error) {
+    if (!(error instanceof RuntimeFailure)) throw error;
+    explainRuntimeFailure(deps, error, { port: portOf(config, container), canBeChosen: false });
+    return false;
+  }
+};
+
+const suggestPath = ({ command, terminal, messages }: StartDeps): void => {
+  if (!command.isOnPath) terminal.note(messages.notOnPath(command.path, command.folder));
+};
+
+export const start = async (deps: StartDeps): Promise<ExitCode> => {
+  const install = await readInstall(deps);
+  if (install.state === 'missing' && !(await installFresh(deps))) return EXIT.FAILED;
+  if (install.state === 'stopped' && !(await startStopped(deps, install))) return EXIT.FAILED;
+  const exitCode = await reportInstall(deps, await waitUntilSettled(deps));
+  suggestPath(deps);
+  return exitCode;
+};

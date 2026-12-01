@@ -5,13 +5,12 @@ import { join } from 'node:path';
 import { LOOPBACK, POSTGRES_DATABASE, POSTGRES_PORT, POSTGRES_USER } from '../domain/runtime';
 
 import { captureOutput, type ProcessSpec, runToCompletion } from './command';
-import { giveTo, isMissing, pathExists } from './files';
+import { giveTo, isMissing, OWNER_ONLY_FILE, pathExists } from './files';
 import { type Logger } from './json-logger';
 import { type ImageLayout } from './layout';
 import { type ServiceAccount } from './service-account';
 import { commandSucceeds, type Probe } from './readiness';
 
-const OWNER_ONLY = 0o600;
 const MAINTENANCE_DATABASE = 'postgres';
 const VERSION_FILE = 'PG_VERSION';
 const INITIALIZING_SUFFIX = '.initializing';
@@ -65,7 +64,7 @@ export const initPostgres = async (
 
   await rm(staging, { recursive: true, force: true });
   await removeEmptyDir(target);
-  await writeFile(passwordFile, password, { mode: OWNER_ONLY });
+  await writeFile(passwordFile, password, { mode: OWNER_ONLY_FILE });
   await giveTo(account, passwordFile);
   try {
     await runToCompletion(
@@ -126,7 +125,7 @@ export const postgresProcess = (layout: ImageLayout, account: ServiceAccount): P
   ...account,
 });
 
-const connectionArgs = (layout: ImageLayout) => [
+export const connectionArgs = (layout: ImageLayout, database = MAINTENANCE_DATABASE) => [
   '-h',
   layout.postgresSocketDir,
   '-p',
@@ -134,17 +133,22 @@ const connectionArgs = (layout: ImageLayout) => [
   '-U',
   POSTGRES_USER,
   '-d',
-  MAINTENANCE_DATABASE,
+  database,
 ];
 
 export const postgresReady = (layout: ImageLayout): Probe =>
   commandSucceeds('pg_isready', connectionArgs(layout));
 
-const queryScalar = (layout: ImageLayout, account: ServiceAccount, sql: string): Promise<string> =>
+export const queryScalar = (
+  layout: ImageLayout,
+  account: ServiceAccount,
+  sql: string,
+  database = MAINTENANCE_DATABASE,
+): Promise<string> =>
   captureOutput({
     name: 'psql',
     command: 'psql',
-    args: [...connectionArgs(layout), '-tAc', sql],
+    args: [...connectionArgs(layout, database), '-tAc', sql],
     ...account,
   });
 

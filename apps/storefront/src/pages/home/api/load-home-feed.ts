@@ -86,18 +86,32 @@ async function sized<T>(
 
 const listSize = (list: readonly unknown[]) => list.length;
 
-export function feedSectionSizes(feed: HomeFeed): Array<Promise<Loaded<number>>> {
+interface SectionSize {
+  size: Promise<Loaded<number>>;
+  decidesOutage: boolean;
+}
+
+function sectionSizes(feed: HomeFeed): SectionSize[] {
   return [
-    sized(feed.hero, listSize),
-    sized(feed.trending, ({ shows, movies }) => shows.length + movies.length),
-    sized(feed.newEpisodes, listSize),
-    sized(feed.nowPlaying, listSize),
-    sized(feed.newOnDigital, listSize),
-    sized(feed.premieres, listSize),
-    sized(feed.upcoming, listSize),
+    { decidesOutage: true, size: sized(feed.hero, listSize) },
+    {
+      decidesOutage: true,
+      size: sized(feed.trending, ({ shows, movies }) => shows.length + movies.length),
+    },
+    { decidesOutage: true, size: sized(feed.newEpisodes, listSize) },
+    { decidesOutage: true, size: sized(feed.nowPlaying, listSize) },
+    { decidesOutage: true, size: sized(feed.newOnDigital, listSize) },
+    { decidesOutage: false, size: sized(feed.premieres, listSize) },
+    { decidesOutage: false, size: sized(feed.upcoming, listSize) },
   ];
 }
 
+export function feedSectionSizes(feed: HomeFeed): Array<Promise<Loaded<number>>> {
+  return sectionSizes(feed).map((section) => section.size);
+}
+
 export function feedSections(feed: HomeFeed): Array<Promise<Loaded<unknown>>> {
-  return [feed.hero, feed.trending, feed.newEpisodes, feed.nowPlaying, feed.newOnDigital];
+  return sectionSizes(feed)
+    .filter((section) => section.decidesOutage)
+    .map((section) => section.size);
 }

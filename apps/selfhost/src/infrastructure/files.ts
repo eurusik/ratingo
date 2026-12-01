@@ -2,6 +2,9 @@ import { access, chown } from 'node:fs/promises';
 
 import { type ServiceAccount } from './service-account';
 
+export const OWNER_ONLY_FILE = 0o600;
+export const OWNER_ONLY_DIR = 0o700;
+
 export const isMissing = (error: unknown): boolean =>
   (error as NodeJS.ErrnoException | null)?.code === 'ENOENT';
 

@@ -1,0 +1,77 @@
+name: CLI
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/cli.yml
+      - apps/cli/**
+
+concurrency:
+  group: cli-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  binaries:
+    name: binaries
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Build the programs
+        env:
+          ONLY: ${{ github.event_name == 'pull_request' && 'ratingo-linux-x64' || '' }}
+        run: node apps/cli/scripts/build-binaries.mjs $ONLY
+
+      - name: Run the Linux program
+        working-directory: apps/cli/dist/bin
+        run: |
+          RATINGO_LANG=en ./ratingo-linux-x64 --help
+          status=0
+          RATINGO_LANG=en ./ratingo-linux-x64 status || status=$?
+          if [[ "$status" != "3" ]]; then
+            echo "::error::expected exit code 3 from status on a machine without Ratingo, got $status"
+            exit 1
+          fi
+
+      - name: Keep the programs for the release job
+        if: github.event_name == 'release'
+        run: cp apps/cli/install.sh apps/cli/dist/bin/install.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: github.event_name == 'release'
+        with:
+          name: ratingo-programs
+          path: apps/cli/dist/bin/
+          if-no-files-found: error
+          retention-days: 1
+
+  release:
+    name: attach to the release
+    if: github.event_name == 'release'
+    needs: binaries
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --name ratingo-programs --dir programs
+          gh release upload "$RELEASE_TAG" programs/* --clobber
