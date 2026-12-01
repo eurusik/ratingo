@@ -1,4 +1,8 @@
-import { type ContainerRuntime, type RuntimeAvailability } from '../application/ports';
+import {
+  type ContainerRuntime,
+  type PullProgress,
+  type RuntimeAvailability,
+} from '../application/ports';
 import { type ContainerDescription, type ContainerPlan } from '../domain/container-plan';
 
 import { removeArguments, runArguments, stopArguments } from './docker-arguments';
@@ -9,6 +13,7 @@ import {
   saysPermissionDenied,
 } from './docker-output';
 import { failureOf, mustSucceed, type RunDocker } from './docker-process';
+import { pullProgressReader } from './docker-pull-progress';
 
 const SERVER_VERSION = ['version', '--format', '{{.Server.Version}}'];
 
@@ -61,8 +66,11 @@ export class DockerCli implements ContainerRuntime {
     await mustSucceed(this.run, ['rename', from, to]);
   }
 
-  async pull(image: string): Promise<boolean> {
-    const pulled = await this.run(['pull', image], { abortable: true });
+  async pull(image: string, onProgress?: (progress: PullProgress) => void): Promise<boolean> {
+    const pulled = await this.run(['pull', image], {
+      abortable: true,
+      onOutput: onProgress && pullProgressReader(onProgress),
+    });
     if (pulled.exitCode === 0) return true;
     const failure = failureOf(pulled);
     if (failure.reason === 'disk-full') throw failure;

@@ -78,6 +78,7 @@ export const en: Messages = {
   versionUnknown: 'Ratingo is installed, but the image does not say which version.',
 
   checkingForUpdate: 'Checking for a new version',
+  downloadingUpdate: 'Downloading the new version',
   offline: 'Could not check for a new version (no internet?). Keeping the one you have.',
   cannotDownload: 'Could not download Ratingo. Check the internet and try again.',
   upToDate: 'You already have the newest version.',

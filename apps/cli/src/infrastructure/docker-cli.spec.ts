@@ -1,7 +1,8 @@
-import { RuntimeFailure } from '../application/ports';
+import { type PullProgress, RuntimeFailure } from '../application/ports';
 import { failing, scriptedDocker } from '../test-support/scripted-docker';
 
 import { DockerCli } from './docker-cli';
+import { type RunDocker } from './docker-process';
 
 const PLAN = {
   name: 'ratingo',
@@ -96,6 +97,20 @@ describe('DockerCli', () => {
       false,
       false,
     ]);
+  });
+
+  it('passes on how much of the image has arrived while it downloads', async () => {
+    const reports: PullProgress[] = [];
+    const docker = scriptedDocker();
+    const run: RunDocker = async (args, options) => {
+      options?.onOutput?.('a12bd3844df3: Already exists\nb34cd5866e04: Pulling fs layer\n');
+      return docker.run(args, options);
+    };
+
+    expect(await new DockerCli(run).pull(PLAN.image, (progress) => reports.push(progress))).toBe(
+      true,
+    );
+    expect(reports).toEqual([{ done: 1, total: 2 }]);
   });
 
   it('reports a failed download without throwing', async () => {

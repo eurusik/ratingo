@@ -42,9 +42,11 @@ const pause = (milliseconds: number): Promise<void> =>
   });
 const NEW_LINE = '\n';
 const NO_ANSWER = '';
+const KEEP_LABEL = (): void => undefined;
 
 export class NodeTerminal implements Terminal {
   private spinner: NodeJS.Timeout | null = null;
+  private spinnerLabel = '';
   private unveiling: OutputStream | null = null;
 
   constructor(private readonly setup: TerminalSetup) {}
@@ -110,10 +112,17 @@ export class NodeTerminal implements Terminal {
     });
   }
 
-  async whileWaiting<T>(label: string, work: () => Promise<T>): Promise<T> {
-    this.spin(label);
+  async whileWaiting<T>(
+    label: string,
+    work: (relabel: (label: string) => void) => Promise<T>,
+  ): Promise<T> {
+    const relabel = this.spin(label)
+      ? (next: string) => {
+          this.spinnerLabel = next;
+        }
+      : KEEP_LABEL;
     try {
-      return await work();
+      return await work(relabel);
     } finally {
       this.release();
     }
@@ -164,18 +173,20 @@ export class NodeTerminal implements Terminal {
     this.setup.streams.stderr.write(`${shown}${NEW_LINE}`);
   }
 
-  private spin(label: string): void {
+  private spin(label: string): boolean {
     const look = this.setup.looks.stderr;
     const { stderr } = this.setup.streams;
-    if (this.setup.quiet || !look.decorated || this.spinner) return;
+    if (this.setup.quiet || !look.decorated || this.spinner) return false;
     const frames = symbolsOf(look).spinner;
     let frame = 0;
+    this.spinnerLabel = label;
     const draw = (): void => {
-      stderr.write(`${CLEAR_LINE}${spinning(look, frames[frame], label)}`);
+      stderr.write(`${CLEAR_LINE}${spinning(look, frames[frame], this.spinnerLabel)}`);
       frame = (frame + 1) % frames.length;
     };
     stderr.write(HIDE_CURSOR);
     draw();
     this.spinner = setInterval(draw, FRAME_MS);
+    return true;
   }
 }

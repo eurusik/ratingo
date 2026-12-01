@@ -269,6 +269,26 @@ describe('NodeTerminal', () => {
       }
     });
 
+    it('changes what the spinner says while the work goes on', async () => {
+      jest.useFakeTimers();
+      try {
+        const { terminal, written } = terminalWith({ look: UNPAINTED_LOOK });
+
+        await terminal.whileWaiting('Checking for a new version', async (relabel) => {
+          await jest.advanceTimersByTimeAsync(100);
+          relabel('Downloading the new version · 3/18');
+          await jest.advanceTimersByTimeAsync(100);
+        });
+
+        const shown = withoutStyling(written.stderr);
+        expect(shown).toContain('Checking for a new version');
+        expect(shown).toContain('Downloading the new version · 3/18');
+        expect(shown.lastIndexOf('Checking')).toBeLessThan(shown.indexOf('Downloading'));
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
     it('stops the spinner and restores the cursor even when the work fails', async () => {
       const { terminal, written } = terminalWith({ look: UNPAINTED_LOOK });
 
@@ -314,7 +334,7 @@ describe('NodeTerminal', () => {
     ])('does not animate when %s', async (_case, scene) => {
       const { terminal, written } = terminalWith(scene);
 
-      await terminal.whileWaiting('Waiting', async () => undefined);
+      await terminal.whileWaiting('Waiting', async (relabel) => relabel('Downloading · 1/2'));
 
       expect(written.stderr).toBe('');
     });

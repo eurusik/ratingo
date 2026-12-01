@@ -24,6 +24,7 @@ export interface Finished {
 export interface DockerCallOptions {
   extraEnvironment?: Settings;
   abortable?: boolean;
+  onOutput?: (text: string) => void;
 }
 
 export type RunDocker = (args: readonly string[], options?: DockerCallOptions) => Promise<Finished>;
@@ -53,7 +54,7 @@ const cutShort = (child: ChildProcess, ownGroup: boolean): void => {
 
 export const dockerProcess =
   ({ environment, platform, interruption }: DockerHost): RunDocker =>
-  (args, { extraEnvironment, abortable = false } = {}) =>
+  (args, { extraEnvironment, abortable = false, onOutput } = {}) =>
     new Promise((resolve, reject) => {
       if (abortable && interruption.interrupted) {
         reject(new Interrupted());
@@ -70,6 +71,7 @@ export const dockerProcess =
       let stderr = '';
       collect(child.stdout, (text) => {
         stdout += text;
+        onOutput?.(text);
       });
       collect(child.stderr, (text) => {
         stderr += text;

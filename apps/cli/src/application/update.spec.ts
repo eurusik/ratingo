@@ -48,6 +48,29 @@ describe('update', () => {
     expect(cli.terminal.notes).toEqual([cli.messages.updated]);
   });
 
+  it('says it is downloading, and how far it got, once a new version starts to arrive', async () => {
+    const cli = withNewVersion();
+    cli.runtime.pullProgress = [
+      { done: 4, total: 18 },
+      { done: 18, total: 18 },
+    ];
+
+    expect(await cli.perform('update')).toBe(EXIT.DONE);
+    expect(cli.terminal.waitedFor[0]).toBe(cli.messages.checkingForUpdate);
+    expect(cli.terminal.relabeledTo).toEqual([
+      `${cli.messages.downloadingUpdate} · 4/18`,
+      `${cli.messages.downloadingUpdate} · 18/18`,
+    ]);
+  });
+
+  it('keeps saying it is checking when nothing new arrives', async () => {
+    const cli = installed();
+
+    await cli.perform('update');
+
+    expect(cli.terminal.relabeledTo).toEqual([]);
+  });
+
   it('follows the image the install was made from, not the default one', async () => {
     const cli = installed();
     const pinned = 'ghcr.io/eurusik/ratingo:2.3';

@@ -40,6 +40,11 @@ export class Interrupted extends Error {
 
 export type RuntimeAvailability = 'ready' | 'missing' | 'not-running' | 'no-permission';
 
+export interface PullProgress {
+  done: number;
+  total: number;
+}
+
 export interface ContainerRuntime {
   availability(): Promise<RuntimeAvailability>;
   describe(name: string): Promise<ContainerDescription | null>;
@@ -49,7 +54,7 @@ export interface ContainerRuntime {
   restart(name: string): Promise<void>;
   remove(name: string): Promise<void>;
   rename(from: string, to: string): Promise<void>;
-  pull(image: string): Promise<boolean>;
+  pull(image: string, onProgress?: (progress: PullProgress) => void): Promise<boolean>;
   imageId(image: string): Promise<string | null>;
   recentLogs(name: string, lines: number): Promise<string>;
 }
@@ -91,7 +96,10 @@ export interface Terminal {
   note(line: string): void;
   problem(line: string): void;
   ask(question: string): Promise<string | null>;
-  whileWaiting<T>(label: string, work: () => Promise<T>): Promise<T>;
+  whileWaiting<T>(
+    label: string,
+    work: (relabel: (label: string) => void) => Promise<T>,
+  ): Promise<T>;
 }
 
 export interface HostFiles {
