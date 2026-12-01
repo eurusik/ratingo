@@ -155,7 +155,7 @@ export function ImportSettingsPage() {
   const moment = useImportMoment(finishedAt);
   const resume = useResume(wizard);
   useFocusOnStepChange(step);
-  const sourceName = source ? copy.sources[source].name : '';
+  const sourceName = source ? copy.sources[source].from : '';
   const isFirstScreen = step === 'source' || (isDesktop && step === 'files' && files.length === 0);
   const isLoadingFirstScreen = isFirstScreen && resume.isChecking;
   const showsPhoneProgress =

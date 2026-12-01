@@ -10,6 +10,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/shared/ui
 import { withOccurrenceKeys } from '@/shared/utils';
 import type { ImportResult } from '@/core/api/user-media.client';
 import { useImportBatchStatus, type ImportBatchStatus } from '@/modules/settings/hooks/use-import-batch-status';
+import { batchesOfImport } from '@/modules/settings/utils/import-batches';
 import { useCancelImportBatches } from '@/modules/settings/hooks/use-import-media';
 import { ImportPendingStatus, type ImportPendingStatusLabels } from './import-pending-status';
 import { BATCH_STATUS, type BatchStatus } from './types';
@@ -71,9 +72,7 @@ export function ImportResultSummary({
 
   const cancelMutation = useCancelImportBatches();
 
-  // Find the live status for the batch returned by this import
-  // Aggregate status across ALL active batches (import may create multiple batches)
-  const allBatches = batchStatuses ?? [];
+  const allBatches = batchesOfImport(pendingBatch, batchStatuses);
   const totalItems = hasPendingBatch
     ? allBatches.reduce((sum, b) => sum + b.totalItems, 0) || pendingBatch!.totalItems
     : 0;

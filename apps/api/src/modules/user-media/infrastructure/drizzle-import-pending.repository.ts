@@ -70,6 +70,7 @@ export class DrizzleImportPendingRepository implements IImportPendingRepository 
             userId: input.userId,
             source: input.source,
             totalItems: input.totalItems,
+            overwriteExisting: input.overwriteExisting ?? false,
           })
           .returning();
         return toImportBatch(row);
@@ -93,6 +94,9 @@ export class DrizzleImportPendingRepository implements IImportPendingRepository 
               imdbId: item.imdbId ?? null,
               tmdbId: item.tmdbId ?? null,
               title: item.title ?? null,
+              searchTitle: item.searchTitle ?? null,
+              year: item.year ?? null,
+              typeHint: item.typeHint ?? null,
               rating: item.rating ?? null,
               state: item.state,
             })),
@@ -118,6 +122,7 @@ export class DrizzleImportPendingRepository implements IImportPendingRepository 
               userId: batchInput.userId,
               source: batchInput.source,
               totalItems: batchInput.totalItems,
+              overwriteExisting: batchInput.overwriteExisting ?? false,
             })
             .returning();
 
@@ -134,6 +139,9 @@ export class DrizzleImportPendingRepository implements IImportPendingRepository 
                   imdbId: item.imdbId ?? null,
                   tmdbId: item.tmdbId ?? null,
                   title: item.title ?? null,
+                  searchTitle: item.searchTitle ?? null,
+                  year: item.year ?? null,
+                  typeHint: item.typeHint ?? null,
                   rating: item.rating ?? null,
                   state: item.state,
                 })),
@@ -166,21 +174,20 @@ export class DrizzleImportPendingRepository implements IImportPendingRepository 
     );
   }
 
-  async findActiveBatchesByUser(userId: string, limit = 10): Promise<ImportBatch[]> {
+  async findRecentBatchesByUser(userId: string, limit = 10): Promise<ImportBatch[]> {
     return withDbError(
-      'find active import batches by user',
+      'find recent import batches by user',
       this.logger,
       async () => {
         const rows = await this.db
           .select()
           .from(schema.importBatches)
-          .where(
-            and(
-              eq(schema.importBatches.userId, userId),
-              eq(schema.importBatches.status, IMPORT_BATCH_STATUS.PROCESSING),
-            ),
+          .where(eq(schema.importBatches.userId, userId))
+          .orderBy(
+            desc(sql`${schema.importBatches.status} = ${IMPORT_BATCH_STATUS.PROCESSING}`),
+            desc(schema.importBatches.createdAt),
+            desc(schema.importBatches.id),
           )
-          .orderBy(desc(schema.importBatches.createdAt))
           .limit(limit);
         return rows.map((r) => toImportBatch(r));
       },
@@ -469,6 +476,11 @@ export class DrizzleImportPendingRepository implements IImportPendingRepository 
               failedCount: sql<number>`(
               SELECT COUNT(*) FROM ${schema.importPendingItems}
               WHERE batch_id = ${batchId} AND status = ${IMPORT_PENDING_STATUS.FAILED}
+            )`,
+              existingCount: sql<number>`(
+              SELECT COUNT(*) FROM ${schema.importPendingItems}
+              WHERE batch_id = ${batchId} AND status = ${IMPORT_PENDING_STATUS.DONE}
+                AND already_existed
             )`,
               status: sql<ImportBatchStatus>`CASE
               WHEN (

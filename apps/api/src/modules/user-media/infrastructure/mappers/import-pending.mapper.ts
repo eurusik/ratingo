@@ -17,6 +17,7 @@ export function toPendingItemUpdateValues(update: UpdatePendingItemInput): Recor
   if (update.mediaType !== undefined) setValues.mediaType = update.mediaType;
   if (update.failureReason !== undefined) setValues.failureReason = update.failureReason;
   if (update.mediaItemId !== undefined) setValues.mediaItemId = update.mediaItemId;
+  if (update.alreadyExisted !== undefined) setValues.alreadyExisted = update.alreadyExisted;
 
   return setValues;
 }
@@ -29,6 +30,8 @@ export function toImportBatch(row: typeof schema.importBatches.$inferSelect): Im
     totalItems: row.totalItems,
     completedCount: row.completedCount,
     failedCount: row.failedCount,
+    existingCount: row.existingCount,
+    overwriteExisting: row.overwriteExisting,
     status: row.status as ImportBatchStatus,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -46,6 +49,9 @@ export function toImportPendingItem(
     resolvedTmdbId: row.resolvedTmdbId,
     mediaType: row.mediaType as 'movie' | 'show' | null,
     title: row.title,
+    searchTitle: row.searchTitle,
+    year: row.year,
+    typeHint: row.typeHint as 'movie' | 'show' | null,
     rating: row.rating,
     state: row.state as 'completed' | 'planned',
     status: row.status as ImportPendingItemStatus,

@@ -26,6 +26,9 @@ export interface ImportPendingItem {
   mediaType: 'movie' | 'show' | null;
   /** Human-readable title from source (for logging/reporting only). */
   title: string | null;
+  searchTitle: string | null;
+  year: number | null;
+  typeHint: 'movie' | 'show' | null;
   /** Rating on internal 1-100 scale, or null if no rating. */
   rating: number | null;
   /** User's intended watch state from the import source. */

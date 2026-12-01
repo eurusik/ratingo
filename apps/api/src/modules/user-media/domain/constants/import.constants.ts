@@ -2,6 +2,7 @@ export const IMPORT_SOURCE = {
   KINOBAZA: 'kinobaza',
   IMDB: 'imdb',
   TMDB: 'tmdb',
+  KINORIUM: 'kinorium',
 } as const;
 export type ImportSource = (typeof IMPORT_SOURCE)[keyof typeof IMPORT_SOURCE];
 

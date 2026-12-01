@@ -118,6 +118,7 @@ export class UserMediaController {
       totalItems: batch.totalItems,
       completedCount: batch.completedCount,
       failedCount: batch.failedCount,
+      existingCount: batch.existingCount,
       status: batch.status,
       createdAt: batch.createdAt.toISOString(),
     }));
@@ -285,6 +286,8 @@ export class UserMediaController {
         state: item.state,
         title: item.title,
         year: item.year,
+        originalTitle: item.originalTitle,
+        mediaType: item.mediaType,
       })),
       overwriteExisting: body.overwriteExisting ?? false,
     });

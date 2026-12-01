@@ -11,6 +11,7 @@ export interface ImportItem {
   rating?: number;
   state: ImportItemDto['state'];
   title?: string;
+  originalTitle?: string;
   year?: number;
   kind?: ImportMediaKind;
 }
@@ -44,10 +45,30 @@ export function imdbIdFrom(raw: string | undefined): string | undefined {
   return value.startsWith('tt') ? value : undefined;
 }
 
+type MatchFields = Pick<
+  ImportItem,
+  'imdbId' | 'tmdbId' | 'title' | 'originalTitle' | 'year' | 'kind'
+>;
+
+export function searchTitleOf(item: MatchFields): string | undefined {
+  return item.originalTitle || item.title || undefined;
+}
+
+export function isTitleSearchable(item: MatchFields): boolean {
+  return searchTitleOf(item) !== undefined && item.year !== undefined && item.kind !== undefined;
+}
+
 export function hasIdentifier(item: Pick<ImportItem, 'imdbId' | 'tmdbId'>): boolean {
   return item.imdbId !== undefined || item.tmdbId !== undefined;
 }
 
-export function toImportItemDto({ kind: _kind, title, ...item }: ImportItem): ImportItemDto {
-  return { ...item, title: title?.slice(0, MAX_TITLE_LENGTH) };
+export function toImportItemDto({
+  kind,
+  title,
+  originalTitle,
+  ...item
+}: ImportItem): ImportItemDto {
+  const dto: ImportItemDto = { ...item, title: title?.slice(0, MAX_TITLE_LENGTH) };
+  if (item.imdbId !== undefined || item.tmdbId !== undefined) return dto;
+  return { ...dto, originalTitle: originalTitle?.slice(0, MAX_TITLE_LENGTH), mediaType: kind };
 }
