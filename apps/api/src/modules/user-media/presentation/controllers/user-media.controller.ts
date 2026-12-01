@@ -288,6 +288,8 @@ export class UserMediaController {
         year: item.year,
         originalTitle: item.originalTitle,
         mediaType: item.mediaType,
+        notes: item.notes,
+        episodes: item.episodes?.map(({ season, episode }) => ({ season, episode })),
       })),
       overwriteExisting: body.overwriteExisting ?? false,
     });

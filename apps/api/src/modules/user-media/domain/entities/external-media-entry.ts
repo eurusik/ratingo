@@ -1,3 +1,5 @@
+import { type ImportedEpisode, type ImportState } from '../constants/import.constants';
+
 /**
  * A single entry from an external import source (e.g. Kinobaza CSV row).
  */
@@ -12,13 +14,15 @@ export interface ExternalMediaEntry {
    * or null when no rating is present.
    */
   rating?: number | null;
-  state: 'completed' | 'planned';
+  state: ImportState;
   /** Human-readable title from the source (for logging/reporting only). */
   title?: string;
   /** Release year from the source (used to resolve TMDB ambiguity). */
   year?: number;
   originalTitle?: string;
   mediaType?: 'movie' | 'show';
+  notes?: string;
+  episodes?: ImportedEpisode[];
 }
 
 export interface TitleSearch {

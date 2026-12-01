@@ -19,6 +19,7 @@ import {
   UNSAVE_CONTEXT,
   type UnsaveContext,
 } from '../domain/constants/episode-progress.constants';
+import { type ImportedEpisode } from '../domain/constants/import.constants';
 import { USER_MEDIA_STATE, type UserMediaState } from '../domain/entities/user-media-state.entity';
 import { hasEpisodeAired } from '../domain/policies/episode-airing.policy';
 import { isDisposableImpliedEntry } from '../domain/policies/implied-entry.policy';
@@ -79,6 +80,21 @@ export class EpisodeProgressService {
       () => this.syncStateAfterWatch(userId, showId, mediaItemId),
       `sync state after batch watch: user=${userId}, media=${mediaItemId}`,
     );
+  }
+
+  async markImportedEpisodes(
+    userId: string,
+    mediaItemId: string,
+    episodes: readonly ImportedEpisode[],
+  ): Promise<number> {
+    const found = await this.episodeProgressRepo.findEpisodesByNumbers(mediaItemId, episodes);
+    const now = this.clock.now();
+    const aired = found
+      .filter((episode) => hasEpisodeAired(episode.airDate?.getTime() ?? null, now.getTime()))
+      .map((episode) => episode.episodeId);
+    if (aired.length === 0) return 0;
+    await this.markBatchWatched(userId, aired);
+    return aired.length;
   }
 
   async markUnwatched(userId: string, episodeId: string): Promise<void> {

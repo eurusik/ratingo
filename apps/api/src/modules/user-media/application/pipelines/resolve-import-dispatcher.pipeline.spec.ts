@@ -40,6 +40,8 @@ function makePendingItem(id: string, batchId: string): ImportPendingItem {
     searchTitle: null,
     year: null,
     typeHint: null,
+    notes: null,
+    episodes: null,
     rating: null,
     state: 'completed',
     status: IMPORT_PENDING_STATUS.PENDING,

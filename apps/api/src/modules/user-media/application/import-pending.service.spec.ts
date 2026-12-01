@@ -100,10 +100,20 @@ describe('ImportPendingService', () => {
           searchTitle: 'Tulsa King',
           year: 2022,
           typeHint: 'show',
+          notes: null,
+          episodes: null,
           rating: 80,
           state: 'completed',
         },
-        { imdbId: 'tt0000001', tmdbId: null, title: 'Film', rating: null, state: 'planned' },
+        {
+          imdbId: 'tt0000001',
+          tmdbId: null,
+          title: 'Film',
+          notes: null,
+          episodes: null,
+          rating: null,
+          state: 'planned',
+        },
       ]);
     });
 
@@ -121,8 +131,24 @@ describe('ImportPendingService', () => {
       expect(pendingRepo.createBatchWithItems).toHaveBeenCalledWith(
         { userId: 'user-1', source: 'kinobaza', totalItems: 2, overwriteExisting: false },
         [
-          { imdbId: 'tt0000001', tmdbId: null, title: 'Film A', rating: 80, state: 'completed' },
-          { imdbId: 'tt0000002', tmdbId: null, title: 'Film B', rating: null, state: 'planned' },
+          {
+            imdbId: 'tt0000001',
+            tmdbId: null,
+            title: 'Film A',
+            notes: null,
+            episodes: null,
+            rating: 80,
+            state: 'completed',
+          },
+          {
+            imdbId: 'tt0000002',
+            tmdbId: null,
+            title: 'Film B',
+            notes: null,
+            episodes: null,
+            rating: null,
+            state: 'planned',
+          },
         ],
       );
 

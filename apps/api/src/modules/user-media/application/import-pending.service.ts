@@ -75,6 +75,8 @@ export class ImportPendingService {
             tmdbId: item.tmdbId ?? null,
             title: item.title ?? null,
             ...searchFields(item),
+            notes: item.notes ?? null,
+            episodes: item.episodes?.length ? item.episodes : null,
             rating: item.rating ?? null,
             state: item.state,
           })),

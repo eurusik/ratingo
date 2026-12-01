@@ -16881,6 +16881,25 @@
           }
         }
       },
+      "ImportEpisodeDto": {
+        "type": "object",
+        "properties": {
+          "season": {
+            "type": "number",
+            "example": 1,
+            "minimum": 0
+          },
+          "episode": {
+            "type": "number",
+            "example": 3,
+            "minimum": 1
+          }
+        },
+        "required": [
+          "season",
+          "episode"
+        ]
+      },
       "ImportItemDto": {
         "type": "object",
         "properties": {
@@ -16905,7 +16924,9 @@
             "type": "string",
             "enum": [
               "completed",
-              "planned"
+              "planned",
+              "watching",
+              "dropped"
             ],
             "example": "completed"
           },
@@ -16933,6 +16954,19 @@
               "show"
             ],
             "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "example": "Дивився з друзями",
+            "nullable": true,
+            "maxLength": 2000
+          },
+          "episodes": {
+            "description": "Watched episodes of a show, by season and episode number",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportEpisodeDto"
+            }
           }
         },
         "required": [

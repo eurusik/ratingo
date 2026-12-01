@@ -25,6 +25,8 @@ function makePendingItem(overrides: Partial<ImportPendingItem> = {}): ImportPend
     searchTitle: null,
     year: null,
     typeHint: null,
+    notes: null,
+    episodes: null,
     rating: 80,
     state: 'completed',
     status: IMPORT_PENDING_STATUS.PENDING,

@@ -725,7 +725,12 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
    */
   async bulkImport(
     userId: string,
-    items: Array<{ mediaItemId: string; state: string; rating: number | null }>,
+    items: Array<{
+      mediaItemId: string;
+      state: string;
+      rating: number | null;
+      notes?: string | null;
+    }>,
     overwrite: boolean,
   ): Promise<BulkImportResult> {
     let imported = 0;
@@ -744,6 +749,7 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
             mediaItemId: item.mediaItemId,
             state: item.state as (typeof schema.userMediaState.$inferInsert)['state'],
             rating: item.rating,
+            notes: item.notes ?? null,
           }));
 
           if (!overwrite) {
@@ -771,6 +777,7 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
                   // Only overwrite rating when the incoming value is not null, to avoid
                   // destroying an existing rating when a lower-priority import has no rating.
                   rating: sql`CASE WHEN EXCLUDED.rating IS NOT NULL THEN EXCLUDED.rating ELSE ${schema.userMediaState.rating} END`,
+                  notes: sql`COALESCE(EXCLUDED.notes, ${schema.userMediaState.notes})`,
                   state: sql`CASE
                     WHEN CASE EXCLUDED.state
                       WHEN 'planned'   THEN 1

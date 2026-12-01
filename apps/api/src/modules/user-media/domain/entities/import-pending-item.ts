@@ -2,6 +2,7 @@ import {
   type ImportPendingFailure,
   type ImportPendingItemStatus,
 } from '../constants/import-pending.constants';
+import { type ImportedEpisode, type ImportState } from '../constants/import.constants';
 
 /**
  * Entity representing a single pending import item within a batch.
@@ -32,7 +33,9 @@ export interface ImportPendingItem {
   /** Rating on internal 1-100 scale, or null if no rating. */
   rating: number | null;
   /** User's intended watch state from the import source. */
-  state: 'completed' | 'planned';
+  state: ImportState;
+  notes: string | null;
+  episodes: ImportedEpisode[] | null;
   status: ImportPendingItemStatus;
   failureReason: ImportPendingFailure | null;
   /** Catalog media_item_id once the item has been ingested and linked. */

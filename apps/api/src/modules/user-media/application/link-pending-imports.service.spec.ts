@@ -43,6 +43,8 @@ function makePendingItem(overrides: Partial<ImportPendingItem> = {}): ImportPend
     searchTitle: null,
     year: null,
     typeHint: null,
+    notes: null,
+    episodes: null,
     rating: 80,
     state: 'completed',
     status: IMPORT_PENDING_STATUS.INGESTING,
@@ -55,6 +57,7 @@ function makePendingItem(overrides: Partial<ImportPendingItem> = {}): ImportPend
 }
 
 describe('LinkPendingImportsService', () => {
+  let episodeProgress: { markImportedEpisodes: jest.Mock };
   let pendingRepo: jest.Mocked<IImportPendingRepository>;
   let userMediaRepo: jest.Mocked<Pick<IUserMediaStateRepository, 'bulkImport'>>;
   let savedItemsService: jest.Mocked<Pick<SavedItemsService, 'saveItem'>>;
@@ -93,10 +96,12 @@ describe('LinkPendingImportsService', () => {
       saveItem: jest.fn().mockResolvedValue({}),
     };
 
+    episodeProgress = { markImportedEpisodes: jest.fn().mockResolvedValue(0) };
     service = new LinkPendingImportsService(
       pendingRepo as any,
       userMediaRepo as any,
       savedItemsService as any,
+      episodeProgress as any,
       { now: () => NOW },
     );
   });
@@ -139,7 +144,7 @@ describe('LinkPendingImportsService', () => {
 
       expect(userMediaRepo.bulkImport).toHaveBeenCalledWith(
         'user-42',
-        [{ mediaItemId: 'media-uuid-1', state: 'completed', rating: 80 }],
+        [{ mediaItemId: 'media-uuid-1', state: 'completed', rating: 80, notes: null }],
         false,
       );
     });
@@ -600,6 +605,47 @@ describe('LinkPendingImportsService', () => {
       await expect(service.failTimedOutIngests(before, 200)).resolves.toBe(0);
 
       expect(pendingRepo.updateBatchCountersAtomic).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('notes and watched episodes', () => {
+    it('imports the notes and marks the watched episodes of the linked show', async () => {
+      const episodes = [
+        { season: 1, episode: 1 },
+        { season: 1, episode: 2 },
+      ];
+      const item = makePendingItem({ state: 'watching', notes: 'Сподобалось', episodes });
+      pendingRepo.findItemsByResolvedTmdb.mockResolvedValue([item]);
+      pendingRepo.findBatchById.mockResolvedValue(makeBatch());
+
+      await service.linkReadyMedia({ tmdbId: 550, type: 'show', mediaItemId: 'media-uuid-1' });
+
+      expect(userMediaRepo.bulkImport).toHaveBeenCalledWith(
+        expect.any(String),
+        [{ mediaItemId: 'media-uuid-1', state: 'watching', rating: 80, notes: 'Сподобалось' }],
+        false,
+      );
+      expect(episodeProgress.markImportedEpisodes).toHaveBeenCalledWith(
+        expect.any(String),
+        'media-uuid-1',
+        episodes,
+      );
+    });
+
+    it('still marks the item done when marking the episodes fails', async () => {
+      const item = makePendingItem({ episodes: [{ season: 1, episode: 1 }] });
+      pendingRepo.findItemsByResolvedTmdb.mockResolvedValue([item]);
+      pendingRepo.findBatchById.mockResolvedValue(makeBatch());
+      episodeProgress.markImportedEpisodes.mockRejectedValueOnce(new Error('episodes not synced'));
+
+      await expect(
+        service.linkReadyMedia({ tmdbId: 550, type: 'show', mediaItemId: 'media-uuid-1' }),
+      ).resolves.toBe(1);
+      expect(pendingRepo.transitionItemStatus).toHaveBeenCalledWith(
+        'item-1',
+        IMPORT_PENDING_STATUS.LINKING,
+        expect.objectContaining({ status: IMPORT_PENDING_STATUS.DONE }),
+      );
     });
   });
 

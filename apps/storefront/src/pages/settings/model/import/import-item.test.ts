@@ -30,4 +30,26 @@ describe('toImportItemDto', () => {
       mediaType: 'show',
     });
   });
+
+  it('sends notes and watched episodes along with a title-matched item', () => {
+    expect(
+      toImportItemDto({
+        state: 'watching',
+        title: 'Фолаут',
+        originalTitle: 'Fallout',
+        year: 2024,
+        kind: 'show',
+        notes: 'Чекаю другий сезон',
+        episodes: [{ season: 1, episode: 2 }],
+      }),
+    ).toEqual({
+      state: 'watching',
+      title: 'Фолаут',
+      originalTitle: 'Fallout',
+      year: 2024,
+      mediaType: 'show',
+      notes: 'Чекаю другий сезон',
+      episodes: [{ season: 1, episode: 2 }],
+    });
+  });
 });

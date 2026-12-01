@@ -1,6 +1,7 @@
 import type { components } from '@ratingo/api-contract';
 
 type ImportItemDto = components['schemas']['ImportItemDto'];
+export type ImportEpisode = components['schemas']['ImportEpisodeDto'];
 
 export type ImportFileKind = 'ratings' | 'watchlist';
 export type ImportMediaKind = 'movie' | 'show';
@@ -14,6 +15,8 @@ export interface ImportItem {
   originalTitle?: string;
   year?: number;
   kind?: ImportMediaKind;
+  notes?: string;
+  episodes?: ImportEpisode[];
 }
 
 export interface ParsedFile {

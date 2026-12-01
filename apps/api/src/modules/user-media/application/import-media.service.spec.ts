@@ -6,6 +6,7 @@ import { ImportMediaService } from './import-media.service';
 import { ImportPendingService } from './import-pending.service';
 
 describe('ImportMediaService', () => {
+  let episodeProgress: { markImportedEpisodes: jest.Mock };
   let mediaLookup: jest.Mocked<IMediaLookupPort>;
   let repo: jest.Mocked<Pick<IUserMediaStateRepository, 'bulkImport'>>;
   let importPendingService: jest.Mocked<Pick<ImportPendingService, 'createPendingBatches'>>;
@@ -32,11 +33,13 @@ describe('ImportMediaService', () => {
       saveItem: jest.fn().mockResolvedValue({}),
     };
 
+    episodeProgress = { markImportedEpisodes: jest.fn().mockResolvedValue(0) };
     service = new ImportMediaService(
       mediaLookup as any,
       repo as any,
       importPendingService as any,
       savedItemsService as any,
+      episodeProgress as any,
     );
   });
 
@@ -238,6 +241,60 @@ describe('ImportMediaService', () => {
 
       expect(result.notFound).toBe(1);
       expect(result.details.notFound[0].title).toBe('No IDs Film');
+    });
+  });
+
+  describe('notes and watched episodes', () => {
+    it('stores notes and marks the episodes of titles matched by id', async () => {
+      mediaLookup.findManyByImdbIds.mockResolvedValue([
+        { id: 'media-1', imdbId: 'tt0000001', type: 'show' },
+      ]);
+      repo.bulkImport.mockResolvedValue({ imported: 1, skipped: 0, plannedMediaItemIds: [] });
+      const episodes = [{ season: 1, episode: 1 }];
+
+      await service.import({
+        userId: 'user-1',
+        source: 'kinorium',
+        items: [{ imdbId: 'tt0000001', state: 'watching', notes: 'Нотатка', episodes }],
+        overwriteExisting: false,
+      });
+
+      expect(repo.bulkImport).toHaveBeenCalledWith(
+        'user-1',
+        [{ mediaItemId: 'media-1', state: 'watching', rating: null, notes: 'Нотатка' }],
+        false,
+      );
+      expect(episodeProgress.markImportedEpisodes).toHaveBeenCalledWith(
+        'user-1',
+        'media-1',
+        episodes,
+      );
+    });
+
+    it('passes notes and episodes of unmatched titles to the background batch', async () => {
+      const entry = {
+        state: 'watching' as const,
+        title: 'Фолаут',
+        originalTitle: 'Fallout',
+        year: 2024,
+        mediaType: 'show' as const,
+        episodes: [{ season: 1, episode: 2 }],
+      };
+
+      await service.import({
+        userId: 'user-1',
+        source: 'kinorium',
+        items: [entry],
+        overwriteExisting: false,
+      });
+
+      expect(importPendingService.createPendingBatches).toHaveBeenCalledWith(
+        'user-1',
+        'kinorium',
+        [entry],
+        false,
+      );
+      expect(episodeProgress.markImportedEpisodes).not.toHaveBeenCalled();
     });
   });
 
@@ -599,7 +656,12 @@ describe('ImportMediaService', () => {
       expect(repo.bulkImport).toHaveBeenCalledTimes(1);
       const passed = repo.bulkImport.mock.calls[0][1];
       expect(passed).toHaveLength(1);
-      expect(passed[0]).toEqual({ mediaItemId: 'media-1', state: 'completed', rating: 70 });
+      expect(passed[0]).toEqual({
+        mediaItemId: 'media-1',
+        state: 'completed',
+        rating: 70,
+        notes: null,
+      });
     });
   });
 });

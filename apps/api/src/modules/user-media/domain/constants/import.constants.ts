@@ -8,6 +8,21 @@ export type ImportSource = (typeof IMPORT_SOURCE)[keyof typeof IMPORT_SOURCE];
 
 export const IMPORT_LIMITS = {
   MAX_ITEMS: 10_000,
+  MAX_NOTES_LENGTH: 2000,
+  MAX_EPISODES_PER_ITEM: 2000,
 } as const;
+
+export const IMPORT_STATE = {
+  COMPLETED: 'completed',
+  PLANNED: 'planned',
+  WATCHING: 'watching',
+  DROPPED: 'dropped',
+} as const;
+export type ImportState = (typeof IMPORT_STATE)[keyof typeof IMPORT_STATE];
+
+export interface ImportedEpisode {
+  season: number;
+  episode: number;
+}
 
 export const MEDIA_LOOKUP_PORT = Symbol('MEDIA_LOOKUP_PORT');

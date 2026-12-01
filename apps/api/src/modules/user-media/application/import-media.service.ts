@@ -18,6 +18,7 @@ import {
   USER_MEDIA_STATE_REPOSITORY,
 } from '../domain/repositories/user-media-state.repository.interface';
 
+import { EpisodeProgressService } from './episode-progress.service';
 import { ImportPendingService } from './import-pending.service';
 
 /**
@@ -46,6 +47,7 @@ export class ImportMediaService {
     private readonly repo: IUserMediaStateRepository,
     private readonly importPendingService: ImportPendingService,
     private readonly savedItemsService: SavedItemsService,
+    private readonly episodeProgress: EpisodeProgressService,
   ) {}
 
   async import(command: ImportCommand): Promise<ImportOutcome> {
@@ -69,6 +71,7 @@ export class ImportMediaService {
       mediaItemId,
       state: entry.state,
       rating: entry.rating ?? null,
+      notes: entry.notes ?? null,
     }));
 
     let dbImported = 0;
@@ -109,6 +112,8 @@ export class ImportMediaService {
         ),
       );
     }
+
+    await this.markImportedEpisodes(command.userId, toImport);
 
     // Queue background auto-ingestion for not-found items that have an identifier
     let pendingBatch: ImportOutcome['pendingBatch'];
@@ -165,6 +170,25 @@ export class ImportMediaService {
       },
       ...(pendingBatch && { pendingBatch }),
     };
+  }
+
+  private async markImportedEpisodes(
+    userId: string,
+    toImport: ReadonlyArray<{ entry: ExternalMediaEntry; mediaItemId: string }>,
+  ): Promise<void> {
+    for (const { entry, mediaItemId } of toImport) {
+      if (!entry.episodes?.length) continue;
+      try {
+        await this.episodeProgress.markImportedEpisodes(userId, mediaItemId, entry.episodes);
+      } catch (error) {
+        this.logger.error({
+          message: 'import.episodes_mark_failed',
+          userId,
+          mediaItemId,
+          error_message: (error as Error).message,
+        });
+      }
+    }
   }
 
   private async resolveMediaIds(items: ExternalMediaEntry[]): Promise<{

@@ -29,6 +29,7 @@ describe('EpisodeProgressService', () => {
     markWatched: jest.fn(),
     markUnwatched: jest.fn(),
     markManyWatched: jest.fn(),
+    findEpisodesByNumbers: jest.fn(),
     markManyUnwatched: jest.fn(),
     getWatchedEpisodeIds: jest.fn(),
     getShowProgress: jest.fn(),
@@ -507,6 +508,48 @@ describe('EpisodeProgressService', () => {
           ).toBeLessThan(mockSavedItemsService.unsaveItem.mock.invocationCallOrder[0]);
         },
       );
+    });
+  });
+
+  describe('markImportedEpisodes', () => {
+    it('marks only the episodes that have aired and returns how many', async () => {
+      mockEpisodeProgressRepo.findEpisodesByNumbers.mockResolvedValue([
+        { episodeId: 'ep-1', airDate: new Date('2024-04-10T00:00:00Z') },
+        { episodeId: 'ep-2', airDate: new Date('2024-04-10T00:00:00Z') },
+        { episodeId: 'ep-3', airDate: new Date('2027-01-01T00:00:00Z') },
+        { episodeId: 'ep-4', airDate: null },
+      ]);
+      mockEpisodeProgressRepo.getEpisodeMediaInfo.mockResolvedValue(episodeInfo);
+      mockEpisodeProgressRepo.getShowProgress.mockResolvedValue([]);
+      mockUserMediaService.getState.mockResolvedValue(null);
+
+      const marked = await service.markImportedEpisodes('user-1', 'media-1', [
+        { season: 1, episode: 1 },
+        { season: 1, episode: 2 },
+        { season: 2, episode: 1 },
+        { season: 0, episode: 1 },
+      ]);
+
+      expect(marked).toBe(2);
+      expect(mockEpisodeProgressRepo.findEpisodesByNumbers).toHaveBeenCalledWith('media-1', [
+        { season: 1, episode: 1 },
+        { season: 1, episode: 2 },
+        { season: 2, episode: 1 },
+        { season: 0, episode: 1 },
+      ]);
+      expect(mockEpisodeProgressRepo.markManyWatched).toHaveBeenCalledWith('user-1', [
+        'ep-1',
+        'ep-2',
+      ]);
+    });
+
+    it('marks nothing when none of the episodes is in the catalog', async () => {
+      mockEpisodeProgressRepo.findEpisodesByNumbers.mockResolvedValue([]);
+
+      await expect(
+        service.markImportedEpisodes('user-1', 'media-1', [{ season: 9, episode: 9 }]),
+      ).resolves.toBe(0);
+      expect(mockEpisodeProgressRepo.markManyWatched).not.toHaveBeenCalled();
     });
   });
 

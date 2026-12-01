@@ -3,6 +3,10 @@ import {
   type ImportBatchStatus,
   type ImportPendingItemStatus,
 } from '@/modules/user-media/domain/constants/import-pending.constants';
+import {
+  type ImportedEpisode,
+  type ImportState,
+} from '@/modules/user-media/domain/constants/import.constants';
 import { type ImportBatch } from '@/modules/user-media/domain/entities/import-batch';
 import { type ImportPendingItem } from '@/modules/user-media/domain/entities/import-pending-item';
 import { type UpdatePendingItemInput } from '@/modules/user-media/domain/repositories/import-pending.repository.interface';
@@ -53,7 +57,9 @@ export function toImportPendingItem(
     year: row.year,
     typeHint: row.typeHint as 'movie' | 'show' | null,
     rating: row.rating,
-    state: row.state as 'completed' | 'planned',
+    state: row.state as ImportState,
+    notes: row.notes,
+    episodes: row.episodes as ImportedEpisode[] | null,
     status: row.status as ImportPendingItemStatus,
     failureReason: row.failureReason as ImportPendingItem['failureReason'],
     mediaItemId: row.mediaItemId,
