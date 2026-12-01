@@ -9,6 +9,8 @@ export interface CliConfig {
   port: string;
   volume: string;
   language: Language;
+  releasesUrl: string;
+  updatesCommand: boolean;
   waitSeconds: number;
   pollSeconds: number;
 }
@@ -16,10 +18,13 @@ export interface CliConfig {
 const DEFAULT_CONTAINER_NAME = 'ratingo';
 const DEFAULT_IMAGE = 'ghcr.io/eurusik/ratingo:latest';
 const DEFAULT_PORT = '8080';
+const DEFAULT_RELEASES_URL = 'https://github.com/eurusik/ratingo/releases/latest/download';
+const SWITCHED_OFF = 'off';
 const DEFAULT_WAIT_SECONDS = 600;
 const DEFAULT_POLL_SECONDS = 2;
 
 const ENGLISH_PREFIX = 'en';
+const TRAILING_SLASHES = /\/+$/;
 
 const setOr = (value: string | undefined, fallback: string): string =>
   value === undefined || value.trim() === '' ? fallback : value.trim();
@@ -41,6 +46,11 @@ export const configFrom = (env: Environment): CliConfig => {
     port: setOr(env.RATINGO_PORT, DEFAULT_PORT),
     volume: setOr(env.RATINGO_VOLUME, containerName),
     language: languageFrom(env.RATINGO_LANG),
+    releasesUrl: setOr(env.RATINGO_CLI_RELEASES, DEFAULT_RELEASES_URL).replace(
+      TRAILING_SLASHES,
+      '',
+    ),
+    updatesCommand: env.RATINGO_CLI_UPDATE?.trim().toLowerCase() !== SWITCHED_OFF,
     waitSeconds: positiveOr(env.RATINGO_WAIT_SECONDS, DEFAULT_WAIT_SECONDS),
     pollSeconds: positiveOr(env.RATINGO_POLL_SECONDS, DEFAULT_POLL_SECONDS),
   };

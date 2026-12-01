@@ -11,6 +11,8 @@ describe('configFrom', () => {
       port: '8080',
       volume: 'ratingo',
       language: 'uk',
+      releasesUrl: 'https://github.com/eurusik/ratingo/releases/latest/download',
+      updatesCommand: true,
       waitSeconds: 600,
       pollSeconds: 2,
     });
@@ -62,5 +64,20 @@ describe('configFrom', () => {
         }
       }),
     );
+  });
+
+  it('downloads the command from the project releases unless a mirror is named', () => {
+    expect(configFrom({}).releasesUrl).toBe(
+      'https://github.com/eurusik/ratingo/releases/latest/download',
+    );
+    expect(
+      configFrom({ RATINGO_CLI_RELEASES: 'https://mirror.example/ratingo/' }).releasesUrl,
+    ).toBe('https://mirror.example/ratingo');
+  });
+
+  it('updates the command along with Ratingo unless that is switched off', () => {
+    expect(configFrom({}).updatesCommand).toBe(true);
+    expect(configFrom({ RATINGO_CLI_UPDATE: ' OFF ' }).updatesCommand).toBe(false);
+    expect(configFrom({ RATINGO_CLI_UPDATE: 'yes' }).updatesCommand).toBe(true);
   });
 });

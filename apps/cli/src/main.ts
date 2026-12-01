@@ -7,7 +7,9 @@ import { DockerCli } from './infrastructure/docker-cli';
 import { dockerProcess } from './infrastructure/docker-process';
 import { DockerRatingo } from './infrastructure/docker-ratingo';
 import { Interruption } from './infrastructure/interrupt-handling';
-import { commandLocation, nodeHostFiles, systemClock } from './infrastructure/node-host';
+import { builtAsset, builtVersion } from './infrastructure/build-info';
+import { DownloadedReleases } from './infrastructure/downloaded-releases';
+import { installedCommand, nodeHostFiles, systemClock } from './infrastructure/node-host';
 import { NodeTerminal } from './infrastructure/node-terminal';
 import { lookFor } from './infrastructure/terminal-look';
 
@@ -49,7 +51,13 @@ const main = async (): Promise<void> => {
         messages,
         options: invocation.options,
         shell: process.env,
-        command: commandLocation(process.execPath, process.env.PATH),
+        command: installedCommand(process.execPath, process.env.PATH, builtVersion()),
+        releases: new DownloadedReleases({
+          releasesUrl: config.releasesUrl,
+          asset: builtAsset(),
+          commandPath: process.execPath,
+          interruption,
+        }),
         runtime: new DockerCli(docker),
         ratingo: new DockerRatingo(docker),
         terminal,

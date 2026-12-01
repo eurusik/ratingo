@@ -1,14 +1,15 @@
-import { commandLocation, nodeHostFiles } from './node-host';
+import { installedCommand, nodeHostFiles } from './node-host';
 
-describe('commandLocation', () => {
+describe('installedCommand', () => {
   it('knows the folder of the command and whether the shell will find it there', () => {
-    expect(commandLocation('/usr/local/bin/ratingo', '/usr/bin:/usr/local/bin')).toEqual({
+    expect(installedCommand('/usr/local/bin/ratingo', '/usr/bin:/usr/local/bin', '2.4.1')).toEqual({
       path: '/usr/local/bin/ratingo',
       folder: '/usr/local/bin',
       isOnPath: true,
+      version: '2.4.1',
     });
-    expect(commandLocation('/home/me/.local/bin/ratingo', '/usr/bin').isOnPath).toBe(false);
-    expect(commandLocation('/home/me/.local/bin/ratingo', undefined).isOnPath).toBe(false);
+    expect(installedCommand('/home/me/.local/bin/ratingo', '/usr/bin', null).isOnPath).toBe(false);
+    expect(installedCommand('/home/me/.local/bin/ratingo', undefined, null).isOnPath).toBe(false);
   });
 });
 

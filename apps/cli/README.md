@@ -22,30 +22,30 @@ The rules come from [clig.dev](https://clig.dev): people first, say just enough,
 
 One level of verbs, no subcommands, no aliases. Each command is safe to run twice: `start` on a running install reports where it is, `update` on the newest version says so. `backup` and `restore` need a Ratingo that is fully up, not one still starting or waiting on its setup page.
 
-| Command     | Words after it | What it changes                                                       |
-| ----------- | -------------- | --------------------------------------------------------------------- |
-| `start`     | none           | creates the container on the first run, starts a stopped one          |
-| `stop`      | none           | stops the container                                                   |
-| `update`    | none           | pulls the image; replaces the container only when the image changed   |
-| `backup`    | `[folder]`     | adds one file to the folder (default: where you are)                  |
-| `restore`   | `<file>`       | replaces the data after a confirmation; leaves the old data as a file |
-| `status`    | none           | nothing                                                               |
-| `logs`      | none           | nothing                                                               |
-| `version`   | none           | nothing                                                               |
-| `uninstall` | none           | removes the container after a confirmation, never the data            |
+| Command     | Words after it | What it changes                                                                                                               |
+| ----------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `start`     | none           | creates the container on the first run, starts a stopped one                                                                  |
+| `stop`      | none           | stops the container                                                                                                           |
+| `update`    | none           | pulls the image; replaces the container only when the image changed; then replaces the command itself when a newer one is out |
+| `backup`    | `[folder]`     | adds one file to the folder (default: where you are)                                                                          |
+| `restore`   | `<file>`       | replaces the data after a confirmation; leaves the old data as a file                                                         |
+| `status`    | none           | nothing                                                                                                                       |
+| `logs`      | none           | nothing                                                                                                                       |
+| `version`   | none           | nothing                                                                                                                       |
+| `uninstall` | none           | removes the container after a confirmation, never the data                                                                    |
 
 ### Options
 
 Options work before or after the command. An unknown option or an extra word is an error, never a guess; `--help` and `--version` win over whatever else is on the line. `ratingo` alone and `ratingo help` print the help.
 
-| Option          | Meaning                                                       |
-| --------------- | ------------------------------------------------------------- |
-| `-y`, `--yes`   | answer yes to the confirmation of `restore` and `uninstall`   |
-| `--no-input`    | never ask; a command that needs an answer fails with a hint   |
-| `-q`, `--quiet` | print the result only, no progress                            |
-| `-h`, `--help`  | the help text                                                 |
-| `--version`     | same as `ratingo version`: the version of the installed image |
-| `--`            | everything after it is a word, even if it starts with a dash  |
+| Option          | Meaning                                                                                                              |
+| --------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `-y`, `--yes`   | answer yes to the confirmation of `restore` and `uninstall`                                                          |
+| `--no-input`    | never ask; a command that needs an answer fails with a hint                                                          |
+| `-q`, `--quiet` | print the result only, no progress                                                                                   |
+| `-h`, `--help`  | the help text                                                                                                        |
+| `--version`     | same as `ratingo version`: the version of the installed image on stdout, the version of the command itself as a note |
+| `--`            | everything after it is a word, even if it starts with a dash                                                         |
 
 No option takes a secret. A TMDB key goes through the setup page. A key set in the environment of `ratingo start` is passed to Docker by name, so its value never appears in a process list.
 
@@ -98,6 +98,7 @@ A pending setup page counts as ready for `start` and `status`, because the next 
 - `update` follows the image the container was created from, and never removes the old container before the new one exists: it stops it, renames it to `<name>-previous`, creates the new one and only then removes the old. If Docker cannot create or start the new one (port taken, an image with nothing to run), the old one is renamed back and, if it was running, started. A stopped install comes out of `update` running.
 - `update` says "already the newest" only after the registry answered. Offline it says so and exits 1, unless a newer image is already on the computer.
 - `update` refuses to replace a container that has no `/data` mount, because its data would go with it.
+- After Ratingo itself updated fine, `update` looks at `cli-version.txt` of the latest release. If it names a newer version than the one built into the command, it downloads the program for this platform next to the old one, runs it once with `--help` to see that it starts, and only then renames it over the old one. Anything that goes wrong leaves the old command in place and prints the install line to run by hand; it never changes the exit code. `RATINGO_CLI_UPDATE=off` switches this off.
 - An update that was killed outright (power loss, `kill -9`) leaves `<name>-previous` behind. The next `start`, `stop`, `update`, `backup`, `restore` or `uninstall` repairs it first: it keeps the new container if that one is running, otherwise puts the previous one back. `status`, `logs` and `version` change nothing and say to run `ratingo start`.
 - Once Docker has started the new container there is no automatic way back, even if Ratingo inside it then fails to come up: the database may already be migrated. `update` then exits 4 and `ratingo logs` shows why. The launcher's own backup before migrations (see `apps/selfhost`) is what covers that.
 - `uninstall` removes the container and prints how to delete the data and the command itself; it deletes neither. The one exception is a container created by hand without a `/data` mount: its data lives inside it, so the question says the data goes too and suggests `ratingo backup` first.
@@ -120,7 +121,7 @@ Passed into a new container when set: `TMDB_API_KEY`, `TRAKT_CLIENT_ID`, `OMDB_A
 
 `RATINGO_WAIT_SECONDS` (600) is how long a command waits for Ratingo to answer, `RATINGO_POLL_SECONDS` (2) how often it looks, `RATINGO_LANG` the language.
 
-`install.sh` reads two more: `RATINGO_BIN_DIR` (where to put the command) and `RATINGO_CLI_RELEASES` (where to download it from, for a fork or a mirror).
+`RATINGO_CLI_RELEASES` is where the command is downloaded from, by `install.sh` and by `ratingo update` alike (for a fork or a mirror); `RATINGO_CLI_UPDATE=off` keeps `ratingo update` from replacing the command. `install.sh` also reads `RATINGO_BIN_DIR` (where to put the command).
 
 ## Code
 
@@ -139,13 +140,14 @@ src/application      one file per command (start, stop, update, backup, restore,
                      RunningRatingo    what a running Ratingo can tell and do: its phase,
                                        the setup code, backups, a restore
                      Terminal          results, cards, steps, questions, waiting
-                     HostFiles, CommandLocation, Clock, Interruptions
+                     HostFiles, InstalledCommand, CommandReleases, Clock, Interruptions
 src/infrastructure   docker-process    spawns `docker`, cuts short only what is safe
                      docker-cli        ContainerRuntime over it
                      docker-ratingo    RunningRatingo over it
                      docker-arguments, docker-output, launcher-output, ratingo-image
                                        every string Docker, the launcher and the image
                                        exchange with us
+                     downloaded-releases, build-info   the newer command and what this one is
                      interrupt-handling  the flag behind Interruptions
                      node-terminal, terminal-look, terminal-style, terminal-card
                      node-host, host-paths   files, clock, where the command lives
@@ -168,6 +170,6 @@ The contract with the image lives in `infrastructure/ratingo-image.ts`, `docker-
 | `ratingo-linux-arm64-musl`, `ratingo-linux-x64-musl` | Alpine and other musl systems; they need `libstdc++` and `libgcc` |
 | `ratingo-windows-x64.exe`                            | Windows                                                           |
 
-Each is 85 to 110 MB because it carries its own runtime. `.github/workflows/cli.yml` builds them and runs the Linux x64 one; on a release a second job, the only one allowed to write, attaches them and `install.sh` to it. On a pull request only the Linux x64 one is built. `install.sh` picks the file for the machine, puts it in `/usr/local/bin` (or `~/.local/bin`) and runs `ratingo start`. Its only texts are the four errors that can happen before the program can run: no build for the system, the two libraries missing on Alpine, no `curl` or `wget`, a failed download.
+A release build bakes in its version and file name (`RATINGO_CLI_VERSION`, taken from the tag) and writes `cli-version.txt` next to the programs; a build without it does not know its version and never replaces itself. Each is 85 to 110 MB because it carries its own runtime. `.github/workflows/cli.yml` builds them and runs the Linux x64 one; on a release a second job, the only one allowed to write, attaches them and `install.sh` to it. On a pull request only the Linux x64 one is built. `install.sh` picks the file for the machine, puts it in `/usr/local/bin` (or `~/.local/bin`) and runs `ratingo start`. Its only texts are the four errors that can happen before the program can run: no build for the system, the two libraries missing on Alpine, no `curl` or `wget`, a failed download.
 
 Not there yet: a check of the downloaded file against a published checksum, and an installer for Windows (download the `.exe` by hand).

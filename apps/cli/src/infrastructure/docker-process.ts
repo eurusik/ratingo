@@ -5,6 +5,7 @@ import { type Environment } from '../domain/config';
 import { type Settings } from '../domain/container-plan';
 
 import { failureReasonIn, tellingLineOf } from './docker-output';
+import { type AbortSource } from './interrupt-handling';
 
 const DOCKER = 'docker';
 const NOT_FOUND = 'ENOENT';
@@ -26,11 +27,6 @@ export interface DockerCallOptions {
 }
 
 export type RunDocker = (args: readonly string[], options?: DockerCallOptions) => Promise<Finished>;
-
-export interface AbortSource {
-  readonly interrupted: boolean;
-  whenInterrupted(react: () => void): () => void;
-}
 
 export interface DockerHost {
   environment: Environment;

@@ -4,7 +4,8 @@ import { join } from 'node:path';
 
 import { Interrupted, RuntimeFailure } from '../application/ports';
 
-import { type AbortSource, dockerProcess, failureOf, mustSucceed } from './docker-process';
+import { dockerProcess, failureOf, mustSucceed } from './docker-process';
+import { type AbortSource } from './interrupt-handling';
 
 const STAND_IN = `#!/bin/sh
 case "$1" in

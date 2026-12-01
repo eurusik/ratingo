@@ -13,10 +13,17 @@ import { start } from './start';
 import { stop } from './stop';
 import { uninstall } from './uninstall';
 import { update } from './update';
+import { updateCommand } from './update-command';
 
 type DockerCommand = Exclude<Command, { kind: 'help' }>;
 
 const READ_ONLY: ReadonlyArray<Command['kind']> = ['status', 'logs', 'version'];
+
+const updateEverything = async (cli: Cli): Promise<ExitCode> => {
+  const exitCode = await update(cli);
+  if (exitCode === EXIT.DONE) await updateCommand(cli);
+  return exitCode;
+};
 
 const dispatch = (cli: Cli, command: DockerCommand): Promise<ExitCode> => {
   switch (command.kind) {
@@ -25,7 +32,7 @@ const dispatch = (cli: Cli, command: DockerCommand): Promise<ExitCode> => {
     case 'stop':
       return stop(cli);
     case 'update':
-      return update(cli);
+      return updateEverything(cli);
     case 'backup':
       return backup(cli, command.folder);
     case 'restore':
@@ -90,6 +97,10 @@ export const runCommand = async (cli: Cli, invocation: Invocation): Promise<Exit
     return EXIT.DONE;
   }
 
+  const { command } = cli;
+  if (invocation.command.kind === 'version' && command.version !== null) {
+    terminal.note(messages.commandVersionIs(command.version));
+  }
   try {
     const problem = await runtimeProblem(cli);
     if (problem !== null) {

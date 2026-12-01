@@ -32,6 +32,7 @@ jobs:
       - name: Build the programs
         env:
           ONLY: ${{ github.event_name == 'pull_request' && 'ratingo-linux-x64' || '' }}
+          RATINGO_CLI_VERSION: ${{ github.event.release.tag_name }}
         run: node apps/cli/scripts/build-binaries.mjs $ONLY
 
       - name: Run the Linux program

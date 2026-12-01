@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, rmSync, statSync } from 'node:fs';
+import { mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -26,6 +26,18 @@ if (targets.length === 0) {
   process.exit(1);
 }
 
+const version = (process.env.RATINGO_CLI_VERSION ?? '').trim().replace(/^v/, '');
+
+const definitionsFor = (file) =>
+  version === ''
+    ? []
+    : [
+        '--define',
+        `RATINGO_CLI_VERSION=${JSON.stringify(version)}`,
+        '--define',
+        `RATINGO_CLI_ASSET=${JSON.stringify(file)}`,
+      ];
+
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 
@@ -39,6 +51,7 @@ for (const { bun, file } of targets) {
       'build',
       '--compile',
       '--minify',
+      ...definitionsFor(file),
       `--target=${bun}`,
       join(appDir, 'src', 'main.ts'),
       '--outfile',
@@ -49,3 +62,5 @@ for (const { bun, file } of targets) {
   const megabytes = Math.round(statSync(outfile).size / BYTES_PER_MB);
   process.stdout.write(`${file}  ${megabytes} MB\n`);
 }
+
+if (version !== '') writeFileSync(join(outDir, 'cli-version.txt'), `${version}\n`);
