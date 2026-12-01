@@ -9,6 +9,7 @@ import {
   type ExternalMediaEntry,
   type ImportCommand,
   type ImportOutcome,
+  mergeDuplicateEntries,
   titleSearchFor,
 } from '../domain/entities/external-media-entry';
 import { USER_MEDIA_STATE } from '../domain/entities/user-media-state.entity';
@@ -63,7 +64,11 @@ export class ImportMediaService {
     // multi-row INSERT … ON CONFLICT DO UPDATE cannot affect the same row twice.
     const byMediaItemId = new Map<string, { entry: ExternalMediaEntry; mediaItemId: string }>();
     for (const [entry, mediaItemId] of matched.entries()) {
-      byMediaItemId.set(mediaItemId, { entry, mediaItemId });
+      const earlier = byMediaItemId.get(mediaItemId)?.entry;
+      byMediaItemId.set(mediaItemId, {
+        entry: earlier ? mergeDuplicateEntries(earlier, entry) : entry,
+        mediaItemId,
+      });
     }
     const toImport = Array.from(byMediaItemId.values());
 

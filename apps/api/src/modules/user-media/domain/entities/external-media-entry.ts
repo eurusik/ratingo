@@ -51,6 +51,25 @@ export function titleSearchFor(
   };
 }
 
+function episodeKey({ season, episode }: ImportedEpisode): string {
+  return `${season}x${episode}`;
+}
+
+export function mergeDuplicateEntries(
+  earlier: ExternalMediaEntry,
+  later: ExternalMediaEntry,
+): ExternalMediaEntry {
+  const episodes = [...(earlier.episodes ?? []), ...(later.episodes ?? [])];
+  return {
+    ...later,
+    notes: later.notes ?? earlier.notes,
+    episodes:
+      episodes.length > 0
+        ? [...new Map(episodes.map((episode) => [episodeKey(episode), episode])).values()]
+        : undefined,
+  };
+}
+
 export interface ImportCommand {
   userId: string;
   source: string;

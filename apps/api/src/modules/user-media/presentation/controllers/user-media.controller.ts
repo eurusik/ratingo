@@ -13,6 +13,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { RouteConfig } from '@nestjs/platform-fastify';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -26,7 +27,7 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 
-import { DEFAULT_PAGE_SIZE } from '@/common/constants';
+import { DEFAULT_PAGE_SIZE, MAX_IMPORT_BODY_BYTES } from '@/common/constants';
 import { OffsetPaginationQueryDto } from '@/common/dtos/pagination.dto';
 import { CurrentUser } from '@/modules/auth/public';
 import { JwtAuthGuard } from '@/modules/auth/public';
@@ -270,6 +271,7 @@ export class UserMediaController {
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   @ApiOperation({ summary: 'Import ratings and watchlist from external source (auth: Bearer)' })
   @Throttle({ strict: { limit: 3, ttl: 60000 } })
+  @RouteConfig({ bodyLimit: MAX_IMPORT_BODY_BYTES })
   @Post('import')
   @HttpCode(HttpStatus.OK)
   async importMedia(

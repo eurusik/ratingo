@@ -271,6 +271,41 @@ describe('ImportMediaService', () => {
       );
     });
 
+    it('keeps notes and episodes of an earlier entry that resolves to the same title', async () => {
+      mediaLookup.findManyByImdbIds.mockResolvedValue([
+        { id: 'media-1', imdbId: 'tt0000001', type: 'show' },
+      ]);
+      mediaLookup.findManyByTmdbIds.mockResolvedValue([
+        { id: 'media-1', tmdbId: 1399, type: 'show' },
+      ]);
+      repo.bulkImport.mockResolvedValue({ imported: 1, skipped: 0, plannedMediaItemIds: [] });
+
+      await service.import({
+        userId: 'user-1',
+        source: 'kinorium',
+        items: [
+          {
+            imdbId: 'tt0000001',
+            state: 'watching',
+            notes: 'Нотатка',
+            episodes: [{ season: 1, episode: 1 }],
+          },
+          { tmdbId: 1399, state: 'completed', rating: 90, episodes: [{ season: 1, episode: 2 }] },
+        ],
+        overwriteExisting: false,
+      });
+
+      expect(repo.bulkImport).toHaveBeenCalledWith(
+        'user-1',
+        [{ mediaItemId: 'media-1', state: 'completed', rating: 90, notes: 'Нотатка' }],
+        false,
+      );
+      expect(episodeProgress.markImportedEpisodes).toHaveBeenCalledWith('user-1', 'media-1', [
+        { season: 1, episode: 1 },
+        { season: 1, episode: 2 },
+      ]);
+    });
+
     it('passes notes and episodes of unmatched titles to the background batch', async () => {
       const entry = {
         state: 'watching' as const,

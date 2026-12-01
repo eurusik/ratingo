@@ -33,6 +33,10 @@ import {
 
 import { UserMediaService } from './user-media.service';
 
+interface WatchSyncOptions {
+  autoSubscribe: boolean;
+}
+
 const PLAN_LISTS = [SAVED_ITEM_LIST.FOR_LATER, SAVED_ITEM_LIST.CONSIDERING] as const;
 
 @Injectable()
@@ -64,12 +68,19 @@ export class EpisodeProgressService {
 
     await this.episodeProgressRepo.markWatched(userId, episodeId);
     await this.trySyncState(
-      () => this.syncStateAfterWatch(userId, episodeInfo.showId, episodeInfo.mediaItemId),
+      () =>
+        this.syncStateAfterWatch(userId, episodeInfo.showId, episodeInfo.mediaItemId, {
+          autoSubscribe: true,
+        }),
       `sync state after watch: user=${userId}, media=${episodeInfo.mediaItemId}`,
     );
   }
 
-  async markBatchWatched(userId: string, episodeIds: string[]): Promise<void> {
+  async markBatchWatched(
+    userId: string,
+    episodeIds: string[],
+    { autoSubscribe }: WatchSyncOptions = { autoSubscribe: true },
+  ): Promise<void> {
     const uniqueIds = [...new Set(episodeIds)];
     const { showId, mediaItemId, unairedCount } = await this.validateBatchAndGetInfo(uniqueIds);
     if (unairedCount > 0) {
@@ -77,7 +88,7 @@ export class EpisodeProgressService {
     }
     await this.episodeProgressRepo.markManyWatched(userId, uniqueIds);
     await this.trySyncState(
-      () => this.syncStateAfterWatch(userId, showId, mediaItemId),
+      () => this.syncStateAfterWatch(userId, showId, mediaItemId, { autoSubscribe }),
       `sync state after batch watch: user=${userId}, media=${mediaItemId}`,
     );
   }
@@ -93,7 +104,7 @@ export class EpisodeProgressService {
       .filter((episode) => hasEpisodeAired(episode.airDate?.getTime() ?? null, now.getTime()))
       .map((episode) => episode.episodeId);
     if (aired.length === 0) return 0;
-    await this.markBatchWatched(userId, aired);
+    await this.markBatchWatched(userId, aired, { autoSubscribe: false });
     return aired.length;
   }
 
@@ -182,6 +193,7 @@ export class EpisodeProgressService {
     userId: string,
     showId: string,
     mediaItemId: string,
+    { autoSubscribe }: WatchSyncOptions,
   ): Promise<void> {
     const seasonProgress = await this.episodeProgressRepo.getShowProgress(
       userId,
@@ -209,7 +221,7 @@ export class EpisodeProgressService {
           `Auto-set user_media_state to '${targetState}' for user=${userId}, media=${mediaItemId} (${watchedEpisodes}/${totalEpisodes} episodes)`,
         );
       }
-      await this.tryAutoSubscribe(userId, mediaItemId, currentState);
+      if (autoSubscribe) await this.tryAutoSubscribe(userId, mediaItemId, currentState);
       await this.removeFromPlanLists(userId, mediaItemId, UNSAVE_CONTEXT.AUTO_FINISHED_AIRED);
       return;
     }
@@ -218,7 +230,7 @@ export class EpisodeProgressService {
     if (currentState?.state === USER_MEDIA_STATE.PAUSED) return;
 
     // Auto-subscribe for every non-paused, non-dropped watch event (idempotent)
-    await this.tryAutoSubscribe(userId, mediaItemId, currentState);
+    if (autoSubscribe) await this.tryAutoSubscribe(userId, mediaItemId, currentState);
 
     if (
       !currentState ||

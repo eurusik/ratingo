@@ -543,6 +543,24 @@ describe('EpisodeProgressService', () => {
       ]);
     });
 
+    it('does not subscribe to notifications for imported episodes, unlike a manual batch', async () => {
+      mockEpisodeProgressRepo.findEpisodesByNumbers.mockResolvedValue([
+        { episodeId: 'ep-1', airDate: new Date('2024-04-10T00:00:00Z') },
+      ]);
+      mockEpisodeProgressRepo.getEpisodeMediaInfo.mockResolvedValue(episodeInfo);
+      mockEpisodeProgressRepo.getShowProgress.mockResolvedValue([]);
+      mockUserMediaService.getState.mockResolvedValue(null);
+
+      await service.markImportedEpisodes('user-1', 'media-1', [{ season: 1, episode: 1 }]);
+      expect(mockSubscriptionsService.autoSubscribeForShow).not.toHaveBeenCalled();
+      expect(mockUserMediaService.setState).toHaveBeenCalledWith(
+        expect.objectContaining({ state: 'watching' }),
+      );
+
+      await service.markBatchWatched('user-1', ['ep-1']);
+      expect(mockSubscriptionsService.autoSubscribeForShow).toHaveBeenCalledTimes(1);
+    });
+
     it('marks nothing when none of the episodes is in the catalog', async () => {
       mockEpisodeProgressRepo.findEpisodesByNumbers.mockResolvedValue([]);
 

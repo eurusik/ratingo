@@ -1,10 +1,10 @@
 import { Body, Controller, Get, Post } from '@nestjs/common';
-import { type NestFastifyApplication } from '@nestjs/platform-fastify';
+import { type NestFastifyApplication, RouteConfig } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
 
 import { getLogContext } from '@ratingo/node-telemetry';
 
-import { bindRequestIdToLogs, createHttpAdapter } from './http-app.setup';
+import { applyRouteBodyLimits, bindRequestIdToLogs, createHttpAdapter } from './http-app.setup';
 
 @Controller('probe')
 class ProbeController {
@@ -15,6 +15,12 @@ class ProbeController {
 
   @Post()
   size(@Body() body: { items: unknown[] }): { count: number } {
+    return { count: body.items.length };
+  }
+
+  @RouteConfig({ bodyLimit: 10 * 1024 * 1024 })
+  @Post('large')
+  largeSize(@Body() body: { items: unknown[] }): { count: number } {
     return { count: body.items.length };
   }
 }
@@ -96,10 +102,15 @@ describe('request id in logs', () => {
 
 describe('request body limit', () => {
   let app: NestFastifyApplication;
+  const items = Array.from({ length: 40_000 }, (_, index) => ({
+    title: `A reasonably long imported title number ${index}`,
+    year: 2020,
+  }));
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ controllers: [ProbeController] }).compile();
     app = moduleRef.createNestApplication<NestFastifyApplication>(createHttpAdapter());
+    applyRouteBodyLimits(app);
     await app.init();
     await app.getHttpAdapter().getInstance().ready();
   });
@@ -108,15 +119,17 @@ describe('request body limit', () => {
     await app.close();
   });
 
-  it('accepts a large import body that the 1 MB Fastify default would reject', async () => {
-    const items = Array.from({ length: 40_000 }, (_, index) => ({
-      title: `A reasonably long imported title number ${index}`,
-      year: 2020,
-    }));
-    const response = await app.inject({ method: 'POST', url: '/probe', payload: { items } });
+  it('accepts a body over 1 MB on a route that raises its own limit', async () => {
+    expect(JSON.stringify({ items }).length).toBeGreaterThan(1024 * 1024);
+    const response = await app.inject({ method: 'POST', url: '/probe/large', payload: { items } });
 
     expect(response.statusCode).toBe(201);
-    expect(JSON.stringify({ items }).length).toBeGreaterThan(1024 * 1024);
     expect(JSON.parse(response.body)).toEqual({ count: 40_000 });
+  });
+
+  it('keeps the 1 MB default on every other route', async () => {
+    const response = await app.inject({ method: 'POST', url: '/probe', payload: { items } });
+
+    expect(response.statusCode).toBe(413);
   });
 });

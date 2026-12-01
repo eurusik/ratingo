@@ -777,7 +777,7 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
                   // Only overwrite rating when the incoming value is not null, to avoid
                   // destroying an existing rating when a lower-priority import has no rating.
                   rating: sql`CASE WHEN EXCLUDED.rating IS NOT NULL THEN EXCLUDED.rating ELSE ${schema.userMediaState.rating} END`,
-                  notes: sql`COALESCE(EXCLUDED.notes, ${schema.userMediaState.notes})`,
+                  notes: sql`COALESCE(${schema.userMediaState.notes}, EXCLUDED.notes)`,
                   state: sql`CASE
                     WHEN CASE EXCLUDED.state
                       WHEN 'planned'   THEN 1

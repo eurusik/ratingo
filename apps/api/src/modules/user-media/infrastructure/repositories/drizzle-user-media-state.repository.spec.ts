@@ -491,6 +491,22 @@ describe('DrizzleUserMediaStateRepository', () => {
 
       expect(result.plannedMediaItemIds).toEqual(['m2']);
     });
+
+    it('keeps the note the user already has and only fills an empty one when overwriting', async () => {
+      const db = makeBulkDb([{ mediaItemId: 'm1', state: 'completed' }]);
+      const repo = new DrizzleUserMediaStateRepository(db as any, mockQuery);
+
+      await repo.bulkImport(
+        'u1',
+        [{ mediaItemId: 'm1', state: 'completed', rating: 90, notes: 'Коментар з Кіноріуму' }],
+        true,
+      );
+
+      const { set } = db.insert.mock.results[0].value.onConflictDoUpdate.mock.calls[0][0];
+      expect(new PgDialect().sqlToQuery(set.notes).sql).toBe(
+        'COALESCE("user_media_state"."notes", EXCLUDED.notes)',
+      );
+    });
   });
 
   describe('listFavoriteUpdates', () => {

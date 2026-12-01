@@ -60,3 +60,37 @@ describe('pickTitleMatch - property tests', () => {
     );
   });
 });
+
+describe('pickTitleMatch with the year of a watched episode - property tests', () => {
+  it('never picks a show that premiered more than a year after the episode', () => {
+    fc.assert(
+      fc.property(candidatesArb, titleArb, yearArb, (candidates, title, year) => {
+        const match = pickTitleMatch(candidates, { title, year, yearSource: 'episode' });
+        if (match === null) return;
+        expect(match.year).not.toBeNull();
+        expect(match.year ?? 0).toBeLessThanOrEqual(year + 1);
+      }),
+    );
+  });
+
+  it('picks the matching show that premiered closest to the episode year', () => {
+    fc.assert(
+      fc.property(
+        titleArb,
+        yearArb,
+        fc.array(fc.integer({ min: 0, max: 40 }), { minLength: 1, maxLength: 6 }),
+        (title, year, yearsBefore) => {
+          fc.pre(normalizeTitle(title) !== '');
+          const candidates = yearsBefore.map((before, index) => ({
+            tmdbId: index + 1,
+            title,
+            originalTitle: null,
+            year: year - before,
+          }));
+          const match = pickTitleMatch(candidates, { title, year, yearSource: 'episode' });
+          expect(match?.year).toBe(year - Math.min(...yearsBefore));
+        },
+      ),
+    );
+  });
+});
