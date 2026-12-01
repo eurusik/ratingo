@@ -1,7 +1,7 @@
-import { type Card, type Tone } from '../application/ports';
+import { type Card } from '../application/ports';
 
 import { type Look } from './terminal-look';
-import { bold, BRAND_NAME, highlight, paint, type Role, symbolsOf } from './terminal-style';
+import { bold, BRAND_NAME, highlight, paint, roleOfTone, symbolsOf } from './terminal-style';
 
 interface Line {
   plain: string;
@@ -13,12 +13,6 @@ const HEADER_GAP = 4;
 const LABEL_GAP = 3;
 const EMPTY_LINE: Line = { plain: '', shown: '' };
 
-const TONE_ROLE: Readonly<Record<Tone, Role>> = {
-  good: 'success',
-  attention: 'warning',
-  quiet: 'muted',
-};
-
 const headerOf = (look: Look, { badge }: Card, width: number): Line => {
   const symbols = symbolsOf(look);
   const brand = `${symbols.brand} ${BRAND_NAME}`;
@@ -26,7 +20,7 @@ const headerOf = (look: Look, { badge }: Card, width: number): Line => {
   const gap = ' '.repeat(Math.max(HEADER_GAP, width - brand.length - state.length));
   return {
     plain: `${brand}${gap}${state}`,
-    shown: `${paint(look, 'accent', symbols.brand)} ${bold(look, BRAND_NAME)}${gap}${paint(look, TONE_ROLE[badge.tone], state)}`,
+    shown: `${paint(look, 'accent', symbols.brand)} ${bold(look, BRAND_NAME)}${gap}${paint(look, roleOfTone(badge.tone), state)}`,
   };
 };
 

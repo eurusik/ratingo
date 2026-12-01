@@ -1,11 +1,13 @@
 import { createInterface } from 'node:readline';
 
-import { type Card, type Terminal } from '../application/ports';
+import { type Card, type HelpHeading, type Terminal } from '../application/ports';
 
+import { bannerFrames, plainTitle, standingLine } from './terminal-banner';
 import { cardLines } from './terminal-card';
 import { type Look } from './terminal-look';
 import {
   CLEAR_LINE,
+  cursorUp,
   HIDE_CURSOR,
   type Mark,
   marked,
@@ -15,10 +17,12 @@ import {
   symbolsOf,
 } from './terminal-style';
 
+type OutputStream = NodeJS.WritableStream & { columns?: number };
+
 export interface TerminalStreams {
   stdin: NodeJS.ReadableStream & { isTTY?: boolean };
-  stdout: NodeJS.WritableStream;
-  stderr: NodeJS.WritableStream;
+  stdout: OutputStream;
+  stderr: OutputStream;
 }
 
 export interface TerminalSetup {
@@ -29,11 +33,19 @@ export interface TerminalSetup {
 }
 
 const FRAME_MS = 80;
+const BANNER_FRAME_MS = 25;
+const DEFAULT_COLUMNS = 80;
+
+const pause = (milliseconds: number): Promise<void> =>
+  new Promise((resume) => {
+    setTimeout(resume, milliseconds);
+  });
 const NEW_LINE = '\n';
 const NO_ANSWER = '';
 
 export class NodeTerminal implements Terminal {
   private spinner: NodeJS.Timeout | null = null;
+  private unveiling: OutputStream | null = null;
 
   constructor(private readonly setup: TerminalSetup) {}
 
@@ -47,9 +59,24 @@ export class NodeTerminal implements Terminal {
     this.print(look.decorated ? cardLines(look, card).join(NEW_LINE) : plainLine);
   }
 
-  help(text: string): void {
+  async help(text: string, { commandVersion, standing }: HelpHeading): Promise<void> {
     const look = this.setup.looks.stdout;
-    this.print(look.decorated ? styledHelp(look, text) : text);
+    if (!look.decorated) {
+      this.print(`${plainTitle(commandVersion)}${NEW_LINE}${NEW_LINE}${text}`);
+      return;
+    }
+    const found = standing();
+    await this.unveil(this.setup.streams.stdout, look, commandVersion);
+    const known = await found;
+    const state = known ? `${NEW_LINE}${standingLine(look, known)}${NEW_LINE}` : '';
+    this.print(`${state}${NEW_LINE}${styledHelp(look, text)}`);
+  }
+
+  async welcome(commandVersion: string | null): Promise<void> {
+    const look = this.setup.looks.stderr;
+    if (!look.decorated || this.setup.quiet) return;
+    await this.unveil(this.setup.streams.stderr, look, commandVersion);
+    this.setup.streams.stderr.write(NEW_LINE);
   }
 
   text(body: string): void {
@@ -93,10 +120,36 @@ export class NodeTerminal implements Terminal {
   }
 
   release(): void {
+    if (this.unveiling) {
+      this.unveiling.write(SHOW_CURSOR);
+      this.unveiling = null;
+    }
     if (!this.spinner) return;
     clearInterval(this.spinner);
     this.spinner = null;
     this.setup.streams.stderr.write(`${CLEAR_LINE}${SHOW_CURSOR}`);
+  }
+
+  private async unveil(
+    stream: OutputStream,
+    look: Look,
+    commandVersion: string | null,
+  ): Promise<void> {
+    this.release();
+    const frames = bannerFrames(look, commandVersion, stream.columns ?? DEFAULT_COLUMNS);
+    const moves = look.colors !== 'none' && !this.setup.quiet && frames.length > 1;
+    const shown = moves ? frames : frames.slice(-1);
+    this.unveiling = stream;
+    stream.write(HIDE_CURSOR);
+    for (const [index, frame] of shown.entries()) {
+      if (index > 0) {
+        await pause(BANNER_FRAME_MS);
+        stream.write(cursorUp(frame.length));
+      }
+      stream.write(`${frame.join(NEW_LINE)}${NEW_LINE}`);
+    }
+    stream.write(SHOW_CURSOR);
+    this.unveiling = null;
   }
 
   private print(shown: string): void {

@@ -26,6 +26,9 @@ export interface Messages {
   runningAt(url: string): string;
   badgeRunning: string;
   badgeNeedsSetup: string;
+  standingStarting: string;
+  standingStopped: string;
+  standingMissing: string;
   labelAddress: string;
   labelVersion: string;
   labelOpen: string;

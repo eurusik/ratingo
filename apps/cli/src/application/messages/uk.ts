@@ -1,8 +1,6 @@
 import { DOCKER_INSTALL_URL, HELP_URL, INSTALL_COMMAND, type Messages } from './messages';
 
-const HELP = `Ratingo у тебе вдома
-
-Як користуватись:
+const HELP = `Як користуватись:
   ratingo start             запустити (або встановити, якщо ще немає)
   ratingo stop              зупинити, дані лишаються
   ratingo update            оновити до нової версії
@@ -57,6 +55,9 @@ export const uk: Messages = {
   runningAt: (url) => `Ratingo працює: ${url}`,
   badgeRunning: 'працює',
   badgeNeedsSetup: 'лишився один крок',
+  standingStarting: 'запускається',
+  standingStopped: 'зупинений',
+  standingMissing: 'ще не встановлений',
   labelAddress: 'Адреса',
   labelVersion: 'Версія',
   labelOpen: 'Відкрий',
