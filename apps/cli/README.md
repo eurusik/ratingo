@@ -161,13 +161,13 @@ The contract with the image lives in `infrastructure/ratingo-image.ts`, `docker-
 
 `npm run build:binaries --workspace=cli` compiles `src/main.ts` with Bun (`bun build --compile`, version pinned in `scripts/build-binaries.mjs`) into `dist/bin`:
 
-| File                                                 | For                                      |
-| ---------------------------------------------------- | ---------------------------------------- |
-| `ratingo-darwin-arm64`, `ratingo-darwin-x64`         | macOS                                    |
-| `ratingo-linux-arm64`, `ratingo-linux-x64`           | Linux with glibc; x64 runs on older CPUs |
-| `ratingo-linux-arm64-musl`, `ratingo-linux-x64-musl` | Alpine and other musl systems            |
-| `ratingo-windows-x64.exe`                            | Windows                                  |
+| File                                                 | For                                                               |
+| ---------------------------------------------------- | ----------------------------------------------------------------- |
+| `ratingo-darwin-arm64`, `ratingo-darwin-x64`         | macOS                                                             |
+| `ratingo-linux-arm64`, `ratingo-linux-x64`           | Linux with glibc; x64 runs on older CPUs                          |
+| `ratingo-linux-arm64-musl`, `ratingo-linux-x64-musl` | Alpine and other musl systems; they need `libstdc++` and `libgcc` |
+| `ratingo-windows-x64.exe`                            | Windows                                                           |
 
-Each is 85 to 110 MB because it carries its own runtime. `.github/workflows/cli.yml` builds them and runs the Linux x64 one; on a release a second job, the only one allowed to write, attaches them and `install.sh` to it. On a pull request only the Linux x64 one is built. `install.sh` picks the file for the machine, puts it in `/usr/local/bin` (or `~/.local/bin`) and runs `ratingo start`. Its only texts are the three errors that can happen before the program exists.
+Each is 85 to 110 MB because it carries its own runtime. `.github/workflows/cli.yml` builds them and runs the Linux x64 one; on a release a second job, the only one allowed to write, attaches them and `install.sh` to it. On a pull request only the Linux x64 one is built. `install.sh` picks the file for the machine, puts it in `/usr/local/bin` (or `~/.local/bin`) and runs `ratingo start`. Its only texts are the four errors that can happen before the program can run: no build for the system, the two libraries missing on Alpine, no `curl` or `wget`, a failed download.
 
 Not there yet: a check of the downloaded file against a published checksum, and an installer for Windows (download the `.exe` by hand).

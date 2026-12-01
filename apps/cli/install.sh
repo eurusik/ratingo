@@ -26,6 +26,13 @@ libc_suffix() {
   fi
 }
 
+needs_cpp_runtime() {
+  case "$1" in
+    *-musl) [ ! -e /usr/lib/libstdc++.so.6 ] || [ ! -e /usr/lib/libgcc_s.so.1 ] ;;
+    *) return 1 ;;
+  esac
+}
+
 platform() {
   case "$(uname -s)" in
     Darwin) system=darwin ;;
@@ -63,6 +70,11 @@ install_dir() {
 }
 
 file="ratingo-$(platform)"
+if needs_cpp_runtime "$file"; then
+  stop_with \
+    'На цій системі бракує двох бібліотек. Постав їх і запусти ще раз: apk add libstdc++ libgcc' \
+    'Two libraries are missing on this system. Add them and run this again: apk add libstdc++ libgcc'
+fi
 target_dir=$(install_dir)
 mkdir -p "$target_dir"
 fresh=$(mktemp)
