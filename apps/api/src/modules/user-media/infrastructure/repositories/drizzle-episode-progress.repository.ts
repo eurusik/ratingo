@@ -7,12 +7,15 @@ import { firstOrUndefined } from '@/common/utils/array.utils';
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
+import { type ImportedEpisode } from '@/modules/user-media/domain/constants/import.constants';
 import {
   type EpisodeBatchValidation,
   type EpisodeMediaInfo,
   type IEpisodeProgressRepository,
   type SeasonProgressInfo,
 } from '@/modules/user-media/domain/repositories/episode-progress.repository.interface';
+
+const EPISODE_LOOKUP_CHUNK = 500;
 
 @Injectable()
 export class DrizzleEpisodeProgressRepository implements IEpisodeProgressRepository {
@@ -77,6 +80,41 @@ export class DrizzleEpisodeProgressRepository implements IEpisodeProgressReposit
           .onConflictDoNothing()
           .then(() => undefined),
       { userId, count: episodeIds.length },
+    );
+  }
+
+  async findEpisodesByNumbers(
+    mediaItemId: string,
+    episodes: readonly ImportedEpisode[],
+  ): Promise<Array<Pick<EpisodeMediaInfo, 'episodeId' | 'airDate'>>> {
+    if (episodes.length === 0) return [];
+    return withDbError(
+      'find episodes by season and episode number',
+      this.logger,
+      async () => {
+        const found: Array<Pick<EpisodeMediaInfo, 'episodeId' | 'airDate'>> = [];
+        for (let i = 0; i < episodes.length; i += EPISODE_LOOKUP_CHUNK) {
+          const chunk = episodes.slice(i, i + EPISODE_LOOKUP_CHUNK);
+          const numbers = sql.join(
+            chunk.map(({ season, episode }) => sql`(${season}::int, ${episode}::int)`),
+            sql`, `,
+          );
+          const rows = await this.db
+            .select({ episodeId: schema.episodes.id, airDate: schema.episodes.airDate })
+            .from(schema.episodes)
+            .innerJoin(schema.seasons, eq(schema.episodes.seasonId, schema.seasons.id))
+            .innerJoin(schema.shows, eq(schema.episodes.showId, schema.shows.id))
+            .where(
+              and(
+                eq(schema.shows.mediaItemId, mediaItemId),
+                sql`(${schema.seasons.number}, ${schema.episodes.number}) IN (${numbers})`,
+              ),
+            );
+          found.push(...rows);
+        }
+        return found;
+      },
+      { mediaItemId, count: episodes.length },
     );
   }
 

@@ -6,6 +6,7 @@ import { FileText, X } from 'lucide-react';
 import { formatCount, interpolate, useTranslation } from '@/shared/i18n';
 import type { ImportFile, ReadyFile } from '@/pages/settings/model/import/import-file';
 import type { ImportSource } from '@/pages/settings/model/import/import-sources';
+import { uniqueItems } from '@/pages/settings/model/import/import-summary';
 import { useEmptyFileText, useSkippedTemplate } from './source-copy';
 import { CARD_LIST } from '../settings-card';
 
@@ -16,12 +17,25 @@ function useFileSummary(source: ImportSource) {
   const count = (forms: typeof copy.titles, value: number) => formatCount(value, forms, locale);
 
   return (file: ReadyFile) => {
-    const watched = file.items.filter((item) => item.state === 'completed').length;
-    const planned = file.items.length - watched;
+    const items = uniqueItems(file.items);
+    const inState = (state: ReadyFile['items'][number]['state']) =>
+      items.filter((item) => item.state === state).length;
+    const episodes = items.reduce((sum, item) => sum + (item.episodes?.length ?? 0), 0);
+    const watched = inState('completed');
     const watchedForms = file.kind === 'ratings' ? copy.ratings : copy.titles;
+    const flows: Array<[number, string, typeof copy.titles]> = [
+      [watched, copy.files.toHistory, watchedForms],
+      [inState('watching'), copy.files.toWatching, copy.titles],
+      [inState('dropped'), copy.files.toDropped, copy.titles],
+      [inState('planned'), copy.files.toPlan, copy.titles],
+    ];
     const parts = [
-      watched > 0 && interpolate(copy.files.toHistory, { count: count(watchedForms, watched) }),
-      planned > 0 && interpolate(copy.files.toPlan, { count: count(copy.titles, planned) }),
+      ...flows.map(
+        ([value, template, forms]) =>
+          value > 0 && interpolate(template, { count: count(forms, value) }),
+      ),
+      episodes > 0 &&
+        interpolate(copy.files.toProgress, { count: count(copy.episodeCount, episodes) }),
       file.skippedRows > 0 &&
         interpolate(skippedTemplate, { rows: count(copy.rows, file.skippedRows) }),
     ];

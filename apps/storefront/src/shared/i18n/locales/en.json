@@ -1502,6 +1502,16 @@
         "few": "{count} rows",
         "many": "{count} rows"
       },
+      "markedEpisodes": {
+        "one": "{count} episode",
+        "few": "{count} episodes",
+        "many": "{count} episodes"
+      },
+      "episodeCount": {
+        "one": "{count} episode",
+        "few": "{count} episodes",
+        "many": "{count} episodes"
+      },
       "source": {
         "title": "Where are you moving from?",
         "resumeTitle": "New import",
@@ -1525,16 +1535,16 @@
         "kinorium": {
           "name": "Kinorium",
           "from": "Kinorium",
-          "desc": "Ratings and lists · kinorium.com",
+          "desc": "Ratings, lists, episodes and comments · kinorium.com",
           "url": "https://kinorium.com",
           "urlLabel": "kinorium.com",
           "steps": [
             "Open {link}, go to your profile → Settings → Backup",
-            "Download the backup: you get backup_…_votes.csv and backup_…_movie_list.csv",
-            "Pick both. Episodes, comments and people are not moved; titles are matched by name and year"
+            "Download the backup: you get four backup_…csv files",
+            "Pick all four. We move ratings, lists, watched episodes and comments, and skip the rest ourselves"
           ],
-          "skipped": "We’ll skip {rows}: single episodes and titles with no rating or a “Watched” / “Will watch” status",
-          "empty": "This file only has single episodes or titles without a status — pick backup_…_votes.csv or backup_…_movie_list.csv"
+          "skipped": "We’ll skip {rows}: “won’t watch” and rows with no rating or status",
+          "empty": "This file has no titles or episodes with a status. Pick the other files from the Kinorium backup"
         },
         "imdb": {
           "name": "IMDb",
@@ -1567,8 +1577,8 @@
       },
       "files": {
         "title": "Files from {source}",
-        "text": "Pick one or both files — we’ll work out which is which.",
-        "deskText": "one or both — we’ll work out which is which",
+        "text": "Pick the export files, several at once if you like: we’ll sort out what’s in each.",
+        "deskText": "several at once if you like: we’ll sort out what’s in each",
         "howTo": "How to get your files from {source}",
         "computerOnly": "Export only works on the website from a computer. Import there, or send the file to yourself and pick it here.",
         "websiteOnly": "Export is only on the website, not in the app.",
@@ -1582,6 +1592,9 @@
         "remove": "Remove {name}",
         "localOnly": "Files don’t leave your device until you tap Import.",
         "toHistory": "{count} → Watched",
+        "toWatching": "{count} → Watching",
+        "toDropped": "{count} → Dropped",
+        "toProgress": "{count} → show progress",
         "toPlan": "{count} → Want to watch",
         "skipped": "{rows} without an id or for single episodes will be skipped",
         "problems": {
@@ -1589,7 +1602,7 @@
           "tooLarge": "The file is larger than 5 MB — export ratings and the list as separate files",
           "notCsv": "This isn’t a CSV file — pick the .csv export",
           "empty": "The file has no titles with an IMDb or TMDB id — check it’s a ratings or list export",
-          "notTitles": "This file lists people, not movies or shows — it isn’t imported"
+          "notTitles": "These are favourite people. Ratingo doesn’t follow actors yet, so this file is skipped"
         },
         "readFailed": "Couldn’t read the file. Try again.",
         "footer": "Ratings go to Watched, the list goes to Want to watch",
@@ -1600,6 +1613,7 @@
         "fromSource": "{titles} from {source}",
         "ratedShows": "Rated shows ({count}) go to Watched. If you’re still watching one, move it to Watching right after the import.",
         "ratedShowsUntyped": "Rated shows go to Watched. If you’re still watching one, move it to Watching right after the import.",
+        "episodesMarked": "We’ll mark {episodes} as watched.",
         "skipped": "{rows} will be skipped: no IMDb or TMDB id, or they rate single episodes and seasons.",
         "filterLabel": "What to show",
         "filters": {
@@ -1611,6 +1625,8 @@
         "show": "Show",
         "yourRating": "yours {score}",
         "want": "Want",
+        "watching": "Watching",
+        "dropped": "Dropped",
         "more": "and {count} more — the list is just for checking, we’ll move all of them",
         "overwrite": "Replace my ratings",
         "overwriteHint": "If a title already has your rating in Ratingo, we’ll take the one from the file. Off — we keep yours.",

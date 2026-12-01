@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  jsonb,
   pgTable,
   text,
   integer,
@@ -83,7 +84,10 @@ export const importPendingItems = pgTable(
     searchTitle: text('search_title'),
     year: integer('year'),
     typeHint: text('type_hint'),
+    yearSource: text('year_source'),
     alreadyExisted: boolean('already_existed'),
+    notes: text('notes'),
+    episodes: jsonb('episodes'),
     /** Rating on internal 1-100 scale. */
     rating: integer('rating'),
     /** User's intended watch state from the import source ('completed' | 'planned'). */

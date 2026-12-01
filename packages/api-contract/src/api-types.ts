@@ -3761,6 +3761,12 @@ export interface components {
             /** @example Rewatching with friends */
             notes?: string | null;
         };
+        ImportEpisodeDto: {
+            /** @example 1 */
+            season: number;
+            /** @example 3 */
+            episode: number;
+        };
         ImportItemDto: {
             /** @example tt1234567 */
             imdbId?: string | null;
@@ -3772,7 +3778,7 @@ export interface components {
              * @example completed
              * @enum {string}
              */
-            state: "completed" | "planned";
+            state: "completed" | "planned" | "watching" | "dropped";
             /** @example Fight Club */
             title?: string | null;
             /** @example 1999 */
@@ -3781,6 +3787,15 @@ export interface components {
             originalTitle?: string | null;
             /** @enum {string|null} */
             mediaType?: "movie" | "show" | null;
+            /**
+             * @description What year means: the release year (default), or the year of a watched episode, so the show premiered that year or earlier
+             * @enum {string}
+             */
+            yearSource?: "release" | "episode";
+            /** @example Дивився з друзями */
+            notes?: string | null;
+            /** @description Watched episodes of a show, by season and episode number */
+            episodes?: components["schemas"]["ImportEpisodeDto"][];
         };
         ImportMediaDto: {
             /**

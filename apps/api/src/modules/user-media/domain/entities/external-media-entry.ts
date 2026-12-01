@@ -1,3 +1,10 @@
+import {
+  type ImportedEpisode,
+  type ImportState,
+  YEAR_SOURCE,
+  type YearSource,
+} from '../constants/import.constants';
+
 /**
  * A single entry from an external import source (e.g. Kinobaza CSV row).
  */
@@ -12,27 +19,55 @@ export interface ExternalMediaEntry {
    * or null when no rating is present.
    */
   rating?: number | null;
-  state: 'completed' | 'planned';
+  state: ImportState;
   /** Human-readable title from the source (for logging/reporting only). */
   title?: string;
   /** Release year from the source (used to resolve TMDB ambiguity). */
   year?: number;
   originalTitle?: string;
   mediaType?: 'movie' | 'show';
+  notes?: string;
+  episodes?: ImportedEpisode[];
+  yearSource?: YearSource;
 }
 
 export interface TitleSearch {
   title: string;
   year: number;
   type: 'movie' | 'show';
+  yearSource: YearSource;
 }
 
 export function titleSearchFor(
-  entry: Pick<ExternalMediaEntry, 'originalTitle' | 'title' | 'year' | 'mediaType'>,
+  entry: Pick<ExternalMediaEntry, 'originalTitle' | 'title' | 'year' | 'mediaType' | 'yearSource'>,
 ): TitleSearch | null {
   const title = (entry.originalTitle || entry.title)?.trim();
   if (!title || !entry.year || !entry.mediaType) return null;
-  return { title, year: entry.year, type: entry.mediaType };
+  return {
+    title,
+    year: entry.year,
+    type: entry.mediaType,
+    yearSource: entry.yearSource ?? YEAR_SOURCE.RELEASE,
+  };
+}
+
+function episodeKey({ season, episode }: ImportedEpisode): string {
+  return `${season}x${episode}`;
+}
+
+export function mergeDuplicateEntries(
+  earlier: ExternalMediaEntry,
+  later: ExternalMediaEntry,
+): ExternalMediaEntry {
+  const episodes = [...(earlier.episodes ?? []), ...(later.episodes ?? [])];
+  return {
+    ...later,
+    notes: later.notes ?? earlier.notes,
+    episodes:
+      episodes.length > 0
+        ? [...new Map(episodes.map((episode) => [episodeKey(episode), episode])).values()]
+        : undefined,
+  };
 }
 
 export interface ImportCommand {

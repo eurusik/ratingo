@@ -26,11 +26,16 @@ import {
 
 function searchFields(
   item: ExternalMediaEntry,
-): Pick<CreatePendingItemInput, 'searchTitle' | 'year' | 'typeHint'> {
+): Pick<CreatePendingItemInput, 'searchTitle' | 'year' | 'typeHint' | 'yearSource'> {
   if (item.imdbId || item.tmdbId) return {};
   const search = titleSearchFor(item);
   if (!search) return {};
-  return { searchTitle: search.title, year: search.year, typeHint: search.type };
+  return {
+    searchTitle: search.title,
+    year: search.year,
+    typeHint: search.type,
+    yearSource: search.yearSource,
+  };
 }
 
 /**
@@ -75,6 +80,8 @@ export class ImportPendingService {
             tmdbId: item.tmdbId ?? null,
             title: item.title ?? null,
             ...searchFields(item),
+            notes: item.notes ?? null,
+            episodes: item.episodes?.length ? item.episodes : null,
             rating: item.rating ?? null,
             state: item.state,
           })),

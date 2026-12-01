@@ -51,8 +51,19 @@ export function bindRequestIdToLogs(app: NestFastifyApplication): void {
     });
 }
 
+export function applyRouteBodyLimits(app: NestFastifyApplication): void {
+  app
+    .getHttpAdapter()
+    .getInstance()
+    .addHook('onRoute', (route) => {
+      const bodyLimit = (route.config as { bodyLimit?: unknown } | undefined)?.bodyLimit;
+      if (typeof bodyLimit === 'number') route.bodyLimit = bodyLimit;
+    });
+}
+
 export async function configureHttpApp(app: NestFastifyApplication): Promise<void> {
   bindRequestIdToLogs(app);
+  applyRouteBodyLimits(app);
   await app.register(fastifyCookie);
   await app.register(fastifyMultipart, { limits: { fileSize: MAX_UPLOAD_FILE_SIZE_BYTES } });
 

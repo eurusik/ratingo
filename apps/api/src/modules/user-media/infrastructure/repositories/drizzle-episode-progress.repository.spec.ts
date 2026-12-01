@@ -321,6 +321,33 @@ describe('DrizzleEpisodeProgressRepository', () => {
     });
   });
 
+  describe('findEpisodesByNumbers', () => {
+    it('looks up the show by media item and the episodes by season and episode number', async () => {
+      const db = makeDbMock();
+      const repo = new DrizzleEpisodeProgressRepository(db as any);
+
+      await repo.findEpisodesByNumbers('media-1', [
+        { season: 1, episode: 2 },
+        { season: 3, episode: 4 },
+      ]);
+
+      const where = dialect.sqlToQuery(db.whereMock.mock.calls[0][0]);
+      expect(where.sql).toContain('"shows"."media_item_id" = $1');
+      expect(where.sql).toContain(
+        '("seasons"."number", "episodes"."number") IN (($2::int, $3::int), ($4::int, $5::int))',
+      );
+      expect(where.params).toEqual(['media-1', 1, 2, 3, 4]);
+    });
+
+    it('skips the query when there are no episodes', async () => {
+      const db = makeDbMock();
+      const repo = new DrizzleEpisodeProgressRepository(db as any);
+
+      await expect(repo.findEpisodesByNumbers('media-1', [])).resolves.toEqual([]);
+      expect(db.select).not.toHaveBeenCalled();
+    });
+  });
+
   describe('getEpisodeMediaInfo', () => {
     it('should return episode media info when found', async () => {
       const db = makeDbMock();

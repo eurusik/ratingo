@@ -1,3 +1,5 @@
+import { type ImportedEpisode } from '../constants/import.constants';
+
 export const EPISODE_PROGRESS_REPOSITORY = Symbol('EPISODE_PROGRESS_REPOSITORY');
 
 export interface SeasonProgressInfo {
@@ -30,6 +32,10 @@ export interface IEpisodeProgressRepository {
   getShowProgress(userId: string, showId: string, asOf: Date): Promise<SeasonProgressInfo[]>;
   getWatchedEpisodeIds(userId: string, showId: string): Promise<string[]>;
   markManyWatched(userId: string, episodeIds: string[]): Promise<void>;
+  findEpisodesByNumbers(
+    mediaItemId: string,
+    episodes: readonly ImportedEpisode[],
+  ): Promise<Array<Pick<EpisodeMediaInfo, 'episodeId' | 'airDate'>>>;
   markManyUnwatched(userId: string, episodeIds: string[]): Promise<void>;
   validateEpisodeBatch(episodeIds: string[], asOf: Date): Promise<EpisodeBatchValidation>;
   getEpisodeMediaInfo(episodeId: string): Promise<EpisodeMediaInfo | null>;

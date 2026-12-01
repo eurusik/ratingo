@@ -313,11 +313,19 @@ describe('Kinorium files', () => {
     expect(inspectCsv(KINORIUM_PEOPLE, 'imdb')).toEqual({ problem: 'wrongSource' });
   });
 
-  it('reads rated titles by name, year and type and skips episodes', () => {
-    expect(inspectCsv(KINORIUM_VOTES, 'kinorium')).toEqual({
+  it('reads rated titles and turns episode rows into watched episodes of the show', () => {
+    expect(inspectCsv(KINORIUM_VOTES, 'kinorium')).toMatchObject({
       kind: 'ratings',
-      skippedRows: 1,
+      skippedRows: 0,
       items: [
+        {
+          state: 'watching',
+          title: 'Король Талси',
+          originalTitle: 'Tulsa King',
+          year: 2022,
+          kind: 'show',
+          episodes: [{ season: 1, episode: 1 }],
+        },
         {
           rating: 8,
           state: 'completed',
@@ -326,34 +334,85 @@ describe('Kinorium files', () => {
           year: 2022,
           kind: 'show',
         },
+        { rating: 6, state: 'completed', originalTitle: 'The Hunger Games', kind: 'movie' },
+        { rating: 7, state: 'completed', title: 'Тіні забутих предків', year: 1965 },
+      ],
+    });
+  });
+
+  it('takes watched, planned, watching and dropped from the status and skips "won\'t watch"', () => {
+    expect(inspectCsv(KINORIUM_LISTS, 'kinorium')).toMatchObject({
+      kind: 'watchlist',
+      skippedRows: 1,
+      items: [
+        { originalTitle: 'The Hunger Games', state: 'completed', rating: 8 },
+        { originalTitle: 'Dune', state: 'planned', rating: undefined, kind: 'movie', year: 2021 },
+        { originalTitle: 'Something', state: 'dropped', kind: 'show' },
+      ],
+    });
+  });
+
+  it('keeps the comment of a title as its notes', () => {
+    const comments = tsv([
+      ['My rating', 'Date', 'Title', 'Original Title', 'Type', 'Year', 'Status', 'Comment'],
+      ['8', '2026-12-01', 'Дюна', 'Dune', 'Фільм', '2021', 'Переглянуто', 'Фільм мені сподобався'],
+      ['', '2026-12-01', 'Ззовні', 'FROM', 'Серіал', '2022', 'Дивлюсь', ''],
+    ]);
+    expect(inspectCsv(comments, 'kinorium')).toMatchObject({
+      items: [
+        { originalTitle: 'Dune', state: 'completed', notes: 'Фільм мені сподобався' },
+        { originalTitle: 'FROM', state: 'watching', notes: undefined },
+      ],
+    });
+  });
+
+  it('reads the season and episode from either title and skips unparseable episode rows', () => {
+    const episodes = tsv([
+      ['My rating', 'backup_id', 'Date', 'Title', 'Original Title', 'Type', 'Year'],
+      ['', '1', '2026-12-01', 'Фолаут (S01E02 - Ціль)', '', 'Епізод', '2024'],
+      ['', '2', '2026-12-01', 'Фолаут (спецвипуск)', 'Fallout (Special)', 'Епізод', '2024'],
+    ]);
+    expect(inspectCsv(episodes, 'kinorium')).toMatchObject({
+      skippedRows: 1,
+      items: [
         {
-          rating: 6,
-          state: 'completed',
-          title: 'Голодні ігри',
-          originalTitle: 'The Hunger Games',
-          year: 2012,
-          kind: 'movie',
-        },
-        {
-          rating: 7,
-          state: 'completed',
-          title: 'Тіні забутих предків',
-          originalTitle: undefined,
-          year: 1965,
-          kind: 'movie',
+          title: 'Фолаут',
+          state: 'watching',
+          year: 2024,
+          yearSource: 'episode',
+          episodes: [{ season: 1, episode: 2 }],
         },
       ],
     });
   });
 
-  it('takes the state from the list status and skips dropped and rejected titles', () => {
-    const verdict = inspectCsv(KINORIUM_LISTS, 'kinorium');
-    expect(verdict).toMatchObject({
-      kind: 'watchlist',
-      skippedRows: 2,
+  it('reads episode numbers when the episode name itself has brackets', () => {
+    const rows = tsv([
+      ['My rating', 'backup_id', 'Date', 'Title', 'Original Title', 'Type', 'Year'],
+      [
+        '',
+        '1',
+        '2026-12-01',
+        'Шоу (S01E02 - Кінець (ні))',
+        'Show (S01E02 - The (Not) End)',
+        'Эпизод',
+        '2022',
+      ],
+      [
+        '',
+        '2',
+        '2026-12-01',
+        'Агенти (Марвел) (S1E1)',
+        "Agents (Marvel's) (S1E1)",
+        'Episode',
+        '2013',
+      ],
+    ]);
+    expect(inspectCsv(rows, 'kinorium')).toMatchObject({
+      skippedRows: 0,
       items: [
-        { originalTitle: 'The Hunger Games', state: 'completed', rating: 8 },
-        { originalTitle: 'Dune', state: 'planned', rating: undefined, kind: 'movie', year: 2021 },
+        { originalTitle: 'Show', episodes: [{ season: 1, episode: 2 }] },
+        { originalTitle: "Agents (Marvel's)", episodes: [{ season: 1, episode: 1 }] },
       ],
     });
   });

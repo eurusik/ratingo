@@ -386,6 +386,28 @@ describe('TmdbResolverAdapter', () => {
       expect(mockGet).toHaveBeenCalledTimes(2);
     });
 
+    it('searches without a year filter when the year is the year of a watched episode', async () => {
+      mockGet.mockResolvedValue({
+        success: true,
+        data: {
+          results: [
+            { id: 4614, name: 'NCIS', original_name: 'NCIS', first_air_date: '2003-09-23' },
+          ],
+        },
+      });
+
+      const result = await adapter.searchByTitle({
+        title: 'NCIS',
+        year: 2026,
+        type: 'show',
+        yearSource: 'episode',
+      });
+
+      expect(result).toEqual({ tmdbId: 4614, type: 'show' });
+      expect(mockGet).toHaveBeenCalledTimes(1);
+      expect(new URL(mockGet.mock.calls[0][0]).searchParams.has('first_air_date_year')).toBe(false);
+    });
+
     it('returns null when neither search has a matching title', async () => {
       mockGet.mockResolvedValue({
         success: true,

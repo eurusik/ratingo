@@ -1,10 +1,16 @@
 'use client';
 
 import { Chip } from '@heroui/react';
-import { interpolate, useTranslation } from '@/shared/i18n';
+import { formatCount, interpolate, useTranslation } from '@/shared/i18n';
 import type { ImportItem } from '@/pages/settings/model/import/import-item';
 import { withOccurrenceKeys } from '@/pages/settings/lib/import/occurrence-keys';
 import { formatOwnRating } from '@/pages/settings/lib/import/rating-label';
+
+const STATE_TAGS: Partial<Record<ImportItem['state'], 'want' | 'watching' | 'dropped'>> = {
+  planned: 'want',
+  watching: 'watching',
+  dropped: 'dropped',
+};
 
 const itemKey = (item: ImportItem) => `${item.state}:${item.imdbId ?? item.tmdbId ?? item.title}`;
 
@@ -15,13 +21,22 @@ function useRowCopy() {
   return {
     title: (item: ImportItem) => item.title ?? item.imdbId ?? copy.result.untitled,
     meta: (item: ImportItem) =>
-      [item.kind ? copy.preview[item.kind] : undefined, item.year].filter(Boolean).join(' · '),
+      [
+        item.kind ? copy.preview[item.kind] : undefined,
+        item.yearSource === 'episode' ? undefined : item.year,
+        item.episodes?.length
+          ? formatCount(item.episodes.length, copy.episodeCount, locale)
+          : undefined,
+      ]
+        .filter(Boolean)
+        .join(' · '),
     tag: (item: ImportItem) => {
       if (item.rating !== undefined)
         return interpolate(copy.preview.yourRating, {
           score: formatOwnRating(locale, item.rating),
         });
-      return item.state === 'planned' ? copy.preview.want : undefined;
+      const tagKey = STATE_TAGS[item.state];
+      return tagKey ? copy.preview[tagKey] : undefined;
     },
   };
 }

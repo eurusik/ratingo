@@ -17,6 +17,8 @@ export const DEFAULT_BATCH_SIZE = 50;
 
 export const MAX_UPLOAD_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 
+export const MAX_IMPORT_BODY_BYTES = 10 * 1024 * 1024;
+
 // Catalog Defaults
 export const CATALOG_DEFAULT_LIMIT = DEFAULT_PAGE_SIZE;
 export const CATALOG_DEFAULT_OFFSET = 0;
