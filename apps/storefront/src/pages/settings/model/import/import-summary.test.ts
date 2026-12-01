@@ -56,6 +56,23 @@ describe('uniqueItems with Kinorium episodes', () => {
     ]);
   });
 
+  it('attaches episodes dated a year before the show row to that show', () => {
+    const items = uniqueItems([
+      episodeRow(1, 1, 2021),
+      {
+        state: 'completed',
+        rating: 8,
+        title: 'Король Талси',
+        originalTitle: 'Tulsa King',
+        year: 2022,
+        kind: 'show',
+      },
+    ]);
+    expect(items).toEqual([
+      expect.objectContaining({ state: 'completed', episodes: [{ season: 1, episode: 1 }] }),
+    ]);
+  });
+
   it('keeps a show known only by its episodes as watching, from the earliest year', () => {
     const items = uniqueItems([
       episodeRow(1, 2, 2025),

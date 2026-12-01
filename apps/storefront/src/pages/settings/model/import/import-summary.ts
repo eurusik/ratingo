@@ -27,6 +27,7 @@ const STATE_PRIORITY: Record<ImportItem['state'], number> = {
   completed: 3,
 };
 const RATED_PRIORITY = 4;
+const EPISODE_YEAR_DRIFT = 1;
 
 function priority(item: ImportItem): number {
   return item.rating !== undefined ? RATED_PRIORITY : STATE_PRIORITY[item.state];
@@ -83,7 +84,9 @@ function isEpisodesOnly(item: ImportItem): boolean {
 function showIndexFor(items: readonly ImportItem[], group: ImportItem): number {
   let found = -1;
   items.forEach((item, index) => {
-    const isCandidate = titleKey(item) === titleKey(group) && (item.year ?? 0) <= (group.year ?? 0);
+    const isCandidate =
+      titleKey(item) === titleKey(group) &&
+      (item.year ?? 0) <= (group.year ?? 0) + EPISODE_YEAR_DRIFT;
     if (isCandidate && (found === -1 || (item.year ?? 0) > (items[found].year ?? 0))) {
       found = index;
     }

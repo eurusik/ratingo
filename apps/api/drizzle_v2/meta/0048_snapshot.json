@@ -1,5 +1,5 @@
 {
-  "id": "82ea8a98-d7c8-4bdd-963b-335c46094cae",
+  "id": "0932e30a-e22f-4f81-842e-934f994d8e87",
   "prevId": "87e81034-d6f9-4bf6-b9b5-0ba99979a3f8",
   "version": "7",
   "dialect": "postgresql",
@@ -3212,6 +3212,12 @@
         },
         "type_hint": {
           "name": "type_hint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "year_source": {
+          "name": "year_source",
           "type": "text",
           "primaryKey": false,
           "notNull": false

@@ -61,6 +61,26 @@ describe('ImportPendingService', () => {
   });
 
   describe('createPendingBatches', () => {
+    it('keeps the year source of a show known only by its episodes', async () => {
+      pendingRepo.createBatchWithItems.mockResolvedValue(makeBatch());
+
+      await service.createPendingBatches('user-1', 'kinorium', [
+        {
+          state: 'watching',
+          title: 'Морська поліція',
+          originalTitle: 'NCIS',
+          year: 2026,
+          mediaType: 'show',
+          yearSource: 'episode',
+          episodes: [{ season: 24, episode: 5 }],
+        },
+      ]);
+
+      expect(pendingRepo.createBatchWithItems).toHaveBeenCalledWith(expect.anything(), [
+        expect.objectContaining({ searchTitle: 'NCIS', year: 2026, yearSource: 'episode' }),
+      ]);
+    });
+
     it('stores the overwrite choice on every batch it creates', async () => {
       pendingRepo.createBatchWithItems.mockResolvedValue(makeBatch());
 
@@ -100,6 +120,7 @@ describe('ImportPendingService', () => {
           searchTitle: 'Tulsa King',
           year: 2022,
           typeHint: 'show',
+          yearSource: 'release',
           notes: null,
           episodes: null,
           rating: 80,

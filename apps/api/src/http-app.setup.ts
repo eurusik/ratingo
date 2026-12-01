@@ -8,7 +8,7 @@ import fastifyCookie from '@fastify/cookie';
 import fastifyMultipart from '@fastify/multipart';
 import { runWithLogContext } from '@ratingo/node-telemetry';
 
-import { MAX_UPLOAD_FILE_SIZE_BYTES } from './common/constants';
+import { MAX_REQUEST_BODY_BYTES, MAX_UPLOAD_FILE_SIZE_BYTES } from './common/constants';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { SlowRequestInterceptor } from './common/interceptors/slow-request.interceptor';
@@ -31,6 +31,7 @@ const requestIdOf = (headers: Record<string, string | string[] | undefined>): st
 export const createHttpAdapter = (): FastifyAdapter =>
   new FastifyAdapter({
     trustProxy: true,
+    bodyLimit: MAX_REQUEST_BODY_BYTES,
     genReqId: (request: IncomingMessage) => requestIdOf(request.headers),
   });
 

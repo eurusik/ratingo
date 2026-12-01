@@ -1,4 +1,5 @@
 import {
+  toPendingItemValues,
   toImportBatch,
   toImportPendingItem,
   toPendingItemUpdateValues,
@@ -36,6 +37,7 @@ describe('import-pending.mapper', () => {
       searchTitle: 'Title',
       year: 2020,
       typeHint: 'movie',
+      yearSource: 'release',
       rating: 8,
       state: 'completed',
       status: 'done',
@@ -55,5 +57,32 @@ describe('import-pending.mapper', () => {
     } as Parameters<typeof toPendingItemUpdateValues>[0]);
 
     expect(values).toEqual({ status: 'done', mediaItemId: 'm1', updatedAt: expect.any(Date) });
+  });
+
+  it('turns a new pending item into insert values with nulls for missing fields', () => {
+    expect(
+      toPendingItemValues({
+        batchId: 'b1',
+        state: 'watching',
+        searchTitle: 'NCIS',
+        year: 2026,
+        typeHint: 'show',
+        yearSource: 'episode',
+        episodes: [{ season: 24, episode: 5 }],
+      }),
+    ).toEqual({
+      batchId: 'b1',
+      imdbId: null,
+      tmdbId: null,
+      title: null,
+      searchTitle: 'NCIS',
+      year: 2026,
+      typeHint: 'show',
+      yearSource: 'episode',
+      notes: null,
+      episodes: [{ season: 24, episode: 5 }],
+      rating: null,
+      state: 'watching',
+    });
   });
 });

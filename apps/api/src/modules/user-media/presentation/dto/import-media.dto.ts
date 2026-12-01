@@ -24,6 +24,8 @@ import {
   IMPORT_STATE,
   type ImportSource,
   type ImportState,
+  YEAR_SOURCE,
+  type YearSource,
 } from '@/modules/user-media/domain/constants/import.constants';
 
 export class ImportEpisodeDto {
@@ -114,6 +116,15 @@ export class ImportItemDto {
   @IsOptional()
   @IsIn(['movie', 'show'])
   mediaType?: 'movie' | 'show';
+
+  @ApiPropertyOptional({
+    enum: Object.values(YEAR_SOURCE),
+    description:
+      'What year means: the release year (default), or the year of a watched episode, so the show premiered that year or earlier',
+  })
+  @IsOptional()
+  @IsIn(Object.values(YEAR_SOURCE))
+  yearSource?: YearSource;
 
   @ApiProperty({
     example: 'Дивився з друзями',

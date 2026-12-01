@@ -6,10 +6,14 @@ import {
 import {
   type ImportedEpisode,
   type ImportState,
+  type YearSource,
 } from '@/modules/user-media/domain/constants/import.constants';
 import { type ImportBatch } from '@/modules/user-media/domain/entities/import-batch';
 import { type ImportPendingItem } from '@/modules/user-media/domain/entities/import-pending-item';
-import { type UpdatePendingItemInput } from '@/modules/user-media/domain/repositories/import-pending.repository.interface';
+import {
+  type CreatePendingItemInput,
+  type UpdatePendingItemInput,
+} from '@/modules/user-media/domain/repositories/import-pending.repository.interface';
 
 export function toPendingItemUpdateValues(update: UpdatePendingItemInput): Record<string, unknown> {
   const setValues: Record<string, unknown> = {
@@ -56,6 +60,7 @@ export function toImportPendingItem(
     searchTitle: row.searchTitle,
     year: row.year,
     typeHint: row.typeHint as 'movie' | 'show' | null,
+    yearSource: row.yearSource as YearSource | null,
     rating: row.rating,
     state: row.state as ImportState,
     notes: row.notes,
@@ -65,5 +70,24 @@ export function toImportPendingItem(
     mediaItemId: row.mediaItemId,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
+  };
+}
+
+export function toPendingItemValues(
+  item: CreatePendingItemInput,
+): typeof schema.importPendingItems.$inferInsert {
+  return {
+    batchId: item.batchId,
+    imdbId: item.imdbId ?? null,
+    tmdbId: item.tmdbId ?? null,
+    title: item.title ?? null,
+    searchTitle: item.searchTitle ?? null,
+    year: item.year ?? null,
+    typeHint: item.typeHint ?? null,
+    yearSource: item.yearSource ?? null,
+    notes: item.notes ?? null,
+    episodes: item.episodes ?? null,
+    rating: item.rating ?? null,
+    state: item.state,
   };
 }

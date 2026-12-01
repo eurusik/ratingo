@@ -71,3 +71,35 @@ describe('pickTitleMatch', () => {
     ).toBeNull();
   });
 });
+
+describe('pickTitleMatch with the year of a watched episode', () => {
+  it('matches a long-running show whose premiere is years before the episode', () => {
+    const match = pickTitleMatch([candidate({ tmdbId: 4614, title: 'NCIS', year: 2003 })], {
+      title: 'NCIS',
+      year: 2026,
+      yearSource: 'episode',
+    });
+    expect(match?.tmdbId).toBe(4614);
+  });
+
+  it('prefers the show that premiered closest before the episode', () => {
+    const match = pickTitleMatch(
+      [
+        candidate({ tmdbId: 2996, title: 'The Office', year: 2001 }),
+        candidate({ tmdbId: 2316, title: 'The Office', year: 2005 }),
+      ],
+      { title: 'The Office', year: 2007, yearSource: 'episode' },
+    );
+    expect(match?.tmdbId).toBe(2316);
+  });
+
+  it('rejects a show that premiered more than a year after the episode', () => {
+    expect(
+      pickTitleMatch([candidate({ title: 'Dune', year: 2024 })], {
+        title: 'Dune',
+        year: 2021,
+        yearSource: 'episode',
+      }),
+    ).toBeNull();
+  });
+});

@@ -374,7 +374,46 @@ describe('Kinorium files', () => {
     ]);
     expect(inspectCsv(episodes, 'kinorium')).toMatchObject({
       skippedRows: 1,
-      items: [{ title: 'Фолаут', state: 'watching', episodes: [{ season: 1, episode: 2 }] }],
+      items: [
+        {
+          title: 'Фолаут',
+          state: 'watching',
+          year: 2024,
+          yearSource: 'episode',
+          episodes: [{ season: 1, episode: 2 }],
+        },
+      ],
+    });
+  });
+
+  it('reads episode numbers when the episode name itself has brackets', () => {
+    const rows = tsv([
+      ['My rating', 'backup_id', 'Date', 'Title', 'Original Title', 'Type', 'Year'],
+      [
+        '',
+        '1',
+        '2026-12-01',
+        'Шоу (S01E02 - Кінець (ні))',
+        'Show (S01E02 - The (Not) End)',
+        'Эпизод',
+        '2022',
+      ],
+      [
+        '',
+        '2',
+        '2026-12-01',
+        'Агенти (Марвел) (S1E1)',
+        "Agents (Marvel's) (S1E1)",
+        'Episode',
+        '2013',
+      ],
+    ]);
+    expect(inspectCsv(rows, 'kinorium')).toMatchObject({
+      skippedRows: 0,
+      items: [
+        { originalTitle: 'Show', episodes: [{ season: 1, episode: 2 }] },
+        { originalTitle: "Agents (Marvel's)", episodes: [{ season: 1, episode: 1 }] },
+      ],
     });
   });
 });

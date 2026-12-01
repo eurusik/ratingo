@@ -223,6 +223,7 @@ export class ResolveImportItemPipeline {
         localTitle: item.title ?? undefined,
         year: item.year,
         type: item.typeHint,
+        yearSource: item.yearSource ?? undefined,
       });
       this.logger.debug({
         message: 'import.title_search',

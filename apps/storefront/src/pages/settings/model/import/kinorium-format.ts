@@ -10,7 +10,7 @@ const PEOPLE_HEADERS = ['name', 'original name'] as const;
 
 const EPISODE_TYPE = /еп[іi]зод|эпизод|episode/i;
 const SHOW_TYPE = /сер[іи]ал|series|шоу|show/i;
-const EPISODE_TITLE = /^(.+?)\s*\(S(\d+)E(\d+)\b[^)]*\)\s*$/i;
+const EPISODE_TITLE = /^(.+?)\s*\(S(\d+)E(\d+)\b.*\)\s*$/i;
 
 const STATUS_STATES: ReadonlyArray<[RegExp, ImportItem['state']]> = [
   [/^(переглянут|просмотрен|watched)/i, 'completed'],
@@ -55,6 +55,7 @@ function episodeItem(record: CsvRecord): Omit<ImportItem, 'state'> & Partial<Imp
     title: local?.show,
     originalTitle: original?.show,
     year: positiveInt(record.year),
+    yearSource: 'episode',
     kind: 'show',
     episodes: numbers ? [{ season: numbers.season, episode: numbers.episode }] : undefined,
   };

@@ -84,6 +84,7 @@ export const importPendingItems = pgTable(
     searchTitle: text('search_title'),
     year: integer('year'),
     typeHint: text('type_hint'),
+    yearSource: text('year_source'),
     alreadyExisted: boolean('already_existed'),
     notes: text('notes'),
     episodes: jsonb('episodes'),

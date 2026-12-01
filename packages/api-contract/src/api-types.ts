@@ -3787,6 +3787,11 @@ export interface components {
             originalTitle?: string | null;
             /** @enum {string|null} */
             mediaType?: "movie" | "show" | null;
+            /**
+             * @description What year means: the release year (default), or the year of a watched episode, so the show premiered that year or earlier
+             * @enum {string}
+             */
+            yearSource?: "release" | "episode";
             /** @example Дивився з друзями */
             notes?: string | null;
             /** @description Watched episodes of a show, by season and episode number */

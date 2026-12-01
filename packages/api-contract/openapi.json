@@ -16955,6 +16955,14 @@
             ],
             "nullable": true
           },
+          "yearSource": {
+            "type": "string",
+            "enum": [
+              "release",
+              "episode"
+            ],
+            "description": "What year means: the release year (default), or the year of a watched episode, so the show premiered that year or earlier"
+          },
           "notes": {
             "type": "string",
             "example": "Дивився з друзями",

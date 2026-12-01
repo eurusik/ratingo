@@ -1,4 +1,9 @@
-import { type ImportedEpisode, type ImportState } from '../constants/import.constants';
+import {
+  type ImportedEpisode,
+  type ImportState,
+  YEAR_SOURCE,
+  type YearSource,
+} from '../constants/import.constants';
 
 /**
  * A single entry from an external import source (e.g. Kinobaza CSV row).
@@ -23,20 +28,27 @@ export interface ExternalMediaEntry {
   mediaType?: 'movie' | 'show';
   notes?: string;
   episodes?: ImportedEpisode[];
+  yearSource?: YearSource;
 }
 
 export interface TitleSearch {
   title: string;
   year: number;
   type: 'movie' | 'show';
+  yearSource: YearSource;
 }
 
 export function titleSearchFor(
-  entry: Pick<ExternalMediaEntry, 'originalTitle' | 'title' | 'year' | 'mediaType'>,
+  entry: Pick<ExternalMediaEntry, 'originalTitle' | 'title' | 'year' | 'mediaType' | 'yearSource'>,
 ): TitleSearch | null {
   const title = (entry.originalTitle || entry.title)?.trim();
   if (!title || !entry.year || !entry.mediaType) return null;
-  return { title, year: entry.year, type: entry.mediaType };
+  return {
+    title,
+    year: entry.year,
+    type: entry.mediaType,
+    yearSource: entry.yearSource ?? YEAR_SOURCE.RELEASE,
+  };
 }
 
 export interface ImportCommand {

@@ -2,7 +2,11 @@ import {
   type ImportPendingFailure,
   type ImportPendingItemStatus,
 } from '../constants/import-pending.constants';
-import { type ImportedEpisode, type ImportState } from '../constants/import.constants';
+import {
+  type ImportedEpisode,
+  type ImportState,
+  type YearSource,
+} from '../constants/import.constants';
 
 /**
  * Entity representing a single pending import item within a batch.
@@ -30,6 +34,7 @@ export interface ImportPendingItem {
   searchTitle: string | null;
   year: number | null;
   typeHint: 'movie' | 'show' | null;
+  yearSource: YearSource | null;
   /** Rating on internal 1-100 scale, or null if no rating. */
   rating: number | null;
   /** User's intended watch state from the import source. */

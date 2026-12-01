@@ -23,7 +23,7 @@ function useRowCopy() {
     meta: (item: ImportItem) =>
       [
         item.kind ? copy.preview[item.kind] : undefined,
-        item.year,
+        item.yearSource === 'episode' ? undefined : item.year,
         item.episodes?.length
           ? formatCount(item.episodes.length, copy.episodeCount, locale)
           : undefined,

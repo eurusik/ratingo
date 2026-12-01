@@ -2,7 +2,11 @@ import {
   type ImportPendingFailure,
   type ImportPendingItemStatus,
 } from '../constants/import-pending.constants';
-import { type ImportedEpisode, type ImportState } from '../constants/import.constants';
+import {
+  type ImportedEpisode,
+  type ImportState,
+  type YearSource,
+} from '../constants/import.constants';
 import { type ImportBatch } from '../entities/import-batch';
 import { type ImportPendingItem } from '../entities/import-pending-item';
 
@@ -23,6 +27,7 @@ export interface CreatePendingItemInput {
   searchTitle?: string | null;
   year?: number | null;
   typeHint?: 'movie' | 'show' | null;
+  yearSource?: YearSource | null;
   notes?: string | null;
   episodes?: ImportedEpisode[] | null;
 }

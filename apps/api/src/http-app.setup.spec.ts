@@ -1,4 +1,4 @@
-import { Controller, Get } from '@nestjs/common';
+import { Body, Controller, Get, Post } from '@nestjs/common';
 import { type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
 
@@ -11,6 +11,11 @@ class ProbeController {
   @Get()
   read(): Record<string, string | number | boolean> {
     return getLogContext();
+  }
+
+  @Post()
+  size(@Body() body: { items: unknown[] }): { count: number } {
+    return { count: body.items.length };
   }
 }
 
@@ -86,5 +91,32 @@ describe('request id in logs', () => {
     });
 
     expect(JSON.parse(response.body).request_id).toHaveLength(128);
+  });
+});
+
+describe('request body limit', () => {
+  let app: NestFastifyApplication;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({ controllers: [ProbeController] }).compile();
+    app = moduleRef.createNestApplication<NestFastifyApplication>(createHttpAdapter());
+    await app.init();
+    await app.getHttpAdapter().getInstance().ready();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('accepts a large import body that the 1 MB Fastify default would reject', async () => {
+    const items = Array.from({ length: 40_000 }, (_, index) => ({
+      title: `A reasonably long imported title number ${index}`,
+      year: 2020,
+    }));
+    const response = await app.inject({ method: 'POST', url: '/probe', payload: { items } });
+
+    expect(response.statusCode).toBe(201);
+    expect(JSON.stringify({ items }).length).toBeGreaterThan(1024 * 1024);
+    expect(JSON.parse(response.body)).toEqual({ count: 40_000 });
   });
 });
