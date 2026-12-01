@@ -44,6 +44,7 @@ import {
   toImportBatch,
   toImportPendingItem,
   toPendingItemUpdateValues,
+  toPendingItemValues,
 } from './mappers/import-pending.mapper';
 
 type CreatePendingItemWithoutBatchId = Omit<CreatePendingItemInput, 'batchId'>;
@@ -88,19 +89,7 @@ export class DrizzleImportPendingRepository implements IImportPendingRepository 
       async () => {
         for (let i = 0; i < items.length; i += DrizzleImportPendingRepository.BATCH_INSERT_SIZE) {
           const chunk = items.slice(i, i + DrizzleImportPendingRepository.BATCH_INSERT_SIZE);
-          await this.db.insert(schema.importPendingItems).values(
-            chunk.map((item) => ({
-              batchId: item.batchId,
-              imdbId: item.imdbId ?? null,
-              tmdbId: item.tmdbId ?? null,
-              title: item.title ?? null,
-              searchTitle: item.searchTitle ?? null,
-              year: item.year ?? null,
-              typeHint: item.typeHint ?? null,
-              rating: item.rating ?? null,
-              state: item.state,
-            })),
-          );
+          await this.db.insert(schema.importPendingItems).values(chunk.map(toPendingItemValues));
         }
       },
       { itemCount: items.length },
@@ -133,19 +122,11 @@ export class DrizzleImportPendingRepository implements IImportPendingRepository 
               i += DrizzleImportPendingRepository.BATCH_INSERT_SIZE
             ) {
               const chunk = items.slice(i, i + DrizzleImportPendingRepository.BATCH_INSERT_SIZE);
-              await tx.insert(schema.importPendingItems).values(
-                chunk.map((item) => ({
-                  batchId: batchRow.id,
-                  imdbId: item.imdbId ?? null,
-                  tmdbId: item.tmdbId ?? null,
-                  title: item.title ?? null,
-                  searchTitle: item.searchTitle ?? null,
-                  year: item.year ?? null,
-                  typeHint: item.typeHint ?? null,
-                  rating: item.rating ?? null,
-                  state: item.state,
-                })),
-              );
+              await tx
+                .insert(schema.importPendingItems)
+                .values(
+                  chunk.map((item) => toPendingItemValues({ ...item, batchId: batchRow.id })),
+                );
             }
           }
 

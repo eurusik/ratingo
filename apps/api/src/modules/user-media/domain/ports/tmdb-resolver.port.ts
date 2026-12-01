@@ -1,3 +1,5 @@
+import { type YearSource } from '../constants/import.constants';
+
 /**
  * Port for resolving TMDB identifiers from external source identifiers.
  *
@@ -11,6 +13,7 @@ export interface TitleSearchQuery {
   localTitle?: string;
   year: number;
   type: 'movie' | 'show';
+  yearSource?: YearSource;
 }
 
 export interface ITmdbResolverPort {

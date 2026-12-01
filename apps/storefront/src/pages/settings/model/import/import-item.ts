@@ -1,6 +1,7 @@
 import type { components } from '@ratingo/api-contract';
 
 type ImportItemDto = components['schemas']['ImportItemDto'];
+export type ImportEpisode = components['schemas']['ImportEpisodeDto'];
 
 export type ImportFileKind = 'ratings' | 'watchlist';
 export type ImportMediaKind = 'movie' | 'show';
@@ -14,6 +15,9 @@ export interface ImportItem {
   originalTitle?: string;
   year?: number;
   kind?: ImportMediaKind;
+  notes?: string;
+  episodes?: ImportEpisode[];
+  yearSource?: ImportItemDto['yearSource'];
 }
 
 export interface ParsedFile {
@@ -27,6 +31,8 @@ export const FILE_KIND_STATE: Record<ImportFileKind, ImportItem['state']> = {
 };
 
 const MAX_TITLE_LENGTH = 200;
+const MAX_NOTES_LENGTH = 2000;
+const MAX_EPISODES = 5000;
 const MIN_RATING = 0.5;
 const MAX_RATING = 10;
 
@@ -66,9 +72,16 @@ export function toImportItemDto({
   kind,
   title,
   originalTitle,
+  notes,
+  episodes,
   ...item
 }: ImportItem): ImportItemDto {
-  const dto: ImportItemDto = { ...item, title: title?.slice(0, MAX_TITLE_LENGTH) };
+  const dto: ImportItemDto = {
+    ...item,
+    title: title?.slice(0, MAX_TITLE_LENGTH),
+    ...(notes && { notes: notes.slice(0, MAX_NOTES_LENGTH) }),
+    ...(episodes?.length && { episodes: episodes.slice(0, MAX_EPISODES) }),
+  };
   if (item.imdbId !== undefined || item.tmdbId !== undefined) return dto;
   return { ...dto, originalTitle: originalTitle?.slice(0, MAX_TITLE_LENGTH), mediaType: kind };
 }

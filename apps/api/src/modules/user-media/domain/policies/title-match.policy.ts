@@ -1,3 +1,5 @@
+import { YEAR_SOURCE, type YearSource } from '../constants/import.constants';
+
 export interface TitleCandidate {
   tmdbId: number;
   title: string | null;
@@ -18,9 +20,21 @@ export function normalizeTitle(title: string): string {
     .replace(NON_ALPHANUMERIC, '');
 }
 
+function yearDrift(
+  candidateYear: number,
+  query: { year: number; yearSource?: YearSource },
+): number | null {
+  if (query.yearSource === YEAR_SOURCE.EPISODE) {
+    const sincePremiere = query.year - candidateYear;
+    return sincePremiere >= -MAX_YEAR_DRIFT ? Math.abs(sincePremiere) : null;
+  }
+  const drift = Math.abs(candidateYear - query.year);
+  return drift <= MAX_YEAR_DRIFT ? drift : null;
+}
+
 export function pickTitleMatch(
   candidates: readonly TitleCandidate[],
-  query: { title: string; year: number },
+  query: { title: string; year: number; yearSource?: YearSource },
 ): TitleCandidate | null {
   const wanted = normalizeTitle(query.title);
   if (!wanted) return null;
@@ -28,8 +42,8 @@ export function pickTitleMatch(
   let best: { candidate: TitleCandidate; drift: number } | null = null;
   for (const candidate of candidates) {
     if (candidate.year === null) continue;
-    const drift = Math.abs(candidate.year - query.year);
-    if (drift > MAX_YEAR_DRIFT) continue;
+    const drift = yearDrift(candidate.year, query);
+    if (drift === null) continue;
     const titles = [candidate.title, candidate.originalTitle].filter((t): t is string => !!t);
     if (!titles.some((title) => normalizeTitle(title) === wanted)) continue;
     if (!best || drift < best.drift) best = { candidate, drift };

@@ -8,6 +8,7 @@ import {
   type RetryConfig,
 } from '@/common/http/resilient-http.client';
 import tmdbConfig from '@/config/tmdb.config';
+import { YEAR_SOURCE } from '@/modules/user-media/domain/constants/import.constants';
 import {
   pickTitleMatch,
   type TitleCandidate,
@@ -168,11 +169,15 @@ export class TmdbResolverAdapter implements ITmdbResolverPort {
         include_adult: 'false',
         language: attempt.language,
       };
-      for (const params of [{ ...baseParams, [yearParam]: String(query.year) }, baseParams]) {
+      const byYear = { ...baseParams, [yearParam]: String(query.year) };
+      const paramSets =
+        query.yearSource === YEAR_SOURCE.EPISODE ? [baseParams] : [byYear, baseParams];
+      for (const params of paramSets) {
         const data = await this.fetch<TmdbTitleSearchResponse>(endpoint, params);
         const match = pickTitleMatch(toTitleCandidates(data), {
           title: attempt.title,
           year: query.year,
+          yearSource: query.yearSource,
         });
         if (match) return { tmdbId: match.tmdbId, type: query.type };
       }

@@ -5,24 +5,73 @@ import { positiveInt, ratingFrom, type ImportItem, type ImportMediaKind } from '
 const REQUIRED_HEADERS = ['title', 'original title', 'type', 'year'] as const;
 const RATING_HEADER = 'my rating';
 const STATUS_HEADER = 'status';
+const COMMENT_HEADER = 'comment';
 const PEOPLE_HEADERS = ['name', 'original name'] as const;
 
 const EPISODE_TYPE = /еп[іi]зод|эпизод|episode/i;
 const SHOW_TYPE = /сер[іи]ал|series|шоу|show/i;
-const WATCHED_STATUS = /^(переглянут|просмотрен|watched)/i;
-const PLANNED_STATUS = /^(буду дивит|буду смотр|will watch|want to watch)/i;
+const EPISODE_TITLE = /^(.+?)\s*\(S(\d+)E(\d+)\b.*\)\s*$/i;
+
+const STATUS_STATES: ReadonlyArray<[RegExp, ImportItem['state']]> = [
+  [/^(переглянут|просмотрен|watched)/i, 'completed'],
+  [/^(буду дивит|буду смотр|will watch|want to watch)/i, 'planned'],
+  [/^(дивлюсь|смотрю|watching)/i, 'watching'],
+  [/^(кинут|брошен|dropped)/i, 'dropped'],
+];
+
+interface EpisodeTitle {
+  show: string;
+  season: number;
+  episode: number;
+}
 
 function mediaKind(type: string | undefined): ImportMediaKind | undefined {
   if (!type) return undefined;
   return SHOW_TYPE.test(type) ? 'show' : 'movie';
 }
 
+function isEpisodeRow(record: CsvRecord): boolean {
+  return EPISODE_TYPE.test(record.type ?? '');
+}
+
+function episodeTitle(title: string | undefined): EpisodeTitle | undefined {
+  const match = EPISODE_TITLE.exec(title?.trim() ?? '');
+  if (!match) return undefined;
+  return { show: match[1].trim(), season: Number(match[2]), episode: Number(match[3]) };
+}
+
 function stateOf(record: CsvRecord, rating: number | undefined): ImportItem['state'] | undefined {
   const status = record[STATUS_HEADER]?.trim();
   if (status === undefined) return rating !== undefined ? 'completed' : undefined;
-  if (WATCHED_STATUS.test(status)) return 'completed';
-  if (PLANNED_STATUS.test(status)) return 'planned';
-  return undefined;
+  return STATUS_STATES.find(([pattern]) => pattern.test(status))?.[1];
+}
+
+function episodeItem(record: CsvRecord): Omit<ImportItem, 'state'> & Partial<ImportItem> {
+  const original = episodeTitle(record['original title']);
+  const local = episodeTitle(record.title);
+  const numbers = original ?? local;
+  return {
+    state: numbers ? 'watching' : undefined,
+    title: local?.show,
+    originalTitle: original?.show,
+    year: positiveInt(record.year),
+    yearSource: 'episode',
+    kind: 'show',
+    episodes: numbers ? [{ season: numbers.season, episode: numbers.episode }] : undefined,
+  };
+}
+
+function titleItem(record: CsvRecord): Omit<ImportItem, 'state'> & Partial<ImportItem> {
+  const rating = ratingFrom(record[RATING_HEADER]);
+  return {
+    rating,
+    state: stateOf(record, rating),
+    title: record.title || undefined,
+    originalTitle: record['original title'] || undefined,
+    year: positiveInt(record.year),
+    kind: mediaKind(record.type),
+    notes: record[COMMENT_HEADER]?.trim() || undefined,
+  };
 }
 
 export const KINORIUM_FORMAT: ImportFormat = {
@@ -32,20 +81,12 @@ export const KINORIUM_FORMAT: ImportFormat = {
     if (table.headers.includes(STATUS_HEADER)) return 'watchlist';
     return table.headers.includes(RATING_HEADER) ? 'ratings' : undefined;
   },
-  toItem: (record) => {
-    const rating = ratingFrom(record[RATING_HEADER]);
-    return {
-      rating,
-      state: stateOf(record, rating),
-      title: record.title || undefined,
-      originalTitle: record['original title'] || undefined,
-      year: positiveInt(record.year),
-      kind: mediaKind(record.type),
-    };
-  },
+  toItem: (record) => (isEpisodeRow(record) ? episodeItem(record) : titleItem(record)),
   isOtherExport: (table) => hasHeaders(table, PEOPLE_HEADERS),
   isTitleRow: (record) => {
-    if (EPISODE_TYPE.test(record.type ?? '')) return false;
+    if (isEpisodeRow(record)) {
+      return (episodeTitle(record['original title']) ?? episodeTitle(record.title)) !== undefined;
+    }
     return stateOf(record, ratingFrom(record[RATING_HEADER])) !== undefined;
   },
 };

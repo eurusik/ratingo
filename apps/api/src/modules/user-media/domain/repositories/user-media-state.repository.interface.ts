@@ -247,7 +247,12 @@ export interface IUserMediaStateRepository {
    */
   bulkImport(
     userId: string,
-    items: Array<{ mediaItemId: string; state: string; rating: number | null }>,
+    items: Array<{
+      mediaItemId: string;
+      state: string;
+      rating: number | null;
+      notes?: string | null;
+    }>,
     overwrite: boolean,
   ): Promise<BulkImportResult>;
 }

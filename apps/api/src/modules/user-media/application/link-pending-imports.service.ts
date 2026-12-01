@@ -9,6 +9,7 @@ import {
   IMPORT_PENDING_REPOSITORY,
   IMPORT_PENDING_STATUS,
 } from '../domain/constants/import-pending.constants';
+import { type ImportedEpisode } from '../domain/constants/import.constants';
 import { type ImportBatch } from '../domain/entities/import-batch';
 import { type ReadyMedia } from '../domain/entities/ready-media';
 import { USER_MEDIA_STATE } from '../domain/entities/user-media-state.entity';
@@ -23,6 +24,8 @@ import {
   USER_MEDIA_STATE_REPOSITORY,
 } from '../domain/repositories/user-media-state.repository.interface';
 
+import { EpisodeProgressService } from './episode-progress.service';
+
 type BatchLookup = (batchId: string) => Promise<ImportBatch | null>;
 type LinkOutcome = 'linked' | 'failed' | 'skipped';
 
@@ -36,6 +39,7 @@ export class LinkPendingImportsService {
     @Inject(USER_MEDIA_STATE_REPOSITORY)
     private readonly userMediaRepo: IUserMediaStateRepository,
     private readonly savedItemsService: SavedItemsService,
+    private readonly episodeProgress: EpisodeProgressService,
     @Inject(CLOCK_PORT)
     private readonly clock: IClockPort,
   ) {}
@@ -175,18 +179,24 @@ export class LinkPendingImportsService {
     { userId, overwriteExisting }: ImportBatch,
     { item, mediaItemId }: PendingMediaLink,
   ): Promise<boolean> {
-    const { state, rating } = item;
+    const { state, rating, notes } = item;
     const importResult = await this.userMediaRepo.bulkImport(
       userId,
-      [{ mediaItemId, state, rating }],
+      [{ mediaItemId, state, rating, notes }],
       overwriteExisting,
     );
-    const alreadyExisted = importResult.skipped > 0;
 
     const isNewlyPlanned =
       state === USER_MEDIA_STATE.PLANNED && importResult.plannedMediaItemIds.includes(mediaItemId);
-    if (!isNewlyPlanned) return alreadyExisted;
+    if (isNewlyPlanned) await this.saveForLater(userId, mediaItemId, item.id);
+    if (item.episodes?.length) {
+      await this.markEpisodes(userId, mediaItemId, item.id, item.episodes);
+    }
 
+    return importResult.skipped > 0;
+  }
+
+  private async saveForLater(userId: string, mediaItemId: string, itemId: string): Promise<void> {
     try {
       await this.savedItemsService.saveItem({
         userId,
@@ -196,11 +206,34 @@ export class LinkPendingImportsService {
       });
     } catch (saveError) {
       this.logger.error(
-        `[link] Non-critical: failed to save itemId=${item.id} to for_later: ${(saveError as Error).message}`,
+        `[link] Non-critical: failed to save itemId=${itemId} to for_later: ${(saveError as Error).message}`,
         (saveError as Error).stack,
       );
     }
-    return alreadyExisted;
+  }
+
+  private async markEpisodes(
+    userId: string,
+    mediaItemId: string,
+    itemId: string,
+    episodes: readonly ImportedEpisode[],
+  ): Promise<void> {
+    try {
+      const marked = await this.episodeProgress.markImportedEpisodes(userId, mediaItemId, episodes);
+      this.logger.debug({
+        message: 'import.episodes_marked',
+        itemId,
+        requested: episodes.length,
+        marked,
+      });
+    } catch (error) {
+      this.logger.error({
+        message: 'import.episodes_mark_failed',
+        itemId,
+        mediaItemId,
+        error_message: (error as Error).message,
+      });
+    }
   }
 
   private async markLinkFailed(itemId: string): Promise<Exclude<LinkOutcome, 'linked'>> {

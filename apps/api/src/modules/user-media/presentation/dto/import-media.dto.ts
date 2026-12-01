@@ -3,6 +3,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
+  IsArray,
   ArrayMinSize,
   IsBoolean,
   IsIn,
@@ -20,8 +21,24 @@ import {
 import {
   IMPORT_LIMITS,
   IMPORT_SOURCE,
+  IMPORT_STATE,
   type ImportSource,
+  type ImportState,
+  YEAR_SOURCE,
+  type YearSource,
 } from '@/modules/user-media/domain/constants/import.constants';
+
+export class ImportEpisodeDto {
+  @ApiProperty({ example: 1, minimum: 0 })
+  @IsInt()
+  @Min(0)
+  season!: number;
+
+  @ApiProperty({ example: 3, minimum: 1 })
+  @IsInt()
+  @Min(1)
+  episode!: number;
+}
 
 /**
  * A single item in an import request, corresponding to one CSV row.
@@ -62,11 +79,10 @@ export class ImportItemDto {
 
   /**
    * Watch state from the source.
-   * Only "completed" and "planned" are accepted from external sources.
    */
-  @ApiProperty({ enum: ['completed', 'planned'], example: 'completed' })
-  @IsIn(['completed', 'planned'])
-  state!: 'completed' | 'planned';
+  @ApiProperty({ enum: Object.values(IMPORT_STATE), example: IMPORT_STATE.COMPLETED })
+  @IsIn(Object.values(IMPORT_STATE))
+  state!: ImportState;
 
   /**
    * Human-readable title from the source. Used only for logging and result reporting.
@@ -100,6 +116,37 @@ export class ImportItemDto {
   @IsOptional()
   @IsIn(['movie', 'show'])
   mediaType?: 'movie' | 'show';
+
+  @ApiPropertyOptional({
+    enum: Object.values(YEAR_SOURCE),
+    description:
+      'What year means: the release year (default), or the year of a watched episode, so the show premiered that year or earlier',
+  })
+  @IsOptional()
+  @IsIn(Object.values(YEAR_SOURCE))
+  yearSource?: YearSource;
+
+  @ApiProperty({
+    example: 'Дивився з друзями',
+    required: false,
+    nullable: true,
+    maxLength: IMPORT_LIMITS.MAX_NOTES_LENGTH,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(IMPORT_LIMITS.MAX_NOTES_LENGTH)
+  notes?: string;
+
+  @ApiPropertyOptional({
+    type: [ImportEpisodeDto],
+    description: 'Watched episodes of a show, by season and episode number',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(IMPORT_LIMITS.MAX_EPISODES_PER_ITEM)
+  @ValidateNested({ each: true })
+  @Type(() => ImportEpisodeDto)
+  episodes?: ImportEpisodeDto[];
 }
 
 export class ImportedItemDetailDto {

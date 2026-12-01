@@ -143,5 +143,8 @@ export const CLOSED_COLUMNS: readonly { table: string; columns: readonly string[
   { table: 'public.job_failure_days', columns: ['last_message'] },
   { table: 'public.key_health_checks', columns: ['detail'] },
   { table: 'public.catalog_evaluation_runs', columns: ['promoted_by', 'error_sample'] },
-  { table: 'public.import_pending_items', columns: ['title', 'search_title', 'failure_reason'] },
+  {
+    table: 'public.import_pending_items',
+    columns: ['title', 'search_title', 'failure_reason', 'notes', 'episodes'],
+  },
 ];

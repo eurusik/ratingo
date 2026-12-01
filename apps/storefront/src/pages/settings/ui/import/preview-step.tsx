@@ -53,10 +53,18 @@ interface PreviewNotesProps {
 }
 
 function PreviewNotes({ summary, source, isDesktop }: PreviewNotesProps) {
-  const { dict } = useTranslation();
+  const { dict, locale } = useTranslation();
+  const copy = dict.settings.import;
   const skipped = useSkippedNote(summary, source);
+  const episodes =
+    summary.episodes > 0
+      ? interpolate(copy.preview.episodesMarked, {
+          episodes: formatCount(summary.episodes, copy.markedEpisodes, locale),
+        })
+      : undefined;
   const notes = [
-    ratedShowsNote(summary, dict.settings.import.preview),
+    ratedShowsNote(summary, copy.preview),
+    episodes,
     isDesktop ? undefined : skipped,
   ].filter((note): note is string => note !== undefined);
 
@@ -101,6 +109,12 @@ function PreviewHeader({
             locale,
           ),
         })
+      : undefined,
+    summary.watching > 0
+      ? interpolate(copy.files.toWatching, { count: formatNumber(locale, summary.watching) })
+      : undefined,
+    summary.dropped > 0
+      ? interpolate(copy.files.toDropped, { count: formatNumber(locale, summary.dropped) })
       : undefined,
     summary.watchlist > 0
       ? interpolate(copy.files.toPlan, { count: formatNumber(locale, summary.watchlist) })
