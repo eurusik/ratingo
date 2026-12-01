@@ -3,10 +3,9 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 import { type SettingsStore } from '../application/ports';
-import { isMissing, isRecord } from './files';
+import { isMissing, isRecord, OWNER_ONLY_FILE } from './files';
 import { OPTIONAL_PROVIDER_KEYS, SECRET_NAMES, type SelfhostSettings } from '../domain/settings';
 
-const OWNER_ONLY = 0o600;
 const SETTINGS_FILE_NAME = 'settings.json';
 
 export class CorruptSettingsError extends Error {
@@ -62,7 +61,7 @@ export class SettingsFile implements SettingsStore {
     const temporary = `${this.path}.${randomUUID()}.tmp`;
     try {
       await writeFile(temporary, `${JSON.stringify(settings, null, 2)}\n`, {
-        mode: OWNER_ONLY,
+        mode: OWNER_ONLY_FILE,
         flag: 'wx',
       });
       await rename(temporary, this.path);

@@ -1,0 +1,21 @@
+name: ratingo
+
+services:
+  ratingo:
+    image: ghcr.io/eurusik/ratingo:latest
+    container_name: ratingo
+    restart: unless-stopped
+    ports:
+      - '8080:8080'
+    volumes:
+      - ratingo:/data
+    stop_grace_period: 60s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
+volumes:
+  ratingo:
+    name: ratingo
