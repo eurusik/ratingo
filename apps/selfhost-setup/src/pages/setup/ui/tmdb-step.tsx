@@ -1,10 +1,11 @@
 import { useRef } from 'react';
 import { checkTmdbKey } from '@/shared/api';
-import { TMDB_KEY_URL } from '@/shared/config';
+import { TMDB_FORM_ANSWERS, TMDB_KEY_URL, TMDB_SITE_URL_FIELD } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
 import { looksLikeAccessToken } from '../model/tmdb-key';
+import { CommandBox } from './command-box';
 import { ExternalLink } from './external-link';
-import { HowTo } from './how-to';
+import { HowToSteps } from './how-to';
 import { SetupField } from './setup-field';
 import { StepForm } from './step-form';
 
@@ -35,10 +36,68 @@ function KeyExample({ name, looks, isRight }: { name: string; looks: string; isR
   );
 }
 
+function WhichKey() {
+  const { dict } = useTranslation();
+
+  return (
+    <ul role="list" aria-label={dict.tmdb.whichTitle} className="flex flex-col gap-2 text-sm">
+      <KeyExample name={dict.tmdb.keyGoodName} looks={dict.tmdb.keyGoodLooks} isRight />
+      <KeyExample name={dict.tmdb.keyBadName} looks={dict.tmdb.keyBadLooks} isRight={false} />
+    </ul>
+  );
+}
+
+function FormAnswer({ field, answer }: { field: string; answer: string }) {
+  return (
+    <li className="flex flex-col gap-1">
+      <span lang="en" className="text-muted">
+        {field}
+      </span>
+      <CommandBox command={answer} />
+    </li>
+  );
+}
+
+function GetKeyGuide({ siteUrl }: { siteUrl: string }) {
+  const { dict } = useTranslation();
+
+  return (
+    <details className="rounded-2xl bg-default/60 p-4 text-sm leading-relaxed">
+      <summary className="min-h-tap cursor-pointer content-center font-semibold">
+        {dict.tmdb.getTitle}
+      </summary>
+      <div className="flex flex-col gap-4 pt-3">
+        <div className="flex flex-col gap-2">
+          <ExternalLink href={TMDB_KEY_URL} appearance="secondary-button">
+            {dict.tmdb.open}
+          </ExternalLink>
+          <p className="text-center text-pretty text-muted">{dict.tmdb.openNote}</p>
+        </div>
+        <HowToSteps
+          steps={[
+            dict.tmdb.howAccount,
+            <>
+              {dict.tmdb.howRequest}
+              <ul role="list" className="flex flex-col gap-2">
+                {TMDB_FORM_ANSWERS.map(({ field, answer }) => (
+                  <FormAnswer key={field} field={field} answer={answer} />
+                ))}
+                <FormAnswer field={TMDB_SITE_URL_FIELD} answer={siteUrl} />
+              </ul>
+              <span className="text-muted">{dict.tmdb.formUrlNote}</span>
+            </>,
+            dict.tmdb.howCopy,
+          ]}
+        />
+      </div>
+    </details>
+  );
+}
+
 export function TmdbStep({ setupCode, siteUrl, value, onChange, onDone, onBack }: TmdbStepProps) {
   const { dict } = useTranslation();
   const input = useRef<HTMLInputElement>(null);
-  const hasKey = value.trim() !== '';
+  const pastedToken = looksLikeAccessToken(value);
 
   return (
     <StepForm
@@ -47,7 +106,7 @@ export function TmdbStep({ setupCode, siteUrl, value, onChange, onDone, onBack }
       lead={dict.tmdb.lead}
       submitLabel={dict.tmdb.submit}
       fieldProblems={TMDB_PROBLEMS}
-      blockedBy={looksLikeAccessToken(value) ? dict.problems.pasted_token : undefined}
+      blockedBy={pastedToken ? dict.problems.pasted_token : undefined}
       check={() => checkTmdbKey(setupCode, value)}
       onDone={onDone}
       onBack={onBack}
@@ -55,49 +114,6 @@ export function TmdbStep({ setupCode, siteUrl, value, onChange, onDone, onBack }
     >
       {(fieldError, clearError) => (
         <>
-          <div className="flex flex-col gap-2">
-            <ExternalLink
-              href={TMDB_KEY_URL}
-              appearance={hasKey ? 'secondary-button' : 'primary-button'}
-            >
-              {dict.tmdb.open}
-            </ExternalLink>
-            <p className="text-center text-sm text-pretty text-muted">{dict.tmdb.openNote}</p>
-          </div>
-          <HowTo
-            title={dict.tmdb.howTitle}
-            steps={[
-              dict.tmdb.howAccount,
-              dict.tmdb.howRequest,
-              <>
-                {dict.tmdb.howForm}
-                <ul
-                  role="list"
-                  lang="en"
-                  className="flex flex-col gap-1 rounded-xl bg-background px-3 py-2 select-text"
-                >
-                  <li>{dict.tmdb.formUse}</li>
-                  <li>{dict.tmdb.formName}</li>
-                  <li className="break-all">
-                    {dict.tmdb.formUrl} {siteUrl}
-                  </li>
-                  <li>{dict.tmdb.formSummary}</li>
-                </ul>
-                <span className="text-muted">{dict.tmdb.formUrlNote}</span>
-              </>,
-              <>
-                {dict.tmdb.howCopy}
-                <ul role="list" aria-label={dict.tmdb.whichTitle} className="flex flex-col gap-2">
-                  <KeyExample name={dict.tmdb.keyGoodName} looks={dict.tmdb.keyGoodLooks} isRight />
-                  <KeyExample
-                    name={dict.tmdb.keyBadName}
-                    looks={dict.tmdb.keyBadLooks}
-                    isRight={false}
-                  />
-                </ul>
-              </>,
-            ]}
-          />
           <SetupField
             name="tmdbApiKey"
             label={dict.tmdb.label}
@@ -111,6 +127,8 @@ export function TmdbStep({ setupCode, siteUrl, value, onChange, onDone, onBack }
             inputRef={input}
             isRequired
           />
+          {pastedToken || fieldError === dict.problems.tmdb_key_rejected ? <WhichKey /> : null}
+          <GetKeyGuide siteUrl={siteUrl} />
         </>
       )}
     </StepForm>

@@ -1,8 +1,7 @@
 import { useRef } from 'react';
 import { checkSetupCode } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
-import { CommandBox } from './command-box';
-import { HowTo } from './how-to';
+import { CodeSource } from './code-source';
 import { SetupField } from './setup-field';
 import { StepForm } from './step-form';
 
@@ -31,22 +30,7 @@ export function CodeStep({ value, onChange, onDone }: CodeStepProps) {
     >
       {(fieldError, clearError) => (
         <>
-          <HowTo
-            title={dict.code.howTitle}
-            steps={[
-              dict.code.howOpen,
-              <>
-                {dict.code.howRun}
-                <CommandBox command={dict.code.command} />
-                <span className="text-muted">{dict.code.commandNote}</span>
-                <span className="text-muted">{dict.code.howRunOtherwise}</span>
-              </>,
-              <>
-                {dict.code.howFind}
-                <CommandBox command={dict.code.logExample} canCopy={false} />
-              </>,
-            ]}
-          />
+          <CodeSource />
           <SetupField
             name="setupCode"
             label={dict.code.label}
