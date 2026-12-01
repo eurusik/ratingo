@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { type ChildProcess, spawn } from 'node:child_process';
 
 import { Interrupted, RuntimeFailure } from '../application/ports';
 import { type Environment } from '../domain/config';
@@ -8,6 +8,7 @@ import { failureReasonIn, tellingLineOf } from './docker-output';
 
 const DOCKER = 'docker';
 const NOT_FOUND = 'ENOENT';
+const ALREADY_GONE = 'ESRCH';
 const FAILED = 1;
 const WINDOWS = 'win32';
 const ENCODING = 'utf8';
@@ -42,6 +43,18 @@ const collect = (stream: NodeJS.ReadableStream, keep: (text: string) => void): v
   stream.on('data', keep);
 };
 
+const cutShort = (child: ChildProcess, ownGroup: boolean): void => {
+  if (!ownGroup || child.pid === undefined) {
+    child.kill();
+    return;
+  }
+  try {
+    process.kill(-child.pid);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== ALREADY_GONE) throw error;
+  }
+};
+
 export const dockerProcess =
   ({ environment, platform, interruption }: DockerHost): RunDocker =>
   (args, { extraEnvironment, abortable = false } = {}) =>
@@ -50,10 +63,11 @@ export const dockerProcess =
         reject(new Interrupted());
         return;
       }
+      const ownGroup = platform !== WINDOWS;
       const child = spawn(DOCKER, [...args], {
         env: { ...environment, ...extraEnvironment },
         stdio: ['ignore', 'pipe', 'pipe'],
-        detached: platform !== WINDOWS,
+        detached: ownGroup,
         windowsHide: true,
       });
       let stdout = '';
@@ -65,7 +79,7 @@ export const dockerProcess =
         stderr += text;
       });
       const stopWatching = abortable
-        ? interruption.whenInterrupted(() => child.kill())
+        ? interruption.whenInterrupted(() => cutShort(child, ownGroup))
         : () => undefined;
       child.once('error', (error: NodeJS.ErrnoException) => {
         stopWatching();
