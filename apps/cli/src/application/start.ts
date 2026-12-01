@@ -1,6 +1,6 @@
 import { planNewInstall, portOf } from '../domain/container-plan';
 import { EXIT, type ExitCode } from '../domain/exit-code';
-import { type Install } from '../domain/install';
+import { type Install, isUp } from '../domain/install';
 
 import { explainRuntimeFailure } from './explain-failure';
 import { type Cli, RuntimeFailure } from './ports';
@@ -70,9 +70,12 @@ const suggestPath = ({ command, terminal, messages }: StartDeps): void => {
 
 export const start = async (deps: StartDeps): Promise<ExitCode> => {
   const install = await readInstall(deps);
-  if (install.state === 'missing' && !(await installFresh(deps))) return EXIT.FAILED;
+  const isFirstStart = install.state === 'missing';
+  if (isFirstStart && !(await installFresh(deps))) return EXIT.FAILED;
   if (install.state === 'stopped' && !(await startStopped(deps, install))) return EXIT.FAILED;
-  const exitCode = await reportInstall(deps, await waitUntilSettled(deps));
+  const settled = await waitUntilSettled(deps);
+  if (isFirstStart && isUp(settled.state)) await deps.terminal.welcome(deps.command.version);
+  const exitCode = await reportInstall(deps, settled);
   suggestPath(deps);
   return exitCode;
 };

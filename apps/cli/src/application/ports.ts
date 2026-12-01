@@ -71,10 +71,22 @@ export interface Card {
   rows: ReadonlyArray<readonly [label: string, value: string]>;
 }
 
+export interface Standing {
+  tone: Tone;
+  label: string;
+  pointer: string;
+}
+
+export interface HelpHeading {
+  commandVersion: string | null;
+  standing(): Promise<Standing | null>;
+}
+
 export interface Terminal {
   result(line: string, plainValue?: string): void;
   card(card: Card, plainLine: string): void;
-  help(text: string): void;
+  help(text: string, heading: HelpHeading): Promise<void>;
+  welcome(commandVersion: string | null): Promise<void>;
   text(body: string): void;
   note(line: string): void;
   problem(line: string): void;
@@ -106,6 +118,7 @@ export interface CommandReleases {
 export interface Clock {
   now(): Date;
   sleep(seconds: number): Promise<void>;
+  within<T>(seconds: number, work: () => Promise<T>): Promise<T | null>;
 }
 
 export interface Interruptions {

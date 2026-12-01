@@ -31,6 +31,13 @@ export const systemClock: Clock = {
     new Promise((wakeUp) => {
       setTimeout(wakeUp, seconds * MS_PER_SECOND);
     }),
+  within: (seconds, work) =>
+    new Promise((resolve, reject) => {
+      const tooLate = setTimeout(() => resolve(null), seconds * MS_PER_SECOND);
+      work()
+        .then(resolve, reject)
+        .finally(() => clearTimeout(tooLate));
+    }),
 };
 
 export const installedCommand = (

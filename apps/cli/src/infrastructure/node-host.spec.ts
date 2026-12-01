@@ -1,4 +1,4 @@
-import { installedCommand, nodeHostFiles } from './node-host';
+import { installedCommand, nodeHostFiles, systemClock } from './node-host';
 
 describe('installedCommand', () => {
   it('knows the folder of the command and whether the shell will find it there', () => {
@@ -24,5 +24,25 @@ describe('nodeHostFiles', () => {
   it('makes a path absolute from its parts', () => {
     expect(nodeHostFiles.absolute('/home/me', 'a.dump')).toBe('/home/me/a.dump');
     expect(nodeHostFiles.absolute('a.dump')).toBe(`${process.cwd()}/a.dump`);
+  });
+});
+
+describe('systemClock.within', () => {
+  it('hands back the work when it finishes in time', async () => {
+    expect(await systemClock.within(1, async () => 'done')).toBe('done');
+  });
+
+  it('gives up on work that takes too long, without waiting for it', async () => {
+    const never = new Promise<string>(() => undefined);
+
+    expect(await systemClock.within(0.02, () => never)).toBeNull();
+  });
+
+  it('lets a failure of the work through', async () => {
+    await expect(
+      systemClock.within(1, async () => {
+        throw new Error('no');
+      }),
+    ).rejects.toThrow('no');
   });
 });

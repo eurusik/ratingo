@@ -9,6 +9,7 @@ import { repairInterruptedUpdate, wasUpdateInterrupted } from './interrupted-upd
 import { explainMisuse } from './messages';
 import { type Cli, Interrupted, RuntimeFailure } from './ports';
 import { restore } from './restore';
+import { readStanding } from './standing';
 import { start } from './start';
 import { stop } from './stop';
 import { uninstall } from './uninstall';
@@ -93,7 +94,10 @@ export const runCommand = async (cli: Cli, invocation: Invocation): Promise<Exit
     return EXIT.MISUSE;
   }
   if (invocation.command.kind === 'help') {
-    terminal.help(messages.help);
+    await terminal.help(messages.help, {
+      commandVersion: cli.command.version,
+      standing: () => readStanding(cli),
+    });
     return EXIT.DONE;
   }
 

@@ -1,8 +1,6 @@
 import { DOCKER_INSTALL_URL, HELP_URL, INSTALL_COMMAND, type Messages } from './messages';
 
-const HELP = `Ratingo at home
-
-Usage:
+const HELP = `Usage:
   ratingo start             start it (or install it if it is not there yet)
   ratingo stop              stop it, the data stays
   ratingo update            update to the new version
@@ -57,6 +55,9 @@ export const en: Messages = {
   runningAt: (url) => `Ratingo is running: ${url}`,
   badgeRunning: 'running',
   badgeNeedsSetup: 'one step left',
+  standingStarting: 'starting',
+  standingStopped: 'stopped',
+  standingMissing: 'not installed yet',
   labelAddress: 'Address',
   labelVersion: 'Version',
   labelOpen: 'Open',
