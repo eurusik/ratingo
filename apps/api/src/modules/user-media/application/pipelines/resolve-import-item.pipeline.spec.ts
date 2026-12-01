@@ -22,6 +22,9 @@ function makePendingItem(overrides: Partial<ImportPendingItem> = {}): ImportPend
     resolvedTmdbId: null,
     mediaType: null,
     title: 'Test Movie',
+    searchTitle: null,
+    year: null,
+    typeHint: null,
     rating: 80,
     state: 'completed',
     status: IMPORT_PENDING_STATUS.PENDING,
@@ -56,7 +59,7 @@ describe('ResolveImportItemPipeline', () => {
       createPendingItems: jest.fn(),
       createBatchWithItems: jest.fn(),
       findBatchById: jest.fn(),
-      findActiveBatchesByUser: jest.fn(),
+      findRecentBatchesByUser: jest.fn(),
       findPendingByBatchAndStatus: jest.fn(),
       findById: jest.fn(),
       findItemsByResolvedTmdb: jest.fn(),
@@ -73,6 +76,7 @@ describe('ResolveImportItemPipeline', () => {
     tmdbResolver = {
       findByImdbId: jest.fn(),
       checkExists: jest.fn(),
+      searchByTitle: jest.fn(),
     };
 
     ingestionQueue = {
@@ -282,6 +286,61 @@ describe('ResolveImportItemPipeline', () => {
       expect(tmdbResolver.checkExists).toHaveBeenCalledTimes(2);
       expect(tmdbResolver.checkExists).toHaveBeenCalledWith(42, 'movie');
       expect(tmdbResolver.checkExists).toHaveBeenCalledWith(42, 'show');
+    });
+  });
+
+  describe('resolution via title search', () => {
+    it('searches TMDB by title, year and type and queues SYNC_SHOW', async () => {
+      const item = makePendingItem({
+        title: 'Король Талси',
+        searchTitle: 'Tulsa King',
+        year: 2022,
+        typeHint: 'show',
+      });
+      pendingRepo.findById.mockResolvedValue(item);
+      tmdbResolver.searchByTitle.mockResolvedValue({ tmdbId: 153312, type: 'show' });
+
+      await pipeline.execute({ pendingItemId: 'item-1', batchId: 'batch-1' });
+
+      expect(tmdbResolver.searchByTitle).toHaveBeenCalledWith({
+        title: 'Tulsa King',
+        localTitle: 'Король Талси',
+        year: 2022,
+        type: 'show',
+      });
+      expect(ingestionQueue.add).toHaveBeenCalledWith(
+        IngestionJob.SYNC_SHOW,
+        { tmdbId: 153312, type: 'show' },
+        { jobId: 'show_153312_oneshot' },
+      );
+    });
+
+    it('marks FAILED with TMDB_NOT_FOUND when the title search finds no match', async () => {
+      const item = makePendingItem({ searchTitle: 'Nothing', year: 2020, typeHint: 'movie' });
+      pendingRepo.findById.mockResolvedValue(item);
+      tmdbResolver.searchByTitle.mockResolvedValue(null);
+
+      await pipeline.execute({ pendingItemId: 'item-1', batchId: 'batch-1' });
+
+      expect(pendingRepo.updateItemStatusIfNotCancelled).toHaveBeenCalledWith('item-1', {
+        status: IMPORT_PENDING_STATUS.FAILED,
+        failureReason: IMPORT_PENDING_FAILURE.TMDB_NOT_FOUND,
+      });
+    });
+
+    it('prefers the TMDB ID over a title search', async () => {
+      const item = makePendingItem({
+        tmdbId: 550,
+        searchTitle: 'Fight Club',
+        year: 1999,
+        typeHint: 'movie',
+      });
+      pendingRepo.findById.mockResolvedValue(item);
+      tmdbResolver.checkExists.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+
+      await pipeline.execute({ pendingItemId: 'item-1', batchId: 'batch-1' });
+
+      expect(tmdbResolver.searchByTitle).not.toHaveBeenCalled();
     });
   });
 

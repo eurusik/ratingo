@@ -91,7 +91,7 @@ export class LinkPendingImportsService {
     if (!batch) return 'skipped';
 
     try {
-      return await this.completeLink(batch.userId, link);
+      return await this.completeLink(batch, link);
     } catch (error) {
       this.logger.error(
         `[link] Failed to link itemId=${item.id}: ${(error as Error).message}`,
@@ -148,15 +148,17 @@ export class LinkPendingImportsService {
   }
 
   private async completeLink(
-    userId: string,
+    batch: ImportBatch,
     link: PendingMediaLink,
   ): Promise<Exclude<LinkOutcome, 'failed'>> {
     const { item, mediaItemId } = link;
-    await this.importUserState(userId, link);
+    const { userId } = batch;
+    const alreadyExisted = await this.importUserState(batch, link);
 
     const done = await this.leaveLinking(item.id, {
       status: IMPORT_PENDING_STATUS.DONE,
       mediaItemId,
+      alreadyExisted,
     });
     if (!done) {
       this.logger.warn(`[link] itemId=${item.id} lost its claim before it was marked done`);
@@ -170,19 +172,20 @@ export class LinkPendingImportsService {
   }
 
   private async importUserState(
-    userId: string,
+    { userId, overwriteExisting }: ImportBatch,
     { item, mediaItemId }: PendingMediaLink,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const { state, rating } = item;
     const importResult = await this.userMediaRepo.bulkImport(
       userId,
       [{ mediaItemId, state, rating }],
-      false,
+      overwriteExisting,
     );
+    const alreadyExisted = importResult.skipped > 0;
 
     const isNewlyPlanned =
       state === USER_MEDIA_STATE.PLANNED && importResult.plannedMediaItemIds.includes(mediaItemId);
-    if (!isNewlyPlanned) return;
+    if (!isNewlyPlanned) return alreadyExisted;
 
     try {
       await this.savedItemsService.saveItem({
@@ -197,6 +200,7 @@ export class LinkPendingImportsService {
         (saveError as Error).stack,
       );
     }
+    return alreadyExisted;
   }
 
   private async markLinkFailed(itemId: string): Promise<Exclude<LinkOutcome, 'linked'>> {

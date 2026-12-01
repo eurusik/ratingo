@@ -3700,6 +3700,11 @@ export interface components {
              */
             failedCount: number;
             /**
+             * @description Done items the user already had, so the import did not add them
+             * @example 3
+             */
+            existingCount: number;
+            /**
              * @description Batch status: processing while items remain, completed when all done/failed, cancelled when user aborted
              * @example processing
              * @enum {string}
@@ -3772,13 +3777,17 @@ export interface components {
             title?: string | null;
             /** @example 1999 */
             year?: number | null;
+            /** @example Fight Club */
+            originalTitle?: string | null;
+            /** @enum {string|null} */
+            mediaType?: "movie" | "show" | null;
         };
         ImportMediaDto: {
             /**
              * @example kinobaza
              * @enum {string}
              */
-            source: "kinobaza" | "imdb" | "tmdb";
+            source: "kinobaza" | "imdb" | "tmdb" | "kinorium";
             /** @description Items to import (1–10000) */
             items: components["schemas"]["ImportItemDto"][];
             /**
@@ -3824,6 +3833,13 @@ export interface components {
              */
             batchId: string;
             /**
+             * @description Every batch created for this import (one per 500 queued items)
+             * @example [
+             *       "uuid-here"
+             *     ]
+             */
+            batchIds: string[];
+            /**
              * @description Total number of items submitted for background auto-ingestion
              * @example 42
              */
@@ -3841,7 +3857,7 @@ export interface components {
              */
             skipped: number;
             /**
-             * @description Items whose media could not be found in the catalog
+             * @description Items that could not be matched and were not queued for background auto-ingestion
              * @example 135
              */
             notFound: number;

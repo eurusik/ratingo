@@ -217,6 +217,22 @@ export class ResolveImportItemPipeline {
       return result;
     }
 
+    if (item.searchTitle && item.year && item.typeHint) {
+      const result = await this.tmdbResolver.searchByTitle({
+        title: item.searchTitle,
+        localTitle: item.title ?? undefined,
+        year: item.year,
+        type: item.typeHint,
+      });
+      this.logger.debug({
+        message: 'import.title_search',
+        pendingItemId: item.id,
+        resolvedType: result?.type ?? null,
+        resolvedTmdbId: result?.tmdbId ?? null,
+      });
+      return result;
+    }
+
     return null;
   }
 

@@ -9,6 +9,7 @@ import {
   type ExternalMediaEntry,
   type ImportCommand,
   type ImportOutcome,
+  titleSearchFor,
 } from '../domain/entities/external-media-entry';
 import { USER_MEDIA_STATE } from '../domain/entities/user-media-state.entity';
 import { type IMediaLookupPort } from '../domain/ports/media-lookup.port';
@@ -111,17 +112,20 @@ export class ImportMediaService {
 
     // Queue background auto-ingestion for not-found items that have an identifier
     let pendingBatch: ImportOutcome['pendingBatch'];
-    const pendingItems = notFound.filter((e) => e.imdbId || e.tmdbId);
+    let queuedCount = 0;
+    const pendingItems = notFound.filter((e) => e.imdbId || e.tmdbId || titleSearchFor(e));
     if (pendingItems.length > 0) {
       try {
         const batches = await this.importPendingService.createPendingBatches(
           command.userId,
           command.source,
           pendingItems,
+          command.overwriteExisting,
         );
         const totalItems = batches.reduce((sum, b) => sum + b.totalItems, 0);
         if (batches.length > 0) {
-          pendingBatch = { batchId: batches[0].id, totalItems };
+          pendingBatch = { batchId: batches[0].id, batchIds: batches.map((b) => b.id), totalItems };
+          queuedCount = totalItems;
         }
       } catch (error) {
         // Non-critical: log but don't fail the import
@@ -132,15 +136,18 @@ export class ImportMediaService {
       }
     }
 
+    const queued = new Set(pendingItems.slice(0, queuedCount));
+    const unresolved = notFound.filter((entry) => !queued.has(entry));
+
     const durationMs = Date.now() - start;
     this.logger.log(
-      `Import complete: imported=${dbImported} skipped=${dbSkipped} notFound=${notFound.length} pending=${pendingItems.length} durationMs=${durationMs}`,
+      `Import complete: imported=${dbImported} skipped=${dbSkipped} notFound=${unresolved.length} pending=${queued.size} durationMs=${durationMs}`,
     );
 
     return {
       imported: dbImported,
       skipped: dbSkipped,
-      notFound: notFound.length,
+      notFound: unresolved.length,
       durationMs,
       details: {
         imported: toImport.map(({ entry, mediaItemId }) => ({
@@ -150,7 +157,7 @@ export class ImportMediaService {
           rating: entry.rating ?? null,
         })),
         skipped: [],
-        notFound: notFound.map((entry) => ({
+        notFound: unresolved.map((entry) => ({
           title: entry.title,
           imdbId: entry.imdbId,
           tmdbId: entry.tmdbId,

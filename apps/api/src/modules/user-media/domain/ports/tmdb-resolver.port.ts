@@ -6,6 +6,13 @@
  *
  * Pure domain interface — zero NestJS/Drizzle dependencies.
  */
+export interface TitleSearchQuery {
+  title: string;
+  localTitle?: string;
+  year: number;
+  type: 'movie' | 'show';
+}
+
 export interface ITmdbResolverPort {
   /**
    * Finds a TMDB item by IMDB ID using the TMDB Find API.
@@ -22,6 +29,10 @@ export interface ITmdbResolverPort {
    * Returns true if the item exists (HTTP 200), false on HTTP 404.
    */
   checkExists(tmdbId: number, type: 'movie' | 'show'): Promise<boolean>;
+
+  searchByTitle(
+    query: TitleSearchQuery,
+  ): Promise<{ tmdbId: number; type: 'movie' | 'show' } | null>;
 }
 
 export const TMDB_RESOLVER = Symbol('TMDB_RESOLVER');

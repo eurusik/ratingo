@@ -9,6 +9,7 @@ export interface CreateBatchInput {
   userId: string;
   source: string;
   totalItems: number;
+  overwriteExisting?: boolean;
 }
 
 export interface CreatePendingItemInput {
@@ -18,6 +19,9 @@ export interface CreatePendingItemInput {
   title?: string | null;
   rating?: number | null;
   state: 'completed' | 'planned';
+  searchTitle?: string | null;
+  year?: number | null;
+  typeHint?: 'movie' | 'show' | null;
 }
 
 export interface UpdatePendingItemInput {
@@ -26,6 +30,7 @@ export interface UpdatePendingItemInput {
   mediaType?: 'movie' | 'show' | null;
   failureReason?: ImportPendingFailure | null;
   mediaItemId?: string | null;
+  alreadyExisted?: boolean;
 }
 
 export interface PendingMediaLink {
@@ -58,8 +63,8 @@ export interface IImportPendingRepository {
   /** Finds a single batch by ID. Returns null if not found. */
   findBatchById(batchId: string): Promise<ImportBatch | null>;
 
-  /** Finds the most recent batches for a user, ordered by creation date desc. */
-  findActiveBatchesByUser(userId: string, limit?: number): Promise<ImportBatch[]>;
+  /** Finds a user's batches: every running one first, then the most recent finished ones. */
+  findRecentBatchesByUser(userId: string, limit?: number): Promise<ImportBatch[]>;
 
   /** Finds all pending items in a batch with the given status. */
   findPendingByBatchAndStatus(

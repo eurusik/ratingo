@@ -18,6 +18,8 @@ const makeBatch = (overrides: Partial<ImportBatch> = {}): ImportBatch => ({
   totalItems: 2,
   completedCount: 0,
   failedCount: 0,
+  existingCount: 0,
+  overwriteExisting: false,
   status: 'processing',
   createdAt: new Date('2025-01-01'),
   updatedAt: new Date('2025-01-01'),
@@ -35,7 +37,7 @@ describe('ImportPendingService', () => {
       createPendingItems: jest.fn(),
       createBatchWithItems: jest.fn(),
       findBatchById: jest.fn(),
-      findActiveBatchesByUser: jest.fn(),
+      findRecentBatchesByUser: jest.fn(),
       findPendingByBatchAndStatus: jest.fn(),
       findById: jest.fn(),
       findItemsByResolvedTmdb: jest.fn(),
@@ -59,6 +61,52 @@ describe('ImportPendingService', () => {
   });
 
   describe('createPendingBatches', () => {
+    it('stores the overwrite choice on every batch it creates', async () => {
+      pendingRepo.createBatchWithItems.mockResolvedValue(makeBatch());
+
+      await service.createPendingBatches(
+        'user-1',
+        'kinorium',
+        [{ imdbId: 'tt0000001', state: 'completed' }],
+        true,
+      );
+
+      expect(pendingRepo.createBatchWithItems).toHaveBeenCalledWith(
+        expect.objectContaining({ overwriteExisting: true }),
+        expect.any(Array),
+      );
+    });
+
+    it('stores the title search fields only for items without identifiers', async () => {
+      pendingRepo.createBatchWithItems.mockResolvedValue(makeBatch());
+
+      await service.createPendingBatches('user-1', 'kinorium', [
+        {
+          state: 'completed',
+          title: 'Король Талси',
+          originalTitle: 'Tulsa King',
+          year: 2022,
+          mediaType: 'show',
+          rating: 80,
+        },
+        { imdbId: 'tt0000001', state: 'planned', title: 'Film', year: 1999, mediaType: 'movie' },
+      ]);
+
+      expect(pendingRepo.createBatchWithItems).toHaveBeenCalledWith(expect.anything(), [
+        {
+          imdbId: null,
+          tmdbId: null,
+          title: 'Король Талси',
+          searchTitle: 'Tulsa King',
+          year: 2022,
+          typeHint: 'show',
+          rating: 80,
+          state: 'completed',
+        },
+        { imdbId: 'tt0000001', tmdbId: null, title: 'Film', rating: null, state: 'planned' },
+      ]);
+    });
+
     it('creates batch via repo and queues the dispatcher job', async () => {
       const batch = makeBatch();
       pendingRepo.createBatchWithItems.mockResolvedValue(batch);
@@ -71,7 +119,7 @@ describe('ImportPendingService', () => {
       const result = await service.createPendingBatches('user-1', 'kinobaza', items);
 
       expect(pendingRepo.createBatchWithItems).toHaveBeenCalledWith(
-        { userId: 'user-1', source: 'kinobaza', totalItems: 2 },
+        { userId: 'user-1', source: 'kinobaza', totalItems: 2, overwriteExisting: false },
         [
           { imdbId: 'tt0000001', tmdbId: null, title: 'Film A', rating: 80, state: 'completed' },
           { imdbId: 'tt0000002', tmdbId: null, title: 'Film B', rating: null, state: 'planned' },
@@ -162,11 +210,11 @@ describe('ImportPendingService', () => {
   describe('getUserBatches', () => {
     it('delegates to repo with USER_BATCHES_LIMIT', async () => {
       const batches = [makeBatch({ id: 'b1' }), makeBatch({ id: 'b2' })];
-      pendingRepo.findActiveBatchesByUser.mockResolvedValue(batches);
+      pendingRepo.findRecentBatchesByUser.mockResolvedValue(batches);
 
       const result = await service.getUserBatches('user-1');
 
-      expect(pendingRepo.findActiveBatchesByUser).toHaveBeenCalledWith(
+      expect(pendingRepo.findRecentBatchesByUser).toHaveBeenCalledWith(
         'user-1',
         USER_BATCHES_LIMIT,
       );
@@ -174,7 +222,7 @@ describe('ImportPendingService', () => {
     });
 
     it('returns empty array when repo returns no batches', async () => {
-      pendingRepo.findActiveBatchesByUser.mockResolvedValue([]);
+      pendingRepo.findRecentBatchesByUser.mockResolvedValue([]);
 
       const result = await service.getUserBatches('user-1');
 

@@ -2,6 +2,7 @@ import type { CsvRecord, CsvTable } from '@/pages/settings/lib/import/csv-table'
 import {
   FILE_KIND_STATE,
   hasIdentifier,
+  isTitleSearchable,
   type ImportFileKind,
   type ImportItem,
   type ParsedFile,
@@ -9,8 +10,13 @@ import {
 
 export interface ImportFormat {
   detect: (table: CsvTable) => ImportFileKind | undefined;
-  toItem: (record: CsvRecord, kind: ImportFileKind) => Omit<ImportItem, 'state'>;
+  toItem: (
+    record: CsvRecord,
+    kind: ImportFileKind,
+  ) => Omit<ImportItem, 'state'> & Partial<Pick<ImportItem, 'state'>>;
   isTitleRow?: (record: CsvRecord) => boolean;
+  matchesByTitle?: boolean;
+  isOtherExport?: (table: CsvTable) => boolean;
 }
 
 export function hasHeaders(table: CsvTable, required: readonly string[]): boolean {
@@ -32,11 +38,13 @@ export function parseWithFormat(
   for (const record of table.records) {
     const item = format.toItem(record, kind);
     const isTitle = format.isTitleRow?.(record) ?? true;
-    if (!isTitle || !hasIdentifier(item)) {
+    const isMatchable =
+      hasIdentifier(item) || (format.matchesByTitle === true && isTitleSearchable(item));
+    if (!isTitle || !isMatchable) {
       skippedRows++;
       continue;
     }
-    items.push({ ...item, state: FILE_KIND_STATE[kind] });
+    items.push({ ...item, state: item.state ?? FILE_KIND_STATE[kind] });
   }
   return { items, skippedRows };
 }

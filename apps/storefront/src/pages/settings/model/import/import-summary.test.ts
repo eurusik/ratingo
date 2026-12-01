@@ -25,6 +25,26 @@ const FILES: ImportFile[] = [
 ];
 
 describe('summarizeImport', () => {
+  it('describes watched titles without a rating as titles, not ratings', () => {
+    const watched: ImportFile = {
+      id: 'k',
+      name: 'movie_list.csv',
+      status: 'ready',
+      kind: 'watchlist',
+      skippedRows: 0,
+      items: [
+        { title: 'Tulsa King', year: 2022, state: 'completed', kind: 'show' },
+        { title: 'Dune', year: 2021, rating: 8, state: 'completed', kind: 'movie' },
+      ],
+    };
+    expect(summarizeImport([watched])).toMatchObject({
+      ratings: 2,
+      ratedShows: 0,
+      hasUntypedRatings: false,
+      hasUnratedWatched: true,
+    });
+  });
+
   it('counts ratings, the watchlist, skipped rows and rated shows from ready files only', () => {
     expect(summarizeImport(FILES)).toMatchObject({
       ratings: 2,

@@ -1,5 +1,5 @@
 import fc from 'fast-check';
-import { readCsvTable } from './csv-table';
+import { decodeCsvBytes, readCsvTable } from './csv-table';
 
 function quoteCell(cell: string): string {
   return `"${cell.replaceAll('"', '""')}"`;
@@ -49,5 +49,31 @@ describe('readCsvTable', () => {
         },
       ),
     );
+  });
+});
+
+describe('decodeCsvBytes', () => {
+  const encodeUtf16le = (text: string) => {
+    const bytes = new Uint8Array(2 + text.length * 2);
+    bytes.set([0xff, 0xfe]);
+    for (let index = 0; index < text.length; index++) {
+      const code = text.charCodeAt(index);
+      bytes[2 + index * 2] = code & 0xff;
+      bytes[3 + index * 2] = code >> 8;
+    }
+    return bytes.buffer;
+  };
+
+  it('decodes UTF-16 LE files with a byte order mark, as Kinorium exports them', () => {
+    const text = '"Title"\t"Year"\r\n"Король Талси"\t"2022"';
+    const table = readCsvTable(decodeCsvBytes(encodeUtf16le(text)));
+    expect(table.records).toEqual([{ title: 'Король Талси', year: '2022' }]);
+  });
+
+  it('decodes UTF-8 by default', () => {
+    const bytes = new TextEncoder().encode('title,year\nДюна,2021');
+    expect(readCsvTable(decodeCsvBytes(bytes.buffer as ArrayBuffer)).records).toEqual([
+      { title: 'Дюна', year: '2021' },
+    ]);
   });
 });

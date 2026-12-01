@@ -1,5 +1,5 @@
 import type { ImportFile, ReadyFile } from './import-file';
-import type { ImportItem } from './import-item';
+import { searchTitleOf, type ImportItem } from './import-item';
 import type { PreviewFilter } from './import-wizard';
 
 export const MAX_IMPORT_ITEMS = 10_000;
@@ -11,6 +11,7 @@ export interface ImportSummary {
   skippedRows: number;
   ratedShows: number;
   hasUntypedRatings: boolean;
+  hasUnratedWatched: boolean;
 }
 
 const isReady = (file: ImportFile): file is ReadyFile => file.status === 'ready';
@@ -24,7 +25,10 @@ function priority(item: ImportItem): number {
 }
 
 function identity(item: ImportItem): string {
-  return item.imdbId ?? `tmdb:${item.tmdbId ?? ''}`;
+  if (item.imdbId) return item.imdbId;
+  if (item.tmdbId !== undefined) return `tmdb:${item.tmdbId}`;
+  const title = searchTitleOf(item)?.toLowerCase() ?? '';
+  return `title:${item.kind ?? ''}:${item.year ?? ''}:${title}`;
 }
 
 export function uniqueItems(items: readonly ImportItem[]): ImportItem[] {
@@ -41,13 +45,15 @@ export function summarizeImport(files: readonly ImportFile[]): ImportSummary {
   const ready = files.filter(isReady);
   const items = uniqueItems(ready.flatMap((file) => file.items));
   const rated = items.filter(isRated);
+  const withRating = rated.filter((item) => item.rating !== undefined);
   return {
     items,
     ratings: rated.length,
     watchlist: items.length - rated.length,
     skippedRows: ready.reduce((sum, file) => sum + file.skippedRows, 0),
-    ratedShows: rated.filter((item) => item.kind === 'show').length,
-    hasUntypedRatings: rated.some((item) => item.kind === undefined),
+    ratedShows: withRating.filter((item) => item.kind === 'show').length,
+    hasUntypedRatings: withRating.some((item) => item.kind === undefined),
+    hasUnratedWatched: withRating.length < rated.length,
   };
 }
 

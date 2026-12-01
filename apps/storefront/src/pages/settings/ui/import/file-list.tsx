@@ -5,34 +5,42 @@ import { cn } from '@ratingo/web-core/lib';
 import { FileText, X } from 'lucide-react';
 import { formatCount, interpolate, useTranslation } from '@/shared/i18n';
 import type { ImportFile, ReadyFile } from '@/pages/settings/model/import/import-file';
+import type { ImportSource } from '@/pages/settings/model/import/import-sources';
+import { useEmptyFileText, useSkippedTemplate } from './source-copy';
 import { CARD_LIST } from '../settings-card';
 
-function useFileSummary() {
+function useFileSummary(source: ImportSource) {
   const { dict, locale } = useTranslation();
   const copy = dict.settings.import;
+  const skippedTemplate = useSkippedTemplate(source, copy.files.skipped);
   const count = (forms: typeof copy.titles, value: number) => formatCount(value, forms, locale);
 
   return (file: ReadyFile) => {
-    const flow =
-      file.kind === 'ratings'
-        ? interpolate(copy.files.toHistory, { count: count(copy.ratings, file.items.length) })
-        : interpolate(copy.files.toPlan, { count: count(copy.titles, file.items.length) });
-    if (file.skippedRows === 0) return flow;
-    const skipped = interpolate(copy.files.skipped, { rows: count(copy.rows, file.skippedRows) });
-    return `${flow} · ${skipped}`;
+    const watched = file.items.filter((item) => item.state === 'completed').length;
+    const planned = file.items.length - watched;
+    const watchedForms = file.kind === 'ratings' ? copy.ratings : copy.titles;
+    const parts = [
+      watched > 0 && interpolate(copy.files.toHistory, { count: count(watchedForms, watched) }),
+      planned > 0 && interpolate(copy.files.toPlan, { count: count(copy.titles, planned) }),
+      file.skippedRows > 0 &&
+        interpolate(skippedTemplate, { rows: count(copy.rows, file.skippedRows) }),
+    ];
+    return parts.filter(Boolean).join(' · ');
   };
 }
 
 interface FileListProps {
   files: readonly ImportFile[];
-  sourceName: string;
+  source: ImportSource;
   onRemove: (id: string) => void;
 }
 
-export function FileList({ files, sourceName, onRemove }: FileListProps) {
+export function FileList({ files, source, onRemove }: FileListProps) {
   const { dict } = useTranslation();
   const copy = dict.settings.import.files;
-  const summarize = useFileSummary();
+  const sourceName = dict.settings.import.sources[source].from;
+  const emptyText = useEmptyFileText(source, copy.problems.empty);
+  const summarize = useFileSummary(source);
 
   if (files.length === 0) return null;
 
@@ -57,7 +65,9 @@ export function FileList({ files, sourceName, onRemove }: FileListProps) {
               </span>
               {isRejected ? (
                 <span role="alert" className="text-[13px] text-danger md:text-sm">
-                  {interpolate(copy.problems[file.problem], { source: sourceName })}
+                  {file.problem === 'empty'
+                    ? emptyText
+                    : interpolate(copy.problems[file.problem], { source: sourceName })}
                 </span>
               ) : (
                 <span className="text-[13px] text-muted md:text-sm">{summarize(file)}</span>

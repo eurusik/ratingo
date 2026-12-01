@@ -16,6 +16,8 @@ export interface ImportBatch {
   totalItems: number;
   completedCount: number;
   failedCount: number;
+  existingCount: number;
+  overwriteExisting: boolean;
   status: ImportBatchStatus;
   createdAt: Date;
   updatedAt: Date;

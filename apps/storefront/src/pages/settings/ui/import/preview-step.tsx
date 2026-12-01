@@ -16,11 +16,13 @@ import {
   summarizeImport,
   type ImportSummary,
 } from '@/pages/settings/model/import/import-summary';
+import type { ImportSource } from '@/pages/settings/model/import/import-sources';
 import type { PreviewFilter } from '@/pages/settings/model/import/import-wizard';
 import type { ImportWizard } from '@/pages/settings/model/import/use-import-wizard';
 import { SettingSwitch } from '../setting-switch';
 import { OverwriteDialog } from './overwrite-dialog';
 import { PreviewRows } from './preview-rows';
+import { useSkippedTemplate } from './source-copy';
 import { STEP_TITLE, StepHeading } from './step-heading';
 import { StepProgress } from './step-progress';
 import { WizardActions } from './wizard-actions';
@@ -34,18 +36,25 @@ function ratedShowsNote(summary: ImportSummary, copy: PreviewCopy): string | und
   return summary.hasUntypedRatings ? copy.ratedShowsUntyped : undefined;
 }
 
-function useSkippedNote(summary: ImportSummary): string | undefined {
+function useSkippedNote(summary: ImportSummary, source: ImportSource): string | undefined {
   const { dict, locale } = useTranslation();
   const copy = dict.settings.import;
+  const template = useSkippedTemplate(source, copy.preview.skipped);
   if (summary.skippedRows === 0) return undefined;
-  return interpolate(copy.preview.skipped, {
+  return interpolate(template, {
     rows: formatCount(summary.skippedRows, copy.rows, locale),
   });
 }
 
-function PreviewNotes({ summary, isDesktop }: { summary: ImportSummary; isDesktop: boolean }) {
+interface PreviewNotesProps {
+  summary: ImportSummary;
+  source: ImportSource;
+  isDesktop: boolean;
+}
+
+function PreviewNotes({ summary, source, isDesktop }: PreviewNotesProps) {
   const { dict } = useTranslation();
-  const skipped = useSkippedNote(summary);
+  const skipped = useSkippedNote(summary, source);
   const notes = [
     ratedShowsNote(summary, dict.settings.import.preview),
     isDesktop ? undefined : skipped,
@@ -70,21 +79,27 @@ function PreviewNotes({ summary, isDesktop }: { summary: ImportSummary; isDeskto
 
 function PreviewHeader({
   summary,
+  source,
   sourceName,
   isDesktop,
 }: {
   summary: ImportSummary;
+  source: ImportSource;
   sourceName: string;
   isDesktop: boolean;
 }) {
   const { dict, locale } = useTranslation();
   const copy = dict.settings.import;
-  const skipped = useSkippedNote(summary);
+  const skipped = useSkippedNote(summary, source);
   const titles = formatCount(summary.items.length, copy.titles, locale);
   const flow = [
     summary.ratings > 0
       ? interpolate(copy.files.toHistory, {
-          count: formatCount(summary.ratings, copy.ratings, locale),
+          count: formatCount(
+            summary.ratings,
+            summary.hasUnratedWatched ? copy.titles : copy.ratings,
+            locale,
+          ),
         })
       : undefined,
     summary.watchlist > 0
@@ -142,7 +157,7 @@ export function PreviewStep({ wizard, isDesktop }: { wizard: ImportWizard; isDes
   const filters = useFilterOptions(summary);
   if (!state.source) return null;
 
-  const sourceName = copy.sources[state.source].name;
+  const sourceName = copy.sources[state.source].from;
   const total = summary.items.length;
   const isTooMany = total > MAX_IMPORT_ITEMS;
   const hidden = shown.length - PREVIEW_ROWS;
@@ -155,9 +170,14 @@ export function PreviewStep({ wizard, isDesktop }: { wizard: ImportWizard; isDes
   return (
     <>
       {isDesktop ? <StepProgress current={2} total={2} className="max-w-90" /> : null}
-      <PreviewHeader summary={summary} sourceName={sourceName} isDesktop={isDesktop} />
+      <PreviewHeader
+        summary={summary}
+        source={state.source}
+        sourceName={sourceName}
+        isDesktop={isDesktop}
+      />
       {isTooMany ? <TooManyAlert /> : null}
-      <PreviewNotes summary={summary} isDesktop={isDesktop} />
+      <PreviewNotes summary={summary} source={state.source} isDesktop={isDesktop} />
       {filters.length > 2 ? (
         <SegmentedFilter
           label={copy.preview.filterLabel}

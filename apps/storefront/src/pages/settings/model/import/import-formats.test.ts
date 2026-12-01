@@ -250,3 +250,111 @@ describe('inspectCsv problems', () => {
     expect(inspectCsv(csv, 'kinobaza')).toEqual({ problem: 'empty' });
   });
 });
+
+const tsv = (rows: string[][]) =>
+  rows.map((row) => row.map((cell) => `"${cell}"`).join('\t')).join('\r\n');
+
+const KINORIUM_VOTES = tsv([
+  ['My rating', 'backup_id', 'Date', 'Title', 'Original Title', 'Type', 'Year', 'Genres'],
+  [
+    '',
+    '1',
+    '2026-12-01',
+    'Король Талси (S01E01 - Їдь на захід)',
+    'Tulsa King (S01E01 - Go West)',
+    'Епiзод',
+    '2022',
+    'кримінал',
+  ],
+  ['8', '2', '2026-12-01', 'Король Талси', 'Tulsa King', 'Серіал', '2022', 'кримінал'],
+  ['6', '3', '2026-12-01', 'Голодні ігри', 'The Hunger Games', 'Фільм', '2012', 'фантастика'],
+  ['7', '4', '2026-12-01', 'Тіні забутих предків', '', 'Фільм', '1965', 'драма'],
+]);
+
+const KINORIUM_LISTS = tsv([
+  [
+    'ListTitle',
+    'My rating',
+    'backup_id',
+    'Date',
+    'Title',
+    'Original Title',
+    'Type',
+    'Year',
+    'Status',
+  ],
+  [
+    'Улюблені фільми',
+    '8',
+    '1',
+    '2026-12-01',
+    'Голодні ігри',
+    'The Hunger Games',
+    'Фільм',
+    '2012',
+    'Переглянуто',
+  ],
+  ['Буду дивитись', '', '2', '2026-12-01', 'Дюна', 'Dune', 'Фільм', '2021', 'Буду дивитись'],
+  ['Кинуті', '', '3', '2026-12-01', 'Щось', 'Something', 'Серіал', '2020', 'Кинуто'],
+  ['Не буду', '', '4', '2026-12-01', 'Інше', 'Other', 'Фільм', '2019', 'Не буду дивитись'],
+]);
+
+const KINORIUM_PEOPLE = tsv([
+  ['ListTitle', 'Date', 'Name', 'Original Name', 'Note'],
+  ['Актори', '2026-12-01', 'Сільвестр Сталлоне', 'Sylvester Stallone', ''],
+]);
+
+describe('Kinorium files', () => {
+  it('detects the tab-separated votes and list files and rejects the people list', () => {
+    expect(detect('kinorium', KINORIUM_VOTES)).toBe('ratings');
+    expect(detect('kinorium', `\uFEFF${KINORIUM_LISTS}`)).toBe('watchlist');
+    expect(detect('kinorium', KINORIUM_PEOPLE)).toBeUndefined();
+    expect(inspectCsv(KINORIUM_PEOPLE, 'kinorium')).toEqual({ problem: 'notTitles' });
+    expect(inspectCsv(KINORIUM_PEOPLE, 'imdb')).toEqual({ problem: 'wrongSource' });
+  });
+
+  it('reads rated titles by name, year and type and skips episodes', () => {
+    expect(inspectCsv(KINORIUM_VOTES, 'kinorium')).toEqual({
+      kind: 'ratings',
+      skippedRows: 1,
+      items: [
+        {
+          rating: 8,
+          state: 'completed',
+          title: 'Король Талси',
+          originalTitle: 'Tulsa King',
+          year: 2022,
+          kind: 'show',
+        },
+        {
+          rating: 6,
+          state: 'completed',
+          title: 'Голодні ігри',
+          originalTitle: 'The Hunger Games',
+          year: 2012,
+          kind: 'movie',
+        },
+        {
+          rating: 7,
+          state: 'completed',
+          title: 'Тіні забутих предків',
+          originalTitle: undefined,
+          year: 1965,
+          kind: 'movie',
+        },
+      ],
+    });
+  });
+
+  it('takes the state from the list status and skips dropped and rejected titles', () => {
+    const verdict = inspectCsv(KINORIUM_LISTS, 'kinorium');
+    expect(verdict).toMatchObject({
+      kind: 'watchlist',
+      skippedRows: 2,
+      items: [
+        { originalTitle: 'The Hunger Games', state: 'completed', rating: 8 },
+        { originalTitle: 'Dune', state: 'planned', rating: undefined, kind: 'movie', year: 2021 },
+      ],
+    });
+  });
+});

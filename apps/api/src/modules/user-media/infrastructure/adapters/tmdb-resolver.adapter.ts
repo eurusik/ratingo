@@ -8,7 +8,14 @@ import {
   type RetryConfig,
 } from '@/common/http/resilient-http.client';
 import tmdbConfig from '@/config/tmdb.config';
-import { type ITmdbResolverPort } from '@/modules/user-media/domain/ports/tmdb-resolver.port';
+import {
+  pickTitleMatch,
+  type TitleCandidate,
+} from '@/modules/user-media/domain/policies/title-match.policy';
+import {
+  type ITmdbResolverPort,
+  type TitleSearchQuery,
+} from '@/modules/user-media/domain/ports/tmdb-resolver.port';
 
 /**
  * TMDB Find API response for IMDB ID lookup.
@@ -16,6 +23,55 @@ import { type ITmdbResolverPort } from '@/modules/user-media/domain/ports/tmdb-r
 interface TmdbFindResponse {
   movie_results: Array<{ id: number }>;
   tv_results: Array<{ id: number }>;
+}
+
+interface TmdbTitleSearchResponse {
+  results?: Array<{
+    id: number;
+    title?: string;
+    original_title?: string;
+    name?: string;
+    original_name?: string;
+    release_date?: string;
+    first_air_date?: string;
+  }>;
+}
+
+const SEARCH_LANGUAGE = 'en-US';
+const UKRAINIAN = 'uk-UA';
+const RUSSIAN = 'ru-RU';
+const RUSSIAN_ONLY_LETTERS = /[ыэёъ]/i;
+
+interface SearchAttempt {
+  title: string;
+  language: string;
+}
+
+function localLanguageOf(title: string): string {
+  return RUSSIAN_ONLY_LETTERS.test(title) ? RUSSIAN : UKRAINIAN;
+}
+
+function searchAttempts(query: TitleSearchQuery): SearchAttempt[] {
+  const attempts = [{ title: query.title, language: SEARCH_LANGUAGE }];
+  if (query.localTitle && query.localTitle !== query.title) {
+    attempts.push({ title: query.localTitle, language: localLanguageOf(query.localTitle) });
+  }
+  return attempts;
+}
+const YEAR_LENGTH = 4;
+
+function yearOf(date: string | undefined): number | null {
+  const year = Number.parseInt(date?.slice(0, YEAR_LENGTH) ?? '', 10);
+  return Number.isNaN(year) ? null : year;
+}
+
+function toTitleCandidates(data: TmdbTitleSearchResponse): TitleCandidate[] {
+  return (data.results ?? []).map((result) => ({
+    tmdbId: result.id,
+    title: result.title ?? result.name ?? null,
+    originalTitle: result.original_title ?? result.original_name ?? null,
+    year: yearOf(result.release_date ?? result.first_air_date),
+  }));
 }
 
 /**
@@ -98,6 +154,37 @@ export class TmdbResolverAdapter implements ITmdbResolverPort {
       );
       throw error;
     }
+  }
+
+  async searchByTitle(
+    query: TitleSearchQuery,
+  ): Promise<{ tmdbId: number; type: 'movie' | 'show' } | null> {
+    const endpoint = query.type === 'movie' ? '/search/movie' : '/search/tv';
+    const yearParam = query.type === 'movie' ? 'year' : 'first_air_date_year';
+
+    for (const attempt of searchAttempts(query)) {
+      const baseParams = {
+        query: attempt.title,
+        include_adult: 'false',
+        language: attempt.language,
+      };
+      for (const params of [{ ...baseParams, [yearParam]: String(query.year) }, baseParams]) {
+        const data = await this.fetch<TmdbTitleSearchResponse>(endpoint, params);
+        const match = pickTitleMatch(toTitleCandidates(data), {
+          title: attempt.title,
+          year: query.year,
+        });
+        if (match) return { tmdbId: match.tmdbId, type: query.type };
+      }
+    }
+
+    this.logger.debug({
+      message: 'tmdb.title_search.no_match',
+      mediaType: query.type,
+      title: query.title,
+      year: query.year,
+    });
+    return null;
   }
 
   private async fetch<T = unknown>(endpoint: string, params: Record<string, string>): Promise<T> {

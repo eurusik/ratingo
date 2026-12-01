@@ -27,7 +27,7 @@ export function PhoneFilesStep({ wizard }: { wizard: ImportWizard }) {
   const next = useNextAction(wizard);
   const { source, files } = wizard.state;
   if (!source) return null;
-  const sourceName = copy.sources[source].name;
+  const sourceName = copy.sources[source].from;
 
   return (
     <>
@@ -39,7 +39,7 @@ export function PhoneFilesStep({ wizard }: { wizard: ImportWizard }) {
       </div>
       <HowTo source={source} isDesktop={false} />
       <FilePicker isDesktop={false} onFiles={wizard.addFiles} />
-      <FileList files={files} sourceName={sourceName} onRemove={wizard.removeFile} />
+      <FileList files={files} source={source} onRemove={wizard.removeFile} />
       <p className="mx-1 text-[13px] text-muted">{copy.files.localOnly}</p>
       <WizardActions primary={next} isPinned />
     </>
@@ -52,7 +52,7 @@ export function DesktopFilesStep({ wizard, resume }: { wizard: ImportWizard; res
   const next = useNextAction(wizard);
   const filesLabelId = useId();
   const { source, files } = wizard.state;
-  const sourceName = source ? copy.sources[source].name : '';
+  const sourceName = source ? copy.sources[source].from : '';
 
   return (
     <>
@@ -73,7 +73,7 @@ export function DesktopFilesStep({ wizard, resume }: { wizard: ImportWizard; res
             </div>
             <div className={files.length > 0 ? 'grid grid-cols-2 items-start gap-3' : undefined}>
               <FilePicker isDesktop onFiles={wizard.addFiles} />
-              <FileList files={files} sourceName={sourceName} onRemove={wizard.removeFile} />
+              <FileList files={files} source={source} onRemove={wizard.removeFile} />
             </div>
           </section>
           <HowTo source={source} isDesktop />

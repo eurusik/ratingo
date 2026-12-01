@@ -41,6 +41,12 @@ export class ImportBatchStatusDto {
   failedCount!: number;
 
   @ApiProperty({
+    example: 3,
+    description: 'Done items the user already had, so the import did not add them',
+  })
+  existingCount!: number;
+
+  @ApiProperty({
     enum: Object.values(IMPORT_BATCH_STATUS),
     example: IMPORT_BATCH_STATUS.PROCESSING,
     description:

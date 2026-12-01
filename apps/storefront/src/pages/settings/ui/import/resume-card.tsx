@@ -18,7 +18,7 @@ export function ResumeCard({ progress, lastImport, onSummary }: ResumeCardProps)
   const { dict } = useTranslation();
   const copy = dict.settings.import;
   const sourceName = isImportSource(progress.source)
-    ? copy.sources[progress.source].name
+    ? copy.sources[progress.source].from
     : progress.source;
   const text = lastImport
     ? interpolate(copy.resume.textWithCount, { count: lastImport.result.imported })

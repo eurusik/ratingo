@@ -84,6 +84,22 @@ export class ImportItemDto {
   @IsOptional()
   @IsInt()
   year?: number;
+
+  @ApiProperty({
+    example: 'Fight Club',
+    required: false,
+    nullable: true,
+    maxLength: 200,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  originalTitle?: string;
+
+  @ApiProperty({ enum: ['movie', 'show'], required: false, nullable: true })
+  @IsOptional()
+  @IsIn(['movie', 'show'])
+  mediaType?: 'movie' | 'show';
 }
 
 export class ImportedItemDetailDto {
@@ -135,6 +151,13 @@ export class PendingBatchSummaryDto {
   batchId!: string;
 
   @ApiProperty({
+    type: [String],
+    example: ['uuid-here'],
+    description: 'Every batch created for this import (one per 500 queued items)',
+  })
+  batchIds!: string[];
+
+  @ApiProperty({
     example: 42,
     description: 'Total number of items submitted for background auto-ingestion',
   })
@@ -148,7 +171,11 @@ export class CsvImportResultDto {
   @ApiProperty({ example: 52, description: 'Items skipped (already exist and overwrite is false)' })
   skipped!: number;
 
-  @ApiProperty({ example: 135, description: 'Items whose media could not be found in the catalog' })
+  @ApiProperty({
+    example: 135,
+    description:
+      'Items that could not be matched and were not queued for background auto-ingestion',
+  })
   notFound!: number;
 
   @ApiProperty({ example: 812, description: 'Wall-clock import duration in milliseconds' })
