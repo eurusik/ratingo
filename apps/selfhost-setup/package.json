@@ -12,14 +12,14 @@
     "test": "jest"
   },
   "dependencies": {
-    "@heroui/react": "3.2.7",
+    "@heroui/react": "3.2.8",
     "@ratingo/ui": "*",
     "@ratingo/web-core": "*",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "4.3.3",
+    "@tailwindcss/vite": "4.3.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.3.0",
