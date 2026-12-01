@@ -1,4 +1,4 @@
-import { DOCKER_INSTALL_URL, HELP_URL, type Messages } from './messages';
+import { DOCKER_INSTALL_URL, HELP_URL, INSTALL_COMMAND, type Messages } from './messages';
 
 const HELP = `Ratingo at home
 
@@ -69,6 +69,11 @@ export const en: Messages = {
   stopped: 'Ratingo is stopped. The data stays where it is.',
 
   versionIs: (version) => `Ratingo ${version}`,
+  commandVersionIs: (version) => `Ratingo CLI ${version}`,
+  updatingCommand: 'Updating the Ratingo CLI',
+  commandUpdated: (version) => `The Ratingo CLI is updated too: ${version}.`,
+  commandUpdateIsManual: (version) =>
+    `A newer Ratingo CLI is out (${version}). To update it, run this again: ${INSTALL_COMMAND}`,
   versionUnknown: 'Ratingo is installed, but the image does not say which version.',
 
   checkingForUpdate: 'Checking for a new version',

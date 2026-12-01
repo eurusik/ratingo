@@ -1,5 +1,7 @@
 export const HELP_URL = 'https://github.com/eurusik/ratingo/issues';
 export const DOCKER_INSTALL_URL = 'https://docs.docker.com/get-docker/';
+export const INSTALL_COMMAND =
+  'curl -fsSL https://github.com/eurusik/ratingo/releases/latest/download/install.sh | sh';
 
 export interface Messages {
   help: string;
@@ -36,6 +38,10 @@ export interface Messages {
 
   versionIs(version: string): string;
   versionUnknown: string;
+  commandVersionIs(version: string): string;
+  updatingCommand: string;
+  commandUpdated(version: string): string;
+  commandUpdateIsManual(version: string): string;
 
   checkingForUpdate: string;
   offline: string;

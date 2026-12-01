@@ -1,7 +1,7 @@
 import { stat } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-import { type Clock, type CommandLocation, type HostFiles } from '../application/ports';
+import { type Clock, type HostFiles, type InstalledCommand } from '../application/ports';
 
 import { folderOf, isFolderOnPath } from './host-paths';
 
@@ -33,10 +33,11 @@ export const systemClock: Clock = {
     }),
 };
 
-export const commandLocation = (
+export const installedCommand = (
   commandPath: string,
   pathVariable: string | undefined,
-): CommandLocation => {
+  version: string | null,
+): InstalledCommand => {
   const folder = folderOf(commandPath);
-  return { path: commandPath, folder, isOnPath: isFolderOnPath(pathVariable, folder) };
+  return { path: commandPath, folder, isOnPath: isFolderOnPath(pathVariable, folder), version };
 };

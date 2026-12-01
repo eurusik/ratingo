@@ -1,4 +1,4 @@
-import { DOCKER_INSTALL_URL, HELP_URL, type Messages } from './messages';
+import { DOCKER_INSTALL_URL, HELP_URL, INSTALL_COMMAND, type Messages } from './messages';
 
 const HELP = `Ratingo у тебе вдома
 
@@ -70,6 +70,11 @@ export const uk: Messages = {
 
   versionIs: (version) => `Ratingo ${version}`,
   versionUnknown: 'Ratingo встановлений, але версію не вказано в образі.',
+  commandVersionIs: (version) => `Ratingo CLI ${version}`,
+  updatingCommand: 'Оновлюю Ratingo CLI',
+  commandUpdated: (version) => `Ratingo CLI теж оновлено: ${version}.`,
+  commandUpdateIsManual: (version) =>
+    `Вийшов новіший Ratingo CLI (${version}). Щоб оновити його, виконай ще раз: ${INSTALL_COMMAND}`,
 
   checkingForUpdate: 'Перевіряю, чи є нова версія',
   offline: 'Не вдалося перевірити нову версію (немає інтернету?). Лишаю ту, що є.',

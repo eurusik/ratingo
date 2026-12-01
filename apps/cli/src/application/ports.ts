@@ -89,10 +89,18 @@ export interface HostFiles {
   currentFolder(): string;
 }
 
-export interface CommandLocation {
+export interface InstalledCommand {
   path: string;
   folder: string;
   isOnPath: boolean;
+  version: string | null;
+}
+
+export type CommandReplacement = 'replaced' | 'not-permitted' | 'failed';
+
+export interface CommandReleases {
+  latestVersion(): Promise<string | null>;
+  replaceCommand(): Promise<CommandReplacement>;
 }
 
 export interface Clock {
@@ -110,7 +118,8 @@ export interface Cli {
   messages: Messages;
   options: Options;
   shell: Environment;
-  command: CommandLocation;
+  command: InstalledCommand;
+  releases: CommandReleases;
   runtime: ContainerRuntime;
   ratingo: RunningRatingo;
   terminal: Terminal;
