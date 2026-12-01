@@ -1,6 +1,6 @@
 import { useId, useRef } from 'react';
 import { submitSetup, type SetupFieldName, type SetupForm } from '@/shared/api';
-import { OMDB_KEY_URL, TRAKT_APPS_URL } from '@/shared/config';
+import { MDBLIST_KEY_URL, OMDB_KEY_URL, TRAKT_APPS_URL } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
 import { ExternalLink } from './external-link';
 import { SetupField } from './setup-field';
@@ -81,6 +81,18 @@ export function FinishStep({ values, onChange, onDone, onBack }: FinishStepProps
               }
               value={values.omdbApiKey}
               onChange={(next) => onChange('omdbApiKey', next)}
+            />
+            <SetupField
+              name="mdblistApiKey"
+              label={dict.finish.mdblistLabel}
+              hint={
+                <>
+                  {dict.finish.mdblistHint}{' '}
+                  <ExternalLink href={MDBLIST_KEY_URL}>{dict.finish.mdblistLink}</ExternalLink>
+                </>
+              }
+              value={values.mdblistApiKey}
+              onChange={(next) => onChange('mdblistApiKey', next)}
             />
           </section>
         </>

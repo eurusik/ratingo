@@ -47,9 +47,11 @@ const keysFromEnv = (env: Environment): Partial<ProviderKeys> => {
   const tmdbApiKey = blankToUndefined(env.TMDB_API_KEY);
   const traktClientId = blankToUndefined(env.TRAKT_CLIENT_ID);
   const omdbApiKey = blankToUndefined(env.OMDB_API_KEY);
+  const mdblistApiKey = blankToUndefined(env.MDBLIST_API_KEY);
   if (tmdbApiKey) keys.tmdbApiKey = tmdbApiKey;
   if (traktClientId) keys.traktClientId = traktClientId;
   if (omdbApiKey) keys.omdbApiKey = omdbApiKey;
+  if (mdblistApiKey) keys.mdblistApiKey = mdblistApiKey;
   return keys;
 };
 

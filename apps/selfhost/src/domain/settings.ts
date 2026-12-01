@@ -17,9 +17,10 @@ export interface ProviderKeys {
   tmdbApiKey: string;
   traktClientId?: string;
   omdbApiKey?: string;
+  mdblistApiKey?: string;
 }
 
-export const OPTIONAL_PROVIDER_KEYS = ['traktClientId', 'omdbApiKey'] as const;
+export const OPTIONAL_PROVIDER_KEYS = ['traktClientId', 'omdbApiKey', 'mdblistApiKey'] as const;
 
 export interface SelfhostSettings extends ProviderKeys {
   siteUrl: string;
@@ -60,5 +61,6 @@ export const readProviderKeys = (source: Partial<ProviderKeys>): ProviderKeys | 
     tmdbApiKey,
     traktClientId: blankToUndefined(source.traktClientId),
     omdbApiKey: blankToUndefined(source.omdbApiKey),
+    mdblistApiKey: blankToUndefined(source.mdblistApiKey),
   };
 };

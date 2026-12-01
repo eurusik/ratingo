@@ -8,7 +8,7 @@ import {
   PUBLIC_PORT,
   REDIS_PORT,
 } from '../domain/runtime';
-import { type SelfhostSettings } from '../domain/settings';
+import { type OPTIONAL_PROVIDER_KEYS, type SelfhostSettings } from '../domain/settings';
 
 export type ProcessEnvironment = Record<string, string>;
 
@@ -20,6 +20,14 @@ const withOptional = (
   key: string,
   value: string | undefined,
 ): ProcessEnvironment => (value ? { ...env, [key]: value } : env);
+
+type OptionalProviderKey = (typeof OPTIONAL_PROVIDER_KEYS)[number];
+
+const OPTIONAL_API_KEYS: ReadonlyArray<readonly [name: string, key: OptionalProviderKey]> = [
+  ['TRAKT_CLIENT_ID', 'traktClientId'],
+  ['OMDB_API_KEY', 'omdbApiKey'],
+  ['MDBLIST_API_KEY', 'mdblistApiKey'],
+];
 
 const QUIET_TELEMETRY: ProcessEnvironment = {
   OTEL_SDK_DISABLED: 'true',
@@ -44,10 +52,9 @@ export const buildApiEnvironment = (settings: SelfhostSettings): ProcessEnvironm
     WEB_REVALIDATE_ORIGIN: `http://${LOOPBACK}:${PUBLIC_PORT}`,
     WEB_REVALIDATE_SECRET: secrets.WEB_REVALIDATE_SECRET,
   };
-  return withOptional(
-    withOptional(base, 'TRAKT_CLIENT_ID', settings.traktClientId),
-    'OMDB_API_KEY',
-    settings.omdbApiKey,
+  return OPTIONAL_API_KEYS.reduce(
+    (environment, [name, key]) => withOptional(environment, name, settings[key]),
+    base,
   );
 };
 

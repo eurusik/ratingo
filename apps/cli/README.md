@@ -119,7 +119,7 @@ Read from the environment, in this order of precedence:
 2. `RATINGO_PORT` and `RATINGO_VOLUME` apply when the container is created; `RATINGO_NAME` names the container every command looks for, so a non-default one has to be set each time; `RATINGO_IMAGE` also moves an existing install to another image on `update`;
 3. defaults: port 8080, container and volume `ratingo`, image `ghcr.io/eurusik/ratingo:latest`.
 
-Passed into a new container when set: `TMDB_API_KEY`, `TRAKT_CLIENT_ID`, `OMDB_API_KEY`, `SITE_URL`, `RATINGO_NIGHTLY_BACKUPS`, `RATINGO_UPDATE_BACKUP`. `update` keeps those and `RATINGO_UID`/`RATINGO_GID`.
+Passed into a new container when set: `TMDB_API_KEY`, `TRAKT_CLIENT_ID`, `OMDB_API_KEY`, `MDBLIST_API_KEY`, `SITE_URL`, `RATINGO_NIGHTLY_BACKUPS`, `RATINGO_UPDATE_BACKUP`. `update` keeps those and `RATINGO_UID`/`RATINGO_GID`.
 
 `RATINGO_WAIT_SECONDS` (600) is how long a command waits for Ratingo to answer, `RATINGO_POLL_SECONDS` (2) how often it looks, `RATINGO_LANG` the language.
 
