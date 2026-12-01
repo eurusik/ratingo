@@ -22,6 +22,8 @@ The per-architecture tags (`2.3.0-amd64`, `2.3.0-arm64`) are what the multi-arch
 
 ## Updating
 
+The `ratingo` command (`apps/cli`) is the way meant for people: `ratingo update` pulls the image and replaces the container, keeping its port, data and settings, and `ratingo backup` / `ratingo restore <file>` wrap the commands described under Backups. What follows is what it does underneath, for those who drive Docker themselves.
+
 `compose.yaml` in this folder runs the published image with the same container name, port and `ratingo` volume as the `docker run` command, plus a restart policy, a 60 second stop timeout and capped logs. With it an update is one command:
 
 ```

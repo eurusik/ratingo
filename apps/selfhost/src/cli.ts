@@ -19,12 +19,20 @@ type Print = (line: string) => void;
 const formatBackupLine = (backup: ArchivedBackup): string =>
   `${backup.name}  ${formatSize(backup.bytes)}  ${backup.takenAt.toISOString()}`;
 
-const saveBackup = async (backups: Backups, print: Print): Promise<number> => {
+const saveBackup = async (
+  backups: Backups,
+  printsOnlyPath: boolean,
+  print: Print,
+): Promise<number> => {
   if (!(await httpOk(API_HEALTH_URL)())) {
     print('Ratingo is not running yet. Finish the setup and wait for the site to open.');
     return EXIT_FAILED;
   }
   const { backup, removed, rotationFailure } = await takeBackup(backups, 'manual');
+  if (printsOnlyPath) {
+    print(backup.path);
+    return EXIT_OK;
+  }
   print(`Saved ${backup.path} (${formatSize(backup.bytes)}).`);
   print(`Copy it out of the container: docker cp ratingo:${backup.path} .`);
   if (removed.length > 0) print(`Removed ${removed.length} older backup(s).`);
@@ -68,7 +76,7 @@ const run = async (command: CliCommand, print: Print): Promise<number> => {
     backupSettingsFrom(process.env).retention,
   );
   if (command.kind === 'list-backups') return listBackups(backups, print);
-  if (command.kind === 'backup') return saveBackup(backups, print);
+  if (command.kind === 'backup') return saveBackup(backups, command.printsOnlyPath, print);
   return scheduleRestore(backups, layout, command.backupName, print);
 };
 
