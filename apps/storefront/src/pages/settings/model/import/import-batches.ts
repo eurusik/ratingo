@@ -7,7 +7,7 @@ export interface BatchProgress {
   batchIds: string[];
 }
 
-export type BatchOutcome = 'running' | 'completed' | 'cancelled' | 'unknown';
+type BatchOutcome = 'running' | 'completed' | 'cancelled' | 'unknown';
 
 export interface ImportProgress {
   outcome: BatchOutcome;
