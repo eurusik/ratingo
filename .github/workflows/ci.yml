@@ -97,7 +97,7 @@ jobs:
             dume=$(match '^(apps/ai/|apps/api/(src|drizzle_v2)/|packages/(ai-core|ai-ops-tools|node-telemetry)/|knip\.json$)')
             dume_image=$(match '^(apps/ai/dume/|packages/(ai-core|ai-ops-tools|node-telemetry)/|package-lock\.json$|\.dockerignore$)')
             veronica=$(match '^(apps/ai/veronica/|apps/api/drizzle_v2/|packages/(ai-core|ai-ops-tools|node-telemetry)/|knip\.json$|\.dockerignore$)')
-            selfhost=$(match '^(apps/selfhost/|apps/selfhost-setup/|packages/(ui|web-core)/)')
+            selfhost=$(match '^(apps/selfhost/|apps/selfhost-setup/|apps/cli/|packages/(ui|web-core)/)')
             selfhost_image=$(match '^(apps/selfhost/|apps/selfhost-setup/|apps/api/|apps/storefront/|packages/(api-contract|web-core|ui|node-telemetry)/|\.dockerignore$)')
           fi
 
@@ -518,6 +518,15 @@ jobs:
 
       - name: Unit tests
         run: npm test --workspace=selfhost -- --ci
+
+      - name: CLI lint
+        run: npm run lint --workspace=cli
+
+      - name: CLI typecheck
+        run: npm run typecheck --workspace=cli
+
+      - name: CLI unit tests
+        run: npm test --workspace=cli -- --ci
 
       - name: Setup page lint
         run: npm run lint --workspace=selfhost-setup

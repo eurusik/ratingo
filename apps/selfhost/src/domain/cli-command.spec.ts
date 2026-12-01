@@ -4,7 +4,8 @@ import { parseCliCommand } from './cli-command';
 
 describe('parseCliCommand', () => {
   it.each([
-    [['backup'], { kind: 'backup' }],
+    [['backup'], { kind: 'backup', printsOnlyPath: false }],
+    [['backup', '--quiet'], { kind: 'backup', printsOnlyPath: true }],
     [['backups'], { kind: 'list-backups' }],
     [['restore', 'a.dump'], { kind: 'restore', backupName: 'a.dump' }],
     [[], { kind: 'help' }],
