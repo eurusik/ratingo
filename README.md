@@ -68,29 +68,43 @@ Ratingo я почав робити для себе в листопаді 2025. �
 
 ## Підняти в себе
 
-Потрібен лише Docker:
+**1. Постав Docker**, якщо його ще немає: [docs.docker.com/get-docker](https://docs.docker.com/get-docker/). Запусти його.
+
+**2. Встав у термінал одну команду:**
 
 ```bash
 curl -fsSL https://github.com/eurusik/ratingo/releases/latest/download/install.sh | sh
 ```
 
-Коли команда закінчить, відкрий у браузері `http://localhost:8080` і введи код, який вона покаже. Далі Ratingo сам проведе. Знадобиться тільки безкоштовний ключ TMDB: де його взяти, показано просто на сторінці. За кілька хвилин усе наповниться само.
+Вона завантажить Ratingo і запустить його. Наприкінці покаже адресу і код:
 
 <p align="center">
-  <img src=".github/assets/ratingo-terminal.png" width="560" alt="Термінал: ratingo start показує адресу і код, ratingo status каже, що Ratingo працює, ratingo stop зупиняє його" />
+  <img src=".github/assets/ratingo-terminal.png" width="460" alt="Термінал: ratingo start показує адресу http://localhost:8080 і код для входу" />
 </p>
 
-Потім усе робить `ratingo`:
+**3. Відкрий `http://localhost:8080`** і введи цей код. Ratingo попросить безкоштовний ключ TMDB і покаже, де його взяти.
+
+Усе. За кілька хвилин каталог наповниться сам.
+
+### Ratingo CLI
+
+У Ratingo є свій CLI. Напиши в терміналі `ratingo` і далі, що зробити.
+
+Оновити до нової версії:
 
 ```bash
-ratingo update     # оновити
-ratingo backup     # зберегти копію
-ratingo stop       # зупинити
+ratingo update
 ```
 
-Твої серіали й оцінки при оновленні лишаються на місці, а копію бази Ratingo сам робить щоночі.
+Зберегти копію всього, що ти відмітив:
 
-На Windows поки надійніше так:
+```bash
+ratingo backup
+```
+
+Серіали й оцінки при оновленні лишаються на місці, а копію бази Ratingo сам робить щоночі.
+
+На Windows CLI ще не перевірений. Там замість кроку 2:
 
 ```bash
 docker run -d --name ratingo -p 8080:8080 -v ratingo:/data ghcr.io/eurusik/ratingo
@@ -98,7 +112,7 @@ docker run -d --name ratingo -p 8080:8080 -v ratingo:/data ghcr.io/eurusik/ratin
 
 Хочеш покопатись у коді? Дивись [CONTRIBUTING.md](CONTRIBUTING.md).
 
-**In English:** Ratingo is an open source (MIT) home page for everything you watch, in Ukrainian: what's out today, whether it's worth your evening, and where you left off. Run it with the install command above (macOS and Linux; on Windows use the `docker run` line), open the address it prints and follow the steps. You only need a free TMDB key.
+**In English:** Ratingo is an open source (MIT) home page for everything you watch, in Ukrainian: what's out today, whether it's worth your evening, and where you left off. Install Docker, run the install command above (macOS and Linux; on Windows use the `docker run` line), open the address it prints and follow the steps. You only need a free TMDB key.
 
 ## Зроби своє
 
