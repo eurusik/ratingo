@@ -214,26 +214,29 @@ describe('isCatalogFilling', () => {
   const failed = Promise.resolve({ ok: false } as const);
   const sized = (size: number) => Promise.resolve({ ok: true, data: size } as const);
 
-  it('is filling when every section that loaded is empty', async () => {
-    await expect(isCatalogFilling([sized(0), failed, sized(0)])).resolves.toBe(true);
+  it('is filling when every section loaded and none has anything to show', async () => {
+    await expect(isCatalogFilling([sized(0), sized(0)])).resolves.toBe(true);
   });
 
   it('is not filling once any section has something to show', async () => {
     await expect(isCatalogFilling([sized(0), sized(3)])).resolves.toBe(false);
   });
 
-  it('leaves a feed where nothing loaded to the outage screen', async () => {
+  it('leaves a section that failed to its own error, without guessing the catalog is empty', async () => {
+    await expect(isCatalogFilling([sized(0), failed, sized(0)])).resolves.toBe(false);
     await expect(isCatalogFilling([failed, failed])).resolves.toBe(false);
+  });
+
+  it('is not filling without sections', async () => {
     await expect(isCatalogFilling([])).resolves.toBe(false);
   });
 
-  it('agrees with "something loaded and nothing has items", whatever the mix', async () => {
+  it('agrees with "every section loaded empty", whatever the mix', async () => {
     await fc.assert(
       fc.asyncProperty(fc.array(fc.option(fc.nat({ max: 20 }))), async (sizes) => {
         const sections = sizes.map((size) => (size === null ? failed : sized(size)));
-        const loaded = sizes.filter((size) => size !== null);
         expect(await isCatalogFilling(sections)).toBe(
-          loaded.length > 0 && loaded.every((size) => size === 0),
+          sizes.length > 0 && sizes.every((size) => size === 0),
         );
       }),
     );
