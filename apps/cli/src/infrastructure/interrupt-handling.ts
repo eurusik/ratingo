@@ -6,12 +6,17 @@ export interface SignalSource {
   on(signal: (typeof SIGNALS)[number], listener: () => void): unknown;
 }
 
+export interface AbortSource {
+  readonly interrupted: boolean;
+  whenInterrupted(react: () => void): () => void;
+}
+
 export interface InterruptionReactions {
   announce(): void;
   exitAtOnce(): void;
 }
 
-export class Interruption implements Interruptions {
+export class Interruption implements Interruptions, AbortSource {
   private asked = false;
   private readonly watchers = new Set<() => void>();
 

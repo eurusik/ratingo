@@ -3,6 +3,8 @@ import {
   BackupNotLocated,
   type Card,
   type Cli,
+  type CommandReleases,
+  type CommandReplacement,
   type ContainerRuntime,
   Interrupted,
   type Interruptions,
@@ -21,6 +23,7 @@ import { type RestoreOutcome, type RunningPhase } from '../domain/install';
 import { type Options, parseInvocation } from '../domain/invocation';
 
 export const IMAGE = 'ghcr.io/eurusik/ratingo:latest';
+export const COMMAND_VERSION = '2.4.1';
 export const NOW = new Date('2026-12-01T03:00:00Z');
 
 const OLD_IMAGE_ID = 'sha256:old';
@@ -203,6 +206,22 @@ export class FakeTerminal implements Terminal {
   };
 }
 
+export class FakeReleases implements CommandReleases {
+  readonly calls: string[] = [];
+  latest: string | null = null;
+  replacement: CommandReplacement = 'replaced';
+
+  latestVersion = async (): Promise<string | null> => {
+    this.calls.push('look for a newer command');
+    return this.latest;
+  };
+
+  replaceCommand = async (): Promise<CommandReplacement> => {
+    this.calls.push('replace the command');
+    return this.replacement;
+  };
+}
+
 export class FakeInterruptions implements Interruptions {
   interrupted = false;
 
@@ -216,6 +235,7 @@ export interface TestCli extends Cli {
   ratingo: FakeRatingo;
   terminal: FakeTerminal;
   interruptions: FakeInterruptions;
+  releases: FakeReleases;
   slept: number[];
   existingFiles: Set<string>;
   existingFolders: Set<string>;
@@ -250,7 +270,9 @@ export const testCli = (options: Partial<Options> = {}, shell: Environment = {})
       path: '/usr/local/bin/ratingo',
       folder: '/usr/local/bin',
       isOnPath: (environment.PATH ?? '').split(':').includes('/usr/local/bin'),
+      version: COMMAND_VERSION,
     },
+    releases: new FakeReleases(),
     runtime: new FakeRuntime(),
     ratingo: new FakeRatingo(),
     terminal: new FakeTerminal(),
