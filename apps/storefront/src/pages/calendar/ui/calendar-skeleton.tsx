@@ -1,17 +1,16 @@
-import type { ComponentType } from 'react';
 import { Skeleton } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 import type { CalendarMediaType } from '@/shared/api';
-import { stillShape } from '@/shared/ui';
+import { MEDIA_ROW_POSTER } from '@/shared/ui';
 import { WEEK_LENGTH } from '../model/calendar-dates';
 import {
   CALENDAR_ROOT,
-  DAY_HEADING_TEXT,
+  DAY_HEADER,
+  DAY_LABEL_TEXT,
   DAY_SECTION,
   DAY_STRIP,
   dayTileHeight,
   RELEASE_LIST,
-  RELEASE_ROW,
   HEADER_ROW,
   modePillsSkeleton,
   TYPE_SWITCH_ROW,
@@ -22,37 +21,30 @@ import {
 } from './calendar-layout';
 
 const SKELETON_DAYS = 2;
-const SKELETON_ROWS = 3;
+const SKELETON_ROWS = 4;
 
-function EpisodeSkeleton() {
-  return (
-    <li className={RELEASE_ROW}>
-      <Skeleton className={stillShape('row')} />
-      <span className="flex min-w-0 flex-1 flex-col gap-2">
-        <Skeleton className="h-4 w-3/5 rounded-full" />
-        <Skeleton className="h-3 w-4/5 rounded-full" />
-      </span>
-    </li>
-  );
-}
+const ROW_LINE_WIDTHS = {
+  show: ['w-3/5', 'w-16', 'w-20'],
+  movie: ['w-3/5', 'w-24', 'w-16'],
+} as const satisfies Record<CalendarMediaType, readonly string[]>;
 
-function MovieSkeleton() {
+function RowSkeleton({ type }: { type: CalendarMediaType }) {
+  const [title, identity, status] = ROW_LINE_WIDTHS[type];
+
   return (
-    <li className={RELEASE_ROW}>
-      <Skeleton className={stillShape('row')} />
-      <span className="flex min-w-0 flex-1 flex-col gap-2">
-        <Skeleton className="h-4 w-3/5 rounded-full" />
-        <Skeleton className="h-3 w-2/5 rounded-full" />
+    <li className="flex items-center gap-3 py-1.5 md:gap-3.5 md:py-2">
+      <span className="flex min-w-0 flex-1 items-center gap-3.5 md:gap-4.5">
+        <Skeleton className={cn(MEDIA_ROW_POSTER, 'shrink-0')} />
+        <span className="flex min-w-0 flex-1 flex-col gap-2">
+          <Skeleton className={cn('h-4 rounded-full', title)} />
+          <Skeleton className={cn('h-3 rounded-full', identity)} />
+          <Skeleton className={cn('h-3 rounded-full', status)} />
+        </span>
       </span>
       <Skeleton className="size-11 shrink-0 rounded-full" />
     </li>
   );
 }
-
-const ROW_SKELETONS: Record<CalendarMediaType, ComponentType> = {
-  show: EpisodeSkeleton,
-  movie: MovieSkeleton,
-};
 
 interface CalendarListSkeletonProps {
   label: string;
@@ -60,8 +52,6 @@ interface CalendarListSkeletonProps {
 }
 
 export function CalendarListSkeleton({ label, type = 'show' }: CalendarListSkeletonProps) {
-  const RowSkeleton = ROW_SKELETONS[type];
-
   return (
     <div>
       <p role="status" className="sr-only">
@@ -70,12 +60,12 @@ export function CalendarListSkeleton({ label, type = 'show' }: CalendarListSkele
       <div aria-hidden>
         {Array.from({ length: SKELETON_DAYS }, (_, day) => (
           <div key={day} className={DAY_SECTION}>
-            <div className={cn(DAY_HEADING_TEXT, 'mb-2 md:mb-0')}>
-              <Skeleton className="h-[1lh] w-36 rounded-full" />
+            <div className={DAY_HEADER}>
+              <Skeleton className={cn(DAY_LABEL_TEXT, 'h-[1lh] w-36 rounded-full')} />
             </div>
             <ul className={RELEASE_LIST}>
               {Array.from({ length: SKELETON_ROWS }, (_, row) => (
-                <RowSkeleton key={row} />
+                <RowSkeleton key={row} type={type} />
               ))}
             </ul>
           </div>

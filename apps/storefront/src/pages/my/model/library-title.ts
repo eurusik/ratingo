@@ -1,5 +1,4 @@
-import type { CalendarEpisode, MediaType, SavedItem, UserMediaState } from '@/shared/api';
-import { tmdbPosterUrl, tmdbStillUrl } from '@/shared/config';
+import type { MediaType, SavedItem, UserMediaState } from '@/shared/api';
 import { scoreFromPercent, yearFromDate } from '@/shared/lib';
 
 export interface LibraryTitle {
@@ -25,15 +24,5 @@ export function titleOf(mediaItemId: string, summary: Summary): LibraryTitle {
     year: yearFromDate(summary.releaseDate),
     releaseDate: summary.releaseDate ?? undefined,
     score: scoreFromPercent(summary.qualityScore),
-  };
-}
-
-export function titleOfEpisode(episode: CalendarEpisode): LibraryTitle {
-  return {
-    mediaItemId: episode.showId,
-    type: 'show',
-    slug: episode.showSlug,
-    title: episode.showTitle,
-    imageUrl: tmdbStillUrl(episode.stillPath) ?? tmdbPosterUrl(episode.posterPath, 'w342'),
   };
 }

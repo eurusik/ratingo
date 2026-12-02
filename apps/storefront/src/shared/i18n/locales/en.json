@@ -101,7 +101,8 @@
     "backToTop": "Back to top",
     "sectionErrorHint": "The rest of the page works. Try again in a minute.",
     "errorCode": "Error code: {code}",
-    "toHome": "Go home"
+    "toHome": "Go home",
+    "more": "More"
   },
   "nav": {
     "label": "Main navigation",
@@ -174,10 +175,6 @@
       "fresh": "New episodes",
       "next": "Up next",
       "waiting": "Caught up",
-      "newEpisode": "New: {code} · {when}",
-      "nextEpisode": "Next: {code} · {count} left",
-      "airsOn": "New episode {date}",
-      "caughtUp": "Caught up",
       "restore": "Bring back",
       "empty": {
         "title": "Shows you're watching will appear here",
@@ -209,7 +206,14 @@
           "title": "Nothing set aside",
           "text": "Shows you pause or drop appear here. You can bring them back any time."
         }
-      }
+      },
+      "aired": "Out {when}",
+      "remaining": {
+        "one": "{count} more episode",
+        "few": "{count} more episodes",
+        "many": "{count} more episodes"
+      },
+      "nextOn": "Next {date}"
     },
     "plan": {
       "filter": {
@@ -248,13 +252,19 @@
       "rate": "Rate",
       "rateLabel": "Rate: {title}",
       "yourRating": "Your rating {score}",
-      "watchedOn": "watched {date}",
       "empty": {
         "title": "Everything you've watched will appear here",
         "text": "Rate a movie or mark an episode and it lands in your history. Or bring your ratings over from Kinobaza, IMDb or TMDB.",
         "action": "Import ratings"
       },
-      "yourRatingFor": "Your rating {score}: {title}"
+      "yourRatingFor": "Your rating {score}: {title}",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "movieCount": {
+        "one": "{count} movie",
+        "few": "{count} movies",
+        "many": "{count} movies"
+      }
     },
     "actions": {
       "more": "More actions: {title}",
@@ -262,11 +272,13 @@
       "markMovie": "Watched: {title}",
       "pause": "Pause",
       "drop": "Drop",
-      "open": "Open",
+      "open": "Open page",
       "watchedUntil": "I've watched up to…",
-      "remove": "Remove from list",
       "changeRating": "Change rating",
-      "rating": "Your rating"
+      "rating": "Your rating",
+      "delete": "Remove",
+      "startWatching": "Start watching",
+      "removeFromPlan": "Remove from Want to watch"
     },
     "toast": {
       "paused": "Paused: {title}",
@@ -400,40 +412,28 @@
       "week": "This week",
       "earlier": "Earlier"
     },
-    "kinds": {
-      "release": "Out now",
-      "on_streaming": "Out now",
-      "new_season": "New season",
-      "new_episode": "New episode",
-      "status_changed": "Release date",
-      "premiere": "Premiere"
-    },
-    "text": {
-      "release": "{title} is now in cinemas",
-      "release_us": "{title} is out in the US",
-      "release_world": "{title} has its world premiere",
-      "on_streaming": "{title} is out on digital",
-      "on_streaming_us": "{title} is out on digital in the US",
-      "new_season": "{title} is back with season {season}",
-      "new_season_unknown": "{title} has a new season coming",
-      "new_episode": "{title}: episode {code} is out",
-      "premiere": "{title}: the series premiere is out",
-      "premiere_batch": "{title}: premiere, episodes 1–{last} are out",
-      "status_changed": "{title}: release date announced",
-      "status_changed_show": "{title}: premiere date announced"
-    },
-    "sub": {
-      "fromPlan": "From your Want to watch",
+    "status": {
+      "release": "Now in cinemas",
+      "release_us": "Out in the US",
+      "release_world": "World premiere",
+      "on_streaming": "Out on digital",
+      "on_streaming_us": "Out on digital in the US",
+      "new_season": "Season {season} is back",
+      "new_season_unknown": "New season coming",
+      "new_episode": "Episode {code} is out",
+      "premiere": "Series premiere",
+      "premiere_batch": "Premiere: episodes 1–{last}",
+      "status_changed": "Release date announced",
+      "status_changed_show": "Premiere date announced",
       "airDate": "Out {date}",
-      "premiereDate": "Premieres {date}",
-      "remind": "We'll remind you on release day"
+      "premiereDate": "Premieres {date}"
     },
     "footnote": "New episodes of what you watch live in My. You can turn on notifications for them in settings.",
     "settings": "Choose what to notify in settings",
     "settingsShort": "What to notify",
     "back": "Back",
     "loadMore": "Show more",
-    "markReadLabel": "Mark as read: {title}",
+    "moreLabel": "More actions: {title}",
     "unreadBadge": "{count} unread",
     "failedTitle": "Couldn't load notifications"
   },
@@ -1191,13 +1191,10 @@
       "few": "{count} premieres",
       "many": "{count} premieres"
     },
-    "morning": "morning",
-    "minutes": "{minutes} min",
-    "quotedTitle": "“{title}”",
-    "savedNote": "in “Want to watch”",
-    "reminderNote": "we'll remind you when it's out",
+    "releaseMorning": "Morning",
+    "releaseAt": "At {time}",
     "newSeries": "New series",
-    "newSeason": "Season {season}",
+    "newSeason": "New season",
     "finale": "Season finale",
     "moreShows": {
       "one": "{count} more show by popularity",
@@ -1233,6 +1230,7 @@
       "allWatched": "Earlier this week · all watched"
     },
     "markWatched": "Mark watched: {show} {code}",
+    "startWatching": "Start",
     "startWatchingLabel": "Start watching: {show}",
     "startedWatching": "“{show}” is now in “Watching”",
     "startFailed": "Couldn’t add the show. Try again.",
@@ -1397,10 +1395,6 @@
       "unfollowFailed": "Couldn't change that. Try again.",
       "undo": "Undo",
       "failed": "Couldn't load what you follow",
-      "types": {
-        "movie": "Movie",
-        "show": "Show"
-      },
       "triggers": {
         "release": "release",
         "new_season": "new season",
@@ -1409,6 +1403,7 @@
         "status_changed": "release date",
         "premiere": "premiere"
       },
+      "triggersMore": "{trigger} +{count}",
       "automatic": "Automatic",
       "autoSubscribe": "Follow a show when I start it",
       "autoSubscribeHint": "Once you mark the first episode you follow the show and get notified about a new season"
@@ -1684,10 +1679,9 @@
         "title": "Rated shows are in Watched. Still watching?",
         "deskTitle": "Rated shows are in Watched",
         "deskHint": "still watching? Watching opens the episodes panel — mark where you stopped",
-        "rated": "Show · yours {score}",
-        "unrated": "Show",
-        "stoppedAt": "Watching · stopped at {code}",
-        "notStarted": "Watching · not started yet",
+        "rated": "Your rating {score}",
+        "stoppedAt": "Stopped at {code}",
+        "notStarted": "Not started yet",
         "watching": "Watching",
         "watchingLabel": "Watching: {title}",
         "showAll": "Show all {count}",

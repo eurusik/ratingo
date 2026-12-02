@@ -21,6 +21,7 @@ import { useClientNow } from '@/shared/lib';
 import {
   BackLink,
   EmptyState,
+  MEDIA_ROW_POSTER,
   SectionError,
   PageHeader,
   SECTION_TITLE_DESKTOP,
@@ -29,7 +30,7 @@ import {
   ShowMore,
 } from '@/shared/ui';
 import { PullToRefresh } from '@/shared/ui/gestures';
-import { SwipeableNotification } from './swipeable-notification';
+import { NotificationListRow } from './notification-list-row';
 
 const SKELETON_ROWS = 8;
 
@@ -48,20 +49,15 @@ function ListSkeleton() {
     <div role="status" aria-busy className="flex flex-col gap-1.5">
       <span className="sr-only">{dict.common.loading}</span>
       <Skeleton className="h-5 w-24 rounded-md" />
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col">
         {Array.from({ length: SKELETON_ROWS }, (_, index) => (
-          <li
-            key={index}
-            className="flex min-h-24 items-center gap-3 rounded-2xl bg-surface p-3 md:gap-4 md:px-4"
-          >
-            <Skeleton className="h-18 w-12 shrink-0 rounded-[9px]" />
+          <li key={index} className="flex items-center gap-3.5 py-1.5 md:gap-4.5 md:py-2">
+            <Skeleton className={cn(MEDIA_ROW_POSTER, 'shrink-0')} />
             <span className="flex flex-1 flex-col gap-2">
-              <Skeleton className="h-5 w-24 rounded-full" />
-              <Skeleton className="h-4 w-4/5 rounded-md" />
-              <Skeleton className="h-3.5 w-2/5 rounded-md" />
+              <Skeleton className="h-4.5 w-3/5 rounded-md" />
+              <Skeleton className="h-3.5 w-1/3 rounded-md" />
+              <Skeleton className="h-3.5 w-1/2 rounded-md" />
             </span>
-            <Skeleton className="size-11 shrink-0 rounded-full [@media(hover:hover)]:hidden" />
-            <Skeleton className="size-2.5 shrink-0 rounded-full" />
           </li>
         ))}
       </ul>
@@ -124,10 +120,10 @@ function NotificationList({
           <h2 id={`notifications-${group}`} className="mb-1.5 text-sm font-bold text-muted">
             {dict.notifications.groups[group]}
           </h2>
-          <ul className="flex flex-col gap-2 md:gap-1.5">
+          <ul className="flex flex-col">
             {groupItems.map((item) => (
               <li key={item.id}>
-                <SwipeableNotification item={item} now={now} onOpen={markRead} onRead={markRead} />
+                <NotificationListRow item={item} now={now} onRead={markRead} />
               </li>
             ))}
           </ul>

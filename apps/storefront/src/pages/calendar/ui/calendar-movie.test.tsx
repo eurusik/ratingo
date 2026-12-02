@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
-import { subscriptionsApi, type CalendarMovie, type Subscription } from '@/shared/api';
+import type { CalendarMovie } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { calendarMovie } from '../model/calendar-episode.fixture';
 import { CalendarProvider } from './calendar-context';
@@ -11,7 +11,6 @@ jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }))
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('@/shared/api', () => ({
   ...jest.requireActual('@/shared/api'),
-  subscriptionsApi: { list: jest.fn() },
   libraryApi: { getSaveStatuses: jest.fn().mockResolvedValue({}) },
 }));
 
@@ -27,15 +26,6 @@ const AURORA = calendarMovie({
   releaseDate: '2026-11-11T00:00:00.000Z',
   isSavedForLater: true,
 });
-
-function remindAbout(...mediaItemIds: string[]) {
-  const subscriptions = mediaItemIds.map(
-    (mediaItemId) => ({ mediaItemId, trigger: 'release', isActive: true }) as Subscription,
-  );
-  jest
-    .mocked(subscriptionsApi.list)
-    .mockResolvedValue({ data: subscriptions, meta: { hasMore: false } } as never);
-}
 
 function renderRows(movies: readonly CalendarMovie[] = [DUNE, AURORA]) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -69,26 +59,17 @@ describe('CalendarMovieItem', () => {
     } as unknown as ReturnType<typeof useAuth>);
   });
 
-  it('promises a reminder only for a movie that is not out yet', async () => {
-    remindAbout('dune', 'aurora');
+  it('names the release kind and offers to save only a movie that is not out yet', () => {
     renderRows();
 
-    expect(await screen.findByText('в кіно · нагадаємо, коли вийде')).toBeInTheDocument();
-    expect(screen.getByText('в кіно · у «Хочу подивитись»')).toBeInTheDocument();
+    const dune = screen.getByRole('link', { name: /Дюна/ });
+    expect(dune).toHaveTextContent('Фільм · 2026');
+    expect(dune).toHaveTextContent('В кіно');
     expect(screen.getByRole('button', { name: 'Зберегти «Дюна»' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Зберегти «Аврора»' })).not.toBeInTheDocument();
   });
 
-  it('keeps the plain release line while no reminder is set', async () => {
-    remindAbout();
-    renderRows();
-
-    expect(await screen.findByText('в кіно')).toBeInTheDocument();
-    expect(screen.queryByText(/нагадаємо/)).not.toBeInTheDocument();
-  });
-
-  it('shows the movie backdrop in the same frame as an episode still', () => {
-    remindAbout();
+  it('shows the movie poster, never the backdrop', () => {
     renderRows([
       calendarMovie({
         title: 'Кадр',
@@ -97,26 +78,13 @@ describe('CalendarMovieItem', () => {
       }),
     ]);
 
-    const still = movieImage('Кадр');
-    expect(still).toHaveAttribute('src', expect.stringContaining('/w300/backdrop.jpg'));
-    expect(still).not.toHaveClass('object-[center_20%]');
+    expect(movieImage('Кадр')).toHaveAttribute('src', expect.stringContaining('/w342/poster.jpg'));
   });
 
-  it('crops the poster into the frame when there is no backdrop', () => {
-    remindAbout();
-    renderRows([calendarMovie({ title: 'Постер', poster: posterImage('/poster.jpg') })]);
-
-    const still = movieImage('Постер');
-    expect(still).toHaveAttribute('src', expect.stringContaining('/w342/poster.jpg'));
-    expect(still).toHaveClass('object-[center_20%]');
-  });
-
-  it('shows the movie icon when there is no image', () => {
-    remindAbout();
+  it('leaves the poster frame empty when there is no poster', () => {
     renderRows([calendarMovie({ title: 'Порожньо' })]);
 
     expect(movieImage('Порожньо')).toBeNull();
-    expect(screen.getByText('Порожньо').closest('a')?.querySelector('svg')).not.toBeNull();
   });
 });
 

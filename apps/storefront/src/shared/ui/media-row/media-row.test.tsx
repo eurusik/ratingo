@@ -1,0 +1,114 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { ExternalLink, Pause, Trash2 } from 'lucide-react';
+import { I18nProvider, getDictionary } from '@/shared/i18n';
+import { MediaRow, RowEvent, RowStatus } from './media-row';
+import { RowCheckButton } from './row-buttons';
+import type { RowMenu } from './row-menu-item';
+
+const uk = getDictionary('uk');
+
+function renderRow(menu?: RowMenu) {
+  return render(
+    <I18nProvider locale="uk" dictionary={uk}>
+      <MediaRow
+        href="/shows/the-bear"
+        title="Ведмідь"
+        identity="С3 · Е2"
+        status={<RowStatus>Ще 8 серій</RowStatus>}
+        menu={menu}
+      />
+    </I18nProvider>,
+  );
+}
+
+describe('MediaRow', () => {
+  it('links the poster and text to the title page', () => {
+    renderRow();
+
+    const link = screen.getByRole('link');
+    expect(link).toHaveAttribute('href', '/shows/the-bear');
+    expect(link).toHaveTextContent('Ведмідь');
+    expect(link).toHaveTextContent('С3 · Е2');
+    expect(link).toHaveTextContent('Ще 8 серій');
+  });
+
+  it('renders a plain row without a link when there is no page to open', () => {
+    render(
+      <I18nProvider locale="uk" dictionary={uk}>
+        <MediaRow title="Ведмідь" identity="Серіал · 2022" />
+      </I18nProvider>,
+    );
+
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.getByText('Серіал · 2022')).toBeInTheDocument();
+  });
+
+  it('opens the row sheet without a gesture and runs the destructive action', async () => {
+    const pause = jest.fn();
+    const remove = jest.fn();
+    renderRow({
+      label: 'Ще дії: Ведмідь',
+      items: [
+        { id: 'pause', label: 'Пауза', icon: Pause, onAction: pause },
+        { id: 'open', label: 'Відкрити сторінку', icon: ExternalLink, href: '/shows/the-bear' },
+      ],
+      destructive: { id: 'remove', label: 'Прибрати з бібліотеки', icon: Trash2, onAction: remove },
+    });
+
+    const [sheetButton] = screen
+      .getAllByRole('button', { name: 'Ще дії: Ведмідь' })
+      .filter((button) => !button.hasAttribute('aria-haspopup'));
+    fireEvent.click(sheetButton);
+
+    const dialog = await screen.findByRole('dialog', { name: 'Ведмідь' });
+    expect(dialog).toHaveTextContent('С3 · Е2');
+    expect(within(dialog).getByRole('link', { name: 'Відкрити сторінку' })).toHaveAttribute(
+      'href',
+      '/shows/the-bear',
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Прибрати з бібліотеки' }));
+
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(pause).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('leaves the desktop menu out when the menu is for phones only', () => {
+    renderRow({
+      label: 'Ще дії: Ведмідь',
+      items: [{ id: 'read', label: 'Позначити прочитаним', icon: Pause, onAction: jest.fn() }],
+      isPhoneOnly: true,
+    });
+
+    const menuButtons = screen.getAllByRole('button', { name: 'Ще дії: Ведмідь' });
+    expect(menuButtons).toHaveLength(1);
+    expect(menuButtons[0]).not.toHaveAttribute('aria-haspopup');
+  });
+
+  it('puts an event chip on the status line inside the title link', () => {
+    render(
+      <I18nProvider locale="uk" dictionary={uk}>
+        <MediaRow
+          href="/shows/the-bear"
+          title="Ведмідь"
+          identity="С3 · Е10"
+          status={<RowEvent tone="warning">Фінал сезону</RowEvent>}
+        />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByRole('link')).toHaveTextContent('Фінал сезону');
+  });
+});
+
+describe('RowCheckButton', () => {
+  it('reports its checked state to assistive tech', () => {
+    const onCheck = jest.fn();
+    render(<RowCheckButton label="Позначити переглянутою" isChecked onCheck={onCheck} />);
+
+    const button = screen.getByRole('button', { name: 'Позначити переглянутою' });
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(button);
+    expect(onCheck).toHaveBeenCalledTimes(1);
+  });
+});

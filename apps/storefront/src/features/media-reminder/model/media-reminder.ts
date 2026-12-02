@@ -108,10 +108,6 @@ function useReminderState(media: ReminderMedia, trigger: ReminderTrigger) {
   return { queryKey, isOn: isAuthenticated && knownIsOn };
 }
 
-export function useIsReminderOn(media: ReminderMedia, trigger: ReminderTrigger): boolean {
-  return useReminderState(media, trigger).isOn;
-}
-
 export function useMediaReminder(media: ReminderMedia, trigger: ReminderTrigger): MediaReminder {
   const { dict } = useTranslation();
   const queryClient = useQueryClient();

@@ -99,11 +99,9 @@ export function useCalendarWeek({ location, today }: CalendarWeekInputs) {
     type,
     isEnabled: viewer !== 'resolving',
   });
-  useWarmOtherType(weekStart, {
-    type,
-    viewer,
-    isEnabled: viewer !== 'resolving' && currentStripWeek !== undefined,
-  });
+  const isReadyToWarm = viewer !== 'resolving' && currentStripWeek !== undefined;
+  useWarmOtherType(weekStart, { type, viewer, isEnabled: isReadyToWarm });
+  useWarmPremieres(weekStart, { type, isEnabled: isReadyToWarm });
   const nextEpisode = useFirstEpisodeAfter(weekStart, { mode: 'mine', isEnabled: isResting });
   const nextPremiere = useFirstEpisodeAfter(weekStart, {
     mode: 'premieres',
@@ -144,6 +142,16 @@ function useWarmOtherType(weekStart: DateKey, { type, viewer, isEnabled }: Other
     isEnabled: isEnabled && other === 'show' && viewer === 'signedIn',
   });
   useCalendarRange({ query: weekQuery(weekStart, 'all', other), isEnabled });
+}
+
+function useWarmPremieres(
+  weekStart: DateKey,
+  { type, isEnabled }: { type: CalendarMediaType; isEnabled: boolean },
+) {
+  useCalendarRange({
+    query: weekQuery(weekStart, 'premieres', type),
+    isEnabled: isEnabled && type === 'show',
+  });
 }
 
 interface LookaheadInputs {

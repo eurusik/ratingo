@@ -1,3 +1,3 @@
-export function capitalizeFirst(text: string): string {
-  return text.charAt(0).toLocaleUpperCase() + text.slice(1);
+export function capitalizeFirst(text: string, locale?: string): string {
+  return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
 }

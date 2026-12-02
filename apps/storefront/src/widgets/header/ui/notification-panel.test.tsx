@@ -54,7 +54,7 @@ describe('NotificationPanel', () => {
     const onNavigate = renderPanel();
 
     const list = await screen.findByRole('list', { name: uk.notifications.title });
-    const link = within(list).getByRole('link', { name: /Ведмідь — повернувся сезон 4/ });
+    const link = within(list).getByRole('link', { name: /Ведмідь Серіал · .* Повернувся сезон 4/ });
     expect(link).toHaveAttribute('href', '/shows/the-bear');
     expect(notificationsApi.list).toHaveBeenCalledWith(5);
 

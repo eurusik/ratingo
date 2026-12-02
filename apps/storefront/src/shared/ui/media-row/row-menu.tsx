@@ -2,16 +2,14 @@
 
 import { Dropdown, Label, type Key } from '@heroui/react';
 import { Ellipsis } from 'lucide-react';
+import type { RowMenuItem } from './row-menu-item';
 
-export interface RowMenuItem {
-  id: string;
+interface RowMenuDropdownProps {
   label: string;
-  href?: string;
-  isDanger?: boolean;
-  onAction?: () => void;
+  items: readonly RowMenuItem[];
 }
 
-export function RowMenu({ label, items }: { label: string; items: readonly RowMenuItem[] }) {
+export function RowMenuDropdown({ label, items }: RowMenuDropdownProps) {
   const onAction = (key: Key) => items.find((item) => item.id === key)?.onAction?.();
 
   return (
