@@ -7,7 +7,7 @@ import {
   weekStartOf,
   weeksBetween,
 } from './calendar-dates';
-import { formatWeekMonths, formatWeekSpan, formatWeeksAway } from './calendar-format';
+import { formatWeekMonth, formatWeekSpan, formatWeeksAway } from './calendar-format';
 import { isMorningRelease } from './episode-line';
 
 const dateKey = fc
@@ -61,8 +61,11 @@ describe('calendar dates', () => {
     expect(formatWeekSpan('uk', '2026-12-28')).toBe('28 грудня – 3 січня');
     expect(formatWeekSpan('en', '2026-12-28')).toBe('December 28 – January 3');
     expect(formatWeekSpan('en', '2026-11-09')).toMatch(/^November 9\s–\s15$/);
-    expect(formatWeekMonths('uk', '2026-11-09')).toBe('лист.');
-    expect(formatWeekMonths('uk', '2026-11-30')).toBe('лист.–груд.');
+    expect(formatWeekMonth('uk', '2026-11-09')).toBe('лист.');
+    expect(formatWeekMonth('uk', '2026-11-30')).toBe('груд.');
+    expect(formatWeekMonth('uk', '2026-10-26')).toBe('жовт.');
+    expect(formatWeekMonth('uk', '2026-12-28')).toBe('груд.');
+    expect(formatWeekMonth('uk', '2025-12-29')).toBe('січ.');
   });
 
   it('counts whole weeks between week starts', () => {

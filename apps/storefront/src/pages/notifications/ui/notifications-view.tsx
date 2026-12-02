@@ -225,6 +225,7 @@ function Notifications() {
           ]}
           value={filter}
           onChange={setFilter}
+          isProminent
           className="px-0"
         />
         <span className="flex-1" />

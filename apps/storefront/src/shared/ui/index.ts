@@ -19,6 +19,7 @@ export { FadingScrollRow } from './edge-fade/fading-scroll-row';
 export { useHorizontalScroller } from './edge-fade/horizontal-scroller';
 export { ForwardLink } from './forward-link/forward-link';
 export {
+  PAGE_HEADER_ROW,
   PAGE_TITLE,
   SECTION_TITLE_DESKTOP,
   PageHeader,

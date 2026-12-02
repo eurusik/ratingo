@@ -32,8 +32,8 @@ function useLoadingCategory(): BrowseCategory {
 function TypeSwitchSkeleton() {
   return (
     <div className="flex min-h-tap items-center gap-5">
-      <Skeleton className="h-8 w-29 rounded-lg md:h-9 md:w-35" />
-      <Skeleton className="h-8 w-27 rounded-lg md:h-9 md:w-32" />
+      <Skeleton className="h-9 w-30 rounded-lg md:w-35" />
+      <Skeleton className="h-9 w-28 rounded-lg md:w-32" />
     </div>
   );
 }
@@ -44,7 +44,7 @@ function PoolsSkeleton({ count }: { count: number }) {
       {Array.from(cycledWidths(CHIP_WIDTHS, count), (width, index) => (
         <Skeleton
           key={index}
-          className={`h-10 shrink-0 rounded-full ${width} ${
+          className={`h-11 shrink-0 rounded-full md:h-10 ${width} ${
             index < VISIBLE_POOL_CHIPS_ON_PHONE ? '' : 'hidden sm:block'
           }`}
         />

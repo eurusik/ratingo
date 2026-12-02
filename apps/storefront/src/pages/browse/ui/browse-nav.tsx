@@ -86,7 +86,8 @@ export function PoolNav({ category, state, onOpen }: BrowseNavProps) {
               className={buttonVariants({
                 variant: isCurrent ? 'primary' : 'outline',
                 size: 'sm',
-                className: 'min-h-10 shrink-0 rounded-full px-4 whitespace-nowrap no-underline',
+                className:
+                  'min-h-tap shrink-0 rounded-full px-4 whitespace-nowrap no-underline md:min-h-10',
               })}
             >
               {dict.browse.pools[pool.pool].label}

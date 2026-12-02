@@ -14,7 +14,7 @@ import {
   RELEASE_ROW,
   HEADER_ROW,
   modePillsSkeleton,
-  PHONE_TYPE_ROW,
+  TYPE_SWITCH_ROW,
   WEEK_ARROW_SIZE,
   WEEK_STRIP_PANE,
   WEEK_STRIP_SCROLLER,
@@ -109,10 +109,9 @@ export function CalendarPageSkeleton({ label }: { label: string }) {
   return (
     <div className={CALENDAR_ROOT}>
       <div aria-hidden className={HEADER_ROW}>
-        <div className={PHONE_TYPE_ROW}>
-          <div className="px-4">
-            <Skeleton className="h-11 w-full rounded-full" />
-          </div>
+        <div className={cn(TYPE_SWITCH_ROW, 'min-h-tap gap-5 md:hidden')}>
+          <Skeleton className="h-9 w-32 rounded-xl" />
+          <Skeleton className="h-9 w-28 rounded-xl" />
         </div>
         <div className="flex min-h-tap items-center gap-5 max-md:hidden">
           <Skeleton className="h-10 w-35 rounded-xl" />
