@@ -150,12 +150,14 @@ export function MediaRow({ menu, ...row }: MediaRowProps) {
   };
   const moreButton = (
     <>
-      <span className="flex max-md:hidden">
-        <RowMenuDropdown
-          label={menu.label}
-          items={menu.destructive ? [...menu.items, menu.destructive] : menu.items}
-        />
-      </span>
+      {menu.isPhoneOnly ? null : (
+        <span className="flex max-md:hidden">
+          <RowMenuDropdown
+            label={menu.label}
+            items={menu.destructive ? [...menu.items, menu.destructive] : menu.items}
+          />
+        </span>
+      )}
       <Button
         isIconOnly
         variant="ghost"
