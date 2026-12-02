@@ -22,15 +22,54 @@ function isAborted(error: unknown): boolean {
   return error instanceof CancelledError || (error instanceof Error && error.name === 'AbortError');
 }
 
+const TIMEOUT_CODE = 'TIMEOUT';
+const NETWORK_CODE = 'NETWORK';
+
+const FETCH_FAILURE_MESSAGES = [
+  'Failed to fetch',
+  'NetworkError when attempting to fetch resource.',
+  'Load failed',
+];
+
+const reported = new WeakSet<object>();
+
+function isFetchFailure(error: unknown): boolean {
+  return error instanceof TypeError && FETCH_FAILURE_MESSAGES.includes(error.message);
+}
+
+function statusOf(error: unknown): number | undefined {
+  if (error instanceof ApiError) return error.statusCode;
+  if (error instanceof Error && error.name === 'HTTPError') {
+    const { response } = error as Error & { response?: { status?: unknown } };
+    return typeof response?.status === 'number' ? response.status : undefined;
+  }
+  return undefined;
+}
+
+function codeOf(error: unknown): string | undefined {
+  if (error instanceof ApiError) return error.code;
+  if (error instanceof Error && error.name === 'TimeoutError') return TIMEOUT_CODE;
+  if (isFetchFailure(error)) return NETWORK_CODE;
+  return undefined;
+}
+
+function isReported(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  if (reported.has(error)) return true;
+  reported.add(error);
+  return false;
+}
+
 function report(kind: 'mutation' | 'query', key: QueryKey | undefined, error: unknown): void {
   if (isAborted(error)) return;
-  const status = error instanceof ApiError ? error.statusCode : undefined;
+  const status = statusOf(error);
   if (status === UNAUTHORIZED) return;
+  if (isReported(error)) return;
   track('app_error', {
     kind,
     area: areaOf(key),
     status,
-    code: error instanceof ApiError ? error.code : undefined,
+    code: codeOf(error),
   });
 }
 

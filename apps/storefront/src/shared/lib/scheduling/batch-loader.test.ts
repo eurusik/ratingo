@@ -36,6 +36,40 @@ describe('createBatchLoader', () => {
     await expect(loader.load('a')).rejects.toBe(failure);
   });
 
+  it('joins loads started from separate timers into one request', async () => {
+    const fetchMany = jest.fn(async (batch: string[]) =>
+      Object.fromEntries(batch.map((id) => [id, id])),
+    );
+    const loader = createBatchLoader(fetchMany, 100);
+
+    const loads = ['a', 'b', 'c'].map(
+      (id) =>
+        new Promise((resolve) => {
+          setTimeout(() => resolve(loader.load(id)), 0);
+        }),
+    );
+
+    await expect(Promise.all(loads)).resolves.toEqual(['a', 'b', 'c']);
+    expect(fetchMany.mock.calls).toEqual([[['a', 'b', 'c']]]);
+  });
+
+  it('sends a batch without waiting on a timer while the page is hidden', async () => {
+    jest.useFakeTimers({ doNotFake: ['queueMicrotask'] });
+    const visibility = jest.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    const fetchMany = jest.fn(async (batch: string[]) =>
+      Object.fromEntries(batch.map((id) => [id, id])),
+    );
+    const loader = createBatchLoader(fetchMany, 100);
+
+    try {
+      await expect(Promise.all([loader.load('a'), loader.load('b')])).resolves.toEqual(['a', 'b']);
+      expect(fetchMany.mock.calls).toEqual([[['a', 'b']]]);
+    } finally {
+      visibility.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
   it('starts a new batch after the previous one was sent', async () => {
     const fetchMany = jest.fn(async (batch: string[]) =>
       Object.fromEntries(batch.map((id) => [id, id])),
