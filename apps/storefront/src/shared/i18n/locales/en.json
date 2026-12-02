@@ -268,10 +268,11 @@
       "drop": "Drop",
       "open": "Open page",
       "watchedUntil": "I've watched up to…",
-      "remove": "Remove from list",
       "changeRating": "Change rating",
       "rating": "Your rating",
-      "delete": "Remove"
+      "delete": "Remove",
+      "startWatching": "Start watching",
+      "removeFromPlan": "Remove from Want to watch"
     },
     "toast": {
       "paused": "Paused: {title}",

@@ -267,11 +267,12 @@
       "pause": "Пауза",
       "drop": "Покинути",
       "open": "Відкрити сторінку",
-      "watchedUntil": "Я вже дивився до…",
-      "remove": "Прибрати зі списку",
+      "watchedUntil": "Переглянув до…",
       "changeRating": "Змінити оцінку",
       "rating": "Твоя оцінка",
-      "delete": "Видалити"
+      "delete": "Видалити",
+      "startWatching": "Почати дивитись",
+      "removeFromPlan": "Видалити з «Хочу подивитись»"
     },
     "toast": {
       "paused": "На паузі: {title}",
