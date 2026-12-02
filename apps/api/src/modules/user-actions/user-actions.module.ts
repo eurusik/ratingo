@@ -8,7 +8,7 @@ import { DatabaseModule } from '@/database/database.module';
 
 import { AutoResubscribeOnRestoreListener } from './application/listeners/auto-resubscribe-on-restore.listener';
 import { AutoSubscribeOnPlanListener } from './application/listeners/auto-subscribe-on-plan.listener';
-import { AutoUnsubscribeOnDropListener } from './application/listeners/auto-unsubscribe-on-drop.listener';
+import { AutoUnsubscribeFromShowListener } from './application/listeners/auto-unsubscribe-from-show.listener';
 import { AutoUnsubscribeOnUnplanListener } from './application/listeners/auto-unsubscribe-on-unplan.listener';
 import { MovieReleaseNotificationsScheduler } from './application/movie-release-notifications.scheduler';
 import { MovieReleaseNotifier } from './application/movie-release-notifier.service';
@@ -65,7 +65,7 @@ import { USER_NOTIFICATIONS_JOB_OPTIONS, USER_NOTIFICATIONS_QUEUE } from './user
     ClaimMovieReleasesQuery,
     AutoPlanSubscriptionsQuery,
     ...workerOnly(UserNotificationsWorker, MovieReleaseNotificationsScheduler),
-    AutoUnsubscribeOnDropListener,
+    AutoUnsubscribeFromShowListener,
     AutoResubscribeOnRestoreListener,
     AutoSubscribeOnPlanListener,
     AutoUnsubscribeOnUnplanListener,

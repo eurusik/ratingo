@@ -12,6 +12,7 @@ import { MEDIA_LOOKUP_PORT } from '../domain/constants/import.constants';
 import { USER_MEDIA_STATE_ERRORS } from '../domain/constants/user-media-state-errors.constants';
 import { USER_MEDIA_STATE, type UserMediaState } from '../domain/entities/user-media-state.entity';
 import { UserMediaRatingChangedEvent } from '../domain/events/user-media-rating-changed.event';
+import { UserMediaRemovedEvent } from '../domain/events/user-media-removed.event';
 import { UserMediaStateChangedEvent } from '../domain/events/user-media-state-changed.event';
 import { isDisposableImpliedEntry, stateImpliedFor } from '../domain/policies/implied-entry.policy';
 import type { IMediaLookupPort } from '../domain/ports/media-lookup.port';
@@ -259,9 +260,9 @@ export class UserMediaService implements IRatingSyncPort {
    *
    * @param {string} userId - User identifier
    * @param {string} mediaItemId - Media item identifier
-   * @returns {Promise<void>}
+   * @returns {Promise<UserMediaState | null>} The deleted state, or null if there was none
    */
-  async deleteState(userId: string, mediaItemId: string): Promise<void> {
+  async deleteState(userId: string, mediaItemId: string): Promise<UserMediaState | null> {
     const existing = await this.repo.findOne(userId, mediaItemId);
     await this.repo.delete(userId, mediaItemId);
     this.logger.log(`Deleted user_media_state for user=${userId}, media=${mediaItemId}`);
@@ -270,11 +271,13 @@ export class UserMediaService implements IRatingSyncPort {
     if (existing?.rating != null) {
       await this.emitRatingChanged(userId, mediaItemId, null);
     }
+    return existing;
   }
 
   async removeFromLibrary(userId: string, mediaItemId: string): Promise<void> {
     await this.episodeProgressRepo.deleteAllForMedia(userId, mediaItemId);
-    await this.deleteState(userId, mediaItemId);
+    const removed = await this.deleteState(userId, mediaItemId);
+    if (removed) await this.emitRemoved(userId, mediaItemId);
   }
 
   /**
@@ -587,6 +590,20 @@ export class UserMediaService implements IRatingSyncPort {
     } catch (error) {
       this.logger.warn(
         `Failed to emit state changed event: user=${userId}, media=${mediaItemId}`,
+        error instanceof Error ? error.message : error,
+      );
+    }
+  }
+
+  private async emitRemoved(userId: string, mediaItemId: string): Promise<void> {
+    try {
+      await this.eventEmitter.emitAsync(
+        UserMediaRemovedEvent.eventName,
+        new UserMediaRemovedEvent(userId, mediaItemId),
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Failed to emit removed event: user=${userId}, media=${mediaItemId}`,
         error instanceof Error ? error.message : error,
       );
     }

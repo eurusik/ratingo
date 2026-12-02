@@ -27,6 +27,7 @@ export type {
 
 // Domain events
 export { UserMediaRatingChangedEvent } from '../domain/events/user-media-rating-changed.event';
+export { UserMediaRemovedEvent } from '../domain/events/user-media-removed.event';
 export { UserMediaStateChangedEvent } from '../domain/events/user-media-state-changed.event';
 
 // Ports

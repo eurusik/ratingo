@@ -412,7 +412,7 @@ describe('Notification Flow Integration', () => {
       );
       expect(activeBefore).toContain(SUBSCRIPTION_TRIGGER.NEW_SEASON);
 
-      // Step 2: User drops the show → unsubscribe (simulates AutoUnsubscribeOnDropListener)
+      // Step 2: User drops the show → unsubscribe (simulates AutoUnsubscribeFromShowListener)
       const deactivated = await subscriptionsService.unsubscribe(
         userId,
         mediaItemId,

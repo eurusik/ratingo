@@ -1,6 +1,7 @@
 export const SUBSCRIPTION_CONTEXT = {
   AUTO_WATCH: 'auto-watch',
   AUTO_DROPPED: 'auto-dropped',
+  AUTO_REMOVED: 'auto-removed',
   AUTO_PLAN: 'auto-plan',
 } as const;
 
