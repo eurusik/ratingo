@@ -76,14 +76,17 @@ function PastDaysAccordion({ days, isOpen, onOpenChange, label }: PastDaysAccord
         aria-expanded={isOpen}
         aria-controls={panelId}
         onPress={() => onOpenChange(!isOpen)}
-        className={cn(PAST_ROW, 'justify-start rounded-2xl text-foreground')}
+        className={cn(
+          PAST_ROW,
+          'h-auto min-h-13 justify-start rounded-2xl py-2.5 whitespace-normal text-foreground',
+        )}
       >
         <Clock aria-hidden className="size-4.5 shrink-0 text-muted" />
-        <span className="flex-1 text-start">{label}</span>
+        <span className="min-w-0 flex-1 text-start leading-snug">{label}</span>
         <ChevronDown
           aria-hidden
           className={cn(
-            'size-4 text-muted transition-transform motion-reduce:transition-none',
+            'size-4 shrink-0 text-muted transition-transform motion-reduce:transition-none',
             isOpen && 'rotate-180',
           )}
         />
