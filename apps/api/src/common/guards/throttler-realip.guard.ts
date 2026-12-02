@@ -49,14 +49,16 @@ const THROTTLER_LIMIT_METADATA = 'THROTTLER:LIMIT';
  * Needed because @nestjs/throttler applies a tier's module-level `skipIf` even when a route
  * overrides that tier via `@Throttle()`, so overrides of a skipped tier never take effect.
  */
-export function skipUnlessRouteOptsIn(tier: string): (context: ExecutionContext) => boolean {
+function routeSetsOwnLimit(context: ExecutionContext, tier: string): boolean {
   const metadataKey = THROTTLER_LIMIT_METADATA + tier;
-  return (context) => {
-    const optedIn =
-      Reflect.getMetadata(metadataKey, context.getHandler()) !== undefined ||
-      Reflect.getMetadata(metadataKey, context.getClass()) !== undefined;
-    return !optedIn;
-  };
+  return (
+    Reflect.getMetadata(metadataKey, context.getHandler()) !== undefined ||
+    Reflect.getMetadata(metadataKey, context.getClass()) !== undefined
+  );
+}
+
+export function skipUnlessRouteOptsIn(tier: string): (context: ExecutionContext) => boolean {
+  return (context) => !routeSetsOwnLimit(context, tier);
 }
 
 /**
@@ -130,8 +132,7 @@ export class ThrottlerRealIpGuard extends ThrottlerGuard {
     const req = context.switchToHttp().getRequest<FastifyRequest>();
     const ip = extractRealIp(req);
     const key = `${name}:${ip}:${suffix}`;
-    // Route-scoped tiers keep a separate counter per route
-    if (ROUTE_SCOPED_TIERS.has(name)) {
+    if (ROUTE_SCOPED_TIERS.has(name) || routeSetsOwnLimit(context, name)) {
       return `${key}:${context.getClass().name}.${context.getHandler().name}`;
     }
     return key;
