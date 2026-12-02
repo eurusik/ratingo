@@ -171,7 +171,7 @@ describe('CalendarView', () => {
     delete window.gtag;
 
     expect(await screen.findByText('Дюна')).toBeInTheDocument();
-    expect(screen.getAllByText('в кіно')).toHaveLength(2);
+    expect(screen.getAllByText('В кіно')).toHaveLength(2);
     expect(screen.getByText('Ще 3 фільми цього дня')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Зберегти «Дюна»' })).toBeInTheDocument();
     expect(
@@ -258,19 +258,19 @@ describe('CalendarView', () => {
     jest.mocked(calendarApi.getRange).mockResolvedValue(range([AIRED_TRACKED, FUTURE_TRACKED], 1));
     renderCalendar();
 
-    const checkbox = await screen.findByRole('checkbox', {
+    const check = await screen.findByRole('button', {
       name: 'Позначити переглянутою: Пінгвін\u00a0С2 · Е4',
     });
     expect(screen.getAllByRole('button', { name: 'Мої' })[0]).toHaveAttribute(
       'aria-pressed',
       'true',
     );
-    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /^Позначити переглянутою/ })).toHaveLength(1);
 
-    fireEvent.click(checkbox);
+    fireEvent.click(check);
 
     await waitFor(() => expect(episodeProgressApi.markWatched).toHaveBeenCalledWith('aired'));
-    expect(checkbox).toBeChecked();
+    expect(check).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(await screen.findByRole('button', { name: 'Скасувати' }));
     await waitFor(() => expect(episodeProgressApi.markUnwatched).toHaveBeenCalledWith('aired'));
   });
@@ -323,7 +323,7 @@ describe('CalendarView', () => {
     jest.mocked(calendarApi.getRange).mockResolvedValue(range([AIRED_TRACKED], 1));
     renderCalendar();
 
-    await screen.findByRole('checkbox');
+    await screen.findByRole('button', { name: /^Позначити переглянутою/ });
     fireEvent.click(screen.getByRole('button', { name: 'Наступний тиждень' }));
 
     expect(screen.getAllByRole('button', { name: 'Мої' })[0]).toHaveAttribute(
@@ -413,7 +413,7 @@ describe('CalendarView', () => {
         'Повернення d',
       ]);
       expect(screen.getByText('Новий серіал')).toBeInTheDocument();
-      expect(screen.getAllByText('Сезон 3')).toHaveLength(4);
+      expect(screen.getAllByText('Новий сезон')).toHaveLength(4);
       expect(screen.queryByRole('button', { name: /за популярністю/ })).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Зберегти «Трініті»' })).toBeInTheDocument();
       expect(
@@ -476,7 +476,8 @@ describe('CalendarView', () => {
       renderCalendar();
 
       expect(await screen.findByText('Трініті')).toBeInTheDocument();
-      expect(screen.getByText(/у «Хочу подивитись»/)).toBeInTheDocument();
+      expect(screen.getByText('Новий серіал')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Зберегти «Трініті»' })).toBeInTheDocument();
     });
   });
 });

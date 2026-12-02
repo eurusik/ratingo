@@ -1203,13 +1203,10 @@
       "few": "{count} premieres",
       "many": "{count} premieres"
     },
-    "morning": "morning",
-    "minutes": "{minutes} min",
-    "quotedTitle": "“{title}”",
-    "savedNote": "in “Want to watch”",
-    "reminderNote": "we'll remind you when it's out",
+    "releaseMorning": "Morning",
+    "releaseAt": "At {time}",
     "newSeries": "New series",
-    "newSeason": "Season {season}",
+    "newSeason": "New season",
     "finale": "Season finale",
     "moreShows": {
       "one": "{count} more show by popularity",
@@ -1245,7 +1242,11 @@
       "allWatched": "Earlier this week · all watched"
     },
     "markWatched": "Mark watched: {show} {code}",
+    "startWatching": "Start",
     "startWatchingLabel": "Start watching: {show}",
+    "moreActions": "More actions: {title}",
+    "openShow": "Open show",
+    "openMovie": "Open movie",
     "startedWatching": "“{show}” is now in “Watching”",
     "startFailed": "Couldn’t add the show. Try again.",
     "notice": {

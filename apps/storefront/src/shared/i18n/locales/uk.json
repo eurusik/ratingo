@@ -1203,13 +1203,10 @@
       "few": "{count} прем’єри",
       "many": "{count} прем’єр"
     },
-    "morning": "зранку",
-    "minutes": "{minutes} хв",
-    "quotedTitle": "«{title}»",
-    "savedNote": "у «Хочу подивитись»",
-    "reminderNote": "нагадаємо, коли вийде",
+    "releaseMorning": "Вранці",
+    "releaseAt": "О {time}",
     "newSeries": "Новий серіал",
-    "newSeason": "Сезон {season}",
+    "newSeason": "Новий сезон",
     "finale": "Фінал сезону",
     "moreShows": {
       "one": "Ще {count} серіал за популярністю",
@@ -1245,7 +1242,11 @@
       "allWatched": "Раніше цього тижня · усе переглянуто"
     },
     "markWatched": "Позначити переглянутою: {show} {code}",
+    "startWatching": "Почати",
     "startWatchingLabel": "Почати дивитись: {show}",
+    "moreActions": "Ще дії: {title}",
+    "openShow": "Відкрити серіал",
+    "openMovie": "Відкрити фільм",
     "startedWatching": "«{show}» тепер у «Дивлюсь»",
     "startFailed": "Не вдалося додати серіал. Спробуй ще раз.",
     "notice": {

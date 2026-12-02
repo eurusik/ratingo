@@ -62,41 +62,70 @@ describe('CalendarEpisodeItem', () => {
   it('offers to start a show that is already airing', () => {
     renderRow(calendarEpisode({ showTitle: 'Сьоґун', seasonNumber: 2, episodeNumber: 3 }));
 
-    expect(screen.getByRole('button', { name: 'Почати дивитись: Сьоґун' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Почати дивитись: Сьоґун' })).toHaveTextContent(
+      'Почати',
+    );
     expect(screen.queryByRole('button', { name: /Зберегти/ })).not.toBeInTheDocument();
   });
 
-  it('shows the Kyiv time of an episode with a known air time', () => {
-    renderRow(calendarEpisode({ title: null, airDate: '2026-11-12T19:00:00.000Z' }));
+  it('says when an episode with a known air time comes out', () => {
+    renderRow(calendarEpisode({ airDate: '2026-11-12T19:00:00.000Z', episodeNumber: 2 }));
 
-    expect(screen.getByText(/^21:00/)).toBeInTheDocument();
+    const link = screen.getByRole('link');
+    expect(link).toHaveTextContent('С1 · Е2');
+    expect(link).toHaveTextContent(/О\s21:00/);
+    expect(link).not.toHaveTextContent('Title');
   });
 
-  it('shows the title and runtime but no clock time for a day-only episode', () => {
-    renderRow(
-      calendarEpisode({
-        title: 'Heavy Is the Crown',
-        airDate: '2026-11-12T03:00:00.000Z',
-        airDateDayOnly: true,
-      }),
-    );
-
-    expect(screen.getByText(/^«Heavy Is the Crown» · 45/)).toBeInTheDocument();
-    expect(screen.queryByText(/\d{2}:\d{2}|зранку/)).not.toBeInTheDocument();
-  });
-
-  it('leaves out the detail line when a day-only episode has nothing else to show', () => {
+  it('shows no time for a day-only episode', () => {
     renderRow(
       calendarEpisode({
         showTitle: 'Аніме',
-        title: null,
-        runtime: null,
         airDate: '2026-11-12T03:00:00.000Z',
         airDateDayOnly: true,
       }),
     );
 
-    expect(screen.getByRole('link')).toHaveTextContent(/Аніме$/);
-    expect(screen.getByRole('link').querySelector('.text-muted')).toBeNull();
+    expect(screen.getByRole('link')).not.toHaveTextContent(/\d{2}:\d{2}|Вранці/);
+  });
+
+  it('shows the season finale chip instead of the time', () => {
+    renderRow(calendarEpisode({ episodeNumber: 8, seasonEpisodeCount: 8 }));
+
+    const link = screen.getByRole('link');
+    expect(link).toHaveTextContent('Фінал сезону');
+    expect(link).not.toHaveTextContent('21:00');
+  });
+
+  it('uses the show poster, not the episode still', () => {
+    renderRow(calendarEpisode({ posterPath: '/poster.jpg', stillPath: '/still.jpg' }));
+
+    expect(screen.getByRole('link').querySelector('img')).toHaveAttribute(
+      'src',
+      expect.stringContaining('/poster.jpg'),
+    );
+  });
+
+  it('marks an aired tracked episode watched with a check, and offers a bell for a future one', () => {
+    renderRow(
+      calendarEpisode({
+        showTitle: 'Пінгвін',
+        isTracked: true,
+        airDate: '2026-11-12T08:00:00.000Z',
+      }),
+    );
+    renderRow(
+      calendarEpisode({
+        showTitle: 'Ведмідь',
+        isTracked: true,
+        airDate: '2026-11-14T19:00:00.000Z',
+      }),
+    );
+
+    expect(
+      screen.getByRole('button', { name: /^Позначити переглянутою: Пінгвін/ }),
+    ).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByRole('button', { name: /^Позначити переглянутою: Ведмідь/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /Ведмідь/, pressed: false })).toBeInTheDocument();
   });
 });
