@@ -12,6 +12,11 @@ import { RowMenuDropdown } from './row-menu';
 import type { RowMenu } from './row-menu-item';
 import { RowSheet } from './row-sheet';
 
+const ROW_FRAME = 'flex items-center gap-3 py-1.5 md:gap-3.5 md:py-2';
+
+const DESKTOP_ROW_HOVER =
+  'md:-mx-3 md:rounded-2xl md:px-3 md:transition-colors md:hover:bg-foreground/10 motion-reduce:transition-none';
+
 const ROW_TEXT = 'flex min-w-0 flex-1 items-center gap-3.5 text-foreground md:gap-4.5';
 
 const KEYBOARD_ONLY = 'not-focus-visible:sr-only md:hidden';
@@ -116,7 +121,7 @@ function RowBody({
   );
 
   return (
-    <div className="flex items-center gap-3 py-1.5 md:gap-3.5 md:py-2">
+    <div className={cn(ROW_FRAME, href && DESKTOP_ROW_HOVER)}>
       {href ? (
         <Link
           href={href}
