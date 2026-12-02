@@ -1411,6 +1411,10 @@
         "status_changed": "release date",
         "premiere": "premiere"
       },
+      "followStatus": {
+        "one": "Alerts: {trigger}",
+        "many": "Alerts: {trigger} and {count} more"
+      },
       "automatic": "Automatic",
       "autoSubscribe": "Follow a show when I start it",
       "autoSubscribeHint": "Once you mark the first episode you follow the show and get notified about a new season"

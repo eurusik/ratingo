@@ -1,6 +1,11 @@
 import fc from 'fast-check';
 import type { Subscription, SubscriptionTrigger } from '@/shared/api';
-import { groupFollowedTitles, matchingFollowedTitles, type FollowedTitle } from './followed-titles';
+import {
+  groupFollowedTitles,
+  leadingTrigger,
+  matchingFollowedTitles,
+  type FollowedTitle,
+} from './followed-titles';
 
 function subscription(mediaItemId: string, trigger: SubscriptionTrigger, title = mediaItemId) {
   return {
@@ -75,5 +80,30 @@ describe('matchingFollowedTitles', () => {
     expect(matchingFollowedTitles(followed(30), 'title 27').map((row) => row.title)).toEqual([
       'Title 27',
     ]);
+  });
+});
+
+describe('leadingTrigger', () => {
+  const triggers: SubscriptionTrigger[] = [
+    'release',
+    'new_season',
+    'new_episode',
+    'on_streaming',
+    'status_changed',
+    'premiere',
+  ];
+
+  it('leads with new episodes over a new season', () => {
+    expect(leadingTrigger(['new_season', 'new_episode'])).toBe('new_episode');
+  });
+
+  it('always picks one of the followed triggers, whatever their order', () => {
+    fc.assert(
+      fc.property(fc.uniqueArray(fc.constantFrom(...triggers), { minLength: 1 }), (followed) => {
+        const lead = leadingTrigger(followed);
+        expect(followed).toContain(lead);
+        expect(leadingTrigger([...followed].reverse())).toBe(lead);
+      }),
+    );
   });
 });
