@@ -2,13 +2,10 @@ import type { CalendarMediaType } from '@/shared/api';
 
 export const CALENDAR_ROOT = 'flex flex-1 flex-col pt-(--safe-top) md:pt-0';
 
-export const STATUS_BAR_BACKDROP =
-  'pointer-events-none fixed inset-x-0 top-0 z-30 h-(--safe-top) bg-background md:hidden';
-
 export const HEADER_ROW =
   'md:flex md:flex-wrap md:items-center md:gap-x-5 md:gap-y-3 md:border-b md:border-separator md:pb-4';
 
-export const PHONE_TYPE_ROW = 'pt-1 pb-2 md:hidden';
+export const TYPE_SWITCH_ROW = 'flex min-h-11 items-center px-4 pt-1 md:contents';
 
 export const MODE_PILL = 'min-h-tap shrink-0 rounded-full px-4 transition-none md:min-h-10';
 
@@ -42,7 +39,8 @@ export const WEEK_ARROW_SIZE = 'size-8 rounded-full pointer-coarse:size-11';
 export const PHONE_ARROWS_OVERLAY =
   'flex items-center gap-1.5 max-md:absolute max-md:inset-y-0 max-md:end-11 max-md:has-focus-visible:bg-background';
 
-export const PHONE_MONTH_LABEL = 'min-w-0 flex-1 text-end text-sm font-medium text-muted md:hidden';
+export const PHONE_MONTH_LABEL =
+  'min-w-0 flex-1 truncate text-end text-sm font-medium text-muted md:hidden';
 
 export const TODAY_ICON_BUTTON = '-me-1.5 size-11 shrink-0 rounded-full md:hidden';
 

@@ -9,7 +9,7 @@ import type { WeekStep } from '../lib/use-week-carousel';
 import { weeksFromToday, type DateKey } from '../model/calendar-dates';
 import {
   formatDay,
-  formatWeekMonths,
+  formatWeekMonth,
   formatWeekSpan,
   formatWeeksAway,
 } from '../model/calendar-format';
@@ -107,7 +107,7 @@ function PhoneTodayControls({ shownWeekStart, today, isAway, onToday }: PhoneTod
   return (
     <>
       <span aria-hidden className={PHONE_MONTH_LABEL}>
-        {formatWeekMonths(locale, shownWeekStart)}
+        {formatWeekMonth(locale, shownWeekStart)}
       </span>
       <Button
         isIconOnly

@@ -60,6 +60,23 @@ describe('SegmentedFilter', () => {
     expect(selectionOf('Усе')).toBe('true');
   });
 
+  it('fills the selected option when it leads the page', () => {
+    render(
+      <SegmentedFilter
+        label="Тип"
+        options={OPTIONS}
+        value="all"
+        onChange={jest.fn()}
+        isProminent
+      />,
+    );
+
+    expect(screen.getByRole('radio', { name: 'Усе' })).toHaveClass(
+      'border',
+      '[--toggle-button-bg-selected:var(--accent)]',
+    );
+  });
+
   it('lets a surface with its own padding drop the page inset', () => {
     render(
       <SegmentedFilter

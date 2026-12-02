@@ -6,9 +6,9 @@ import { Info } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
 import type { CalendarMediaType } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
-import { SegmentedFilter, TitleSwitch } from '@/shared/ui';
+import { TitleSwitch } from '@/shared/ui';
 import { CALENDAR_TYPES } from '../model/calendar-query';
-import { HEADER_ROW, INFO_BUTTON_SIZE, PHONE_TYPE_ROW } from './calendar-layout';
+import { HEADER_ROW, INFO_BUTTON_SIZE, TYPE_SWITCH_ROW } from './calendar-layout';
 import { ModePills, type ModePillsProps } from './mode-pills';
 
 function ModesInfoToggle({ type }: { type: CalendarMediaType }) {
@@ -55,22 +55,15 @@ export function CalendarHeader({ typeHref, onTypeChange, ...modePills }: Calenda
   return (
     <div className={HEADER_ROW}>
       <h1 className="sr-only">{dict.calendar.title}</h1>
-      <div className={PHONE_TYPE_ROW}>
-        <SegmentedFilter
-          label={dict.calendar.typeLabel}
-          options={options}
-          value={type}
-          onChange={onTypeChange}
-          isFullWidth
-        />
-      </div>
-      <div className="contents max-md:hidden">
+      <div className={TYPE_SWITCH_ROW}>
         <TitleSwitch
           label={dict.calendar.typeLabel}
           options={options}
           value={type}
           onSelect={onTypeChange}
         />
+      </div>
+      <div className="contents max-md:hidden">
         <span aria-hidden className="h-7 w-px shrink-0 bg-separator" />
         <ModePills {...modePills} />
         <ModesInfoToggle type={type} />
