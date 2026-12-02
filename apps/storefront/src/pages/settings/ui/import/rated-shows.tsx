@@ -1,11 +1,11 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, Skeleton } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 import { Check } from 'lucide-react';
-import { interpolate, useTranslation } from '@/shared/i18n';
+import { interpolate, interpolateNodes, useTranslation } from '@/shared/i18n';
 import { MEDIA_ROW_POSTER, MediaRow, RowStatus } from '@/shared/ui';
 import type { MediaImportResult } from '@/shared/api';
 import {
@@ -23,11 +23,15 @@ const COLLAPSED_SHOWS = 3;
 function useShowMeta() {
   const { dict, locale } = useTranslation();
   const copy = dict.settings.import.shows;
-  return (show: RatedShow, mark: WatchMark | undefined) => {
-    if (mark?.kind === 'stoppedAt') return interpolate(copy.stoppedAt, { code: mark.code });
+  return (show: RatedShow, mark: WatchMark | undefined): ReactNode => {
+    if (mark?.kind === 'stoppedAt') {
+      return interpolateNodes(copy.stoppedAt, {
+        code: <span className="whitespace-nowrap">{mark.code}</span>,
+      });
+    }
     if (mark?.kind === 'caughtUp') return copy.caughtUp;
     if (mark) return copy.notStarted;
-    if (show.score === undefined) return copy.unrated;
+    if (show.score === undefined) return undefined;
     return interpolate(copy.rated, { score: formatOwnRating(locale, show.score) });
   };
 }
@@ -60,7 +64,7 @@ function ShowRow({ show, mark, isBusy, onToggle }: ShowRowProps) {
         title={show.title}
         identity={[dict.media.type.show, show.year].filter(Boolean).join(' · ')}
         imageUrl={show.imageUrl}
-        status={<RowStatus>{meta}</RowStatus>}
+        status={meta ? <RowStatus>{meta}</RowStatus> : null}
         action={
           <Button
             variant={isWatching ? 'secondary' : 'outline'}
