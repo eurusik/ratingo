@@ -48,7 +48,7 @@ export function SwipeableRow({ actions, children, className, onLongPress }: Swip
       </div>
       <div
         ref={contentRef}
-        className="relative touch-pan-y bg-(--swipeable-row-surface,var(--background)) group-data-[dragging]:select-none"
+        className="relative touch-pan-y bg-(--swipeable-row-surface,var(--background)) [-webkit-touch-callout:none] group-data-[dragging]:select-none [@media(pointer:coarse)]:select-none"
       >
         {children}
       </div>

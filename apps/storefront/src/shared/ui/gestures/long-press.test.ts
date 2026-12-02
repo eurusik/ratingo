@@ -6,8 +6,8 @@ function pointer(target: Element, type: string, clientX = 0, pointerType = 'touc
   target.dispatchEvent(event);
 }
 
-function click(target: Element): MouseEvent {
-  const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+function click(target: Element, detail = 1): MouseEvent {
+  const event = new MouseEvent('click', { bubbles: true, cancelable: true, detail });
   target.dispatchEvent(event);
   return event;
 }
@@ -56,6 +56,24 @@ describe('attachLongPress', () => {
     jest.advanceTimersByTime(600);
 
     expect(onLongPress).not.toHaveBeenCalled();
+  });
+
+  it('leaves a held press on a button inside the row to that button', () => {
+    const button = document.createElement('button');
+    target.append(button);
+
+    pointer(button, 'pointerdown');
+    jest.advanceTimersByTime(600);
+
+    expect(onLongPress).not.toHaveBeenCalled();
+  });
+
+  it('does not swallow a keyboard activation after a long press without a click', () => {
+    pointer(target, 'pointerdown');
+    jest.advanceTimersByTime(600);
+    pointer(target, 'pointerup');
+
+    expect(click(target, 0).defaultPrevented).toBe(false);
   });
 
   it('ignores the mouse, which has its own menu button', () => {

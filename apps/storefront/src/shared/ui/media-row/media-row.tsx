@@ -143,10 +143,14 @@ function RowBody({
 export function MediaRow({ menu, ...row }: MediaRowProps) {
   const { dict } = useTranslation();
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [hasOpenedSheet, setHasOpenedSheet] = useState(false);
 
   if (!menu) return <RowBody {...row} />;
 
-  const openSheet = () => setIsSheetOpen(true);
+  const openSheet = () => {
+    setHasOpenedSheet(true);
+    setIsSheetOpen(true);
+  };
   const moreButton = (
     <>
       <span className={cn('flex max-md:hidden', HOVER_REVEAL)}>
@@ -188,15 +192,17 @@ export function MediaRow({ menu, ...row }: MediaRowProps) {
       >
         <RowBody {...row} moreButton={moreButton} />
       </SwipeableRow>
-      <RowSheet
-        isOpen={isSheetOpen}
-        onOpenChange={setIsSheetOpen}
-        title={row.title}
-        identity={row.identity}
-        imageUrl={row.imageUrl}
-        items={menu.items}
-        destructive={menu.destructive}
-      />
+      {hasOpenedSheet ? (
+        <RowSheet
+          isOpen={isSheetOpen}
+          onOpenChange={setIsSheetOpen}
+          title={row.title}
+          identity={row.identity}
+          imageUrl={row.imageUrl}
+          items={menu.items}
+          destructive={menu.destructive}
+        />
+      ) : null}
     </>
   );
 }

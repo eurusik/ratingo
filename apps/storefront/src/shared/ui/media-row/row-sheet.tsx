@@ -13,7 +13,12 @@ const ROW_CLASS =
 
 function SheetRow({ item, onClose }: { item: RowMenuItem; onClose: () => void }) {
   const Icon = item.icon;
-  const icon = <Icon aria-hidden className="m-0 size-5 shrink-0 text-muted" />;
+  const icon = (
+    <Icon
+      aria-hidden
+      className={cn('m-0 size-5 shrink-0', item.isDanger ? 'text-danger' : 'text-muted')}
+    />
+  );
 
   if (item.href) {
     return (
@@ -32,7 +37,11 @@ function SheetRow({ item, onClose }: { item: RowMenuItem; onClose: () => void })
         onClose();
         item.onAction?.();
       }}
-      className={cn(ROW_CLASS, 'h-auto justify-start rounded-none px-0 font-normal')}
+      className={cn(
+        ROW_CLASS,
+        'h-auto justify-start rounded-none px-0 font-normal',
+        item.isDanger && 'text-danger',
+      )}
     >
       {icon}
       <span className="flex-1 text-start">{item.label}</span>

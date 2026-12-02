@@ -1,5 +1,11 @@
 const LONG_PRESS_MS = 500;
 const MOVE_SLOP_PX = 8;
+const OWN_PRESS_TARGET = 'button, [role="button"], input, select, textarea';
+
+function startsOnOwnControl(target: HTMLElement, event: PointerEvent): boolean {
+  const control = event.target instanceof Element ? event.target.closest(OWN_PRESS_TARGET) : null;
+  return control !== null && control !== target && target.contains(control);
+}
 
 export function attachLongPress(target: HTMLElement, onLongPress: () => void): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -15,6 +21,7 @@ export function attachLongPress(target: HTMLElement, onLongPress: () => void): (
     hasFired = false;
     cancel();
     if (event.pointerType === 'mouse' || !event.isPrimary) return;
+    if (startsOnOwnControl(target, event)) return;
     start = { x: event.clientX, y: event.clientY };
     timer = setTimeout(() => {
       timer = undefined;
@@ -32,6 +39,7 @@ export function attachLongPress(target: HTMLElement, onLongPress: () => void): (
   const onClick = (event: MouseEvent) => {
     if (!hasFired) return;
     hasFired = false;
+    if (event.detail === 0) return;
     event.preventDefault();
     event.stopPropagation();
   };
