@@ -12,9 +12,6 @@ import { RowMenuDropdown } from './row-menu';
 import type { RowMenu } from './row-menu-item';
 import { RowSheet } from './row-sheet';
 
-const HOVER_REVEAL =
-  'transition-opacity motion-reduce:transition-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/row:opacity-100 [@media(hover:hover)]:group-focus-within/row:opacity-100 [@media(hover:hover)]:has-[[aria-expanded=true]]:opacity-100';
-
 const ROW_TEXT = 'flex min-w-0 flex-1 items-center gap-3.5 text-foreground md:gap-4.5';
 
 const KEYBOARD_ONLY = 'not-focus-visible:sr-only md:hidden';
@@ -119,7 +116,7 @@ function RowBody({
   );
 
   return (
-    <div className="group/row flex items-center gap-3 py-1.5 md:gap-3.5 md:py-2">
+    <div className="flex items-center gap-3 py-1.5 md:gap-3.5 md:py-2">
       {href ? (
         <Link
           href={href}
@@ -153,7 +150,7 @@ export function MediaRow({ menu, ...row }: MediaRowProps) {
   };
   const moreButton = (
     <>
-      <span className={cn('flex max-md:hidden', HOVER_REVEAL)}>
+      <span className="flex max-md:hidden">
         <RowMenuDropdown
           label={menu.label}
           items={menu.destructive ? [...menu.items, menu.destructive] : menu.items}
