@@ -8,6 +8,8 @@ const DAY_FORMATS = {
   weekdayLong: { weekday: 'long', timeZone: 'UTC' },
   dayNumber: { day: 'numeric', timeZone: 'UTC' },
   dayMonth: { day: 'numeric', month: 'long', timeZone: 'UTC' },
+  dayMonthShort: { day: 'numeric', month: 'short', timeZone: 'UTC' },
+  weekdayDayMonthShort: { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' },
   weekdayDayMonth: { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' },
 } as const satisfies Record<string, Intl.DateTimeFormatOptions>;
 

@@ -63,17 +63,16 @@ export function dayTileHeight(isCompact: boolean): string {
 
 export const DAY_STRIP = 'grid grid-cols-7 gap-0.5 md:gap-2';
 
-export const DAY_SECTION =
-  'px-4 pt-4.5 md:grid md:grid-cols-[10rem_minmax(0,1fr)] md:gap-6 md:border-t md:border-separator md:px-0 md:py-4.5';
+export const DAY_SECTION = 'px-4 pt-3 md:px-0 md:pt-6';
 
-export const DAY_HEADING_TEXT = 'text-[17px] font-extrabold md:text-xl';
+export const DAY_HEADER =
+  'mb-0.5 flex items-baseline justify-between gap-2 border-b border-separator pb-1.5 text-[13px] font-semibold text-muted md:pb-2 md:text-sm';
 
-export const RELEASE_LIST = 'flex flex-col md:grid md:grid-cols-2 md:gap-3.5 xl:grid-cols-3';
+export const DAY_LABEL_TEXT = 'text-[15px] font-extrabold md:text-base';
+
+export const RELEASE_LIST = 'flex flex-col md:grid md:grid-cols-2 md:gap-x-12';
 
 export const MORE_MOVIES_TEXT = 'pt-2.5 text-sm text-muted md:pt-3';
-
-export const RELEASE_ROW =
-  'flex items-center gap-3 border-b border-separator py-2 md:rounded-2xl md:border-0 md:bg-surface md:p-2.5';
 
 export const CALENDAR_LIST = 'flex flex-1 flex-col';
 

@@ -17,6 +17,7 @@ import { useCalendarLocation } from '../model/use-calendar-location';
 import { useClientToday } from '../model/use-client-today';
 import { useCalendarWeek, type CalendarWeek } from '../model/use-calendar-week';
 import { useStartWatching } from '../model/use-start-watching';
+import { countKindFor } from '../model/week-layout';
 import { CalendarDaySection } from './calendar-day';
 import { CalendarProvider } from './calendar-context';
 import { CalendarHeader } from './calendar-header';
@@ -108,7 +109,12 @@ function CalendarBody({
         <PastDays days={layout.past} isOpen={isPastOpen} onOpenChange={onPastOpenChange} />
       ) : null}
       {layout.upcoming.map((day) => (
-        <CalendarDaySection key={day.key} day={day} today={today} />
+        <CalendarDaySection
+          key={day.key}
+          day={day}
+          today={today}
+          kind={countKindFor(week.type, mode)}
+        />
       ))}
       {week.isPremiereFree ? (
         <div className={NOTICE_AREA}>
