@@ -2,7 +2,7 @@
 
 import { ExternalLink, Pause, Trash2, X } from 'lucide-react';
 import { pluralize } from '@ratingo/web-core/lib';
-import { episodeCode, formatAirDate } from '@/entities/episode';
+import { episodeCode } from '@/entities/episode';
 import { ReminderToggle } from '@/features/media-reminder';
 import { mediaRoute } from '@/shared/config';
 import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
@@ -27,6 +27,12 @@ function relativeDay(airDate: string | undefined, now: number, locale: string): 
   return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(
     daysFromToday(airDate, now),
     'day',
+  );
+}
+
+function shortDate(isoDate: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(
+    new Date(isoDate),
   );
 }
 
@@ -163,7 +169,7 @@ export function WaitingRowItem({ row, actions, now }: RowProps<WaitingRow>) {
   const { title, episode } = row;
   const airDate = episode?.airDate;
   const isUpcoming = airDate !== undefined && Date.parse(airDate) > now;
-  const date = isUpcoming ? formatAirDate(locale, airDate) : undefined;
+  const date = isUpcoming ? shortDate(airDate, locale) : undefined;
   const menu = useWatchingMenu(title, actions);
 
   return (
