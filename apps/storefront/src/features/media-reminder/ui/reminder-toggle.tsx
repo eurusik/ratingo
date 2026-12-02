@@ -11,16 +11,22 @@ import {
   type ReminderTrigger,
 } from '../model/media-reminder';
 
-type ReminderLook = 'icon' | 'text' | 'button';
+type ReminderLook = 'icon' | 'row' | 'text' | 'button';
 
 const LOOK_CLASS: Record<ReminderLook, string> = {
   icon: 'size-11 shrink-0 rounded-full',
+  row: 'size-11 shrink-0 rounded-full',
   text: 'phone-tap-target gap-1.5 rounded-full',
   button: 'h-13 shrink-0 gap-2 rounded-full text-base font-bold max-md:w-13 max-md:px-0 md:px-5',
 };
 
+const ROW_STATE_CLASS = {
+  on: 'border-0 bg-accent-soft text-accent',
+  off: 'border-2 border-muted hover:border-accent',
+};
+
 function buttonVariant(look: ReminderLook, isOn: boolean) {
-  if (look === 'button') return isOn ? 'secondary' : 'outline';
+  if (look === 'button' || look === 'row') return isOn ? 'secondary' : 'outline';
   return isOn ? 'secondary' : 'ghost';
 }
 
@@ -41,7 +47,7 @@ export function ReminderToggle({
   const { isOn, toggle } = useMediaReminder(media, trigger);
   const copy = reminderCopy(dict, trigger);
   const Icon = isOn ? BellRing : Bell;
-  const isIconOnly = look === 'icon';
+  const isIconOnly = look === 'icon' || look === 'row';
   const iconLabel = interpolate(isOn ? copy.on : copy.label, { title: media.title });
 
   return (
@@ -52,7 +58,12 @@ export function ReminderToggle({
       aria-pressed={isOn}
       aria-label={isIconOnly ? iconLabel : undefined}
       onPress={toggle}
-      className={cn(LOOK_CLASS[look], isOn && 'text-accent', className)}
+      className={cn(
+        LOOK_CLASS[look],
+        isOn && 'text-accent',
+        look === 'row' && ROW_STATE_CLASS[isOn ? 'on' : 'off'],
+        className,
+      )}
     >
       <Icon aria-hidden className="size-4.5" />
       {isIconOnly ? null : (

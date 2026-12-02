@@ -175,10 +175,6 @@
       "fresh": "New episodes",
       "next": "Up next",
       "waiting": "Caught up",
-      "newEpisode": "New: {code} · {when}",
-      "nextEpisode": "Next: {code} · {count} left",
-      "airsOn": "New episode {date}",
-      "caughtUp": "Caught up",
       "restore": "Bring back",
       "empty": {
         "title": "Shows you're watching will appear here",
@@ -210,7 +206,14 @@
           "title": "Nothing set aside",
           "text": "Shows you pause or drop appear here. You can bring them back any time."
         }
-      }
+      },
+      "aired": "Out {when}",
+      "remaining": {
+        "one": "{count} more episode",
+        "few": "{count} more episodes",
+        "many": "{count} more episodes"
+      },
+      "nextOn": "Next {date}"
     },
     "plan": {
       "filter": {
@@ -263,11 +266,12 @@
       "markMovie": "Watched: {title}",
       "pause": "Pause",
       "drop": "Drop",
-      "open": "Open",
+      "open": "Open page",
       "watchedUntil": "I've watched up to…",
       "remove": "Remove from list",
       "changeRating": "Change rating",
-      "rating": "Your rating"
+      "rating": "Your rating",
+      "delete": "Remove"
     },
     "toast": {
       "paused": "Paused: {title}",

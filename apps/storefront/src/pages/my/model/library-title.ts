@@ -1,5 +1,5 @@
-import type { CalendarEpisode, MediaType, SavedItem, UserMediaState } from '@/shared/api';
-import { tmdbPosterUrl, tmdbStillUrl } from '@/shared/config';
+import type { MediaType, SavedItem, UserMediaState } from '@/shared/api';
+import type { Dictionary } from '@/shared/i18n';
 import { scoreFromPercent, yearFromDate } from '@/shared/lib';
 
 export interface LibraryTitle {
@@ -28,12 +28,6 @@ export function titleOf(mediaItemId: string, summary: Summary): LibraryTitle {
   };
 }
 
-export function titleOfEpisode(episode: CalendarEpisode): LibraryTitle {
-  return {
-    mediaItemId: episode.showId,
-    type: 'show',
-    slug: episode.showSlug,
-    title: episode.showTitle,
-    imageUrl: tmdbStillUrl(episode.stillPath) ?? tmdbPosterUrl(episode.posterPath, 'w342'),
-  };
+export function identityOf(title: LibraryTitle, dict: Dictionary): string {
+  return [dict.media.type[title.type], title.year].filter(Boolean).join(' · ');
 }

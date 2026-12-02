@@ -23,12 +23,14 @@ function listSubscriptions(subscriptions: Subscription[]) {
     .mockResolvedValue({ data: subscriptions, meta: { hasMore: false } } as never);
 }
 
-function renderToggle() {
+function renderToggle(
+  props: Partial<Pick<Parameters<typeof ReminderToggle>[0], 'trigger' | 'look'>> = {},
+) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
       <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
-        <ReminderToggle media={SHOW} trigger="premiere" look="button" />
+        <ReminderToggle media={SHOW} trigger="premiere" look="button" {...props} />
       </I18nProvider>
     </QueryClientProvider>,
   );
@@ -52,5 +54,19 @@ describe('ReminderToggle', () => {
     const bell = await screen.findByRole('button', { name: /Нагадаємо/ });
     expect(bell).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByText('Нагадати про прем’єру')).not.toBeInTheDocument();
+  });
+
+  it('fills the list-row bell with the accent once the episode reminder is on', async () => {
+    listSubscriptions([
+      { mediaItemId: SHOW.mediaItemId, trigger: 'new_episode', isActive: true } as Subscription,
+    ]);
+    renderToggle({ trigger: 'new_episode', look: 'row' });
+
+    const bell = await screen.findByRole('button', {
+      name: 'Нагадаємо, коли вийде нова серія: Гаррі Поттер',
+    });
+    expect(bell).toHaveAttribute('aria-pressed', 'true');
+    expect(bell).toHaveClass('bg-accent-soft');
+    expect(bell).not.toHaveTextContent('Нагадаємо');
   });
 });
