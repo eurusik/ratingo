@@ -186,6 +186,61 @@ describe('CalendarView', () => {
     );
   });
 
+  it('loads the other media type ahead so switching shows it at once', async () => {
+    signIn(null);
+    const movieDay = {
+      date: '2026-11-13',
+      episodes: [],
+      movies: [calendarMovie({ title: 'Дюна', releaseDate: '2026-11-13T00:00:00.000Z' })],
+    };
+    jest
+      .mocked(calendarApi.getRange)
+      .mockImplementation(async ({ type }) =>
+        type === 'movie' ? { ...range([]), days: [movieDay] } : range([OTHER_SHOW]),
+      );
+    renderCalendar();
+    await screen.findByText('Сімпсони');
+    await waitFor(() =>
+      expect(calendarApi.getRange).toHaveBeenCalledWith({
+        startDate: '2026-11-08',
+        days: 8,
+        personalized: false,
+        type: 'movie',
+      }),
+    );
+
+    fireEvent.click(screen.getByRole('link', { name: 'Фільми' }));
+
+    expect(screen.getByText('Дюна')).toBeInTheDocument();
+  });
+
+  it('loads a tracker’s own shows ahead while they look at movies', async () => {
+    signIn({ id: 'viewer' });
+    window.history.replaceState(null, '', '/calendar?type=movie');
+    jest
+      .mocked(calendarApi.getRange)
+      .mockImplementation(async ({ type }) =>
+        type === 'show' ? range([AIRED_TRACKED], 1) : range([]),
+      );
+    renderCalendar();
+
+    await waitFor(() =>
+      expect(calendarApi.getRange).toHaveBeenCalledWith({
+        startDate: '2026-11-08',
+        days: 8,
+        personalized: true,
+        type: 'show',
+      }),
+    );
+    fireEvent.click(screen.getByRole('link', { name: 'Серіали' }));
+
+    expect(screen.getAllByRole('button', { name: 'Мої' })[0]).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByText('Пінгвін')).toBeInTheDocument();
+  });
+
   it('invites guests who pick “Mine” to sign in', async () => {
     signIn(null);
     renderCalendar(range([OTHER_SHOW]));
