@@ -1232,9 +1232,6 @@
     "markWatched": "Mark watched: {show} {code}",
     "startWatching": "Start",
     "startWatchingLabel": "Start watching: {show}",
-    "moreActions": "More actions: {title}",
-    "openShow": "Open show",
-    "openMovie": "Open movie",
     "startedWatching": "“{show}” is now in “Watching”",
     "startFailed": "Couldn’t add the show. Try again.",
     "notice": {

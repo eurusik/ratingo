@@ -1,20 +1,12 @@
 'use client';
 
 import { memo, type ReactNode } from 'react';
-import { ExternalLink } from 'lucide-react';
 import { ReminderToggle } from '@/features/media-reminder';
 import { SaveButton } from '@/features/save-to-library';
 import type { CalendarEpisode } from '@/shared/api';
-import { mediaRoute, showSeasonRoute, tmdbPosterUrl } from '@/shared/config';
-import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
-import {
-  MediaRow,
-  RowCheckButton,
-  RowEvent,
-  RowStatus,
-  RowTextButton,
-  type RowMenu,
-} from '@/shared/ui';
+import { showSeasonRoute, tmdbPosterUrl } from '@/shared/config';
+import { interpolate, useTranslation } from '@/shared/i18n';
+import { MediaRow, RowCheckButton, RowEvent, RowStatus, RowTextButton } from '@/shared/ui';
 import {
   episodeAction,
   episodeMark,
@@ -111,20 +103,6 @@ function showHref(episode: CalendarEpisode): string {
     : showSeasonRoute(episode.showSlug);
 }
 
-function episodeMenu(episode: CalendarEpisode, dict: Dictionary): RowMenu {
-  return {
-    label: interpolate(dict.calendar.moreActions, { title: episode.showTitle }),
-    items: [
-      {
-        id: 'open',
-        label: dict.calendar.openShow,
-        icon: ExternalLink,
-        href: mediaRoute('show', episode.showSlug),
-      },
-    ],
-  };
-}
-
 export const CalendarEpisodeItem = memo(function CalendarEpisodeItem({
   episode,
 }: {
@@ -143,7 +121,6 @@ export const CalendarEpisodeItem = memo(function CalendarEpisodeItem({
         imageUrl={tmdbPosterUrl(episode.posterPath, 'w185')}
         status={<EpisodeStatus episode={episode} />}
         action={<EpisodeActionButton episode={episode} action={action} />}
-        menu={episodeMenu(episode, dict)}
       />
     </li>
   );
