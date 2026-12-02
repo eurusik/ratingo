@@ -4,7 +4,7 @@ import { ExternalLink, Pause, Trash2, X } from 'lucide-react';
 import { pluralize } from '@ratingo/web-core/lib';
 import { episodeCode } from '@/entities/episode';
 import { ReminderToggle } from '@/features/media-reminder';
-import { mediaRoute } from '@/shared/config';
+import { mediaRoute, SERVICE_TIME_ZONE } from '@/shared/config';
 import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
 import { MediaRow, RowCheckButton, RowStatus, type RowMenu } from '@/shared/ui';
 import { daysFromToday } from '../model/episode-days';
@@ -31,9 +31,11 @@ function relativeDay(airDate: string | undefined, now: number, locale: string): 
 }
 
 function shortDate(isoDate: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(
-    new Date(isoDate),
-  );
+  return new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    timeZone: SERVICE_TIME_ZONE,
+  }).format(new Date(isoDate));
 }
 
 function useWatchingMenu(title: LibraryTitle, actions: LibraryActions): RowMenu {
@@ -140,20 +142,26 @@ export function NextEpisodeRow({ row, actions }: Omit<RowProps<NextRow>, 'now'>)
       imageUrl={title.imageUrl}
       identity={code ?? identityOf(title, dict)}
       status={
-        <RowStatus>
-          {interpolate(pluralize(remaining, dict.my.watching.remaining, locale), {
-            count: remaining,
-          })}
-        </RowStatus>
+        remaining > 0 ? (
+          <RowStatus>
+            {interpolate(pluralize(remaining, dict.my.watching.remaining, locale), {
+              count: remaining,
+            })}
+          </RowStatus>
+        ) : null
       }
-      progress={{
-        value: Math.min(row.watched, row.total),
-        max: row.total,
-        label: interpolate(dict.my.watching.progressLabel, {
-          watched: row.watched,
-          total: row.total,
-        }),
-      }}
+      progress={
+        row.total > 0
+          ? {
+              value: Math.min(row.watched, row.total),
+              max: row.total,
+              label: interpolate(dict.my.watching.progressLabel, {
+                watched: row.watched,
+                total: row.total,
+              }),
+            }
+          : undefined
+      }
       action={
         episodeId && code ? (
           <EpisodeCheck title={title} episodeId={episodeId} code={code} actions={actions} />

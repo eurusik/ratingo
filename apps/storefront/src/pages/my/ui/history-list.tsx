@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ExternalLink, Star, Trash2 } from 'lucide-react';
 import { pluralize } from '@ratingo/web-core/lib';
 import { IMPORT_ROUTE, mediaRoute } from '@/shared/config';
-import { interpolate, useTranslation, type Locale } from '@/shared/i18n';
+import { interpolate, useTranslation, type Dictionary, type Locale } from '@/shared/i18n';
 import { isSearchQuery, useClientNow, useRevealedRows } from '@/shared/lib';
 import {
   EmptyState,
@@ -93,24 +93,37 @@ function HistoryRowItem({ row, actions }: { row: HistoryRow; actions: LibraryAct
   );
 }
 
-function DayHeader({ day, now }: { day: HistoryDay; now: number }) {
-  const { dict, locale } = useTranslation();
-  const { label, date } = dayHeading(day.key, now, locale, dict);
-  const summary = [
+function daySummary(day: HistoryDay, dict: Dictionary, locale: Locale): string {
+  const movies =
     day.movies > 0
       ? interpolate(pluralize(day.movies, dict.my.history.movieCount, locale), {
           count: day.movies,
         })
-      : undefined,
+      : undefined;
+  const shows =
     day.shows > 0
       ? interpolate(pluralize(day.shows, dict.my.watching.showCount, locale), { count: day.shows })
-      : undefined,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+      : undefined;
+  return [movies, shows].filter(Boolean).join(' · ');
+}
+
+interface DayHeaderProps {
+  id: string;
+  day: HistoryDay;
+  now: number;
+  isPartial: boolean;
+}
+
+function DayHeader({ id, day, now, isPartial }: DayHeaderProps) {
+  const { dict, locale } = useTranslation();
+  const { label, date } = dayHeading(day.key, now, locale, dict);
+  const summary = isPartial ? null : daySummary(day, dict, locale);
 
   return (
-    <h4 className="mt-2.5 mb-0.5 flex items-baseline justify-between gap-2 border-b border-separator pb-1.5 text-[13px] font-semibold text-muted md:text-sm">
+    <h4
+      id={id}
+      className="mt-2.5 mb-0.5 flex items-baseline justify-between gap-2 border-b border-separator pb-1.5 text-[13px] font-semibold text-muted md:text-sm"
+    >
       <span className="flex items-baseline gap-2">
         <span className="text-[15px] font-extrabold text-foreground md:text-base">{label}</span>
         <span>{date}</span>
@@ -173,6 +186,8 @@ export function HistoryList({ actions }: { actions: LibraryActions }) {
   const total = counts?.completed ?? history.rows.length;
   const months = groupByMonth(history.rows);
   const lastMonth = months.at(-1)?.key;
+  const lastDay = months.at(-1)?.days.at(-1)?.key;
+  const hasMorePages = history.more.hasMore;
   const renderResults = () => {
     if (history.isSearching && search.isPending) return <RowsSkeleton action="pill" />;
     if (history.isSearching && search.isError) {
@@ -190,7 +205,7 @@ export function HistoryList({ actions }: { actions: LibraryActions }) {
       <section key={month.key} aria-labelledby={`month-${month.key}`}>
         <SectionTitle id={`month-${month.key}`}>
           {monthTitle(month.key, locale)}
-          {month.key === lastMonth && history.more.hasMore ? null : (
+          {month.key === lastMonth && hasMorePages ? null : (
             <span className="text-sm font-semibold text-muted tabular-nums">
               {month.rows.length}
             </span>
@@ -198,8 +213,13 @@ export function HistoryList({ actions }: { actions: LibraryActions }) {
         </SectionTitle>
         {month.days.map((day) => (
           <div key={day.key} className="flex flex-col">
-            <DayHeader day={day} now={now} />
-            <ul className="flex flex-col">
+            <DayHeader
+              id={`day-${day.key}`}
+              day={day}
+              now={now}
+              isPartial={day.key === lastDay && hasMorePages}
+            />
+            <ul aria-labelledby={`day-${day.key}`} className="flex flex-col">
               {day.rows.map((row) => (
                 <li key={row.title.mediaItemId}>
                   <HistoryRowItem row={row} actions={actions} />
