@@ -4,6 +4,7 @@ import { useCallback, useMemo, useRef, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslation } from '@/shared/i18n';
 import { useClientNow } from '@/shared/lib';
+import { StatusBarBackdrop } from '@/shared/ui';
 import { useRememberedFlag } from '../lib/remembered-flag';
 import { dayAnchor } from '../lib/day-anchor';
 import { revealSection } from '../lib/reveal-section';
@@ -19,7 +20,7 @@ import { useStartWatching } from '../model/use-start-watching';
 import { CalendarDaySection } from './calendar-day';
 import { CalendarProvider } from './calendar-context';
 import { CalendarHeader } from './calendar-header';
-import { CALENDAR_LIST, CALENDAR_ROOT, NOTICE_AREA, STATUS_BAR_BACKDROP } from './calendar-layout';
+import { CALENDAR_LIST, CALENDAR_ROOT, NOTICE_AREA } from './calendar-layout';
 import {
   CalendarError,
   EmptyWeekNote,
@@ -158,7 +159,7 @@ export function CalendarView({ today: serverToday }: { today: DateKey }) {
 
   return (
     <div data-calendar-root className={CALENDAR_ROOT}>
-      <div aria-hidden className={STATUS_BAR_BACKDROP} />
+      <StatusBarBackdrop />
       <CalendarHeader
         type={location.type}
         typeHref={(type) => calendarHref({ ...location, type, mode: undefined }, today)}

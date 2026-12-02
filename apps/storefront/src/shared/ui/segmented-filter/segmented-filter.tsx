@@ -6,6 +6,9 @@ import { FadingScrollRow } from '../edge-fade/fading-scroll-row';
 
 const SELECTED_OPTION = '[aria-checked="true"]';
 
+const PROMINENT_OPTION =
+  'border border-border [--toggle-button-bg:transparent] [--toggle-button-bg-hover:color-mix(in_srgb,var(--default)_60%,transparent)] [--toggle-button-bg-pressed:var(--default)] [--toggle-button-bg-selected:var(--accent)] [--toggle-button-bg-selected-hover:var(--accent-hover)] [--toggle-button-bg-selected-pressed:var(--accent-hover)] [--toggle-button-fg-selected:var(--accent-foreground)] data-[selected=true]:border-accent';
+
 interface SegmentedFilterOption<T extends string> {
   id: T;
   label: string;
@@ -20,7 +23,7 @@ interface SegmentedFilterProps<T extends string> {
   descriptionId?: string;
   isDisabled?: boolean;
   isScrollable?: boolean;
-  isFullWidth?: boolean;
+  isProminent?: boolean;
   className?: string;
 }
 
@@ -32,7 +35,7 @@ export function SegmentedFilter<T extends string>({
   descriptionId,
   isDisabled,
   isScrollable,
-  isFullWidth,
+  isProminent,
   className,
 }: SegmentedFilterProps<T>) {
   const onSelectionChange = (keys: Set<Key>) => {
@@ -47,8 +50,7 @@ export function SegmentedFilter<T extends string>({
       aria-describedby={descriptionId}
       selectionMode="single"
       disallowEmptySelection
-      isDetached={!isFullWidth}
-      fullWidth={isFullWidth}
+      isDetached
       isDisabled={isDisabled}
       size="sm"
       selectedKeys={[value]}
@@ -60,8 +62,8 @@ export function SegmentedFilter<T extends string>({
           key={option.id}
           id={option.id}
           className={cn(
-            'min-h-tap shrink-0 gap-1.5 px-4',
-            isFullWidth ? 'flex-1 font-semibold' : 'rounded-full',
+            'min-h-tap shrink-0 gap-1.5 rounded-full px-4',
+            isProminent && PROMINENT_OPTION,
           )}
         >
           {option.label}

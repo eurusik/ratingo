@@ -29,10 +29,6 @@ export function formatDay(locale: Locale, key: DateKey, style: DayFormat): strin
   return dateFormat(locale, DAY_FORMATS[style]).format(utcMidnight(key));
 }
 
-function isSameMonth(left: DateKey, right: DateKey): boolean {
-  return left.slice(0, 7) === right.slice(0, 7);
-}
-
 function isSameYear(left: DateKey, right: DateKey): boolean {
   return left.slice(0, 4) === right.slice(0, 4);
 }
@@ -49,11 +45,11 @@ export function formatWeekSpan(locale: Locale, weekStart: DateKey): string {
   return `${dayMonth.format(start)} – ${dayMonth.format(end)}`;
 }
 
-export function formatWeekMonths(locale: Locale, weekStart: DateKey): string {
-  const { start, end, weekEnd } = weekBounds(weekStart);
-  const month = dateFormat(locale, { month: 'short', timeZone: 'UTC' });
-  if (isSameMonth(weekStart, weekEnd)) return month.format(start);
-  return `${month.format(start)}–${month.format(end)}`;
+const MIDWEEK_OFFSET = 3;
+
+export function formatWeekMonth(locale: Locale, weekStart: DateKey): string {
+  const midweek = utcMidnight(addDays(weekStart, MIDWEEK_OFFSET));
+  return dateFormat(locale, { month: 'short', timeZone: 'UTC' }).format(midweek);
 }
 
 export function formatWeeksAway(locale: Locale, weeks: number): string {
