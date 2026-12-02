@@ -1,5 +1,16 @@
 type FetchMany<V> = (ids: string[]) => Promise<Record<string, V>>;
 
+const BATCH_WINDOW_MS = 10;
+
+function isPageHidden(): boolean {
+  return typeof document !== 'undefined' && document.visibilityState === 'hidden';
+}
+
+function scheduleFlush(flush: () => void): void {
+  if (isPageHidden()) queueMicrotask(flush);
+  else setTimeout(flush, BATCH_WINDOW_MS);
+}
+
 interface Waiter<V> {
   resolve: (value: V | undefined) => void;
   reject: (reason: unknown) => void;
@@ -39,7 +50,7 @@ export function createBatchLoader<V>(
   return {
     load(id) {
       return new Promise((resolve, reject) => {
-        if (queue.size === 0) queueMicrotask(flush);
+        if (queue.size === 0) scheduleFlush(flush);
         queue.set(id, [...(queue.get(id) ?? []), { resolve, reject }]);
       });
     },

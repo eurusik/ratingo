@@ -94,6 +94,78 @@ describe('ApiErrorReporter', () => {
     });
   });
 
+  it('reports one failed batch once, however many queries share its error', async () => {
+    const { queryClient } = setup();
+    const failure = new Error('timed out');
+    failure.name = 'TimeoutError';
+
+    await settle(
+      Promise.all(
+        ['a', 'b', 'c'].map((id) =>
+          queryClient.fetchQuery({
+            queryKey: ['library', 'save-status', id],
+            queryFn: () => Promise.reject(failure),
+          }),
+        ),
+      ),
+    );
+
+    expect(window.gtag).toHaveBeenCalledTimes(1);
+    expect(window.gtag).toHaveBeenCalledWith('event', 'app_error', {
+      kind: 'query',
+      area: 'library.save-status',
+      code: 'TIMEOUT',
+    });
+  });
+
+  it('names network failures and keeps the status of responses that were not ours', async () => {
+    const { queryClient } = setup();
+    const gateway = Object.assign(new Error('Bad Gateway'), {
+      name: 'HTTPError',
+      response: { status: 502 },
+    });
+
+    await settle(
+      queryClient.fetchQuery({
+        queryKey: ['catalog', 'trending'],
+        queryFn: () => Promise.reject(new TypeError('Failed to fetch')),
+      }),
+    );
+    await settle(
+      queryClient.fetchQuery({
+        queryKey: ['catalog', 'show', 'andor'],
+        queryFn: () => Promise.reject(gateway),
+      }),
+    );
+
+    expect(window.gtag).toHaveBeenNthCalledWith(1, 'event', 'app_error', {
+      kind: 'query',
+      area: 'catalog.trending',
+      code: 'NETWORK',
+    });
+    expect(window.gtag).toHaveBeenNthCalledWith(2, 'event', 'app_error', {
+      kind: 'query',
+      area: 'catalog.show',
+      status: 502,
+    });
+  });
+
+  it('leaves a type error from our own code without a network code', async () => {
+    const { queryClient } = setup();
+
+    await settle(
+      queryClient.fetchQuery({
+        queryKey: ['library', 'save-status', 'andor'],
+        queryFn: () => Promise.reject(new TypeError('Cannot read properties of undefined')),
+      }),
+    );
+
+    expect(window.gtag).toHaveBeenCalledWith('event', 'app_error', {
+      kind: 'query',
+      area: 'library.save-status',
+    });
+  });
+
   it('ignores unauthorized responses', async () => {
     const { queryClient } = setup();
 
