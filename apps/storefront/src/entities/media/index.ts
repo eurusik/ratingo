@@ -5,6 +5,7 @@ export {
   type MediaSummary,
   type TrendingMedia,
 } from './model/media';
+export { mediaIdentity } from './model/media-identity';
 export { toGridMedia, type GridMedia } from './model/grid-media';
 export { formatReleaseBadge, formatReleaseDate } from './model/release-label';
 export { ratingVerdict, VERDICT_TONES, type RatingVerdict } from './model/score';

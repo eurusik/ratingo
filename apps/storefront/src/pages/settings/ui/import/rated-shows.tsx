@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Button, Skeleton } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 import { Check } from 'lucide-react';
+import { mediaIdentity } from '@/entities/media';
 import { interpolate, interpolateNodes, useTranslation } from '@/shared/i18n';
 import { MEDIA_ROW_POSTER, MediaRow, RowStatus } from '@/shared/ui';
 import type { MediaImportResult } from '@/shared/api';
@@ -62,7 +63,7 @@ function ShowRow({ show, mark, isBusy, onToggle }: ShowRowProps) {
     <li>
       <MediaRow
         title={show.title}
-        identity={[dict.media.type.show, show.year].filter(Boolean).join(' · ')}
+        identity={mediaIdentity({ type: 'show', year: show.year }, dict)}
         imageUrl={show.imageUrl}
         status={meta ? <RowStatus>{meta}</RowStatus> : null}
         action={

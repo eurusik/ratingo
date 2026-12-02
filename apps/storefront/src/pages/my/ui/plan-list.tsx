@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Dropdown, Label, type Key } from '@heroui/react';
 import { ArrowUpDown, CheckCheck, ExternalLink, ListPlus, Trash2 } from 'lucide-react';
-import { ScoreVerdict } from '@/entities/media';
+import { mediaIdentity, ScoreVerdict } from '@/entities/media';
 import { BROWSE_ROUTE, mediaRoute, showPickRoute } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { isSearchQuery, matchesSearch, useClientNow, useRevealedRows } from '@/shared/lib';
@@ -22,7 +22,6 @@ import {
 import type { LibraryActions } from '../model/library-actions';
 import { useIsMovedOut } from '../model/library-moves';
 import { usePlanList } from '../model/library-queries';
-import { identityOf } from '../model/library-title';
 import {
   PLAN_SORTS,
   TYPE_FILTERS,
@@ -120,7 +119,7 @@ function PlanRowItem({
       title={title.title}
       imageUrl={title.imageUrl}
       isEager={isEager}
-      identity={identityOf(title, dict)}
+      identity={mediaIdentity(title, dict)}
       status={title.score === undefined ? null : <ScoreVerdict score={title.score} />}
       action={
         isMovie ? (

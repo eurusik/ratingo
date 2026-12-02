@@ -1,5 +1,4 @@
 import type { MediaType, SavedItem, UserMediaState } from '@/shared/api';
-import type { Dictionary } from '@/shared/i18n';
 import { scoreFromPercent, yearFromDate } from '@/shared/lib';
 
 export interface LibraryTitle {
@@ -26,8 +25,4 @@ export function titleOf(mediaItemId: string, summary: Summary): LibraryTitle {
     releaseDate: summary.releaseDate ?? undefined,
     score: scoreFromPercent(summary.qualityScore),
   };
-}
-
-export function identityOf(title: LibraryTitle, dict: Dictionary): string {
-  return [dict.media.type[title.type], title.year].filter(Boolean).join(' · ');
 }

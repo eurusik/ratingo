@@ -1,13 +1,10 @@
 import type { Dictionary, Locale } from '@/shared/i18n';
+import { capitalizeFirst } from '@/shared/lib';
 import { dayKey } from './history-months';
 
 export interface DayHeading {
   label: string;
   date: string;
-}
-
-export function capitalize(text: string, locale: Locale): string {
-  return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
 }
 
 function daysBefore(now: number, days: number): Date {
@@ -38,7 +35,10 @@ export function dayHeading(key: string, now: number, locale: Locale, dict: Dicti
     };
   }
   return {
-    label: capitalize(new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(date), locale),
+    label: capitalizeFirst(
+      new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(date),
+      locale,
+    ),
     date: new Intl.DateTimeFormat(locale, shortDate).format(date),
   };
 }

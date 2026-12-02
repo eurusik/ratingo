@@ -3,13 +3,14 @@
 import { ExternalLink, Pause, Trash2, X } from 'lucide-react';
 import { pluralize } from '@ratingo/web-core/lib';
 import { episodeCode } from '@/entities/episode';
+import { mediaIdentity } from '@/entities/media';
 import { ReminderToggle } from '@/features/media-reminder';
 import { mediaRoute, SERVICE_TIME_ZONE } from '@/shared/config';
 import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
 import { MediaRow, RowCheckButton, RowStatus, type RowMenu } from '@/shared/ui';
 import { daysFromToday } from '../model/episode-days';
 import type { LibraryActions } from '../model/library-actions';
-import { identityOf, type LibraryTitle } from '../model/library-title';
+import { type LibraryTitle } from '../model/library-title';
 import {
   remainingEpisodes,
   type FreshRow,
@@ -140,7 +141,7 @@ export function NextEpisodeRow({ row, actions }: Omit<RowProps<NextRow>, 'now'>)
       href={mediaRoute(title.type, title.slug)}
       title={title.title}
       imageUrl={title.imageUrl}
-      identity={code ?? identityOf(title, dict)}
+      identity={code ?? mediaIdentity(title, dict)}
       status={
         remaining > 0 ? (
           <RowStatus>
@@ -185,7 +186,7 @@ export function WaitingRowItem({ row, actions, now }: RowProps<WaitingRow>) {
       href={mediaRoute(title.type, title.slug)}
       title={title.title}
       imageUrl={title.imageUrl}
-      identity={episode ? codeOf(episode, dict) : identityOf(title, dict)}
+      identity={episode ? codeOf(episode, dict) : mediaIdentity(title, dict)}
       status={date ? <RowStatus>{interpolate(dict.my.watching.nextOn, { date })}</RowStatus> : null}
       action={
         <ReminderToggle look="row" media={{ mediaItemId: title.mediaItemId, title: title.title }} />

@@ -1,11 +1,11 @@
 'use client';
 
 import { ExternalLink, Trash2, Undo2, X } from 'lucide-react';
+import { mediaIdentity } from '@/entities/media';
 import { mediaRoute } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { MediaRow, RowTextButton, type RowMenuItem } from '@/shared/ui';
 import type { LibraryActions } from '../model/library-actions';
-import { identityOf } from '../model/library-title';
 import type { ShelfRow } from '../model/watching-filters';
 
 export function ShelfRowItem({ row, actions }: { row: ShelfRow; actions: LibraryActions }) {
@@ -34,7 +34,7 @@ export function ShelfRowItem({ row, actions }: { row: ShelfRow; actions: Library
       href={mediaRoute(title.type, title.slug)}
       title={title.title}
       imageUrl={title.imageUrl}
-      identity={identityOf(title, dict)}
+      identity={mediaIdentity(title, dict)}
       action={
         <RowTextButton
           label={interpolate(

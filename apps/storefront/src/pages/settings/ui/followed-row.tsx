@@ -1,3 +1,4 @@
+import { mediaIdentity } from '@/entities/media';
 import { mediaRoute } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { capitalizeFirst } from '@/shared/lib';
@@ -28,7 +29,7 @@ export function FollowedRow({ title, onUnfollow }: FollowedRowProps) {
     <MediaRow
       href={mediaRoute(title.type, title.slug)}
       title={title.title}
-      identity={[copy.types[title.type], title.year].filter(Boolean).join(' · ')}
+      identity={mediaIdentity(title, dict)}
       imageUrl={title.imageUrl}
       status={<RowStatus>{status}</RowStatus>}
       action={

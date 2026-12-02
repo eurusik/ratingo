@@ -433,7 +433,6 @@
     "settingsShort": "What to notify",
     "back": "Back",
     "loadMore": "Show more",
-    "markReadLabel": "Mark as read: {title}",
     "moreLabel": "More actions: {title}",
     "unreadBadge": "{count} unread",
     "failedTitle": "Couldn't load notifications"
@@ -1399,10 +1398,6 @@
       "unfollowFailed": "Couldn't change that. Try again.",
       "undo": "Undo",
       "failed": "Couldn't load what you follow",
-      "types": {
-        "movie": "Movie",
-        "show": "Show"
-      },
       "triggers": {
         "release": "release",
         "new_season": "new season",

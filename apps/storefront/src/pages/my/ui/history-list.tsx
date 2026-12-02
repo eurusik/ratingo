@@ -5,7 +5,8 @@ import { ExternalLink, Star, Trash2 } from 'lucide-react';
 import { pluralize } from '@ratingo/web-core/lib';
 import { IMPORT_ROUTE, mediaRoute } from '@/shared/config';
 import { interpolate, useTranslation, type Dictionary, type Locale } from '@/shared/i18n';
-import { isSearchQuery, useClientNow, useRevealedRows } from '@/shared/lib';
+import { mediaIdentity } from '@/entities/media';
+import { capitalizeFirst, isSearchQuery, useClientNow, useRevealedRows } from '@/shared/lib';
 import {
   EmptyState,
   ListSearch,
@@ -18,14 +19,13 @@ import { useLibraryCounts } from '@/entities/library';
 import type { LibraryActions } from '../model/library-actions';
 import { useIsMovedOut } from '../model/library-moves';
 import { useHistoryPages, useHistorySearch } from '../model/library-queries';
-import { capitalize, dayHeading } from '../model/history-day-heading';
+import { dayHeading } from '../model/history-day-heading';
 import {
   groupByMonth,
   matchesQuery,
   type HistoryDay,
   type HistoryRow,
 } from '../model/history-months';
-import { identityOf } from '../model/library-title';
 import { TYPE_FILTERS, matchesType, type TypeFilter } from '../model/plan-order';
 import {
   EmptyList,
@@ -44,7 +44,7 @@ function monthTitle(key: string, locale: Locale): string {
     month: 'long',
     ...(isThisYear ? {} : { year: 'numeric' }),
   }).format(date);
-  return capitalize(title, locale);
+  return capitalizeFirst(title, locale);
 }
 
 function HistoryRowItem({ row, actions }: { row: HistoryRow; actions: LibraryActions }) {
@@ -65,7 +65,7 @@ function HistoryRowItem({ row, actions }: { row: HistoryRow; actions: LibraryAct
       href={href}
       title={title.title}
       imageUrl={title.imageUrl}
-      identity={identityOf(title, dict)}
+      identity={mediaIdentity(title, dict)}
       action={
         <RatingPicker
           title={title}
