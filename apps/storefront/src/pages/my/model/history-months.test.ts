@@ -1,8 +1,13 @@
 import fc from 'fast-check';
 import type { UserMediaState } from '@/shared/api';
-import { groupByMonth, matchesQuery, toHistoryRows } from './history-months';
+import { groupByDay, groupByMonth, matchesQuery, toHistoryRows } from './history-months';
 
-function watched(id: string, title: string, updatedAt: string): UserMediaState {
+function watched(
+  id: string,
+  title: string,
+  updatedAt: string,
+  type: 'movie' | 'show' = 'movie',
+): UserMediaState {
   return {
     id,
     userId: 'user',
@@ -14,7 +19,7 @@ function watched(id: string, title: string, updatedAt: string): UserMediaState {
     stateImplied: false,
     createdAt: updatedAt,
     updatedAt,
-    mediaSummary: { id, type: 'movie', title, slug: id, poster: null },
+    mediaSummary: { id, type, title, slug: id, poster: null },
   };
 }
 
@@ -46,6 +51,52 @@ describe('history months', () => {
             dates.map((date, index) => watched(String(index), 'x', date.toISOString())),
           );
           expect(groupByMonth(rows).flatMap((month) => month.rows)).toEqual(rows);
+        },
+      ),
+    );
+  });
+
+  it('splits a month into the days titles were watched, counting movies and shows', () => {
+    const rows = toHistoryRows([
+      watched('a', 'Конклав', '2026-12-01T18:00:00'),
+      watched('b', 'Ведмідь', '2026-12-01T09:00:00', 'show'),
+      watched('c', 'Фолаут', '2026-12-01T08:00:00', 'show'),
+      watched('d', 'Анора', '2026-11-28T21:00:00'),
+    ]);
+    expect(
+      groupByMonth(rows).map((month) =>
+        month.days.map((day) => [day.key, day.rows.length, day.movies, day.shows]),
+      ),
+    ).toEqual([[['2026-12-01', 3, 1, 2]], [['2026-11-28', 1, 1, 0]]]);
+  });
+
+  it('keeps every row of a month in exactly one of its days, all on the same date', () => {
+    fc.assert(
+      fc.property(
+        fc.array(
+          fc.record({
+            date: fc.date({
+              min: new Date('2020-01-01'),
+              max: new Date('2030-01-01'),
+              noInvalidDate: true,
+            }),
+            isShow: fc.boolean(),
+          }),
+        ),
+        (entries) => {
+          const rows = toHistoryRows(
+            entries.map(({ date, isShow }, index) =>
+              watched(String(index), 'x', date.toISOString(), isShow ? 'show' : 'movie'),
+            ),
+          );
+          for (const month of groupByMonth(rows)) {
+            expect(month.days.flatMap((day) => day.rows)).toEqual(month.rows);
+          }
+          for (const day of groupByDay(rows)) {
+            expect(day.movies + day.shows).toBe(day.rows.length);
+            const dates = new Set(day.rows.map((row) => new Date(row.watchedAt).toDateString()));
+            expect(dates.size).toBe(1);
+          }
         },
       ),
     );
