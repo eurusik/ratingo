@@ -38,6 +38,27 @@ export function RowStatus({
   );
 }
 
+type RowEventTone = 'accent' | 'warning' | 'inverse';
+
+const EVENT_TONE_CLASS: Record<RowEventTone, string> = {
+  accent: 'bg-accent text-accent-foreground',
+  warning: 'bg-warning text-warning-foreground',
+  inverse: 'bg-foreground text-background',
+};
+
+export function RowEvent({ tone, children }: { tone: RowEventTone; children: ReactNode }) {
+  return (
+    <span
+      className={cn(
+        'inline-flex h-5.5 items-center self-start rounded-[7px] px-2 text-[11px] font-extrabold tracking-[0.3px] uppercase',
+        EVENT_TONE_CLASS[tone],
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
 interface RowProgress {
   value: number;
   max: number;

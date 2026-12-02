@@ -30,6 +30,7 @@ export {
   MEDIA_ROW_POSTER,
   MediaRow,
   RowCheckButton,
+  RowEvent,
   RowStatus,
   RowTextButton,
   type RowMenu,

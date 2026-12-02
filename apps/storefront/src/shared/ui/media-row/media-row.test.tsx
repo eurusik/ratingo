@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { ExternalLink, Pause, Trash2 } from 'lucide-react';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
-import { MediaRow, RowStatus } from './media-row';
+import { MediaRow, RowEvent, RowStatus } from './media-row';
+import { RowCheckButton } from './row-buttons';
 import type { RowMenu } from './row-menu-item';
 
 const uk = getDictionary('uk');
@@ -59,5 +60,32 @@ describe('MediaRow', () => {
     expect(remove).toHaveBeenCalledTimes(1);
     expect(pause).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('puts an event chip on the status line inside the title link', () => {
+    render(
+      <I18nProvider locale="uk" dictionary={uk}>
+        <MediaRow
+          href="/shows/the-bear"
+          title="Ведмідь"
+          identity="С3 · Е10"
+          status={<RowEvent tone="warning">Фінал сезону</RowEvent>}
+        />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByRole('link')).toHaveTextContent('Фінал сезону');
+  });
+});
+
+describe('RowCheckButton', () => {
+  it('reports its checked state to assistive tech', () => {
+    const onCheck = jest.fn();
+    render(<RowCheckButton label="Позначити переглянутою" isChecked onCheck={onCheck} />);
+
+    const button = screen.getByRole('button', { name: 'Позначити переглянутою' });
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(button);
+    expect(onCheck).toHaveBeenCalledTimes(1);
   });
 });
