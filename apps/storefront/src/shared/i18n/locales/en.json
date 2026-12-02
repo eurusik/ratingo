@@ -412,33 +412,21 @@
       "week": "This week",
       "earlier": "Earlier"
     },
-    "kinds": {
-      "release": "Out now",
-      "on_streaming": "Out now",
-      "new_season": "New season",
-      "new_episode": "New episode",
-      "status_changed": "Release date",
-      "premiere": "Premiere"
-    },
-    "text": {
-      "release": "{title} is now in cinemas",
-      "release_us": "{title} is out in the US",
-      "release_world": "{title} has its world premiere",
-      "on_streaming": "{title} is out on digital",
-      "on_streaming_us": "{title} is out on digital in the US",
-      "new_season": "{title} is back with season {season}",
-      "new_season_unknown": "{title} has a new season coming",
-      "new_episode": "{title}: episode {code} is out",
-      "premiere": "{title}: the series premiere is out",
-      "premiere_batch": "{title}: premiere, episodes 1–{last} are out",
-      "status_changed": "{title}: release date announced",
-      "status_changed_show": "{title}: premiere date announced"
-    },
-    "sub": {
-      "fromPlan": "From your Want to watch",
+    "status": {
+      "release": "Now in cinemas",
+      "release_us": "Out in the US",
+      "release_world": "World premiere",
+      "on_streaming": "Out on digital",
+      "on_streaming_us": "Out on digital in the US",
+      "new_season": "Season {season} is back",
+      "new_season_unknown": "New season coming",
+      "new_episode": "Episode {code} is out",
+      "premiere": "Series premiere",
+      "premiere_batch": "Premiere: episodes 1–{last}",
+      "status_changed": "Release date announced",
+      "status_changed_show": "Premiere date announced",
       "airDate": "Out {date}",
-      "premiereDate": "Premieres {date}",
-      "remind": "We'll remind you on release day"
+      "premiereDate": "Premieres {date}"
     },
     "footnote": "New episodes of what you watch live in My. You can turn on notifications for them in settings.",
     "settings": "Choose what to notify in settings",
@@ -446,6 +434,7 @@
     "back": "Back",
     "loadMore": "Show more",
     "markReadLabel": "Mark as read: {title}",
+    "moreLabel": "More actions: {title}",
     "unreadBadge": "{count} unread",
     "failedTitle": "Couldn't load notifications"
   },

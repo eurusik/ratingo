@@ -67,6 +67,7 @@ interface RowProgress {
 
 interface MediaRowProps {
   href: string;
+  onOpen?: () => void;
   title: string;
   identity: string;
   imageUrl?: string;
@@ -79,6 +80,7 @@ interface MediaRowProps {
 
 function RowBody({
   href,
+  onOpen,
   title,
   identity,
   imageUrl,
@@ -92,6 +94,7 @@ function RowBody({
     <div className="group/row flex items-center gap-3 py-1.5 md:gap-3.5 md:py-2">
       <Link
         href={href}
+        onClick={onOpen}
         className="flex min-w-0 flex-1 items-center gap-3.5 rounded-xl text-foreground no-underline outline-none [-webkit-touch-callout:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus md:gap-4.5"
       >
         <MediaRowPoster imageUrl={imageUrl} isEager={isEager} />
