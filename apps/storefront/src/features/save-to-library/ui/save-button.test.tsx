@@ -178,7 +178,7 @@ describe('SaveButton', () => {
     expect(
       await screen.findByText('Не вдалося оновити збережене. Спробуй ще раз.'),
     ).toBeInTheDocument();
-    expect(button).toHaveAttribute('aria-pressed', 'false');
+    await waitFor(() => expect(button).toHaveAttribute('aria-pressed', 'false'));
   });
 
   it('asks a guest to sign in and saves once signed in', async () => {
