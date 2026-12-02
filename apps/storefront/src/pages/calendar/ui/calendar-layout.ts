@@ -70,7 +70,8 @@ export const DAY_HEADER =
 
 export const DAY_LABEL_TEXT = 'text-[15px] font-extrabold md:text-base';
 
-export const RELEASE_LIST = 'flex flex-col md:grid md:grid-cols-2 md:gap-x-12';
+export const RELEASE_LIST =
+  'flex flex-col md:grid md:grid-cols-[repeat(auto-fill,minmax(22rem,1fr))] md:gap-x-10';
 
 export const MORE_MOVIES_TEXT = 'pt-2.5 text-sm text-muted md:pt-3';
 
