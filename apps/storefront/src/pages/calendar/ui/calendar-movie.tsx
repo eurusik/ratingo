@@ -1,11 +1,10 @@
 'use client';
 
 import { memo } from 'react';
-import { ExternalLink } from 'lucide-react';
 import { SaveButton } from '@/features/save-to-library';
 import type { CalendarMovie } from '@/shared/api';
 import { mediaRoute } from '@/shared/config';
-import { interpolate, useTranslation } from '@/shared/i18n';
+import { useTranslation } from '@/shared/i18n';
 import { capitalizeFirst } from '@/shared/lib';
 import { MediaRow, RowStatus } from '@/shared/ui';
 import { useCalendarContext } from './calendar-context';
@@ -40,10 +39,6 @@ export const CalendarMovieItem = memo(function CalendarMovieItem({
             />
           ) : null
         }
-        menu={{
-          label: interpolate(dict.calendar.moreActions, { title: movie.title }),
-          items: [{ id: 'open', label: dict.calendar.openMovie, icon: ExternalLink, href }],
-        }}
       />
     </li>
   );

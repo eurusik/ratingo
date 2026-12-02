@@ -28,6 +28,7 @@ export function NotificationListRow({ item, now, onRead }: NotificationListRowPr
         label: interpolate(dict.notifications.moreLabel, { title }),
         items: [markRead],
         swipe: [markRead],
+        isPhoneOnly: true,
       };
 
   return <NotificationRow item={item} now={now} onOpen={onRead} menu={menu} />;

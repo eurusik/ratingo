@@ -15,4 +15,5 @@ export interface RowMenu {
   items: readonly RowMenuItem[];
   destructive?: RowMenuItem;
   swipe?: readonly RowMenuItem[];
+  isPhoneOnly?: boolean;
 }

@@ -1232,9 +1232,6 @@
     "markWatched": "Позначити переглянутою: {show} {code}",
     "startWatching": "Почати",
     "startWatchingLabel": "Почати дивитись: {show}",
-    "moreActions": "Ще дії: {title}",
-    "openShow": "Відкрити серіал",
-    "openMovie": "Відкрити фільм",
     "startedWatching": "«{show}» тепер у «Дивлюсь»",
     "startFailed": "Не вдалося додати серіал. Спробуй ще раз.",
     "notice": {

@@ -12,8 +12,10 @@ import { RowMenuDropdown } from './row-menu';
 import type { RowMenu } from './row-menu-item';
 import { RowSheet } from './row-sheet';
 
-const HOVER_REVEAL =
-  'transition-opacity motion-reduce:transition-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/row:opacity-100 [@media(hover:hover)]:group-focus-within/row:opacity-100 [@media(hover:hover)]:has-[[aria-expanded=true]]:opacity-100';
+const ROW_FRAME = 'flex items-center gap-3 py-1.5 md:gap-3.5 md:py-2';
+
+const DESKTOP_ROW_HOVER =
+  'md:-mx-3 md:rounded-2xl md:px-3 md:transition-colors md:hover:bg-foreground/10 motion-reduce:transition-none';
 
 const ROW_TEXT = 'flex min-w-0 flex-1 items-center gap-3.5 text-foreground md:gap-4.5';
 
@@ -119,7 +121,7 @@ function RowBody({
   );
 
   return (
-    <div className="group/row flex items-center gap-3 py-1.5 md:gap-3.5 md:py-2">
+    <div className={cn(ROW_FRAME, href && DESKTOP_ROW_HOVER)}>
       {href ? (
         <Link
           href={href}
@@ -153,12 +155,14 @@ export function MediaRow({ menu, ...row }: MediaRowProps) {
   };
   const moreButton = (
     <>
-      <span className={cn('flex max-md:hidden', HOVER_REVEAL)}>
-        <RowMenuDropdown
-          label={menu.label}
-          items={menu.destructive ? [...menu.items, menu.destructive] : menu.items}
-        />
-      </span>
+      {menu.isPhoneOnly ? null : (
+        <span className="flex max-md:hidden">
+          <RowMenuDropdown
+            label={menu.label}
+            items={menu.destructive ? [...menu.items, menu.destructive] : menu.items}
+          />
+        </span>
+      )}
       <Button
         isIconOnly
         variant="ghost"

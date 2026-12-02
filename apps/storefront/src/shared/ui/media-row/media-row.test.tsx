@@ -73,6 +73,18 @@ describe('MediaRow', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
+  it('leaves the desktop menu out when the menu is for phones only', () => {
+    renderRow({
+      label: 'Ще дії: Ведмідь',
+      items: [{ id: 'read', label: 'Позначити прочитаним', icon: Pause, onAction: jest.fn() }],
+      isPhoneOnly: true,
+    });
+
+    const menuButtons = screen.getAllByRole('button', { name: 'Ще дії: Ведмідь' });
+    expect(menuButtons).toHaveLength(1);
+    expect(menuButtons[0]).not.toHaveAttribute('aria-haspopup');
+  });
+
   it('puts an event chip on the status line inside the title link', () => {
     render(
       <I18nProvider locale="uk" dictionary={uk}>

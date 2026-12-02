@@ -39,7 +39,10 @@ export function SwipeableRow({ actions, children, className, onLongPress }: Swip
   }, [hasLongPress]);
 
   return (
-    <div ref={rowRef} className={`group relative overflow-hidden ${className ?? ''}`}>
+    <div
+      ref={rowRef}
+      className={`group relative overflow-hidden md:overflow-visible ${className ?? ''}`}
+    >
       <div
         ref={actionsRef}
         className="invisible absolute inset-y-0 right-0 flex [transition:visibility_0s_linear_0.4s] group-data-[dragging]:visible group-data-[dragging]:[transition:none] group-data-[open]:visible group-data-[open]:[transition:none]"
