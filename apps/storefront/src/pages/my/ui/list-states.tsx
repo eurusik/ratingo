@@ -9,19 +9,18 @@ import type { MainLibraryList } from '@/entities/library';
 import {
   EMPTY_STATE_ACTION,
   EmptyState,
-  LIST_ROW_FRAME,
+  MEDIA_ROW_POSTER,
   STICKY_TOOLBAR,
   SectionError,
 } from '@/shared/ui';
 
 const SKELETON_ROWS = 10;
 
-type RowAction = 'check' | 'pill' | 'score' | 'none';
+type RowAction = 'check' | 'pill' | 'none';
 
 const ACTION_SKELETON: Record<Exclude<RowAction, 'none'>, string> = {
   check: 'size-11 rounded-full',
-  pill: 'size-11 rounded-full md:w-24',
-  score: 'h-11 w-18 rounded-full',
+  pill: 'h-11 w-18 rounded-full',
 };
 
 interface RowsSkeletonProps {
@@ -38,20 +37,20 @@ export function RowsSkeleton({
   return (
     <ul aria-hidden className="flex flex-col">
       {Array.from({ length: rows }, (_, index) => (
-        <li
-          key={index}
-          className="flex min-h-[79px] items-center gap-3 py-2 md:min-h-[97px] md:gap-4"
-        >
-          <Skeleton className={cn('shrink-0 rounded-[10px]', LIST_ROW_FRAME)} />
-          <span className="flex flex-1 flex-col gap-2">
-            <Skeleton className="h-4 w-2/5 rounded-md" />
-            <Skeleton className="h-3.5 w-3/5 rounded-md" />
+        <li key={index} className="flex items-center gap-3 py-1.5 md:gap-3.5 md:py-2">
+          <span className="flex min-w-0 flex-1 items-center gap-3.5 md:gap-4.5">
+            <Skeleton className={cn('shrink-0', MEDIA_ROW_POSTER)} />
+            <span className="flex flex-1 flex-col gap-2">
+              <Skeleton className="h-4 w-2/5 rounded-md" />
+              <Skeleton className="h-3.5 w-1/4 rounded-md" />
+              <Skeleton className="h-3.5 w-1/3 rounded-md" />
+            </span>
           </span>
           {action === 'none' ? null : (
             <Skeleton className={cn('shrink-0', ACTION_SKELETON[action])} />
           )}
           {hasMenu ? (
-            <span className="flex size-11 shrink-0 items-center justify-center">
+            <span className="flex size-11 shrink-0 items-center justify-center max-md:hidden">
               <Skeleton className="h-1.5 w-5 rounded-full" />
             </span>
           ) : null}
@@ -71,11 +70,20 @@ function PillsSkeleton({ widths }: { widths: readonly string[] }) {
   );
 }
 
-const SECTION_TITLE_TEXT = 'text-[17px] font-extrabold md:text-lg';
+const SECTION_TITLE_TEXT = 'text-xl font-extrabold md:text-2xl';
+
+function DayHeaderSkeleton() {
+  return (
+    <span className="mt-2.5 mb-0.5 flex items-center justify-between border-b border-separator pb-1.5 text-[15px] md:text-base">
+      <Skeleton className="h-lh w-32 rounded-md" />
+      <Skeleton className="h-3.5 w-24 rounded-md" />
+    </span>
+  );
+}
 
 function SectionTitleSkeleton() {
   return (
-    <span className={cn('flex pt-5 pb-1', SECTION_TITLE_TEXT)}>
+    <span className={cn('flex pt-4 pb-1', SECTION_TITLE_TEXT)}>
       <Skeleton className="h-lh w-36 rounded-md" />
     </span>
   );
@@ -114,7 +122,8 @@ function ListSkeletonBody({ list }: { list: MainLibraryList }) {
         </div>
         <div className="flex flex-col">
           <SectionTitleSkeleton />
-          <RowsSkeleton action="score" />
+          <DayHeaderSkeleton />
+          <RowsSkeleton action="pill" />
         </div>
       </div>
     );
@@ -198,7 +207,7 @@ export function EmptyList({ title, text, action, href }: EmptyListProps) {
 
 export function SectionTitle({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <h3 id={id} className={cn('flex items-center gap-2 pt-5 pb-1', SECTION_TITLE_TEXT)}>
+    <h3 id={id} className={cn('flex items-center gap-2 pt-4 pb-1', SECTION_TITLE_TEXT)}>
       {children}
     </h3>
   );

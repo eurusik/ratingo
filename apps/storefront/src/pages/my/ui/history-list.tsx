@@ -174,7 +174,7 @@ export function HistoryList({ actions }: { actions: LibraryActions }) {
   const months = groupByMonth(history.rows);
   const lastMonth = months.at(-1)?.key;
   const renderResults = () => {
-    if (history.isSearching && search.isPending) return <RowsSkeleton action="score" />;
+    if (history.isSearching && search.isPending) return <RowsSkeleton action="pill" />;
     if (history.isSearching && search.isError) {
       return <ListFailure onRetry={() => void search.refetch()} isRetrying={search.isFetching} />;
     }
