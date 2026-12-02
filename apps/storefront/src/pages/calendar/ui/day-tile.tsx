@@ -6,12 +6,8 @@ import { interpolate, useTranslation, type Dictionary, type Locale } from '@/sha
 import { dayAnchor } from '../lib/day-anchor';
 import type { DateKey } from '../model/calendar-dates';
 import { formatDay } from '../model/calendar-format';
-import {
-  movieCount,
-  premiereCount,
-  type CalendarDay,
-  type CountKind,
-} from '../model/week-layout';
+import { dayCount, dayCountLabel } from '../model/day-count';
+import type { CalendarDay, CountKind } from '../model/week-layout';
 import { dayTileHeight } from './calendar-layout';
 
 const MAX_DOTS = 3;
@@ -55,29 +51,6 @@ function tileTone({ isToday, isPickable, isActive }: TileState): TileTone {
   if (isToday) return 'today';
   if (isActive) return 'active';
   return isPickable ? 'pickable' : 'empty';
-}
-
-interface DayCount {
-  kind: CountKind;
-  count: number;
-}
-
-function dayCount(day: CalendarDay, kind: CountKind): DayCount {
-  if (kind === 'premiere') return { kind, count: premiereCount(day) };
-  const movies = movieCount(day);
-  return day.episodes.length === 0 && movies > 0
-    ? { kind: 'movie', count: movies }
-    : { kind: 'show', count: day.episodes.length };
-}
-
-const COUNT_FORMS = {
-  show: 'episodesCount',
-  movie: 'moviesCount',
-  premiere: 'premieresCount',
-} as const satisfies Record<CountKind, keyof Dictionary['calendar']>;
-
-function countLabel({ kind, count }: DayCount, dict: Dictionary, locale: Locale): string {
-  return interpolate(pluralize(count, dict.calendar[COUNT_FORMS[kind]], locale), { count });
 }
 
 function dotKeys(day: CalendarDay): string[] {
@@ -168,7 +141,7 @@ function DesktopTileContent({ day, kind, isToday, isCompact }: DesktopTileConten
             isToday ? 'text-accent-foreground' : 'text-muted',
           )}
         >
-          {countLabel(counted, dict, locale)}
+          {dayCountLabel(counted, dict, locale)}
         </span>
       ) : null}
     </>

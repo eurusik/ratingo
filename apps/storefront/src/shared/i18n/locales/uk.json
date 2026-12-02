@@ -101,7 +101,8 @@
     "backToTop": "Нагору",
     "sectionErrorHint": "Решта сторінки працює. Спробуй ще раз за хвилину.",
     "errorCode": "Код помилки: {code}",
-    "toHome": "На головну"
+    "toHome": "На головну",
+    "more": "Ще"
   },
   "nav": {
     "label": "Основна навігація",
@@ -174,10 +175,6 @@
       "fresh": "Нові серії",
       "next": "Далі за планом",
       "waiting": "Наздогнав",
-      "newEpisode": "Нова: {code} · {when}",
-      "nextEpisode": "Далі: {code} · ще {count}",
-      "airsOn": "Нова серія {date}",
-      "caughtUp": "Наздогнав",
       "restore": "Повернути",
       "empty": {
         "title": "Тут будуть серіали, які ти дивишся",
@@ -209,7 +206,14 @@
           "title": "Нічого не відкладено",
           "text": "Серіали, які поставиш на паузу або покинеш, з’являться тут. Повернути їх можна будь-коли."
         }
-      }
+      },
+      "aired": "Вийшла {when}",
+      "remaining": {
+        "one": "Ще {count} серія",
+        "few": "Ще {count} серії",
+        "many": "Ще {count} серій"
+      },
+      "nextOn": "Наступна {date}"
     },
     "plan": {
       "filter": {
@@ -248,13 +252,19 @@
       "rate": "Оцінити",
       "rateLabel": "Оцінити: {title}",
       "yourRating": "Твоя оцінка {score}",
-      "watchedOn": "переглянуто {date}",
       "empty": {
         "title": "Тут з’явиться все, що ти подивився",
         "text": "Оціни фільм або познач серію — і вона потрапить в історію. Або перенеси оцінки з Кінобази, IMDb чи TMDB.",
         "action": "Імпортувати оцінки"
       },
-      "yourRatingFor": "Твоя оцінка {score}: {title}"
+      "yourRatingFor": "Твоя оцінка {score}: {title}",
+      "today": "Сьогодні",
+      "yesterday": "Вчора",
+      "movieCount": {
+        "one": "{count} фільм",
+        "few": "{count} фільми",
+        "many": "{count} фільмів"
+      }
     },
     "actions": {
       "more": "Ще дії: {title}",
@@ -262,11 +272,13 @@
       "markMovie": "Переглянуто: {title}",
       "pause": "Пауза",
       "drop": "Покинути",
-      "open": "Відкрити",
-      "watchedUntil": "Я вже дивився до…",
-      "remove": "Прибрати зі списку",
+      "open": "Відкрити сторінку",
+      "watchedUntil": "Переглянув до…",
       "changeRating": "Змінити оцінку",
-      "rating": "Твоя оцінка"
+      "rating": "Твоя оцінка",
+      "delete": "Видалити",
+      "startWatching": "Почати дивитись",
+      "removeFromPlan": "Видалити з «Хочу подивитись»"
     },
     "toast": {
       "paused": "На паузі: {title}",
@@ -400,40 +412,28 @@
       "week": "Цього тижня",
       "earlier": "Раніше"
     },
-    "kinds": {
-      "release": "Вийшов",
-      "on_streaming": "Вийшов",
-      "new_season": "Новий сезон",
-      "new_episode": "Нова серія",
-      "status_changed": "Дата виходу",
-      "premiere": "Прем’єра"
-    },
-    "text": {
-      "release": "{title} — уже в кіно",
-      "release_us": "{title} — прем’єра в США",
-      "release_world": "{title} — світова прем’єра",
-      "on_streaming": "{title} — уже в цифровому релізі",
-      "on_streaming_us": "{title} — уже в цифровому релізі в США",
-      "new_season": "{title} — повернувся сезон {season}",
-      "new_season_unknown": "{title} — повертається новий сезон",
-      "new_episode": "{title} — вийшла серія {code}",
-      "premiere": "{title} — прем’єра серіалу",
-      "premiere_batch": "{title} — прем’єра: вийшли серії 1–{last}",
-      "status_changed": "{title} — оголошено дату виходу",
-      "status_changed_show": "{title} — оголошено дату прем’єри"
-    },
-    "sub": {
-      "fromPlan": "Із твого «Хочу подивитись»",
+    "status": {
+      "release": "Уже в кіно",
+      "release_us": "Прем’єра в США",
+      "release_world": "Світова прем’єра",
+      "on_streaming": "Уже в цифровому релізі",
+      "on_streaming_us": "Цифровий реліз у США",
+      "new_season": "Повернувся сезон {season}",
+      "new_season_unknown": "Повертається новий сезон",
+      "new_episode": "Вийшла серія {code}",
+      "premiere": "Прем’єра серіалу",
+      "premiere_batch": "Прем’єра: серії 1–{last}",
+      "status_changed": "Оголошено дату виходу",
+      "status_changed_show": "Оголошено дату прем’єри",
       "airDate": "Вихід {date}",
-      "premiereDate": "Прем’єра {date}",
-      "remind": "Нагадаємо в день виходу"
+      "premiereDate": "Прем’єра {date}"
     },
     "footnote": "Нові серії того, що дивишся, — у «Моє». Сповіщення про них можна ввімкнути в налаштуваннях.",
     "settings": "Що сповіщати — у налаштуваннях",
     "settingsShort": "Що сповіщати",
     "back": "Назад",
     "loadMore": "Показати ще",
-    "markReadLabel": "Позначити прочитаним: {title}",
+    "moreLabel": "Ще дії: {title}",
     "unreadBadge": "непрочитаних: {count}",
     "failedTitle": "Не вдалося завантажити сповіщення"
   },
@@ -1191,13 +1191,10 @@
       "few": "{count} прем’єри",
       "many": "{count} прем’єр"
     },
-    "morning": "зранку",
-    "minutes": "{minutes} хв",
-    "quotedTitle": "«{title}»",
-    "savedNote": "у «Хочу подивитись»",
-    "reminderNote": "нагадаємо, коли вийде",
+    "releaseMorning": "Вранці",
+    "releaseAt": "О {time}",
     "newSeries": "Новий серіал",
-    "newSeason": "Сезон {season}",
+    "newSeason": "Новий сезон",
     "finale": "Фінал сезону",
     "moreShows": {
       "one": "Ще {count} серіал за популярністю",
@@ -1233,7 +1230,11 @@
       "allWatched": "Раніше цього тижня · усе переглянуто"
     },
     "markWatched": "Позначити переглянутою: {show} {code}",
+    "startWatching": "Почати",
     "startWatchingLabel": "Почати дивитись: {show}",
+    "moreActions": "Ще дії: {title}",
+    "openShow": "Відкрити серіал",
+    "openMovie": "Відкрити фільм",
     "startedWatching": "«{show}» тепер у «Дивлюсь»",
     "startFailed": "Не вдалося додати серіал. Спробуй ще раз.",
     "notice": {
@@ -1397,10 +1398,6 @@
       "unfollowFailed": "Не вдалося змінити стеження. Спробуй ще раз.",
       "undo": "Повернути",
       "failed": "Не вдалося завантажити, за чим ти стежиш",
-      "types": {
-        "movie": "Фільм",
-        "show": "Серіал"
-      },
       "triggers": {
         "release": "вихід",
         "new_season": "новий сезон",
@@ -1409,6 +1406,7 @@
         "status_changed": "дата виходу",
         "premiere": "прем’єра"
       },
+      "triggersMore": "{trigger} +{count}",
       "automatic": "Автоматично",
       "autoSubscribe": "Стежити за серіалом, коли починаю",
       "autoSubscribeHint": "Після першої позначеної серії автоматично стежиш за серіалом і отримуєш сповіщення про новий сезон"
@@ -1684,10 +1682,9 @@
         "title": "Серіали з оцінкою — у «Переглянутих». Ще дивишся?",
         "deskTitle": "Серіали з оцінкою — у «Переглянутих»",
         "deskHint": "ще дивишся? «Дивлюсь» відкриє панель серій — познач, де зупинився",
-        "rated": "Серіал · твоя {score}",
-        "unrated": "Серіал",
-        "stoppedAt": "Дивлюсь · зупинився на {code}",
-        "notStarted": "Дивлюсь · ще не почав",
+        "rated": "Твоя оцінка {score}",
+        "stoppedAt": "Зупинився на {code}",
+        "notStarted": "Ще не почав",
         "watching": "Дивлюсь",
         "watchingLabel": "Дивлюсь: {title}",
         "showAll": "Показати всі {count}",

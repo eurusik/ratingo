@@ -43,10 +43,10 @@ export function NotificationPanel({ unreadCount, onNavigate }: NotificationPanel
       );
     }
     return (
-      <ul aria-label={dict.notifications.title} className="flex flex-col gap-1">
+      <ul aria-label={dict.notifications.title} className="flex flex-col">
         {items.map((item) => (
           <li key={item.id}>
-            <NotificationRow item={item} now={now} onOpen={open} className="p-2 md:px-2" />
+            <NotificationRow item={item} now={now} onOpen={open} />
           </li>
         ))}
       </ul>

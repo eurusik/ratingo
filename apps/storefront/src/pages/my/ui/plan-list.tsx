@@ -2,13 +2,23 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Button, Dropdown, Label, type Key } from '@heroui/react';
-import { ArrowUpDown, Play } from 'lucide-react';
-import { ScoreChip } from '@/entities/media';
+import { Dropdown, Label, type Key } from '@heroui/react';
+import { ArrowUpDown, CheckCheck, ExternalLink, ListPlus, Trash2 } from 'lucide-react';
+import { mediaIdentity, ScoreVerdict } from '@/entities/media';
 import { BROWSE_ROUTE, mediaRoute, showPickRoute } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { isSearchQuery, matchesSearch, useClientNow, useRevealedRows } from '@/shared/lib';
-import { EmptyState, FadingScrollRow, ListSearch, SegmentedFilter, ShowMore } from '@/shared/ui';
+import {
+  EmptyState,
+  FadingScrollRow,
+  ListSearch,
+  MediaRow,
+  RowCheckButton,
+  RowTextButton,
+  SegmentedFilter,
+  ShowMore,
+  type RowMenuItem,
+} from '@/shared/ui';
 import type { LibraryActions } from '../model/library-actions';
 import { useIsMovedOut } from '../model/library-moves';
 import { usePlanList } from '../model/library-queries';
@@ -20,10 +30,7 @@ import {
   type PlanSort,
   type TypeFilter,
 } from '../model/plan-order';
-import { CheckButton } from './check-button';
-import { LibraryRow } from './library-row';
 import { EmptyList, LibraryListSkeleton, ListFailure } from './list-states';
-import { RowMenu, type RowMenuItem } from './row-menu';
 
 const EAGER_ROWS = 3;
 
@@ -76,20 +83,29 @@ function PlanRowItem({
   const { title } = row;
   const href = mediaRoute(title.type, title.slug);
   const isMovie = title.type === 'movie';
-  const typeLabel = dict.media.type[title.type];
-  const meta = [typeLabel, title.year].filter(Boolean).join(' · ');
-  const menuItems: RowMenuItem[] = [
-    ...(isMovie
-      ? []
-      : [{ id: 'pick', label: dict.my.actions.watchedUntil, href: showPickRoute(title.slug) }]),
-    { id: 'open', label: dict.my.actions.open, href },
-    {
-      id: 'remove',
-      label: dict.my.actions.remove,
-      isDanger: true,
-      onAction: () => actions.removeFromPlan(row),
-    },
-  ];
+  const showItems: RowMenuItem[] = isMovie
+    ? []
+    : [
+        {
+          id: 'start',
+          label: dict.my.actions.startWatching,
+          icon: ListPlus,
+          onAction: () => actions.start(row),
+        },
+        {
+          id: 'pick',
+          label: dict.my.actions.watchedUntil,
+          icon: CheckCheck,
+          href: showPickRoute(title.slug),
+        },
+      ];
+  const remove: RowMenuItem = {
+    id: 'remove',
+    label: dict.my.actions.removeFromPlan,
+    swipeLabel: dict.my.actions.delete,
+    icon: Trash2,
+    onAction: () => actions.removeFromPlan(row),
+  };
 
   const rateLink = (
     <Link href={href} className="text-sm font-semibold text-accent no-underline">
@@ -98,39 +114,37 @@ function PlanRowItem({
   );
 
   return (
-    <LibraryRow
-      title={title}
+    <MediaRow
+      href={href}
+      title={title.title}
+      imageUrl={title.imageUrl}
       isEager={isEager}
-      meta={
-        <>
-          {title.score !== undefined ? <ScoreChip score={title.score} /> : null}
-          <span className="truncate">{meta}</span>
-        </>
-      }
+      identity={mediaIdentity(title, dict)}
+      status={title.score === undefined ? null : <ScoreVerdict score={title.score} />}
       action={
         isMovie ? (
-          <CheckButton
+          <RowCheckButton
             label={interpolate(dict.my.actions.markMovie, { title: title.title })}
             onCheck={() => actions.markMovieWatched(row, rateLink)}
           />
         ) : (
-          <Button
-            variant="secondary"
-            aria-label={interpolate(dict.my.plan.startLabel, { title: title.title })}
+          <RowTextButton
+            label={interpolate(dict.my.plan.startLabel, { title: title.title })}
             onPress={() => actions.start(row)}
-            className="size-11 shrink-0 gap-2 rounded-full p-0 font-bold md:w-auto md:px-4"
           >
-            <Play aria-hidden className="size-4.5" />
-            <span className="max-md:sr-only">{dict.my.plan.start}</span>
-          </Button>
+            {dict.my.plan.start}
+          </RowTextButton>
         )
       }
-      menu={
-        <RowMenu
-          label={interpolate(dict.my.actions.more, { title: title.title })}
-          items={menuItems}
-        />
-      }
+      menu={{
+        label: interpolate(dict.my.actions.more, { title: title.title }),
+        items: [
+          ...showItems,
+          { id: 'open', label: dict.my.actions.open, icon: ExternalLink, href },
+        ],
+        destructive: remove,
+        swipe: [remove],
+      }}
     />
   );
 }

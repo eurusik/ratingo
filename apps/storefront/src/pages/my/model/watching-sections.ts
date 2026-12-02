@@ -1,5 +1,6 @@
 import type { CalendarEpisode, CalendarRange, UserMediaState } from '@/shared/api';
-import { titleOf, titleOfEpisode, type LibraryTitle } from './library-title';
+import { tmdbPosterUrl } from '@/shared/config';
+import { titleOf, type LibraryTitle } from './library-title';
 
 export interface NextEpisode {
   episodeId?: string;
@@ -60,10 +61,10 @@ function earliestUnwatchedByShow(
   return byShow;
 }
 
-function freshRow(episode: CalendarEpisode): FreshRow {
+function freshRow(episode: CalendarEpisode, title: LibraryTitle): FreshRow {
   return {
     kind: 'fresh',
-    title: titleOfEpisode(episode),
+    title: { ...title, imageUrl: title.imageUrl ?? tmdbPosterUrl(episode.posterPath, 'w342') },
     showRecordId: episode.showRecordId,
     isNewSeason: episode.episodeNumber === PREMIERE_EPISODE,
     episode: {
@@ -112,7 +113,7 @@ export function splitWatching(
     seen.add(item.mediaItemId);
     const freshEpisode = freshByShow.get(item.mediaItemId);
     if (freshEpisode) {
-      fresh.push(freshRow(freshEpisode));
+      fresh.push(freshRow(freshEpisode, title));
       continue;
     }
     const episode = nextEpisodeOf(item);

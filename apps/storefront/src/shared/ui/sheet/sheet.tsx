@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { Sheet as HeroSheet } from '@heroui/react';
 import {
   DismissOnSystemBack,
@@ -10,6 +11,28 @@ import {
 import { useTranslation } from '@/shared/i18n';
 import type { DialogSurfaceProps } from './dialog-surface-props';
 
+interface SheetProps extends DialogSurfaceProps {
+  leading?: ReactNode;
+  description?: string;
+}
+
+function SheetHeading({
+  title,
+  leading,
+  description,
+}: Pick<SheetProps, 'title' | 'leading' | 'description'>) {
+  if (!leading && !description) return <HeroSheet.Heading>{title}</HeroSheet.Heading>;
+  return (
+    <div className="flex items-center gap-3.5 pe-8">
+      {leading}
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <HeroSheet.Heading>{title}</HeroSheet.Heading>
+        {description ? <p className="text-sm text-muted">{description}</p> : null}
+      </div>
+    </div>
+  );
+}
+
 export function Sheet({
   trigger,
   isOpen,
@@ -18,8 +41,10 @@ export function Sheet({
   size = 'content',
   isHeaderless = false,
   footer,
+  leading,
+  description,
   children,
-}: DialogSurfaceProps) {
+}: SheetProps) {
   const { dict } = useTranslation();
 
   return (
@@ -34,7 +59,7 @@ export function Sheet({
             <HeroSheet.Handle />
             {isHeaderless ? null : <HeroSheet.CloseTrigger aria-label={dict.common.close} />}
             <HeroSheet.Header className={isHeaderless ? 'sr-only' : undefined}>
-              <HeroSheet.Heading>{title}</HeroSheet.Heading>
+              <SheetHeading title={title} leading={leading} description={description} />
             </HeroSheet.Header>
             <HeroSheet.Body>{children}</HeroSheet.Body>
             {footer ? <HeroSheet.Footer>{footer}</HeroSheet.Footer> : null}

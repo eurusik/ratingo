@@ -2,10 +2,10 @@ export {
   fromHomeItem,
   fromTrendingMovie,
   fromTrendingShow,
-  type MediaEvent,
   type MediaSummary,
   type TrendingMedia,
 } from './model/media';
+export { mediaIdentity } from './model/media-identity';
 export { toGridMedia, type GridMedia } from './model/grid-media';
 export { formatReleaseBadge, formatReleaseDate } from './model/release-label';
 export { ratingVerdict, VERDICT_TONES, type RatingVerdict } from './model/score';
@@ -17,6 +17,7 @@ export { RatingSourceLogo } from './ui/rating-source-logo';
 export { TopRankTileSkeleton, TrendingCardSkeleton } from './ui/media-skeletons';
 export { PosterTile, PosterTileSkeleton } from './ui/poster-tile';
 export { ScoreChip, useScoreLabel } from './ui/score-chip';
+export { ScoreVerdict } from './ui/score-verdict';
 export { CardGlow } from './ui/card-glow';
 export { TopRankTile } from './ui/top-rank-tile';
 export { TrendingCard } from './ui/trending-card';

@@ -1,4 +1,4 @@
-import { tmdbPosterUrl, tmdbStillUrl } from '@/shared/config';
+import { tmdbStillUrl } from '@/shared/config';
 import { StillFrame, type StillSize } from '@/shared/ui';
 import type { Episode } from '../model/season';
 
@@ -8,13 +8,6 @@ interface EpisodeStillProps {
   size: StillSize;
   isDimmed?: boolean;
   isPriority?: boolean;
-  fallbackPosterPath?: string;
-}
-
-function stillOrPoster(episode: Episode, size: StillSize, fallbackPosterPath: string | undefined) {
-  const still = tmdbStillUrl(episode.stillPath, size === 'hero' ? 'w780' : 'w300');
-  if (still) return { src: still, isPoster: false };
-  return { src: tmdbPosterUrl(fallbackPosterPath, 'w342'), isPoster: true };
 }
 
 export function EpisodeStill({
@@ -23,15 +16,11 @@ export function EpisodeStill({
   size,
   isDimmed = false,
   isPriority = false,
-  fallbackPosterPath,
 }: EpisodeStillProps) {
-  const { src, isPoster } = stillOrPoster(episode, size, fallbackPosterPath);
-
   return (
     <StillFrame
-      src={src}
+      src={tmdbStillUrl(episode.stillPath, size === 'hero' ? 'w780' : 'w300')}
       size={size}
-      isPoster={isPoster}
       isDimmed={isDimmed}
       isPriority={isPriority}
     >

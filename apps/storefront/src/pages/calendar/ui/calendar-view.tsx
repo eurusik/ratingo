@@ -9,7 +9,6 @@ import { useRememberedFlag } from '../lib/remembered-flag';
 import { dayAnchor } from '../lib/day-anchor';
 import { revealSection } from '../lib/reveal-section';
 import { useCalendarNavigation } from '../lib/use-calendar-navigation';
-import { useHasChanged } from '../lib/use-has-changed';
 import { usePageMarker } from '../lib/use-page-marker';
 import type { DateKey } from '../model/calendar-dates';
 import { calendarHref } from '../model/calendar-query';
@@ -17,6 +16,7 @@ import { useCalendarLocation } from '../model/use-calendar-location';
 import { useClientToday } from '../model/use-client-today';
 import { useCalendarWeek, type CalendarWeek } from '../model/use-calendar-week';
 import { useStartWatching } from '../model/use-start-watching';
+import { countKindFor } from '../model/week-layout';
 import { CalendarDaySection } from './calendar-day';
 import { CalendarProvider } from './calendar-context';
 import { CalendarHeader } from './calendar-header';
@@ -108,7 +108,12 @@ function CalendarBody({
         <PastDays days={layout.past} isOpen={isPastOpen} onOpenChange={onPastOpenChange} />
       ) : null}
       {layout.upcoming.map((day) => (
-        <CalendarDaySection key={day.key} day={day} today={today} />
+        <CalendarDaySection
+          key={day.key}
+          day={day}
+          today={today}
+          kind={countKindFor(week.type, mode)}
+        />
       ))}
       {week.isPremiereFree ? (
         <div className={NOTICE_AREA}>
@@ -136,8 +141,6 @@ export function CalendarView({ today: serverToday }: { today: DateKey }) {
     PAST_DAYS_OPEN_BY_DEFAULT,
   );
   const week = useCalendarWeek({ location, today });
-  const listKey = `${weekStart}:${location.type}:${week.mode}`;
-  const isListSwapped = useHasChanged(listKey);
   const pastDays = week.layout?.past;
   const pastKeys = useMemo(() => new Set(pastDays?.map((day) => day.key)), [pastDays]);
 
@@ -180,22 +183,16 @@ export function CalendarView({ today: serverToday }: { today: DateKey }) {
         onDayPick={pickDay}
       />
       <div ref={list} aria-busy={week.active.isFetching} className={CALENDAR_LIST}>
-        <div
-          key={listKey}
-          data-calendar-list-swap={isListSwapped ? '' : undefined}
-          className={CALENDAR_LIST}
-        >
-          <CalendarBody
-            week={week}
-            today={today}
-            isPastOpen={isPastOpen}
-            onPastOpenChange={setPastOpen}
-            onShowAll={() => navigation.changeMode('all')}
-            onNextWeek={navigation.goToNextWeek}
-            onWeekOf={navigation.goToWeekOf}
-            onStarted={navigation.keepResolvedMode}
-          />
-        </div>
+        <CalendarBody
+          week={week}
+          today={today}
+          isPastOpen={isPastOpen}
+          onPastOpenChange={setPastOpen}
+          onShowAll={() => navigation.changeMode('all')}
+          onNextWeek={navigation.goToNextWeek}
+          onWeekOf={navigation.goToWeekOf}
+          onStarted={navigation.keepResolvedMode}
+        />
       </div>
     </div>
   );

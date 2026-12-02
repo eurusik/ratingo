@@ -49,7 +49,7 @@ interface PastDaysProps {
 }
 
 const PAST_FRAME =
-  'mx-4 mt-3.5 rounded-2xl border border-default bg-surface-secondary md:mx-0 md:my-4';
+  'mx-4 mt-3.5 rounded-2xl border border-default bg-surface-secondary [--swipeable-row-surface:var(--surface-secondary)] md:mx-0 md:my-4';
 
 function AllWatchedRow({ label }: { label: string }) {
   return (

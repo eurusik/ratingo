@@ -25,7 +25,16 @@ export {
   STICKY_TOOLBAR,
   StatusBarBackdrop,
 } from './page-header/page-header';
-export { LIST_ROW_FRAME } from './list-row/list-row-frame';
+export {
+  MEDIA_ROW_POSTER,
+  MediaRow,
+  RowCheckButton,
+  RowEvent,
+  RowStatus,
+  RowTextButton,
+  type RowMenu,
+  type RowMenuItem,
+} from './media-row';
 export { ListSearch } from './list-search/list-search';
 export { ProviderMark } from './provider-mark/provider-mark';
 export { PageTransition } from './page-transition/page-transition';
@@ -33,7 +42,7 @@ export { Rail, RailItem } from './rail/rail';
 export { RailPager } from './rail/rail-pager';
 export { ReturningImage } from './returning-image/returning-image';
 export { SpoilerCover } from './spoiler-cover/spoiler-cover';
-export { StillFrame, stillShape, type StillSize } from './still-frame/still-frame';
+export { StillFrame, type StillSize } from './still-frame/still-frame';
 export { ResponsiveDialog } from './responsive-dialog/responsive-dialog';
 export { SectionHeader } from './section-header/section-header';
 export { SectionError } from './section-error/section-error';

@@ -90,7 +90,7 @@ export function attachSwipeReveal({ row, content, actions }: SwipeRevealParts): 
 
   const onPointerDown = (event: PointerEvent) => {
     suppressNextClick = false;
-    if (!canStartSwipe(event)) return;
+    if (!canStartSwipe(event) || revealWidth() === 0) return;
     cancelSpring?.();
     cancelSpring = null;
     drag = {

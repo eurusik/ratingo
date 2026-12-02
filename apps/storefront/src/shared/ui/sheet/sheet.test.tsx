@@ -36,4 +36,24 @@ describe('Sheet', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
+
+  it('keeps the title as the dialog name next to a leading visual and a description', async () => {
+    render(
+      <I18nProvider locale="uk" dictionary={uk}>
+        <Sheet
+          trigger={<Button>Ще</Button>}
+          title="Чорне дзеркало"
+          description="Серіал · 2011"
+          leading={<span data-testid="poster" />}
+        >
+          <p>Відкрити сторінку</p>
+        </Sheet>
+      </I18nProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Ще' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Чорне дзеркало' });
+    expect(dialog).toHaveTextContent('Серіал · 2011');
+    expect(screen.getByTestId('poster')).toBeInTheDocument();
+  });
 });
