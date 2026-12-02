@@ -10,26 +10,9 @@ function imageSource(container: HTMLElement): string | null {
 describe('EpisodeStill', () => {
   it('prefers the episode still', () => {
     const { container } = render(
-      <EpisodeStill
-        episode={{ ...EPISODE, stillPath: '/still.jpg' }}
-        badge="С2 · Е4"
-        size="row"
-        fallbackPosterPath="/poster.jpg"
-      />,
+      <EpisodeStill episode={{ ...EPISODE, stillPath: '/still.jpg' }} badge="С2 · Е4" size="row" />,
     );
     expect(imageSource(container)).toContain('/w300/still.jpg');
-  });
-
-  it('falls back to the show poster when the episode has no still', () => {
-    const { container } = render(
-      <EpisodeStill
-        episode={EPISODE}
-        badge="С2 · Е4"
-        size="row"
-        fallbackPosterPath="/poster.jpg"
-      />,
-    );
-    expect(imageSource(container)).toContain('/w342/poster.jpg');
   });
 
   it('shows only the badge when there is no image at all', () => {

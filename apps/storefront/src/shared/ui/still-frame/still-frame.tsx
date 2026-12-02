@@ -10,27 +10,23 @@ const STILL_SIZES = {
 
 export type StillSize = keyof typeof STILL_SIZES;
 
-export function stillShape(size: StillSize): string {
+function stillShape(size: StillSize): string {
   return cn('shrink-0 rounded-[10px]', STILL_SIZES[size].className);
 }
 
 interface StillFrameProps {
   src?: string;
   size: StillSize;
-  isPoster?: boolean;
   isDimmed?: boolean;
   isPriority?: boolean;
-  placeholder?: ReactNode;
   children?: ReactNode;
 }
 
 export function StillFrame({
   src,
   size,
-  isPoster = false,
   isDimmed = false,
   isPriority = false,
-  placeholder,
   children,
 }: StillFrameProps) {
   const { width, height } = STILL_SIZES[size];
@@ -46,11 +42,9 @@ export function StillFrame({
           height={height}
           loading={isPriority ? 'eager' : 'lazy'}
           fetchPriority={isPriority ? 'high' : undefined}
-          className={cn('size-full object-cover', isPoster && 'object-[center_20%]')}
+          className="size-full object-cover"
         />
-      ) : (
-        placeholder
-      )}
+      ) : null}
       {isDimmed ? <span className="absolute inset-0 bg-background/45" /> : null}
       {children}
     </span>
