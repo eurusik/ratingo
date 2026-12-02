@@ -426,6 +426,8 @@ Global rate limiting with tiered protection:
 | `strict`  | 120 req/min             | POST, PUT, PATCH, DELETE | Mutations      |
 | `auth`    | Applied via @Throttle() | Auth routes              | Login/register |
 
+Counters are per client IP. A mutation route that sets its own `strict` limit with `@Throttle({ strict: ... })` (removing from the library, changing a title's state, syncing a show) counts against its own counter instead of the shared 120 req/min one, so other mutations cannot use up its quota and it does not use up theirs.
+
 Uses `ThrottlerRealIpGuard` for Cloudflare/proxy support.
 
 ---
