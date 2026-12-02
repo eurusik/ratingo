@@ -1,18 +1,32 @@
 'use client';
 
 import { useState } from 'react';
+import { ExternalLink, Star, Trash2 } from 'lucide-react';
 import { pluralize } from '@ratingo/web-core/lib';
 import { IMPORT_ROUTE, mediaRoute } from '@/shared/config';
 import { interpolate, useTranslation, type Locale } from '@/shared/i18n';
-import { isSearchQuery, useRevealedRows } from '@/shared/lib';
-import { EmptyState, ListSearch, SegmentedFilter, ShowMore } from '@/shared/ui';
+import { isSearchQuery, useClientNow, useRevealedRows } from '@/shared/lib';
+import {
+  EmptyState,
+  ListSearch,
+  MediaRow,
+  SegmentedFilter,
+  ShowMore,
+  type RowMenuItem,
+} from '@/shared/ui';
 import { useLibraryCounts } from '@/entities/library';
 import type { LibraryActions } from '../model/library-actions';
 import { useIsMovedOut } from '../model/library-moves';
 import { useHistoryPages, useHistorySearch } from '../model/library-queries';
-import { groupByMonth, matchesQuery, type HistoryRow } from '../model/history-months';
+import { capitalize, dayHeading } from '../model/history-day-heading';
+import {
+  groupByMonth,
+  matchesQuery,
+  type HistoryDay,
+  type HistoryRow,
+} from '../model/history-months';
+import { identityOf } from '../model/library-title';
 import { TYPE_FILTERS, matchesType, type TypeFilter } from '../model/plan-order';
-import { LibraryRow } from './library-row';
 import {
   EmptyList,
   LibraryListSkeleton,
@@ -21,7 +35,6 @@ import {
   SectionTitle,
 } from './list-states';
 import { RatingPicker } from './rating-picker';
-import { RowMenu } from './row-menu';
 
 function monthTitle(key: string, locale: Locale): string {
   const [year, month] = key.split('-').map(Number);
@@ -31,53 +44,79 @@ function monthTitle(key: string, locale: Locale): string {
     month: 'long',
     ...(isThisYear ? {} : { year: 'numeric' }),
   }).format(date);
-  return title.charAt(0).toLocaleUpperCase(locale) + title.slice(1);
+  return capitalize(title, locale);
 }
 
 function HistoryRowItem({ row, actions }: { row: HistoryRow; actions: LibraryActions }) {
-  const { dict, locale } = useTranslation();
+  const { dict } = useTranslation();
   const [isRating, setIsRating] = useState(false);
-  const watchedOn = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(
-    new Date(row.watchedAt),
-  );
-  const meta = [
-    dict.media.type[row.title.type],
-    interpolate(dict.my.history.watchedOn, { date: watchedOn }),
-  ].join(' · ');
+  const { title } = row;
+  const href = mediaRoute(title.type, title.slug);
+  const remove: RowMenuItem = {
+    id: 'remove',
+    label: dict.library.remove,
+    swipeLabel: dict.my.actions.delete,
+    icon: Trash2,
+    onAction: () => actions.removeFromLibrary(title, 'history'),
+  };
 
   return (
-    <LibraryRow
-      title={row.title}
-      meta={meta}
+    <MediaRow
+      href={href}
+      title={title.title}
+      imageUrl={title.imageUrl}
+      identity={identityOf(title, dict)}
       action={
         <RatingPicker
-          title={row.title}
+          title={title}
           rating={row.rating}
           isOpen={isRating}
           onOpenChange={setIsRating}
-          onRate={(rating) => actions.rate(row.title, rating, row.rating)}
+          onRate={(rating) => actions.rate(title, rating, row.rating)}
         />
       }
-      menu={
-        <RowMenu
-          label={interpolate(dict.my.actions.more, { title: row.title.title })}
-          items={[
-            { id: 'rate', label: dict.my.actions.changeRating, onAction: () => setIsRating(true) },
-            {
-              id: 'open',
-              label: dict.my.actions.open,
-              href: mediaRoute(row.title.type, row.title.slug),
-            },
-            {
-              id: 'remove',
-              label: dict.library.remove,
-              isDanger: true,
-              onAction: () => actions.removeFromLibrary(row.title, 'history'),
-            },
-          ]}
-        />
-      }
+      menu={{
+        label: interpolate(dict.my.actions.more, { title: title.title }),
+        items: [
+          {
+            id: 'rate',
+            label: dict.my.actions.changeRating,
+            icon: Star,
+            onAction: () => setIsRating(true),
+          },
+          { id: 'open', label: dict.my.actions.open, icon: ExternalLink, href },
+        ],
+        destructive: remove,
+        swipe: [remove],
+      }}
     />
+  );
+}
+
+function DayHeader({ day, now }: { day: HistoryDay; now: number }) {
+  const { dict, locale } = useTranslation();
+  const { label, date } = dayHeading(day.key, now, locale, dict);
+  const summary = [
+    day.movies > 0
+      ? interpolate(pluralize(day.movies, dict.my.history.movieCount, locale), {
+          count: day.movies,
+        })
+      : undefined,
+    day.shows > 0
+      ? interpolate(pluralize(day.shows, dict.my.watching.showCount, locale), { count: day.shows })
+      : undefined,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  return (
+    <h4 className="mt-2.5 mb-0.5 flex items-baseline justify-between gap-2 border-b border-separator pb-1.5 text-[13px] font-semibold text-muted md:text-sm">
+      <span className="flex items-baseline gap-2">
+        <span className="text-[15px] font-extrabold text-foreground md:text-base">{label}</span>
+        <span>{date}</span>
+      </span>
+      <span className="tabular-nums">{summary}</span>
+    </h4>
   );
 }
 
@@ -117,6 +156,7 @@ function useHistoryRows(filter: TypeFilter, query: string) {
 
 export function HistoryList({ actions }: { actions: LibraryActions }) {
   const { dict, locale } = useTranslation();
+  const now = useClientNow();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<TypeFilter>('all');
   const counts = useLibraryCounts();
@@ -156,13 +196,18 @@ export function HistoryList({ actions }: { actions: LibraryActions }) {
             </span>
           )}
         </SectionTitle>
-        <ul className="flex flex-col">
-          {month.rows.map((row) => (
-            <li key={row.title.mediaItemId}>
-              <HistoryRowItem row={row} actions={actions} />
-            </li>
-          ))}
-        </ul>
+        {month.days.map((day) => (
+          <div key={day.key} className="flex flex-col">
+            <DayHeader day={day} now={now} />
+            <ul className="flex flex-col">
+              {day.rows.map((row) => (
+                <li key={row.title.mediaItemId}>
+                  <HistoryRowItem row={row} actions={actions} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </section>
     ));
   };

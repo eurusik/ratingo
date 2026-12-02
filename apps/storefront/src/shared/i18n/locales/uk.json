@@ -252,13 +252,19 @@
       "rate": "Оцінити",
       "rateLabel": "Оцінити: {title}",
       "yourRating": "Твоя оцінка {score}",
-      "watchedOn": "переглянуто {date}",
       "empty": {
         "title": "Тут з’явиться все, що ти подивився",
         "text": "Оціни фільм або познач серію — і вона потрапить в історію. Або перенеси оцінки з Кінобази, IMDb чи TMDB.",
         "action": "Імпортувати оцінки"
       },
-      "yourRatingFor": "Твоя оцінка {score}: {title}"
+      "yourRatingFor": "Твоя оцінка {score}: {title}",
+      "today": "Сьогодні",
+      "yesterday": "Вчора",
+      "movieCount": {
+        "one": "{count} фільм",
+        "few": "{count} фільми",
+        "many": "{count} фільмів"
+      }
     },
     "actions": {
       "more": "Ще дії: {title}",

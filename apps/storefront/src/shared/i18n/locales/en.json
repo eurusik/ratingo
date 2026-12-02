@@ -252,13 +252,19 @@
       "rate": "Rate",
       "rateLabel": "Rate: {title}",
       "yourRating": "Your rating {score}",
-      "watchedOn": "watched {date}",
       "empty": {
         "title": "Everything you've watched will appear here",
         "text": "Rate a movie or mark an episode and it lands in your history. Or bring your ratings over from Kinobaza, IMDb or TMDB.",
         "action": "Import ratings"
       },
-      "yourRatingFor": "Your rating {score}: {title}"
+      "yourRatingFor": "Your rating {score}: {title}",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "movieCount": {
+        "one": "{count} movie",
+        "few": "{count} movies",
+        "many": "{count} movies"
+      }
     },
     "actions": {
       "more": "More actions: {title}",
