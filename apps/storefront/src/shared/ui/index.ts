@@ -25,7 +25,6 @@ export {
   STICKY_TOOLBAR,
   StatusBarBackdrop,
 } from './page-header/page-header';
-export { LIST_ROW_FRAME } from './list-row/list-row-frame';
 export {
   MEDIA_ROW_POSTER,
   MediaRow,

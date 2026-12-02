@@ -32,6 +32,17 @@ describe('MediaRow', () => {
     expect(link).toHaveTextContent('Ще 8 серій');
   });
 
+  it('renders a plain row without a link when there is no page to open', () => {
+    render(
+      <I18nProvider locale="uk" dictionary={uk}>
+        <MediaRow title="Ведмідь" identity="Серіал · 2022" />
+      </I18nProvider>,
+    );
+
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.getByText('Серіал · 2022')).toBeInTheDocument();
+  });
+
   it('opens the row sheet without a gesture and runs the destructive action', async () => {
     const pause = jest.fn();
     const remove = jest.fn();

@@ -1,13 +1,12 @@
 'use client';
 
 import { useId, useState } from 'react';
-import Image from 'next/image';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, Skeleton } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 import { Check } from 'lucide-react';
 import { interpolate, useTranslation } from '@/shared/i18n';
-import { LIST_ROW_FRAME } from '@/shared/ui';
+import { MEDIA_ROW_POSTER, MediaRow, RowStatus } from '@/shared/ui';
 import type { MediaImportResult } from '@/shared/api';
 import {
   showEpisodesQuery,
@@ -33,10 +32,9 @@ function useShowMeta() {
   };
 }
 
-interface ShowCardProps {
+interface ShowRowProps {
   show: RatedShow;
   mark?: WatchMark;
-  isDesktop: boolean;
   isBusy: boolean;
   onToggle: () => void;
 }
@@ -49,7 +47,7 @@ function useSheetPreload(slug: string) {
   };
 }
 
-function ShowCard({ show, mark, isDesktop, isBusy, onToggle }: ShowCardProps) {
+function ShowRow({ show, mark, isBusy, onToggle }: ShowRowProps) {
   const { dict } = useTranslation();
   const preload = useSheetPreload(show.slug);
   const copy = dict.settings.import.shows;
@@ -57,58 +55,41 @@ function ShowCard({ show, mark, isDesktop, isBusy, onToggle }: ShowCardProps) {
   const isWatching = mark !== undefined;
 
   return (
-    <li
-      className={cn(
-        'flex items-center gap-3 py-2.5',
-        isDesktop && 'flex-col items-stretch gap-2.5 rounded-2xl bg-surface p-3',
-      )}
-    >
-      <span
-        aria-hidden
-        className={cn(
-          'relative shrink-0 overflow-hidden rounded-[10px] bg-default',
-          isDesktop ? 'h-[81px] w-full rounded-xl' : LIST_ROW_FRAME,
-        )}
-      >
-        {show.imageUrl ? (
-          <Image
-            unoptimized
-            src={show.imageUrl}
-            alt=""
-            width={288}
-            height={162}
-            className="size-full object-cover object-[center_20%]"
-          />
-        ) : null}
-      </span>
-      <span className="flex min-w-0 flex-1 items-center gap-2.5">
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <b className="truncate text-[15px]">{show.title}</b>
-          <span className="text-[13px] leading-snug text-muted tabular-nums">{meta}</span>
-        </span>
-        <Button
-          size="sm"
-          variant={isWatching ? 'secondary' : 'outline'}
-          aria-pressed={isWatching}
-          aria-label={interpolate(copy.watchingLabel, { title: show.title })}
-          isPending={isBusy}
-          onPress={onToggle}
-          onHoverStart={mark ? undefined : preload}
-          onFocus={mark ? undefined : preload}
-          className={cn(
-            'h-11 shrink-0 gap-1 rounded-full px-3 font-bold md:h-9',
-            isWatching && 'text-accent',
-          )}
-        >
-          {isWatching ? <Check aria-hidden className="size-4" /> : null}
-          {copy.watching}
-        </Button>
-      </span>
+    <li>
+      <MediaRow
+        title={show.title}
+        identity={[dict.media.type.show, show.year].filter(Boolean).join(' · ')}
+        imageUrl={show.imageUrl}
+        status={<RowStatus>{meta}</RowStatus>}
+        action={
+          <Button
+            variant={isWatching ? 'secondary' : 'outline'}
+            aria-pressed={isWatching}
+            aria-label={interpolate(copy.watchingLabel, { title: show.title })}
+            isPending={isBusy}
+            onPress={onToggle}
+            onHoverStart={mark ? undefined : preload}
+            onFocus={mark ? undefined : preload}
+            className={cn(
+              'h-11 shrink-0 gap-1 rounded-full px-3 text-sm font-semibold',
+              isWatching && 'text-accent',
+            )}
+          >
+            {isWatching ? <Check aria-hidden className="size-4" /> : null}
+            {copy.watching}
+          </Button>
+        }
+      />
     </li>
   );
 }
 
-function RatedShowsSkeleton({ isDesktop }: { isDesktop: boolean }) {
+const SHOW_LIST = cn(
+  CARD_LIST,
+  'md:grid md:grid-cols-2 md:gap-x-6 md:[&>li:nth-child(2)]:border-t-0',
+);
+
+function RatedShowsSkeleton() {
   const { dict } = useTranslation();
   const rows = Array.from({ length: COLLAPSED_SHOWS }, (_, index) => index);
 
@@ -116,35 +97,19 @@ function RatedShowsSkeleton({ isDesktop }: { isDesktop: boolean }) {
     <div role="status" aria-busy className="flex flex-col gap-2 md:gap-2.5">
       <span className="sr-only">{dict.common.loading}</span>
       <Skeleton className="mx-1 h-4 w-64 rounded-md md:mx-0 md:h-5" />
-      {isDesktop ? (
-        <div className="grid grid-cols-3 gap-3">
-          {rows.map((row) => (
-            <div key={row} className="flex flex-col gap-2.5 rounded-2xl bg-surface p-3">
-              <Skeleton className="h-[81px] w-full rounded-xl" />
-              <span className="flex items-center gap-2.5">
-                <span className="flex flex-1 flex-col gap-2">
-                  <Skeleton className="h-4 w-24 rounded-md" />
-                  <Skeleton className="h-3 w-20 rounded-md" />
-                </span>
-                <Skeleton className="h-9 w-24 shrink-0 rounded-full" />
-              </span>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <ul className={CARD_LIST}>
-          {rows.map((row) => (
-            <li key={row} className="flex items-center gap-3 py-2.5">
-              <Skeleton className={cn('shrink-0 rounded-[10px]', LIST_ROW_FRAME)} />
-              <span className="flex flex-1 flex-col gap-2">
-                <Skeleton className="h-4 w-28 rounded-md" />
-                <Skeleton className="h-3 w-20 rounded-md" />
-              </span>
-              <Skeleton className="h-11 w-24 shrink-0 rounded-full" />
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul className={SHOW_LIST}>
+        {rows.map((row) => (
+          <li key={row} className="flex items-center gap-3.5 py-1.5 md:gap-4.5 md:py-2">
+            <Skeleton className={cn('shrink-0', MEDIA_ROW_POSTER)} />
+            <span className="flex flex-1 flex-col gap-2">
+              <Skeleton className="h-4.5 w-28 rounded-md" />
+              <Skeleton className="h-3.5 w-20 rounded-md" />
+              <Skeleton className="h-3.5 w-24 rounded-md" />
+            </span>
+            <Skeleton className="h-11 w-26 shrink-0 rounded-full" />
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -164,7 +129,7 @@ export function RatedShows({
   const shows = ratedShows.data ?? [];
   const watching = useImportedShowWatching();
 
-  if (ratedShows.isLoading) return <RatedShowsSkeleton isDesktop={isDesktop} />;
+  if (ratedShows.isLoading) return <RatedShowsSkeleton />;
   if (shows.length === 0) return null;
   const visible = isExpanded ? shows : shows.slice(0, COLLAPSED_SHOWS);
   const canExpand = !isExpanded && shows.length > COLLAPSED_SHOWS;
@@ -196,15 +161,14 @@ export function RatedShows({
           {copy.title}
         </h2>
       )}
-      <ul className={isDesktop ? 'grid grid-cols-3 gap-3' : CARD_LIST}>
+      <ul className={SHOW_LIST}>
         {visible.map((show) => {
           const mark = watching.marks[show.mediaItemId];
           return (
-            <ShowCard
+            <ShowRow
               key={show.mediaItemId}
               show={show}
               mark={mark}
-              isDesktop={isDesktop}
               isBusy={watching.isBusy(show.mediaItemId)}
               onToggle={() => (mark ? void watching.unmark(show) : watching.open(show))}
             />

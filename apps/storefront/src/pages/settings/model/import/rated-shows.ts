@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { isServer, useQuery } from '@tanstack/react-query';
 import { libraryApi, type MediaImportResult, type UserMediaState } from '@/shared/api';
-import { scoreFromPercent } from '@/shared/lib';
+import { scoreFromPercent, yearFromDate } from '@/shared/lib';
 
 const HISTORY_PAGE_SIZE = 100;
 const HISTORY_MAX_PAGES = 10;
@@ -13,6 +13,7 @@ export interface RatedShow {
   mediaItemId: string;
   title: string;
   slug: string;
+  year?: number;
   imageUrl?: string;
   score?: number;
 }
@@ -35,6 +36,7 @@ export function pickRatedShows(
         mediaItemId: entry.mediaItemId,
         title: summary.title,
         slug: summary.slug,
+        year: yearFromDate(summary.releaseDate),
         imageUrl: summary.poster?.medium,
         score: scoreFromPercent(entry.rating),
       },

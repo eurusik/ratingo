@@ -15,6 +15,8 @@ import { RowSheet } from './row-sheet';
 const HOVER_REVEAL =
   'transition-opacity motion-reduce:transition-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/row:opacity-100 [@media(hover:hover)]:group-focus-within/row:opacity-100 [@media(hover:hover)]:has-[[aria-expanded=true]]:opacity-100';
 
+const ROW_TEXT = 'flex min-w-0 flex-1 items-center gap-3.5 text-foreground md:gap-4.5';
+
 const KEYBOARD_ONLY = 'not-focus-visible:sr-only md:hidden';
 
 type RowStatusTone = 'new' | 'default';
@@ -66,7 +68,7 @@ interface RowProgress {
 }
 
 interface MediaRowProps {
-  href: string;
+  href?: string;
   onOpen?: () => void;
   title: string;
   identity: string;
@@ -90,35 +92,48 @@ function RowBody({
   isEager,
   moreButton,
 }: Omit<MediaRowProps, 'menu'> & { moreButton?: ReactNode }) {
+  const content = (
+    <>
+      <MediaRowPoster imageUrl={imageUrl} isEager={isEager} />
+      <span className="flex min-w-0 flex-1 flex-col gap-[5px] md:gap-1.5">
+        <span className="line-clamp-3 text-base leading-tight font-bold md:line-clamp-2 md:text-[17px]">
+          {title}
+        </span>
+        <span className="text-[13px] text-muted tabular-nums md:text-sm">{identity}</span>
+        {status}
+        {progress ? (
+          <Meter
+            aria-label={progress.label}
+            value={progress.value}
+            maxValue={Math.max(progress.max, 1)}
+            size="sm"
+            className="mt-0.5 max-w-45 md:max-w-50"
+          >
+            <Meter.Track>
+              <Meter.Fill />
+            </Meter.Track>
+          </Meter>
+        ) : null}
+      </span>
+    </>
+  );
+
   return (
     <div className="group/row flex items-center gap-3 py-1.5 md:gap-3.5 md:py-2">
-      <Link
-        href={href}
-        onClick={onOpen}
-        className="flex min-w-0 flex-1 items-center gap-3.5 rounded-xl text-foreground no-underline outline-none [-webkit-touch-callout:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus md:gap-4.5"
-      >
-        <MediaRowPoster imageUrl={imageUrl} isEager={isEager} />
-        <span className="flex min-w-0 flex-1 flex-col gap-[5px] md:gap-1.5">
-          <span className="line-clamp-3 text-base leading-tight font-bold md:line-clamp-2 md:text-[17px]">
-            {title}
-          </span>
-          <span className="text-[13px] text-muted tabular-nums md:text-sm">{identity}</span>
-          {status}
-          {progress ? (
-            <Meter
-              aria-label={progress.label}
-              value={progress.value}
-              maxValue={Math.max(progress.max, 1)}
-              size="sm"
-              className="mt-0.5 max-w-45 md:max-w-50"
-            >
-              <Meter.Track>
-                <Meter.Fill />
-              </Meter.Track>
-            </Meter>
-          ) : null}
-        </span>
-      </Link>
+      {href ? (
+        <Link
+          href={href}
+          onClick={onOpen}
+          className={cn(
+            ROW_TEXT,
+            'rounded-xl no-underline outline-none [-webkit-touch-callout:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
+          )}
+        >
+          {content}
+        </Link>
+      ) : (
+        <div className={ROW_TEXT}>{content}</div>
+      )}
       {action}
       {moreButton}
     </div>
