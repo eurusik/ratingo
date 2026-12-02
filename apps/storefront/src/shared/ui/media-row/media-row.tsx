@@ -15,8 +15,7 @@ import { RowSheet } from './row-sheet';
 const HOVER_REVEAL =
   'transition-opacity motion-reduce:transition-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/row:opacity-100 [@media(hover:hover)]:group-focus-within/row:opacity-100 [@media(hover:hover)]:has-[[aria-expanded=true]]:opacity-100';
 
-const KEYBOARD_ONLY =
-  'sr-only focus-visible:not-sr-only data-[focus-visible=true]:not-sr-only md:hidden';
+const KEYBOARD_ONLY = 'not-focus-visible:sr-only md:hidden';
 
 type RowStatusTone = 'new' | 'default';
 

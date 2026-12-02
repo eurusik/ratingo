@@ -45,7 +45,7 @@ describe('MediaRow', () => {
 
     const [sheetButton] = screen
       .getAllByRole('button', { name: 'Ще дії: Ведмідь' })
-      .filter((button) => button.classList.contains('sr-only'));
+      .filter((button) => !button.hasAttribute('aria-haspopup'));
     fireEvent.click(sheetButton);
 
     const dialog = await screen.findByRole('dialog', { name: 'Ведмідь' });
