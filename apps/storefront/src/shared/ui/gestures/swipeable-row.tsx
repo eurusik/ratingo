@@ -1,18 +1,28 @@
 'use client';
 
 import { useEffect, useRef, type ReactNode } from 'react';
+import { Button } from '@heroui/react';
+import type { LucideIcon } from 'lucide-react';
+import { attachLongPress } from './long-press';
 import { attachSwipeReveal } from './swipe-reveal';
 
 interface SwipeableRowProps {
   actions: ReactNode;
   children: ReactNode;
   className?: string;
+  onLongPress?: () => void;
 }
 
-export function SwipeableRow({ actions, children, className }: SwipeableRowProps) {
+export function SwipeableRow({ actions, children, className, onLongPress }: SwipeableRowProps) {
   const rowRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
+  const longPressRef = useRef(onLongPress);
+  const hasLongPress = onLongPress !== undefined;
+
+  useEffect(() => {
+    longPressRef.current = onLongPress;
+  });
 
   useEffect(() => {
     const row = rowRef.current;
@@ -21,6 +31,12 @@ export function SwipeableRow({ actions, children, className }: SwipeableRowProps
     if (!row || !content || !actions) return;
     return attachSwipeReveal({ row, content, actions });
   }, []);
+
+  useEffect(() => {
+    const content = contentRef.current;
+    if (!content || !hasLongPress) return;
+    return attachLongPress(content, () => longPressRef.current?.());
+  }, [hasLongPress]);
 
   return (
     <div ref={rowRef} className={`group relative overflow-hidden ${className ?? ''}`}>
@@ -37,5 +53,28 @@ export function SwipeableRow({ actions, children, className }: SwipeableRowProps
         {children}
       </div>
     </div>
+  );
+}
+
+type SwipeActionTone = 'neutral' | 'danger';
+
+interface SwipeActionProps {
+  icon: LucideIcon;
+  label: string;
+  tone?: SwipeActionTone;
+  onPress: () => void;
+}
+
+export function SwipeAction({ icon: Icon, label, tone = 'neutral', onPress }: SwipeActionProps) {
+  return (
+    <Button
+      excludeFromTabOrder
+      variant={tone === 'danger' ? 'danger' : 'tertiary'}
+      onPress={onPress}
+      className="h-full min-h-tap w-20 flex-col gap-1.5 rounded-none px-1 text-xs font-semibold"
+    >
+      <Icon aria-hidden className="size-5" />
+      {label}
+    </Button>
   );
 }

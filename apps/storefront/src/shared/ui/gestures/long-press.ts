@@ -1,0 +1,59 @@
+const LONG_PRESS_MS = 500;
+const MOVE_SLOP_PX = 8;
+
+export function attachLongPress(target: HTMLElement, onLongPress: () => void): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let start = { x: 0, y: 0 };
+  let hasFired = false;
+
+  const cancel = () => {
+    clearTimeout(timer);
+    timer = undefined;
+  };
+
+  const onPointerDown = (event: PointerEvent) => {
+    hasFired = false;
+    cancel();
+    if (event.pointerType === 'mouse' || !event.isPrimary) return;
+    start = { x: event.clientX, y: event.clientY };
+    timer = setTimeout(() => {
+      timer = undefined;
+      hasFired = true;
+      onLongPress();
+    }, LONG_PRESS_MS);
+  };
+
+  const onPointerMove = (event: PointerEvent) => {
+    if (timer === undefined) return;
+    const distance = Math.hypot(event.clientX - start.x, event.clientY - start.y);
+    if (distance > MOVE_SLOP_PX) cancel();
+  };
+
+  const onClick = (event: MouseEvent) => {
+    if (!hasFired) return;
+    hasFired = false;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
+  const onContextMenu = (event: MouseEvent) => {
+    if (hasFired || timer !== undefined) event.preventDefault();
+  };
+
+  target.addEventListener('pointerdown', onPointerDown);
+  target.addEventListener('pointermove', onPointerMove);
+  target.addEventListener('pointerup', cancel);
+  target.addEventListener('pointercancel', cancel);
+  target.addEventListener('click', onClick, true);
+  target.addEventListener('contextmenu', onContextMenu);
+
+  return () => {
+    cancel();
+    target.removeEventListener('pointerdown', onPointerDown);
+    target.removeEventListener('pointermove', onPointerMove);
+    target.removeEventListener('pointerup', cancel);
+    target.removeEventListener('pointercancel', cancel);
+    target.removeEventListener('click', onClick, true);
+    target.removeEventListener('contextmenu', onContextMenu);
+  };
+}

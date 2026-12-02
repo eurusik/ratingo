@@ -40,7 +40,7 @@ function swipe(target: Element, fromX: number, toX: number, { toY = 0, pointerTy
   pointer(target, 'pointerup', toX, { clientY: toY, pointerType });
 }
 
-function mountRow() {
+function mountRow(revealWidth = REVEAL_WIDTH) {
   const row = document.createElement('div');
   const actions = document.createElement('div');
   const action = document.createElement('button');
@@ -48,7 +48,7 @@ function mountRow() {
   actions.append(action);
   row.append(actions, content);
   document.body.append(row);
-  Object.defineProperty(actions, 'offsetWidth', { value: REVEAL_WIDTH });
+  Object.defineProperty(actions, 'offsetWidth', { value: revealWidth });
   const detach = attachSwipeReveal({ row, content, actions });
   return { row, content, action, detach };
 }
@@ -127,6 +127,16 @@ describe('attachSwipeReveal', () => {
     action.focus();
 
     expect(row).toHaveAttribute('data-open');
+    detach();
+  });
+
+  it('stays put when its actions are hidden', () => {
+    const { row, content, detach } = mountRow(0);
+
+    swipe(content, 200, 100);
+
+    expect(content.style.transform).toBe('');
+    expect(row).not.toHaveAttribute('data-open');
     detach();
   });
 
