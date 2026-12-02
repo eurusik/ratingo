@@ -112,7 +112,9 @@ describe('ThrottlerRealIpGuard', () => {
         switchToHttp: () => ({
           getRequest: () => req,
         }),
-      } as ExecutionContext;
+        getClass: () => Object,
+        getHandler: () => () => undefined,
+      } as unknown as ExecutionContext;
 
       const result = guard['generateKey'](context, 'suffix', 'tier');
       expect(result).toBe('tier:1.2.3.4:suffix');
@@ -123,6 +125,12 @@ describe('ThrottlerRealIpGuard', () => {
     class DummyController {
       handlerA() {}
       handlerB() {}
+
+      @Throttle({ strict: { limit: 10, ttl: 60000 } })
+      limitedA() {}
+
+      @Throttle({ strict: { limit: 10, ttl: 60000 } })
+      limitedB() {}
     }
     const ctxFor = (handler: () => void) =>
       ({
@@ -144,6 +152,19 @@ describe('ThrottlerRealIpGuard', () => {
       const a = guard['generateKey'](ctxFor(DummyController.prototype.handlerA), 'x', 'strict');
       const b = guard['generateKey'](ctxFor(DummyController.prototype.handlerB), 'x', 'strict');
       expect(a).toBe(b);
+    });
+
+    it('should keep a separate strict counter for a route that sets its own strict limit', () => {
+      const shared = guard['generateKey'](
+        ctxFor(DummyController.prototype.handlerA),
+        'x',
+        'strict',
+      );
+      const a = guard['generateKey'](ctxFor(DummyController.prototype.limitedA), 'x', 'strict');
+      const b = guard['generateKey'](ctxFor(DummyController.prototype.limitedB), 'x', 'strict');
+      expect(a).toBe('strict:1.2.3.4:x:DummyController.limitedA');
+      expect(a).not.toBe(shared);
+      expect(a).not.toBe(b);
     });
   });
 
