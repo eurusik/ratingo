@@ -78,29 +78,35 @@ export function RowSheet({
       title={title}
       description={identity}
       leading={<MediaRowPoster imageUrl={imageUrl} className={SHEET_POSTER} />}
+      footer={
+        destructive && DestructiveIcon ? (
+          <Button
+            variant="danger-soft"
+            size="lg"
+            fullWidth
+            onPress={() => {
+              close();
+              destructive.onAction?.();
+            }}
+          >
+            <DestructiveIcon aria-hidden className="size-[18px]" />
+            {destructive.label}
+          </Button>
+        ) : undefined
+      }
     >
-      <ul className="flex flex-col divide-y divide-separator">
+      <ul
+        className={cn(
+          'flex flex-col divide-y divide-separator',
+          !destructive && 'pb-(--safe-bottom)',
+        )}
+      >
         {items.map((item) => (
           <li key={item.id}>
             <SheetRow item={item} onClose={close} />
           </li>
         ))}
       </ul>
-      {destructive && DestructiveIcon ? (
-        <Button
-          variant="danger-soft"
-          size="lg"
-          fullWidth
-          className="mt-4"
-          onPress={() => {
-            close();
-            destructive.onAction?.();
-          }}
-        >
-          <DestructiveIcon aria-hidden className="size-[18px]" />
-          {destructive.label}
-        </Button>
-      ) : null}
     </Sheet>
   );
 }
