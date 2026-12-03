@@ -1,6 +1,5 @@
 'use client';
 
-import { Button } from '@heroui/react';
 import { Flag } from 'lucide-react';
 import {
   countEpisodes,
@@ -10,6 +9,7 @@ import {
   type Season,
 } from '@/entities/episode';
 import { interpolate, useTranslation } from '@/shared/i18n';
+import { SheetAction } from '@/shared/ui';
 import { isBehind } from '../model/season-status';
 import type { EpisodesShow, EpisodesTracker } from '../model/use-episodes-tracker';
 import { NoticeBar } from './notice-bar';
@@ -31,16 +31,12 @@ function PickConfirm({ show, tracker, pickTarget, onConfirmPick }: SheetFooterPr
   const count = unwatchedThrough(show.seasons, pickTarget, tracker.watched, tracker.now).length;
 
   return (
-    <Button
-      variant="primary"
-      onPress={onConfirmPick}
-      className="h-14 w-full rounded-full text-base font-bold"
-    >
+    <SheetAction variant="primary" onPress={onConfirmPick}>
       {interpolate(dict.episodes.pick.confirm, {
         episodes: countEpisodes(count, dict, locale),
         code: episodeCode(pickTarget, dict),
       })}
-    </Button>
+    </SheetAction>
   );
 }
 
@@ -54,24 +50,16 @@ export function SheetFooter(props: SheetFooterProps) {
     <>
       {isPicking ? <PickConfirm {...props} /> : null}
       {isPicking && onNotStarted ? (
-        <Button
-          variant="secondary"
-          onPress={onNotStarted}
-          className="h-13 w-full rounded-full text-[15px] font-bold"
-        >
+        <SheetAction variant="secondary" onPress={onNotStarted}>
           {dict.episodes.pick.notStarted}
-        </Button>
+        </SheetAction>
       ) : null}
       <NoticeBar tracker={tracker} className={isPicking ? 'hidden' : 'w-full'} />
       {offersPick ? (
-        <Button
-          variant="secondary"
-          onPress={onStartPicking}
-          className="h-13 w-full gap-2 rounded-full text-[15px] font-bold"
-        >
+        <SheetAction variant="secondary" onPress={onStartPicking}>
           <Flag aria-hidden className="size-4.5" />
           {dict.episodes.menu.pickUntil}
-        </Button>
+        </SheetAction>
       ) : null}
     </>
   );

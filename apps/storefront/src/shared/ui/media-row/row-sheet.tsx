@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Button } from '@heroui/react';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
-import { Sheet } from '../sheet';
+import { Sheet, SheetAction } from '../sheet';
 import { MediaRowPoster, SHEET_POSTER } from './media-row-poster';
 import type { RowMenuItem } from './row-menu-item';
 
@@ -80,10 +80,8 @@ export function RowSheet({
       leading={<MediaRowPoster imageUrl={imageUrl} className={SHEET_POSTER} />}
       footer={
         destructive && DestructiveIcon ? (
-          <Button
+          <SheetAction
             variant="danger-soft"
-            size="lg"
-            fullWidth
             onPress={() => {
               close();
               destructive.onAction?.();
@@ -91,7 +89,7 @@ export function RowSheet({
           >
             <DestructiveIcon aria-hidden className="size-[18px]" />
             {destructive.label}
-          </Button>
+          </SheetAction>
         ) : undefined
       }
     >

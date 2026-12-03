@@ -57,5 +57,5 @@ export { ShowMore } from './show-more/show-more';
 export { SideNavItem } from './split-shell/side-nav-item';
 export { SignInPrompt } from './split-shell/sign-in-prompt';
 export { SplitShell } from './split-shell/split-shell';
-export { Sheet } from './sheet';
+export { Sheet, SheetAction } from './sheet';
 export { TitleSwitch } from './title-switch/title-switch';

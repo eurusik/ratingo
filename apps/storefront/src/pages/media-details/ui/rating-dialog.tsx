@@ -7,7 +7,7 @@ import type { MediaType } from '@/shared/api';
 import { useSignedInAction } from '@/shared/auth';
 import { useTranslation } from '@/shared/i18n';
 import { preloadWhenIdle } from '@/shared/lib';
-import { ResponsiveDialog } from '@/shared/ui';
+import { ResponsiveDialog, SheetAction } from '@/shared/ui';
 import type { MediaRating } from '../model/use-rate-media';
 
 const loadRatingPanel = () => import('./rating-panel').then((module) => module.RatingPanel);
@@ -37,7 +37,13 @@ export function RatingDialog({ type, title, rating, trigger }: RatingDialogProps
   };
 
   return (
-    <ResponsiveDialog trigger={trigger} isOpen={isOpen} onOpenChange={changeOpen} title={heading}>
+    <ResponsiveDialog
+      trigger={trigger}
+      isOpen={isOpen}
+      onOpenChange={changeOpen}
+      title={heading}
+      footer={<SheetAction onPress={close}>{dict.details.rate.done}</SheetAction>}
+    >
       <RatingPanel type={type} title={title} rating={rating} onDone={close} />
     </ResponsiveDialog>
   );

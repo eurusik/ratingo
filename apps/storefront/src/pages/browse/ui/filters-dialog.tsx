@@ -4,7 +4,7 @@ import { Suspense, use, useMemo, useState } from 'react';
 import { Button, Chip } from '@heroui/react';
 import { SlidersHorizontal } from 'lucide-react';
 import { interpolate, useTranslation } from '@/shared/i18n';
-import { ResponsiveDialog } from '@/shared/ui';
+import { ResponsiveDialog, SheetAction } from '@/shared/ui';
 import type { BrowseCategory } from '../model/browse-category';
 import { useCountLabel } from '../model/browse-labels';
 import { activeFilterCount, type BrowseFilters, type BrowseState } from '../model/browse-state';
@@ -45,7 +45,7 @@ function ApplyButton({ category, loadedState, draft, firstPage, onApply }: Apply
 
   return (
     <>
-      <Button
+      <SheetAction
         variant="primary"
         className="flex-1"
         onPress={onApply}
@@ -53,7 +53,7 @@ function ApplyButton({ category, loadedState, draft, firstPage, onApply }: Apply
         aria-busy={isUpdating}
       >
         {label()}
-      </Button>
+      </SheetAction>
       <span aria-live="polite" className="sr-only">
         {isUpdating ? '' : label()}
       </span>
@@ -123,9 +123,9 @@ export function FiltersDialog({
             <ResetFiltersButton filters={draft} variant="secondary" onReset={setDraft} />
             <Suspense
               fallback={
-                <Button variant="primary" className="flex-1" isDisabled>
+                <SheetAction variant="primary" className="flex-1" isDisabled>
                   {labels.counting}
-                </Button>
+                </SheetAction>
               }
             >
               <ApplyButton
