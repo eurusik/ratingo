@@ -25,10 +25,6 @@ export type LibraryActions = { [K in keyof MoveSpecs]: Act<K> } & {
   removeFromLibrary: (title: LibraryTitle, from: LibraryList) => void;
 };
 
-function touchesPlan({ from, to }: MoveSpec): boolean {
-  return from === 'plan' || to === 'plan';
-}
-
 export function useLibraryActions(): LibraryActions {
   const { dict } = useTranslation();
   const queryClient = useQueryClient();
@@ -56,7 +52,7 @@ export function useLibraryActions(): LibraryActions {
       }
       mediaStates.refresh(mediaItemId);
       saveStatuses.refresh(mediaItemId);
-      if (touchesPlan(spec)) void queryClient.invalidateQueries({ queryKey: SUBSCRIPTIONS_KEY });
+      void queryClient.invalidateQueries({ queryKey: SUBSCRIPTIONS_KEY });
       await refresh().catch((error: unknown) => {
         console.error('Refreshing the library failed', { mediaItemId, error });
       });
