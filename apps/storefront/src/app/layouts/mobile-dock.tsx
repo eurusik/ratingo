@@ -1,5 +1,6 @@
 'use client';
 
+import type { MouseEvent } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Button } from '@heroui/react';
@@ -8,6 +9,7 @@ import { useUnreadNotificationCount } from '@/entities/notification';
 import { openSearch } from '@/features/search';
 import { NAV_ROUTES, isNavRouteActive, type NavSection } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
+import { scrollToTop } from '@/shared/ui';
 
 const SECTION_ICONS: Record<NavSection, LucideIcon> = {
   today: Star,
@@ -15,6 +17,12 @@ const SECTION_ICONS: Record<NavSection, LucideIcon> = {
   calendar: CalendarDays,
   my: Library,
 };
+
+function scrollsBackUp(event: MouseEvent<HTMLAnchorElement>, href: string, pathname: string) {
+  const isPlainClick =
+    event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+  return isPlainClick && pathname === href && window.scrollY > 0;
+}
 
 const FLOATING_SURFACE =
   'border border-border bg-surface/90 shadow-overlay backdrop-blur-xl backdrop-saturate-150';
@@ -33,11 +41,17 @@ export function MobileDock() {
         {NAV_ROUTES.map((route) => {
           const Icon = SECTION_ICONS[route.section];
           const showsUnread = hasUnread && route.section === 'my';
+          const isActive = isNavRouteActive(route, pathname);
           return (
             <Link
               key={route.section}
               href={route.href}
-              aria-current={isNavRouteActive(route, pathname) ? 'page' : undefined}
+              onClick={(event) => {
+                if (!scrollsBackUp(event, route.href, pathname)) return;
+                event.preventDefault();
+                scrollToTop({ movesFocus: false });
+              }}
+              aria-current={isActive ? 'page' : undefined}
               aria-label={showsUnread ? dict.nav.myUnread : undefined}
               className="flex h-[calc(var(--spacing-tab-bar)-0.75rem)] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] leading-tight font-medium text-muted no-underline transition-colors active:bg-default aria-[current=page]:bg-accent-soft aria-[current=page]:font-semibold aria-[current=page]:text-accent-soft-foreground focus-visible:outline-2 focus-visible:outline-focus"
             >

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from '@ratingo/web-core/lib';
-import { BackToTop } from '../back-to-top/back-to-top';
+import { BackToTop } from '../back-to-top';
 import { StatusBarBackdrop } from '../page-header/page-header';
 
 export const SPLIT_SHELL_SIDE_PADDING = 'px-4 md:px-0';
