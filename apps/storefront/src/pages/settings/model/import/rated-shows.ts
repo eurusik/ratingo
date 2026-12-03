@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import { isServer, useQuery } from '@tanstack/react-query';
+import { useAuth } from '@ratingo/web-core/auth';
 import { libraryApi, type MediaImportResult, type UserMediaState } from '@/shared/api';
 import { scoreFromPercent, yearFromDate } from '@/shared/lib';
 
@@ -62,9 +63,10 @@ async function findRatedShows(ids: readonly string[]): Promise<RatedShow[]> {
 }
 
 export function useRatedImportedShows(result: MediaImportResult | undefined) {
+  const userId = useAuth().user?.id ?? null;
   const ids = useMemo(() => (result ? ratedImportIds(result) : []), [result]);
   return useQuery({
-    queryKey: ['media-import', 'rated-shows', ids] as const,
+    queryKey: ['media-import', 'rated-shows', userId, ids] as const,
     enabled: ids.length > 0,
     staleTime: Infinity,
     gcTime: isServer ? Infinity : RATED_SHOWS_GC_MS,

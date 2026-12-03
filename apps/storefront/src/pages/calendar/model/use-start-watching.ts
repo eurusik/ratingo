@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@heroui/react';
 import { useAuth } from '@ratingo/web-core/auth';
 import { useLibraryListsStore, useMediaStateStore } from '@/entities/library';
+import { SUBSCRIPTIONS_KEY } from '@/entities/subscription';
 import { libraryApi, type CalendarEpisode, type CalendarRange } from '@/shared/api';
 import { useSignedInAction } from '@/shared/auth';
 import { interpolate, useTranslation } from '@/shared/i18n';
@@ -37,6 +38,7 @@ export function useStartWatching(onStarted: () => void): StartWatching {
       );
       toast.success(interpolate(dict.calendar.startedWatching, { show: episode.showTitle }));
       void lists.refresh();
+      void queryClient.invalidateQueries({ queryKey: SUBSCRIPTIONS_KEY });
       return queryClient.invalidateQueries({ queryKey: viewerCalendarKey(viewerId) });
     },
     onError: (error, episode) => {

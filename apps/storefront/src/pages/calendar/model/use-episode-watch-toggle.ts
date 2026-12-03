@@ -4,7 +4,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { toast } from '@heroui/react';
 import { useAuth } from '@ratingo/web-core/auth';
 import { useSetEpisodesWatched } from '@/entities/episode';
-import { useLibraryListsStore } from '@/entities/library';
+import { useLibraryListsStore, useLibraryStore, useMediaStateStore } from '@/entities/library';
+import { SUBSCRIPTIONS_KEY } from '@/entities/subscription';
 import type { CalendarEpisode, CalendarRange } from '@/shared/api';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { showUndoToast, track } from '@/shared/lib';
@@ -19,10 +20,17 @@ function useOptimisticWatched(episode: CalendarEpisode) {
   const queryClient = useQueryClient();
   const queryKey = viewerCalendarKey(useAuth().user?.id ?? null);
   const lists = useLibraryListsStore();
+  const mediaStates = useMediaStateStore();
+  const saveStatuses = useLibraryStore();
 
   const setWatched = useSetEpisodesWatched({
     showId: episode.showRecordId,
-    onSynced: () => void lists.refresh(),
+    onSynced: () => {
+      mediaStates.refresh(episode.showId);
+      saveStatuses.refresh(episode.showId);
+      void lists.refresh();
+      void queryClient.invalidateQueries({ queryKey: SUBSCRIPTIONS_KEY });
+    },
     onFailed: () => {
       void queryClient.invalidateQueries({ queryKey });
       toast.danger(dict.episodes.notice.failed);

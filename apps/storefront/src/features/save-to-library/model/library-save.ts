@@ -4,7 +4,13 @@ import { useCallback } from 'react';
 import { useMutation, useQueryClient, type Mutation } from '@tanstack/react-query';
 import { toast } from '@heroui/react';
 import { CALENDAR_QUERY_KEY } from '@/entities/episode';
-import { LIBRARY_QUERY_KEY, NOT_SAVED, isSaved, useLibraryStore } from '@/entities/library';
+import {
+  LIBRARY_QUERY_KEY,
+  NOT_SAVED,
+  isSaved,
+  useLibraryListsStore,
+  useLibraryStore,
+} from '@/entities/library';
 import { SUBSCRIPTIONS_KEY } from '@/entities/subscription';
 import { libraryApi, type MediaSaveStatus, type SaveList } from '@/shared/api';
 import { interpolate, useTranslation } from '@/shared/i18n';
@@ -70,6 +76,7 @@ export function useLibrarySave() {
   const { dict } = useTranslation();
   const queryClient = useQueryClient();
   const store = useLibraryStore();
+  const lists = useLibraryListsStore();
 
   const isLatestChange = useCallback(
     (mediaItemId: string) =>
@@ -92,6 +99,7 @@ export function useLibrarySave() {
         origin: media.origin,
       });
       if (isLatestChange(media.mediaItemId)) store.write(media.mediaItemId, after);
+      void lists.refresh();
       if (changedForLater({ before, after })) {
         void queryClient.invalidateQueries({ queryKey: SUBSCRIPTIONS_KEY });
         void queryClient.invalidateQueries({ queryKey: CALENDAR_QUERY_KEY });

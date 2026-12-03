@@ -1,9 +1,11 @@
 'use client';
 
 import { useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { toast } from '@heroui/react';
 import { useRefreshWatchProgress } from '@/entities/episode';
 import { useLibraryListsStore, useMediaStateStore } from '@/entities/library';
+import { SUBSCRIPTIONS_KEY } from '@/entities/subscription';
 import { libraryApi } from '@/shared/api';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { showUndoToast, track } from '@/shared/lib';
@@ -29,6 +31,7 @@ export function useRemoveFromLibrary(): RemoveFromLibrary {
   const { dict } = useTranslation();
   const mediaStates = useMediaStateStore();
   const lists = useLibraryListsStore();
+  const queryClient = useQueryClient();
   const refreshWatchProgress = useRefreshWatchProgress();
   const { removed, undo, failed } = dict.library.toast;
 
@@ -46,6 +49,7 @@ export function useRemoveFromLibrary(): RemoveFromLibrary {
 
       const reconcile = async () => {
         mediaStates.refresh(mediaItemId);
+        void queryClient.invalidateQueries({ queryKey: SUBSCRIPTIONS_KEY });
         await Promise.all([lists.refresh(), refreshWatchProgress()]).catch((error: unknown) => {
           console.error('Refreshing the library failed', { mediaItemId, error });
         });
@@ -86,6 +90,6 @@ export function useRemoveFromLibrary(): RemoveFromLibrary {
         onKept: () => void finish('keep'),
       });
     },
-    [mediaStates, lists, refreshWatchProgress, removed, undo, failed],
+    [mediaStates, lists, queryClient, refreshWatchProgress, removed, undo, failed],
   );
 }

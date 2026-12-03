@@ -3,7 +3,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@heroui/react';
 import { ErrorCode, getApiErrorCode } from '@ratingo/web-core/api';
-import { useMediaStateStore } from '@/entities/library';
+import { CALENDAR_QUERY_KEY } from '@/entities/episode';
+import { useLibraryListsStore, useMediaStateStore } from '@/entities/library';
 import { reviewsApi, type Review, type ReviewDraft } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { track } from '@/shared/lib';
@@ -31,6 +32,7 @@ export function usePublishReview(media: ReviewedMedia) {
   const { dict } = useTranslation();
   const queryClient = useQueryClient();
   const mediaState = useMediaStateStore();
+  const lists = useLibraryListsStore();
 
   return useMutation<unknown, ReviewPublishError, Publication>({
     mutationFn: async ({ draft, editing }) => {
@@ -52,6 +54,8 @@ export function usePublishReview(media: ReviewedMedia) {
         media_type: media.type,
       });
       mediaState.refresh(media.mediaItemId);
+      void lists.refresh();
+      void queryClient.invalidateQueries({ queryKey: CALENDAR_QUERY_KEY });
       await refreshMediaReviewsAndWait(queryClient, media.mediaItemId);
       toast.success(editing ? dict.reviews.toast.saved : dict.reviews.toast.published);
     },

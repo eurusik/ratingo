@@ -27,7 +27,7 @@ export function useReviewDraft(editing: Review | null, ownRating: number | null)
   const [content, setContent] = useState(initialContent);
   const [pickedRating, setRating] = useState<number | null>(null);
   const [hasSpoiler, setHasSpoiler] = useState(initialSpoiler);
-  const rating = pickedRating ?? editing?.rating ?? ownRating;
+  const rating = pickedRating ?? ownRating ?? editing?.rating ?? null;
   const text = content.trim();
   const gaps: DraftGaps = { isRatingMissing: rating === null, isTextMissing: text === '' };
 
