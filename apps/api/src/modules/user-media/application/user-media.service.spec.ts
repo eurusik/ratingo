@@ -4,6 +4,7 @@ import { ErrorCode } from '@/common/enums/error-code.enum';
 import { AppException } from '@/common/exceptions/app.exception';
 import { MediaType } from '@/common/enums/media-type.enum';
 import { USER_MEDIA_STATE } from '../domain/entities/user-media-state.entity';
+import { UserMediaRemovedEvent } from '../domain/events/user-media-removed.event';
 import { UserMediaRatingChangedEvent } from '../domain/events/user-media-rating-changed.event';
 import { UserMediaStateChangedEvent } from '../domain/events/user-media-state-changed.event';
 
@@ -1318,6 +1319,18 @@ describe('UserMediaService', () => {
       expect(eventEmitter.emitAsync).toHaveBeenCalledWith(
         UserMediaRatingChangedEvent.eventName,
         new UserMediaRatingChangedEvent('u1', 'm1', null),
+      );
+    });
+
+    it('emits removed so the show notifications can be turned off', async () => {
+      repo.findOne.mockResolvedValue({ state: USER_MEDIA_STATE.WATCHING, rating: null });
+
+      await service.removeFromLibrary('u1', 'm1');
+
+      expect(eventEmitter.emitAsync).toHaveBeenCalledTimes(1);
+      expect(eventEmitter.emitAsync).toHaveBeenCalledWith(
+        UserMediaRemovedEvent.eventName,
+        new UserMediaRemovedEvent('u1', 'm1'),
       );
     });
 
