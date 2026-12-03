@@ -1,8 +1,11 @@
 'use client';
 
+import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
+import { useRefreshWatchProgress } from '@/entities/episode';
 import { LIBRARY_QUERY_KEY } from '@/entities/library';
+import { SUBSCRIPTIONS_KEY } from '@/entities/subscription';
 import { mediaImportApi, type ImportBatch, type MediaImportResult } from '@/shared/api';
 import { isAnyRunning } from './import-batches';
 import { toImportItemDto, type ImportItem } from './import-item';
@@ -47,9 +50,20 @@ interface ImportRequest {
   overwrite: boolean;
 }
 
+export function useRefreshImportedLibrary(): () => void {
+  const queryClient = useQueryClient();
+  const refreshWatchProgress = useRefreshWatchProgress();
+  return useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: LIBRARY_QUERY_KEY });
+    void queryClient.invalidateQueries({ queryKey: SUBSCRIPTIONS_KEY });
+    void refreshWatchProgress();
+  }, [queryClient, refreshWatchProgress]);
+}
+
 export function useImportMedia() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const refreshImportedLibrary = useRefreshImportedLibrary();
   return useMutation<MediaImportResult, Error, ImportRequest>({
     mutationFn: ({ source, items, overwrite }) =>
       mediaImportApi.importMedia({
@@ -59,7 +73,7 @@ export function useImportMedia() {
       }),
     onSuccess: (result, { source }) => {
       if (user) rememberImport({ userId: user.id, source, result, finishedAt: Date.now() });
-      void queryClient.invalidateQueries({ queryKey: LIBRARY_QUERY_KEY });
+      refreshImportedLibrary();
       void queryClient.invalidateQueries({ queryKey: importBatchesKey(user?.id ?? null) });
     },
   });

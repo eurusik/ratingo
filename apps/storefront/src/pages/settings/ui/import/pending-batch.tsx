@@ -1,12 +1,11 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import { Alert } from '@heroui/react';
-import { LIBRARY_QUERY_KEY } from '@/entities/library';
 import { formatCount, interpolate, useTranslation } from '@/shared/i18n';
 import type { MediaImportResult } from '@/shared/api';
 import type { ImportProgress } from '@/pages/settings/model/import/import-batches';
+import { useRefreshImportedLibrary } from '@/pages/settings/model/import/import-queries';
 import { ProgressCard } from './progress-card';
 import { StopButton } from './stop-button';
 
@@ -42,11 +41,11 @@ export function PendingBatch({ pending, progress }: PendingBatchProps) {
   const copy = dict.settings.import.pending;
   const finished = FINISHED_COPY[progress.outcome];
   const message = useFinishedMessage(progress);
-  const queryClient = useQueryClient();
+  const refreshImportedLibrary = useRefreshImportedLibrary();
 
   useEffect(() => {
-    if (finished) void queryClient.invalidateQueries({ queryKey: LIBRARY_QUERY_KEY });
-  }, [finished, queryClient]);
+    if (finished) refreshImportedLibrary();
+  }, [finished, refreshImportedLibrary]);
 
   return (
     <div className="contents">

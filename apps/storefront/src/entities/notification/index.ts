@@ -7,4 +7,5 @@ export {
   useReadAllNotifications,
   useUnreadNotificationCount,
 } from './model/notifications';
+export { useForgetNotificationsOnUserChange } from './model/notifications-owner';
 export { NotificationRow } from './ui/notification-row';
