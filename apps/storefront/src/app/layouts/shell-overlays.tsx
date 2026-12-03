@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
 import { useTrackingHintsSession } from '@/entities/episode';
 import { useForgetLibraryOnUserChange } from '@/entities/library';
+import { useForgetNotificationsOnUserChange } from '@/entities/notification';
 import {
   SearchShortcut,
   useIsSearchOpen,
@@ -52,6 +53,7 @@ export function ShellOverlays() {
     readNoIntentOnServer,
   );
   useForgetLibraryOnUserChange();
+  useForgetNotificationsOnUserChange();
   useTrackingHintsSession();
   useSearchFromUrl();
   const isWarm = useWarmOverlays();
