@@ -1,7 +1,8 @@
 'use client';
 
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@heroui/react';
+import { CALENDAR_QUERY_KEY } from '@/entities/episode';
 import { useLibrarySave } from '@/features/save-to-library';
 import {
   LIBRARY_QUERY_KEY,
@@ -13,6 +14,7 @@ import {
 import { libraryApi, type MediaType, type WatchState } from '@/shared/api';
 import { interpolate, useTranslation, type Dictionary, type Locale } from '@/shared/i18n';
 import { formatScore, scoreFromRating, showUndoToast, track } from '@/shared/lib';
+import { refreshMediaReviews } from '@/widgets/media-reviews';
 
 interface RatableMedia {
   mediaItemId: string;
@@ -43,6 +45,7 @@ function removedFromSavedMessage(rating: number, dict: Dictionary, locale: Local
 export function useRateMedia(media: RatableMedia): MediaRating {
   const { dict, locale } = useTranslation();
   const store = useMediaStateStore();
+  const queryClient = useQueryClient();
   const lists = useLibraryListsStore();
   const { removeIfSaved } = useLibrarySave();
   const { mediaState, isResolving } = useMediaState(media.mediaItemId);
@@ -64,6 +67,8 @@ export function useRateMedia(media: RatableMedia): MediaRating {
     onSuccess: ({ before, saved }, rating) => {
       store.write(media.mediaItemId, saved);
       void lists.refresh();
+      refreshMediaReviews(queryClient, media.mediaItemId);
+      void queryClient.invalidateQueries({ queryKey: CALENDAR_QUERY_KEY });
       track('rate_title', { rating, media_type: media.type });
       if (rating !== null) removeFromWatchlistIfNeeded(rating, before?.state);
     },
