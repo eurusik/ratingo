@@ -17,7 +17,7 @@ import {
   type ShowProgressSummary,
   type WatchChange,
 } from '@/entities/episode';
-import { useMediaStateStore } from '@/entities/library';
+import { useLibraryListsStore, useMediaStateStore } from '@/entities/library';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { track, useClientNow } from '@/shared/lib';
 
@@ -116,12 +116,16 @@ export function useEpisodesTracker({
   const labels = dict.episodes.notice;
   const now = useClientNow();
   const mediaStateStore = useMediaStateStore();
+  const lists = useLibraryListsStore();
   const { watched, canTrack, isResolving } = useShowProgress(showId);
   const notice = useNotice();
   const setWatched = useSetEpisodesWatched({
     showId,
     seasons,
-    onSynced: () => mediaStateStore.refresh(mediaItemId),
+    onSynced: () => {
+      mediaStateStore.refresh(mediaItemId);
+      void lists.refresh();
+    },
     onFailed: () => {
       notice.clear();
       toast.danger(labels.failed);

@@ -6,6 +6,7 @@ import { useLibrarySave } from '@/features/save-to-library';
 import {
   LIBRARY_QUERY_KEY,
   presetForRating,
+  useLibraryListsStore,
   useMediaState,
   useMediaStateStore,
 } from '@/entities/library';
@@ -42,6 +43,7 @@ function removedFromSavedMessage(rating: number, dict: Dictionary, locale: Local
 export function useRateMedia(media: RatableMedia): MediaRating {
   const { dict, locale } = useTranslation();
   const store = useMediaStateStore();
+  const lists = useLibraryListsStore();
   const { removeIfSaved } = useLibrarySave();
   const { mediaState, isResolving } = useMediaState(media.mediaItemId);
 
@@ -61,6 +63,7 @@ export function useRateMedia(media: RatableMedia): MediaRating {
     },
     onSuccess: ({ before, saved }, rating) => {
       store.write(media.mediaItemId, saved);
+      void lists.refresh();
       track('rate_title', { rating, media_type: media.type });
       if (rating !== null) removeFromWatchlistIfNeeded(rating, before?.state);
     },
