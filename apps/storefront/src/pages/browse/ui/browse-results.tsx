@@ -12,7 +12,7 @@ import { SaveButton } from '@/features/save-to-library';
 import type { CatalogPage } from '@/shared/api';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { useInfiniteSentinel } from '@/shared/lib';
-import { LIST_END_PROPS } from '@/shared/ui';
+import { BackToTopInline, LIST_END_PROPS, useIsLongPage } from '@/shared/ui';
 import type { BrowseCategory } from '../model/browse-category';
 import { useCountLabel } from '../model/browse-labels';
 import type { BrowseState } from '../model/browse-state';
@@ -64,6 +64,7 @@ interface ListEndProps {
 
 function ListEnd({ status, resultLabel, onRetry }: ListEndProps) {
   const { dict } = useTranslation();
+  const isLongPage = useIsLongPage();
   const labels = dict.browse.list;
   const announcement = {
     loading: labels.loading,
@@ -95,9 +96,12 @@ function ListEnd({ status, resultLabel, onRetry }: ListEndProps) {
         </div>
       ) : null}
       {status === 'complete' ? (
-        <p aria-hidden className="text-center text-sm text-muted">
-          {announcement}
-        </p>
+        <div className="flex flex-col items-center gap-1">
+          <p aria-hidden className="text-center text-sm text-muted">
+            {announcement}
+          </p>
+          {isLongPage ? <BackToTopInline /> : null}
+        </div>
       ) : null}
     </>
   );

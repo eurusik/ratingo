@@ -2,7 +2,13 @@ export { AppShell, MAIN_CONTENT_ID } from './app-shell/app-shell';
 export { BackdropPicture } from './backdrop-picture/backdrop-picture';
 export { BrandIcon, BrandMark } from './brand-mark/brand-mark';
 export { BackLink } from './back-link/back-link';
-export { BackToTop, LIST_END_PROPS, scrollToTop } from './back-to-top';
+export {
+  BackToTop,
+  BackToTopInline,
+  LIST_END_PROPS,
+  scrollToTop,
+  useIsLongPage,
+} from './back-to-top';
 export { Container } from './container/container';
 export { DownscaledBlur } from './downscaled-blur/downscaled-blur';
 export { EMPTY_STATE_ACTION, EmptyState } from './empty-state/empty-state';

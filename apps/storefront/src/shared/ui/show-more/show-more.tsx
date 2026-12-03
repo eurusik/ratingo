@@ -55,7 +55,7 @@ export function ShowMore({
   }
 
   return (
-    <div {...LIST_END_PROPS} className="flex items-center justify-center gap-2">
+    <div {...LIST_END_PROPS} className="flex flex-wrap items-center justify-center gap-2">
       <Button
         variant="secondary"
         isPending={isLoading}

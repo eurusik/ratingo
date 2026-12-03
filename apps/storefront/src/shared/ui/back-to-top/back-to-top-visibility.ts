@@ -34,6 +34,7 @@ function turnOf(state: BackToTopState, y: number): number {
 export function nextBackToTopState(state: BackToTopState, sample: ScrollSample): BackToTopState {
   const { y } = sample;
   if (isBlocked(sample)) return { isVisible: false, turnY: y, lastY: y };
+  if (y === state.lastY) return state;
 
   const turnY = turnOf(state, y);
   const distance = state.isVisible ? y - turnY : turnY - y;

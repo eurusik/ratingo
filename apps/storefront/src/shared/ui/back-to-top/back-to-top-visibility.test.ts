@@ -36,26 +36,25 @@ describe('nextBackToTopState', () => {
     expect(scroll([6000, 2500, 3000, 4000]).isVisible).toBe(false);
   });
 
-  it('never shows while scrolling down, wherever the reader started', () => {
+  it('never appears while scrolling down, wherever the reader started', () => {
     fc.assert(
       fc.property(
         fc.array(fc.integer({ min: 0, max: 20_000 }), { maxLength: 20 }),
         fc.array(fc.integer({ min: 1, max: 2_000 }), { minLength: 1, maxLength: 20 }),
         (history, steps) => {
-          const before = scroll(history);
-          const start = before.lastY;
-          const after = steps.reduce(
-            (state, _, index) =>
-              nextBackToTopState(
-                state,
-                at(start + steps.slice(0, index + 1).reduce((sum, step) => sum + step, 0)),
-              ),
-            { ...before, isVisible: false },
-          );
-          return !after.isVisible;
+          const hidden = { ...scroll(history), isVisible: false };
+          let y = hidden.lastY;
+          const descent = steps.map((step) => (y += step));
+          return !scroll(descent, hidden).isVisible;
         },
       ),
     );
+  });
+
+  it('keeps the progress up when an update arrives without scrolling', () => {
+    const halfway = scroll([6000, 5920]);
+    const afterToastCloses = nextBackToTopState(halfway, at(5920));
+    expect(nextBackToTopState(afterToastCloses, at(5870)).isVisible).toBe(true);
   });
 
   it('never shows within the first two screens', () => {

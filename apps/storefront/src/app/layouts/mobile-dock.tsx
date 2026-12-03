@@ -1,5 +1,6 @@
 'use client';
 
+import type { MouseEvent } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Button } from '@heroui/react';
@@ -16,6 +17,12 @@ const SECTION_ICONS: Record<NavSection, LucideIcon> = {
   calendar: CalendarDays,
   my: Library,
 };
+
+function scrollsBackUp(event: MouseEvent<HTMLAnchorElement>, href: string, pathname: string) {
+  const isPlainClick =
+    event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+  return isPlainClick && pathname === href && window.scrollY > 0;
+}
 
 const FLOATING_SURFACE =
   'border border-border bg-surface/90 shadow-overlay backdrop-blur-xl backdrop-saturate-150';
@@ -35,15 +42,14 @@ export function MobileDock() {
           const Icon = SECTION_ICONS[route.section];
           const showsUnread = hasUnread && route.section === 'my';
           const isActive = isNavRouteActive(route, pathname);
-          const isSectionRoot = pathname === route.href;
           return (
             <Link
               key={route.section}
               href={route.href}
               onClick={(event) => {
-                if (!isSectionRoot) return;
+                if (!scrollsBackUp(event, route.href, pathname)) return;
                 event.preventDefault();
-                scrollToTop();
+                scrollToTop({ movesFocus: false });
               }}
               aria-current={isActive ? 'page' : undefined}
               aria-label={showsUnread ? dict.nav.myUnread : undefined}
