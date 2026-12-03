@@ -18,7 +18,7 @@
   <img src="https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white" alt="Docker" />
 </p>
 
-🆕 **Нове у v2.3:** Ratingo тепер можна підняти в себе однією командою. [Читати анонс →](https://github.com/eurusik/ratingo/discussions/562)
+🆕 **Нове у v2.7:** рядок у «Моє» можна потягнути вліво звідки завгодно, а кнопки внизу більше не ховаються. [Що нового →](https://github.com/eurusik/ratingo/releases/tag/v2.7.0)
 
 <br />
 
