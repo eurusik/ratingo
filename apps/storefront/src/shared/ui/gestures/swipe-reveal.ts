@@ -6,6 +6,9 @@ const FLICK_VELOCITY_PX_PER_MS = 0.3;
 const OVERSHOOT_RESISTANCE = 0.25;
 const DRAGGING_ATTRIBUTE = 'data-dragging';
 const OPEN_ATTRIBUTE = 'data-open';
+const PEEKING_ATTRIBUTE = 'data-peeking';
+const PEEK_MAX_DISTANCE_PX = 160;
+const PEEK_HOLD_MS = 700;
 
 let closeOpenReveal: (() => void) | null = null;
 
@@ -13,6 +16,13 @@ interface SwipeRevealParts {
   row: HTMLElement;
   content: HTMLElement;
   actions: HTMLElement;
+  onOpenedBySwipe?: () => void;
+}
+
+export interface SwipeReveal {
+  canPeek: () => boolean;
+  peek: () => void;
+  detach: () => void;
 }
 
 type DragState =
@@ -42,11 +52,18 @@ function resist(offset: number, revealWidth: number): number {
   return offset;
 }
 
-export function attachSwipeReveal({ row, content, actions }: SwipeRevealParts): () => void {
+export function attachSwipeReveal({
+  row,
+  content,
+  actions,
+  onOpenedBySwipe,
+}: SwipeRevealParts): SwipeReveal {
   let offset = 0;
   let drag: DragState = { kind: 'idle' };
   let cancelSpring: (() => void) | null = null;
+  let peekReturnTimer: ReturnType<typeof setTimeout> | undefined;
   let suppressNextClick = false;
+  let isPressDuringPeek = false;
 
   const revealWidth = () => actions.offsetWidth;
   const isOpen = () => offset < 0;
@@ -75,9 +92,15 @@ export function attachSwipeReveal({ row, content, actions }: SwipeRevealParts): 
     document.removeEventListener('pointerdown', onOutsidePointerDown, true);
   }
 
-  function settle(target: number, velocity: number) {
+  function stopMotion() {
     cancelSpring?.();
     cancelSpring = null;
+    clearTimeout(peekReturnTimer);
+  }
+
+  function settle(target: number, velocity: number) {
+    stopMotion();
+    row.removeAttribute(PEEKING_ATTRIBUTE);
     markOpen(target < 0);
     if (prefersReducedMotion()) {
       render(target);
@@ -90,9 +113,9 @@ export function attachSwipeReveal({ row, content, actions }: SwipeRevealParts): 
 
   const onPointerDown = (event: PointerEvent) => {
     suppressNextClick = false;
+    isPressDuringPeek = row.hasAttribute(PEEKING_ATTRIBUTE);
     if (!canStartSwipe(event) || revealWidth() === 0) return;
-    cancelSpring?.();
-    cancelSpring = null;
+    stopMotion();
     drag = {
       kind: 'pending',
       pointerId: event.pointerId,
@@ -140,6 +163,10 @@ export function attachSwipeReveal({ row, content, actions }: SwipeRevealParts): 
   };
 
   const settleIfBetweenRests = () => {
+    if (row.hasAttribute(PEEKING_ATTRIBUTE)) {
+      settle(0, 0);
+      return;
+    }
     const width = revealWidth();
     if (cancelSpring || offset === 0 || offset === -width) return;
     settle(offset < -width / 2 ? -width : 0, 0);
@@ -160,10 +187,24 @@ export function attachSwipeReveal({ row, content, actions }: SwipeRevealParts): 
       velocity < -FLICK_VELOCITY_PX_PER_MS ||
       (velocity <= FLICK_VELOCITY_PX_PER_MS && offset < -width / 2);
     settle(opens ? -width : 0, velocity);
+    if (opens) onOpenedBySwipe?.();
+  };
+
+  const canPeek = () =>
+    drag.kind === 'idle' && offset === 0 && revealWidth() > 0 && !prefersReducedMotion();
+
+  const peek = () => {
+    if (!canPeek()) return;
+    row.setAttribute(PEEKING_ATTRIBUTE, '');
+    const target = -Math.min(revealWidth(), PEEK_MAX_DISTANCE_PX);
+    cancelSpring = animateSpring(0, target, 0, render, () => {
+      cancelSpring = null;
+      peekReturnTimer = setTimeout(() => settle(0, 0), PEEK_HOLD_MS);
+    });
   };
 
   const onContentClick = (event: MouseEvent) => {
-    const closesOpenRow = !suppressNextClick && isOpen();
+    const closesOpenRow = !suppressNextClick && !isPressDuringPeek && isOpen();
     if (!suppressNextClick && !closesOpenRow) return;
     suppressNextClick = false;
     event.preventDefault();
@@ -194,8 +235,8 @@ export function attachSwipeReveal({ row, content, actions }: SwipeRevealParts): 
   row.addEventListener('focusout', onRowFocusOut);
   row.addEventListener('keydown', onEscape);
 
-  return () => {
-    cancelSpring?.();
+  const detach = () => {
+    stopMotion();
     markOpen(false);
     content.removeEventListener('pointerdown', onPointerDown);
     content.removeEventListener('pointermove', onPointerMove);
@@ -207,4 +248,6 @@ export function attachSwipeReveal({ row, content, actions }: SwipeRevealParts): 
     row.removeEventListener('focusout', onRowFocusOut);
     row.removeEventListener('keydown', onEscape);
   };
+
+  return { canPeek, peek, detach };
 }

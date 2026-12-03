@@ -49,8 +49,9 @@ function mountRow(revealWidth = REVEAL_WIDTH) {
   row.append(actions, content);
   document.body.append(row);
   Object.defineProperty(actions, 'offsetWidth', { value: revealWidth });
-  const detach = attachSwipeReveal({ row, content, actions });
-  return { row, content, action, detach };
+  const onOpenedBySwipe = jest.fn();
+  const reveal = attachSwipeReveal({ row, content, actions, onOpenedBySwipe });
+  return { row, content, action, onOpenedBySwipe, ...reveal };
 }
 
 describe('attachSwipeReveal', () => {
@@ -192,5 +193,71 @@ describe('attachSwipeReveal', () => {
     expect(['', `translate3d(${-REVEAL_WIDTH}px, 0, 0)`]).toContain(content.style.transform);
     detach();
     jest.useRealTimers();
+  });
+
+  it('reports a row opened by a swipe but not one that springs back', () => {
+    const { content, onOpenedBySwipe, detach } = mountRow();
+
+    swipe(content, 200, 180);
+    expect(onOpenedBySwipe).not.toHaveBeenCalled();
+
+    swipe(content, 200, 120);
+    expect(onOpenedBySwipe).toHaveBeenCalledTimes(1);
+    detach();
+  });
+
+  describe('peek', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+      jest.spyOn(window, 'matchMedia').mockReturnValue({ matches: false } as MediaQueryList);
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it('slides the row out to show its actions and brings it back', () => {
+      const { row, content, peek, detach } = mountRow();
+
+      peek();
+      jest.advanceTimersByTime(400);
+
+      expect(row).toHaveAttribute('data-peeking');
+      expect(content.style.transform).not.toBe('');
+
+      jest.runAllTimers();
+
+      expect(content.style.transform).toBe('');
+      expect(row).not.toHaveAttribute('data-peeking');
+      expect(row).not.toHaveAttribute('data-open');
+      detach();
+    });
+
+    it('lets a tap mid-peek through and puts the row back', () => {
+      const { row, content, peek, detach } = mountRow();
+      const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+
+      peek();
+      jest.advanceTimersByTime(400);
+      pointer(content, 'pointerdown', 0);
+      pointer(content, 'pointerup', 0);
+      content.dispatchEvent(click);
+      jest.runAllTimers();
+
+      expect(click.defaultPrevented).toBe(false);
+
+      expect(content.style.transform).toBe('');
+      expect(row).not.toHaveAttribute('data-peeking');
+      expect(row).not.toHaveAttribute('data-open');
+      detach();
+    });
+
+    it('does not peek without actions or with reduced motion', () => {
+      expect(mountRow(0).canPeek()).toBe(false);
+      expect(mountRow().canPeek()).toBe(true);
+
+      jest.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList);
+      expect(mountRow().canPeek()).toBe(false);
+    });
   });
 });
