@@ -4,7 +4,11 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { Button } from '@heroui/react';
 import type { LucideIcon } from 'lucide-react';
 import { attachLongPress } from './long-press';
+import { playSwipeHintWhenSeen, rememberSwipeLearned } from './swipe-hint';
 import { attachSwipeReveal } from './swipe-reveal';
+
+const TOUCH_AREA_TO_SCREEN_EDGES = 'max-md:-mx-4';
+const CONTENT_BACK_INSIDE_PAGE_GUTTER = 'max-md:px-4';
 
 interface SwipeableRowProps {
   actions: ReactNode;
@@ -29,7 +33,17 @@ export function SwipeableRow({ actions, children, className, onLongPress }: Swip
     const content = contentRef.current;
     const actions = actionsRef.current;
     if (!row || !content || !actions) return;
-    return attachSwipeReveal({ row, content, actions });
+    const reveal = attachSwipeReveal({
+      row,
+      content,
+      actions,
+      onOpenedBySwipe: rememberSwipeLearned,
+    });
+    const stopHint = playSwipeHintWhenSeen(row, reveal);
+    return () => {
+      stopHint();
+      reveal.detach();
+    };
   }, []);
 
   useEffect(() => {
@@ -41,17 +55,17 @@ export function SwipeableRow({ actions, children, className, onLongPress }: Swip
   return (
     <div
       ref={rowRef}
-      className={`group relative overflow-hidden md:overflow-visible ${className ?? ''}`}
+      className={`group relative overflow-hidden md:overflow-visible ${TOUCH_AREA_TO_SCREEN_EDGES} ${className ?? ''}`}
     >
       <div
         ref={actionsRef}
-        className="invisible absolute inset-y-0 right-0 flex [transition:visibility_0s_linear_0.4s] group-data-[dragging]:visible group-data-[dragging]:[transition:none] group-data-[open]:visible group-data-[open]:[transition:none]"
+        className="invisible absolute inset-y-0 right-0 flex [transition:visibility_0s_linear_0.4s] group-data-[dragging]:visible group-data-[dragging]:[transition:none] group-data-[open]:visible group-data-[open]:[transition:none] group-data-[peeking]:visible group-data-[peeking]:[transition:none]"
       >
         {actions}
       </div>
       <div
         ref={contentRef}
-        className="relative touch-pan-y bg-(--swipeable-row-surface,var(--background)) [-webkit-touch-callout:none] group-data-[dragging]:select-none [@media(pointer:coarse)]:select-none"
+        className={`relative touch-pan-y ${CONTENT_BACK_INSIDE_PAGE_GUTTER} bg-(--swipeable-row-surface,var(--background)) [-webkit-touch-callout:none] group-data-[dragging]:select-none [@media(pointer:coarse)]:select-none`}
       >
         {children}
       </div>

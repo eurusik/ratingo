@@ -1,12 +1,12 @@
 'use client';
 
 import { useId } from 'react';
-import { Button, Modal, Sheet } from '@heroui/react';
+import { Modal, Sheet } from '@heroui/react';
 import { DismissOnSystemBack, SheetScrollUnlock, ViewportBottomFill } from '@ratingo/ui/overlay';
 import { DESKTOP_MEDIA_QUERY } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
 import { useMediaQuery } from '@/shared/lib';
-import { BrandIcon } from '@/shared/ui';
+import { BrandIcon, SheetAction } from '@/shared/ui';
 import { useIsInstalledIosApp } from '../model/installed-ios-app';
 import { useConfettiBurst } from './confetti-burst';
 import { DESKTOP_HIGHLIGHTS, PHONE_HIGHLIGHTS, WhatsNewHighlights } from './whats-new-highlights';
@@ -28,13 +28,13 @@ function dismissWhenClosed(onDismiss: () => void) {
   };
 }
 
-function GotItButton({ className }: { className?: string }) {
+function GotItButton() {
   const { dict } = useTranslation();
 
   return (
-    <Button slot="close" size="lg" className={className} autoFocus>
+    <SheetAction slot="close" autoFocus>
       {dict.whatsNew.gotIt}
-    </Button>
+    </SheetAction>
   );
 }
 
@@ -61,7 +61,7 @@ function PhoneSheet({ isOpen, onDismiss, subtitleId, hasIosIconHint }: SurfacePr
               <WhatsNewHighlights highlights={PHONE_HIGHLIGHTS} hasIosIconHint={hasIosIconHint} />
             </Sheet.Body>
             <Sheet.Footer>
-              <GotItButton className="w-full" />
+              <GotItButton />
             </Sheet.Footer>
           </Sheet.Dialog>
         </Sheet.Content>

@@ -129,9 +129,6 @@ export function RatingPanel({ type, title, rating, onDone }: RatingPanelProps) {
           <Slider.Thumb className={shownScore === undefined ? 'opacity-60' : undefined} />
         </Slider.Track>
       </Slider>
-      <Button size="lg" className="h-13 w-full rounded-full text-base font-bold" onPress={onDone}>
-        {dict.details.rate.done}
-      </Button>
     </div>
   );
 }

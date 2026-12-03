@@ -51,7 +51,7 @@ export function SheetReviewForm({
     <Form
       onSubmit={form.submit}
       validationBehavior="aria"
-      className="flex h-full flex-col gap-4.5 pb-[max(0.5rem,var(--safe-bottom))]"
+      className="flex h-full flex-col gap-4.5 pb-[max(1rem,var(--safe-bottom))]"
     >
       <SheetHeader title={title} onCancel={onCancel} />
       <RatingBlock

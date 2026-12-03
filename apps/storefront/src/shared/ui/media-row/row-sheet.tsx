@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Button } from '@heroui/react';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
-import { Sheet } from '../sheet';
+import { Sheet, SheetAction } from '../sheet';
 import { MediaRowPoster, SHEET_POSTER } from './media-row-poster';
 import type { RowMenuItem } from './row-menu-item';
 
@@ -78,29 +78,33 @@ export function RowSheet({
       title={title}
       description={identity}
       leading={<MediaRowPoster imageUrl={imageUrl} className={SHEET_POSTER} />}
+      footer={
+        destructive && DestructiveIcon ? (
+          <SheetAction
+            variant="danger-soft"
+            onPress={() => {
+              close();
+              destructive.onAction?.();
+            }}
+          >
+            <DestructiveIcon aria-hidden className="size-[18px]" />
+            {destructive.label}
+          </SheetAction>
+        ) : undefined
+      }
     >
-      <ul className="flex flex-col divide-y divide-separator">
+      <ul
+        className={cn(
+          'flex flex-col divide-y divide-separator',
+          !destructive && 'pb-(--safe-bottom)',
+        )}
+      >
         {items.map((item) => (
           <li key={item.id}>
             <SheetRow item={item} onClose={close} />
           </li>
         ))}
       </ul>
-      {destructive && DestructiveIcon ? (
-        <Button
-          variant="danger-soft"
-          size="lg"
-          fullWidth
-          className="mt-4"
-          onPress={() => {
-            close();
-            destructive.onAction?.();
-          }}
-        >
-          <DestructiveIcon aria-hidden className="size-[18px]" />
-          {destructive.label}
-        </Button>
-      ) : null}
     </Sheet>
   );
 }
