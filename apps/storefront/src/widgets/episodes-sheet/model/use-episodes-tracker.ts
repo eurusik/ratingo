@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { toast } from '@heroui/react';
 import {
+  CALENDAR_QUERY_KEY,
   countEpisodes,
   episodeCode,
   episodeShortCode,
@@ -17,7 +19,8 @@ import {
   type ShowProgressSummary,
   type WatchChange,
 } from '@/entities/episode';
-import { useLibraryListsStore, useMediaStateStore } from '@/entities/library';
+import { useLibraryListsStore, useLibraryStore, useMediaStateStore } from '@/entities/library';
+import { SUBSCRIPTIONS_KEY } from '@/entities/subscription';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { track, useClientNow } from '@/shared/lib';
 
@@ -117,6 +120,8 @@ export function useEpisodesTracker({
   const now = useClientNow();
   const mediaStateStore = useMediaStateStore();
   const lists = useLibraryListsStore();
+  const saveStatuses = useLibraryStore();
+  const queryClient = useQueryClient();
   const { watched, canTrack, isResolving } = useShowProgress(showId);
   const notice = useNotice();
   const setWatched = useSetEpisodesWatched({
@@ -124,7 +129,10 @@ export function useEpisodesTracker({
     seasons,
     onSynced: () => {
       mediaStateStore.refresh(mediaItemId);
+      saveStatuses.refresh(mediaItemId);
       void lists.refresh();
+      void queryClient.invalidateQueries({ queryKey: SUBSCRIPTIONS_KEY });
+      void queryClient.invalidateQueries({ queryKey: CALENDAR_QUERY_KEY });
     },
     onFailed: () => {
       notice.clear();
