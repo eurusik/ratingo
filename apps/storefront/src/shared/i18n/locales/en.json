@@ -99,6 +99,7 @@
     "linkCopied": "Link copied",
     "shareFailed": "Could not share the link.",
     "backToTop": "Back to top",
+    "listEnd": "That's all",
     "sectionErrorHint": "The rest of the page works. Try again in a minute.",
     "errorCode": "Error code: {code}",
     "toHome": "Go home",
