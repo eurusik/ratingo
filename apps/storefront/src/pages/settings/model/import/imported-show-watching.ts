@@ -1,10 +1,11 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { queryOptions, useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@heroui/react';
-import { toSeasons, type Season } from '@/entities/episode';
-import { useMediaStateStore } from '@/entities/library';
+import { toSeasons, useRefreshWatchProgress, type Season } from '@/entities/episode';
+import { useLibraryListsStore, useMediaStateStore } from '@/entities/library';
+import { SUBSCRIPTIONS_KEY } from '@/entities/subscription';
 import { catalogApi, libraryApi, type WatchState } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import type { RatedShow } from './rated-shows';
@@ -37,6 +38,9 @@ export function useShowEpisodes(slug: string) {
 export function useImportedShowWatching() {
   const { dict } = useTranslation();
   const mediaStates = useMediaStateStore();
+  const lists = useLibraryListsStore();
+  const queryClient = useQueryClient();
+  const refreshWatchProgress = useRefreshWatchProgress();
   const [marks, setMarks] = useState<Readonly<Record<string, WatchMark>>>({});
   const [openShow, setOpenShow] = useState<RatedShow>();
   const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(new Set());
@@ -53,6 +57,9 @@ export function useImportedShowWatching() {
     setBusy(mediaItemId, true);
     try {
       mediaStates.write(mediaItemId, await libraryApi.setState(mediaItemId, state, 'show'));
+      void lists.refresh();
+      void refreshWatchProgress();
+      void queryClient.invalidateQueries({ queryKey: SUBSCRIPTIONS_KEY });
       return true;
     } catch (error) {
       console.error('Moving an imported show failed', { mediaItemId, state, error });
