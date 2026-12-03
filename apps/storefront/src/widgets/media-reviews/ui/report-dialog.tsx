@@ -1,10 +1,10 @@
 'use client';
 
 import { useId, useState, type FormEvent } from 'react';
-import { Button, Form, Input, Label, Radio, RadioGroup, TextField } from '@heroui/react';
+import { Form, Input, Label, Radio, RadioGroup, TextField } from '@heroui/react';
 import type { ReportReason, Review } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
-import { ResponsiveDialog } from '@/shared/ui';
+import { ResponsiveDialog, SheetAction } from '@/shared/ui';
 import { useLastShown } from '../lib/use-last-shown';
 import { REPORT_REASONS, useReportReview } from '../model/use-report-review';
 
@@ -14,14 +14,21 @@ function isReportReason(value: string): value is ReportReason {
   return REPORT_REASONS.some((reason) => reason === value);
 }
 
-function ReportForm({ review, onDone }: { review: Review; onDone: () => void }) {
+type ReportMutation = ReturnType<typeof useReportReview>;
+
+interface ReportFormProps {
+  id: string;
+  review: Review;
+  report: ReportMutation;
+}
+
+function ReportForm({ id, review, report }: ReportFormProps) {
   const { dict } = useTranslation();
   const copy = dict.reviews.report;
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState('');
   const [isReasonMissing, setIsReasonMissing] = useState(false);
   const reasonErrorId = useId();
-  const report = useReportReview(onDone);
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -35,7 +42,7 @@ function ReportForm({ review, onDone }: { review: Review; onDone: () => void }) 
   };
 
   return (
-    <Form onSubmit={submit} className="flex flex-col gap-3">
+    <Form id={id} onSubmit={submit} className="flex flex-col gap-3">
       <RadioGroup
         aria-label={copy.title}
         name="reason"
@@ -84,21 +91,11 @@ function ReportForm({ review, onDone }: { review: Review; onDone: () => void }) 
           {copy.pickReason}
         </p>
       ) : null}
-      {report.isError ? (
+      {report.isError && report.variables?.reviewId === review.id ? (
         <p role="alert" className="text-sm text-danger">
           {copy.failed}
         </p>
       ) : null}
-      <Button
-        type="submit"
-        variant="danger"
-        size="lg"
-        fullWidth
-        isPending={report.isPending}
-        className="min-h-13 rounded-full font-bold"
-      >
-        {copy.submit}
-      </Button>
     </Form>
   );
 }
@@ -111,6 +108,8 @@ interface ReportDialogProps {
 export function ReportDialog({ review, onClose }: ReportDialogProps) {
   const { dict } = useTranslation();
   const shown = useLastShown(review);
+  const formId = useId();
+  const report = useReportReview(onClose);
 
   return (
     <ResponsiveDialog
@@ -119,8 +118,13 @@ export function ReportDialog({ review, onClose }: ReportDialogProps) {
         if (!isOpen) onClose();
       }}
       title={dict.reviews.report.title}
+      footer={
+        <SheetAction type="submit" form={formId} variant="danger" isPending={report.isPending}>
+          {dict.reviews.report.submit}
+        </SheetAction>
+      }
     >
-      {shown ? <ReportForm key={shown.id} review={shown} onDone={onClose} /> : null}
+      {shown ? <ReportForm key={shown.id} id={formId} review={shown} report={report} /> : null}
     </ResponsiveDialog>
   );
 }

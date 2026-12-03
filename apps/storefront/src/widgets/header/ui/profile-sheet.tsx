@@ -16,7 +16,7 @@ import {
 import type { MeDto } from '@ratingo/web-core/auth';
 import { ADMIN_URL, SETTINGS_ROUTE } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
-import { SegmentedFilter, Sheet } from '@/shared/ui';
+import { SegmentedFilter, Sheet, SheetAction } from '@/shared/ui';
 import { COLOR_THEMES, LOCALES, useProfileActions } from '../model/profile-actions';
 import { ProfileSummary } from './profile-summary';
 import { UserAvatar } from './user-avatar';
@@ -64,7 +64,18 @@ export function ProfileSheet({ user }: { user: MeDto }) {
   );
 
   return (
-    <Sheet trigger={trigger} isOpen={isOpen} onOpenChange={setIsOpen} title={dict.header.profile}>
+    <Sheet
+      trigger={trigger}
+      isOpen={isOpen}
+      onOpenChange={setIsOpen}
+      title={dict.header.profile}
+      footer={
+        <SheetAction variant="danger-soft" onPress={actions.signOut}>
+          <LogOut aria-hidden className="size-[18px]" />
+          {dict.profile.signOut}
+        </SheetAction>
+      }
+    >
       <div className="flex flex-col gap-2">
         <ProfileSummary user={user} layout="rows" onNavigate={close} />
         <ul className="mt-2 flex flex-col divide-y divide-separator">
@@ -121,16 +132,6 @@ export function ProfileSheet({ user }: { user: MeDto }) {
             </li>
           ) : null}
         </ul>
-        <Button
-          variant="danger-soft"
-          size="lg"
-          fullWidth
-          className="mt-4"
-          onPress={actions.signOut}
-        >
-          <LogOut aria-hidden className="size-[18px]" />
-          {dict.profile.signOut}
-        </Button>
       </div>
     </Sheet>
   );

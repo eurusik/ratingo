@@ -16,6 +16,7 @@ import {
 import { RATING_PRESETS, findPreset, presetForRating } from '@/entities/library';
 import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
 import { formatScore, scoreFromRating } from '@/shared/lib';
+import { SheetAction } from '@/shared/ui';
 import {
   MAX_REVIEW_TEXT_LENGTH,
   isAtReviewTextLimit,
@@ -266,16 +267,23 @@ interface SubmitButtonProps {
 
 export function SubmitButton({ form, isEditing, fullWidth }: SubmitButtonProps) {
   const { dict } = useTranslation();
+  const label = submitLabel(dict.reviews.compose, form.isPublishing, isEditing);
 
+  if (fullWidth) {
+    return (
+      <SheetAction type="submit" isPending={form.isPublishing}>
+        {label}
+      </SheetAction>
+    );
+  }
   return (
     <Button
       type="submit"
       size="lg"
       isPending={form.isPublishing}
-      fullWidth={fullWidth}
       className="min-h-tap rounded-full font-bold"
     >
-      {submitLabel(dict.reviews.compose, form.isPublishing, isEditing)}
+      {label}
     </Button>
   );
 }
