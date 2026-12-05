@@ -3,7 +3,9 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuth, type MeDto } from '@ratingo/web-core/auth';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
+import { SETTINGS_SECTIONS } from '../model/settings-sections';
 import { PrivacySettingsPage, ProfileSettingsPage, SecuritySettingsPage } from './settings-pages';
+import { SettingsPageSkeleton } from './settings-skeletons';
 
 const push = jest.fn();
 const back = jest.fn();
@@ -64,10 +66,10 @@ function userWith(
   } as MeDto;
 }
 
-function renderPage(page: ReactNode, user: MeDto) {
+function renderPage(page: ReactNode, user: MeDto | null, isLoading = false) {
   jest.mocked(useAuth).mockReturnValue({
     user,
-    isLoading: false,
+    isLoading,
     logout: jest.fn(),
     refreshUser: jest.fn(),
   } as unknown as ReturnType<typeof useAuth>);
@@ -140,5 +142,37 @@ describe('settings pages', () => {
       within(dialog).getByRole('button', { name: uk.settings.profile.discard.confirm }),
     );
     expect(push).toHaveBeenCalledWith('/settings');
+  });
+
+  describe('while a settings page loads', () => {
+    it('shows the settings list skeleton with the way back to «Моє»', () => {
+      renderPage(<SettingsPageSkeleton page="home" />, userWith());
+
+      expect(screen.getAllByRole('heading', { name: uk.settings.title })[0]).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: uk.settings.backToMyLabel })).toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
+    });
+
+    it.each(SETTINGS_SECTIONS)(
+      'names the %s section being opened and leads back to the settings list',
+      (section) => {
+        renderPage(<SettingsPageSkeleton page={section} />, userWith());
+
+        expect(
+          screen.getAllByRole('heading', { name: uk.settings.sections[section] }),
+        ).not.toHaveLength(0);
+        expect(screen.getByRole('link', { name: uk.settings.backLabel })).toBeInTheDocument();
+        expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
+      },
+    );
+
+    it('keeps the skeleton while the signed-in user is being restored', () => {
+      renderPage(<SettingsPageSkeleton page="profile" />, null, true);
+
+      expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
+      expect(
+        screen.queryByRole('button', { name: uk.settings.signIn.action }),
+      ).not.toBeInTheDocument();
+    });
   });
 });

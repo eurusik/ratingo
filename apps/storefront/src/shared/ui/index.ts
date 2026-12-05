@@ -41,7 +41,7 @@ export {
   type RowMenu,
   type RowMenuItem,
 } from './media-row';
-export { ListSearch } from './list-search/list-search';
+export { ListSearch, ListSearchSkeleton } from './list-search/list-search';
 export { ProviderMark } from './provider-mark/provider-mark';
 export { PageTransition } from './page-transition/page-transition';
 export { Rail, RailItem } from './rail/rail';

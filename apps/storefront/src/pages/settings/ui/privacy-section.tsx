@@ -3,14 +3,9 @@
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { profileAddress, useAccount } from '../model/account';
 import { useAccountToggles } from '../model/account-toggles';
+import { PROFILE_DETAILS, PUBLIC_PROFILE, type PrivacyToggle } from '../model/privacy-toggles';
 import { CARD_LIST } from './settings-card';
 import { SettingSwitch } from './setting-switch';
-
-const PUBLIC_PROFILE = 'isProfilePublic';
-
-const PROFILE_DETAILS = ['showWatchHistory', 'showRatings', 'allowFollowers'] as const;
-
-type PrivacyToggle = typeof PUBLIC_PROFILE | (typeof PROFILE_DETAILS)[number];
 
 export function PrivacySection() {
   const { dict } = useTranslation();

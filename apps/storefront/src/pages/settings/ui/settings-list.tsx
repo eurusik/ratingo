@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Avatar, Button } from '@heroui/react';
 import { ChevronRight, Download, Eye, Lock, User, Bell, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@ratingo/web-core/auth';
+import { cn } from '@ratingo/web-core/lib';
 import { initialOf } from '@/shared/lib';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { useAccount, visibilityOf } from '../model/account';
@@ -12,10 +13,12 @@ import { useImportBatches } from '../model/import/import-queries';
 import { useFollowedSummary } from '../model/followed-queries';
 import { useSignInSummary } from '../model/method-names';
 import { SECTION_ROUTES, type SettingsSection } from '../model/settings-sections';
-import { CARD_LIST, SettingsGroup } from './settings-card';
+import { ACCOUNT_CARD, CARD_LIST, LIST_ROW, ROW_ICON, SettingsGroup } from './settings-card';
 
-const ROW_LINK =
-  'flex min-h-13 w-full items-center gap-3.5 text-base text-foreground no-underline outline-none transition-opacity [@media(hover:hover)]:hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
+const ROW_LINK = cn(
+  LIST_ROW,
+  'text-base text-foreground no-underline outline-none transition-opacity [@media(hover:hover)]:hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
+);
 
 interface ListRow {
   section: SettingsSection;
@@ -28,10 +31,7 @@ interface ListRow {
 function RowLink({ section, icon: Icon, tone, label, value }: ListRow) {
   return (
     <Link href={SECTION_ROUTES[section]} className={ROW_LINK}>
-      <span
-        aria-hidden
-        className={`flex size-7.5 shrink-0 items-center justify-center rounded-lg text-white ${tone}`}
-      >
+      <span aria-hidden className={cn(ROW_ICON, 'text-white', tone)}>
         <Icon className="size-[17px]" strokeWidth={2.2} />
       </span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
@@ -49,7 +49,10 @@ function AccountCard() {
   return (
     <Link
       href={SECTION_ROUTES.profile}
-      className="flex items-center gap-3.5 rounded-[20px] bg-surface p-4 text-foreground no-underline outline-none transition-colors [@media(hover:hover)]:hover:bg-default focus-visible:outline-2 focus-visible:outline-focus"
+      className={cn(
+        ACCOUNT_CARD,
+        'text-foreground no-underline outline-none transition-colors [@media(hover:hover)]:hover:bg-default focus-visible:outline-2 focus-visible:outline-focus',
+      )}
     >
       <Avatar className="size-14 shrink-0 rounded-full text-[22px] font-extrabold">
         {user.avatarUrl ? <Avatar.Image src={user.avatarUrl} alt="" /> : null}

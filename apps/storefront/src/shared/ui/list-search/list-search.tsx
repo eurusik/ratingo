@@ -1,6 +1,9 @@
 'use client';
 
-import { SearchField } from '@heroui/react';
+import { SearchField, Skeleton } from '@heroui/react';
+import { cn } from '@ratingo/web-core/lib';
+
+const SEARCH_HEIGHT = 'h-12';
 
 interface ListSearchProps {
   label: string;
@@ -12,7 +15,7 @@ interface ListSearchProps {
 export function ListSearch({ label, placeholder, value, onChange }: ListSearchProps) {
   return (
     <SearchField aria-label={label} value={value} onChange={onChange} variant="secondary" fullWidth>
-      <SearchField.Group className="h-12">
+      <SearchField.Group className={SEARCH_HEIGHT}>
         <SearchField.SearchIcon />
         <SearchField.Input
           placeholder={placeholder}
@@ -24,4 +27,8 @@ export function ListSearch({ label, placeholder, value, onChange }: ListSearchPr
       </SearchField.Group>
     </SearchField>
   );
+}
+
+export function ListSearchSkeleton() {
+  return <Skeleton className={cn(SEARCH_HEIGHT, 'w-full rounded-full')} />;
 }
