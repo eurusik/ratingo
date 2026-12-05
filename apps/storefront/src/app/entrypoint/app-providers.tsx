@@ -64,7 +64,7 @@ export function AppProviders({ locale, children }: AppProvidersProps) {
             }}
           >
             <QueryClientProvider client={getQueryClient()}>
-              <AuthProvider>
+              <AuthProvider rememberUser>
                 <AnalyticsIdentity />
                 <LibrarySizeReporter />
                 <ApiErrorReporter />
