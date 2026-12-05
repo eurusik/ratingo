@@ -1,7 +1,7 @@
 'use client';
 
 import { Skeleton } from '@heroui/react';
-import { useTranslation } from '@/shared/i18n';
+import { LoadingStatus } from '../loading-status';
 import { CARD_LIST } from '../settings-card';
 import { StepProgress } from './step-progress';
 
@@ -58,14 +58,19 @@ function DesktopFilesSkeleton() {
   );
 }
 
-export function ImportSkeleton() {
-  const { dict } = useTranslation();
-
+export function ImportSkeletonRows() {
   return (
-    <div role="status" aria-busy>
-      <span className="sr-only">{dict.common.loading}</span>
+    <>
       <PhoneSourceSkeleton />
       <DesktopFilesSkeleton />
-    </div>
+    </>
+  );
+}
+
+export function ImportSkeleton() {
+  return (
+    <LoadingStatus>
+      <ImportSkeletonRows />
+    </LoadingStatus>
   );
 }

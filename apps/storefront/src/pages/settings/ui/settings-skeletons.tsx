@@ -3,11 +3,16 @@
 import type { ReactNode } from 'react';
 import { Skeleton } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
-import { useTranslation } from '@/shared/i18n';
-import { MEDIA_ROW_POSTER } from '@/shared/ui';
-import type { SettingsSection } from '../model/settings-sections';
-import { ImportSkeleton } from './import/import-skeleton';
-import { CARD_LIST, FOLLOWED_LIST } from './settings-card';
+import { ListSearchSkeleton } from '@/shared/ui';
+import { PRIVACY_TOGGLE_COUNT } from '../model/privacy-toggles';
+import type { SettingsPage } from '../model/settings-sections';
+import { FollowedRowsSkeleton } from './followed-skeleton';
+import { ImportSkeletonRows } from './import/import-skeleton';
+import { LoadingStatus } from './loading-status';
+import { SWITCH_ROW } from './setting-switch';
+import { ACCOUNT_CARD, CARD_LIST, LIST_ROW, ROW_ICON } from './settings-card';
+import { SectionHeader } from './settings-headers';
+import { SettingsShell, useShellHeader } from './settings-shell';
 
 const LIST_GROUPS = [
   { name: 'account', rows: 2 },
@@ -15,8 +20,6 @@ const LIST_GROUPS = [
   { name: 'data', rows: 1 },
 ];
 const PROVIDER_ROWS = 3;
-const PRIVACY_SWITCHES = 4;
-const FOLLOWED_ROWS = 5;
 
 function Bar({ className }: { className: string }) {
   return <Skeleton className={cn('rounded-md', className)} />;
@@ -40,8 +43,8 @@ function SkeletonCard({ count, Row }: { count: number; Row: () => ReactNode }) {
 
 function ListRowSkeleton() {
   return (
-    <div className="flex min-h-13 items-center gap-3.5">
-      <Skeleton className="size-7.5 shrink-0 rounded-lg" />
+    <div className={LIST_ROW}>
+      <Skeleton className={ROW_ICON} />
       <Bar className="h-4 w-28" />
       <Bar className="ms-auto h-3.5 w-16" />
     </div>
@@ -51,7 +54,7 @@ function ListRowSkeleton() {
 function SettingsListSkeleton() {
   return (
     <div className="flex flex-col gap-5.5">
-      <div className="flex items-center gap-3.5 rounded-[20px] bg-surface p-4">
+      <div className={ACCOUNT_CARD}>
         <Skeleton className="size-14 shrink-0 rounded-full" />
         <span className="flex flex-1 flex-col gap-2">
           <Bar className="h-4 w-28" />
@@ -150,7 +153,7 @@ function SecuritySkeleton() {
 
 function SwitchRowSkeleton() {
   return (
-    <div className="flex min-h-16 items-center gap-3 py-2.5 md:min-h-17 md:gap-4 md:py-3">
+    <div className={SWITCH_ROW}>
       <span className="flex flex-1 flex-col gap-2">
         <Bar className="h-4 w-40" />
         <Bar className="h-3 w-3/4" />
@@ -163,26 +166,8 @@ function SwitchRowSkeleton() {
 function PrivacySkeleton() {
   return (
     <div className="flex flex-col gap-4">
-      <SkeletonCard count={PRIVACY_SWITCHES} Row={SwitchRowSkeleton} />
+      <SkeletonCard count={PRIVACY_TOGGLE_COUNT} Row={SwitchRowSkeleton} />
       <Footnote />
-    </div>
-  );
-}
-
-export function FollowedRowsSkeleton() {
-  return (
-    <div className={FOLLOWED_LIST}>
-      {Array.from({ length: FOLLOWED_ROWS }, (_, index) => (
-        <div key={index} className="flex items-center gap-3.5 py-1.5 md:gap-4.5 md:py-2">
-          <Skeleton className={cn('shrink-0', MEDIA_ROW_POSTER)} />
-          <span className="flex flex-1 flex-col gap-2">
-            <Skeleton className="h-4.5 w-3/5 rounded-md" />
-            <Skeleton className="h-3.5 w-1/4 rounded-md" />
-            <Skeleton className="h-3.5 w-2/5 rounded-md" />
-          </span>
-          <Skeleton className="h-11 w-26 shrink-0 rounded-full" />
-        </div>
-      ))}
     </div>
   );
 }
@@ -197,7 +182,7 @@ function NotificationsSkeleton() {
       </div>
       <div className="flex flex-col gap-2">
         <GroupTitle />
-        <Skeleton className="h-11 rounded-full" />
+        <ListSearchSkeleton />
         <FollowedRowsSkeleton />
       </div>
       <div className="flex flex-col gap-2">
@@ -208,22 +193,32 @@ function NotificationsSkeleton() {
   );
 }
 
-const SECTION_SKELETONS: Record<Exclude<SettingsSection, 'import'>, () => ReactNode> = {
+const PAGE_SKELETONS: Record<SettingsPage, () => ReactNode> = {
+  home: SettingsHomeSkeleton,
   profile: ProfileSkeleton,
   security: SecuritySkeleton,
   notifications: NotificationsSkeleton,
   privacy: PrivacySkeleton,
+  import: ImportSkeletonRows,
 };
 
-export function SectionSkeleton({ section }: { section?: SettingsSection }) {
-  const { dict } = useTranslation();
-  if (section === 'import') return <ImportSkeleton />;
-  const Content = section ? SECTION_SKELETONS[section] : SettingsHomeSkeleton;
+export function SettingsBodySkeleton({ page }: { page: SettingsPage }) {
+  const Content = PAGE_SKELETONS[page];
+  return (
+    <LoadingStatus>
+      <Content />
+    </LoadingStatus>
+  );
+}
+
+export function SettingsPageSkeleton({ page }: { page: SettingsPage }) {
+  const header = useShellHeader(page);
+  const skeleton = <SettingsBodySkeleton page={page} />;
 
   return (
-    <div role="status" aria-busy>
-      <span className="sr-only">{dict.common.loading}</span>
-      <Content />
-    </div>
+    <SettingsShell {...header} skeleton={skeleton}>
+      <SectionHeader title={header.desktopTitle} />
+      {skeleton}
+    </SettingsShell>
   );
 }

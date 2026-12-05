@@ -9,19 +9,8 @@ import { useFollowedSummary, useFollowedTitles, useUnfollowTitle } from '../mode
 import { matchingFollowedTitles } from '../model/followed-titles';
 import { CARD_LIST, FOLLOWED_LIST, SettingsGroup } from './settings-card';
 import { FollowedRow } from './followed-row';
-import { FollowedRowsSkeleton } from './settings-skeletons';
+import { FollowedSkeleton } from './followed-skeleton';
 import { SettingSwitch } from './setting-switch';
-
-function FollowedSkeleton() {
-  const { dict } = useTranslation();
-
-  return (
-    <div role="status" aria-busy>
-      <span className="sr-only">{dict.common.loading}</span>
-      <FollowedRowsSkeleton />
-    </div>
-  );
-}
 
 function FollowedTitles() {
   const { dict } = useTranslation();

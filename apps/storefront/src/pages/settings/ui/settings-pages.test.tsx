@@ -3,21 +3,16 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuth, type MeDto } from '@ratingo/web-core/auth';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
-import { SECTION_ROUTES, SETTINGS_SECTIONS } from '../model/settings-sections';
-import {
-  PrivacySettingsPage,
-  ProfileSettingsPage,
-  SecuritySettingsPage,
-  SettingsPageSkeleton,
-} from './settings-pages';
+import { SETTINGS_SECTIONS } from '../model/settings-sections';
+import { PrivacySettingsPage, ProfileSettingsPage, SecuritySettingsPage } from './settings-pages';
+import { SettingsPageSkeleton } from './settings-skeletons';
 
 const push = jest.fn();
 const back = jest.fn();
-const mockPathname = jest.fn(() => '/settings');
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push, back, replace: jest.fn() }),
-  usePathname: () => mockPathname(),
+  usePathname: () => '/settings',
 }));
 
 jest.mock('@ratingo/web-core/auth', () => ({
@@ -71,10 +66,10 @@ function userWith(
   } as MeDto;
 }
 
-function renderPage(page: ReactNode, user: MeDto | null) {
+function renderPage(page: ReactNode, user: MeDto | null, isLoading = false) {
   jest.mocked(useAuth).mockReturnValue({
     user,
-    isLoading: false,
+    isLoading,
     logout: jest.fn(),
     refreshUser: jest.fn(),
   } as unknown as ReturnType<typeof useAuth>);
@@ -89,10 +84,7 @@ function renderPage(page: ReactNode, user: MeDto | null) {
 }
 
 describe('settings pages', () => {
-  afterEach(() => {
-    jest.clearAllMocks();
-    mockPathname.mockReturnValue('/settings');
-  });
+  afterEach(() => jest.clearAllMocks());
 
   it('keeps the other privacy switches but disables them for a private profile', () => {
     renderPage(<PrivacySettingsPage />, userWith({}, { isProfilePublic: false }));
@@ -154,7 +146,7 @@ describe('settings pages', () => {
 
   describe('while a settings page loads', () => {
     it('shows the settings list skeleton with the way back to «Моє»', () => {
-      renderPage(<SettingsPageSkeleton />, userWith());
+      renderPage(<SettingsPageSkeleton page="home" />, userWith());
 
       expect(screen.getAllByRole('heading', { name: uk.settings.title })[0]).toBeInTheDocument();
       expect(screen.getByRole('link', { name: uk.settings.backToMyLabel })).toBeInTheDocument();
@@ -164,8 +156,7 @@ describe('settings pages', () => {
     it.each(SETTINGS_SECTIONS)(
       'names the %s section being opened and leads back to the settings list',
       (section) => {
-        mockPathname.mockReturnValue(SECTION_ROUTES[section]);
-        renderPage(<SettingsPageSkeleton />, userWith());
+        renderPage(<SettingsPageSkeleton page={section} />, userWith());
 
         expect(
           screen.getAllByRole('heading', { name: uk.settings.sections[section] }),
@@ -175,8 +166,8 @@ describe('settings pages', () => {
       },
     );
 
-    it('never flashes the sign-in prompt before the page knows who is signed in', () => {
-      renderPage(<SettingsPageSkeleton />, null);
+    it('keeps the skeleton while the signed-in user is being restored', () => {
+      renderPage(<SettingsPageSkeleton page="profile" />, null, true);
 
       expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
       expect(

@@ -16,6 +16,8 @@ export const SETTINGS_SECTIONS = [
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
+export type SettingsPage = SettingsSection | 'home';
+
 export const SECTION_ROUTES: Record<SettingsSection, string> = {
   profile: PROFILE_SETTINGS_ROUTE,
   security: SECURITY_SETTINGS_ROUTE,

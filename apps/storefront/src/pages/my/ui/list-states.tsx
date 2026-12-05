@@ -9,6 +9,7 @@ import type { MainLibraryList } from '@/entities/library';
 import {
   EMPTY_STATE_ACTION,
   EmptyState,
+  ListSearchSkeleton,
   MEDIA_ROW_POSTER,
   STICKY_TOOLBAR,
   SectionError,
@@ -93,15 +94,11 @@ const TYPE_FILTER_WIDTHS = ['w-14', 'w-20', 'w-22'] as const;
 
 const WATCHING_FILTER_WIDTHS = ['w-28', 'w-32', 'w-30'] as const;
 
-function SearchSkeleton() {
-  return <Skeleton className="h-12 w-full rounded-full" />;
-}
-
 function ListSkeletonBody({ list }: { list: MainLibraryList }) {
   if (list === 'plan') {
     return (
       <div className="flex flex-col gap-3">
-        <SearchSkeleton />
+        <ListSearchSkeleton />
         <div className="-mx-4 flex items-center gap-2 overflow-hidden px-4 md:mx-0 md:justify-between md:px-0">
           <PillsSkeleton widths={TYPE_FILTER_WIDTHS} />
           <Skeleton className="h-11 w-44 shrink-0 rounded-full" />
@@ -113,7 +110,7 @@ function ListSkeletonBody({ list }: { list: MainLibraryList }) {
   if (list === 'history') {
     return (
       <div className="flex flex-col gap-3">
-        <SearchSkeleton />
+        <ListSearchSkeleton />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="flex h-lh items-center text-sm md:hidden">
             <Skeleton className="h-4 w-36 rounded-md" />
@@ -130,7 +127,7 @@ function ListSkeletonBody({ list }: { list: MainLibraryList }) {
   }
   return (
     <div className="flex flex-col gap-3">
-      <SearchSkeleton />
+      <ListSearchSkeleton />
       <div className="-mx-4 overflow-hidden px-4 md:mx-0 md:px-0">
         <PillsSkeleton widths={WATCHING_FILTER_WIDTHS} />
       </div>
