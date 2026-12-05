@@ -6,6 +6,7 @@ import {
   MAIN_LIBRARY_LISTS,
   libraryListRoute,
   listCount,
+  showLibraryListOnPlainClick,
   useLibraryCounts,
   type MainLibraryList,
 } from '@/entities/library';
@@ -37,6 +38,11 @@ export function LibraryNav({ current }: { current: NavTarget }) {
           href={libraryListRoute(list)}
           label={dict.my.lists[list]}
           isCurrent={current === list}
+          onNavigate={
+            current === 'notifications'
+              ? undefined
+              : showLibraryListOnPlainClick(list, current === list ? 'replace' : 'push')
+          }
         >
           <Count value={countOf(list)} />
         </SideNavItem>

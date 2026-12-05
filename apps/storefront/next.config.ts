@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import type { NextConfig } from 'next';
 import { withSerwist } from '@serwist/turbopack';
@@ -8,6 +9,9 @@ const ADMIN_ORIGIN = (process.env.ADMIN_ORIGIN?.trim() || DEFAULT_ADMIN_ORIGIN).
   TRAILING_SLASHES,
   '',
 );
+
+const BUILD_REVISION =
+  process.env.VERCEL_GIT_COMMIT_SHA || process.env.RAILWAY_GIT_COMMIT_SHA || randomUUID();
 
 const API_PROXY_ORIGIN = process.env.API_PROXY_ORIGIN?.trim().replace(TRAILING_SLASHES, '');
 
@@ -49,6 +53,7 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   outputFileTracingRoot: path.join(__dirname, '../..'),
   reactStrictMode: true,
+  env: { NEXT_PUBLIC_BUILD_REVISION: BUILD_REVISION },
   expireTime: 3600,
   experimental: {
     staleTimes: { dynamic: DYNAMIC_PAGE_REUSE_SECONDS },

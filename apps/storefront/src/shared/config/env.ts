@@ -40,6 +40,8 @@ export const SERVICE_WORKER_ENABLED = process.env.NODE_ENV === 'production';
 
 export const NAVIGATION_DEBUG_ENABLED = process.env.NEXT_PUBLIC_NAVIGATION_DEBUG === 'true';
 
+export const CLIENT_BUILD_REVISION = process.env.NEXT_PUBLIC_BUILD_REVISION || 'local';
+
 export function buildRevision(): string {
   return (
     process.env.VERCEL_GIT_COMMIT_SHA || process.env.RAILWAY_GIT_COMMIT_SHA || crypto.randomUUID()

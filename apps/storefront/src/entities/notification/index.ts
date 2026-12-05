@@ -1,4 +1,5 @@
 export { groupByAge } from './model/notification-time';
+export { UNREAD_COUNT_KEY } from './model/notification-keys';
 export type { NotificationFilter } from './model/notification-keys';
 export {
   useLatestNotifications,

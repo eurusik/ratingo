@@ -13,6 +13,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
   useState,
   useCallback,
   useMemo,
@@ -22,6 +23,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { authApi, type MeDto, type LoginDto, type RegisterDto } from './auth.client';
 import { tokenStorage } from './token-storage';
+import { userSnapshot } from './user-snapshot';
 import { setTokenGetter } from '../api/client';
 import { ApiError } from '../api/error';
 import { scheduleProactiveRefresh, cancelProactiveRefresh } from './proactive-refresh';
@@ -86,6 +88,25 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 interface AuthProviderProps {
   children: ReactNode;
   onSessionExpired?: () => void;
+  rememberUser?: boolean;
+}
+
+function useRememberedUser(
+  isEnabled: boolean,
+  { user, isLoading }: { user: MeDto | null; isLoading: boolean },
+  restore: (user: MeDto) => void,
+): void {
+  useLayoutEffect(() => {
+    if (!isEnabled) return;
+    const remembered = tokenStorage.hasTokens() ? userSnapshot.read() : null;
+    if (remembered) restore(remembered);
+  }, [isEnabled, restore]);
+
+  useEffect(() => {
+    if (!isEnabled || isLoading) return;
+    if (user) userSnapshot.write(user);
+    else userSnapshot.clear();
+  }, [isEnabled, isLoading, user]);
 }
 
 type SessionRestoreResult =
@@ -130,7 +151,11 @@ async function restoreSession(): Promise<SessionRestoreResult> {
  *   <App />
  * </AuthProvider>
  */
-export function AuthProvider({ children, onSessionExpired }: AuthProviderProps) {
+export function AuthProvider({
+  children,
+  onSessionExpired,
+  rememberUser = false,
+}: AuthProviderProps) {
   const queryClient = useQueryClient();
   const [user, setUser] = useState<MeDto | null>(null);
   const userRef = useRef<MeDto | null>(null);
@@ -144,6 +169,12 @@ export function AuthProvider({ children, onSessionExpired }: AuthProviderProps) 
 
   const isAuthenticated = !!user;
   const isAdmin = user?.role === 'admin';
+
+  const restoreRememberedUser = useCallback((remembered: MeDto) => {
+    setUser(remembered);
+    setIsLoading(false);
+  }, []);
+  useRememberedUser(rememberUser, { user, isLoading }, restoreRememberedUser);
 
   // Initialize token getter for API client
   useEffect(() => {

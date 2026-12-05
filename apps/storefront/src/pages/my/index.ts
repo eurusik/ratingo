@@ -1,2 +1,2 @@
 export { myMetadata } from './model/my-metadata';
-export { MyPage } from './ui/my-page';
+export { MyPage, MyPageSkeleton } from './ui/my-page';

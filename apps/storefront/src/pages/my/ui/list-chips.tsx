@@ -7,6 +7,7 @@ import {
   MAIN_LIBRARY_LISTS,
   libraryListRoute,
   listCount,
+  showLibraryList,
   useLibraryCounts,
   type MainLibraryList,
 } from '@/entities/library';
@@ -27,8 +28,11 @@ export function ListChips({ current }: { current: MainLibraryList }) {
               <li key={list} className="shrink-0">
                 <Link
                   href={libraryListRoute(list)}
-                  replace
-                  scroll={false}
+                  prefetch={false}
+                  onNavigate={(event) => {
+                    event.preventDefault();
+                    showLibraryList(list, 'replace');
+                  }}
                   aria-current={isCurrent ? 'page' : undefined}
                   className={cn(
                     buttonVariants({ size: 'sm', variant: isCurrent ? 'primary' : 'outline' }),
