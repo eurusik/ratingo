@@ -10,6 +10,11 @@ export {
   type LibraryList,
   type MainLibraryList,
 } from './model/library-lists';
+export {
+  showLibraryList,
+  showLibraryListOnPlainClick,
+  useLibraryListParam,
+} from './model/library-list-switch';
 export { useForgetLibraryOnUserChange } from './model/library-owner';
 export { useMediaState, useMediaStateStore } from './model/media-state';
 export {

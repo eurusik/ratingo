@@ -244,19 +244,35 @@ function Notifications() {
   );
 }
 
+function NotificationsSkeleton() {
+  return (
+    <>
+      <FiltersSkeleton />
+      <ListSkeleton />
+    </>
+  );
+}
+
 export function NotificationsView() {
   return (
     <LibraryShell
       current="notifications"
       header={<NotificationsHeader />}
-      skeleton={
-        <>
-          <FiltersSkeleton />
-          <ListSkeleton />
-        </>
-      }
+      skeleton={<NotificationsSkeleton />}
     >
       <Notifications />
+    </LibraryShell>
+  );
+}
+
+export function NotificationsViewSkeleton() {
+  return (
+    <LibraryShell
+      current="notifications"
+      header={<NotificationsHeader />}
+      skeleton={<NotificationsSkeleton />}
+    >
+      <NotificationsSkeleton />
     </LibraryShell>
   );
 }

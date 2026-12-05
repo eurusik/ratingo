@@ -117,18 +117,31 @@ function Library({ list, watchingFilter }: MyRoute) {
   );
 }
 
+function LibrarySkeleton({ list }: { list: MainLibraryList }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <ChipsSkeleton />
+      <ListHeader list={list} />
+      <LibraryListSkeleton list={list} />
+    </div>
+  );
+}
+
+export function MyViewSkeleton({ list }: { list: MainLibraryList }) {
+  const skeleton = <LibrarySkeleton list={list} />;
+  return (
+    <LibraryShell current={list} header={<PhoneHeader />} skeleton={skeleton}>
+      {skeleton}
+    </LibraryShell>
+  );
+}
+
 export function MyView({ list, watchingFilter }: MyRoute) {
   return (
     <LibraryShell
       current={list}
       header={<PhoneHeader />}
-      skeleton={
-        <div className="flex flex-col gap-3">
-          <ChipsSkeleton />
-          <ListHeader list={list} />
-          <LibraryListSkeleton list={list} />
-        </div>
-      }
+      skeleton={<LibrarySkeleton list={list} />}
     >
       <LibraryMovesProvider>
         <Library list={list} watchingFilter={watchingFilter} />

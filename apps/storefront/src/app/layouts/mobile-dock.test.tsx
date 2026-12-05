@@ -1,10 +1,36 @@
+import type { AnchorHTMLAttributes, MouseEvent } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { openSearch } from '@/features/search';
 import { MobileDock } from './mobile-dock';
 
+let pathname = '/browse/movies';
 jest.mock('next/navigation', () => ({
-  usePathname: () => '/browse/movies',
+  usePathname: () => pathname,
+}));
+
+type MockLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
+  prefetch?: boolean;
+  onNavigate?: () => void;
+};
+
+jest.mock('next/link', () => ({
+  __esModule: true,
+  default: ({ href, children, prefetch, onNavigate, onClick, ...props }: MockLinkProps) => (
+    <a
+      href={href}
+      {...props}
+      data-prefetch={prefetch === undefined ? 'auto' : String(prefetch)}
+      onClick={(event: MouseEvent<HTMLAnchorElement>) => {
+        onClick?.(event);
+        if (event.defaultPrevented) return;
+        event.preventDefault();
+        onNavigate?.();
+      }}
+    >
+      {children}
+    </a>
+  ),
 }));
 
 jest.mock('@/features/search', () => ({ openSearch: jest.fn() }));
@@ -16,17 +42,22 @@ jest.mock('@/entities/notification', () => ({
 
 const uk = getDictionary('uk');
 
-function renderDock() {
-  render(
+function dock() {
+  return (
     <I18nProvider locale="uk" dictionary={uk}>
       <MobileDock />
-    </I18nProvider>,
+    </I18nProvider>
   );
+}
+
+function renderDock() {
+  return render(dock());
 }
 
 describe('MobileDock', () => {
   beforeEach(() => {
     unreadCount = 0;
+    pathname = '/browse/movies';
   });
 
   it('lists the four sections and marks the active one', () => {
@@ -56,5 +87,44 @@ describe('MobileDock', () => {
     renderDock();
 
     expect(screen.getByRole('link', { name: uk.nav.myUnread })).toHaveAttribute('href', '/my');
+  });
+
+  it('highlights a tapped tab before its page arrives', () => {
+    const { rerender } = renderDock();
+    const browse = screen.getByRole('link', { name: uk.nav.browse });
+    const my = screen.getByRole('link', { name: uk.nav.my });
+
+    fireEvent.click(my);
+
+    expect(my).toHaveAttribute('data-highlighted');
+    expect(browse).not.toHaveAttribute('data-highlighted');
+    expect(browse).toHaveAttribute('aria-current', 'page');
+
+    pathname = '/my';
+    rerender(dock());
+
+    expect(my).toHaveAttribute('data-highlighted');
+    expect(my).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('falls back to the current page once the route moves elsewhere', () => {
+    const { rerender } = renderDock();
+
+    fireEvent.click(screen.getByRole('link', { name: uk.nav.my }));
+    pathname = '/calendar';
+    rerender(dock());
+
+    expect(screen.getByRole('link', { name: uk.nav.calendar })).toHaveAttribute('data-highlighted');
+    expect(screen.getByRole('link', { name: uk.nav.my })).not.toHaveAttribute('data-highlighted');
+  });
+
+  it('prefetches the whole of My but leaves heavier tabs to the default', () => {
+    renderDock();
+
+    expect(screen.getByRole('link', { name: uk.nav.my })).toHaveAttribute('data-prefetch', 'true');
+    expect(screen.getByRole('link', { name: uk.nav.calendar })).toHaveAttribute(
+      'data-prefetch',
+      'auto',
+    );
   });
 });
