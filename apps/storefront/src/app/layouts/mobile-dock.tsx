@@ -26,17 +26,15 @@ function scrollsBackUp(event: MouseEvent<HTMLAnchorElement>, href: string, pathn
 
 const FULLY_PREFETCHED_SECTIONS: ReadonlySet<NavSection> = new Set(['my']);
 
-interface PendingTab {
-  section: NavSection;
-  leaving: string;
-}
-
 function useHighlightedSection(pathname: string) {
-  const [pending, setPending] = useState<PendingTab | null>(null);
+  const [pendingSection, setPendingSection] = useState<NavSection | null>(null);
+  const [settledPathname, setSettledPathname] = useState(pathname);
+  if (settledPathname !== pathname) {
+    setSettledPathname(pathname);
+    setPendingSection(null);
+  }
   const activeSection = NAV_ROUTES.find((route) => isNavRouteActive(route, pathname))?.section;
-  const highlighted = pending?.leaving === pathname ? pending.section : activeSection;
-  const highlight = (section: NavSection) => setPending({ section, leaving: pathname });
-  return [highlighted, highlight] as const;
+  return [pendingSection ?? activeSection, setPendingSection] as const;
 }
 
 const FLOATING_SURFACE =

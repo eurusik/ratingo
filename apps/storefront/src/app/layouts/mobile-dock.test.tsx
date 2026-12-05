@@ -118,6 +118,20 @@ describe('MobileDock', () => {
     expect(screen.getByRole('link', { name: uk.nav.my })).not.toHaveAttribute('data-highlighted');
   });
 
+  it('lights the page the user returns to, not the tab tapped before', () => {
+    pathname = '/';
+    const { rerender } = renderDock();
+
+    fireEvent.click(screen.getByRole('link', { name: uk.nav.my }));
+    pathname = '/my';
+    rerender(dock());
+    pathname = '/';
+    rerender(dock());
+
+    expect(screen.getByRole('link', { name: uk.nav.today })).toHaveAttribute('data-highlighted');
+    expect(screen.getByRole('link', { name: uk.nav.my })).not.toHaveAttribute('data-highlighted');
+  });
+
   it('prefetches the whole of My but leaves heavier tabs to the default', () => {
     renderDock();
 

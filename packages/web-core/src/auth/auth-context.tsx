@@ -91,6 +91,24 @@ interface AuthProviderProps {
   rememberUser?: boolean;
 }
 
+function useRememberedUser(
+  isEnabled: boolean,
+  { user, isLoading }: { user: MeDto | null; isLoading: boolean },
+  restore: (user: MeDto) => void,
+): void {
+  useLayoutEffect(() => {
+    if (!isEnabled) return;
+    const remembered = tokenStorage.hasTokens() ? userSnapshot.read() : null;
+    if (remembered) restore(remembered);
+  }, [isEnabled, restore]);
+
+  useEffect(() => {
+    if (!isEnabled || isLoading) return;
+    if (user) userSnapshot.write(user);
+    else userSnapshot.clear();
+  }, [isEnabled, isLoading, user]);
+}
+
 type SessionRestoreResult =
   | { status: 'authenticated'; user: MeDto }
   | { status: 'signed-out' }
@@ -133,24 +151,6 @@ async function restoreSession(): Promise<SessionRestoreResult> {
  *   <App />
  * </AuthProvider>
  */
-function useRememberedUser(
-  isEnabled: boolean,
-  { user, isLoading }: { user: MeDto | null; isLoading: boolean },
-  restore: (user: MeDto) => void,
-): void {
-  useLayoutEffect(() => {
-    if (!isEnabled) return;
-    const remembered = tokenStorage.hasTokens() ? userSnapshot.read() : null;
-    if (remembered) restore(remembered);
-  }, [isEnabled, restore]);
-
-  useEffect(() => {
-    if (!isEnabled || isLoading) return;
-    if (user) userSnapshot.write(user);
-    else userSnapshot.clear();
-  }, [isEnabled, isLoading, user]);
-}
-
 export function AuthProvider({
   children,
   onSessionExpired,

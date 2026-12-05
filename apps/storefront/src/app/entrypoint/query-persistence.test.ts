@@ -50,7 +50,8 @@ describe('isPersistedQuery', () => {
 
   it('skips a query that has no data yet', () => {
     const client = new QueryClient();
-    const query = client.getQueryCache().build(client, { queryKey: ['library', 'counts'] });
+    const queryKey: QueryKey = ['library', 'counts'];
+    const query = client.getQueryCache().build(client, { queryKey });
 
     expect(isPersistedQuery(query)).toBe(false);
   });

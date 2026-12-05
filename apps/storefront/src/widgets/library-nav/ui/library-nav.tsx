@@ -38,7 +38,11 @@ export function LibraryNav({ current }: { current: NavTarget }) {
           href={libraryListRoute(list)}
           label={dict.my.lists[list]}
           isCurrent={current === list}
-          onNavigate={current === 'notifications' ? undefined : showLibraryListOnPlainClick(list, 'push')}
+          onNavigate={
+            current === 'notifications'
+              ? undefined
+              : showLibraryListOnPlainClick(list, current === list ? 'replace' : 'push')
+          }
         >
           <Count value={countOf(list)} />
         </SideNavItem>
