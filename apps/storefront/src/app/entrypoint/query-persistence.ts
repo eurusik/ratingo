@@ -1,0 +1,71 @@
+import {
+  defaultShouldDehydrateQuery,
+  type Query,
+  type QueryClient,
+  type QueryKey,
+} from '@tanstack/react-query';
+import type {
+  PersistedClient,
+  PersistQueryClientOptions,
+  Persister,
+} from '@tanstack/react-query-persist-client';
+import { del, get, set } from 'idb-keyval';
+import { tokenStorage } from '@ratingo/web-core/auth';
+import { LIBRARY_COUNTS_KEY, LIBRARY_LISTS_KEY } from '@/entities/library';
+import { UNREAD_COUNT_KEY } from '@/entities/notification';
+import { CLIENT_BUILD_REVISION } from '@/shared/config';
+
+const STORE_KEY = 'ratingo-query-cache';
+const KEPT_FOR_MS = 7 * 24 * 60 * 60 * 1000;
+
+const PERSISTED_PREFIXES: readonly QueryKey[] = [
+  LIBRARY_LISTS_KEY,
+  LIBRARY_COUNTS_KEY,
+  UNREAD_COUNT_KEY,
+];
+
+function startsWith(key: QueryKey, prefix: QueryKey): boolean {
+  return prefix.every((part, index) => key[index] === part);
+}
+
+export function isPersistedQuery(query: Query): boolean {
+  return (
+    defaultShouldDehydrateQuery(query) &&
+    PERSISTED_PREFIXES.some((prefix) => startsWith(query.queryKey, prefix))
+  );
+}
+
+async function saveClient(client: PersistedClient): Promise<void> {
+  try {
+    await set(STORE_KEY, client);
+  } catch (error) {
+    console.warn('Could not keep the library on this device', { error });
+  }
+}
+
+async function loadClient(): Promise<PersistedClient | undefined> {
+  if (tokenStorage.hasTokens()) return get<PersistedClient>(STORE_KEY);
+  await del(STORE_KEY);
+  return undefined;
+}
+
+export const deviceQueryPersister: Persister = {
+  persistClient: saveClient,
+  restoreClient: loadClient,
+  removeClient: () => del(STORE_KEY),
+};
+
+export const queryPersistOptions: Omit<PersistQueryClientOptions, 'queryClient'> = {
+  persister: deviceQueryPersister,
+  maxAge: KEPT_FOR_MS,
+  buster: CLIENT_BUILD_REVISION,
+  dehydrateOptions: { shouldDehydrateQuery: isPersistedQuery },
+};
+
+export function keepPersistedQueriesInMemory(client: QueryClient): void {
+  for (const prefix of PERSISTED_PREFIXES) client.setQueryDefaults(prefix, { gcTime: KEPT_FOR_MS });
+}
+
+export function warnRestoreFailed(): void {
+  console.warn('Could not restore the library kept on this device; starting from the network');
+}

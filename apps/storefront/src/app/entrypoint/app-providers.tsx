@@ -1,10 +1,11 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { I18nProvider as AriaI18nProvider, RouterProvider } from '@heroui/react';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { isServer } from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { ViewTransitionTraversalGuard } from '@ratingo/ui/motion';
 import { ThemeProvider } from '@ratingo/ui/theme';
 import { AuthProvider } from '@ratingo/web-core/auth';
@@ -27,6 +28,11 @@ import {
 import type { Locale } from '@/shared/i18n';
 import { DeferredToastRegion } from './deferred-toast-region';
 import { LibrarySizeReporter } from './library-size-reporter';
+import {
+  keepPersistedQueriesInMemory,
+  queryPersistOptions,
+  warnRestoreFailed,
+} from './query-persistence';
 
 configureStorefrontApi();
 
@@ -40,6 +46,12 @@ const NavigationDebugPanel = NAVIGATION_DEBUG_ENABLED
     )
   : null;
 
+function appQueryClient() {
+  const client = getQueryClient();
+  if (!isServer) keepPersistedQueriesInMemory(client);
+  return client;
+}
+
 interface AppProvidersProps {
   locale: Locale;
   children: ReactNode;
@@ -47,6 +59,7 @@ interface AppProvidersProps {
 
 export function AppProviders({ locale, children }: AppProvidersProps) {
   const router = useRouter();
+  const [queryClient] = useState(appQueryClient);
 
   return (
     <ServiceWorkerProvider enabled={SERVICE_WORKER_ENABLED}>
@@ -63,14 +76,18 @@ export function AppProviders({ locale, children }: AppProvidersProps) {
               else router.push(href);
             }}
           >
-            <QueryClientProvider client={getQueryClient()}>
+            <PersistQueryClientProvider
+              client={queryClient}
+              persistOptions={queryPersistOptions}
+              onError={warnRestoreFailed}
+            >
               <AuthProvider rememberUser>
                 <AnalyticsIdentity />
                 <LibrarySizeReporter />
                 <ApiErrorReporter />
                 {children}
               </AuthProvider>
-            </QueryClientProvider>
+            </PersistQueryClientProvider>
             <DeferredToastRegion placement="bottom" />
           </RouterProvider>
         </AriaI18nProvider>

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import type { NextConfig } from 'next';
 import { withSerwist } from '@serwist/turbopack';
@@ -43,12 +44,16 @@ const ICON_CACHE_CONTROL = 'public, max-age=86400, stale-while-revalidate=604800
 
 const ICON_PATHS = ['/icons/:path*', '/favicon.ico', '/manifest.webmanifest'];
 
+const BUILD_REVISION =
+  process.env.VERCEL_GIT_COMMIT_SHA || process.env.RAILWAY_GIT_COMMIT_SHA || randomUUID();
+
 const DYNAMIC_PAGE_REUSE_SECONDS = process.env.NODE_ENV === 'production' ? 300 : 0;
 
 const nextConfig: NextConfig = {
   output: 'standalone',
   outputFileTracingRoot: path.join(__dirname, '../..'),
   reactStrictMode: true,
+  env: { NEXT_PUBLIC_BUILD_REVISION: BUILD_REVISION },
   expireTime: 3600,
   experimental: {
     staleTimes: { dynamic: DYNAMIC_PAGE_REUSE_SECONDS },
