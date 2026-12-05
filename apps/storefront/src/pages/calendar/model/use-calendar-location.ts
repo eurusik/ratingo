@@ -16,7 +16,7 @@ interface LocationState extends TrackedLocation {
   unseenOwnHrefs: readonly string[];
 }
 
-function useUrlLocation(today: DateKey): TrackedLocation {
+export function useUrlLocation(today: DateKey): TrackedLocation {
   const searchParams = useSearchParams();
   const location = parseCalendarLocation(
     {

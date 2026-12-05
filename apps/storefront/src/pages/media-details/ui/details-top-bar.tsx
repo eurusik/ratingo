@@ -2,15 +2,20 @@
 
 import { useSyncExternalStore } from 'react';
 import { ChevronLeft } from 'lucide-react';
+import { cn } from '@ratingo/web-core/lib';
 import { BackLink } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
+import {
+  GLASS_BUTTON,
+  GLASS_BUTTON_RESTING,
+  TOP_BAR_FRAME,
+  TOP_BAR_RESTING,
+  TOP_BAR_ROW,
+} from './details-top-bar-layout';
 import { MoreMenu, type MoreMenuMedia } from './more-menu';
 import { WatchingNowBadge } from './watching-now-badge';
 
 const TITLE_SHOWN_FROM_PX = 260;
-
-const GLASS_BUTTON =
-  'flex size-11 shrink-0 items-center justify-center rounded-full text-foreground transition-colors';
 
 function subscribeToScroll(onChange: () => void): () => void {
   window.addEventListener('scroll', onChange, { passive: true });
@@ -36,23 +41,22 @@ interface DetailsTopBarProps {
 export function DetailsTopBar({ media, backHref, watchingLabel }: DetailsTopBarProps) {
   const { dict } = useTranslation();
   const isScrolled = useIsScrolledPast(TITLE_SHOWN_FROM_PX);
-  const buttonTone = isScrolled ? 'bg-transparent' : 'bg-surface/75 backdrop-blur-xl';
+  const buttonTone = isScrolled ? 'bg-transparent' : GLASS_BUTTON_RESTING;
 
   return (
     <div
       data-top-bar
       data-glass-bar={isScrolled || undefined}
-      className={`fixed inset-x-0 top-0 z-30 border-b pt-safe-top pr-safe-right pl-safe-left transition-colors md:hidden ${
-        isScrolled
-          ? 'border-separator bg-background/85 backdrop-blur-xl'
-          : 'border-transparent bg-transparent'
-      }`}
+      className={cn(
+        TOP_BAR_FRAME,
+        isScrolled ? 'border-separator bg-background/85 backdrop-blur-xl' : TOP_BAR_RESTING,
+      )}
     >
-      <div className="flex h-15 items-center gap-2.5 px-4">
+      <div className={TOP_BAR_ROW}>
         <BackLink
           fallbackHref={backHref}
           aria-label={dict.details.back}
-          className={`${GLASS_BUTTON} ${buttonTone}`}
+          className={cn(GLASS_BUTTON, buttonTone)}
         >
           <ChevronLeft aria-hidden className="size-6" />
         </BackLink>
@@ -65,7 +69,7 @@ export function DetailsTopBar({ media, backHref, watchingLabel }: DetailsTopBarP
             <WatchingNowBadge label={watchingLabel} />
           ) : null}
         </div>
-        <MoreMenu media={media} className={`${GLASS_BUTTON} ${buttonTone}`} />
+        <MoreMenu media={media} className={cn(GLASS_BUTTON, buttonTone)} />
       </div>
     </div>
   );

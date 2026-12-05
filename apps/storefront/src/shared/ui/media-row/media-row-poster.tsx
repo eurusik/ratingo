@@ -3,8 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { cn } from '@ratingo/web-core/lib';
-
-export const MEDIA_ROW_POSTER = 'h-[90px] w-[60px] rounded-[10px] md:h-24 md:w-16';
+import { MEDIA_ROW_POSTER } from './media-row-layout';
 
 export const SHEET_POSTER = 'h-15 w-10 rounded-lg';
 
