@@ -4,10 +4,10 @@ import type { ReactNode } from 'react';
 import { Skeleton } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 import { useTranslation } from '@/shared/i18n';
+import { MEDIA_ROW_POSTER } from '@/shared/ui';
 import type { SettingsSection } from '../model/settings-sections';
 import { ImportSkeleton } from './import/import-skeleton';
-import { FollowedRowsSkeleton } from './notifications-section';
-import { CARD_LIST } from './settings-card';
+import { CARD_LIST, FOLLOWED_LIST } from './settings-card';
 
 const LIST_GROUPS = [
   { name: 'account', rows: 2 },
@@ -16,6 +16,7 @@ const LIST_GROUPS = [
 ];
 const PROVIDER_ROWS = 3;
 const PRIVACY_SWITCHES = 4;
+const FOLLOWED_ROWS = 5;
 
 function Bar({ className }: { className: string }) {
   return <Skeleton className={cn('rounded-md', className)} />;
@@ -164,6 +165,24 @@ function PrivacySkeleton() {
     <div className="flex flex-col gap-4">
       <SkeletonCard count={PRIVACY_SWITCHES} Row={SwitchRowSkeleton} />
       <Footnote />
+    </div>
+  );
+}
+
+export function FollowedRowsSkeleton() {
+  return (
+    <div className={FOLLOWED_LIST}>
+      {Array.from({ length: FOLLOWED_ROWS }, (_, index) => (
+        <div key={index} className="flex items-center gap-3.5 py-1.5 md:gap-4.5 md:py-2">
+          <Skeleton className={cn('shrink-0', MEDIA_ROW_POSTER)} />
+          <span className="flex flex-1 flex-col gap-2">
+            <Skeleton className="h-4.5 w-3/5 rounded-md" />
+            <Skeleton className="h-3.5 w-1/4 rounded-md" />
+            <Skeleton className="h-3.5 w-2/5 rounded-md" />
+          </span>
+          <Skeleton className="h-11 w-26 shrink-0 rounded-full" />
+        </div>
+      ))}
     </div>
   );
 }

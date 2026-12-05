@@ -8,7 +8,7 @@ export function ReviewsPageSkeleton({ label }: { label: string }) {
       <div className="sticky top-0 z-30 -mt-(--page-top) border-b border-separator bg-background/85 pt-safe-top md:hidden">
         <div className="flex h-14 items-center gap-2.5 px-4">
           <span className="flex size-11 shrink-0 items-center justify-center">
-            <ChevronLeft aria-hidden className="size-6 text-muted" />
+            <ChevronLeft aria-hidden className="size-6 text-foreground" />
           </span>
           <span className="flex min-w-0 flex-1 justify-center">
             <Skeleton className="h-4 w-44 rounded-full" />

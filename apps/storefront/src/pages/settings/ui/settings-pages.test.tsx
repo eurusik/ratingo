@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuth, type MeDto } from '@ratingo/web-core/auth';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
+import { SECTION_ROUTES, SETTINGS_SECTIONS } from '../model/settings-sections';
 import {
   PrivacySettingsPage,
   ProfileSettingsPage,
@@ -160,16 +161,19 @@ describe('settings pages', () => {
       expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
     });
 
-    it('names the section being opened and leads back to the settings list', () => {
-      mockPathname.mockReturnValue('/settings/privacy');
-      renderPage(<SettingsPageSkeleton />, userWith());
+    it.each(SETTINGS_SECTIONS)(
+      'names the %s section being opened and leads back to the settings list',
+      (section) => {
+        mockPathname.mockReturnValue(SECTION_ROUTES[section]);
+        renderPage(<SettingsPageSkeleton />, userWith());
 
-      expect(
-        screen.getAllByRole('heading', { name: uk.settings.sections.privacy }),
-      ).not.toHaveLength(0);
-      expect(screen.getByRole('link', { name: uk.settings.backLabel })).toBeInTheDocument();
-      expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
-    });
+        expect(
+          screen.getAllByRole('heading', { name: uk.settings.sections[section] }),
+        ).not.toHaveLength(0);
+        expect(screen.getByRole('link', { name: uk.settings.backLabel })).toBeInTheDocument();
+        expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
+      },
+    );
 
     it('never flashes the sign-in prompt before the page knows who is signed in', () => {
       renderPage(<SettingsPageSkeleton />, null);

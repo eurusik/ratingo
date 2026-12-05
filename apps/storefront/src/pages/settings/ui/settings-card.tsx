@@ -4,6 +4,8 @@ import { cn } from '@ratingo/web-core/lib';
 export const CARD_LIST =
   'rounded-[20px] bg-surface px-3.5 md:rounded-3xl md:px-6 [&>li+li]:border-t [&>li+li]:border-separator';
 
+export const FOLLOWED_LIST = cn(CARD_LIST, 'md:rounded-none md:bg-transparent md:px-0');
+
 export function SettingsGroup({
   title,
   titleId,
