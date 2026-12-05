@@ -1,11 +1,12 @@
 'use client';
 
 import { Skeleton } from '@heroui/react';
+import { IMPORT_SOURCES, UPCOMING_SOURCES } from '@/pages/settings/model/import/import-sources';
 import { LoadingStatus } from '../loading-status';
 import { CARD_LIST } from '../settings-card';
 import { StepProgress } from './step-progress';
 
-const SOURCE_ROWS = 4;
+const SOURCE_ROWS = IMPORT_SOURCES.length + UPCOMING_SOURCES.length;
 const PHONE_STEPS = 3;
 const DESKTOP_STEPS = 2;
 
