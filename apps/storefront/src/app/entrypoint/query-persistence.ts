@@ -10,7 +10,7 @@ import type {
   Persister,
 } from '@tanstack/react-query-persist-client';
 import { del, get, set } from 'idb-keyval';
-import { tokenStorage } from '@ratingo/web-core/auth';
+import { tokenStorage, userSnapshot } from '@ratingo/web-core/auth';
 import { LIBRARY_COUNTS_KEY, LIBRARY_LISTS_KEY, isEmptyLibrary } from '@/entities/library';
 import { UNREAD_COUNT_KEY } from '@/entities/notification';
 import type { LibraryCounts } from '@/shared/api';
@@ -44,17 +44,27 @@ export function isPersistedQuery(query: Query): boolean {
   );
 }
 
+interface KeptCache {
+  ownerId: string | null;
+  client: PersistedClient;
+}
+
+function signedInUserId(): string | null {
+  return tokenStorage.hasTokens() ? (userSnapshot.read()?.id ?? null) : null;
+}
+
 async function saveClient(client: PersistedClient): Promise<void> {
   try {
-    await set(STORE_KEY, client);
+    await set(STORE_KEY, { ownerId: signedInUserId(), client } satisfies KeptCache);
   } catch (error) {
     console.warn('Could not keep the library on this device', { error });
   }
 }
 
 async function loadClient(): Promise<PersistedClient | undefined> {
-  const stored = tokenStorage.hasTokens() ? await get<PersistedClient>(STORE_KEY) : undefined;
-  if (tokenStorage.hasTokens()) return stored;
+  const kept = signedInUserId() ? await get<KeptCache>(STORE_KEY) : undefined;
+  const ownerId = signedInUserId();
+  if (ownerId && kept?.ownerId === ownerId) return kept.client;
   await del(STORE_KEY);
   return undefined;
 }

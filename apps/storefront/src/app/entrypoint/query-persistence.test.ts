@@ -1,7 +1,7 @@
 import { QueryClient, type QueryKey } from '@tanstack/react-query';
 import type { PersistedClient } from '@tanstack/react-query-persist-client';
 import { del, get, set } from 'idb-keyval';
-import { tokenStorage } from '@ratingo/web-core/auth';
+import { tokenStorage, userSnapshot } from '@ratingo/web-core/auth';
 import {
   deviceQueryPersister,
   isPersistedQuery,
@@ -10,9 +10,13 @@ import {
 } from './query-persistence';
 
 jest.mock('idb-keyval', () => ({ get: jest.fn(), set: jest.fn(), del: jest.fn() }));
-jest.mock('@ratingo/web-core/auth', () => ({ tokenStorage: { hasTokens: jest.fn() } }));
+jest.mock('@ratingo/web-core/auth', () => ({
+  tokenStorage: { hasTokens: jest.fn() },
+  userSnapshot: { read: jest.fn() },
+}));
 
 const hasTokens = tokenStorage.hasTokens as jest.Mock;
+const rememberedUser = userSnapshot.read as jest.Mock;
 
 const KEPT_FOR_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -75,15 +79,53 @@ describe('isPersistedQuery', () => {
   });
 });
 
+function signedInAs(id: string | null) {
+  hasTokens.mockReturnValue(true);
+  rememberedUser.mockReturnValue(id === null ? null : { id });
+}
+
+function keptFor(ownerId: string | null) {
+  (get as jest.Mock).mockResolvedValue({ ownerId, client: persistedClient });
+}
+
 describe('deviceQueryPersister', () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it('restores the kept cache while the user holds tokens', async () => {
-    hasTokens.mockReturnValue(true);
-    (get as jest.Mock).mockResolvedValue(persistedClient);
+  it('restores the kept cache for the user who owns it', async () => {
+    signedInAs('user-1');
+    keptFor('user-1');
 
     await expect(deviceQueryPersister.restoreClient()).resolves.toBe(persistedClient);
     expect(del).not.toHaveBeenCalled();
+  });
+
+  it('labels the kept cache with the signed-in user', async () => {
+    signedInAs('user-1');
+
+    await deviceQueryPersister.persistClient(persistedClient);
+
+    expect(set).toHaveBeenCalledWith('ratingo-query-cache', {
+      ownerId: 'user-1',
+      client: persistedClient,
+    });
+  });
+
+  it.each([
+    ['another user', 'user-2'],
+    ['nobody known', null],
+  ])('drops a kept cache that belongs to %s', async (_, ownerId) => {
+    signedInAs('user-1');
+    keptFor(ownerId);
+
+    await expect(deviceQueryPersister.restoreClient()).resolves.toBeUndefined();
+    expect(del).toHaveBeenCalledWith('ratingo-query-cache');
+  });
+
+  it('restores nothing while the signed-in user is unknown', async () => {
+    signedInAs(null);
+
+    await expect(deviceQueryPersister.restoreClient()).resolves.toBeUndefined();
+    expect(get).not.toHaveBeenCalled();
   });
 
   it('drops the kept cache when nobody is signed in', async () => {
@@ -95,8 +137,9 @@ describe('deviceQueryPersister', () => {
   });
 
   it('drops the kept cache when the user signs out while it is being read', async () => {
+    signedInAs('user-1');
+    keptFor('user-1');
     hasTokens.mockReturnValueOnce(true).mockReturnValue(false);
-    (get as jest.Mock).mockResolvedValue(persistedClient);
 
     await expect(deviceQueryPersister.restoreClient()).resolves.toBeUndefined();
     expect(del).toHaveBeenCalledWith('ratingo-query-cache');
