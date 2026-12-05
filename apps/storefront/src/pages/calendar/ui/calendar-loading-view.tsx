@@ -1,6 +1,8 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useRef } from 'react';
+import type { CalendarMediaType } from '@/shared/api';
 import { StatusBarBackdrop } from '@/shared/ui';
 import type { DateKey } from '../model/calendar-dates';
 import { calendarHref } from '../model/calendar-query';
@@ -28,6 +30,7 @@ interface CalendarLoadingViewProps {
 export function CalendarLoadingView({ today: serverToday, label }: CalendarLoadingViewProps) {
   const today = useClientToday(serverToday);
   const { location } = useUrlLocation(today);
+  const router = useRouter();
   const list = useRef<HTMLDivElement>(null);
   const mode = useCalendarMode({
     requested: location.mode,
@@ -35,13 +38,16 @@ export function CalendarLoadingView({ today: serverToday, label }: CalendarLoadi
     type: location.type,
   });
 
+  const typeHref = (type: CalendarMediaType) =>
+    calendarHref({ ...location, type, mode: undefined }, today);
+
   return (
     <div className={CALENDAR_ROOT}>
       <StatusBarBackdrop />
       <CalendarHeader
         type={location.type}
-        typeHref={(type) => calendarHref({ ...location, type, mode: undefined }, today)}
-        onTypeChange={ignore}
+        typeHref={typeHref}
+        onTypeChange={(type) => router.push(typeHref(type))}
         mode={mode}
         onModeChange={ignore}
       />
