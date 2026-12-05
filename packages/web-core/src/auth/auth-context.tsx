@@ -13,6 +13,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
   useState,
   useCallback,
   useMemo,
@@ -22,8 +23,8 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { authApi, type MeDto, type LoginDto, type RegisterDto } from './auth.client';
 import { tokenStorage } from './token-storage';
+import { userSnapshot } from './user-snapshot';
 import { setTokenGetter } from '../api/client';
-import { ApiError } from '../api/error';
 import { scheduleProactiveRefresh, cancelProactiveRefresh } from './proactive-refresh';
 import {
   initCrossTabSync,
@@ -86,6 +87,25 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 interface AuthProviderProps {
   children: ReactNode;
   onSessionExpired?: () => void;
+  rememberUser?: boolean;
+}
+
+function useRememberedUser(
+  isEnabled: boolean,
+  { user, isLoading }: { user: MeDto | null; isLoading: boolean },
+  restore: (user: MeDto) => void,
+): void {
+  useLayoutEffect(() => {
+    if (!isEnabled) return;
+    const remembered = tokenStorage.hasTokens() ? userSnapshot.read() : null;
+    if (remembered) restore(remembered);
+  }, [isEnabled, restore]);
+
+  useEffect(() => {
+    if (!isEnabled || isLoading) return;
+    if (user) userSnapshot.write(user);
+    else userSnapshot.clear();
+  }, [isEnabled, isLoading, user]);
 }
 
 type SessionRestoreResult =
@@ -101,17 +121,8 @@ async function restoreSession(): Promise<SessionRestoreResult> {
     // 401 → refresh → retry. If me() throws, refresh already failed.
     const user = await authApi.me();
     return { status: 'authenticated', user };
-  } catch (error) {
-    // Definitive auth failures (ApiError 401): client.ts already cleared
-    // tokens before throwing; reflect that in React state.
-    // Transient failures (network down, 5xx — including ApiError 5xx):
-    // tokens are still in storage, so keep the user logged in.
-    const isDefinitiveAuthFailure =
-      error instanceof ApiError && error.statusCode === 401;
-    if (isDefinitiveAuthFailure || !tokenStorage.hasTokens()) {
-      return { status: 'signed-out' };
-    }
-    return { status: 'unchanged' };
+  } catch {
+    return tokenStorage.hasTokens() ? { status: 'unchanged' } : { status: 'signed-out' };
   }
 }
 
@@ -130,7 +141,11 @@ async function restoreSession(): Promise<SessionRestoreResult> {
  *   <App />
  * </AuthProvider>
  */
-export function AuthProvider({ children, onSessionExpired }: AuthProviderProps) {
+export function AuthProvider({
+  children,
+  onSessionExpired,
+  rememberUser = false,
+}: AuthProviderProps) {
   const queryClient = useQueryClient();
   const [user, setUser] = useState<MeDto | null>(null);
   const userRef = useRef<MeDto | null>(null);
@@ -144,6 +159,12 @@ export function AuthProvider({ children, onSessionExpired }: AuthProviderProps) 
 
   const isAuthenticated = !!user;
   const isAdmin = user?.role === 'admin';
+
+  const restoreRememberedUser = useCallback((remembered: MeDto) => {
+    setUser(remembered);
+    setIsLoading(false);
+  }, []);
+  useRememberedUser(rememberUser, { user, isLoading }, restoreRememberedUser);
 
   // Initialize token getter for API client
   useEffect(() => {

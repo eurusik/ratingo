@@ -1,15 +1,21 @@
-export { LIBRARY_LISTS_KEY, LIBRARY_QUERY_KEY } from './model/library-keys';
+export { LIBRARY_COUNTS_KEY, LIBRARY_LISTS_KEY, LIBRARY_QUERY_KEY } from './model/library-keys';
 export { useLibraryCounts, useLibraryListsStore } from './model/library-counts';
 export {
   DEFAULT_LIBRARY_LIST,
   LIBRARY_LISTS,
   MAIN_LIBRARY_LISTS,
+  isEmptyLibrary,
   isMainLibraryList,
   libraryListRoute,
   listCount,
   type LibraryList,
   type MainLibraryList,
 } from './model/library-lists';
+export {
+  showLibraryList,
+  showLibraryListOnPlainClick,
+  useLibraryListParam,
+} from './model/library-list-switch';
 export { useForgetLibraryOnUserChange } from './model/library-owner';
 export { useMediaState, useMediaStateStore } from './model/media-state';
 export {

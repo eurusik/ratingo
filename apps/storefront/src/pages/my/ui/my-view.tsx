@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Skeleton } from '@heroui/react';
 import { useAuth } from '@ratingo/web-core/auth';
 import {
-  LIBRARY_LISTS,
+  isEmptyLibrary,
   listCount,
   useLibraryCounts,
   type MainLibraryList,
@@ -25,10 +25,6 @@ import { ChipsSkeleton, LibraryListSkeleton } from './list-states';
 import { NewUserStart } from './new-user-start';
 import { PlanList } from './plan-list';
 import { WatchingList } from './watching-list';
-
-function isEmptyLibrary(counts: LibraryCounts): boolean {
-  return LIBRARY_LISTS.every((list) => listCount(counts, list) === 0);
-}
 
 function useStartsEmpty(counts: LibraryCounts | undefined): boolean | undefined {
   const [startsEmpty, setStartsEmpty] = useState<boolean>();
@@ -117,18 +113,31 @@ function Library({ list, watchingFilter }: MyRoute) {
   );
 }
 
+function LibrarySkeleton({ list }: { list: MainLibraryList }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <ChipsSkeleton />
+      <ListHeader list={list} />
+      <LibraryListSkeleton list={list} />
+    </div>
+  );
+}
+
+export function MyViewSkeleton({ list }: { list: MainLibraryList }) {
+  const skeleton = <LibrarySkeleton list={list} />;
+  return (
+    <LibraryShell current={list} header={<PhoneHeader />} skeleton={skeleton}>
+      {skeleton}
+    </LibraryShell>
+  );
+}
+
 export function MyView({ list, watchingFilter }: MyRoute) {
   return (
     <LibraryShell
       current={list}
       header={<PhoneHeader />}
-      skeleton={
-        <div className="flex flex-col gap-3">
-          <ChipsSkeleton />
-          <ListHeader list={list} />
-          <LibraryListSkeleton list={list} />
-        </div>
-      }
+      skeleton={<LibrarySkeleton list={list} />}
     >
       <LibraryMovesProvider>
         <Library list={list} watchingFilter={watchingFilter} />
