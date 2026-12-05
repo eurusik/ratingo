@@ -5,5 +5,6 @@ export {
   ProfileSettingsPage,
   SecuritySettingsPage,
   SettingsHomePage,
+  SettingsPageSkeleton,
 } from './ui/settings-pages';
 export { ImportSettingsPage } from './ui/import/import-page';

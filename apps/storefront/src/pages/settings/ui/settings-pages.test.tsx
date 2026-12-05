@@ -3,14 +3,20 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuth, type MeDto } from '@ratingo/web-core/auth';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
-import { PrivacySettingsPage, ProfileSettingsPage, SecuritySettingsPage } from './settings-pages';
+import {
+  PrivacySettingsPage,
+  ProfileSettingsPage,
+  SecuritySettingsPage,
+  SettingsPageSkeleton,
+} from './settings-pages';
 
 const push = jest.fn();
 const back = jest.fn();
+const mockPathname = jest.fn(() => '/settings');
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push, back, replace: jest.fn() }),
-  usePathname: () => '/settings',
+  usePathname: () => mockPathname(),
 }));
 
 jest.mock('@ratingo/web-core/auth', () => ({
@@ -64,7 +70,7 @@ function userWith(
   } as MeDto;
 }
 
-function renderPage(page: ReactNode, user: MeDto) {
+function renderPage(page: ReactNode, user: MeDto | null) {
   jest.mocked(useAuth).mockReturnValue({
     user,
     isLoading: false,
@@ -82,7 +88,10 @@ function renderPage(page: ReactNode, user: MeDto) {
 }
 
 describe('settings pages', () => {
-  afterEach(() => jest.clearAllMocks());
+  afterEach(() => {
+    jest.clearAllMocks();
+    mockPathname.mockReturnValue('/settings');
+  });
 
   it('keeps the other privacy switches but disables them for a private profile', () => {
     renderPage(<PrivacySettingsPage />, userWith({}, { isProfilePublic: false }));
@@ -140,5 +149,35 @@ describe('settings pages', () => {
       within(dialog).getByRole('button', { name: uk.settings.profile.discard.confirm }),
     );
     expect(push).toHaveBeenCalledWith('/settings');
+  });
+
+  describe('while a settings page loads', () => {
+    it('shows the settings list skeleton with the way back to «Моє»', () => {
+      renderPage(<SettingsPageSkeleton />, userWith());
+
+      expect(screen.getAllByRole('heading', { name: uk.settings.title })[0]).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: uk.settings.backToMyLabel })).toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
+    });
+
+    it('names the section being opened and leads back to the settings list', () => {
+      mockPathname.mockReturnValue('/settings/privacy');
+      renderPage(<SettingsPageSkeleton />, userWith());
+
+      expect(
+        screen.getAllByRole('heading', { name: uk.settings.sections.privacy }),
+      ).not.toHaveLength(0);
+      expect(screen.getByRole('link', { name: uk.settings.backLabel })).toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
+    });
+
+    it('never flashes the sign-in prompt before the page knows who is signed in', () => {
+      renderPage(<SettingsPageSkeleton />, null);
+
+      expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
+      expect(
+        screen.queryByRole('button', { name: uk.settings.signIn.action }),
+      ).not.toBeInTheDocument();
+    });
   });
 });

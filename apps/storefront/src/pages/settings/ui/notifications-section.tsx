@@ -17,12 +17,9 @@ const SKELETON_ROWS = 5;
 
 const FOLLOWED_LIST = cn(CARD_LIST, 'md:rounded-none md:bg-transparent md:px-0');
 
-function FollowedSkeleton() {
-  const { dict } = useTranslation();
-
+export function FollowedRowsSkeleton() {
   return (
-    <div role="status" aria-busy className={FOLLOWED_LIST}>
-      <span className="sr-only">{dict.common.loading}</span>
+    <div className={FOLLOWED_LIST}>
       {Array.from({ length: SKELETON_ROWS }, (_, index) => (
         <div key={index} className="flex items-center gap-3.5 py-1.5 md:gap-4.5 md:py-2">
           <Skeleton className={cn('shrink-0', MEDIA_ROW_POSTER)} />
@@ -34,6 +31,17 @@ function FollowedSkeleton() {
           <Skeleton className="h-11 w-26 shrink-0 rounded-full" />
         </div>
       ))}
+    </div>
+  );
+}
+
+function FollowedSkeleton() {
+  const { dict } = useTranslation();
+
+  return (
+    <div role="status" aria-busy>
+      <span className="sr-only">{dict.common.loading}</span>
+      <FollowedRowsSkeleton />
     </div>
   );
 }

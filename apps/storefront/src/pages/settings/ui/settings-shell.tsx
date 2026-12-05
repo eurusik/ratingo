@@ -1,7 +1,6 @@
 'use client';
 
 import { useRef, type ReactNode } from 'react';
-import { Skeleton } from '@heroui/react';
 import { useAuth } from '@ratingo/web-core/auth';
 import { openAuth } from '@/shared/auth';
 import { useTranslation } from '@/shared/i18n';
@@ -11,31 +10,18 @@ import type { SettingsSection } from '../model/settings-sections';
 import { PhoneBar, SectionHeader, type StepBack } from './settings-headers';
 import { SettingsNav } from './settings-nav';
 
-const SKELETON_ROWS = 4;
-
-function SettingsSkeleton() {
-  const { dict } = useTranslation();
-
-  return (
-    <div role="status" aria-busy className="flex flex-col gap-3">
-      <span className="sr-only">{dict.common.loading}</span>
-      {Array.from({ length: SKELETON_ROWS }, (_, index) => (
-        <Skeleton key={index} className="h-16 rounded-2xl" />
-      ))}
-    </div>
-  );
-}
-
-interface SettingsShellProps {
+export interface SettingsShellHeader {
   current: SettingsSection;
   phoneTitle: string;
   desktopTitle: string;
   backTo?: 'settings' | 'my';
-  stepBack?: StepBack;
-  skeleton?: ReactNode;
-  loadingSubtitle?: string;
-  children: ReactNode;
+  skeleton: ReactNode;
 }
+
+type SettingsShellProps = SettingsShellHeader & {
+  stepBack?: StepBack;
+  loadingSubtitle?: string;
+} & ({ isPending: true; children?: never } | { isPending?: false; children: ReactNode });
 
 export function SettingsShell({
   current,
@@ -43,8 +29,9 @@ export function SettingsShell({
   desktopTitle,
   backTo,
   stepBack,
-  skeleton = <SettingsSkeleton />,
+  skeleton,
   loadingSubtitle,
+  isPending = false,
   children,
 }: SettingsShellProps) {
   const { dict } = useTranslation();
@@ -52,7 +39,7 @@ export function SettingsShell({
   const leaveGuard = useRef<LeaveGuard | null>(null);
   const phoneBar = <PhoneBar title={phoneTitle} backTo={backTo} stepBack={stepBack} />;
 
-  if (!isLoading && !user) {
+  if (!isPending && !isLoading && !user) {
     return (
       <div className="flex flex-1 flex-col">
         {phoneBar}
@@ -65,7 +52,7 @@ export function SettingsShell({
   return (
     <LeaveGuardContext value={leaveGuard}>
       <SplitShell nav={<SettingsNav current={current} />} header={phoneBar}>
-        {user ? (
+        {user && !isPending ? (
           children
         ) : (
           <>

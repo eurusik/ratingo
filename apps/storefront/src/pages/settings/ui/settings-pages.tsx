@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
 import { useTranslation } from '@/shared/i18n';
 import { DESKTOP_MEDIA_QUERY } from '@/shared/config';
 import { useMediaQuery } from '@/shared/lib';
@@ -9,7 +10,11 @@ import { useLeaveConfirmation } from '../model/leave-guard';
 import { useFollowedSummary } from '../model/followed-queries';
 import { useSignInSummary } from '../model/method-names';
 import { useProfileForm } from '../model/profile-form';
-import type { SettingsSection } from '../model/settings-sections';
+import {
+  SETTINGS_SECTIONS,
+  SECTION_ROUTES,
+  type SettingsSection,
+} from '../model/settings-sections';
 import { DiscardDialog } from './discard-dialog';
 import { NotificationsSection } from './notifications-section';
 import { PrivacySection } from './privacy-section';
@@ -17,16 +22,29 @@ import { ProfileSection } from './profile-section';
 import { SecuritySection } from './security-section';
 import { SectionHeader } from './settings-headers';
 import { SettingsList } from './settings-list';
-import { SettingsShell } from './settings-shell';
+import { SettingsShell, type SettingsShellHeader } from './settings-shell';
+import { SectionSkeleton } from './settings-skeletons';
+
+function useShellHeader(section?: SettingsSection): SettingsShellHeader {
+  const { dict } = useTranslation();
+  const copy = dict.settings;
+  const skeleton = <SectionSkeleton section={section} />;
+  if (!section) {
+    return {
+      current: 'profile',
+      phoneTitle: copy.title,
+      desktopTitle: copy.sections.profile,
+      backTo: 'my',
+      skeleton,
+    };
+  }
+  const title = copy.sections[section];
+  return { current: section, phoneTitle: title, desktopTitle: title, skeleton };
+}
 
 function SectionPage({ section, children }: { section: SettingsSection; children: ReactNode }) {
-  const { dict } = useTranslation();
-  const title = dict.settings.sections[section];
-  return (
-    <SettingsShell current={section} phoneTitle={title} desktopTitle={title}>
-      {children}
-    </SettingsShell>
-  );
+  const header = useShellHeader(section);
+  return <SettingsShell {...header}>{children}</SettingsShell>;
 }
 
 function ProfileContent() {
@@ -52,18 +70,11 @@ function ProfileContent() {
 }
 
 export function SettingsHomePage() {
-  const { dict } = useTranslation();
+  const header = useShellHeader();
   const isDesktop = useMediaQuery(DESKTOP_MEDIA_QUERY);
 
   return (
-    <SettingsShell
-      current="profile"
-      phoneTitle={dict.settings.title}
-      desktopTitle={dict.settings.sections.profile}
-      backTo="my"
-    >
-      {isDesktop ? <ProfileContent /> : <SettingsList />}
-    </SettingsShell>
+    <SettingsShell {...header}>{isDesktop ? <ProfileContent /> : <SettingsList />}</SettingsShell>
   );
 }
 
@@ -133,4 +144,13 @@ export function PrivacySettingsPage() {
       <PrivacyContent />
     </SectionPage>
   );
+}
+
+function sectionAt(pathname: string | null): SettingsSection | undefined {
+  return SETTINGS_SECTIONS.find((section) => SECTION_ROUTES[section] === pathname);
+}
+
+export function SettingsPageSkeleton() {
+  const header = useShellHeader(sectionAt(usePathname()));
+  return <SettingsShell {...header} isPending />;
 }
