@@ -1,12 +1,14 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { useAuth } from '@ratingo/web-core/auth';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { CalendarLoadingView } from './calendar-loading-view';
 
 let search = '';
+const push = jest.fn();
 
 jest.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(search),
+  useRouter: () => ({ push }),
 }));
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
 
@@ -29,6 +31,7 @@ describe('CalendarLoadingView', () => {
 
   beforeEach(() => {
     search = '';
+    push.mockClear();
   });
 
   it('shows the real type switch with the type from the address', () => {
@@ -42,6 +45,15 @@ describe('CalendarLoadingView', () => {
     expect(screen.getByRole('link', { name: copy.types.show })).not.toHaveAttribute(
       'aria-current',
     );
+  });
+
+  it('opens the other type when it is picked while the page loads', () => {
+    renderLoading({ user: null, isLoading: false });
+
+    const movieLink = screen.getByRole('link', { name: copy.types.movie });
+    fireEvent.click(movieLink);
+
+    expect(push).toHaveBeenCalledWith(movieLink.getAttribute('href'));
   });
 
   it('shows the mode a guest will get while the list is still loading', () => {
