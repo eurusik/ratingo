@@ -25,7 +25,6 @@ import { authApi, type MeDto, type LoginDto, type RegisterDto } from './auth.cli
 import { tokenStorage } from './token-storage';
 import { userSnapshot } from './user-snapshot';
 import { setTokenGetter } from '../api/client';
-import { ApiError } from '../api/error';
 import { scheduleProactiveRefresh, cancelProactiveRefresh } from './proactive-refresh';
 import {
   initCrossTabSync,
@@ -122,17 +121,8 @@ async function restoreSession(): Promise<SessionRestoreResult> {
     // 401 → refresh → retry. If me() throws, refresh already failed.
     const user = await authApi.me();
     return { status: 'authenticated', user };
-  } catch (error) {
-    // Definitive auth failures (ApiError 401): client.ts already cleared
-    // tokens before throwing; reflect that in React state.
-    // Transient failures (network down, 5xx — including ApiError 5xx):
-    // tokens are still in storage, so keep the user logged in.
-    const isDefinitiveAuthFailure =
-      error instanceof ApiError && error.statusCode === 401;
-    if (isDefinitiveAuthFailure || !tokenStorage.hasTokens()) {
-      return { status: 'signed-out' };
-    }
-    return { status: 'unchanged' };
+  } catch {
+    return tokenStorage.hasTokens() ? { status: 'unchanged' } : { status: 'signed-out' };
   }
 }
 

@@ -6,6 +6,7 @@ import {
   deviceQueryPersister,
   isPersistedQuery,
   keepPersistedQueriesInMemory,
+  queryPersistOptions,
 } from './query-persistence';
 
 jest.mock('idb-keyval', () => ({ get: jest.fn(), set: jest.fn(), del: jest.fn() }));
@@ -21,9 +22,19 @@ const persistedClient = {
   clientState: { queries: [], mutations: [] },
 } as PersistedClient;
 
-function cachedQuery(queryKey: QueryKey) {
+const EMPTY_COUNTS = {
+  watching: 0,
+  paused: 0,
+  dropped: 0,
+  completed: 0,
+  caughtUp: 0,
+  forLater: 0,
+  considering: 0,
+};
+
+function cachedQuery(queryKey: QueryKey, data: unknown = { data: [] }) {
   const client = new QueryClient();
-  client.setQueryData(queryKey, { data: [] });
+  client.setQueryData(queryKey, data);
   const query = client.getQueryCache().find({ queryKey, exact: true });
   if (!query) throw new Error('query was not cached');
   return query;
@@ -46,6 +57,13 @@ describe('isPersistedQuery', () => {
     [['library']],
   ])('leaves %j in memory only', (queryKey) => {
     expect(isPersistedQuery(cachedQuery(queryKey))).toBe(false);
+  });
+
+  it('leaves counts of an empty library to the network, so a new library is never assumed', () => {
+    expect(isPersistedQuery(cachedQuery(['library', 'counts'], EMPTY_COUNTS))).toBe(false);
+    expect(
+      isPersistedQuery(cachedQuery(['library', 'counts'], { ...EMPTY_COUNTS, forLater: 2 })),
+    ).toBe(true);
   });
 
   it('skips a query that has no data yet', () => {
@@ -76,6 +94,14 @@ describe('deviceQueryPersister', () => {
     expect(del).toHaveBeenCalledWith('ratingo-query-cache');
   });
 
+  it('drops the kept cache when the user signs out while it is being read', async () => {
+    hasTokens.mockReturnValueOnce(true).mockReturnValue(false);
+    (get as jest.Mock).mockResolvedValue(persistedClient);
+
+    await expect(deviceQueryPersister.restoreClient()).resolves.toBeUndefined();
+    expect(del).toHaveBeenCalledWith('ratingo-query-cache');
+  });
+
   it('warns instead of failing when the device refuses to store', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     const error = new DOMException('quota', 'QuotaExceededError');
@@ -93,8 +119,21 @@ describe('keepPersistedQueriesInMemory', () => {
 
     keepPersistedQueriesInMemory(client);
 
-    expect(client.getQueryDefaults(['library', 'lists', 'user-1', 'plan']).gcTime).toBe(KEPT_FOR_MS);
+    expect(client.getQueryDefaults(['library', 'lists', 'user-1', 'plan']).gcTime).toBe(
+      KEPT_FOR_MS,
+    );
     expect(client.getQueryDefaults(['notifications', 'unread-count']).gcTime).toBe(KEPT_FOR_MS);
     expect(client.getQueryDefaults(['library', 'save-status', 'media-1']).gcTime).toBeUndefined();
+  });
+});
+
+describe('queryPersistOptions', () => {
+  it('never keeps mutations, whose variables can hold passwords', () => {
+    const client = new QueryClient();
+    const mutation = client.getMutationCache().build<unknown, Error, unknown, unknown>(client, {
+      mutationFn: async () => null,
+    });
+
+    expect(queryPersistOptions.dehydrateOptions?.shouldDehydrateMutation?.(mutation)).toBe(false);
   });
 });

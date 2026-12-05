@@ -11,8 +11,9 @@ import type {
 } from '@tanstack/react-query-persist-client';
 import { del, get, set } from 'idb-keyval';
 import { tokenStorage } from '@ratingo/web-core/auth';
-import { LIBRARY_COUNTS_KEY, LIBRARY_LISTS_KEY } from '@/entities/library';
+import { LIBRARY_COUNTS_KEY, LIBRARY_LISTS_KEY, isEmptyLibrary } from '@/entities/library';
 import { UNREAD_COUNT_KEY } from '@/entities/notification';
+import type { LibraryCounts } from '@/shared/api';
 import { CLIENT_BUILD_REVISION } from '@/shared/config';
 
 const STORE_KEY = 'ratingo-query-cache';
@@ -28,10 +29,18 @@ function startsWith(key: QueryKey, prefix: QueryKey): boolean {
   return prefix.every((part, index) => key[index] === part);
 }
 
+function countsAnEmptyLibrary(query: Query): boolean {
+  return (
+    startsWith(query.queryKey, LIBRARY_COUNTS_KEY) &&
+    isEmptyLibrary(query.state.data as LibraryCounts)
+  );
+}
+
 export function isPersistedQuery(query: Query): boolean {
   return (
     defaultShouldDehydrateQuery(query) &&
-    PERSISTED_PREFIXES.some((prefix) => startsWith(query.queryKey, prefix))
+    PERSISTED_PREFIXES.some((prefix) => startsWith(query.queryKey, prefix)) &&
+    !countsAnEmptyLibrary(query)
   );
 }
 
@@ -44,7 +53,8 @@ async function saveClient(client: PersistedClient): Promise<void> {
 }
 
 async function loadClient(): Promise<PersistedClient | undefined> {
-  if (tokenStorage.hasTokens()) return get<PersistedClient>(STORE_KEY);
+  const stored = tokenStorage.hasTokens() ? await get<PersistedClient>(STORE_KEY) : undefined;
+  if (tokenStorage.hasTokens()) return stored;
   await del(STORE_KEY);
   return undefined;
 }
@@ -59,7 +69,10 @@ export const queryPersistOptions: Omit<PersistQueryClientOptions, 'queryClient'>
   persister: deviceQueryPersister,
   maxAge: KEPT_FOR_MS,
   buster: CLIENT_BUILD_REVISION,
-  dehydrateOptions: { shouldDehydrateQuery: isPersistedQuery },
+  dehydrateOptions: {
+    shouldDehydrateQuery: isPersistedQuery,
+    shouldDehydrateMutation: () => false,
+  },
 };
 
 export function keepPersistedQueriesInMemory(client: QueryClient): void {

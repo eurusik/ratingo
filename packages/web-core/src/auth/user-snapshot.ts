@@ -22,22 +22,31 @@ function parse(raw: string): unknown {
   }
 }
 
+function withStorage<T>(fallback: T, access: (storage: Storage) => T): T {
+  if (!isBrowser()) return fallback;
+  try {
+    return access(localStorage);
+  } catch (error) {
+    console.warn('Could not use the remembered user on this device', { error });
+    return fallback;
+  }
+}
+
 export const userSnapshot = {
   read(): MeDto | null {
-    if (!isBrowser()) return null;
-    const raw = localStorage.getItem(USER_SNAPSHOT_KEY);
-    if (raw === null) return null;
-    const value = parse(raw);
-    return looksLikeUser(value) ? value : null;
+    return withStorage(null, (storage) => {
+      const raw = storage.getItem(USER_SNAPSHOT_KEY);
+      if (raw === null) return null;
+      const value = parse(raw);
+      return looksLikeUser(value) ? value : null;
+    });
   },
 
   write(user: MeDto): void {
-    if (!isBrowser()) return;
-    localStorage.setItem(USER_SNAPSHOT_KEY, JSON.stringify(user));
+    withStorage(undefined, (storage) => storage.setItem(USER_SNAPSHOT_KEY, JSON.stringify(user)));
   },
 
   clear(): void {
-    if (!isBrowser()) return;
-    localStorage.removeItem(USER_SNAPSHOT_KEY);
+    withStorage(undefined, (storage) => storage.removeItem(USER_SNAPSHOT_KEY));
   },
 };

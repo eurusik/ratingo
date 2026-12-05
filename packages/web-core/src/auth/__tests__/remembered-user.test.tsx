@@ -88,6 +88,19 @@ describe('remembered user', () => {
     expect(userSnapshot.read()).toEqual(remembered);
   });
 
+  it('keeps the remembered user when the token refresh fails for now', async () => {
+    tokenStorage.setTokens('access', 'refresh');
+    userSnapshot.write(remembered);
+    const session = deferred<MeDto>();
+    me.mockReturnValue(session.promise);
+
+    renderAuth(true);
+    await act(async () => session.reject(new ApiError('UNAUTHORIZED', 401, 'Unauthorized')));
+
+    expect(shown()).toBe('olena');
+    expect(userSnapshot.read()).toEqual(remembered);
+  });
+
   it('forgets the user once the session is rejected', async () => {
     tokenStorage.setTokens('access', 'refresh');
     userSnapshot.write(remembered);
@@ -139,6 +152,23 @@ describe('user snapshot', () => {
     localStorage.setItem('ratingo_user', raw);
 
     expect(userSnapshot.read()).toBeNull();
+  });
+
+  it('keeps working when the device refuses storage', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const refuse = () => {
+      throw new DOMException('quota', 'QuotaExceededError');
+    };
+    const setItem = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(refuse);
+    const getItem = jest.spyOn(Storage.prototype, 'getItem').mockImplementation(refuse);
+
+    expect(() => userSnapshot.write(remembered)).not.toThrow();
+    expect(userSnapshot.read()).toBeNull();
+    expect(warn).toHaveBeenCalled();
+
+    setItem.mockRestore();
+    getItem.mockRestore();
+    warn.mockRestore();
   });
 
   it('never throws and only returns users with an id', () => {

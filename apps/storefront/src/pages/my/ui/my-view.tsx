@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Skeleton } from '@heroui/react';
 import { useAuth } from '@ratingo/web-core/auth';
 import {
-  LIBRARY_LISTS,
+  isEmptyLibrary,
   listCount,
   useLibraryCounts,
   type MainLibraryList,
@@ -25,10 +25,6 @@ import { ChipsSkeleton, LibraryListSkeleton } from './list-states';
 import { NewUserStart } from './new-user-start';
 import { PlanList } from './plan-list';
 import { WatchingList } from './watching-list';
-
-function isEmptyLibrary(counts: LibraryCounts): boolean {
-  return LIBRARY_LISTS.every((list) => listCount(counts, list) === 0);
-}
 
 function useStartsEmpty(counts: LibraryCounts | undefined): boolean | undefined {
   const [startsEmpty, setStartsEmpty] = useState<boolean>();
