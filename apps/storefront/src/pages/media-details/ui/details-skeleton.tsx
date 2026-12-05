@@ -1,9 +1,34 @@
 import { Skeleton } from '@heroui/react';
+import { ChevronLeft, Ellipsis } from 'lucide-react';
+import { cn } from '@ratingo/web-core/lib';
 import type { TrackingHints } from '@/entities/episode';
 import type { MediaType } from '@/shared/api';
 import { ActionsSkeleton } from './actions-skeleton';
+import {
+  GLASS_BUTTON,
+  GLASS_BUTTON_RESTING,
+  MORE_ICON,
+  TOP_BAR_FRAME,
+  TOP_BAR_RESTING,
+  TOP_BAR_ROW,
+} from './details-top-bar-layout';
 import { PendingPoster } from './pending-poster';
 import { RouteShowActionsSkeleton } from './route-show-actions-skeleton';
+
+function TopBarSkeleton() {
+  return (
+    <div aria-hidden data-top-bar className={cn(TOP_BAR_FRAME, TOP_BAR_RESTING)}>
+      <div className={cn(TOP_BAR_ROW, 'justify-between')}>
+        <span className={cn(GLASS_BUTTON, GLASS_BUTTON_RESTING)}>
+          <ChevronLeft className="size-6" />
+        </span>
+        <span className={cn(GLASS_BUTTON, GLASS_BUTTON_RESTING)}>
+          <Ellipsis className={MORE_ICON} />
+        </span>
+      </div>
+    </div>
+  );
+}
 
 interface DetailsSkeletonProps {
   label: string;
@@ -15,6 +40,7 @@ export function DetailsSkeleton({ label, type, trackingHints = null }: DetailsSk
   return (
     <div role="status" className="flex flex-col gap-7 pb-10 md:gap-10">
       <span className="sr-only">{label}</span>
+      <TopBarSkeleton />
       <div className="relative -mt-(--page-top) pb-2 md:-mx-(--page-gutter) md:pb-14">
         <div className="absolute inset-y-0 left-1/2 w-screen -translate-x-1/2 overflow-hidden">
           <Skeleton className="absolute inset-0 rounded-none" />

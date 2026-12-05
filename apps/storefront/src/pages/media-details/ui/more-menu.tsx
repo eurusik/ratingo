@@ -2,6 +2,7 @@
 
 import { Dropdown, Label, type Key } from '@heroui/react';
 import { Ellipsis, Share, Trash2 } from 'lucide-react';
+import { MORE_ICON } from './details-top-bar-layout';
 import { useMediaState } from '@/entities/library';
 import { useRemoveFromLibrary } from '@/features/remove-from-library';
 import { mediaRoute } from '@/shared/config';
@@ -39,7 +40,7 @@ export function MoreMenu({ media, className }: MoreMenuProps) {
         aria-label={label}
         className={`items-center justify-center rounded-full text-foreground outline-none focus-visible:outline-2 focus-visible:outline-focus ${className}`}
       >
-        <Ellipsis aria-hidden className="size-5.5" />
+        <Ellipsis aria-hidden className={MORE_ICON} />
       </Dropdown.Trigger>
       <Dropdown.Popover placement="bottom end" className="min-w-56">
         <Dropdown.Menu aria-label={label} onAction={onAction}>
