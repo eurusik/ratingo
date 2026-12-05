@@ -83,7 +83,7 @@ const HERO_OVERVIEW_LINES = [
   { id: 'last', width: 'w-2/3' },
 ];
 
-export function HeroSkeleton() {
+function HeroSkeleton() {
   return (
     <div aria-hidden className={HERO_FRAME_CLASS}>
       <Skeleton className="absolute inset-0 -z-10 rounded-none" />
@@ -166,7 +166,7 @@ export function UpcomingRailSkeleton() {
   );
 }
 
-export function TopThreeSkeleton() {
+function TopThreeSkeleton() {
   return (
     <div aria-hidden className="flex flex-col gap-2">
       <HeaderSkeleton hasCaption={false} />
@@ -175,6 +175,38 @@ export function TopThreeSkeleton() {
           <Skeleton key={index} className="h-30 rounded-2xl" />
         ))}
       </div>
+    </div>
+  );
+}
+
+export const HOME_ROOT = 'flex flex-col gap-8 pb-8 md:gap-10';
+
+export function HeroSkeletons() {
+  return (
+    <>
+      <HeroSkeleton />
+      <TopThreeSkeleton />
+    </>
+  );
+}
+
+export function HomeFeedSkeleton() {
+  return (
+    <>
+      <HeroSkeletons />
+      <TileRailSkeleton />
+      <TileRailSkeleton hasAction />
+      <CardRailSkeleton />
+      <UpcomingRailSkeleton />
+    </>
+  );
+}
+
+export function HomePageSkeleton({ label }: { label: string }) {
+  return (
+    <div role="status" aria-busy className={HOME_ROOT}>
+      <span className="sr-only">{label}</span>
+      <HomeFeedSkeleton />
     </div>
   );
 }

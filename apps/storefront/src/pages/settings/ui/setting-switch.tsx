@@ -2,6 +2,9 @@
 
 import { Description, Label, Switch } from '@heroui/react';
 
+export const SWITCH_ROW =
+  'flex min-h-16 w-full items-center gap-3 py-2.5 md:min-h-17 md:gap-4 md:py-3';
+
 interface SettingSwitchProps {
   label: string;
   hint: string;
@@ -25,7 +28,7 @@ export function SettingSwitch({
       size="lg"
       className="w-full"
     >
-      <Switch.Content className="flex min-h-16 w-full items-center gap-3 py-2.5 md:min-h-17 md:gap-4 md:py-3">
+      <Switch.Content className={SWITCH_ROW}>
         <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-start">
           <Label className="text-base font-normal">{label}</Label>
           <Description aria-hidden className="text-[13px] leading-snug text-muted md:text-sm">

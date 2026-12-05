@@ -19,33 +19,13 @@ import {
 } from './home-sections';
 import {
   CardRailSkeleton,
-  HeroSkeleton,
+  HOME_ROOT,
+  HeroSkeletons,
+  HomeFeedSkeleton,
   TileRailSkeleton,
-  TopThreeSkeleton,
   UpcomingRailSkeleton,
 } from './home-skeletons';
 import { TrackShowsCard } from './track-shows-card';
-
-function HeroSkeletons() {
-  return (
-    <>
-      <HeroSkeleton />
-      <TopThreeSkeleton />
-    </>
-  );
-}
-
-function HomeFeedSkeleton() {
-  return (
-    <>
-      <HeroSkeletons />
-      <TileRailSkeleton />
-      <TileRailSkeleton hasAction />
-      <CardRailSkeleton />
-      <UpcomingRailSkeleton />
-    </>
-  );
-}
 
 async function UnlessFeedIsDown({ feed, children }: { feed: HomeFeed; children: ReactNode }) {
   const isUp = await anySectionLoads(feedSections(feed));
@@ -62,7 +42,7 @@ export function HomePage({ locale }: { locale: Locale }) {
   const feed = startHomeFeed();
 
   return (
-    <div className="flex flex-col gap-8 pb-8 md:gap-10">
+    <div className={HOME_ROOT}>
       <h1 className="sr-only">{dict.home.heading}</h1>
       <Suspense fallback={<HomeFeedSkeleton />}>
         <UnlessFeedIsDown feed={feed}>

@@ -17,13 +17,13 @@ import { ProfileSection } from './profile-section';
 import { SecuritySection } from './security-section';
 import { SectionHeader } from './settings-headers';
 import { SettingsList } from './settings-list';
-import { SettingsShell } from './settings-shell';
+import { SettingsShell, useShellHeader } from './settings-shell';
+import { SettingsBodySkeleton } from './settings-skeletons';
 
 function SectionPage({ section, children }: { section: SettingsSection; children: ReactNode }) {
-  const { dict } = useTranslation();
-  const title = dict.settings.sections[section];
+  const header = useShellHeader(section);
   return (
-    <SettingsShell current={section} phoneTitle={title} desktopTitle={title}>
+    <SettingsShell {...header} skeleton={<SettingsBodySkeleton page={section} />}>
       {children}
     </SettingsShell>
   );
@@ -52,16 +52,11 @@ function ProfileContent() {
 }
 
 export function SettingsHomePage() {
-  const { dict } = useTranslation();
+  const header = useShellHeader('home');
   const isDesktop = useMediaQuery(DESKTOP_MEDIA_QUERY);
 
   return (
-    <SettingsShell
-      current="profile"
-      phoneTitle={dict.settings.title}
-      desktopTitle={dict.settings.sections.profile}
-      backTo="my"
-    >
+    <SettingsShell {...header} skeleton={<SettingsBodySkeleton page="home" />}>
       {isDesktop ? <ProfileContent /> : <SettingsList />}
     </SettingsShell>
   );
