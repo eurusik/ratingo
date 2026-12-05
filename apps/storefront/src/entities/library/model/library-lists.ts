@@ -33,6 +33,10 @@ export function listCount(counts: LibraryCounts, list: LibraryList): number {
   return COUNT_FIELDS[list].reduce((total, field) => total + counts[field], 0);
 }
 
+export function isEmptyLibrary(counts: LibraryCounts): boolean {
+  return LIBRARY_LISTS.every((list) => listCount(counts, list) === 0);
+}
+
 export interface LibraryMove {
   from?: LibraryList;
   to?: LibraryList;

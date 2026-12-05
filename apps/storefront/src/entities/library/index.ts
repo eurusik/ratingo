@@ -4,6 +4,7 @@ export {
   DEFAULT_LIBRARY_LIST,
   LIBRARY_LISTS,
   MAIN_LIBRARY_LISTS,
+  isEmptyLibrary,
   isMainLibraryList,
   libraryListRoute,
   listCount,
