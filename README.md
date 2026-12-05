@@ -8,58 +8,61 @@
   <a href="https://github.com/eurusik/ratingo/stargazers"><img src="https://img.shields.io/github/stars/eurusik/ratingo?style=flat&label=stars&color=2563eb" alt="Stars" /></a>
 </p>
 
-<p>
-  <img src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/Next.js-4B5563?logo=nextdotjs&logoColor=white" alt="Next.js" />
-  <img src="https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB" alt="React" />
-  <img src="https://img.shields.io/badge/NestJS-E0234E?logo=nestjs&logoColor=white" alt="NestJS" />
-  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL" />
-  <img src="https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white" alt="Redis" />
-  <img src="https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white" alt="Docker" />
-</p>
-
 <p><b>English</b> · <a href="README.uk.md">Українська</a></p>
 
-An open source TV and movie tracker that won't disappear with your watch history.<br />
-Free, made in Ukraine, and you can run it yourself with one command.
+<h3>Ratingo keeps an eye on movies and shows for you</h3>
+
+While you're away, it keeps trends, ratings and new episodes up to date.<br />
+So every time you come back, something has changed.
 
 <br />
 
 <a href="https://ratingo.top"><img src="assets/readme/home.jpg" width="800" height="444" alt="Ratingo home page: what came out this week" /></a>
 
-**[Try it at ratingo.top →](https://ratingo.top)**
+**[Try it at ratingo.top →](https://ratingo.top)** · **[Run it at home in one command ↓](#run-it-yourself)**
 
 </div>
 
-## Yes, another tracker. Not really
+## What it does while you're away
 
-I know, there are hundreds. I tried them one after another: got used to one, kept my lists, ticked off every episode. And then they went away. Some got tired of maintaining their project, some got sold. TV Time, used by millions of people, simply shut down one day, and years of people's watch history went with it.
+Ratingo runs on a schedule, even when nobody opens it. Every 4 hours it checks what's trending. Twice a day it looks for new episodes of the shows you follow. At night it refreshes ratings, and in the morning it picks up new releases, cinema premieres and what just landed on streaming.
 
-So Ratingo has been open from day one. Even if one day I can't keep it running, it will live on, because anyone can run it at home: on a Raspberry Pi, a $5 server or an old laptop gathering dust. And it will always be free. Not because I promise so, but because the code is already open: if I ever change my mind, you just run it yourself.
+So the home page doesn't stand still. One thing is on top today, another one a week later, and new dates keep showing up in your calendar.
 
-But open code isn't enough. Most trackers are a list you write things into and rarely come back to. Ratingo started from something else: I wanted a place I open every day and immediately see what to watch. What's out, what's in cinemas, what's trending and what's coming soon.
+## What you see when you open it
 
-And no junk. A built-in filter drops what only clutters the feed: endless soap operas and the stream of shows almost nobody in Ukraine watches. There is no Russian or Belarusian content at all. What's left gets a simple answer: worth watching or not.
+- new episodes of your shows, and the one you stopped at;
+- a calendar for the week with everything you follow and want to watch, with reminders;
+- what people are watching now: the top, new releases, the premieres everyone is waiting for;
+- a short answer on whether it's worth watching.
 
-Ratingo is made for Ukrainian viewers first. The interface is in Ukrainian and English.
+You don't have to scroll through hundreds of posters. Search and the full list are there, but only when you open them yourself.
 
-## What's inside
+## How it decides what to show
 
-- **What's out today.** New episodes, cinema and streaming premieres, trends.
-- **Is it worth watching.** Ratingo Score next to TMDB, Trakt, IMDb and Metacritic ratings.
-- **Release calendar.** With reminders for the episodes and movies you're waiting for.
-- **Your shows.** Progress, history and stats: what you watched and how much.
-- **Episode descriptions.** Without spoilers.
-- **Import your history.** From IMDb, TMDB, Kinobaza or Kinorium.
-- **Works like an app.** Install the site on your phone.
+Ratingo has its own score, Ratingo Score. It blends IMDb, Trakt, Metacritic and Rotten Tomatoes into one number and takes into account how popular and fresh a title is and how many people voted for it. So a classic with 200,000 votes and a show that came out on Friday can be compared honestly.
 
-Free and without ads.
+Before anything reaches the home page, a filter drops what only clutters the feed: endless soap operas and the flood of shows almost nobody watches. By default it also removes Russian and Belarusian content.
 
-## Your history stays with you
+## Phone first
 
-Once a month Ratingo will email you a file with everything you've marked: shows, episodes, ratings and lists. Even if the site disappears one day, your history stays in your inbox and can be moved anywhere. I'm working on it in [#550](https://github.com/eurusik/ratingo/issues/550).
+People decide what to watch on the couch, not at a desk. So every screen is designed for the phone first and reworked until it's comfortable to use with one hand.
 
-And if you run Ratingo yourself, your data lives only on your server.
+Install it like an app on your phone or computer. When it runs on your own server, your phone needs an HTTPS address for that.
+
+## Your data stays with you
+
+Use it at [ratingo.top](https://ratingo.top), or run the same app at home with one command. At home it backs up its database every night, and once more before every update. You can bring your history from IMDb, TMDB, Kinorium or Kinobaza. I'm working on exporting everything you've marked in [#550](https://github.com/eurusik/ratingo/issues/550).
+
+Ratingo is free, has no ads and is MIT licensed. Even if I stop one day, anyone can keep running it.
+
+## Why I built it
+
+I tried trackers one after another, kept lists, ticked off every episode. And then they shut down. TV Time, used by millions of people, simply went away one day, along with years of people's watch history.
+
+So Ratingo has been open from day one, and it runs even on a Raspberry Pi or an old laptop. But just writing down what I watched wasn't enough for me. I wanted to open it every day because there's something new there.
+
+The interface is in Ukrainian and English for now.
 
 ## Run it yourself
 
@@ -79,7 +82,7 @@ It downloads Ratingo and starts it. At the end it prints an address and a code:
 
 **3. Open `http://localhost:8080`** and enter the code. Ratingo asks for a free TMDB key and shows where to get one.
 
-That's it. In a few minutes the catalog fills itself.
+That's it. In a few minutes it starts pulling in movies and shows by itself. Add free Trakt, OMDb and MDBList keys and it sees more: who's watching what, IMDb and Rotten Tomatoes ratings.
 
 ### Ratingo CLI
 
@@ -117,14 +120,14 @@ And if you want to make Ratingo better for everyone:
 - **Want to code?** Look at the [Roadmap](https://github.com/eurusik/ratingo/issues/412), pick a task and say in it that you're taking it. I'll help you get it done. Details in [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Just want to talk?** [Discussions](https://github.com/eurusik/ratingo/discussions).
 
-## Under the hood
+## How it works
 
 ```
 apps/api          NestJS, Fastify, Drizzle, PostgreSQL, BullMQ
 apps/storefront   Next.js 16, React 19, TanStack Query
 ```
 
-Ratingo Score gives a classic with 200,000 votes and a show that came out on Friday one number you can compare honestly. How it's calculated is right there in the code. Every data source has its own queue, so when Trakt slows down, TMDB keeps syncing.
+Five data sources (TMDB, Trakt, TVMaze, OMDb, MDBList), a dozen schedules and a separate queue for each source. When Trakt slows down, TMDB keeps syncing. Ratingo Score and the filter are right there in the code.
 
 ## Who I am
 
