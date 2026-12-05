@@ -2,7 +2,7 @@
 
 import { Skeleton } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
-import { MEDIA_ROW_POSTER } from '@/shared/ui';
+import { ListSearchSkeleton, MEDIA_ROW_POSTER } from '@/shared/ui';
 import { LoadingStatus } from './loading-status';
 import { FOLLOWED_LIST } from './settings-card';
 
@@ -28,7 +28,8 @@ export function FollowedRowsSkeleton() {
 
 export function FollowedSkeleton() {
   return (
-    <LoadingStatus>
+    <LoadingStatus className="flex flex-col gap-2">
+      <ListSearchSkeleton />
       <FollowedRowsSkeleton />
     </LoadingStatus>
   );
