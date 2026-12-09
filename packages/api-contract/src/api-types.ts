@@ -5847,6 +5847,8 @@ export interface components {
             placeOfBirth: string | null;
             /** @example Acting */
             knownForDepartment: string | null;
+            /** @description True while the person details were never synced from TMDB; the page is then incomplete and should not be indexed */
+            isStub: boolean;
             /** @description At most 6, soonest first, TBA last */
             comingUp: components["schemas"]["PersonCreditDto"][];
             /** @description At most 12, by known-for rank */
@@ -5864,8 +5866,8 @@ export interface components {
         PersonCreditsResponseDto: {
             /** @description Group that was applied; null when none was requested and there are no credits */
             group: components["schemas"]["PersonCreditGroup"] | null;
-            items: components["schemas"]["PersonCreditDto"][];
-            hasMore: boolean;
+            data: components["schemas"]["PersonCreditDto"][];
+            meta: components["schemas"]["OffsetPaginationMetaDto"];
         };
         UpcomingTitleSummaryDto: {
             /** @enum {string} */
@@ -5977,7 +5979,7 @@ export interface components {
             nextToWatch: components["schemas"]["NextToWatchDto"] | null;
         };
         FollowPersonRequestDto: {
-            /** @description Roles to be notified about; omitted or null means all roles */
+            /** @description Roles to be notified about. Null means all roles. Omitted keeps the roles of an existing follow and means all roles for a new one */
             notifyGroups?: ("acting" | "directing" | "writing" | "creator")[] | null;
         };
         FollowPersonResponseDto: {
@@ -6038,9 +6040,8 @@ export interface components {
             people: components["schemas"]["PersonEventFeedPersonDto"][];
         };
         PersonEventFeedResponseDto: {
-            items: components["schemas"]["PersonEventFeedItemDto"][];
-            /** @example false */
-            hasMore: boolean;
+            data: components["schemas"]["PersonEventFeedItemDto"][];
+            meta: components["schemas"]["OffsetPaginationMetaDto"];
         };
         HeroShowProgressDto: {
             /** @example 5 */
@@ -12817,6 +12818,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description TMDB person id */
                 tmdbId: number;
             };
             cookie?: never;
@@ -12876,6 +12878,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description TMDB person id */
                 tmdbId: number;
             };
             cookie?: never;
@@ -12939,6 +12942,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description TMDB person id */
                 tmdbId: number;
             };
             cookie?: never;
@@ -13002,6 +13006,8 @@ export interface operations {
                 since?: string;
                 /** @description Titles to return */
                 limit?: number;
+                /** @description Titles to skip */
+                offset?: number;
             };
             header?: never;
             path?: never;

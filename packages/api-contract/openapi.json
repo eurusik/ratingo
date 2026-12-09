@@ -9544,9 +9544,11 @@
             "name": "tmdbId",
             "required": true,
             "in": "path",
+            "description": "TMDB person id",
             "schema": {
               "minimum": 1,
-              "example": 6193,
+              "maximum": 2147483647,
+              "example": 287,
               "type": "number"
             }
           }
@@ -9630,9 +9632,11 @@
             "name": "tmdbId",
             "required": true,
             "in": "path",
+            "description": "TMDB person id",
             "schema": {
               "minimum": 1,
-              "example": 6193,
+              "maximum": 2147483647,
+              "example": 287,
               "type": "number"
             }
           }
@@ -9724,9 +9728,11 @@
             "name": "tmdbId",
             "required": true,
             "in": "path",
+            "description": "TMDB person id",
             "schema": {
               "minimum": 1,
-              "example": 6193,
+              "maximum": 2147483647,
+              "example": 287,
               "type": "number"
             }
           }
@@ -9833,6 +9839,18 @@
               "minimum": 1,
               "maximum": 50,
               "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "Titles to skip",
+            "schema": {
+              "minimum": 0,
+              "maximum": 2000,
+              "default": 0,
               "type": "number"
             }
           }
@@ -21356,6 +21374,10 @@
             "example": "Acting",
             "nullable": true
           },
+          "isStub": {
+            "type": "boolean",
+            "description": "True while the person details were never synced from TMDB; the page is then incomplete and should not be indexed"
+          },
           "comingUp": {
             "description": "At most 6, soonest first, TBA last",
             "type": "array",
@@ -21408,6 +21430,7 @@
           "deathday",
           "placeOfBirth",
           "knownForDepartment",
+          "isStub",
           "comingUp",
           "knownFor",
           "groups",
@@ -21436,20 +21459,20 @@
               }
             ]
           },
-          "items": {
+          "data": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PersonCreditDto"
             }
           },
-          "hasMore": {
-            "type": "boolean"
+          "meta": {
+            "$ref": "#/components/schemas/OffsetPaginationMetaDto"
           }
         },
         "required": [
           "group",
-          "items",
-          "hasMore"
+          "data",
+          "meta"
         ]
       },
       "UpcomingTitleSummaryDto": {
@@ -21856,7 +21879,7 @@
           "notifyGroups": {
             "type": "array",
             "nullable": true,
-            "description": "Roles to be notified about; omitted or null means all roles",
+            "description": "Roles to be notified about. Null means all roles. Omitted keeps the roles of an existing follow and means all roles for a new one",
             "items": {
               "type": "string",
               "enum": [
@@ -22065,20 +22088,19 @@
       "PersonEventFeedResponseDto": {
         "type": "object",
         "properties": {
-          "items": {
+          "data": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PersonEventFeedItemDto"
             }
           },
-          "hasMore": {
-            "type": "boolean",
-            "example": false
+          "meta": {
+            "$ref": "#/components/schemas/OffsetPaginationMetaDto"
           }
         },
         "required": [
-          "items",
-          "hasMore"
+          "data",
+          "meta"
         ]
       },
       "HeroShowProgressDto": {
