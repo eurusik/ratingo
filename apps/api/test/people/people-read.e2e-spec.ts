@@ -42,6 +42,8 @@ describe('People read API (E2E)', () => {
     const moduleFixture = await createE2eTestingModule({
       imports: [FakePeopleDependenciesModule, PeopleModule],
     })
+      .overrideProvider(PERSON_ENRICHMENT_PORT)
+      .useValue({ refreshForView })
       .overrideProvider(PERSON_READ_REPOSITORY)
       .useValue(repository)
       .overrideProvider(CLOCK_PORT)

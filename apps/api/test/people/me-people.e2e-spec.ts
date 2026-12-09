@@ -74,6 +74,8 @@ describe('Me people e2e', () => {
     const moduleFixture = await createE2eTestingModule({
       imports: [FakePersonSyncQueueModule, AuthModule, PeopleModule],
     })
+      .overrideProvider(PERSON_SYNC_QUEUE_PORT)
+      .useValue(syncQueue)
       .overrideProvider(USERS_REPOSITORY)
       .useValue(new InMemoryUsersRepository())
       .overrideProvider(REFRESH_TOKENS_REPOSITORY)
