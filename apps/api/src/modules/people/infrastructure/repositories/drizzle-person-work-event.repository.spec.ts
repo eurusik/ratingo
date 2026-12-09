@@ -42,7 +42,7 @@ describe('DrizzlePersonWorkEventRepository', () => {
 
     const [{ sql, params }] = queries;
     expect(queries).toHaveLength(1);
-    expect(sql).toContain('to_char(least(case when "shows"."next_air_date" >= $');
+    expect(sql).toContain('to_char(least(case when "shows"."next_air_date" > $');
     expect(sql).toContain('min("episodes"."air_date")');
     expect(sql).toContain('min("seasons"."air_date")');
     expect(sql).toContain('"seasons"."number" > $');
@@ -76,10 +76,7 @@ describe('DrizzlePersonWorkEventRepository', () => {
   it('limits import candidates to followed people, recent credits and titles not ready', async () => {
     const { db, queries } = recordingDatabase();
 
-    await new DrizzlePersonWorkEventRepository(db).findFollowedOpenCreditsOutsideCatalog(
-      'p-1',
-      SINCE,
-    );
+    await new DrizzlePersonWorkEventRepository(db).findFollowedOpenCreditsNotReady('p-1', SINCE);
 
     const [{ sql, params }] = queries;
     expect(sql).toContain('("media_items"."id" is null or not (');

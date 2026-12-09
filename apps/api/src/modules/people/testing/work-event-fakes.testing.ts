@@ -74,12 +74,12 @@ export class InMemoryPersonWorkEventRepository implements IPersonWorkEventReposi
     return Promise.resolve(statuses);
   }
 
-  findNextAirings(titles: readonly PersonCreditKey[], from: Date): Promise<NextAirings> {
+  findNextAirings(titles: readonly PersonCreditKey[], after: Date): Promise<NextAirings> {
     const airings = new Map<string, string>();
     for (const title of titles) {
       const key = personCreditKeyOf(title);
       const airsAt = this.nextAirings.get(key);
-      if (this.catalog.has(key) && airsAt !== undefined && airsAt >= from) {
+      if (this.catalog.has(key) && airsAt !== undefined && airsAt > after) {
         airings.set(key, airsAt.toISOString().slice(0, ISO_CALENDAR_DATE_LENGTH));
       }
     }
@@ -104,7 +104,7 @@ export class InMemoryPersonWorkEventRepository implements IPersonWorkEventReposi
     return Promise.resolve(open);
   }
 
-  findFollowedOpenCreditsOutsideCatalog(
+  findFollowedOpenCreditsNotReady(
     personId: string,
     firstSeenSince: Date,
   ): Promise<ImportableCredit[]> {

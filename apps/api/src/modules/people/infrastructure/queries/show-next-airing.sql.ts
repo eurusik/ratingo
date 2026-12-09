@@ -1,4 +1,4 @@
-import { and, eq, gt, gte, sql, type SQL } from 'drizzle-orm';
+import { and, eq, gt, sql, type SQL } from 'drizzle-orm';
 
 import * as schema from '@/database/schema';
 import { SPECIALS_SEASON_NUMBER } from '@/modules/shared/show-premiere';
@@ -7,31 +7,33 @@ const ISO_CALENDAR_DATE_FORMAT = 'YYYY-MM-DD';
 
 const { episodes, seasons, shows } = schema;
 
-export function nextAiringFrom(from: Date): SQL<string | null> {
-  return sql<string | null>`to_char(least(${announcedNextAirDate(from)}, ${firstRegularEpisodeFrom(
-    from,
-  )}, ${firstRegularSeasonFrom(from)}), ${ISO_CALENDAR_DATE_FORMAT})`;
+export function nextAiringAfter(after: Date): SQL<string | null> {
+  return sql<
+    string | null
+  >`to_char(least(${announcedNextAirDate(after)}, ${firstRegularEpisodeAfter(
+    after,
+  )}, ${firstRegularSeasonAfter(after)}), ${ISO_CALENDAR_DATE_FORMAT})`;
 }
 
-function announcedNextAirDate(from: Date): SQL {
-  return sql`case when ${gte(shows.nextAirDate, from)} then ${shows.nextAirDate} end`;
+function announcedNextAirDate(after: Date): SQL {
+  return sql`case when ${gt(shows.nextAirDate, after)} then ${shows.nextAirDate} end`;
 }
 
-function firstRegularEpisodeFrom(from: Date): SQL {
+function firstRegularEpisodeAfter(after: Date): SQL {
   return sql`(select min(${episodes.airDate}) from ${episodes} inner join ${seasons} on ${eq(
     seasons.id,
     episodes.seasonId,
   )} where ${and(
     eq(episodes.showId, shows.id),
     gt(seasons.number, SPECIALS_SEASON_NUMBER),
-    gte(episodes.airDate, from),
+    gt(episodes.airDate, after),
   )})`;
 }
 
-function firstRegularSeasonFrom(from: Date): SQL {
+function firstRegularSeasonAfter(after: Date): SQL {
   return sql`(select min(${seasons.airDate}) from ${seasons} where ${and(
     eq(seasons.showId, shows.id),
     gt(seasons.number, SPECIALS_SEASON_NUMBER),
-    gte(seasons.airDate, from),
+    gt(seasons.airDate, after),
   )})`;
 }

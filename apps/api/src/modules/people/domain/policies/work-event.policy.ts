@@ -74,23 +74,11 @@ export function pickTitleImports(
   openCredits: readonly ImportableCredit[],
   limit: number,
 ): PersonCreditKey[] {
-  const newestEventTitles = eventTitles
-    .filter(isOutsideCatalog)
-    .sort(
-      (a, b) =>
-        b.lastOccurredAt.getTime() - a.lastOccurredAt.getTime() || comparePersonCreditKeys(a, b),
-    );
-  const newestCredits = openCredits
-    .filter(isOutsideCatalog)
-    .sort(
-      (a, b) =>
-        b.firstSeenAt.getTime() - a.firstSeenAt.getTime() ||
-        (b.credit.popularity ?? UNKNOWN_POPULARITY) - (a.credit.popularity ?? UNKNOWN_POPULARITY) ||
-        comparePersonCreditKeys(a.credit, b.credit),
-    )
-    .map(({ credit }) => credit);
   const picked = new Map<string, PersonCreditKey>();
-  for (const { mediaType, titleTmdbId } of [...newestEventTitles, ...newestCredits]) {
+  for (const { mediaType, titleTmdbId } of [
+    ...newestEventTitlesWithoutCatalogRow(eventTitles),
+    ...newestCreditsWithoutCatalogRow(openCredits),
+  ]) {
     if (picked.size >= limit) {
       break;
     }
@@ -99,8 +87,35 @@ export function pickTitleImports(
   return [...picked.values()];
 }
 
-function isOutsideCatalog({ catalogPresence }: Pick<ImportableCredit, 'catalogPresence'>): boolean {
+function newestEventTitlesWithoutCatalogRow(
+  eventTitles: readonly NotifiableTitle[],
+): NotifiableTitle[] {
+  return eventTitles
+    .filter(hasNoCatalogRow)
+    .sort(
+      (a, b) =>
+        b.lastOccurredAt.getTime() - a.lastOccurredAt.getTime() || comparePersonCreditKeys(a, b),
+    );
+}
+
+function newestCreditsWithoutCatalogRow(openCredits: readonly ImportableCredit[]): PersonCredit[] {
+  return openCredits
+    .filter(hasNoCatalogRow)
+    .sort(
+      (a, b) =>
+        b.firstSeenAt.getTime() - a.firstSeenAt.getTime() ||
+        popularityOf(b.credit) - popularityOf(a.credit) ||
+        comparePersonCreditKeys(a.credit, b.credit),
+    )
+    .map(({ credit }) => credit);
+}
+
+function hasNoCatalogRow({ catalogPresence }: Pick<ImportableCredit, 'catalogPresence'>): boolean {
   return catalogPresence === CATALOG_PRESENCE.ABSENT;
+}
+
+function popularityOf(credit: PersonCredit): number {
+  return credit.popularity ?? UNKNOWN_POPULARITY;
 }
 
 function announcedEventOf(

@@ -25,7 +25,7 @@ import {
 } from '@/modules/people/domain/utils/person-credit-key';
 
 import { toPersonCredit } from '../mappers/person-row.mapper';
-import { nextAiringFrom } from '../queries/show-next-airing.sql';
+import { nextAiringAfter } from '../queries/show-next-airing.sql';
 import { insertWorkEvents } from '../queries/work-event-insert';
 import {
   catalogTitleOf,
@@ -92,7 +92,7 @@ export class DrizzlePersonWorkEventRepository implements IPersonWorkEventReposit
     return statuses;
   }
 
-  async findNextAirings(titles: readonly PersonCreditKey[], from: Date): Promise<NextAirings> {
+  async findNextAirings(titles: readonly PersonCreditKey[], after: Date): Promise<NextAirings> {
     const showTmdbIds = titles
       .filter((title) => title.mediaType === MediaType.SHOW)
       .map((title) => title.titleTmdbId);
@@ -103,7 +103,7 @@ export class DrizzlePersonWorkEventRepository implements IPersonWorkEventReposit
         this.logger,
         () =>
           this.db
-            .select({ titleTmdbId: mediaItems.tmdbId, nextAiring: nextAiringFrom(from) })
+            .select({ titleTmdbId: mediaItems.tmdbId, nextAiring: nextAiringAfter(after) })
             .from(mediaItems)
             .innerJoin(shows, eq(shows.mediaItemId, mediaItems.id))
             .where(
@@ -157,7 +157,7 @@ export class DrizzlePersonWorkEventRepository implements IPersonWorkEventReposit
     }));
   }
 
-  async findFollowedOpenCreditsOutsideCatalog(
+  async findFollowedOpenCreditsNotReady(
     personId: string,
     firstSeenSince: Date,
   ): Promise<ImportableCredit[]> {

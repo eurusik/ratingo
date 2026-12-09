@@ -17,10 +17,10 @@ export interface OpenTitleCredit {
 
 export interface IPersonWorkEventRepository {
   findCatalogStatuses(titles: readonly PersonCreditKey[]): Promise<CatalogStatuses>;
-  findNextAirings(titles: readonly PersonCreditKey[], from: Date): Promise<NextAirings>;
+  findNextAirings(titles: readonly PersonCreditKey[], after: Date): Promise<NextAirings>;
   insertEvents(events: readonly PersonWorkEvent[]): Promise<number>;
   findOpenCreditsOfTitle(title: PersonCreditKey): Promise<OpenTitleCredit[]>;
-  findFollowedOpenCreditsOutsideCatalog(
+  findFollowedOpenCreditsNotReady(
     personId: string,
     firstSeenSince: Date,
   ): Promise<ImportableCredit[]>;

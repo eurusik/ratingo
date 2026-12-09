@@ -1,6 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { startOfUtcDay } from '@/common/utils/date.util';
 import { errorMessage } from '@/common/utils/error.utils';
 import { CATALOG_PRESENCE } from '@/modules/people/domain/constants/catalog-presence';
 import { TITLE_IMPORTS_PER_PERSON_RUN } from '@/modules/people/domain/constants/work-event.constants';
@@ -114,7 +113,7 @@ export class PersonWorkEventService {
     eventTitles: readonly NotifiableTitle[],
     { now, since }: { now: Date; since: Date },
   ): Promise<PersonCreditKey[]> {
-    const openCredits = await this.events.findFollowedOpenCreditsOutsideCatalog(person.id, since);
+    const openCredits = await this.events.findFollowedOpenCreditsNotReady(person.id, since);
     return pickTitleImports(
       eventTitles,
       openCredits.filter(({ credit }) => isTitleImportCandidate(credit, person.isAdult, now)),
@@ -140,7 +139,7 @@ export class PersonWorkEventService {
   ): Promise<TitleCatalogFacts> {
     const [statuses, nextAirings] = await Promise.all([
       this.events.findCatalogStatuses(titles),
-      this.events.findNextAirings(titles, startOfUtcDay(now)),
+      this.events.findNextAirings(titles, now),
     ]);
     return { statuses, nextAirings };
   }
