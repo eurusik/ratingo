@@ -5,6 +5,8 @@ import { TmdbAdapter } from './tmdb.adapter';
 import tmdbConfig from '@/config/tmdb.config';
 import { MediaType } from '@/common/enums/media-type.enum';
 import { TmdbApiException } from '@/common/exceptions';
+import { PERSON_FETCH_MODE } from '@/modules/shared/contracts';
+import { buildTmdbPersonFixture } from './__fixtures__/tmdb-person.testing';
 
 // Mock global fetch
 const mockFetch = jest.fn();
@@ -966,6 +968,91 @@ describe('TmdbAdapter', () => {
       const result = await adapter.getSeasonsEpisodes(1399, [1]);
 
       expect(result).toEqual({ episodesBySeason: new Map(), failedSeasons: [] });
+    });
+  });
+
+  describe('getPerson', () => {
+    it('requests the person with credits, translations and external ids in Ukrainian', async () => {
+      mockFetch.mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve(buildTmdbPersonFixture()),
+      });
+
+      await adapter.getPerson(17419, PERSON_FETCH_MODE.BACKGROUND);
+
+      const url = new URL(mockFetch.mock.calls[0][0]);
+      expect(url.pathname).toBe('/3/person/17419');
+      expect(url.searchParams.get('append_to_response')).toBe(
+        'combined_credits,translations,external_ids',
+      );
+      expect(url.searchParams.get('language')).toBe('uk-UA');
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('returns the normalized person with its credits', async () => {
+      mockFetch.mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve(buildTmdbPersonFixture()),
+      });
+
+      const person = await adapter.getPerson(17419, PERSON_FETCH_MODE.INTERACTIVE);
+
+      expect(person).toMatchObject({
+        tmdbId: 17419,
+        name: 'Bryan Cranston',
+        biographyLanguage: 'uk',
+      });
+      expect(person?.credits).toHaveLength(5);
+    });
+
+    it.each([PERSON_FETCH_MODE.INTERACTIVE, PERSON_FETCH_MODE.BACKGROUND])(
+      'returns null on a TMDB 404 in %s mode',
+      async (mode) => {
+        mockFetch.mockResolvedValue({ ok: false, status: 404, statusText: 'Not Found' });
+
+        await expect(adapter.getPerson(999999999, mode)).resolves.toBeNull();
+      },
+    );
+
+    it('throws a TMDB exception with the status on 429', async () => {
+      mockFetch.mockResolvedValue({
+        ok: false,
+        status: 429,
+        statusText: 'Too Many Requests',
+        headers: new Headers(),
+      });
+
+      await expect(adapter.getPerson(17419, PERSON_FETCH_MODE.INTERACTIVE)).rejects.toMatchObject({
+        details: { statusCode: 429 },
+      });
+    });
+
+    it('throws instead of returning no credits when combined_credits is missing', async () => {
+      const { combined_credits: _omitted, ...partial } = buildTmdbPersonFixture();
+      mockFetch.mockResolvedValue({ ok: true, json: () => Promise.resolve(partial) });
+
+      await expect(adapter.getPerson(17419, PERSON_FETCH_MODE.BACKGROUND)).rejects.toThrow(
+        TmdbApiException,
+      );
+    });
+
+    it('throws instead of inventing a name when TMDB sends none', async () => {
+      mockFetch.mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve(buildTmdbPersonFixture({ name: '  ' })),
+      });
+
+      await expect(adapter.getPerson(17419, PERSON_FETCH_MODE.BACKGROUND)).rejects.toThrow(
+        TmdbApiException,
+      );
+    });
+
+    it('throws when TMDB answers with an empty body', async () => {
+      mockFetch.mockResolvedValue({ ok: true, json: () => Promise.resolve(null) });
+
+      await expect(adapter.getPerson(17419, PERSON_FETCH_MODE.BACKGROUND)).rejects.toThrow(
+        TmdbApiException,
+      );
     });
   });
 
