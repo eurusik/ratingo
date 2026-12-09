@@ -1,18 +1,22 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, asc, eq, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull, or, sql } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
+import { MediaType } from '@/common/enums/media-type.enum';
 import { chunksOf } from '@/common/utils/array.utils';
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
-import { type PersonCredit } from '@/modules/people/domain/entities/person-credit';
-import { type PersonWorkEvent } from '@/modules/people/domain/entities/person-work-event';
-import { type CatalogStatuses } from '@/modules/people/domain/entities/person-work-event';
+import {
+  type CatalogStatuses,
+  type ImportableCredit,
+  type NextAirings,
+  type NotifiableTitle,
+  type PersonWorkEvent,
+} from '@/modules/people/domain/entities/person-work-event';
 import {
   type IPersonWorkEventRepository,
-  type NotifiableTitle,
   type OpenTitleCredit,
 } from '@/modules/people/domain/repositories/person-work-event.repository.interface';
 import {
@@ -21,18 +25,25 @@ import {
 } from '@/modules/people/domain/utils/person-credit-key';
 
 import { toPersonCredit } from '../mappers/person-row.mapper';
+import { nextAiringAfter } from '../queries/show-next-airing.sql';
 import { insertWorkEvents } from '../queries/work-event-insert';
 import {
-  followedBeforeEvent,
+  catalogTitleOf,
+  followerWantsCredit,
+  followerWantsEvent,
   isReadyCatalogItem,
-  personIsFollowed,
-  readyCatalogTitleOf,
+  joinedTitleNotReady,
+  joinedTitlePresence,
   withoutAnnouncedEvent,
 } from '../queries/work-event.conditions';
 
 const TITLE_LOOKUP_CHUNK_SIZE = 200;
 
 const { mediaItems, movies, people, personCredits, personWorkEvents, shows } = schema;
+
+const lastOccurredAt = sql<Date>`max(${personWorkEvents.occurredAt})`.mapWith(
+  personWorkEvents.occurredAt,
+);
 
 @Injectable()
 export class DrizzlePersonWorkEventRepository implements IPersonWorkEventRepository {
@@ -81,6 +92,38 @@ export class DrizzlePersonWorkEventRepository implements IPersonWorkEventReposit
     return statuses;
   }
 
+  async findNextAirings(titles: readonly PersonCreditKey[], after: Date): Promise<NextAirings> {
+    const showTmdbIds = titles
+      .filter((title) => title.mediaType === MediaType.SHOW)
+      .map((title) => title.titleTmdbId);
+    const airings = new Map<string, string>();
+    for (const chunk of chunksOf(showTmdbIds, TITLE_LOOKUP_CHUNK_SIZE)) {
+      const rows = await withDbError(
+        'find next airings of person shows',
+        this.logger,
+        () =>
+          this.db
+            .select({ titleTmdbId: mediaItems.tmdbId, nextAiring: nextAiringAfter(after) })
+            .from(mediaItems)
+            .innerJoin(shows, eq(shows.mediaItemId, mediaItems.id))
+            .where(
+              and(
+                isReadyCatalogItem(),
+                eq(mediaItems.type, MediaType.SHOW),
+                inArray(mediaItems.tmdbId, chunk),
+              ),
+            ),
+        { titles: chunk.length },
+      );
+      for (const { titleTmdbId, nextAiring } of rows) {
+        if (nextAiring !== null) {
+          airings.set(personCreditKeyOf({ mediaType: MediaType.SHOW, titleTmdbId }), nextAiring);
+        }
+      }
+    }
+    return airings;
+  }
+
   async insertEvents(events: readonly PersonWorkEvent[]): Promise<number> {
     return withDbError('insert person work events', this.logger, () =>
       insertWorkEvents(this.db, events),
@@ -110,70 +153,74 @@ export class DrizzlePersonWorkEventRepository implements IPersonWorkEventReposit
     return rows.map(({ credit, isAdult }) => ({
       person: { id: credit.personId, isAdult },
       credit: toPersonCredit(credit),
+      firstSeenAt: credit.firstSeenAt,
     }));
   }
 
-  async findFollowedOpenCreditsOutsideCatalog(personId: string): Promise<PersonCredit[]> {
+  async findFollowedOpenCreditsNotReady(
+    personId: string,
+    firstSeenSince: Date,
+  ): Promise<ImportableCredit[]> {
     const rows = await withDbError(
       'find open person credits outside the catalog',
       this.logger,
       () =>
         this.db
-          .select({ credit: personCredits })
+          .select({ credit: personCredits, catalogPresence: joinedTitlePresence() })
           .from(personCredits)
-          .leftJoin(
-            mediaItems,
-            readyCatalogTitleOf(personCredits.mediaType, personCredits.titleTmdbId),
-          )
+          .leftJoin(mediaItems, catalogTitleOf(personCredits.mediaType, personCredits.titleTmdbId))
           .where(
             and(
               eq(personCredits.personId, personId),
               eq(personCredits.isBaseline, false),
-              isNull(mediaItems.id),
+              gte(personCredits.firstSeenAt, firstSeenSince),
+              joinedTitleNotReady(),
               withoutAnnouncedEvent(this.db),
-              personIsFollowed(this.db, personId),
+              followerWantsCredit(this.db),
             ),
           )
           .orderBy(asc(personCredits.id)),
       { personId },
     );
-    return rows.map(({ credit }) => toPersonCredit(credit));
+    return rows.map(({ credit, catalogPresence }) => ({
+      credit: toPersonCredit(credit),
+      firstSeenAt: credit.firstSeenAt,
+      catalogPresence,
+    }));
   }
 
-  async findNotifiableTitles(personId: string): Promise<NotifiableTitle[]> {
-    const rows = await withDbError(
+  async findNotifiableTitles(personId: string, occurredSince: Date): Promise<NotifiableTitle[]> {
+    return withDbError(
       'find notifiable titles of a person',
       this.logger,
       () =>
         this.db
-          .selectDistinct({
+          .select({
             mediaType: personWorkEvents.mediaType,
             titleTmdbId: personWorkEvents.titleTmdbId,
-            mediaItemId: mediaItems.id,
+            catalogPresence: joinedTitlePresence(),
+            lastOccurredAt,
           })
           .from(personWorkEvents)
           .leftJoin(
             mediaItems,
-            readyCatalogTitleOf(personWorkEvents.mediaType, personWorkEvents.titleTmdbId),
+            catalogTitleOf(personWorkEvents.mediaType, personWorkEvents.titleTmdbId),
           )
           .where(
             and(
               eq(personWorkEvents.personId, personId),
               isNull(personWorkEvents.notifiedAt),
-              followedBeforeEvent(this.db),
+              gte(personWorkEvents.occurredAt, occurredSince),
+              followerWantsEvent(this.db),
             ),
           )
+          .groupBy(personWorkEvents.mediaType, personWorkEvents.titleTmdbId, mediaItems.id)
           .orderBy(asc(personWorkEvents.mediaType), asc(personWorkEvents.titleTmdbId)),
       { personId },
     );
-    return rows.map(({ mediaType, titleTmdbId, mediaItemId }) => ({
-      mediaType,
-      titleTmdbId,
-      inCatalog: mediaItemId !== null,
-    }));
   }
 
-  async hasNotifiableEvents(title: PersonCreditKey): Promise<boolean> {
+  async hasNotifiableEvents(title: PersonCreditKey, occurredSince: Date): Promise<boolean> {
     const rows = await withDbError(
       'check notifiable events of a title',
       this.logger,
@@ -186,7 +233,8 @@ export class DrizzlePersonWorkEventRepository implements IPersonWorkEventReposit
               eq(personWorkEvents.mediaType, title.mediaType),
               eq(personWorkEvents.titleTmdbId, title.titleTmdbId),
               isNull(personWorkEvents.notifiedAt),
-              followedBeforeEvent(this.db),
+              gte(personWorkEvents.occurredAt, occurredSince),
+              followerWantsEvent(this.db),
             ),
           )
           .limit(1),

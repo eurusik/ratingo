@@ -12,11 +12,17 @@ describe('BullMqPersonJobsAdapter', () => {
     const queue = {
       add: jest.fn().mockResolvedValue(undefined),
       addBulk: jest.fn().mockResolvedValue([]),
+      getJob: jest.fn().mockResolvedValue(undefined),
     };
     return { queue, adapter: new BullMqPersonJobsAdapter(queue as never, { now: () => NOW }) };
   };
 
-  it('queues one sync per person and UTC day', async () => {
+  const retainedJob = (failed: boolean) => ({
+    isFailed: jest.fn().mockResolvedValue(failed),
+    remove: jest.fn().mockResolvedValue(undefined),
+  });
+
+  it('queues one sync per person, reason and UTC day', async () => {
     const { queue, adapter } = build();
 
     await adapter.enqueueSync(287, PERSON_SYNC_REASON.FOLLOWED);
@@ -24,8 +30,48 @@ describe('BullMqPersonJobsAdapter', () => {
     expect(queue.add).toHaveBeenCalledWith(
       IngestionJob.SYNC_PERSON,
       { tmdbId: 287, reason: PERSON_SYNC_REASON.FOLLOWED },
-      { jobId: 'sync-person_287_20261209' },
+      { jobId: 'sync-person_287_followed_20261209' },
     );
+  });
+
+  it('removes a failed job kept under the same id so the new sync is not dropped', async () => {
+    const { queue, adapter } = build();
+    const failed = retainedJob(true);
+    queue.getJob.mockResolvedValue(failed);
+
+    await adapter.enqueueSync(287, PERSON_SYNC_REASON.FOLLOWED);
+
+    expect(queue.getJob).toHaveBeenCalledWith('sync-person_287_followed_20261209');
+    expect(failed.remove).toHaveBeenCalled();
+    expect(failed.remove.mock.invocationCallOrder[0]).toBeLessThan(
+      queue.add.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('leaves a waiting or finished job of the same id alone', async () => {
+    const { queue, adapter } = build();
+    const pending = retainedJob(false);
+    queue.getJob.mockResolvedValue(pending);
+
+    await adapter.enqueueSync(287, PERSON_SYNC_REASON.VIEWED);
+
+    expect(pending.remove).not.toHaveBeenCalled();
+    expect(queue.add).toHaveBeenCalledTimes(1);
+  });
+
+  it('never shares a job id between reasons, so a failed view sync cannot drop a follow sync', async () => {
+    const { queue, adapter } = build();
+
+    await adapter.enqueueSync(287, PERSON_SYNC_REASON.VIEWED);
+    await adapter.enqueueSync(287, PERSON_SYNC_REASON.FOLLOWED);
+    await adapter.enqueueScheduledSyncs([287]);
+
+    const jobIds = [
+      queue.add.mock.calls[0][2].jobId,
+      queue.add.mock.calls[1][2].jobId,
+      queue.addBulk.mock.calls[0][0][0].opts.jobId,
+    ] as string[];
+    expect(new Set(jobIds).size).toBe(3);
   });
 
   it('bulk-adds scheduled syncs in chunks with the same job ids', async () => {
@@ -39,7 +85,7 @@ describe('BullMqPersonJobsAdapter', () => {
       {
         name: IngestionJob.SYNC_PERSON,
         data: { tmdbId: 501, reason: PERSON_SYNC_REASON.SCHEDULED },
-        opts: { jobId: 'sync-person_501_20261209' },
+        opts: { jobId: 'sync-person_501_scheduled_20261209' },
       },
     ]);
   });

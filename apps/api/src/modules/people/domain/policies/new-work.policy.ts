@@ -29,23 +29,41 @@ export interface NewWorkInput {
   credit: NewWorkCredit;
   isAdult: boolean;
   catalogStatus: string | null;
+  nextAiring: string | null;
   now: Date;
 }
 
-export function isNewWork({ credit, isAdult, catalogStatus, now }: NewWorkInput): boolean {
+export function isNewWork(input: NewWorkInput): boolean {
+  const { credit, isAdult, catalogStatus, now } = input;
   if (credit.isBaseline || isAdult) {
     return false;
   }
   const releaseMs = releaseDateMs(credit.releaseDate);
-  if (!isReleaseCurrent(releaseMs, catalogStatus, now)) {
+  if (!isReleaseCurrent(releaseMs, catalogStatus, now) && !hasUpcomingAiring(input)) {
     return false;
   }
   const aired = hasAired(releaseMs, now);
   return credit.creditGroups.some((group) => isNewWorkRole(credit, group, aired));
 }
 
+export function newWorkReleaseDate(input: NewWorkInput): string | null {
+  const releaseMs = releaseDateMs(input.credit.releaseDate);
+  if (releaseMs !== null && isRecentOrUpcoming(releaseMs, input.now)) {
+    return input.credit.releaseDate;
+  }
+  return hasUpcomingAiring(input) ? input.nextAiring : input.credit.releaseDate;
+}
+
 export function isPreReleaseCatalogStatus(catalogStatus: string | null): boolean {
   return catalogStatus !== null && PRE_RELEASE_CATALOG_STATUSES.has(catalogStatus);
+}
+
+function hasUpcomingAiring({ credit, nextAiring, now }: NewWorkInput): boolean {
+  if (credit.mediaType !== MediaType.SHOW) {
+    return false;
+  }
+  const airingMs = releaseDateMs(nextAiring);
+  return airingMs !== null && airingMs >= startOfUtcDay(now).getTime();
 }
 
 function isReleaseCurrent(
@@ -56,6 +74,10 @@ function isReleaseCurrent(
   if (releaseMs === null) {
     return isPreReleaseCatalogStatus(catalogStatus);
   }
+  return isRecentOrUpcoming(releaseMs, now);
+}
+
+function isRecentOrUpcoming(releaseMs: number, now: Date): boolean {
   const earliestRecentMs = startOfUtcDay(now).getTime() - NEW_WORK_RECENT_RELEASE_DAYS * MS_PER_DAY;
   return releaseMs >= earliestRecentMs;
 }

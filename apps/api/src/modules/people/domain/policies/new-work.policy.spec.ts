@@ -9,7 +9,13 @@ import { CREDIT_GROUP } from '../constants/credit-group';
 import { NEW_WORK_RECENT_RELEASE_DAYS } from '../constants/new-work.constants';
 import { personCreditArb } from '../testing/person-credit-arbitraries.testing';
 
-import { isNewWork, isPreReleaseCatalogStatus, type NewWorkCredit } from './new-work.policy';
+import {
+  isNewWork,
+  isPreReleaseCatalogStatus,
+  newWorkReleaseDate,
+  type NewWorkCredit,
+  type NewWorkInput,
+} from './new-work.policy';
 
 const HALF_DAY = 0.5;
 const NOW = addUtcDays(utcDateFromDayId('20261209'), HALF_DAY);
@@ -41,7 +47,33 @@ function credit(overrides: Partial<NewWorkCredit> = {}): NewWorkCredit {
 }
 
 const check = (overrides: Partial<NewWorkCredit>, catalogStatus: string | null = null): boolean =>
-  isNewWork({ credit: credit(overrides), isAdult: false, catalogStatus, now: NOW });
+  isNewWork({
+    credit: credit(overrides),
+    isAdult: false,
+    catalogStatus,
+    nextAiring: null,
+    now: NOW,
+  });
+
+const runningShowCredit = (overrides: Partial<NewWorkCredit> = {}): NewWorkCredit =>
+  credit({
+    mediaType: MediaType.SHOW,
+    releaseDate: '2015-04-12',
+    episodeCount: 8,
+    ...overrides,
+  });
+
+const checkRunningShow = (
+  nextAiring: string | null,
+  overrides: Partial<NewWorkCredit> = {},
+): boolean =>
+  isNewWork({
+    credit: runningShowCredit(overrides),
+    isAdult: false,
+    catalogStatus: ShowStatus.RETURNING_SERIES,
+    nextAiring,
+    now: NOW,
+  });
 
 describe('isNewWork - examples', () => {
   it('accepts a role in a film coming out in three months', () => {
@@ -103,15 +135,85 @@ describe('isNewWork - examples', () => {
 
   it('rejects baseline and adult credits', () => {
     expect(check({ isBaseline: true })).toBe(false);
-    expect(isNewWork({ credit: credit(), isAdult: true, catalogStatus: null, now: NOW })).toBe(
-      false,
-    );
+    expect(
+      isNewWork({
+        credit: credit(),
+        isAdult: true,
+        catalogStatus: null,
+        nextAiring: null,
+        now: NOW,
+      }),
+    ).toBe(false);
   });
 
   it('treats an unreadable date as missing', () => {
     expect(check({ releaseDate: 'soon' })).toBe(false);
     expect(check({ releaseDate: 'soon' }, MovieStatus.PLANNED)).toBe(true);
     expect(check({ releaseDate: '2027-02-30' })).toBe(false);
+  });
+});
+
+describe('isNewWork - a running show with an announced season', () => {
+  it('accepts a new regular on a show whose next season airs soon', () => {
+    expect(checkRunningShow(daysFromToday(20))).toBe(true);
+    expect(checkRunningShow(daysFromToday(0))).toBe(true);
+  });
+
+  it('rejects the same credit when no season or episode is announced', () => {
+    expect(checkRunningShow(null)).toBe(false);
+    expect(checkRunningShow(daysFromToday(-1))).toBe(false);
+  });
+
+  it('still rejects a one-episode guest role and a self appearance', () => {
+    expect(checkRunningShow(daysFromToday(20), { episodeCount: 1 })).toBe(false);
+    expect(checkRunningShow(daysFromToday(20), { character: 'Self' })).toBe(false);
+  });
+
+  it('accepts a one-episode director of the coming season', () => {
+    expect(
+      checkRunningShow(daysFromToday(20), {
+        creditGroups: [CREDIT_GROUP.DIRECTING],
+        character: null,
+        episodeCount: 1,
+      }),
+    ).toBe(true);
+  });
+
+  it('ignores an announced airing for a film', () => {
+    expect(
+      isNewWork({
+        credit: credit({ releaseDate: '2015-04-12' }),
+        isAdult: false,
+        catalogStatus: null,
+        nextAiring: daysFromToday(20),
+        now: NOW,
+      }),
+    ).toBe(false);
+  });
+});
+
+describe('newWorkReleaseDate', () => {
+  const input = (overrides: Partial<NewWorkCredit>, nextAiring: string | null): NewWorkInput => ({
+    credit: runningShowCredit(overrides),
+    isAdult: false,
+    catalogStatus: null,
+    nextAiring,
+    now: NOW,
+  });
+
+  it('dates a running show by its coming season', () => {
+    expect(newWorkReleaseDate(input({}, daysFromToday(20)))).toBe(daysFromToday(20));
+  });
+
+  it('keeps the credit date when it is itself recent or upcoming', () => {
+    expect(newWorkReleaseDate(input({ releaseDate: daysFromToday(-5) }, daysFromToday(20)))).toBe(
+      daysFromToday(-5),
+    );
+  });
+
+  it('keeps the credit date when nothing is announced', () => {
+    expect(newWorkReleaseDate(input({}, null))).toBe('2015-04-12');
+    expect(newWorkReleaseDate(input({}, daysFromToday(-1)))).toBe('2015-04-12');
   });
 });
 
@@ -148,6 +250,7 @@ describe('isNewWork - properties', () => {
               credit: { ...c, isBaseline: true },
               isAdult: adult,
               catalogStatus: status,
+              nextAiring: null,
               now,
             }),
           ).toBe(false);
@@ -159,12 +262,14 @@ describe('isNewWork - properties', () => {
   it('is never true for an adult title', () => {
     fc.assert(
       fc.property(personCreditArb, catalogStatusArb, nowArb, (c, status, now) => {
-        expect(isNewWork({ credit: c, isAdult: true, catalogStatus: status, now })).toBe(false);
+        expect(
+          isNewWork({ credit: c, isAdult: true, catalogStatus: status, nextAiring: null, now }),
+        ).toBe(false);
       }),
     );
   });
 
-  it('is never true for a release more than 30 days before today', () => {
+  it('is never true for a release more than 30 days before today without an announced airing', () => {
     fc.assert(
       fc.property(
         personCreditArb,
@@ -178,6 +283,7 @@ describe('isNewWork - properties', () => {
               credit: { ...c, releaseDate },
               isAdult: false,
               catalogStatus: status,
+              nextAiring: null,
               now,
             }),
           ).toBe(false);
@@ -195,6 +301,7 @@ describe('isNewWork - properties', () => {
             credit: { ...c, releaseDate: null },
             isAdult: false,
             catalogStatus: status,
+            nextAiring: null,
             now,
           }),
         ).toBe(false);
@@ -211,9 +318,98 @@ describe('isNewWork - properties', () => {
         (c, now, daysAhead) => {
           fc.pre(c.creditGroups.some((group) => group !== CREDIT_GROUP.ACTING));
           const upcoming = { ...c, isBaseline: false, releaseDate: daysFromToday(daysAhead, now) };
-          expect(isNewWork({ credit: upcoming, isAdult: false, catalogStatus: null, now })).toBe(
-            true,
-          );
+          expect(
+            isNewWork({
+              credit: upcoming,
+              isAdult: false,
+              catalogStatus: null,
+              nextAiring: null,
+              now,
+            }),
+          ).toBe(true);
+        },
+      ),
+    );
+  });
+
+  it('is true for every non-acting role on a show with an announced airing, however old the show', () => {
+    fc.assert(
+      fc.property(
+        personCreditArb,
+        catalogStatusArb,
+        nowArb,
+        fc.nat(20_000),
+        fc.integer({ min: 0, max: 3650 }),
+        (c, status, now, daysAgo, daysAhead) => {
+          fc.pre(c.creditGroups.some((group) => group !== CREDIT_GROUP.ACTING));
+          const show = {
+            ...c,
+            mediaType: MediaType.SHOW,
+            isBaseline: false,
+            releaseDate: daysFromToday(-daysAgo, now),
+          };
+          const nextAiring = daysFromToday(daysAhead, now);
+          expect(
+            isNewWork({ credit: show, isAdult: false, catalogStatus: status, nextAiring, now }),
+          ).toBe(true);
+        },
+      ),
+    );
+  });
+
+  it('dates the work by the announced airing whenever only that airing makes it new', () => {
+    fc.assert(
+      fc.property(personCreditArb, catalogStatusArb, nowArb, (c, status, now) => {
+        const nextAiring = daysFromToday(10, now);
+        const withAiring = { credit: c, isAdult: false, catalogStatus: status, nextAiring, now };
+        const withoutAiring = { ...withAiring, nextAiring: null };
+        fc.pre(isNewWork(withAiring) && !isNewWork(withoutAiring));
+        expect(c.mediaType).toBe(MediaType.SHOW);
+        expect(newWorkReleaseDate(withAiring)).toBe(nextAiring);
+      }),
+    );
+  });
+
+  it('ignores an airing before today and any airing of a film', () => {
+    fc.assert(
+      fc.property(
+        personCreditArb,
+        catalogStatusArb,
+        nowArb,
+        fc.integer({ min: 1, max: 20_000 }),
+        fc.integer({ min: 0, max: 3650 }),
+        (c, status, now, daysAgo, daysAhead) => {
+          const base = { credit: c, isAdult: false, catalogStatus: status, nextAiring: null, now };
+          const pastAiring = { ...base, nextAiring: daysFromToday(-daysAgo, now) };
+          const filmAiring = {
+            ...base,
+            credit: { ...c, mediaType: MediaType.MOVIE },
+            nextAiring: daysFromToday(daysAhead, now),
+          };
+          expect(isNewWork(pastAiring)).toBe(isNewWork(base));
+          expect(isNewWork(filmAiring)).toBe(isNewWork({ ...filmAiring, nextAiring: null }));
+        },
+      ),
+    );
+  });
+
+  it('never makes a baseline or adult credit new, whatever airing is announced', () => {
+    fc.assert(
+      fc.property(
+        personCreditArb,
+        catalogStatusArb,
+        nowArb,
+        fc.boolean(),
+        (c, status, now, adult) => {
+          expect(
+            isNewWork({
+              credit: { ...c, mediaType: MediaType.SHOW, isBaseline: !adult },
+              isAdult: adult,
+              catalogStatus: status,
+              nextAiring: daysFromToday(1, now),
+              now,
+            }),
+          ).toBe(false);
         },
       ),
     );

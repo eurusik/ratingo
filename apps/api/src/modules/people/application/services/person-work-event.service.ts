@@ -1,15 +1,19 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { errorMessage } from '@/common/utils/error.utils';
+import { CATALOG_PRESENCE } from '@/modules/people/domain/constants/catalog-presence';
 import { TITLE_IMPORTS_PER_PERSON_RUN } from '@/modules/people/domain/constants/work-event.constants';
 import { type PersonCredit } from '@/modules/people/domain/entities/person-credit';
 import {
+  type NotifiableTitle,
   type PersonWorkEvent,
+  type TitleCatalogFacts,
   type WorkEventAuthor,
 } from '@/modules/people/domain/entities/person-work-event';
 import {
   announcedEventsOf,
   isTitleImportCandidate,
+  notifyWindowStart,
   pickTitleImports,
 } from '@/modules/people/domain/policies/work-event.policy';
 import {
@@ -50,8 +54,8 @@ export class PersonWorkEventService {
     if (newCredits.length === 0) {
       return [];
     }
-    const catalogStatuses = await this.events.findCatalogStatuses(newCredits);
-    return announcedEventsOf({ person, credits: newCredits, catalogStatuses, now: occurredAt });
+    const catalog = await this.catalogFactsOf(newCredits, occurredAt);
+    return announcedEventsOf({ person, credits: newCredits, catalog, now: occurredAt, occurredAt });
   }
 
   async followUpPerson(person: WorkEventAuthor): Promise<void> {
@@ -67,8 +71,9 @@ export class PersonWorkEventService {
   }
 
   async recordTitleSynced(title: PersonCreditKey): Promise<void> {
-    const written = await this.writeOpenCreditEvents(title);
-    const notify = await this.events.hasNotifiableEvents(title);
+    const now = this.clock.now();
+    const written = await this.writeOpenCreditEvents(title, now);
+    const notify = await this.events.hasNotifiableEvents(title, notifyWindowStart(now));
     if (notify) {
       await this.notifier.requestNotification(title);
     }
@@ -82,15 +87,16 @@ export class PersonWorkEventService {
   }
 
   private async requestFollowUps(person: WorkEventAuthor): Promise<void> {
-    const titles = await this.events.findNotifiableTitles(person.id);
-    const catalogTitles = titles.filter((title) => title.inCatalog);
+    const now = this.clock.now();
+    const since = notifyWindowStart(now);
+    const titles = await this.events.findNotifiableTitles(person.id, since);
+    const catalogTitles = titles.filter(
+      (title) => title.catalogPresence === CATALOG_PRESENCE.READY,
+    );
     for (const title of catalogTitles) {
       await this.notifier.requestNotification(title);
     }
-    const imports = await this.titlesToImport(
-      person,
-      titles.filter((title) => !title.inCatalog),
-    );
+    const imports = await this.titlesToImport(person, titles, { now, since });
     if (imports.length > 0) {
       await this.titleImports.requestImports(imports);
     }
@@ -104,27 +110,37 @@ export class PersonWorkEventService {
 
   private async titlesToImport(
     person: WorkEventAuthor,
-    eventTitles: readonly PersonCreditKey[],
+    eventTitles: readonly NotifiableTitle[],
+    { now, since }: { now: Date; since: Date },
   ): Promise<PersonCreditKey[]> {
-    const now = this.clock.now();
-    const openCredits = await this.events.findFollowedOpenCreditsOutsideCatalog(person.id);
+    const openCredits = await this.events.findFollowedOpenCreditsNotReady(person.id, since);
     return pickTitleImports(
       eventTitles,
-      openCredits.filter((credit) => isTitleImportCandidate(credit, person.isAdult, now)),
+      openCredits.filter(({ credit }) => isTitleImportCandidate(credit, person.isAdult, now)),
       TITLE_IMPORTS_PER_PERSON_RUN,
     );
   }
 
-  private async writeOpenCreditEvents(title: PersonCreditKey): Promise<number> {
+  private async writeOpenCreditEvents(title: PersonCreditKey, now: Date): Promise<number> {
     const openCredits = await this.events.findOpenCreditsOfTitle(title);
     if (openCredits.length === 0) {
       return 0;
     }
-    const catalogStatuses = await this.events.findCatalogStatuses([title]);
-    const now = this.clock.now();
-    const events = openCredits.flatMap(({ person, credit }) =>
-      announcedEventsOf({ person, credits: [credit], catalogStatuses, now }),
+    const catalog = await this.catalogFactsOf([title], now);
+    const events = openCredits.flatMap(({ person, credit, firstSeenAt }) =>
+      announcedEventsOf({ person, credits: [credit], catalog, now, occurredAt: firstSeenAt }),
     );
     return events.length === 0 ? 0 : this.events.insertEvents(events);
+  }
+
+  private async catalogFactsOf(
+    titles: readonly PersonCreditKey[],
+    now: Date,
+  ): Promise<TitleCatalogFacts> {
+    const [statuses, nextAirings] = await Promise.all([
+      this.events.findCatalogStatuses(titles),
+      this.events.findNextAirings(titles, now),
+    ]);
+    return { statuses, nextAirings };
   }
 }

@@ -31,9 +31,10 @@ export class BullMqPersonJobsAdapter implements IPersonSyncQueuePort, IPersonJob
   ) {}
 
   async enqueueSync(tmdbId: number, reason: PersonSyncReason): Promise<void> {
-    const day = formatUtcDayId(this.clock.now());
+    const jobId = buildSyncPersonJobId(tmdbId, reason, formatUtcDayId(this.clock.now()));
+    await this.removeFailedJob(jobId);
     await this.queue.add(IngestionJob.SYNC_PERSON, { tmdbId, reason } satisfies SyncPersonJobData, {
-      jobId: buildSyncPersonJobId(tmdbId, day),
+      jobId,
     });
   }
 
@@ -44,7 +45,7 @@ export class BullMqPersonJobsAdapter implements IPersonSyncQueuePort, IPersonJob
         chunk.map((tmdbId) => ({
           name: IngestionJob.SYNC_PERSON,
           data: { tmdbId, reason: PERSON_SYNC_REASON.SCHEDULED } satisfies SyncPersonJobData,
-          opts: { jobId: buildSyncPersonJobId(tmdbId, day) },
+          opts: { jobId: buildSyncPersonJobId(tmdbId, PERSON_SYNC_REASON.SCHEDULED, day) },
         })),
       );
     }
@@ -56,5 +57,12 @@ export class BullMqPersonJobsAdapter implements IPersonSyncQueuePort, IPersonJob
       {},
       { jobId: buildPersonStubBackfillJobId(), removeOnComplete: false },
     );
+  }
+
+  private async removeFailedJob(jobId: string): Promise<void> {
+    const retained = await this.queue.getJob(jobId);
+    if (retained !== undefined && (await retained.isFailed())) {
+      await retained.remove();
+    }
   }
 }
