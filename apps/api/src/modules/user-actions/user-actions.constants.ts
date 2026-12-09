@@ -1,7 +1,10 @@
+import { NOTIFY_PERSON_WORK_JOB } from '@/modules/shared/contracts';
+
 export { USER_NOTIFICATIONS_QUEUE } from '@/modules/shared/contracts';
 
 export const USER_NOTIFICATIONS_JOB = {
   NOTIFY_MOVIE_RELEASES: 'notify-movie-releases',
+  NOTIFY_PERSON_WORK: NOTIFY_PERSON_WORK_JOB,
 } as const;
 
 export const MOVIE_RELEASE_NOTIFICATIONS_SCHEDULER_ID = 'movie-release-notifications';

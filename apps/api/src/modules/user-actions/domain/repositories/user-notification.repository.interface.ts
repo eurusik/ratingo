@@ -2,9 +2,10 @@ import { type MediaType } from '@/common/enums/media-type.enum';
 import { type ImageData } from '@/common/types/media.types';
 
 import {
-  type UserNotification,
   type NotificationPayload,
+  type NotificationPeople,
   type NotificationTrigger,
+  type UserNotification,
 } from '../entities/user-notification.entity';
 
 /**
@@ -34,6 +35,7 @@ export interface NotificationWithMedia extends UserNotification {
     slug: string;
     poster: ImageData | null;
   };
+  followedPeople?: NotificationPeople;
 }
 
 /**

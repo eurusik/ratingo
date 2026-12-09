@@ -14,13 +14,22 @@ import { ApiTags, ApiOperation, ApiBearerAuth, ApiOkResponse, ApiParam } from '@
 import { CurrentUser } from '@/modules/auth/public';
 import { JwtAuthGuard } from '@/modules/auth/public';
 import { NotificationsService } from '@/modules/user-actions/application/notifications.service';
+import { type NotificationPeople } from '@/modules/user-actions/domain/entities/user-notification.entity';
 
 import {
   NotificationListQueryDto,
   NotificationListResponseDto,
+  type NotificationItemDto,
   UnreadCountResponseDto,
   MarkReadResponseDto,
 } from '../dto/notifications.dto';
+
+function toFollowedPeopleFields(
+  followedPeople: NotificationPeople | undefined,
+): Pick<NotificationItemDto, 'people' | 'peopleCount'> {
+  if (!followedPeople) return {};
+  return { people: followedPeople.people, peopleCount: followedPeople.total };
+}
 
 /**
  * Controller for user notifications.
@@ -56,6 +65,7 @@ export class NotificationsController {
         isRead: n.isRead,
         createdAt: n.createdAt.toISOString(),
         mediaSummary: n.mediaSummary,
+        ...toFollowedPeopleFields(n.followedPeople),
       })),
       unreadCount: result.unreadCount,
       total: result.total,

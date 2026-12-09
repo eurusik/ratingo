@@ -2,12 +2,29 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { DEFAULT_PAGE_SIZE } from '@/common/constants';
 
+import { NOTIFICATION_PEOPLE_LIMIT } from '../domain/constants/person-work-notification.constants';
+import {
+  NOTIFICATION_TRIGGER,
+  type NotificationPeople,
+} from '../domain/entities/user-notification.entity';
+import {
+  type IPersonWorkNotificationRepository,
+  PERSON_WORK_NOTIFICATION_REPOSITORY,
+} from '../domain/repositories/person-work-notification.repository.interface';
 import {
   type IUserNotificationRepository,
   USER_NOTIFICATION_REPOSITORY,
   type NotificationWithMedia,
   type CreateNotificationData,
 } from '../domain/repositories/user-notification.repository.interface';
+
+function isPersonWork(notification: NotificationWithMedia): boolean {
+  return notification.trigger === NOTIFICATION_TRIGGER.PERSON_NEW_WORK;
+}
+
+function noFollowedPeople(): NotificationPeople {
+  return { people: [], total: 0 };
+}
 
 /**
  * Application service for notification use cases.
@@ -19,6 +36,8 @@ export class NotificationsService {
   constructor(
     @Inject(USER_NOTIFICATION_REPOSITORY)
     private readonly notificationRepo: IUserNotificationRepository,
+    @Inject(PERSON_WORK_NOTIFICATION_REPOSITORY)
+    private readonly personWorkRepo: IPersonWorkNotificationRepository,
   ) {}
 
   /**
@@ -35,12 +54,39 @@ export class NotificationsService {
     total: number;
     hasMore: boolean;
   }> {
-    const [data, total] = await Promise.all([
+    const [notifications, total] = await Promise.all([
       this.notificationRepo.listWithMedia(userId, limit, offset, unread),
       this.notificationRepo.countTotal(userId, unread),
     ]);
-    const unreadCount = unread === true ? total : await this.notificationRepo.countUnread(userId);
+    const [data, unreadCount] = await Promise.all([
+      this.withFollowedPeople(userId, notifications),
+      unread === true ? total : this.notificationRepo.countUnread(userId),
+    ]);
     return { data, unreadCount, total, hasMore: offset + data.length < total };
+  }
+
+  private async withFollowedPeople(
+    userId: string,
+    notifications: NotificationWithMedia[],
+  ): Promise<NotificationWithMedia[]> {
+    const personWorkTitleIds = notifications
+      .filter(isPersonWork)
+      .map((notification) => notification.mediaItemId);
+    if (personWorkTitleIds.length === 0) return notifications;
+
+    const peopleByTitle = await this.personWorkRepo.findFollowedPeople(
+      userId,
+      personWorkTitleIds,
+      NOTIFICATION_PEOPLE_LIMIT,
+    );
+    return notifications.map((notification) =>
+      isPersonWork(notification)
+        ? {
+            ...notification,
+            followedPeople: peopleByTitle.get(notification.mediaItemId) ?? noFollowedPeople(),
+          }
+        : notification,
+    );
   }
 
   /**

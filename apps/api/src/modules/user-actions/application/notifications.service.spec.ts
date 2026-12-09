@@ -1,10 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotificationsService } from './notifications.service';
 import { USER_NOTIFICATION_REPOSITORY } from '../domain/repositories/user-notification.repository.interface';
+import { PERSON_WORK_NOTIFICATION_REPOSITORY } from '../domain/repositories/person-work-notification.repository.interface';
 
 describe('NotificationsService', () => {
   let service: NotificationsService;
   let notificationRepo: any;
+  let personWorkRepo: { findFollowedPeople: jest.Mock };
 
   beforeEach(async () => {
     notificationRepo = {
@@ -16,10 +18,13 @@ describe('NotificationsService', () => {
       createMany: jest.fn(),
     };
 
+    personWorkRepo = { findFollowedPeople: jest.fn().mockResolvedValue(new Map()) };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         NotificationsService,
         { provide: USER_NOTIFICATION_REPOSITORY, useValue: notificationRepo },
+        { provide: PERSON_WORK_NOTIFICATION_REPOSITORY, useValue: personWorkRepo },
       ],
     }).compile();
 
@@ -105,6 +110,71 @@ describe('NotificationsService', () => {
 
       expect(notificationRepo.listWithMedia).toHaveBeenCalledWith('user-1', 10, 20, true);
       expect(notificationRepo.countTotal).toHaveBeenCalledWith('user-1', true);
+    });
+  });
+
+  describe('listWithMedia - followed people of person work notifications', () => {
+    const personWork = (id: string, mediaItemId: string) => ({
+      id,
+      mediaItemId,
+      trigger: 'person_new_work',
+    });
+    const cranston = {
+      tmdbId: 17419,
+      name: 'Bryan Cranston',
+      slug: 'bryan-cranston',
+      profile: null,
+    };
+
+    beforeEach(() => {
+      notificationRepo.countTotal.mockResolvedValue(3);
+      notificationRepo.countUnread.mockResolvedValue(0);
+    });
+
+    it('looks the people up once for every person work title on the page', async () => {
+      notificationRepo.listWithMedia.mockResolvedValue([
+        personWork('n1', 'm1'),
+        { id: 'n2', mediaItemId: 'm2', trigger: 'release' },
+        personWork('n3', 'm3'),
+      ]);
+
+      await service.listWithMedia('user-1');
+
+      expect(personWorkRepo.findFollowedPeople).toHaveBeenCalledTimes(1);
+      expect(personWorkRepo.findFollowedPeople).toHaveBeenCalledWith('user-1', ['m1', 'm3'], 3);
+    });
+
+    it('adds the followed people to person work notifications only', async () => {
+      notificationRepo.listWithMedia.mockResolvedValue([
+        personWork('n1', 'm1'),
+        { id: 'n2', mediaItemId: 'm2', trigger: 'release' },
+      ]);
+      personWorkRepo.findFollowedPeople.mockResolvedValue(
+        new Map([['m1', { people: [cranston], total: 4 }]]),
+      );
+
+      const { data } = await service.listWithMedia('user-1');
+
+      expect(data[0].followedPeople).toEqual({ people: [cranston], total: 4 });
+      expect(data[1]).not.toHaveProperty('followedPeople');
+    });
+
+    it('gives an empty list when the user follows nobody in the title any more', async () => {
+      notificationRepo.listWithMedia.mockResolvedValue([personWork('n1', 'm1')]);
+
+      const { data } = await service.listWithMedia('user-1');
+
+      expect(data[0].followedPeople).toEqual({ people: [], total: 0 });
+    });
+
+    it('skips the lookup when the page has no person work notifications', async () => {
+      notificationRepo.listWithMedia.mockResolvedValue([
+        { id: 'n2', mediaItemId: 'm2', trigger: 'release' },
+      ]);
+
+      await service.listWithMedia('user-1');
+
+      expect(personWorkRepo.findFollowedPeople).not.toHaveBeenCalled();
     });
   });
 
