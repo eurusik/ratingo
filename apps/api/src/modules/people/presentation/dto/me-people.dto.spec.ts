@@ -1,7 +1,8 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 
-import { FollowPersonRequestDto, PersonTmdbIdParamDto } from './me-people.dto';
+import { FollowPersonRequestDto } from './me-people.dto';
+import { PersonParamsDto } from './person-params.dto';
 
 async function errorsOf<T extends object>(cls: new () => T, plain: object) {
   return validate(plainToInstance(cls, plain), { whitelist: true, forbidNonWhitelisted: true });
@@ -27,12 +28,12 @@ describe('FollowPersonRequestDto', () => {
   });
 });
 
-describe('PersonTmdbIdParamDto', () => {
+describe('PersonParamsDto', () => {
   it('accepts a positive int4', async () => {
-    expect(await errorsOf(PersonTmdbIdParamDto, { tmdbId: '6193' })).toHaveLength(0);
+    expect(await errorsOf(PersonParamsDto, { tmdbId: '6193' })).toHaveLength(0);
   });
 
   it.each(['0', '-1', 'abc', '2147483648', '1.5'])('rejects %s', async (tmdbId) => {
-    expect((await errorsOf(PersonTmdbIdParamDto, { tmdbId })).length).toBeGreaterThan(0);
+    expect((await errorsOf(PersonParamsDto, { tmdbId })).length).toBeGreaterThan(0);
   });
 });

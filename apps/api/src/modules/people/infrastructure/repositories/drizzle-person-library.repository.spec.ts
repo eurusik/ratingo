@@ -115,6 +115,21 @@ describe('DrizzlePersonLibraryRepository', () => {
       expect(params).toContain(false);
     });
 
+    it('applies the followed roles before the row cap', async () => {
+      const query = createThenable([]);
+      db.select.mockReturnValue(query);
+      await build();
+
+      await repository.findUpcomingCandidates('u1', '2026-12-09', null);
+
+      const { sql } = new PgDialect().sqlToQuery((query.where as jest.Mock).mock.calls[0][0]);
+      expect(sql).toContain(
+        '("user_person_follows"."notify_groups" is null or "person_credits"."credit_groups" && "user_person_follows"."notify_groups")',
+      );
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(query.limit).toHaveBeenCalledTimes(1);
+    });
+
     it('maps rows and renames the catalog slug', async () => {
       db.select.mockReturnValue(
         createThenable([

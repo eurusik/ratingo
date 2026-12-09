@@ -148,17 +148,19 @@ export class InMemoryPersonFollowRepository implements IPersonFollowRepository {
   async upsert(
     userId: string,
     personId: string,
-    notifyGroups: CreditGroup[] | null,
+    notifyGroups?: CreditGroup[] | null,
   ): Promise<PersonFollow> {
     const existing = this.store.follows.find((f) => f.userId === userId && f.personId === personId);
     if (existing) {
-      existing.notifyGroups = notifyGroups;
+      if (notifyGroups !== undefined) {
+        existing.notifyGroups = notifyGroups;
+      }
       return existing;
     }
     const created = {
       userId,
       personId,
-      notifyGroups,
+      notifyGroups: notifyGroups ?? null,
       createdAt: new Date(),
       seq: this.store.nextSeq(),
     };

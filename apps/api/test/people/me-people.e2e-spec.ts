@@ -146,6 +146,22 @@ describe('Me people e2e', () => {
       expect(res.body.data.notifyGroups).toBeNull();
     });
 
+    it('keeps the roles of an existing follow on a repeated PUT without a body or without notifyGroups', async () => {
+      const token = await makeToken('user-1');
+      await authed('put', '/100/follow', token)
+        .send({ notifyGroups: ['directing'] })
+        .expect(200);
+
+      const noBody = await authed('put', '/100/follow', token).expect(200);
+      const emptyBody = await authed('put', '/100/follow', token).send({}).expect(200);
+
+      expect(noBody.body.data.notifyGroups).toEqual(['directing']);
+      expect(emptyBody.body.data.notifyGroups).toEqual(['directing']);
+      const list = await authed('get', '', token).expect(200);
+      expect(list.body.data.data[0].notifyGroups).toEqual(['directing']);
+      expect(list.body.data.meta.total).toBe(1);
+    });
+
     it('changes the toggled roles on a repeated follow without duplicating it', async () => {
       const token = await makeToken('user-1');
       await authed('put', '/100/follow', token).send({}).expect(200);
@@ -587,7 +603,7 @@ describe('Me people e2e', () => {
         .send({ notifyGroups: ['creator'] })
         .expect(200);
       const narrow = await authed('get', '/upcoming', token).expect(200);
-      await authed('put', '/100/follow', token).send({}).expect(200);
+      await authed('put', '/100/follow', token).send({ notifyGroups: null }).expect(200);
       const all = await authed('get', '/upcoming', token).expect(200);
 
       expect(narrow.body.data.data.map((t: { tmdbId: number }) => t.tmdbId)).toEqual([12]);

@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, desc, eq, gt, isNull, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, sql } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { withDbError } from '@/common/utils/db-error.utils';
@@ -15,6 +15,7 @@ import {
   type EventFeedCandidateRow,
 } from '../mappers/person-event-feed.mapper';
 import { notIneligibleCatalogTitle } from '../queries/shared/catalog-eligibility.condition';
+import { matchesFollowedRoles } from '../queries/shared/followed-roles.condition';
 import { readyCatalogTitleOf } from '../queries/work-event.conditions';
 
 const { mediaItems, movies, people, personWorkEvents, shows, userPersonFollows } = schema;
@@ -74,10 +75,7 @@ export class DrizzlePersonEventFeedRepository implements IPersonEventFeedReposit
               eq(people.isAdult, false),
               gt(personWorkEvents.occurredAt, userPersonFollows.createdAt),
               since === null ? undefined : gt(personWorkEvents.occurredAt, since),
-              or(
-                isNull(userPersonFollows.notifyGroups),
-                sql`${personWorkEvents.creditGroups} && ${userPersonFollows.notifyGroups}`,
-              ),
+              matchesFollowedRoles(personWorkEvents.creditGroups, userPersonFollows.notifyGroups),
               notIneligibleCatalogTitle(this.db),
             ),
           )

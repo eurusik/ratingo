@@ -32,7 +32,7 @@ describe('PersonEnrichmentService', () => {
   beforeEach(() => {
     metadata = new FakePersonMetadata();
     people = new InMemoryPersonRepository();
-    people.people.set(TMDB_ID, stub);
+    people.people.set(TMDB_ID, { ...stub });
     const credits = new InMemoryPersonCreditRepository(people);
     syncQueue = { enqueueSync: jest.fn().mockResolvedValue(undefined) };
     service = new PersonEnrichmentService(
@@ -94,6 +94,23 @@ describe('PersonEnrichmentService', () => {
     syncQueue.enqueueSync.mockRejectedValue(new Error('redis down'));
 
     await expect(service.refreshForView(stub)).resolves.toBe(stub);
+  });
+
+  it('serves a failing stub without calling TMDB or queueing while its retry time is in the future', async () => {
+    const backingOff = { ...stub, syncRetryAt: addUtcDays(NOW, 1) };
+
+    await expect(service.refreshForView(backingOff)).resolves.toBe(backingOff);
+    expect(metadata.calls).toEqual([]);
+    expect(syncQueue.enqueueSync).not.toHaveBeenCalled();
+  });
+
+  it('tries a failing stub again once the retry time has passed', async () => {
+    metadata.answer(TMDB_ID, tmdbPersonOf(TMDB_ID, [tmdbCreditOf({ titleTmdbId: 1 })]));
+    const due = { ...stub, syncRetryAt: addUtcDays(NOW, -1) };
+
+    await service.refreshForView(due);
+
+    expect(metadata.calls).toEqual([{ tmdbId: TMDB_ID, mode: PERSON_FETCH_MODE.INTERACTIVE }]);
   });
 
   it('returns a fresh person as it is, without TMDB or the queue', async () => {

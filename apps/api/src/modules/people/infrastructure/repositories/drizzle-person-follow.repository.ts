@@ -54,7 +54,7 @@ export class DrizzlePersonFollowRepository implements IPersonFollowRepository {
   async upsert(
     userId: string,
     personId: string,
-    notifyGroups: CreditGroup[] | null,
+    notifyGroups?: CreditGroup[] | null,
   ): Promise<PersonFollow> {
     return withDbError(
       'upsert person follow',
@@ -62,10 +62,10 @@ export class DrizzlePersonFollowRepository implements IPersonFollowRepository {
       async () => {
         const [row] = await this.db
           .insert(schema.userPersonFollows)
-          .values({ userId, personId, notifyGroups })
+          .values({ userId, personId, notifyGroups: notifyGroups ?? null })
           .onConflictDoUpdate({
             target: [schema.userPersonFollows.userId, schema.userPersonFollows.personId],
-            set: { notifyGroups },
+            set: notifyGroups === undefined ? { userId } : { notifyGroups },
           })
           .returning();
         return {

@@ -34,6 +34,7 @@ const person: Person = {
   creditsSyncedAt: null,
   baselineAt: null,
   tmdbGoneAt: null,
+  syncRetryAt: null,
 };
 
 const creditView: PersonCreditView = {

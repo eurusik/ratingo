@@ -35,6 +35,7 @@ const person = (overrides: Partial<Person> = {}): Person => ({
   creditsSyncedAt: null,
   baselineAt: null,
   tmdbGoneAt: null,
+  syncRetryAt: null,
   ...overrides,
 });
 

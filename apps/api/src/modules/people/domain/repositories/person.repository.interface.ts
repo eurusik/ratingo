@@ -2,7 +2,7 @@ import { type Person, type PersonStub } from '../entities/person';
 
 export type PersonDetails = Omit<
   Person,
-  'id' | 'detailsSyncedAt' | 'creditsSyncedAt' | 'baselineAt' | 'tmdbGoneAt'
+  'id' | 'detailsSyncedAt' | 'creditsSyncedAt' | 'baselineAt' | 'tmdbGoneAt' | 'syncRetryAt'
 >;
 
 export interface FollowedPeopleDueQuery {

@@ -111,9 +111,11 @@ export class PersonPageService {
     try {
       return await this.enrichment.refreshForView(stored);
     } catch (error) {
-      this.logger.warn(
-        `Serving stored person ${stored.tmdbId}: refresh for view failed: ${errorMessage(error)}`,
-      );
+      this.logger.warn({
+        message: 'people.page.refresh_failed',
+        tmdbId: stored.tmdbId,
+        reason: errorMessage(error),
+      });
       return stored;
     }
   }

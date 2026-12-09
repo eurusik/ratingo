@@ -23,6 +23,7 @@ import {
 import { seenStateOf } from '../queries/library-catalog.conditions';
 import { notIneligibleCatalogTitle } from '../queries/shared/catalog-eligibility.condition';
 import { readyCatalogTitleOfCredit } from '../queries/shared/catalog-title.conditions';
+import { matchesFollowedRoles } from '../queries/shared/followed-roles.condition';
 import { upcomingCreditCondition } from '../queries/shared/upcoming-credit.condition';
 
 @Injectable()
@@ -151,6 +152,10 @@ export class DrizzlePersonLibraryRepository implements IPersonLibraryRepository 
               eq(schema.userPersonFollows.userId, userId),
               eq(schema.people.isAdult, false),
               upcomingCreditCondition(today),
+              matchesFollowedRoles(
+                schema.personCredits.creditGroups,
+                schema.userPersonFollows.notifyGroups,
+              ),
               personTmdbIds === null ? undefined : inArray(schema.people.tmdbId, personTmdbIds),
             ),
           )

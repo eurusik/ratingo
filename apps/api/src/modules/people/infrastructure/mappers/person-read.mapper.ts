@@ -45,6 +45,7 @@ export function toPerson(row: PersonRow): Person {
     creditsSyncedAt: row.creditsSyncedAt,
     baselineAt: row.baselineAt,
     tmdbGoneAt: row.tmdbGoneAt,
+    syncRetryAt: row.syncRetryAt,
   };
 }
 

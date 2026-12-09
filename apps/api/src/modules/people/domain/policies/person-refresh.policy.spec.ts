@@ -18,24 +18,23 @@ const markersArb = fc.record({
   detailsSyncedAt: optionalDateArb,
   creditsSyncedAt: optionalDateArb,
   tmdbGoneAt: optionalDateArb,
+  syncRetryAt: optionalDateArb,
 });
+
+const never = { detailsSyncedAt: null, creditsSyncedAt: null, tmdbGoneAt: null, syncRetryAt: null };
 
 describe('needsInteractiveSync', () => {
   it('syncs a stub that has never been enriched', () => {
-    expect(
-      needsInteractiveSync({ detailsSyncedAt: null, creditsSyncedAt: null, tmdbGoneAt: null }),
-    ).toBe(true);
+    expect(needsInteractiveSync(never, NOW)).toBe(true);
   });
 
   it('syncs a person whose credits were evicted', () => {
-    expect(
-      needsInteractiveSync({ detailsSyncedAt: SYNCED, creditsSyncedAt: null, tmdbGoneAt: null }),
-    ).toBe(true);
+    expect(needsInteractiveSync({ ...never, detailsSyncedAt: SYNCED }, NOW)).toBe(true);
   });
 
   it('leaves a fully synced person alone', () => {
     expect(
-      needsInteractiveSync({ detailsSyncedAt: SYNCED, creditsSyncedAt: SYNCED, tmdbGoneAt: null }),
+      needsInteractiveSync({ ...never, detailsSyncedAt: SYNCED, creditsSyncedAt: SYNCED }, NOW),
     ).toBe(false);
   });
 
@@ -43,7 +42,25 @@ describe('needsInteractiveSync', () => {
     fc.assert(
       fc.property(markersArb, (markers) => {
         fc.pre(markers.tmdbGoneAt !== null);
-        expect(needsInteractiveSync(markers)).toBe(false);
+        expect(needsInteractiveSync(markers, NOW)).toBe(false);
+      }),
+    );
+  });
+
+  it('serves a failing stub while its retry time is in the future', () => {
+    expect(needsInteractiveSync({ ...never, syncRetryAt: addUtcDays(NOW, 1) }, NOW)).toBe(false);
+  });
+
+  it('tries a failing stub again once its retry time has come', () => {
+    expect(needsInteractiveSync({ ...never, syncRetryAt: NOW }, NOW)).toBe(true);
+    expect(needsInteractiveSync({ ...never, syncRetryAt: addUtcDays(NOW, -1) }, NOW)).toBe(true);
+  });
+
+  it('never syncs on view while in backoff, whatever else is missing', () => {
+    fc.assert(
+      fc.property(markersArb, (markers) => {
+        const inBackoff = { ...markers, syncRetryAt: addUtcDays(NOW, 1) };
+        expect(needsInteractiveSync(inBackoff, NOW)).toBe(false);
       }),
     );
   });

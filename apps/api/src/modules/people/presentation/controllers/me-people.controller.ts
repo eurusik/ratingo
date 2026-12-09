@@ -31,9 +31,9 @@ import {
   PaginatedFollowedPeopleResponseDto,
   PaginatedUpcomingTitlesResponseDto,
   PersonProgressResponseDto,
-  PersonTmdbIdParamDto,
   UnfollowPersonResponseDto,
 } from '../dto/me-people.dto';
+import { PersonParamsDto } from '../dto/person-params.dto';
 import {
   toFollowedPersonDto,
   toPageRequest,
@@ -97,7 +97,7 @@ export class MePeopleController {
   @ApiNotFoundResponse({ description: 'Unknown person' })
   async progress(
     @CurrentUser() user: { id: string },
-    @Param() params: PersonTmdbIdParamDto,
+    @Param() params: PersonParamsDto,
   ): Promise<PersonProgressResponseDto> {
     return toProgressDto(await this.progressService.getProgress(user.id, params.tmdbId));
   }
@@ -110,14 +110,10 @@ export class MePeopleController {
   @ApiNotFoundResponse({ description: 'Unknown person' })
   async follow(
     @CurrentUser() user: { id: string },
-    @Param() params: PersonTmdbIdParamDto,
+    @Param() params: PersonParamsDto,
     @Body() body: FollowPersonRequestDto,
   ): Promise<FollowPersonResponseDto> {
-    const follow = await this.followService.follow(
-      user.id,
-      params.tmdbId,
-      body.notifyGroups ?? null,
-    );
+    const follow = await this.followService.follow(user.id, params.tmdbId, body.notifyGroups);
     return { isFollowing: true, notifyGroups: follow.notifyGroups };
   }
 
@@ -128,7 +124,7 @@ export class MePeopleController {
   @ApiOkResponse({ type: UnfollowPersonResponseDto })
   async unfollow(
     @CurrentUser() user: { id: string },
-    @Param() params: PersonTmdbIdParamDto,
+    @Param() params: PersonParamsDto,
   ): Promise<UnfollowPersonResponseDto> {
     await this.followService.unfollow(user.id, params.tmdbId);
     return { isFollowing: false };

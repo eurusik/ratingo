@@ -1,16 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
-import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
   ArrayUnique,
   IsArray,
   IsIn,
-  IsInt,
   IsOptional,
-  Max,
-  Min,
 } from 'class-validator';
 
 import { OffsetPaginationMetaDto } from '@/common/dtos';
@@ -21,23 +17,13 @@ import {
   type CreditGroup,
 } from '@/modules/people/domain/constants/credit-group';
 
-const MAX_TMDB_ID = 2_147_483_647;
-
-export class PersonTmdbIdParamDto {
-  @ApiProperty({ example: 6193, minimum: 1 })
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(MAX_TMDB_ID)
-  tmdbId: number;
-}
-
 export class FollowPersonRequestDto {
   @ApiPropertyOptional({
     enum: CREDIT_GROUP_VALUES,
     isArray: true,
     nullable: true,
-    description: 'Roles to be notified about; omitted or null means all roles',
+    description:
+      'Roles to be notified about. Null means all roles. Omitted keeps the roles of an existing follow and means all roles for a new one',
   })
   @IsOptional()
   @IsArray()

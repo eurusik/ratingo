@@ -19,7 +19,7 @@ Only real TMDB data. Nothing is invented: no bio means no bio block, no date mea
 - Seen = movies `completed`; shows `completed` or `caught_up`; `watching` is reported separately as in progress. Only titles in our catalog can count, so progress returns `inCatalog` next to `total`.
 - An `announced` event needs all of: not in the person's baseline (the first full sync never alerts); release date in the future, within the last 30 days, or missing; a missing date keeps the event only after the title is imported and its catalog status is pre-release; not adult, not a talk/news "Self" appearance, TV acting needs at least 2 episodes unless the show has not aired.
 - One "upcoming" rule for display, used by the person page (`comingUp`, `upcoming` counts, `upcoming=true`) and by follows (`me/people/upcoming`, `nextUpcoming`): a dated credit is upcoming when `release_date > today` (UTC day, `utcDayOf`); an undated credit is upcoming when it is not in the baseline, or when the catalog title's status is pre-release (`isPreReleaseCatalogStatus`). A title releasing today is already released. The domain predicate is `isUpcomingCredit` and its SQL twin is `upcomingCreditCondition`; any query that uses the twin joins `movies` and `shows` for the status.
-- Role toggles on a follow default to all roles (`notify_groups` null).
+- Role toggles on a follow default to all roles (`notify_groups` null) for a new follow. A repeated `PUT` without `notifyGroups` (no body, `{}`) keeps the roles of an existing follow; an explicit array replaces them and an explicit `null` resets to all roles.
 - Unknown upcoming titles of followed people are imported automatically, at most 5 per person per run.
 - Titles the catalog policy marks ineligible produce no notification and no feed entry.
 - Adult people (`is_adult`) are not served: 404 `PERSON_NOT_FOUND` on both public endpoints.
@@ -120,10 +120,10 @@ Per user (`JwtAuthGuard`, never cached):
 
 ### Per-user reads behind `me/people`
 
-- A follow row is idempotent on `(user_id, person_id)`; repeating `PUT` only changes `notify_groups`. A person that never had a full sync (`baseline_at` null) is queued with `enqueueSync(tmdbId, 'followed')`; a queue failure is logged and does not fail the follow.
+- A follow row is idempotent on `(user_id, person_id)`; repeating `PUT` only changes `notify_groups`, and only when the body carries `notifyGroups` (omitted = keep). A person that never had a full sync (`baseline_at` null) is queued with `enqueueSync(tmdbId, 'followed')`; a queue failure is logged and does not fail the follow.
 - Progress is computed in the domain from the person's credits, each joined to a ready, non-deleted `media_items` row and the user's `user_media_state`. `seen` is a completed movie or a completed or caught-up show, `inProgress` is `watching`, `total` counts every stored credit of the role, `inCatalog` only the ones we hold.
 - `nextToWatch` is the best-ranked unseen, not dropped, released catalog title of the main role (the known-for department, else the largest role) that the active catalog policy has not marked ineligible (`media_catalog_evaluations`, active `policy_version`, context catalog; a title without an evaluation still counts, like in the event feed): known-for rank, then popularity, then key.
-- `upcoming` is every credit that passes the one upcoming rule above, of followed people, filtered by each follow's `notify_groups`, merged per title, dated first, then undated. At most 2000 credit rows are read per request.
+- `upcoming` is every credit that passes the one upcoming rule above, of followed people, filtered by each follow's `notify_groups` in SQL (so unwanted roles never use up the cap), merged per title, dated first, then undated. At most 2000 matching credit rows are read per request.
 - The list shows `seen` / `total` / `inCatalog` over all credits of a person and the person's next upcoming title.
 
 ## Cloud Ratingo and Self-host Ratingo
