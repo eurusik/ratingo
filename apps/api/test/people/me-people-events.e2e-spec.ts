@@ -340,6 +340,7 @@ describe('Me people events e2e', () => {
     '?limit=51',
     '?limit=abc',
     '?offset=-1',
+    '?offset=2001',
     '?offset=abc',
     '?since=yesterday',
     '?unknown=1',
