@@ -22,6 +22,9 @@ const events = schema.personWorkEvents;
 const follows = schema.userPersonFollows;
 const titles = schema.mediaItems;
 
+const popularityRankInTitle = sql<number>`(row_number() over (partition by ${titles.id} order by ${schema.people.popularity} desc nulls last, ${schema.people.tmdbId}))::int`;
+const followedPeopleInTitle = sql<number>`(count(*) over (partition by ${titles.id}))::int`;
+
 @Injectable()
 export class FollowedPeopleInTitlesQuery {
   private readonly logger = new Logger(FollowedPeopleInTitlesQuery.name);
@@ -56,10 +59,8 @@ export class FollowedPeopleInTitlesQuery {
         tmdbId: schema.people.tmdbId,
         name: schema.people.name,
         profilePath: schema.people.profilePath,
-        rank: sql<number>`(row_number() over (partition by ${titles.id} order by ${schema.people.popularity} desc nulls last, ${schema.people.tmdbId}))::int`.as(
-          'rank',
-        ),
-        total: sql<number>`(count(*) over (partition by ${titles.id}))::int`.as('total'),
+        rank: popularityRankInTitle.as('rank'),
+        total: followedPeopleInTitle.as('total'),
       })
       .from(titles)
       .innerJoin(events, announcedEventOfTitle(titles.type, titles.tmdbId))

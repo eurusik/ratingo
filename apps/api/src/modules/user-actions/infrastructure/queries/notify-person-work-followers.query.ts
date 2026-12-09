@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { sql } from 'drizzle-orm';
+import { and, isNull, sql } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { firstOrUndefined } from '@/common/utils/array.utils';
@@ -16,6 +16,16 @@ import {
   type PersonWorkDelivery,
   type PersonWorkTitle,
 } from '@/modules/user-actions/domain/repositories/person-work-notification.repository.interface';
+
+import {
+  announcedEventOfTitle,
+  followerOfEvent,
+  followWantsEventGroups,
+  servedPersonOfEvent,
+} from './person-work-follow.conditions';
+
+const events = schema.personWorkEvents;
+const follows = schema.userPersonFollows;
 
 type PersonWorkDeliveryRow = PersonWorkDelivery & Record<string, unknown>;
 
@@ -42,29 +52,24 @@ export class NotifyPersonWorkFollowersQuery {
         const counts = firstOrUndefined(
           await this.db.execute<PersonWorkDeliveryRow>(sql`
             with claimed as (
-              update ${schema.personWorkEvents}
+              update ${events}
               set notified_at = ${claimedAt.toISOString()}::timestamp
-              where media_type = ${title.mediaType}
-                and title_tmdb_id = ${title.titleTmdbId}
-                and kind = ${PERSON_WORK_KIND.ANNOUNCED}
-                and notified_at is null
-              returning person_id, credit_groups, occurred_at
+              where ${and(announcedEventOfTitle(title.mediaType, title.titleTmdbId), isNull(events.notifiedAt))}
+              returning id
             ),
             inserted as (
               insert into ${schema.userNotifications} (user_id, media_item_id, subscription_id, trigger, payload)
               select distinct
-                follows.user_id,
+                ${follows.userId},
                 ${mediaItemId}::uuid,
                 null::uuid,
                 ${NOTIFICATION_TRIGGER.PERSON_NEW_WORK}::subscription_trigger,
                 ${JSON.stringify(PERSON_WORK_PAYLOAD)}::jsonb
               from claimed
-              inner join ${schema.people} person
-                on person.id = claimed.person_id and person.is_adult = false
-              inner join ${schema.userPersonFollows} follows
-                on follows.person_id = claimed.person_id
-              where follows.created_at < claimed.occurred_at
-                and (follows.notify_groups is null or follows.notify_groups && claimed.credit_groups)
+              inner join ${events} on ${events.id} = claimed.id
+              inner join ${schema.people} on ${servedPersonOfEvent()}
+              inner join ${follows} on ${followerOfEvent()}
+              where ${followWantsEventGroups()}
               on conflict do nothing
               returning 1
             )
