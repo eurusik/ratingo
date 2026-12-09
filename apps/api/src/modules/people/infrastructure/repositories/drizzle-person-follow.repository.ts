@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { firstOrUndefined } from '@/common/utils/array.utils';
@@ -16,6 +16,10 @@ import {
 } from '@/modules/people/domain/entities/followed-person';
 import { type PersonFollow } from '@/modules/people/domain/entities/person-follow';
 import { type IPersonFollowRepository } from '@/modules/people/domain/repositories/person-follow.repository.interface';
+
+function servedFollowsOf(userId: string): SQL {
+  return and(eq(schema.userPersonFollows.userId, userId), eq(schema.people.isAdult, false)) as SQL;
+}
 
 @Injectable()
 export class DrizzlePersonFollowRepository implements IPersonFollowRepository {
@@ -39,7 +43,7 @@ export class DrizzlePersonFollowRepository implements IPersonFollowRepository {
             baselineAt: schema.people.baselineAt,
           })
           .from(schema.people)
-          .where(eq(schema.people.tmdbId, tmdbId))
+          .where(and(eq(schema.people.tmdbId, tmdbId), eq(schema.people.isAdult, false)))
           .limit(1);
         return firstOrUndefined(rows) ?? null;
       },
@@ -116,14 +120,15 @@ export class DrizzlePersonFollowRepository implements IPersonFollowRepository {
             })
             .from(schema.userPersonFollows)
             .innerJoin(schema.people, eq(schema.people.id, schema.userPersonFollows.personId))
-            .where(eq(schema.userPersonFollows.userId, userId))
+            .where(servedFollowsOf(userId))
             .orderBy(desc(schema.userPersonFollows.createdAt), desc(schema.userPersonFollows.id))
             .limit(page.limit)
             .offset(page.offset),
           this.db
             .select({ total: sql<number>`count(*)::int` })
             .from(schema.userPersonFollows)
-            .where(eq(schema.userPersonFollows.userId, userId)),
+            .innerJoin(schema.people, eq(schema.people.id, schema.userPersonFollows.personId))
+            .where(servedFollowsOf(userId)),
         ]);
         return {
           total: firstOrUndefined(countRows)?.total ?? 0,
@@ -146,7 +151,7 @@ export class DrizzlePersonFollowRepository implements IPersonFollowRepository {
           .select({ tmdbId: schema.people.tmdbId })
           .from(schema.userPersonFollows)
           .innerJoin(schema.people, eq(schema.people.id, schema.userPersonFollows.personId))
-          .where(eq(schema.userPersonFollows.userId, userId))
+          .where(servedFollowsOf(userId))
           .orderBy(desc(schema.userPersonFollows.createdAt), desc(schema.userPersonFollows.id));
         return rows.map((row) => row.tmdbId);
       },

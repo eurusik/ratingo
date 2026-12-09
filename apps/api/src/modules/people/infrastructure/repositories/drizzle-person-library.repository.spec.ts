@@ -1,4 +1,5 @@
 import { Test } from '@nestjs/testing';
+import { PgDialect } from 'drizzle-orm/pg-core';
 
 import { MediaType } from '@/common/enums/media-type.enum';
 import { DatabaseException } from '@/common/exceptions/database.exception';
@@ -98,6 +99,20 @@ describe('DrizzlePersonLibraryRepository', () => {
 
       await expect(repository.findUpcomingCandidates('u1', '2026-12-09', [])).resolves.toEqual([]);
       expect(db.select).not.toHaveBeenCalled();
+    });
+
+    it('never reads credits of adult people', async () => {
+      const query = createThenable([]);
+      db.select.mockReturnValue(query);
+      await build();
+
+      await repository.findUpcomingCandidates('u1', '2026-12-09', null);
+
+      const { sql, params } = new PgDialect().sqlToQuery(
+        (query.where as jest.Mock).mock.calls[0][0],
+      );
+      expect(sql).toContain('"people"."is_adult" = $');
+      expect(params).toContain(false);
     });
 
     it('maps rows and renames the catalog slug', async () => {

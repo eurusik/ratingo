@@ -31,6 +31,7 @@ export interface SeedPerson {
   profilePath: string | null;
   knownForDepartment: string | null;
   baselineAt: Date | null;
+  isAdult?: boolean;
 }
 
 export interface SeedCredit {
@@ -109,7 +110,7 @@ export class InMemoryPersonFollowRepository implements IPersonFollowRepository {
 
   async findPersonRef(tmdbId: number): Promise<PersonRef | null> {
     const person = this.store.people.get(tmdbId);
-    return person
+    return person && !person.isAdult
       ? {
           personId: person.personId,
           tmdbId,
@@ -148,7 +149,9 @@ export class InMemoryPersonFollowRepository implements IPersonFollowRepository {
   }
 
   private newestFirst(userId: string): FollowRow[] {
-    return this.store.follows.filter((f) => f.userId === userId).sort((a, b) => b.seq - a.seq);
+    return this.store.follows
+      .filter((f) => f.userId === userId && !this.store.personById(f.personId)?.isAdult)
+      .sort((a, b) => b.seq - a.seq);
   }
 
   async findPage(userId: string, page: PageRequest): Promise<Page<FollowedPersonRecord>> {
@@ -224,6 +227,7 @@ export class InMemoryPersonLibraryRepository implements IPersonLibraryRepository
     const candidates: UpcomingCreditCandidate[] = [];
     for (const follow of this.store.follows.filter((f) => f.userId === userId)) {
       const person = this.store.personById(follow.personId) as SeedPerson;
+      if (person.isAdult) continue;
       if (personTmdbIds !== null && !personTmdbIds.includes(person.tmdbId)) continue;
       for (const credit of this.store.credits.get(person.personId) ?? []) {
         if (credit.releaseDate !== null && credit.releaseDate < today) continue;

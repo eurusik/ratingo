@@ -223,6 +223,61 @@ describe('Me people e2e', () => {
     });
   });
 
+  describe('adult people', () => {
+    const adult: SeedPerson = {
+      personId: 'person-adult',
+      tmdbId: 400,
+      name: 'Adult Person',
+      profilePath: null,
+      knownForDepartment: 'Acting',
+      baselineAt: SYNCED_AT,
+      isAdult: true,
+    };
+    const adultCredit = {
+      mediaType: MediaType.MOVIE,
+      titleTmdbId: 77,
+      creditGroups: [CREDIT_GROUP.ACTING],
+      title: 'Adult title',
+      releaseDate: '2999-01-01',
+    };
+
+    it('answers 404 PERSON_NOT_FOUND for follow and progress and queues nothing', async () => {
+      store.addPerson({ ...adult, baselineAt: null }, [adultCredit]);
+      const token = await makeToken('user-1');
+
+      const follow = await authed('put', '/400/follow', token).send({}).expect(404);
+      const progress = await authed('get', '/400/progress', token).expect(404);
+
+      expect(follow.body.error.code).toBe('PERSON_NOT_FOUND');
+      expect(progress.body.error.code).toBe('PERSON_NOT_FOUND');
+      expect(syncQueue.calls).toEqual([]);
+    });
+
+    it('hides a person flagged adult after being followed from list, ids and upcoming', async () => {
+      store.addPerson({ ...adult, isAdult: false }, [adultCredit]);
+      const token = await makeToken('user-1');
+      await authed('put', '/100/follow', token).send({}).expect(200);
+      await authed('put', '/400/follow', token).send({}).expect(200);
+      store.people.set(400, adult);
+
+      const list = await authed('get', '', token).expect(200);
+      const ids = await authed('get', '/ids', token).expect(200);
+      const upcoming = await authed('get', '/upcoming', token).expect(200);
+
+      expect(list.body.data.data.map((p: { tmdbId: number }) => p.tmdbId)).toEqual([100]);
+      expect(list.body.data.meta.total).toBe(1);
+      expect(ids.body.data.tmdbIds).toEqual([100]);
+      expect(upcoming.body.data.data).toEqual([]);
+    });
+
+    it('still lets the user unfollow such a person', async () => {
+      store.addPerson(adult);
+      const token = await makeToken('user-1');
+
+      await authed('delete', '/400/follow', token).expect(200);
+    });
+  });
+
   describe('list', () => {
     it('lists followed people newest first with pagination meta', async () => {
       const token = await makeToken('user-1');

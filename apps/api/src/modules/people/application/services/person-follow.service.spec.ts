@@ -1,3 +1,5 @@
+import { ErrorCode } from '@/common/enums/error-code.enum';
+
 import { CREDIT_GROUP } from '@/modules/people/domain/constants/credit-group';
 import { type PersonRef } from '@/modules/people/domain/entities/followed-person';
 import { PERSON_SYNC_REASON } from '@/modules/people/domain/ports/person-sync-queue.port';
@@ -83,6 +85,9 @@ describe('PersonFollowService', () => {
       await expect(service.follow(USER_ID, 99, null)).rejects.toBeInstanceOf(
         PersonNotFoundException,
       );
+      await expect(service.follow(USER_ID, 99, null)).rejects.toMatchObject({
+        code: ErrorCode.PERSON_NOT_FOUND,
+      });
       expect(follows.upsert).not.toHaveBeenCalled();
       expect(syncQueue.enqueueSync).not.toHaveBeenCalled();
     });

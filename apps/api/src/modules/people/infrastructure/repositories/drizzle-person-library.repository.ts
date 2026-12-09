@@ -147,6 +147,7 @@ export class DrizzlePersonLibraryRepository implements IPersonLibraryRepository 
           .where(
             and(
               eq(schema.userPersonFollows.userId, userId),
+              eq(schema.people.isAdult, false),
               upcomingCreditOf(schema.personCredits, today),
               personTmdbIds === null ? undefined : inArray(schema.people.tmdbId, personTmdbIds),
             ),

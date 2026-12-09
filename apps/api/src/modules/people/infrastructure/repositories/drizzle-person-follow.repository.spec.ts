@@ -1,4 +1,5 @@
 import { Test } from '@nestjs/testing';
+import { PgDialect } from 'drizzle-orm/pg-core';
 
 import { DatabaseException } from '@/common/exceptions/database.exception';
 import { DATABASE_CONNECTION } from '@/database/database.module';
@@ -151,6 +152,48 @@ describe('DrizzlePersonFollowRepository', () => {
       await build();
 
       await expect(repository.findTmdbIds('u1')).resolves.toEqual([3, 1]);
+    });
+  });
+
+  describe('adult people', () => {
+    const whereOf = (query: Record<string, unknown>): { sql: string; params: unknown[] } =>
+      new PgDialect().sqlToQuery((query.where as jest.Mock).mock.calls[0][0]);
+
+    const notAdult = {
+      sql: expect.stringContaining('"people"."is_adult" = $') as unknown,
+      params: expect.arrayContaining([false]) as unknown,
+    };
+
+    it('looks a person up only when not adult', async () => {
+      const query = createThenable([]);
+      db.select.mockReturnValue(query);
+      await build();
+
+      await repository.findPersonRef(10);
+
+      expect(whereOf(query)).toMatchObject(notAdult);
+    });
+
+    it('pages and counts only followed people that are not adult', async () => {
+      const pageQuery = createThenable([]);
+      const countQuery = createThenable([{ total: 0 }]);
+      db.select.mockReturnValueOnce(pageQuery).mockReturnValueOnce(countQuery);
+      await build();
+
+      await repository.findPage('u1', { limit: 5, offset: 0 });
+
+      expect(whereOf(pageQuery)).toMatchObject(notAdult);
+      expect(whereOf(countQuery)).toMatchObject(notAdult);
+    });
+
+    it('lists TMDB ids only of people that are not adult', async () => {
+      const query = createThenable([]);
+      db.select.mockReturnValue(query);
+      await build();
+
+      await repository.findTmdbIds('u1');
+
+      expect(whereOf(query)).toMatchObject(notAdult);
     });
   });
 });
