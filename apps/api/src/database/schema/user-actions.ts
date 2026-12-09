@@ -269,6 +269,7 @@ export const userNotifications = pgTable(
       statusTo?: string;
       releaseKind?: 'theatrical' | 'digital';
       releaseCountry?: string | null;
+      workKind?: 'announced';
     }>(),
 
     // Read status

@@ -55,6 +55,23 @@ export class NotificationPayloadDto {
 
   @ApiProperty({ example: 'US', type: String, nullable: true, required: false })
   releaseCountry?: string | null;
+
+  @ApiProperty({ example: 'announced', enum: ['announced'], required: false })
+  workKind?: 'announced';
+}
+
+export class NotificationPersonDto {
+  @ApiProperty({ example: 17419 })
+  tmdbId: number;
+
+  @ApiProperty({ example: 'Bryan Cranston' })
+  name: string;
+
+  @ApiProperty({ example: 'bryan-cranston' })
+  slug: string;
+
+  @ApiProperty({ type: ImageDto, nullable: true })
+  profile: ImageDto | null;
 }
 
 /**
@@ -66,7 +83,15 @@ export class NotificationItemDto {
 
   @ApiProperty({
     example: 'new_season',
-    enum: ['release', 'new_season', 'new_episode', 'on_streaming', 'status_changed', 'premiere'],
+    enum: [
+      'release',
+      'new_season',
+      'new_episode',
+      'on_streaming',
+      'status_changed',
+      'premiere',
+      'person_new_work',
+    ],
   })
   trigger: string;
 
@@ -81,6 +106,18 @@ export class NotificationItemDto {
 
   @ApiProperty({ type: NotificationMediaSummaryDto })
   mediaSummary: NotificationMediaSummaryDto;
+
+  @ApiPropertyOptional({
+    type: [NotificationPersonDto],
+    description: 'Only for person_new_work: up to 3 followed people in this title',
+  })
+  people?: NotificationPersonDto[];
+
+  @ApiPropertyOptional({
+    example: 2,
+    description: 'Only for person_new_work: how many followed people are in this title',
+  })
+  peopleCount?: number;
 }
 
 /**

@@ -13,22 +13,29 @@ import { AutoUnsubscribeOnUnplanListener } from './application/listeners/auto-un
 import { MovieReleaseNotificationsScheduler } from './application/movie-release-notifications.scheduler';
 import { MovieReleaseNotifier } from './application/movie-release-notifier.service';
 import { NotificationsService } from './application/notifications.service';
+import { PersonWorkNotifier } from './application/person-work-notifier.service';
 import { SavedItemsService } from './application/saved-items.service';
 import { SubscriptionTriggerService } from './application/subscription-trigger.service';
 import { SubscriptionsService } from './application/subscriptions.service';
 import { UserNotificationsWorker } from './application/workers/user-notifications.worker';
 import { MOVIE_RELEASE_PORT } from './domain/ports/movie-release.port';
+import { NOTIFIABLE_TITLE_PORT } from './domain/ports/notifiable-title.port';
 import { SHOW_STATE_PORT } from './domain/ports/show-state.port';
 import { USER_PREFERENCE_PORT } from './domain/ports/user-preference.port';
+import { PERSON_WORK_NOTIFICATION_REPOSITORY } from './domain/repositories/person-work-notification.repository.interface';
 import { USER_MEDIA_ACTION_REPOSITORY } from './domain/repositories/user-media-action.repository.interface';
 import { USER_NOTIFICATION_REPOSITORY } from './domain/repositories/user-notification.repository.interface';
 import { USER_SAVED_ITEM_REPOSITORY } from './domain/repositories/user-saved-item.repository.interface';
 import { USER_SUBSCRIPTION_REPOSITORY } from './domain/repositories/user-subscription.repository.interface';
 import { DrizzleMovieReleaseAdapter } from './infrastructure/adapters/drizzle-movie-release.adapter';
+import { DrizzleNotifiableTitleAdapter } from './infrastructure/adapters/drizzle-notifiable-title.adapter';
 import { DrizzleShowStateAdapter } from './infrastructure/adapters/drizzle-show-state.adapter';
 import { DrizzleUserPreferenceAdapter } from './infrastructure/adapters/drizzle-user-preference.adapter';
 import { AutoPlanSubscriptionsQuery } from './infrastructure/queries/auto-plan-subscriptions.query';
 import { ClaimMovieReleasesQuery } from './infrastructure/queries/claim-movie-releases.query';
+import { FollowedPeopleInTitlesQuery } from './infrastructure/queries/followed-people-in-titles.query';
+import { NotifyPersonWorkFollowersQuery } from './infrastructure/queries/notify-person-work-followers.query';
+import { DrizzlePersonWorkNotificationRepository } from './infrastructure/repositories/drizzle-person-work-notification.repository';
 import { DrizzleUserMediaActionRepository } from './infrastructure/repositories/drizzle-user-media-action.repository';
 import { DrizzleUserNotificationRepository } from './infrastructure/repositories/drizzle-user-notification.repository';
 import { DrizzleUserSavedItemRepository } from './infrastructure/repositories/drizzle-user-saved-item.repository';
@@ -64,6 +71,9 @@ import { USER_NOTIFICATIONS_JOB_OPTIONS, USER_NOTIFICATIONS_QUEUE } from './user
     MovieReleaseNotifier,
     ClaimMovieReleasesQuery,
     AutoPlanSubscriptionsQuery,
+    PersonWorkNotifier,
+    NotifyPersonWorkFollowersQuery,
+    FollowedPeopleInTitlesQuery,
     ...workerOnly(UserNotificationsWorker, MovieReleaseNotificationsScheduler),
     AutoUnsubscribeFromShowListener,
     AutoResubscribeOnRestoreListener,
@@ -76,6 +86,10 @@ import { USER_NOTIFICATIONS_JOB_OPTIONS, USER_NOTIFICATIONS_QUEUE } from './user
     {
       provide: USER_NOTIFICATION_REPOSITORY,
       useClass: DrizzleUserNotificationRepository,
+    },
+    {
+      provide: PERSON_WORK_NOTIFICATION_REPOSITORY,
+      useClass: DrizzlePersonWorkNotificationRepository,
     },
     {
       provide: USER_SAVED_ITEM_REPOSITORY,
@@ -92,6 +106,10 @@ import { USER_NOTIFICATIONS_JOB_OPTIONS, USER_NOTIFICATIONS_QUEUE } from './user
     {
       provide: MOVIE_RELEASE_PORT,
       useClass: DrizzleMovieReleaseAdapter,
+    },
+    {
+      provide: NOTIFIABLE_TITLE_PORT,
+      useClass: DrizzleNotifiableTitleAdapter,
     },
     {
       provide: USER_PREFERENCE_PORT,

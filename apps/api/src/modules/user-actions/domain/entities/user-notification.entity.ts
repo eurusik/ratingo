@@ -1,3 +1,8 @@
+import { type MediaType } from '@/common/enums/media-type.enum';
+import { type ImageData } from '@/common/types/media.types';
+
+import { type PersonWorkKind } from '../constants/person-work-notification.constants';
+
 import { SUBSCRIPTION_TRIGGER } from './user-subscription.entity';
 
 export const NOTIFICATION_TRIGGER = {
@@ -26,6 +31,24 @@ export interface NotificationPayload {
   statusTo?: string;
   releaseKind?: NotificationReleaseKind;
   releaseCountry?: string | null;
+  workKind?: PersonWorkKind;
+}
+
+export interface PersonWorkTitle {
+  mediaType: MediaType;
+  titleTmdbId: number;
+}
+
+export interface NotificationPerson {
+  tmdbId: number;
+  name: string;
+  slug: string;
+  profile: ImageData | null;
+}
+
+export interface NotificationPeople {
+  people: NotificationPerson[];
+  total: number;
 }
 
 /**
