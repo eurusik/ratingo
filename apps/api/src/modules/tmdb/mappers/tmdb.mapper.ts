@@ -337,45 +337,47 @@ export class TmdbMapper {
   }
 
   private static extractCredits(data: TmdbMediaResponse, type: MediaType): Credits {
-    const credits: Credits = { cast: [], crew: [] };
-    const isMovie = type === MediaType.MOVIE;
-
-    if (isMovie) {
+    if (type === MediaType.MOVIE) {
       const movieData = data as TmdbMovieResponse;
-      const rawCast = movieData.credits?.cast ?? [];
-      const rawCrew = movieData.credits?.crew ?? [];
-
-      credits.cast = this.processCast(rawCast, true);
-
-      const directors = new Map<string, CrewMember>();
-      rawCrew
-        .filter((c) => c.job === DIRECTOR_JOB)
-        .forEach((c) => this.addCrewMember(directors, c, DIRECTOR_JOB));
-      const writers = new Map<string, CrewMember>();
-      rawCrew
-        .filter((c) => WRITER_JOBS.has(c.job))
-        .forEach((c) => this.addCrewMember(writers, c, c.job));
-      credits.crew = [
-        ...directors.values(),
-        ...Array.from(writers.values()).slice(0, WRITERS_LIMIT),
-      ];
-    } else {
-      const showData = data as TmdbShowResponse;
-      const rawCast = showData.aggregate_credits?.cast ?? [];
-
-      credits.cast = this.processCast(rawCast, false);
-
-      const creators = new Map<string, CrewMember>();
-      if (Array.isArray(showData.created_by)) {
-        showData.created_by.forEach((c) => this.addCrewMember(creators, c, CREATOR_JOB));
-      }
-      const writers = this.extractShowWriters(
-        (showData.aggregate_credits?.crew ?? []) as TmdbAggregateCrewMember[],
-      );
-      credits.crew = [...creators.values(), ...writers];
+      return {
+        cast: this.processCast(movieData.credits?.cast ?? [], true),
+        crew: this.extractMovieCrew(movieData.credits?.crew ?? []),
+      };
     }
 
-    return credits;
+    const showData = data as TmdbShowResponse;
+    return {
+      cast: this.processCast(showData.aggregate_credits?.cast ?? [], false),
+      crew: this.extractShowCrew(showData),
+    };
+  }
+
+  private static extractMovieCrew(rawCrew: TmdbCrewMember[]): CrewMember[] {
+    const directors = new Map<string, CrewMember>();
+    const writers = new Map<string, CrewMember>();
+
+    for (const member of rawCrew) {
+      if (member.job === DIRECTOR_JOB) {
+        this.addCrewMember(directors, member, DIRECTOR_JOB);
+      } else if (WRITER_JOBS.has(member.job)) {
+        this.addCrewMember(writers, member, member.job);
+      }
+    }
+
+    return [...directors.values(), ...Array.from(writers.values()).slice(0, WRITERS_LIMIT)];
+  }
+
+  private static extractShowCrew(showData: TmdbShowResponse): CrewMember[] {
+    const creators = new Map<string, CrewMember>();
+    if (Array.isArray(showData.created_by)) {
+      showData.created_by.forEach((c) => this.addCrewMember(creators, c, CREATOR_JOB));
+    }
+
+    const writers = this.extractShowWriters(
+      (showData.aggregate_credits?.crew ?? []) as TmdbAggregateCrewMember[],
+    );
+
+    return [...creators.values(), ...writers];
   }
 
   private static processCast(rawCast: TmdbCastMember[], isMovie: boolean): CastMember[] {
