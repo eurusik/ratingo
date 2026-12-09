@@ -73,6 +73,7 @@ export const subscriptionTriggerEnum = pgEnum('subscription_trigger', [
   'on_streaming',
   'status_changed',
   'premiere',
+  'person_new_work',
 ]);
 
 /**
@@ -244,9 +245,9 @@ export const userNotifications = pgTable(
     mediaItemId: uuid('media_item_id')
       .references(() => mediaItems.id, { onDelete: 'cascade' })
       .notNull(),
-    subscriptionId: uuid('subscription_id')
-      .references(() => userSubscriptions.id, { onDelete: 'cascade' })
-      .notNull(),
+    subscriptionId: uuid('subscription_id').references(() => userSubscriptions.id, {
+      onDelete: 'cascade',
+    }),
 
     // What triggered this notification
     trigger: subscriptionTriggerEnum('trigger').notNull(),
