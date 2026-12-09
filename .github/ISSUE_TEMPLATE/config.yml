@@ -1,5 +1,11 @@
-blank_issues_enabled: true
+blank_issues_enabled: false
 contact_links:
-  - name: Question or discussion
-    url: https://github.com/eurusik/ratingo/discussions
-    about: Ask anything that isn't a bug or a concrete idea
+  - name: 💡 Idea
+    url: https://github.com/eurusik/ratingo/discussions/new?category=ideas
+    about: Something you'd like Ratingo to have or do better. Ideas live in Discussions, where others can vote for them.
+  - name: ❓ Question
+    url: https://github.com/eurusik/ratingo/discussions/new?category=q-a
+    about: Ask anything about using or running Ratingo
+  - name: 🇺🇦 Українською
+    url: https://github.com/eurusik/ratingo/discussions/categories/%D1%83%D0%BA%D1%80%D0%B0%D1%97%D0%BD%D1%81%D1%8C%D0%BA%D0%BE%D1%8E
+    about: Питання, відгуки й розмови українською
