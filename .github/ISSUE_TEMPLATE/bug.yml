@@ -1,7 +1,10 @@
 name: Bug
-description: Something on the site doesn't work as it should
+description: Something in Ratingo doesn't work as it should
 labels: [bug]
 body:
+  - type: markdown
+    attributes:
+      value: Write in English or Ukrainian. / Пишіть англійською або українською.
   - type: textarea
     id: what
     attributes:
@@ -9,6 +12,20 @@ body:
       description: What did you do, what did you expect, and what did you see instead?
     validations:
       required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where?
+      options:
+        - Cloud Ratingo (ratingo.top)
+        - Self-host Ratingo
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Self-host only. Run `ratingo version` and paste what it says.
   - type: input
     id: link
     attributes:
