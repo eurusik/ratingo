@@ -88,12 +88,13 @@ describe('useLibrarySave reminders', () => {
 });
 
 const SAVED = { isForLater: true, isConsidering: false };
+const ARRIVAL = { mediaItemId: 'arrival-id', title: 'Прибуття' };
 
 function timedOut(): Error {
   return Object.assign(new Error('Request timed out'), { name: 'TimeoutError' });
 }
 
-function renderSaveButton() {
+function renderLibrarySave() {
   const queryClient = new QueryClient();
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>
@@ -102,10 +103,9 @@ function renderSaveButton() {
       </I18nProvider>
     </QueryClientProvider>
   );
-  const { result } = renderHook(
-    () => ({ actions: useLibrarySave(), store: useLibraryStore() }),
-    { wrapper },
-  );
+  const { result } = renderHook(() => ({ actions: useLibrarySave(), store: useLibraryStore() }), {
+    wrapper,
+  });
   const settled = () => queryClient.isMutating() === 0;
   return { result, settled };
 }
@@ -119,7 +119,7 @@ describe('useLibrarySave on a slow connection', () => {
       .mockResolvedValueOnce({})
       .mockResolvedValue({ [DUNE.mediaItemId]: SAVED });
     jest.mocked(libraryApi.save).mockRejectedValue(timedOut());
-    const { result, settled } = renderSaveButton();
+    const { result, settled } = renderLibrarySave();
 
     act(() => result.current.actions.save(DUNE));
 
@@ -128,14 +128,51 @@ describe('useLibrarySave on a slow connection', () => {
     expect(result.current.store.read(DUNE.mediaItemId)).toEqual(SAVED);
   });
 
-  it('shows the error when saving timed out and the server did not save it', async () => {
-    jest.mocked(libraryApi.getSaveStatuses).mockResolvedValue({});
+  it('asks the server with a short limit, so a real failure is not delayed much', async () => {
+    jest
+      .mocked(libraryApi.getSaveStatuses)
+      .mockResolvedValueOnce({})
+      .mockResolvedValue({ [DUNE.mediaItemId]: SAVED });
     jest.mocked(libraryApi.save).mockRejectedValue(timedOut());
-    const { result, settled } = renderSaveButton();
+    const { result, settled } = renderLibrarySave();
 
     act(() => result.current.actions.save(DUNE));
 
     await waitFor(() => expect(settled()).toBe(true));
+    expect(libraryApi.getSaveStatuses).toHaveBeenLastCalledWith([DUNE.mediaItemId], {
+      timeout: 5_000,
+    });
+  });
+
+  it('keeps the title removed without an error when removing timed out but the server removed it', async () => {
+    jest
+      .mocked(libraryApi.getSaveStatuses)
+      .mockResolvedValueOnce({ [DUNE.mediaItemId]: SAVED })
+      .mockResolvedValue({});
+    jest.mocked(libraryApi.unsave).mockRejectedValue(timedOut());
+    const { result, settled } = renderLibrarySave();
+    act(() => result.current.store.write(DUNE.mediaItemId, SAVED));
+
+    act(() => result.current.actions.removeIfSaved(DUNE, 'removed'));
+
+    await waitFor(() => expect(libraryApi.unsave).toHaveBeenCalled());
+    await waitFor(() => expect(settled()).toBe(true));
+    expect(toast.danger).not.toHaveBeenCalled();
+    expect(result.current.store.read(DUNE.mediaItemId)).toEqual({
+      isForLater: false,
+      isConsidering: false,
+    });
+  });
+
+  it('asks the server and then shows the error when saving timed out and the title was not saved', async () => {
+    jest.mocked(libraryApi.getSaveStatuses).mockResolvedValue({});
+    jest.mocked(libraryApi.save).mockRejectedValue(timedOut());
+    const { result, settled } = renderLibrarySave();
+
+    act(() => result.current.actions.save(DUNE));
+
+    await waitFor(() => expect(settled()).toBe(true));
+    expect(libraryApi.getSaveStatuses).toHaveBeenCalledTimes(2);
     expect(toast.danger).toHaveBeenCalledTimes(1);
   });
 
@@ -145,22 +182,41 @@ describe('useLibrarySave on a slow connection', () => {
       .mockResolvedValueOnce({})
       .mockRejectedValue(new TypeError('Failed to fetch'));
     jest.mocked(libraryApi.save).mockRejectedValue(timedOut());
-    const { result, settled } = renderSaveButton();
+    const { result, settled } = renderLibrarySave();
 
     act(() => result.current.actions.save(DUNE));
 
     await waitFor(() => expect(settled()).toBe(true));
+    expect(libraryApi.getSaveStatuses).toHaveBeenCalledTimes(2);
     expect(toast.danger).toHaveBeenCalledTimes(1);
   });
 
-  it('shows the error when the server answered and refused the save', async () => {
+  it('shows the error without asking again when the server answered and refused the save', async () => {
     jest.mocked(libraryApi.getSaveStatuses).mockResolvedValue({});
     jest.mocked(libraryApi.save).mockRejectedValue(new Error('Internal Server Error'));
-    const { result, settled } = renderSaveButton();
+    const { result, settled } = renderLibrarySave();
 
     act(() => result.current.actions.save(DUNE));
 
     await waitFor(() => expect(settled()).toBe(true));
+    expect(libraryApi.getSaveStatuses).toHaveBeenCalledTimes(1);
     expect(toast.danger).toHaveBeenCalledTimes(1);
+  });
+
+  it('saves another title while the first one is still waiting for the server', async () => {
+    jest.mocked(libraryApi.getSaveStatuses).mockResolvedValue({});
+    jest
+      .mocked(libraryApi.save)
+      .mockImplementation((mediaItemId) =>
+        mediaItemId === DUNE.mediaItemId ? new Promise(() => undefined) : Promise.resolve(SAVED),
+      );
+    const { result } = renderLibrarySave();
+
+    act(() => result.current.actions.save(DUNE));
+    act(() => result.current.actions.save(ARRIVAL));
+
+    await waitFor(() =>
+      expect(libraryApi.save).toHaveBeenCalledWith(ARRIVAL.mediaItemId, 'for_later'),
+    );
   });
 });

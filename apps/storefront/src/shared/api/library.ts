@@ -43,9 +43,13 @@ interface BatchSaveStatuses {
 const SAVE_TIMEOUT_MS = 30_000;
 
 export const libraryApi = {
-  async getSaveStatuses(mediaItemIds: readonly string[]): Promise<Record<string, MediaSaveStatus>> {
+  async getSaveStatuses(
+    mediaItemIds: readonly string[],
+    { timeout }: { timeout?: number } = {},
+  ): Promise<Record<string, MediaSaveStatus>> {
     const batch = await apiGet<BatchSaveStatuses>('me/saved-items/status/batch', {
       searchParams: { ids: mediaItemIds.join(',') },
+      ...(timeout === undefined ? {} : { timeout }),
     });
     return batch.statuses;
   },
