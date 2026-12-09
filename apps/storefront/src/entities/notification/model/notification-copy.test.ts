@@ -104,6 +104,7 @@ describe('notification status', () => {
       'new_episode',
       'status_changed',
       'premiere',
+      'person_new_work',
     ];
     fc.assert(
       fc.property(
@@ -118,5 +119,31 @@ describe('notification status', () => {
         },
       ),
     );
+  });
+
+  describe('new work by followed people', () => {
+    const person = (name: string) => ({ tmdbId: 1, name, slug: 'x', profile: null });
+
+    it('names the followed person', () => {
+      expect(
+        status({ trigger: 'person_new_work', people: [person('Крістофер Нолан')], peopleCount: 1 }),
+      ).toBe('Новий проєкт від Крістофер Нолан');
+    });
+
+    it('counts the other followed people in the title', () => {
+      expect(
+        status({
+          trigger: 'person_new_work',
+          people: [person('Кілліан Мерфі'), person('Емілі Блант')],
+          peopleCount: 3,
+        }),
+      ).toBe('Новий проєкт від Кілліан Мерфі і ще 2');
+    });
+
+    it('falls back when the user no longer follows anyone in the title', () => {
+      expect(status({ trigger: 'person_new_work', people: [], peopleCount: 0 })).toBe(
+        'Новий проєкт людини, за якою ви стежите',
+      );
+    });
   });
 });

@@ -1747,6 +1747,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/people/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** New work of followed people, one entry per title, newest first (auth: Bearer) */
+        get: operations["MePeopleEventsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stats/sync": {
         parameters: {
             query?: never;
@@ -4236,6 +4253,11 @@ export interface components {
             releaseKind?: "theatrical" | "digital";
             /** @example US */
             releaseCountry?: string | null;
+            /**
+             * @example announced
+             * @enum {string}
+             */
+            workKind?: "announced";
         };
         NotificationMediaSummaryDto: {
             /** @example uuid-123 */
@@ -4251,6 +4273,15 @@ export interface components {
             slug: string;
             poster: components["schemas"]["ImageDto"] | null;
         };
+        NotificationPersonDto: {
+            /** @example 17419 */
+            tmdbId: number;
+            /** @example Bryan Cranston */
+            name: string;
+            /** @example bryan-cranston */
+            slug: string;
+            profile: components["schemas"]["ImageDto"] | null;
+        };
         NotificationItemDto: {
             /** @example uuid-123 */
             id: string;
@@ -4258,13 +4289,20 @@ export interface components {
              * @example new_season
              * @enum {string}
              */
-            trigger: "release" | "new_season" | "new_episode" | "on_streaming" | "status_changed" | "premiere";
+            trigger: "release" | "new_season" | "new_episode" | "on_streaming" | "status_changed" | "premiere" | "person_new_work";
             payload: components["schemas"]["NotificationPayloadDto"] | null;
             /** @example false */
             isRead: boolean;
             /** @example 2025-01-15T10:30:00.000Z */
             createdAt: string;
             mediaSummary: components["schemas"]["NotificationMediaSummaryDto"];
+            /** @description Only for person_new_work: up to 3 followed people in this title */
+            people?: components["schemas"]["NotificationPersonDto"][];
+            /**
+             * @description Only for person_new_work: how many followed people are in this title
+             * @example 2
+             */
+            peopleCount?: number;
         };
         NotificationListResponseDto: {
             data: components["schemas"]["NotificationItemDto"][];
@@ -5950,6 +5988,59 @@ export interface components {
         UnfollowPersonResponseDto: {
             /** @example false */
             isFollowing: boolean;
+        };
+        PersonEventFeedMediaDto: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+        };
+        PersonEventFeedPersonDto: {
+            /** @example 6193 */
+            tmdbId: number;
+            name: string;
+            slug: string;
+            profile: components["schemas"]["ImageDto"] | null;
+            groups: ("acting" | "directing" | "writing" | "creator")[];
+            /**
+             * @example [
+             *       "Director"
+             *     ]
+             */
+            jobs: string[];
+            character: string | null;
+        };
+        PersonEventFeedItemDto: {
+            /**
+             * @example announced
+             * @enum {string}
+             */
+            kind: "announced" | "date_set" | "released";
+            /**
+             * Format: date-time
+             * @example 2026-12-09T04:31:00.000Z
+             */
+            occurredAt: string;
+            /** @enum {string} */
+            mediaType: "movie" | "show";
+            /** @example 603 */
+            titleTmdbId: number;
+            title: string;
+            poster: components["schemas"]["ImageDto"] | null;
+            /**
+             * @description Null means TBA
+             * @example 2027-05-21
+             */
+            releaseDate: string | null;
+            /** @example In Production */
+            titleStatus: string | null;
+            /** @description Set when the title is in our catalog */
+            media: components["schemas"]["PersonEventFeedMediaDto"] | null;
+            people: components["schemas"]["PersonEventFeedPersonDto"][];
+        };
+        PersonEventFeedResponseDto: {
+            items: components["schemas"]["PersonEventFeedItemDto"][];
+            /** @example false */
+            hasMore: boolean;
         };
         HeroShowProgressDto: {
             /** @example 5 */
@@ -12886,6 +12977,61 @@ export interface operations {
             };
             /** @description Resource not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MePeopleEventsController_list: {
+        parameters: {
+            query?: {
+                /** @description Only events after this moment; the follow date always applies */
+                since?: string;
+                /** @description Titles to return */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["PersonEventFeedResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

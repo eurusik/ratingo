@@ -13,6 +13,7 @@ export function useForgetNotificationsOnUserChange(): void {
   useEffect(() => {
     const previous = previousUserId.current;
     previousUserId.current = userId;
-    if (previous !== null && previous !== userId) queryClient.removeQueries({ queryKey: NOTIFICATIONS_KEY });
+    if (previous !== null && previous !== userId)
+      queryClient.removeQueries({ queryKey: NOTIFICATIONS_KEY });
   }, [queryClient, userId]);
 }

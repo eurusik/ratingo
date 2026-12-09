@@ -884,7 +884,8 @@
       "onStreaming": "Available on streaming",
       "released": "Released",
       "statusChanged": "Release date announced",
-      "premiere": "Series premiere"
+      "premiere": "Series premiere",
+      "personNewWork": "New project from someone you follow"
     }
   },
   "settings": {

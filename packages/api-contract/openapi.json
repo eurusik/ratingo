@@ -9809,6 +9809,102 @@
         ]
       }
     },
+    "/api/me/people/events": {
+      "get": {
+        "operationId": "MePeopleEventsController_list",
+        "parameters": [
+          {
+            "name": "since",
+            "required": false,
+            "in": "query",
+            "description": "Only events after this moment; the follow date always applies",
+            "schema": {
+              "format": "date-time",
+              "example": "2026-12-01T00:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Titles to return",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PersonEventFeedResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "New work of followed people, one entry per title, newest first (auth: Bearer)",
+        "tags": [
+          "Me: People"
+        ]
+      }
+    },
     "/api/stats/sync": {
       "post": {
         "description": "Adds a job to the queue to fetch current watchers count and trending rank from Trakt API.",
@@ -18372,6 +18468,13 @@
             "type": "string",
             "example": "US",
             "nullable": true
+          },
+          "workKind": {
+            "type": "string",
+            "example": "announced",
+            "enum": [
+              "announced"
+            ]
           }
         }
       },
@@ -18416,6 +18519,38 @@
           "poster"
         ]
       },
+      "NotificationPersonDto": {
+        "type": "object",
+        "properties": {
+          "tmdbId": {
+            "type": "number",
+            "example": 17419
+          },
+          "name": {
+            "type": "string",
+            "example": "Bryan Cranston"
+          },
+          "slug": {
+            "type": "string",
+            "example": "bryan-cranston"
+          },
+          "profile": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImageDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "tmdbId",
+          "name",
+          "slug",
+          "profile"
+        ]
+      },
       "NotificationItemDto": {
         "type": "object",
         "properties": {
@@ -18432,7 +18567,8 @@
               "new_episode",
               "on_streaming",
               "status_changed",
-              "premiere"
+              "premiere",
+              "person_new_work"
             ]
           },
           "payload": {
@@ -18454,6 +18590,18 @@
           },
           "mediaSummary": {
             "$ref": "#/components/schemas/NotificationMediaSummaryDto"
+          },
+          "people": {
+            "description": "Only for person_new_work: up to 3 followed people in this title",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationPersonDto"
+            }
+          },
+          "peopleCount": {
+            "type": "number",
+            "example": 2,
+            "description": "Only for person_new_work: how many followed people are in this title"
           }
         },
         "required": [
@@ -21757,6 +21905,180 @@
         },
         "required": [
           "isFollowing"
+        ]
+      },
+      "PersonEventFeedMediaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug"
+        ]
+      },
+      "PersonEventFeedPersonDto": {
+        "type": "object",
+        "properties": {
+          "tmdbId": {
+            "type": "number",
+            "example": 6193
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "profile": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImageDto"
+              }
+            ]
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "acting",
+                "directing",
+                "writing",
+                "creator"
+              ]
+            }
+          },
+          "jobs": {
+            "example": [
+              "Director"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "character": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "tmdbId",
+          "name",
+          "slug",
+          "profile",
+          "groups",
+          "jobs",
+          "character"
+        ]
+      },
+      "PersonEventFeedItemDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "announced",
+              "date_set",
+              "released"
+            ],
+            "example": "announced"
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-09T04:31:00.000Z"
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "movie",
+              "show"
+            ]
+          },
+          "titleTmdbId": {
+            "type": "number",
+            "example": 603
+          },
+          "title": {
+            "type": "string"
+          },
+          "poster": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImageDto"
+              }
+            ]
+          },
+          "releaseDate": {
+            "type": "string",
+            "nullable": true,
+            "example": "2027-05-21",
+            "description": "Null means TBA"
+          },
+          "titleStatus": {
+            "type": "string",
+            "nullable": true,
+            "example": "In Production"
+          },
+          "media": {
+            "nullable": true,
+            "description": "Set when the title is in our catalog",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonEventFeedMediaDto"
+              }
+            ]
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonEventFeedPersonDto"
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "occurredAt",
+          "mediaType",
+          "titleTmdbId",
+          "title",
+          "poster",
+          "releaseDate",
+          "titleStatus",
+          "media",
+          "people"
+        ]
+      },
+      "PersonEventFeedResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonEventFeedItemDto"
+            }
+          },
+          "hasMore": {
+            "type": "boolean",
+            "example": false
+          }
+        },
+        "required": [
+          "items",
+          "hasMore"
         ]
       },
       "HeroShowProgressDto": {
