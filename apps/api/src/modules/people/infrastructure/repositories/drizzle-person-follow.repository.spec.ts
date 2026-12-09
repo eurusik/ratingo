@@ -1,0 +1,156 @@
+import { Test } from '@nestjs/testing';
+
+import { DatabaseException } from '@/common/exceptions/database.exception';
+import { DATABASE_CONNECTION } from '@/database/database.module';
+
+import { DrizzlePersonFollowRepository } from './drizzle-person-follow.repository';
+
+const createThenable = (resolveWith: unknown = [], rejectWith?: Error): Record<string, unknown> => {
+  const thenable: Record<string, unknown> = {};
+  [
+    'select',
+    'from',
+    'where',
+    'limit',
+    'offset',
+    'orderBy',
+    'insert',
+    'values',
+    'returning',
+    'onConflictDoUpdate',
+    'delete',
+    'innerJoin',
+  ].forEach((method) => {
+    thenable[method] = jest.fn().mockReturnValue(thenable);
+  });
+  thenable.then = (
+    resolve: (value: unknown) => unknown,
+    reject: (reason: unknown) => unknown,
+  ): Promise<unknown> =>
+    rejectWith
+      ? Promise.reject(rejectWith).catch(reject)
+      : Promise.resolve(resolveWith).then(resolve);
+  return thenable;
+};
+
+describe('DrizzlePersonFollowRepository', () => {
+  let repository: DrizzlePersonFollowRepository;
+  let db: Record<string, jest.Mock>;
+  const followedAt = new Date('2026-12-01T10:00:00.000Z');
+
+  const build = async (): Promise<void> => {
+    const moduleRef = await Test.createTestingModule({
+      providers: [DrizzlePersonFollowRepository, { provide: DATABASE_CONNECTION, useValue: db }],
+    }).compile();
+    repository = moduleRef.get(DrizzlePersonFollowRepository);
+  };
+
+  beforeEach(() => {
+    db = { select: jest.fn(), insert: jest.fn(), delete: jest.fn() };
+  });
+
+  describe('findPersonRef', () => {
+    it('returns the first matching person', async () => {
+      const row = {
+        personId: 'p1',
+        tmdbId: 10,
+        knownForDepartment: 'Acting',
+        baselineAt: null,
+      };
+      db.select.mockReturnValue(createThenable([row]));
+      await build();
+
+      await expect(repository.findPersonRef(10)).resolves.toEqual(row);
+    });
+
+    it('returns null for an unknown person', async () => {
+      db.select.mockReturnValue(createThenable([]));
+      await build();
+
+      await expect(repository.findPersonRef(10)).resolves.toBeNull();
+    });
+  });
+
+  describe('upsert', () => {
+    it('maps the stored row to a follow', async () => {
+      db.insert.mockReturnValue(
+        createThenable([
+          {
+            userId: 'u1',
+            personId: 'p1',
+            notifyGroups: ['acting'],
+            createdAt: followedAt,
+            id: 'x',
+          },
+        ]),
+      );
+      await build();
+
+      await expect(repository.upsert('u1', 'p1', ['acting' as never])).resolves.toEqual({
+        userId: 'u1',
+        personId: 'p1',
+        notifyGroups: ['acting'],
+        createdAt: followedAt,
+      });
+    });
+
+    it('wraps database failures', async () => {
+      db.insert.mockReturnValue(createThenable([], new Error('boom')));
+      await build();
+
+      await expect(repository.upsert('u1', 'p1', null)).rejects.toBeInstanceOf(DatabaseException);
+    });
+  });
+
+  describe('remove', () => {
+    it('deletes without failing when nothing matched', async () => {
+      db.delete.mockReturnValue(createThenable([]));
+      db.select.mockReturnValue(createThenable([]));
+      await build();
+
+      await expect(repository.remove('u1', 99)).resolves.toBeUndefined();
+      expect(db.delete).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('findPage', () => {
+    it('returns the page with the total count', async () => {
+      const row = {
+        personId: 'p1',
+        tmdbId: 10,
+        name: 'Ann',
+        profilePath: null,
+        notifyGroups: null,
+        followedAt,
+      };
+      db.select
+        .mockReturnValueOnce(createThenable([row]))
+        .mockReturnValueOnce(createThenable([{ total: 7 }]));
+      await build();
+
+      await expect(repository.findPage('u1', { limit: 1, offset: 0 })).resolves.toEqual({
+        total: 7,
+        items: [row],
+      });
+    });
+
+    it('reports a zero total when the count returns nothing', async () => {
+      db.select.mockReturnValueOnce(createThenable([])).mockReturnValueOnce(createThenable([]));
+      await build();
+
+      await expect(repository.findPage('u1', { limit: 1, offset: 0 })).resolves.toEqual({
+        total: 0,
+        items: [],
+      });
+    });
+  });
+
+  describe('findTmdbIds', () => {
+    it('returns TMDB ids in follow order', async () => {
+      db.select.mockReturnValue(createThenable([{ tmdbId: 3 }, { tmdbId: 1 }]));
+      await build();
+
+      await expect(repository.findTmdbIds('u1')).resolves.toEqual([3, 1]);
+    });
+  });
+});

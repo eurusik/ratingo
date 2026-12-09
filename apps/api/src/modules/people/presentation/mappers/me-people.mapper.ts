@@ -1,4 +1,5 @@
-import { type OffsetPaginationMeta } from '@/common/dtos';
+import { DEFAULT_PAGE_SIZE } from '@/common/constants';
+import { type OffsetPaginationMeta, type OffsetPaginationQueryDto } from '@/common/dtos';
 import { ImageMapper } from '@/common/mappers/image.mapper';
 import { slugifyText } from '@/common/utils/slug.util';
 import {
@@ -15,6 +16,10 @@ import {
   type UpcomingTitleDto,
   type UpcomingTitleSummaryDto,
 } from '../dto/me-people.dto';
+
+export function toPageRequest(query: OffsetPaginationQueryDto): PageRequest {
+  return { limit: query.limit ?? DEFAULT_PAGE_SIZE, offset: query.offset ?? 0 };
+}
 
 export function toPaginationMeta(page: PageRequest, result: Page<unknown>): OffsetPaginationMeta {
   return {

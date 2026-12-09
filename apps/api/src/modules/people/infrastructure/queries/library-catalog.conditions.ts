@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, or, type SQL } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNull, or, type SQL } from 'drizzle-orm';
 
 import { MediaType } from '@/common/enums/media-type.enum';
 import * as schema from '@/database/schema';
@@ -26,6 +26,21 @@ export function seenStateOf(credit: typeof schema.personCredits): SQL {
     and(
       eq(credit.mediaType, MediaType.SHOW),
       inArray(schema.userMediaState.state, [...showStates]),
+    ),
+  ) as SQL;
+}
+
+export function upcomingCreditOf(credit: typeof schema.personCredits, today: string): SQL {
+  const todayStart = new Date(`${today}T00:00:00.000Z`);
+  return or(
+    gte(credit.releaseDate, today),
+    and(
+      isNull(credit.releaseDate),
+      or(
+        isNull(schema.mediaItems.id),
+        isNull(schema.mediaItems.releaseDate),
+        gte(schema.mediaItems.releaseDate, todayStart),
+      ),
     ),
   ) as SQL;
 }

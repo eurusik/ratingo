@@ -36,6 +36,7 @@ import {
 } from '../dto/me-people.dto';
 import {
   toFollowedPersonDto,
+  toPageRequest,
   toPaginationMeta,
   toProgressDto,
   toUpcomingTitleDto,
@@ -61,7 +62,7 @@ export class MePeopleController {
     @CurrentUser() user: { id: string },
     @Query() query: OffsetPaginationQueryDto,
   ): Promise<PaginatedFollowedPeopleResponseDto> {
-    const page = { limit: query.limit as number, offset: query.offset as number };
+    const page = toPageRequest(query);
     const result = await this.followService.listFollowed(user.id, page);
     return { data: result.items.map(toFollowedPersonDto), meta: toPaginationMeta(page, result) };
   }
@@ -84,7 +85,7 @@ export class MePeopleController {
     @CurrentUser() user: { id: string },
     @Query() query: OffsetPaginationQueryDto,
   ): Promise<PaginatedUpcomingTitlesResponseDto> {
-    const page = { limit: query.limit as number, offset: query.offset as number };
+    const page = toPageRequest(query);
     const result = await this.followService.listUpcoming(user.id, page);
     return { data: result.items.map(toUpcomingTitleDto), meta: toPaginationMeta(page, result) };
   }

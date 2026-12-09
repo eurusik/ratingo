@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, asc, eq, gte, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { withDbError } from '@/common/utils/db-error.utils';
@@ -20,7 +20,11 @@ import {
   type PersonLibraryCreditRow,
   type UpcomingCandidateRow,
 } from '../mappers/person-library.mapper';
-import { catalogMatchOf, seenStateOf } from '../queries/library-catalog.conditions';
+import {
+  catalogMatchOf,
+  seenStateOf,
+  upcomingCreditOf,
+} from '../queries/library-catalog.conditions';
 
 @Injectable()
 export class DrizzlePersonLibraryRepository implements IPersonLibraryRepository {
@@ -143,10 +147,7 @@ export class DrizzlePersonLibraryRepository implements IPersonLibraryRepository 
           .where(
             and(
               eq(schema.userPersonFollows.userId, userId),
-              or(
-                gte(schema.personCredits.releaseDate, today),
-                isNull(schema.personCredits.releaseDate),
-              ),
+              upcomingCreditOf(schema.personCredits, today),
               personTmdbIds === null ? undefined : inArray(schema.people.tmdbId, personTmdbIds),
             ),
           )

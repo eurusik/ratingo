@@ -16,7 +16,7 @@ import { comparePersonCreditKeys } from '../utils/person-credit-key';
 
 import { knownForGroupOf } from './known-for.policy';
 
-export function isSeen(credit: PersonLibraryCredit): boolean {
+function isSeen(credit: PersonLibraryCredit): boolean {
   return (
     credit.catalogTitle !== null &&
     credit.state !== null &&
