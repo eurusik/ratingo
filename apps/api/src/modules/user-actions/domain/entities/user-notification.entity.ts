@@ -1,3 +1,4 @@
+import { type MediaType } from '@/common/enums/media-type.enum';
 import { type ImageData } from '@/common/types/media.types';
 
 import { type PersonWorkKind } from '../constants/person-work-notification.constants';
@@ -31,6 +32,11 @@ export interface NotificationPayload {
   releaseKind?: NotificationReleaseKind;
   releaseCountry?: string | null;
   workKind?: PersonWorkKind;
+}
+
+export interface PersonWorkTitle {
+  mediaType: MediaType;
+  titleTmdbId: number;
 }
 
 export interface NotificationPerson {

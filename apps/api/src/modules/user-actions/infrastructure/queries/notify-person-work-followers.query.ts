@@ -11,11 +11,9 @@ import { PERSON_WORK_KIND } from '@/modules/user-actions/domain/constants/person
 import {
   NOTIFICATION_TRIGGER,
   type NotificationPayload,
-} from '@/modules/user-actions/domain/entities/user-notification.entity';
-import {
-  type PersonWorkDelivery,
   type PersonWorkTitle,
-} from '@/modules/user-actions/domain/repositories/person-work-notification.repository.interface';
+} from '@/modules/user-actions/domain/entities/user-notification.entity';
+import { type PersonWorkDelivery } from '@/modules/user-actions/domain/repositories/person-work-notification.repository.interface';
 
 import {
   announcedEventOfTitle,

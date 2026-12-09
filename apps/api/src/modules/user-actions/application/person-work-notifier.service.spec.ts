@@ -1,10 +1,13 @@
 import { MediaType } from '@/common/enums/media-type.enum';
 
-import { type NotificationPeople } from '../domain/entities/user-notification.entity';
+import {
+  type NotificationPeople,
+  type PersonWorkTitle,
+} from '../domain/entities/user-notification.entity';
+import { type INotifiableTitlePort } from '../domain/ports/notifiable-title.port';
 import {
   type IPersonWorkNotificationRepository,
   type PersonWorkDelivery,
-  type PersonWorkTitle,
 } from '../domain/repositories/person-work-notification.repository.interface';
 
 import { PersonWorkNotifier } from './person-work-notifier.service';
@@ -36,7 +39,9 @@ interface StoredFollow {
 const sameTitle = (a: PersonWorkTitle, b: PersonWorkTitle) =>
   a.mediaType === b.mediaType && a.titleTmdbId === b.titleTmdbId;
 
-class InMemoryPersonWorkNotifications implements IPersonWorkNotificationRepository {
+class InMemoryPersonWorkNotifications
+  implements IPersonWorkNotificationRepository, INotifiableTitlePort
+{
   readonly events: StoredEvent[] = [];
   readonly follows: StoredFollow[] = [];
   readonly adultPeople = new Set<string>();
@@ -110,7 +115,7 @@ class InMemoryPersonWorkNotifications implements IPersonWorkNotificationReposito
 
 function setup() {
   const repository = new InMemoryPersonWorkNotifications();
-  const notifier = new PersonWorkNotifier(repository, { now: () => NOW });
+  const notifier = new PersonWorkNotifier(repository, repository, { now: () => NOW });
   const usersNotified = () => [...repository.notifications].map((key) => key.split('|')[0]);
   return { repository, notifier, usersNotified };
 }

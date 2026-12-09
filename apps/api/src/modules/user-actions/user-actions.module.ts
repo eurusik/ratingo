@@ -19,6 +19,7 @@ import { SubscriptionTriggerService } from './application/subscription-trigger.s
 import { SubscriptionsService } from './application/subscriptions.service';
 import { UserNotificationsWorker } from './application/workers/user-notifications.worker';
 import { MOVIE_RELEASE_PORT } from './domain/ports/movie-release.port';
+import { NOTIFIABLE_TITLE_PORT } from './domain/ports/notifiable-title.port';
 import { SHOW_STATE_PORT } from './domain/ports/show-state.port';
 import { USER_PREFERENCE_PORT } from './domain/ports/user-preference.port';
 import { PERSON_WORK_NOTIFICATION_REPOSITORY } from './domain/repositories/person-work-notification.repository.interface';
@@ -27,6 +28,7 @@ import { USER_NOTIFICATION_REPOSITORY } from './domain/repositories/user-notific
 import { USER_SAVED_ITEM_REPOSITORY } from './domain/repositories/user-saved-item.repository.interface';
 import { USER_SUBSCRIPTION_REPOSITORY } from './domain/repositories/user-subscription.repository.interface';
 import { DrizzleMovieReleaseAdapter } from './infrastructure/adapters/drizzle-movie-release.adapter';
+import { DrizzleNotifiableTitleAdapter } from './infrastructure/adapters/drizzle-notifiable-title.adapter';
 import { DrizzleShowStateAdapter } from './infrastructure/adapters/drizzle-show-state.adapter';
 import { DrizzleUserPreferenceAdapter } from './infrastructure/adapters/drizzle-user-preference.adapter';
 import { AutoPlanSubscriptionsQuery } from './infrastructure/queries/auto-plan-subscriptions.query';
@@ -104,6 +106,10 @@ import { USER_NOTIFICATIONS_JOB_OPTIONS, USER_NOTIFICATIONS_QUEUE } from './user
     {
       provide: MOVIE_RELEASE_PORT,
       useClass: DrizzleMovieReleaseAdapter,
+    },
+    {
+      provide: NOTIFIABLE_TITLE_PORT,
+      useClass: DrizzleNotifiableTitleAdapter,
     },
     {
       provide: USER_PREFERENCE_PORT,

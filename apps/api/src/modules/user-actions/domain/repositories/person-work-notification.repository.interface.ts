@@ -1,13 +1,9 @@
-import { type MediaType } from '@/common/enums/media-type.enum';
-
-import { type NotificationPeople } from '../entities/user-notification.entity';
+import {
+  type NotificationPeople,
+  type PersonWorkTitle,
+} from '../entities/user-notification.entity';
 
 export const PERSON_WORK_NOTIFICATION_REPOSITORY = Symbol('PERSON_WORK_NOTIFICATION_REPOSITORY');
-
-export interface PersonWorkTitle {
-  mediaType: MediaType;
-  titleTmdbId: number;
-}
 
 export interface PersonWorkDelivery {
   claimedEvents: number;
@@ -15,7 +11,6 @@ export interface PersonWorkDelivery {
 }
 
 export interface IPersonWorkNotificationRepository {
-  findNotifiableMediaItemId(title: PersonWorkTitle): Promise<string | null>;
   notifyFollowersOfUnclaimedEvents(
     title: PersonWorkTitle,
     mediaItemId: string,
