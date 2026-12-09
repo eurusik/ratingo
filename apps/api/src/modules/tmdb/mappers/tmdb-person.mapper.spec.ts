@@ -300,6 +300,18 @@ describe('TmdbPersonMapper', () => {
       expect(credit.title).toBe('Original Only');
     });
 
+    it('skips credits whose media type is an Object prototype key', () => {
+      const credits = TmdbPersonMapper.toNormalizedPerson(
+        buildTmdbPersonFixture({
+          combined_credits: {
+            cast: [{ id: 6, media_type: 'constructor' as 'movie', title: 'Odd' }],
+          },
+        }),
+      ).credits;
+
+      expect(credits).toEqual([]);
+    });
+
     it('returns no credits when combined_credits is missing', () => {
       const withoutCredits: TmdbPersonResponse = { id: 4, name: 'No Credits' };
 

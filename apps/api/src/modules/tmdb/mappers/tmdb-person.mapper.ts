@@ -34,10 +34,10 @@ const EXTERNAL_ID_FIELDS = {
   youtube: 'youtube_id',
 } as const satisfies Record<string, keyof TmdbPersonExternalIds>;
 
-const MEDIA_TYPE_BY_TMDB_TYPE: Record<string, MediaType | undefined> = {
-  movie: MediaType.MOVIE,
-  tv: MediaType.SHOW,
-};
+const MEDIA_TYPE_BY_TMDB_TYPE = new Map<string, MediaType>([
+  ['movie', MediaType.MOVIE],
+  ['tv', MediaType.SHOW],
+]);
 
 interface ResolvedBiography {
   biography: string | null;
@@ -135,7 +135,7 @@ function crewRole(credit: TmdbPersonCrewCredit): CreditRole {
 }
 
 function mapCredit(credit: TmdbPersonCreditBase, role: CreditRole): NormalizedPersonCredit | null {
-  const mediaType = MEDIA_TYPE_BY_TMDB_TYPE[credit.media_type];
+  const mediaType = MEDIA_TYPE_BY_TMDB_TYPE.get(credit.media_type);
   const titleTmdbId = finiteNumber(credit.id);
   if (mediaType === undefined || titleTmdbId === null) return null;
 
@@ -175,7 +175,7 @@ export class TmdbPersonMapper {
     return {
       tmdbId: data.id,
       imdbId,
-      name: nonEmptyText(data.name) ?? alsoKnownAs.at(0) ?? `TMDB #${data.id}`,
+      name: nonEmptyText(data.name) ?? '',
       alsoKnownAs,
       profilePath: nonEmptyText(data.profile_path),
       knownForDepartment: nonEmptyText(data.known_for_department),

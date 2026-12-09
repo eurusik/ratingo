@@ -48,17 +48,18 @@ export class TmdbPersonFetcher {
         { append_to_response: TMDB_PERSON_APPENDED_RESPONSES },
         { httpClient },
       );
-      if (!data?.combined_credits) {
+      if (!data?.combined_credits || !data.name?.trim()) {
         throw new TmdbApiException('Incomplete person response', HttpStatus.BAD_GATEWAY);
       }
       return TmdbPersonMapper.toNormalizedPerson(data);
     } catch (error) {
-      const statusCode = error instanceof TmdbApiException ? error.details?.statusCode : undefined;
+      const statusCode = error instanceof TmdbApiException ? error.upstreamStatus : undefined;
       if (statusCode === HttpStatus.NOT_FOUND) {
         this.logger.debug({ message: 'tmdb.person.not_found', tmdbId });
         return null;
       }
-      this.logger.warn({ message: 'tmdb.person.failed', tmdbId, mode, statusCode });
+      const reason = error instanceof Error ? error.message : String(error);
+      this.logger.warn({ message: 'tmdb.person.failed', tmdbId, mode, statusCode, reason });
       throw error;
     }
   }

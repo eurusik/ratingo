@@ -1036,6 +1036,17 @@ describe('TmdbAdapter', () => {
       );
     });
 
+    it('throws instead of inventing a name when TMDB sends none', async () => {
+      mockFetch.mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve(buildTmdbPersonFixture({ name: '  ' })),
+      });
+
+      await expect(adapter.getPerson(17419, PERSON_FETCH_MODE.BACKGROUND)).rejects.toThrow(
+        TmdbApiException,
+      );
+    });
+
     it('throws when TMDB answers with an empty body', async () => {
       mockFetch.mockResolvedValue({ ok: true, json: () => Promise.resolve(null) });
 
