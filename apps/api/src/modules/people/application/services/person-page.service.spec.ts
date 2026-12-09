@@ -1,3 +1,5 @@
+import { Logger } from '@nestjs/common';
+
 import { ErrorCode } from '@/common/enums/error-code.enum';
 import { MediaType } from '@/common/enums/media-type.enum';
 import { NotFoundException } from '@/common/exceptions';
@@ -104,6 +106,17 @@ describe('PersonPageService', () => {
       expect(repository.listGroupSummaries.mock.invocationCallOrder[0]).toBeGreaterThan(
         enrichment.refreshForView.mock.invocationCallOrder[0],
       );
+    });
+
+    it('serves the stored person when the refresh fails', async () => {
+      const { service, enrichment } = setup();
+      jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+      enrichment.refreshForView.mockRejectedValue(new Error('TMDB timeout'));
+
+      const page = await service.getPage(287);
+
+      expect(page.person.name).toBe('Brad Pitt');
+      expect(page.groups).toBe(groups);
     });
 
     it('assembles groups, highlights and the first 24 credits of the default group', async () => {

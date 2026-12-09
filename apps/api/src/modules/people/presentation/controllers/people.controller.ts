@@ -1,4 +1,4 @@
-import { Controller, Get, Header, Param, Query } from '@nestjs/common';
+import { Controller, Get, Param, Query, Res } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiNotFoundResponse,
@@ -6,6 +6,8 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
+
+import { type FastifyReply } from 'fastify';
 
 import { PersonPageService } from '@/modules/people/application/services/person-page.service';
 
@@ -22,7 +24,6 @@ export class PeopleController {
   constructor(private readonly personPage: PersonPageService) {}
 
   @Get(':tmdbId')
-  @Header('Cache-Control', PERSON_CACHE_CONTROL)
   @ApiOperation({
     summary: 'Person page',
     description:
@@ -31,12 +32,16 @@ export class PeopleController {
   @ApiOkResponse({ type: PersonPageResponseDto })
   @ApiBadRequestResponse({ description: 'tmdbId is not a positive integer' })
   @ApiNotFoundResponse({ description: 'Person is not known to Ratingo' })
-  async getPerson(@Param() params: PersonParamsDto): Promise<PersonPageResponseDto> {
-    return toPersonPageResponseDto(await this.personPage.getPage(params.tmdbId));
+  async getPerson(
+    @Param() params: PersonParamsDto,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<PersonPageResponseDto> {
+    const page = toPersonPageResponseDto(await this.personPage.getPage(params.tmdbId));
+    reply.header('Cache-Control', PERSON_CACHE_CONTROL);
+    return page;
   }
 
   @Get(':tmdbId/credits')
-  @Header('Cache-Control', PERSON_CACHE_CONTROL)
   @ApiOperation({
     summary: 'Person credits',
     description:
@@ -48,7 +53,12 @@ export class PeopleController {
   async getCredits(
     @Param() params: PersonParamsDto,
     @Query() query: PersonCreditsQueryDto,
+    @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<PersonCreditsResponseDto> {
-    return toPersonCreditsResponseDto(await this.personPage.getCredits(params.tmdbId, query));
+    const credits = toPersonCreditsResponseDto(
+      await this.personPage.getCredits(params.tmdbId, query),
+    );
+    reply.header('Cache-Control', PERSON_CACHE_CONTROL);
+    return credits;
   }
 }

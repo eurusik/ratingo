@@ -284,6 +284,28 @@ describe('People read API (E2E)', () => {
       expect(res.headers['set-cookie']).toBeUndefined();
     });
 
+    it('is cacheable on the credits page too', async () => {
+      const res = await get(`/${BRAD}/credits`).expect(200);
+
+      expect(res.headers['cache-control']).toContain('public');
+    });
+
+    it('is not cacheable when the response is an error', async () => {
+      expect((await get('/999999').expect(404)).headers['cache-control']).toBeUndefined();
+      expect((await get('/abc').expect(400)).headers['cache-control']).toBeUndefined();
+      expect(
+        (await get(`/${BRAD}/credits?limit=99`).expect(400)).headers['cache-control'],
+      ).toBeUndefined();
+    });
+
+    it('still serves the page when the refresh fails', async () => {
+      refreshForView.mockRejectedValueOnce(new Error('TMDB down'));
+
+      const res = await get(`/${BRAD}`).expect(200);
+
+      expect(res.body.data.name).toBe('Brad Pitt');
+    });
+
     it('returns 404 PERSON_NOT_FOUND for an unknown id without refreshing', async () => {
       const res = await get('/999999').expect(404);
 

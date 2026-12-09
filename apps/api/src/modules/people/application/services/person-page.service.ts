@@ -1,7 +1,8 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { ErrorCode } from '@/common/enums/error-code.enum';
 import { NotFoundException } from '@/common/exceptions';
+import { errorMessage } from '@/common/utils/error.utils';
 import { type CreditGroup } from '@/modules/people/domain/constants/credit-group';
 import {
   PERSON_PAGE_LIMITS,
@@ -45,6 +46,8 @@ export interface PersonCreditsResult extends PersonCreditsSlice {
 
 @Injectable()
 export class PersonPageService {
+  private readonly logger = new Logger(PersonPageService.name);
+
   constructor(
     @Inject(PERSON_READ_REPOSITORY)
     private readonly people: IPersonReadRepository,
@@ -56,7 +59,7 @@ export class PersonPageService {
 
   async getPage(tmdbId: number): Promise<PersonPage> {
     const stored = await this.requirePerson(tmdbId);
-    const person = await this.enrichment.refreshForView(stored);
+    const person = await this.refreshOrKeep(stored);
     const today = this.today();
 
     const [groups, comingUp, knownFor] = await Promise.all([
@@ -92,6 +95,17 @@ export class PersonPageService {
     }
     const slice = await this.people.listCredits(person.id, { ...request, group }, today);
     return { group, ...slice };
+  }
+
+  private async refreshOrKeep(stored: Person): Promise<Person> {
+    try {
+      return await this.enrichment.refreshForView(stored);
+    } catch (error) {
+      this.logger.warn(
+        `Serving stored person ${stored.tmdbId}: refresh for view failed: ${errorMessage(error)}`,
+      );
+      return stored;
+    }
   }
 
   private async resolveDefaultGroup(person: Person, today: string): Promise<CreditGroup | null> {
