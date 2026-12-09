@@ -13,8 +13,8 @@ import * as schema from '@/database/schema';
 import {
   type UserNotification,
   type NotificationPayload,
+  type NotificationTrigger,
 } from '@/modules/user-actions/domain/entities/user-notification.entity';
-import { type SubscriptionTrigger } from '@/modules/user-actions/domain/entities/user-subscription.entity';
 import {
   type IUserNotificationRepository,
   type CreateNotificationData,
@@ -266,7 +266,7 @@ export class DrizzleUserNotificationRepository implements IUserNotificationRepos
       userId: row.userId,
       mediaItemId: row.mediaItemId,
       subscriptionId: row.subscriptionId,
-      trigger: row.trigger as SubscriptionTrigger,
+      trigger: row.trigger as NotificationTrigger,
       payload: row.payload as NotificationPayload | null,
       isRead: row.isRead,
       readAt: row.readAt,

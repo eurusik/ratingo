@@ -6,11 +6,11 @@ import { ImageDto } from '@/common/dtos/image.dto';
 import { MediaType } from '@/common/enums/media-type.enum';
 import { SUBSCRIPTION_CONTEXT } from '@/modules/user-actions/domain/constants/subscription.constants';
 import {
-  SUBSCRIPTION_TRIGGER,
+  SUBSCRIBABLE_TRIGGERS,
   type SubscriptionTrigger,
 } from '@/modules/user-actions/domain/entities/user-subscription.entity';
 
-const SUBSCRIPTION_TRIGGER_VALUES = Object.values(SUBSCRIPTION_TRIGGER);
+const SUBSCRIPTION_TRIGGER_VALUES = [...SUBSCRIBABLE_TRIGGERS];
 const SYSTEM_CONTEXTS = Object.values(SUBSCRIPTION_CONTEXT);
 
 /**
