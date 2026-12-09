@@ -113,6 +113,24 @@ export async function getApiErrorCode(error: unknown): Promise<string | null> {
   return null;
 }
 
+const FETCH_FAILURE_MESSAGES = [
+  'Failed to fetch',
+  'NetworkError when attempting to fetch resource.',
+  'Load failed',
+];
+
+export function isTimeoutError(error: unknown): boolean {
+  return error instanceof Error && error.name === 'TimeoutError';
+}
+
+export function isFetchFailure(error: unknown): boolean {
+  return error instanceof TypeError && FETCH_FAILURE_MESSAGES.includes(error.message);
+}
+
+export function isNoResponseError(error: unknown): boolean {
+  return isTimeoutError(error) || isFetchFailure(error);
+}
+
 const NOT_FOUND_STATUS = 404;
 
 export async function isNotFoundError(error: unknown): Promise<boolean> {

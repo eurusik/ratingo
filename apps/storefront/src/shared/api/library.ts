@@ -40,6 +40,8 @@ interface BatchSaveStatuses {
   statuses: Record<string, MediaSaveStatus>;
 }
 
+const SAVE_TIMEOUT_MS = 30_000;
+
 export const libraryApi = {
   async getSaveStatuses(mediaItemIds: readonly string[]): Promise<Record<string, MediaSaveStatus>> {
     const batch = await apiGet<BatchSaveStatuses>('me/saved-items/status/batch', {
@@ -49,16 +51,18 @@ export const libraryApi = {
   },
 
   async save(mediaItemId: string, list: SaveList): Promise<MediaSaveStatus> {
-    const result = await apiPost<SaveResult>(`me/saved-items/${mediaItemId}`, {
-      list,
-      context: 'card',
-    });
+    const result = await apiPost<SaveResult>(
+      `me/saved-items/${mediaItemId}`,
+      { list, context: 'card' },
+      { timeout: SAVE_TIMEOUT_MS },
+    );
     return result.status;
   },
 
   async unsave(mediaItemId: string, list: SaveList): Promise<MediaSaveStatus> {
     const result = await apiDelete<UnsaveResult>(`me/saved-items/${mediaItemId}`, {
       json: { list, context: 'card' },
+      timeout: SAVE_TIMEOUT_MS,
     });
     return result.status;
   },

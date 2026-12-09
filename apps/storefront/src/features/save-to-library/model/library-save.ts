@@ -3,6 +3,7 @@
 import { useCallback } from 'react';
 import { useMutation, useQueryClient, type Mutation } from '@tanstack/react-query';
 import { toast } from '@heroui/react';
+import { isNoResponseError } from '@ratingo/web-core/api';
 import { CALENDAR_QUERY_KEY } from '@/entities/episode';
 import {
   LIBRARY_QUERY_KEY,
@@ -49,18 +50,46 @@ async function targetFor(intent: SaveIntent, before: MediaSaveStatus): Promise<M
   return intent.previous;
 }
 
-async function applyChange({ media, intent }: StatusChange): Promise<AppliedChange> {
-  const statuses = await libraryApi.getSaveStatuses([media.mediaItemId]);
-  const before = statuses[media.mediaItemId] ?? NOT_SAVED;
-  const target = await targetFor(intent, before);
+async function currentStatus(mediaItemId: string): Promise<MediaSaveStatus> {
+  const statuses = await libraryApi.getSaveStatuses([mediaItemId]);
+  return statuses[mediaItemId] ?? NOT_SAVED;
+}
+
+async function applyPlan(
+  mediaItemId: string,
+  before: MediaSaveStatus,
+  target: MediaSaveStatus,
+): Promise<MediaSaveStatus> {
   let after = before;
   for (const { list, action } of planListChanges(before, target)) {
     after =
       action === 'save'
-        ? await libraryApi.save(media.mediaItemId, list)
-        : await libraryApi.unsave(media.mediaItemId, list);
+        ? await libraryApi.save(mediaItemId, list)
+        : await libraryApi.unsave(mediaItemId, list);
   }
-  return { before, after };
+  return after;
+}
+
+async function confirmedByServer(
+  mediaItemId: string,
+  target: MediaSaveStatus,
+): Promise<MediaSaveStatus | null> {
+  const status = await currentStatus(mediaItemId).catch(() => null);
+  if (status === null) return null;
+  return planListChanges(status, target).length === 0 ? status : null;
+}
+
+async function applyChange({ media, intent }: StatusChange): Promise<AppliedChange> {
+  const before = await currentStatus(media.mediaItemId);
+  const target = await targetFor(intent, before);
+  try {
+    return { before, after: await applyPlan(media.mediaItemId, before, target) };
+  } catch (error) {
+    if (!isNoResponseError(error)) throw error;
+    const after = await confirmedByServer(media.mediaItemId, target);
+    if (after === null) throw error;
+    return { before, after };
+  }
 }
 
 function changedForLater({ before, after }: AppliedChange): boolean {
