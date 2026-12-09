@@ -113,7 +113,10 @@ class InMemoryPersonWorkNotifications
     return { claimedEvents: claimed.length, notifications };
   }
 
-  async findTitlesWithUnclaimedEvents(since: Date, limit: number): Promise<PersonWorkTitle[]> {
+  async findNotifiableTitlesWithUnclaimedEvents(
+    since: Date,
+    limit: number,
+  ): Promise<PersonWorkTitle[]> {
     const newestEventByTitle = new Map<string, StoredEvent>();
     for (const event of this.events) {
       if (event.notifiedAt || event.occurredAt < since) continue;
@@ -330,7 +333,9 @@ describe('PersonWorkNotifier', () => {
       const info = jest.spyOn(Logger.prototype, 'log').mockImplementation();
       repository.addEvent('actor-a', ['acting']);
       repository.follow('user-1', 'actor-a');
-      jest.spyOn(repository, 'findTitlesWithUnclaimedEvents').mockResolvedValueOnce([TITLE]);
+      jest
+        .spyOn(repository, 'findNotifiableTitlesWithUnclaimedEvents')
+        .mockResolvedValueOnce([TITLE]);
       repository.markNotNotifiable(TITLE);
 
       await expect(notifier.sweepUnclaimedTitles()).resolves.toBe(0);

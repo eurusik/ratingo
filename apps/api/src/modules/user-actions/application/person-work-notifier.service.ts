@@ -21,6 +21,13 @@ import {
 
 const SKIP_REASON_TITLE_NOT_NOTIFIABLE = 'title is not a ready, eligible catalog title';
 
+interface PersonWorkSweepTally {
+  skippedTitles: number;
+  failedTitles: number;
+  claimedEvents: number;
+  notifications: number;
+}
+
 @Injectable()
 export class PersonWorkNotifier {
   private readonly logger = new Logger(PersonWorkNotifier.name);
@@ -43,41 +50,40 @@ export class PersonWorkNotifier {
   }
 
   async sweepUnclaimedTitles(): Promise<number> {
-    const titles = await this.repository.findTitlesWithUnclaimedEvents(
+    const titles = await this.repository.findNotifiableTitlesWithUnclaimedEvents(
       this.notifyWindowStart(this.clock.now()),
       PERSON_WORK_SWEEP_TITLE_LIMIT,
     );
-    let claimedEvents = 0;
-    let notifications = 0;
-    let skippedTitles = 0;
-    let failedTitles = 0;
+    const tally: PersonWorkSweepTally = {
+      skippedTitles: 0,
+      failedTitles: 0,
+      claimedEvents: 0,
+      notifications: 0,
+    };
     for (const title of titles) {
-      try {
-        const delivery = await this.deliverToFollowers(title);
-        if (!delivery) {
-          skippedTitles++;
-          continue;
-        }
-        claimedEvents += delivery.claimedEvents;
-        notifications += delivery.notifications;
-      } catch (error) {
-        failedTitles++;
-        this.logger.warn({
-          message: 'person-work.sweep.title-failed',
-          ...title,
-          reason: errorMessage(error),
-        });
-      }
+      await this.sweepTitle(title, tally);
     }
-    this.logger.log({
-      message: 'person-work.sweep.finished',
-      titles: titles.length,
-      skippedTitles,
-      failedTitles,
-      claimedEvents,
-      notifications,
-    });
-    return notifications;
+    this.logger.log({ message: 'person-work.sweep.finished', titles: titles.length, ...tally });
+    return tally.notifications;
+  }
+
+  private async sweepTitle(title: PersonWorkTitle, tally: PersonWorkSweepTally): Promise<void> {
+    try {
+      const delivery = await this.deliverToFollowers(title);
+      if (!delivery) {
+        tally.skippedTitles++;
+        return;
+      }
+      tally.claimedEvents += delivery.claimedEvents;
+      tally.notifications += delivery.notifications;
+    } catch (error) {
+      tally.failedTitles++;
+      this.logger.warn({
+        message: 'person-work.sweep.title-failed',
+        ...title,
+        reason: errorMessage(error),
+      });
+    }
   }
 
   private async deliverToFollowers(title: PersonWorkTitle): Promise<PersonWorkDelivery | null> {

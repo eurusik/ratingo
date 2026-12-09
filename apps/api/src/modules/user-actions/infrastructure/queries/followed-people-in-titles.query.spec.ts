@@ -20,7 +20,7 @@ describe('FollowedPeopleInTitlesQuery', () => {
     expect(params).toEqual(expect.arrayContaining(['user-1', 'media-1', 3]));
   });
 
-  it('returns no people for a title whose followed people all came after the event', async () => {
+  it('maps a title without matching followed people to no entry', async () => {
     const { db } = recordingDatabase([[]]);
 
     const people = await new FollowedPeopleInTitlesQuery(db).execute('user-1', ['media-1'], 3);

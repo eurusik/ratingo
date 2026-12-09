@@ -21,7 +21,7 @@ export interface IPersonWorkNotificationRepository {
     mediaItemId: string,
     claim: PersonWorkClaim,
   ): Promise<PersonWorkDelivery>;
-  findTitlesWithUnclaimedEvents(since: Date, limit: number): Promise<PersonWorkTitle[]>;
+  findNotifiableTitlesWithUnclaimedEvents(since: Date, limit: number): Promise<PersonWorkTitle[]>;
   findFollowedPeople(
     userId: string,
     mediaItemIds: string[],
