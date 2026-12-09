@@ -12,6 +12,7 @@ import webRevalidationConfig from '@/config/web-revalidation.config';
 
 import { CatalogModule } from '../catalog/catalog.module';
 import { CatalogPolicyModule } from '../catalog-policy/catalog-policy.module';
+import { PeopleModule } from '../people/people.module';
 import { ProviderModule } from '../provider/provider.module';
 import { ScoreCalculatorModule } from '../shared/score-calculator/score-calculator.module';
 import { StatsModule } from '../stats/stats.module';
@@ -89,6 +90,7 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
   imports: [
     CatalogModule,
     CatalogPolicyModule,
+    PeopleModule,
     ProviderModule,
     TmdbModule,
     TraktModule,

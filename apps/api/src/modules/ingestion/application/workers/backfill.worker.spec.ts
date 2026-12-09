@@ -7,6 +7,8 @@ import { LINK_PENDING_IMPORTS_SWEEP } from '@/modules/user-media/public';
 import { ResolveImportDispatcherPipeline } from '@/modules/user-media/application/pipelines/resolve-import-dispatcher.pipeline';
 import { ResolveImportItemPipeline } from '@/modules/user-media/application/pipelines/resolve-import-item.pipeline';
 import { IngestionJob } from '@/modules/ingestion/ingestion.constants';
+import { PersonStubService, PersonSyncService } from '@/modules/people/public';
+import { PERSON_FETCH_MODE } from '@/modules/shared/contracts';
 import { destroyTraktRateLimiter } from '@/modules/trakt/infrastructure/adapters/base-trakt-http';
 import { BackfillAltTitlesPipeline } from '../pipelines/backfill-alt-titles.pipeline';
 import { BackfillEpisodeDetailsPipeline } from '../pipelines/backfill-episode-details.pipeline';
@@ -26,6 +28,8 @@ describe('BackfillWorker', () => {
   let resolveImportDispatcherPipeline: any;
   let resolveImportItemPipeline: any;
   let linkPendingImportsSweeper: any;
+  let personSync: { syncPerson: jest.Mock };
+  let personStubs: { backfillFromCatalog: jest.Mock };
 
   beforeEach(async () => {
     backfillAltTitlesPipeline = {
@@ -52,6 +56,9 @@ describe('BackfillWorker', () => {
       execute: jest.fn().mockResolvedValue({ linked: 0, timedOut: 0 }),
     };
 
+    personSync = { syncPerson: jest.fn().mockResolvedValue(undefined) };
+    personStubs = { backfillFromCatalog: jest.fn().mockResolvedValue(undefined) };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         BackfillWorker,
@@ -67,6 +74,8 @@ describe('BackfillWorker', () => {
           useValue: resolveImportItemPipeline,
         },
         { provide: LINK_PENDING_IMPORTS_SWEEP, useValue: linkPendingImportsSweeper },
+        { provide: PersonSyncService, useValue: personSync },
+        { provide: PersonStubService, useValue: personStubs },
       ],
     }).compile();
 
@@ -137,6 +146,28 @@ describe('BackfillWorker', () => {
       await worker.process(job);
 
       expect(linkPendingImportsSweeper.execute).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('process - people jobs', () => {
+    it('syncs one person from TMDB in background mode', async () => {
+      const job = {
+        name: IngestionJob.SYNC_PERSON,
+        data: { tmdbId: 17419, reason: 'scheduled' },
+        id: 'sync-person_17419_20261209',
+      } as Job;
+
+      await worker.process(job);
+
+      expect(personSync.syncPerson).toHaveBeenCalledWith(17419, PERSON_FETCH_MODE.BACKGROUND);
+    });
+
+    it('backfills person stubs from stored title credits', async () => {
+      const job = { name: IngestionJob.BACKFILL_PERSON_STUBS, data: {}, id: 'stubs-1' } as Job;
+
+      await worker.process(job);
+
+      expect(personStubs.backfillFromCatalog).toHaveBeenCalledTimes(1);
     });
   });
 
