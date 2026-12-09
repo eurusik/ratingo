@@ -1,0 +1,158 @@
+import type { TmdbPersonResponse } from '../types/tmdb-person.types';
+
+export const TMDB_PERSON_UKRAINIAN_BIO =
+  'Браян Кренстон — американський актор, режисер і сценарист. Світову славу здобув роллю Волтера Вайта в серіалі «Пуститися берега».';
+
+export const TMDB_PERSON_ENGLISH_BIO =
+  'Bryan Cranston is an American actor, director and writer, best known for playing Walter White in Breaking Bad.';
+
+const GENRE = {
+  ACTION: 28,
+  ADVENTURE: 12,
+  COMEDY: 35,
+  CRIME: 80,
+  DRAMA: 18,
+  SCIENCE_FICTION: 878,
+} as const;
+
+export function buildTmdbPersonFixture(
+  overrides: Partial<TmdbPersonResponse> = {},
+): TmdbPersonResponse {
+  return {
+    id: 17419,
+    name: 'Bryan Cranston',
+    imdb_id: 'nm0186505',
+    also_known_as: ['Браян Кренстон', 'ブライアン・クランストン', ''],
+    profile_path: '/7Jahy5LZX2Fo8fGJltMreAI49hC.jpg',
+    known_for_department: 'Acting',
+    biography: TMDB_PERSON_UKRAINIAN_BIO,
+    birthday: '1956-03-07',
+    deathday: null,
+    place_of_birth: 'Hollywood, Los Angeles, California, USA',
+    gender: 2,
+    popularity: 31.457,
+    adult: false,
+    translations: {
+      translations: [
+        {
+          iso_639_1: 'en',
+          iso_3166_1: 'US',
+          name: 'English',
+          english_name: 'English',
+          data: { biography: TMDB_PERSON_ENGLISH_BIO },
+        },
+        {
+          iso_639_1: 'uk',
+          iso_3166_1: 'UA',
+          name: 'Українська',
+          english_name: 'Ukrainian',
+          data: { biography: TMDB_PERSON_UKRAINIAN_BIO },
+        },
+        {
+          iso_639_1: 'de',
+          iso_3166_1: 'DE',
+          name: 'Deutsch',
+          english_name: 'German',
+          data: { biography: '' },
+        },
+      ],
+    },
+    external_ids: {
+      imdb_id: 'nm0186505',
+      facebook_id: 'BryanCranston',
+      instagram_id: 'bryancranston',
+      twitter_id: 'BryanCranston',
+      tiktok_id: '',
+      youtube_id: null,
+      wikidata_id: 'Q23547',
+    },
+    combined_credits: {
+      cast: [
+        {
+          adult: false,
+          genre_ids: [GENRE.SCIENCE_FICTION, GENRE.ACTION, GENRE.ADVENTURE],
+          id: 124905,
+          media_type: 'movie',
+          original_title: 'Godzilla',
+          popularity: 52.1,
+          poster_path: '/eQNqbxbUCRDT0TpAvnoLbBskVHT.jpg',
+          release_date: '2014-05-14',
+          title: 'Ґодзілла',
+          vote_average: 6.2,
+          vote_count: 14020,
+          character: 'Joe Brody',
+          credit_id: '52fe4e5bc3a368e3b8139ac7',
+          order: 1,
+        },
+        {
+          adult: false,
+          genre_ids: [GENRE.DRAMA, GENRE.CRIME],
+          id: 1396,
+          media_type: 'tv',
+          original_name: 'Breaking Bad',
+          popularity: 340.5,
+          poster_path: '/ggFHVNu6YYI5L9pCfOacjizRGt.jpg',
+          first_air_date: '2008-01-20',
+          name: 'Пуститися берега',
+          vote_average: 8.9,
+          vote_count: 13100,
+          character: 'Walter White',
+          credit_id: '52542282760ee313280017f9',
+          episode_count: 62,
+        },
+        {
+          adult: false,
+          genre_ids: [GENRE.COMEDY],
+          id: 2190,
+          media_type: 'tv',
+          original_name: 'Malcolm in the Middle',
+          popularity: 70.2,
+          poster_path: null,
+          first_air_date: '',
+          name: 'Малкольм у центрі уваги',
+          vote_average: 8.0,
+          vote_count: 3000,
+          character: '',
+          credit_id: '525730f1760ee36aaa0b1d3c',
+          episode_count: 151,
+        },
+      ],
+      crew: [
+        {
+          adult: false,
+          genre_ids: [GENRE.DRAMA, GENRE.CRIME],
+          id: 1396,
+          media_type: 'tv',
+          original_name: 'Breaking Bad',
+          popularity: 340.5,
+          poster_path: '/ggFHVNu6YYI5L9pCfOacjizRGt.jpg',
+          first_air_date: '2008-01-20',
+          name: 'Пуститися берега',
+          vote_average: 8.9,
+          vote_count: 13100,
+          credit_id: '5a1b5c2d9251413a4000a3c1',
+          department: 'Directing',
+          job: 'Director',
+          episode_count: 1,
+        },
+        {
+          adult: false,
+          genre_ids: [GENRE.COMEDY, GENRE.DRAMA],
+          id: 17654,
+          media_type: 'movie',
+          original_title: 'Last Chance Harvey',
+          popularity: 9.8,
+          poster_path: '/3dOrmk5HFvZjMKqjBnSbZsBzvWE.jpg',
+          release_date: '2008-12-25',
+          title: 'Останній шанс Гарві',
+          vote_average: 6.4,
+          vote_count: 400,
+          credit_id: '5a1b5c2d9251413a4000a3c2',
+          department: 'Production',
+          job: 'Executive Producer',
+        },
+      ],
+    },
+    ...overrides,
+  };
+}
