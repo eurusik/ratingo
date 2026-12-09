@@ -4,8 +4,8 @@ import { type ImageData } from '@/common/types/media.types';
 import {
   type UserNotification,
   type NotificationPayload,
+  type NotificationTrigger,
 } from '../entities/user-notification.entity';
-import { type SubscriptionTrigger } from '../entities/user-subscription.entity';
 
 /**
  * Injection token for user notification repository.
@@ -18,8 +18,8 @@ export const USER_NOTIFICATION_REPOSITORY = Symbol('USER_NOTIFICATION_REPOSITORY
 export interface CreateNotificationData {
   userId: string;
   mediaItemId: string;
-  subscriptionId: string;
-  trigger: SubscriptionTrigger;
+  subscriptionId: string | null;
+  trigger: NotificationTrigger;
   payload?: NotificationPayload | null;
 }
 

@@ -1,5 +1,6 @@
 import { relations, sql } from 'drizzle-orm';
 import {
+  check,
   pgTable,
   text,
   varchar,
@@ -58,6 +59,9 @@ export const userMediaState = pgTable(
  */
 export const savedItemListEnum = pgEnum('saved_item_list', ['for_later', 'considering']);
 
+const PERSON_NEW_WORK_TRIGGER = 'person_new_work';
+const personNewWorkTriggerSql = sql.raw(`'${PERSON_NEW_WORK_TRIGGER}'`);
+
 /**
  * Subscription trigger types.
  * - release: Movie release notification
@@ -73,6 +77,7 @@ export const subscriptionTriggerEnum = pgEnum('subscription_trigger', [
   'on_streaming',
   'status_changed',
   'premiere',
+  PERSON_NEW_WORK_TRIGGER,
 ]);
 
 /**
@@ -191,6 +196,10 @@ export const userSubscriptions = pgTable(
     mediaTriggerActiveIdx: index('user_subscriptions_media_trigger_active_idx')
       .on(t.mediaItemId, t.trigger)
       .where(sql`${t.isActive} = true`),
+    subscribableTriggerCheck: check(
+      'user_subscriptions_subscribable_trigger_check',
+      sql`${t.trigger}::text <> ${personNewWorkTriggerSql}`,
+    ),
   }),
 );
 
@@ -244,9 +253,9 @@ export const userNotifications = pgTable(
     mediaItemId: uuid('media_item_id')
       .references(() => mediaItems.id, { onDelete: 'cascade' })
       .notNull(),
-    subscriptionId: uuid('subscription_id')
-      .references(() => userSubscriptions.id, { onDelete: 'cascade' })
-      .notNull(),
+    subscriptionId: uuid('subscription_id').references(() => userSubscriptions.id, {
+      onDelete: 'cascade',
+    }),
 
     // What triggered this notification
     trigger: subscriptionTriggerEnum('trigger').notNull(),
@@ -278,6 +287,10 @@ export const userNotifications = pgTable(
       t.mediaItemId,
       t.trigger,
       t.payload,
+    ),
+    subscriptionRequiredCheck: check(
+      'user_notifications_subscription_required_check',
+      sql`${t.subscriptionId} IS NOT NULL OR ${t.trigger}::text = ${personNewWorkTriggerSql}`,
     ),
   }),
 );

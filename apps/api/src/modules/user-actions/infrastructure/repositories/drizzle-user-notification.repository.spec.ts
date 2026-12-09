@@ -161,6 +161,31 @@ describe('DrizzleUserNotificationRepository', () => {
       expect(result?.trigger).toBe('new_season');
     });
 
+    it('maps a person notification without a subscription', async () => {
+      const insertChain = createMockChain([
+        {
+          ...mockNotificationRow,
+          subscriptionId: null,
+          trigger: 'person_new_work',
+          payload: null,
+        },
+      ]);
+      mockDb.insert.mockReturnValue(insertChain);
+
+      const result = await repository.create({
+        userId: 'user-1',
+        mediaItemId: 'media-1',
+        subscriptionId: null,
+        trigger: 'person_new_work',
+      });
+
+      expect(insertChain.values).toHaveBeenCalledWith(
+        expect.objectContaining({ subscriptionId: null, trigger: 'person_new_work' }),
+      );
+      expect(result?.subscriptionId).toBeNull();
+      expect(result?.trigger).toBe('person_new_work');
+    });
+
     it('should return null on duplicate (conflict ignored)', async () => {
       const insertChain = createMockChain([]);
       mockDb.insert.mockReturnValue(insertChain);

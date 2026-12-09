@@ -1,4 +1,11 @@
-import { type SubscriptionTrigger } from './user-subscription.entity';
+import { SUBSCRIPTION_TRIGGER } from './user-subscription.entity';
+
+export const NOTIFICATION_TRIGGER = {
+  ...SUBSCRIPTION_TRIGGER,
+  PERSON_NEW_WORK: 'person_new_work',
+} as const;
+
+export type NotificationTrigger = (typeof NOTIFICATION_TRIGGER)[keyof typeof NOTIFICATION_TRIGGER];
 
 export const NOTIFICATION_RELEASE_KIND = {
   THEATRICAL: 'theatrical',
@@ -29,8 +36,8 @@ export interface UserNotification {
   id: string;
   userId: string;
   mediaItemId: string;
-  subscriptionId: string;
-  trigger: SubscriptionTrigger;
+  subscriptionId: string | null;
+  trigger: NotificationTrigger;
   payload: NotificationPayload | null;
   isRead: boolean;
   readAt: Date | null;

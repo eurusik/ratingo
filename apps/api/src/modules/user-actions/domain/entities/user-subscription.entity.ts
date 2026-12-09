@@ -17,6 +17,10 @@ export const SUBSCRIPTION_TRIGGER = {
 
 export type SubscriptionTrigger = (typeof SUBSCRIPTION_TRIGGER)[keyof typeof SUBSCRIPTION_TRIGGER];
 
+export const SUBSCRIBABLE_TRIGGERS: readonly SubscriptionTrigger[] = Object.freeze(
+  Object.values(SUBSCRIPTION_TRIGGER),
+);
+
 /**
  * Represents a user subscription for notifications.
  */
