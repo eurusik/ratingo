@@ -3,7 +3,12 @@ import {
   CREDIT_GROUP,
   type CreditGroup,
 } from '../../src/modules/people/domain/constants/credit-group';
-import { PERSON_CREDITS_SORT } from '../../src/modules/people/domain/constants/person-page.constants';
+import { KNOWN_FOR_LIMIT } from '../../src/modules/people/domain/constants/known-for.constants';
+import {
+  PERSON_CREDITS_DECADE,
+  PERSON_CREDITS_SORT,
+  PERSON_PAGE_LIMITS,
+} from '../../src/modules/people/domain/constants/person-page.constants';
 import { type Person } from '../../src/modules/people/domain/entities/person';
 import { type PersonCredit } from '../../src/modules/people/domain/entities/person-credit';
 import { isUpcomingCredit } from '../../src/modules/people/domain/policies/upcoming-credit.policy';
@@ -137,7 +142,9 @@ export class InMemoryPersonReadRepository implements IPersonReadRepository {
     today: string,
   ): Promise<PersonCreditsSlice> {
     const decadeStart =
-      filter.decade === undefined ? undefined : Math.floor(filter.decade / 10) * 10;
+      filter.decade === undefined
+        ? undefined
+        : Math.floor(filter.decade / PERSON_CREDITS_DECADE.YEARS) * PERSON_CREDITS_DECADE.YEARS;
     const matching = this.creditsOf(personId)
       .filter((credit) => credit.creditGroups.includes(filter.group))
       .filter((credit) => filter.type === undefined || credit.mediaType === filter.type)
@@ -146,7 +153,7 @@ export class InMemoryPersonReadRepository implements IPersonReadRepository {
           decadeStart === undefined ||
           (credit.releaseDate !== null &&
             credit.releaseDate >= `${decadeStart}-01-01` &&
-            credit.releaseDate < `${decadeStart + 10}-01-01`),
+            credit.releaseDate < `${decadeStart + PERSON_CREDITS_DECADE.YEARS}-01-01`),
       )
       .filter((credit) => !filter.upcoming || isUpcomingCredit(credit, today))
       .sort(compareCredits(filter.sort));
@@ -161,7 +168,7 @@ export class InMemoryPersonReadRepository implements IPersonReadRepository {
     return this.creditsOf(personId)
       .filter((credit) => isUpcomingCredit(credit, today))
       .sort(compareCredits(PERSON_CREDITS_SORT.OLDEST))
-      .slice(0, 6)
+      .slice(0, PERSON_PAGE_LIMITS.COMING_UP)
       .map((credit) => this.toView(credit, today));
   }
 
@@ -169,7 +176,7 @@ export class InMemoryPersonReadRepository implements IPersonReadRepository {
     return this.creditsOf(personId)
       .filter((credit) => credit.knownForRank !== null)
       .sort((a, b) => (a.knownForRank as number) - (b.knownForRank as number))
-      .slice(0, 12)
+      .slice(0, KNOWN_FOR_LIMIT)
       .map((credit) => this.toView(credit, today));
   }
 

@@ -68,20 +68,7 @@ export class PersonPageService {
       this.people.listKnownFor(person.id, today),
     ]);
     const defaultGroup = pickDefaultCreditGroup(person.knownForDepartment, groups);
-    const credits =
-      defaultGroup === null
-        ? EMPTY_SLICE
-        : await this.people.listCredits(
-            person.id,
-            {
-              group: defaultGroup,
-              upcoming: false,
-              sort: PERSON_CREDITS_SORT.NEWEST,
-              limit: PERSON_PAGE_LIMITS.CREDITS_DEFAULT,
-              offset: 0,
-            },
-            today,
-          );
+    const credits = await this.loadFirstCreditsPage(person.id, defaultGroup, today);
 
     return { person, groups, defaultGroup, comingUp, knownFor, credits };
   }
@@ -95,6 +82,27 @@ export class PersonPageService {
     }
     const slice = await this.people.listCredits(person.id, { ...request, group }, today);
     return { group, ...slice };
+  }
+
+  private async loadFirstCreditsPage(
+    personId: string,
+    group: CreditGroup | null,
+    today: string,
+  ): Promise<PersonCreditsSlice> {
+    if (group === null) {
+      return EMPTY_SLICE;
+    }
+    return this.people.listCredits(
+      personId,
+      {
+        group,
+        upcoming: false,
+        sort: PERSON_CREDITS_SORT.NEWEST,
+        limit: PERSON_PAGE_LIMITS.CREDITS_DEFAULT,
+        offset: 0,
+      },
+      today,
+    );
   }
 
   private async refreshOrKeep(stored: Person): Promise<Person> {

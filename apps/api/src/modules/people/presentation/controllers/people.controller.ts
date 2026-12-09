@@ -14,7 +14,11 @@ import { PersonPageService } from '@/modules/people/application/services/person-
 import { PersonCreditsQueryDto } from '../dto/person-credits-query.dto';
 import { PersonParamsDto } from '../dto/person-params.dto';
 import { PersonCreditsResponseDto, PersonPageResponseDto } from '../dto/person-response.dto';
-import { toPersonCreditsResponseDto, toPersonPageResponseDto } from '../mappers/person-page.mapper';
+import {
+  toPersonCreditsRequest,
+  toPersonCreditsResponseDto,
+  toPersonPageResponseDto,
+} from '../mappers/person-page.mapper';
 
 const PERSON_CACHE_CONTROL = 'public, max-age=60, stale-while-revalidate=300';
 
@@ -56,7 +60,7 @@ export class PeopleController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<PersonCreditsResponseDto> {
     const credits = toPersonCreditsResponseDto(
-      await this.personPage.getCredits(params.tmdbId, query),
+      await this.personPage.getCredits(params.tmdbId, toPersonCreditsRequest(query)),
     );
     reply.header('Cache-Control', PERSON_CACHE_CONTROL);
     return credits;

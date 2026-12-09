@@ -1,11 +1,13 @@
 import { MediaType } from '@/common/enums/media-type.enum';
 
 import { CREDIT_GROUP } from '@/modules/people/domain/constants/credit-group';
+import { PersonCreditsQueryDto } from '../dto/person-credits-query.dto';
 import { type Person } from '@/modules/people/domain/entities/person';
 import { type PersonCreditView } from '@/modules/people/domain/types/person-read.types';
 
 import {
   toPersonCreditDto,
+  toPersonCreditsRequest,
   toPersonCreditsResponseDto,
   toPersonPageResponseDto,
   toPersonProfileDto,
@@ -123,5 +125,22 @@ describe('person page mapper', () => {
         hasMore: false,
       }),
     ).toMatchObject({ group: 'writing', hasMore: false, items: [{ tmdbId: 550 }] });
+  });
+
+  it('maps the validated query to a service request with only the known fields', () => {
+    const query = Object.assign(new PersonCreditsQueryDto(), {
+      group: CREDIT_GROUP.WRITING,
+      decade: 2010,
+    });
+
+    expect(toPersonCreditsRequest(query)).toEqual({
+      group: 'writing',
+      type: undefined,
+      decade: 2010,
+      upcoming: false,
+      sort: 'newest',
+      limit: 24,
+      offset: 0,
+    });
   });
 });

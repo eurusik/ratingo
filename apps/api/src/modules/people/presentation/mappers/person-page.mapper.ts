@@ -1,12 +1,14 @@
 import { ImageMapper } from '@/common/mappers/image.mapper';
 import { generateSlug } from '@/common/utils/slug.util';
 import {
+  type PersonCreditsRequest,
   type PersonCreditsResult,
   type PersonPage,
 } from '@/modules/people/application/services/person-page.service';
 import { type Person } from '@/modules/people/domain/entities/person';
 import { type PersonCreditView } from '@/modules/people/domain/types/person-read.types';
 
+import { type PersonCreditsQueryDto } from '../dto/person-credits-query.dto';
 import {
   type PersonCreditDto,
   type PersonCreditsResponseDto,
@@ -71,5 +73,17 @@ export function toPersonCreditsResponseDto(result: PersonCreditsResult): PersonC
     group: result.group,
     items: result.items.map(toPersonCreditDto),
     hasMore: result.hasMore,
+  };
+}
+
+export function toPersonCreditsRequest(query: PersonCreditsQueryDto): PersonCreditsRequest {
+  return {
+    group: query.group,
+    type: query.type,
+    decade: query.decade,
+    upcoming: query.upcoming,
+    sort: query.sort,
+    limit: query.limit,
+    offset: query.offset,
   };
 }

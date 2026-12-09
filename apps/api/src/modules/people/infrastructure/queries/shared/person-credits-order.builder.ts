@@ -6,10 +6,10 @@ import {
   type PersonCreditsSort,
 } from '@/modules/people/domain/constants/person-page.constants';
 
-const UNDATED_LAST = sql`(${schema.personCredits.releaseDate} IS NULL)`;
+export const UNDATED_CREDITS_LAST = sql`(${schema.personCredits.releaseDate} IS NULL)`;
 
 export function buildPersonCreditsOrder(sort: PersonCreditsSort): SQL[] {
-  return [UNDATED_LAST, ...primaryOrder(sort), asc(schema.personCredits.id)];
+  return [UNDATED_CREDITS_LAST, ...primaryOrder(sort), asc(schema.personCredits.id)];
 }
 
 function primaryOrder(sort: PersonCreditsSort): SQL[] {

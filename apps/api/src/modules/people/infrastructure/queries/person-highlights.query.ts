@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 
-import { and, asc, eq, isNotNull, sql } from 'drizzle-orm';
+import { and, asc, eq, isNotNull } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { DATABASE_CONNECTION } from '@/database/database.module';
@@ -12,6 +12,7 @@ import { type PersonCreditView } from '@/modules/people/domain/types/person-read
 import { toPersonCreditView } from '../mappers/person-read.mapper';
 
 import { selectPersonCreditViews } from './shared/person-credit-view.select';
+import { UNDATED_CREDITS_LAST } from './shared/person-credits-order.builder';
 import { upcomingCreditCondition } from './shared/upcoming-credit.condition';
 
 @Injectable()
@@ -25,7 +26,7 @@ export class PersonHighlightsQuery {
     const rows = await selectPersonCreditViews(this.db)
       .where(and(eq(schema.personCredits.personId, personId), upcomingCreditCondition(today)))
       .orderBy(
-        sql`(${schema.personCredits.releaseDate} IS NULL)`,
+        UNDATED_CREDITS_LAST,
         asc(schema.personCredits.releaseDate),
         asc(schema.personCredits.id),
       )
