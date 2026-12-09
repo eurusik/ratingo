@@ -1,3 +1,4 @@
+import { slugifyText } from '@/common/utils/slug.util';
 import type {
   CreditsData,
   CastMember,
@@ -8,6 +9,8 @@ import type {
   CastMember as TmdbCastMember,
   CrewMember as TmdbCrewMember,
 } from '@/modules/shared/contracts';
+
+const PERSON_SLUG_FALLBACK = 'person';
 
 export class CreditsMapper {
   static toDto(credits: Partial<Credits> | null): CreditsData | null {
@@ -44,12 +47,8 @@ export class CreditsMapper {
   }
 
   private static generateSlug(name: string): string | null {
-    const slug = name
-      .toLowerCase()
-      .replace(/[^\w\s-]/g, '') // Remove special chars
-      .trim()
-      .replace(/\s+/g, '-'); // Replace spaces with hyphens
+    if (!name.trim()) return null;
 
-    return slug.length > 0 ? slug : null;
+    return slugifyText(name) || PERSON_SLUG_FALLBACK;
   }
 }

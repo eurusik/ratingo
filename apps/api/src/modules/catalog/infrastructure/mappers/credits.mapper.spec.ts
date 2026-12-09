@@ -56,15 +56,41 @@ describe('CreditsMapper', () => {
     });
   });
 
-  it('should return null slug for non-Latin characters if transliteration is missing', () => {
-    const credits: Credits = {
-      cast: [{ tmdbId: 1, name: 'Джинніфер Ґудвін', order: 0, character: '', profilePath: '' }],
+  const slugOf = (name: string): string | null =>
+    CreditsMapper.toDto({
+      cast: [{ tmdbId: 1, name, order: 0, character: '', profilePath: '' }],
       crew: [],
-    };
+    })?.cast[0].slug ?? null;
 
-    const result = CreditsMapper.toDto(credits);
+  it('should transliterate Ukrainian names into readable slugs', () => {
+    expect(slugOf('Джинніфер Ґудвін')).toBe('dzhynnifer-gudvin');
+    expect(slugOf('Олександр Ярема')).toBe('oleksandr-yarema');
+    expect(slugOf('Ірина Білик')).toBe('iryna-bilyk');
+    expect(slugOf('Ольга Сумська-Щербак')).toBe('olha-sumska-shcherbak');
+  });
 
-    expect(result?.cast[0].slug).toBeNull();
+  it('should strip diacritics instead of dropping the letters', () => {
+    expect(slugOf('Penélope Cruz')).toBe('penelope-cruz');
+    expect(slugOf('Zoë Kravitz')).toBe('zoe-kravitz');
+    expect(slugOf('Björk')).toBe('bjork');
+  });
+
+  it('should keep short names instead of falling back to an id', () => {
+    expect(slugOf('Bo')).toBe('bo');
+    expect(slugOf('50 Cent')).toBe('50-cent');
+  });
+
+  it('should fall back to a neutral slug when no letters survive', () => {
+    expect(slugOf('渡辺 謙')).toBe('person');
+  });
+
+  it('should return null slug for an empty or blank name', () => {
+    expect(slugOf('')).toBeNull();
+    expect(slugOf('   ')).toBeNull();
+  });
+
+  it('should never put the person id into the slug', () => {
+    expect(slugOf('Brad Pitt')).not.toMatch(/tmdb|\d/);
   });
 
   it('should generate slugs correctly handling special characters', () => {
