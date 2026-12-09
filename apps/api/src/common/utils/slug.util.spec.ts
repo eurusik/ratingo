@@ -1,6 +1,17 @@
-import { generateSlug, slugifyText } from './slug.util';
+import { generatePersonSlug, generateSlug, slugifyText } from './slug.util';
 
 describe('slug.util', () => {
+  describe('generatePersonSlug', () => {
+    it('transliterates the name', () => {
+      expect(generatePersonSlug('Ірина Білик')).toBe('iryna-bilyk');
+      expect(generatePersonSlug('Penélope Cruz')).toBe('penelope-cruz');
+    });
+
+    it('falls back to a fixed word when nothing is left of the name', () => {
+      expect(generatePersonSlug('渡辺 謙')).toBe('person');
+    });
+  });
+
   describe('slugifyText', () => {
     it('should transliterate Cyrillic and strip diacritics', () => {
       expect(slugifyText('Ірина Білик')).toBe('iryna-bilyk');

@@ -1,5 +1,5 @@
 import { ImageMapper } from '@/common/mappers/image.mapper';
-import { generateSlug } from '@/common/utils/slug.util';
+import { generatePersonSlug } from '@/common/utils/slug.util';
 import {
   type PersonCreditsRequest,
   type PersonCreditsResult,
@@ -44,7 +44,7 @@ export function toPersonCreditDto({
 export function toPersonProfileDto(person: Person): PersonProfileDto {
   return {
     tmdbId: person.tmdbId,
-    slug: generateSlug(person.name, person.tmdbId),
+    slug: generatePersonSlug(person.name),
     name: person.name,
     profile: ImageMapper.toProfile(person.profilePath),
     biography: person.biography,

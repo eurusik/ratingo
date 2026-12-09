@@ -1,7 +1,7 @@
 import { DEFAULT_PAGE_SIZE } from '@/common/constants';
 import { type OffsetPaginationMeta, type OffsetPaginationQueryDto } from '@/common/dtos';
 import { ImageMapper } from '@/common/mappers/image.mapper';
-import { slugifyText } from '@/common/utils/slug.util';
+import { generatePersonSlug } from '@/common/utils/slug.util';
 import {
   type FollowedPerson,
   type Page,
@@ -48,7 +48,7 @@ export function toUpcomingTitleDto(title: UpcomingTitle): UpcomingTitleDto {
     people: title.people.map((person) => ({
       tmdbId: person.tmdbId,
       name: person.name,
-      slug: slugifyText(person.name),
+      slug: generatePersonSlug(person.name),
       profile: ImageMapper.toProfile(person.profilePath),
       creditGroups: person.creditGroups,
       character: person.character,
@@ -60,7 +60,7 @@ export function toFollowedPersonDto(person: FollowedPerson): FollowedPersonDto {
   return {
     tmdbId: person.tmdbId,
     name: person.name,
-    slug: slugifyText(person.name),
+    slug: generatePersonSlug(person.name),
     profile: ImageMapper.toProfile(person.profilePath),
     followedAt: person.followedAt,
     notifyGroups: person.notifyGroups,

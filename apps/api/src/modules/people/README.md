@@ -39,7 +39,7 @@ All tables are new except two small changes to `user_notifications`.
 - `biography text`, `biography_language text`, `birthday date`, `deathday date`, `place_of_birth text`, `gender smallint`, `popularity double precision`, `is_adult boolean not null default false`, `external_ids jsonb`
 - Sync state: `details_synced_at`, `credits_synced_at`, `baseline_at`, `tmdb_gone_at` (a TMDB 404 is a result, not an error), `sync_fail_count int not null default 0`, `sync_retry_at`, `sync_version smallint not null default 0`
 - `created_at`, `updated_at`
-- No stored slug; it is derived from `name`.
+- No stored slug; it is derived from `name` with `generatePersonSlug` (`common/utils/slug.util.ts`), the same everywhere a person is linked; a name with nothing left after transliteration gives `person`.
 
 `person_credits` (one row per person and title)
 

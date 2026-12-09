@@ -1,4 +1,4 @@
-import { slugifyText } from '@/common/utils/slug.util';
+import { generatePersonSlug } from '@/common/utils/slug.util';
 import type {
   CreditsData,
   CastMember,
@@ -9,8 +9,6 @@ import type {
   CastMember as TmdbCastMember,
   CrewMember as TmdbCrewMember,
 } from '@/modules/shared/contracts';
-
-const PERSON_SLUG_FALLBACK = 'person';
 
 export class CreditsMapper {
   static toDto(credits: Partial<Credits> | null): CreditsData | null {
@@ -49,6 +47,6 @@ export class CreditsMapper {
   private static generateSlug(name: string): string | null {
     if (!name.trim()) return null;
 
-    return slugifyText(name) || PERSON_SLUG_FALLBACK;
+    return generatePersonSlug(name);
   }
 }

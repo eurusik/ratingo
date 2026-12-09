@@ -23,6 +23,12 @@ export function slugifyText(text: string): string {
   });
 }
 
+const PERSON_SLUG_FALLBACK = 'person';
+
+export function generatePersonSlug(name: string): string {
+  return slugifyText(name) || PERSON_SLUG_FALLBACK;
+}
+
 /**
  * Generates a URL-friendly slug from a title.
  * Falls back to tmdb-{id} format if:

@@ -89,8 +89,8 @@ describe('person page mapper', () => {
     expect(dto).not.toHaveProperty('imdbId');
   });
 
-  it('falls back to a tmdb slug when the name has no latin letters', () => {
-    expect(toPersonProfileDto({ ...person, name: '成龙' }).slug).toBe('tmdb-287');
+  it('uses the shared person fallback when nothing is left of the name', () => {
+    expect(toPersonProfileDto({ ...person, name: '成龙' }).slug).toBe('person');
   });
 
   it('hides a biography language that has no biography', () => {
