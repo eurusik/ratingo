@@ -21,6 +21,10 @@ function servedFollowsOf(userId: string): SQL {
   return and(eq(schema.userPersonFollows.userId, userId), eq(schema.people.isAdult, false)) as SQL;
 }
 
+function keepStoredRoles(userId: string): { userId: string } {
+  return { userId };
+}
+
 @Injectable()
 export class DrizzlePersonFollowRepository implements IPersonFollowRepository {
   private readonly logger = new Logger(DrizzlePersonFollowRepository.name);
@@ -65,7 +69,7 @@ export class DrizzlePersonFollowRepository implements IPersonFollowRepository {
           .values({ userId, personId, notifyGroups: notifyGroups ?? null })
           .onConflictDoUpdate({
             target: [schema.userPersonFollows.userId, schema.userPersonFollows.personId],
-            set: notifyGroups === undefined ? { userId } : { notifyGroups },
+            set: notifyGroups === undefined ? keepStoredRoles(userId) : { notifyGroups },
           })
           .returning();
         return {
