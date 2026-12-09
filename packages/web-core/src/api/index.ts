@@ -13,7 +13,10 @@ export {
 export {
   ApiError,
   getApiErrorCode,
+  isFetchFailure,
+  isNoResponseError,
   isNotFoundError,
+  isTimeoutError,
   mapAuthError,
   type ApiErrorDetail,
   type AuthErrorMessages,

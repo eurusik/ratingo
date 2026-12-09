@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { CancelledError, useQueryClient, type QueryKey } from '@tanstack/react-query';
-import { ApiError } from '@ratingo/web-core/api';
+import { ApiError, isFetchFailure, isTimeoutError } from '@ratingo/web-core/api';
 import { track } from './track';
 
 const AREA_SEGMENTS = 2;
@@ -25,17 +25,7 @@ function isAborted(error: unknown): boolean {
 const TIMEOUT_CODE = 'TIMEOUT';
 const NETWORK_CODE = 'NETWORK';
 
-const FETCH_FAILURE_MESSAGES = [
-  'Failed to fetch',
-  'NetworkError when attempting to fetch resource.',
-  'Load failed',
-];
-
 const reported = new WeakSet<object>();
-
-function isFetchFailure(error: unknown): boolean {
-  return error instanceof TypeError && FETCH_FAILURE_MESSAGES.includes(error.message);
-}
 
 function statusOf(error: unknown): number | undefined {
   if (error instanceof ApiError) return error.statusCode;
@@ -48,7 +38,7 @@ function statusOf(error: unknown): number | undefined {
 
 function codeOf(error: unknown): string | undefined {
   if (error instanceof ApiError) return error.code;
-  if (error instanceof Error && error.name === 'TimeoutError') return TIMEOUT_CODE;
+  if (isTimeoutError(error)) return TIMEOUT_CODE;
   if (isFetchFailure(error)) return NETWORK_CODE;
   return undefined;
 }
