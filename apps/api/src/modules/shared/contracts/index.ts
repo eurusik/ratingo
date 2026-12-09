@@ -37,3 +37,12 @@ export type {
   WatchProvidersMap,
 } from './normalized-media';
 export { SAME_AIRING_MAX_GAP_DAYS } from './episode-airing';
+
+export {
+  PERSON_CREDIT_TYPE,
+  PERSON_FETCH_MODE,
+  type NormalizedPerson,
+  type NormalizedPersonCredit,
+  type PersonCreditType,
+  type PersonFetchMode,
+} from './normalized-person';
