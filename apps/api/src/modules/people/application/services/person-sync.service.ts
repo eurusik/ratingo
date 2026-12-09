@@ -66,8 +66,12 @@ export class PersonSyncService {
       if (person === null) {
         return;
       }
-      const failCount = await this.people.incrementSyncFailCount(person.id);
-      const retryAt = new Date(this.clock.now().getTime() + syncRetryDelayMs(failCount));
+      const now = this.clock.now();
+      const failCount = await this.people.recordSyncFailure(person.id, now);
+      if (failCount === null) {
+        return;
+      }
+      const retryAt = new Date(now.getTime() + syncRetryDelayMs(failCount));
       await this.people.markSyncFailed(person.id, retryAt);
       this.logger.debug({ message: 'people.sync.retry_scheduled', tmdbId, failCount, retryAt });
     } catch (error) {
@@ -100,7 +104,11 @@ export class PersonSyncService {
     );
     const storedCredits = await this.credits.findByPerson(person.id);
     const diff = diffPersonCredits(storedCredits, freshCredits);
-    await this.credits.applyDiff(person.id, diff, { syncedAt, isBaseline });
+    await this.credits.applyDiff(person.id, diff, {
+      syncedAt,
+      isBaseline,
+      previousCreditsSyncedAt: person.creditsSyncedAt,
+    });
     this.logger.debug({
       message: 'people.sync.synced',
       tmdbId: person.tmdbId,

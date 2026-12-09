@@ -138,6 +138,37 @@ describe('PersonSyncService', () => {
     expect(credits.appliedDiffs).toEqual([]);
   });
 
+  it('counts one failure per backoff window, however many attempts fail in it', async () => {
+    metadata.answer(TMDB_ID, new Error('TMDB 429'));
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      await expect(service.syncPerson(TMDB_ID, PERSON_FETCH_MODE.BACKGROUND)).rejects.toThrow();
+    }
+
+    expect(people.people.get(TMDB_ID)).toMatchObject({
+      syncFailCount: 1,
+      syncRetryAt: new Date(
+        FIRST_DAY.getTime() + PERSON_SYNC_RETRY_BACKOFF.BASE_MINUTES * MS_PER_MINUTE,
+      ),
+    });
+  });
+
+  it('refuses to apply a diff when the credits were evicted after it was built', async () => {
+    metadata.answer(TMDB_ID, tmdbPersonOf(TMDB_ID, [tmdbCreditOf({ titleTmdbId: 1 })]));
+    await service.syncPerson(TMDB_ID, PERSON_FETCH_MODE.BACKGROUND);
+    now = SECOND_DAY;
+    const findByPerson = credits.findByPerson.bind(credits);
+    jest.spyOn(credits, 'findByPerson').mockImplementationOnce(async (id) => {
+      const stored = await findByPerson(id);
+      people.byId(id).creditsSyncedAt = null;
+      return stored;
+    });
+
+    await expect(service.syncPerson(TMDB_ID, PERSON_FETCH_MODE.BACKGROUND)).rejects.toThrow(
+      'changed while the sync was running',
+    );
+    expect(credits.appliedDiffs).toHaveLength(1);
+  });
+
   it('clears the retry state after a later success', async () => {
     metadata.answer(TMDB_ID, new Error('timeout'));
     await expect(service.syncPerson(TMDB_ID, PERSON_FETCH_MODE.BACKGROUND)).rejects.toThrow();

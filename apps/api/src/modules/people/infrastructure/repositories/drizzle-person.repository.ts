@@ -123,19 +123,24 @@ export class DrizzlePersonRepository implements IPersonRepository {
     return toPerson(row);
   }
 
-  async incrementSyncFailCount(personId: string): Promise<number> {
+  async recordSyncFailure(personId: string, now: Date): Promise<number | null> {
     const rows = await withDbError(
-      'increment person sync fail count',
+      'record person sync failure',
       this.logger,
       () =>
         this.db
           .update(people)
-          .set({ syncFailCount: sql`${people.syncFailCount} + 1`, updatedAt: sql`now()` })
-          .where(eq(people.id, personId))
+          .set({ syncFailCount: sql`${people.syncFailCount} + 1`, updatedAt: now })
+          .where(
+            and(
+              eq(people.id, personId),
+              or(isNull(people.syncRetryAt), lte(people.syncRetryAt, now)),
+            ),
+          )
           .returning({ syncFailCount: people.syncFailCount }),
       { personId },
     );
-    return rows.at(0)?.syncFailCount ?? 0;
+    return rows.at(0)?.syncFailCount ?? null;
   }
 
   async markSyncFailed(personId: string, retryAt: Date): Promise<void> {

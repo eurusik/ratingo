@@ -36,7 +36,7 @@ export class PersonEnrichmentService implements IPersonEnrichmentPort {
       return this.enrichOnce(person);
     }
     if (isRefreshDue(person, this.clock.now())) {
-      await this.enqueueBackgroundSync(person.tmdbId);
+      void this.enqueueBackgroundSync(person.tmdbId);
     }
     return person;
   }
@@ -63,7 +63,7 @@ export class PersonEnrichmentService implements IPersonEnrichmentPort {
         tmdbId: stub.tmdbId,
         reason: errorMessage(error),
       });
-      await this.enqueueBackgroundSync(stub.tmdbId);
+      void this.enqueueBackgroundSync(stub.tmdbId);
       return stub;
     }
   }

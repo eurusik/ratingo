@@ -10,7 +10,10 @@ import { type Person, type PersonStub } from '../domain/entities/person';
 import { type PersonCredit } from '../domain/entities/person-credit';
 import { type PersonCreditDiff } from '../domain/policies/person-credit-diff.policy';
 import { type IPersonMetadataPort } from '../domain/ports/person-metadata.port';
-import { type IPersonCreditRepository } from '../domain/repositories/person-credit.repository.interface';
+import {
+  type CreditDiffApplication,
+  type IPersonCreditRepository,
+} from '../domain/repositories/person-credit.repository.interface';
 import {
   type FollowedPeopleDueQuery,
   type IPersonRepository,
@@ -58,7 +61,8 @@ export class InMemoryPersonRepository implements IPersonRepository {
   readonly people = new Map<number, StoredPerson>();
 
   findByTmdbId(tmdbId: number): Promise<Person | null> {
-    return Promise.resolve(this.people.get(tmdbId) ?? null);
+    const stored = this.people.get(tmdbId);
+    return Promise.resolve(stored === undefined ? null : { ...stored });
   }
 
   upsertStubs(stubs: PersonStub[]): Promise<void> {
@@ -83,11 +87,14 @@ export class InMemoryPersonRepository implements IPersonRepository {
       syncRetryAt: null,
     };
     this.people.set(details.tmdbId, saved);
-    return Promise.resolve(saved);
+    return Promise.resolve({ ...saved });
   }
 
-  incrementSyncFailCount(personId: string): Promise<number> {
+  recordSyncFailure(personId: string, now: Date): Promise<number | null> {
     const person = this.byId(personId);
+    if (person.syncRetryAt !== null && person.syncRetryAt > now) {
+      return Promise.resolve(null);
+    }
     person.syncFailCount += 1;
     return Promise.resolve(person.syncFailCount);
   }
@@ -110,15 +117,18 @@ export class InMemoryPersonRepository implements IPersonRepository {
     return Promise.resolve(0);
   }
 
-  setCreditsSynced(personId: string, syncedAt: Date, isBaseline: boolean): void {
+  setCreditsSynced(personId: string, application: CreditDiffApplication): void {
     const person = this.byId(personId);
-    person.creditsSyncedAt = syncedAt;
-    if (isBaseline) {
-      person.baselineAt = syncedAt;
+    if (person.creditsSyncedAt?.getTime() !== application.previousCreditsSyncedAt?.getTime()) {
+      throw new Error('Person credits changed while the sync was running');
+    }
+    person.creditsSyncedAt = application.syncedAt;
+    if (application.isBaseline) {
+      person.baselineAt = application.syncedAt;
     }
   }
 
-  private byId(personId: string): StoredPerson {
+  byId(personId: string): StoredPerson {
     const person = [...this.people.values()].find(({ id }) => id === personId);
     if (person === undefined) {
       throw new Error(`No person ${personId}`);
@@ -141,8 +151,9 @@ export class InMemoryPersonCreditRepository implements IPersonCreditRepository {
   applyDiff(
     personId: string,
     diff: PersonCreditDiff,
-    options: { syncedAt: Date; isBaseline: boolean },
+    application: CreditDiffApplication,
   ): Promise<void> {
+    this.people.setCreditsSynced(personId, application);
     this.appliedDiffs.push(diff);
     const byKey = new Map(
       (this.credits.get(personId) ?? []).map((credit) => [personCreditKeyOf(credit), credit]),
@@ -156,11 +167,10 @@ export class InMemoryPersonCreditRepository implements IPersonCreditRepository {
     for (const credit of diff.inserts) {
       byKey.set(personCreditKeyOf(credit), {
         ...credit,
-        isBaseline: options.isBaseline || credit.isBaseline,
+        isBaseline: application.isBaseline || credit.isBaseline,
       });
     }
     this.credits.set(personId, [...byKey.values()]);
-    this.people.setCreditsSynced(personId, options.syncedAt, options.isBaseline);
     return Promise.resolve();
   }
 

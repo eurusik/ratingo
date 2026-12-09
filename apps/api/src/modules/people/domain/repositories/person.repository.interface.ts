@@ -16,7 +16,7 @@ export interface IPersonRepository {
   findByTmdbId(tmdbId: number): Promise<Person | null>;
   upsertStubs(stubs: PersonStub[]): Promise<void>;
   saveDetails(details: PersonDetails, syncedAt: Date): Promise<Person>;
-  incrementSyncFailCount(personId: string): Promise<number>;
+  recordSyncFailure(personId: string, now: Date): Promise<number | null>;
   markSyncFailed(personId: string, retryAt: Date): Promise<void>;
   markGone(personId: string, at: Date): Promise<void>;
   findFollowedDueForSync(query: FollowedPeopleDueQuery): Promise<number[]>;

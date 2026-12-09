@@ -1,6 +1,7 @@
 import { type SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 
+import { ErrorCode } from '@/common/enums/error-code.enum';
 import { MediaType } from '@/common/enums/media-type.enum';
 import { DatabaseException } from '@/common/exceptions/database.exception';
 import { utcDateFromDayId } from '@/common/utils/date.util';
@@ -11,6 +12,7 @@ import { drizzleChain } from '@/modules/people/testing/drizzle-chain.testing';
 import { DrizzlePersonCreditRepository } from './drizzle-person-credit.repository';
 
 const NOW = utcDateFromDayId('20261209');
+const PREVIOUS_SYNC = utcDateFromDayId('20261208');
 const dialect = new PgDialect();
 
 const credit: PersonCredit = {
@@ -33,10 +35,10 @@ const credit: PersonCredit = {
   isBaseline: false,
 };
 
-function transactionalDb() {
+function transactionalDb(claimed: unknown[] = [{ id: 'p-1' }]) {
   const deleteChain = drizzleChain();
   const insertChain = drizzleChain();
-  const updateChain = drizzleChain();
+  const updateChain = drizzleChain(claimed);
   const tx = {
     delete: deleteChain.delete,
     insert: insertChain.insert,
@@ -67,10 +69,13 @@ describe('DrizzlePersonCreditRepository', () => {
     await new DrizzlePersonCreditRepository(db as never).applyDiff(
       'p-1',
       { inserts: [credit], updates: [], deletes: [] },
-      { syncedAt: NOW, isBaseline: true },
+      { syncedAt: NOW, isBaseline: true, previousCreditsSyncedAt: null },
     );
 
     expect(db.transaction).toHaveBeenCalledTimes(1);
+    expect(dialect.sqlToQuery(updateChain.where.mock.calls[0][0] as SQL).sql).toContain(
+      '"credits_synced_at" is null',
+    );
     expect(deleteChain.delete).not.toHaveBeenCalled();
     expect(insertChain.values).toHaveBeenCalledWith([
       expect.objectContaining({ personId: 'p-1', titleTmdbId: 550, isBaseline: true }),
@@ -93,17 +98,33 @@ describe('DrizzlePersonCreditRepository', () => {
         updates: [{ ...credit, title: 'Fight Club (1999)', isBaseline: true }],
         deletes: [{ mediaType: MediaType.SHOW, titleTmdbId: 1399 }],
       },
-      { syncedAt: NOW, isBaseline: false },
+      { syncedAt: NOW, isBaseline: false, previousCreditsSyncedAt: PREVIOUS_SYNC },
     );
 
     const deleted = dialect.sqlToQuery(deleteChain.where.mock.calls[0][0] as SQL);
     expect(deleted.params).toEqual(expect.arrayContaining(['p-1', MediaType.SHOW, 1399]));
     expect(insertChain.insert).not.toHaveBeenCalled();
+    expect(updateChain.set).toHaveBeenNthCalledWith(1, { creditsSyncedAt: NOW, updatedAt: NOW });
+    expect(dialect.sqlToQuery(updateChain.where.mock.calls[0][0] as SQL).params).toContain(
+      PREVIOUS_SYNC.toISOString(),
+    );
     expect(updateChain.set).toHaveBeenNthCalledWith(
-      1,
+      2,
       expect.objectContaining({ title: 'Fight Club (1999)', isBaseline: true }),
     );
-    expect(updateChain.set).toHaveBeenLastCalledWith({ creditsSyncedAt: NOW, updatedAt: NOW });
+  });
+
+  it('rolls back with a conflict when the credits changed since the diff was built', async () => {
+    const { db, insertChain } = transactionalDb([]);
+
+    await expect(
+      new DrizzlePersonCreditRepository(db as never).applyDiff(
+        'p-1',
+        { inserts: [credit], updates: [], deletes: [] },
+        { syncedAt: NOW, isBaseline: false, previousCreditsSyncedAt: PREVIOUS_SYNC },
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.RESOURCE_CONFLICT });
+    expect(insertChain.insert).not.toHaveBeenCalled();
   });
 
   it('evicts credits of unfollowed people and resets their sync markers', async () => {
@@ -131,7 +152,7 @@ describe('DrizzlePersonCreditRepository', () => {
       new DrizzlePersonCreditRepository(db as never).applyDiff(
         'p-1',
         { inserts: [], updates: [], deletes: [] },
-        { syncedAt: NOW, isBaseline: false },
+        { syncedAt: NOW, isBaseline: false, previousCreditsSyncedAt: null },
       ),
     ).rejects.toBeInstanceOf(DatabaseException);
   });

@@ -130,17 +130,29 @@ describe('DrizzlePersonRepository', () => {
     expect(toSql(set.biographyLanguage).sql).toContain('WHEN excluded.biography IS NULL');
   });
 
-  it('increments the fail count atomically and returns it', async () => {
+  it('counts a failure atomically outside a pending backoff and returns the count', async () => {
     const chain = drizzleChain([{ syncFailCount: 3 }]);
 
-    const failCount = await repositoryWith({ update: chain.update }).incrementSyncFailCount(
+    const failCount = await repositoryWith({ update: chain.update }).recordSyncFailure(
       'person-1',
+      NOW,
     );
 
     expect(failCount).toBe(3);
     expect(toSql(chain.set.mock.calls[0][0].syncFailCount).sql).toBe(
       '"people"."sync_fail_count" + 1',
     );
+    expect(toSql(chain.where.mock.calls[0][0]).sql).toContain(
+      '"sync_retry_at" is null or "people"."sync_retry_at" <=',
+    );
+  });
+
+  it('counts nothing while a retry is already scheduled', async () => {
+    const chain = drizzleChain([]);
+
+    await expect(
+      repositoryWith({ update: chain.update }).recordSyncFailure('person-1', NOW),
+    ).resolves.toBeNull();
   });
 
   it('selects followed people due for sync, never synced first', async () => {

@@ -1,14 +1,17 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, asc, eq, or, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, or, sql } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
+import { ErrorCode } from '@/common/enums/error-code.enum';
+import { AppException } from '@/common/exceptions/app.exception';
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
 import { type PersonCredit } from '@/modules/people/domain/entities/person-credit';
 import { type PersonCreditDiff } from '@/modules/people/domain/policies/person-credit-diff.policy';
 import {
+  type CreditDiffApplication,
   type IPersonCreditRepository,
   type UnfollowedCreditsEviction,
 } from '@/modules/people/domain/repositories/person-credit.repository.interface';
@@ -64,24 +67,17 @@ export class DrizzlePersonCreditRepository implements IPersonCreditRepository {
   async applyDiff(
     personId: string,
     diff: PersonCreditDiff,
-    options: { syncedAt: Date; isBaseline: boolean },
+    application: CreditDiffApplication,
   ): Promise<void> {
     await withDbError(
       'apply person credit diff',
       this.logger,
       () =>
         this.db.transaction(async (tx) => {
+          await this.claimCreditsSync(tx, personId, application);
           await this.deleteCredits(tx, personId, diff.deletes);
-          await this.insertCredits(tx, personId, diff.inserts, options.isBaseline);
+          await this.insertCredits(tx, personId, diff.inserts, application.isBaseline);
           await this.updateCredits(tx, personId, diff.updates);
-          await tx
-            .update(people)
-            .set({
-              creditsSyncedAt: options.syncedAt,
-              ...(options.isBaseline ? { baselineAt: options.syncedAt } : {}),
-              updatedAt: options.syncedAt,
-            })
-            .where(eq(people.id, personId));
         }),
       {
         personId,
@@ -117,6 +113,37 @@ export class DrizzlePersonCreditRepository implements IPersonCreditRepository {
       `),
     );
     return rows.length;
+  }
+
+  private async claimCreditsSync(
+    tx: Transaction,
+    personId: string,
+    { syncedAt, isBaseline, previousCreditsSyncedAt }: CreditDiffApplication,
+  ): Promise<void> {
+    const claimed = await tx
+      .update(people)
+      .set({
+        creditsSyncedAt: syncedAt,
+        ...(isBaseline ? { baselineAt: syncedAt } : {}),
+        updatedAt: syncedAt,
+      })
+      .where(
+        and(
+          eq(people.id, personId),
+          previousCreditsSyncedAt === null
+            ? isNull(people.creditsSyncedAt)
+            : eq(people.creditsSyncedAt, previousCreditsSyncedAt),
+        ),
+      )
+      .returning({ id: people.id });
+    if (claimed.length === 0) {
+      throw new AppException(
+        ErrorCode.RESOURCE_CONFLICT,
+        'Person credits changed while the sync was running',
+        HttpStatus.CONFLICT,
+        { personId },
+      );
+    }
   }
 
   private async deleteCredits(
