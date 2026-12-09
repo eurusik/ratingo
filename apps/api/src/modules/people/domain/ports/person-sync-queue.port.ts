@@ -6,6 +6,11 @@ export const PERSON_SYNC_REASON = {
 
 export type PersonSyncReason = (typeof PERSON_SYNC_REASON)[keyof typeof PERSON_SYNC_REASON];
 
+export interface SyncPersonJobData {
+  tmdbId: number;
+  reason: PersonSyncReason;
+}
+
 export interface IPersonSyncQueuePort {
   enqueueSync(tmdbId: number, reason: PersonSyncReason): Promise<void>;
 }
