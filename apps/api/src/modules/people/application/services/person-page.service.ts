@@ -1,0 +1,115 @@
+import { Inject, Injectable } from '@nestjs/common';
+
+import { ErrorCode } from '@/common/enums/error-code.enum';
+import { NotFoundException } from '@/common/exceptions';
+import { type CreditGroup } from '@/modules/people/domain/constants/credit-group';
+import {
+  PERSON_PAGE_LIMITS,
+  PERSON_CREDITS_SORT,
+} from '@/modules/people/domain/constants/person-page.constants';
+import { type Person } from '@/modules/people/domain/entities/person';
+import { pickDefaultCreditGroup } from '@/modules/people/domain/policies/default-credit-group.policy';
+import {
+  PERSON_ENRICHMENT_PORT,
+  type IPersonEnrichmentPort,
+} from '@/modules/people/domain/ports/person-enrichment.port';
+import {
+  PERSON_READ_REPOSITORY,
+  type IPersonReadRepository,
+} from '@/modules/people/domain/repositories/person-read.repository.interface';
+import {
+  type PersonCreditsFilter,
+  type PersonCreditsSlice,
+  type PersonCreditView,
+  type PersonGroupSummary,
+} from '@/modules/people/domain/types/person-read.types';
+import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
+
+const ISO_DAY_LENGTH = 10;
+const EMPTY_SLICE: PersonCreditsSlice = { items: [], hasMore: false };
+
+export interface PersonPage {
+  person: Person;
+  groups: PersonGroupSummary[];
+  defaultGroup: CreditGroup | null;
+  comingUp: PersonCreditView[];
+  knownFor: PersonCreditView[];
+  credits: PersonCreditsSlice;
+}
+
+export type PersonCreditsRequest = Omit<PersonCreditsFilter, 'group'> & { group?: CreditGroup };
+
+export interface PersonCreditsResult extends PersonCreditsSlice {
+  group: CreditGroup | null;
+}
+
+@Injectable()
+export class PersonPageService {
+  constructor(
+    @Inject(PERSON_READ_REPOSITORY)
+    private readonly people: IPersonReadRepository,
+    @Inject(PERSON_ENRICHMENT_PORT)
+    private readonly enrichment: IPersonEnrichmentPort,
+    @Inject(CLOCK_PORT)
+    private readonly clock: IClockPort,
+  ) {}
+
+  async getPage(tmdbId: number): Promise<PersonPage> {
+    const stored = await this.requirePerson(tmdbId);
+    const person = await this.enrichment.refreshForView(stored);
+    const today = this.today();
+
+    const [groups, comingUp, knownFor] = await Promise.all([
+      this.people.listGroupSummaries(person.id, today),
+      this.people.listComingUp(person.id, today),
+      this.people.listKnownFor(person.id, today),
+    ]);
+    const defaultGroup = pickDefaultCreditGroup(person.knownForDepartment, groups);
+    const credits =
+      defaultGroup === null
+        ? EMPTY_SLICE
+        : await this.people.listCredits(
+            person.id,
+            {
+              group: defaultGroup,
+              upcoming: false,
+              sort: PERSON_CREDITS_SORT.NEWEST,
+              limit: PERSON_PAGE_LIMITS.CREDITS_DEFAULT,
+              offset: 0,
+            },
+            today,
+          );
+
+    return { person, groups, defaultGroup, comingUp, knownFor, credits };
+  }
+
+  async getCredits(tmdbId: number, request: PersonCreditsRequest): Promise<PersonCreditsResult> {
+    const person = await this.requirePerson(tmdbId);
+    const today = this.today();
+    const group = request.group ?? (await this.resolveDefaultGroup(person, today));
+    if (group === null) {
+      return { group, ...EMPTY_SLICE };
+    }
+    const slice = await this.people.listCredits(person.id, { ...request, group }, today);
+    return { group, ...slice };
+  }
+
+  private async resolveDefaultGroup(person: Person, today: string): Promise<CreditGroup | null> {
+    const groups = await this.people.listGroupSummaries(person.id, today);
+    return pickDefaultCreditGroup(person.knownForDepartment, groups);
+  }
+
+  private async requirePerson(tmdbId: number): Promise<Person> {
+    const person = await this.people.findByTmdbId(tmdbId);
+    if (person === null) {
+      throw new NotFoundException(ErrorCode.PERSON_NOT_FOUND, `Person ${tmdbId} not found`, {
+        tmdbId,
+      });
+    }
+    return person;
+  }
+
+  private today(): string {
+    return this.clock.now().toISOString().slice(0, ISO_DAY_LENGTH);
+  }
+}
