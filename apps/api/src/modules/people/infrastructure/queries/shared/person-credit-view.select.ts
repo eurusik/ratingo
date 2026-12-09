@@ -1,8 +1,9 @@
-import { eq, and, isNull, sql } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
-import { IngestionStatus } from '@/common/enums/ingestion-status.enum';
 import * as schema from '@/database/schema';
+
+import { catalogTitleStatus, readyCatalogTitleOfCredit } from './catalog-title.conditions';
 
 export const personCreditViewFields = {
   mediaType: schema.personCredits.mediaType,
@@ -24,7 +25,7 @@ export const personCreditViewFields = {
   isBaseline: schema.personCredits.isBaseline,
   mediaItemId: schema.mediaItems.id,
   mediaSlug: schema.mediaItems.slug,
-  titleStatus: sql<string | null>`coalesce(${schema.movies.status}, ${schema.shows.status})`,
+  titleStatus: catalogTitleStatus,
   ratingoScore: schema.mediaStats.ratingoScore,
   qualityScore: schema.mediaStats.qualityScore,
   popularityScore: schema.mediaStats.popularityScore,
@@ -38,15 +39,7 @@ export function selectPersonCreditViews(db: PostgresJsDatabase<typeof schema>) {
   return db
     .select(personCreditViewFields)
     .from(schema.personCredits)
-    .leftJoin(
-      schema.mediaItems,
-      and(
-        eq(schema.mediaItems.type, schema.personCredits.mediaType),
-        eq(schema.mediaItems.tmdbId, schema.personCredits.titleTmdbId),
-        isNull(schema.mediaItems.deletedAt),
-        eq(schema.mediaItems.ingestionStatus, IngestionStatus.READY),
-      ),
-    )
+    .leftJoin(schema.mediaItems, readyCatalogTitleOfCredit(schema.personCredits))
     .leftJoin(schema.mediaStats, eq(schema.mediaStats.mediaItemId, schema.mediaItems.id))
     .leftJoin(schema.movies, eq(schema.movies.mediaItemId, schema.mediaItems.id))
     .leftJoin(schema.shows, eq(schema.shows.mediaItemId, schema.mediaItems.id));

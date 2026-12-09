@@ -12,6 +12,7 @@ import { LIBRARY_STATE } from '../../src/modules/people/domain/constants/person-
 import { PERSON_SYNC_QUEUE_PORT } from '../../src/modules/people/domain/ports/person-sync-queue.port';
 import { PERSON_FOLLOW_REPOSITORY } from '../../src/modules/people/domain/repositories/person-follow.repository.interface';
 import { PERSON_LIBRARY_REPOSITORY } from '../../src/modules/people/domain/repositories/person-library.repository.interface';
+import { CLOCK_PORT } from '../../src/modules/shared/clock';
 import { PeopleModule } from '../../src/modules/people/people.module';
 import { USERS_REPOSITORY } from '../../src/modules/users/domain/repositories/users.repository.interface';
 import { createE2eApp, createE2eTestingModule } from '../support/e2e-testing-module';
@@ -62,6 +63,8 @@ const fresh: SeedPerson = {
   baselineAt: null,
 };
 
+const NOW = new Date('2026-12-09T12:00:00.000Z');
+
 describe('Me people e2e', () => {
   let app: INestApplication;
   let makeToken: (userId: string) => Promise<string>;
@@ -84,6 +87,8 @@ describe('Me people e2e', () => {
       .useValue(new InMemoryPersonFollowRepository(store))
       .overrideProvider(PERSON_LIBRARY_REPOSITORY)
       .useValue(new InMemoryPersonLibraryRepository(store))
+      .overrideProvider(CLOCK_PORT)
+      .useValue({ now: () => NOW })
       .compile();
     app = await createE2eApp(moduleFixture);
     const config = app.get(ConfigService);
@@ -448,6 +453,28 @@ describe('Me people e2e', () => {
       });
     });
 
+    it('skips a catalog title that the active policy marks ineligible and keeps it in inCatalog', async () => {
+      seedLibrary();
+      store.addCatalogTitle(MediaType.MOVIE, 4, {}, { isEligible: false });
+      const token = await makeToken('user-1');
+
+      const res = await authed('get', '/100/progress', token).expect(200);
+
+      expect(res.body.data.nextToWatch).toMatchObject({ tmdbId: 3, mediaType: 'show' });
+      expect(res.body.data.groups[0]).toMatchObject({ group: 'acting', inCatalog: 4 });
+    });
+
+    it('has no next title when every unseen candidate is ineligible', async () => {
+      seedLibrary();
+      store.addCatalogTitle(MediaType.MOVIE, 4, {}, { isEligible: false });
+      store.addCatalogTitle(MediaType.SHOW, 3, {}, { isEligible: false });
+      const token = await makeToken('user-1');
+
+      const res = await authed('get', '/100/progress', token).expect(200);
+
+      expect(res.body.data.nextToWatch).toBeNull();
+    });
+
     it("does not count another user's library", async () => {
       seedLibrary();
       const token = await makeToken('user-2');
@@ -576,6 +603,67 @@ describe('Me people e2e', () => {
 
       expect(res.body.data.data.map((t: { tmdbId: number }) => t.tmdbId)).toEqual([10]);
       expect(res.body.data.meta).toMatchObject({ total: 3, count: 1, hasMore: true });
+    });
+
+    describe('one rule with the person page', () => {
+      const credit = (
+        titleTmdbId: number,
+        title: string,
+        releaseDate: string | null,
+        isBaseline: boolean,
+      ) => ({
+        mediaType: MediaType.MOVIE,
+        titleTmdbId,
+        creditGroups: [CREDIT_GROUP.ACTING],
+        title,
+        releaseDate,
+        isBaseline,
+      });
+
+      const seedRuleCredits = () => {
+        store.addPerson(ann, [
+          credit(30, 'Releases today', '2026-12-09', false),
+          credit(31, 'Releases tomorrow', '2026-12-10', false),
+          credit(32, 'Undated baseline', null, true),
+          credit(33, 'Undated new', null, false),
+          credit(34, 'Undated baseline pre-release', null, true),
+          credit(35, 'Undated baseline released', null, true),
+        ]);
+        store.addCatalogTitle(MediaType.MOVIE, 34, {}, { status: 'In Production' });
+        store.addCatalogTitle(MediaType.MOVIE, 35, {}, { status: 'Released' });
+      };
+
+      it('lists a title releasing today as released, an undated baseline credit as not upcoming and a pre-release one as upcoming', async () => {
+        seedRuleCredits();
+        const token = await makeToken('user-1');
+        await authed('put', '/100/follow', token).send({}).expect(200);
+
+        const res = await authed('get', '/upcoming', token).expect(200);
+
+        expect(res.body.data.data.map((t: { title: string }) => t.title)).toEqual([
+          'Releases tomorrow',
+          'Undated new',
+          'Undated baseline pre-release',
+        ]);
+      });
+
+      it('takes the next upcoming title of the list from the same rule', async () => {
+        store.addPerson(ann, [
+          credit(30, 'Releases today', '2026-12-09', false),
+          credit(32, 'Undated baseline', null, true),
+          credit(34, 'Undated baseline pre-release', null, true),
+        ]);
+        store.addCatalogTitle(MediaType.MOVIE, 34, {}, { status: 'In Production' });
+        const token = await makeToken('user-1');
+        await authed('put', '/100/follow', token).send({}).expect(200);
+
+        const res = await authed('get', '', token).expect(200);
+
+        expect(res.body.data.data[0].nextUpcoming).toMatchObject({
+          tmdbId: 34,
+          releaseDate: null,
+        });
+      });
     });
 
     it('is empty for a user who follows nobody', async () => {

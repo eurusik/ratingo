@@ -54,7 +54,7 @@ describe('buildEventFeed', () => {
           occurredAt: at('20261206'),
         }),
       ],
-      { since: null, limit: 10 },
+      { since: null, limit: 10, offset: 0 },
     );
 
     expect(feed.hasMore).toBe(false);
@@ -75,7 +75,7 @@ describe('buildEventFeed', () => {
         }),
         candidate({ personTmdbId: 200, occurredAt: at('20261204'), releaseDate: null }),
       ],
-      { since: null, limit: 10 },
+      { since: null, limit: 10, offset: 0 },
     );
 
     expect(feed.items[0]).toMatchObject({ releaseDate: '2027-02-01', titleStatus: 'Planned' });
@@ -88,7 +88,7 @@ describe('buildEventFeed', () => {
         candidate({ titleTmdbId: 2, occurredAt: at('20261203') }),
         candidate({ titleTmdbId: 3, occurredAt: at('20261207') }),
       ],
-      { since: at('20261203'), limit: 10 },
+      { since: at('20261203'), limit: 10, offset: 0 },
     );
 
     expect(feed.items.map((item) => item.titleTmdbId)).toEqual([3]);
@@ -105,7 +105,7 @@ describe('buildEventFeed', () => {
         }),
         candidate({ titleTmdbId: 3, personIsAdult: true }),
       ],
-      { since: null, limit: 10 },
+      { since: null, limit: 10, offset: 0 },
     );
 
     expect(feed.items.map((item) => item.titleTmdbId)).toEqual([2]);
@@ -117,7 +117,7 @@ describe('buildEventFeed', () => {
         candidate({ mediaType: MediaType.MOVIE, titleTmdbId: 5 }),
         candidate({ mediaType: MediaType.SHOW, titleTmdbId: 5 }),
       ],
-      { since: null, limit: 1 },
+      { since: null, limit: 1, offset: 0 },
     );
 
     expect(feed.items).toHaveLength(1);
@@ -149,7 +149,7 @@ describe('buildEventFeed', () => {
         (rows, since, limit) => {
           const feed = buildEventFeed(
             rows.map((row) => candidate(row)),
-            { since, limit },
+            { since, limit, offset: 0 },
           );
           const keys = feed.items.map((item) => `${item.mediaType}_${item.titleTmdbId}`);
           expect(new Set(keys).size).toBe(keys.length);

@@ -13,15 +13,28 @@ import {
   type PersonEventFeedResponseDto,
 } from '../dto/person-event-feed.dto';
 
+import { toOffsetPaginationMeta } from './pagination-meta.mapper';
+
 export function toEventFeedQuery(query: PersonEventFeedQueryDto): EventFeedQuery {
   return {
     since: query.since === undefined ? null : new Date(query.since),
     limit: query.limit ?? EVENT_FEED_DEFAULT_LIMIT,
+    offset: query.offset ?? 0,
   };
 }
 
-export function toEventFeedResponseDto(feed: EventFeed): PersonEventFeedResponseDto {
-  return { items: feed.items.map(toEventFeedItemDto), hasMore: feed.hasMore };
+export function toEventFeedResponseDto(
+  feed: EventFeed,
+  query: EventFeedQuery,
+): PersonEventFeedResponseDto {
+  return {
+    data: feed.items.map(toEventFeedItemDto),
+    meta: toOffsetPaginationMeta(query, {
+      count: feed.items.length,
+      total: feed.total,
+      hasMore: feed.hasMore,
+    }),
+  };
 }
 
 function toEventFeedItemDto(item: EventFeedItem): PersonEventFeedItemDto {

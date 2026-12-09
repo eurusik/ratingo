@@ -254,7 +254,14 @@ describe('PersonPageService', () => {
         group: null,
         items: [],
         hasMore: false,
+        isStub: true,
       });
+    });
+
+    it('reports a synced person as not a stub', async () => {
+      const { service } = setup(person({ detailsSyncedAt: new Date('2026-12-01T00:00:00Z') }));
+
+      expect((await service.getCredits(287, request)).isStub).toBe(false);
     });
   });
 });

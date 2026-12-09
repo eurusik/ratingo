@@ -117,14 +117,22 @@ describe('person page mapper', () => {
     expect(dto.groups).toHaveLength(1);
   });
 
+  it('marks a person whose details were never synced as a stub', () => {
+    expect(toPersonProfileDto({ ...person, detailsSyncedAt: null }).isStub).toBe(true);
+    expect(toPersonProfileDto({ ...person, detailsSyncedAt: new Date() }).isStub).toBe(false);
+  });
+
   it('assembles the credits response', () => {
     expect(
-      toPersonCreditsResponseDto({
-        group: CREDIT_GROUP.WRITING,
-        items: [creditView],
-        hasMore: false,
-      }),
-    ).toMatchObject({ group: 'writing', hasMore: false, items: [{ tmdbId: 550 }] });
+      toPersonCreditsResponseDto(
+        { group: CREDIT_GROUP.WRITING, items: [creditView], hasMore: true, isStub: false },
+        { limit: 1, offset: 24 },
+      ),
+    ).toEqual({
+      group: 'writing',
+      data: [expect.objectContaining({ tmdbId: 550 })],
+      meta: { count: 1, limit: 1, offset: 24, hasMore: true },
+    });
   });
 
   it('maps the validated query to a service request with only the known fields', () => {

@@ -17,18 +17,18 @@ import {
   type UpcomingTitleSummaryDto,
 } from '../dto/me-people.dto';
 
+import { toOffsetPaginationMeta } from './pagination-meta.mapper';
+
 export function toPageRequest(query: OffsetPaginationQueryDto): PageRequest {
   return { limit: query.limit ?? DEFAULT_PAGE_SIZE, offset: query.offset ?? 0 };
 }
 
 export function toPaginationMeta(page: PageRequest, result: Page<unknown>): OffsetPaginationMeta {
-  return {
+  return toOffsetPaginationMeta(page, {
     count: result.items.length,
     total: result.total,
-    limit: page.limit,
-    offset: page.offset,
     hasMore: page.offset + result.items.length < result.total,
-  };
+  });
 }
 
 function toUpcomingSummary(title: UpcomingTitle): UpcomingTitleSummaryDto {

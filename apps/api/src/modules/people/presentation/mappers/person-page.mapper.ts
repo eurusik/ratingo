@@ -5,7 +5,8 @@ import {
   type PersonCreditsResult,
   type PersonPage,
 } from '@/modules/people/application/services/person-page.service';
-import { type Person } from '@/modules/people/domain/entities/person';
+import { type PageRequest } from '@/modules/people/domain/entities/followed-person';
+import { isPersonStub, type Person } from '@/modules/people/domain/entities/person';
 import { type PersonCreditView } from '@/modules/people/domain/types/person-read.types';
 
 import { type PersonCreditsQueryDto } from '../dto/person-credits-query.dto';
@@ -15,6 +16,8 @@ import {
   type PersonPageResponseDto,
   type PersonProfileDto,
 } from '../dto/person-response.dto';
+
+import { toOffsetPaginationMeta } from './pagination-meta.mapper';
 
 export function toPersonCreditDto({
   credit,
@@ -53,6 +56,7 @@ export function toPersonProfileDto(person: Person): PersonProfileDto {
     deathday: person.deathday,
     placeOfBirth: person.placeOfBirth,
     knownForDepartment: person.knownForDepartment,
+    isStub: isPersonStub(person),
   };
 }
 
@@ -68,11 +72,14 @@ export function toPersonPageResponseDto(page: PersonPage): PersonPageResponseDto
   };
 }
 
-export function toPersonCreditsResponseDto(result: PersonCreditsResult): PersonCreditsResponseDto {
+export function toPersonCreditsResponseDto(
+  result: PersonCreditsResult,
+  page: PageRequest,
+): PersonCreditsResponseDto {
   return {
     group: result.group,
-    items: result.items.map(toPersonCreditDto),
-    hasMore: result.hasMore,
+    data: result.items.map(toPersonCreditDto),
+    meta: toOffsetPaginationMeta(page, { count: result.items.length, hasMore: result.hasMore }),
   };
 }
 

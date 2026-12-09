@@ -10,6 +10,7 @@ import { type PersonGroupSummary } from '@/modules/people/domain/types/person-re
 
 import { toPersonGroupSummaries } from '../mappers/person-read.mapper';
 
+import { readyCatalogTitleOfCredit } from './shared/catalog-title.conditions';
 import { upcomingCreditCondition } from './shared/upcoming-credit.condition';
 
 @Injectable()
@@ -27,6 +28,9 @@ export class PersonGroupsQuery {
         isUpcoming: sql<boolean>`${upcomingCreditCondition(today)}`.as('is_upcoming'),
       })
       .from(schema.personCredits)
+      .leftJoin(schema.mediaItems, readyCatalogTitleOfCredit(schema.personCredits))
+      .leftJoin(schema.movies, eq(schema.movies.mediaItemId, schema.mediaItems.id))
+      .leftJoin(schema.shows, eq(schema.shows.mediaItemId, schema.mediaItems.id))
       .where(eq(schema.personCredits.personId, personId))
       .as('exploded_credits');
 

@@ -113,6 +113,35 @@ describe('pickNextToWatch', () => {
     expect(next?.titleTmdbId).toBe(3);
   });
 
+  it('skips a catalog title the active policy marks ineligible and picks the next one', () => {
+    const next = pickNextToWatch(
+      [
+        libraryCredit({ titleTmdbId: 1, knownForRank: 1, isEligible: false }),
+        libraryCredit({ titleTmdbId: 2, knownForRank: 2 }),
+      ],
+      CREDIT_GROUP.ACTING,
+      TODAY,
+    );
+
+    expect(next?.titleTmdbId).toBe(2);
+  });
+
+  it('returns nothing when every candidate is ineligible', () => {
+    expect(
+      pickNextToWatch(
+        [libraryCredit({ titleTmdbId: 1, isEligible: false })],
+        CREDIT_GROUP.ACTING,
+        TODAY,
+      ),
+    ).toBeNull();
+  });
+
+  it('keeps an ineligible catalog title in inCatalog', () => {
+    expect(
+      computeGroupProgress([libraryCredit({ titleTmdbId: 1, isEligible: false })])[0],
+    ).toMatchObject({ total: 1, inCatalog: 1 });
+  });
+
   it('orders unranked titles by popularity then by key', () => {
     const next = pickNextToWatch(
       [

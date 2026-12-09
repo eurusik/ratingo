@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 
 import { ImageDto } from '@/common/dtos/image.dto';
+import { OffsetPaginationMetaDto } from '@/common/dtos/pagination.dto';
 import { RatingoStatsDto } from '@/common/dtos/ratingo-stats.dto';
 import { MediaType } from '@/common/enums/media-type.enum';
 import {
@@ -136,6 +137,12 @@ export class PersonProfileDto {
 
   @ApiProperty({ type: String, example: 'Acting', nullable: true })
   knownForDepartment: string | null;
+
+  @ApiProperty({
+    description:
+      'True while the person details were never synced from TMDB; the page is then incomplete and should not be indexed',
+  })
+  isStub: boolean;
 }
 
 export class PersonPageResponseDto extends PersonProfileDto {
@@ -173,8 +180,8 @@ export class PersonCreditsResponseDto {
   group: CreditGroup | null;
 
   @ApiProperty({ type: [PersonCreditDto] })
-  items: PersonCreditDto[];
+  data: PersonCreditDto[];
 
-  @ApiProperty()
-  hasMore: boolean;
+  @ApiProperty({ type: OffsetPaginationMetaDto })
+  meta: OffsetPaginationMetaDto;
 }

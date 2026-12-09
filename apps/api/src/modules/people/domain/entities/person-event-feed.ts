@@ -53,10 +53,12 @@ export interface EventFeedItem {
 
 export interface EventFeed {
   items: EventFeedItem[];
+  total: number;
   hasMore: boolean;
 }
 
 export interface EventFeedQuery {
   since: Date | null;
   limit: number;
+  offset: number;
 }

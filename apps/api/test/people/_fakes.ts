@@ -44,7 +44,7 @@ export function buildPerson(overrides: Partial<Person> = {}): Person {
     popularity: 20,
     isAdult: false,
     externalIds: {},
-    detailsSyncedAt: null,
+    detailsSyncedAt: new Date('2026-12-01T00:00:00.000Z'),
     creditsSyncedAt: null,
     baselineAt: null,
     tmdbGoneAt: null,
@@ -130,7 +130,7 @@ export class InMemoryPersonReadRepository implements IPersonReadRepository {
               total: inGroup.length,
               movies: inGroup.filter((credit) => credit.mediaType === MediaType.MOVIE).length,
               shows: inGroup.filter((credit) => credit.mediaType === MediaType.SHOW).length,
-              upcoming: inGroup.filter((credit) => isUpcomingCredit(credit, today)).length,
+              upcoming: inGroup.filter((credit) => this.isUpcoming(credit, today)).length,
             },
           ];
     });
@@ -155,7 +155,7 @@ export class InMemoryPersonReadRepository implements IPersonReadRepository {
             credit.releaseDate >= `${decadeStart}-01-01` &&
             credit.releaseDate < `${decadeStart + PERSON_CREDITS_DECADE.YEARS}-01-01`),
       )
-      .filter((credit) => !filter.upcoming || isUpcomingCredit(credit, today))
+      .filter((credit) => !filter.upcoming || this.isUpcoming(credit, today))
       .sort(compareCredits(filter.sort));
     const page = matching.slice(filter.offset, filter.offset + filter.limit);
     return {
@@ -166,7 +166,7 @@ export class InMemoryPersonReadRepository implements IPersonReadRepository {
 
   async listComingUp(personId: string, today: string): Promise<PersonCreditView[]> {
     return this.creditsOf(personId)
-      .filter((credit) => isUpcomingCredit(credit, today))
+      .filter((credit) => this.isUpcoming(credit, today))
       .sort(compareCredits(PERSON_CREDITS_SORT.OLDEST))
       .slice(0, PERSON_PAGE_LIMITS.COMING_UP)
       .map((credit) => this.toView(credit, today));
@@ -184,13 +184,18 @@ export class InMemoryPersonReadRepository implements IPersonReadRepository {
     return this.creditsByPerson.get(personId) ?? [];
   }
 
+  private isUpcoming(credit: PersonCredit, today: string): boolean {
+    const catalogStatus = this.linkedTitles.get(titleKey(credit))?.status ?? null;
+    return isUpcomingCredit({ ...credit, catalogStatus }, today);
+  }
+
   private toView(credit: PersonCredit, today: string): PersonCreditView {
     const linked = this.linkedTitles.get(titleKey(credit));
     return {
       credit,
       media: linked?.media ?? null,
       status: linked?.status ?? null,
-      isUpcoming: isUpcomingCredit(credit, today),
+      isUpcoming: this.isUpcoming(credit, today),
     };
   }
 }

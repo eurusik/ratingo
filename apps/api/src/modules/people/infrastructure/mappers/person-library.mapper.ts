@@ -19,6 +19,7 @@ export interface PersonLibraryCreditRow {
   mediaSlug: string | null;
   mediaPosterPath: string | null;
   mediaReleaseDate: Date | null;
+  isEligible: boolean;
   state: LibraryState | null;
 }
 
@@ -59,6 +60,7 @@ export function toLibraryCredit(row: PersonLibraryCreditRow): PersonLibraryCredi
     knownForRank: row.knownForRank,
     popularity: row.popularity,
     state: row.state,
+    isEligible: row.isEligible,
     catalogTitle: toCatalogTitle(row),
   };
 }

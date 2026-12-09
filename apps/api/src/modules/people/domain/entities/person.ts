@@ -21,6 +21,10 @@ export interface Person {
   tmdbGoneAt: Date | null;
 }
 
+export function isPersonStub(person: Pick<Person, 'detailsSyncedAt'>): boolean {
+  return person.detailsSyncedAt === null;
+}
+
 export interface PersonStub {
   tmdbId: number;
   name: string;

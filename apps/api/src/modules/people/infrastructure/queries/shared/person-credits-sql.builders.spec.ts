@@ -4,6 +4,7 @@ import { PgDialect } from 'drizzle-orm/pg-core';
 import { MediaType } from '@/common/enums/media-type.enum';
 
 import { CREDIT_GROUP } from '@/modules/people/domain/constants/credit-group';
+import { PRE_RELEASE_CATALOG_STATUSES } from '@/modules/people/domain/constants/new-work.constants';
 import { PERSON_CREDITS_SORT } from '@/modules/people/domain/constants/person-page.constants';
 import { type PersonCreditsFilter } from '@/modules/people/domain/types/person-read.types';
 
@@ -66,13 +67,13 @@ describe('buildPersonCreditsConditions', () => {
 });
 
 describe('upcomingCreditCondition', () => {
-  it('matches future dates and undated credits outside the baseline', () => {
+  it('matches future dates, undated non-baseline credits and undated credits of pre-release catalog titles', () => {
     const { sql, params } = render(upcomingCreditCondition(TODAY));
 
     expect(sql).toBe(
-      '("person_credits"."release_date" > $1 OR ("person_credits"."release_date" IS NULL AND "person_credits"."is_baseline" = false))',
+      '("person_credits"."release_date" > $1 OR ("person_credits"."release_date" IS NULL AND ("person_credits"."is_baseline" = false OR coalesce("movies"."status", "shows"."status") in ($2, $3, $4, $5))))',
     );
-    expect(params).toEqual([TODAY]);
+    expect(params).toEqual([TODAY, ...PRE_RELEASE_CATALOG_STATUSES]);
   });
 });
 

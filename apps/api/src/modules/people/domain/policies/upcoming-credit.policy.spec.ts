@@ -1,23 +1,62 @@
 import * as fc from 'fast-check';
 
-import { isUpcomingCredit } from './upcoming-credit.policy';
+import { MovieStatus } from '@/common/enums/movie-status.enum';
+import { ShowStatus } from '@/common/enums/show-status.enum';
+
+import { isUpcomingCredit, type UpcomingCreditInput } from './upcoming-credit.policy';
 
 const TODAY = '2026-12-09';
 
+const credit = (overrides: Partial<UpcomingCreditInput> = {}): UpcomingCreditInput => ({
+  releaseDate: null,
+  isBaseline: false,
+  catalogStatus: null,
+  ...overrides,
+});
+
 describe('isUpcomingCredit', () => {
-  it('treats a future date as upcoming regardless of the baseline flag', () => {
-    expect(isUpcomingCredit({ releaseDate: '2026-12-10', isBaseline: true }, TODAY)).toBe(true);
-    expect(isUpcomingCredit({ releaseDate: '2027-01-01', isBaseline: false }, TODAY)).toBe(true);
+  it('treats a future date as upcoming regardless of the baseline flag or the catalog status', () => {
+    expect(isUpcomingCredit(credit({ releaseDate: '2026-12-10', isBaseline: true }), TODAY)).toBe(
+      true,
+    );
+    expect(
+      isUpcomingCredit(
+        credit({ releaseDate: '2027-01-01', catalogStatus: MovieStatus.RELEASED }),
+        TODAY,
+      ),
+    ).toBe(true);
   });
 
-  it('treats today and the past as released', () => {
-    expect(isUpcomingCredit({ releaseDate: TODAY, isBaseline: false }, TODAY)).toBe(false);
-    expect(isUpcomingCredit({ releaseDate: '1999-05-01', isBaseline: false }, TODAY)).toBe(false);
+  it('treats today and the past as released, whatever the catalog status says', () => {
+    expect(isUpcomingCredit(credit({ releaseDate: TODAY }), TODAY)).toBe(false);
+    expect(isUpcomingCredit(credit({ releaseDate: '1999-05-01' }), TODAY)).toBe(false);
+    expect(
+      isUpcomingCredit(
+        credit({ releaseDate: '2026-12-09', catalogStatus: MovieStatus.IN_PRODUCTION }),
+        TODAY,
+      ),
+    ).toBe(false);
   });
 
-  it('keeps an undated credit upcoming only when it is not in the baseline', () => {
-    expect(isUpcomingCredit({ releaseDate: null, isBaseline: false }, TODAY)).toBe(true);
-    expect(isUpcomingCredit({ releaseDate: null, isBaseline: true }, TODAY)).toBe(false);
+  it('keeps an undated credit upcoming when it is not in the baseline', () => {
+    expect(isUpcomingCredit(credit(), TODAY)).toBe(true);
+    expect(isUpcomingCredit(credit({ catalogStatus: ShowStatus.ENDED }), TODAY)).toBe(true);
+  });
+
+  it('drops an undated baseline credit unless the catalog title is pre-release', () => {
+    expect(isUpcomingCredit(credit({ isBaseline: true }), TODAY)).toBe(false);
+    expect(
+      isUpcomingCredit(credit({ isBaseline: true, catalogStatus: MovieStatus.RELEASED }), TODAY),
+    ).toBe(false);
+    expect(
+      isUpcomingCredit(
+        credit({ isBaseline: true, catalogStatus: MovieStatus.POST_PRODUCTION }),
+        TODAY,
+      ),
+    ).toBe(true);
+    expect(
+      isUpcomingCredit(credit({ isBaseline: true, catalogStatus: ShowStatus.PLANNED }), TODAY),
+    ).toBe(true);
   });
 
   it('never marks a dated credit upcoming when its date is not after today', () => {
@@ -33,9 +72,13 @@ describe('isUpcomingCredit', () => {
       );
 
     fc.assert(
-      fc.property(pastDateArb, fc.boolean(), (releaseDate, isBaseline) => {
-        return !isUpcomingCredit({ releaseDate, isBaseline }, TODAY);
-      }),
+      fc.property(
+        pastDateArb,
+        fc.boolean(),
+        fc.constantFrom(null, MovieStatus.IN_PRODUCTION, MovieStatus.RELEASED),
+        (releaseDate, isBaseline, catalogStatus) =>
+          !isUpcomingCredit({ releaseDate, isBaseline, catalogStatus }, TODAY),
+      ),
     );
   });
 });

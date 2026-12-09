@@ -15,6 +15,18 @@ import { buildCredit, buildPerson, InMemoryPersonReadRepository } from './_fakes
 const NOW = new Date('2026-12-09T12:00:00.000Z');
 const PEOPLE_BASE = '/api/people';
 const BRAD = 287;
+const STUB = 950;
+const AGREEMENT = 960;
+
+const EMPTY_STATS = {
+  ratingoScore: null,
+  qualityScore: null,
+  popularityScore: null,
+  liveWatchers: null,
+  totalWatchers: null,
+  communityAverageRating: null,
+  communityRatingCount: null,
+};
 
 const refreshForView = jest.fn(async (person: unknown) => person);
 
@@ -135,6 +147,10 @@ describe('People read API (E2E)', () => {
     );
     repository.seedPerson(buildPerson({ id: 'empty', tmdbId: 600, name: 'No Credits' }), []);
     repository.seedPerson(
+      buildPerson({ id: 'stub', tmdbId: STUB, name: 'Stub Person', detailsSyncedAt: null }),
+      [],
+    );
+    repository.seedPerson(
       buildPerson({ id: 'sound', tmdbId: 700, name: 'Sound Person', knownForDepartment: 'Sound' }),
       [
         buildCredit(1, { creditGroups: ['writing'], releaseDate: '2001-01-01' }),
@@ -142,6 +158,22 @@ describe('People read API (E2E)', () => {
         buildCredit(3, { creditGroups: ['directing'], releaseDate: '2003-01-01' }),
       ],
     );
+    repository.seedPerson(buildPerson({ id: 'agreement', tmdbId: AGREEMENT, name: 'Agreement' }), [
+      buildCredit(21, { title: 'Releases today', releaseDate: '2026-12-09' }),
+      buildCredit(22, { title: 'Releases tomorrow', releaseDate: '2026-12-10' }),
+      buildCredit(23, { title: 'Undated baseline', releaseDate: null, isBaseline: true }),
+      buildCredit(24, { title: 'Undated new', releaseDate: null, isBaseline: false }),
+      buildCredit(25, { title: 'Undated pre-release', releaseDate: null, isBaseline: true }),
+      buildCredit(26, { title: 'Undated released', releaseDate: null, isBaseline: true }),
+    ]);
+    repository.seedLinkedTitle(MediaType.MOVIE, 25, {
+      status: 'In Production',
+      media: { id: 'm-25', slug: 'pre-release', stats: EMPTY_STATS },
+    });
+    repository.seedLinkedTitle(MediaType.MOVIE, 26, {
+      status: 'Released',
+      media: { id: 'm-26', slug: 'released', stats: EMPTY_STATS },
+    });
     repository.seedPerson(
       buildPerson({ id: 'adult', tmdbId: 900, name: 'Adult Person', isAdult: true }),
       [buildCredit(1, { releaseDate: '2001-01-01' })],
@@ -225,6 +257,17 @@ describe('People read API (E2E)', () => {
       ).toBe(true);
     });
 
+    it('counts a title releasing today as released and an undated credit of a pre-release title as coming up', async () => {
+      const res = await get(`/${AGREEMENT}`).expect(200);
+
+      expect(titles(res.body.data.comingUp)).toEqual([
+        'Releases tomorrow',
+        'Undated new',
+        'Undated pre-release',
+      ]);
+      expect(res.body.data.groups[0].upcoming).toBe(3);
+    });
+
     it('shows known for by rank', async () => {
       const res = await get(`/${BRAD}`).expect(200);
 
@@ -296,6 +339,53 @@ describe('People read API (E2E)', () => {
       expect(res.headers['cache-control']).toContain('public');
     });
 
+    it('marks a synced person as not a stub and caches it for a minute', async () => {
+      const res = await get(`/${BRAD}`).expect(200);
+
+      expect(res.body.data.isStub).toBe(false);
+      expect(res.headers['cache-control']).toBe('public, max-age=60, stale-while-revalidate=300');
+    });
+
+    it('marks a person whose details never synced as a stub and caches it for ten seconds', async () => {
+      const res = await get(`/${STUB}`).expect(200);
+
+      expect(res.body.data).toMatchObject({
+        isStub: true,
+        credits: [],
+        groups: [],
+        hasMore: false,
+      });
+      expect(res.headers['cache-control']).toBe('public, max-age=10');
+    });
+
+    it('stops being a stub once the refresh synced the details', async () => {
+      refreshForView.mockImplementationOnce(async (person: unknown) => ({
+        ...(person as object),
+        detailsSyncedAt: new Date('2026-12-09T11:59:00.000Z'),
+      }));
+
+      const res = await get(`/${STUB}`).expect(200);
+
+      expect(res.body.data.isStub).toBe(false);
+      expect(res.headers['cache-control']).toContain('max-age=60');
+    });
+
+    it('caches the credits of a stub for ten seconds too', async () => {
+      const res = await get(`/${STUB}/credits`).expect(200);
+
+      expect(res.headers['cache-control']).toBe('public, max-age=10');
+    });
+
+    it('answers the credits with data and pagination meta', async () => {
+      const res = await get(`/${BRAD}/credits?sort=oldest&limit=4&offset=4`).expect(200);
+
+      expect(res.body.data.group).toBe('acting');
+      expect(res.body.data.data).toHaveLength(4);
+      expect(res.body.data.meta).toEqual({ count: 4, limit: 4, offset: 4, hasMore: true });
+      expect(res.body.data.items).toBeUndefined();
+      expect(res.body.data.hasMore).toBeUndefined();
+    });
+
     it('is not cacheable when the response is an error', async () => {
       expect((await get('/999999').expect(404)).headers['cache-control']).toBeUndefined();
       expect((await get('/abc').expect(400)).headers['cache-control']).toBeUndefined();
@@ -348,9 +438,9 @@ describe('People read API (E2E)', () => {
       const data = await creditsOf('');
 
       expect(data.group).toBe('acting');
-      expect(titles(data.items)[0]).toBe('Future movie');
-      expect(data.items).toHaveLength(9);
-      expect(data.hasMore).toBe(false);
+      expect(titles(data.data)[0]).toBe('Future movie');
+      expect(data.data).toHaveLength(9);
+      expect(data.meta.hasMore).toBe(false);
     });
 
     it('does not refresh the person', async () => {
@@ -367,43 +457,43 @@ describe('People read API (E2E)', () => {
       const data = await creditsOf(`group=${group}`);
 
       expect(data.group).toBe(group);
-      expect(titles(data.items)).toEqual(expected);
+      expect(titles(data.data)).toEqual(expected);
     });
 
     it('filters by media type', async () => {
-      expect(titles((await creditsOf('type=show')).items)).toEqual(['Linked show']);
-      expect((await creditsOf('type=movie')).items).toHaveLength(8);
+      expect(titles((await creditsOf('type=show')).data)).toEqual(['Linked show']);
+      expect((await creditsOf('type=movie')).data).toHaveLength(8);
     });
 
     it('filters by decade, treating any year in it alike, and drops undated credits', async () => {
       const tenTen = ['Unlinked movie', 'Linked movie', 'Same day A', 'Same day B'];
 
-      expect(titles((await creditsOf('decade=2010')).items)).toEqual(tenTen);
-      expect(titles((await creditsOf('decade=2015')).items)).toEqual(tenTen);
-      expect(titles((await creditsOf('decade=2019')).items)).toEqual(tenTen);
-      expect(titles((await creditsOf('decade=1990')).items)).toEqual(['Old movie']);
-      expect(titles((await creditsOf('decade=2020')).items)).toEqual([
+      expect(titles((await creditsOf('decade=2010')).data)).toEqual(tenTen);
+      expect(titles((await creditsOf('decade=2015')).data)).toEqual(tenTen);
+      expect(titles((await creditsOf('decade=2019')).data)).toEqual(tenTen);
+      expect(titles((await creditsOf('decade=1990')).data)).toEqual(['Old movie']);
+      expect(titles((await creditsOf('decade=2020')).data)).toEqual([
         'Future movie',
         'Linked show',
       ]);
-      expect((await creditsOf('decade=2030')).items).toEqual([]);
+      expect((await creditsOf('decade=2030')).data).toEqual([]);
     });
 
     it('filters upcoming credits', async () => {
-      expect(titles((await creditsOf('upcoming=true')).items)).toEqual([
+      expect(titles((await creditsOf('upcoming=true')).data)).toEqual([
         'Future movie',
         'Undated new',
       ]);
     });
 
     it('treats upcoming=false as no filter', async () => {
-      expect((await creditsOf('upcoming=false')).items).toHaveLength(9);
+      expect((await creditsOf('upcoming=false')).data).toHaveLength(9);
     });
 
     it('combines filters', async () => {
       const data = await creditsOf('type=movie&decade=2010&sort=oldest');
 
-      expect(titles(data.items)).toEqual([
+      expect(titles(data.data)).toEqual([
         'Same day A',
         'Same day B',
         'Linked movie',
@@ -414,7 +504,7 @@ describe('People read API (E2E)', () => {
     it('sorts oldest first with undated credits last', async () => {
       const data = await creditsOf('sort=oldest');
 
-      expect(titles(data.items)).toEqual([
+      expect(titles(data.data)).toEqual([
         'Old movie',
         'Same day A',
         'Same day B',
@@ -430,13 +520,13 @@ describe('People read API (E2E)', () => {
     it('sorts by votes with undated credits last', async () => {
       const data = await creditsOf('sort=top');
 
-      expect(titles(data.items).slice(0, 4)).toEqual([
+      expect(titles(data.data).slice(0, 4)).toEqual([
         'Unlinked movie',
         'Linked movie',
         'Linked show',
         'Old movie',
       ]);
-      expect(titles(data.items).slice(-2)).toEqual(['Undated baseline', 'Undated new']);
+      expect(titles(data.data).slice(-2)).toEqual(['Undated baseline', 'Undated new']);
     });
 
     it('pages without gaps or repeats, even when dates tie', async () => {
@@ -445,22 +535,30 @@ describe('People read API (E2E)', () => {
       const third = await creditsOf('sort=oldest&limit=4&offset=8');
       const all = await creditsOf('sort=oldest&limit=48');
 
-      expect([first.hasMore, second.hasMore, third.hasMore]).toEqual([true, true, false]);
-      expect(titles([...first.items, ...second.items, ...third.items])).toEqual(titles(all.items));
-      expect(new Set(titles(all.items)).size).toBe(all.items.length);
+      expect([first.meta.hasMore, second.meta.hasMore, third.meta.hasMore]).toEqual([
+        true,
+        true,
+        false,
+      ]);
+      expect(titles([...first.data, ...second.data, ...third.data])).toEqual(titles(all.data));
+      expect(new Set(titles(all.data)).size).toBe(all.data.length);
     });
 
     it('returns an empty page past the end', async () => {
       const data = await creditsOf('offset=100');
 
-      expect(data.items).toEqual([]);
-      expect(data.hasMore).toBe(false);
+      expect(data.data).toEqual([]);
+      expect(data.meta.hasMore).toBe(false);
     });
 
     it('returns an empty page for a person with no credits', async () => {
       const res = await get('/600/credits').expect(200);
 
-      expect(res.body.data).toEqual({ group: null, items: [], hasMore: false });
+      expect(res.body.data).toEqual({
+        group: null,
+        data: [],
+        meta: { count: 0, limit: 24, offset: 0, hasMore: false },
+      });
     });
 
     it('returns 404 for an unknown person', async () => {

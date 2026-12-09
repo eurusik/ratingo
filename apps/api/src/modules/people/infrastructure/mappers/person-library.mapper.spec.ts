@@ -16,6 +16,7 @@ const catalogRow = {
   mediaSlug: 'nazva',
   mediaPosterPath: '/p.jpg',
   mediaReleaseDate: new Date('2024-05-17T21:00:00.000Z'),
+  isEligible: true,
   state: LIBRARY_STATE.CAUGHT_UP,
 };
 
@@ -28,6 +29,7 @@ describe('toLibraryCredit', () => {
       knownForRank: 2,
       popularity: 3.5,
       state: LIBRARY_STATE.CAUGHT_UP,
+      isEligible: true,
       catalogTitle: {
         mediaItemId: 'media-1',
         title: 'Назва',
@@ -36,6 +38,10 @@ describe('toLibraryCredit', () => {
         releaseDate: '2024-05-17',
       },
     });
+  });
+
+  it('carries the catalog eligibility flag', () => {
+    expect(toLibraryCredit({ ...catalogRow, isEligible: false }).isEligible).toBe(false);
   });
 
   it('maps a title outside the catalog to a null catalogTitle', () => {

@@ -69,7 +69,7 @@ export function toPersonCreditView(row: PersonCreditViewRow, today: string): Per
           }
         : null,
     status: row.mediaItemId === null ? null : row.titleStatus,
-    isUpcoming: isUpcomingCredit(credit, today),
+    isUpcoming: isUpcomingCredit({ ...credit, catalogStatus: row.titleStatus }, today),
   };
 }
 
