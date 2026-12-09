@@ -109,7 +109,7 @@ export class NotificationItemDto {
 
   @ApiPropertyOptional({
     type: [NotificationPersonDto],
-    description: `Only for person_new_work: up to 3 followed people in this title`,
+    description: 'Only for person_new_work: up to 3 followed people in this title',
   })
   people?: NotificationPersonDto[];
 
