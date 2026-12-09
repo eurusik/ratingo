@@ -415,7 +415,7 @@ export class TmdbMapper {
           department: person.department || 'Writing',
           profilePath: person.profile_path,
         },
-        episodeCount: person.total_episode_count ?? mainJob.episode_count ?? 0,
+        episodeCount: writerJobs.reduce((sum, j) => sum + (j.episode_count ?? 0), 0),
       });
     }
 

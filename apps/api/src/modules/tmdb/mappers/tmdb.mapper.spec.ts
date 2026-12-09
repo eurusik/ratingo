@@ -687,6 +687,40 @@ describe('TmdbMapper', () => {
       ]);
     });
 
+    it('should rank show writers by writing episodes, not total episodes', () => {
+      const show = {
+        ...mockShow,
+        aggregate_credits: {
+          cast: [],
+          crew: [
+            {
+              id: 1,
+              name: 'Producer Writer',
+              department: 'Production',
+              profile_path: null,
+              total_episode_count: 100,
+              jobs: [
+                { job: 'Producer', episode_count: 97 },
+                { job: 'Writer', episode_count: 3 },
+              ],
+            },
+            {
+              id: 2,
+              name: 'Staff Writer',
+              department: 'Writing',
+              profile_path: null,
+              total_episode_count: 10,
+              jobs: [{ job: 'Writer', episode_count: 10 }],
+            },
+          ],
+        },
+      } as unknown as TmdbShowResponse;
+
+      const result = TmdbMapper.toDomain(show, MediaType.SHOW);
+
+      expect(result?.credits.crew.map((c) => c.tmdbId)).toEqual([2, 1]);
+    });
+
     it('should cap show writers at 6', () => {
       const crew = Array.from({ length: 12 }, (_, i) => ({
         id: 200 + i,
