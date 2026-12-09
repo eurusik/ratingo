@@ -14,7 +14,6 @@ import {
 } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
-import { IngestionStatus } from '@/common/enums/ingestion-status.enum';
 import * as schema from '@/database/schema';
 import {
   CATALOG_PRESENCE,
@@ -23,16 +22,11 @@ import {
 import { WORK_EVENT_KIND } from '@/modules/people/domain/constants/work-event-kind';
 import { ANNOUNCED_EVENT_DEDUPE_KEY } from '@/modules/people/domain/constants/work-event.constants';
 
+import { isReadyCatalogItem } from './shared/catalog-title.conditions';
+
 type Database = PostgresJsDatabase<typeof schema>;
 
 const { mediaItems, personCredits, personWorkEvents, userPersonFollows } = schema;
-
-export function isReadyCatalogItem(): SQL {
-  return and(
-    isNull(mediaItems.deletedAt),
-    eq(mediaItems.ingestionStatus, IngestionStatus.READY),
-  ) as SQL;
-}
 
 export function catalogTitleOf(mediaType: AnyColumn, titleTmdbId: AnyColumn): SQL {
   return and(eq(mediaItems.type, mediaType), eq(mediaItems.tmdbId, titleTmdbId)) as SQL;

@@ -1,4 +1,4 @@
-import { relations } from 'drizzle-orm';
+import { relations, sql } from 'drizzle-orm';
 import {
   pgTable,
   text,
@@ -134,6 +134,9 @@ export const personWorkEvents = pgTable(
       t.dedupeKey,
     ),
     occurredAtIdx: index('person_work_events_occurred_at_idx').on(t.occurredAt),
+    unclaimedIdx: index('person_work_events_unclaimed_idx')
+      .on(t.occurredAt)
+      .where(sql`${t.kind} = 'announced' and ${t.notifiedAt} is null`),
     titleIdx: index('person_work_events_title_idx').on(t.mediaType, t.titleTmdbId),
   }),
 );

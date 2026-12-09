@@ -25,13 +25,13 @@ import {
 } from '@/modules/people/domain/utils/person-credit-key';
 
 import { toPersonCredit } from '../mappers/person-row.mapper';
+import { isReadyCatalogItem } from '../queries/shared/catalog-title.conditions';
 import { nextAiringAfter } from '../queries/show-next-airing.sql';
 import { insertWorkEvents } from '../queries/work-event-insert';
 import {
   catalogTitleOf,
   followerWantsCredit,
   followerWantsEvent,
-  isReadyCatalogItem,
   joinedTitleNotReady,
   joinedTitlePresence,
   withoutAnnouncedEvent,

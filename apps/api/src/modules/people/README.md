@@ -29,7 +29,7 @@ Only real TMDB data. Nothing is invented: no bio means no bio block, no date mea
 - Auto-adding new titles to "Want to watch" is not in v1.
 - Notifications are in-app only, one per title, no digest.
 - Only events from the last 30 days notify; older unclaimed events are claimed silently and stay in the event feed.
-- An hourly sweep (`sweep-person-work`, minute 17) notifies titles whose events are still unclaimed, so a freshly imported title is notified once its catalog evaluation lands.
+- An hourly sweep (`sweep-person-work`, minute 17) notifies titles with unclaimed events from the last 30 days that would actually notify someone (ready, not deleted, eligible under the active policy, with a follower who followed before the event and wants that role), newest first, so a freshly imported title is notified once its catalog evaluation lands. Titles without such a follower stay unclaimed until they leave the window. The partial index `person_work_events_unclaimed_idx` serves it.
 
 ## Data model
 
@@ -128,6 +128,14 @@ Per user (`JwtAuthGuard`, never cached):
 - `nextToWatch` is the best-ranked unseen, not dropped, released catalog title of the main role (the known-for department, else the largest role) that the active catalog policy has not marked ineligible (`media_catalog_evaluations`, active `policy_version`, context catalog; a title without an evaluation still counts, like in the event feed): known-for rank, then popularity, then key.
 - `upcoming` is every credit that passes the one upcoming rule above, of followed people, filtered by each follow's `notify_groups` in SQL (so unwanted roles never use up the cap), merged per title, dated first, then undated. At most 2000 matching credit rows are read per request.
 - The list shows `seen` / `total` / `inCatalog` over all credits of a person and the person's next upcoming title.
+
+## Known limitations (v1)
+
+- A TV credit that first appears with fewer than 2 episodes is not new work; if it later grows to a recurring role, the change is an update, not an insert, so it never alerts.
+- When TMDB merges duplicate people, the old id returns 404 and is marked gone; its followers stay subscribed to it and get nothing until they follow the new id.
+- The first sync after a follow is the baseline, so a credit announced between the follow and that sync (minutes, since the follow queues the sync) never alerts.
+- A stub's `is_adult` is unknown until its first successful sync: until then only the name and photo from title credits are served, and it can be followed.
+- One person-work notification per user and title: a second followed person joining the same title later is counted in `people`/`peopleCount` but sends no new notification.
 
 ## Cloud Ratingo and Self-host Ratingo
 
