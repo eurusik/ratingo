@@ -9,7 +9,11 @@ import {
 } from '../testing/person-credit-arbitraries.testing';
 import { comparePersonCreditKeys, personCreditKeyOf } from '../utils/person-credit-key';
 
-import { diffPersonCredits, type PersonCreditDiff } from './person-credit-diff.policy';
+import {
+  diffPersonCredits,
+  hasAudienceMetricMoved,
+  type PersonCreditDiff,
+} from './person-credit-diff.policy';
 
 const creditsArb = uniquePersonCreditsArb(20);
 
@@ -24,25 +28,57 @@ function applyDiff(stored: readonly PersonCredit[], diff: PersonCreditDiff): Per
   return [...byKey.values()].sort(comparePersonCreditKeys);
 }
 
-function expectedAfterSync(
-  stored: readonly PersonCredit[],
-  fresh: readonly PersonCredit[],
-): PersonCredit[] {
-  const storedBaseline = new Map(stored.map((c) => [personCreditKeyOf(c), c.isBaseline]));
-  return fresh
-    .map((credit) => ({
-      ...credit,
-      isBaseline: storedBaseline.get(personCreditKeyOf(credit)) ?? credit.isBaseline,
-    }))
-    .sort(comparePersonCreditKeys);
+const AUDIENCE_METRICS = ['voteCount', 'voteAverage', 'popularity'] as const;
+
+function withNeutralAudienceMetrics(credit: PersonCredit): PersonCredit {
+  return { ...credit, voteCount: null, voteAverage: null, popularity: null, isBaseline: false };
 }
 
 describe('diffPersonCredits - properties', () => {
-  it('turns the stored credits into the fresh ones when applied', () => {
+  it('turns the stored credits into the fresh ones when applied, apart from audience drift', () => {
     fc.assert(
       fc.property(creditsArb, creditsArb, (stored, fresh) => {
-        expect(applyDiff(stored, diffPersonCredits(stored, fresh))).toEqual(
-          expectedAfterSync(stored, fresh),
+        const synced = applyDiff(stored, diffPersonCredits(stored, fresh));
+        const sortedFresh = [...fresh].sort(comparePersonCreditKeys);
+        expect(synced.map(withNeutralAudienceMetrics)).toEqual(
+          sortedFresh.map(withNeutralAudienceMetrics),
+        );
+      }),
+    );
+  });
+
+  it('keeps every audience metric within the tolerance of TMDB, or the stored value when TMDB has none', () => {
+    fc.assert(
+      fc.property(creditsArb, creditsArb, (stored, fresh) => {
+        const storedByKey = new Map(stored.map((c) => [personCreditKeyOf(c), c]));
+        const syncedByKey = new Map(
+          applyDiff(stored, diffPersonCredits(stored, fresh)).map((c) => [personCreditKeyOf(c), c]),
+        );
+        for (const freshCredit of fresh) {
+          const key = personCreditKeyOf(freshCredit);
+          const synced = syncedByKey.get(key)!;
+          for (const metric of AUDIENCE_METRICS) {
+            const freshValue = freshCredit[metric];
+            const isExpected =
+              freshValue === null
+                ? synced[metric] === (storedByKey.get(key)?.[metric] ?? null)
+                : !hasAudienceMetricMoved(synced[metric], freshValue);
+            expect(isExpected).toBe(true);
+          }
+        }
+      }),
+    );
+  });
+
+  it('keeps the stored baseline flag of titles it already had', () => {
+    fc.assert(
+      fc.property(creditsArb, creditsArb, (stored, fresh) => {
+        const storedBaseline = new Map(stored.map((c) => [personCreditKeyOf(c), c.isBaseline]));
+        const kept = applyDiff(stored, diffPersonCredits(stored, fresh)).filter((credit) =>
+          storedBaseline.has(personCreditKeyOf(credit)),
+        );
+        expect(kept.map((credit) => credit.isBaseline)).toEqual(
+          kept.map((credit) => storedBaseline.get(personCreditKeyOf(credit))),
         );
       }),
     );
@@ -134,5 +170,27 @@ describe('diffPersonCredits - examples', () => {
       updates: [],
       deletes: [{ mediaType: MediaType.SHOW, titleTmdbId: 60622 }],
     });
+  });
+
+  it('ignores audience numbers that drift within the tolerance', () => {
+    const drifted = { ...stored, voteCount: 3200, voteAverage: 8.1, popularity: 54 };
+    expect(diffPersonCredits([stored], [drifted]).updates).toEqual([]);
+  });
+
+  it('updates a title when an audience number moves beyond the tolerance', () => {
+    const grown = { ...stored, voteCount: 4000 };
+    expect(diffPersonCredits([stored], [grown]).updates).toEqual([grown]);
+  });
+
+  it('keeps stored audience numbers TMDB no longer reports', () => {
+    const fresh = { ...stored, title: 'Fargo (2014)', voteCount: null, popularity: null };
+    expect(diffPersonCredits([stored], [fresh]).updates).toEqual([
+      { ...fresh, voteCount: 3000, popularity: 50 },
+    ]);
+  });
+
+  it('counts a first known audience number as a change', () => {
+    const unrated = { ...stored, voteCount: null };
+    expect(diffPersonCredits([unrated], [stored]).updates).toEqual([stored]);
   });
 });
