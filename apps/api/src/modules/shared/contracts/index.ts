@@ -11,6 +11,7 @@ export {
   INGESTION_QUEUE,
   BACKFILL_QUEUE,
   RATINGS_BACKFILL_QUEUE,
+  USER_NOTIFICATIONS_QUEUE,
   DEFAULT_INGESTION_JOB_OPTIONS,
 } from './queues';
 
@@ -46,3 +47,5 @@ export {
   type PersonCreditType,
   type PersonFetchMode,
 } from './normalized-person';
+
+export { NOTIFY_PERSON_WORK_JOB, type NotifyPersonWorkJobData } from './person-work-jobs';

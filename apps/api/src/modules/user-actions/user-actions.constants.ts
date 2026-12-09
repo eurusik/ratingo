@@ -1,4 +1,4 @@
-export const USER_NOTIFICATIONS_QUEUE = 'user-notifications';
+export { USER_NOTIFICATIONS_QUEUE } from '@/modules/shared/contracts';
 
 export const USER_NOTIFICATIONS_JOB = {
   NOTIFY_MOVIE_RELEASES: 'notify-movie-releases',

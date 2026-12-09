@@ -37,3 +37,7 @@ export { PersonSyncService } from '../application/services/person-sync.service';
 export { PersonStubService } from '../application/services/person-stub.service';
 export { FollowedPeopleSyncService } from '../application/services/followed-people-sync.service';
 export { PersonCreditsCleanupService } from '../application/services/person-credits-cleanup.service';
+export {
+  PERSON_WORK_NOTIFIER_PORT,
+  type IPersonWorkNotifierPort,
+} from '../domain/ports/person-work-notifier.port';
