@@ -21,7 +21,13 @@ import {
   type PersonDetails,
 } from '@/modules/people/domain/repositories/person.repository.interface';
 import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
-import { type NormalizedPerson, type PersonFetchMode } from '@/modules/shared/contracts';
+import {
+  PERSON_FETCH_MODE,
+  type NormalizedPerson,
+  type PersonFetchMode,
+} from '@/modules/shared/contracts';
+
+import { PersonWorkEventService } from './person-work-event.service';
 
 export type PersonSyncResult =
   | { outcome: typeof PERSON_SYNC_OUTCOME.SYNCED; person: Person }
@@ -41,11 +47,12 @@ export class PersonSyncService {
     private readonly credits: IPersonCreditRepository,
     @Inject(CLOCK_PORT)
     private readonly clock: IClockPort,
+    private readonly workEvents: PersonWorkEventService,
   ) {}
 
   async syncPerson(tmdbId: number, mode: PersonFetchMode): Promise<PersonSyncResult> {
     const fetched = await this.fetchPerson(tmdbId, mode);
-    return fetched === null ? this.markGone(tmdbId) : this.store(fetched);
+    return fetched === null ? this.markGone(tmdbId) : this.store(fetched, mode);
   }
 
   private async fetchPerson(
@@ -94,7 +101,7 @@ export class PersonSyncService {
     return { outcome: PERSON_SYNC_OUTCOME.GONE, person: { ...person, tmdbGoneAt: goneAt } };
   }
 
-  private async store(fetched: NormalizedPerson): Promise<PersonSyncResult> {
+  private async store(fetched: NormalizedPerson, mode: PersonFetchMode): Promise<PersonSyncResult> {
     const syncedAt = this.clock.now();
     const person = await this.people.saveDetails(personDetailsOf(fetched), syncedAt);
     const isBaseline = person.baselineAt === null;
@@ -104,11 +111,18 @@ export class PersonSyncService {
     );
     const storedCredits = await this.credits.findByPerson(person.id);
     const diff = diffPersonCredits(storedCredits, freshCredits);
+    const workEvents = isBaseline
+      ? []
+      : await this.workEvents.announcedEventsFor(person, diff.inserts, syncedAt);
     await this.credits.applyDiff(person.id, diff, {
       syncedAt,
       isBaseline,
       previousCreditsSyncedAt: person.creditsSyncedAt,
+      workEvents,
     });
+    if (!isBaseline && mode === PERSON_FETCH_MODE.BACKGROUND) {
+      await this.workEvents.followUpPerson(person);
+    }
     this.logger.debug({
       message: 'people.sync.synced',
       tmdbId: person.tmdbId,
@@ -116,6 +130,7 @@ export class PersonSyncService {
       inserts: diff.inserts.length,
       updates: diff.updates.length,
       deletes: diff.deletes.length,
+      workEvents: workEvents.length,
     });
     return {
       outcome: PERSON_SYNC_OUTCOME.SYNCED,

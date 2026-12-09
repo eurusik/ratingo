@@ -18,3 +18,10 @@ export interface PersonWorkEvent {
   titleStatus: string | null;
   occurredAt: Date;
 }
+
+export interface WorkEventAuthor {
+  id: string;
+  isAdult: boolean;
+}
+
+export type CatalogStatuses = ReadonlyMap<string, string | null>;

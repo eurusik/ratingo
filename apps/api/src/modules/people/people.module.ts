@@ -3,47 +3,67 @@ import { Module } from '@nestjs/common';
 
 import { apiOnly, workerOnly } from '@/common/runtime/app-role';
 import { DatabaseModule } from '@/database/database.module';
-import { BACKFILL_QUEUE, DEFAULT_INGESTION_JOB_OPTIONS } from '@/modules/shared/contracts';
+import {
+  BACKFILL_QUEUE,
+  DEFAULT_INGESTION_JOB_OPTIONS,
+  INGESTION_QUEUE,
+  USER_NOTIFICATIONS_QUEUE,
+} from '@/modules/shared/contracts';
 
 import { TmdbModule } from '../tmdb/tmdb.module';
 
 import { TitleCreditsStubListener } from './application/listeners/title-credits-stub.listener';
+import { TitleWorkEventsListener } from './application/listeners/title-work-events.listener';
 import { FollowedPeopleSyncService } from './application/services/followed-people-sync.service';
 import { PersonCreditsCleanupService } from './application/services/person-credits-cleanup.service';
 import { PersonEnrichmentService } from './application/services/person-enrichment.service';
+import { PersonEventFeedService } from './application/services/person-event-feed.service';
 import { PersonFollowService } from './application/services/person-follow.service';
 import { PersonPageService } from './application/services/person-page.service';
 import { PersonProgressService } from './application/services/person-progress.service';
 import { PersonStubBackfillStarter } from './application/services/person-stub-backfill.starter';
 import { PersonStubService } from './application/services/person-stub.service';
 import { PersonSyncService } from './application/services/person-sync.service';
+import { PersonWorkEventService } from './application/services/person-work-event.service';
 import { PERSON_ENRICHMENT_PORT } from './domain/ports/person-enrichment.port';
 import { PERSON_JOB_QUEUE_PORT } from './domain/ports/person-job-queue.port';
 import { PERSON_METADATA_PORT } from './domain/ports/person-metadata.port';
 import { PERSON_SYNC_QUEUE_PORT } from './domain/ports/person-sync-queue.port';
+import { PERSON_WORK_NOTIFIER_PORT } from './domain/ports/person-work-notifier.port';
+import { TITLE_IMPORT_PORT } from './domain/ports/title-import.port';
 import { PERSON_CREDIT_REPOSITORY } from './domain/repositories/person-credit.repository.interface';
+import { PERSON_EVENT_FEED_REPOSITORY } from './domain/repositories/person-event-feed.repository.interface';
 import { PERSON_FOLLOW_REPOSITORY } from './domain/repositories/person-follow.repository.interface';
 import { PERSON_LIBRARY_REPOSITORY } from './domain/repositories/person-library.repository.interface';
 import { PERSON_READ_REPOSITORY } from './domain/repositories/person-read.repository.interface';
+import { PERSON_WORK_EVENT_REPOSITORY } from './domain/repositories/person-work-event.repository.interface';
 import { PERSON_REPOSITORY } from './domain/repositories/person.repository.interface';
 import { TITLE_CREDITS_REPOSITORY } from './domain/repositories/title-credits.repository.interface';
 import { BullMqPersonJobsAdapter } from './infrastructure/adapters/bullmq-person-jobs.adapter';
+import {
+  BullMqPersonWorkNotifierAdapter,
+  NOTIFY_PERSON_WORK_JOB_OPTIONS,
+} from './infrastructure/adapters/bullmq-person-work-notifier.adapter';
+import { BullMqTitleImportAdapter } from './infrastructure/adapters/bullmq-title-import.adapter';
 import { TmdbPersonMetadataAdapter } from './infrastructure/adapters/tmdb-person-metadata.adapter';
 import { PersonCreditsQuery } from './infrastructure/queries/person-credits.query';
 import { PersonGroupsQuery } from './infrastructure/queries/person-groups.query';
 import { PersonHighlightsQuery } from './infrastructure/queries/person-highlights.query';
 import { PersonProfileQuery } from './infrastructure/queries/person-profile.query';
 import { DrizzlePersonCreditRepository } from './infrastructure/repositories/drizzle-person-credit.repository';
+import { DrizzlePersonEventFeedRepository } from './infrastructure/repositories/drizzle-person-event-feed.repository';
 import { DrizzlePersonFollowRepository } from './infrastructure/repositories/drizzle-person-follow.repository';
 import { DrizzlePersonLibraryRepository } from './infrastructure/repositories/drizzle-person-library.repository';
 import { DrizzlePersonReadRepository } from './infrastructure/repositories/drizzle-person-read.repository';
+import { DrizzlePersonWorkEventRepository } from './infrastructure/repositories/drizzle-person-work-event.repository';
 import { DrizzlePersonRepository } from './infrastructure/repositories/drizzle-person.repository';
 import { DrizzleTitleCreditsRepository } from './infrastructure/repositories/drizzle-title-credits.repository';
+import { MePeopleEventsController } from './presentation/controllers/me-people-events.controller';
 import { MePeopleController } from './presentation/controllers/me-people.controller';
 import { PeopleController } from './presentation/controllers/people.controller';
 
 @Module({
-  controllers: apiOnly(PeopleController, MePeopleController),
+  controllers: apiOnly(PeopleController, MePeopleController, MePeopleEventsController),
   imports: [
     DatabaseModule,
     TmdbModule,
@@ -53,6 +73,14 @@ import { PeopleController } from './presentation/controllers/people.controller';
         ...DEFAULT_INGESTION_JOB_OPTIONS,
         removeOnComplete: { age: 3600, count: 1000 },
       },
+    }),
+    BullModule.registerQueue({
+      name: INGESTION_QUEUE,
+      defaultJobOptions: DEFAULT_INGESTION_JOB_OPTIONS,
+    }),
+    BullModule.registerQueue({
+      name: USER_NOTIFICATIONS_QUEUE,
+      defaultJobOptions: NOTIFY_PERSON_WORK_JOB_OPTIONS,
     }),
   ],
   providers: [
@@ -70,6 +98,13 @@ import { PeopleController } from './presentation/controllers/people.controller';
     FollowedPeopleSyncService,
     PersonCreditsCleanupService,
     TitleCreditsStubListener,
+    { provide: PERSON_WORK_EVENT_REPOSITORY, useClass: DrizzlePersonWorkEventRepository },
+    { provide: TITLE_IMPORT_PORT, useClass: BullMqTitleImportAdapter },
+    { provide: PERSON_WORK_NOTIFIER_PORT, useClass: BullMqPersonWorkNotifierAdapter },
+    PersonWorkEventService,
+    TitleWorkEventsListener,
+    { provide: PERSON_EVENT_FEED_REPOSITORY, useClass: DrizzlePersonEventFeedRepository },
+    PersonEventFeedService,
     ...workerOnly(PersonStubBackfillStarter),
     PersonProfileQuery,
     PersonGroupsQuery,
