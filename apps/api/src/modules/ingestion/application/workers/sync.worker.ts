@@ -8,6 +8,7 @@ import { WithJobLogContext } from '@/common/logging/with-job-log-context.decorat
 import { toError } from '@/common/utils/error.utils';
 import { WORKER_CONFIG } from '@/config/queue.config';
 import { INGESTION_QUEUE, IngestionJob } from '@/modules/ingestion/ingestion.constants';
+import { FollowedPeopleSyncService, PersonCreditsCleanupService } from '@/modules/people/public';
 import {
   type RepairEpisodeTitlesJobData,
   type SyncMediaJobData,
@@ -64,6 +65,8 @@ export class SyncWorker extends WorkerHost {
     private readonly repairEpisodeTitlesPipeline: RepairEpisodeTitlesPipeline,
     private readonly backfillMdblistRatingsPipeline: BackfillMdblistRatingsPipeline,
     private readonly mediaPageCache: MediaPageCacheService,
+    private readonly followedPeopleSync: FollowedPeopleSyncService,
+    private readonly personCreditsCleanup: PersonCreditsCleanupService,
   ) {
     super();
   }
@@ -212,6 +215,14 @@ export class SyncWorker extends WorkerHost {
         // MDBList RT ratings backfill dispatcher (item jobs run on RatingsBackfillWorker)
         case IngestionJob.BACKFILL_MDBLIST_RATINGS_DISPATCHER:
           await this.backfillMdblistRatingsPipeline.dispatch();
+          break;
+
+        case IngestionJob.SYNC_FOLLOWED_PEOPLE:
+          await this.followedPeopleSync.dispatch();
+          break;
+
+        case IngestionJob.CLEANUP_PERSON_CREDITS:
+          await this.personCreditsCleanup.evictUnfollowed();
           break;
 
         default:

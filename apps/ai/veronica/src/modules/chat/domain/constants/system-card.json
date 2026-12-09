@@ -33,6 +33,14 @@
       "description": "Fills episode texts, stills, runtimes, ratings and air dates from TMDB for shows the regular syncs no longer touch."
     },
     {
+      "job": "scheduled-followed-people",
+      "queue": "ingestion",
+      "schedule": {
+        "cron": "30 4 * * *"
+      },
+      "description": "Queues a TMDB re-check of every followed person not synced today, so new projects of people users follow show up."
+    },
+    {
       "job": "scheduled-key-health",
       "queue": "monitoring-queue",
       "schedule": {
@@ -71,6 +79,14 @@
         "cron": "30 6 * * *"
       },
       "description": "Marks which catalog movies are in cinemas now; runs right after the now-playing sync."
+    },
+    {
+      "job": "scheduled-person-credits-cleanup",
+      "queue": "ingestion",
+      "schedule": {
+        "cron": "0 3 * * 0"
+      },
+      "description": "Drops stored filmographies of people nobody follows and nobody has viewed for 45 days."
     },
     {
       "job": "scheduled-snapshots",
