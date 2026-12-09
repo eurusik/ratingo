@@ -1,6 +1,17 @@
-import { generateSlug } from './slug.util';
+import { generateSlug, slugifyText } from './slug.util';
 
 describe('slug.util', () => {
+  describe('slugifyText', () => {
+    it('should transliterate Cyrillic and strip diacritics', () => {
+      expect(slugifyText('Ірина Білик')).toBe('iryna-bilyk');
+      expect(slugifyText('Penélope Cruz')).toBe('penelope-cruz');
+    });
+
+    it('should return an empty string when no letters survive', () => {
+      expect(slugifyText('渡辺 謙')).toBe('');
+    });
+  });
+
   describe('generateSlug', () => {
     it('should generate slug from title', () => {
       expect(generateSlug('The Matrix', 603)).toBe('the-matrix');
