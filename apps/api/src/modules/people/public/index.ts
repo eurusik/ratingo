@@ -23,3 +23,13 @@ export {
 } from '../domain/repositories/person-credit.repository.interface';
 export type { PersonCreditDiff } from '../domain/policies/person-credit-diff.policy';
 export type { PersonCreditKey } from '../domain/utils/person-credit-key';
+export {
+  PERSON_ENRICHMENT_PORT,
+  type IPersonEnrichmentPort,
+} from '../domain/ports/person-enrichment.port';
+export {
+  PERSON_SYNC_QUEUE_PORT,
+  PERSON_SYNC_REASON,
+  type IPersonSyncQueuePort,
+  type PersonSyncReason,
+} from '../domain/ports/person-sync-queue.port';
