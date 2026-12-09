@@ -29,11 +29,11 @@ import { nextAiringAfter } from '../queries/show-next-airing.sql';
 import { insertWorkEvents } from '../queries/work-event-insert';
 import {
   catalogTitleOf,
-  followedBeforeEvent,
+  followerWantsCredit,
+  followerWantsEvent,
   isReadyCatalogItem,
   joinedTitleNotReady,
   joinedTitlePresence,
-  personIsFollowed,
   withoutAnnouncedEvent,
 } from '../queries/work-event.conditions';
 
@@ -176,7 +176,7 @@ export class DrizzlePersonWorkEventRepository implements IPersonWorkEventReposit
               gte(personCredits.firstSeenAt, firstSeenSince),
               joinedTitleNotReady(),
               withoutAnnouncedEvent(this.db),
-              personIsFollowed(this.db, personId),
+              followerWantsCredit(this.db),
             ),
           )
           .orderBy(asc(personCredits.id)),
@@ -211,7 +211,7 @@ export class DrizzlePersonWorkEventRepository implements IPersonWorkEventReposit
               eq(personWorkEvents.personId, personId),
               isNull(personWorkEvents.notifiedAt),
               gte(personWorkEvents.occurredAt, occurredSince),
-              followedBeforeEvent(this.db),
+              followerWantsEvent(this.db),
             ),
           )
           .groupBy(personWorkEvents.mediaType, personWorkEvents.titleTmdbId, mediaItems.id)
@@ -234,7 +234,7 @@ export class DrizzlePersonWorkEventRepository implements IPersonWorkEventReposit
               eq(personWorkEvents.titleTmdbId, title.titleTmdbId),
               isNull(personWorkEvents.notifiedAt),
               gte(personWorkEvents.occurredAt, occurredSince),
-              followedBeforeEvent(this.db),
+              followerWantsEvent(this.db),
             ),
           )
           .limit(1),

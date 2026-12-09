@@ -1,5 +1,6 @@
 import {
   and,
+  arrayOverlaps,
   eq,
   exists,
   isNull,
@@ -66,7 +67,7 @@ export function withoutAnnouncedEvent(db: Database): SQL {
   );
 }
 
-export function followedBeforeEvent(db: Database): SQL {
+export function followerWantsEvent(db: Database): SQL {
   return exists(
     db
       .select({ one: sql`1` })
@@ -75,16 +76,29 @@ export function followedBeforeEvent(db: Database): SQL {
         and(
           eq(userPersonFollows.personId, personWorkEvents.personId),
           lt(userPersonFollows.createdAt, personWorkEvents.occurredAt),
+          followWantsGroups(personWorkEvents.creditGroups),
         ),
       ),
   );
 }
 
-export function personIsFollowed(db: Database, personId: string): SQL {
+export function followerWantsCredit(db: Database): SQL {
   return exists(
     db
       .select({ one: sql`1` })
       .from(userPersonFollows)
-      .where(eq(userPersonFollows.personId, personId)),
+      .where(
+        and(
+          eq(userPersonFollows.personId, personCredits.personId),
+          followWantsGroups(personCredits.creditGroups),
+        ),
+      ),
   );
+}
+
+function followWantsGroups(creditGroups: AnyColumn): SQL {
+  return or(
+    isNull(userPersonFollows.notifyGroups),
+    arrayOverlaps(userPersonFollows.notifyGroups, creditGroups),
+  ) as SQL;
 }

@@ -2,6 +2,7 @@ import { type IClockPort } from '@/modules/shared/clock';
 
 import { PersonWorkEventService } from '../application/services/person-work-event.service';
 import { CATALOG_PRESENCE, type CatalogPresence } from '../domain/constants/catalog-presence';
+import { type CreditGroup } from '../domain/constants/credit-group';
 import { WORK_EVENT_KIND } from '../domain/constants/work-event-kind';
 import { type PersonCredit } from '../domain/entities/person-credit';
 import {
@@ -30,6 +31,14 @@ const ISO_CALENDAR_DATE_LENGTH = 10;
 interface FollowRecord {
   personId: string;
   createdAt: Date;
+  notifyGroups: readonly CreditGroup[] | null;
+}
+
+function wantsGroups(follow: FollowRecord, creditGroups: readonly CreditGroup[]): boolean {
+  return (
+    follow.notifyGroups === null ||
+    follow.notifyGroups.some((group) => creditGroups.includes(group))
+  );
 }
 
 export class InMemoryPersonWorkEventRepository implements IPersonWorkEventRepository {
@@ -59,8 +68,12 @@ export class InMemoryPersonWorkEventRepository implements IPersonWorkEventReposi
     this.nextAirings.set(personCreditKeyOf(title), airsAt);
   }
 
-  follow(personId: string, createdAt: Date): void {
-    this.follows.push({ personId, createdAt });
+  follow(
+    personId: string,
+    createdAt: Date,
+    notifyGroups: readonly CreditGroup[] | null = null,
+  ): void {
+    this.follows.push({ personId, createdAt, notifyGroups });
   }
 
   findCatalogStatuses(titles: readonly PersonCreditKey[]): Promise<CatalogStatuses> {
@@ -108,11 +121,10 @@ export class InMemoryPersonWorkEventRepository implements IPersonWorkEventReposi
     personId: string,
     firstSeenSince: Date,
   ): Promise<ImportableCredit[]> {
-    if (!this.follows.some((follow) => follow.personId === personId)) {
-      return Promise.resolve([]);
-    }
+    const follows = this.follows.filter((follow) => follow.personId === personId);
     return Promise.resolve(
       (this.credits.credits.get(personId) ?? [])
+        .filter((credit) => follows.some((follow) => wantsGroups(follow, credit.creditGroups)))
         .map((credit) => ({
           credit,
           firstSeenAt: this.credits.firstSeenAt(personId, credit),
@@ -173,7 +185,10 @@ export class InMemoryPersonWorkEventRepository implements IPersonWorkEventReposi
         event.notifiedAt === null &&
         event.occurredAt >= occurredSince &&
         this.follows.some(
-          (follow) => follow.personId === event.personId && follow.createdAt < event.occurredAt,
+          (follow) =>
+            follow.personId === event.personId &&
+            follow.createdAt < event.occurredAt &&
+            wantsGroups(follow, event.creditGroups),
         ),
     );
   }

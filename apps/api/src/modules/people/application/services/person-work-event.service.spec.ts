@@ -9,6 +9,7 @@ import {
   type NormalizedPersonCredit,
 } from '@/modules/shared/contracts';
 
+import { CREDIT_GROUP } from '@/modules/people/domain/constants/credit-group';
 import { TITLE_IMPORTS_PER_PERSON_RUN } from '@/modules/people/domain/constants/work-event.constants';
 import { WORK_EVENT_KIND } from '@/modules/people/domain/constants/work-event-kind';
 import {
@@ -356,6 +357,44 @@ describe('PersonWorkEventService', () => {
       await syncWith([tmdbCreditOf({ titleTmdbId: 1, releaseDate: null })]);
 
       expect(harness.imports.all()).toHaveLength(imported);
+    });
+  });
+
+  describe('the roles a follower asked for', () => {
+    it('neither notifies nor imports for a role no follower wants', async () => {
+      harness.repository.follows.length = 0;
+      harness.repository.follow(PERSON_ID, FOLLOWED_AT, [CREDIT_GROUP.DIRECTING]);
+      await baseline();
+      harness.repository.addCatalogTitle(movie(1), MovieStatus.PLANNED);
+
+      await syncWith([
+        tmdbCreditOf({ titleTmdbId: 1, releaseDate: FUTURE }),
+        tmdbCreditOf({ titleTmdbId: 2, releaseDate: null }),
+      ]);
+      await harness.service.recordTitleSynced(movie(1));
+
+      expect(events()).toHaveLength(1);
+      expect(harness.notifier.requests).toEqual([]);
+      expect(harness.imports.all()).toEqual([]);
+    });
+
+    it('notifies and imports when one of the followers wants the role', async () => {
+      harness.repository.follows.length = 0;
+      harness.repository.follow(PERSON_ID, FOLLOWED_AT, [CREDIT_GROUP.DIRECTING]);
+      harness.repository.follow(PERSON_ID, FOLLOWED_AT, [
+        CREDIT_GROUP.WRITING,
+        CREDIT_GROUP.ACTING,
+      ]);
+      await baseline();
+      harness.repository.addCatalogTitle(movie(1), MovieStatus.PLANNED);
+
+      await syncWith([
+        tmdbCreditOf({ titleTmdbId: 1, releaseDate: FUTURE }),
+        tmdbCreditOf({ titleTmdbId: 2, releaseDate: null }),
+      ]);
+
+      expect(harness.notifier.requests).toEqual([movie(1)]);
+      expect(harness.imports.all()).toEqual([movie(2)]);
     });
   });
 

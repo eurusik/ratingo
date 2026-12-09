@@ -83,6 +83,10 @@ describe('DrizzlePersonWorkEventRepository', () => {
     expect(sql).toContain('"person_credits"."first_seen_at" >= $');
     expect(sql).toContain('then $');
     expect(sql).toContain('exists (select 1 from "user_person_follows"');
+    expect(sql).toContain('"user_person_follows"."person_id" = "person_credits"."person_id"');
+    expect(sql).toContain(
+      '("user_person_follows"."notify_groups" is null or "user_person_follows"."notify_groups" && "person_credits"."credit_groups")',
+    );
     expect(params).toEqual(
       expect.arrayContaining([SINCE.toISOString(), 'absent', 'ready', 'unavailable']),
     );
@@ -115,6 +119,9 @@ describe('DrizzlePersonWorkEventRepository', () => {
       expect(sql).toContain('"person_work_events"."occurred_at" >= $');
       expect(sql).toContain(
         '"user_person_follows"."created_at" < "person_work_events"."occurred_at"',
+      );
+      expect(sql).toContain(
+        '("user_person_follows"."notify_groups" is null or "user_person_follows"."notify_groups" && "person_work_events"."credit_groups")',
       );
       expect(params).toContain(SINCE.toISOString());
     }
