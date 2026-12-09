@@ -21,6 +21,8 @@ import {
 } from '../domain/repositories/person.repository.interface';
 import { personCreditKeyOf } from '../domain/utils/person-credit-key';
 
+import { InMemoryWorkEventLedger } from './work-event-ledger.testing';
+
 const TMDB_GENRE_DRAMA = 18;
 
 export interface StoredPerson extends Person {
@@ -142,7 +144,10 @@ export class InMemoryPersonCreditRepository implements IPersonCreditRepository {
 
   readonly appliedDiffs: PersonCreditDiff[] = [];
 
-  constructor(private readonly people: InMemoryPersonRepository) {}
+  constructor(
+    private readonly people: InMemoryPersonRepository,
+    readonly ledger: InMemoryWorkEventLedger = new InMemoryWorkEventLedger(),
+  ) {}
 
   findByPerson(personId: string): Promise<PersonCredit[]> {
     return Promise.resolve([...(this.credits.get(personId) ?? [])]);
@@ -171,6 +176,7 @@ export class InMemoryPersonCreditRepository implements IPersonCreditRepository {
       });
     }
     this.credits.set(personId, [...byKey.values()]);
+    this.ledger.insert(application.workEvents);
     return Promise.resolve();
   }
 

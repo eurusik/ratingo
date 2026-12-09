@@ -19,6 +19,7 @@ import {
 import { type PersonCreditKey } from '@/modules/people/domain/utils/person-credit-key';
 
 import { toPersonCredit, toPersonCreditValues } from '../mappers/person-row.mapper';
+import { insertWorkEvents } from '../queries/work-event-insert';
 
 const CREDIT_WRITE_CHUNK_SIZE = 200;
 
@@ -71,12 +72,14 @@ export class DrizzlePersonCreditRepository implements IPersonCreditRepository {
           await this.deleteCredits(tx, personId, diff.deletes);
           await this.insertCredits(tx, personId, diff.inserts, application.isBaseline);
           await this.updateCredits(tx, personId, diff.updates);
+          await insertWorkEvents(tx, application.workEvents);
         }),
       {
         personId,
         inserts: diff.inserts.length,
         updates: diff.updates.length,
         deletes: diff.deletes.length,
+        workEvents: application.workEvents.length,
       },
     );
   }

@@ -13,6 +13,7 @@ import {
   tmdbCreditOf,
   tmdbPersonOf,
 } from '@/modules/people/testing/people-fakes.testing';
+import { workEventHarnessOf } from '@/modules/people/testing/work-event-fakes.testing';
 
 import { PersonSyncService } from './person-sync.service';
 
@@ -35,7 +36,13 @@ describe('PersonSyncService', () => {
     metadata = new FakePersonMetadata();
     people = new InMemoryPersonRepository();
     credits = new InMemoryPersonCreditRepository(people);
-    service = new PersonSyncService(metadata, people, credits, clock);
+    service = new PersonSyncService(
+      metadata,
+      people,
+      credits,
+      clock,
+      workEventHarnessOf(people, credits, clock).service,
+    );
     people.people.set(TMDB_ID, storedPersonOf({ tmdbId: TMDB_ID }));
   });
 

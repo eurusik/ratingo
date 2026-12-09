@@ -6,7 +6,9 @@ import { MediaType } from '@/common/enums/media-type.enum';
 import { DatabaseException } from '@/common/exceptions/database.exception';
 import { utcDateFromDayId } from '@/common/utils/date.util';
 
+import { WORK_EVENT_KIND } from '@/modules/people/domain/constants/work-event-kind';
 import { type PersonCredit } from '@/modules/people/domain/entities/person-credit';
+import { type PersonWorkEvent } from '@/modules/people/domain/entities/person-work-event';
 import { drizzleChain } from '@/modules/people/testing/drizzle-chain.testing';
 
 import { DrizzlePersonCreditRepository } from './drizzle-person-credit.repository';
@@ -69,7 +71,7 @@ describe('DrizzlePersonCreditRepository', () => {
     await new DrizzlePersonCreditRepository(db as never).applyDiff(
       'p-1',
       { inserts: [credit], updates: [], deletes: [] },
-      { syncedAt: NOW, isBaseline: true, previousCreditsSyncedAt: null },
+      { syncedAt: NOW, isBaseline: true, previousCreditsSyncedAt: null, workEvents: [] },
     );
 
     expect(db.transaction).toHaveBeenCalledTimes(1);
@@ -88,6 +90,56 @@ describe('DrizzlePersonCreditRepository', () => {
     });
   });
 
+  it('writes the work events of the new credits in the same transaction, once', async () => {
+    const { db, insertChain } = transactionalDb();
+    const event: PersonWorkEvent = {
+      personId: 'p-1',
+      mediaType: MediaType.MOVIE,
+      titleTmdbId: 550,
+      kind: WORK_EVENT_KIND.ANNOUNCED,
+      dedupeKey: '',
+      creditGroups: ['acting'],
+      jobs: [],
+      character: 'Tyler Durden',
+      title: 'Fight Club',
+      posterPath: null,
+      releaseDate: '2027-01-01',
+      titleStatus: null,
+      occurredAt: NOW,
+    };
+
+    await new DrizzlePersonCreditRepository(db as never).applyDiff(
+      'p-1',
+      { inserts: [credit], updates: [], deletes: [] },
+      {
+        syncedAt: NOW,
+        isBaseline: false,
+        previousCreditsSyncedAt: PREVIOUS_SYNC,
+        workEvents: [event],
+      },
+    );
+
+    expect(db.transaction).toHaveBeenCalledTimes(1);
+    expect(insertChain.values).toHaveBeenLastCalledWith([
+      expect.objectContaining({
+        personId: 'p-1',
+        kind: 'announced',
+        dedupeKey: '',
+        occurredAt: NOW,
+      }),
+    ]);
+    const [eventConflict] = insertChain.onConflictDoNothing.mock.calls.at(-1) as [
+      { target: { name: string }[] },
+    ];
+    expect(eventConflict.target.map((column) => column.name)).toEqual([
+      'person_id',
+      'media_type',
+      'title_tmdb_id',
+      'kind',
+      'dedupe_key',
+    ]);
+  });
+
   it('deletes and updates by title key without touching the baseline marker', async () => {
     const { db, deleteChain, insertChain, updateChain } = transactionalDb();
 
@@ -98,7 +150,7 @@ describe('DrizzlePersonCreditRepository', () => {
         updates: [{ ...credit, title: 'Fight Club (1999)', isBaseline: true }],
         deletes: [{ mediaType: MediaType.SHOW, titleTmdbId: 1399 }],
       },
-      { syncedAt: NOW, isBaseline: false, previousCreditsSyncedAt: PREVIOUS_SYNC },
+      { syncedAt: NOW, isBaseline: false, previousCreditsSyncedAt: PREVIOUS_SYNC, workEvents: [] },
     );
 
     const deleted = dialect.sqlToQuery(deleteChain.where.mock.calls[0][0] as SQL);
@@ -121,7 +173,12 @@ describe('DrizzlePersonCreditRepository', () => {
       new DrizzlePersonCreditRepository(db as never).applyDiff(
         'p-1',
         { inserts: [credit], updates: [], deletes: [] },
-        { syncedAt: NOW, isBaseline: false, previousCreditsSyncedAt: PREVIOUS_SYNC },
+        {
+          syncedAt: NOW,
+          isBaseline: false,
+          previousCreditsSyncedAt: PREVIOUS_SYNC,
+          workEvents: [],
+        },
       ),
     ).rejects.toMatchObject({ code: ErrorCode.RESOURCE_CONFLICT });
     expect(insertChain.insert).not.toHaveBeenCalled();
@@ -152,7 +209,7 @@ describe('DrizzlePersonCreditRepository', () => {
       new DrizzlePersonCreditRepository(db as never).applyDiff(
         'p-1',
         { inserts: [], updates: [], deletes: [] },
-        { syncedAt: NOW, isBaseline: false, previousCreditsSyncedAt: null },
+        { syncedAt: NOW, isBaseline: false, previousCreditsSyncedAt: null, workEvents: [] },
       ),
     ).rejects.toBeInstanceOf(DatabaseException);
   });

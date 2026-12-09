@@ -101,7 +101,11 @@ const WORKER_PROVIDERS = [
   'PersonStubBackfillStarter',
 ];
 
-const EVERY_ROLE_PROVIDERS = ['RuntimeMetricsService', 'TitleCreditsStubListener'];
+const EVERY_ROLE_PROVIDERS = [
+  'RuntimeMetricsService',
+  'TitleCreditsStubListener',
+  'TitleWorkEventsListener',
+];
 
 const GATED_CONTROLLERS = [
   'IngestionController',
