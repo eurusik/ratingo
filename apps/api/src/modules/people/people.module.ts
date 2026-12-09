@@ -10,6 +10,7 @@ import { TitleCreditsStubListener } from './application/listeners/title-credits-
 import { FollowedPeopleSyncService } from './application/services/followed-people-sync.service';
 import { PersonCreditsCleanupService } from './application/services/person-credits-cleanup.service';
 import { PersonEnrichmentService } from './application/services/person-enrichment.service';
+import { PersonPageService } from './application/services/person-page.service';
 import { PersonStubBackfillStarter } from './application/services/person-stub-backfill.starter';
 import { PersonStubService } from './application/services/person-stub.service';
 import { PersonSyncService } from './application/services/person-sync.service';
@@ -18,15 +19,23 @@ import { PERSON_JOB_QUEUE_PORT } from './domain/ports/person-job-queue.port';
 import { PERSON_METADATA_PORT } from './domain/ports/person-metadata.port';
 import { PERSON_SYNC_QUEUE_PORT } from './domain/ports/person-sync-queue.port';
 import { PERSON_CREDIT_REPOSITORY } from './domain/repositories/person-credit.repository.interface';
+import { PERSON_READ_REPOSITORY } from './domain/repositories/person-read.repository.interface';
 import { PERSON_REPOSITORY } from './domain/repositories/person.repository.interface';
 import { TITLE_CREDITS_REPOSITORY } from './domain/repositories/title-credits.repository.interface';
 import { BullMqPersonJobsAdapter } from './infrastructure/adapters/bullmq-person-jobs.adapter';
 import { TmdbPersonMetadataAdapter } from './infrastructure/adapters/tmdb-person-metadata.adapter';
+import { PersonCreditsQuery } from './infrastructure/queries/person-credits.query';
+import { PersonGroupsQuery } from './infrastructure/queries/person-groups.query';
+import { PersonHighlightsQuery } from './infrastructure/queries/person-highlights.query';
+import { PersonProfileQuery } from './infrastructure/queries/person-profile.query';
 import { DrizzlePersonCreditRepository } from './infrastructure/repositories/drizzle-person-credit.repository';
+import { DrizzlePersonReadRepository } from './infrastructure/repositories/drizzle-person-read.repository';
 import { DrizzlePersonRepository } from './infrastructure/repositories/drizzle-person.repository';
 import { DrizzleTitleCreditsRepository } from './infrastructure/repositories/drizzle-title-credits.repository';
+import { PeopleController } from './presentation/controllers/people.controller';
 
 @Module({
+  controllers: [PeopleController],
   imports: [
     TmdbModule,
     BullModule.registerQueue({
@@ -53,6 +62,12 @@ import { DrizzleTitleCreditsRepository } from './infrastructure/repositories/dri
     PersonCreditsCleanupService,
     TitleCreditsStubListener,
     ...workerOnly(PersonStubBackfillStarter),
+    PersonProfileQuery,
+    PersonGroupsQuery,
+    PersonCreditsQuery,
+    PersonHighlightsQuery,
+    { provide: PERSON_READ_REPOSITORY, useClass: DrizzlePersonReadRepository },
+    PersonPageService,
   ],
   exports: [
     PERSON_REPOSITORY,

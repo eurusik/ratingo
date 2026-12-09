@@ -21,6 +21,7 @@ Only real TMDB data. Nothing is invented: no bio means no bio block, no date mea
 - Role toggles on a follow default to all roles (`notify_groups` null).
 - Unknown upcoming titles of followed people are imported automatically, at most 5 per person per run.
 - Titles the catalog policy marks ineligible produce no notification and no feed entry.
+- Adult people (`is_adult`) are not served: 404 `PERSON_NOT_FOUND` on both public endpoints.
 - v2 `released` is not sent when the user already has a release subscription on that title.
 - Person search and import are v2; until then people enter only through titles we hold.
 - Filmographies are stored for viewed and followed people; rows of people nobody follows and nobody viewed for 45 days are evicted. Watch the table size.
@@ -92,10 +93,11 @@ Changes to existing objects
 
 ## API
 
-Public, cacheable (no user state):
+Public, cacheable (no user state; `Cache-Control` is sent on 200 responses only):
 
-- `GET people/:tmdbId` → profile, `comingUp` (≤ 6), `knownFor` (≤ 12), `groups [{ group, total, movies, shows, upcoming }]`, first 24 credits of the default group (`known_for_department`), `hasMore`. Unknown id → 404 without a TMDB call.
-- `GET people/:tmdbId/credits?group=&type=&decade=&upcoming=&sort=&limit=&offset=`; `group` ∈ acting, directing, writing, creator; `type` ∈ movie, show; `sort` ∈ newest, oldest, top; `limit` ≤ 48; undated last; order always ends with `id`.
+- `GET people/:tmdbId` → profile (`tmdbId`, `slug` derived from the name, `name`, `profile` image, `biography` + `biographyLanguage`, `birthday`, `deathday`, `placeOfBirth`, `knownForDepartment`), `comingUp` (≤ 6: future-dated credits, soonest first, then undated credits outside the baseline), `knownFor` (≤ 12 by `known_for_rank`), `groups [{ group, total, movies, shows, upcoming }]` (only groups that have credits), `defaultGroup` (the `known_for_department` group, else the largest group, else null), the first 24 `credits` of that group newest first, `hasMore`. Unknown id → 404 `PERSON_NOT_FOUND` without a TMDB call. The stored person is refreshed through `PERSON_ENRICHMENT_PORT` on every view; if the refresh fails the stored data is served.
+- `GET people/:tmdbId/credits?group=&type=&decade=&upcoming=&sort=&limit=&offset=` → `{ group, items, hasMore }`; `group` ∈ acting, directing, writing, creator (default: `defaultGroup`); `type` ∈ movie, show; `decade` is any year in the wanted decade and drops undated credits; `upcoming=true` keeps future-dated and undated non-baseline credits; `sort` ∈ newest (default), oldest, top (votes); `limit` ≤ 48 (default 24); `offset` ≤ 5000; undated last in every sort; order always ends with the credit `id`.
+- A credit has `mediaType`, `tmdbId`, `title`, `poster`, `releaseDate` (null = TBA), `creditGroups`, `jobs`, `character`, `episodeCount`, `voteCount`, `voteAverage`, `isUpcoming`, `status` and `media: { id, slug, stats } | null`. `media` and `status` come from the catalog title joined on `(type, tmdb_id)` and are null when the title is missing, soft-deleted or not ready.
 
 Per user (`JwtAuthGuard`, never cached):
 
