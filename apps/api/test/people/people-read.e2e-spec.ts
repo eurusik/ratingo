@@ -141,6 +141,10 @@ describe('People read API (E2E)', () => {
       ],
     );
     repository.seedPerson(
+      buildPerson({ id: 'adult', tmdbId: 900, name: 'Adult Person', isAdult: true }),
+      [buildCredit(1, { releaseDate: '2001-01-01' })],
+    );
+    repository.seedPerson(
       buildPerson({ id: 'cyrillic', tmdbId: 800, name: 'Іван Франко', biography: null }),
       [],
     );
@@ -316,6 +320,21 @@ describe('People read API (E2E)', () => {
       expect(refreshForView).not.toHaveBeenCalled();
     });
 
+    it('returns 404 PERSON_NOT_FOUND for an adult person without refreshing', async () => {
+      const res = await get('/900').expect(404);
+
+      expect(res.body).toMatchObject({ success: false, error: { code: 'PERSON_NOT_FOUND' } });
+      expect(refreshForView).not.toHaveBeenCalled();
+    });
+
+    it('returns 404 when the refresh reveals an adult person', async () => {
+      refreshForView.mockResolvedValueOnce(buildPerson({ id: 'brad', isAdult: true }));
+
+      const res = await get(`/${BRAD}`).expect(404);
+
+      expect(res.body.error.code).toBe('PERSON_NOT_FOUND');
+    });
+
     it.each(['abc', '0', '-1', '1.5', '99999999999'])('rejects tmdbId %s with 400', async (id) => {
       await get(`/${id}`).expect(400);
       expect(refreshForView).not.toHaveBeenCalled();
@@ -444,6 +463,12 @@ describe('People read API (E2E)', () => {
 
     it('returns 404 for an unknown person', async () => {
       const res = await get('/999999/credits').expect(404);
+
+      expect(res.body.error.code).toBe('PERSON_NOT_FOUND');
+    });
+
+    it('returns 404 PERSON_NOT_FOUND for the credits of an adult person', async () => {
+      const res = await get('/900/credits').expect(404);
 
       expect(res.body.error.code).toBe('PERSON_NOT_FOUND');
     });

@@ -95,6 +95,26 @@ describe('PersonPageService', () => {
       expect(repository.listGroupSummaries).not.toHaveBeenCalled();
     });
 
+    it('throws PERSON_NOT_FOUND for an adult person without refreshing or reading credits', async () => {
+      const { service, enrichment, repository } = setup(person({ isAdult: true }));
+
+      await expect(service.getPage(287)).rejects.toMatchObject({
+        code: ErrorCode.PERSON_NOT_FOUND,
+      });
+      expect(enrichment.refreshForView).not.toHaveBeenCalled();
+      expect(repository.listGroupSummaries).not.toHaveBeenCalled();
+    });
+
+    it('throws PERSON_NOT_FOUND when the refresh reveals an adult person', async () => {
+      const { service, enrichment, repository } = setup();
+      enrichment.refreshForView.mockResolvedValue(person({ isAdult: true }));
+
+      await expect(service.getPage(287)).rejects.toMatchObject({
+        code: ErrorCode.PERSON_NOT_FOUND,
+      });
+      expect(repository.listGroupSummaries).not.toHaveBeenCalled();
+    });
+
     it('refreshes the stored person before reading and uses the refreshed one', async () => {
       const { service, enrichment, repository } = setup();
       enrichment.refreshForView.mockResolvedValue(person({ id: 'p1', name: 'Refreshed' }));
@@ -175,6 +195,15 @@ describe('PersonPageService', () => {
       await expect(service.getCredits(1, request)).rejects.toMatchObject({
         code: ErrorCode.PERSON_NOT_FOUND,
       });
+    });
+
+    it('throws PERSON_NOT_FOUND for an adult person', async () => {
+      const { service, repository } = setup(person({ isAdult: true }));
+
+      await expect(service.getCredits(287, request)).rejects.toMatchObject({
+        code: ErrorCode.PERSON_NOT_FOUND,
+      });
+      expect(repository.listCredits).not.toHaveBeenCalled();
     });
 
     it('does not refresh the person', async () => {

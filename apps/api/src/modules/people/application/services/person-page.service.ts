@@ -59,7 +59,7 @@ export class PersonPageService {
 
   async getPage(tmdbId: number): Promise<PersonPage> {
     const stored = await this.requirePerson(tmdbId);
-    const person = await this.refreshOrKeep(stored);
+    const person = this.requireServable(await this.refreshOrKeep(stored));
     const today = this.today();
 
     const [groups, comingUp, knownFor] = await Promise.all([
@@ -124,11 +124,22 @@ export class PersonPageService {
   private async requirePerson(tmdbId: number): Promise<Person> {
     const person = await this.people.findByTmdbId(tmdbId);
     if (person === null) {
-      throw new NotFoundException(ErrorCode.PERSON_NOT_FOUND, `Person ${tmdbId} not found`, {
-        tmdbId,
-      });
+      throw this.personNotFound(tmdbId);
+    }
+    return this.requireServable(person);
+  }
+
+  private requireServable(person: Person): Person {
+    if (person.isAdult) {
+      throw this.personNotFound(person.tmdbId);
     }
     return person;
+  }
+
+  private personNotFound(tmdbId: number): NotFoundException {
+    return new NotFoundException(ErrorCode.PERSON_NOT_FOUND, `Person ${tmdbId} not found`, {
+      tmdbId,
+    });
   }
 
   private today(): string {

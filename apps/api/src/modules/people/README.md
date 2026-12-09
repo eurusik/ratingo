@@ -21,6 +21,7 @@ Only real TMDB data. Nothing is invented: no bio means no bio block, no date mea
 - Role toggles on a follow default to all roles (`notify_groups` null).
 - Unknown upcoming titles of followed people are imported automatically, at most 5 per person per run.
 - Titles the catalog policy marks ineligible produce no notification and no feed entry.
+- Adult people (`is_adult`) are not served: 404 `PERSON_NOT_FOUND` on both public endpoints.
 - v2 `released` is not sent when the user already has a release subscription on that title.
 - Person search and import are v2; until then people enter only through titles we hold.
 - Filmographies are stored for viewed and followed people; rows of people nobody follows and nobody viewed for 45 days are evicted. Watch the table size.
