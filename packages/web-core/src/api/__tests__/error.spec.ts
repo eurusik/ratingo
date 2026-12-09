@@ -8,7 +8,7 @@ jest.mock('ky', () => ({
 }));
 
 import { HTTPError } from 'ky';
-import { ApiError, isNotFoundError } from '../error';
+import { ApiError, isNoResponseError, isNotFoundError } from '../error';
 
 interface FakeResponse {
   status: number;
@@ -56,5 +56,27 @@ describe('isNotFoundError', () => {
   it('returns false for network and unknown errors', async () => {
     await expect(isNotFoundError(new TypeError('fetch failed'))).resolves.toBe(false);
     await expect(isNotFoundError(null)).resolves.toBe(false);
+  });
+});
+
+describe('isNoResponseError', () => {
+  it('is true when the request timed out before the server answered', () => {
+    const timeout = Object.assign(new Error('Request timed out'), { name: 'TimeoutError' });
+
+    expect(isNoResponseError(timeout)).toBe(true);
+  });
+
+  it('is true when the browser could not reach the server at all', () => {
+    expect(isNoResponseError(new TypeError('Failed to fetch'))).toBe(true);
+    expect(isNoResponseError(new TypeError('Load failed'))).toBe(true);
+  });
+
+  it('is false when the server answered with an error', () => {
+    expect(isNoResponseError(new ApiError('NOT_FOUND', 404, 'Not found'))).toBe(false);
+    expect(isNoResponseError(httpError(500, '{}'))).toBe(false);
+  });
+
+  it('is false for a bug in our own code', () => {
+    expect(isNoResponseError(new TypeError('x is not a function'))).toBe(false);
   });
 });

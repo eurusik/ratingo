@@ -1,8 +1,14 @@
 'use client';
 
 import { useCallback } from 'react';
-import { useMutation, useQueryClient, type Mutation } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQueryClient,
+  type Mutation,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { toast } from '@heroui/react';
+import { isNoResponseError } from '@ratingo/web-core/api';
 import { CALENDAR_QUERY_KEY } from '@/entities/episode';
 import {
   LIBRARY_QUERY_KEY,
@@ -16,6 +22,7 @@ import { libraryApi, type MediaSaveStatus, type SaveList } from '@/shared/api';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { closeUndoToast, showUndoToast, track, type HomeBlock } from '@/shared/lib';
 import { ensureSaved, planListChanges } from './save-plan';
+import { createTitleOrder, type TitleOrder } from './title-order';
 
 export interface SavableMedia {
   mediaItemId: string;
@@ -49,18 +56,57 @@ async function targetFor(intent: SaveIntent, before: MediaSaveStatus): Promise<M
   return intent.previous;
 }
 
-async function applyChange({ media, intent }: StatusChange): Promise<AppliedChange> {
-  const statuses = await libraryApi.getSaveStatuses([media.mediaItemId]);
-  const before = statuses[media.mediaItemId] ?? NOT_SAVED;
-  const target = await targetFor(intent, before);
+const CONFIRM_TIMEOUT_MS = 5_000;
+
+async function fetchSaveStatus(mediaItemId: string, timeout?: number): Promise<MediaSaveStatus> {
+  const statuses = await libraryApi.getSaveStatuses([mediaItemId], { timeout });
+  return statuses[mediaItemId] ?? NOT_SAVED;
+}
+
+async function applyPlan(
+  mediaItemId: string,
+  before: MediaSaveStatus,
+  target: MediaSaveStatus,
+): Promise<MediaSaveStatus> {
   let after = before;
   for (const { list, action } of planListChanges(before, target)) {
     after =
       action === 'save'
-        ? await libraryApi.save(media.mediaItemId, list)
-        : await libraryApi.unsave(media.mediaItemId, list);
+        ? await libraryApi.save(mediaItemId, list)
+        : await libraryApi.unsave(mediaItemId, list);
   }
-  return { before, after };
+  return after;
+}
+
+async function isConfirmedByServer(mediaItemId: string, target: MediaSaveStatus): Promise<boolean> {
+  try {
+    const status = await fetchSaveStatus(mediaItemId, CONFIRM_TIMEOUT_MS);
+    return planListChanges(status, target).length === 0;
+  } catch {
+    return false;
+  }
+}
+
+async function applyChange({ media, intent }: StatusChange): Promise<AppliedChange> {
+  const before = await fetchSaveStatus(media.mediaItemId);
+  const target = await targetFor(intent, before);
+  try {
+    return { before, after: await applyPlan(media.mediaItemId, before, target) };
+  } catch (error) {
+    if (!isNoResponseError(error)) throw error;
+    if (!(await isConfirmedByServer(media.mediaItemId, target))) throw error;
+    return { before, after: target };
+  }
+}
+
+const titleOrders = new WeakMap<QueryClient, TitleOrder>();
+
+function titleOrderOf(queryClient: QueryClient): TitleOrder {
+  const existing = titleOrders.get(queryClient);
+  if (existing) return existing;
+  const created = createTitleOrder();
+  titleOrders.set(queryClient, created);
+  return created;
 }
 
 function changedForLater({ before, after }: AppliedChange): boolean {
@@ -89,8 +135,8 @@ export function useLibrarySave() {
 
   const { mutateAsync } = useMutation({
     mutationKey: SAVE_MUTATION_KEY,
-    scope: { id: 'save-to-library' },
-    mutationFn: applyChange,
+    mutationFn: (change: StatusChange) =>
+      titleOrderOf(queryClient)(change.media.mediaItemId, () => applyChange(change)),
     onMutate: ({ media, optimistic }) => store.write(media.mediaItemId, optimistic),
     onSuccess: ({ before, after }, { media, intent }) => {
       track('save_to_library', {
