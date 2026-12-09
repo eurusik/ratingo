@@ -32,6 +32,7 @@ Only real TMDB data. Nothing is invented: no bio means no bio block, no date mea
 All tables are new except two small changes to `user_notifications`.
 
 `people`
+
 - `id uuid pk`, `tmdb_id int not null unique`, `imdb_id text`
 - `name text not null`, `also_known_as text[]`, `profile_path text`, `known_for_department text`
 - `biography text`, `biography_language text`, `birthday date`, `deathday date`, `place_of_birth text`, `gender smallint`, `popularity double precision`, `is_adult boolean not null default false`, `external_ids jsonb`
@@ -40,6 +41,7 @@ All tables are new except two small changes to `user_notifications`.
 - No stored slug; it is derived from `name`.
 
 `person_credits` (one row per person and title)
+
 - `id uuid pk`, `person_id → people on delete cascade`
 - `media_type media_type not null`, `title_tmdb_id int not null`
 - `credit_groups text[] not null` (`acting | directing | writing | creator`), `jobs text[]`, `character text`
@@ -50,10 +52,12 @@ All tables are new except two small changes to `user_notifications`.
 - No `media_item_id`: reads join `media_items` on `(type, tmdb_id)` and filter soft-deleted and not-ready titles. Title status comes from that join, never from TMDB person data.
 
 `user_person_follows`
+
 - `id uuid pk`, `user_id → users cascade`, `person_id → people cascade`, `notify_groups text[]` (null = all), `created_at not null default now()`
 - Unique `(user_id, person_id)`; index `(person_id)`
 
 `person_work_events` (global, written once; the ledger that prevents duplicate alerts)
+
 - `id uuid pk`, `person_id → people cascade`, `media_type`, `title_tmdb_id`
 - `kind text not null` (`announced` in v1; `date_set`, `released` in v2), `dedupe_key text not null default ''` (empty for `announced`, the date for v2 kinds)
 - Snapshot: `credit_groups text[]`, `jobs text[]`, `character`, `title`, `poster_path`, `release_date`, `title_status`
@@ -62,6 +66,7 @@ All tables are new except two small changes to `user_notifications`.
 - The cleanup job never deletes events, so a re-added credit never alerts twice.
 
 Changes to existing objects
+
 - `user_notifications.subscription_id` becomes nullable.
 - `subscription_trigger` gets `person_new_work`. It must not become subscribable: split the subscribable trigger list from the notification trigger list (`SubscribeDto` uses `Object.values(SUBSCRIPTION_TRIGGER)` today).
 - Person notifications carry the constant payload `{"workKind":"announced"}`: the dedupe index includes `payload`, and NULLs are distinct.
@@ -79,10 +84,12 @@ Changes to existing objects
 ## API
 
 Public, cacheable (no user state):
+
 - `GET people/:tmdbId` → profile, `comingUp` (≤ 6), `knownFor` (≤ 12), `groups [{ group, total, movies, shows, upcoming }]`, first 24 credits of the default group (`known_for_department`), `hasMore`. Unknown id → 404 without a TMDB call.
 - `GET people/:tmdbId/credits?group=&type=&decade=&upcoming=&sort=&limit=&offset=`; `group` ∈ acting, directing, writing, creator; `type` ∈ movie, show; `sort` ∈ newest, oldest, top; `limit` ≤ 48; undated last; order always ends with `id`.
 
 Per user (`JwtAuthGuard`, never cached):
+
 - `PUT me/people/:tmdbId/follow` body `{ notifyGroups? }`, `DELETE me/people/:tmdbId/follow`
 - `GET me/people`, `GET me/people/ids`, `GET me/people/:tmdbId/progress`, `GET me/people/upcoming`, `GET me/people/events?since=&limit=`
 - `GET me/notifications` items gain `people[]` (≤ 3) and `peopleCount`.
