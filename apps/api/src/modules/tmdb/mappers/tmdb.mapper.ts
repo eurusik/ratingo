@@ -36,8 +36,27 @@ import {
   normalizeOriginalLanguage,
 } from '../utils/normalize-metadata.util';
 
+interface TmdbAggregateCrewMember {
+  id: number;
+  name: string;
+  department?: string;
+  profile_path: string | null;
+  total_episode_count?: number;
+  jobs?: Array<{ job: string; episode_count?: number }>;
+}
+
 // TMDB mapper constants
 const CAST_LIMIT = 10;
+const WRITERS_LIMIT = 6;
+const DIRECTOR_JOB = 'Director';
+const CREATOR_JOB = 'Creator';
+const WRITER_JOBS: ReadonlySet<string> = new Set([
+  'Screenplay',
+  'Writer',
+  'Story',
+  'Novel',
+  'Teleplay',
+]);
 const VIDEOS_LIMIT = 3;
 const RELEASE_TYPE_THEATRICAL = 3;
 const RELEASE_TYPE_DIGITAL = 4;
@@ -328,24 +347,32 @@ export class TmdbMapper {
 
       credits.cast = this.processCast(rawCast, true);
 
-      // Movies: Filter Directors
-      const processedCrew = new Map<number, CrewMember>();
+      const directors = new Map<string, CrewMember>();
       rawCrew
-        .filter((c) => c.job === 'Director')
-        .forEach((c) => this.addCrewMember(processedCrew, c, 'Director'));
-      credits.crew = Array.from(processedCrew.values());
+        .filter((c) => c.job === DIRECTOR_JOB)
+        .forEach((c) => this.addCrewMember(directors, c, DIRECTOR_JOB));
+      const writers = new Map<string, CrewMember>();
+      rawCrew
+        .filter((c) => WRITER_JOBS.has(c.job))
+        .forEach((c) => this.addCrewMember(writers, c, c.job));
+      credits.crew = [
+        ...directors.values(),
+        ...Array.from(writers.values()).slice(0, WRITERS_LIMIT),
+      ];
     } else {
       const showData = data as TmdbShowResponse;
       const rawCast = showData.aggregate_credits?.cast ?? [];
 
       credits.cast = this.processCast(rawCast, false);
 
-      // Shows: Creators (from created_by)
-      const processedCrew = new Map<number, CrewMember>();
+      const creators = new Map<string, CrewMember>();
       if (Array.isArray(showData.created_by)) {
-        showData.created_by.forEach((c) => this.addCrewMember(processedCrew, c, 'Creator'));
+        showData.created_by.forEach((c) => this.addCrewMember(creators, c, CREATOR_JOB));
       }
-      credits.crew = Array.from(processedCrew.values());
+      const writers = this.extractShowWriters(
+        (showData.aggregate_credits?.crew ?? []) as TmdbAggregateCrewMember[],
+      );
+      credits.crew = [...creators.values(), ...writers];
     }
 
     return credits;
@@ -368,23 +395,52 @@ export class TmdbMapper {
       }));
   }
 
+  private static extractShowWriters(rawCrew: TmdbAggregateCrewMember[]): CrewMember[] {
+    const writers: Array<{ member: CrewMember; episodeCount: number }> = [];
+
+    for (const person of rawCrew) {
+      const writerJobs = (person.jobs ?? []).filter((j) => WRITER_JOBS.has(j.job));
+      if (writerJobs.length === 0) continue;
+
+      const mainJob = writerJobs.reduce((best, j) =>
+        (j.episode_count ?? 0) > (best.episode_count ?? 0) ? j : best,
+      );
+      writers.push({
+        member: {
+          tmdbId: person.id,
+          name: person.name,
+          job: mainJob.job,
+          department: person.department || 'Writing',
+          profilePath: person.profile_path,
+        },
+        episodeCount: person.total_episode_count ?? mainJob.episode_count ?? 0,
+      });
+    }
+
+    return writers
+      .sort((a, b) => b.episodeCount - a.episodeCount)
+      .slice(0, WRITERS_LIMIT)
+      .map((w) => w.member);
+  }
+
   private static addCrewMember(
-    map: Map<number, CrewMember>,
+    map: Map<string, CrewMember>,
     c: TmdbCrewMember | TmdbCreator,
     job: string,
   ) {
-    if (!map.has(c.id)) {
-      const defaultDepartment = job === 'Creator' ? 'Writing' : 'Directing';
-      const department = 'department' in c && c.department ? c.department : defaultDepartment;
+    const key = `${c.id}:${job}`;
+    if (map.has(key)) return;
 
-      map.set(c.id, {
-        tmdbId: c.id,
-        name: c.name,
-        job: job,
-        department,
-        profilePath: c.profile_path,
-      });
-    }
+    const defaultDepartment = job === CREATOR_JOB || WRITER_JOBS.has(job) ? 'Writing' : 'Directing';
+    const department = 'department' in c && c.department ? c.department : defaultDepartment;
+
+    map.set(key, {
+      tmdbId: c.id,
+      name: c.name,
+      job,
+      department,
+      profilePath: c.profile_path,
+    });
   }
 
   /**
