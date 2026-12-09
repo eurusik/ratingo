@@ -428,8 +428,8 @@
       "status_changed_show": "Оголошено дату прем’єри",
       "airDate": "Вихід {date}",
       "premiereDate": "Прем’єра {date}",
-      "person_new_work": "Новий проєкт від {name}",
-      "person_new_work_more": "Новий проєкт від {name} і ще {count}",
+      "person_new_work": "Новий проєкт: {name}",
+      "person_new_work_more": "Новий проєкт: {name} і ще {count}",
       "person_new_work_unknown": "Новий проєкт людини, за якою ви стежите"
     },
     "footnote": "Нові серії того, що дивишся, — у «Моє». Сповіщення про них можна ввімкнути в налаштуваннях.",
