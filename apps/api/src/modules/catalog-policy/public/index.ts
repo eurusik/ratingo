@@ -24,6 +24,7 @@ export { classifyContent } from '../domain/classification.service';
 
 export {
   EligibilityStatus,
+  type EligibilityStatusType,
   EvaluationReason,
   EvaluationContext,
   type EvaluationContextType,

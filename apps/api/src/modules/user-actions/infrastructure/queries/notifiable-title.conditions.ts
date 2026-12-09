@@ -1,4 +1,5 @@
-import { and, eq, isNull, type SQL } from 'drizzle-orm';
+import { and, eq, exists, inArray, isNull, sql, type SQL } from 'drizzle-orm';
+import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { IngestionStatus } from '@/common/enums/ingestion-status.enum';
 import * as schema from '@/database/schema';
@@ -8,22 +9,31 @@ const titles = schema.mediaItems;
 const policies = schema.catalogPolicies;
 const evaluations = schema.mediaCatalogEvaluations;
 
-export function activeCatalogPolicy(): SQL {
-  return eq(policies.isActive, true);
+const NOTIFIABLE_EVALUATION_CONTEXTS = [EvaluationContext.CATALOG, EvaluationContext.UPCOMING];
+
+function readyTitle(): SQL {
+  return and(isNull(titles.deletedAt), eq(titles.ingestionStatus, IngestionStatus.READY)) as SQL;
 }
 
-export function activeCatalogEvaluationOfTitle(): SQL {
-  return and(
-    eq(evaluations.mediaItemId, titles.id),
-    eq(evaluations.policyVersion, policies.version),
-    eq(evaluations.context, EvaluationContext.CATALOG),
-  ) as SQL;
+function eligibleUnderActivePolicy(db: PostgresJsDatabase<typeof schema>): SQL {
+  return exists(
+    db
+      .select({ one: sql`1` })
+      .from(evaluations)
+      .innerJoin(
+        policies,
+        and(eq(policies.version, evaluations.policyVersion), eq(policies.isActive, true)),
+      )
+      .where(
+        and(
+          eq(evaluations.mediaItemId, titles.id),
+          inArray(evaluations.context, NOTIFIABLE_EVALUATION_CONTEXTS),
+          eq(evaluations.status, EligibilityStatus.ELIGIBLE),
+        ),
+      ),
+  );
 }
 
-export function readyEligibleTitle(): SQL {
-  return and(
-    isNull(titles.deletedAt),
-    eq(titles.ingestionStatus, IngestionStatus.READY),
-    eq(evaluations.status, EligibilityStatus.ELIGIBLE),
-  ) as SQL;
+export function readyEligibleTitle(db: PostgresJsDatabase<typeof schema>): SQL {
+  return and(readyTitle(), eligibleUnderActivePolicy(db)) as SQL;
 }

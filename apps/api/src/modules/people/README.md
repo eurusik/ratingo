@@ -21,7 +21,7 @@ Only real TMDB data. Nothing is invented: no bio means no bio block, no date mea
 - One "upcoming" rule for display, used by the person page (`comingUp`, `upcoming` counts, `upcoming=true`) and by follows (`me/people/upcoming`, `nextUpcoming`): a dated credit is upcoming when `release_date > today` (UTC day, `utcDayOf`); an undated credit is upcoming when it is not in the baseline, or when the catalog title's status is pre-release (`isPreReleaseCatalogStatus`). A title releasing today is already released. The domain predicate is `isUpcomingCredit` and its SQL twin is `upcomingCreditCondition`; any query that uses the twin joins `movies` and `shows` for the status.
 - Role toggles on a follow default to all roles (`notify_groups` null) for a new follow. A repeated `PUT` without `notifyGroups` (no body, `{}`) keeps the roles of an existing follow; an explicit array replaces them and an explicit `null` resets to all roles.
 - Unknown upcoming titles of followed people are imported automatically, at most 5 per person per run.
-- Titles the catalog policy marks ineligible produce no notification and no feed entry.
+- A title is notified only when the active policy marks it eligible in the `catalog` or the `upcoming` context, the two contexts whose titles the site shows; an unreleased title has no ratings yet, so it is usually ineligible in `catalog` (`MISSING_GLOBAL_SIGNALS`) and passes through `upcoming`. The feed shows a title unless it is ineligible in `catalog` and not eligible in `upcoming`. `nextToWatch` keeps the `catalog` rule only, since it suggests titles to watch now.
 - Adult people (`is_adult`) are not served: 404 `PERSON_NOT_FOUND` on both public endpoints.
 - v2 `released` is not sent when the user already has a release subscription on that title.
 - Person search and import are v2; until then people enter only through titles we hold.
@@ -29,7 +29,7 @@ Only real TMDB data. Nothing is invented: no bio means no bio block, no date mea
 - Auto-adding new titles to "Want to watch" is not in v1.
 - Notifications are in-app only, one per title, no digest.
 - Only events from the last 30 days notify; older unclaimed events are claimed silently and stay in the event feed.
-- An hourly sweep (`sweep-person-work`, minute 17) notifies titles with unclaimed events from the last 30 days that would actually notify someone (ready, not deleted, eligible under the active policy, with a follower who followed before the event and wants that role), newest first, so a freshly imported title is notified once its catalog evaluation lands. Titles without such a follower stay unclaimed until they leave the window. The partial index `person_work_events_unclaimed_idx` serves it.
+- An hourly sweep (`sweep-person-work`, minute 17) notifies titles with unclaimed events from the last 30 days that would actually notify someone (ready, not deleted, eligible in `catalog` or `upcoming` under the active policy, with a follower who followed before the event and wants that role), newest first, so a freshly imported title is notified once its catalog evaluation lands. Titles without such a follower stay unclaimed until they leave the window. The partial index `person_work_events_unclaimed_idx` serves it.
 
 ## Data model
 

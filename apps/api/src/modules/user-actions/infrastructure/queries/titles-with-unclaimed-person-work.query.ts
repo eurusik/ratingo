@@ -8,11 +8,7 @@ import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
 import { type PersonWorkTitle } from '@/modules/user-actions/domain/entities/user-notification.entity';
 
-import {
-  activeCatalogEvaluationOfTitle,
-  activeCatalogPolicy,
-  readyEligibleTitle,
-} from './notifiable-title.conditions';
+import { readyEligibleTitle } from './notifiable-title.conditions';
 import {
   announcedEventOfTitle,
   followerOfEvent,
@@ -41,15 +37,13 @@ export class TitlesWithUnclaimedPersonWorkQuery {
           .select({ mediaType: events.mediaType, titleTmdbId: events.titleTmdbId })
           .from(events)
           .innerJoin(titles, announcedEventOfTitle(titles.type, titles.tmdbId))
-          .innerJoin(schema.catalogPolicies, activeCatalogPolicy())
-          .innerJoin(schema.mediaCatalogEvaluations, activeCatalogEvaluationOfTitle())
           .innerJoin(schema.people, servedPersonOfEvent())
           .innerJoin(schema.userPersonFollows, followerOfEvent())
           .where(
             and(
               isNull(events.notifiedAt),
               gte(events.occurredAt, since),
-              readyEligibleTitle(),
+              readyEligibleTitle(this.db),
               followWantsEventGroups(),
             ),
           )

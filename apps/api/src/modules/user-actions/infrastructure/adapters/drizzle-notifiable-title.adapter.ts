@@ -9,11 +9,7 @@ import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
 import { type PersonWorkTitle } from '@/modules/user-actions/domain/entities/user-notification.entity';
 import { type INotifiableTitlePort } from '@/modules/user-actions/domain/ports/notifiable-title.port';
-import {
-  activeCatalogEvaluationOfTitle,
-  activeCatalogPolicy,
-  readyEligibleTitle,
-} from '@/modules/user-actions/infrastructure/queries/notifiable-title.conditions';
+import { readyEligibleTitle } from '@/modules/user-actions/infrastructure/queries/notifiable-title.conditions';
 
 @Injectable()
 export class DrizzleNotifiableTitleAdapter implements INotifiableTitlePort {
@@ -33,13 +29,11 @@ export class DrizzleNotifiableTitleAdapter implements INotifiableTitlePort {
           await this.db
             .select({ id: schema.mediaItems.id })
             .from(schema.mediaItems)
-            .innerJoin(schema.catalogPolicies, activeCatalogPolicy())
-            .innerJoin(schema.mediaCatalogEvaluations, activeCatalogEvaluationOfTitle())
             .where(
               and(
                 eq(schema.mediaItems.type, title.mediaType),
                 eq(schema.mediaItems.tmdbId, title.titleTmdbId),
-                readyEligibleTitle(),
+                readyEligibleTitle(this.db),
               ),
             )
             .limit(1),

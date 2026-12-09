@@ -1,27 +1,49 @@
-import { and, eq, notExists, sql, type SQL } from 'drizzle-orm';
+import { and, eq, exists, notExists, or, sql, type SQL } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import * as schema from '@/database/schema';
-import { EligibilityStatus, EvaluationContext } from '@/modules/catalog-policy/public';
+import {
+  EligibilityStatus,
+  type EligibilityStatusType,
+  EvaluationContext,
+  type EvaluationContextType,
+} from '@/modules/catalog-policy/public';
 
-export function notIneligibleCatalogTitle(db: PostgresJsDatabase<typeof schema>): SQL {
-  return notExists(
-    db
-      .select({ one: sql`1` })
-      .from(schema.mediaCatalogEvaluations)
-      .innerJoin(
-        schema.catalogPolicies,
-        and(
-          eq(schema.catalogPolicies.version, schema.mediaCatalogEvaluations.policyVersion),
-          eq(schema.catalogPolicies.isActive, true),
-        ),
-      )
-      .where(
-        and(
-          eq(schema.mediaCatalogEvaluations.mediaItemId, schema.mediaItems.id),
-          eq(schema.mediaCatalogEvaluations.context, EvaluationContext.CATALOG),
-          eq(schema.mediaCatalogEvaluations.status, EligibilityStatus.INELIGIBLE),
-        ),
+type Database = PostgresJsDatabase<typeof schema>;
+
+const evaluations = schema.mediaCatalogEvaluations;
+const policies = schema.catalogPolicies;
+
+function activeEvaluationOfTitle(
+  db: Database,
+  context: EvaluationContextType,
+  status: EligibilityStatusType,
+) {
+  return db
+    .select({ one: sql`1` })
+    .from(evaluations)
+    .innerJoin(
+      policies,
+      and(eq(policies.version, evaluations.policyVersion), eq(policies.isActive, true)),
+    )
+    .where(
+      and(
+        eq(evaluations.mediaItemId, schema.mediaItems.id),
+        eq(evaluations.context, context),
+        eq(evaluations.status, status),
       ),
+    );
+}
+
+export function notIneligibleCatalogTitle(db: Database): SQL {
+  return notExists(
+    activeEvaluationOfTitle(db, EvaluationContext.CATALOG, EligibilityStatus.INELIGIBLE),
   );
+}
+
+export function shownCatalogOrUpcomingTitle(db: Database): SQL {
+  return or(
+    notIneligibleCatalogTitle(db),
+    exists(activeEvaluationOfTitle(db, EvaluationContext.UPCOMING, EligibilityStatus.ELIGIBLE)),
+  ) as SQL;
 }

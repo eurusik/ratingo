@@ -14,7 +14,7 @@ import {
   toEventFeedCandidate,
   type EventFeedCandidateRow,
 } from '../mappers/person-event-feed.mapper';
-import { notIneligibleCatalogTitle } from '../queries/shared/catalog-eligibility.condition';
+import { shownCatalogOrUpcomingTitle } from '../queries/shared/catalog-eligibility.condition';
 import { matchesFollowedRoles } from '../queries/shared/followed-roles.condition';
 import { readyCatalogTitleOf } from '../queries/work-event.conditions';
 
@@ -76,7 +76,7 @@ export class DrizzlePersonEventFeedRepository implements IPersonEventFeedReposit
               gt(personWorkEvents.occurredAt, userPersonFollows.createdAt),
               since === null ? undefined : gt(personWorkEvents.occurredAt, since),
               matchesFollowedRoles(personWorkEvents.creditGroups, userPersonFollows.notifyGroups),
-              notIneligibleCatalogTitle(this.db),
+              shownCatalogOrUpcomingTitle(this.db),
             ),
           )
           .orderBy(desc(personWorkEvents.occurredAt), desc(personWorkEvents.id))

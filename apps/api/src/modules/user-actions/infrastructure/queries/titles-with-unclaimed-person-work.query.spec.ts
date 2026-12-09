@@ -5,19 +5,21 @@ import { TitlesWithUnclaimedPersonWorkQuery } from './titles-with-unclaimed-pers
 const SINCE = new Date('2026-11-09T12:00:00Z');
 
 describe('TitlesWithUnclaimedPersonWorkQuery', () => {
-  it('selects only ready, eligible catalog titles under the active policy', async () => {
+  it('selects only ready titles eligible in the catalog or as upcoming under the active policy', async () => {
     const { db, queries } = recordingDatabase();
 
     await new TitlesWithUnclaimedPersonWorkQuery(db).execute(SINCE, 500);
 
-    const [{ sql }] = queries;
+    const [{ sql, params }] = queries;
     expect(sql).toContain('"media_items"."deleted_at" is null');
     expect(sql).toContain('"media_items"."ingestion_status" = $');
     expect(sql).toContain('"catalog_policies"."is_active" = $');
     expect(sql).toContain(
-      '"media_catalog_evaluations"."policy_version" = "catalog_policies"."version"',
+      '"catalog_policies"."version" = "media_catalog_evaluations"."policy_version"',
     );
+    expect(sql).toContain('"media_catalog_evaluations"."context" in ($');
     expect(sql).toContain('"media_catalog_evaluations"."status" = $');
+    expect(params).toEqual(expect.arrayContaining(['catalog', 'upcoming', 'eligible']));
   });
 
   it('selects only titles with a follower who followed before the event and wants its role', async () => {

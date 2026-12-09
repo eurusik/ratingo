@@ -9,7 +9,7 @@ import { DrizzlePersonEventFeedRepository } from './drizzle-person-event-feed.re
 const SINCE = utcDateFromDayId('20261205');
 
 describe('DrizzlePersonEventFeedRepository', () => {
-  it('reads events of followed, non-adult people after the follow, eligible titles only', async () => {
+  it('reads events of followed, non-adult people after the follow, on titles shown in the catalog or as upcoming', async () => {
     const { db, queries } = recordingDatabase();
 
     await new DrizzlePersonEventFeedRepository(db).findCandidates('user-1', null);
@@ -23,13 +23,20 @@ describe('DrizzlePersonEventFeedRepository', () => {
     expect(sql).toContain(
       '"person_work_events"."credit_groups" && "user_person_follows"."notify_groups"',
     );
-    expect(sql).toContain('not exists');
+    expect(sql).toMatch(/\(not exists \(.+\) or exists \(.+\)\)/);
     expect(sql).toContain('"catalog_policies"."is_active" = $');
     expect(sql).toContain(
       'order by "person_work_events"."occurred_at" desc, "person_work_events"."id" desc',
     );
     expect(params).toEqual(
-      expect.arrayContaining(['user-1', 'catalog', 'ineligible', EVENT_FEED_CANDIDATE_LIMIT]),
+      expect.arrayContaining([
+        'user-1',
+        'catalog',
+        'ineligible',
+        'upcoming',
+        'eligible',
+        EVENT_FEED_CANDIDATE_LIMIT,
+      ]),
     );
   });
 
