@@ -24,7 +24,8 @@ export class MePeopleEventsController {
     @CurrentUser() user: { id: string },
     @Query() query: PersonEventFeedQueryDto,
   ): Promise<PersonEventFeedResponseDto> {
-    const feed = await this.feedService.getFeed(user.id, toEventFeedQuery(query));
-    return toEventFeedResponseDto(feed);
+    const feedQuery = toEventFeedQuery(query);
+    const feed = await this.feedService.getFeed(user.id, feedQuery);
+    return toEventFeedResponseDto(feed, feedQuery);
   }
 }

@@ -4,6 +4,7 @@ import { Type } from 'class-transformer';
 import { IsInt, IsISO8601, IsOptional, Max, Min } from 'class-validator';
 
 import { ImageDto } from '@/common/dtos/image.dto';
+import { OffsetPaginationMetaDto } from '@/common/dtos/pagination.dto';
 import { MediaType } from '@/common/enums/media-type.enum';
 import {
   CREDIT_GROUP_VALUES,
@@ -14,6 +15,7 @@ import {
   type WorkEventKind,
 } from '@/modules/people/domain/constants/work-event-kind';
 import {
+  EVENT_FEED_CANDIDATE_LIMIT,
   EVENT_FEED_DEFAULT_LIMIT,
   EVENT_FEED_MAX_LIMIT,
 } from '@/modules/people/domain/constants/work-event.constants';
@@ -40,6 +42,19 @@ export class PersonEventFeedQueryDto {
   @Min(1)
   @Max(EVENT_FEED_MAX_LIMIT)
   limit?: number;
+
+  @ApiPropertyOptional({
+    minimum: 0,
+    maximum: EVENT_FEED_CANDIDATE_LIMIT,
+    default: 0,
+    description: 'Titles to skip',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(EVENT_FEED_CANDIDATE_LIMIT)
+  offset?: number;
 }
 
 export class PersonEventFeedMediaDto {
@@ -116,8 +131,8 @@ export class PersonEventFeedItemDto {
 
 export class PersonEventFeedResponseDto {
   @ApiProperty({ type: PersonEventFeedItemDto, isArray: true })
-  items: PersonEventFeedItemDto[];
+  data: PersonEventFeedItemDto[];
 
-  @ApiProperty({ example: false })
-  hasMore: boolean;
+  @ApiProperty({ type: OffsetPaginationMetaDto })
+  meta: OffsetPaginationMetaDto;
 }

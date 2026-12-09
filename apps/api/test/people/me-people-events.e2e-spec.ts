@@ -153,8 +153,14 @@ describe('Me people events e2e', () => {
     const res = await feed(token).expect(200);
 
     expect(res.headers['cache-control']).toBe('private, no-store');
-    expect(res.body.data.hasMore).toBe(false);
-    expect(res.body.data.items).toEqual([
+    expect(res.body.data.meta).toEqual({
+      count: 2,
+      total: 2,
+      limit: 20,
+      offset: 0,
+      hasMore: false,
+    });
+    expect(res.body.data.data).toEqual([
       {
         kind: 'announced',
         occurredAt: '2026-12-06T08:00:00.000Z',
@@ -179,7 +185,7 @@ describe('Me people events e2e', () => {
       },
       expect.objectContaining({ mediaType: 'show', titleTmdbId: 10, media: null }),
     ]);
-    expect(res.body.data.items[0].people[0].profile).not.toBeNull();
+    expect(res.body.data.data[0].people[0].profile).not.toBeNull();
   });
 
   it('shows only events after since and after the follow', async () => {
@@ -199,12 +205,12 @@ describe('Me people events e2e', () => {
     const all = await feed(token).expect(200);
     const recent = await feed(token, '?since=2026-12-05T00:00:00.000Z').expect(200);
 
-    expect(all.body.data.items.map((item: { titleTmdbId: number }) => item.titleTmdbId)).toEqual([
+    expect(all.body.data.data.map((item: { titleTmdbId: number }) => item.titleTmdbId)).toEqual([
       3, 2,
     ]);
-    expect(recent.body.data.items.map((item: { titleTmdbId: number }) => item.titleTmdbId)).toEqual(
-      [3],
-    );
+    expect(recent.body.data.data.map((item: { titleTmdbId: number }) => item.titleTmdbId)).toEqual([
+      3,
+    ]);
   });
 
   it('respects the roles the user follows a person for', async () => {
@@ -231,7 +237,7 @@ describe('Me people events e2e', () => {
 
     const res = await feed(token).expect(200);
 
-    expect(res.body.data.items.map((item: { title: string }) => item.title)).toEqual([
+    expect(res.body.data.data.map((item: { title: string }) => item.title)).toEqual([
       'Directing Job',
     ]);
   });
@@ -271,7 +277,10 @@ describe('Me people events e2e', () => {
 
     const res = await feed(token).expect(200);
 
-    expect(res.body.data).toEqual({ items: [], hasMore: false });
+    expect(res.body.data).toEqual({
+      data: [],
+      meta: { count: 0, total: 0, limit: 20, offset: 0, hasMore: false },
+    });
   });
 
   it('pages by limit and reports more titles', async () => {
@@ -290,16 +299,54 @@ describe('Me people events e2e', () => {
 
     const res = await feed(token, '?limit=2').expect(200);
 
-    expect(res.body.data.items).toHaveLength(2);
-    expect(res.body.data.hasMore).toBe(true);
+    expect(res.body.data.data).toHaveLength(2);
+    expect(res.body.data.meta).toEqual({ count: 2, total: 3, limit: 2, offset: 0, hasMore: true });
   });
 
-  it.each(['?limit=0', '?limit=51', '?limit=abc', '?since=yesterday', '?unknown=1'])(
-    'rejects %s with 400',
-    async (query) => {
-      const token = await makeToken('user-1');
+  it('pages by offset without gaps and reports the last page', async () => {
+    const token = await makeToken('user-1');
+    await follow('user-1', ann);
+    feedRepository.events.push(
+      ...[1, 2, 3].map((titleTmdbId) => ({
+        personTmdbId: 100,
+        mediaType: MediaType.MOVIE,
+        titleTmdbId,
+        creditGroups: [CREDIT_GROUP.ACTING],
+        title: `Film ${titleTmdbId}`,
+        occurredAt: day(`2026-12-0${titleTmdbId + 2}`),
+      })),
+    );
 
-      await feed(token, query).expect(400);
-    },
-  );
+    const first = await feed(token, '?limit=2&offset=0').expect(200);
+    const second = await feed(token, '?limit=2&offset=2').expect(200);
+    const past = await feed(token, '?limit=2&offset=10').expect(200);
+
+    const ids = (res: request.Response) =>
+      res.body.data.data.map((item: { titleTmdbId: number }) => item.titleTmdbId);
+    expect([...ids(first), ...ids(second)]).toEqual([3, 2, 1]);
+    expect(second.body.data.meta).toEqual({
+      count: 1,
+      total: 3,
+      limit: 2,
+      offset: 2,
+      hasMore: false,
+    });
+    expect(past.body.data.data).toEqual([]);
+    expect(past.body.data.meta.hasMore).toBe(false);
+  });
+
+  it.each([
+    '?limit=0',
+    '?limit=51',
+    '?limit=abc',
+    '?offset=-1',
+    '?offset=2001',
+    '?offset=abc',
+    '?since=yesterday',
+    '?unknown=1',
+  ])('rejects %s with 400', async (query) => {
+    const token = await makeToken('user-1');
+
+    await feed(token, query).expect(400);
+  });
 });

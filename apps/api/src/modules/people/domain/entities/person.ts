@@ -19,6 +19,11 @@ export interface Person {
   creditsSyncedAt: Date | null;
   baselineAt: Date | null;
   tmdbGoneAt: Date | null;
+  syncRetryAt: Date | null;
+}
+
+export function isPersonStub(person: Pick<Person, 'detailsSyncedAt'>): boolean {
+  return person.detailsSyncedAt === null;
 }
 
 export interface PersonStub {

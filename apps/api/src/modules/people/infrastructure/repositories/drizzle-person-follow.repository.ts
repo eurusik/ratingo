@@ -21,6 +21,10 @@ function servedFollowsOf(userId: string): SQL {
   return and(eq(schema.userPersonFollows.userId, userId), eq(schema.people.isAdult, false)) as SQL;
 }
 
+function keepStoredRoles(userId: string): { userId: string } {
+  return { userId };
+}
+
 @Injectable()
 export class DrizzlePersonFollowRepository implements IPersonFollowRepository {
   private readonly logger = new Logger(DrizzlePersonFollowRepository.name);
@@ -54,7 +58,7 @@ export class DrizzlePersonFollowRepository implements IPersonFollowRepository {
   async upsert(
     userId: string,
     personId: string,
-    notifyGroups: CreditGroup[] | null,
+    notifyGroups?: CreditGroup[] | null,
   ): Promise<PersonFollow> {
     return withDbError(
       'upsert person follow',
@@ -62,10 +66,10 @@ export class DrizzlePersonFollowRepository implements IPersonFollowRepository {
       async () => {
         const [row] = await this.db
           .insert(schema.userPersonFollows)
-          .values({ userId, personId, notifyGroups })
+          .values({ userId, personId, notifyGroups: notifyGroups ?? null })
           .onConflictDoUpdate({
             target: [schema.userPersonFollows.userId, schema.userPersonFollows.personId],
-            set: { notifyGroups },
+            set: notifyGroups === undefined ? keepStoredRoles(userId) : { notifyGroups },
           })
           .returning();
         return {

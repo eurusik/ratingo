@@ -87,6 +87,7 @@ function compareForNextToWatch(a: PersonLibraryCredit, b: PersonLibraryCredit): 
 function isWatchableNow(credit: PersonLibraryCredit, today: string): boolean {
   const releaseDate = credit.catalogTitle?.releaseDate ?? null;
   return (
+    credit.isEligible &&
     releaseDate !== null &&
     releaseDate <= today &&
     !isSeen(credit) &&

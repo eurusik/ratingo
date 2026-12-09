@@ -32,7 +32,7 @@ export class PersonEnrichmentService implements IPersonEnrichmentPort {
   ) {}
 
   async refreshForView(person: Person): Promise<Person> {
-    if (needsInteractiveSync(person)) {
+    if (needsInteractiveSync(person, this.clock.now())) {
       return this.enrichOnce(person);
     }
     if (isRefreshDue(person, this.clock.now())) {

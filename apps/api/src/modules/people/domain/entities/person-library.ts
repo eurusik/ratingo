@@ -18,6 +18,7 @@ export interface PersonLibraryCredit {
   knownForRank: number | null;
   popularity: number | null;
   catalogTitle: CatalogTitle | null;
+  isEligible: boolean;
   state: LibraryState | null;
 }
 

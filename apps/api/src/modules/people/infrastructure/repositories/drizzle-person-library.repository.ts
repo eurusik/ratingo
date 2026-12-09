@@ -20,11 +20,11 @@ import {
   type PersonLibraryCreditRow,
   type UpcomingCandidateRow,
 } from '../mappers/person-library.mapper';
-import {
-  catalogMatchOf,
-  seenStateOf,
-  upcomingCreditOf,
-} from '../queries/library-catalog.conditions';
+import { seenStateOf } from '../queries/library-catalog.conditions';
+import { notIneligibleCatalogTitle } from '../queries/shared/catalog-eligibility.condition';
+import { readyCatalogTitleOfCredit } from '../queries/shared/catalog-title.conditions';
+import { matchesFollowedRoles } from '../queries/shared/followed-roles.condition';
+import { upcomingCreditCondition } from '../queries/shared/upcoming-credit.condition';
 
 @Injectable()
 export class DrizzlePersonLibraryRepository implements IPersonLibraryRepository {
@@ -52,10 +52,11 @@ export class DrizzlePersonLibraryRepository implements IPersonLibraryRepository 
             mediaSlug: schema.mediaItems.slug,
             mediaPosterPath: schema.mediaItems.posterPath,
             mediaReleaseDate: schema.mediaItems.releaseDate,
+            isEligible: sql<boolean>`${notIneligibleCatalogTitle(this.db)}`,
             state: schema.userMediaState.state,
           })
           .from(schema.personCredits)
-          .leftJoin(schema.mediaItems, catalogMatchOf(schema.personCredits))
+          .leftJoin(schema.mediaItems, readyCatalogTitleOfCredit(schema.personCredits))
           .leftJoin(
             schema.userMediaState,
             and(
@@ -91,7 +92,7 @@ export class DrizzlePersonLibraryRepository implements IPersonLibraryRepository 
           })
           .from(schema.people)
           .innerJoin(schema.personCredits, eq(schema.personCredits.personId, schema.people.id))
-          .leftJoin(schema.mediaItems, catalogMatchOf(schema.personCredits))
+          .leftJoin(schema.mediaItems, readyCatalogTitleOfCredit(schema.personCredits))
           .leftJoin(
             schema.userMediaState,
             and(
@@ -143,12 +144,18 @@ export class DrizzlePersonLibraryRepository implements IPersonLibraryRepository 
           .from(schema.userPersonFollows)
           .innerJoin(schema.people, eq(schema.people.id, schema.userPersonFollows.personId))
           .innerJoin(schema.personCredits, eq(schema.personCredits.personId, schema.people.id))
-          .leftJoin(schema.mediaItems, catalogMatchOf(schema.personCredits))
+          .leftJoin(schema.mediaItems, readyCatalogTitleOfCredit(schema.personCredits))
+          .leftJoin(schema.movies, eq(schema.movies.mediaItemId, schema.mediaItems.id))
+          .leftJoin(schema.shows, eq(schema.shows.mediaItemId, schema.mediaItems.id))
           .where(
             and(
               eq(schema.userPersonFollows.userId, userId),
               eq(schema.people.isAdult, false),
-              upcomingCreditOf(schema.personCredits, today),
+              upcomingCreditCondition(today),
+              matchesFollowedRoles(
+                schema.personCredits.creditGroups,
+                schema.userPersonFollows.notifyGroups,
+              ),
               personTmdbIds === null ? undefined : inArray(schema.people.tmdbId, personTmdbIds),
             ),
           )

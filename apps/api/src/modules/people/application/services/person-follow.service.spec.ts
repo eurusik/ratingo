@@ -56,6 +56,12 @@ describe('PersonFollowService', () => {
       expect(follow.notifyGroups).toEqual([CREDIT_GROUP.DIRECTING]);
     });
 
+    it('passes an omitted choice of roles on as omitted so an existing follow keeps its roles', async () => {
+      await service.follow(USER_ID, 10);
+
+      expect(follows.upsert).toHaveBeenCalledWith('user-1', 'person-1', undefined);
+    });
+
     it('does not queue a sync for a person that already has a baseline', async () => {
       await service.follow(USER_ID, 10, null);
 

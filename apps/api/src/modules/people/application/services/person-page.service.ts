@@ -8,7 +8,7 @@ import {
   PERSON_PAGE_LIMITS,
   PERSON_CREDITS_SORT,
 } from '@/modules/people/domain/constants/person-page.constants';
-import { type Person } from '@/modules/people/domain/entities/person';
+import { isPersonStub, type Person } from '@/modules/people/domain/entities/person';
 import { pickDefaultCreditGroup } from '@/modules/people/domain/policies/default-credit-group.policy';
 import {
   PERSON_ENRICHMENT_PORT,
@@ -24,9 +24,9 @@ import {
   type PersonCreditView,
   type PersonGroupSummary,
 } from '@/modules/people/domain/types/person-read.types';
+import { utcDayOf } from '@/modules/people/domain/utils/utc-day';
 import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
 
-const ISO_DAY_LENGTH = 10;
 const EMPTY_SLICE: PersonCreditsSlice = { items: [], hasMore: false };
 
 export interface PersonPage {
@@ -42,6 +42,7 @@ export type PersonCreditsRequest = Omit<PersonCreditsFilter, 'group'> & { group?
 
 export interface PersonCreditsResult extends PersonCreditsSlice {
   group: CreditGroup | null;
+  isStub: boolean;
 }
 
 @Injectable()
@@ -77,11 +78,12 @@ export class PersonPageService {
     const person = await this.requirePerson(tmdbId);
     const today = this.today();
     const group = request.group ?? (await this.resolveDefaultGroup(person, today));
+    const isStub = isPersonStub(person);
     if (group === null) {
-      return { group, ...EMPTY_SLICE };
+      return { group, isStub, ...EMPTY_SLICE };
     }
     const slice = await this.people.listCredits(person.id, { ...request, group }, today);
-    return { group, ...slice };
+    return { group, isStub, ...slice };
   }
 
   private async loadFirstCreditsPage(
@@ -109,9 +111,11 @@ export class PersonPageService {
     try {
       return await this.enrichment.refreshForView(stored);
     } catch (error) {
-      this.logger.warn(
-        `Serving stored person ${stored.tmdbId}: refresh for view failed: ${errorMessage(error)}`,
-      );
+      this.logger.warn({
+        message: 'people.page.refresh_failed',
+        tmdbId: stored.tmdbId,
+        reason: errorMessage(error),
+      });
       return stored;
     }
   }
@@ -143,6 +147,6 @@ export class PersonPageService {
   }
 
   private today(): string {
-    return this.clock.now().toISOString().slice(0, ISO_DAY_LENGTH);
+    return utcDayOf(this.clock.now());
   }
 }

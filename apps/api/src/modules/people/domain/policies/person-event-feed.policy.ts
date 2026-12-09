@@ -9,7 +9,7 @@ import { comparePersonCreditKeys, personCreditKeyOf } from '../utils/person-cred
 
 export function buildEventFeed(
   candidates: readonly EventFeedCandidate[],
-  { since, limit }: EventFeedQuery,
+  { since, limit, offset }: EventFeedQuery,
 ): EventFeed {
   const byTitle = new Map<string, EventFeedCandidate[]>();
   for (const candidate of candidates.filter((item) => isVisible(item, since))) {
@@ -17,7 +17,11 @@ export function buildEventFeed(
     byTitle.set(key, [...(byTitle.get(key) ?? []), candidate]);
   }
   const items = [...byTitle.values()].map(toItem).sort(compareItems);
-  return { items: items.slice(0, limit), hasMore: items.length > limit };
+  return {
+    items: items.slice(offset, offset + limit),
+    total: items.length,
+    hasMore: offset + limit < items.length,
+  };
 }
 
 function isVisible(candidate: EventFeedCandidate, since: Date | null): boolean {

@@ -1,12 +1,11 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, desc, eq, gt, isNull, notExists, or, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gt, sql } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
-import { EligibilityStatus, EvaluationContext } from '@/modules/catalog-policy/public';
 import { EVENT_FEED_CANDIDATE_LIMIT } from '@/modules/people/domain/constants/work-event.constants';
 import { type EventFeedCandidate } from '@/modules/people/domain/entities/person-event-feed';
 import { type IPersonEventFeedRepository } from '@/modules/people/domain/repositories/person-event-feed.repository.interface';
@@ -15,18 +14,11 @@ import {
   toEventFeedCandidate,
   type EventFeedCandidateRow,
 } from '../mappers/person-event-feed.mapper';
+import { notIneligibleCatalogTitle } from '../queries/shared/catalog-eligibility.condition';
+import { matchesFollowedRoles } from '../queries/shared/followed-roles.condition';
 import { readyCatalogTitleOf } from '../queries/work-event.conditions';
 
-const {
-  catalogPolicies,
-  mediaCatalogEvaluations,
-  mediaItems,
-  movies,
-  people,
-  personWorkEvents,
-  shows,
-  userPersonFollows,
-} = schema;
+const { mediaItems, movies, people, personWorkEvents, shows, userPersonFollows } = schema;
 
 @Injectable()
 export class DrizzlePersonEventFeedRepository implements IPersonEventFeedRepository {
@@ -83,11 +75,8 @@ export class DrizzlePersonEventFeedRepository implements IPersonEventFeedReposit
               eq(people.isAdult, false),
               gt(personWorkEvents.occurredAt, userPersonFollows.createdAt),
               since === null ? undefined : gt(personWorkEvents.occurredAt, since),
-              or(
-                isNull(userPersonFollows.notifyGroups),
-                sql`${personWorkEvents.creditGroups} && ${userPersonFollows.notifyGroups}`,
-              ),
-              this.notIneligible(),
+              matchesFollowedRoles(personWorkEvents.creditGroups, userPersonFollows.notifyGroups),
+              notIneligibleCatalogTitle(this.db),
             ),
           )
           .orderBy(desc(personWorkEvents.occurredAt), desc(personWorkEvents.id))
@@ -95,27 +84,5 @@ export class DrizzlePersonEventFeedRepository implements IPersonEventFeedReposit
       { userId },
     );
     return rows.map(toEventFeedCandidate);
-  }
-
-  private notIneligible(): SQL {
-    return notExists(
-      this.db
-        .select({ one: sql`1` })
-        .from(mediaCatalogEvaluations)
-        .innerJoin(
-          catalogPolicies,
-          and(
-            eq(catalogPolicies.version, mediaCatalogEvaluations.policyVersion),
-            eq(catalogPolicies.isActive, true),
-          ),
-        )
-        .where(
-          and(
-            eq(mediaCatalogEvaluations.mediaItemId, mediaItems.id),
-            eq(mediaCatalogEvaluations.context, EvaluationContext.CATALOG),
-            eq(mediaCatalogEvaluations.status, EligibilityStatus.INELIGIBLE),
-          ),
-        ),
-    );
   }
 }

@@ -95,6 +95,59 @@ describe('DrizzlePersonFollowRepository', () => {
       });
     });
 
+    const storedRow = {
+      userId: 'u1',
+      personId: 'p1',
+      notifyGroups: ['acting'],
+      createdAt: followedAt,
+    };
+
+    it('replaces the roles of an existing follow when they are given', async () => {
+      const chain = createThenable([storedRow]);
+      db.insert.mockReturnValue(chain);
+      await build();
+
+      await repository.upsert('u1', 'p1', ['acting' as never]);
+
+      expect(chain.values).toHaveBeenCalledWith({
+        userId: 'u1',
+        personId: 'p1',
+        notifyGroups: ['acting'],
+      });
+      expect(chain.onConflictDoUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({ set: { notifyGroups: ['acting'] } }),
+      );
+    });
+
+    it('resets an existing follow to all roles on an explicit null', async () => {
+      const chain = createThenable([{ ...storedRow, notifyGroups: null }]);
+      db.insert.mockReturnValue(chain);
+      await build();
+
+      await repository.upsert('u1', 'p1', null);
+
+      expect(chain.onConflictDoUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({ set: { notifyGroups: null } }),
+      );
+    });
+
+    it('keeps the roles of an existing follow when none are given and starts a new one with all roles', async () => {
+      const chain = createThenable([storedRow]);
+      db.insert.mockReturnValue(chain);
+      await build();
+
+      await repository.upsert('u1', 'p1');
+
+      expect(chain.values).toHaveBeenCalledWith({
+        userId: 'u1',
+        personId: 'p1',
+        notifyGroups: null,
+      });
+      expect(chain.onConflictDoUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({ set: { userId: 'u1' } }),
+      );
+    });
+
     it('wraps database failures', async () => {
       db.insert.mockReturnValue(createThenable([], new Error('boom')));
       await build();

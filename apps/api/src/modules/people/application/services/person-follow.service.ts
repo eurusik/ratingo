@@ -48,7 +48,7 @@ export class PersonFollowService {
   async follow(
     userId: string,
     personTmdbId: number,
-    notifyGroups: CreditGroup[] | null,
+    notifyGroups?: CreditGroup[] | null,
   ): Promise<PersonFollow> {
     const person = await this.requirePerson(personTmdbId);
     const follow = await this.follows.upsert(userId, person.personId, notifyGroups);
@@ -109,9 +109,11 @@ export class PersonFollowService {
     try {
       await this.syncQueue.enqueueSync(tmdbId, PERSON_SYNC_REASON.FOLLOWED);
     } catch (error) {
-      this.logger.warn(
-        `Could not enqueue first sync for followed person ${tmdbId}: ${errorMessage(error)}`,
-      );
+      this.logger.warn({
+        message: 'people.follow.first_sync_enqueue_failed',
+        tmdbId,
+        reason: errorMessage(error),
+      });
     }
   }
 }

@@ -21,6 +21,7 @@ import {
   type IPersonSyncQueuePort,
   type PersonSyncReason,
 } from '../../src/modules/people/domain/ports/person-sync-queue.port';
+import { isUpcomingCredit } from '../../src/modules/people/domain/policies/upcoming-credit.policy';
 import { type IPersonFollowRepository } from '../../src/modules/people/domain/repositories/person-follow.repository.interface';
 import { type IPersonLibraryRepository } from '../../src/modules/people/domain/repositories/person-library.repository.interface';
 
@@ -43,6 +44,7 @@ export interface SeedCredit {
   knownForRank?: number | null;
   popularity?: number | null;
   character?: string | null;
+  isBaseline?: boolean;
 }
 
 interface FollowRow extends PersonFollow {
@@ -55,6 +57,8 @@ export class InMemoryPeopleStore {
   people = new Map<number, SeedPerson>();
   credits = new Map<string, SeedCredit[]>();
   catalog = new Map<string, CatalogTitle>();
+  catalogStatuses = new Map<string, string>();
+  ineligibleTitles = new Set<string>();
   states = new Map<string, LibraryState>();
   follows: FollowRow[] = [];
   private seq = 0;
@@ -64,7 +68,18 @@ export class InMemoryPeopleStore {
     this.credits.set(person.personId, credits);
   }
 
-  addCatalogTitle(mediaType: MediaType, tmdbId: number, title: Partial<CatalogTitle> = {}): void {
+  addCatalogTitle(
+    mediaType: MediaType,
+    tmdbId: number,
+    title: Partial<CatalogTitle> = {},
+    options: { status?: string; isEligible?: boolean } = {},
+  ): void {
+    if (options.status !== undefined) {
+      this.catalogStatuses.set(titleKey(mediaType, tmdbId), options.status);
+    }
+    if (options.isEligible === false) {
+      this.ineligibleTitles.add(titleKey(mediaType, tmdbId));
+    }
     this.catalog.set(titleKey(mediaType, tmdbId), {
       mediaItemId: `media-${mediaType}-${tmdbId}`,
       title: `Catalog ${tmdbId}`,
@@ -88,6 +103,14 @@ export class InMemoryPeopleStore {
     return this.catalog.get(titleKey(mediaType, tmdbId)) ?? null;
   }
 
+  isEligible(mediaType: MediaType, tmdbId: number): boolean {
+    return !this.ineligibleTitles.has(titleKey(mediaType, tmdbId));
+  }
+
+  catalogStatusOf(mediaType: MediaType, tmdbId: number): string | null {
+    return this.catalogStatuses.get(titleKey(mediaType, tmdbId)) ?? null;
+  }
+
   stateOf(userId: string, mediaType: MediaType, tmdbId: number): LibraryState | null {
     return this.states.get(`${userId}|${titleKey(mediaType, tmdbId)}`) ?? null;
   }
@@ -100,6 +123,8 @@ export class InMemoryPeopleStore {
     this.people.clear();
     this.credits.clear();
     this.catalog.clear();
+    this.catalogStatuses.clear();
+    this.ineligibleTitles.clear();
     this.states.clear();
     this.follows = [];
   }
@@ -123,17 +148,19 @@ export class InMemoryPersonFollowRepository implements IPersonFollowRepository {
   async upsert(
     userId: string,
     personId: string,
-    notifyGroups: CreditGroup[] | null,
+    notifyGroups?: CreditGroup[] | null,
   ): Promise<PersonFollow> {
     const existing = this.store.follows.find((f) => f.userId === userId && f.personId === personId);
     if (existing) {
-      existing.notifyGroups = notifyGroups;
+      if (notifyGroups !== undefined) {
+        existing.notifyGroups = notifyGroups;
+      }
       return existing;
     }
     const created = {
       userId,
       personId,
-      notifyGroups,
+      notifyGroups: notifyGroups ?? null,
       createdAt: new Date(),
       seq: this.store.nextSeq(),
     };
@@ -192,6 +219,7 @@ export class InMemoryPersonLibraryRepository implements IPersonLibraryRepository
         knownForRank: credit.knownForRank ?? null,
         popularity: credit.popularity ?? null,
         catalogTitle,
+        isEligible: this.store.isEligible(credit.mediaType, credit.titleTmdbId),
         state: catalogTitle
           ? this.store.stateOf(userId, credit.mediaType, credit.titleTmdbId)
           : null,
@@ -230,7 +258,15 @@ export class InMemoryPersonLibraryRepository implements IPersonLibraryRepository
       if (person.isAdult) continue;
       if (personTmdbIds !== null && !personTmdbIds.includes(person.tmdbId)) continue;
       for (const credit of this.store.credits.get(person.personId) ?? []) {
-        if (credit.releaseDate !== null && credit.releaseDate < today) continue;
+        const upcoming = isUpcomingCredit(
+          {
+            releaseDate: credit.releaseDate,
+            isBaseline: credit.isBaseline ?? false,
+            catalogStatus: this.store.catalogStatusOf(credit.mediaType, credit.titleTmdbId),
+          },
+          today,
+        );
+        if (!upcoming) continue;
         candidates.push({
           personTmdbId: person.tmdbId,
           personName: person.name,

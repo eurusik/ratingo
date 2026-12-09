@@ -12,6 +12,7 @@ export function libraryCredit(overrides: Partial<PersonLibraryCredit> = {}): Per
     knownForRank: null,
     popularity: null,
     state: null,
+    isEligible: true,
     catalogTitle: {
       mediaItemId: 'media-1',
       title: 'Title',

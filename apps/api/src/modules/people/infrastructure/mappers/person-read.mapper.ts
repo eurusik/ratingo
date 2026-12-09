@@ -45,6 +45,7 @@ export function toPerson(row: PersonRow): Person {
     creditsSyncedAt: row.creditsSyncedAt,
     baselineAt: row.baselineAt,
     tmdbGoneAt: row.tmdbGoneAt,
+    syncRetryAt: row.syncRetryAt,
   };
 }
 
@@ -69,7 +70,7 @@ export function toPersonCreditView(row: PersonCreditViewRow, today: string): Per
           }
         : null,
     status: row.mediaItemId === null ? null : row.titleStatus,
-    isUpcoming: isUpcomingCredit(credit, today),
+    isUpcoming: isUpcomingCredit({ ...credit, catalogStatus: row.titleStatus }, today),
   };
 }
 

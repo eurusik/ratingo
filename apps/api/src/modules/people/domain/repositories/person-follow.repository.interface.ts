@@ -12,7 +12,7 @@ export interface IPersonFollowRepository {
   upsert(
     userId: string,
     personId: string,
-    notifyGroups: CreditGroup[] | null,
+    notifyGroups?: CreditGroup[] | null,
   ): Promise<PersonFollow>;
   remove(userId: string, personTmdbId: number): Promise<void>;
   findPage(userId: string, page: PageRequest): Promise<Page<FollowedPersonRecord>>;

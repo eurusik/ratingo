@@ -21,6 +21,7 @@ import {
 } from '../mappers/person-page.mapper';
 
 const PERSON_CACHE_CONTROL = 'public, max-age=60, stale-while-revalidate=300';
+const STUB_CACHE_CONTROL = 'public, max-age=10';
 
 @ApiTags('Public: People')
 @Controller('people')
@@ -41,7 +42,7 @@ export class PeopleController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<PersonPageResponseDto> {
     const page = toPersonPageResponseDto(await this.personPage.getPage(params.tmdbId));
-    reply.header('Cache-Control', PERSON_CACHE_CONTROL);
+    reply.header('Cache-Control', page.isStub ? STUB_CACHE_CONTROL : PERSON_CACHE_CONTROL);
     return page;
   }
 
@@ -59,10 +60,8 @@ export class PeopleController {
     @Query() query: PersonCreditsQueryDto,
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<PersonCreditsResponseDto> {
-    const credits = toPersonCreditsResponseDto(
-      await this.personPage.getCredits(params.tmdbId, toPersonCreditsRequest(query)),
-    );
-    reply.header('Cache-Control', PERSON_CACHE_CONTROL);
-    return credits;
+    const result = await this.personPage.getCredits(params.tmdbId, toPersonCreditsRequest(query));
+    reply.header('Cache-Control', result.isStub ? STUB_CACHE_CONTROL : PERSON_CACHE_CONTROL);
+    return toPersonCreditsResponseDto(result, query);
   }
 }
