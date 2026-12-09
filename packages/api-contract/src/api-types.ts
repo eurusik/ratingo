@@ -1621,6 +1621,132 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/people/{tmdbId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Person page
+         * @description Profile, coming up, known for, credit groups with counts, and the first 24 credits of the default group. Public and identical for every viewer.
+         */
+        get: operations["PeopleController_getPerson"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/people/{tmdbId}/credits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Person credits
+         * @description One page of the filmography for a credit group. Undated credits come last and ties are broken by id, so paging is stable.
+         */
+        get: operations["PeopleController_getCredits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List followed people, newest follow first (auth: Bearer) */
+        get: operations["MePeopleController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/people/ids": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** TMDB ids of all followed people (auth: Bearer) */
+        get: operations["MePeopleController_ids"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/people/upcoming": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Upcoming titles of followed people, dated first, then undated (auth: Bearer) */
+        get: operations["MePeopleController_upcoming"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/people/{tmdbId}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Seen / in progress / total per role for a person (auth: Bearer) */
+        get: operations["MePeopleController_progress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/people/{tmdbId}/follow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Follow a person or change which roles notify (auth: Bearer) */
+        put: operations["MePeopleController_follow"];
+        post?: never;
+        /** Unfollow a person; safe to repeat (auth: Bearer) */
+        delete: operations["MePeopleController_unfollow"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stats/sync": {
         parameters: {
             query?: never;
@@ -4286,7 +4412,7 @@ export interface components {
         };
         SubscribeDto: {
             /**
-             * @description Trigger type: release, new_season, or on_streaming
+             * @description Trigger type to subscribe to
              * @example release
              * @enum {string}
              */
@@ -5582,6 +5708,248 @@ export interface components {
              * @example region
              */
             source?: string;
+        };
+        /** @enum {string} */
+        PersonCreditMediaType: "movie" | "show";
+        /** @enum {string} */
+        PersonCreditGroup: "acting" | "directing" | "writing" | "creator";
+        PersonLinkedMediaDto: {
+            /**
+             * Format: uuid
+             * @description Catalog media item id
+             */
+            id: string;
+            /** @example fight-club */
+            slug: string;
+            stats: components["schemas"]["RatingoStatsDto"];
+        };
+        PersonCreditDto: {
+            mediaType: components["schemas"]["PersonCreditMediaType"];
+            /**
+             * @description TMDB id of the title
+             * @example 550
+             */
+            tmdbId: number;
+            /** @example Бійцівський клуб */
+            title: string;
+            /** @example Fight Club */
+            originalTitle: string | null;
+            poster: components["schemas"]["ImageDto"] | null;
+            /**
+             * Format: date
+             * @description Null when TMDB has no date yet (show as TBA)
+             * @example 1999-10-15
+             */
+            releaseDate: string | null;
+            /**
+             * @example [
+             *       "acting"
+             *     ]
+             */
+            creditGroups: components["schemas"]["PersonCreditGroup"][];
+            /**
+             * @example [
+             *       "Director"
+             *     ]
+             */
+            jobs: string[];
+            /** @example Tyler Durden */
+            character: string | null;
+            /** @example 12 */
+            episodeCount: number | null;
+            /** @example 28000 */
+            voteCount: number | null;
+            /** @example 8.4 */
+            voteAverage: number | null;
+            /** @description Future-dated, or undated and not part of the first synced filmography */
+            isUpcoming: boolean;
+            /**
+             * @description Status of the catalog title; null when the title is not in the catalog
+             * @example Released
+             */
+            status: string | null;
+            media: components["schemas"]["PersonLinkedMediaDto"] | null;
+        };
+        PersonGroupSummaryDto: {
+            group: components["schemas"]["PersonCreditGroup"];
+            /** @example 42 */
+            total: number;
+            /** @example 30 */
+            movies: number;
+            /** @example 12 */
+            shows: number;
+            /** @example 2 */
+            upcoming: number;
+        };
+        PersonPageResponseDto: {
+            /** @example 287 */
+            tmdbId: number;
+            /**
+             * @description Derived from the name
+             * @example brad-pitt
+             */
+            slug: string;
+            /** @example Brad Pitt */
+            name: string;
+            profile: components["schemas"]["ImageDto"] | null;
+            biography: string | null;
+            /**
+             * @description Language of the biography text; null when there is no biography
+             * @example uk
+             */
+            biographyLanguage: string | null;
+            /**
+             * Format: date
+             * @example 1963-12-18
+             */
+            birthday: string | null;
+            /** Format: date */
+            deathday: string | null;
+            /** @example Shawnee, Oklahoma, USA */
+            placeOfBirth: string | null;
+            /** @example Acting */
+            knownForDepartment: string | null;
+            /** @description At most 6, soonest first, TBA last */
+            comingUp: components["schemas"]["PersonCreditDto"][];
+            /** @description At most 12, by known-for rank */
+            knownFor: components["schemas"]["PersonCreditDto"][];
+            /** @description Only groups that have credits */
+            groups: components["schemas"]["PersonGroupSummaryDto"][];
+            /** @description Group of the credits below; null when the person has no credits */
+            defaultGroup: components["schemas"]["PersonCreditGroup"] | null;
+            /** @description First 24 credits of the default group */
+            credits: components["schemas"]["PersonCreditDto"][];
+            hasMore: boolean;
+        };
+        /** @enum {string} */
+        PersonCreditsSort: "newest" | "oldest" | "top";
+        PersonCreditsResponseDto: {
+            /** @description Group that was applied; null when none was requested and there are no credits */
+            group: components["schemas"]["PersonCreditGroup"] | null;
+            items: components["schemas"]["PersonCreditDto"][];
+            hasMore: boolean;
+        };
+        UpcomingTitleSummaryDto: {
+            /** @enum {string} */
+            mediaType: "movie" | "show";
+            /** @example 603 */
+            tmdbId: number;
+            title: string;
+            poster: components["schemas"]["ImageDto"] | null;
+            /**
+             * @description Null means TBA
+             * @example 2027-05-21
+             */
+            releaseDate: string | null;
+            /** @description Slug when the title is in our catalog */
+            slug: string | null;
+        };
+        FollowedPersonProgressDto: {
+            /** @example 4 */
+            seen: number;
+            /** @example 40 */
+            total: number;
+            /** @example 12 */
+            inCatalog: number;
+        };
+        FollowedPersonDto: {
+            /** @example 6193 */
+            tmdbId: number;
+            name: string;
+            slug: string;
+            profile: components["schemas"]["ImageDto"] | null;
+            /**
+             * Format: date-time
+             * @example 2026-12-01T10:00:00.000Z
+             */
+            followedAt: string;
+            notifyGroups: ("acting" | "directing" | "writing" | "creator")[] | null;
+            nextUpcoming: components["schemas"]["UpcomingTitleSummaryDto"] | null;
+            progress: components["schemas"]["FollowedPersonProgressDto"];
+        };
+        PaginatedFollowedPeopleResponseDto: {
+            data: components["schemas"]["FollowedPersonDto"][];
+            meta: components["schemas"]["OffsetPaginationMetaDto"];
+        };
+        FollowedPersonIdsResponseDto: {
+            /**
+             * @example [
+             *       6193,
+             *       287
+             *     ]
+             */
+            tmdbIds: number[];
+        };
+        UpcomingPersonDto: {
+            /** @example 6193 */
+            tmdbId: number;
+            name: string;
+            slug: string;
+            profile: components["schemas"]["ImageDto"] | null;
+            creditGroups: ("acting" | "directing" | "writing" | "creator")[];
+            character: string | null;
+        };
+        UpcomingTitleDto: {
+            /** @enum {string} */
+            mediaType: "movie" | "show";
+            /** @example 603 */
+            tmdbId: number;
+            title: string;
+            poster: components["schemas"]["ImageDto"] | null;
+            /**
+             * @description Null means TBA
+             * @example 2027-05-21
+             */
+            releaseDate: string | null;
+            /** @description Slug when the title is in our catalog */
+            slug: string | null;
+            people: components["schemas"]["UpcomingPersonDto"][];
+        };
+        PaginatedUpcomingTitlesResponseDto: {
+            data: components["schemas"]["UpcomingTitleDto"][];
+            meta: components["schemas"]["OffsetPaginationMetaDto"];
+        };
+        PersonGroupProgressDto: {
+            /** @enum {string} */
+            group: "acting" | "directing" | "writing" | "creator";
+            /** @example 3 */
+            seen: number;
+            /** @example 1 */
+            inProgress: number;
+            /** @example 20 */
+            total: number;
+            /** @example 8 */
+            inCatalog: number;
+        };
+        NextToWatchDto: {
+            /** @enum {string} */
+            mediaType: "movie" | "show";
+            /** @example 603 */
+            tmdbId: number;
+            /** Format: uuid */
+            mediaItemId: string;
+            title: string;
+            slug: string;
+            poster: components["schemas"]["ImageDto"] | null;
+            /** @example 1999-03-31 */
+            releaseDate: string;
+        };
+        PersonProgressResponseDto: {
+            groups: components["schemas"]["PersonGroupProgressDto"][];
+            nextToWatch: components["schemas"]["NextToWatchDto"] | null;
+        };
+        FollowPersonRequestDto: {
+            /** @description Roles to be notified about; omitted or null means all roles */
+            notifyGroups?: ("acting" | "directing" | "writing" | "creator")[] | null;
+        };
+        FollowPersonResponseDto: {
+            /** @example true */
+            isFollowing: boolean;
+            notifyGroups: ("acting" | "directing" | "writing" | "creator")[] | null;
+        };
+        UnfollowPersonResponseDto: {
+            /** @example false */
+            isFollowing: boolean;
         };
         HeroShowProgressDto: {
             /** @example 5 */
@@ -12079,6 +12447,445 @@ export interface operations {
             };
             /** @description Admin role required */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    PeopleController_getPerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description TMDB person id */
+                tmdbId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["PersonPageResponseDto"];
+                    };
+                };
+            };
+            /** @description tmdbId is not a positive integer */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Person is not known to Ratingo */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    PeopleController_getCredits: {
+        parameters: {
+            query?: {
+                /** @description Credit group. Defaults to the group of the person's known-for department. */
+                group?: components["schemas"]["PersonCreditGroup"];
+                type?: components["schemas"]["PersonCreditMediaType"];
+                /** @description Any year inside the wanted decade; undated credits are excluded */
+                decade?: number;
+                /** @description Only upcoming credits: future-dated, or undated and not in the baseline */
+                upcoming?: boolean;
+                sort?: components["schemas"]["PersonCreditsSort"];
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                /** @description TMDB person id */
+                tmdbId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["PersonCreditsResponseDto"];
+                    };
+                };
+            };
+            /** @description Invalid group, type, decade, sort, limit or offset */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Person is not known to Ratingo */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MePeopleController_list: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["PaginatedFollowedPeopleResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MePeopleController_ids: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["FollowedPersonIdsResponseDto"];
+                    };
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MePeopleController_upcoming: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["PaginatedUpcomingTitlesResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MePeopleController_progress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tmdbId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["PersonProgressResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unknown person */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MePeopleController_follow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tmdbId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FollowPersonRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["FollowPersonResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unknown person */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MePeopleController_unfollow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tmdbId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["UnfollowPersonResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -9089,6 +9089,726 @@
         ]
       }
     },
+    "/api/people/{tmdbId}": {
+      "get": {
+        "description": "Profile, coming up, known for, credit groups with counts, and the first 24 credits of the default group. Public and identical for every viewer.",
+        "operationId": "PeopleController_getPerson",
+        "parameters": [
+          {
+            "name": "tmdbId",
+            "required": true,
+            "in": "path",
+            "description": "TMDB person id",
+            "schema": {
+              "minimum": 1,
+              "maximum": 2147483647,
+              "example": 287,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PersonPageResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "tmdbId is not a positive integer"
+          },
+          "404": {
+            "description": "Person is not known to Ratingo"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Person page",
+        "tags": [
+          "Public: People"
+        ]
+      }
+    },
+    "/api/people/{tmdbId}/credits": {
+      "get": {
+        "description": "One page of the filmography for a credit group. Undated credits come last and ties are broken by id, so paging is stable.",
+        "operationId": "PeopleController_getCredits",
+        "parameters": [
+          {
+            "name": "tmdbId",
+            "required": true,
+            "in": "path",
+            "description": "TMDB person id",
+            "schema": {
+              "minimum": 1,
+              "maximum": 2147483647,
+              "example": 287,
+              "type": "number"
+            }
+          },
+          {
+            "name": "group",
+            "required": false,
+            "in": "query",
+            "description": "Credit group. Defaults to the group of the person's known-for department.",
+            "schema": {
+              "$ref": "#/components/schemas/PersonCreditGroup"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/PersonCreditMediaType"
+            }
+          },
+          {
+            "name": "decade",
+            "required": false,
+            "in": "query",
+            "description": "Any year inside the wanted decade; undated credits are excluded",
+            "schema": {
+              "minimum": 1870,
+              "maximum": 2100,
+              "example": 2010,
+              "type": "number"
+            }
+          },
+          {
+            "name": "upcoming",
+            "required": false,
+            "in": "query",
+            "description": "Only upcoming credits: future-dated, or undated and not in the baseline",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/PersonCreditsSort"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 48,
+              "default": 24,
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 0,
+              "maximum": 5000,
+              "default": 0,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PersonCreditsResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid group, type, decade, sort, limit or offset"
+          },
+          "404": {
+            "description": "Person is not known to Ratingo"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Person credits",
+        "tags": [
+          "Public: People"
+        ]
+      }
+    },
+    "/api/me/people": {
+      "get": {
+        "operationId": "MePeopleController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 0,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PaginatedFollowedPeopleResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List followed people, newest follow first (auth: Bearer)",
+        "tags": [
+          "Me: People"
+        ]
+      }
+    },
+    "/api/me/people/ids": {
+      "get": {
+        "operationId": "MePeopleController_ids",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FollowedPersonIdsResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "TMDB ids of all followed people (auth: Bearer)",
+        "tags": [
+          "Me: People"
+        ]
+      }
+    },
+    "/api/me/people/upcoming": {
+      "get": {
+        "operationId": "MePeopleController_upcoming",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 0,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PaginatedUpcomingTitlesResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Upcoming titles of followed people, dated first, then undated (auth: Bearer)",
+        "tags": [
+          "Me: People"
+        ]
+      }
+    },
+    "/api/me/people/{tmdbId}/progress": {
+      "get": {
+        "operationId": "MePeopleController_progress",
+        "parameters": [
+          {
+            "name": "tmdbId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "minimum": 1,
+              "example": 6193,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PersonProgressResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown person"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Seen / in progress / total per role for a person (auth: Bearer)",
+        "tags": [
+          "Me: People"
+        ]
+      }
+    },
+    "/api/me/people/{tmdbId}/follow": {
+      "put": {
+        "operationId": "MePeopleController_follow",
+        "parameters": [
+          {
+            "name": "tmdbId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "minimum": 1,
+              "example": 6193,
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowPersonRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FollowPersonResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown person"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Follow a person or change which roles notify (auth: Bearer)",
+        "tags": [
+          "Me: People"
+        ]
+      },
+      "delete": {
+        "operationId": "MePeopleController_unfollow",
+        "parameters": [
+          {
+            "name": "tmdbId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "minimum": 1,
+              "example": 6193,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UnfollowPersonResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Unfollow a person; safe to repeat (auth: Bearer)",
+        "tags": [
+          "Me: People"
+        ]
+      }
+    },
     "/api/stats/sync": {
       "post": {
         "description": "Adds a job to the queue to fetch current watchers count and trending rank from Trakt API.",
@@ -18087,7 +18807,7 @@
               "premiere"
             ],
             "example": "release",
-            "description": "Trigger type: release, new_season, or on_streaming"
+            "description": "Trigger type to subscribe to"
           },
           "context": {
             "type": "string",
@@ -20241,6 +20961,802 @@
           "tmdbProviderId",
           "region",
           "found"
+        ]
+      },
+      "PersonCreditMediaType": {
+        "type": "string",
+        "enum": [
+          "movie",
+          "show"
+        ]
+      },
+      "PersonCreditGroup": {
+        "type": "string",
+        "enum": [
+          "acting",
+          "directing",
+          "writing",
+          "creator"
+        ]
+      },
+      "PersonLinkedMediaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Catalog media item id"
+          },
+          "slug": {
+            "type": "string",
+            "example": "fight-club"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/RatingoStatsDto"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "stats"
+        ]
+      },
+      "PersonCreditDto": {
+        "type": "object",
+        "properties": {
+          "mediaType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonCreditMediaType"
+              }
+            ]
+          },
+          "tmdbId": {
+            "type": "number",
+            "example": 550,
+            "description": "TMDB id of the title"
+          },
+          "title": {
+            "type": "string",
+            "example": "Бійцівський клуб"
+          },
+          "originalTitle": {
+            "type": "string",
+            "example": "Fight Club",
+            "nullable": true
+          },
+          "poster": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImageDto"
+              }
+            ]
+          },
+          "releaseDate": {
+            "type": "string",
+            "format": "date",
+            "example": "1999-10-15",
+            "nullable": true,
+            "description": "Null when TMDB has no date yet (show as TBA)"
+          },
+          "creditGroups": {
+            "type": "array",
+            "example": [
+              "acting"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PersonCreditGroup"
+            }
+          },
+          "jobs": {
+            "example": [
+              "Director"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "character": {
+            "type": "string",
+            "example": "Tyler Durden",
+            "nullable": true
+          },
+          "episodeCount": {
+            "type": "number",
+            "example": 12,
+            "nullable": true
+          },
+          "voteCount": {
+            "type": "number",
+            "example": 28000,
+            "nullable": true
+          },
+          "voteAverage": {
+            "type": "number",
+            "example": 8.4,
+            "nullable": true
+          },
+          "isUpcoming": {
+            "type": "boolean",
+            "description": "Future-dated, or undated and not part of the first synced filmography"
+          },
+          "status": {
+            "type": "string",
+            "example": "Released",
+            "nullable": true,
+            "description": "Status of the catalog title; null when the title is not in the catalog"
+          },
+          "media": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonLinkedMediaDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "mediaType",
+          "tmdbId",
+          "title",
+          "originalTitle",
+          "poster",
+          "releaseDate",
+          "creditGroups",
+          "jobs",
+          "character",
+          "episodeCount",
+          "voteCount",
+          "voteAverage",
+          "isUpcoming",
+          "status",
+          "media"
+        ]
+      },
+      "PersonGroupSummaryDto": {
+        "type": "object",
+        "properties": {
+          "group": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonCreditGroup"
+              }
+            ]
+          },
+          "total": {
+            "type": "number",
+            "example": 42
+          },
+          "movies": {
+            "type": "number",
+            "example": 30
+          },
+          "shows": {
+            "type": "number",
+            "example": 12
+          },
+          "upcoming": {
+            "type": "number",
+            "example": 2
+          }
+        },
+        "required": [
+          "group",
+          "total",
+          "movies",
+          "shows",
+          "upcoming"
+        ]
+      },
+      "PersonPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "tmdbId": {
+            "type": "number",
+            "example": 287
+          },
+          "slug": {
+            "type": "string",
+            "example": "brad-pitt",
+            "description": "Derived from the name"
+          },
+          "name": {
+            "type": "string",
+            "example": "Brad Pitt"
+          },
+          "profile": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImageDto"
+              }
+            ]
+          },
+          "biography": {
+            "type": "string",
+            "nullable": true
+          },
+          "biographyLanguage": {
+            "type": "string",
+            "example": "uk",
+            "nullable": true,
+            "description": "Language of the biography text; null when there is no biography"
+          },
+          "birthday": {
+            "type": "string",
+            "format": "date",
+            "example": "1963-12-18",
+            "nullable": true
+          },
+          "deathday": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "placeOfBirth": {
+            "type": "string",
+            "example": "Shawnee, Oklahoma, USA",
+            "nullable": true
+          },
+          "knownForDepartment": {
+            "type": "string",
+            "example": "Acting",
+            "nullable": true
+          },
+          "comingUp": {
+            "description": "At most 6, soonest first, TBA last",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonCreditDto"
+            }
+          },
+          "knownFor": {
+            "description": "At most 12, by known-for rank",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonCreditDto"
+            }
+          },
+          "groups": {
+            "description": "Only groups that have credits",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonGroupSummaryDto"
+            }
+          },
+          "defaultGroup": {
+            "nullable": true,
+            "description": "Group of the credits below; null when the person has no credits",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonCreditGroup"
+              }
+            ]
+          },
+          "credits": {
+            "description": "First 24 credits of the default group",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonCreditDto"
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "tmdbId",
+          "slug",
+          "name",
+          "profile",
+          "biography",
+          "biographyLanguage",
+          "birthday",
+          "deathday",
+          "placeOfBirth",
+          "knownForDepartment",
+          "comingUp",
+          "knownFor",
+          "groups",
+          "defaultGroup",
+          "credits",
+          "hasMore"
+        ]
+      },
+      "PersonCreditsSort": {
+        "type": "string",
+        "enum": [
+          "newest",
+          "oldest",
+          "top"
+        ]
+      },
+      "PersonCreditsResponseDto": {
+        "type": "object",
+        "properties": {
+          "group": {
+            "nullable": true,
+            "description": "Group that was applied; null when none was requested and there are no credits",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonCreditGroup"
+              }
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonCreditDto"
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "group",
+          "items",
+          "hasMore"
+        ]
+      },
+      "UpcomingTitleSummaryDto": {
+        "type": "object",
+        "properties": {
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "movie",
+              "show"
+            ]
+          },
+          "tmdbId": {
+            "type": "number",
+            "example": 603
+          },
+          "title": {
+            "type": "string"
+          },
+          "poster": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImageDto"
+              }
+            ]
+          },
+          "releaseDate": {
+            "type": "string",
+            "nullable": true,
+            "example": "2027-05-21",
+            "description": "Null means TBA"
+          },
+          "slug": {
+            "type": "string",
+            "nullable": true,
+            "description": "Slug when the title is in our catalog"
+          }
+        },
+        "required": [
+          "mediaType",
+          "tmdbId",
+          "title",
+          "poster",
+          "releaseDate",
+          "slug"
+        ]
+      },
+      "FollowedPersonProgressDto": {
+        "type": "object",
+        "properties": {
+          "seen": {
+            "type": "number",
+            "example": 4
+          },
+          "total": {
+            "type": "number",
+            "example": 40
+          },
+          "inCatalog": {
+            "type": "number",
+            "example": 12
+          }
+        },
+        "required": [
+          "seen",
+          "total",
+          "inCatalog"
+        ]
+      },
+      "FollowedPersonDto": {
+        "type": "object",
+        "properties": {
+          "tmdbId": {
+            "type": "number",
+            "example": 6193
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "profile": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImageDto"
+              }
+            ]
+          },
+          "followedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-01T10:00:00.000Z"
+          },
+          "notifyGroups": {
+            "type": "array",
+            "nullable": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "acting",
+                "directing",
+                "writing",
+                "creator"
+              ]
+            }
+          },
+          "nextUpcoming": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpcomingTitleSummaryDto"
+              }
+            ]
+          },
+          "progress": {
+            "$ref": "#/components/schemas/FollowedPersonProgressDto"
+          }
+        },
+        "required": [
+          "tmdbId",
+          "name",
+          "slug",
+          "profile",
+          "followedAt",
+          "notifyGroups",
+          "nextUpcoming",
+          "progress"
+        ]
+      },
+      "PaginatedFollowedPeopleResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FollowedPersonDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/OffsetPaginationMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "FollowedPersonIdsResponseDto": {
+        "type": "object",
+        "properties": {
+          "tmdbIds": {
+            "example": [
+              6193,
+              287
+            ],
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "tmdbIds"
+        ]
+      },
+      "UpcomingPersonDto": {
+        "type": "object",
+        "properties": {
+          "tmdbId": {
+            "type": "number",
+            "example": 6193
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "profile": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImageDto"
+              }
+            ]
+          },
+          "creditGroups": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "acting",
+                "directing",
+                "writing",
+                "creator"
+              ]
+            }
+          },
+          "character": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "tmdbId",
+          "name",
+          "slug",
+          "profile",
+          "creditGroups",
+          "character"
+        ]
+      },
+      "UpcomingTitleDto": {
+        "type": "object",
+        "properties": {
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "movie",
+              "show"
+            ]
+          },
+          "tmdbId": {
+            "type": "number",
+            "example": 603
+          },
+          "title": {
+            "type": "string"
+          },
+          "poster": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImageDto"
+              }
+            ]
+          },
+          "releaseDate": {
+            "type": "string",
+            "nullable": true,
+            "example": "2027-05-21",
+            "description": "Null means TBA"
+          },
+          "slug": {
+            "type": "string",
+            "nullable": true,
+            "description": "Slug when the title is in our catalog"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UpcomingPersonDto"
+            }
+          }
+        },
+        "required": [
+          "mediaType",
+          "tmdbId",
+          "title",
+          "poster",
+          "releaseDate",
+          "slug",
+          "people"
+        ]
+      },
+      "PaginatedUpcomingTitlesResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UpcomingTitleDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/OffsetPaginationMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "PersonGroupProgressDto": {
+        "type": "object",
+        "properties": {
+          "group": {
+            "type": "string",
+            "enum": [
+              "acting",
+              "directing",
+              "writing",
+              "creator"
+            ]
+          },
+          "seen": {
+            "type": "number",
+            "example": 3
+          },
+          "inProgress": {
+            "type": "number",
+            "example": 1
+          },
+          "total": {
+            "type": "number",
+            "example": 20
+          },
+          "inCatalog": {
+            "type": "number",
+            "example": 8
+          }
+        },
+        "required": [
+          "group",
+          "seen",
+          "inProgress",
+          "total",
+          "inCatalog"
+        ]
+      },
+      "NextToWatchDto": {
+        "type": "object",
+        "properties": {
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "movie",
+              "show"
+            ]
+          },
+          "tmdbId": {
+            "type": "number",
+            "example": 603
+          },
+          "mediaItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "poster": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImageDto"
+              }
+            ]
+          },
+          "releaseDate": {
+            "type": "string",
+            "example": "1999-03-31"
+          }
+        },
+        "required": [
+          "mediaType",
+          "tmdbId",
+          "mediaItemId",
+          "title",
+          "slug",
+          "poster",
+          "releaseDate"
+        ]
+      },
+      "PersonProgressResponseDto": {
+        "type": "object",
+        "properties": {
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonGroupProgressDto"
+            }
+          },
+          "nextToWatch": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NextToWatchDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "groups",
+          "nextToWatch"
+        ]
+      },
+      "FollowPersonRequestDto": {
+        "type": "object",
+        "properties": {
+          "notifyGroups": {
+            "type": "array",
+            "nullable": true,
+            "description": "Roles to be notified about; omitted or null means all roles",
+            "items": {
+              "type": "string",
+              "enum": [
+                "acting",
+                "directing",
+                "writing",
+                "creator"
+              ]
+            }
+          }
+        }
+      },
+      "FollowPersonResponseDto": {
+        "type": "object",
+        "properties": {
+          "isFollowing": {
+            "type": "boolean",
+            "example": true
+          },
+          "notifyGroups": {
+            "type": "array",
+            "nullable": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "acting",
+                "directing",
+                "writing",
+                "creator"
+              ]
+            }
+          }
+        },
+        "required": [
+          "isFollowing",
+          "notifyGroups"
+        ]
+      },
+      "UnfollowPersonResponseDto": {
+        "type": "object",
+        "properties": {
+          "isFollowing": {
+            "type": "boolean",
+            "example": false
+          }
+        },
+        "required": [
+          "isFollowing"
         ]
       },
       "HeroShowProgressDto": {
