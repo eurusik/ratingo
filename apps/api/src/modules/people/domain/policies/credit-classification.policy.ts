@@ -39,9 +39,7 @@ export function creditGroupOf(credit: GroupableCredit): CreditGroup | null {
 }
 
 export function isSelfAppearance(credit: AppearanceCredit): boolean {
-  const playsSelf =
-    credit.character !== null && SELF_CHARACTER_PATTERN.test(credit.character.trim());
-  return playsSelf || credit.genreIds.some((genreId) => SELF_APPEARANCE_GENRE_IDS.has(genreId));
+  return isSelfCharacter(credit.character) || isTalkOrNewsTitle(credit.genreIds);
 }
 
 export function isDroppedCredit(credit: FilterableCredit): boolean {
@@ -49,4 +47,12 @@ export function isDroppedCredit(credit: FilterableCredit): boolean {
     return true;
   }
   return credit.creditType === PERSON_CREDIT_TYPE.CAST && isSelfAppearance(credit);
+}
+
+function isSelfCharacter(character: string | null): boolean {
+  return character !== null && SELF_CHARACTER_PATTERN.test(character.trim());
+}
+
+function isTalkOrNewsTitle(genreIds: readonly number[]): boolean {
+  return genreIds.some((genreId) => SELF_APPEARANCE_GENRE_IDS.has(genreId));
 }

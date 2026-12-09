@@ -12,7 +12,7 @@ import { type PersonCredit } from '../entities/person-credit';
 
 import { isSelfAppearance } from './credit-classification.policy';
 
-const ISO_CALENDAR_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const ISO_CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export type NewWorkCredit = Pick<
   PersonCredit,
@@ -40,7 +40,8 @@ export function isNewWork({ credit, isAdult, catalogStatus, now }: NewWorkInput)
   if (!isReleaseCurrent(releaseMs, catalogStatus, now)) {
     return false;
   }
-  return credit.creditGroups.some((group) => isNewWorkRole(credit, group, releaseMs, now));
+  const aired = hasAired(releaseMs, now);
+  return credit.creditGroups.some((group) => isNewWorkRole(credit, group, aired));
 }
 
 export function isPreReleaseCatalogStatus(catalogStatus: string | null): boolean {
@@ -59,19 +60,14 @@ function isReleaseCurrent(
   return releaseMs >= earliestRecentMs;
 }
 
-function isNewWorkRole(
-  credit: NewWorkCredit,
-  group: CreditGroup,
-  releaseMs: number | null,
-  now: Date,
-): boolean {
+function isNewWorkRole(credit: NewWorkCredit, group: CreditGroup, aired: boolean): boolean {
   if (group !== CREDIT_GROUP.ACTING) {
     return true;
   }
   if (isSelfAppearance(credit)) {
     return false;
   }
-  if (credit.mediaType !== MediaType.SHOW || !hasAired(releaseMs, now)) {
+  if (credit.mediaType !== MediaType.SHOW || !aired) {
     return true;
   }
   return credit.episodeCount !== null && credit.episodeCount >= NEW_WORK_MIN_TV_ACTING_EPISODES;
@@ -82,10 +78,13 @@ function hasAired(releaseMs: number | null, now: Date): boolean {
 }
 
 function releaseDateMs(releaseDate: string | null): number | null {
-  const match = releaseDate === null ? null : ISO_CALENDAR_DATE.exec(releaseDate);
-  if (match === null) {
+  if (releaseDate === null || !ISO_CALENDAR_DATE.test(releaseDate)) {
     return null;
   }
-  const releaseDay = utcDateFromDayId(match.slice(1).join(''));
-  return releaseDay.toISOString().startsWith(releaseDate as string) ? releaseDay.getTime() : null;
+  const releaseDay = utcDateFromDayId(releaseDate.replace(/-/g, ''));
+  return isSameCalendarDay(releaseDay, releaseDate) ? releaseDay.getTime() : null;
+}
+
+function isSameCalendarDay(day: Date, calendarDate: string): boolean {
+  return day.toISOString().startsWith(calendarDate);
 }
