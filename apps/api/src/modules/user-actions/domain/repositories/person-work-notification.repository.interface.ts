@@ -9,11 +9,18 @@ export interface PersonWorkTitle {
   titleTmdbId: number;
 }
 
+export interface PersonWorkDelivery {
+  claimedEvents: number;
+  notifications: number;
+}
+
 export interface IPersonWorkNotificationRepository {
   findNotifiableMediaItemId(title: PersonWorkTitle): Promise<string | null>;
-  claimEvents(title: PersonWorkTitle, claimedAt: Date): Promise<string[]>;
-  releaseClaims(eventIds: string[]): Promise<void>;
-  notifyFollowers(mediaItemId: string, eventIds: string[]): Promise<number>;
+  notifyFollowersOfUnclaimedEvents(
+    title: PersonWorkTitle,
+    mediaItemId: string,
+    claimedAt: Date,
+  ): Promise<PersonWorkDelivery>;
   findFollowedPeople(
     userId: string,
     mediaItemIds: string[],

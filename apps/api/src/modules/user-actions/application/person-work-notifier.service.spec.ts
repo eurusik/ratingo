@@ -3,6 +3,7 @@ import { MediaType } from '@/common/enums/media-type.enum';
 import { type NotificationPeople } from '../domain/entities/user-notification.entity';
 import {
   type IPersonWorkNotificationRepository,
+  type PersonWorkDelivery,
   type PersonWorkTitle,
 } from '../domain/repositories/person-work-notification.repository.interface';
 
@@ -68,34 +69,28 @@ class InMemoryPersonWorkNotifications implements IPersonWorkNotificationReposito
     return this.notifiable ? MEDIA_ITEM_ID : null;
   }
 
-  async claimEvents(title: PersonWorkTitle, claimedAt: Date): Promise<string[]> {
-    const claimable = this.events.filter((e) => sameTitle(e.title, title) && !e.notifiedAt);
-    claimable.forEach((event) => (event.notifiedAt = claimedAt));
-    return claimable.map((event) => event.id);
-  }
-
-  async releaseClaims(eventIds: string[]): Promise<void> {
-    this.events
-      .filter((event) => eventIds.includes(event.id))
-      .forEach((event) => (event.notifiedAt = null));
-  }
-
-  async notifyFollowers(mediaItemId: string, eventIds: string[]): Promise<number> {
+  async notifyFollowersOfUnclaimedEvents(
+    title: PersonWorkTitle,
+    mediaItemId: string,
+    claimedAt: Date,
+  ): Promise<PersonWorkDelivery> {
     if (this.failNextNotify) {
       this.failNextNotify = false;
       throw new Error('insert failed');
     }
-    let created = 0;
-    for (const event of this.events.filter((e) => eventIds.includes(e.id))) {
+    const claimed = this.events.filter((e) => sameTitle(e.title, title) && !e.notifiedAt);
+    let notifications = 0;
+    for (const event of claimed) {
+      event.notifiedAt = claimedAt;
       if (this.adultPeople.has(event.personId)) continue;
       for (const follow of this.followersOf(event)) {
         const key = `${follow.userId}|${mediaItemId}`;
         if (this.notifications.has(key)) continue;
         this.notifications.add(key);
-        created++;
+        notifications++;
       }
     }
-    return created;
+    return { claimedEvents: claimed.length, notifications };
   }
 
   async findFollowedPeople(): Promise<Map<string, NotificationPeople>> {
@@ -179,7 +174,7 @@ describe('PersonWorkNotifier', () => {
     expect(repository.events[0].notifiedAt).toBeNull();
   });
 
-  it('hands the claim back when the notifications cannot be written', async () => {
+  it('leaves the events unclaimed when the notifications cannot be written', async () => {
     const { repository, notifier } = setup();
     repository.addEvent('actor-a', ['acting']);
     repository.follow('user-1', 'actor-a');
@@ -201,15 +196,5 @@ describe('PersonWorkNotifier', () => {
     await expect(notifier.notifyPersonWork(TITLE)).resolves.toBe(0);
 
     expect(usersNotified()).toEqual(['user-1']);
-  });
-
-  it('rethrows the write error when handing the claim back fails too', async () => {
-    const { repository, notifier } = setup();
-    repository.addEvent('actor-a', ['acting']);
-    repository.follow('user-1', 'actor-a');
-    repository.failNextNotify = true;
-    jest.spyOn(repository, 'releaseClaims').mockRejectedValue(new Error('db down'));
-
-    await expect(notifier.notifyPersonWork(TITLE)).rejects.toThrow('insert failed');
   });
 });

@@ -1,6 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { errorMessage } from '@/common/utils/error.utils';
 import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
 
 import {
@@ -33,37 +32,14 @@ export class PersonWorkNotifier {
       return 0;
     }
 
-    const eventIds = await this.repository.claimEvents(title, this.clock.now());
-    if (eventIds.length === 0) return 0;
-
-    const created = await this.notifyClaimedFollowers(mediaItemId, eventIds);
-    this.logger.log({
-      message: 'person-work.notify.finished',
-      ...title,
-      events: eventIds.length,
-      notifications: created,
-    });
-    return created;
-  }
-
-  private async notifyClaimedFollowers(mediaItemId: string, eventIds: string[]): Promise<number> {
-    try {
-      return await this.repository.notifyFollowers(mediaItemId, eventIds);
-    } catch (error) {
-      await this.handBackClaims(eventIds);
-      throw error;
+    const delivery = await this.repository.notifyFollowersOfUnclaimedEvents(
+      title,
+      mediaItemId,
+      this.clock.now(),
+    );
+    if (delivery.claimedEvents > 0) {
+      this.logger.log({ message: 'person-work.notify.finished', ...title, ...delivery });
     }
-  }
-
-  private async handBackClaims(eventIds: string[]): Promise<void> {
-    try {
-      await this.repository.releaseClaims(eventIds);
-    } catch (error) {
-      this.logger.error({
-        message: 'person-work.notify.hand-back-failed',
-        reason: `could not hand back claimed events, they stay notified: ${errorMessage(error)}`,
-        events: eventIds.length,
-      });
-    }
+    return delivery.notifications;
   }
 }

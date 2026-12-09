@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { IngestionStatus } from '@/common/enums/ingestion-status.enum';
@@ -12,13 +12,11 @@ import { EligibilityStatus, EvaluationContext } from '@/modules/catalog-policy/p
 import { type NotificationPeople } from '@/modules/user-actions/domain/entities/user-notification.entity';
 import {
   type IPersonWorkNotificationRepository,
+  type PersonWorkDelivery,
   type PersonWorkTitle,
 } from '@/modules/user-actions/domain/repositories/person-work-notification.repository.interface';
 import { FollowedPeopleInTitlesQuery } from '@/modules/user-actions/infrastructure/queries/followed-people-in-titles.query';
 import { NotifyPersonWorkFollowersQuery } from '@/modules/user-actions/infrastructure/queries/notify-person-work-followers.query';
-import { announcedEventOfTitle } from '@/modules/user-actions/infrastructure/queries/person-work-follow.conditions';
-
-const events = schema.personWorkEvents;
 
 @Injectable()
 export class DrizzlePersonWorkNotificationRepository implements IPersonWorkNotificationRepository {
@@ -66,41 +64,12 @@ export class DrizzlePersonWorkNotificationRepository implements IPersonWorkNotif
     );
   }
 
-  claimEvents(title: PersonWorkTitle, claimedAt: Date): Promise<string[]> {
-    return withDbError(
-      'claim person work events',
-      this.logger,
-      async () => {
-        const claimed = await this.db
-          .update(events)
-          .set({ notifiedAt: claimedAt })
-          .where(
-            and(
-              announcedEventOfTitle(title.mediaType, title.titleTmdbId),
-              isNull(events.notifiedAt),
-            ),
-          )
-          .returning({ id: events.id });
-        return claimed.map((event) => event.id);
-      },
-      { ...title },
-    );
-  }
-
-  async releaseClaims(eventIds: string[]): Promise<void> {
-    if (eventIds.length === 0) return;
-    return withDbError(
-      'release person work event claims',
-      this.logger,
-      async () => {
-        await this.db.update(events).set({ notifiedAt: null }).where(inArray(events.id, eventIds));
-      },
-      { count: eventIds.length },
-    );
-  }
-
-  notifyFollowers(mediaItemId: string, eventIds: string[]): Promise<number> {
-    return this.notifyFollowersQuery.execute(mediaItemId, eventIds);
+  notifyFollowersOfUnclaimedEvents(
+    title: PersonWorkTitle,
+    mediaItemId: string,
+    claimedAt: Date,
+  ): Promise<PersonWorkDelivery> {
+    return this.notifyFollowersQuery.execute(title, mediaItemId, claimedAt);
   }
 
   findFollowedPeople(
