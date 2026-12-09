@@ -53,7 +53,6 @@ import { QueueMetricsModule } from './telemetry/queue-metrics.module';
     JournalModule,
     ReviewsModule,
     MonitoringModule,
-    PeopleModule,
     HealthModule,
     ...workerOnly(QueueMetricsModule),
   ],
