@@ -33,6 +33,9 @@ export class UserNotificationsWorker extends WorkerHost {
       case USER_NOTIFICATIONS_JOB.NOTIFY_PERSON_WORK:
         await this.notifyPersonWork(job as Job<NotifyPersonWorkJobData>);
         break;
+      case USER_NOTIFICATIONS_JOB.SWEEP_PERSON_WORK:
+        await this.personWorkNotifier.sweepUnclaimedTitles();
+        break;
       default:
         this.logger.warn(`Unknown job type: ${job.name}`);
     }

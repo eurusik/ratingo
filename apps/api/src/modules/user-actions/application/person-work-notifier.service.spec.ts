@@ -7,6 +7,7 @@ import {
 import { type INotifiableTitlePort } from '../domain/ports/notifiable-title.port';
 import {
   type IPersonWorkNotificationRepository,
+  type PersonWorkClaim,
   type PersonWorkDelivery,
 } from '../domain/repositories/person-work-notification.repository.interface';
 
@@ -16,6 +17,9 @@ const NOW = new Date('2026-12-09T12:00:00Z');
 const EVENT_TIME = new Date('2026-12-09T04:30:00Z');
 const BEFORE_EVENT = new Date('2026-12-01T00:00:00Z');
 const AFTER_EVENT = new Date('2026-12-09T08:00:00Z');
+const OUTSIDE_WINDOW = new Date('2026-11-01T00:00:00Z');
+const INSIDE_WINDOW = new Date('2026-11-20T00:00:00Z');
+const OTHER_TITLE: PersonWorkTitle = { mediaType: MediaType.SHOW, titleTmdbId: 1399 };
 
 const TITLE: PersonWorkTitle = { mediaType: MediaType.MOVIE, titleTmdbId: 550 };
 const MEDIA_ITEM_ID = 'media-550';
@@ -49,7 +53,11 @@ class InMemoryPersonWorkNotifications
   notifiable = true;
   failNextNotify = false;
 
-  addEvent(personId: string, creditGroups: string[]): void {
+  addEvent(
+    personId: string,
+    creditGroups: string[],
+    overrides: Partial<Pick<StoredEvent, 'title' | 'occurredAt'>> = {},
+  ): void {
     this.events.push({
       id: `event-${this.events.length + 1}`,
       personId,
@@ -57,6 +65,7 @@ class InMemoryPersonWorkNotifications
       creditGroups,
       occurredAt: EVENT_TIME,
       notifiedAt: null,
+      ...overrides,
     });
   }
 
@@ -77,7 +86,7 @@ class InMemoryPersonWorkNotifications
   async notifyFollowersOfUnclaimedEvents(
     title: PersonWorkTitle,
     mediaItemId: string,
-    claimedAt: Date,
+    { claimedAt, notifySince }: PersonWorkClaim,
   ): Promise<PersonWorkDelivery> {
     if (this.failNextNotify) {
       this.failNextNotify = false;
@@ -87,7 +96,7 @@ class InMemoryPersonWorkNotifications
     let notifications = 0;
     for (const event of claimed) {
       event.notifiedAt = claimedAt;
-      if (this.adultPeople.has(event.personId)) continue;
+      if (this.adultPeople.has(event.personId) || event.occurredAt < notifySince) continue;
       for (const follow of this.followersOf(event)) {
         const key = `${follow.userId}|${mediaItemId}`;
         if (this.notifications.has(key)) continue;
@@ -96,6 +105,15 @@ class InMemoryPersonWorkNotifications
       }
     }
     return { claimedEvents: claimed.length, notifications };
+  }
+
+  async findTitlesWithUnclaimedEvents(since: Date, limit: number): Promise<PersonWorkTitle[]> {
+    const titles = new Map<string, PersonWorkTitle>();
+    for (const event of this.events) {
+      if (event.notifiedAt || event.occurredAt < since) continue;
+      titles.set(`${event.title.mediaType}_${event.title.titleTmdbId}`, event.title);
+    }
+    return [...titles.values()].slice(0, limit);
   }
 
   async findFollowedPeople(): Promise<Map<string, NotificationPeople>> {
@@ -201,5 +219,76 @@ describe('PersonWorkNotifier', () => {
     await expect(notifier.notifyPersonWork(TITLE)).resolves.toBe(0);
 
     expect(usersNotified()).toEqual(['user-1']);
+  });
+
+  it('claims an event older than the notify window without notifying anyone', async () => {
+    const { repository, notifier, usersNotified } = setup();
+    repository.addEvent('actor-a', ['acting'], { occurredAt: OUTSIDE_WINDOW });
+    repository.follow('user-1', 'actor-a', { createdAt: new Date('2026-10-01T00:00:00Z') });
+
+    await expect(notifier.notifyPersonWork(TITLE)).resolves.toBe(0);
+
+    expect(usersNotified()).toEqual([]);
+    expect(repository.events[0].notifiedAt).toEqual(NOW);
+  });
+
+  it('notifies an event inside the notify window', async () => {
+    const { repository, notifier, usersNotified } = setup();
+    repository.addEvent('actor-a', ['acting'], { occurredAt: INSIDE_WINDOW });
+    repository.follow('user-1', 'actor-a', { createdAt: new Date('2026-10-01T00:00:00Z') });
+
+    await expect(notifier.notifyPersonWork(TITLE)).resolves.toBe(1);
+
+    expect(usersNotified()).toEqual(['user-1']);
+  });
+
+  describe('sweepUnclaimedTitles', () => {
+    it('notifies every title that still has unclaimed events inside the window', async () => {
+      const { repository, notifier, usersNotified } = setup();
+      repository.addEvent('actor-a', ['acting']);
+      repository.addEvent('actor-b', ['acting'], { title: OTHER_TITLE });
+      repository.follow('user-1', 'actor-a');
+      repository.follow('user-2', 'actor-b');
+
+      await expect(notifier.sweepUnclaimedTitles()).resolves.toBe(2);
+
+      expect(usersNotified().sort()).toEqual(['user-1', 'user-2']);
+      expect(repository.events.every((event) => event.notifiedAt !== null)).toBe(true);
+    });
+
+    it('keeps sweeping the other titles when one title fails', async () => {
+      const { repository, notifier, usersNotified } = setup();
+      repository.addEvent('actor-a', ['acting']);
+      repository.addEvent('actor-b', ['acting'], { title: OTHER_TITLE });
+      repository.follow('user-1', 'actor-a');
+      repository.follow('user-2', 'actor-b');
+      repository.failNextNotify = true;
+
+      await expect(notifier.sweepUnclaimedTitles()).resolves.toBe(1);
+
+      expect(usersNotified()).toEqual(['user-2']);
+      expect(repository.events[0].notifiedAt).toBeNull();
+    });
+
+    it('leaves events outside the window alone', async () => {
+      const { repository, notifier } = setup();
+      repository.addEvent('actor-a', ['acting'], { occurredAt: OUTSIDE_WINDOW });
+      repository.follow('user-1', 'actor-a', { createdAt: new Date('2026-10-01T00:00:00Z') });
+
+      await expect(notifier.sweepUnclaimedTitles()).resolves.toBe(0);
+
+      expect(repository.events[0].notifiedAt).toBeNull();
+    });
+
+    it('keeps the events of a title that is still not notifiable for the next sweep', async () => {
+      const { repository, notifier } = setup();
+      repository.notifiable = false;
+      repository.addEvent('actor-a', ['acting']);
+      repository.follow('user-1', 'actor-a');
+
+      await expect(notifier.sweepUnclaimedTitles()).resolves.toBe(0);
+
+      expect(repository.events[0].notifiedAt).toBeNull();
+    });
   });
 });

@@ -17,6 +17,14 @@
       "description": "Notifies users that a movie they want to watch has been released."
     },
     {
+      "job": "person-work-notifications-sweep",
+      "queue": "user-notifications",
+      "schedule": {
+        "cron": "17 * * * *"
+      },
+      "description": "Notifies followers about new work of people they follow once the title is ready and eligible."
+    },
+    {
       "job": "scheduled-anticipated-shows",
       "queue": "ingestion",
       "schedule": {

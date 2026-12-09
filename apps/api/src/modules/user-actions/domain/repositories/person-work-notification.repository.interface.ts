@@ -10,12 +10,18 @@ export interface PersonWorkDelivery {
   notifications: number;
 }
 
+export interface PersonWorkClaim {
+  claimedAt: Date;
+  notifySince: Date;
+}
+
 export interface IPersonWorkNotificationRepository {
   notifyFollowersOfUnclaimedEvents(
     title: PersonWorkTitle,
     mediaItemId: string,
-    claimedAt: Date,
+    claim: PersonWorkClaim,
   ): Promise<PersonWorkDelivery>;
+  findTitlesWithUnclaimedEvents(since: Date, limit: number): Promise<PersonWorkTitle[]>;
   findFollowedPeople(
     userId: string,
     mediaItemIds: string[],

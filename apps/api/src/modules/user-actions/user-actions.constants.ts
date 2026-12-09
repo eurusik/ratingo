@@ -5,7 +5,15 @@ export { USER_NOTIFICATIONS_QUEUE } from '@/modules/shared/contracts';
 export const USER_NOTIFICATIONS_JOB = {
   NOTIFY_MOVIE_RELEASES: 'notify-movie-releases',
   NOTIFY_PERSON_WORK: NOTIFY_PERSON_WORK_JOB,
+  SWEEP_PERSON_WORK: 'sweep-person-work',
 } as const;
+
+export const PERSON_WORK_SWEEP_SCHEDULER_ID = 'person-work-notifications-sweep';
+
+export const PERSON_WORK_SWEEP_PATTERN = '17 * * * *';
+
+export const PERSON_WORK_SWEEP_DESCRIPTION =
+  'Notifies followers about new work of people they follow once the title is ready and eligible.';
 
 export const MOVIE_RELEASE_NOTIFICATIONS_SCHEDULER_ID = 'movie-release-notifications';
 

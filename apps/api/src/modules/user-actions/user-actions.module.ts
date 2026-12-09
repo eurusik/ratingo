@@ -14,6 +14,7 @@ import { MovieReleaseNotificationsScheduler } from './application/movie-release-
 import { MovieReleaseNotifier } from './application/movie-release-notifier.service';
 import { NotificationsService } from './application/notifications.service';
 import { PersonWorkNotifier } from './application/person-work-notifier.service';
+import { PersonWorkSweepScheduler } from './application/person-work-sweep.scheduler';
 import { SavedItemsService } from './application/saved-items.service';
 import { SubscriptionTriggerService } from './application/subscription-trigger.service';
 import { SubscriptionsService } from './application/subscriptions.service';
@@ -35,6 +36,7 @@ import { AutoPlanSubscriptionsQuery } from './infrastructure/queries/auto-plan-s
 import { ClaimMovieReleasesQuery } from './infrastructure/queries/claim-movie-releases.query';
 import { FollowedPeopleInTitlesQuery } from './infrastructure/queries/followed-people-in-titles.query';
 import { NotifyPersonWorkFollowersQuery } from './infrastructure/queries/notify-person-work-followers.query';
+import { TitlesWithUnclaimedPersonWorkQuery } from './infrastructure/queries/titles-with-unclaimed-person-work.query';
 import { DrizzlePersonWorkNotificationRepository } from './infrastructure/repositories/drizzle-person-work-notification.repository';
 import { DrizzleUserMediaActionRepository } from './infrastructure/repositories/drizzle-user-media-action.repository';
 import { DrizzleUserNotificationRepository } from './infrastructure/repositories/drizzle-user-notification.repository';
@@ -73,8 +75,13 @@ import { USER_NOTIFICATIONS_JOB_OPTIONS, USER_NOTIFICATIONS_QUEUE } from './user
     AutoPlanSubscriptionsQuery,
     PersonWorkNotifier,
     NotifyPersonWorkFollowersQuery,
+    TitlesWithUnclaimedPersonWorkQuery,
     FollowedPeopleInTitlesQuery,
-    ...workerOnly(UserNotificationsWorker, MovieReleaseNotificationsScheduler),
+    ...workerOnly(
+      UserNotificationsWorker,
+      MovieReleaseNotificationsScheduler,
+      PersonWorkSweepScheduler,
+    ),
     AutoUnsubscribeFromShowListener,
     AutoResubscribeOnRestoreListener,
     AutoSubscribeOnPlanListener,

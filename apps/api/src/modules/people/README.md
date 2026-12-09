@@ -27,6 +27,8 @@ Only real TMDB data. Nothing is invented: no bio means no bio block, no date mea
 - Filmographies are stored for viewed and followed people; rows of people nobody follows and nobody viewed for 45 days are evicted. Watch the table size.
 - Auto-adding new titles to "Want to watch" is not in v1.
 - Notifications are in-app only, one per title, no digest.
+- Only events from the last 30 days notify; older unclaimed events are claimed silently and stay in the event feed.
+- An hourly sweep (`sweep-person-work`, minute 17) notifies titles whose events are still unclaimed, so a freshly imported title is notified once its catalog evaluation lands.
 
 ## Data model
 

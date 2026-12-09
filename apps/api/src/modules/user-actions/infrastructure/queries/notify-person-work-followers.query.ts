@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, isNull, sql } from 'drizzle-orm';
+import { and, gte, isNull, sql } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { firstOrUndefined } from '@/common/utils/array.utils';
@@ -13,7 +13,10 @@ import {
   type NotificationPayload,
   type PersonWorkTitle,
 } from '@/modules/user-actions/domain/entities/user-notification.entity';
-import { type PersonWorkDelivery } from '@/modules/user-actions/domain/repositories/person-work-notification.repository.interface';
+import {
+  type PersonWorkClaim,
+  type PersonWorkDelivery,
+} from '@/modules/user-actions/domain/repositories/person-work-notification.repository.interface';
 
 import {
   announcedEventOfTitle,
@@ -41,7 +44,7 @@ export class NotifyPersonWorkFollowersQuery {
   async execute(
     title: PersonWorkTitle,
     mediaItemId: string,
-    claimedAt: Date,
+    { claimedAt, notifySince }: PersonWorkClaim,
   ): Promise<PersonWorkDelivery> {
     return withDbError(
       'notify followers of person work',
@@ -67,7 +70,7 @@ export class NotifyPersonWorkFollowersQuery {
               inner join ${events} on ${events.id} = claimed.id
               inner join ${schema.people} on ${servedPersonOfEvent()}
               inner join ${follows} on ${followerOfEvent()}
-              where ${followWantsEventGroups()}
+              where ${and(followWantsEventGroups(), gte(events.occurredAt, notifySince))}
               on conflict do nothing
               returning 1
             )
