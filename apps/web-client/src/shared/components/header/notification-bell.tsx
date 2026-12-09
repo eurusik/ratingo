@@ -111,8 +111,8 @@ export function NotificationBell() {
                   new_episode: dict.notifications.events.newEpisode,
                   on_streaming: dict.notifications.events.onStreaming,
                   status_changed: dict.notifications.events.statusChanged,
-      premiere: dict.notifications.events.premiere,
-      person_new_work: dict.notifications.events.personNewWork,
+                  premiere: dict.notifications.events.premiere,
+                  person_new_work: dict.notifications.events.personNewWork,
                 }[item.trigger];
 
                 return (

@@ -29,7 +29,7 @@ export class DrizzlePersonWorkNotificationRepository implements IPersonWorkNotif
     return this.notifyFollowersQuery.execute(title, mediaItemId, claim);
   }
 
-  findTitlesWithUnclaimedEvents(since: Date, limit: number): Promise<PersonWorkTitle[]> {
+  findNotifiableTitlesWithUnclaimedEvents(since: Date, limit: number): Promise<PersonWorkTitle[]> {
     return this.unclaimedTitlesQuery.execute(since, limit);
   }
 

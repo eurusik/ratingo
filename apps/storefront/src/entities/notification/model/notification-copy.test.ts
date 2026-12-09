@@ -127,7 +127,7 @@ describe('notification status', () => {
     it('names the followed person', () => {
       expect(
         status({ trigger: 'person_new_work', people: [person('Крістофер Нолан')], peopleCount: 1 }),
-      ).toBe('Новий проєкт від Крістофер Нолан');
+      ).toBe('Новий проєкт: Крістофер Нолан');
     });
 
     it('counts the other followed people in the title', () => {
@@ -137,7 +137,7 @@ describe('notification status', () => {
           people: [person('Кілліан Мерфі'), person('Емілі Блант')],
           peopleCount: 3,
         }),
-      ).toBe('Новий проєкт від Кілліан Мерфі і ще 2');
+      ).toBe('Новий проєкт: Кілліан Мерфі і ще 2');
     });
 
     it('falls back when the user no longer follows anyone in the title', () => {

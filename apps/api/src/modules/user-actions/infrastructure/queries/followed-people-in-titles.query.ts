@@ -14,6 +14,7 @@ import {
 
 import {
   announcedEventOfTitle,
+  followerOfEvent,
   followWantsEventGroups,
   servedPersonOfEvent,
 } from './person-work-follow.conditions';
@@ -65,7 +66,7 @@ export class FollowedPeopleInTitlesQuery {
       .from(titles)
       .innerJoin(events, announcedEventOfTitle(titles.type, titles.tmdbId))
       .innerJoin(schema.people, servedPersonOfEvent())
-      .innerJoin(follows, and(eq(follows.personId, events.personId), eq(follows.userId, userId)))
+      .innerJoin(follows, and(followerOfEvent(), eq(follows.userId, userId)))
       .where(and(inArray(titles.id, mediaItemIds), followWantsEventGroups()))
       .as('ranked');
 
