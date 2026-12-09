@@ -1,0 +1,257 @@
+import { MediaType } from '../../src/common/enums/media-type.enum';
+import { type CreditGroup } from '../../src/modules/people/domain/constants/credit-group';
+import {
+  SEEN_LIBRARY_STATES,
+  type LibraryState,
+} from '../../src/modules/people/domain/constants/person-library.constants';
+import {
+  type FollowedPersonRecord,
+  type Page,
+  type PageRequest,
+  type PersonRef,
+} from '../../src/modules/people/domain/entities/followed-person';
+import { type PersonFollow } from '../../src/modules/people/domain/entities/person-follow';
+import {
+  type CatalogTitle,
+  type PersonLibraryCredit,
+  type PersonLibraryTotals,
+} from '../../src/modules/people/domain/entities/person-library';
+import { type UpcomingCreditCandidate } from '../../src/modules/people/domain/entities/person-upcoming';
+import {
+  type IPersonSyncQueuePort,
+  type PersonSyncReason,
+} from '../../src/modules/people/domain/ports/person-sync-queue.port';
+import { type IPersonFollowRepository } from '../../src/modules/people/domain/repositories/person-follow.repository.interface';
+import { type IPersonLibraryRepository } from '../../src/modules/people/domain/repositories/person-library.repository.interface';
+
+export interface SeedPerson {
+  personId: string;
+  tmdbId: number;
+  name: string;
+  profilePath: string | null;
+  knownForDepartment: string | null;
+  baselineAt: Date | null;
+}
+
+export interface SeedCredit {
+  mediaType: MediaType;
+  titleTmdbId: number;
+  creditGroups: CreditGroup[];
+  title: string;
+  releaseDate: string | null;
+  knownForRank?: number | null;
+  popularity?: number | null;
+  character?: string | null;
+}
+
+interface FollowRow extends PersonFollow {
+  seq: number;
+}
+
+const titleKey = (mediaType: MediaType, tmdbId: number) => `${mediaType}:${tmdbId}`;
+
+export class InMemoryPeopleStore {
+  people = new Map<number, SeedPerson>();
+  credits = new Map<string, SeedCredit[]>();
+  catalog = new Map<string, CatalogTitle>();
+  states = new Map<string, LibraryState>();
+  follows: FollowRow[] = [];
+  private seq = 0;
+
+  addPerson(person: SeedPerson, credits: SeedCredit[] = []): void {
+    this.people.set(person.tmdbId, person);
+    this.credits.set(person.personId, credits);
+  }
+
+  addCatalogTitle(mediaType: MediaType, tmdbId: number, title: Partial<CatalogTitle> = {}): void {
+    this.catalog.set(titleKey(mediaType, tmdbId), {
+      mediaItemId: `media-${mediaType}-${tmdbId}`,
+      title: `Catalog ${tmdbId}`,
+      slug: `catalog-${tmdbId}`,
+      posterPath: null,
+      releaseDate: '2020-01-01',
+      ...title,
+    });
+  }
+
+  setState(userId: string, mediaType: MediaType, tmdbId: number, state: LibraryState): void {
+    this.states.set(`${userId}|${titleKey(mediaType, tmdbId)}`, state);
+  }
+
+  nextSeq(): number {
+    this.seq += 1;
+    return this.seq;
+  }
+
+  catalogOf(mediaType: MediaType, tmdbId: number): CatalogTitle | null {
+    return this.catalog.get(titleKey(mediaType, tmdbId)) ?? null;
+  }
+
+  stateOf(userId: string, mediaType: MediaType, tmdbId: number): LibraryState | null {
+    return this.states.get(`${userId}|${titleKey(mediaType, tmdbId)}`) ?? null;
+  }
+
+  personById(personId: string): SeedPerson | undefined {
+    return [...this.people.values()].find((person) => person.personId === personId);
+  }
+
+  clear(): void {
+    this.people.clear();
+    this.credits.clear();
+    this.catalog.clear();
+    this.states.clear();
+    this.follows = [];
+  }
+}
+
+export class InMemoryPersonFollowRepository implements IPersonFollowRepository {
+  constructor(private readonly store: InMemoryPeopleStore) {}
+
+  async findPersonRef(tmdbId: number): Promise<PersonRef | null> {
+    const person = this.store.people.get(tmdbId);
+    return person
+      ? {
+          personId: person.personId,
+          tmdbId,
+          knownForDepartment: person.knownForDepartment,
+          baselineAt: person.baselineAt,
+        }
+      : null;
+  }
+
+  async upsert(
+    userId: string,
+    personId: string,
+    notifyGroups: CreditGroup[] | null,
+  ): Promise<PersonFollow> {
+    const existing = this.store.follows.find((f) => f.userId === userId && f.personId === personId);
+    if (existing) {
+      existing.notifyGroups = notifyGroups;
+      return existing;
+    }
+    const created = {
+      userId,
+      personId,
+      notifyGroups,
+      createdAt: new Date(),
+      seq: this.store.nextSeq(),
+    };
+    this.store.follows.push(created);
+    return created;
+  }
+
+  async remove(userId: string, personTmdbId: number): Promise<void> {
+    const person = this.store.people.get(personTmdbId);
+    this.store.follows = this.store.follows.filter(
+      (f) => !(f.userId === userId && f.personId === person?.personId),
+    );
+  }
+
+  private newestFirst(userId: string): FollowRow[] {
+    return this.store.follows.filter((f) => f.userId === userId).sort((a, b) => b.seq - a.seq);
+  }
+
+  async findPage(userId: string, page: PageRequest): Promise<Page<FollowedPersonRecord>> {
+    const rows = this.newestFirst(userId);
+    return {
+      total: rows.length,
+      items: rows.slice(page.offset, page.offset + page.limit).map((follow) => {
+        const person = this.store.personById(follow.personId) as SeedPerson;
+        return {
+          personId: person.personId,
+          tmdbId: person.tmdbId,
+          name: person.name,
+          profilePath: person.profilePath,
+          notifyGroups: follow.notifyGroups,
+          followedAt: follow.createdAt,
+        };
+      }),
+    };
+  }
+
+  async findTmdbIds(userId: string): Promise<number[]> {
+    return this.newestFirst(userId).map(
+      (follow) => (this.store.personById(follow.personId) as SeedPerson).tmdbId,
+    );
+  }
+}
+
+export class InMemoryPersonLibraryRepository implements IPersonLibraryRepository {
+  constructor(private readonly store: InMemoryPeopleStore) {}
+
+  async findCredits(userId: string, personId: string): Promise<PersonLibraryCredit[]> {
+    return (this.store.credits.get(personId) ?? []).map((credit) => {
+      const catalogTitle = this.store.catalogOf(credit.mediaType, credit.titleTmdbId);
+      return {
+        mediaType: credit.mediaType,
+        titleTmdbId: credit.titleTmdbId,
+        creditGroups: credit.creditGroups,
+        knownForRank: credit.knownForRank ?? null,
+        popularity: credit.popularity ?? null,
+        catalogTitle,
+        state: catalogTitle
+          ? this.store.stateOf(userId, credit.mediaType, credit.titleTmdbId)
+          : null,
+      };
+    });
+  }
+
+  async findTotals(
+    userId: string,
+    personTmdbIds: number[],
+  ): Promise<Map<number, PersonLibraryTotals>> {
+    const totals = new Map<number, PersonLibraryTotals>();
+    for (const tmdbId of personTmdbIds) {
+      const person = this.store.people.get(tmdbId);
+      if (!person) continue;
+      const credits = await this.findCredits(userId, person.personId);
+      totals.set(tmdbId, {
+        total: credits.length,
+        inCatalog: credits.filter((c) => c.catalogTitle !== null).length,
+        seen: credits.filter(
+          (c) => c.state !== null && SEEN_LIBRARY_STATES[c.mediaType].includes(c.state),
+        ).length,
+      });
+    }
+    return totals;
+  }
+
+  async findUpcomingCandidates(
+    userId: string,
+    today: string,
+    personTmdbIds: number[] | null,
+  ): Promise<UpcomingCreditCandidate[]> {
+    const candidates: UpcomingCreditCandidate[] = [];
+    for (const follow of this.store.follows.filter((f) => f.userId === userId)) {
+      const person = this.store.personById(follow.personId) as SeedPerson;
+      if (personTmdbIds !== null && !personTmdbIds.includes(person.tmdbId)) continue;
+      for (const credit of this.store.credits.get(person.personId) ?? []) {
+        if (credit.releaseDate !== null && credit.releaseDate < today) continue;
+        candidates.push({
+          personTmdbId: person.tmdbId,
+          personName: person.name,
+          personProfilePath: person.profilePath,
+          notifyGroups: follow.notifyGroups,
+          mediaType: credit.mediaType,
+          titleTmdbId: credit.titleTmdbId,
+          creditGroups: credit.creditGroups,
+          character: credit.character ?? null,
+          title: credit.title,
+          posterPath: null,
+          releaseDate: credit.releaseDate,
+          popularity: credit.popularity ?? null,
+          catalogSlug: this.store.catalogOf(credit.mediaType, credit.titleTmdbId)?.slug ?? null,
+        });
+      }
+    }
+    return candidates;
+  }
+}
+
+export class RecordingPersonSyncQueue implements IPersonSyncQueuePort {
+  readonly calls: Array<{ tmdbId: number; reason: PersonSyncReason }> = [];
+
+  async enqueueSync(tmdbId: number, reason: PersonSyncReason): Promise<void> {
+    this.calls.push({ tmdbId, reason });
+  }
+}

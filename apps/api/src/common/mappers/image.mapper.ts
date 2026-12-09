@@ -7,6 +7,8 @@ type ImageSizes = Record<Exclude<keyof ImageData, 'original'>, string>;
 const POSTER_SIZES: ImageSizes = { thumb: 'w154', small: 'w342', medium: 'w500', large: 'w780' };
 const BACKDROP_SIZES: ImageSizes = { thumb: 'w300', small: 'w300', medium: 'w780', large: 'w1280' };
 
+const PROFILE_SIZES: ImageSizes = { thumb: 'w45', small: 'w185', medium: 'w185', large: 'h632' };
+
 const toImageData = (path: string, sizes: ImageSizes): ImageData => ({
   thumb: `${TMDB_BASE_URL}/${sizes.thumb}${path}`,
   small: `${TMDB_BASE_URL}/${sizes.small}${path}`,
@@ -22,6 +24,10 @@ const toImageData = (path: string, sizes: ImageSizes): ImageData => ({
 export class ImageMapper {
   static toPoster(path: string | null): ImageData | null {
     return path ? toImageData(path, POSTER_SIZES) : null;
+  }
+
+  static toProfile(path: string | null): ImageData | null {
+    return path ? toImageData(path, PROFILE_SIZES) : null;
   }
 
   static toBackdrop(path: string | null): ImageData | null {

@@ -1,0 +1,84 @@
+import { type OffsetPaginationMeta } from '@/common/dtos';
+import { ImageMapper } from '@/common/mappers/image.mapper';
+import { slugifyText } from '@/common/utils/slug.util';
+import {
+  type FollowedPerson,
+  type Page,
+  type PageRequest,
+} from '@/modules/people/domain/entities/followed-person';
+import { type PersonProgress } from '@/modules/people/domain/entities/person-library';
+import { type UpcomingTitle } from '@/modules/people/domain/entities/person-upcoming';
+
+import {
+  type FollowedPersonDto,
+  type PersonProgressResponseDto,
+  type UpcomingTitleDto,
+  type UpcomingTitleSummaryDto,
+} from '../dto/me-people.dto';
+
+export function toPaginationMeta(page: PageRequest, result: Page<unknown>): OffsetPaginationMeta {
+  return {
+    count: result.items.length,
+    total: result.total,
+    limit: page.limit,
+    offset: page.offset,
+    hasMore: page.offset + result.items.length < result.total,
+  };
+}
+
+function toUpcomingSummary(title: UpcomingTitle): UpcomingTitleSummaryDto {
+  return {
+    mediaType: title.mediaType,
+    tmdbId: title.titleTmdbId,
+    title: title.title,
+    poster: ImageMapper.toPoster(title.posterPath),
+    releaseDate: title.releaseDate,
+    slug: title.catalogSlug,
+  };
+}
+
+export function toUpcomingTitleDto(title: UpcomingTitle): UpcomingTitleDto {
+  return {
+    ...toUpcomingSummary(title),
+    people: title.people.map((person) => ({
+      tmdbId: person.tmdbId,
+      name: person.name,
+      slug: slugifyText(person.name),
+      profile: ImageMapper.toProfile(person.profilePath),
+      creditGroups: person.creditGroups,
+      character: person.character,
+    })),
+  };
+}
+
+export function toFollowedPersonDto(person: FollowedPerson): FollowedPersonDto {
+  return {
+    tmdbId: person.tmdbId,
+    name: person.name,
+    slug: slugifyText(person.name),
+    profile: ImageMapper.toProfile(person.profilePath),
+    followedAt: person.followedAt,
+    notifyGroups: person.notifyGroups,
+    nextUpcoming: person.nextUpcoming === null ? null : toUpcomingSummary(person.nextUpcoming),
+    progress: person.progress,
+  };
+}
+
+export function toProgressDto(progress: PersonProgress): PersonProgressResponseDto {
+  const { nextToWatch } = progress;
+  return {
+    groups: progress.groups,
+    nextToWatch:
+      nextToWatch === null
+        ? null
+        : {
+            mediaType: nextToWatch.mediaType,
+            tmdbId: nextToWatch.titleTmdbId,
+            mediaItemId: nextToWatch.mediaItemId,
+            title: nextToWatch.title,
+            slug: nextToWatch.slug,
+            poster: ImageMapper.toPoster(nextToWatch.posterPath),
+            releaseDate: nextToWatch.releaseDate,
+          },
+  };
+}
