@@ -105,6 +105,14 @@ Per user (`JwtAuthGuard`, never cached):
 - `GET me/people`, `GET me/people/ids`, `GET me/people/:tmdbId/progress`, `GET me/people/upcoming`, `GET me/people/events?since=&limit=`
 - `GET me/notifications` items gain `people[]` (≤ 3) and `peopleCount`.
 
+### Per-user reads behind `me/people`
+
+- A follow row is idempotent on `(user_id, person_id)`; repeating `PUT` only changes `notify_groups`. A person that never had a full sync (`baseline_at` null) is queued with `enqueueSync(tmdbId, 'followed')`; a queue failure is logged and does not fail the follow.
+- Progress is computed in the domain from the person's credits, each joined to a ready, non-deleted `media_items` row and the user's `user_media_state`. `seen` is a completed movie or a completed or caught-up show, `inProgress` is `watching`, `total` counts every stored credit of the role, `inCatalog` only the ones we hold.
+- `nextToWatch` is the best-ranked unseen, not dropped, released catalog title of the main role (the known-for department, else the largest role): known-for rank, then popularity, then key.
+- `upcoming` is every credit dated today or later, plus undated ones, of followed people, filtered by each follow's `notify_groups`, merged per title, dated first, then undated. At most 2000 credit rows are read per request.
+- The list shows `seen` / `total` / `inCatalog` over all credits of a person and the person's next upcoming title.
+
 ## Cloud Ratingo and Self-host Ratingo
 
 Everything works with the TMDB key alone. The daily job has no `requiredEnv`. A self-host with 20 followed people makes about 20 TMDB calls a day; Cloud with 10k followed people uses about 17 minutes of the TMDB backfill limiter.

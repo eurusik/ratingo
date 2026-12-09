@@ -25,11 +25,11 @@ export class ImageMapper {
     return path ? toImageData(path, POSTER_SIZES) : null;
   }
 
-  static toBackdrop(path: string | null): ImageData | null {
-    return path ? toImageData(path, BACKDROP_SIZES) : null;
-  }
-
   static toProfile(path: string | null): ImageData | null {
     return path ? toImageData(path, PROFILE_SIZES) : null;
+  }
+
+  static toBackdrop(path: string | null): ImageData | null {
+    return path ? toImageData(path, BACKDROP_SIZES) : null;
   }
 }

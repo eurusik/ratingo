@@ -49,6 +49,7 @@ import { QueueMetricsModule } from './telemetry/queue-metrics.module';
     UsersModule,
     UserMediaModule,
     UserActionsModule,
+    PeopleModule,
     JournalModule,
     ReviewsModule,
     MonitoringModule,
