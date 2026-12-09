@@ -3,6 +3,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { and, asc, eq, gt, isNull } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
+import { firstOrUndefined } from '@/common/utils/array.utils';
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
@@ -36,7 +37,7 @@ export class DrizzleTitleCreditsRepository implements ITitleCreditsRepository {
           .limit(1),
       { mediaItemId },
     );
-    return rows.at(0)?.credits ?? null;
+    return firstOrUndefined(rows)?.credits ?? null;
   }
 
   findPage({ afterMediaItemId, limit }: TitleCreditsPageQuery): Promise<TitleCredits[]> {

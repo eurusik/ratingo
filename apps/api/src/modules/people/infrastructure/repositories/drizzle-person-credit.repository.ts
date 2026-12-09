@@ -5,6 +5,7 @@ import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { ErrorCode } from '@/common/enums/error-code.enum';
 import { AppException } from '@/common/exceptions/app.exception';
+import { chunksOf } from '@/common/utils/array.utils';
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
@@ -24,14 +25,6 @@ const CREDIT_WRITE_CHUNK_SIZE = 200;
 const { people, personCredits } = schema;
 
 type Transaction = Parameters<Parameters<PostgresJsDatabase<typeof schema>['transaction']>[0]>[0];
-
-function chunksOf<T>(items: readonly T[]): T[][] {
-  const chunks: T[][] = [];
-  for (let start = 0; start < items.length; start += CREDIT_WRITE_CHUNK_SIZE) {
-    chunks.push(items.slice(start, start + CREDIT_WRITE_CHUNK_SIZE));
-  }
-  return chunks;
-}
 
 const creditOfPerson = (personId: string, key: PersonCreditKey) =>
   and(
@@ -151,7 +144,7 @@ export class DrizzlePersonCreditRepository implements IPersonCreditRepository {
     personId: string,
     keys: readonly PersonCreditKey[],
   ): Promise<void> {
-    for (const chunk of chunksOf(keys)) {
+    for (const chunk of chunksOf(keys, CREDIT_WRITE_CHUNK_SIZE)) {
       await tx
         .delete(personCredits)
         .where(or(...chunk.map((key) => creditOfPerson(personId, key))));
@@ -164,7 +157,7 @@ export class DrizzlePersonCreditRepository implements IPersonCreditRepository {
     credits: readonly PersonCredit[],
     isBaseline: boolean,
   ): Promise<void> {
-    for (const chunk of chunksOf(credits)) {
+    for (const chunk of chunksOf(credits, CREDIT_WRITE_CHUNK_SIZE)) {
       await tx
         .insert(personCredits)
         .values(

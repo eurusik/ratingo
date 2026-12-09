@@ -3,6 +3,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { and, asc, count, eq, exists, gt, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
+import { chunksOf, firstOrUndefined } from '@/common/utils/array.utils';
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
@@ -42,14 +43,13 @@ export class DrizzlePersonRepository implements IPersonRepository {
       () => this.db.select().from(people).where(eq(people.tmdbId, tmdbId)).limit(1),
       { tmdbId },
     );
-    const row = rows.at(0);
+    const row = firstOrUndefined(rows);
     return row === undefined ? null : toPerson(row);
   }
 
   async upsertStubs(stubs: PersonStub[]): Promise<void> {
     const ordered = [...stubs].sort((a, b) => a.tmdbId - b.tmdbId);
-    for (let start = 0; start < ordered.length; start += STUB_UPSERT_CHUNK_SIZE) {
-      const chunk = ordered.slice(start, start + STUB_UPSERT_CHUNK_SIZE);
+    for (const chunk of chunksOf(ordered, STUB_UPSERT_CHUNK_SIZE)) {
       await withDbError(
         'upsert person stubs',
         this.logger,
@@ -140,7 +140,7 @@ export class DrizzlePersonRepository implements IPersonRepository {
           .returning({ syncFailCount: people.syncFailCount }),
       { personId },
     );
-    return rows.at(0)?.syncFailCount ?? null;
+    return firstOrUndefined(rows)?.syncFailCount ?? null;
   }
 
   async markSyncFailed(personId: string, retryAt: Date): Promise<void> {

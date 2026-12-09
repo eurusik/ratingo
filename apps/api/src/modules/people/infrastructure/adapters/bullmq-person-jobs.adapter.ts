@@ -3,6 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 
 import { Queue } from 'bullmq';
 
+import { chunksOf } from '@/common/utils/array.utils';
 import { formatUtcDayId } from '@/common/utils/date.util';
 import { type IPersonJobQueuePort } from '@/modules/people/domain/ports/person-job-queue.port';
 import {
@@ -38,8 +39,7 @@ export class BullMqPersonJobsAdapter implements IPersonSyncQueuePort, IPersonJob
 
   async enqueueScheduledSyncs(tmdbIds: readonly number[]): Promise<void> {
     const day = formatUtcDayId(this.clock.now());
-    for (let start = 0; start < tmdbIds.length; start += BULK_ADD_CHUNK_SIZE) {
-      const chunk = tmdbIds.slice(start, start + BULK_ADD_CHUNK_SIZE);
+    for (const chunk of chunksOf(tmdbIds, BULK_ADD_CHUNK_SIZE)) {
       await this.queue.addBulk(
         chunk.map((tmdbId) => ({
           name: IngestionJob.SYNC_PERSON,
