@@ -1,3 +1,7 @@
+import { addUtcDays, startOfUtcDay } from '@/common/utils/date.util';
+import { PERSON_WORK_NOTIFY_WINDOW_DAYS } from '@/modules/shared/contracts';
+
+import { CATALOG_PRESENCE } from '../constants/catalog-presence';
 import { WORK_EVENT_KIND } from '../constants/work-event-kind';
 import {
   ANNOUNCED_EVENT_DEDUPE_KEY,
@@ -5,8 +9,10 @@ import {
 } from '../constants/work-event.constants';
 import { type PersonCredit } from '../entities/person-credit';
 import {
-  type CatalogStatuses,
+  type ImportableCredit,
+  type NotifiableTitle,
   type PersonWorkEvent,
+  type TitleCatalogFacts,
   type WorkEventAuthor,
 } from '../entities/person-work-event';
 import {
@@ -15,55 +21,76 @@ import {
   type PersonCreditKey,
 } from '../utils/person-credit-key';
 
-import { isNewWork } from './new-work.policy';
+import { isNewWork, newWorkReleaseDate, type NewWorkInput } from './new-work.policy';
 
 const UNKNOWN_POPULARITY = -1;
+
+const ISO_CALENDAR_DATE_LENGTH = 10;
 
 export interface AnnouncedEventsInput {
   person: WorkEventAuthor;
   credits: readonly PersonCredit[];
-  catalogStatuses: CatalogStatuses;
+  catalog: TitleCatalogFacts;
   now: Date;
+  occurredAt: Date;
 }
 
 export function announcedEventsOf({
   person,
   credits,
-  catalogStatuses,
+  catalog,
   now,
+  occurredAt,
 }: AnnouncedEventsInput): PersonWorkEvent[] {
   return credits.flatMap((credit) => {
     const key = personCreditKeyOf(credit);
-    if (credit.releaseDate === null && !catalogStatuses.has(key)) {
-      return [];
-    }
-    const catalogStatus = catalogStatuses.get(key) ?? null;
-    return isNewWork({ credit, isAdult: person.isAdult, catalogStatus, now })
-      ? [announcedEventOf(person.id, credit, catalogStatus, now)]
-      : [];
+    const input: NewWorkInput = {
+      credit,
+      isAdult: person.isAdult,
+      catalogStatus: catalog.statuses.get(key) ?? null,
+      nextAiring: catalog.nextAirings.get(key) ?? null,
+      now,
+    };
+    return isNewWork(input) ? [announcedEventOf(person.id, credit, input, occurredAt)] : [];
   });
 }
 
 export function isTitleImportCandidate(credit: PersonCredit, isAdult: boolean, now: Date): boolean {
-  const catalogStatus = credit.releaseDate === null ? UNKNOWN_TITLE_ASSUMED_STATUS : null;
-  return isNewWork({ credit, isAdult, catalogStatus, now });
+  return isNewWork({
+    credit,
+    isAdult,
+    catalogStatus: credit.releaseDate === null ? UNKNOWN_TITLE_ASSUMED_STATUS : null,
+    nextAiring: startOfUtcDay(now).toISOString().slice(0, ISO_CALENDAR_DATE_LENGTH),
+    now,
+  });
+}
+
+export function notifyWindowStart(now: Date): Date {
+  return addUtcDays(now, -PERSON_WORK_NOTIFY_WINDOW_DAYS);
 }
 
 export function pickTitleImports(
-  eventTitles: readonly PersonCreditKey[],
-  openCredits: readonly PersonCredit[],
+  eventTitles: readonly NotifiableTitle[],
+  openCredits: readonly ImportableCredit[],
   limit: number,
 ): PersonCreditKey[] {
-  const byPopularity = [...openCredits].sort(
-    (a, b) =>
-      (b.popularity ?? UNKNOWN_POPULARITY) - (a.popularity ?? UNKNOWN_POPULARITY) ||
-      comparePersonCreditKeys(a, b),
-  );
+  const newestEventTitles = eventTitles
+    .filter(isOutsideCatalog)
+    .sort(
+      (a, b) =>
+        b.lastOccurredAt.getTime() - a.lastOccurredAt.getTime() || comparePersonCreditKeys(a, b),
+    );
+  const newestCredits = openCredits
+    .filter(isOutsideCatalog)
+    .sort(
+      (a, b) =>
+        b.firstSeenAt.getTime() - a.firstSeenAt.getTime() ||
+        (b.credit.popularity ?? UNKNOWN_POPULARITY) - (a.credit.popularity ?? UNKNOWN_POPULARITY) ||
+        comparePersonCreditKeys(a.credit, b.credit),
+    )
+    .map(({ credit }) => credit);
   const picked = new Map<string, PersonCreditKey>();
-  for (const { mediaType, titleTmdbId } of [
-    ...[...eventTitles].sort(comparePersonCreditKeys),
-    ...byPopularity,
-  ]) {
+  for (const { mediaType, titleTmdbId } of [...newestEventTitles, ...newestCredits]) {
     if (picked.size >= limit) {
       break;
     }
@@ -72,10 +99,14 @@ export function pickTitleImports(
   return [...picked.values()];
 }
 
+function isOutsideCatalog({ catalogPresence }: Pick<ImportableCredit, 'catalogPresence'>): boolean {
+  return catalogPresence === CATALOG_PRESENCE.ABSENT;
+}
+
 function announcedEventOf(
   personId: string,
   credit: PersonCredit,
-  titleStatus: string | null,
+  decision: NewWorkInput,
   occurredAt: Date,
 ): PersonWorkEvent {
   return {
@@ -89,8 +120,8 @@ function announcedEventOf(
     character: credit.character,
     title: credit.title,
     posterPath: credit.posterPath,
-    releaseDate: credit.releaseDate,
-    titleStatus,
+    releaseDate: newWorkReleaseDate(decision),
+    titleStatus: decision.catalogStatus,
     occurredAt,
   };
 }

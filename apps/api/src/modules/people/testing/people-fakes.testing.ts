@@ -19,7 +19,7 @@ import {
   type IPersonRepository,
   type PersonDetails,
 } from '../domain/repositories/person.repository.interface';
-import { personCreditKeyOf } from '../domain/utils/person-credit-key';
+import { personCreditKeyOf, type PersonCreditKey } from '../domain/utils/person-credit-key';
 
 import { InMemoryWorkEventLedger } from './work-event-ledger.testing';
 
@@ -144,6 +144,8 @@ export class InMemoryPersonCreditRepository implements IPersonCreditRepository {
 
   readonly appliedDiffs: PersonCreditDiff[] = [];
 
+  private readonly firstSeen = new Map<string, Date>();
+
   constructor(
     private readonly people: InMemoryPersonRepository,
     readonly ledger: InMemoryWorkEventLedger = new InMemoryWorkEventLedger(),
@@ -174,6 +176,7 @@ export class InMemoryPersonCreditRepository implements IPersonCreditRepository {
         ...credit,
         isBaseline: application.isBaseline || credit.isBaseline,
       });
+      this.firstSeen.set(firstSeenKeyOf(personId, credit), application.syncedAt);
     }
     this.credits.set(personId, [...byKey.values()]);
     this.ledger.insert(application.workEvents);
@@ -183,6 +186,18 @@ export class InMemoryPersonCreditRepository implements IPersonCreditRepository {
   evictUnfollowed(): Promise<number> {
     return Promise.resolve(0);
   }
+
+  firstSeenAt(personId: string, title: PersonCreditKey): Date {
+    const seenAt = this.firstSeen.get(firstSeenKeyOf(personId, title));
+    if (seenAt === undefined) {
+      throw new Error(`No stored credit ${personCreditKeyOf(title)} of ${personId}`);
+    }
+    return seenAt;
+  }
+}
+
+function firstSeenKeyOf(personId: string, title: PersonCreditKey): string {
+  return `${personId}|${personCreditKeyOf(title)}`;
 }
 
 type MetadataAnswer = NormalizedPerson | null | Error;

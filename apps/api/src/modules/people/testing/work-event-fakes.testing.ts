@@ -1,15 +1,20 @@
 import { type IClockPort } from '@/modules/shared/clock';
 
 import { PersonWorkEventService } from '../application/services/person-work-event.service';
+import { CATALOG_PRESENCE, type CatalogPresence } from '../domain/constants/catalog-presence';
 import { WORK_EVENT_KIND } from '../domain/constants/work-event-kind';
 import { type PersonCredit } from '../domain/entities/person-credit';
-import { type PersonWorkEvent } from '../domain/entities/person-work-event';
-import { type CatalogStatuses } from '../domain/entities/person-work-event';
+import {
+  type CatalogStatuses,
+  type ImportableCredit,
+  type NextAirings,
+  type NotifiableTitle,
+  type PersonWorkEvent,
+} from '../domain/entities/person-work-event';
 import { type IPersonWorkNotifierPort } from '../domain/ports/person-work-notifier.port';
 import { type ITitleImportPort } from '../domain/ports/title-import.port';
 import {
   type IPersonWorkEventRepository,
-  type NotifiableTitle,
   type OpenTitleCredit,
 } from '../domain/repositories/person-work-event.repository.interface';
 import { personCreditKeyOf, type PersonCreditKey } from '../domain/utils/person-credit-key';
@@ -20,6 +25,8 @@ import {
 } from './people-fakes.testing';
 import { type InMemoryWorkEventLedger, type LedgerEvent } from './work-event-ledger.testing';
 
+const ISO_CALENDAR_DATE_LENGTH = 10;
+
 interface FollowRecord {
   personId: string;
   createdAt: Date;
@@ -27,6 +34,10 @@ interface FollowRecord {
 
 export class InMemoryPersonWorkEventRepository implements IPersonWorkEventRepository {
   readonly catalog = new Map<string, string | null>();
+
+  readonly unavailableTitles = new Set<string>();
+
+  readonly nextAirings = new Map<string, Date>();
 
   readonly follows: FollowRecord[] = [];
 
@@ -38,6 +49,14 @@ export class InMemoryPersonWorkEventRepository implements IPersonWorkEventReposi
 
   addCatalogTitle(title: PersonCreditKey, status: string | null): void {
     this.catalog.set(personCreditKeyOf(title), status);
+  }
+
+  addUnavailableTitle(title: PersonCreditKey): void {
+    this.unavailableTitles.add(personCreditKeyOf(title));
+  }
+
+  setNextAiring(title: PersonCreditKey, airsAt: Date): void {
+    this.nextAirings.set(personCreditKeyOf(title), airsAt);
   }
 
   follow(personId: string, createdAt: Date): void {
@@ -55,6 +74,18 @@ export class InMemoryPersonWorkEventRepository implements IPersonWorkEventReposi
     return Promise.resolve(statuses);
   }
 
+  findNextAirings(titles: readonly PersonCreditKey[], from: Date): Promise<NextAirings> {
+    const airings = new Map<string, string>();
+    for (const title of titles) {
+      const key = personCreditKeyOf(title);
+      const airsAt = this.nextAirings.get(key);
+      if (this.catalog.has(key) && airsAt !== undefined && airsAt >= from) {
+        airings.set(key, airsAt.toISOString().slice(0, ISO_CALENDAR_DATE_LENGTH));
+      }
+    }
+    return Promise.resolve(airings);
+  }
+
   insertEvents(events: readonly PersonWorkEvent[]): Promise<number> {
     return Promise.resolve(this.ledger.insert(events));
   }
@@ -67,48 +98,80 @@ export class InMemoryPersonWorkEventRepository implements IPersonWorkEventReposi
         .map((credit) => ({
           person: { id: personId, isAdult: this.people.byId(personId).isAdult },
           credit,
+          firstSeenAt: this.credits.firstSeenAt(personId, credit),
         })),
     );
     return Promise.resolve(open);
   }
 
-  findFollowedOpenCreditsOutsideCatalog(personId: string): Promise<PersonCredit[]> {
+  findFollowedOpenCreditsOutsideCatalog(
+    personId: string,
+    firstSeenSince: Date,
+  ): Promise<ImportableCredit[]> {
     if (!this.follows.some((follow) => follow.personId === personId)) {
       return Promise.resolve([]);
     }
     return Promise.resolve(
-      (this.credits.credits.get(personId) ?? []).filter(
-        (credit) => this.isOpen(personId, credit) && !this.catalog.has(personCreditKeyOf(credit)),
-      ),
+      (this.credits.credits.get(personId) ?? [])
+        .map((credit) => ({
+          credit,
+          firstSeenAt: this.credits.firstSeenAt(personId, credit),
+          catalogPresence: this.presenceOf(credit),
+        }))
+        .filter(
+          ({ credit, firstSeenAt, catalogPresence }) =>
+            this.isOpen(personId, credit) &&
+            firstSeenAt >= firstSeenSince &&
+            catalogPresence !== CATALOG_PRESENCE.READY,
+        ),
     );
   }
 
-  findNotifiableTitles(personId: string): Promise<NotifiableTitle[]> {
+  findNotifiableTitles(personId: string, occurredSince: Date): Promise<NotifiableTitle[]> {
     const titles = new Map<string, NotifiableTitle>();
-    for (const event of this.notifiable().filter((item) => item.personId === personId)) {
+    for (const event of this.notifiable(occurredSince)) {
+      if (event.personId !== personId) {
+        continue;
+      }
       const key = personCreditKeyOf(event);
+      const known = titles.get(key);
       titles.set(key, {
         mediaType: event.mediaType,
         titleTmdbId: event.titleTmdbId,
-        inCatalog: this.catalog.has(key),
+        catalogPresence: this.presenceOf(event),
+        lastOccurredAt:
+          known !== undefined && known.lastOccurredAt > event.occurredAt
+            ? known.lastOccurredAt
+            : event.occurredAt,
       });
     }
     return Promise.resolve([...titles.values()]);
   }
 
-  hasNotifiableEvents(title: PersonCreditKey): Promise<boolean> {
+  hasNotifiableEvents(title: PersonCreditKey, occurredSince: Date): Promise<boolean> {
     const key = personCreditKeyOf(title);
-    return Promise.resolve(this.notifiable().some((event) => personCreditKeyOf(event) === key));
+    return Promise.resolve(
+      this.notifiable(occurredSince).some((event) => personCreditKeyOf(event) === key),
+    );
+  }
+
+  private presenceOf(title: PersonCreditKey): CatalogPresence {
+    const key = personCreditKeyOf(title);
+    if (this.unavailableTitles.has(key)) {
+      return CATALOG_PRESENCE.UNAVAILABLE;
+    }
+    return this.catalog.has(key) ? CATALOG_PRESENCE.READY : CATALOG_PRESENCE.ABSENT;
   }
 
   private isOpen(personId: string, credit: PersonCredit): boolean {
     return !credit.isBaseline && !this.ledger.hasEvent(personId, credit, WORK_EVENT_KIND.ANNOUNCED);
   }
 
-  private notifiable(): LedgerEvent[] {
+  private notifiable(occurredSince: Date): LedgerEvent[] {
     return this.ledger.events.filter(
       (event) =>
         event.notifiedAt === null &&
+        event.occurredAt >= occurredSince &&
         this.follows.some(
           (follow) => follow.personId === event.personId && follow.createdAt < event.occurredAt,
         ),

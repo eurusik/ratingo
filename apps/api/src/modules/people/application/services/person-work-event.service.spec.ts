@@ -1,8 +1,13 @@
 import { MediaType } from '@/common/enums/media-type.enum';
 import { MovieStatus } from '@/common/enums/movie-status.enum';
+import { ShowStatus } from '@/common/enums/show-status.enum';
 import { addUtcDays, utcDateFromDayId } from '@/common/utils/date.util';
 import { type IClockPort } from '@/modules/shared/clock';
-import { PERSON_FETCH_MODE, type NormalizedPersonCredit } from '@/modules/shared/contracts';
+import {
+  PERSON_FETCH_MODE,
+  PERSON_WORK_NOTIFY_WINDOW_DAYS,
+  type NormalizedPersonCredit,
+} from '@/modules/shared/contracts';
 
 import { TITLE_IMPORTS_PER_PERSON_RUN } from '@/modules/people/domain/constants/work-event.constants';
 import { WORK_EVENT_KIND } from '@/modules/people/domain/constants/work-event-kind';
@@ -27,7 +32,18 @@ const FOLLOWED_AT = utcDateFromDayId('20261201');
 const BASELINE_DAY = utcDateFromDayId('20261208');
 const NEXT_DAY = utcDateFromDayId('20261209');
 const FUTURE = '2027-06-01';
+const SHOW_PREMIERED = '2015-04-12';
 const movie = (titleTmdbId: number) => ({ mediaType: MediaType.MOVIE, titleTmdbId });
+const show = (titleTmdbId: number) => ({ mediaType: MediaType.SHOW, titleTmdbId });
+const regularOf = (titleTmdbId: number, overrides: Partial<NormalizedPersonCredit> = {}) =>
+  tmdbCreditOf({
+    titleTmdbId,
+    mediaType: MediaType.SHOW,
+    character: 'Detective',
+    episodeCount: 8,
+    releaseDate: SHOW_PREMIERED,
+    ...overrides,
+  });
 
 describe('PersonWorkEventService', () => {
   let now: Date;
@@ -233,6 +249,136 @@ describe('PersonWorkEventService', () => {
     });
   });
 
+  describe('a new credit on a show that is already airing', () => {
+    it('announces a regular joining a show whose next season is announced', async () => {
+      await baseline();
+      harness.repository.addCatalogTitle(show(1), ShowStatus.RETURNING_SERIES);
+      harness.repository.setNextAiring(show(1), utcDateFromDayId('20270115'));
+
+      await syncWith([regularOf(1)]);
+
+      expect(events()).toEqual([
+        expect.objectContaining({
+          ...show(1),
+          releaseDate: '2027-01-15',
+          titleStatus: ShowStatus.RETURNING_SERIES,
+          occurredAt: NEXT_DAY,
+        }),
+      ]);
+      expect(harness.notifier.requests).toEqual([show(1)]);
+    });
+
+    it('stays silent when the show has no season or episode coming', async () => {
+      await baseline();
+      harness.repository.addCatalogTitle(show(1), ShowStatus.RETURNING_SERIES);
+      harness.repository.setNextAiring(show(1), utcDateFromDayId('20261201'));
+
+      await syncWith([regularOf(1)]);
+
+      expect(events()).toEqual([]);
+      expect(harness.notifier.requests).toEqual([]);
+    });
+
+    it('imports a show outside the catalog and announces it once its next season is known', async () => {
+      await baseline();
+
+      await syncWith([regularOf(1)]);
+
+      expect(events()).toEqual([]);
+      expect(harness.imports.all()).toEqual([show(1)]);
+
+      harness.repository.addCatalogTitle(show(1), ShowStatus.RETURNING_SERIES);
+      harness.repository.setNextAiring(show(1), utcDateFromDayId('20270115'));
+      now = addUtcDays(NEXT_DAY, 1);
+      await harness.service.recordTitleSynced(show(1));
+
+      expect(events()).toEqual([
+        expect.objectContaining({ ...show(1), releaseDate: '2027-01-15', occurredAt: NEXT_DAY }),
+      ]);
+      expect(harness.notifier.requests).toEqual([show(1)]);
+    });
+
+    it('stays silent after the import when the show has nothing coming', async () => {
+      await baseline();
+      await syncWith([regularOf(1)]);
+
+      harness.repository.addCatalogTitle(show(1), ShowStatus.ENDED);
+      await harness.service.recordTitleSynced(show(1));
+
+      expect(events()).toEqual([]);
+      expect(harness.notifier.requests).toEqual([]);
+    });
+  });
+
+  describe('title imports', () => {
+    it('never retries titles the catalog holds but cannot serve, so other titles get the slots', async () => {
+      await baseline();
+      const broken = [1, 2, 3, 4, 5].map(movie);
+      broken.forEach((title) => harness.repository.addUnavailableTitle(title));
+
+      await syncWith([
+        ...broken.map(({ titleTmdbId }) =>
+          tmdbCreditOf({ titleTmdbId, releaseDate: FUTURE, popularity: 90 }),
+        ),
+        tmdbCreditOf({ titleTmdbId: 6, releaseDate: null, popularity: 1 }),
+      ]);
+
+      expect(harness.imports.all()).toEqual([movie(6)]);
+      expect(harness.notifier.requests).toEqual([]);
+    });
+
+    it('imports the newest credits first', async () => {
+      await baseline();
+      await syncWith(
+        Array.from({ length: TITLE_IMPORTS_PER_PERSON_RUN }, (_, index) =>
+          tmdbCreditOf({ titleTmdbId: index + 1, releaseDate: null, popularity: 90 }),
+        ),
+      );
+      now = addUtcDays(NEXT_DAY, 1);
+      const imported = harness.imports.all().length;
+
+      await syncWith([
+        ...Array.from({ length: TITLE_IMPORTS_PER_PERSON_RUN }, (_, index) =>
+          tmdbCreditOf({ titleTmdbId: index + 1, releaseDate: null, popularity: 90 }),
+        ),
+        tmdbCreditOf({ titleTmdbId: 99, releaseDate: null, popularity: 1 }),
+      ]);
+
+      expect(harness.imports.all().slice(imported)[0]).toEqual(movie(99));
+    });
+
+    it('stops importing credits first seen before the notify window', async () => {
+      await baseline();
+      await syncWith([tmdbCreditOf({ titleTmdbId: 1, releaseDate: null })]);
+      now = addUtcDays(NEXT_DAY, PERSON_WORK_NOTIFY_WINDOW_DAYS + 1);
+      const imported = harness.imports.all().length;
+
+      await syncWith([tmdbCreditOf({ titleTmdbId: 1, releaseDate: null })]);
+
+      expect(harness.imports.all()).toHaveLength(imported);
+    });
+  });
+
+  describe('an event written after an import', () => {
+    it('keeps the time the credit was first seen, so a later follower is not alerted', async () => {
+      harness.repository.follows.length = 0;
+      await baseline();
+      await syncWith([tmdbCreditOf({ titleTmdbId: 1, releaseDate: null })]);
+      const followedAt = addUtcDays(NEXT_DAY, 2);
+      harness.repository.follow(PERSON_ID, followedAt);
+      now = addUtcDays(followedAt, 1);
+      await syncWith([tmdbCreditOf({ titleTmdbId: 1, releaseDate: null })]);
+
+      expect(harness.imports.all()).toEqual([movie(1)]);
+
+      harness.repository.addCatalogTitle(movie(1), MovieStatus.PLANNED);
+      await harness.service.recordTitleSynced(movie(1));
+
+      expect(events()).toEqual([expect.objectContaining({ ...movie(1), occurredAt: NEXT_DAY })]);
+      expect(harness.notifier.requests).toEqual([]);
+    });
+  });
+
   describe('recordTitleSynced', () => {
     it('is idempotent and stops asking once the events are notified', async () => {
       await baseline();
@@ -257,6 +403,19 @@ describe('PersonWorkEventService', () => {
       await harness.service.recordTitleSynced(movie(1));
 
       expect(harness.notifier.requests).toEqual([]);
+    });
+
+    it('stops asking to notify about events older than the notify window', async () => {
+      await baseline();
+      harness.repository.addCatalogTitle(movie(1), MovieStatus.PLANNED);
+      await syncWith([tmdbCreditOf({ titleTmdbId: 1, releaseDate: FUTURE })]);
+      now = addUtcDays(NEXT_DAY, PERSON_WORK_NOTIFY_WINDOW_DAYS + 1);
+      const requested = harness.notifier.requests.length;
+
+      await harness.service.recordTitleSynced(movie(1));
+      await syncWith([tmdbCreditOf({ titleTmdbId: 1, releaseDate: FUTURE })]);
+
+      expect(harness.notifier.requests).toHaveLength(requested);
     });
   });
 });

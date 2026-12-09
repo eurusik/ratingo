@@ -48,4 +48,8 @@ export {
   type PersonFetchMode,
 } from './normalized-person';
 
-export { NOTIFY_PERSON_WORK_JOB, type NotifyPersonWorkJobData } from './person-work-jobs';
+export {
+  NOTIFY_PERSON_WORK_JOB,
+  PERSON_WORK_NOTIFY_WINDOW_DAYS,
+  type NotifyPersonWorkJobData,
+} from './person-work-jobs';

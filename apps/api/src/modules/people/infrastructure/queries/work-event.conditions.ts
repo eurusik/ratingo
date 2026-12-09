@@ -1,8 +1,24 @@
-import { and, eq, exists, isNull, lt, notExists, sql, type AnyColumn, type SQL } from 'drizzle-orm';
+import {
+  and,
+  eq,
+  exists,
+  isNull,
+  lt,
+  not,
+  notExists,
+  or,
+  sql,
+  type AnyColumn,
+  type SQL,
+} from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { IngestionStatus } from '@/common/enums/ingestion-status.enum';
 import * as schema from '@/database/schema';
+import {
+  CATALOG_PRESENCE,
+  type CatalogPresence,
+} from '@/modules/people/domain/constants/catalog-presence';
 import { WORK_EVENT_KIND } from '@/modules/people/domain/constants/work-event-kind';
 import { ANNOUNCED_EVENT_DEDUPE_KEY } from '@/modules/people/domain/constants/work-event.constants';
 
@@ -17,12 +33,20 @@ export function isReadyCatalogItem(): SQL {
   ) as SQL;
 }
 
+export function catalogTitleOf(mediaType: AnyColumn, titleTmdbId: AnyColumn): SQL {
+  return and(eq(mediaItems.type, mediaType), eq(mediaItems.tmdbId, titleTmdbId)) as SQL;
+}
+
 export function readyCatalogTitleOf(mediaType: AnyColumn, titleTmdbId: AnyColumn): SQL {
-  return and(
-    eq(mediaItems.type, mediaType),
-    eq(mediaItems.tmdbId, titleTmdbId),
-    isReadyCatalogItem(),
-  ) as SQL;
+  return and(catalogTitleOf(mediaType, titleTmdbId), isReadyCatalogItem()) as SQL;
+}
+
+export function joinedTitleNotReady(): SQL {
+  return or(isNull(mediaItems.id), not(isReadyCatalogItem())) as SQL;
+}
+
+export function joinedTitlePresence(): SQL<CatalogPresence> {
+  return sql<CatalogPresence>`case when ${isNull(mediaItems.id)} then ${CATALOG_PRESENCE.ABSENT} when ${isReadyCatalogItem()} then ${CATALOG_PRESENCE.READY} else ${CATALOG_PRESENCE.UNAVAILABLE} end`;
 }
 
 export function withoutAnnouncedEvent(db: Database): SQL {
