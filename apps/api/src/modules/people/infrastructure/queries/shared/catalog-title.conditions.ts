@@ -3,7 +3,7 @@ import { and, eq, isNull, sql, type SQL } from 'drizzle-orm';
 import { IngestionStatus } from '@/common/enums/ingestion-status.enum';
 import * as schema from '@/database/schema';
 
-export function readyCatalogItemCondition(): SQL {
+function readyCatalogItemCondition(): SQL {
   return and(
     isNull(schema.mediaItems.deletedAt),
     eq(schema.mediaItems.ingestionStatus, IngestionStatus.READY),

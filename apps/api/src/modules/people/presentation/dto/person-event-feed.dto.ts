@@ -15,6 +15,7 @@ import {
   type WorkEventKind,
 } from '@/modules/people/domain/constants/work-event-kind';
 import {
+  EVENT_FEED_CANDIDATE_LIMIT,
   EVENT_FEED_DEFAULT_LIMIT,
   EVENT_FEED_MAX_LIMIT,
 } from '@/modules/people/domain/constants/work-event.constants';
@@ -42,11 +43,17 @@ export class PersonEventFeedQueryDto {
   @Max(EVENT_FEED_MAX_LIMIT)
   limit?: number;
 
-  @ApiPropertyOptional({ minimum: 0, default: 0, description: 'Titles to skip' })
+  @ApiPropertyOptional({
+    minimum: 0,
+    maximum: EVENT_FEED_CANDIDATE_LIMIT,
+    default: 0,
+    description: 'Titles to skip',
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(0)
+  @Max(EVENT_FEED_CANDIDATE_LIMIT)
   offset?: number;
 }
 
