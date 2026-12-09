@@ -1,5 +1,6 @@
 import { relations, sql } from 'drizzle-orm';
 import {
+  check,
   pgTable,
   text,
   varchar,
@@ -192,6 +193,10 @@ export const userSubscriptions = pgTable(
     mediaTriggerActiveIdx: index('user_subscriptions_media_trigger_active_idx')
       .on(t.mediaItemId, t.trigger)
       .where(sql`${t.isActive} = true`),
+    subscribableTriggerCheck: check(
+      'user_subscriptions_subscribable_trigger_check',
+      sql`${t.trigger}::text <> 'person_new_work'`,
+    ),
   }),
 );
 
@@ -279,6 +284,10 @@ export const userNotifications = pgTable(
       t.mediaItemId,
       t.trigger,
       t.payload,
+    ),
+    subscriptionRequiredCheck: check(
+      'user_notifications_subscription_required_check',
+      sql`${t.subscriptionId} IS NOT NULL OR ${t.trigger}::text = 'person_new_work'`,
     ),
   }),
 );

@@ -90,4 +90,14 @@ CREATE UNIQUE INDEX IF NOT EXISTS "person_work_events_event_uniq" ON "person_wor
 CREATE INDEX IF NOT EXISTS "person_work_events_occurred_at_idx" ON "person_work_events" USING btree ("occurred_at");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "person_work_events_title_idx" ON "person_work_events" USING btree ("media_type","title_tmdb_id");--> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "user_person_follows_user_person_uniq" ON "user_person_follows" USING btree ("user_id","person_id");--> statement-breakpoint
-CREATE INDEX IF NOT EXISTS "user_person_follows_person_idx" ON "user_person_follows" USING btree ("person_id");
+CREATE INDEX IF NOT EXISTS "user_person_follows_person_idx" ON "user_person_follows" USING btree ("person_id");--> statement-breakpoint
+DO $$ BEGIN
+	IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'user_notifications_subscription_required_check') THEN
+		ALTER TABLE "user_notifications" ADD CONSTRAINT "user_notifications_subscription_required_check" CHECK ("user_notifications"."subscription_id" IS NOT NULL OR "user_notifications"."trigger"::text = 'person_new_work') NOT VALID;
+	END IF;
+END $$;--> statement-breakpoint
+DO $$ BEGIN
+	IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'user_subscriptions_subscribable_trigger_check') THEN
+		ALTER TABLE "user_subscriptions" ADD CONSTRAINT "user_subscriptions_subscribable_trigger_check" CHECK ("user_subscriptions"."trigger"::text <> 'person_new_work') NOT VALID;
+	END IF;
+END $$;

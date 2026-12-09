@@ -1,5 +1,5 @@
 {
-  "id": "ccef810d-a664-4be8-82f2-93fc3a3d7cd4",
+  "id": "ceba9bca-35e9-499e-a214-c7b8d400ead3",
   "prevId": "0932e30a-e22f-4f81-842e-934f994d8e87",
   "version": "7",
   "dialect": "postgresql",
@@ -2636,7 +2636,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "user_notifications_subscription_required_check": {
+          "name": "user_notifications_subscription_required_check",
+          "value": "\"user_notifications\".\"subscription_id\" IS NOT NULL OR \"user_notifications\".\"trigger\"::text = 'person_new_work'"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.user_saved_items": {
@@ -3018,7 +3023,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "user_subscriptions_subscribable_trigger_check": {
+          "name": "user_subscriptions_subscribable_trigger_check",
+          "value": "\"user_subscriptions\".\"trigger\"::text <> 'person_new_work'"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.import_batches": {

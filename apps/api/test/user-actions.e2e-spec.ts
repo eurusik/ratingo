@@ -810,7 +810,8 @@ describe('User Actions E2E', () => {
         .send({ trigger: 'person_new_work' });
 
       expect(res.status).toBe(400);
-      expect(JSON.stringify(res.body)).toContain('trigger');
+      expect(res.body.error.code).toBe('VALIDATION_ERROR');
+      expect(res.body.error.message).toMatch(/^trigger must be one of/);
     });
 
     it('should get subscription status for media', async () => {
