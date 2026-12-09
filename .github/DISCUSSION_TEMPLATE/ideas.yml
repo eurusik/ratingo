@@ -1,0 +1,28 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write in English or Ukrainian. / Пишіть англійською або українською.
+
+        If you like someone else's idea, give it a 👍 instead of opening a new one. The ideas I take into work become issues and show up in the [Roadmap](https://github.com/eurusik/ratingo/issues/412).
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: Describe the idea in a few sentences. Why it would help you matters more than how to build it.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where do you use Ratingo?
+      options:
+        - Cloud Ratingo (ratingo.top)
+        - Self-host Ratingo
+        - Both
+  - type: checkboxes
+    id: build
+    attributes:
+      label: Want to build it?
+      options:
+        - label: I'd like to try making a PR for this

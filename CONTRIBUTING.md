@@ -5,8 +5,15 @@ Thanks for stopping by. Any help counts: a bug report, an idea, a typo fix or a 
 ## Not sure where to start?
 
 - Browse [good first issues](https://github.com/eurusik/ratingo/contribute). Each one is small and has a note on what to change.
-- Have an idea or a question? Start a thread in [Discussions](https://github.com/eurusik/ratingo/discussions).
+- Have an idea? Share it in [Ideas](https://github.com/eurusik/ratingo/discussions/categories/ideas), where others can vote for it. The ones I take into work become issues and show up in the [Roadmap](https://github.com/eurusik/ratingo/issues/412).
+- Have a question? Ask in [Q&A](https://github.com/eurusik/ratingo/discussions/categories/q-a).
 - Want to take an issue? Leave a comment so we don't both work on it.
+
+## Issues, ideas and language
+
+- Issues are for bugs and for work that is planned or in progress. Ideas live in Discussions.
+- Write in English or Ukrainian, both are welcome. Most people using Ratingo today are from Ukraine, and there is a [🇺🇦 Українською](https://github.com/eurusik/ratingo/discussions/categories/%D1%83%D0%BA%D1%80%D0%B0%D1%97%D0%BD%D1%81%D1%8C%D0%BA%D0%BE%D1%8E) category for them.
+- When reporting a bug, say whether it happened on Cloud Ratingo (ratingo.top) or on your own Self-host Ratingo.
 
 ## Making a change
 
