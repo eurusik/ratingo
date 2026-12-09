@@ -3,7 +3,6 @@ import {
   PERSON_CREDIT_TYPE,
   type NormalizedPerson,
   type NormalizedPersonCredit,
-  type PersonCreditType,
 } from '@/modules/shared/contracts';
 
 import type {
@@ -110,28 +109,43 @@ function releaseDateOf(credit: TmdbPersonCreditBase): string | null {
   return nonEmptyText(credit.release_date) ?? nonEmptyText(credit.first_air_date);
 }
 
-function mapCredit(
-  credit: TmdbPersonCastCredit | TmdbPersonCrewCredit,
-  creditType: PersonCreditType,
-): NormalizedPersonCredit | null {
+type CreditRole = Pick<
+  NormalizedPersonCredit,
+  'creditType' | 'department' | 'job' | 'character' | 'order'
+>;
+
+function castRole(credit: TmdbPersonCastCredit): CreditRole {
+  return {
+    creditType: PERSON_CREDIT_TYPE.CAST,
+    department: null,
+    job: null,
+    character: nonEmptyText(credit.character),
+    order: finiteNumber(credit.order),
+  };
+}
+
+function crewRole(credit: TmdbPersonCrewCredit): CreditRole {
+  return {
+    creditType: PERSON_CREDIT_TYPE.CREW,
+    department: nonEmptyText(credit.department),
+    job: nonEmptyText(credit.job),
+    character: null,
+    order: null,
+  };
+}
+
+function mapCredit(credit: TmdbPersonCreditBase, role: CreditRole): NormalizedPersonCredit | null {
   const mediaType = MEDIA_TYPE_BY_TMDB_TYPE[credit.media_type];
   const titleTmdbId = finiteNumber(credit.id);
   if (mediaType === undefined || titleTmdbId === null) return null;
 
-  const isCast = creditType === PERSON_CREDIT_TYPE.CAST;
-  const cast = credit as TmdbPersonCastCredit;
-  const crew = credit as TmdbPersonCrewCredit;
   const originalTitle = nonEmptyText(credit.original_title ?? credit.original_name);
 
   return {
+    ...role,
     mediaType,
     titleTmdbId,
-    creditType,
-    department: isCast ? null : nonEmptyText(crew.department),
-    job: isCast ? null : nonEmptyText(crew.job),
-    character: isCast ? nonEmptyText(cast.character) : null,
     episodeCount: finiteNumber(credit.episode_count),
-    order: isCast ? finiteNumber(cast.order) : null,
     title: nonEmptyText(credit.title ?? credit.name) ?? originalTitle ?? '',
     originalTitle,
     posterPath: nonEmptyText(credit.poster_path),
@@ -154,8 +168,8 @@ export class TmdbPersonMapper {
     const combined = data.combined_credits;
 
     const credits = [
-      ...(combined?.cast ?? []).map((credit) => mapCredit(credit, PERSON_CREDIT_TYPE.CAST)),
-      ...(combined?.crew ?? []).map((credit) => mapCredit(credit, PERSON_CREDIT_TYPE.CREW)),
+      ...(combined?.cast ?? []).map((credit) => mapCredit(credit, castRole(credit))),
+      ...(combined?.crew ?? []).map((credit) => mapCredit(credit, crewRole(credit))),
     ].filter((credit): credit is NormalizedPersonCredit => credit !== null);
 
     return {

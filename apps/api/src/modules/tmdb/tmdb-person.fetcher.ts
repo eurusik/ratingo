@@ -34,7 +34,10 @@ export class TmdbPersonFetcher {
     private readonly request: TmdbRequest,
   ) {}
 
-  public async fetch(tmdbId: number, mode: PersonFetchMode): Promise<NormalizedPerson | null> {
+  public async fetchPerson(
+    tmdbId: number,
+    mode: PersonFetchMode,
+  ): Promise<NormalizedPerson | null> {
     const httpClient =
       mode === PERSON_FETCH_MODE.INTERACTIVE
         ? this.interactiveHttpClient
@@ -45,7 +48,9 @@ export class TmdbPersonFetcher {
         { append_to_response: TMDB_PERSON_APPENDED_RESPONSES },
         { httpClient },
       );
-      if (!data) throw new TmdbApiException('Empty response body', HttpStatus.BAD_GATEWAY);
+      if (!data?.combined_credits) {
+        throw new TmdbApiException('Incomplete person response', HttpStatus.BAD_GATEWAY);
+      }
       return TmdbPersonMapper.toNormalizedPerson(data);
     } catch (error) {
       const statusCode = error instanceof TmdbApiException ? error.details?.statusCode : undefined;

@@ -260,7 +260,7 @@ export class TmdbAdapter implements MetadataProviderPort {
   }
 
   public getPerson(tmdbId: number, mode: PersonFetchMode): Promise<NormalizedPerson | null> {
-    return this.personFetcher.fetch(tmdbId, mode);
+    return this.personFetcher.fetchPerson(tmdbId, mode);
   }
 
   /**

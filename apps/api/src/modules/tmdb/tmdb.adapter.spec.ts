@@ -1027,6 +1027,15 @@ describe('TmdbAdapter', () => {
       });
     });
 
+    it('throws instead of returning no credits when combined_credits is missing', async () => {
+      const { combined_credits: _omitted, ...partial } = buildTmdbPersonFixture();
+      mockFetch.mockResolvedValue({ ok: true, json: () => Promise.resolve(partial) });
+
+      await expect(adapter.getPerson(17419, PERSON_FETCH_MODE.BACKGROUND)).rejects.toThrow(
+        TmdbApiException,
+      );
+    });
+
     it('throws when TMDB answers with an empty body', async () => {
       mockFetch.mockResolvedValue({ ok: true, json: () => Promise.resolve(null) });
 

@@ -16,18 +16,17 @@ export interface TmdbPersonCreditBase {
   name?: string;
   original_name?: string;
   first_air_date?: string;
+  episode_count?: number;
 }
 
 export interface TmdbPersonCastCredit extends TmdbPersonCreditBase {
   character?: string;
   order?: number;
-  episode_count?: number;
 }
 
 export interface TmdbPersonCrewCredit extends TmdbPersonCreditBase {
   department?: string;
   job?: string;
-  episode_count?: number;
 }
 
 interface TmdbPersonCombinedCredits {
