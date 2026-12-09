@@ -1,23 +1,11 @@
-import { type MediaType } from '@/common/enums/media-type.enum';
-
 import { type PersonCredit } from '../entities/person-credit';
-
-export interface PersonCreditKey {
-  mediaType: MediaType;
-  titleTmdbId: number;
-}
-
-export interface PersonCreditChanges {
-  inserts: PersonCredit[];
-  updates: PersonCredit[];
-  deletes: PersonCreditKey[];
-}
+import { type PersonCreditDiff } from '../policies/person-credit-diff.policy';
 
 export interface IPersonCreditRepository {
   findByPerson(personId: string): Promise<PersonCredit[]>;
-  applyChanges(
+  applyDiff(
     personId: string,
-    changes: PersonCreditChanges,
+    diff: PersonCreditDiff,
     options: { syncedAt: Date; isBaseline: boolean },
   ): Promise<void>;
 }

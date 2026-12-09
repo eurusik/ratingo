@@ -20,6 +20,6 @@ export {
 export {
   PERSON_CREDIT_REPOSITORY,
   type IPersonCreditRepository,
-  type PersonCreditChanges,
-  type PersonCreditKey,
 } from '../domain/repositories/person-credit.repository.interface';
+export type { PersonCreditDiff } from '../domain/policies/person-credit-diff.policy';
+export type { PersonCreditKey } from '../domain/utils/person-credit-key';
