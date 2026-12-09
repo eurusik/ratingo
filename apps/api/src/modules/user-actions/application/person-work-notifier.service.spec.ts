@@ -1,3 +1,5 @@
+import { Logger } from '@nestjs/common';
+
 import { MediaType } from '@/common/enums/media-type.enum';
 
 import {
@@ -40,8 +42,8 @@ interface StoredFollow {
   createdAt: Date;
 }
 
-const sameTitle = (a: PersonWorkTitle, b: PersonWorkTitle) =>
-  a.mediaType === b.mediaType && a.titleTmdbId === b.titleTmdbId;
+const titleKey = (title: PersonWorkTitle) => `${title.mediaType}_${title.titleTmdbId}`;
+const sameTitle = (a: PersonWorkTitle, b: PersonWorkTitle) => titleKey(a) === titleKey(b);
 
 class InMemoryPersonWorkNotifications
   implements IPersonWorkNotificationRepository, INotifiableTitlePort
@@ -50,8 +52,12 @@ class InMemoryPersonWorkNotifications
   readonly follows: StoredFollow[] = [];
   readonly adultPeople = new Set<string>();
   readonly notifications = new Set<string>();
-  notifiable = true;
+  readonly unnotifiableTitles = new Set<string>();
   failNextNotify = false;
+
+  markNotNotifiable(title: PersonWorkTitle): void {
+    this.unnotifiableTitles.add(titleKey(title));
+  }
 
   addEvent(
     personId: string,
@@ -79,8 +85,8 @@ class InMemoryPersonWorkNotifications
     });
   }
 
-  async findNotifiableMediaItemId(): Promise<string | null> {
-    return this.notifiable ? MEDIA_ITEM_ID : null;
+  async findNotifiableMediaItemId(title: PersonWorkTitle): Promise<string | null> {
+    return this.isNotifiable(title) ? MEDIA_ITEM_ID : null;
   }
 
   async notifyFollowersOfUnclaimedEvents(
@@ -96,7 +102,7 @@ class InMemoryPersonWorkNotifications
     let notifications = 0;
     for (const event of claimed) {
       event.notifiedAt = claimedAt;
-      if (this.adultPeople.has(event.personId) || event.occurredAt < notifySince) continue;
+      if (event.occurredAt < notifySince) continue;
       for (const follow of this.followersOf(event)) {
         const key = `${follow.userId}|${mediaItemId}`;
         if (this.notifications.has(key)) continue;
@@ -108,19 +114,31 @@ class InMemoryPersonWorkNotifications
   }
 
   async findTitlesWithUnclaimedEvents(since: Date, limit: number): Promise<PersonWorkTitle[]> {
-    const titles = new Map<string, PersonWorkTitle>();
+    const newestEventByTitle = new Map<string, StoredEvent>();
     for (const event of this.events) {
       if (event.notifiedAt || event.occurredAt < since) continue;
-      titles.set(`${event.title.mediaType}_${event.title.titleTmdbId}`, event.title);
+      if (!this.isNotifiable(event.title) || this.followersOf(event).length === 0) continue;
+      const newest = newestEventByTitle.get(titleKey(event.title));
+      if (!newest || newest.occurredAt < event.occurredAt) {
+        newestEventByTitle.set(titleKey(event.title), event);
+      }
     }
-    return [...titles.values()].slice(0, limit);
+    return [...newestEventByTitle.values()]
+      .sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime())
+      .slice(0, limit)
+      .map((event) => event.title);
   }
 
   async findFollowedPeople(): Promise<Map<string, NotificationPeople>> {
     return new Map();
   }
 
+  private isNotifiable(title: PersonWorkTitle): boolean {
+    return !this.unnotifiableTitles.has(titleKey(title));
+  }
+
   private followersOf(event: StoredEvent): StoredFollow[] {
+    if (this.adultPeople.has(event.personId)) return [];
     return this.follows.filter(
       (follow) =>
         follow.personId === event.personId &&
@@ -139,6 +157,8 @@ function setup() {
 }
 
 describe('PersonWorkNotifier', () => {
+  afterEach(() => jest.restoreAllMocks());
+
   it('sends one notification per user however many followed people are in the title', async () => {
     const { repository, notifier, usersNotified } = setup();
     ['actor-a', 'actor-b', 'director-c'].forEach((personId) => {
@@ -187,7 +207,7 @@ describe('PersonWorkNotifier', () => {
 
   it('leaves the events unclaimed and sends nothing for a title that is not notifiable', async () => {
     const { repository, notifier, usersNotified } = setup();
-    repository.notifiable = false;
+    repository.markNotNotifiable(TITLE);
     repository.addEvent('actor-a', ['acting']);
     repository.follow('user-1', 'actor-a');
 
@@ -282,13 +302,79 @@ describe('PersonWorkNotifier', () => {
 
     it('keeps the events of a title that is still not notifiable for the next sweep', async () => {
       const { repository, notifier } = setup();
-      repository.notifiable = false;
+      repository.markNotNotifiable(TITLE);
       repository.addEvent('actor-a', ['acting']);
       repository.follow('user-1', 'actor-a');
 
       await expect(notifier.sweepUnclaimedTitles()).resolves.toBe(0);
 
       expect(repository.events[0].notifiedAt).toBeNull();
+    });
+
+    it('sweeps the newest titles first', async () => {
+      const { repository, notifier } = setup();
+      const notifyOrder = jest.spyOn(repository, 'notifyFollowersOfUnclaimedEvents');
+      repository.addEvent('actor-a', ['acting'], { occurredAt: INSIDE_WINDOW });
+      repository.addEvent('actor-b', ['acting'], { title: OTHER_TITLE });
+      repository.follow('user-1', 'actor-a', { createdAt: OUTSIDE_WINDOW });
+      repository.follow('user-1', 'actor-b');
+
+      await notifier.sweepUnclaimedTitles();
+
+      expect(notifyOrder.mock.calls.map(([title]) => title)).toEqual([OTHER_TITLE, TITLE]);
+    });
+
+    it('counts a title that stopped being notifiable as skipped and logs it at debug', async () => {
+      const { repository, notifier } = setup();
+      const debug = jest.spyOn(Logger.prototype, 'debug').mockImplementation();
+      const info = jest.spyOn(Logger.prototype, 'log').mockImplementation();
+      repository.addEvent('actor-a', ['acting']);
+      repository.follow('user-1', 'actor-a');
+      jest.spyOn(repository, 'findTitlesWithUnclaimedEvents').mockResolvedValueOnce([TITLE]);
+      repository.markNotNotifiable(TITLE);
+
+      await expect(notifier.sweepUnclaimedTitles()).resolves.toBe(0);
+
+      expect(debug).toHaveBeenCalledWith(
+        expect.objectContaining({ message: 'person-work.notify.skipped', ...TITLE }),
+      );
+      expect(info.mock.calls).toEqual([
+        [
+          {
+            message: 'person-work.sweep.finished',
+            titles: 1,
+            skippedTitles: 1,
+            failedTitles: 0,
+            claimedEvents: 0,
+            notifications: 0,
+          },
+        ],
+      ]);
+    });
+
+    it('writes one summary line per run and no line per title', async () => {
+      const { repository, notifier } = setup();
+      const info = jest.spyOn(Logger.prototype, 'log').mockImplementation();
+      repository.addEvent('actor-a', ['acting']);
+      repository.addEvent('actor-b', ['acting'], { title: OTHER_TITLE });
+      repository.follow('user-1', 'actor-a');
+      repository.follow('user-2', 'actor-b');
+
+      await notifier.sweepUnclaimedTitles();
+      await notifier.sweepUnclaimedTitles();
+
+      expect(info.mock.calls.map(([record]) => record)).toEqual([
+        expect.objectContaining({
+          message: 'person-work.sweep.finished',
+          titles: 2,
+          notifications: 2,
+        }),
+        expect.objectContaining({
+          message: 'person-work.sweep.finished',
+          titles: 0,
+          notifications: 0,
+        }),
+      ]);
     });
   });
 });

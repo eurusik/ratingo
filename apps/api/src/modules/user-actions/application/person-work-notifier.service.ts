@@ -16,6 +16,7 @@ import {
 import {
   type IPersonWorkNotificationRepository,
   PERSON_WORK_NOTIFICATION_REPOSITORY,
+  type PersonWorkDelivery,
 } from '../domain/repositories/person-work-notification.repository.interface';
 
 const SKIP_REASON_TITLE_NOT_NOTIFIABLE = 'title is not a ready, eligible catalog title';
@@ -34,25 +35,11 @@ export class PersonWorkNotifier {
   ) {}
 
   async notifyPersonWork(title: PersonWorkTitle): Promise<number> {
-    const mediaItemId = await this.notifiableTitles.findNotifiableMediaItemId(title);
-    if (!mediaItemId) {
-      this.logger.log({
-        message: 'person-work.notify.skipped',
-        reason: SKIP_REASON_TITLE_NOT_NOTIFIABLE,
-        ...title,
-      });
-      return 0;
-    }
-
-    const claimedAt = this.clock.now();
-    const delivery = await this.repository.notifyFollowersOfUnclaimedEvents(title, mediaItemId, {
-      claimedAt,
-      notifySince: this.notifyWindowStart(claimedAt),
-    });
-    if (delivery.claimedEvents > 0) {
+    const delivery = await this.deliverToFollowers(title);
+    if (delivery && delivery.claimedEvents > 0) {
       this.logger.log({ message: 'person-work.notify.finished', ...title, ...delivery });
     }
-    return delivery.notifications;
+    return delivery?.notifications ?? 0;
   }
 
   async sweepUnclaimedTitles(): Promise<number> {
@@ -60,11 +47,19 @@ export class PersonWorkNotifier {
       this.notifyWindowStart(this.clock.now()),
       PERSON_WORK_SWEEP_TITLE_LIMIT,
     );
+    let claimedEvents = 0;
     let notifications = 0;
+    let skippedTitles = 0;
     let failedTitles = 0;
     for (const title of titles) {
       try {
-        notifications += await this.notifyPersonWork(title);
+        const delivery = await this.deliverToFollowers(title);
+        if (!delivery) {
+          skippedTitles++;
+          continue;
+        }
+        claimedEvents += delivery.claimedEvents;
+        notifications += delivery.notifications;
       } catch (error) {
         failedTitles++;
         this.logger.warn({
@@ -74,15 +69,33 @@ export class PersonWorkNotifier {
         });
       }
     }
-    if (titles.length > 0) {
-      this.logger.log({
-        message: 'person-work.sweep.finished',
-        titles: titles.length,
-        failedTitles,
-        notifications,
-      });
-    }
+    this.logger.log({
+      message: 'person-work.sweep.finished',
+      titles: titles.length,
+      skippedTitles,
+      failedTitles,
+      claimedEvents,
+      notifications,
+    });
     return notifications;
+  }
+
+  private async deliverToFollowers(title: PersonWorkTitle): Promise<PersonWorkDelivery | null> {
+    const mediaItemId = await this.notifiableTitles.findNotifiableMediaItemId(title);
+    if (!mediaItemId) {
+      this.logger.debug({
+        message: 'person-work.notify.skipped',
+        reason: SKIP_REASON_TITLE_NOT_NOTIFIABLE,
+        ...title,
+      });
+      return null;
+    }
+
+    const claimedAt = this.clock.now();
+    return this.repository.notifyFollowersOfUnclaimedEvents(title, mediaItemId, {
+      claimedAt,
+      notifySince: this.notifyWindowStart(claimedAt),
+    });
   }
 
   private notifyWindowStart(now: Date): Date {
