@@ -7,7 +7,10 @@ import * as request from 'supertest';
 import { MediaType } from '../../src/common/enums/media-type.enum';
 import { AuthModule } from '../../src/modules/auth/auth.module';
 import { REFRESH_TOKENS_REPOSITORY } from '../../src/modules/auth/domain/repositories/refresh-tokens.repository.interface';
-import { CREDIT_GROUP } from '../../src/modules/people/domain/constants/credit-group';
+import {
+  CREDIT_GROUP,
+  type CreditGroup,
+} from '../../src/modules/people/domain/constants/credit-group';
 import { PERSON_SYNC_QUEUE_PORT } from '../../src/modules/people/domain/ports/person-sync-queue.port';
 import { PERSON_EVENT_FEED_REPOSITORY } from '../../src/modules/people/domain/repositories/person-event-feed.repository.interface';
 import { PERSON_FOLLOW_REPOSITORY } from '../../src/modules/people/domain/repositories/person-follow.repository.interface';
@@ -64,7 +67,7 @@ describe('Me people events e2e', () => {
   const follow = async (
     userId: string,
     seed: SeedPerson,
-    extra: { at?: Date; groups?: never[] } = {},
+    extra: { at?: Date; groups?: CreditGroup[] } = {},
   ) => {
     const row = await followRepository.upsert(userId, seed.personId, extra.groups ?? null);
     row.createdAt = extra.at ?? FOLLOWED_AT;
@@ -206,7 +209,7 @@ describe('Me people events e2e', () => {
 
   it('respects the roles the user follows a person for', async () => {
     const token = await makeToken('user-1');
-    await follow('user-1', ann, { groups: [CREDIT_GROUP.DIRECTING] as never[] });
+    await follow('user-1', ann, { groups: [CREDIT_GROUP.DIRECTING] });
     feedRepository.events.push(
       {
         personTmdbId: 100,

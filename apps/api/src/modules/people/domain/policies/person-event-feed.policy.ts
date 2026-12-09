@@ -36,8 +36,8 @@ function matchesNotifyGroups({ notifyGroups, creditGroups }: EventFeedCandidate)
 function toItem(events: EventFeedCandidate[]): EventFeedItem {
   const newestFirst = [...events].sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime());
   const [latest] = newestFirst;
-  const newestKnown = <K extends keyof EventFeedCandidate>(field: K): EventFeedCandidate[K] =>
-    newestFirst.find((event) => event[field] !== null)?.[field] ?? latest[field];
+  const newestKnown = <K extends SnapshotField>(field: K): EventFeedCandidate[K] =>
+    newestKnownValue(newestFirst, field);
   return {
     kind: latest.kind,
     occurredAt: latest.occurredAt,
@@ -50,6 +50,15 @@ function toItem(events: EventFeedCandidate[]): EventFeedItem {
     media: latest.media,
     people: events.map(toPerson).sort(comparePeople),
   };
+}
+
+type SnapshotField = 'posterPath' | 'releaseDate' | 'titleStatus';
+
+function newestKnownValue<K extends SnapshotField>(
+  newestFirst: readonly EventFeedCandidate[],
+  field: K,
+): EventFeedCandidate[K] {
+  return newestFirst.find((event) => event[field] !== null)?.[field] ?? null;
 }
 
 function toPerson(candidate: EventFeedCandidate): EventFeedPerson {

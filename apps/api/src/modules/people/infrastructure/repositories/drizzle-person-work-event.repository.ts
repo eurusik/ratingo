@@ -9,7 +9,7 @@ import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
 import { type PersonCredit } from '@/modules/people/domain/entities/person-credit';
 import { type PersonWorkEvent } from '@/modules/people/domain/entities/person-work-event';
-import { type CatalogStatuses } from '@/modules/people/domain/policies/work-event.policy';
+import { type CatalogStatuses } from '@/modules/people/domain/entities/person-work-event';
 import {
   type IPersonWorkEventRepository,
   type NotifiableTitle,

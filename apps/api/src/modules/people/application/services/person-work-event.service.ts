@@ -3,12 +3,14 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { errorMessage } from '@/common/utils/error.utils';
 import { TITLE_IMPORTS_PER_PERSON_RUN } from '@/modules/people/domain/constants/work-event.constants';
 import { type PersonCredit } from '@/modules/people/domain/entities/person-credit';
-import { type PersonWorkEvent } from '@/modules/people/domain/entities/person-work-event';
+import {
+  type PersonWorkEvent,
+  type WorkEventAuthor,
+} from '@/modules/people/domain/entities/person-work-event';
 import {
   announcedEventsOf,
   isTitleImportCandidate,
   pickTitleImports,
-  type WorkEventAuthor,
 } from '@/modules/people/domain/policies/work-event.policy';
 import {
   type IPersonWorkNotifierPort,
@@ -54,27 +56,7 @@ export class PersonWorkEventService {
 
   async followUpPerson(person: WorkEventAuthor): Promise<void> {
     try {
-      const titles = await this.events.findNotifiableTitles(person.id);
-      const now = this.clock.now();
-      const openCredits = await this.events.findFollowedOpenCreditsOutsideCatalog(person.id);
-      const imports = pickTitleImports(
-        titles.filter((title) => !title.inCatalog),
-        openCredits.filter((credit) => isTitleImportCandidate(credit, person.isAdult, now)),
-        TITLE_IMPORTS_PER_PERSON_RUN,
-      );
-      const catalogTitles = titles.filter((title) => title.inCatalog);
-      for (const title of catalogTitles) {
-        await this.notifier.requestNotification(title);
-      }
-      if (imports.length > 0) {
-        await this.titleImports.requestImports(imports);
-      }
-      this.logger.debug({
-        message: 'people.events.person_followed_up',
-        personId: person.id,
-        notifications: catalogTitles.length,
-        imports: imports.length,
-      });
+      await this.requestFollowUps(person);
     } catch (error) {
       this.logger.warn({
         message: 'people.events.person_follow_up_failed',
@@ -97,6 +79,40 @@ export class PersonWorkEventService {
       written,
       notify,
     });
+  }
+
+  private async requestFollowUps(person: WorkEventAuthor): Promise<void> {
+    const titles = await this.events.findNotifiableTitles(person.id);
+    const catalogTitles = titles.filter((title) => title.inCatalog);
+    for (const title of catalogTitles) {
+      await this.notifier.requestNotification(title);
+    }
+    const imports = await this.titlesToImport(
+      person,
+      titles.filter((title) => !title.inCatalog),
+    );
+    if (imports.length > 0) {
+      await this.titleImports.requestImports(imports);
+    }
+    this.logger.debug({
+      message: 'people.events.person_followed_up',
+      personId: person.id,
+      notifications: catalogTitles.length,
+      imports: imports.length,
+    });
+  }
+
+  private async titlesToImport(
+    person: WorkEventAuthor,
+    eventTitles: readonly PersonCreditKey[],
+  ): Promise<PersonCreditKey[]> {
+    const now = this.clock.now();
+    const openCredits = await this.events.findFollowedOpenCreditsOutsideCatalog(person.id);
+    return pickTitleImports(
+      eventTitles,
+      openCredits.filter((credit) => isTitleImportCandidate(credit, person.isAdult, now)),
+      TITLE_IMPORTS_PER_PERSON_RUN,
+    );
   }
 
   private async writeOpenCreditEvents(title: PersonCreditKey): Promise<number> {

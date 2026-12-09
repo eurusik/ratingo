@@ -4,7 +4,11 @@ import {
   UNKNOWN_TITLE_ASSUMED_STATUS,
 } from '../constants/work-event.constants';
 import { type PersonCredit } from '../entities/person-credit';
-import { type PersonWorkEvent } from '../entities/person-work-event';
+import {
+  type CatalogStatuses,
+  type PersonWorkEvent,
+  type WorkEventAuthor,
+} from '../entities/person-work-event';
 import {
   comparePersonCreditKeys,
   personCreditKeyOf,
@@ -13,12 +17,7 @@ import {
 
 import { isNewWork } from './new-work.policy';
 
-export interface WorkEventAuthor {
-  id: string;
-  isAdult: boolean;
-}
-
-export type CatalogStatuses = ReadonlyMap<string, string | null>;
+const UNKNOWN_POPULARITY = -1;
 
 export interface AnnouncedEventsInput {
   person: WorkEventAuthor;
@@ -56,7 +55,9 @@ export function pickTitleImports(
   limit: number,
 ): PersonCreditKey[] {
   const byPopularity = [...openCredits].sort(
-    (a, b) => (b.popularity ?? -1) - (a.popularity ?? -1) || comparePersonCreditKeys(a, b),
+    (a, b) =>
+      (b.popularity ?? UNKNOWN_POPULARITY) - (a.popularity ?? UNKNOWN_POPULARITY) ||
+      comparePersonCreditKeys(a, b),
   );
   const picked = new Map<string, PersonCreditKey>();
   for (const { mediaType, titleTmdbId } of [

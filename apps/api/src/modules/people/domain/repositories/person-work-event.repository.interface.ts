@@ -1,6 +1,9 @@
 import { type PersonCredit } from '../entities/person-credit';
-import { type PersonWorkEvent } from '../entities/person-work-event';
-import { type CatalogStatuses, type WorkEventAuthor } from '../policies/work-event.policy';
+import {
+  type CatalogStatuses,
+  type PersonWorkEvent,
+  type WorkEventAuthor,
+} from '../entities/person-work-event';
 import { type PersonCreditKey } from '../utils/person-credit-key';
 
 export interface OpenTitleCredit {

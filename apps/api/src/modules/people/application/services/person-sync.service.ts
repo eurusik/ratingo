@@ -21,7 +21,11 @@ import {
   type PersonDetails,
 } from '@/modules/people/domain/repositories/person.repository.interface';
 import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
-import { type NormalizedPerson, type PersonFetchMode } from '@/modules/shared/contracts';
+import {
+  PERSON_FETCH_MODE,
+  type NormalizedPerson,
+  type PersonFetchMode,
+} from '@/modules/shared/contracts';
 
 import { PersonWorkEventService } from './person-work-event.service';
 
@@ -48,7 +52,7 @@ export class PersonSyncService {
 
   async syncPerson(tmdbId: number, mode: PersonFetchMode): Promise<PersonSyncResult> {
     const fetched = await this.fetchPerson(tmdbId, mode);
-    return fetched === null ? this.markGone(tmdbId) : this.store(fetched);
+    return fetched === null ? this.markGone(tmdbId) : this.store(fetched, mode);
   }
 
   private async fetchPerson(
@@ -97,7 +101,7 @@ export class PersonSyncService {
     return { outcome: PERSON_SYNC_OUTCOME.GONE, person: { ...person, tmdbGoneAt: goneAt } };
   }
 
-  private async store(fetched: NormalizedPerson): Promise<PersonSyncResult> {
+  private async store(fetched: NormalizedPerson, mode: PersonFetchMode): Promise<PersonSyncResult> {
     const syncedAt = this.clock.now();
     const person = await this.people.saveDetails(personDetailsOf(fetched), syncedAt);
     const isBaseline = person.baselineAt === null;
@@ -116,7 +120,7 @@ export class PersonSyncService {
       previousCreditsSyncedAt: person.creditsSyncedAt,
       workEvents,
     });
-    if (!isBaseline) {
+    if (!isBaseline && mode === PERSON_FETCH_MODE.BACKGROUND) {
       await this.workEvents.followUpPerson(person);
     }
     this.logger.debug({

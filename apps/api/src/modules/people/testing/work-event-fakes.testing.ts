@@ -4,7 +4,7 @@ import { PersonWorkEventService } from '../application/services/person-work-even
 import { WORK_EVENT_KIND } from '../domain/constants/work-event-kind';
 import { type PersonCredit } from '../domain/entities/person-credit';
 import { type PersonWorkEvent } from '../domain/entities/person-work-event';
-import { type CatalogStatuses } from '../domain/policies/work-event.policy';
+import { type CatalogStatuses } from '../domain/entities/person-work-event';
 import { type IPersonWorkNotifierPort } from '../domain/ports/person-work-notifier.port';
 import { type ITitleImportPort } from '../domain/ports/title-import.port';
 import {

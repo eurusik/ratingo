@@ -145,6 +145,33 @@ describe('PersonWorkEventService', () => {
       expect(harness.notifier.requests).toEqual([]);
     });
 
+    it('leaves imports and notify requests to the background sync when a view refreshes', async () => {
+      await baseline();
+      harness.repository.addCatalogTitle(movie(1), MovieStatus.PLANNED);
+      metadata.answer(
+        TMDB_ID,
+        tmdbPersonOf(TMDB_ID, [
+          tmdbCreditOf({ titleTmdbId: 1, releaseDate: FUTURE }),
+          tmdbCreditOf({ titleTmdbId: 2, releaseDate: null }),
+        ]),
+      );
+
+      await sync.syncPerson(TMDB_ID, PERSON_FETCH_MODE.INTERACTIVE);
+
+      expect(events()).toHaveLength(1);
+      expect(harness.notifier.requests).toEqual([]);
+      expect(harness.imports.all()).toEqual([]);
+
+      now = addUtcDays(NEXT_DAY, 1);
+      await syncWith([
+        tmdbCreditOf({ titleTmdbId: 1, releaseDate: FUTURE }),
+        tmdbCreditOf({ titleTmdbId: 2, releaseDate: null }),
+      ]);
+
+      expect(harness.notifier.requests).toEqual([movie(1)]);
+      expect(harness.imports.all()).toEqual([movie(2)]);
+    });
+
     it('keeps the sync successful when a follow-up request fails', async () => {
       await baseline();
       harness.repository.addCatalogTitle(movie(1), MovieStatus.PLANNED);
