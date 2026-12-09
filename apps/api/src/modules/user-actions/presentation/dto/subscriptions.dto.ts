@@ -19,7 +19,7 @@ export class SubscribeDto {
   @ApiProperty({
     enum: SUBSCRIBABLE_TRIGGERS,
     example: 'release',
-    description: 'Trigger type: release, new_season, or on_streaming',
+    description: 'Trigger type to subscribe to',
   })
   @IsIn(SUBSCRIBABLE_TRIGGERS)
   trigger: SubscriptionTrigger;

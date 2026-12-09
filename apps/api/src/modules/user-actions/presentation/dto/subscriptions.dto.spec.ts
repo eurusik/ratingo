@@ -3,7 +3,7 @@ import { validate } from 'class-validator';
 
 import { SUBSCRIPTION_CONTEXT } from '@/modules/user-actions/domain/constants/subscription.constants';
 import { NOTIFICATION_TRIGGER } from '@/modules/user-actions/domain/entities/user-notification.entity';
-import { SUBSCRIPTION_TRIGGER } from '@/modules/user-actions/domain/entities/user-subscription.entity';
+import { SUBSCRIBABLE_TRIGGERS } from '@/modules/user-actions/domain/entities/user-subscription.entity';
 
 import { SubscribeDto, UnsubscribeDto } from './subscriptions.dto';
 
@@ -34,12 +34,9 @@ describe.each([
 ])('%s trigger', (_name, Dto) => {
   const make = (trigger: string) => plainToInstance(Dto, { trigger });
 
-  it.each(Object.values(SUBSCRIPTION_TRIGGER))(
-    'accepts the subscribable trigger %s',
-    async (trigger) => {
-      expect(await validate(make(trigger))).toHaveLength(0);
-    },
-  );
+  it.each([...SUBSCRIBABLE_TRIGGERS])('accepts the subscribable trigger %s', async (trigger) => {
+    expect(await validate(make(trigger))).toHaveLength(0);
+  });
 
   it('rejects the notification-only trigger person_new_work', async () => {
     const errors = await validate(make(NOTIFICATION_TRIGGER.PERSON_NEW_WORK));

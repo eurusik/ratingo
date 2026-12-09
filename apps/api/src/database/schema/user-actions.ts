@@ -59,6 +59,9 @@ export const userMediaState = pgTable(
  */
 export const savedItemListEnum = pgEnum('saved_item_list', ['for_later', 'considering']);
 
+const PERSON_NEW_WORK_TRIGGER = 'person_new_work';
+const personNewWorkTriggerSql = sql.raw(`'${PERSON_NEW_WORK_TRIGGER}'`);
+
 /**
  * Subscription trigger types.
  * - release: Movie release notification
@@ -74,7 +77,7 @@ export const subscriptionTriggerEnum = pgEnum('subscription_trigger', [
   'on_streaming',
   'status_changed',
   'premiere',
-  'person_new_work',
+  PERSON_NEW_WORK_TRIGGER,
 ]);
 
 /**
@@ -195,7 +198,7 @@ export const userSubscriptions = pgTable(
       .where(sql`${t.isActive} = true`),
     subscribableTriggerCheck: check(
       'user_subscriptions_subscribable_trigger_check',
-      sql`${t.trigger}::text <> 'person_new_work'`,
+      sql`${t.trigger}::text <> ${personNewWorkTriggerSql}`,
     ),
   }),
 );
@@ -287,7 +290,7 @@ export const userNotifications = pgTable(
     ),
     subscriptionRequiredCheck: check(
       'user_notifications_subscription_required_check',
-      sql`${t.subscriptionId} IS NOT NULL OR ${t.trigger}::text = 'person_new_work'`,
+      sql`${t.subscriptionId} IS NOT NULL OR ${t.trigger}::text = ${personNewWorkTriggerSql}`,
     ),
   }),
 );
