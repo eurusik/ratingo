@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, countDistinct, eq } from 'drizzle-orm';
+import { count, eq, sql } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { withDbError } from '@/common/utils/db-error.utils';
@@ -15,6 +15,12 @@ import { CreditedPeopleQuery, type StoredPeople } from './credited-people.query'
 export interface TitleCreditsSummary {
   people: StoredPeople;
   castCount: number;
+  fullCreditsStored: boolean;
+}
+
+interface StoredCreditsCount {
+  castPeople: number;
+  rows: number;
 }
 
 @Injectable()
@@ -30,32 +36,35 @@ export class TitleCreditsSummaryQuery {
   async fetch(mediaItemId: string, shortCredits: Credits | null): Promise<TitleCreditsSummary> {
     const shortCast = shortCredits?.cast ?? [];
     const shortCrew = shortCredits?.crew ?? [];
-    const [storedCastCount, people] = await Promise.all([
-      this.countStoredCast(mediaItemId),
+    const [stored, people] = await Promise.all([
+      this.countStoredCredits(mediaItemId),
       this.creditedPeople.fetch([...shortCast, ...shortCrew].map((member) => member.tmdbId)),
     ]);
     return {
       people,
-      castCount: castCountWithFallback(storedCastCount, distinctPeopleCount(shortCast)),
+      castCount: castCountWithFallback(stored.castPeople, distinctPeopleCount(shortCast)),
+      fullCreditsStored: stored.rows > 0,
     };
   }
 
-  private async countStoredCast(mediaItemId: string): Promise<number> {
+  private async countStoredCredits(mediaItemId: string): Promise<StoredCreditsCount> {
+    const { mediaItemCredits } = schema;
     const [row] = await withDbError(
-      'count stored cast',
+      'count stored credits',
       this.logger,
       () =>
         this.db
-          .select({ people: countDistinct(schema.mediaItemCredits.personTmdbId) })
-          .from(schema.mediaItemCredits)
-          .where(
-            and(
-              eq(schema.mediaItemCredits.mediaItemId, mediaItemId),
-              eq(schema.mediaItemCredits.kind, MEDIA_CREDIT_KIND.CAST),
-            ),
-          ),
+          .select({
+            castPeople:
+              sql<number>`count(distinct ${mediaItemCredits.personTmdbId}) filter (where ${mediaItemCredits.kind} = ${MEDIA_CREDIT_KIND.CAST})`.mapWith(
+                Number,
+              ),
+            rows: count(),
+          })
+          .from(mediaItemCredits)
+          .where(eq(mediaItemCredits.mediaItemId, mediaItemId)),
       { mediaItemId },
     );
-    return row.people;
+    return row;
   }
 }

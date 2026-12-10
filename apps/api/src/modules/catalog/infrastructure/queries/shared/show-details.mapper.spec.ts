@@ -6,7 +6,7 @@ import { MediaWatchOffersMapper } from '@/modules/catalog/infrastructure/mappers
 
 import { mapShowDetails, type ShowDetailsQueryRow } from './show-details.mapper';
 
-const NO_CREDITS_SUMMARY = { people: new Map(), castCount: 0 };
+const NO_CREDITS_SUMMARY = { people: new Map(), castCount: 0, fullCreditsStored: false };
 
 // Mock dependencies
 jest.mock('@/common/mappers/image.mapper');

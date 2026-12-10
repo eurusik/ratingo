@@ -61,6 +61,9 @@ export enum IngestionJob {
   SYNC_PERSON = 'sync-person',
   CLEANUP_PERSON_CREDITS = 'cleanup-person-credits',
   BACKFILL_PERSON_STUBS = 'backfill-person-stubs',
+
+  REFRESH_TITLE_CREDITS = 'refresh-title-credits',
+  BACKFILL_TITLE_CREDITS = 'backfill-title-credits',
 }
 
 export const UpcomingMoviesRefreshScope = {
@@ -75,6 +78,12 @@ export interface SyncMediaJobData {
   tmdbId: number;
   userRequested?: boolean;
 }
+
+export interface RefreshTitleCreditsJobData {
+  mediaItemId: string;
+}
+
+export type BackfillTitleCreditsJobData = Record<string, never>;
 
 export interface BackfillEpisodeDetailsJobData {
   showId: string;

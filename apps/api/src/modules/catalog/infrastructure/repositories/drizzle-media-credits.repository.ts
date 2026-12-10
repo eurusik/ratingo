@@ -66,6 +66,25 @@ export class DrizzleMediaCreditsRepository implements IMediaCreditsRepository {
     }
   }
 
+  async store(mediaItemId: string, credits: FullCredits): Promise<void> {
+    await withDbError(
+      'store title credits',
+      this.logger,
+      () =>
+        this.db.transaction(async (tx) => {
+          const locked = await tx
+            .select({ id: mediaItems.id })
+            .from(mediaItems)
+            .where(eq(mediaItems.id, mediaItemId))
+            .for('update');
+          if (locked.length > 0) {
+            await this.replace(tx, mediaItemId, credits);
+          }
+        }),
+      { mediaItemId },
+    );
+  }
+
   async findBySlug(type: MediaType, slug: string): Promise<TitleCreditsRecord | null> {
     const title = await this.findReadyTitle(type, slug);
     if (title === undefined) {
@@ -79,6 +98,8 @@ export class DrizzleMediaCreditsRepository implements IMediaCreditsRepository {
       ...(shortCredits?.crew ?? []).map((member) => member.tmdbId),
     ]);
     return {
+      mediaItemId: title.id,
+      fullCreditsStored: rows.length > 0,
       totalEpisodes: title.totalEpisodes,
       credits: withShortCreditsFallback(toTitleCredits(rows, people), {
         cast: shortCastCredits(shortCredits, people),

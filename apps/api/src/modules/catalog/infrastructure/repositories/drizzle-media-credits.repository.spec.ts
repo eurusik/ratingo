@@ -34,7 +34,7 @@ function fakeTx(storedRowsPerKind: unknown[][] = []) {
   const insertChain = createDrizzleThenable();
   const deleteChain = createDrizzleThenable();
   return {
-    select: jest.fn(() => createDrizzleThenable(pending.shift() ?? [])),
+    select: jest.fn(() => createDrizzleThenable(pending.shift() ?? [], undefined, ['for'])),
     delete: jest.fn(() => deleteChain),
     insert: jest.fn(() => insertChain),
     insertChain,
@@ -143,6 +143,8 @@ describe('DrizzleMediaCreditsRepository', () => {
       ).findBySlug(MediaType.SHOW, 'dune');
 
       expect(record).toEqual({
+        mediaItemId: 'media-1',
+        fullCreditsStored: true,
         totalEpisodes: 10,
         credits: {
           cast: [
@@ -209,6 +211,33 @@ describe('DrizzleMediaCreditsRepository', () => {
       ]);
       expect(record?.credits.cast[1].characters).toEqual([]);
       expect(record?.credits.crew[0]).toMatchObject({ tmdbId: 6, job: 'Director' });
+      expect(record).toMatchObject({ mediaItemId: 'media-1', fullCreditsStored: false });
+    });
+  });
+
+  describe('store', () => {
+    it('locks the title row before replacing its credits in one transaction', async () => {
+      const tx = fakeTx([[{ id: 'media-1' }], []]);
+      const db = { transaction: jest.fn((work: (t: unknown) => Promise<void>) => work(tx)) };
+
+      await repository(db).store('media-1', { cast: [castCredit()], crew: null });
+
+      expect(db.transaction).toHaveBeenCalledTimes(1);
+      const lock = tx.select.mock.results[0].value;
+      expect(lock.for).toHaveBeenCalledWith('update');
+      expect(tx.insertChain.values).toHaveBeenCalledWith([
+        expect.objectContaining({ mediaItemId: 'media-1', kind: 'cast', personTmdbId: 1 }),
+      ]);
+    });
+
+    it('writes nothing for a title row that no longer exists', async () => {
+      const tx = fakeTx([[]]);
+      const db = { transaction: jest.fn((work: (t: unknown) => Promise<void>) => work(tx)) };
+
+      await repository(db).store('media-1', { cast: [castCredit()], crew: null });
+
+      expect(tx.select).toHaveBeenCalledTimes(1);
+      expect(tx.insert).not.toHaveBeenCalled();
     });
   });
 });

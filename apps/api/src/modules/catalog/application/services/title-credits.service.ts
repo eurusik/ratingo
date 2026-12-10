@@ -16,11 +16,14 @@ import { groupMovieCast, groupShowCast } from '@/modules/catalog/domain/utils/ca
 import { creditCountsOf } from '@/modules/catalog/domain/utils/credit-counts.utils';
 import { groupCrew } from '@/modules/catalog/domain/utils/crew-groups.utils';
 
+import { TitleCreditsRefreshRequester } from './title-credits-refresh-requester.service';
+
 @Injectable()
 export class TitleCreditsService {
   constructor(
     @Inject(MEDIA_CREDITS_REPOSITORY)
     private readonly mediaCredits: IMediaCreditsRepository,
+    private readonly creditsRefresh: TitleCreditsRefreshRequester,
   ) {}
 
   async getMovieCast(slug: string): Promise<MovieCastPage> {
@@ -43,6 +46,7 @@ export class TitleCreditsService {
     if (record === null) {
       throw type === MediaType.MOVIE ? new MovieNotFoundError(slug) : new ShowNotFoundError(slug);
     }
+    void this.creditsRefresh.requestWhenMissing(record);
     return record;
   }
 }

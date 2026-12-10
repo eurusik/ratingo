@@ -5,10 +5,10 @@ import { ShowNotFoundError } from '@/modules/catalog/domain/errors';
 import {
   type IShowRepository,
   SHOW_REPOSITORY,
-  type ShowDetails,
 } from '@/modules/catalog/domain/repositories/show.repository.interface';
 import type {
   EnrichedShowDetails,
+  ShowDetailsView,
   EpisodeOverviewText,
 } from '@/modules/catalog/domain/types/show-details.types';
 import { CARD_LIST_CONTEXT } from '@/modules/shared/cards';
@@ -20,6 +20,7 @@ import { computeShowVerdict } from '@/modules/shared/verdict';
 import { mapBadgeToPopularitySignal } from '@/modules/shared/verdict';
 
 import { CatalogUserStateEnricher } from './catalog-userstate-enricher.service';
+import { TitleCreditsRefreshRequester } from './title-credits-refresh-requester.service';
 
 /**
  * Application service for show details operations.
@@ -33,6 +34,7 @@ export class ShowDetailsService {
     @Inject(CLOCK_PORT)
     private readonly clock: IClockPort,
     private readonly userStateEnricher: CatalogUserStateEnricher,
+    private readonly creditsRefresh: TitleCreditsRefreshRequester,
   ) {}
 
   /**
@@ -41,11 +43,14 @@ export class ShowDetailsService {
    * @throws ShowNotFoundError if show not found
    */
   async getBySlug(slug: string, userId?: string | null): Promise<EnrichedShowDetails> {
-    const show = await this.showRepository.findBySlug(slug);
+    const found = await this.showRepository.findBySlug(slug);
 
-    if (!show) {
+    if (!found) {
       throw new ShowNotFoundError(slug);
     }
+
+    const { fullCreditsStored, ...show } = found;
+    void this.creditsRefresh.requestWhenMissing({ mediaItemId: show.id, fullCreditsStored });
 
     const enriched = await this.userStateEnricher.enrichOne(userId, {
       ...show,
@@ -73,7 +78,7 @@ export class ShowDetailsService {
   }
 
   private buildCard(
-    show: ShowDetails,
+    show: ShowDetailsView,
     userState: EnrichedShowDetails['userState'],
   ): EnrichedShowDetails['card'] {
     return buildCardMeta(
@@ -92,7 +97,7 @@ export class ShowDetailsService {
   }
 
   private computeVerdict(
-    show: ShowDetails,
+    show: ShowDetailsView,
     card: EnrichedShowDetails['card'],
   ): { verdict: EnrichedShowDetails['verdict']; statusHint: EnrichedShowDetails['statusHint'] } {
     return computeShowVerdict(

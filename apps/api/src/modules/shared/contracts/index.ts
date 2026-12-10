@@ -12,12 +12,16 @@ export {
   BACKFILL_QUEUE,
   RATINGS_BACKFILL_QUEUE,
   USER_NOTIFICATIONS_QUEUE,
+  TITLE_CREDITS_QUEUE,
+  TITLE_CREDITS_JOB_OPTIONS,
   DEFAULT_INGESTION_JOB_OPTIONS,
 } from './queues';
 
 export {
   IngestionJob,
   type BackfillEpisodeDetailsJobData,
+  type RefreshTitleCreditsJobData,
+  type BackfillTitleCreditsJobData,
   type RepairEpisodeTitlesJobData,
   type SyncMediaJobData,
   UpcomingMoviesRefreshScope,

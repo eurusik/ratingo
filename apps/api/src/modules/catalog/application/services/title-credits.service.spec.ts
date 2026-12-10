@@ -9,11 +9,22 @@ import { type TitleCreditsRecord } from '@/modules/catalog/domain/types/title-cr
 import { TitleCreditsService } from './title-credits.service';
 
 function service(record: TitleCreditsRecord | null) {
-  const repository = { findBySlug: jest.fn().mockResolvedValue(record), replace: jest.fn() };
-  return { repository, titleCredits: new TitleCreditsService(repository) };
+  const repository = {
+    findBySlug: jest.fn().mockResolvedValue(record),
+    replace: jest.fn(),
+    store: jest.fn(),
+  };
+  const creditsRefresh = { requestWhenMissing: jest.fn().mockResolvedValue(undefined) };
+  return {
+    repository,
+    creditsRefresh,
+    titleCredits: new TitleCreditsService(repository, creditsRefresh as never),
+  };
 }
 
 const record: TitleCreditsRecord = {
+  mediaItemId: 'media-1',
+  fullCreditsStored: true,
   totalEpisodes: 10,
   credits: {
     cast: [
@@ -52,6 +63,14 @@ describe('TitleCreditsService', () => {
     expect(page.producers.map((entry) => entry.tmdbId)).toEqual([3]);
   });
 
+  it('asks for the full credits of the title it serves', async () => {
+    const { creditsRefresh, titleCredits } = service(record);
+
+    await titleCredits.getCrew(MediaType.MOVIE, 'dune');
+
+    expect(creditsRefresh.requestWhenMissing).toHaveBeenCalledWith(record);
+  });
+
   it('throws the not-found error of the title type', async () => {
     await expect(service(null).titleCredits.getMovieCast('x')).rejects.toBeInstanceOf(
       MovieNotFoundError,
@@ -59,5 +78,12 @@ describe('TitleCreditsService', () => {
     await expect(service(null).titleCredits.getCrew(MediaType.SHOW, 'x')).rejects.toBeInstanceOf(
       ShowNotFoundError,
     );
+  });
+
+  it('asks for nothing when the title is missing', async () => {
+    const { creditsRefresh, titleCredits } = service(null);
+
+    await expect(titleCredits.getMovieCast('x')).rejects.toBeInstanceOf(MovieNotFoundError);
+    expect(creditsRefresh.requestWhenMissing).not.toHaveBeenCalled();
   });
 });
