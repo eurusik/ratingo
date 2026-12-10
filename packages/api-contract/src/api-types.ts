@@ -3452,7 +3452,11 @@ export interface components {
              * @example Denis Villeneuve
              */
             originalName: string | null;
-            profile: components["schemas"]["ImageDto"] | null;
+            /**
+             * @description TMDB profile image path; the client picks the size
+             * @example /lZ7VNvvSb8vPt9Ozs2Uh4Rq3Gac.jpg
+             */
+            profilePath: string | null;
             /**
              * @description Character names from TMDB, several joined with " / "
              * @example Paul Atreides
@@ -3510,7 +3514,11 @@ export interface components {
              * @example Denis Villeneuve
              */
             originalName: string | null;
-            profile: components["schemas"]["ImageDto"] | null;
+            /**
+             * @description TMDB profile image path; the client picks the size
+             * @example /lZ7VNvvSb8vPt9Ozs2Uh4Rq3Gac.jpg
+             */
+            profilePath: string | null;
             jobs: components["schemas"]["CrewJobDto"][];
         };
         CrewDepartmentDto: {

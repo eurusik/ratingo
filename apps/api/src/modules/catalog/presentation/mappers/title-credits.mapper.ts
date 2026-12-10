@@ -1,4 +1,3 @@
-import { ImageMapper } from '@/common/mappers/image.mapper';
 import { generatePersonSlug } from '@/common/utils/slug.util';
 import {
   type CastEntry,
@@ -72,6 +71,6 @@ function toCreditPerson(person: CreditedPerson): CreditPersonDto {
     slug: generatePersonSlug(person.name),
     name: person.name,
     originalName: person.originalName,
-    profile: ImageMapper.toProfile(person.profilePath),
+    profilePath: person.profilePath,
   };
 }

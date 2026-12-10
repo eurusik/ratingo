@@ -307,7 +307,7 @@ describe('CatalogMoviesController', () => {
         slug: 'deni-vilnev',
         name: 'Дені Вільнев',
         originalName: 'Denis Villeneuve',
-        profile: expect.objectContaining({ small: expect.stringContaining('/w185/d.jpg') }),
+        profilePath: '/d.jpg',
         character: 'Himself',
         episodeCount: null,
       });
@@ -333,7 +333,7 @@ describe('CatalogMoviesController', () => {
       expect(titleCreditsService.getCrew).toHaveBeenCalledWith(MediaType.MOVIE, 'dune');
       expect(result.keyPeople[0]).toMatchObject({
         slug: 'deni-vilnev',
-        profile: null,
+        profilePath: null,
         jobs: [{ code: 'director', episodeCount: null }],
       });
     });

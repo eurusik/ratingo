@@ -274,7 +274,13 @@ describe('CatalogShowsController', () => {
         castCount: 1,
         mainByBilling: false,
         main: [
-          { tmdbId: 17419, slug: 'brayan-krenston', character: 'Walter White', episodeCount: 62 },
+          {
+            tmdbId: 17419,
+            slug: 'brayan-krenston',
+            profilePath: null,
+            character: 'Walter White',
+            episodeCount: 62,
+          },
         ],
       });
       expect(reply.header).toHaveBeenCalledWith('Cache-Control', expect.stringContaining('public'));

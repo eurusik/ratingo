@@ -16733,14 +16733,11 @@
             "example": "Denis Villeneuve",
             "description": "Name in the original language, for search"
           },
-          "profile": {
+          "profilePath": {
+            "type": "string",
             "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ImageDto"
-              }
-            ]
+            "example": "/lZ7VNvvSb8vPt9Ozs2Uh4Rq3Gac.jpg",
+            "description": "TMDB profile image path; the client picks the size"
           },
           "character": {
             "type": "string",
@@ -16760,7 +16757,7 @@
           "slug",
           "name",
           "originalName",
-          "profile",
+          "profilePath",
           "character",
           "episodeCount"
         ]
@@ -16843,14 +16840,11 @@
             "example": "Denis Villeneuve",
             "description": "Name in the original language, for search"
           },
-          "profile": {
+          "profilePath": {
+            "type": "string",
             "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ImageDto"
-              }
-            ]
+            "example": "/lZ7VNvvSb8vPt9Ozs2Uh4Rq3Gac.jpg",
+            "description": "TMDB profile image path; the client picks the size"
           },
           "jobs": {
             "type": "array",
@@ -16864,7 +16858,7 @@
           "slug",
           "name",
           "originalName",
-          "profile",
+          "profilePath",
           "jobs"
         ]
       },

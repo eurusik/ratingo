@@ -1,7 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
 
-import { ImageDto } from '@/common/dtos/image.dto';
-
 export class CreditPersonDto {
   @ApiProperty({ example: 137427 })
   tmdbId: number;
@@ -20,8 +18,13 @@ export class CreditPersonDto {
   })
   originalName: string | null;
 
-  @ApiProperty({ type: ImageDto, nullable: true })
-  profile: ImageDto | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: '/lZ7VNvvSb8vPt9Ozs2Uh4Rq3Gac.jpg',
+    description: 'TMDB profile image path; the client picks the size',
+  })
+  profilePath: string | null;
 }
 
 export class CastPersonDto extends CreditPersonDto {
