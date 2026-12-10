@@ -1213,6 +1213,146 @@
         ]
       }
     },
+    "/api/catalog/movies/{slug}/cast": {
+      "get": {
+        "description": "Every cast member in one response, grouped into main (first ten by billing) and other. Public and identical for every viewer.",
+        "operationId": "CatalogMoviesController_getMovieCast",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MovieCastResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Movie not found, not ready or deleted"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Full cast of a movie",
+        "tags": [
+          "Public: Catalog"
+        ]
+      }
+    },
+    "/api/catalog/movies/{slug}/crew": {
+      "get": {
+        "description": "Every crew member in one response: key people, producers, then other departments. Jobs and departments are stable codes. Public and identical for every viewer.",
+        "operationId": "CatalogMoviesController_getMovieCrew",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CrewResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Movie not found, not ready or deleted"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Full crew of a movie",
+        "tags": [
+          "Public: Catalog"
+        ]
+      }
+    },
     "/api/catalog/calendar": {
       "get": {
         "description": "Returns episodes and movie releases within the date range, grouped by day. Days without releases are omitted. The non-personalized calendar lists the 5 most popular movies per day.",
@@ -2142,6 +2282,146 @@
           }
         },
         "summary": "Get episode overviews of one season",
+        "tags": [
+          "Public: Catalog"
+        ]
+      }
+    },
+    "/api/catalog/shows/{slug}/cast": {
+      "get": {
+        "description": "Every cast member in one response: main (in at least half of the episodes, or the first eight by billing for an anthology), recurring (5+ episodes) and guest. Public and identical for every viewer.",
+        "operationId": "CatalogShowsController_getShowCast",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ShowCastResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Show not found, not ready or deleted"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Full cast of a show",
+        "tags": [
+          "Public: Catalog"
+        ]
+      }
+    },
+    "/api/catalog/shows/{slug}/crew": {
+      "get": {
+        "description": "Every crew member in one response: key people, producers, then other departments, with episode counts per job. Jobs and departments are stable codes. Public and identical for every viewer.",
+        "operationId": "CatalogShowsController_getShowCrew",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CrewResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Show not found, not ready or deleted"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Full crew of a show",
         "tags": [
           "Public: Catalog"
         ]
@@ -9625,6 +9905,92 @@
       }
     },
     "/api/me/people/{tmdbId}/follow": {
+      "get": {
+        "operationId": "MePeopleController_followSettings",
+        "parameters": [
+          {
+            "name": "tmdbId",
+            "required": true,
+            "in": "path",
+            "description": "TMDB person id",
+            "schema": {
+              "minimum": 1,
+              "maximum": 2147483647,
+              "example": 287,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PersonFollowDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown person or not followed"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Follow settings of one followed person (auth: Bearer)",
+        "tags": [
+          "Me: People"
+        ]
+      },
       "put": {
         "operationId": "MePeopleController_follow",
         "parameters": [
@@ -9918,6 +10284,92 @@
           }
         ],
         "summary": "New work of followed people, one entry per title, newest first (auth: Bearer)",
+        "tags": [
+          "Me: People"
+        ]
+      }
+    },
+    "/api/me/titles/{mediaItemId}/known-people": {
+      "get": {
+        "operationId": "MeKnownPeopleController_list",
+        "parameters": [
+          {
+            "name": "mediaItemId",
+            "required": true,
+            "in": "path",
+            "description": "Media item id of the title",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/KnownPeopleResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Title not found, deleted or not ready"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "People of a title who are also in titles of the viewer library (auth: Bearer)",
         "tags": [
           "Me: People"
         ]
@@ -16253,6 +16705,11 @@
               }
             ]
           },
+          "castCount": {
+            "type": "number",
+            "example": 87,
+            "description": "People in the full cast; the short credits count until the title has full credits"
+          },
           "availability": {
             "nullable": true,
             "description": "Where to watch - UA primary with US fallback",
@@ -16335,7 +16792,223 @@
           "tmdbId",
           "title",
           "slug",
-          "ingestionStatus"
+          "ingestionStatus",
+          "castCount"
+        ]
+      },
+      "CastPersonDto": {
+        "type": "object",
+        "properties": {
+          "tmdbId": {
+            "type": "number",
+            "example": 137427
+          },
+          "slug": {
+            "type": "string",
+            "example": "deni-vilnev",
+            "description": "Slug of the person page, from name"
+          },
+          "name": {
+            "type": "string",
+            "example": "Дені Вільнев",
+            "description": "Name as on the person page"
+          },
+          "originalName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Denis Villeneuve",
+            "description": "Name in the original language, for search"
+          },
+          "profilePath": {
+            "type": "string",
+            "nullable": true,
+            "example": "/lZ7VNvvSb8vPt9Ozs2Uh4Rq3Gac.jpg",
+            "description": "TMDB profile image path; the client picks the size"
+          },
+          "character": {
+            "type": "string",
+            "nullable": true,
+            "example": "Paul Atreides",
+            "description": "Character names from TMDB, several joined with \" / \""
+          },
+          "episodeCount": {
+            "type": "number",
+            "nullable": true,
+            "example": 62,
+            "description": "Episodes the person appears in; null for movies"
+          }
+        },
+        "required": [
+          "tmdbId",
+          "slug",
+          "name",
+          "originalName",
+          "profilePath",
+          "character",
+          "episodeCount"
+        ]
+      },
+      "MovieCastResponseDto": {
+        "type": "object",
+        "properties": {
+          "castCount": {
+            "type": "number",
+            "example": 87,
+            "description": "People in the cast"
+          },
+          "crewCount": {
+            "type": "number",
+            "example": 312,
+            "description": "People in the crew"
+          },
+          "main": {
+            "description": "First ten by billing order",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CastPersonDto"
+            }
+          },
+          "other": {
+            "description": "Everyone else by billing order",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CastPersonDto"
+            }
+          }
+        },
+        "required": [
+          "castCount",
+          "crewCount",
+          "main",
+          "other"
+        ]
+      },
+      "CrewJobDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "director_of_photography",
+            "description": "Stable job code: the TMDB job in snake case (director, screenplay, writer, novel, story, original_music_composer, director_of_photography, editor, production_design, costume_design, casting, producer, executive_producer, creator, and any other TMDB job)"
+          },
+          "episodeCount": {
+            "type": "number",
+            "nullable": true,
+            "example": 13,
+            "description": "Episodes with this job; null for movies"
+          }
+        },
+        "required": [
+          "code",
+          "episodeCount"
+        ]
+      },
+      "CrewPersonDto": {
+        "type": "object",
+        "properties": {
+          "tmdbId": {
+            "type": "number",
+            "example": 137427
+          },
+          "slug": {
+            "type": "string",
+            "example": "deni-vilnev",
+            "description": "Slug of the person page, from name"
+          },
+          "name": {
+            "type": "string",
+            "example": "Дені Вільнев",
+            "description": "Name as on the person page"
+          },
+          "originalName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Denis Villeneuve",
+            "description": "Name in the original language, for search"
+          },
+          "profilePath": {
+            "type": "string",
+            "nullable": true,
+            "example": "/lZ7VNvvSb8vPt9Ozs2Uh4Rq3Gac.jpg",
+            "description": "TMDB profile image path; the client picks the size"
+          },
+          "jobs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewJobDto"
+            }
+          }
+        },
+        "required": [
+          "tmdbId",
+          "slug",
+          "name",
+          "originalName",
+          "profilePath",
+          "jobs"
+        ]
+      },
+      "CrewDepartmentDto": {
+        "type": "object",
+        "properties": {
+          "department": {
+            "type": "string",
+            "example": "camera",
+            "description": "Stable department code: the TMDB department in snake case (directing, writing, production, camera, editing, art, costume_and_make_up, sound, visual_effects, lighting, crew)"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewPersonDto"
+            }
+          }
+        },
+        "required": [
+          "department",
+          "people"
+        ]
+      },
+      "CrewResponseDto": {
+        "type": "object",
+        "properties": {
+          "castCount": {
+            "type": "number",
+            "example": 87,
+            "description": "People in the cast"
+          },
+          "crewCount": {
+            "type": "number",
+            "example": 312,
+            "description": "People in the crew"
+          },
+          "keyPeople": {
+            "description": "One row per person with their key jobs in the order creator, director, screenplay, writer, novel, story, original_music_composer, director_of_photography, editor, production_design, costume_design, casting",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewPersonDto"
+            }
+          },
+          "producers": {
+            "description": "Producers and executive producers",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewPersonDto"
+            }
+          },
+          "otherDepartments": {
+            "description": "Every other job, by department",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewDepartmentDto"
+            }
+          }
+        },
+        "required": [
+          "castCount",
+          "crewCount",
+          "keyPeople",
+          "producers",
+          "otherDepartments"
         ]
       },
       "CalendarEpisodeDto": {
@@ -17177,6 +17850,11 @@
               }
             ]
           },
+          "castCount": {
+            "type": "number",
+            "example": 87,
+            "description": "People in the full cast; the short credits count until the title has full credits"
+          },
           "availability": {
             "nullable": true,
             "description": "Where to watch - UA primary with US fallback",
@@ -17281,6 +17959,7 @@
           "title",
           "slug",
           "ingestionStatus",
+          "castCount",
           "showId",
           "seasons"
         ]
@@ -17306,6 +17985,55 @@
           "number",
           "overview",
           "isUkrainian"
+        ]
+      },
+      "ShowCastResponseDto": {
+        "type": "object",
+        "properties": {
+          "castCount": {
+            "type": "number",
+            "example": 87,
+            "description": "People in the cast"
+          },
+          "crewCount": {
+            "type": "number",
+            "example": 312,
+            "description": "People in the crew"
+          },
+          "mainByBilling": {
+            "type": "boolean",
+            "example": false,
+            "description": "True when nobody is in half of the episodes (an anthology), so main is the first eight by billing order"
+          },
+          "main": {
+            "description": "In at least half of the episodes, by billing order",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CastPersonDto"
+            }
+          },
+          "recurring": {
+            "description": "At least five episodes, most episodes first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CastPersonDto"
+            }
+          },
+          "guest": {
+            "description": "Everyone else, most episodes first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CastPersonDto"
+            }
+          }
+        },
+        "required": [
+          "castCount",
+          "crewCount",
+          "mainByBilling",
+          "main",
+          "recurring",
+          "guest"
         ]
       },
       "SyncRequestResponseDto": {
@@ -18537,6 +19265,16 @@
           "poster"
         ]
       },
+      "NotificationPersonGroup": {
+        "type": "string",
+        "enum": [
+          "acting",
+          "directing",
+          "writing",
+          "creator"
+        ],
+        "description": "Credit groups this person has on the title, limited to the roles the user follows them for. Can be empty: the event stored no credit groups (the column is nullable) or none of them is a role the user follows, so show the person without a role label"
+      },
       "NotificationPersonDto": {
         "type": "object",
         "properties": {
@@ -18560,13 +19298,24 @@
                 "$ref": "#/components/schemas/ImageDto"
               }
             ]
+          },
+          "groups": {
+            "type": "array",
+            "example": [
+              "acting"
+            ],
+            "description": "Credit groups this person has on the title, limited to the roles the user follows them for. Can be empty: the event stored no credit groups (the column is nullable) or none of them is a role the user follows, so show the person without a role label",
+            "items": {
+              "$ref": "#/components/schemas/NotificationPersonGroup"
+            }
           }
         },
         "required": [
           "tmdbId",
           "name",
           "slug",
-          "profile"
+          "profile",
+          "groups"
         ]
       },
       "NotificationItemDto": {
@@ -21129,6 +21878,14 @@
           "found"
         ]
       },
+      "PersonBiographySource": {
+        "type": "string",
+        "enum": [
+          "tmdb",
+          "wikipedia"
+        ],
+        "description": "Where the biography text comes from; wikipedia text is CC BY-SA and must be shown with attribution and a link to biographySourceUrl. Null when there is no biography"
+      },
       "PersonCreditMediaType": {
         "type": "string",
         "enum": [
@@ -21145,6 +21902,41 @@
           "creator"
         ]
       },
+      "PersonMediaStatsDto": {
+        "type": "object",
+        "properties": {
+          "qualityScore": {
+            "type": "number",
+            "example": 88.5,
+            "nullable": true,
+            "description": "Ratingo quality score (0-100); null when not calculated yet"
+          }
+        },
+        "required": [
+          "qualityScore"
+        ]
+      },
+      "PersonExternalRatingsDto": {
+        "type": "object",
+        "properties": {
+          "imdb": {
+            "type": "number",
+            "example": 8.8,
+            "nullable": true,
+            "description": "IMDb rating (0-10); null when unknown, never 0"
+          },
+          "rottenTomatoes": {
+            "type": "number",
+            "example": 79,
+            "nullable": true,
+            "description": "Rotten Tomatoes critics score (Tomatometer, 0-100); null when unknown, never 0"
+          }
+        },
+        "required": [
+          "imdb",
+          "rottenTomatoes"
+        ]
+      },
       "PersonLinkedMediaDto": {
         "type": "object",
         "properties": {
@@ -21158,13 +21950,17 @@
             "example": "fight-club"
           },
           "stats": {
-            "$ref": "#/components/schemas/RatingoStatsDto"
+            "$ref": "#/components/schemas/PersonMediaStatsDto"
+          },
+          "externalRatings": {
+            "$ref": "#/components/schemas/PersonExternalRatingsDto"
           }
         },
         "required": [
           "id",
           "slug",
-          "stats"
+          "stats",
+          "externalRatings"
         ]
       },
       "PersonCreditDto": {
@@ -21353,6 +22149,23 @@
             "nullable": true,
             "description": "Language of the biography text; null when there is no biography"
           },
+          "biographySource": {
+            "nullable": true,
+            "example": "wikipedia",
+            "description": "Where the biography text comes from; wikipedia text is CC BY-SA and must be shown with attribution and a link to biographySourceUrl. Null when there is no biography",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonBiographySource"
+              }
+            ]
+          },
+          "biographySourceUrl": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "example": "https://uk.wikipedia.org/wiki/%D0%9F%D1%96%D1%80%D1%81_%D0%91%D1%80%D0%BE%D1%81%D0%BD%D0%B0%D0%BD",
+            "description": "Article the biography was taken from; set only when biographySource is wikipedia"
+          },
           "birthday": {
             "type": "string",
             "format": "date",
@@ -21426,6 +22239,8 @@
           "profile",
           "biography",
           "biographyLanguage",
+          "biographySource",
+          "biographySourceUrl",
           "birthday",
           "deathday",
           "placeOfBirth",
@@ -21475,6 +22290,22 @@
           "meta"
         ]
       },
+      "PersonEventFeedMediaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug"
+        ]
+      },
       "UpcomingTitleSummaryDto": {
         "type": "object",
         "properties": {
@@ -21507,10 +22338,15 @@
             "example": "2027-05-21",
             "description": "Null means TBA"
           },
-          "slug": {
-            "type": "string",
+          "media": {
             "nullable": true,
-            "description": "Slug when the title is in our catalog"
+            "description": "Set when the title is a ready catalog title",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonEventFeedMediaDto"
+              }
+            ]
           }
         },
         "required": [
@@ -21519,7 +22355,7 @@
           "title",
           "poster",
           "releaseDate",
-          "slug"
+          "media"
         ]
       },
       "FollowedPersonProgressDto": {
@@ -21594,7 +22430,31 @@
             ]
           },
           "progress": {
-            "$ref": "#/components/schemas/FollowedPersonProgressDto"
+            "description": "Over all stored credits of the person, whatever the role",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FollowedPersonProgressDto"
+              }
+            ]
+          },
+          "mainGroup": {
+            "nullable": true,
+            "description": "Main role: the known-for department group, else the largest group; null when the person has no credits",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonCreditGroup"
+              }
+            ]
+          },
+          "mainGroupProgress": {
+            "nullable": true,
+            "description": "Same rules as the person progress card, for mainGroup only",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FollowedPersonProgressDto"
+              }
+            ]
           }
         },
         "required": [
@@ -21605,7 +22465,9 @@
           "followedAt",
           "notifyGroups",
           "nextUpcoming",
-          "progress"
+          "progress",
+          "mainGroup",
+          "mainGroupProgress"
         ]
       },
       "PaginatedFollowedPeopleResponseDto": {
@@ -21724,10 +22586,15 @@
             "example": "2027-05-21",
             "description": "Null means TBA"
           },
-          "slug": {
-            "type": "string",
+          "media": {
             "nullable": true,
-            "description": "Slug when the title is in our catalog"
+            "description": "Set when the title is a ready catalog title",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonEventFeedMediaDto"
+              }
+            ]
           },
           "people": {
             "type": "array",
@@ -21742,7 +22609,7 @@
           "title",
           "poster",
           "releaseDate",
-          "slug",
+          "media",
           "people"
         ]
       },
@@ -21873,6 +22740,39 @@
           "nextToWatch"
         ]
       },
+      "PersonFollowDto": {
+        "type": "object",
+        "properties": {
+          "tmdbId": {
+            "type": "number",
+            "example": 6193
+          },
+          "followedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-01T10:00:00.000Z"
+          },
+          "notifyGroups": {
+            "type": "array",
+            "nullable": true,
+            "description": "Roles that notify; null means all roles",
+            "items": {
+              "type": "string",
+              "enum": [
+                "acting",
+                "directing",
+                "writing",
+                "creator"
+              ]
+            }
+          }
+        },
+        "required": [
+          "tmdbId",
+          "followedAt",
+          "notifyGroups"
+        ]
+      },
       "FollowPersonRequestDto": {
         "type": "object",
         "properties": {
@@ -21928,22 +22828,6 @@
         },
         "required": [
           "isFollowing"
-        ]
-      },
-      "PersonEventFeedMediaDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "slug": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "slug"
         ]
       },
       "PersonEventFeedPersonDto": {
@@ -22101,6 +22985,81 @@
         "required": [
           "data",
           "meta"
+        ]
+      },
+      "KnownTitleDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "movie",
+              "show"
+            ]
+          },
+          "slug": {
+            "type": "string",
+            "example": "dyuna"
+          },
+          "title": {
+            "type": "string",
+            "example": "Дюна"
+          },
+          "posterPath": {
+            "type": "string",
+            "example": "/d5NXSklXo0qyIYkgV94XAgMIckC.jpg",
+            "description": "TMDB poster path"
+          }
+        },
+        "required": [
+          "type",
+          "slug",
+          "title",
+          "posterPath"
+        ]
+      },
+      "KnownPersonDto": {
+        "type": "object",
+        "properties": {
+          "tmdbId": {
+            "type": "number",
+            "example": 1190668
+          },
+          "inCast": {
+            "type": "boolean",
+            "description": "The person is in the cast of this title"
+          },
+          "inCrew": {
+            "type": "boolean",
+            "description": "The person is in the crew of this title"
+          },
+          "titles": {
+            "description": "One or two titles from the library, most recent first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KnownTitleDto"
+            }
+          }
+        },
+        "required": [
+          "tmdbId",
+          "inCast",
+          "inCrew",
+          "titles"
+        ]
+      },
+      "KnownPeopleResponseDto": {
+        "type": "object",
+        "properties": {
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KnownPersonDto"
+            }
+          }
+        },
+        "required": [
+          "people"
         ]
       },
       "HeroShowProgressDto": {

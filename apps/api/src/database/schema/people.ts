@@ -16,33 +16,43 @@ import {
 import { mediaTypeEnum } from './media';
 import { users } from './users';
 
-export const people = pgTable('people', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  tmdbId: integer('tmdb_id').notNull().unique('people_tmdb_id_uniq'),
-  imdbId: text('imdb_id'),
-  name: text('name').notNull(),
-  alsoKnownAs: text('also_known_as').array(),
-  profilePath: text('profile_path'),
-  knownForDepartment: text('known_for_department'),
-  biography: text('biography'),
-  biographyLanguage: text('biography_language'),
-  birthday: date('birthday'),
-  deathday: date('deathday'),
-  placeOfBirth: text('place_of_birth'),
-  gender: integer('gender'),
-  popularity: doublePrecision('popularity'),
-  isAdult: boolean('is_adult').default(false).notNull(),
-  externalIds: jsonb('external_ids').$type<Record<string, string>>(),
-  detailsSyncedAt: timestamp('details_synced_at'),
-  creditsSyncedAt: timestamp('credits_synced_at'),
-  baselineAt: timestamp('baseline_at'),
-  tmdbGoneAt: timestamp('tmdb_gone_at'),
-  syncFailCount: integer('sync_fail_count').default(0).notNull(),
-  syncRetryAt: timestamp('sync_retry_at'),
-  syncVersion: integer('sync_version').default(0).notNull(),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
-});
+export const people = pgTable(
+  'people',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    tmdbId: integer('tmdb_id').notNull().unique('people_tmdb_id_uniq'),
+    imdbId: text('imdb_id'),
+    name: text('name').notNull(),
+    alsoKnownAs: text('also_known_as').array(),
+    profilePath: text('profile_path'),
+    knownForDepartment: text('known_for_department'),
+    biography: text('biography'),
+    biographyLanguage: text('biography_language'),
+    biographySource: text('biography_source'),
+    biographySourceUrl: text('biography_source_url'),
+    birthday: date('birthday'),
+    deathday: date('deathday'),
+    placeOfBirth: text('place_of_birth'),
+    gender: integer('gender'),
+    popularity: doublePrecision('popularity'),
+    isAdult: boolean('is_adult').default(false).notNull(),
+    externalIds: jsonb('external_ids').$type<Record<string, string>>(),
+    detailsSyncedAt: timestamp('details_synced_at'),
+    creditsSyncedAt: timestamp('credits_synced_at'),
+    baselineAt: timestamp('baseline_at'),
+    tmdbGoneAt: timestamp('tmdb_gone_at'),
+    syncFailCount: integer('sync_fail_count').default(0).notNull(),
+    syncRetryAt: timestamp('sync_retry_at'),
+    syncVersion: integer('sync_version').default(0).notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (t) => ({
+    creditsSyncedIdx: index('people_credits_synced_at_idx')
+      .on(t.creditsSyncedAt)
+      .where(sql`${t.creditsSyncedAt} IS NOT NULL`),
+  }),
+);
 
 export const personCredits = pgTable(
   'person_credits',

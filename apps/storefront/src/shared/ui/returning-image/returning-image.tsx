@@ -7,7 +7,10 @@ const REMEMBERED_SOURCES = 200;
 
 const loadedSources = new Set<string>();
 
+const ONE_OFF_SOURCE = /^(blob|data):/;
+
 function rememberLoaded(src: string): void {
+  if (ONE_OFF_SOURCE.test(src)) return;
   loadedSources.delete(src);
   loadedSources.add(src);
   if (loadedSources.size <= REMEMBERED_SOURCES) return;

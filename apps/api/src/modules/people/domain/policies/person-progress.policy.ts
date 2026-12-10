@@ -8,6 +8,7 @@ import {
 } from '../constants/person-library.constants';
 import {
   type GroupProgress,
+  type GroupTotals,
   type NextToWatch,
   type PersonLibraryCredit,
   type PersonProgress,
@@ -49,18 +50,26 @@ export function computeGroupProgress(credits: readonly PersonLibraryCredit[]): G
 }
 
 export function mainGroupOf(
-  groups: readonly GroupProgress[],
+  groups: readonly Pick<GroupTotals, 'group' | 'total'>[],
   knownForDepartment: string | null,
 ): CreditGroup | null {
   const known = knownForGroupOf(knownForDepartment);
   if (known !== null && groups.some((progress) => progress.group === known)) {
     return known;
   }
-  const largest = groups.reduce<GroupProgress | null>(
+  const largest = groups.reduce<Pick<GroupTotals, 'group' | 'total'> | null>(
     (best, progress) => (best === null || progress.total > best.total ? progress : best),
     null,
   );
   return largest?.group ?? null;
+}
+
+export function mainGroupTotalsOf(
+  groups: readonly GroupTotals[],
+  knownForDepartment: string | null,
+): GroupTotals | null {
+  const main = mainGroupOf(groups, knownForDepartment);
+  return groups.find((totals) => totals.group === main) ?? null;
 }
 
 function compareNullsLast(a: number | null, b: number | null, direction: 1 | -1): number {

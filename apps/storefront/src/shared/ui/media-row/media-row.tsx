@@ -7,6 +7,7 @@ import { Ellipsis } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
 import { useTranslation } from '@/shared/i18n';
 import { SwipeAction, SwipeableRow } from '../gestures';
+import { FAN_HOST } from '../mini-poster-fan/fan-host';
 import { MediaRowPoster } from './media-row-poster';
 import { RowMenuDropdown } from './row-menu';
 import type { RowMenu } from './row-menu-item';
@@ -17,7 +18,14 @@ const ROW_FRAME = 'flex items-center gap-3 py-1.5 md:gap-3.5 md:py-2';
 const DESKTOP_ROW_HOVER =
   'md:-mx-3 md:rounded-2xl md:px-3 md:transition-colors md:hover:bg-foreground/10 motion-reduce:transition-none';
 
-const ROW_TEXT = 'flex min-w-0 flex-1 items-center gap-3.5 text-foreground md:gap-4.5';
+const ROW_TEXT = 'flex min-w-0 flex-1 items-center text-foreground';
+
+type RowArtGap = 'default' | 'wide';
+
+const ART_GAP: Record<RowArtGap, string> = {
+  default: 'gap-3.5 md:gap-4.5',
+  wide: cn('gap-5.5', FAN_HOST),
+};
 
 const KEYBOARD_ONLY = 'not-focus-visible:sr-only md:hidden';
 
@@ -69,39 +77,54 @@ interface RowProgress {
   label: string;
 }
 
-interface MediaRowProps {
+interface RowContent {
   href?: string;
+  prefetch?: boolean;
   onOpen?: () => void;
-  title: string;
-  identity: string;
+  title: ReactNode;
+  identity: ReactNode;
   imageUrl?: string;
+  art?: ReactNode;
   status?: ReactNode;
   progress?: RowProgress;
   action?: ReactNode;
-  menu?: RowMenu;
   isEager?: boolean;
+  artGap?: RowArtGap;
 }
+
+interface MenuRowProps extends RowContent {
+  title: string;
+  identity: string;
+  menu: RowMenu;
+}
+
+type MediaRowProps = (RowContent & { menu?: undefined }) | MenuRowProps;
 
 function RowBody({
   href,
+  prefetch,
   onOpen,
   title,
   identity,
   imageUrl,
+  art,
   status,
   progress,
   action,
   isEager,
+  artGap = 'default',
   moreButton,
-}: Omit<MediaRowProps, 'menu'> & { moreButton?: ReactNode }) {
+}: RowContent & { moreButton?: ReactNode }) {
   const content = (
     <>
-      <MediaRowPoster imageUrl={imageUrl} isEager={isEager} />
+      {art ?? <MediaRowPoster imageUrl={imageUrl} isEager={isEager} />}
       <span className="flex min-w-0 flex-1 flex-col gap-[5px] md:gap-1.5">
         <span className="line-clamp-3 text-base leading-tight font-bold md:line-clamp-2 md:text-[17px]">
           {title}
         </span>
-        <span className="text-[13px] text-muted tabular-nums md:text-sm">{identity}</span>
+        {identity == null ? null : (
+          <span className="text-[13px] text-muted tabular-nums md:text-sm">{identity}</span>
+        )}
         {status}
         {progress ? (
           <Meter
@@ -125,16 +148,18 @@ function RowBody({
       {href ? (
         <Link
           href={href}
+          prefetch={prefetch}
           onClick={onOpen}
           className={cn(
             ROW_TEXT,
+            ART_GAP[artGap],
             'rounded-xl no-underline outline-none [-webkit-touch-callout:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
           )}
         >
           {content}
         </Link>
       ) : (
-        <div className={ROW_TEXT}>{content}</div>
+        <div className={cn(ROW_TEXT, ART_GAP[artGap])}>{content}</div>
       )}
       {action}
       {moreButton}
@@ -142,12 +167,10 @@ function RowBody({
   );
 }
 
-export function MediaRow({ menu, ...row }: MediaRowProps) {
+function MenuRow({ menu, ...row }: MenuRowProps) {
   const { dict } = useTranslation();
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [hasOpenedSheet, setHasOpenedSheet] = useState(false);
-
-  if (!menu) return <RowBody {...row} />;
 
   const openSheet = () => {
     setHasOpenedSheet(true);
@@ -209,4 +232,8 @@ export function MediaRow({ menu, ...row }: MediaRowProps) {
       ) : null}
     </>
   );
+}
+
+export function MediaRow(props: MediaRowProps) {
+  return props.menu ? <MenuRow {...props} /> : <RowBody {...props} />;
 }

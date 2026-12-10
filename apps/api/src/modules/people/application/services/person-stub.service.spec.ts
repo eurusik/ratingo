@@ -21,21 +21,30 @@ describe('PersonStubService', () => {
     return { people, service: new PersonStubService(titleCredits as never, people as never) };
   };
 
-  it('upserts the cast and crew of a synced title as stubs', async () => {
+  it('upserts the short and full cast and crew of a synced title as stubs', async () => {
+    const findFullCreditPeople = jest
+      .fn()
+      .mockResolvedValue([{ tmdbId: 3, name: 'Guest 3', profilePath: '/g.jpg' }]);
     const { people, service } = build({
       findByMediaItemId: jest.fn().mockResolvedValue(creditsWith(2, 1)),
+      findFullCreditPeople,
     });
 
     await service.upsertFromTitle('media-1');
 
+    expect(findFullCreditPeople).toHaveBeenCalledWith('media-1');
     expect(people.upsertStubs).toHaveBeenCalledWith([
       { tmdbId: 1, name: 'Actor 1', profilePath: null },
       { tmdbId: 2, name: 'Actor 2', profilePath: null },
+      { tmdbId: 3, name: 'Guest 3', profilePath: '/g.jpg' },
     ]);
   });
 
   it('writes nothing for a title without credits', async () => {
-    const { people, service } = build({ findByMediaItemId: jest.fn().mockResolvedValue(null) });
+    const { people, service } = build({
+      findByMediaItemId: jest.fn().mockResolvedValue(null),
+      findFullCreditPeople: jest.fn().mockResolvedValue([]),
+    });
 
     await service.upsertFromTitle('media-1');
 

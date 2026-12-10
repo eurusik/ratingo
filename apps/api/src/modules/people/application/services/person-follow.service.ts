@@ -8,8 +8,12 @@ import {
   type PageRequest,
   type PersonRef,
 } from '@/modules/people/domain/entities/followed-person';
-import { type PersonFollow } from '@/modules/people/domain/entities/person-follow';
+import {
+  type PersonFollow,
+  type PersonFollowSettings,
+} from '@/modules/people/domain/entities/person-follow';
 import { type UpcomingTitle } from '@/modules/people/domain/entities/person-upcoming';
+import { mainGroupTotalsOf } from '@/modules/people/domain/policies/person-progress.policy';
 import {
   buildUpcomingTitles,
   nextUpcomingByPerson,
@@ -58,6 +62,14 @@ export class PersonFollowService {
     return follow;
   }
 
+  async getFollow(userId: string, personTmdbId: number): Promise<PersonFollowSettings> {
+    const settings = await this.follows.findSettings(userId, personTmdbId);
+    if (settings === null) {
+      throw new PersonNotFoundException(personTmdbId);
+    }
+    return settings;
+  }
+
   async unfollow(userId: string, personTmdbId: number): Promise<void> {
     await this.follows.remove(userId, personTmdbId);
   }
@@ -65,18 +77,27 @@ export class PersonFollowService {
   async listFollowed(userId: string, page: PageRequest): Promise<Page<FollowedPerson>> {
     const { items, total } = await this.follows.findPage(userId, page);
     const tmdbIds = items.map((person) => person.tmdbId);
-    const [totals, candidates] = await Promise.all([
-      this.library.findTotals(userId, tmdbIds),
+    const [summaries, candidates] = await Promise.all([
+      this.library.findSummaries(userId, tmdbIds),
       this.library.findUpcomingCandidates(userId, this.today(), tmdbIds),
     ]);
     const nextUpcoming = nextUpcomingByPerson(candidates, tmdbIds);
     return {
       total,
-      items: items.map((person) => ({
-        ...person,
-        progress: totals.get(person.tmdbId) ?? EMPTY_TOTALS,
-        nextUpcoming: nextUpcoming.get(person.tmdbId) ?? null,
-      })),
+      items: items.map((person) => {
+        const summary = summaries.get(person.tmdbId);
+        const main = mainGroupTotalsOf(summary?.groups ?? [], person.knownForDepartment);
+        return {
+          ...person,
+          progress: summary?.totals ?? EMPTY_TOTALS,
+          mainGroup: main?.group ?? null,
+          mainGroupProgress:
+            main === null
+              ? null
+              : { seen: main.seen, total: main.total, inCatalog: main.inCatalog },
+          nextUpcoming: nextUpcoming.get(person.tmdbId) ?? null,
+        };
+      }),
     };
   }
 

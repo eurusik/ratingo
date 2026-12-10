@@ -146,6 +146,39 @@ External APIs sometimes return 0 for watchers during outages. The module detects
 preserveTotalWatchers(value); // 0 → keeps existing, >0 → updates
 ```
 
+### Full Cast and Crew
+
+`media_item_credits` keeps the whole TMDB cast and crew of a title, one row per TMDB credit. `media_items.credits` keeps its short shape (ten actors, directors, writers, creators) for the title page and the other readers.
+
+| Column                                  | Meaning                                                                                                |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `media_item_id`                         | The title, `ON DELETE CASCADE`                                                                         |
+| `kind`                                  | `cast` or `crew` (`MEDIA_CREDIT_KIND`)                                                                 |
+| `position`                              | Order in the TMDB answer: cast sorted by billing order, crew as TMDB lists it with show creators first |
+| `person_tmdb_id`                        | TMDB person id; the `people` row is joined on it                                                       |
+| `name`, `original_name`, `profile_path` | As TMDB gave them with the title; served only when `people` has no row                                 |
+| `characters`                            | Cast only: the character, or for a show every role, most episodes first                                |
+| `billing_order`                         | Cast only: TMDB `order`                                                                                |
+| `episode_count`                         | Shows only: `total_episode_count` of a cast member, `episode_count` of a crew job                      |
+| `department`, `job`                     | Crew only, TMDB English text; codes are derived when read                                              |
+
+Primary key `(media_item_id, kind, position)`, which also serves every read. A movie gives one cast row per character entry and one crew row per job; a show gives one cast row per person (aggregate credits) and one crew row per person and job, plus a `Creator` row (department `Writing`) for each `created_by`.
+
+**Writes.** `MediaUpsertQuery` calls `IMediaCreditsRepository.replace` in the same transaction as the title upsert. Each kind is replaced on its own: a kind TMDB did not return, or returned empty, is `null` in `NormalizedMedia.fullCredits` and its stored rows stay (a partial answer never wipes credits); a kind equal to the stored rows is not written, so a re-sync of an unchanged title writes nothing. The `media_items` row lock of the upsert serializes two syncs of one title.
+
+**No backfill.** A title fills in at its next TMDB sync: within four hours for the trending lists, twice a day for shows someone tracks, daily for now-playing, new, upcoming and anticipated titles, and on an import or a manual refresh. The rest of the catalog is never re-synced on a schedule, so it keeps the short credits until someone refreshes it. Until a title has rows of a kind, the cast and crew endpoints and `castCount` fall back to the short credits of that kind.
+
+**Size.** About 240 bytes a row with the index. A movie has tens to a few hundred rows, a long show up to about 1 500 (Black Mirror: 562 cast, 948 crew); expect a few hundred MB for the whole catalog once it is synced.
+
+**Names.** Every person read (the cast and crew pages and the short credits of title details) takes `name` and the photo from the `people` table by TMDB id, so a title page and a person page show the same name; the TMDB name of the credit is used only when there is no `people` row. `originalName` is TMDB `original_name`, for search; it is null in the short-credit fallback.
+
+**Grouping** (pure functions in `domain/utils`, property-tested):
+
+- `groupMovieCast`: one entry per person (roles merged, `character` joined with `/`), sorted by billing order; `main` is the first 10, `other` the rest.
+- `groupShowCast`: `main` is everyone in at least half of the show episodes (`shows.total_episodes`, else the largest episode count), by billing order; `recurring` has 5 or more episodes, most first, then billing order; `guest` is the rest in the same order. When nobody is in half of the episodes (an anthology), `main` is the first 8 by billing order and `mainByBilling` is true. A cast with no episode counts at all (the short-credit fallback of a show not synced since) is all `main` by billing order, `mainByBilling` false.
+- `groupCrew`: every crew credit lands in exactly one place. `keyPeople` is one entry per person with their key jobs in the order `creator`, `director`, `screenplay`, `writer`, `novel`, `story`, `original_music_composer`, `director_of_photography`, `editor`, `production_design`, `costume_design`, `casting`, people ordered by their first key job, then episodes, then TMDB order. `producers` holds `producer` and `executive_producer` the same way. `otherDepartments` holds every other job by department (`directing`, `writing`, `production`, `camera`, `editing`, `art`, `costume_and_make_up`, `sound`, `visual_effects`, `lighting`, `crew`, then any other alphabetically), one entry per person with their jobs, most episodes first.
+- Jobs and departments are codes, the TMDB text in snake case (`creditCodeOf`: `Director of Photography` → `director_of_photography`, `Costume & Make-Up` → `costume_and_make_up`), so the storefront translates them without gendered English.
+
 ## Module Structure
 
 ```
@@ -310,6 +343,8 @@ import {
 | `GET`  | `/catalog/movies/new-on-digital` | Recent digital releases (`daysBack` param)    |
 | `GET`  | `/catalog/movies/upcoming`       | Upcoming movies, today..today+`days` (120)    |
 | `GET`  | `/catalog/movies/:slug`          | Full movie details with verdict               |
+| `GET`  | `/catalog/movies/:slug/cast`     | Full cast: `main` (first 10), `other`         |
+| `GET`  | `/catalog/movies/:slug/crew`     | Full crew: key people, producers, departments |
 
 ### Shows
 
@@ -322,6 +357,10 @@ import {
 | `GET`  | `/catalog/shows/calendar`                              | Episode calendar (`startDate`, `days`)                                                                                                            |
 | `GET`  | `/catalog/shows/:slug`                                 | Full show details with seasons                                                                                                                    |
 | `GET`  | `/catalog/shows/:slug/seasons/:seasonNumber/overviews` | Episode overviews of one season, each with `isUkrainian`; loaded when a viewer opens an episode, kept out of show details so the page stays small |
+| `GET`  | `/catalog/shows/:slug/cast`                            | Full cast: `main`, `recurring`, `guest`, `mainByBilling` for an anthology                                                                         |
+| `GET`  | `/catalog/shows/:slug/crew`                            | Full crew: key people, producers, departments, with episode counts per job                                                                        |
+
+The cast and crew endpoints use the slug and 404 rules of title details (ready, not deleted, `MOVIE_NOT_FOUND` / `SHOW_NOT_FOUND`), carry no user state and send `Cache-Control: public, max-age=60, stale-while-revalidate=300` on 200. They return everything in one response, with `castCount` and `crewCount` (distinct people), because the page searches it on the client. A person is `{ tmdbId, slug, name, originalName, profilePath }` (the TMDB path; the client builds the sized URL) plus `character` and `episodeCount` (cast) or `jobs: [{ code, episodeCount }]` (crew); `episodeCount` is null for movies. Title details add `castCount`. Measured on the local catalog (raw / gzip): Friends cast 129 / 40 KB, Game of Thrones cast 113 / 36 KB, Black Mirror crew 161 / 31 KB, Inception crew 129 / 24 KB, Dune cast 8 / 3 KB. The API does not compress; Railway's edge gzips responses on the public domains, while server-side calls over `API_INTERNAL_URL` arrive uncompressed.
 
 ### Release calendar
 

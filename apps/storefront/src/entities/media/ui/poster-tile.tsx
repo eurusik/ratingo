@@ -35,7 +35,7 @@ export function PosterTile({
         href={mediaRoute(media.type, media.slug)}
         aria-labelledby={titleId}
         aria-describedby={media.score === undefined ? undefined : scoreId}
-        className="flex flex-col gap-1.5 rounded-xl text-foreground no-underline transition-opacity outline-none hover:opacity-85 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus active:opacity-70 md:gap-2"
+        className="flex flex-col gap-1.5 rounded-xl text-foreground no-underline transition-opacity outline-none hover:opacity-85 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-focus active:opacity-70 md:gap-2"
       >
         <span {...SHARED_ART_SOURCE} className="relative block">
           <MediaPoster

@@ -5,7 +5,7 @@ import { pluralize } from '@ratingo/web-core/lib';
 import { mediaReviewsRoute } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { formatCompactCount } from '@/shared/lib';
-import { ForwardLink } from '@/shared/ui';
+import { SectionAllLink, SectionFooterLink } from '@/shared/ui';
 import type { ReviewPage } from '@/shared/api';
 import type { CommunityScore, ReviewedMedia } from '../model/reviewed-media';
 import { TOP_REVIEWS_SHOWN } from '../model/review-queries';
@@ -44,27 +44,20 @@ export function MediaReviews({ media, community, initialPage }: MediaReviewsProp
           total={total}
           trailing={
             hasMore ? (
-              <ForwardLink
-                href={allHref}
-                aria-label={dict.reviews.allLabel}
-                className="inline-flex min-h-tap items-center px-1 text-[15px] font-semibold text-accent no-underline md:hidden"
-              >
+              <SectionAllLink href={allHref} label={dict.reviews.allLabel}>
                 {dict.reviews.all}
-              </ForwardLink>
+              </SectionAllLink>
             ) : null
           }
         />
       }
       footer={
         hasMore ? (
-          <ForwardLink
-            href={allHref}
-            className="flex min-h-12 items-center justify-center self-stretch rounded-full border border-separator px-5 text-[15px] font-semibold text-foreground no-underline md:self-start"
-          >
+          <SectionFooterLink href={allHref}>
             {interpolate(pluralize(total, dict.reviews.allCount, locale), {
               count: formatCompactCount(locale, total),
             })}
-          </ForwardLink>
+          </SectionFooterLink>
         ) : null
       }
     />

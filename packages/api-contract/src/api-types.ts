@@ -144,6 +144,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/catalog/movies/{slug}/cast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Full cast of a movie
+         * @description Every cast member in one response, grouped into main (first ten by billing) and other. Public and identical for every viewer.
+         */
+        get: operations["CatalogMoviesController_getMovieCast"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/movies/{slug}/crew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Full crew of a movie
+         * @description Every crew member in one response: key people, producers, then other departments. Jobs and departments are stable codes. Public and identical for every viewer.
+         */
+        get: operations["CatalogMoviesController_getMovieCrew"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/catalog/calendar": {
         parameters: {
             query?: never;
@@ -296,6 +336,46 @@ export interface paths {
          * @description Returns the stored overview of each episode in the season, loaded when a viewer opens an episode.
          */
         get: operations["CatalogShowsController_getSeasonOverviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/shows/{slug}/cast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Full cast of a show
+         * @description Every cast member in one response: main (in at least half of the episodes, or the first eight by billing for an anthology), recurring (5+ episodes) and guest. Public and identical for every viewer.
+         */
+        get: operations["CatalogShowsController_getShowCast"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/shows/{slug}/crew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Full crew of a show
+         * @description Every crew member in one response: key people, producers, then other departments, with episode counts per job. Jobs and departments are stable codes. Public and identical for every viewer.
+         */
+        get: operations["CatalogShowsController_getShowCrew"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1736,7 +1816,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Follow settings of one followed person (auth: Bearer) */
+        get: operations["MePeopleController_followSettings"];
         /** Follow a person or change which roles notify (auth: Bearer) */
         put: operations["MePeopleController_follow"];
         post?: never;
@@ -1756,6 +1837,23 @@ export interface paths {
         };
         /** New work of followed people, one entry per title, newest first (auth: Bearer) */
         get: operations["MePeopleEventsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/titles/{mediaItemId}/known-people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** People of a title who are also in titles of the viewer library (auth: Bearer) */
+        get: operations["MeKnownPeopleController_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3321,6 +3419,11 @@ export interface components {
             /** @description Primary trailer (first UK or EN trailer) */
             primaryTrailer?: components["schemas"]["VideoDto"] | null;
             credits?: components["schemas"]["CreditsDto"] | null;
+            /**
+             * @description People in the full cast; the short credits count until the title has full credits
+             * @example 87
+             */
+            castCount: number;
             /** @description Where to watch - UA primary with US fallback */
             availability?: components["schemas"]["AvailabilityDto"] | null;
             /** @example 120 */
@@ -3347,6 +3450,119 @@ export interface components {
             releaseStatus?: "upcoming" | "in_theaters" | "streaming" | "new_on_streaming" | null;
             /** @description Computed verdict for movie details page. Clients use messageKey for i18n lookup. */
             verdict?: components["schemas"]["MovieVerdictDto"] | null;
+        };
+        CastPersonDto: {
+            /** @example 137427 */
+            tmdbId: number;
+            /**
+             * @description Slug of the person page, from name
+             * @example deni-vilnev
+             */
+            slug: string;
+            /**
+             * @description Name as on the person page
+             * @example Дені Вільнев
+             */
+            name: string;
+            /**
+             * @description Name in the original language, for search
+             * @example Denis Villeneuve
+             */
+            originalName: string | null;
+            /**
+             * @description TMDB profile image path; the client picks the size
+             * @example /lZ7VNvvSb8vPt9Ozs2Uh4Rq3Gac.jpg
+             */
+            profilePath: string | null;
+            /**
+             * @description Character names from TMDB, several joined with " / "
+             * @example Paul Atreides
+             */
+            character: string | null;
+            /**
+             * @description Episodes the person appears in; null for movies
+             * @example 62
+             */
+            episodeCount: number | null;
+        };
+        MovieCastResponseDto: {
+            /**
+             * @description People in the cast
+             * @example 87
+             */
+            castCount: number;
+            /**
+             * @description People in the crew
+             * @example 312
+             */
+            crewCount: number;
+            /** @description First ten by billing order */
+            main: components["schemas"]["CastPersonDto"][];
+            /** @description Everyone else by billing order */
+            other: components["schemas"]["CastPersonDto"][];
+        };
+        CrewJobDto: {
+            /**
+             * @description Stable job code: the TMDB job in snake case (director, screenplay, writer, novel, story, original_music_composer, director_of_photography, editor, production_design, costume_design, casting, producer, executive_producer, creator, and any other TMDB job)
+             * @example director_of_photography
+             */
+            code: string;
+            /**
+             * @description Episodes with this job; null for movies
+             * @example 13
+             */
+            episodeCount: number | null;
+        };
+        CrewPersonDto: {
+            /** @example 137427 */
+            tmdbId: number;
+            /**
+             * @description Slug of the person page, from name
+             * @example deni-vilnev
+             */
+            slug: string;
+            /**
+             * @description Name as on the person page
+             * @example Дені Вільнев
+             */
+            name: string;
+            /**
+             * @description Name in the original language, for search
+             * @example Denis Villeneuve
+             */
+            originalName: string | null;
+            /**
+             * @description TMDB profile image path; the client picks the size
+             * @example /lZ7VNvvSb8vPt9Ozs2Uh4Rq3Gac.jpg
+             */
+            profilePath: string | null;
+            jobs: components["schemas"]["CrewJobDto"][];
+        };
+        CrewDepartmentDto: {
+            /**
+             * @description Stable department code: the TMDB department in snake case (directing, writing, production, camera, editing, art, costume_and_make_up, sound, visual_effects, lighting, crew)
+             * @example camera
+             */
+            department: string;
+            people: components["schemas"]["CrewPersonDto"][];
+        };
+        CrewResponseDto: {
+            /**
+             * @description People in the cast
+             * @example 87
+             */
+            castCount: number;
+            /**
+             * @description People in the crew
+             * @example 312
+             */
+            crewCount: number;
+            /** @description One row per person with their key jobs in the order creator, director, screenplay, writer, novel, story, original_music_composer, director_of_photography, editor, production_design, costume_design, casting */
+            keyPeople: components["schemas"]["CrewPersonDto"][];
+            /** @description Producers and executive producers */
+            producers: components["schemas"]["CrewPersonDto"][];
+            /** @description Every other job, by department */
+            otherDepartments: components["schemas"]["CrewDepartmentDto"][];
         };
         CalendarEpisodeDto: {
             /** @example 0b6f2c1e-5d8a-4f3b-9c2e-7a1d4e6f8b90 */
@@ -3669,6 +3885,11 @@ export interface components {
             /** @description Primary trailer (first UK or EN trailer) */
             primaryTrailer?: components["schemas"]["VideoDto"] | null;
             credits?: components["schemas"]["CreditsDto"] | null;
+            /**
+             * @description People in the full cast; the short credits count until the title has full credits
+             * @example 87
+             */
+            castCount: number;
             /** @description Where to watch - UA primary with US fallback */
             availability?: components["schemas"]["AvailabilityDto"] | null;
             /**
@@ -3718,6 +3939,29 @@ export interface components {
              * @example true
              */
             isUkrainian: boolean;
+        };
+        ShowCastResponseDto: {
+            /**
+             * @description People in the cast
+             * @example 87
+             */
+            castCount: number;
+            /**
+             * @description People in the crew
+             * @example 312
+             */
+            crewCount: number;
+            /**
+             * @description True when nobody is in half of the episodes (an anthology), so main is the first eight by billing order
+             * @example false
+             */
+            mainByBilling: boolean;
+            /** @description In at least half of the episodes, by billing order */
+            main: components["schemas"]["CastPersonDto"][];
+            /** @description At least five episodes, most episodes first */
+            recurring: components["schemas"]["CastPersonDto"][];
+            /** @description Everyone else, most episodes first */
+            guest: components["schemas"]["CastPersonDto"][];
         };
         SyncRequestResponseDto: {
             /** @description Whether a sync job was queued */
@@ -4273,6 +4517,11 @@ export interface components {
             slug: string;
             poster: components["schemas"]["ImageDto"] | null;
         };
+        /**
+         * @description Credit groups this person has on the title, limited to the roles the user follows them for. Can be empty: the event stored no credit groups (the column is nullable) or none of them is a role the user follows, so show the person without a role label
+         * @enum {string}
+         */
+        NotificationPersonGroup: "acting" | "directing" | "writing" | "creator";
         NotificationPersonDto: {
             /** @example 17419 */
             tmdbId: number;
@@ -4281,6 +4530,13 @@ export interface components {
             /** @example bryan-cranston */
             slug: string;
             profile: components["schemas"]["ImageDto"] | null;
+            /**
+             * @description Credit groups this person has on the title, limited to the roles the user follows them for. Can be empty: the event stored no credit groups (the column is nullable) or none of them is a role the user follows, so show the person without a role label
+             * @example [
+             *       "acting"
+             *     ]
+             */
+            groups: components["schemas"]["NotificationPersonGroup"][];
         };
         NotificationItemDto: {
             /** @example uuid-123 */
@@ -5747,10 +6003,34 @@ export interface components {
              */
             source?: string;
         };
+        /**
+         * @description Where the biography text comes from; wikipedia text is CC BY-SA and must be shown with attribution and a link to biographySourceUrl. Null when there is no biography
+         * @enum {string}
+         */
+        PersonBiographySource: "tmdb" | "wikipedia";
         /** @enum {string} */
         PersonCreditMediaType: "movie" | "show";
         /** @enum {string} */
         PersonCreditGroup: "acting" | "directing" | "writing" | "creator";
+        PersonMediaStatsDto: {
+            /**
+             * @description Ratingo quality score (0-100); null when not calculated yet
+             * @example 88.5
+             */
+            qualityScore: number | null;
+        };
+        PersonExternalRatingsDto: {
+            /**
+             * @description IMDb rating (0-10); null when unknown, never 0
+             * @example 8.8
+             */
+            imdb: number | null;
+            /**
+             * @description Rotten Tomatoes critics score (Tomatometer, 0-100); null when unknown, never 0
+             * @example 79
+             */
+            rottenTomatoes: number | null;
+        };
         PersonLinkedMediaDto: {
             /**
              * Format: uuid
@@ -5759,7 +6039,8 @@ export interface components {
             id: string;
             /** @example fight-club */
             slug: string;
-            stats: components["schemas"]["RatingoStatsDto"];
+            stats: components["schemas"]["PersonMediaStatsDto"];
+            externalRatings: components["schemas"]["PersonExternalRatingsDto"];
         };
         PersonCreditDto: {
             mediaType: components["schemas"]["PersonCreditMediaType"];
@@ -5837,6 +6118,17 @@ export interface components {
              */
             biographyLanguage: string | null;
             /**
+             * @description Where the biography text comes from; wikipedia text is CC BY-SA and must be shown with attribution and a link to biographySourceUrl. Null when there is no biography
+             * @example wikipedia
+             */
+            biographySource: components["schemas"]["PersonBiographySource"] | null;
+            /**
+             * Format: uri
+             * @description Article the biography was taken from; set only when biographySource is wikipedia
+             * @example https://uk.wikipedia.org/wiki/%D0%9F%D1%96%D1%80%D1%81_%D0%91%D1%80%D0%BE%D1%81%D0%BD%D0%B0%D0%BD
+             */
+            biographySourceUrl: string | null;
+            /**
              * Format: date
              * @example 1963-12-18
              */
@@ -5869,6 +6161,11 @@ export interface components {
             data: components["schemas"]["PersonCreditDto"][];
             meta: components["schemas"]["OffsetPaginationMetaDto"];
         };
+        PersonEventFeedMediaDto: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+        };
         UpcomingTitleSummaryDto: {
             /** @enum {string} */
             mediaType: "movie" | "show";
@@ -5881,8 +6178,8 @@ export interface components {
              * @example 2027-05-21
              */
             releaseDate: string | null;
-            /** @description Slug when the title is in our catalog */
-            slug: string | null;
+            /** @description Set when the title is a ready catalog title */
+            media: components["schemas"]["PersonEventFeedMediaDto"] | null;
         };
         FollowedPersonProgressDto: {
             /** @example 4 */
@@ -5905,7 +6202,12 @@ export interface components {
             followedAt: string;
             notifyGroups: ("acting" | "directing" | "writing" | "creator")[] | null;
             nextUpcoming: components["schemas"]["UpcomingTitleSummaryDto"] | null;
+            /** @description Over all stored credits of the person, whatever the role */
             progress: components["schemas"]["FollowedPersonProgressDto"];
+            /** @description Main role: the known-for department group, else the largest group; null when the person has no credits */
+            mainGroup: components["schemas"]["PersonCreditGroup"] | null;
+            /** @description Same rules as the person progress card, for mainGroup only */
+            mainGroupProgress: components["schemas"]["FollowedPersonProgressDto"] | null;
         };
         PaginatedFollowedPeopleResponseDto: {
             data: components["schemas"]["FollowedPersonDto"][];
@@ -5941,8 +6243,8 @@ export interface components {
              * @example 2027-05-21
              */
             releaseDate: string | null;
-            /** @description Slug when the title is in our catalog */
-            slug: string | null;
+            /** @description Set when the title is a ready catalog title */
+            media: components["schemas"]["PersonEventFeedMediaDto"] | null;
             people: components["schemas"]["UpcomingPersonDto"][];
         };
         PaginatedUpcomingTitlesResponseDto: {
@@ -5978,6 +6280,17 @@ export interface components {
             groups: components["schemas"]["PersonGroupProgressDto"][];
             nextToWatch: components["schemas"]["NextToWatchDto"] | null;
         };
+        PersonFollowDto: {
+            /** @example 6193 */
+            tmdbId: number;
+            /**
+             * Format: date-time
+             * @example 2026-12-01T10:00:00.000Z
+             */
+            followedAt: string;
+            /** @description Roles that notify; null means all roles */
+            notifyGroups: ("acting" | "directing" | "writing" | "creator")[] | null;
+        };
         FollowPersonRequestDto: {
             /** @description Roles to be notified about. Null means all roles. Omitted keeps the roles of an existing follow and means all roles for a new one */
             notifyGroups?: ("acting" | "directing" | "writing" | "creator")[] | null;
@@ -5990,11 +6303,6 @@ export interface components {
         UnfollowPersonResponseDto: {
             /** @example false */
             isFollowing: boolean;
-        };
-        PersonEventFeedMediaDto: {
-            /** Format: uuid */
-            id: string;
-            slug: string;
         };
         PersonEventFeedPersonDto: {
             /** @example 6193 */
@@ -6042,6 +6350,32 @@ export interface components {
         PersonEventFeedResponseDto: {
             data: components["schemas"]["PersonEventFeedItemDto"][];
             meta: components["schemas"]["OffsetPaginationMetaDto"];
+        };
+        KnownTitleDto: {
+            /** @enum {string} */
+            type: "movie" | "show";
+            /** @example dyuna */
+            slug: string;
+            /** @example Дюна */
+            title: string;
+            /**
+             * @description TMDB poster path
+             * @example /d5NXSklXo0qyIYkgV94XAgMIckC.jpg
+             */
+            posterPath: string;
+        };
+        KnownPersonDto: {
+            /** @example 1190668 */
+            tmdbId: number;
+            /** @description The person is in the cast of this title */
+            inCast: boolean;
+            /** @description The person is in the crew of this title */
+            inCrew: boolean;
+            /** @description One or two titles from the library, most recent first */
+            titles: components["schemas"]["KnownTitleDto"][];
+        };
+        KnownPeopleResponseDto: {
+            people: components["schemas"]["KnownPersonDto"][];
         };
         HeroShowProgressDto: {
             /** @example 5 */
@@ -7545,6 +7879,106 @@ export interface operations {
             };
         };
     };
+    CatalogMoviesController_getMovieCast: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["MovieCastResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Movie not found, not ready or deleted */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    CatalogMoviesController_getMovieCrew: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["CrewResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Movie not found, not ready or deleted */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     CatalogCalendarController_getCalendar: {
         parameters: {
             query?: {
@@ -7967,6 +8401,106 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    CatalogShowsController_getShowCast: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ShowCastResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Show not found, not ready or deleted */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    CatalogShowsController_getShowCrew: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["CrewResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Show not found, not ready or deleted */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Internal server error */
             500: {
@@ -12873,6 +13407,66 @@ export interface operations {
             };
         };
     };
+    MePeopleController_followSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description TMDB person id */
+                tmdbId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["PersonFollowDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unknown person or not followed */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     MePeopleController_follow: {
         parameters: {
             query?: never;
@@ -13044,6 +13638,66 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MeKnownPeopleController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Media item id of the title */
+                mediaItemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["KnownPeopleResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Title not found, deleted or not ready */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Internal server error */
             500: {

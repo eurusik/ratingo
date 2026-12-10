@@ -9,7 +9,7 @@ import { PERSON_CREDITS_SORT } from '@/modules/people/domain/constants/person-pa
 import { type PersonCreditsFilter } from '@/modules/people/domain/types/person-read.types';
 
 import { buildPersonCreditsConditions } from './person-credits-conditions.builder';
-import { buildPersonCreditsOrder } from './person-credits-order.builder';
+import { buildOrderForCreditViews } from './person-credits-order.builder';
 import { upcomingCreditCondition } from './upcoming-credit.condition';
 
 const dialect = new PgDialect();
@@ -17,7 +17,7 @@ const TODAY = '2026-12-09';
 
 const render = (sql: SQL) => dialect.sqlToQuery(sql);
 const renderOrder = (sort: (typeof PERSON_CREDITS_SORT)[keyof typeof PERSON_CREDITS_SORT]) =>
-  buildPersonCreditsOrder(sort).map((part) => render(part).sql);
+  buildOrderForCreditViews(sort).map((part) => render(part).sql);
 
 const filter = (overrides: Partial<PersonCreditsFilter> = {}): PersonCreditsFilter => ({
   group: CREDIT_GROUP.ACTING,
@@ -77,15 +77,22 @@ describe('upcomingCreditCondition', () => {
   });
 });
 
-describe('buildPersonCreditsOrder', () => {
+describe('buildOrderForCreditViews', () => {
   it.each([
-    [PERSON_CREDITS_SORT.NEWEST, '"person_credits"."release_date" desc'],
-    [PERSON_CREDITS_SORT.OLDEST, '"person_credits"."release_date" asc'],
-    [PERSON_CREDITS_SORT.TOP, '"person_credits"."vote_count" DESC NULLS LAST'],
+    [PERSON_CREDITS_SORT.NEWEST, ['"person_credits"."release_date" desc']],
+    [PERSON_CREDITS_SORT.OLDEST, ['"person_credits"."release_date" asc']],
+    [
+      PERSON_CREDITS_SORT.TOP,
+      [
+        '("media_items"."id" IS NULL)',
+        '"media_stats"."quality_score" DESC NULLS LAST',
+        '"person_credits"."vote_count" DESC NULLS LAST',
+      ],
+    ],
   ])('puts undated last, then %s, and ends with the id', (sort, primary) => {
     expect(renderOrder(sort)).toEqual([
       '("person_credits"."release_date" IS NULL)',
-      primary,
+      ...primary,
       '"person_credits"."id" asc',
     ]);
   });

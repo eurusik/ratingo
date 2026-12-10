@@ -3,6 +3,8 @@ import { type CreditGroup } from '@/modules/people/domain/constants/credit-group
 import { type Person } from '@/modules/people/domain/entities/person';
 import { type PersonCredit } from '@/modules/people/domain/entities/person-credit';
 
+import { biographySourceOf } from './biography-source.mapper';
+
 type PersonRow = typeof schema.people.$inferSelect;
 type PersonCreditRow = typeof schema.personCredits.$inferSelect;
 type PersonCreditInsert = typeof schema.personCredits.$inferInsert;
@@ -18,6 +20,8 @@ export function toPerson(row: PersonRow): Person {
     knownForDepartment: row.knownForDepartment,
     biography: row.biography,
     biographyLanguage: row.biographyLanguage,
+    biographySource: biographySourceOf(row.biographySource),
+    biographySourceUrl: row.biographySourceUrl,
     birthday: row.birthday,
     deathday: row.deathday,
     placeOfBirth: row.placeOfBirth,

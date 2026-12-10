@@ -15,7 +15,7 @@ export interface AnalyticsEvents {
   search: { results_count: number; filter: string };
   search_no_results: { search_term: string; filter: string };
   open_title: {
-    origin: 'search' | HomeBlock;
+    origin: 'search' | 'person' | HomeBlock;
     media_type: AnalyticsMediaType;
     in_catalog: boolean;
     position?: number;
@@ -45,6 +45,7 @@ export interface AnalyticsEvents {
   };
   review_interaction: { action: 'vote' | 'reply' | 'report' | 'delete' };
   episode_mark: { action: string; origin: 'sheet' | 'calendar' | 'library' };
+  follow_person: { action: 'follow' | 'unfollow' | 'restore' | 'roles' };
   episode_reminder: { enabled: boolean };
   release_reminder: { enabled: boolean };
   premiere_reminder: { enabled: boolean };

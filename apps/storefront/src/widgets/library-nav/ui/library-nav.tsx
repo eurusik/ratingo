@@ -5,15 +5,14 @@ import { cn } from '@ratingo/web-core/lib';
 import {
   MAIN_LIBRARY_LISTS,
   libraryListRoute,
-  listCount,
   showLibraryListOnPlainClick,
-  useLibraryCounts,
   type MainLibraryList,
 } from '@/entities/library';
 import { useUnreadNotificationCount } from '@/entities/notification';
 import { NOTIFICATIONS_ROUTE } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { PAGE_TITLE, SideNavItem } from '@/shared/ui';
+import { useMainListCount } from '../model/list-counts';
 
 type NavTarget = MainLibraryList | 'notifications';
 
@@ -25,9 +24,8 @@ function Count({ value }: { value: number | undefined }) {
 
 export function LibraryNav({ current }: { current: NavTarget }) {
   const { dict } = useTranslation();
-  const counts = useLibraryCounts();
+  const countOf = useMainListCount();
   const unreadCount = useUnreadNotificationCount();
-  const countOf = (list: MainLibraryList) => (counts ? listCount(counts, list) : undefined);
 
   return (
     <nav aria-label={dict.my.listsLabel} className="flex w-55 shrink-0 flex-col gap-1">

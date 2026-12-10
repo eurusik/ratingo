@@ -15,18 +15,15 @@ import { buildCredit, buildPerson, InMemoryPersonReadRepository } from './_fakes
 const NOW = new Date('2026-12-09T12:00:00.000Z');
 const PEOPLE_BASE = '/api/people';
 const BRAD = 287;
+const BROSNAN = 517;
+const BROSNAN_ARTICLE_URL =
+  'https://uk.wikipedia.org/wiki/%D0%9F%D1%96%D1%80%D1%81_%D0%91%D1%80%D0%BE%D1%81%D0%BD%D0%B0%D0%BD';
 const STUB = 950;
 const AGREEMENT = 960;
 
-const EMPTY_STATS = {
-  ratingoScore: null,
-  qualityScore: null,
-  popularityScore: null,
-  liveWatchers: null,
-  totalWatchers: null,
-  communityAverageRating: null,
-  communityRatingCount: null,
-};
+const EMPTY_STATS = { qualityScore: null };
+
+const NO_EXTERNAL_RATINGS = { imdb: null, rottenTomatoes: null };
 
 const refreshForView = jest.fn(async (person: unknown) => person);
 
@@ -107,15 +104,8 @@ describe('People read API (E2E)', () => {
       media: {
         id: '11111111-1111-4111-8111-111111111111',
         slug: 'linked-movie',
-        stats: {
-          ratingoScore: 80,
-          qualityScore: 70,
-          popularityScore: 60,
-          liveWatchers: 2,
-          totalWatchers: 30,
-          communityAverageRating: null,
-          communityRatingCount: null,
-        },
+        stats: { qualityScore: 70 },
+        externalRatings: { imdb: 8.8, rottenTomatoes: 79 },
       },
     });
     repository.seedLinkedTitle(MediaType.SHOW, 3, {
@@ -123,15 +113,17 @@ describe('People read API (E2E)', () => {
       media: {
         id: '22222222-2222-4222-8222-222222222222',
         slug: 'linked-show',
-        stats: {
-          ratingoScore: null,
-          qualityScore: null,
-          popularityScore: null,
-          liveWatchers: null,
-          totalWatchers: null,
-          communityAverageRating: null,
-          communityRatingCount: null,
-        },
+        stats: { qualityScore: 50 },
+        externalRatings: NO_EXTERNAL_RATINGS,
+      },
+    });
+    repository.seedLinkedTitle(MediaType.MOVIE, 8, {
+      status: 'Released',
+      media: {
+        id: 'm-8',
+        slug: 'same-day-a',
+        stats: EMPTY_STATS,
+        externalRatings: NO_EXTERNAL_RATINGS,
       },
     });
 
@@ -168,11 +160,21 @@ describe('People read API (E2E)', () => {
     ]);
     repository.seedLinkedTitle(MediaType.MOVIE, 25, {
       status: 'In Production',
-      media: { id: 'm-25', slug: 'pre-release', stats: EMPTY_STATS },
+      media: {
+        id: 'm-25',
+        slug: 'pre-release',
+        stats: EMPTY_STATS,
+        externalRatings: NO_EXTERNAL_RATINGS,
+      },
     });
     repository.seedLinkedTitle(MediaType.MOVIE, 26, {
       status: 'Released',
-      media: { id: 'm-26', slug: 'released', stats: EMPTY_STATS },
+      media: {
+        id: 'm-26',
+        slug: 'released',
+        stats: EMPTY_STATS,
+        externalRatings: NO_EXTERNAL_RATINGS,
+      },
     });
     repository.seedPerson(
       buildPerson({ id: 'adult', tmdbId: 900, name: 'Adult Person', isAdult: true }),
@@ -180,6 +182,18 @@ describe('People read API (E2E)', () => {
     );
     repository.seedPerson(
       buildPerson({ id: 'cyrillic', tmdbId: 800, name: 'Іван Франко', biography: null }),
+      [],
+    );
+    repository.seedPerson(
+      buildPerson({
+        id: 'brosnan',
+        tmdbId: BROSNAN,
+        name: 'Pierce Brosnan',
+        biography: 'Пірс Броснан — ірландський актор та продюсер.',
+        biographyLanguage: 'uk',
+        biographySource: 'wikipedia',
+        biographySourceUrl: BROSNAN_ARTICLE_URL,
+      }),
       [],
     );
   });
@@ -202,6 +216,8 @@ describe('People read API (E2E)', () => {
         name: 'Brad Pitt',
         biography: 'Біографія',
         biographyLanguage: 'uk',
+        biographySource: 'tmdb',
+        biographySourceUrl: null,
         birthday: '1963-12-18',
         deathday: null,
         placeOfBirth: 'Shawnee, Oklahoma, USA',
@@ -218,6 +234,18 @@ describe('People read API (E2E)', () => {
       expect(res.body.data.slug).toBe('ivan-franko');
       expect(res.body.data.biography).toBeNull();
       expect(res.body.data.biographyLanguage).toBeNull();
+      expect(res.body.data.biographySource).toBeNull();
+      expect(res.body.data.biographySourceUrl).toBeNull();
+    });
+
+    it('names Ukrainian Wikipedia and links the article of a Wikipedia bio', async () => {
+      const res = await get(`/${BROSNAN}`).expect(200);
+
+      expect(res.body.data).toMatchObject({
+        biographyLanguage: 'uk',
+        biographySource: 'wikipedia',
+        biographySourceUrl: BROSNAN_ARTICLE_URL,
+      });
     });
 
     it('lists groups with their counts', async () => {
@@ -283,7 +311,8 @@ describe('People read API (E2E)', () => {
       expect(byTitle['Linked movie'].media).toEqual({
         id: '11111111-1111-4111-8111-111111111111',
         slug: 'linked-movie',
-        stats: expect.objectContaining({ ratingoScore: 80, totalWatchers: 30 }),
+        stats: { qualityScore: 70 },
+        externalRatings: { imdb: 8.8, rottenTomatoes: 79 },
       });
       expect(byTitle['Linked movie'].status).toBe('Released');
       expect(byTitle['Linked show'].status).toBe('Returning Series');
@@ -517,13 +546,14 @@ describe('People read API (E2E)', () => {
       ]);
     });
 
-    it('sorts by votes with undated credits last', async () => {
+    it('sorts catalog titles by quality score, then the rest by votes, undated credits last', async () => {
       const data = await creditsOf('sort=top');
 
-      expect(titles(data.data).slice(0, 4)).toEqual([
-        'Unlinked movie',
+      expect(titles(data.data).slice(0, 5)).toEqual([
         'Linked movie',
         'Linked show',
+        'Same day A',
+        'Unlinked movie',
         'Old movie',
       ]);
       expect(titles(data.data).slice(-2)).toEqual(['Undated baseline', 'Undated new']);

@@ -2,12 +2,43 @@ import { ApiProperty } from '@nestjs/swagger';
 
 import { ImageDto } from '@/common/dtos/image.dto';
 import { OffsetPaginationMetaDto } from '@/common/dtos/pagination.dto';
-import { RatingoStatsDto } from '@/common/dtos/ratingo-stats.dto';
 import { MediaType } from '@/common/enums/media-type.enum';
+import {
+  BIOGRAPHY_SOURCE_VALUES,
+  type BiographySource,
+} from '@/modules/people/domain/constants/biography.constants';
 import {
   CREDIT_GROUP_VALUES,
   type CreditGroup,
 } from '@/modules/people/domain/constants/credit-group';
+
+export class PersonMediaStatsDto {
+  @ApiProperty({
+    type: Number,
+    example: 88.5,
+    nullable: true,
+    description: 'Ratingo quality score (0-100); null when not calculated yet',
+  })
+  qualityScore: number | null;
+}
+
+export class PersonExternalRatingsDto {
+  @ApiProperty({
+    type: Number,
+    example: 8.8,
+    nullable: true,
+    description: 'IMDb rating (0-10); null when unknown, never 0',
+  })
+  imdb: number | null;
+
+  @ApiProperty({
+    type: Number,
+    example: 79,
+    nullable: true,
+    description: 'Rotten Tomatoes critics score (Tomatometer, 0-100); null when unknown, never 0',
+  })
+  rottenTomatoes: number | null;
+}
 
 export class PersonLinkedMediaDto {
   @ApiProperty({ format: 'uuid', description: 'Catalog media item id' })
@@ -16,8 +47,11 @@ export class PersonLinkedMediaDto {
   @ApiProperty({ example: 'fight-club' })
   slug: string;
 
-  @ApiProperty({ type: RatingoStatsDto })
-  stats: RatingoStatsDto;
+  @ApiProperty({ type: PersonMediaStatsDto })
+  stats: PersonMediaStatsDto;
+
+  @ApiProperty({ type: PersonExternalRatingsDto })
+  externalRatings: PersonExternalRatingsDto;
 }
 
 export class PersonCreditDto {
@@ -125,6 +159,26 @@ export class PersonProfileDto {
     description: 'Language of the biography text; null when there is no biography',
   })
   biographyLanguage: string | null;
+
+  @ApiProperty({
+    enum: BIOGRAPHY_SOURCE_VALUES,
+    enumName: 'PersonBiographySource',
+    nullable: true,
+    example: 'wikipedia',
+    description:
+      'Where the biography text comes from; wikipedia text is CC BY-SA and must be shown with attribution and a link to biographySourceUrl. Null when there is no biography',
+  })
+  biographySource: BiographySource | null;
+
+  @ApiProperty({
+    type: String,
+    format: 'uri',
+    nullable: true,
+    example:
+      'https://uk.wikipedia.org/wiki/%D0%9F%D1%96%D1%80%D1%81_%D0%91%D1%80%D0%BE%D1%81%D0%BD%D0%B0%D0%BD',
+    description: 'Article the biography was taken from; set only when biographySource is wikipedia',
+  })
+  biographySourceUrl: string | null;
 
   @ApiProperty({ type: String, format: 'date', example: '1963-12-18', nullable: true })
   birthday: string | null;

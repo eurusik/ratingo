@@ -30,20 +30,14 @@ import {
   type TmdbWatchProvider,
   type TmdbSeason,
   type TmdbSeasonDetailResponse,
+  type TmdbAggregateCrewMember,
 } from '../types/tmdb-api.types';
 import {
   normalizeOriginCountries,
   normalizeOriginalLanguage,
 } from '../utils/normalize-metadata.util';
 
-interface TmdbAggregateCrewMember {
-  id: number;
-  name: string;
-  department?: string;
-  profile_path: string | null;
-  total_episode_count?: number;
-  jobs?: Array<{ job: string; episode_count?: number }>;
-}
+import { extractFullCredits } from './tmdb-full-credits.mapper';
 
 // TMDB mapper constants
 const CAST_LIMIT = 10;
@@ -156,6 +150,7 @@ export class TmdbMapper {
 
       videos: this.extractVideos(data),
       credits: this.extractCredits(data, type),
+      fullCredits: extractFullCredits(data, type),
       watchProvidersRaw: this.extractProviders(data),
       alternativeTitles: this.extractAlternativeTitles(data, type, title, originalTitle),
 

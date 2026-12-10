@@ -2,6 +2,7 @@
 
 import { useParams } from 'next/navigation';
 import { Skeleton } from '@heroui/react';
+import { PosterGridSkeleton } from '@/entities/media';
 import { currentYear } from '@/shared/lib';
 import {
   browseCategoriesOfType,
@@ -11,7 +12,6 @@ import {
 } from '../model/browse-category';
 import { GENRE_SLUGS } from '../model/genres';
 import { yearPresets } from '../model/year-presets';
-import { BrowseGridSkeleton } from './browse-grid';
 import { BrowseLayout } from './browse-layout';
 
 const CHIP_WIDTHS = ['w-30', 'w-36', 'w-19', 'w-28', 'w-33'] as const;
@@ -114,7 +114,7 @@ export function BrowseSkeleton({ label }: { label: string }) {
             </div>
           }
           sort={<Skeleton className="h-5 w-40 shrink-0 rounded-full" />}
-          results={<BrowseGridSkeleton hasSidebar={isFilterable} />}
+          results={<PosterGridSkeleton hasSidebar={isFilterable} />}
         />
       </div>
     </div>

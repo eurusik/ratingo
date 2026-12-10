@@ -56,4 +56,13 @@ describe('ReturningImage', () => {
     expect(image).toHaveAttribute('srcset', 'https://image.tmdb.org/t/p/w154/poster.jpg 154w');
     expect(image).toHaveAttribute('sizes', '96px');
   });
+
+  it('does not remember one-off blob previews', async () => {
+    const preview = renderImage('blob:http://localhost/preview');
+    await act(async () => {
+      fireEvent.load(preview);
+    });
+
+    expect(renderImage('blob:http://localhost/preview')).toHaveAttribute('loading', 'lazy');
+  });
 });

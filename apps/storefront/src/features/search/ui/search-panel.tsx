@@ -12,6 +12,7 @@ import {
   listboxVariants,
 } from '@heroui/react';
 import { X } from 'lucide-react';
+import { ImportProgress } from '@/entities/media';
 import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
 import { SegmentedFilter } from '@/shared/ui';
 import { useCatalogSearch, type SearchFilter, type SearchResults } from '../model/catalog-search';
@@ -21,7 +22,6 @@ import { readPendingQuery } from '../model/search-dialog-state';
 import { usePopularTitles } from '../model/popular-titles';
 import { clearRecentTitles, forgetTitle, useRecentTitles } from '../model/recent-titles';
 import type { SearchTitle } from '../model/search-title';
-import { ImportProgress } from './import-progress';
 import { KeyboardHints } from './keyboard-hints';
 import { TitleRow } from './title-row';
 
@@ -166,6 +166,7 @@ export function SearchPanel({ renderActions, onClose }: SearchPanelProps) {
     return (
       <ImportProgress
         titleImport={titleImport}
+        backLabel={dict.search.backToSearch}
         onRetry={() => open(titleImport.title)}
         onBack={cancelImport}
       />

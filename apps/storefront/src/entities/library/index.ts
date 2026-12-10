@@ -1,4 +1,9 @@
-export { LIBRARY_COUNTS_KEY, LIBRARY_LISTS_KEY, LIBRARY_QUERY_KEY } from './model/library-keys';
+export {
+  LIBRARY_COUNTS_KEY,
+  LIBRARY_LISTS_KEY,
+  LIBRARY_QUERY_KEY,
+  knownPeopleKey,
+} from './model/library-keys';
 export { useLibraryCounts, useLibraryListsStore } from './model/library-counts';
 export {
   DEFAULT_LIBRARY_LIST,
@@ -10,6 +15,7 @@ export {
   listCount,
   type LibraryList,
   type MainLibraryList,
+  type MainTitleList,
 } from './model/library-lists';
 export {
   showLibraryList,

@@ -18,6 +18,11 @@ export type ReleaseKind = UpcomingMovie['releaseDateKind'];
 export type AnticipatedShow = components['schemas']['AnticipatedShowDto'];
 export type MovieDetails = components['schemas']['MovieResponseDto'];
 export type ShowDetails = components['schemas']['ShowResponseDto'];
+export type MovieCast = components['schemas']['MovieCastResponseDto'];
+export type ShowCast = components['schemas']['ShowCastResponseDto'];
+export type TitleCrew = components['schemas']['CrewResponseDto'];
+export type CastPerson = components['schemas']['CastPersonDto'];
+export type CrewPerson = components['schemas']['CrewPersonDto'];
 export type ShowSeason = components['schemas']['SeasonDto'];
 export type EpisodeOverview = components['schemas']['EpisodeOverviewDto'];
 export type MediaBadge = NonNullable<components['schemas']['CardMetaDto']['badgeKey']>;
@@ -157,6 +162,25 @@ export const catalogApi = {
 
   getShowBySlug(slug: string, cache?: CatalogCache): Promise<ShowDetails> {
     return apiGet<ShowDetails>(`catalog/shows/${encodeURIComponent(slug)}`, cacheOptions(cache));
+  },
+
+  getMovieCast(slug: string, cache?: CatalogCache): Promise<MovieCast> {
+    return apiGet<MovieCast>(
+      `catalog/movies/${encodeURIComponent(slug)}/cast`,
+      cacheOptions(cache),
+    );
+  },
+
+  getShowCast(slug: string, cache?: CatalogCache): Promise<ShowCast> {
+    return apiGet<ShowCast>(`catalog/shows/${encodeURIComponent(slug)}/cast`, cacheOptions(cache));
+  },
+
+  getCrew(type: MediaType, slug: string, cache?: CatalogCache): Promise<TitleCrew> {
+    const kind = type === 'movie' ? 'movies' : 'shows';
+    return apiGet<TitleCrew>(
+      `catalog/${kind}/${encodeURIComponent(slug)}/crew`,
+      cacheOptions(cache),
+    );
   },
 
   getSeasonOverviews(

@@ -68,11 +68,16 @@ describe('ShowDetailsQuery', () => {
       fetchForMediaItem: jest.fn().mockResolvedValue([]),
     };
 
+    const mockCreditsSummaryQuery = {
+      fetch: jest.fn().mockResolvedValue({ people: new Map(), castCount: 87 }),
+    };
+
     query = new ShowDetailsQuery(
       db as any,
       mockGenreQuery as any,
       mockWatchOffersQuery as any,
       mockRecentRatersQuery as any,
+      mockCreditsSummaryQuery as any,
     );
   };
 

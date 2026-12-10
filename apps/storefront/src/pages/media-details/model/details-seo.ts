@@ -1,5 +1,5 @@
 import type { MovieDetails, ShowDetails } from '@/shared/api';
-import { toCredits } from './credits';
+import { toCredits, type CreditName } from './credits';
 
 export type JsonLdData = Record<string, unknown>;
 
@@ -20,13 +20,15 @@ function aggregateRating(media: MovieDetails | ShowDetails): JsonLdData | undefi
   };
 }
 
-function people(names: string[]): JsonLdData[] | undefined {
-  return names.length > 0 ? names.map((name) => ({ '@type': 'Person', name })) : undefined;
+function people(credited: CreditName[]): JsonLdData[] | undefined {
+  return credited.length > 0
+    ? credited.map(({ name }) => ({ '@type': 'Person', name }))
+    : undefined;
 }
 
 export function movieJsonLd(movie: MovieDetails): JsonLdData {
   const credits = toCredits(movie.credits);
-  const actors = credits.cast.slice(0, ACTOR_LIMIT).map((member) => member.name);
+  const actors = credits.cast.slice(0, ACTOR_LIMIT);
 
   return {
     '@context': 'https://schema.org',

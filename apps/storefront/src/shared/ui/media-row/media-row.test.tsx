@@ -22,6 +22,22 @@ function renderRow(menu?: RowMenu) {
 }
 
 describe('MediaRow', () => {
+  it('draws the given art in place of the poster', () => {
+    render(
+      <I18nProvider locale="uk" dictionary={uk}>
+        <MediaRow
+          href="/people/137427-denis-villeneuve"
+          title="Дені Вільнев"
+          identity="7 з 25 переглянуто"
+          art={<span data-testid="avatar" />}
+        />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByRole('link')).toContainElement(screen.getByTestId('avatar'));
+    expect(screen.getByRole('link').querySelector('.poster-outline')).toBeNull();
+  });
+
   it('links the poster and text to the title page', () => {
     renderRow();
 

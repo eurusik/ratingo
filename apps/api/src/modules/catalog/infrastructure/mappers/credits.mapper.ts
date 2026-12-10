@@ -10,37 +10,43 @@ import type {
   CrewMember as TmdbCrewMember,
 } from '@/modules/shared/contracts';
 
+import { type StoredPeople } from '../queries/shared/credited-people.query';
+
 export class CreditsMapper {
-  static toDto(credits: Partial<Credits> | null): CreditsData | null {
+  static toDto(credits: Partial<Credits> | null, people: StoredPeople): CreditsData | null {
     if (!credits) return null;
 
     return {
-      cast: (credits.cast ?? []).map(this.mapCastMember),
-      crew: (credits.crew ?? []).map(this.mapCrewMember),
+      cast: (credits.cast ?? []).map((member) => this.mapCastMember(member, people)),
+      crew: (credits.crew ?? []).map((member) => this.mapCrewMember(member, people)),
     };
   }
 
-  private static mapCastMember(member: TmdbCastMember): CastMember {
+  private static mapCastMember(member: TmdbCastMember, people: StoredPeople): CastMember {
+    const stored = people.get(member.tmdbId);
+    const name = stored?.name ?? member.name;
     return {
       tmdbId: member.tmdbId,
       personId: `tmdb:${member.tmdbId}`,
-      slug: CreditsMapper.generateSlug(member.name),
-      name: member.name,
+      slug: CreditsMapper.generateSlug(name),
+      name,
       character: member.character,
-      profilePath: member.profilePath,
+      profilePath: stored?.profilePath ?? member.profilePath,
       order: member.order,
     };
   }
 
-  private static mapCrewMember(member: TmdbCrewMember): CrewMember {
+  private static mapCrewMember(member: TmdbCrewMember, people: StoredPeople): CrewMember {
+    const stored = people.get(member.tmdbId);
+    const name = stored?.name ?? member.name;
     return {
       tmdbId: member.tmdbId,
       personId: `tmdb:${member.tmdbId}`,
-      slug: CreditsMapper.generateSlug(member.name),
-      name: member.name,
+      slug: CreditsMapper.generateSlug(name),
+      name,
       job: member.job,
       department: member.department,
-      profilePath: member.profilePath,
+      profilePath: stored?.profilePath ?? member.profilePath,
     };
   }
 

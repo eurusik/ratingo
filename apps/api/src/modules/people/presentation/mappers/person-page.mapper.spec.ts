@@ -1,5 +1,6 @@
 import { MediaType } from '@/common/enums/media-type.enum';
 
+import { BIOGRAPHY_SOURCE } from '@/modules/people/domain/constants/biography.constants';
 import { CREDIT_GROUP } from '@/modules/people/domain/constants/credit-group';
 import { PersonCreditsQueryDto } from '../dto/person-credits-query.dto';
 import { type Person } from '@/modules/people/domain/entities/person';
@@ -13,6 +14,8 @@ import {
   toPersonProfileDto,
 } from './person-page.mapper';
 
+const ARTICLE_URL = 'https://uk.wikipedia.org/wiki/%D0%9F%D1%96%D1%80%D1%81';
+
 const person: Person = {
   id: 'p1',
   tmdbId: 287,
@@ -23,6 +26,8 @@ const person: Person = {
   knownForDepartment: 'Acting',
   biography: 'Bio',
   biographyLanguage: 'en',
+  biographySource: 'tmdb',
+  biographySourceUrl: null,
   birthday: '1963-12-18',
   deathday: null,
   placeOfBirth: 'Oklahoma',
@@ -96,8 +101,40 @@ describe('person page mapper', () => {
 
   it('hides a biography language that has no biography', () => {
     expect(
-      toPersonProfileDto({ ...person, biography: null, biographyLanguage: 'en' }),
-    ).toMatchObject({ biography: null, biographyLanguage: null });
+      toPersonProfileDto({
+        ...person,
+        biography: null,
+        biographyLanguage: 'en',
+        biographySource: BIOGRAPHY_SOURCE.TMDB,
+      }),
+    ).toMatchObject({
+      biography: null,
+      biographyLanguage: null,
+      biographySource: null,
+      biographySourceUrl: null,
+    });
+  });
+
+  it('serves the article link of a Wikipedia biography', () => {
+    expect(
+      toPersonProfileDto({
+        ...person,
+        biography: 'Пірс Броснан — ірландський актор.',
+        biographyLanguage: 'uk',
+        biographySource: BIOGRAPHY_SOURCE.WIKIPEDIA,
+        biographySourceUrl: ARTICLE_URL,
+      }),
+    ).toMatchObject({
+      biographyLanguage: 'uk',
+      biographySource: BIOGRAPHY_SOURCE.WIKIPEDIA,
+      biographySourceUrl: ARTICLE_URL,
+    });
+  });
+
+  it('never links a source other than Wikipedia', () => {
+    expect(
+      toPersonProfileDto({ ...person, biographySourceUrl: ARTICLE_URL }).biographySourceUrl,
+    ).toBeNull();
   });
 
   it('assembles the page response', () => {

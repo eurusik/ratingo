@@ -1,11 +1,10 @@
 'use client';
 
 import { interpolate, useTranslation } from '@/shared/i18n';
+import { CARD_LIST, SettingSwitch } from '@/shared/ui';
 import { profileAddress, useAccount } from '../model/account';
 import { useAccountToggles } from '../model/account-toggles';
 import { PROFILE_DETAILS, PUBLIC_PROFILE, type PrivacyToggle } from '../model/privacy-toggles';
-import { CARD_LIST } from './settings-card';
-import { SettingSwitch } from './setting-switch';
 
 export function PrivacySection() {
   const { dict } = useTranslation();

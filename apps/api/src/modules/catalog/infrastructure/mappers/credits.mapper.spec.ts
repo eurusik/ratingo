@@ -1,6 +1,8 @@
 import { CreditsMapper } from './credits.mapper';
 import { Credits } from '@/modules/shared/contracts';
 
+const NO_PEOPLE = new Map();
+
 describe('CreditsMapper', () => {
   it('should map cast members correctly with slug and personId', () => {
     const credits: Credits = {
@@ -16,7 +18,7 @@ describe('CreditsMapper', () => {
       crew: [],
     };
 
-    const result = CreditsMapper.toDto(credits);
+    const result = CreditsMapper.toDto(credits, NO_PEOPLE);
 
     expect(result?.cast[0]).toEqual({
       tmdbId: 123,
@@ -43,7 +45,7 @@ describe('CreditsMapper', () => {
       ],
     };
 
-    const result = CreditsMapper.toDto(credits);
+    const result = CreditsMapper.toDto(credits, NO_PEOPLE);
 
     expect(result?.crew[0]).toEqual({
       tmdbId: 456,
@@ -57,10 +59,13 @@ describe('CreditsMapper', () => {
   });
 
   const slugOf = (name: string): string | null =>
-    CreditsMapper.toDto({
-      cast: [{ tmdbId: 1, name, order: 0, character: '', profilePath: '' }],
-      crew: [],
-    })?.cast[0].slug ?? null;
+    CreditsMapper.toDto(
+      {
+        cast: [{ tmdbId: 1, name, order: 0, character: '', profilePath: '' }],
+        crew: [],
+      },
+      NO_PEOPLE,
+    )?.cast[0].slug ?? null;
 
   it('should transliterate Ukrainian names into readable slugs', () => {
     expect(slugOf('Джинніфер Ґудвін')).toBe('dzhynnifer-gudvin');
@@ -103,14 +108,55 @@ describe('CreditsMapper', () => {
       crew: [],
     };
 
-    const result = CreditsMapper.toDto(credits);
+    const result = CreditsMapper.toDto(credits, NO_PEOPLE);
 
     expect(result?.cast[0].slug).toBe('robert-downey-jr');
     expect(result?.cast[1].slug).toBe('lupita-nyongo');
     expect(result?.cast[2].slug).toBe('mads-mikkelsen');
   });
 
+  it('takes the name, slug and photo of a known person from people', () => {
+    const credits: Credits = {
+      cast: [
+        {
+          tmdbId: 137427,
+          name: 'Денні Вільньов',
+          character: '',
+          profilePath: '/old.jpg',
+          order: 0,
+        },
+      ],
+      crew: [
+        {
+          tmdbId: 137427,
+          name: 'Денні Вільньов',
+          job: 'Director',
+          department: 'Directing',
+          profilePath: null,
+        },
+        {
+          tmdbId: 9,
+          name: 'Unknown Person',
+          job: 'Writer',
+          department: 'Writing',
+          profilePath: '/w.jpg',
+        },
+      ],
+    };
+    const people = new Map([[137427, { name: 'Дені Вільнев', profilePath: null }]]);
+
+    const result = CreditsMapper.toDto(credits, people);
+
+    expect(result?.cast[0]).toMatchObject({
+      name: 'Дені Вільнев',
+      slug: 'deni-vilnev',
+      profilePath: '/old.jpg',
+    });
+    expect(result?.crew[0]).toMatchObject({ name: 'Дені Вільнев', slug: 'deni-vilnev' });
+    expect(result?.crew[1]).toMatchObject({ name: 'Unknown Person', profilePath: '/w.jpg' });
+  });
+
   it('should return null if input is null', () => {
-    expect(CreditsMapper.toDto(null)).toBeNull();
+    expect(CreditsMapper.toDto(null, NO_PEOPLE)).toBeNull();
   });
 });

@@ -11,3 +11,11 @@ export {
   yearFromDate,
 } from './numbers';
 export { isSearchQuery, matchesSearch, searchableText } from './search';
+export {
+  findSearchMatch,
+  toSearchQuery,
+  toSearchableText,
+  type SearchQuery,
+  type SearchableText,
+  type TextRange,
+} from './transliterated-search';

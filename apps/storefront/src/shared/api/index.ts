@@ -8,9 +8,11 @@ export { configureStorefrontApi } from './configure';
 export {
   catalogApi,
   type AnticipatedShow,
+  type CastPerson,
   type CatalogCache,
   type CatalogListQuery,
   type CatalogPage,
+  type CrewPerson,
   type EpisodeOverview,
   type MovieListPath,
   type ShowListPath,
@@ -19,12 +21,15 @@ export {
   type ImportResult,
   type MediaBadge,
   type MediaType,
+  type MovieCast,
   type MovieDetails,
   type NewEpisode,
   type ReleaseKind,
   type SearchItem,
+  type ShowCast,
   type ShowDetails,
   type ShowSeason,
+  type TitleCrew,
   type TrendingMovie,
   type TrendingShow,
   type UpcomingMovie,
@@ -38,7 +43,35 @@ export {
   type CalendarRangeQuery,
 } from './calendar';
 export { mediaImportApi, type ImportBatch, type MediaImportResult } from './media-import';
-export { loadMovieBySlug, loadShowBySlug } from './media-details';
+export {
+  loadCrew,
+  loadMovieBySlug,
+  loadMovieCast,
+  loadShowBySlug,
+  loadShowCast,
+} from './media-details';
+export { loadPerson } from './person-details';
+export { SKIP_BROWSER_CACHE } from './request-cache';
+export {
+  peopleApi,
+  type CreditGroup,
+  type FollowedPeoplePage,
+  type FollowedPeopleUpcoming,
+  type FollowedPerson,
+  type FollowedUpcomingTitle,
+  type FollowPersonResult,
+  type KnownPeople,
+  type KnownPerson,
+  type NotifyGroups,
+  type PersonCredit,
+  type PersonCreditsPage,
+  type PersonCreditsQuery,
+  type PersonCreditsSort,
+  type PersonFollow,
+  type PersonGroupSummary,
+  type PersonPage,
+  type PersonProgress,
+} from './people';
 export { episodeProgressApi, type ShowProgress } from './episode-progress';
 export {
   notificationsApi,

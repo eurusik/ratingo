@@ -1,9 +1,10 @@
 'use client';
 
 import { useRef, type ReactNode } from 'react';
+import { ReleaseTile, type ReleaseNote, type ReleaseTileMedia } from '@/entities/media';
+import { SaveButton } from '@/features/save-to-library';
 import { Rail, RailItem, RailPager, SectionHeader } from '@/shared/ui';
 import { trackHomeOpen } from '../model/track-home-open';
-import { ReleaseTile, type ReleaseNote, type ReleaseTileMedia } from './release-tile';
 
 interface ReleaseRailItem {
   media: ReleaseTileMedia;
@@ -50,7 +51,7 @@ export function ReleaseRail({
             <ReleaseTile
               {...item}
               dateLabel={dateLabel}
-              origin={origin}
+              actions={<SaveButton media={item.media} tone="overlay" origin={origin} />}
               onOpen={() =>
                 trackHomeOpen({ origin, mediaType: item.media.type, position: index + 1 })
               }

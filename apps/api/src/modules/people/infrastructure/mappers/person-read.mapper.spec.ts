@@ -27,11 +27,9 @@ const row = (overrides: Partial<PersonCreditViewRow> = {}): PersonCreditViewRow 
   mediaItemId: null,
   mediaSlug: null,
   titleStatus: null,
-  ratingoScore: null,
+  ratingImdb: null,
+  ratingRottenTomatoes: null,
   qualityScore: null,
-  popularityScore: null,
-  watchersCount: null,
-  totalWatchers: null,
   ...overrides,
 });
 
@@ -51,15 +49,13 @@ describe('toPersonCreditView', () => {
     expect(view.status).toBeNull();
   });
 
-  it('links the catalog title with its stats and status', () => {
+  it('links the catalog title with its quality score and status', () => {
     const view = toPersonCreditView(
       row({
         mediaItemId: 'media-1',
         mediaSlug: 'fight-club',
         titleStatus: 'Released',
-        ratingoScore: 91,
-        watchersCount: 3,
-        totalWatchers: 40,
+        qualityScore: 91,
       }),
       TODAY,
     );
@@ -68,16 +64,37 @@ describe('toPersonCreditView', () => {
     expect(view.media).toEqual({
       id: 'media-1',
       slug: 'fight-club',
-      stats: {
-        ratingoScore: 91,
-        qualityScore: null,
-        popularityScore: null,
-        liveWatchers: 3,
-        totalWatchers: 40,
-        communityAverageRating: null,
-        communityRatingCount: null,
-      },
+      stats: { qualityScore: 91 },
+      externalRatings: { imdb: null, rottenTomatoes: null },
     });
+  });
+
+  it('exposes the external ratings of a linked title', () => {
+    const view = toPersonCreditView(
+      row({
+        mediaItemId: 'media-1',
+        mediaSlug: 'fight-club',
+        ratingImdb: 8.8,
+        ratingRottenTomatoes: 79,
+      }),
+      TODAY,
+    );
+
+    expect(view.media?.externalRatings).toEqual({ imdb: 8.8, rottenTomatoes: 79 });
+  });
+
+  it.each([0, -1])('never exposes an IMDb rating or a Rotten Tomatoes score of %i', (value) => {
+    const view = toPersonCreditView(
+      row({
+        mediaItemId: 'media-1',
+        mediaSlug: 'x',
+        ratingImdb: value,
+        ratingRottenTomatoes: value,
+      }),
+      TODAY,
+    );
+
+    expect(view.media?.externalRatings).toEqual({ imdb: null, rottenTomatoes: null });
   });
 
   it('keeps a linked title status null when the catalog has none', () => {
@@ -129,6 +146,8 @@ describe('toPerson', () => {
       knownForDepartment: null,
       biography: null,
       biographyLanguage: null,
+      biographySource: null,
+      biographySourceUrl: null,
       birthday: null,
       deathday: null,
       placeOfBirth: null,

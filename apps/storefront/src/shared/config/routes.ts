@@ -26,8 +26,42 @@ export function mediaReviewsRoute(type: MediaKind, slug: string): string {
   return `${mediaRoute(type, slug)}/reviews`;
 }
 
+export function mediaCastRoute(type: MediaKind, slug: string): string {
+  return `${mediaRoute(type, slug)}/cast`;
+}
+
+export function mediaCrewRoute(type: MediaKind, slug: string): string {
+  return `${mediaRoute(type, slug)}/crew`;
+}
+
 export function isMediaDetailsPath(pathname: string): boolean {
   return Object.values(MEDIA_ROUTE_PREFIXES).some((prefix) => pathname.startsWith(`${prefix}/`));
+}
+
+const PEOPLE_ROUTE = '/people';
+
+const PERSON_PARAM = /^([1-9]\d*)(?:-(.*))?$/;
+
+interface PersonParam {
+  tmdbId: number;
+  slug: string;
+}
+
+export function personRoute(tmdbId: number, slug: string): string {
+  const param = slug ? `${tmdbId}-${slug}` : String(tmdbId);
+  return `${PEOPLE_ROUTE}/${encodeURIComponent(param)}`;
+}
+
+export function isPersonPath(pathname: string): boolean {
+  return pathname.startsWith(`${PEOPLE_ROUTE}/`);
+}
+
+export function parsePersonParam(param: string): PersonParam | null {
+  const match = PERSON_PARAM.exec(param);
+  if (!match) return null;
+  const tmdbId = Number(match[1]);
+  if (!Number.isSafeInteger(tmdbId)) return null;
+  return { tmdbId, slug: match[2] ?? '' };
 }
 
 export const MY_ROUTE = '/my';

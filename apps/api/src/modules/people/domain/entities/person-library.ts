@@ -28,6 +28,15 @@ export interface PersonLibraryTotals {
   inCatalog: number;
 }
 
+export interface GroupTotals extends PersonLibraryTotals {
+  group: CreditGroup;
+}
+
+export interface PersonLibrarySummary {
+  totals: PersonLibraryTotals;
+  groups: GroupTotals[];
+}
+
 export interface GroupProgress {
   group: CreditGroup;
   seen: number;

@@ -23,6 +23,8 @@ const personRow = {
   knownForDepartment: null,
   biography: null,
   biographyLanguage: null,
+  biographySource: null,
+  biographySourceUrl: null,
   birthday: null,
   deathday: null,
   placeOfBirth: null,
@@ -50,6 +52,8 @@ const details = {
   knownForDepartment: 'Acting',
   biography: null,
   biographyLanguage: null,
+  biographySource: null,
+  biographySourceUrl: null,
   birthday: '1963-12-18',
   deathday: null,
   placeOfBirth: null,
@@ -128,6 +132,12 @@ describe('DrizzlePersonRepository', () => {
       "COALESCE(NULLIF(excluded.external_ids, '{}'::jsonb), people.external_ids)",
     );
     expect(toSql(set.biographyLanguage).sql).toContain('WHEN excluded.biography IS NULL');
+    expect(toSql(set.biographySource).sql).toBe(
+      'CASE WHEN excluded.biography IS NULL THEN people.biography_source ELSE excluded.biography_source END',
+    );
+    expect(toSql(set.biographySourceUrl).sql).toBe(
+      'CASE WHEN excluded.biography IS NULL THEN people.biography_source_url ELSE excluded.biography_source_url END',
+    );
   });
 
   it('counts a failure atomically outside a pending backoff and returns the count', async () => {

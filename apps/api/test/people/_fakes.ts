@@ -37,6 +37,8 @@ export function buildPerson(overrides: Partial<Person> = {}): Person {
     knownForDepartment: 'Acting',
     biography: 'Біографія',
     biographyLanguage: 'uk',
+    biographySource: 'tmdb',
+    biographySourceUrl: null,
     birthday: '1963-12-18',
     deathday: null,
     placeOfBirth: 'Shawnee, Oklahoma, USA',
@@ -87,19 +89,27 @@ const byDate = (a: PersonCredit, b: PersonCredit, direction: 1 | -1) =>
     ? 0
     : direction * ((a.releaseDate as string) < (b.releaseDate as string) ? -1 : 1);
 
+const byVotes = (a: PersonCredit, b: PersonCredit) => (b.voteCount ?? -1) - (a.voteCount ?? -1);
+
 const compareCredits =
-  (sort: PersonCreditsFilter['sort']) => (a: PersonCredit, b: PersonCredit) => {
+  (sort: PersonCreditsFilter['sort'], linked: (credit: PersonCredit) => LinkedTitle | undefined) =>
+  (a: PersonCredit, b: PersonCredit) => {
     if ((a.releaseDate === null) !== (b.releaseDate === null)) {
       return a.releaseDate === null ? 1 : -1;
     }
     const primary =
       sort === PERSON_CREDITS_SORT.TOP
-        ? (b.voteCount ?? -1) - (a.voteCount ?? -1)
+        ? byCatalogThenQuality(linked(a), linked(b)) || byVotes(a, b)
         : a.releaseDate === null
           ? 0
           : byDate(a, b, sort === PERSON_CREDITS_SORT.OLDEST ? 1 : -1);
     return primary !== 0 ? primary : titleKey(a).localeCompare(titleKey(b));
   };
+
+const byCatalogThenQuality = (a: LinkedTitle | undefined, b: LinkedTitle | undefined) => {
+  if ((a === undefined) !== (b === undefined)) return a === undefined ? 1 : -1;
+  return (b?.media.stats.qualityScore ?? -1) - (a?.media.stats.qualityScore ?? -1);
+};
 
 export class InMemoryPersonReadRepository implements IPersonReadRepository {
   private readonly peopleByTmdbId = new Map<number, Person>();
@@ -157,7 +167,7 @@ export class InMemoryPersonReadRepository implements IPersonReadRepository {
             credit.releaseDate < `${decadeStart + PERSON_CREDITS_DECADE.YEARS}-01-01`),
       )
       .filter((credit) => !filter.upcoming || this.isUpcoming(credit, today))
-      .sort(compareCredits(filter.sort));
+      .sort(compareCredits(filter.sort, (credit) => this.linkedTitles.get(titleKey(credit))));
     const page = matching.slice(filter.offset, filter.offset + filter.limit);
     return {
       items: page.map((credit) => this.toView(credit, today)),
@@ -168,7 +178,7 @@ export class InMemoryPersonReadRepository implements IPersonReadRepository {
   async listComingUp(personId: string, today: string): Promise<PersonCreditView[]> {
     return this.creditsOf(personId)
       .filter((credit) => this.isUpcoming(credit, today))
-      .sort(compareCredits(PERSON_CREDITS_SORT.OLDEST))
+      .sort(compareCredits(PERSON_CREDITS_SORT.OLDEST, () => undefined))
       .slice(0, PERSON_PAGE_LIMITS.COMING_UP)
       .map((credit) => this.toView(credit, today));
   }

@@ -12,6 +12,7 @@ import {
   type WatchOfferRow,
 } from '@/modules/catalog/infrastructure/mappers/media-watch-offers.mapper';
 import { extractPrimaryTrailer } from '@/modules/catalog/infrastructure/queries/shared/primary-trailer.mapper';
+import { type TitleCreditsSummary } from '@/modules/catalog/infrastructure/queries/shared/title-credits-summary.query';
 
 /**
  * Raw row type from show details query.
@@ -111,6 +112,7 @@ export function mapShowDetails(
   seasons: SeasonInfo[],
   watchOffers: WatchOfferRow[],
   recentRaters: RecentRater[],
+  creditsSummary: TitleCreditsSummary,
 ): ShowDetails {
   const videos = row.videos as ShowDetails['videos'];
   return {
@@ -126,7 +128,11 @@ export function mapShowDetails(
     backdrop: ImageMapper.toBackdrop(row.backdropPath),
     videos,
     primaryTrailer: extractPrimaryTrailer(videos),
-    credits: CreditsMapper.toDto(row.credits as Parameters<typeof CreditsMapper.toDto>[0]),
+    credits: CreditsMapper.toDto(
+      row.credits as Parameters<typeof CreditsMapper.toDto>[0],
+      creditsSummary.people,
+    ),
+    castCount: creditsSummary.castCount,
     availability: MediaWatchOffersMapper.toAvailability(
       watchOffers,
       row.watchProvidersRaw as Parameters<typeof MediaWatchOffersMapper.toAvailability>[1],

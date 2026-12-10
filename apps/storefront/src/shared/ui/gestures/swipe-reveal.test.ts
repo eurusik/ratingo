@@ -14,8 +14,18 @@ interface PointerOptions {
 }
 
 function pointer(target: Element, type: string, clientX: number, options: PointerOptions = {}) {
-  const { clientY = 0, pointerType = 'touch', buttons = RELEASE_EVENTS.has(type) ? 0 : 1 } = options;
-  const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX, clientY, buttons });
+  const {
+    clientY = 0,
+    pointerType = 'touch',
+    buttons = RELEASE_EVENTS.has(type) ? 0 : 1,
+  } = options;
+  const event = new MouseEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    clientX,
+    clientY,
+    buttons,
+  });
   clock += STEP_MS;
   Object.assign(event, { pointerId: 1, isPrimary: true, pointerType });
   Object.defineProperty(event, 'timeStamp', { value: clock });
@@ -33,7 +43,12 @@ interface SwipeOptions {
   pointerType?: string;
 }
 
-function swipe(target: Element, fromX: number, toX: number, { toY = 0, pointerType }: SwipeOptions = {}) {
+function swipe(
+  target: Element,
+  fromX: number,
+  toX: number,
+  { toY = 0, pointerType }: SwipeOptions = {},
+) {
   pointer(target, 'pointerdown', fromX, { pointerType });
   pointer(target, 'pointermove', (fromX + toX) / 2, { clientY: toY / 2, pointerType });
   pointer(target, 'pointermove', toX, { clientY: toY, pointerType });

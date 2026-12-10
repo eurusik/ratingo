@@ -14,6 +14,10 @@ import {
   GENRE_REPOSITORY,
 } from '@/modules/catalog/domain/repositories/genre.repository.interface';
 import {
+  type IMediaCreditsRepository,
+  MEDIA_CREDITS_REPOSITORY,
+} from '@/modules/catalog/domain/repositories/media-credits.repository.interface';
+import {
   type IMovieRepository,
   MOVIE_REPOSITORY,
 } from '@/modules/catalog/domain/repositories/movie.repository.interface';
@@ -46,6 +50,8 @@ export class MediaUpsertQuery {
     private readonly movieRepository: IMovieRepository,
     @Inject(SHOW_REPOSITORY)
     private readonly showRepository: IShowRepository,
+    @Inject(MEDIA_CREDITS_REPOSITORY)
+    private readonly mediaCreditsRepository: IMediaCreditsRepository,
   ) {}
 
   /**
@@ -128,6 +134,9 @@ export class MediaUpsertQuery {
       const mediaId = await this.upsertMediaItem(tx, media, slug);
       await this.upsertTypeDetails(tx, mediaId, media);
       await this.genreRepository.syncGenres(tx, mediaId, media.genres);
+      if (media.fullCredits) {
+        await this.mediaCreditsRepository.replace(tx, mediaId, media.fullCredits);
+      }
       await this.upsertMediaStats(tx, mediaId, media);
       await this.upsertDefaultEvaluation(tx, mediaId);
     });

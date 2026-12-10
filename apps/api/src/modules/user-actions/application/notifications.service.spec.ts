@@ -124,6 +124,7 @@ describe('NotificationsService', () => {
       name: 'Bryan Cranston',
       slug: 'bryan-cranston',
       profile: null,
+      groups: ['acting' as const],
     };
 
     beforeEach(() => {

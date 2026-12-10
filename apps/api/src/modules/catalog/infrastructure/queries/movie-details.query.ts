@@ -17,6 +17,7 @@ import {
   mapMovieDetails,
   WatchOffersQuery,
   RecentRatersQuery,
+  TitleCreditsSummaryQuery,
 } from './shared';
 
 /**
@@ -37,6 +38,7 @@ export class MovieDetailsQuery {
     private readonly genreQuery: GenreQuery,
     private readonly watchOffersQuery: WatchOffersQuery,
     private readonly recentRatersQuery: RecentRatersQuery,
+    private readonly titleCreditsSummaryQuery: TitleCreditsSummaryQuery,
   ) {}
 
   /**
@@ -69,14 +71,17 @@ export class MovieDetailsQuery {
       if (result.length === 0) return null;
       const movie = result[0] as MovieDetailsQueryRow;
 
-      // Fetch genres, watch offers, and recent raters in parallel
-      const [genres, watchOffers, recentRaters] = await Promise.all([
+      const [genres, watchOffers, recentRaters, creditsSummary] = await Promise.all([
         this.genreQuery.fetchForMediaItem(movie.id),
         this.watchOffersQuery.fetchForMediaItem(movie.id),
         this.recentRatersQuery.fetchForMediaItem(movie.id),
+        this.titleCreditsSummaryQuery.fetch(
+          movie.id,
+          movie.credits as Parameters<TitleCreditsSummaryQuery['fetch']>[1],
+        ),
       ]);
 
-      return mapMovieDetails(movie, genres, watchOffers, recentRaters);
+      return mapMovieDetails(movie, genres, watchOffers, recentRaters, creditsSummary);
     } catch (error) {
       const err = toError(error);
       this.logger.error(`Failed to find movie by slug ${slug}: ${err.message}`, err.stack);

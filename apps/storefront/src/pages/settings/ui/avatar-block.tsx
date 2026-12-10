@@ -1,9 +1,9 @@
 'use client';
 
 import { useRef, type DragEvent } from 'react';
-import { Avatar, Button } from '@heroui/react';
-import { initialOf } from '@/shared/lib';
+import { Button } from '@heroui/react';
 import { useTranslation } from '@/shared/i18n';
+import { ImageAvatar } from '@/shared/ui';
 import { useAccount } from '../model/account';
 import { useAvatarEditor } from '../model/avatar-editor';
 import { AVATAR_ACCEPT } from '../model/avatar-file';
@@ -30,10 +30,13 @@ export function AvatarBlock() {
       onDragOver={(event) => event.preventDefault()}
       onDrop={dropFile}
     >
-      <Avatar className="size-24 rounded-full text-[38px] font-extrabold md:size-22 md:text-[34px]">
-        {avatar.imageUrl ? <Avatar.Image src={avatar.imageUrl} alt="" /> : null}
-        <Avatar.Fallback>{initialOf(user.username)}</Avatar.Fallback>
-      </Avatar>
+      <ImageAvatar
+        name={user.username}
+        src={avatar.imageUrl}
+        pixels={96}
+        loading="eager"
+        className="size-24 rounded-full text-[38px] font-extrabold md:size-22 md:text-[34px]"
+      />
       <div className="flex flex-col items-center gap-2 md:items-start">
         <div className="flex gap-2">
           <Button

@@ -23,6 +23,7 @@ import { ReminderToggle } from '@/features/media-reminder';
 import { WantToWatchButton } from '@/features/save-to-library';
 import { formatCount, interpolate, useTranslation } from '@/shared/i18n';
 import { preloadWhenIdle } from '@/shared/lib';
+import { TrackingCard } from '@/shared/ui';
 import { NoticeBar, useEpisodesTracker, type EpisodesTracker } from '@/widgets/episodes-sheet';
 import { useEpisodesDialog } from '../model/use-episodes-dialog';
 import { useRememberTracking } from '../model/use-remember-tracking';
@@ -30,7 +31,6 @@ import { useRateMedia } from '../model/use-rate-media';
 import type { ActionMedia } from '../model/action-media';
 import { RatingTrigger, type TriggerLook } from './rating-trigger';
 import { DesktopMoreMenu } from './more-menu';
-import { TrackingCard } from './tracking-card';
 import { RatingDialog } from './rating-dialog';
 import { ShowActionsSkeleton } from './show-actions-skeleton';
 

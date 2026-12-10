@@ -24,6 +24,8 @@ const person = (overrides: Partial<Person> = {}): Person => ({
   knownForDepartment: 'Acting',
   biography: null,
   biographyLanguage: null,
+  biographySource: null,
+  biographySourceUrl: null,
   birthday: null,
   deathday: null,
   placeOfBirth: null,

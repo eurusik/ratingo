@@ -119,7 +119,6 @@
     "title": "Пошук",
     "trigger": "Знайти фільм або серіал",
     "placeholder": "Фільм або серіал…",
-    "cancel": "Скасувати",
     "recent": "Нещодавно відкриті",
     "clearRecent": "Очистити",
     "removeRecent": "Прибрати «{title}» з нещодавніх",
@@ -136,9 +135,6 @@
     "searching": "Шукаємо…",
     "noResults": "Нічого не знайшли за запитом «{query}»",
     "failed": "Не вдалося виконати пошук.",
-    "preparing": "Готуємо сторінку…",
-    "preparingHint": "Додаємо «{title}» до Ratingo. Це займе кілька секунд.",
-    "importFailed": "Не вдалося додати «{title}».",
     "hints": {
       "label": "Клавіші",
       "navigate": "вибрати",
@@ -148,12 +144,19 @@
     "backToSearch": "Назад до пошуку",
     "resultsCount": "Знайдено: {count}"
   },
+  "titleImport": {
+    "preparing": "Готуємо сторінку…",
+    "preparingHint": "Додаємо «{title}» до Ratingo. Це займе кілька секунд.",
+    "failed": "Не вдалося додати «{title}».",
+    "cancel": "Скасувати"
+  },
   "pullToRefresh": {
     "refreshing": "Оновлюємо…"
   },
   "my": {
     "lists": {
       "watching": "Дивлюсь",
+      "people": "Люди",
       "plan": "Хочу подивитись",
       "history": "Переглянуті",
       "paused": "На паузі",
@@ -164,7 +167,7 @@
     "loadMore": "Показати ще",
     "signIn": {
       "title": "Увійди, щоб бачити своє",
-      "text": "Тут будуть серіали, які дивишся, фільми на потім і все переглянуте.",
+      "text": "Тут будуть серіали, які дивишся, фільми на потім, усе переглянуте й люди, за якими стежиш.",
       "action": "Увійти"
     },
     "watching": {
@@ -320,6 +323,21 @@
       "noMatchesAnywhereText": "Спробуй іншу назву."
     }
   },
+  "myPeople": {
+    "upcoming": "Скоро від тих, за ким стежиш",
+    "following": "Стежиш",
+    "seen": "{seen} з {total} переглянуто",
+    "seenInGroup": "{group} · {seen} з {total} переглянуто",
+    "seenLabel": "Переглянуто",
+    "next": "Скоро: «{title}», {date}",
+    "nextUndated": "Скоро: «{title}»",
+    "releaseDate": "Виходить {date}",
+    "empty": {
+      "title": "Поки ні за ким не стежиш",
+      "text": "Відкрий фільм чи серіал і вибери когось серед акторів чи в режисурі. На сторінці людини тисни «Стежити» — тут з’являться її нові проєкти.",
+      "action": "Перейти в Огляд"
+    }
+  },
   "rating": {
     "label": "Оцінка {score}: {verdict}",
     "verdict": {
@@ -334,7 +352,8 @@
     "registerTitle": "Створити акаунт",
     "intent": {
       "save": "Увійди, щоб зберегти «{title}»",
-      "review": "Увійди, щоб написати відгук про «{title}»"
+      "review": "Увійди, щоб написати відгук про «{title}»",
+      "follow": "Увійди, щоб стежити за новими проєктами"
     },
     "loginLead": "Збережене, нові серії й календар будуть з тобою на всіх пристроях.",
     "registerLead": "Це безкоштовно і займе хвилину.",
@@ -429,8 +448,12 @@
       "airDate": "Вихід {date}",
       "premiereDate": "Прем’єра {date}",
       "person_new_work": "Новий проєкт: {name}",
-      "person_new_work_more": "Новий проєкт: {name} і ще {count}",
-      "person_new_work_unknown": "Новий проєкт людини, за якою ви стежите"
+      "person_new_work_acting": "Нова роль: {name}",
+      "person_new_work_directing": "Режисура: {name}",
+      "person_new_work_writing": "Сценарій: {name}",
+      "person_new_work_creator": "Новий серіал: {name}",
+      "person_new_work_more": "{status} · і ще {count}",
+      "person_new_work_unknown": "Новий проєкт людини, за якою ти стежиш"
     },
     "footnote": "Нові серії того, що дивишся, — у «Моє». Сповіщення про них можна ввімкнути в налаштуваннях.",
     "settings": "Що сповіщати — у налаштуваннях",
@@ -547,6 +570,26 @@
       "titleKeywordsShort": "актори",
       "castLabel": "У ролях",
       "watchOn": "Дивіться на Ratingo"
+    },
+    "person": {
+      "titleKeywords": "фільмографія",
+      "fallback": "Фільми й серіали на Ratingo: що скоро вийде, найвідоміше й уся фільмографія.",
+      "summary": {
+        "roleWithTitles": "{group}: {titles}",
+        "quotedTitle": "«{title}»",
+        "creditsSplit": "{credits}: {movies} і {shows}",
+        "movies": {
+          "one": "{count} фільм",
+          "few": "{count} фільми",
+          "many": "{count} фільмів"
+        },
+        "shows": {
+          "one": "{count} серіал",
+          "few": "{count} серіали",
+          "many": "{count} серіалів"
+        },
+        "lifespan": "Роки життя: {lifespan}"
+      }
     }
   },
   "offline": {
@@ -843,9 +886,16 @@
     },
     "cast": {
       "title": "Актори",
-      "directing": "Режисер",
+      "directing": "Режисура",
       "writing": "Сценарій",
-      "creators": "Автори"
+      "creators": "Автори",
+      "all": "Усі",
+      "allLabel": "Усі актори",
+      "allCount": {
+        "one": "Усі {count} актор",
+        "few": "Усі {count} актори",
+        "many": "Усі {count} акторів"
+      }
     },
     "facts": {
       "title": "Деталі",
@@ -1125,6 +1175,291 @@
     "allLabel": "Усі відгуки",
     "loadMoreFailed": "Не вдалося завантажити ще відгуки"
   },
+  "credits": {
+    "pageTitle": "{title}: актори та знімальна група",
+    "metaDescription": "Усі актори та знімальна група «{title}»: хто кого грає, режисура, сценарій, музика й решта команди.",
+    "heading": "Актори та знімальна група",
+    "backToTitle": "Назад до «{title}»",
+    "tabsLabel": "Склад",
+    "tabs": {
+      "cast": "Актори",
+      "crew": "Знімальна група"
+    },
+    "search": {
+      "cast": {
+        "label": "Пошук серед акторів",
+        "placeholder": "Знайти людину чи роль…"
+      },
+      "crew": {
+        "label": "Пошук серед знімальної групи",
+        "placeholder": "Знайти людину чи посаду…"
+      },
+      "found": {
+        "one": "Знайшли {count} людину",
+        "few": "Знайшли {count} людини",
+        "many": "Знайшли {count} людей"
+      },
+      "emptyTitle": "Нікого не знайшли за «{query}»",
+      "emptyText": "Шукаємо за ім’ям і роллю. Спробуй інше написання, наприклад англійською."
+    },
+    "groups": {
+      "lead": "Головні ролі",
+      "other": "Інші ролі",
+      "regular": "Основний склад",
+      "recurring": "Повторювані ролі",
+      "guest": "Гостьові ролі",
+      "keyPeople": "Головні посади",
+      "producers": "Продюсування",
+      "otherCrew": "Уся інша знімальна група"
+    },
+    "captions": {
+      "mostEpisodes": "У більшості серій",
+      "billing": "Перші в титрах",
+      "recurring": "Від 5 серій"
+    },
+    "fold": "{title} · {count}: {preview}",
+    "foldMore": "{names} та інші",
+    "episodes": {
+      "one": "{count} серія",
+      "few": "{count} серії",
+      "many": "{count} серій"
+    },
+    "showMore": "Показати ще",
+    "empty": {
+      "title": "Тут поки нікого",
+      "text": "Склад цього тайтлу ще не завантажили. Зазирни пізніше."
+    },
+    "jobs": {
+      "creator": "Створення серіалу",
+      "director": "Режисура",
+      "second_unit_director": "Режисура другої групи",
+      "screenplay": "Сценарій",
+      "writer": "Сценарій",
+      "teleplay": "Сценарій серії",
+      "story": "Сюжет",
+      "original_story": "Оригінальний сюжет",
+      "novel": "Роман-першоджерело",
+      "short_story": "Оповідання-першоджерело",
+      "comic_book": "Комікс-першоджерело",
+      "adaptation": "Адаптація",
+      "staff_writer": "Сценарна група",
+      "story_editor": "Редагування сюжету",
+      "executive_story_editor": "Виконавче редагування сюжету",
+      "script_editor": "Редагування сценарію",
+      "original_music_composer": "Музика",
+      "music": "Музика",
+      "additional_music": "Додаткова музика",
+      "music_supervisor": "Музичне керівництво",
+      "music_editor": "Музичний монтаж",
+      "orchestrator": "Оркестровка",
+      "songs": "Пісні",
+      "director_of_photography": "Операторська робота",
+      "additional_photography": "Додаткова зйомка",
+      "camera_operator": "Робота з камерою",
+      "steadicam_operator": "Робота зі стедикамом",
+      "still_photographer": "Фото зі знімального майданчика",
+      "drone_operator": "Зйомка з дрона",
+      "editor": "Монтаж",
+      "additional_editor": "Додатковий монтаж",
+      "colorist": "Кольорокорекція",
+      "digital_colorist": "Кольорокорекція",
+      "production_design": "Художня постановка",
+      "art_direction": "Арт-дирекція",
+      "supervising_art_director": "Керівництво арт-дирекцією",
+      "set_decoration": "Декорування",
+      "set_designer": "Проєктування декорацій",
+      "concept_artist": "Концепт-арт",
+      "storyboard_artist": "Розкадрування",
+      "graphic_designer": "Графічний дизайн",
+      "props": "Реквізит",
+      "costume_design": "Костюми",
+      "costume_designer": "Костюми",
+      "costume_supervisor": "Керівництво костюмерним цехом",
+      "makeup_artist": "Грим",
+      "makeup_and_hair": "Грим і зачіски",
+      "hairstylist": "Зачіски",
+      "prosthetic_makeup_artist": "Протезний грим",
+      "special_effects_makeup_artist": "Грим для спецефектів",
+      "casting": "Кастинг",
+      "extras_casting": "Кастинг масовки",
+      "location_casting": "Місцевий кастинг",
+      "local_casting": "Місцевий кастинг",
+      "producer": "Продюсування",
+      "executive_producer": "Виконавче продюсування",
+      "co_producer": "Співпродюсування",
+      "co_executive_producer": "Виконавче співпродюсування",
+      "associate_producer": "Асоційоване продюсування",
+      "line_producer": "Лінійне продюсування",
+      "supervising_producer": "Наглядове продюсування",
+      "consulting_producer": "Консультативне продюсування",
+      "coordinating_producer": "Координаційне продюсування",
+      "production_manager": "Управління виробництвом",
+      "unit_production_manager": "Управління виробництвом групи",
+      "production_coordinator": "Координація виробництва",
+      "location_manager": "Локації",
+      "visual_effects": "Візуальні ефекти",
+      "visual_effects_supervisor": "Керівництво візуальними ефектами",
+      "vfx_supervisor": "Керівництво візуальними ефектами",
+      "visual_effects_producer": "Продюсування візуальних ефектів",
+      "visual_effects_coordinator": "Координація візуальних ефектів",
+      "special_effects": "Спецефекти",
+      "special_effects_supervisor": "Керівництво спецефектами",
+      "compositor": "Композитинг",
+      "digital_compositor": "Композитинг",
+      "compositing_artist": "Композитинг",
+      "visual_effects_compositor": "Композитинг",
+      "animation": "Анімація",
+      "animation_supervisor": "Керівництво анімацією",
+      "matte_painter": "Метт-пейнтинг",
+      "rotoscoping_artist": "Ротоскопія",
+      "modeling": "3D-моделювання",
+      "sound": "Звук",
+      "sound_designer": "Звуковий дизайн",
+      "sound_re_recording_mixer": "Зведення звуку",
+      "sound_mixer": "Зведення звуку",
+      "production_sound_mixer": "Запис звуку на майданчику",
+      "supervising_sound_editor": "Керівництво звукомонтажем",
+      "sound_effects_editor": "Монтаж звукових ефектів",
+      "dialogue_editor": "Монтаж діалогів",
+      "foley_artist": "Шумове оформлення",
+      "foley_editor": "Монтаж шумів",
+      "adr_and_dubbing": "Переозвучення",
+      "gaffer": "Керівництво освітленням",
+      "lighting_technician": "Освітлення",
+      "electrician": "Електрика",
+      "stunts": "Трюки",
+      "stunt_coordinator": "Координація трюків",
+      "stunt_double": "Дублювання в трюках",
+      "stunt_driver": "Трюкове водіння",
+      "choreographer": "Хореографія",
+      "fight_choreographer": "Постановка бійок",
+      "script_supervisor": "Контроль безперервності",
+      "dialect_coach": "Постановка вимови",
+      "translator": "Переклад",
+      "creative_consultant": "Творче консультування",
+      "military_consultant": "Військове консультування",
+      "medical_consultant": "Медичне консультування",
+      "driver": "Водіння",
+      "catering": "Кейтеринг",
+      "thanks": "Подяка",
+      "in_memory_of": "Пам’яті",
+      "first_assistant_director": "Асистування в режисурі",
+      "second_assistant_director": "Асистування в режисурі",
+      "third_assistant_director": "Асистування в режисурі",
+      "second_second_assistant_director": "Асистування в режисурі",
+      "additional_second_assistant_director": "Асистування в режисурі",
+      "assistant_director": "Асистування в режисурі",
+      "second_unit_first_assistant_director": "Асистування в режисурі другої групи",
+      "production_assistant": "Асистування на виробництві",
+      "set_production_assistant": "Асистування на виробництві",
+      "additional_production_assistant": "Асистування на виробництві",
+      "key_production_assistant": "Асистування на виробництві",
+      "key_set_production_assistant": "Асистування на виробництві",
+      "post_production_assistant": "Асистування на постпродакшні",
+      "assistant_editor": "Асистування в монтажі",
+      "first_assistant_editor": "Асистування в монтажі",
+      "assistant_art_director": "Асистування в арт-дирекції",
+      "art_department_assistant": "Асистування в художній постановці",
+      "assistant_costume_designer": "Асистування з костюмами",
+      "costume_assistant": "Асистування з костюмами",
+      "first_assistant_camera": "Асистування в операторській групі",
+      "second_assistant_camera": "Асистування в операторській групі",
+      "first_assistant_a_camera": "Асистування в операторській групі",
+      "first_assistant_b_camera": "Асистування в операторській групі",
+      "second_assistant_a_camera": "Асистування в операторській групі",
+      "second_assistant_b_camera": "Асистування в операторській групі",
+      "assistant_camera": "Асистування в операторській групі",
+      "focus_puller": "Робота з фокусом",
+      "a_camera_operator": "Робота з камерою",
+      "b_camera_operator": "Робота з камерою",
+      "grip": "Операторська техніка",
+      "key_grip": "Операторська техніка",
+      "best_boy_grip": "Операторська техніка",
+      "dolly_grip": "Операторська техніка",
+      "rigging_grip": "Операторська техніка",
+      "best_boy_electric": "Освітлення",
+      "rigging_gaffer": "Освітлення",
+      "chief_lighting_technician": "Керівництво освітленням",
+      "video_assist_operator": "Відеоасист",
+      "digital_imaging_technician": "Цифрова обробка на майданчику",
+      "data_wrangler": "Цифрова обробка на майданчику",
+      "set_dresser": "Облаштування декорацій",
+      "set_costumer": "Костюмерна робота",
+      "costumer": "Костюмерна робота",
+      "key_costumer": "Костюмерна робота",
+      "makeup_department_head": "Керівництво гримом",
+      "makeup_supervisor": "Керівництво гримом",
+      "key_makeup_artist": "Грим",
+      "hair_department_head": "Керівництво зачісками",
+      "key_hair_stylist": "Зачіски",
+      "hairdresser": "Зачіски",
+      "property_master": "Реквізит",
+      "assistant_property_master": "Реквізит",
+      "dressing_prop": "Реквізит",
+      "propmaker": "Виготовлення реквізиту",
+      "prop_maker": "Виготовлення реквізиту",
+      "assistant_location_manager": "Локації",
+      "location_assistant": "Локації",
+      "location_scout": "Пошук локацій",
+      "transportation_captain": "Транспорт",
+      "transportation_coordinator": "Транспорт",
+      "production_driver": "Водіння",
+      "picture_car_coordinator": "Автомобілі в кадрі",
+      "unit_manager": "Управління групою",
+      "assistant_unit_manager": "Управління групою",
+      "head_of_production": "Керівництво виробництвом",
+      "production_supervisor": "Керівництво виробництвом",
+      "post_production_supervisor": "Керівництво постпродакшном",
+      "post_production_coordinator": "Координація постпродакшну",
+      "assistant_production_coordinator": "Координація виробництва",
+      "assistant_accountant": "Бухгалтерія",
+      "first_assistant_accountant": "Бухгалтерія",
+      "second_assistant_accountant": "Бухгалтерія",
+      "production_accountant": "Бухгалтерія",
+      "payroll_accountant": "Бухгалтерія",
+      "casting_assistant": "Кастинг",
+      "casting_associate": "Кастинг",
+      "utility_stunts": "Трюки",
+      "stand_in": "Дублювання на майданчику",
+      "vfx_artist": "Візуальні ефекти",
+      "visual_effects_editor": "Монтаж візуальних ефектів",
+      "cg_supervisor": "Керівництво комп’ютерною графікою",
+      "3d_artist": "3D-графіка",
+      "special_effects_technician": "Спецефекти",
+      "special_effects_coordinator": "Координація спецефектів",
+      "special_effects_assistant": "Спецефекти",
+      "lead_animator": "Анімація",
+      "character_designer": "Дизайн персонажів",
+      "sound_recordist": "Запис звуку на майданчику",
+      "boom_operator": "Запис звуку на майданчику",
+      "adr_mixer": "Переозвучення",
+      "foley_mixer": "Шумове оформлення",
+      "foley_supervisor": "Керівництво шумовим оформленням",
+      "musician": "Музичне виконання",
+      "painter": "Малярні роботи",
+      "carpenter": "Столярні роботи",
+      "construction_manager": "Будівництво декорацій",
+      "construction_coordinator": "Будівництво декорацій",
+      "chef": "Кейтеринг",
+      "assistant_chef": "Кейтеринг",
+      "set_medic": "Медичний супровід",
+      "unit_medic": "Медичний супровід"
+    },
+    "departments": {
+      "directing": "Режисура",
+      "writing": "Сценарій",
+      "production": "Виробництво",
+      "camera": "Операторська робота",
+      "editing": "Монтаж",
+      "art": "Художня постановка",
+      "costume_and_make_up": "Костюми й грим",
+      "sound": "Звук",
+      "visual_effects": "Візуальні ефекти",
+      "lighting": "Освітлення",
+      "crew": "Робота на майданчику",
+      "actors": "Акторська гра"
+    }
+  },
   "calendar": {
     "title": "Календар",
     "typeLabel": "Серіали чи фільми",
@@ -1304,6 +1639,104 @@
       "label": "Нагадати про прем’єру: {title}",
       "on": "Нагадаємо про прем’єру: {title}",
       "off": "Нагадування вимкнено: {title}"
+    }
+  },
+  "person": {
+    "groups": {
+      "directing": "Режисура",
+      "writing": "Сценарії",
+      "acting": "Акторські ролі",
+      "creator": "Серіали як автор"
+    },
+    "credits": {
+      "one": "{count} робота",
+      "few": "{count} роботи",
+      "many": "{count} робіт"
+    },
+    "roles": {
+      "one": "{count} роль",
+      "few": "{count} ролі",
+      "many": "{count} ролей"
+    },
+    "withUpcoming": "{credits} · {upcoming} скоро"
+  },
+  "followPerson": {
+    "follow": "Стежити",
+    "following": "Стежиш",
+    "hint": "Сповістимо про новий фільм чи серіал цієї людини",
+    "followed": "Стежиш. Сповістимо про нові проєкти",
+    "configure": "Налаштувати",
+    "since": "Стежиш з {date}",
+    "notifyAbout": "Про які нові проєкти сповіщати",
+    "lastRole": "Хоча б одна роль має лишитися",
+    "unfollow": "Не стежити",
+    "done": "Готово",
+    "unfollowed": "Більше не стежиш: {name}",
+    "undo": "Повернути",
+    "failed": "Не вдалося зберегти зміни. Спробуй ще раз.",
+    "loadFailed": "Не вдалося завантажити налаштування"
+  },
+  "personPage": {
+    "age": {
+      "one": "{count} рік",
+      "few": "{count} роки",
+      "many": "{count} років"
+    },
+    "notUkrainian": "Українського опису ще нема, показуємо англійський",
+    "bioSource": "Текст:",
+    "wikipedia": "Вікіпедія",
+    "bioLicense": "CC BY-SA 4.0",
+    "bioLicenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.uk",
+    "comingUp": "Скоро",
+    "comingUpDate": "Вихід {date}",
+    "knownFor": "Найвідоміше",
+    "filmography": "Фільмографія",
+    "filmographyLabel": "Фільмографія: {group}",
+    "role": "Роль",
+    "creditRole": {
+      "directing": "Режисура",
+      "writing": "Сценарій",
+      "acting": "Акторська роль",
+      "creator": "Створення серіалу"
+    },
+    "and": " і ",
+    "type": {
+      "label": "Тип",
+      "all": "Фільми й серіали",
+      "movie": "Фільми",
+      "show": "Серіали"
+    },
+    "sort": {
+      "label": "Сортування",
+      "newest": {
+        "label": "Новіші",
+        "hint": "Спочатку найсвіжіші"
+      },
+      "oldest": {
+        "label": "Старіші",
+        "hint": "Від перших робіт"
+      },
+      "top": {
+        "label": "Найвища оцінка",
+        "hint": "За оцінкою Ratingo"
+      }
+    },
+    "untitled": "Назву ще не оголосили",
+    "notInCatalog": "Немає в Ratingo",
+    "openMissing": "Відкрити «{title}»: додамо в Ratingo",
+    "loadMore": "Показати ще",
+    "loadingMore": "Завантажуємо ще…",
+    "loadMoreFailed": "Не вдалося завантажити ще",
+    "filterFailed": "Не вдалося завантажити фільмографію",
+    "noMatches": "Тут поки немає тайтлів.",
+    "stubLoading": "Підтягуємо фільмографію…",
+    "stubFailed": "Фільмографію поки не вдалося завантажити. Зазирни пізніше.",
+    "progress": {
+      "title": "Переглянуто · {group}",
+      "label": "Переглянуто",
+      "next": "Далі: {title}, {year}",
+      "nextUndated": "Далі: {title}",
+      "quoted": "«{title}»"
     }
   },
   "settings": {
@@ -1601,7 +2034,7 @@
           "tooLarge": "Файл більший за 5 МБ — експортуй оцінки й список окремими файлами",
           "notCsv": "Це не CSV-файл — обери експорт у форматі .csv",
           "empty": "У файлі немає тайтлів з IMDb чи TMDB id — перевір, що це експорт оцінок чи списку",
-          "notTitles": "Тут улюблені люди. Ratingo поки не стежить за акторами, тож цей файл пропустимо"
+          "notTitles": "Тут улюблені люди, а імпорт переносить лише фільми й серіали, тож цей файл пропустимо. Стежити за людьми можна на їхніх сторінках"
         },
         "readFailed": "Не вдалося прочитати файл. Спробуй ще раз.",
         "footer": "Оцінки підуть у «Переглянуті», список — у «Хочу подивитись»",
@@ -1754,5 +2187,14 @@
   "release": {
     "theatrical": "в кіно",
     "digital": "на стрімінгу"
+  },
+  "knownPeople": {
+    "count": {
+      "one": "{count} знайоме обличчя",
+      "few": "{count} знайомі обличчя",
+      "many": "{count} знайомих облич"
+    },
+    "inLibrary": "Є в тайтлах твоєї бібліотеки: {titles}",
+    "quotedTitle": "«{title}»"
   }
 }

@@ -4,11 +4,11 @@ import { Button } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 import { FileText, X } from 'lucide-react';
 import { formatCount, interpolate, useTranslation } from '@/shared/i18n';
+import { CARD_LIST } from '@/shared/ui';
 import type { ImportFile, ReadyFile } from '@/pages/settings/model/import/import-file';
 import type { ImportSource } from '@/pages/settings/model/import/import-sources';
 import { uniqueItems } from '@/pages/settings/model/import/import-summary';
 import { useEmptyFileText, useSkippedTemplate } from './source-copy';
-import { CARD_LIST } from '../settings-card';
 
 function useFileSummary(source: ImportSource) {
   const { dict, locale } = useTranslation();
