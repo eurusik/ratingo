@@ -1,6 +1,6 @@
 # Provider module: where to watch by region and language (ADR-002)
 
-> Status: **Proposed, v2.2** · Date: 2026-12-10 · Tracking: #96
+> Status: **Proposed, v2.3** · Date: 2026-12-10 · Tracking: #96
 >
 > Where to watch a title in the viewer's country, and whether it has audio or subtitles in the viewer's language.
 >
@@ -15,6 +15,7 @@
 > | v2 | Fixed v1 against the code: offers upserted, a state table, the profile stored in the database, content language moved to its own epic. |
 > | v2.1 | Scrapers moved out of the open repo into packs. |
 > | v2.2 | Fixes from a second review. The ingest API is treated as public. Packs get a full pass lifecycle. ratingo.top keeps today's catalog and indexing. Every first fill is silent. The availability schema is corrected. Steps are split into reviewable pieces. |
+> | v2.3 | Scope cut: build the generic core and the ingest API now, nothing per country. See "Scope: now and later". |
 
 ---
 
@@ -67,6 +68,26 @@
 
 Ukrainian-specific behaviour (the episode text filter, title readability, the Wikipedia host, the policy seed `0046`) belongs to content language, which is outside this ADR (see "Content language").
 
+## Scope: now and later
+
+Build the generic core now and nothing for specific countries. Other countries come later as packs, and only if Ratingo takes off.
+
+**Now:**
+- Instance profile: home region, time zone, indexing.
+- Offers upserted per source, language tracks, availability state.
+- The ingest API with tokens and pass safety. The private Ukrainian pack uses it, and it stays open for anyone else.
+- The watch block, the notifications and the sitemap index.
+- Cloud keeps storing UA and US offers, and the catalog counts both, as today.
+
+**Later, only if it takes off:**
+- Diaspora countries on Cloud.
+- The watch-provider backfill for added regions (2d).
+- Auto-registering unknown TMDB providers on self-host.
+- The admin page for reviewing matches.
+- An open example pack and a pack author guide.
+
+The profile still keeps TMDB data for its own regions (2b). That is generic code with no per-country work, and without it a self-host instance outside Ukraine would have no data for its home country.
+
 ## Decision
 
 ### 1. Instance profile
@@ -82,7 +103,7 @@ Ukrainian-specific behaviour (the episode text filter, title readability, the Wi
 | Field | Cloud | Self-host default |
 | --- | --- | --- |
 | `homeRegion` | UA | from setup |
-| `regions` | UA, US, plus diaspora (open question) | `[home]` |
+| `regions` | UA, US (diaspora later) | `[home]` |
 | `eligibilityRegions` | UA, US, as today | `[home]` |
 | `timeZone` | Europe/Kyiv | from setup |
 | `publicIndexing` | true | false |
@@ -121,11 +142,8 @@ Ukrainian-specific behaviour (the episode text filter, title readability, the Wi
 - **Eligibility.**
   - Policy input reads offers of `eligibilityRegions` only. On Cloud that is UA and US, so the catalog stays exactly as it is.
   - Any later change to `eligibilityRegions` first runs the dry-run repository and publishes the titles gained and lost.
-- **Unknown providers.**
-  - On self-host (`AUTO_REGISTER_TMDB_PROVIDERS=true` by default) an unmapped TMDB provider gets an active registry row: id `tmdb-<id>`, with TMDB's name and logo. Without this, BBC iPlayer or Player.pl would never show, and nobody could map them.
-  - On Cloud the flag is off, and such providers go to `provider_unmapped` for review.
-  - Unmapped tracking covers every region in the profile.
-- **Backfill.**
+- **Unknown providers.** Unmapped tracking covers every region in the profile. Auto-registering them on self-host (`AUTO_REGISTER_TMDB_PROVIDERS`, id `tmdb-<id>`) is **later**. Until then a self-host instance outside UA and US shows only providers already in the registry.
+- **Backfill (later).** Not needed while Cloud stays on UA and US and self-host keeps its region from the first sync.
   - A `backfill-watch-providers` job runs on the `backfill` queue. It needs a new `getWatchProviders(type, tmdbId)` adapter method for TMDB's standalone `/watch/providers`.
   - It runs only for added regions and is rate-limited.
   - It takes an advisory lock per title, because a normal sync of the same title can run at the same time.
@@ -322,7 +340,7 @@ watch_source_pass_items     (pass_id, external_id, season_number) unique nulls n
 #### Contract and testing
 
 - **Contract.** The ingest DTOs are in Swagger under the tag `watch-source-ingest`, and the version is in the path. Nullable fields have an explicit `type:`.
-- **Pack author guide.** This README gets a section with the endpoints, limits, the pass lifecycle and the reject reasons.
+- **Pack author guide (later).** A section with the endpoints, limits, the pass lifecycle and the reject reasons. The Swagger DTOs are enough for the private pack.
 - **Fake pack.** A fake pack in the API e2e tests runs every endpoint end to end. The Ukrainian pack goes to production only after its full lifecycle has passed on dev.
 
 #### The Ukrainian pack
@@ -369,7 +387,7 @@ source_title_links
   - An item with an IMDb or TMDB id that Ratingo does not have is `not_in_catalog`.
   - Anything else is `unmatched`.
 - **Soft-deleted titles.** Their offers are hidden by the read model and the link stays. Restoring the title brings the offers back.
-- **Corrections.** Wrong-audio reports (#41) become `locked` manual links through the admin endpoint on Cloud.
+- **Corrections.** Wrong-audio reports (#41) become `locked` manual links through an admin endpoint on Cloud. The review page for unmatched items is **later**.
 
 ### 7. Title page
 
@@ -437,7 +455,7 @@ Each step is an issue. Its pieces are sub-issues, one reviewable PR each.
 | --- | --- | --- | --- |
 | A | #658 | sitemap index, paginated sitemap API, 5xx on failure | none |
 | 1 | #649 | 1a profile core and `/meta/instance` · 1b self-host and CLI · 1c storefront provider and time-zone refactor · 1d indexing | none |
-| 2 | #650 | 2a missing-data fix (ships first) · 2b keep all profile regions, auto-register providers on self-host · 2c eligibility regions with dry-run diff · 2d watch-provider backfill and region-change trigger | 1 (2a: none) |
+| 2 | #650 | 2a missing-data fix (ships first) · 2b keep profile regions · 2c eligibility regions with dry-run diff · 2d backfill (later) | 1 (2a: none) |
 | 3 | #651 | 3a columns, index, upsert, dead methods removed · 3b tracks and pack provider mapping · 3c read model | none |
 | 4 | #652 | 4a watch API · 4b storefront block and hero line | 1, 2, 3 |
 | 5 | #653 | 5a sources, tokens, registration · 5b pass lifecycle and batches · 5c matching and apply worker · 5d safety, expiry, alerts, fake-pack e2e | 2c, 3 |
@@ -446,7 +464,7 @@ Each step is an issue. Its pieces are sub-issues, one reviewable PR each.
 | 7 | #655 | 7a watch subpages · 7b `llms.txt` | A, 1, 3, 4 |
 | B | #659 | content language (Looking into) | 1 |
 
-Merge order: 2a → A → 1a–1d → 3a–3c → 2b–2d → 4a–4b → 5a–5d → 6a–6c → 7a–7b. 5u runs in parallel after 5d.
+Merge order: 2a → A → 1a–1d → 3a–3c → 2b–2c → 4a–4b → 5a–5d → 6a–6c → 7a–7b. 5u runs in parallel after 5d. 2d and everything in "later" wait until Ratingo takes off.
 
 Every piece documents its new tables in this README before merge.
 
@@ -460,8 +478,8 @@ Every piece documents its new tables in this README before merge.
 
 ## Open questions
 
-1. Which diaspora countries Cloud adds to `regions`.
+1. Later: which diaspora countries Cloud adds to `regions`.
 2. Whether voice-over counts as "in Ukrainian" next to dubbing, or forms its own group.
 3. Whether AI search bots may crawl ratingo.top (a Cloudflare dashboard setting).
-4. Whether to publish an open example pack beyond the fake one used in tests.
+4. Later: whether to publish an open example pack beyond the fake one used in tests.
 5. Why only about 3.8k shows reach `ingestion_status = 'ready'`, against about 35k movies.
