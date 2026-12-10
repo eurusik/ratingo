@@ -4,10 +4,8 @@ import { Button, ToggleButton } from '@heroui/react';
 import { Check, Plus } from 'lucide-react';
 import type { MediaSummary } from '@/entities/media';
 import { useTranslation } from '@/shared/i18n';
+import { ACTION_PILL } from '@/shared/ui';
 import { useSaveToggle } from '../model/save-toggle';
-
-const BUTTON_CLASS =
-  'h-13 min-w-0 touch-manipulation gap-2 rounded-full bg-accent px-5 text-base font-bold text-accent-foreground';
 
 type SavableMedia = Pick<MediaSummary, 'mediaItemId' | 'title'>;
 
@@ -25,7 +23,7 @@ export function WantToWatchButton({ media, className = '' }: WantToWatchButtonPr
     <ToggleButton
       isSelected={saved}
       onPress={toggle}
-      className={`${BUTTON_CLASS} data-[selected=true]:bg-default data-[selected=true]:text-foreground ${className}`}
+      className={`${ACTION_PILL} data-[selected=true]:bg-default data-[selected=true]:text-foreground ${className}`}
     >
       <Icon aria-hidden className="size-5 shrink-0" />
       <span className="truncate">{dict.saveToLibrary.wantToWatch}</span>
@@ -43,7 +41,7 @@ export function SaveToWatchCta({ media, label, className = '' }: SaveToWatchCtaP
   const { toggle } = useSaveToggle(media);
 
   return (
-    <Button onPress={toggle} className={`${BUTTON_CLASS} ${className}`}>
+    <Button onPress={toggle} className={`${ACTION_PILL} ${className}`}>
       <span className="truncate">{label}</span>
     </Button>
   );
