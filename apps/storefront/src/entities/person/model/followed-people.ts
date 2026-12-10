@@ -18,14 +18,14 @@ export function useCanReadPeople(): boolean {
 
 function useFollowedIds<T>(select: (ids: readonly number[]) => T) {
   const canRead = useCanReadPeople();
-  const { data } = useQuery({
+  const { data, isError } = useQuery({
     queryKey: FOLLOWED_PERSON_IDS_KEY,
     queryFn: peopleApi.getFollowedIds,
     enabled: canRead,
     staleTime: FOLLOWS_STALE_MS,
     select,
   });
-  return { canRead, data: canRead ? data : undefined };
+  return { canRead, data: canRead ? data : undefined, isError: canRead && isError };
 }
 
 function isFollowingAfter(change: ReturnType<typeof usePendingMembershipChange>): boolean | null {
@@ -49,13 +49,14 @@ export function useFollowingState(tmdbId: number): FollowingState {
   const { isLoading, isAuthenticated } = useAuth();
   const pendingChange = usePendingMembershipChange(tmdbId);
   const isFollowed = useCallback((ids: readonly number[]) => ids.includes(tmdbId), [tmdbId]);
-  const { canRead, data } = useFollowedIds(isFollowed);
+  const { canRead, data, isError } = useFollowedIds(isFollowed);
   if (isLoading) return 'unknown';
   if (!isAuthenticated) return 'not-following';
   if (!canRead) return 'unknown';
   const afterChange = isFollowingAfter(pendingChange);
   if (afterChange !== null) return followingStateOf(afterChange);
-  return data === undefined ? 'unknown' : followingStateOf(data);
+  if (data !== undefined) return followingStateOf(data);
+  return isError ? 'not-following' : 'unknown';
 }
 
 const countIds = (ids: readonly number[]) => ids.length;

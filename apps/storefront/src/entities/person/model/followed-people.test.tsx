@@ -98,6 +98,18 @@ describe('useFollowingState', () => {
   });
 });
 
+describe('useFollowingState when the ids fail', () => {
+  it('settles on not following so the hint can show', async () => {
+    signIn(true);
+    jest.mocked(peopleApi.getFollowedIds).mockRejectedValue(new Error('500'));
+    const wrapper = wrapperFor(new QueryClient({ defaultOptions: { queries: { retry: false } } }));
+
+    const { result } = renderHook(() => useFollowingState(137427), { wrapper });
+
+    await waitFor(() => expect(result.current).toBe('not-following'));
+  });
+});
+
 describe('useFollowedPeopleCount', () => {
   it('counts the followed people from the shared ids', async () => {
     signIn(true);
