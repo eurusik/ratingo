@@ -23,26 +23,24 @@ function DesktopModal({
   const { dict } = useTranslation();
 
   return (
-    <Modal isOpen={isOpen} onOpenChange={onOpenChange}>
-      <Modal.Backdrop>
-        <Modal.Container scroll="inside">
-          <Modal.Dialog className={isWide ? 'max-w-2xl' : undefined}>
-            <ViewportBottomFill tone="backdrop" />
-            <DismissOnSystemBack />
-            {isHeaderless ? null : <Modal.CloseTrigger aria-label={dict.common.close} />}
-            <Modal.Header className={isHeaderless ? 'sr-only' : undefined}>
-              <DialogHeading
-                heading={<Modal.Heading>{title}</Modal.Heading>}
-                leading={leading}
-                description={description}
-              />
-            </Modal.Header>
-            <Modal.Body>{children}</Modal.Body>
-            {footer ? <Modal.Footer>{footer}</Modal.Footer> : null}
-          </Modal.Dialog>
-        </Modal.Container>
-      </Modal.Backdrop>
-    </Modal>
+    <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
+      <Modal.Container scroll="inside">
+        <Modal.Dialog className={isWide ? 'max-w-2xl' : undefined}>
+          <ViewportBottomFill tone="backdrop" />
+          <DismissOnSystemBack />
+          {isHeaderless ? null : <Modal.CloseTrigger aria-label={dict.common.close} />}
+          <Modal.Header className={isHeaderless ? 'sr-only' : undefined}>
+            <DialogHeading
+              heading={<Modal.Heading>{title}</Modal.Heading>}
+              leading={leading}
+              description={description}
+            />
+          </Modal.Header>
+          <Modal.Body>{children}</Modal.Body>
+          {footer ? <Modal.Footer>{footer}</Modal.Footer> : null}
+        </Modal.Dialog>
+      </Modal.Container>
+    </Modal.Backdrop>
   );
 }
 
