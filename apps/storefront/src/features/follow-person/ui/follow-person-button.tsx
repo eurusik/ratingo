@@ -28,7 +28,7 @@ export function FollowPersonButton({
   const isFollowing = useIsFollowingPerson(person.tmdbId);
   const hasSettings = groups.length > 0;
   const offersSettings = isFollowing && hasSettings;
-  const { follow } = usePersonFollows();
+  const { follow, unfollow } = usePersonFollows();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [isSettingsOpen, setSettingsOpen] = useState(false);
   const [hasOpenedSettings, setHasOpenedSettings] = useState(false);
@@ -44,6 +44,11 @@ export function FollowPersonButton({
     [offersSettings, person.tmdbId, openSettings],
   );
   const Icon = isFollowing ? Check : Plus;
+  const press = () => {
+    if (!isFollowing) follow(person, hasSettings ? openSettings : null);
+    else if (hasSettings) openSettings();
+    else unfollow(person);
+  };
 
   return (
     <>
@@ -51,15 +56,9 @@ export function FollowPersonButton({
         ref={buttonRef}
         aria-haspopup={offersSettings ? 'dialog' : undefined}
         aria-expanded={offersSettings ? isSettingsOpen : undefined}
-        isDisabled={isFollowing && !hasSettings}
-        onPress={
-          isFollowing ? openSettings : () => follow(person, hasSettings ? openSettings : null)
-        }
-        className={cn(
-          ACTION_PILL,
-          isFollowing && 'bg-default text-foreground data-[disabled=true]:opacity-100',
-          className,
-        )}
+        aria-pressed={hasSettings ? undefined : isFollowing}
+        onPress={press}
+        className={cn(ACTION_PILL, isFollowing && 'bg-default text-foreground', className)}
       >
         <Icon aria-hidden className="size-5 shrink-0" />
         <span className="truncate">

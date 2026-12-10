@@ -82,6 +82,12 @@ function withNotifyGroups(
   return follow ? { ...follow, notifyGroups } : follow;
 }
 
+function notifyGroupsOf(queryClient: QueryClient, tmdbId: number): NotifyGroups {
+  return (
+    queryClient.getQueryData<PersonFollow | null>(personFollowKey(tmdbId))?.notifyGroups ?? null
+  );
+}
+
 function restoreQuery<Data>(
   queryClient: QueryClient,
   queryKey: QueryKey,
@@ -206,7 +212,7 @@ export function usePersonFollows() {
   );
 
   const unfollow = useCallback(
-    (person: FollowablePerson, restoreTo: NotifyGroups) => {
+    (person: FollowablePerson, restoreTo = notifyGroupsOf(queryClient, person.tmdbId)) => {
       closeFollowedToast(person.tmdbId);
       mutate({ person, change: { kind: 'unfollow' } });
       showUndoToast({
@@ -216,7 +222,7 @@ export function usePersonFollows() {
         onUndo: () => mutate({ person, change: { kind: 'restore', notifyGroups: restoreTo } }),
       });
     },
-    [copy, mutate],
+    [copy, mutate, queryClient],
   );
 
   const setNotifyGroups = useCallback(

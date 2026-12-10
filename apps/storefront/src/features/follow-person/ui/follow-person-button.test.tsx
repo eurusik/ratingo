@@ -7,7 +7,7 @@ import { useForgetPeopleOnUserChange } from '@/entities/person';
 import { peopleApi, type PersonGroupSummary } from '@/shared/api';
 import { closeAuth, useAuthRequest, type AuthRequest } from '@/shared/auth';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
-import { track } from '@/shared/lib';
+import { showUndoToast, track } from '@/shared/lib';
 import { FollowPersonButton } from './follow-person-button';
 
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
@@ -23,6 +23,7 @@ jest.mock('@/shared/api', () => ({
 jest.mock('@/shared/lib', () => ({
   ...jest.requireActual('@/shared/lib'),
   track: jest.fn(),
+  showUndoToast: jest.fn(),
 }));
 jest.mock('@heroui/react', () => ({
   ...jest.requireActual('@heroui/react'),
@@ -475,7 +476,7 @@ describe('FollowPersonButton before the roles are known', () => {
 
     const following = await screen.findByRole('button', { name: uk.followPerson.following });
     expect(following).not.toHaveAttribute('aria-haspopup');
-    expect(following).toBeDisabled();
+    expect(following).toHaveAttribute('aria-pressed', 'true');
     expect(peopleApi.follow).toHaveBeenCalledWith(137427);
     await waitFor(() => expect(toast).toHaveBeenCalled());
     expect(jest.mocked(toast).mock.calls[0][1]?.actionProps).toBeUndefined();
@@ -486,5 +487,34 @@ describe('FollowPersonButton before the roles are known', () => {
       'aria-haspopup',
       'dialog',
     );
+  });
+});
+
+describe('FollowPersonButton for a person without roles', () => {
+  beforeEach(() => signIn(true));
+
+  it('unfollows on a tap with an undo that follows again', async () => {
+    jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([137427]);
+    jest.mocked(peopleApi.unfollow).mockImplementation(async () => {
+      jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([]);
+    });
+    const { rerender } = renderButtons(0);
+    rerender(<FollowPersonButton person={VILLENEUVE} groups={[]} defaultGroup={null} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: uk.followPerson.following }));
+
+    expect(await screen.findByRole('button', { name: uk.followPerson.follow })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    await waitFor(() => expect(peopleApi.unfollow).toHaveBeenCalledWith(137427));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(showUndoToast).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'Більше не стежиш: Дені Вільнев' }),
+    );
+
+    act(() => jest.mocked(showUndoToast).mock.lastCall?.[0].onUndo());
+
+    await waitFor(() => expect(peopleApi.follow).toHaveBeenCalledWith(137427, null));
   });
 });
