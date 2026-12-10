@@ -118,7 +118,7 @@ describe('PeopleList', () => {
 
     render(<PeopleList />, { wrapper: Wrapper });
 
-    const rail = screen.getByRole('region', { name: 'Скоро від тих, за ким стежиш' });
+    const rail = screen.getByRole('list', { name: 'Скоро від тих, за ким стежиш' });
     expect(within(rail).getByRole('link', { name: /Дюна: Частина третя/ })).toHaveAttribute(
       'href',
       '/movies/dune-part-three',
@@ -140,7 +140,7 @@ describe('PeopleList', () => {
     render(<PeopleList />, { wrapper: Wrapper });
 
     expect(
-      screen.queryByRole('region', { name: 'Скоро від тих, за ким стежиш' }),
+      screen.queryByRole('list', { name: 'Скоро від тих, за ким стежиш' }),
     ).not.toBeInTheDocument();
   });
 
@@ -210,5 +210,17 @@ describe('PeopleList', () => {
 
     expect(screen.getByText('Поки ні за ким не стежиш')).toBeInTheDocument();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('shows the followed people when the followed ids fail to load', () => {
+    jest.mocked(useFollowedPeopleCount).mockReturnValueOnce(undefined);
+    givenPeople({ data: [VILLENEUVE, GERWIG] });
+    givenUpcoming([DUNE]);
+
+    render(<PeopleList />, { wrapper: Wrapper });
+
+    expect(screen.getByRole('link', { name: /^Дені Вільнев/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Ґрета Ґервіґ/ })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Скоро від тих, за ким стежиш' })).toBeInTheDocument();
   });
 });

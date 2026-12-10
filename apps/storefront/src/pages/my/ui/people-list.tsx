@@ -40,10 +40,7 @@ function UpcomingTitles({ titles }: { titles: FollowedUpcomingTitle[] }) {
 
   const title = dict.myPeople.upcoming;
   return (
-    <section
-      aria-labelledby={UPCOMING_HEADING_ID}
-      className="-mx-4 flex flex-col gap-2 md:mx-0 md:[--page-gutter:0px]"
-    >
+    <div className="-mx-4 flex flex-col gap-2 md:mx-0 md:[--page-gutter:0px]">
       <SectionHeader
         id={UPCOMING_HEADING_ID}
         title={title}
@@ -61,7 +58,7 @@ function UpcomingTitles({ titles }: { titles: FollowedUpcomingTitle[] }) {
           </RailItem>
         ))}
       </Rail>
-    </section>
+    </div>
   );
 }
 
