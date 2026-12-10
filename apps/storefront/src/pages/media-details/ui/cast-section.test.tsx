@@ -1,8 +1,21 @@
+import type { ComponentProps } from 'react';
 import { render, screen } from '@testing-library/react';
 import type { Credits } from '../model/credits';
 import { CastSection } from './cast-section';
 
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+jest.mock('next/link', () => ({
+  __esModule: true,
+  default: ({
+    prefetch,
+    children,
+    ...props
+  }: ComponentProps<'a'> & { prefetch?: boolean | null }) => (
+    <a data-prefetch={String(prefetch)} {...props}>
+      {children}
+    </a>
+  ),
+}));
 
 const credits: Credits = {
   cast: [
@@ -49,6 +62,16 @@ describe('CastSection', () => {
 
     expect(screen.getByRole('heading', { name: 'Актори' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Усі актори' })).toBeNull();
+  });
+
+  it('does not prefetch person pages, which would sync each person from TMDB', () => {
+    render(<CastSection {...SECTION} credits={credits} />);
+
+    const people = screen
+      .getAllByRole('link')
+      .filter((link) => link.getAttribute('href')?.startsWith('/people/'));
+    expect(people).not.toHaveLength(0);
+    for (const link of people) expect(link).toHaveAttribute('data-prefetch', 'false');
   });
 
   it('links a cast member with the name and the character', () => {

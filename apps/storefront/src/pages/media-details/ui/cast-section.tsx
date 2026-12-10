@@ -21,7 +21,7 @@ function CrewNames({ people }: { people: CreditName[] }) {
     <span key={person.id}>
       {index > 0 ? ', ' : null}
       {person.href ? (
-        <ForwardLink href={person.href} className={CREW_LINK}>
+        <ForwardLink href={person.href} prefetch={false} className={CREW_LINK}>
           {person.name}
         </ForwardLink>
       ) : (
@@ -47,7 +47,7 @@ function CastCard({ member }: { member: CastMember }) {
   );
 
   return member.href ? (
-    <ForwardLink href={member.href} className={CAST_LINK}>
+    <ForwardLink href={member.href} prefetch={false} className={CAST_LINK}>
       {content}
     </ForwardLink>
   ) : (
