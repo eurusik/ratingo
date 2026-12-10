@@ -2,7 +2,8 @@
 
 import { useCallback, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { peopleApi, type PersonPage } from '@/shared/api';
+import { peopleApi, SKIP_BROWSER_CACHE, type PersonPage } from '@/shared/api';
+import { personKey } from './person-queries';
 
 export const STUB_RETRY_MS = 11 * 1000;
 
@@ -10,9 +11,7 @@ export const STUB_RETRIES = 6;
 
 export type StubStatus = 'complete' | 'loading' | 'failed';
 
-function personKey(tmdbId: number) {
-  return ['person', tmdbId] as const;
-}
+const PERSON_FRESH_MS = 5 * 60 * 1000;
 
 interface FetchCounts {
   dataUpdateCount: number;
@@ -33,23 +32,26 @@ function stubStatusOf(person: PersonPage, attemptsThisRound: number): StubStatus
 export function usePersonPage(initial: PersonPage, loadedAt: number) {
   const queryClient = useQueryClient();
   const [roundStart, setRoundStart] = useState(0);
-  const query = useQuery({
+  const freshFor = initial.isStub ? STUB_RETRY_MS : PERSON_FRESH_MS;
+  const { data, dataUpdatedAt, refetch } = useQuery({
     queryKey: personKey(initial.tmdbId),
-    queryFn: () => peopleApi.getPerson(initial.tmdbId),
+    queryFn: () => peopleApi.getPerson(initial.tmdbId, SKIP_BROWSER_CACHE),
     initialData: initial,
     initialDataUpdatedAt: loadedAt,
-    enabled: initial.isStub,
-    staleTime: STUB_RETRY_MS,
-    gcTime: STUB_RETRY_MS,
+    staleTime: freshFor,
+    gcTime: freshFor,
     retry: false,
     refetchInterval: ({ state }) =>
       state.data?.isStub && attemptsOf(state) - roundStart < STUB_RETRIES ? STUB_RETRY_MS : false,
+    refetchOnMount: initial.isStub,
+    refetchOnReconnect: initial.isStub,
     refetchOnWindowFocus: false,
   });
 
-  const person = initial.isStub ? query.data : initial;
-  const attempts = attemptsOf(queryClient.getQueryState(personKey(initial.tmdbId)) ?? NO_FETCHES);
-  const { refetch } = query;
+  const fetches = queryClient.getQueryState(personKey(initial.tmdbId)) ?? NO_FETCHES;
+  const isFetchedHere = fetches.dataUpdateCount > 0;
+  const person = isFetchedHere ? data : initial;
+  const attempts = attemptsOf(fetches);
   const retryStub = useCallback(() => {
     setRoundStart(attempts);
     void refetch();
@@ -59,6 +61,6 @@ export function usePersonPage(initial: PersonPage, loadedAt: number) {
     person,
     stub: stubStatusOf(person, attempts - roundStart),
     retryStub,
-    loadedAt: initial.isStub ? query.dataUpdatedAt : loadedAt,
+    loadedAt: isFetchedHere ? dataUpdatedAt : loadedAt,
   };
 }

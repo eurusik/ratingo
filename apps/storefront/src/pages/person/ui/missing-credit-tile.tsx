@@ -1,31 +1,39 @@
 'use client';
 
 import { MediaPoster, type PosterLoadPriority } from '@/entities/media';
-import type { MediaType } from '@/shared/api';
-import { useTranslation } from '@/shared/i18n';
+import type { PersonCredit } from '@/shared/api';
+import { interpolate, useTranslation } from '@/shared/i18n';
+import { useMissingTitleOpener } from '../model/missing-title-opener';
 
 interface MissingCreditTileProps {
-  type: MediaType;
+  credit: PersonCredit;
   title: string;
-  posterUrl?: string;
   posterSize: 'rank' | 'grid';
   loadPriority?: PosterLoadPriority;
 }
 
 export function MissingCreditTile({
-  type,
+  credit,
   title,
-  posterUrl,
   posterSize,
   loadPriority,
 }: MissingCreditTileProps) {
   const { dict } = useTranslation();
+  const openMissingTitle = useMissingTitleOpener();
+  const posterUrl = credit.poster?.small;
 
   return (
-    <div className="flex min-w-0 flex-col gap-1.5 text-muted md:gap-2">
+    <button
+      type="button"
+      aria-label={interpolate(dict.personPage.openMissing, { title })}
+      onClick={() =>
+        openMissingTitle({ type: credit.mediaType, tmdbId: credit.tmdbId, title, posterUrl })
+      }
+      className="flex w-full min-w-0 cursor-pointer flex-col gap-1.5 rounded-xl text-start text-muted transition-opacity outline-none hover:opacity-85 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-focus active:opacity-70 md:gap-2"
+    >
       <span className={posterUrl ? 'block opacity-75' : 'block'}>
         <MediaPoster
-          type={type}
+          type={credit.mediaType}
           posterUrl={posterUrl}
           size={posterSize}
           loadPriority={loadPriority}
@@ -35,6 +43,6 @@ export function MissingCreditTile({
         {title}
       </span>
       <span className="-mt-1 text-xs">{dict.personPage.notInCatalog}</span>
-    </div>
+    </button>
   );
 }

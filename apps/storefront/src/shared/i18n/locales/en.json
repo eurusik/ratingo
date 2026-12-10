@@ -119,7 +119,6 @@
     "title": "Search",
     "trigger": "Find a movie or show",
     "placeholder": "Movie or show…",
-    "cancel": "Cancel",
     "recent": "Recently opened",
     "clearRecent": "Clear",
     "removeRecent": "Remove “{title}” from recent",
@@ -136,9 +135,6 @@
     "searching": "Searching…",
     "noResults": "Nothing found for “{query}”",
     "failed": "Search failed.",
-    "preparing": "Preparing the page…",
-    "preparingHint": "Adding “{title}” to Ratingo. It takes a few seconds.",
-    "importFailed": "Couldn’t add “{title}”.",
     "hints": {
       "label": "Keys",
       "navigate": "select",
@@ -147,6 +143,12 @@
     },
     "backToSearch": "Back to search",
     "resultsCount": "Found: {count}"
+  },
+  "titleImport": {
+    "preparing": "Preparing the page…",
+    "preparingHint": "Adding “{title}” to Ratingo. It takes a few seconds.",
+    "failed": "Couldn’t add “{title}”.",
+    "cancel": "Cancel"
   },
   "pullToRefresh": {
     "refreshing": "Refreshing…"
@@ -1409,6 +1411,7 @@
     },
     "untitled": "Title not announced yet",
     "notInCatalog": "Not on Ratingo",
+    "openMissing": "Open “{title}”: we’ll add it to Ratingo",
     "loadMore": "Show more",
     "loadingMore": "Loading more…",
     "loadMoreFailed": "Could not load more",

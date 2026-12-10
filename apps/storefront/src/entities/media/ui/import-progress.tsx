@@ -1,15 +1,18 @@
+'use client';
+
 import { Button, Spinner } from '@heroui/react';
-import { MediaPoster } from '@/entities/media';
 import { interpolate, useTranslation } from '@/shared/i18n';
-import type { TitleImport } from '../model/open-title';
+import type { TitleImport } from '../model/use-title-import';
+import { MediaPoster } from './media-poster';
 
 interface ImportProgressProps {
   titleImport: TitleImport;
+  backLabel: string;
   onRetry: () => void;
   onBack: () => void;
 }
 
-export function ImportProgress({ titleImport, onRetry, onBack }: ImportProgressProps) {
+export function ImportProgress({ titleImport, backLabel, onRetry, onBack }: ImportProgressProps) {
   const { dict } = useTranslation();
   const { title, hasFailed } = titleImport;
 
@@ -19,11 +22,11 @@ export function ImportProgress({ titleImport, onRetry, onBack }: ImportProgressP
       {hasFailed ? (
         <>
           <p role="alert" className="text-base text-danger">
-            {interpolate(dict.search.importFailed, { title: title.title })}
+            {interpolate(dict.titleImport.failed, { title: title.title })}
           </p>
           <div className="flex gap-2">
             <Button variant="secondary" onPress={onBack}>
-              {dict.search.backToSearch}
+              {backLabel}
             </Button>
             <Button onPress={onRetry}>{dict.common.retry}</Button>
           </div>
@@ -32,13 +35,13 @@ export function ImportProgress({ titleImport, onRetry, onBack }: ImportProgressP
         <div className="flex flex-col items-center gap-3">
           <Spinner size="lg" aria-hidden />
           <div role="status" className="flex flex-col items-center gap-3">
-            <p className="text-lg font-semibold">{dict.search.preparing}</p>
+            <p className="text-lg font-semibold">{dict.titleImport.preparing}</p>
             <p className="text-sm text-muted">
-              {interpolate(dict.search.preparingHint, { title: title.title })}
+              {interpolate(dict.titleImport.preparingHint, { title: title.title })}
             </p>
           </div>
           <Button variant="ghost" className="phone-tap-target" onPress={onBack}>
-            {dict.search.cancel}
+            {dict.titleImport.cancel}
           </Button>
         </div>
       )}

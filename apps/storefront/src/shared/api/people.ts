@@ -1,7 +1,7 @@
 import type { GetQuery, components } from '@ratingo/api-contract';
 import { apiDelete, apiGet, apiPut } from '@ratingo/web-core/api';
 import { orNullWhenNotFound } from './not-found';
-import { cacheOptions, type CatalogCache } from './request-cache';
+import { cacheOptions, type RequestCachePolicy } from './request-cache';
 
 export type PersonPage = components['schemas']['PersonPageResponseDto'];
 export type PersonCredit = components['schemas']['PersonCreditDto'];
@@ -45,14 +45,14 @@ function followPath(tmdbId: number): string {
 }
 
 export const peopleApi = {
-  getPerson(tmdbId: number, cache?: CatalogCache): Promise<PersonPage> {
+  getPerson(tmdbId: number, cache?: RequestCachePolicy): Promise<PersonPage> {
     return apiGet<PersonPage>(personPath(tmdbId), cacheOptions(cache));
   },
 
   getCredits(
     tmdbId: number,
     query: PersonCreditsQuery = {},
-    cache?: CatalogCache,
+    cache?: RequestCachePolicy,
   ): Promise<PersonCreditsPage> {
     return apiGet<PersonCreditsPage>(`${personPath(tmdbId)}/credits`, {
       searchParams: definedParams(query),

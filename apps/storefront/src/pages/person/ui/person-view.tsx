@@ -10,6 +10,7 @@ import { usePersonProgress, type ProgressSlot } from '../model/use-person-progre
 import { ComingUpRail } from './coming-up-rail';
 import { FilmographySection } from './filmography-section';
 import { KnownForRail } from './known-for-rail';
+import { MissingTitleDialog } from './missing-title-dialog';
 import { PersonFollow } from './person-follow';
 import { PersonGlow } from './person-glow';
 import { PersonHero } from './person-hero';
@@ -66,7 +67,7 @@ export function PersonView({ initialPerson, today, loadedAt }: PersonViewProps) 
         progress={progressSlotView(progress)}
       />
       {stub === 'complete' ? (
-        <>
+        <MissingTitleDialog>
           {comingUp.length > 0 ? <ComingUpRail credits={comingUp} /> : null}
           {person.knownFor.length > 0 ? <KnownForRail credits={person.knownFor} /> : null}
           {startGroup ? (
@@ -78,7 +79,7 @@ export function PersonView({ initialPerson, today, loadedAt }: PersonViewProps) 
               loadedAt={personLoadedAt}
             />
           ) : null}
-        </>
+        </MissingTitleDialog>
       ) : (
         <StubFilmography status={stub} onRetry={retryStub} />
       )}

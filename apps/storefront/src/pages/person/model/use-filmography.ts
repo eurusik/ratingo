@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { useInfiniteQuery, type InfiniteData } from '@tanstack/react-query';
 import {
   peopleApi,
+  SKIP_BROWSER_CACHE,
   type CreditGroup,
   type PersonCredit,
   type PersonCreditsPage,
@@ -12,6 +13,7 @@ import {
 } from '@/shared/api';
 import { FILMOGRAPHY_PAGE_SIZE } from './filmography-paging';
 import { creditKey, withoutCredits } from './person-credits';
+import { personCreditsKey } from './person-queries';
 
 export type CreditTypeFilter = 'all' | PersonCredit['mediaType'];
 
@@ -31,10 +33,8 @@ export const CREDIT_TYPES = ['all', 'movie', 'show'] as const satisfies readonly
 
 const FILMOGRAPHY_FRESH_MS = 5 * 60 * 1000;
 
-const PERSON_CREDITS_KEY = ['person-credits'] as const;
-
 function filmographyKey(tmdbId: number, filters: FilmographyFilters) {
-  return [...PERSON_CREDITS_KEY, tmdbId, filters.group, filters.type, filters.sort] as const;
+  return [...personCreditsKey(tmdbId), filters.group, filters.type, filters.sort] as const;
 }
 
 export function defaultFilters(group: CreditGroup): FilmographyFilters {
@@ -88,13 +88,17 @@ export function useFilmography({ person, filters, hidden, loadedAt }: Filmograph
   const query = useInfiniteQuery({
     queryKey: filmographyKey(person.tmdbId, filters),
     queryFn: ({ pageParam }) =>
-      peopleApi.getCredits(person.tmdbId, {
-        group: filters.group,
-        type: filters.type === 'all' ? undefined : filters.type,
-        sort: filters.sort,
-        limit: FILMOGRAPHY_PAGE_SIZE,
-        offset: pageParam,
-      }),
+      peopleApi.getCredits(
+        person.tmdbId,
+        {
+          group: filters.group,
+          type: filters.type === 'all' ? undefined : filters.type,
+          sort: filters.sort,
+          limit: FILMOGRAPHY_PAGE_SIZE,
+          offset: pageParam,
+        },
+        SKIP_BROWSER_CACHE,
+      ),
     initialPageParam: 0,
     initialData: isFirstServedPage(filters, person) ? firstPageOf(person) : undefined,
     initialDataUpdatedAt: loadedAt,

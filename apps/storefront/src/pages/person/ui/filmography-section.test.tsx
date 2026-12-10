@@ -3,12 +3,16 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { peopleApi, type PersonCreditsPage, type PersonPage } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { filmographyGroups } from '../model/filmography-groups';
+import { MissingTitleOpenerContext } from '../model/missing-title-opener';
 import { creditFixture, personFixture } from '../model/person-fixtures.testing';
 import { FilmographySection } from './filmography-section';
 
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('@/features/save-to-library', () => ({ SaveButton: () => null }));
-jest.mock('@/shared/api', () => ({ peopleApi: { getCredits: jest.fn() } }));
+jest.mock('@/shared/api', () => ({
+  peopleApi: { getCredits: jest.fn() },
+  SKIP_BROWSER_CACHE: 'skip-browser-cache',
+}));
 
 const getCredits = jest.mocked(peopleApi.getCredits);
 
@@ -27,13 +31,15 @@ function renderSection(person: PersonPage, hidden = [DUNE_3]) {
   render(
     <QueryClientProvider client={client}>
       <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
-        <FilmographySection
-          person={person}
-          groups={groups}
-          startGroup={groups[0].group}
-          hidden={hidden}
-          loadedAt={Date.now()}
-        />
+        <MissingTitleOpenerContext value={jest.fn()}>
+          <FilmographySection
+            person={person}
+            groups={groups}
+            startGroup={groups[0].group}
+            hidden={hidden}
+            loadedAt={Date.now()}
+          />
+        </MissingTitleOpenerContext>
       </I18nProvider>
     </QueryClientProvider>,
   );
@@ -56,6 +62,9 @@ describe('FilmographySection', () => {
     expect(within(grid()).queryByText('Дюна: Частина третя')).not.toBeInTheDocument();
     expect(within(grid()).getByText('Пожежі')).toBeInTheDocument();
     expect(within(grid()).queryByRole('link', { name: 'Пожежі' })).not.toBeInTheDocument();
+    expect(
+      within(grid()).getByRole('button', { name: 'Відкрити «Пожежі»: додамо в Ratingo' }),
+    ).toBeInTheDocument();
     expect(within(grid()).getByText('Немає в Ratingo')).toBeInTheDocument();
     expect(screen.queryByText(/робіт/)).not.toBeInTheDocument();
     expect(getCredits).not.toHaveBeenCalled();
@@ -68,13 +77,17 @@ describe('FilmographySection', () => {
     fireEvent.click(screen.getByRole('radio', { name: /Сценарії/ }));
 
     expect(await within(grid()).findByText('Прибуття')).toBeInTheDocument();
-    expect(getCredits).toHaveBeenCalledWith(137427, {
-      group: 'writing',
-      type: undefined,
-      sort: 'newest',
-      limit: 24,
-      offset: 0,
-    });
+    expect(getCredits).toHaveBeenCalledWith(
+      137427,
+      {
+        group: 'writing',
+        type: undefined,
+        sort: 'newest',
+        limit: 24,
+        offset: 0,
+      },
+      'skip-browser-cache',
+    );
   });
 
   it('offers the type menu only for a role with both movies and shows', () => {
@@ -112,13 +125,17 @@ describe('FilmographySection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Показати ще' }));
 
     expect(await within(grid()).findByText('Прибуття')).toBeInTheDocument();
-    expect(getCredits).toHaveBeenCalledWith(137427, {
-      group: 'directing',
-      type: undefined,
-      sort: 'newest',
-      limit: 24,
-      offset: 2,
-    });
+    expect(getCredits).toHaveBeenCalledWith(
+      137427,
+      {
+        group: 'directing',
+        type: undefined,
+        sort: 'newest',
+        limit: 24,
+        offset: 2,
+      },
+      'skip-browser-cache',
+    );
   });
 
   it('offers a retry when the next page fails', async () => {
@@ -154,6 +171,10 @@ describe('FilmographySection', () => {
 
     expect(screen.queryByText('Тут поки немає тайтлів.')).not.toBeInTheDocument();
     expect(await within(grid()).findByText('Прибуття')).toBeInTheDocument();
-    expect(getCredits).toHaveBeenCalledWith(137427, expect.objectContaining({ offset: 1 }));
+    expect(getCredits).toHaveBeenCalledWith(
+      137427,
+      expect.objectContaining({ offset: 1 }),
+      'skip-browser-cache',
+    );
   });
 });

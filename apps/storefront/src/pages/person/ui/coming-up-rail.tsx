@@ -45,12 +45,7 @@ export function ComingUpRail({ credits }: { credits: readonly PersonCredit[] }) 
               />
             ) : (
               <div className="w-24 md:w-full">
-                <MissingCreditTile
-                  type={tile.credit.mediaType}
-                  title={tile.title}
-                  posterUrl={tile.credit.poster?.small}
-                  posterSize="rank"
-                />
+                <MissingCreditTile credit={tile.credit} title={tile.title} posterSize="rank" />
               </div>
             )}
           </RailItem>

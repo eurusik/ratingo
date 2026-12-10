@@ -33,6 +33,7 @@ export function ShellLayout({ locale, children }: ShellLayoutProps) {
         'rating',
         'saveToLibrary',
         'search',
+        'titleImport',
         'whatsNew',
       ]}
     >

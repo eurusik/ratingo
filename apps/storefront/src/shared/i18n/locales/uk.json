@@ -119,7 +119,6 @@
     "title": "Пошук",
     "trigger": "Знайти фільм або серіал",
     "placeholder": "Фільм або серіал…",
-    "cancel": "Скасувати",
     "recent": "Нещодавно відкриті",
     "clearRecent": "Очистити",
     "removeRecent": "Прибрати «{title}» з нещодавніх",
@@ -136,9 +135,6 @@
     "searching": "Шукаємо…",
     "noResults": "Нічого не знайшли за запитом «{query}»",
     "failed": "Не вдалося виконати пошук.",
-    "preparing": "Готуємо сторінку…",
-    "preparingHint": "Додаємо «{title}» до Ratingo. Це займе кілька секунд.",
-    "importFailed": "Не вдалося додати «{title}».",
     "hints": {
       "label": "Клавіші",
       "navigate": "вибрати",
@@ -147,6 +143,12 @@
     },
     "backToSearch": "Назад до пошуку",
     "resultsCount": "Знайдено: {count}"
+  },
+  "titleImport": {
+    "preparing": "Готуємо сторінку…",
+    "preparingHint": "Додаємо «{title}» до Ratingo. Це займе кілька секунд.",
+    "failed": "Не вдалося додати «{title}».",
+    "cancel": "Скасувати"
   },
   "pullToRefresh": {
     "refreshing": "Оновлюємо…"
@@ -1409,6 +1411,7 @@
     },
     "untitled": "Назву ще не оголосили",
     "notInCatalog": "Немає в Ratingo",
+    "openMissing": "Відкрити «{title}»: додамо в Ratingo",
     "loadMore": "Показати ще",
     "loadingMore": "Завантажуємо ще…",
     "loadMoreFailed": "Не вдалося завантажити ще",

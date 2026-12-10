@@ -239,6 +239,6 @@ describe('SearchDialog', () => {
 
     fireEvent.click(await screen.findByRole('row', { name: 'Дюна, Фільм · 1984' }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent(uk.search.preparing);
+    expect(await screen.findByRole('status')).toHaveTextContent(uk.titleImport.preparing);
   });
 });
