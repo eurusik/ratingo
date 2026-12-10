@@ -225,6 +225,10 @@ export class HttpError extends Error {
     super(message);
     this.name = 'HttpError';
   }
+
+  get retryAfterMs(): number | null {
+    return this.headers ? parseRetryAfter(this.headers) : null;
+  }
 }
 
 /**

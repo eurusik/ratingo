@@ -625,7 +625,7 @@ export class TmdbAdapter implements MetadataProviderPort {
           throw new TmdbApiException('Resource not found', HttpStatus.NOT_FOUND);
         }
         emitExternalApiFailure(this.eventEmitter, EXTERNAL_API_PROVIDER.TMDB, error.status);
-        throw new TmdbApiException(error.message, error.status);
+        throw TmdbApiException.fromHttpError(error);
       }
 
       // Network/timeout errors after all retries
