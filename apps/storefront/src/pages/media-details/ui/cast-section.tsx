@@ -19,6 +19,8 @@ const CAST_CARD = 'flex flex-col items-center gap-1.5 text-center md:gap-2';
 
 const CAST_LINK = `${CAST_CARD} ${FAN_HOST} rounded-2xl text-foreground no-underline [@media(hover:hover)]:hover:text-accent`;
 
+const CAST_COUNT_NOTE = 'ms-2 text-[15px] font-semibold text-muted tabular-nums md:text-base';
+
 const CREW_LINK =
   'text-inherit underline decoration-foreground/30 underline-offset-4 transition-[text-decoration-color] motion-reduce:transition-none [@media(hover:hover)]:hover:decoration-foreground';
 
@@ -101,6 +103,28 @@ function CrewLine({
   );
 }
 
+function CastCarousel({ cast, label }: { cast: CastMember[]; label: string }) {
+  return (
+    <ScrollShadow
+      orientation="horizontal"
+      visibility="none"
+      hideScrollBar
+      tabIndex={cast.every((member) => member.href) ? undefined : 0}
+      role="region"
+      aria-label={label}
+      className="-mx-4 snap-x scroll-px-4 overscroll-x-contain rounded-xl md:mx-0 md:overflow-visible"
+    >
+      <ul className="flex w-max gap-5 ps-4 pe-4.5 md:grid md:w-full md:grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] md:gap-x-5 md:gap-y-6 md:px-0">
+        {cast.map((member, order) => (
+          <li key={member.id} className="w-21 snap-start md:w-auto">
+            <CastCard member={member} order={order} />
+          </li>
+        ))}
+      </ul>
+    </ScrollShadow>
+  );
+}
+
 interface CastSectionProps {
   mediaItemId: string;
   type: MediaType;
@@ -131,9 +155,7 @@ export function CastSection({
         id="details-cast"
         title={title}
         count={count}
-        countNote={
-          <KnownFacesCount className="ms-2 text-[15px] font-semibold text-muted tabular-nums md:text-base" />
-        }
+        countNote={<KnownFacesCount className={CAST_COUNT_NOTE} />}
         trailing={
           hasMoreCast ? (
             <SectionAllLink href={allHref} label={dict.allLabel}>
@@ -142,25 +164,7 @@ export function CastSection({
           ) : null
         }
       >
-        {credits.cast.length > 0 ? (
-          <ScrollShadow
-            orientation="horizontal"
-            visibility="none"
-            hideScrollBar
-            tabIndex={credits.cast.every((member) => member.href) ? undefined : 0}
-            role="region"
-            aria-label={title}
-            className="-mx-4 snap-x scroll-px-4 overscroll-x-contain rounded-xl md:mx-0 md:overflow-visible"
-          >
-            <ul className="flex w-max gap-5 ps-4 pe-4.5 md:grid md:w-full md:grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] md:gap-x-5 md:gap-y-6 md:px-0">
-              {credits.cast.map((member, order) => (
-                <li key={member.id} className="w-21 snap-start md:w-auto">
-                  <CastCard member={member} order={order} />
-                </li>
-              ))}
-            </ul>
-          </ScrollShadow>
-        ) : null}
+        {credits.cast.length > 0 ? <CastCarousel cast={credits.cast} label={title} /> : null}
         <CrewLine type={type} credits={credits} locale={locale} />
         {hasMoreCast ? (
           <div className="mt-2 flex flex-col">
