@@ -48,6 +48,7 @@ export function ComingUpRail({ credits }: { credits: readonly PersonCredit[] }) 
                 <MissingCreditTile
                   type={tile.credit.mediaType}
                   title={tile.title}
+                  posterUrl={tile.credit.poster?.small}
                   posterSize="rank"
                 />
               </div>
