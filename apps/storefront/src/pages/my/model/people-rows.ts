@@ -40,7 +40,7 @@ export function toPersonRow(person: FollowedPerson, dict: Dictionary, locale: Lo
     key: person.tmdbId,
     href: personRoute(person.tmdbId, person.slug),
     name: person.name,
-    photoUrl: person.profile?.thumb,
+    photoUrl: person.profile?.small,
     identity: interpolate(dict.myPeople.seen, { seen, total }),
     next: nextLine(person.nextUpcoming, dict, locale),
     progress: { value: seen, max: total, label: dict.myPeople.seenLabel },

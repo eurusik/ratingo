@@ -9,7 +9,7 @@ import {
   type MainLibraryList,
   type MainTitleList,
 } from '@/entities/library';
-import { useFollowedPeopleCount } from '@/entities/person';
+import { useFollowsAnyone } from '@/entities/person';
 import { LibraryShell, useMainListCount } from '@/widgets/library-nav';
 import { NotificationBell, ProfileMenu } from '@/widgets/header';
 import type { LibraryCounts } from '@/shared/api';
@@ -31,11 +31,11 @@ import { WatchingList } from './watching-list';
 
 function useStartsEmpty(
   counts: LibraryCounts | undefined,
-  peopleCount: number | undefined,
+  followsAnyone: boolean | undefined,
 ): boolean | undefined {
   const [startsEmpty, setStartsEmpty] = useState<boolean>();
-  if (counts && peopleCount !== undefined && startsEmpty === undefined)
-    setStartsEmpty(isEmptyLibrary(counts) && peopleCount === 0);
+  if (counts && followsAnyone !== undefined && startsEmpty === undefined)
+    setStartsEmpty(isEmptyLibrary(counts) && !followsAnyone);
   return startsEmpty;
 }
 
@@ -109,7 +109,7 @@ function ListHeader({ list }: { list: MainLibraryList }) {
 function Library({ list, watchingFilter }: MyRoute) {
   const actions = useLibraryActions();
   const refreshPeople = useRefreshPeople();
-  const startsEmpty = useStartsEmpty(useLibraryCounts(), useFollowedPeopleCount());
+  const startsEmpty = useStartsEmpty(useLibraryCounts(), useFollowsAnyone());
 
   if (startsEmpty && list !== 'people') return <NewUserStart actions={actions} />;
 

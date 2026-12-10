@@ -62,7 +62,7 @@ describe('toPersonRow', () => {
       key: 137427,
       href: '/people/137427-denis-villeneuve',
       name: 'Дені Вільнев',
-      photoUrl: IMAGE.thumb,
+      photoUrl: IMAGE.small,
       identity: '7 з 25 переглянуто',
       next: undefined,
       progress: { value: 7, max: 25, label: 'Переглянуто' },

@@ -51,4 +51,17 @@ describe('CastSection', () => {
       'Сценарій Дені Вільнев, Джон Спейгтс',
     );
   });
+
+  it('lets the linked cards take focus instead of the scroll region', () => {
+    const { container } = render(<CastSection type="movie" credits={credits} locale="uk" />);
+
+    expect(container.querySelector('[data-slot="scroll-shadow"]')).not.toHaveAttribute('tabindex');
+  });
+
+  it('keeps the scroll region focusable when no card is a link', () => {
+    const unlinked = { ...credits, cast: [{ id: 'imdb:nm1', name: 'Без сторінки' }] };
+    const { container } = render(<CastSection type="movie" credits={unlinked} locale="uk" />);
+
+    expect(container.querySelector('[data-slot="scroll-shadow"]')).toHaveAttribute('tabindex', '0');
+  });
 });

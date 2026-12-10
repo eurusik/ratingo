@@ -4,6 +4,7 @@ import { Skeleton } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 import { ReleaseTileSkeleton } from '@/entities/media';
 import { useFollowedPeopleCount } from '@/entities/person';
+import { useTranslation } from '@/shared/i18n';
 import { PHONE_CARD_LIST, Rail, RailItem } from '@/shared/ui';
 
 const UPCOMING_TILES = 8;
@@ -55,13 +56,18 @@ function useSkeletonRowCount(): number {
 }
 
 export function PeopleListSkeleton() {
+  const { dict } = useTranslation();
   const rows = useSkeletonRowCount();
 
   return (
     <div aria-hidden className="flex flex-col gap-6 md:gap-7">
       <div className="-mx-4 flex flex-col gap-2 md:mx-0 md:[--page-gutter:0px]">
         <SectionHeaderSkeleton width="w-64" />
-        <Rail label="" itemSize="tile" memoryKey="my-people-upcoming-skeleton">
+        <Rail
+          label={dict.myPeople.upcoming}
+          itemSize="tile"
+          memoryKey="my-people-upcoming-skeleton"
+        >
           {Array.from({ length: UPCOMING_TILES }, (_, index) => (
             <RailItem key={index}>
               <ReleaseTileSkeleton />

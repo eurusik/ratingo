@@ -8,6 +8,7 @@ export {
 } from './model/followed-people-keys';
 export {
   useFollowedPeopleCount,
+  useFollowsAnyone,
   useIsFollowingPerson,
   usePersonFollow,
 } from './model/followed-people';

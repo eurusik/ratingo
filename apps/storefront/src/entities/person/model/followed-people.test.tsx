@@ -3,7 +3,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useAuth } from '@ratingo/web-core/auth';
 import { peopleApi, type PersonFollow } from '@/shared/api';
-import { useFollowedPeopleCount, useIsFollowingPerson, usePersonFollow } from './followed-people';
+import {
+  useFollowedPeopleCount,
+  useFollowsAnyone,
+  useIsFollowingPerson,
+  usePersonFollow,
+} from './followed-people';
 
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('@/shared/api', () => ({
@@ -72,6 +77,29 @@ describe('useFollowedPeopleCount', () => {
 
     expect(result.current).toBeUndefined();
     expect(peopleApi.getFollowedIds).not.toHaveBeenCalled();
+  });
+});
+
+describe('useFollowsAnyone', () => {
+  it('says whether the viewer follows anyone', async () => {
+    signIn(true);
+    jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([]);
+    const wrapper = wrapperFor(new QueryClient());
+
+    const { result } = renderHook(() => useFollowsAnyone(), { wrapper });
+
+    expect(result.current).toBeUndefined();
+    await waitFor(() => expect(result.current).toBe(false));
+  });
+
+  it('counts a failed read as following nobody', async () => {
+    signIn(true);
+    jest.mocked(peopleApi.getFollowedIds).mockRejectedValue(new Error('down'));
+    const wrapper = wrapperFor(new QueryClient({ defaultOptions: { queries: { retry: false } } }));
+
+    const { result } = renderHook(() => useFollowsAnyone(), { wrapper });
+
+    await waitFor(() => expect(result.current).toBe(false));
   });
 });
 
