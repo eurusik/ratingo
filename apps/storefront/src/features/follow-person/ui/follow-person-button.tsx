@@ -1,5 +1,6 @@
 'use client';
 
+import { useCallback, useRef } from 'react';
 import { Button } from '@heroui/react';
 import { Check, ChevronDown, Plus } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
@@ -26,13 +27,17 @@ export function FollowPersonButton({
   const { dict } = useTranslation();
   const isFollowing = useIsFollowingPerson(person.tmdbId);
   const { follow } = usePersonFollows();
-  const [isSettingsOpen, setSettingsOpen] = useFollowSettingsOpen(person.tmdbId);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const focusButton = useCallback(() => buttonRef.current?.focus({ preventScroll: true }), []);
+  const [isSettingsOpen, setSettingsOpen] = useFollowSettingsOpen(person.tmdbId, focusButton);
   const Icon = isFollowing ? Check : Plus;
 
   return (
     <>
       <Button
+        ref={buttonRef}
         aria-haspopup={isFollowing ? 'dialog' : undefined}
+        aria-expanded={isFollowing ? isSettingsOpen : undefined}
         onPress={isFollowing ? () => setSettingsOpen(true) : () => follow(person)}
         className={cn(ACTION_PILL, isFollowing && 'bg-default text-foreground', className)}
       >

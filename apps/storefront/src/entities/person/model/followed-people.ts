@@ -26,7 +26,7 @@ export function useIsFollowingPerson(tmdbId: number): boolean {
   return isAuthenticated && (data ?? false);
 }
 
-export interface FollowedPersonState {
+interface FollowedPersonState {
   follow: FollowedPerson | null;
   isLoading: boolean;
 }

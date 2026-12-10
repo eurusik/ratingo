@@ -20,7 +20,7 @@ import { formatFollowedSince } from '../model/followed-since';
 import { isLastNotified, isNotified, withGroupNotified } from '../model/notify-groups';
 import { usePersonFollows, type FollowablePerson } from '../model/person-follows';
 
-export interface FollowSettingsPerson extends FollowablePerson {
+interface FollowSettingsPerson extends FollowablePerson {
   profileUrl?: string | null;
 }
 
@@ -74,7 +74,7 @@ export function FollowSettingsDialog({
       }
       footer={
         <div className="flex w-full flex-col items-start gap-4 md:flex-row md:items-center md:justify-between">
-          <RowTextButton label={copy.unfollow} onPress={stopFollowing}>
+          <RowTextButton label={copy.unfollow} onPress={stopFollowing} isPending={isLoading}>
             {copy.unfollow}
           </RowTextButton>
           <SheetAction

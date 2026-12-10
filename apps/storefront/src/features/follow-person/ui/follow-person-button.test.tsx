@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { toast } from '@heroui/react';
 import { useAuth } from '@ratingo/web-core/auth';
@@ -140,6 +140,41 @@ describe('FollowPersonButton for a signed-in viewer', () => {
     act(() => options?.actionProps?.onPress?.({} as never));
 
     expect(await screen.findByRole('dialog', { name: 'Дені Вільнев' })).toBeInTheDocument();
+  });
+
+  it('ignores «Налаштувати» once the person is no longer on screen', async () => {
+    const { unmount } = renderButton();
+    await waitFor(() => expect(peopleApi.getFollowedIds).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole('button', { name: uk.followPerson.follow }));
+    await waitFor(() => expect(toast).toHaveBeenCalled());
+    unmount();
+
+    const [, options] = jest.mocked(toast).mock.calls[0];
+    act(() => options?.actionProps?.onPress?.({} as never));
+    renderButton();
+
+    expect(
+      await screen.findByRole('button', { name: uk.followPerson.following }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('puts focus back on the button after settings opened from the toast', async () => {
+    renderButton();
+    await waitFor(() => expect(peopleApi.getFollowedIds).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole('button', { name: uk.followPerson.follow }));
+    await waitFor(() => expect(toast).toHaveBeenCalled());
+
+    const [, options] = jest.mocked(toast).mock.calls[0];
+    act(() => options?.actionProps?.onPress?.({} as never));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Дені Вільнев' });
+    fireEvent.click(within(dialog).getByRole('button', { name: uk.followPerson.done }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: uk.followPerson.following })).toHaveFocus(),
+    );
   });
 
   it('opens the settings when already following', async () => {

@@ -62,5 +62,4 @@ export {
   showPickRoute,
   showSeasonRoute,
   type MediaKind,
-  type PersonParam,
 } from './routes';

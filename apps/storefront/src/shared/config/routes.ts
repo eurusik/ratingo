@@ -32,9 +32,9 @@ export function isMediaDetailsPath(pathname: string): boolean {
 
 const PEOPLE_ROUTE = '/people';
 
-const PERSON_PARAM = /^(\d+)(?:-(.*))?$/;
+const PERSON_PARAM = /^([1-9]\d*)(?:-(.*))?$/;
 
-export interface PersonParam {
+interface PersonParam {
   tmdbId: number;
   slug: string;
 }
@@ -48,7 +48,7 @@ export function parsePersonParam(param: string): PersonParam | null {
   const match = PERSON_PARAM.exec(param);
   if (!match) return null;
   const tmdbId = Number(match[1]);
-  if (!Number.isSafeInteger(tmdbId) || tmdbId <= 0) return null;
+  if (!Number.isSafeInteger(tmdbId)) return null;
   return { tmdbId, slug: match[2] ?? '' };
 }
 

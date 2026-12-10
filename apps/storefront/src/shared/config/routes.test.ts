@@ -73,12 +73,17 @@ describe('parsePersonParam', () => {
     expect(parsePersonParam(param)).toEqual(expected);
   });
 
-  it.each(['denis-villeneuve', '', '-137427', '0-nobody', '12a-name', '99999999999999999999-big'])(
-    'rejects %s',
-    (param) => {
-      expect(parsePersonParam(param)).toBeNull();
-    },
-  );
+  it.each([
+    'denis-villeneuve',
+    '',
+    '-137427',
+    '0-nobody',
+    '0137427-denis-villeneuve',
+    '12a-name',
+    '99999999999999999999-big',
+  ])('rejects %s', (param) => {
+    expect(parsePersonParam(param)).toBeNull();
+  });
 
   it('reads back what personRoute wrote', () => {
     const param = personRoute(287, 'brad-pitt').split('/').at(-1) ?? '';
