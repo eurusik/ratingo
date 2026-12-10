@@ -6,5 +6,5 @@ export {
   personFollowKey,
 } from './model/followed-people-keys';
 export { useIsFollowingPerson, usePersonFollow } from './model/followed-people';
-export { useForgetPeopleOnUserChange } from './model/people-owner';
+export { peopleCacheOwner, useForgetPeopleOnUserChange } from './model/people-owner';
 export { PersonAvatar } from './ui/person-avatar';

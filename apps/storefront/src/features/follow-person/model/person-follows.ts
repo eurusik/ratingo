@@ -12,6 +12,7 @@ import {
   FOLLOWED_PERSON_IDS_KEY,
   FOLLOW_MUTATION_KEY,
   MY_PEOPLE_KEY,
+  peopleCacheOwner,
   personFollowKey,
   type FollowChangeVariables,
 } from '@/entities/person';
@@ -39,6 +40,7 @@ interface FollowMutation extends FollowChangeVariables {
 }
 
 interface Snapshot {
+  userId: string | null;
   ids: number[] | undefined;
   follow: PersonFollow | null | undefined;
 }
@@ -94,6 +96,12 @@ export function usePersonFollows() {
   const queryClient = useQueryClient();
   const runSignedIn = useSignedInAction();
   const copy = dict.followPerson;
+  const isStillTheUserOf = useCallback(
+    (snapshot: Snapshot | undefined): snapshot is Snapshot =>
+      snapshot !== undefined &&
+      (snapshot.userId === null || snapshot.userId === peopleCacheOwner(queryClient)),
+    [queryClient],
+  );
 
   const isOnlyChange = useCallback(
     () => queryClient.isMutating({ mutationKey: FOLLOW_MUTATION_KEY }) <= 1,
@@ -145,12 +153,13 @@ export function usePersonFollows() {
       if (change.kind === 'roles' || change.kind === 'restore') {
         queryClient.setQueryData(followKey, withNotifyGroups(follow, change.notifyGroups));
       }
-      return { ids, follow };
+      return { userId: peopleCacheOwner(queryClient), ids, follow };
     },
-    onSuccess: (notifyGroups, { person, change, openSettings }) => {
+    onSuccess: (notifyGroups, { person, change, openSettings }, snapshot) => {
       track('follow_person', { action: change.kind });
       if (change.kind === 'follow') showFollowed(person.tmdbId, openSettings);
-      if (change.kind === 'roles' && notifyGroups !== undefined && isOnlyChange()) {
+      const isSavedRoles = change.kind === 'roles' && notifyGroups !== undefined;
+      if (isSavedRoles && isStillTheUserOf(snapshot) && isOnlyChange()) {
         queryClient.setQueryData<PersonFollow | null>(personFollowKey(person.tmdbId), (follow) =>
           withNotifyGroups(follow, notifyGroups),
         );
@@ -162,7 +171,7 @@ export function usePersonFollows() {
         change: change.kind,
         error,
       });
-      if (snapshot && isOnlyChange()) {
+      if (isStillTheUserOf(snapshot) && isOnlyChange()) {
         restoreQuery(queryClient, FOLLOWED_PERSON_IDS_KEY, snapshot.ids);
         restoreQuery(queryClient, personFollowKey(person.tmdbId), snapshot.follow);
       }

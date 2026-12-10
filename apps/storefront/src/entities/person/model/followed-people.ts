@@ -6,20 +6,27 @@ import { useAuth } from '@ratingo/web-core/auth';
 import { peopleApi, type PersonFollow } from '@/shared/api';
 import { usePendingFollowChange } from './follow-changes';
 import { FOLLOWED_PERSON_IDS_KEY, personFollowKey } from './followed-people-keys';
+import { useIsPeopleCacheOf } from './people-owner';
 
 const FOLLOWS_STALE_MS = 5 * 60 * 1000;
 
+function useCanReadPeople(): boolean {
+  const { user, isAuthenticated } = useAuth();
+  const isOwnCache = useIsPeopleCacheOf(user?.id ?? null);
+  return isAuthenticated && isOwnCache;
+}
+
 export function useIsFollowingPerson(tmdbId: number): boolean {
-  const { isAuthenticated } = useAuth();
+  const canRead = useCanReadPeople();
   const isFollowed = useCallback((ids: readonly number[]) => ids.includes(tmdbId), [tmdbId]);
   const { data } = useQuery({
     queryKey: FOLLOWED_PERSON_IDS_KEY,
     queryFn: peopleApi.getFollowedIds,
-    enabled: isAuthenticated,
+    enabled: canRead,
     staleTime: FOLLOWS_STALE_MS,
     select: isFollowed,
   });
-  return isAuthenticated && (data ?? false);
+  return canRead && (data ?? false);
 }
 
 type PersonFollowState =
@@ -29,15 +36,16 @@ type PersonFollowState =
   | { status: 'ready'; follow: PersonFollow };
 
 export function usePersonFollow(tmdbId: number, isEnabled: boolean): PersonFollowState {
-  const { isAuthenticated } = useAuth();
+  const canRead = useCanReadPeople();
   const { data, isPending, isFetching, refetch } = useQuery({
     queryKey: personFollowKey(tmdbId),
     queryFn: () => peopleApi.getFollow(tmdbId),
-    enabled: isAuthenticated && isEnabled,
+    enabled: canRead && isEnabled,
   });
   const pendingChange = usePendingFollowChange(tmdbId);
   const retry = useCallback(() => void refetch(), [refetch]);
 
+  if (!canRead) return { status: 'loading' };
   if (data) return { status: 'ready', follow: data };
   if (data === null) {
     return isFetching || pendingChange ? { status: 'loading' } : { status: 'not-following' };

@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { toast } from '@heroui/react';
 import { useAuth } from '@ratingo/web-core/auth';
+import { useForgetPeopleOnUserChange } from '@/entities/person';
 import { peopleApi, type PersonGroupSummary } from '@/shared/api';
 import { closeAuth, useAuthRequest, type AuthRequest } from '@/shared/auth';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
@@ -37,12 +38,21 @@ const GROUPS: PersonGroupSummary[] = [
   { group: 'directing', total: 25, movies: 20, shows: 5, upcoming: 2 },
 ];
 
-function signIn(isAuthenticated: boolean) {
+function signInAs(userId: string | null) {
   jest.mocked(useAuth).mockReturnValue({
-    isAuthenticated,
+    isAuthenticated: userId !== null,
     isLoading: false,
-    user: isAuthenticated ? { id: 'user-1' } : null,
+    user: userId ? { id: userId } : null,
   } as ReturnType<typeof useAuth>);
+}
+
+function signIn(isAuthenticated: boolean) {
+  signInAs(isAuthenticated ? 'user-1' : null);
+}
+
+function PeopleOwner() {
+  useForgetPeopleOnUserChange();
+  return null;
 }
 
 const seeAuthRequest = jest.fn<void, [AuthRequest | null]>();
@@ -62,6 +72,7 @@ function renderButtons(count: number) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>
       <I18nProvider locale="uk" dictionary={uk}>
+        <PeopleOwner />
         {children}
         <AuthRequestProbe />
       </I18nProvider>
@@ -348,6 +359,38 @@ describe('FollowPersonButton for a signed-in viewer', () => {
 
     await waitFor(() => expect(toast.danger).toHaveBeenCalledWith(uk.followPerson.failed));
     expect(await screen.findByRole('button', { name: uk.followPerson.follow })).toBeInTheDocument();
+  });
+
+  it('never shows the previous user’s follows to the next one', async () => {
+    jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([137427]);
+    let failUnfollow: (error: Error) => void = () => {};
+    jest
+      .mocked(peopleApi.unfollow)
+      .mockReturnValue(new Promise((_resolve, reject) => (failUnfollow = reject)));
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const { rerender, queryClient } = renderButton();
+    fireEvent.click(await screen.findByRole('button', { name: uk.followPerson.following }));
+    const dialog = await screen.findByRole('dialog', { name: 'Дені Вільнев' });
+    const unfollow = within(dialog).getByRole('button', { name: uk.followPerson.unfollow });
+    await waitFor(() => expect(unfollow).toBeEnabled());
+    fireEvent.click(unfollow);
+    await waitFor(() => expect(peopleApi.unfollow).toHaveBeenCalled());
+
+    let resolveSecondUser: (ids: number[]) => void = () => {};
+    jest
+      .mocked(peopleApi.getFollowedIds)
+      .mockReturnValue(new Promise((resolve) => (resolveSecondUser = resolve)));
+    signInAs('user-2');
+    rerender(<FollowPersonButton person={VILLENEUVE} groups={GROUPS} defaultGroup="directing" />);
+    expect(screen.getByRole('button', { name: uk.followPerson.follow })).toBeInTheDocument();
+
+    await act(async () => failUnfollow(new Error('offline')));
+    expect(screen.getByRole('button', { name: uk.followPerson.follow })).toBeInTheDocument();
+    expect(queryClient.getQueryData(['my-people', 'ids'])).toBeUndefined();
+
+    await act(async () => resolveSecondUser([]));
+    expect(screen.getByRole('button', { name: uk.followPerson.follow })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: uk.followPerson.following })).toBeNull();
   });
 
   it('goes back to «Стежити» when following fails', async () => {
