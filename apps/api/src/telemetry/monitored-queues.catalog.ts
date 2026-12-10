@@ -33,7 +33,7 @@ export const MONITORED_QUEUES: readonly MonitoredQueueEntry[] = [
   {
     name: TITLE_CREDITS_QUEUE,
     description:
-      'Full cast and crew of a title from TMDB, without the ratings providers. Holds the one-time backfill of the catalog and titles opened without full credits; drains at two titles a second, so a long backlog after a deploy is normal.',
+      'Full cast and crew from TMDB; a long backlog after a deploy is the one-time backfill.',
   },
   {
     name: CATALOG_POLICY_QUEUE,

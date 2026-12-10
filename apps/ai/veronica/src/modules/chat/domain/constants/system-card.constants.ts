@@ -4,4 +4,4 @@ import generatedCard from './system-card.json';
 
 export const SYSTEM_CARD: SystemCard = generatedCard;
 
-export const SYSTEM_CARD_MAX_CHARS = 3500;
+export const SYSTEM_CARD_MAX_CHARS = 3600;
