@@ -83,7 +83,7 @@ export class NotificationPersonDto {
     isArray: true,
     example: ['acting'],
     description:
-      'Credit groups this person has on the title, limited to the roles the user follows them for',
+      'Credit groups this person has on the title, limited to the roles the user follows them for. Can be empty: the event stored no credit groups (the column is nullable) or none of them is a role the user follows, so show the person without a role label',
   })
   groups: NotificationPersonGroup[];
 }
