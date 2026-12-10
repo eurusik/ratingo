@@ -427,6 +427,28 @@ describe('FollowPersonButton for a signed-in viewer', () => {
     expect(first).toHaveAttribute('aria-expanded', 'true');
   });
 
+  it('does not greet the next user with the previous user’s follow', async () => {
+    let finishFollow: () => void = () => {};
+    jest.mocked(peopleApi.follow).mockReturnValue(
+      new Promise((resolve) => {
+        finishFollow = () => resolve({ isFollowing: true, notifyGroups: null });
+      }),
+    );
+    const { rerender, queryClient } = renderButton();
+    await waitFor(() => expect(peopleApi.getFollowedIds).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole('button', { name: uk.followPerson.follow }));
+    await waitFor(() => expect(peopleApi.follow).toHaveBeenCalled());
+
+    jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([]);
+    signInAs('user-2');
+    rerender(buttons(1));
+    await act(async () => finishFollow());
+
+    expect(toast).not.toHaveBeenCalled();
+    await waitFor(() => expect(queryClient.getQueryData(['my-people', 'ids'])).toEqual([]));
+    expect(screen.getByRole('button', { name: uk.followPerson.follow })).toBeInTheDocument();
+  });
+
   it('goes back to «Стежити» when following fails', async () => {
     jest.mocked(peopleApi.follow).mockRejectedValue(new Error('offline'));
     jest.spyOn(console, 'error').mockImplementation(() => {});

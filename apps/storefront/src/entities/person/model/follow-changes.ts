@@ -21,7 +21,13 @@ function kindOf(mutation: Mutation<unknown, Error, unknown, unknown>): FollowCha
   return (mutation.state.variables as FollowChangeVariables).change.kind;
 }
 
-export function usePendingFollowChange(tmdbId: number): FollowChangeKind | null {
+type MembershipChangeKind = Exclude<FollowChangeKind, 'roles'>;
+
+function isMembershipChange(kind: FollowChangeKind): kind is MembershipChangeKind {
+  return kind !== 'roles';
+}
+
+export function usePendingMembershipChange(tmdbId: number): MembershipChangeKind | null {
   const kinds = useMutationState({
     filters: {
       mutationKey: FOLLOW_MUTATION_KEY,
@@ -30,5 +36,5 @@ export function usePendingFollowChange(tmdbId: number): FollowChangeKind | null 
     },
     select: kindOf,
   });
-  return kinds.at(-1) ?? null;
+  return kinds.filter(isMembershipChange).at(-1) ?? null;
 }

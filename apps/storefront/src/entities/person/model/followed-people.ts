@@ -4,7 +4,7 @@ import { useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
 import { peopleApi, type PersonFollow } from '@/shared/api';
-import { usePendingFollowChange, type FollowChangeKind } from './follow-changes';
+import { usePendingMembershipChange } from './follow-changes';
 import { FOLLOWED_PERSON_IDS_KEY, personFollowKey } from './followed-people-keys';
 import { useIsPeopleCacheOf } from './people-owner';
 
@@ -16,14 +16,13 @@ function useCanReadPeople(): boolean {
   return isAuthenticated && isOwnCache;
 }
 
-function isFollowingAfter(change: FollowChangeKind | null): boolean | null {
-  if (change === 'follow' || change === 'restore') return true;
-  return change === 'unfollow' ? false : null;
+function isFollowingAfter(change: ReturnType<typeof usePendingMembershipChange>): boolean | null {
+  return change === null ? null : change !== 'unfollow';
 }
 
 export function useIsFollowingPerson(tmdbId: number): boolean {
   const canRead = useCanReadPeople();
-  const pendingChange = usePendingFollowChange(tmdbId);
+  const pendingChange = usePendingMembershipChange(tmdbId);
   const isFollowed = useCallback((ids: readonly number[]) => ids.includes(tmdbId), [tmdbId]);
   const { data } = useQuery({
     queryKey: FOLLOWED_PERSON_IDS_KEY,
@@ -48,7 +47,7 @@ export function usePersonFollow(tmdbId: number, isEnabled: boolean): PersonFollo
     queryFn: () => peopleApi.getFollow(tmdbId),
     enabled: canRead && isEnabled,
   });
-  const pendingChange = usePendingFollowChange(tmdbId);
+  const pendingChange = usePendingMembershipChange(tmdbId);
   const retry = useCallback(() => void refetch(), [refetch]);
 
   if (!canRead) return { status: 'loading' };

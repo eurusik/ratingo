@@ -159,9 +159,13 @@ export function usePersonFollows() {
     },
     onSuccess: (notifyGroups, { person, change, openSettings }, snapshot) => {
       track('follow_person', { action: change.kind });
+      if (!isStillTheUserOf(snapshot)) return;
       if (change.kind === 'follow') showFollowed(person.tmdbId, openSettings);
-      const isSavedRoles = change.kind === 'roles' && notifyGroups !== undefined;
-      if (isSavedRoles && isStillTheUserOf(snapshot) && isOnlyChange()) {
+      if (change.kind !== 'roles') {
+        queryClient.setQueryData<number[]>(FOLLOWED_PERSON_IDS_KEY, (ids) =>
+          ids ? withFollowedId(ids, person.tmdbId, change.kind !== 'unfollow') : ids,
+        );
+      } else if (notifyGroups !== undefined && isOnlyChange()) {
         queryClient.setQueryData<PersonFollow | null>(personFollowKey(person.tmdbId), (follow) =>
           withNotifyGroups(follow, notifyGroups),
         );

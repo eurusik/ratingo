@@ -147,4 +147,34 @@ describe('usePersonFollow', () => {
 
     expect(result.current.state).toEqual({ status: 'not-following' });
   });
+
+  it('keeps following through a role change queued after the follow', async () => {
+    signIn(true);
+    jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([]);
+    const wrapper = wrapperFor(new QueryClient());
+    const { result } = renderHook(
+      () => {
+        const change = useMutation({
+          mutationKey: FOLLOW_MUTATION_KEY,
+          mutationFn: () => new Promise<never>(() => {}),
+        });
+        return { isFollowing: useIsFollowingPerson(137427), change };
+      },
+      { wrapper },
+    );
+    await waitFor(() => expect(peopleApi.getFollowedIds).toHaveBeenCalled());
+
+    act(() => {
+      result.current.change.mutate({
+        person: { tmdbId: 137427 },
+        change: { kind: 'follow' },
+      } as never);
+      result.current.change.mutate({
+        person: { tmdbId: 137427 },
+        change: { kind: 'roles' },
+      } as never);
+    });
+
+    await waitFor(() => expect(result.current.isFollowing).toBe(true));
+  });
 });
