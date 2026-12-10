@@ -20,7 +20,11 @@ import { peopleApi, type NotifyGroups, type PersonFollow } from '@/shared/api';
 import { useSignedInAction } from '@/shared/auth';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { closeUndoToast, showUndoToast, track } from '@/shared/lib';
-import { openFollowSettings, type SettingsOpener } from './follow-settings-request';
+import {
+  hasSettingsOpener,
+  openFollowSettings,
+  type SettingsOpener,
+} from './follow-settings-request';
 
 export interface FollowablePerson {
   tmdbId: number;
@@ -36,7 +40,7 @@ type FollowChange =
 interface FollowMutation extends FollowChangeVariables {
   person: FollowablePerson;
   change: FollowChange;
-  openSettings?: SettingsOpener | null;
+  openSettings?: SettingsOpener;
 }
 
 interface Snapshot {
@@ -47,6 +51,7 @@ interface Snapshot {
 
 const FOLLOW_MUTATION_SCOPE = 'person-follow';
 const followedToastIds = new Map<number, string>();
+const clientsOwingReload = new WeakSet<QueryClient>();
 
 function closeFollowedToast(tmdbId: number): void {
   const toastId = followedToastIds.get(tmdbId);
@@ -82,6 +87,30 @@ function withNotifyGroups(
   return follow ? { ...follow, notifyGroups } : follow;
 }
 
+function isMembershipChangeOf(variables: unknown, tmdbId: number): boolean {
+  const { person, change } = variables as FollowChangeVariables;
+  return person.tmdbId === tmdbId && change.kind !== 'roles';
+}
+
+function hasLaterMembershipChange(queryClient: QueryClient, variables: FollowMutation): boolean {
+  const pending = queryClient
+    .getMutationCache()
+    .findAll({ mutationKey: FOLLOW_MUTATION_KEY, status: 'pending' });
+  const current = pending.find((mutation) => mutation.state.variables === variables);
+  return pending.some(
+    (mutation) =>
+      current !== undefined &&
+      mutation.mutationId > current.mutationId &&
+      isMembershipChangeOf(mutation.state.variables, variables.person.tmdbId),
+  );
+}
+
+function notifyGroupsOf(queryClient: QueryClient, tmdbId: number): NotifyGroups {
+  return (
+    queryClient.getQueryData<PersonFollow | null>(personFollowKey(tmdbId))?.notifyGroups ?? null
+  );
+}
+
 function restoreQuery<Data>(
   queryClient: QueryClient,
   queryKey: QueryKey,
@@ -109,7 +138,7 @@ export function usePersonFollows() {
   );
 
   const showFollowed = useCallback(
-    (tmdbId: number, openSettings?: SettingsOpener | null) => {
+    (tmdbId: number, openSettings?: SettingsOpener) => {
       closeFollowedToast(tmdbId);
       const configure = {
         children: copy.configure,
@@ -117,11 +146,11 @@ export function usePersonFollows() {
         size: 'sm',
         onPress: () => {
           closeFollowedToast(tmdbId);
-          openFollowSettings(tmdbId, openSettings ?? undefined);
+          openFollowSettings(tmdbId, openSettings);
         },
       } as const;
       const toastId = toast(copy.followed, {
-        actionProps: openSettings === null ? undefined : configure,
+        actionProps: openSettings || hasSettingsOpener(tmdbId) ? configure : undefined,
         onClose: () => {
           if (followedToastIds.get(tmdbId) === toastId) followedToastIds.delete(tmdbId);
         },
@@ -158,10 +187,13 @@ export function usePersonFollows() {
       }
       return { userId: peopleCacheOwner(queryClient), ids, follow };
     },
-    onSuccess: (notifyGroups, { person, change, openSettings }, snapshot) => {
+    onSuccess: (notifyGroups, variables, snapshot) => {
+      const { person, change, openSettings } = variables;
       track('follow_person', { action: change.kind });
       if (!isStillTheUserOf(snapshot)) return;
-      if (change.kind === 'follow') showFollowed(person.tmdbId, openSettings);
+      if (change.kind === 'follow' && !hasLaterMembershipChange(queryClient, variables)) {
+        showFollowed(person.tmdbId, openSettings);
+      }
       if (change.kind !== 'roles') {
         queryClient.setQueryData<number[]>(FOLLOWED_PERSON_IDS_KEY, (ids) =>
           ids ? withFollowedId(ids, person.tmdbId, change.kind !== 'unfollow') : ids,
@@ -178,25 +210,30 @@ export function usePersonFollows() {
         change: change.kind,
         error,
       });
-      if (isStillTheUserOf(snapshot) && isOnlyChange()) {
-        restoreQuery(queryClient, FOLLOWED_PERSON_IDS_KEY, snapshot.ids);
-        restoreQuery(queryClient, personFollowKey(person.tmdbId), snapshot.follow);
+      if (isStillTheUserOf(snapshot)) {
+        if (isOnlyChange()) {
+          restoreQuery(queryClient, FOLLOWED_PERSON_IDS_KEY, snapshot.ids);
+          restoreQuery(queryClient, personFollowKey(person.tmdbId), snapshot.follow);
+        } else {
+          clientsOwingReload.add(queryClient);
+        }
       }
       closeUndoToast(undoKey(person.tmdbId));
       toast.danger(copy.failed);
     },
     onSettled: async (_notifyGroups, error, { change }) => {
       if (!isOnlyChange()) return;
+      const owesReload = clientsOwingReload.delete(queryClient);
       const isSavedRoleChange = change.kind === 'roles' && !error;
       await queryClient.invalidateQueries({
         queryKey: MY_PEOPLE_KEY,
-        refetchType: isSavedRoleChange ? 'none' : 'active',
+        refetchType: isSavedRoleChange && !owesReload ? 'none' : 'active',
       });
     },
   });
 
   const follow = useCallback(
-    (person: FollowablePerson, openSettings?: SettingsOpener | null) =>
+    (person: FollowablePerson, openSettings?: SettingsOpener) =>
       runSignedIn(() => mutate({ person, change: { kind: 'follow' }, openSettings }), {
         kind: 'follow',
         title: person.name,
@@ -206,7 +243,7 @@ export function usePersonFollows() {
   );
 
   const unfollow = useCallback(
-    (person: FollowablePerson, restoreTo: NotifyGroups) => {
+    (person: FollowablePerson, restoreTo = notifyGroupsOf(queryClient, person.tmdbId)) => {
       closeFollowedToast(person.tmdbId);
       mutate({ person, change: { kind: 'unfollow' } });
       showUndoToast({
@@ -216,7 +253,7 @@ export function usePersonFollows() {
         onUndo: () => mutate({ person, change: { kind: 'restore', notifyGroups: restoreTo } }),
       });
     },
-    [copy, mutate],
+    [copy, mutate, queryClient],
   );
 
   const setNotifyGroups = useCallback(

@@ -31,6 +31,16 @@ describe('SettingSwitch', () => {
     const reason = screen.getByText('Хоча б одна роль має лишитися');
     expect(reason).toBeVisible();
     expect(reason.closest('[aria-hidden="true"]')).toBeNull();
+    expect(reason.closest('label, [data-slot="switch"]')).toBeNull();
+  });
+
+  it('names the switch by its label alone and reads the hint as its description', () => {
+    render(
+      <SettingSwitch label="Режисура" hint="25 робіт · 2 скоро" isSelected onChange={jest.fn()} />,
+    );
+
+    expect(screen.getByRole('switch')).toHaveAccessibleName('Режисура');
+    expect(screen.getByRole('switch')).toHaveAccessibleDescription('25 робіт · 2 скоро');
   });
 
   it('keeps the reason out while the switch can be used', () => {

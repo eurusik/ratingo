@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 interface DialogHeadingProps {
   heading: ReactNode;
   leading?: ReactNode;
-  description?: string;
+  description?: ReactNode;
 }
 
 export function DialogHeading({ heading, leading, description }: DialogHeadingProps) {
@@ -13,7 +13,7 @@ export function DialogHeading({ heading, leading, description }: DialogHeadingPr
       {leading}
       <div className="flex min-w-0 flex-col gap-0.5">
         {heading}
-        {description ? <p className="text-sm text-muted">{description}</p> : null}
+        {description ? <div className="text-sm text-muted">{description}</div> : null}
       </div>
     </div>
   );

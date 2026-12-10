@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo } from 'react';
+import { Skeleton } from '@heroui/react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   FOLLOWED_PERSON_IDS_KEY,
@@ -17,6 +18,7 @@ import {
   SWITCH_LIST,
   SectionError,
   SettingSwitch,
+  SettingSwitchSkeleton,
   SheetAction,
 } from '@/shared/ui';
 import { formatFollowedSince } from '../model/followed-since';
@@ -47,7 +49,7 @@ export function FollowSettingsDialog({
   const queryClient = useQueryClient();
   const followState = usePersonFollow(person.tmdbId, isOpen);
   const follow = followState.status === 'ready' ? followState.follow : null;
-  const isNotFollowing = followState.status === 'not-following';
+  const isNotFollowing = isOpen && followState.status === 'not-following';
 
   useEffect(() => {
     if (isNotFollowing) void queryClient.invalidateQueries({ queryKey: FOLLOWED_PERSON_IDS_KEY });
@@ -58,9 +60,9 @@ export function FollowSettingsDialog({
     [groups, defaultGroup],
   );
   const available = orderedGroups.map(({ group }) => group);
-  const since = follow
-    ? interpolate(copy.since, { date: formatFollowedSince(follow.followedAt, locale) })
-    : undefined;
+  const followedSince = follow ? formatFollowedSince(follow.followedAt, locale) : undefined;
+  const isLoading = !follow && followState.status !== 'failed';
+  const since = followedSince ? interpolate(copy.since, { date: followedSince }) : undefined;
 
   const close = () => onOpenChange(false);
   const stopFollowing = () => {
@@ -74,7 +76,9 @@ export function FollowSettingsDialog({
       isOpen={isOpen}
       onOpenChange={onOpenChange}
       title={person.name}
-      description={since}
+      description={
+        isLoading ? <Skeleton aria-hidden className="my-0.75 h-3.5 w-28 rounded-md" /> : since
+      }
       leading={
         <PersonAvatar
           name={person.name}
@@ -96,40 +100,52 @@ export function FollowSettingsDialog({
         </div>
       }
     >
-      <div className="flex flex-col gap-4">
-        <p className="text-[15px] text-muted">{copy.notifyAbout}</p>
-        <ul className={SWITCH_LIST} aria-busy={followState.status === 'loading'}>
-          {orderedGroups.map((summary) => {
-            const isLastRole =
-              follow !== null && isLastNotified(follow.notifyGroups, available, summary.group);
-            return (
-              <li key={summary.group}>
-                <SettingSwitch
-                  label={dict.person.groups[summary.group]}
-                  hint={creditGroupHint(summary, dict, locale)}
-                  isSelected={follow ? isNotified(follow.notifyGroups, summary.group) : false}
-                  isDisabled={!follow || isLastRole}
-                  disabledReason={isLastRole ? copy.lastRole : undefined}
-                  onChange={(isOn) => {
-                    if (!follow) return;
-                    setNotifyGroups(
-                      person,
-                      withGroupNotified(follow.notifyGroups, available, summary.group, isOn),
-                    );
-                  }}
-                />
-              </li>
-            );
-          })}
-        </ul>
-        {followState.status === 'failed' ? (
-          <SectionError
-            title={copy.loadFailed}
-            onRetry={followState.retry}
-            isRetrying={followState.isRetrying}
-          />
-        ) : null}
-      </div>
+      {followState.status === 'failed' ? (
+        <SectionError
+          title={copy.loadFailed}
+          onRetry={followState.retry}
+          isRetrying={followState.isRetrying}
+        />
+      ) : (
+        <div className="flex flex-col gap-4">
+          <p className="text-[15px] text-muted">{copy.notifyAbout}</p>
+          {follow ? (
+            <ul className={SWITCH_LIST}>
+              {orderedGroups.map((summary) => {
+                const isLastRole = isLastNotified(follow.notifyGroups, available, summary.group);
+                return (
+                  <li key={summary.group}>
+                    <SettingSwitch
+                      label={dict.person.groups[summary.group]}
+                      hint={creditGroupHint(summary, dict, locale)}
+                      isSelected={isNotified(follow.notifyGroups, summary.group)}
+                      isDisabled={isLastRole}
+                      disabledReason={isLastRole ? copy.lastRole : undefined}
+                      onChange={(isOn) =>
+                        setNotifyGroups(
+                          person,
+                          withGroupNotified(follow.notifyGroups, available, summary.group, isOn),
+                        )
+                      }
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <div role="status" aria-busy>
+              <span className="sr-only">{dict.common.loading}</span>
+              <ul aria-hidden className={SWITCH_LIST}>
+                {orderedGroups.map(({ group }) => (
+                  <li key={group}>
+                    <SettingSwitchSkeleton />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
     </ResponsiveDialog>
   );
 }

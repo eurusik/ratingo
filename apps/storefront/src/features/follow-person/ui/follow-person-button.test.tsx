@@ -7,7 +7,8 @@ import { useForgetPeopleOnUserChange } from '@/entities/person';
 import { peopleApi, type PersonGroupSummary } from '@/shared/api';
 import { closeAuth, useAuthRequest, type AuthRequest } from '@/shared/auth';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
-import { track } from '@/shared/lib';
+import { showUndoToast, track } from '@/shared/lib';
+import { usePersonFollows } from '../model/person-follows';
 import { FollowPersonButton } from './follow-person-button';
 
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
@@ -23,6 +24,7 @@ jest.mock('@/shared/api', () => ({
 jest.mock('@/shared/lib', () => ({
   ...jest.requireActual('@/shared/lib'),
   track: jest.fn(),
+  showUndoToast: jest.fn(),
 }));
 jest.mock('@heroui/react', () => ({
   ...jest.requireActual('@heroui/react'),
@@ -64,6 +66,14 @@ function lastAuthRequest(): AuthRequest | null {
 function AuthRequestProbe() {
   const request = useAuthRequest();
   useEffect(() => seeAuthRequest(request), [request]);
+  return null;
+}
+
+const seeFollows = jest.fn<void, [ReturnType<typeof usePersonFollows>]>();
+
+function RoleChanger() {
+  const follows = usePersonFollows();
+  useEffect(() => seeFollows(follows), [follows]);
   return null;
 }
 
@@ -272,7 +282,7 @@ describe('FollowPersonButton for a signed-in viewer', () => {
 
     const reopened = await screen.findByRole('dialog', { name: 'Дені Вільнев' });
     expect(within(reopened).queryByText(uk.followPerson.loadFailed)).toBeNull();
-    expect(within(reopened).getByRole('list')).toHaveAttribute('aria-busy', 'true');
+    expect(within(reopened).getByRole('status')).toHaveAttribute('aria-busy', 'true');
   });
 
   it('forgets an open settings request once the person is no longer followed', async () => {
@@ -463,6 +473,35 @@ describe('FollowPersonButton for a signed-in viewer', () => {
   });
 });
 
+describe('FollowPersonButton after a failed change with others in flight', () => {
+  beforeEach(() => signIn(true));
+
+  it('reloads the follow state once an earlier change fails', async () => {
+    let failFollow: (error: Error) => void = () => {};
+    jest
+      .mocked(peopleApi.follow)
+      .mockReturnValueOnce(new Promise((_resolve, reject) => (failFollow = reject)))
+      .mockResolvedValueOnce({ isFollowing: true, notifyGroups: ['directing'] });
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const { rerender } = renderButtons(1);
+    rerender(
+      <>
+        {buttons(1)}
+        <RoleChanger />
+      </>,
+    );
+    await waitFor(() => expect(peopleApi.getFollowedIds).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole('button', { name: uk.followPerson.follow }));
+    await screen.findByRole('button', { name: uk.followPerson.following });
+    act(() => seeFollows.mock.lastCall?.[0].setNotifyGroups(VILLENEUVE, ['directing']));
+    await act(async () => failFollow(new Error('offline')));
+
+    await waitFor(() => expect(peopleApi.getFollowedIds).toHaveBeenCalledTimes(2));
+    expect(await screen.findByRole('button', { name: uk.followPerson.follow })).toBeInTheDocument();
+  });
+});
+
 describe('FollowPersonButton before the roles are known', () => {
   beforeEach(() => signIn(true));
 
@@ -475,7 +514,7 @@ describe('FollowPersonButton before the roles are known', () => {
 
     const following = await screen.findByRole('button', { name: uk.followPerson.following });
     expect(following).not.toHaveAttribute('aria-haspopup');
-    expect(following).toBeDisabled();
+    expect(following).toBeEnabled();
     expect(peopleApi.follow).toHaveBeenCalledWith(137427);
     await waitFor(() => expect(toast).toHaveBeenCalled());
     expect(jest.mocked(toast).mock.calls[0][1]?.actionProps).toBeUndefined();
@@ -486,5 +525,54 @@ describe('FollowPersonButton before the roles are known', () => {
       'aria-haspopup',
       'dialog',
     );
+  });
+});
+
+describe('FollowPersonButton for a person without roles', () => {
+  beforeEach(() => signIn(true));
+
+  it('unfollows on a tap with an undo that follows again', async () => {
+    jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([137427]);
+    jest.mocked(peopleApi.unfollow).mockImplementation(async () => {
+      jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([]);
+      return { isFollowing: false };
+    });
+    const { rerender } = renderButtons(0);
+    rerender(<FollowPersonButton person={VILLENEUVE} groups={[]} defaultGroup={null} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: uk.followPerson.following }));
+
+    expect(await screen.findByRole('button', { name: uk.followPerson.follow })).not.toHaveAttribute(
+      'aria-pressed',
+    );
+    await waitFor(() => expect(peopleApi.unfollow).toHaveBeenCalledWith(137427));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(showUndoToast).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'Більше не стежиш: Дені Вільнев' }),
+    );
+
+    act(() => jest.mocked(showUndoToast).mock.lastCall?.[0].onUndo());
+
+    await waitFor(() => expect(peopleApi.follow).toHaveBeenCalledWith(137427, null));
+  });
+
+  it('does not say «Стежиш» once the follow was taken back before it was saved', async () => {
+    let finishFollow: () => void = () => {};
+    jest.mocked(peopleApi.follow).mockReturnValue(
+      new Promise((resolve) => {
+        finishFollow = () => resolve({ isFollowing: true, notifyGroups: null });
+      }),
+    );
+    const { rerender } = renderButtons(0);
+    rerender(<FollowPersonButton person={VILLENEUVE} groups={[]} defaultGroup={null} />);
+    await waitFor(() => expect(peopleApi.getFollowedIds).toHaveBeenCalled());
+
+    fireEvent.click(screen.getByRole('button', { name: uk.followPerson.follow }));
+    fireEvent.click(await screen.findByRole('button', { name: uk.followPerson.following }));
+    await act(async () => finishFollow());
+
+    await waitFor(() => expect(peopleApi.unfollow).toHaveBeenCalledWith(137427));
+    expect(toast).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: uk.followPerson.follow })).toBeInTheDocument();
   });
 });

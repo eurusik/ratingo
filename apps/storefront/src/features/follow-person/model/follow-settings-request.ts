@@ -16,3 +16,7 @@ export function openFollowSettings(tmdbId: number, requestedBy?: SettingsOpener)
   const opener = openers.find((each) => each === requestedBy) ?? openers[0];
   opener?.();
 }
+
+export function hasSettingsOpener(tmdbId: number): boolean {
+  return openersByPerson.has(tmdbId);
+}

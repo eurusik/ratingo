@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { toast } from '@heroui/react';
 import { useAuth } from '@ratingo/web-core/auth';
 import { peopleApi } from '@/shared/api';
 import { hasPendingIntent, rememberPendingIntent } from '@/shared/auth';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
+import { registerSettingsOpener } from './follow-settings-request';
 import { useReplayFollowAfterSignIn } from './pending-follow';
 
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
@@ -59,6 +61,30 @@ describe('useReplayFollowAfterSignIn', () => {
 
     await waitFor(() => expect(peopleApi.follow).toHaveBeenCalledWith(137427));
     expect(hasPendingIntent()).toBe(false);
+  });
+
+  it('offers no settings in the toast when nothing on screen can open them', async () => {
+    rememberPendingIntent({ kind: 'follow', title: 'Дені Вільнев', personTmdbId: 137427 });
+    signIn(true);
+
+    renderReplay();
+
+    await waitFor(() => expect(toast).toHaveBeenCalled());
+    expect(jest.mocked(toast).mock.lastCall?.[1]?.actionProps).toBeUndefined();
+  });
+
+  it('offers the settings in the toast when the person’s button is on screen', async () => {
+    const openSettings = jest.fn();
+    const unregister = registerSettingsOpener(137427, openSettings);
+    rememberPendingIntent({ kind: 'follow', title: 'Дені Вільнев', personTmdbId: 137427 });
+    signIn(true);
+
+    renderReplay();
+
+    await waitFor(() => expect(toast).toHaveBeenCalled());
+    act(() => jest.mocked(toast).mock.lastCall?.[1]?.actionProps?.onPress?.({} as never));
+    expect(openSettings).toHaveBeenCalled();
+    unregister();
   });
 
   it('leaves a save intent to the library', () => {

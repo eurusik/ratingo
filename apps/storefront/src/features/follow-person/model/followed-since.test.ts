@@ -14,4 +14,8 @@ describe('formatFollowedSince', () => {
       '3 березня 2025 р.',
     );
   });
+
+  it('gives nothing for a date it cannot read', () => {
+    expect(formatFollowedSince('not-a-date', 'uk', NOW)).toBeUndefined();
+  });
 });
