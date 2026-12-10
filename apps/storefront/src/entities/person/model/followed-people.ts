@@ -10,7 +10,7 @@ import { useIsPeopleCacheOf } from './people-owner';
 
 const FOLLOWS_STALE_MS = 5 * 60 * 1000;
 
-function useCanReadPeople(): boolean {
+export function useCanReadPeople(): boolean {
   const { user, isAuthenticated } = useAuth();
   const isOwnCache = useIsPeopleCacheOf(user?.id ?? null);
   return isAuthenticated && isOwnCache;

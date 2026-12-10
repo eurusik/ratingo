@@ -2,8 +2,12 @@
 
 import { useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '@ratingo/web-core/auth';
-import { FOLLOWED_PEOPLE_KEY, FOLLOWED_UPCOMING_KEY, MY_PEOPLE_KEY } from '@/entities/person';
+import {
+  FOLLOWED_PEOPLE_KEY,
+  FOLLOWED_UPCOMING_KEY,
+  MY_PEOPLE_KEY,
+  useCanReadPeople,
+} from '@/entities/person';
 import { fetchAllPages, peopleApi } from '@/shared/api';
 
 const PAGE_SIZE = 100;
@@ -18,23 +22,25 @@ const loadUpcoming = async () => {
 };
 
 export function useFollowedPeople() {
-  const { isAuthenticated } = useAuth();
-  return useQuery({
+  const canRead = useCanReadPeople();
+  const query = useQuery({
     queryKey: FOLLOWED_PEOPLE_KEY,
     queryFn: loadFollowed,
-    enabled: isAuthenticated,
+    enabled: canRead,
     staleTime: LIST_STALE_MS,
   });
+  return canRead ? query : null;
 }
 
 export function useFollowedUpcoming() {
-  const { isAuthenticated } = useAuth();
-  return useQuery({
+  const canRead = useCanReadPeople();
+  const query = useQuery({
     queryKey: FOLLOWED_UPCOMING_KEY,
     queryFn: loadUpcoming,
-    enabled: isAuthenticated,
+    enabled: canRead,
     staleTime: LIST_STALE_MS,
   });
+  return canRead ? query : null;
 }
 
 export function useRefreshPeople(): () => Promise<void> {

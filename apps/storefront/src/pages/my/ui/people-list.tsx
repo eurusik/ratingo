@@ -29,7 +29,7 @@ const FOLLOWING_HEADING_ID = 'my-people-following';
 function UpcomingRail() {
   const upcoming = useFollowedUpcoming();
 
-  if (upcoming.isPending) return <UpcomingRailSkeleton />;
+  if (!upcoming || upcoming.isPending) return <UpcomingRailSkeleton />;
   if (!upcoming.data?.length) return null;
   return <UpcomingTitles titles={upcoming.data} />;
 }
@@ -132,7 +132,7 @@ export function PeopleList() {
   const { dict, locale } = useTranslation();
   const people = useFollowedPeople();
 
-  if (people.isPending) return <LibraryListSkeleton list="people" />;
+  if (!people || people.isPending) return <LibraryListSkeleton list="people" />;
   if (people.isError)
     return <ListFailure onRetry={() => void people.refetch()} isRetrying={people.isFetching} />;
   if (people.data.length === 0) return <EmptyList {...dict.myPeople.empty} href={BROWSE_ROUTE} />;
