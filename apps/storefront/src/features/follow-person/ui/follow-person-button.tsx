@@ -35,9 +35,10 @@ export function FollowPersonButton({
     setSettingsOpen(true);
   }, []);
 
-  useEffect(() => {
-    if (isFollowing) return registerSettingsOpener(person.tmdbId, openSettings);
-  }, [isFollowing, person.tmdbId, openSettings]);
+  useEffect(
+    () => (isFollowing ? registerSettingsOpener(person.tmdbId, openSettings) : undefined),
+    [isFollowing, person.tmdbId, openSettings],
+  );
   const Icon = isFollowing ? Check : Plus;
 
   return (
