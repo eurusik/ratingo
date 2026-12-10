@@ -15,7 +15,7 @@ export interface AnalyticsEvents {
   search: { results_count: number; filter: string };
   search_no_results: { search_term: string; filter: string };
   open_title: {
-    origin: 'search' | HomeBlock;
+    origin: 'search' | 'person' | HomeBlock;
     media_type: AnalyticsMediaType;
     in_catalog: boolean;
     position?: number;

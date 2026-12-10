@@ -1411,6 +1411,7 @@
     },
     "untitled": "Назву ще не оголосили",
     "notInCatalog": "Немає в Ratingo",
+    "openMissing": "Відкрити «{title}»: додамо в Ratingo",
     "loadMore": "Показати ще",
     "loadingMore": "Завантажуємо ще…",
     "loadMoreFailed": "Не вдалося завантажити ще",

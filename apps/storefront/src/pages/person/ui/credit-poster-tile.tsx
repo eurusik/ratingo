@@ -20,9 +20,8 @@ export const CreditPosterTile = memo(function CreditPosterTile({
   if (tile.kind === 'missing') {
     return (
       <MissingCreditTile
-        type={tile.credit.mediaType}
+        credit={tile.credit}
         title={tile.title}
-        posterUrl={tile.credit.poster?.small}
         posterSize="grid"
         loadPriority={loadPriority}
       />

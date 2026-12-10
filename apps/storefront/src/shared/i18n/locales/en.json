@@ -1411,6 +1411,7 @@
     },
     "untitled": "Title not announced yet",
     "notInCatalog": "Not on Ratingo",
+    "openMissing": "Open “{title}”: we’ll add it to Ratingo",
     "loadMore": "Show more",
     "loadingMore": "Loading more…",
     "loadMoreFailed": "Could not load more",
