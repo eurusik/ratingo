@@ -3,6 +3,7 @@ import type { PersonPage } from '@/shared/api';
 import { BRAND_NAME, SITE_URL, personRoute } from '@/shared/config';
 import { DEFAULT_LOCALE, getDictionary } from '@/shared/i18n';
 import { truncateAtWord } from '@/shared/lib';
+import { personSummary } from './person-summary';
 
 export type JsonLdData = Record<string, unknown>;
 
@@ -32,7 +33,9 @@ function seoTitle(name: string): string {
 
 function seoDescription(person: PersonPage): string {
   const fallback = `${person.name}. ${getDictionary(DEFAULT_LOCALE).seo.person.fallback}`;
-  return truncateAtWord(ukrainianBiography(person) ?? fallback, SEO_DESCRIPTION_MAX_LENGTH);
+  const described =
+    ukrainianBiography(person) ?? personSummary(person, SEO_DESCRIPTION_MAX_LENGTH) ?? fallback;
+  return truncateAtWord(described, SEO_DESCRIPTION_MAX_LENGTH);
 }
 
 export function personMetadata(person: PersonPage): Metadata {
@@ -67,7 +70,8 @@ export function personJsonLd(person: PersonPage): JsonLdData {
     name: person.name,
     url: `${SITE_URL}${personRoute(person.tmdbId, person.slug)}`,
     image: person.profile?.large ?? undefined,
-    description: ukrainianBiography(person),
+    description:
+      ukrainianBiography(person) ?? personSummary(person, SEO_DESCRIPTION_MAX_LENGTH),
     birthDate: person.birthday ?? undefined,
     deathDate: person.deathday ?? undefined,
     birthPlace: person.placeOfBirth ? { '@type': 'Place', name: person.placeOfBirth } : undefined,
