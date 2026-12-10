@@ -21,15 +21,22 @@ import {
 import { useFollowedPeople, useFollowedUpcoming } from '../model/people-queries';
 import { toPersonRow, toUpcomingTile, type PersonRow } from '../model/people-rows';
 import { EmptyList, LibraryListSkeleton, ListFailure } from './list-states';
+import { UpcomingRailSkeleton } from './people-skeleton';
 
 const UPCOMING_HEADING_ID = 'my-people-upcoming';
 const FOLLOWING_HEADING_ID = 'my-people-following';
 
-function UpcomingRail({ titles }: { titles: FollowedUpcomingTitle[] }) {
+function UpcomingRail() {
+  const upcoming = useFollowedUpcoming();
+
+  if (upcoming.isPending) return <UpcomingRailSkeleton />;
+  if (!upcoming.data?.length) return null;
+  return <UpcomingTitles titles={upcoming.data} />;
+}
+
+function UpcomingTitles({ titles }: { titles: FollowedUpcomingTitle[] }) {
   const { dict } = useTranslation();
   const scroller = useRef<HTMLDivElement>(null);
-
-  if (titles.length === 0) return null;
 
   const title = dict.myPeople.upcoming;
   return (
@@ -124,9 +131,8 @@ function FollowingSection({ rows }: { rows: PersonRow[] }) {
 export function PeopleList() {
   const { dict, locale } = useTranslation();
   const people = useFollowedPeople();
-  const upcoming = useFollowedUpcoming();
 
-  if (people.isPending || upcoming.isPending) return <LibraryListSkeleton list="people" />;
+  if (people.isPending) return <LibraryListSkeleton list="people" />;
   if (people.isError)
     return <ListFailure onRetry={() => void people.refetch()} isRetrying={people.isFetching} />;
   if (people.data.length === 0) return <EmptyList {...dict.myPeople.empty} href={BROWSE_ROUTE} />;
@@ -134,7 +140,7 @@ export function PeopleList() {
   const rows = people.data.map((person) => toPersonRow(person, dict, locale));
   return (
     <div className="flex flex-col gap-6 md:gap-7">
-      <UpcomingRail titles={upcoming.data ?? []} />
+      <UpcomingRail />
       <FollowingSection rows={rows} />
     </div>
   );

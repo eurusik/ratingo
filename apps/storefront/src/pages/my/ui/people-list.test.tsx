@@ -166,14 +166,37 @@ describe('PeopleList', () => {
     expect(screen.getByText('Не вдалося завантажити список')).toBeInTheDocument();
   });
 
-  it('shows one skeleton row per followed person until both lists load', () => {
-    givenPeople({ data: [VILLENEUVE] });
+  it('shows one skeleton row per followed person until the list loads', () => {
+    givenPeople({ isPending: true });
     givenUpcoming(undefined, true);
 
     const { container } = render(<PeopleList />, { wrapper: Wrapper });
 
     expect(screen.getByRole('status')).toHaveTextContent('Завантаження');
     expect(container.querySelectorAll('ul')[1]?.children).toHaveLength(3);
-    expect(screen.queryByText('Дені Вільнев')).not.toBeInTheDocument();
+  });
+
+  it('shows the followed people while the coming titles still load', () => {
+    givenPeople({ data: [VILLENEUVE] });
+    givenUpcoming(undefined, true);
+
+    const { container } = render(<PeopleList />, { wrapper: Wrapper });
+
+    expect(screen.getByRole('link', { name: /Дені Вільнев/ })).toBeInTheDocument();
+    expect(container.querySelectorAll('.skeleton').length).toBeGreaterThan(0);
+  });
+
+  it('leaves the coming titles out when they fail to load', () => {
+    givenPeople({ data: [VILLENEUVE] });
+    jest.mocked(useFollowedUpcoming).mockReturnValue({
+      data: undefined,
+      isPending: false,
+      isError: true,
+    } as UpcomingQuery);
+
+    render(<PeopleList />, { wrapper: Wrapper });
+
+    expect(screen.queryByText('Скоро від тих, за ким стежиш')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Дені Вільнев/ })).toBeInTheDocument();
   });
 });

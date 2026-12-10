@@ -55,26 +55,29 @@ function useSkeletonRowCount(): number {
   return Math.min(count, MAX_PEOPLE_ROWS);
 }
 
-export function PeopleListSkeleton() {
+export function UpcomingRailSkeleton() {
   const { dict } = useTranslation();
+
+  return (
+    <div aria-hidden className="-mx-4 flex flex-col gap-2 md:mx-0 md:[--page-gutter:0px]">
+      <SectionHeaderSkeleton width="w-64" />
+      <Rail label={dict.myPeople.upcoming} itemSize="tile" memoryKey="my-people-upcoming-skeleton">
+        {Array.from({ length: UPCOMING_TILES }, (_, index) => (
+          <RailItem key={index}>
+            <ReleaseTileSkeleton />
+          </RailItem>
+        ))}
+      </Rail>
+    </div>
+  );
+}
+
+export function PeopleListSkeleton() {
   const rows = useSkeletonRowCount();
 
   return (
     <div aria-hidden className="flex flex-col gap-6 md:gap-7">
-      <div className="-mx-4 flex flex-col gap-2 md:mx-0 md:[--page-gutter:0px]">
-        <SectionHeaderSkeleton width="w-64" />
-        <Rail
-          label={dict.myPeople.upcoming}
-          itemSize="tile"
-          memoryKey="my-people-upcoming-skeleton"
-        >
-          {Array.from({ length: UPCOMING_TILES }, (_, index) => (
-            <RailItem key={index}>
-              <ReleaseTileSkeleton />
-            </RailItem>
-          ))}
-        </Rail>
-      </div>
+      <UpcomingRailSkeleton />
       <div className="flex flex-col gap-2">
         <div className="-mx-4 md:mx-0">
           <SectionHeaderSkeleton width="w-28" />
