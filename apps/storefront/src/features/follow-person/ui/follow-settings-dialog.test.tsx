@@ -213,6 +213,51 @@ describe('FollowSettingsDialog', () => {
     await waitFor(() => expect(writing).toBeChecked());
   });
 
+  it('keeps the later role change when an earlier one fails while it waits', async () => {
+    serverFollows(null);
+    let failFirst: (error: Error) => void = () => {};
+    let saveSecond: () => void = () => {};
+    jest
+      .mocked(peopleApi.follow)
+      .mockImplementationOnce(() => new Promise((_resolve, reject) => (failFirst = reject)))
+      .mockImplementationOnce(
+        (_tmdbId, notifyGroups = null) =>
+          new Promise((resolve) => {
+            saveSecond = () => {
+              serverFollows(notifyGroups);
+              resolve({ isFollowing: true, notifyGroups });
+            };
+          }),
+      );
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const dialog = await renderDialog();
+    const acting = await loadedSwitch(dialog, 'Акторські ролі');
+    const writing = within(dialog).getByRole('switch', { name: 'Сценарії' });
+
+    fireEvent.click(acting);
+    await waitFor(() => expect(acting).not.toBeChecked());
+    fireEvent.click(writing);
+    await waitFor(() => expect(writing).not.toBeChecked());
+    expect(peopleApi.follow).toHaveBeenCalledTimes(1);
+
+    act(() => failFirst(new Error('offline')));
+
+    await waitFor(() => expect(peopleApi.follow).toHaveBeenCalledTimes(2));
+    expect(peopleApi.follow).toHaveBeenNthCalledWith(1, 137427, ['directing', 'writing']);
+    expect(peopleApi.follow).toHaveBeenNthCalledWith(2, 137427, ['directing']);
+    expect(toast.danger).toHaveBeenCalledTimes(1);
+    expect(writing).not.toBeChecked();
+    expect(acting).not.toBeChecked();
+
+    act(() => saveSecond());
+
+    const directing = within(dialog).getByRole('switch', { name: 'Режисура' });
+    await waitFor(() => expect(directing).toBeDisabled());
+    expect(directing).toBeChecked();
+    expect(writing).not.toBeChecked();
+    expect(acting).not.toBeChecked();
+  });
+
   it('unfollows with an undo that brings the chosen roles back', async () => {
     serverFollows(['directing']);
     const onOpenChange = jest.fn();
