@@ -36,6 +36,7 @@ export interface UpcomingCandidateRow {
   posterPath: string | null;
   releaseDate: string | null;
   popularity: number | null;
+  mediaItemId: string | null;
   mediaSlug: string | null;
 }
 
@@ -79,6 +80,9 @@ export function toUpcomingCandidate(row: UpcomingCandidateRow): UpcomingCreditCa
     posterPath: row.posterPath,
     releaseDate: row.releaseDate,
     popularity: row.popularity,
-    catalogSlug: row.mediaSlug,
+    catalogMedia:
+      row.mediaItemId !== null && row.mediaSlug !== null
+        ? { id: row.mediaItemId, slug: row.mediaSlug }
+        : null,
   };
 }

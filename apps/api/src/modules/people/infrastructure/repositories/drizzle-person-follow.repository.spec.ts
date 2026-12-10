@@ -209,6 +209,7 @@ describe('DrizzlePersonFollowRepository', () => {
         tmdbId: 10,
         name: 'Ann',
         profilePath: null,
+        knownForDepartment: 'Acting',
         notifyGroups: null,
         followedAt,
       };

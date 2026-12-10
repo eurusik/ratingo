@@ -10,6 +10,7 @@ import {
   type PageRequest,
   type PersonRef,
 } from '../../src/modules/people/domain/entities/followed-person';
+import { type CatalogMediaRef } from '../../src/modules/people/domain/entities/catalog-media-ref';
 import {
   type PersonFollow,
   type PersonFollowSettings,
@@ -17,8 +18,10 @@ import {
 import {
   type CatalogTitle,
   type PersonLibraryCredit,
+  type GroupTotals,
   type PersonLibraryTotals,
 } from '../../src/modules/people/domain/entities/person-library';
+import { computeGroupProgress } from '../../src/modules/people/domain/policies/person-progress.policy';
 import { type UpcomingCreditCandidate } from '../../src/modules/people/domain/entities/person-upcoming';
 import {
   type IPersonSyncQueuePort,
@@ -195,6 +198,7 @@ export class InMemoryPersonFollowRepository implements IPersonFollowRepository {
           tmdbId: person.tmdbId,
           name: person.name,
           profilePath: person.profilePath,
+          knownForDepartment: person.knownForDepartment,
           notifyGroups: follow.notifyGroups,
           followedAt: follow.createdAt,
         };
@@ -259,6 +263,25 @@ export class InMemoryPersonLibraryRepository implements IPersonLibraryRepository
     return totals;
   }
 
+  async findGroupTotals(
+    userId: string,
+    personTmdbIds: number[],
+  ): Promise<Map<number, GroupTotals[]>> {
+    const totals = new Map<number, GroupTotals[]>();
+    for (const tmdbId of personTmdbIds) {
+      const person = this.store.people.get(tmdbId);
+      if (!person) continue;
+      const credits = await this.findCredits(userId, person.personId);
+      totals.set(tmdbId, computeGroupProgress(credits));
+    }
+    return totals;
+  }
+
+  private catalogMediaOf(mediaType: MediaType, titleTmdbId: number): CatalogMediaRef | null {
+    const catalogTitle = this.store.catalogOf(mediaType, titleTmdbId);
+    return catalogTitle === null ? null : { id: catalogTitle.mediaItemId, slug: catalogTitle.slug };
+  }
+
   async findUpcomingCandidates(
     userId: string,
     today: string,
@@ -292,7 +315,7 @@ export class InMemoryPersonLibraryRepository implements IPersonLibraryRepository
           posterPath: null,
           releaseDate: credit.releaseDate,
           popularity: credit.popularity ?? null,
-          catalogSlug: this.store.catalogOf(credit.mediaType, credit.titleTmdbId)?.slug ?? null,
+          catalogMedia: this.catalogMediaOf(credit.mediaType, credit.titleTmdbId),
         });
       }
     }

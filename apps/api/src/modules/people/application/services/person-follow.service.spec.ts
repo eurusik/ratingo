@@ -43,6 +43,7 @@ describe('PersonFollowService', () => {
     library = {
       findCredits: jest.fn().mockResolvedValue([]),
       findTotals: jest.fn().mockResolvedValue(new Map()),
+      findGroupTotals: jest.fn().mockResolvedValue(new Map()),
       findUpcomingCandidates: jest.fn().mockResolvedValue([]),
     };
     syncQueue = { enqueueSync: jest.fn().mockResolvedValue(undefined) };
@@ -130,6 +131,7 @@ describe('PersonFollowService', () => {
       tmdbId: 10,
       name: 'Ann',
       profilePath: null,
+      knownForDepartment: 'Directing',
       notifyGroups: null,
       followedAt: NOW,
     };
@@ -149,6 +151,59 @@ describe('PersonFollowService', () => {
       expect(page.items[1].progress).toEqual({ seen: 0, total: 0, inCatalog: 0 });
       expect(page.items[1].nextUpcoming).toBeNull();
       expect(library.findUpcomingCandidates).toHaveBeenCalledWith(USER_ID, '2026-12-09', [10, 11]);
+    });
+
+    it('adds the main group and its progress, and none for a person without credits', async () => {
+      follows.findPage.mockResolvedValue({ items: [record, { ...record, tmdbId: 11 }], total: 2 });
+      library.findGroupTotals.mockResolvedValue(
+        new Map([
+          [
+            10,
+            [
+              { group: CREDIT_GROUP.ACTING, seen: 9, total: 30, inCatalog: 12 },
+              { group: CREDIT_GROUP.DIRECTING, seen: 7, total: 25, inCatalog: 10 },
+            ],
+          ],
+        ]),
+      );
+
+      const page = await service.listFollowed(USER_ID, { limit: 2, offset: 0 });
+
+      expect(page.items[0].mainGroup).toBe(CREDIT_GROUP.DIRECTING);
+      expect(page.items[0].mainGroupProgress).toEqual({ seen: 7, total: 25, inCatalog: 10 });
+      expect(page.items[1].mainGroup).toBeNull();
+      expect(page.items[1].mainGroupProgress).toBeNull();
+    });
+
+    it('falls back to the largest group when the known-for group has no credits', async () => {
+      follows.findPage.mockResolvedValue({
+        items: [{ ...record, knownForDepartment: 'Writing' }],
+        total: 1,
+      });
+      library.findGroupTotals.mockResolvedValue(
+        new Map([
+          [
+            10,
+            [
+              { group: CREDIT_GROUP.ACTING, seen: 1, total: 4, inCatalog: 2 },
+              { group: CREDIT_GROUP.DIRECTING, seen: 0, total: 6, inCatalog: 1 },
+            ],
+          ],
+        ]),
+      );
+
+      const [person] = (await service.listFollowed(USER_ID, { limit: 1, offset: 0 })).items;
+
+      expect(person.mainGroup).toBe(CREDIT_GROUP.DIRECTING);
+    });
+
+    it('reads the group totals of the whole page in one call', async () => {
+      follows.findPage.mockResolvedValue({ items: [record, { ...record, tmdbId: 11 }], total: 2 });
+
+      await service.listFollowed(USER_ID, { limit: 2, offset: 0 });
+
+      expect(library.findGroupTotals).toHaveBeenCalledTimes(1);
+      expect(library.findGroupTotals).toHaveBeenCalledWith(USER_ID, [10, 11]);
     });
   });
 

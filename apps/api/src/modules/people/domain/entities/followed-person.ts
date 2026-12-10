@@ -15,12 +15,15 @@ export interface FollowedPersonRecord {
   tmdbId: number;
   name: string;
   profilePath: string | null;
+  knownForDepartment: string | null;
   notifyGroups: CreditGroup[] | null;
   followedAt: Date;
 }
 
 export interface FollowedPerson extends FollowedPersonRecord {
   progress: PersonLibraryTotals;
+  mainGroup: CreditGroup | null;
+  mainGroupProgress: PersonLibraryTotals | null;
   nextUpcoming: UpcomingTitle | null;
 }
 

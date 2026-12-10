@@ -40,7 +40,7 @@ export function upcomingCandidate(
     posterPath: null,
     releaseDate: '2027-01-01',
     popularity: null,
-    catalogSlug: null,
+    catalogMedia: null,
     ...overrides,
   };
 }
