@@ -127,9 +127,11 @@ describe('PersonView', () => {
     });
     renderView();
 
-    const cards = await screen.findAllByRole('heading', { name: 'Переглянуто · режисура' });
-    expect(cards.length).toBeGreaterThan(0);
-    expect(screen.getAllByText('7/25').length).toBeGreaterThan(0);
+    expect(
+      await screen.findByRole('heading', { name: 'Переглянуто · режисура' }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('meter')).toHaveLength(1);
+    expect(screen.getByText('7/25')).toBeInTheDocument();
     expect(
       screen.queryByText('Сповістимо про новий фільм чи серіал цієї людини'),
     ).not.toBeInTheDocument();

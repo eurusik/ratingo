@@ -10,13 +10,13 @@ import { PersonBio } from './person-bio';
 import { PersonIdentityLine } from './person-identity-line';
 import {
   PERSON_HERO_ACTIONS_AREA,
-  PERSON_HERO_ASIDE,
   PERSON_HERO_BIO_AREA,
   PERSON_HERO_PHOTO_AREA,
   PERSON_HERO_TITLE_AREA,
   PERSON_HERO_FRAME,
   PERSON_HERO_GRID,
-  PERSON_HERO_ROW,
+  PERSON_HERO_GRID_WITH_PROGRESS,
+  PERSON_HERO_PROGRESS_AREA,
 } from './person-hero-layout';
 
 function PersonPhoto({ profile }: { profile: PersonPage['profile'] }) {
@@ -47,29 +47,27 @@ interface PersonHeroProps {
   identity: PersonIdentity;
   bio?: Bio;
   actions?: ReactNode;
-  aside?: ReactNode;
+  progress?: ReactNode;
 }
 
-export function PersonHero({ person, identity, bio, actions, aside }: PersonHeroProps) {
+export function PersonHero({ person, identity, bio, actions, progress }: PersonHeroProps) {
   return (
     <header className={PERSON_HERO_FRAME}>
-      <div className={PERSON_HERO_ROW}>
-        <div className={PERSON_HERO_GRID}>
-          <div className={PERSON_HERO_PHOTO_AREA}>
-            <PersonPhoto profile={person.profile} />
-          </div>
-          <div className={PERSON_HERO_TITLE_AREA}>
-            <h1 className={DETAILS_HERO_TITLE}>{person.name}</h1>
-            <PersonIdentityLine identity={identity} />
-          </div>
-          {actions ? <div className={PERSON_HERO_ACTIONS_AREA}>{actions}</div> : null}
-          {bio ? (
-            <div className={PERSON_HERO_BIO_AREA}>
-              <PersonBio bio={bio} />
-            </div>
-          ) : null}
+      <div className={progress ? PERSON_HERO_GRID_WITH_PROGRESS : PERSON_HERO_GRID}>
+        <div className={PERSON_HERO_PHOTO_AREA}>
+          <PersonPhoto profile={person.profile} />
         </div>
-        {aside ? <aside className={PERSON_HERO_ASIDE}>{aside}</aside> : null}
+        <div className={PERSON_HERO_TITLE_AREA}>
+          <h1 className={DETAILS_HERO_TITLE}>{person.name}</h1>
+          <PersonIdentityLine identity={identity} />
+        </div>
+        {actions ? <div className={PERSON_HERO_ACTIONS_AREA}>{actions}</div> : null}
+        {progress ? <div className={PERSON_HERO_PROGRESS_AREA}>{progress}</div> : null}
+        {bio ? (
+          <div className={PERSON_HERO_BIO_AREA}>
+            <PersonBio bio={bio} />
+          </div>
+        ) : null}
       </div>
     </header>
   );

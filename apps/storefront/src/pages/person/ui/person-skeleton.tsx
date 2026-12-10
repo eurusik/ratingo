@@ -18,7 +18,6 @@ import {
   PERSON_HERO_FRAME,
   PERSON_HERO_GRID,
   PERSON_HERO_PHOTO_AREA,
-  PERSON_HERO_ROW,
   PERSON_HERO_TITLE_AREA,
   PERSON_IDENTITY_TEXT,
 } from './person-hero-layout';
@@ -63,43 +62,41 @@ function SectionHeaderSkeleton() {
 function HeroSkeleton() {
   return (
     <div className={PERSON_HERO_FRAME}>
-      <div className={PERSON_HERO_ROW}>
-        <div className={PERSON_HERO_GRID}>
-          <div className={PERSON_HERO_PHOTO_AREA}>
-            <Skeleton className="aspect-2/3 w-full rounded-[14px] md:rounded-[20px]" />
-          </div>
-          <div className={PERSON_HERO_TITLE_AREA}>
+      <div className={PERSON_HERO_GRID}>
+        <div className={PERSON_HERO_PHOTO_AREA}>
+          <Skeleton className="aspect-2/3 w-full rounded-[14px] md:rounded-[20px]" />
+        </div>
+        <div className={PERSON_HERO_TITLE_AREA}>
+          <TextLine
+            lineClassName="h-[1.05em] text-[30px] md:text-[52px]"
+            barClassName="h-[0.8em] w-4/5"
+          />
+          <TextLine
+            lineClassName={`h-[1.375em] ${PERSON_IDENTITY_TEXT}`}
+            barClassName="h-[0.75em] w-36 md:w-72"
+          />
+        </div>
+        <div className={PERSON_HERO_ACTIONS_AREA}>
+          <div className={PERSON_FOLLOW_BLOCK}>
+            <Skeleton className="h-13 w-full rounded-full md:w-36" />
             <TextLine
-              lineClassName="h-[1.05em] text-[30px] md:text-[52px]"
-              barClassName="h-[0.8em] w-4/5"
-            />
-            <TextLine
-              lineClassName={`h-[1.375em] ${PERSON_IDENTITY_TEXT}`}
-              barClassName="h-[0.75em] w-36 md:w-72"
+              lineClassName="h-[1.5em] justify-center text-[13px] md:justify-start"
+              barClassName="h-[0.8em] w-72"
             />
           </div>
-          <div className={PERSON_HERO_ACTIONS_AREA}>
-            <div className={PERSON_FOLLOW_BLOCK}>
-              <Skeleton className="h-13 w-full rounded-full md:w-36" />
-              <TextLine
-                lineClassName="h-[1.5em] justify-center text-[13px] md:justify-start"
-                barClassName="h-[0.8em] w-72"
-              />
+        </div>
+        <div className={PERSON_HERO_BIO_AREA}>
+          <div className={PERSON_BIO_BLOCK}>
+            <div className="flex flex-col">
+              {BIO_LINES.map(({ line, width }) => (
+                <TextLine
+                  key={line}
+                  lineClassName="h-[1.625em] text-[15px] md:text-base"
+                  barClassName={`h-[0.7em] ${width}`}
+                />
+              ))}
             </div>
-          </div>
-          <div className={PERSON_HERO_BIO_AREA}>
-            <div className={PERSON_BIO_BLOCK}>
-              <div className="flex flex-col">
-                {BIO_LINES.map(({ line, width }) => (
-                  <TextLine
-                    key={line}
-                    lineClassName="h-[1.625em] text-[15px] md:text-base"
-                    barClassName={`h-[0.7em] ${width}`}
-                  />
-                ))}
-              </div>
-              <TextLine lineClassName="h-7 md:hidden" barClassName="h-3.5 w-24" />
-            </div>
+            <TextLine lineClassName="h-7 md:hidden" barClassName="h-3.5 w-24" />
           </div>
         </div>
       </div>

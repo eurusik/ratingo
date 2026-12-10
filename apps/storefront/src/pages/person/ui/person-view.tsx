@@ -37,13 +37,6 @@ export function PersonView({ initialPerson, today, loadedAt }: PersonViewProps) 
   const progress = isFollowing ? (
     <ProgressCard tmdbId={person.tmdbId} mainGroup={person.defaultGroup} />
   ) : null;
-  const heroActions =
-    deceased && !progress ? null : (
-      <>
-        {deceased ? null : <PersonFollow person={person} />}
-        {progress ? <div className="md:hidden">{progress}</div> : null}
-      </>
-    );
 
   return (
     <article className="relative isolate flex flex-col gap-7 pb-10 md:gap-10">
@@ -53,8 +46,8 @@ export function PersonView({ initialPerson, today, loadedAt }: PersonViewProps) 
         person={person}
         identity={personIdentity(person, today)}
         bio={personBio(person)}
-        actions={heroActions}
-        aside={progress}
+        actions={deceased ? null : <PersonFollow person={person} />}
+        progress={progress}
       />
       {stub === 'complete' ? (
         <>

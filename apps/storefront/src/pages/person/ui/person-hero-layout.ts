@@ -1,12 +1,26 @@
 export const PERSON_HERO_FRAME =
   'relative -mt-(--page-top) pt-[calc(var(--safe-top)+4rem)] md:-mx-(--page-gutter) md:px-(--page-gutter) md:pt-[calc(var(--page-top)+1.5rem)]';
 
-export const PERSON_HERO_ROW = 'flex flex-col md:flex-row md:flex-wrap md:items-start md:gap-10';
+const HERO_GRID_FRAME =
+  'grid grid-cols-[120px_minmax(0,1fr)] items-end gap-x-4 gap-y-5 px-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-x-8 md:gap-y-3.5 md:px-0';
 
-export const PERSON_HERO_GRID =
-  "grid grid-cols-[120px_minmax(0,1fr)] items-end gap-x-4 gap-y-5 px-4 [grid-template-areas:'photo_title'_'actions_actions'_'bio_bio'] md:grid-cols-[240px_minmax(0,1fr)] md:grid-rows-[auto_auto_1fr] md:flex-[999_1_35rem] md:items-start md:gap-x-8 md:gap-y-3.5 md:px-0 md:[grid-template-areas:'photo_title'_'photo_bio'_'photo_actions']";
+const HERO_AREAS =
+  "[grid-template-areas:'photo_title'_'actions_actions'_'bio_bio'] md:grid-rows-[auto_auto_1fr] md:[grid-template-areas:'photo_title'_'photo_bio'_'photo_actions']";
 
-export const PERSON_HERO_ASIDE = 'hidden md:flex md:max-w-80 md:flex-[1_1_17.5rem] md:flex-col';
+const HERO_AREAS_WITH_PROGRESS =
+  "[grid-template-areas:'photo_title'_'actions_actions'_'progress_progress'_'bio_bio'] md:grid-rows-[auto_auto_auto_1fr] md:[grid-template-areas:'photo_title'_'photo_bio'_'photo_actions'_'photo_progress']";
+
+const HERO_PROGRESS_COLUMN =
+  "lg:grid-cols-[240px_minmax(0,1fr)_minmax(17.5rem,20rem)] lg:grid-rows-[auto_auto_1fr] lg:[grid-template-areas:'photo_title_progress'_'photo_bio_progress'_'photo_actions_progress']";
+
+export const PERSON_HERO_GRID = `${HERO_GRID_FRAME} ${HERO_AREAS}`;
+
+export const PERSON_HERO_GRID_WITH_PROGRESS = `${HERO_GRID_FRAME} ${HERO_AREAS_WITH_PROGRESS} ${HERO_PROGRESS_COLUMN}`;
+
+export const PERSON_HERO_GRID_WITH_WIDE_PROGRESS = `${HERO_GRID_FRAME} ${HERO_AREAS} ${HERO_PROGRESS_COLUMN}`;
+
+export const PERSON_HERO_PROGRESS_AREA =
+  'min-w-0 [grid-area:progress] md:max-w-80 lg:ms-2 lg:self-start';
 
 export const PERSON_HERO_PHOTO_AREA = '[grid-area:photo]';
 
