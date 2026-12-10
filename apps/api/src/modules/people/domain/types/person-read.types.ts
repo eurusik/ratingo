@@ -4,7 +4,7 @@ import { type CreditGroup } from '../constants/credit-group';
 import { type PersonCreditsSort } from '../constants/person-page.constants';
 import { type PersonCredit } from '../entities/person-credit';
 
-export interface PersonLinkedMediaStats {
+interface PersonLinkedMediaStats {
   qualityScore: number | null;
 }
 

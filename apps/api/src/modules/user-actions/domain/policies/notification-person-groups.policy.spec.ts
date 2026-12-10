@@ -1,5 +1,7 @@
 import * as fc from 'fast-check';
 
+import { CREDIT_GROUP_VALUES } from '@/modules/people/public';
+
 import { NOTIFICATION_PERSON_GROUP_ORDER } from '../constants/person-work-notification.constants';
 
 import { notificationPersonGroups } from './notification-person-groups.policy';
@@ -8,6 +10,10 @@ const groupArb = fc.constantFrom(...NOTIFICATION_PERSON_GROUP_ORDER, 'producing'
 const groupsArb = fc.array(groupArb, { maxLength: 8 });
 
 describe('notificationPersonGroups', () => {
+  it('knows exactly the credit groups of the people module', () => {
+    expect([...NOTIFICATION_PERSON_GROUP_ORDER].sort()).toEqual([...CREDIT_GROUP_VALUES].sort());
+  });
+
   it('keeps the groups of the event in canonical order', () => {
     expect(notificationPersonGroups(['creator', 'acting'], null)).toEqual(['acting', 'creator']);
   });
