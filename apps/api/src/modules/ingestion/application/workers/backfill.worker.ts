@@ -8,6 +8,8 @@ import { WithJobLogContext } from '@/common/logging/with-job-log-context.decorat
 import { toError } from '@/common/utils/error.utils';
 import { WORKER_CONFIG } from '@/config/queue.config';
 import { BACKFILL_QUEUE, IngestionJob } from '@/modules/ingestion/ingestion.constants';
+import { PersonStubService, PersonSyncService } from '@/modules/people/public';
+import { PERSON_FETCH_MODE } from '@/modules/shared/contracts';
 import {
   type ILinkPendingImportsSweep,
   LINK_PENDING_IMPORTS_SWEEP,
@@ -45,6 +47,8 @@ export class BackfillWorker extends WorkerHost {
     private readonly resolveImportItemPipeline: ResolveImportItemPipeline,
     @Inject(LINK_PENDING_IMPORTS_SWEEP)
     private readonly linkPendingImportsSweep: ILinkPendingImportsSweep,
+    private readonly personSync: PersonSyncService,
+    private readonly personStubs: PersonStubService,
   ) {
     super();
   }
@@ -99,6 +103,14 @@ export class BackfillWorker extends WorkerHost {
 
         case IngestionJob.LINK_PENDING_IMPORTS:
           await this.linkPendingImportsSweep.execute();
+          break;
+
+        case IngestionJob.SYNC_PERSON:
+          await this.personSync.syncPerson(job.data.tmdbId!, PERSON_FETCH_MODE.BACKGROUND);
+          break;
+
+        case IngestionJob.BACKFILL_PERSON_STUBS:
+          await this.personStubs.backfillFromCatalog();
           break;
 
         default:

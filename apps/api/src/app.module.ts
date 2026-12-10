@@ -14,6 +14,7 @@ import { IngestionModule } from './modules/ingestion/ingestion.module';
 import { InsightsModule } from './modules/insights/insights.module';
 import { JournalModule } from './modules/journal/journal.module';
 import { MonitoringModule } from './modules/monitoring/monitoring.module';
+import { PeopleModule } from './modules/people/people.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
 import { StatsModule } from './modules/stats/stats.module';
 import { UserActionsModule } from './modules/user-actions/user-actions.module';
@@ -48,6 +49,7 @@ import { QueueMetricsModule } from './telemetry/queue-metrics.module';
     UsersModule,
     UserMediaModule,
     UserActionsModule,
+    PeopleModule,
     JournalModule,
     ReviewsModule,
     MonitoringModule,

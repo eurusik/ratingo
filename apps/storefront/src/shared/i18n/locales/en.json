@@ -427,7 +427,10 @@
       "status_changed": "Release date announced",
       "status_changed_show": "Premiere date announced",
       "airDate": "Out {date}",
-      "premiereDate": "Premieres {date}"
+      "premiereDate": "Premieres {date}",
+      "person_new_work": "New project: {name}",
+      "person_new_work_more": "New project: {name} and {count} more",
+      "person_new_work_unknown": "New project from someone you follow"
     },
     "footnote": "New episodes of what you watch live in My. You can turn on notifications for them in settings.",
     "settings": "Choose what to notify in settings",

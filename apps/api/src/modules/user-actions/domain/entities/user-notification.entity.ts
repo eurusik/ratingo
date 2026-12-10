@@ -1,4 +1,16 @@
-import { type SubscriptionTrigger } from './user-subscription.entity';
+import { type MediaType } from '@/common/enums/media-type.enum';
+import { type ImageData } from '@/common/types/media.types';
+
+import { type PersonWorkKind } from '../constants/person-work-notification.constants';
+
+import { SUBSCRIPTION_TRIGGER } from './user-subscription.entity';
+
+export const NOTIFICATION_TRIGGER = {
+  ...SUBSCRIPTION_TRIGGER,
+  PERSON_NEW_WORK: 'person_new_work',
+} as const;
+
+export type NotificationTrigger = (typeof NOTIFICATION_TRIGGER)[keyof typeof NOTIFICATION_TRIGGER];
 
 export const NOTIFICATION_RELEASE_KIND = {
   THEATRICAL: 'theatrical',
@@ -19,6 +31,24 @@ export interface NotificationPayload {
   statusTo?: string;
   releaseKind?: NotificationReleaseKind;
   releaseCountry?: string | null;
+  workKind?: PersonWorkKind;
+}
+
+export interface PersonWorkTitle {
+  mediaType: MediaType;
+  titleTmdbId: number;
+}
+
+export interface NotificationPerson {
+  tmdbId: number;
+  name: string;
+  slug: string;
+  profile: ImageData | null;
+}
+
+export interface NotificationPeople {
+  people: NotificationPerson[];
+  total: number;
 }
 
 /**
@@ -29,8 +59,8 @@ export interface UserNotification {
   id: string;
   userId: string;
   mediaItemId: string;
-  subscriptionId: string;
-  trigger: SubscriptionTrigger;
+  subscriptionId: string | null;
+  trigger: NotificationTrigger;
   payload: NotificationPayload | null;
   isRead: boolean;
   readAt: Date | null;

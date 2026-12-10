@@ -6,11 +6,10 @@ import { ImageDto } from '@/common/dtos/image.dto';
 import { MediaType } from '@/common/enums/media-type.enum';
 import { SUBSCRIPTION_CONTEXT } from '@/modules/user-actions/domain/constants/subscription.constants';
 import {
-  SUBSCRIPTION_TRIGGER,
+  SUBSCRIBABLE_TRIGGERS,
   type SubscriptionTrigger,
 } from '@/modules/user-actions/domain/entities/user-subscription.entity';
 
-const SUBSCRIPTION_TRIGGER_VALUES = Object.values(SUBSCRIPTION_TRIGGER);
 const SYSTEM_CONTEXTS = Object.values(SUBSCRIPTION_CONTEXT);
 
 /**
@@ -18,11 +17,11 @@ const SYSTEM_CONTEXTS = Object.values(SUBSCRIPTION_CONTEXT);
  */
 export class SubscribeDto {
   @ApiProperty({
-    enum: SUBSCRIPTION_TRIGGER_VALUES,
+    enum: SUBSCRIBABLE_TRIGGERS,
     example: 'release',
-    description: 'Trigger type: release, new_season, or on_streaming',
+    description: 'Trigger type to subscribe to',
   })
-  @IsIn(SUBSCRIPTION_TRIGGER_VALUES)
+  @IsIn(SUBSCRIBABLE_TRIGGERS)
   trigger: SubscriptionTrigger;
 
   @ApiProperty({ example: 'verdict', required: false, description: 'Where the action originated' })
@@ -46,11 +45,11 @@ export class SubscribeDto {
  */
 export class UnsubscribeDto {
   @ApiProperty({
-    enum: SUBSCRIPTION_TRIGGER_VALUES,
+    enum: SUBSCRIBABLE_TRIGGERS,
     example: 'release',
     description: 'Trigger type to unsubscribe from',
   })
-  @IsIn(SUBSCRIPTION_TRIGGER_VALUES)
+  @IsIn(SUBSCRIBABLE_TRIGGERS)
   trigger: SubscriptionTrigger;
 
   @ApiProperty({ example: 'card', required: false })
@@ -70,7 +69,7 @@ class SubscriptionResponseDto {
   @ApiProperty({ example: '123e4567-e89b-12d3-a456-426614174000' })
   mediaItemId: string;
 
-  @ApiProperty({ enum: SUBSCRIPTION_TRIGGER_VALUES, example: 'release' })
+  @ApiProperty({ enum: SUBSCRIBABLE_TRIGGERS, example: 'release' })
   trigger: SubscriptionTrigger;
 
   @ApiProperty({ example: true })
@@ -135,7 +134,7 @@ export class SubscribeActionResultDto {
   @ApiProperty({ example: '123e4567-e89b-12d3-a456-426614174000' })
   mediaItemId: string;
 
-  @ApiProperty({ enum: SUBSCRIPTION_TRIGGER_VALUES, example: 'release' })
+  @ApiProperty({ enum: SUBSCRIBABLE_TRIGGERS, example: 'release' })
   trigger: SubscriptionTrigger;
 
   @ApiProperty({ example: true })

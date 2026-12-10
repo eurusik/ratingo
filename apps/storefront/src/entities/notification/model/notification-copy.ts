@@ -60,6 +60,15 @@ function announcedDateText(
   });
 }
 
+function personNewWorkText(item: NotificationItem, text: NotificationTexts): string {
+  const [first] = item.people ?? [];
+  if (!first) return text.person_new_work_unknown;
+  const others = (item.peopleCount ?? 1) - 1;
+  return others > 0
+    ? interpolate(text.person_new_work_more, { name: first.name, count: others })
+    : interpolate(text.person_new_work, { name: first.name });
+}
+
 export function notificationStatus(
   item: NotificationItem,
   dict: Dictionary,
@@ -84,5 +93,7 @@ export function notificationStatus(
       return interpolate(text.new_episode, {
         code: episodeLabel(item.payload?.episodeKey, dict),
       });
+    case 'person_new_work':
+      return personNewWorkText(item, text);
   }
 }

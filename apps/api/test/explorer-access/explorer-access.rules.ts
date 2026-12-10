@@ -54,6 +54,21 @@ export const ALLOWED_SENSITIVE_COLUMNS: readonly AllowedColumn[] = [
     column: 'notes',
     reason: 'editorial note about a streaming provider mapping, written by the owner',
   },
+  {
+    table: 'public.people',
+    column: 'birthday',
+    reason: 'birth date of a public figure from TMDB, shown on the public person page',
+  },
+  {
+    table: 'public.people',
+    column: 'place_of_birth',
+    reason: 'birthplace of a public figure from TMDB, shown on the public person page',
+  },
+  {
+    table: 'public.person_work_events',
+    column: 'dedupe_key',
+    reason: 'event dedupe label written by the application, empty for announced work',
+  },
 ];
 
 export const ALLOWED_FREE_FORM_COLUMNS: readonly AllowedFreeFormColumns[] = [
@@ -87,6 +102,11 @@ export const ALLOWED_FREE_FORM_COLUMNS: readonly AllowedFreeFormColumns[] = [
     columns: ['imdb_id', 'media_type', 'state'],
     reason:
       'ids and enumerated labels written by the importer; the free text (title, failure_reason) is closed',
+  },
+  {
+    table: 'public.user_person_follows',
+    columns: ['notify_groups'],
+    reason: 'role names chosen from a fixed list: acting, directing, writing, creator',
   },
   {
     table: 'public.import_batches',

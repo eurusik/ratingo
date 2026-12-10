@@ -2,10 +2,11 @@ import { type MediaType } from '@/common/enums/media-type.enum';
 import { type ImageData } from '@/common/types/media.types';
 
 import {
-  type UserNotification,
   type NotificationPayload,
+  type NotificationPeople,
+  type NotificationTrigger,
+  type UserNotification,
 } from '../entities/user-notification.entity';
-import { type SubscriptionTrigger } from '../entities/user-subscription.entity';
 
 /**
  * Injection token for user notification repository.
@@ -18,8 +19,8 @@ export const USER_NOTIFICATION_REPOSITORY = Symbol('USER_NOTIFICATION_REPOSITORY
 export interface CreateNotificationData {
   userId: string;
   mediaItemId: string;
-  subscriptionId: string;
-  trigger: SubscriptionTrigger;
+  subscriptionId: string | null;
+  trigger: NotificationTrigger;
   payload?: NotificationPayload | null;
 }
 
@@ -34,6 +35,7 @@ export interface NotificationWithMedia extends UserNotification {
     slug: string;
     poster: ImageData | null;
   };
+  followedPeople?: NotificationPeople;
 }
 
 /**

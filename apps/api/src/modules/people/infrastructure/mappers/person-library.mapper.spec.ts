@@ -1,0 +1,93 @@
+import { MediaType } from '@/common/enums/media-type.enum';
+
+import { CREDIT_GROUP } from '@/modules/people/domain/constants/credit-group';
+import { LIBRARY_STATE } from '@/modules/people/domain/constants/person-library.constants';
+
+import { toLibraryCredit, toUpcomingCandidate } from './person-library.mapper';
+
+const catalogRow = {
+  mediaType: MediaType.SHOW,
+  titleTmdbId: 5,
+  creditGroups: ['acting'],
+  knownForRank: 2,
+  popularity: 3.5,
+  mediaItemId: 'media-1',
+  mediaTitle: 'Назва',
+  mediaSlug: 'nazva',
+  mediaPosterPath: '/p.jpg',
+  mediaReleaseDate: new Date('2024-05-17T21:00:00.000Z'),
+  isEligible: true,
+  state: LIBRARY_STATE.CAUGHT_UP,
+};
+
+describe('toLibraryCredit', () => {
+  it('maps a catalog row with the UTC release day', () => {
+    expect(toLibraryCredit(catalogRow)).toEqual({
+      mediaType: MediaType.SHOW,
+      titleTmdbId: 5,
+      creditGroups: [CREDIT_GROUP.ACTING],
+      knownForRank: 2,
+      popularity: 3.5,
+      state: LIBRARY_STATE.CAUGHT_UP,
+      isEligible: true,
+      catalogTitle: {
+        mediaItemId: 'media-1',
+        title: 'Назва',
+        slug: 'nazva',
+        posterPath: '/p.jpg',
+        releaseDate: '2024-05-17',
+      },
+    });
+  });
+
+  it('carries the catalog eligibility flag', () => {
+    expect(toLibraryCredit({ ...catalogRow, isEligible: false }).isEligible).toBe(false);
+  });
+
+  it('maps a title outside the catalog to a null catalogTitle', () => {
+    const credit = toLibraryCredit({
+      ...catalogRow,
+      mediaItemId: null,
+      mediaTitle: null,
+      mediaSlug: null,
+      mediaPosterPath: null,
+      mediaReleaseDate: null,
+      state: null,
+    });
+
+    expect(credit.catalogTitle).toBeNull();
+    expect(credit.state).toBeNull();
+  });
+
+  it('keeps an undated catalog title undated', () => {
+    expect(
+      toLibraryCredit({ ...catalogRow, mediaReleaseDate: null }).catalogTitle?.releaseDate,
+    ).toBeNull();
+  });
+});
+
+describe('toUpcomingCandidate', () => {
+  it('renames the catalog slug and keeps the rest', () => {
+    const candidate = toUpcomingCandidate({
+      personTmdbId: 10,
+      personName: 'Ann',
+      personProfilePath: null,
+      notifyGroups: ['directing'],
+      mediaType: MediaType.MOVIE,
+      titleTmdbId: 1,
+      creditGroups: ['directing'],
+      character: null,
+      title: 'T',
+      posterPath: null,
+      releaseDate: null,
+      popularity: null,
+      mediaSlug: 'slug',
+    });
+
+    expect(candidate).toMatchObject({
+      catalogSlug: 'slug',
+      notifyGroups: [CREDIT_GROUP.DIRECTING],
+      releaseDate: null,
+    });
+  });
+});

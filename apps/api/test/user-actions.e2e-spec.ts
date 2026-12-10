@@ -800,6 +800,20 @@ describe('User Actions E2E', () => {
       expect(res.body.data.isActive).toBe(true);
     });
 
+    it('rejects a subscription to person_new_work, which only people follows produce', async () => {
+      const token = await registerAndLogin('subperson');
+      const mediaItemId = testUuid('media-uuid-sub-person-work');
+
+      const res = await request(app.getHttpServer())
+        .post(`${subscriptionsUrl}/${mediaItemId}`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ trigger: 'person_new_work' });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_ERROR');
+      expect(res.body.error.message).toMatch(/^trigger must be one of/);
+    });
+
     it('should get subscription status for media', async () => {
       const token = await registerAndLogin('sub2');
       const mediaItemId = testUuid('media-uuid-sub-2');
