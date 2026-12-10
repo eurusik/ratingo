@@ -65,16 +65,16 @@ type NotifiedRole = NotifiedPerson['groups'][number];
 
 const ROLE_PRIORITY: readonly NotifiedRole[] = ['creator', 'directing', 'writing', 'acting'];
 
-const ROLE_TEXT: Record<NotifiedRole, (text: NotificationTexts) => string> = {
-  acting: (text) => text.person_new_work_acting,
-  directing: (text) => text.person_new_work_directing,
-  writing: (text) => text.person_new_work_writing,
-  creator: (text) => text.person_new_work_creator,
-};
+const ROLE_TEXT = {
+  acting: 'person_new_work_acting',
+  directing: 'person_new_work_directing',
+  writing: 'person_new_work_writing',
+  creator: 'person_new_work_creator',
+} as const satisfies Record<NotifiedRole, keyof NotificationTexts>;
 
 function personWorkText(person: NotifiedPerson, text: NotificationTexts): string {
   const role = ROLE_PRIORITY.find((group) => person.groups.includes(group));
-  const template = role ? ROLE_TEXT[role](text) : text.person_new_work;
+  const template = role ? text[ROLE_TEXT[role]] : text.person_new_work;
   return interpolate(template, { name: person.name });
 }
 

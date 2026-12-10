@@ -11,7 +11,7 @@ export interface CreditName {
   href?: string;
 }
 
-interface CastMember extends CreditName {
+export interface CastMember extends CreditName {
   character?: string;
   photoUrl?: string;
 }

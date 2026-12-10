@@ -48,14 +48,14 @@ function PersonRowSkeleton({ hasNext }: { hasNext: boolean }) {
   );
 }
 
-function usePeopleRows(): number {
+function useSkeletonRowCount(): number {
   const count = useFollowedPeopleCount();
   if (!count) return DEFAULT_PEOPLE_ROWS;
   return Math.min(count, MAX_PEOPLE_ROWS);
 }
 
 export function PeopleListSkeleton() {
-  const rows = usePeopleRows();
+  const rows = useSkeletonRowCount();
 
   return (
     <div aria-hidden className="flex flex-col gap-6 md:gap-7">

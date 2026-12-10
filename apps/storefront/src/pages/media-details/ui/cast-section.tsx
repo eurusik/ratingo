@@ -3,7 +3,7 @@ import { PersonAvatar } from '@/entities/person';
 import { getDictionary, type Locale } from '@/shared/i18n';
 import type { MediaType } from '@/shared/api';
 import { ForwardLink } from '@/shared/ui';
-import type { CreditName, Credits } from '../model/credits';
+import type { CastMember, CreditName, Credits } from '../model/credits';
 import { DetailsSection } from './details-section';
 
 const CAST_CARD = 'flex flex-col items-center gap-1.5 text-center md:gap-2';
@@ -28,7 +28,7 @@ function CrewNames({ people }: { people: CreditName[] }) {
   ));
 }
 
-function CastCard({ member }: { member: Credits['cast'][number] }) {
+function CastCard({ member }: { member: CastMember }) {
   const content = (
     <>
       <PersonAvatar
