@@ -206,26 +206,29 @@ describe('PersonSkeleton parity with PersonView', () => {
   beforeEach(() => signIn(false));
   afterEach(() => jest.clearAllMocks());
 
-  it('draws the same blocks in the same order as a page without anything coming up', () => {
+  it('draws the same blocks, hero grid and filmography head as a guest page with one role', () => {
     const { container: skeleton } = render(<PersonSkeleton label="Завантаження…" />);
     const skeletonBlocks = blocksOf(skeleton);
+    const skeletonGrid = skeleton.querySelector('[data-person-block="hero"] > div')?.className;
+    const skeletonChips = skeleton.querySelector('[class*="grid-area:chips"]');
     skeleton.remove();
-    renderView(personFixture({ knownFor: [KNOWN] }));
+    renderView(
+      personFixture({
+        knownFor: [KNOWN],
+        groups: [{ group: 'directing', total: 25, movies: 25, shows: 0, upcoming: 0 }],
+      }),
+    );
 
-    expect(skeletonBlocks).toEqual(['hero', 'progress', 'known-for', 'filmography']);
-    expect(blocksOf(document.body)).toEqual(['hero', 'known-for', 'filmography']);
-    expect(skeletonBlocks.filter((block) => block !== 'progress')).toEqual(blocksOf(document.body));
+    expect(skeletonBlocks).toEqual(blocksOf(document.body));
+    expect(skeletonBlocks).toEqual(['hero', 'known-for', 'filmography']);
+    expect(skeletonGrid).toBe(
+      document.querySelector('[data-person-block="hero"] > div')?.className,
+    );
+    expect(skeletonChips).toBeNull();
+    expect(document.querySelector('[class*="grid-area:chips"]')).toBeNull();
   });
 
-  it('keeps the progress card place on desktop only, where a follower sees the card', () => {
-    const { container } = render(<PersonSkeleton label="Завантаження…" />);
-    const progress = container.querySelector('[data-person-block="progress"]');
-
-    expect(progress).toHaveClass('hidden', 'lg:block');
-    expect(progress?.closest('[data-person-block="hero"]')).not.toBeNull();
-  });
-
-  it('places the progress card inside the hero for a follower', async () => {
+  it('adds the progress card inside the hero only for a follower', async () => {
     signIn(true);
     jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([137427]);
     jest.mocked(peopleApi.getProgress).mockResolvedValue({
@@ -263,14 +266,11 @@ describe('desktop hero order', () => {
     expect(document.getElementById('person-bio')).toHaveClass('line-clamp-4', 'md:line-clamp-6');
   });
 
-  it('keeps the same order with the progress card and in the skeleton', () => {
+  it('keeps the same order in the skeleton', () => {
     const { container } = render(<PersonSkeleton label="Завантаження…" />);
     const skeletonGrid = container.querySelector('[data-person-block="hero"] > div');
 
-    expect(heroAreasOf(container)).toEqual(['title', 'actions', 'progress', 'bio']);
-    expect(skeletonGrid?.className).toContain(
-      "lg:[grid-template-areas:'photo_title_progress'_'photo_actions_progress'_'photo_bio_progress']",
-    );
+    expect(heroAreasOf(container)).toEqual(['title', 'actions', 'bio']);
     expect(skeletonGrid?.className).toContain(
       "md:[grid-template-areas:'photo_title'_'photo_actions'_'photo_bio']",
     );
