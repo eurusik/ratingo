@@ -1,0 +1,111 @@
+import { apiDelete, apiGet, apiPut } from '@ratingo/web-core/api';
+import { peopleApi } from './people';
+
+jest.mock('@ratingo/web-core/api', () => ({
+  apiGet: jest.fn(),
+  apiPut: jest.fn(),
+  apiDelete: jest.fn(),
+}));
+
+describe('peopleApi.getPerson', () => {
+  it('asks for the person by TMDB id without a cache by default', async () => {
+    jest.mocked(apiGet).mockResolvedValue({ tmdbId: 137427 });
+
+    await peopleApi.getPerson(137427);
+
+    expect(apiGet).toHaveBeenCalledWith('people/137427', {});
+  });
+
+  it('lets the server revalidate the cached person', async () => {
+    jest.mocked(apiGet).mockResolvedValue({ tmdbId: 137427 });
+
+    await peopleApi.getPerson(137427, { revalidateSeconds: 300 });
+
+    expect(apiGet).toHaveBeenCalledWith(
+      'people/137427',
+      expect.objectContaining({ next: { revalidate: 300 } }),
+    );
+  });
+});
+
+describe('peopleApi.getCredits', () => {
+  it('sends only the filters that are set', async () => {
+    jest.mocked(apiGet).mockResolvedValue({ group: 'directing', data: [], meta: {} });
+
+    await peopleApi.getCredits(137427, {
+      group: 'directing',
+      type: undefined,
+      upcoming: false,
+      sort: 'top',
+      limit: 24,
+      offset: 24,
+    });
+
+    expect(apiGet).toHaveBeenCalledWith('people/137427/credits', {
+      searchParams: { group: 'directing', upcoming: false, sort: 'top', limit: 24, offset: 24 },
+    });
+  });
+});
+
+describe('peopleApi.follow', () => {
+  it('keeps the chosen roles when none are given', async () => {
+    jest.mocked(apiPut).mockResolvedValue({ isFollowing: true, notifyGroups: null });
+
+    await peopleApi.follow(137427);
+
+    expect(apiPut).toHaveBeenCalledWith('me/people/137427/follow', {});
+  });
+
+  it('replaces the roles with the given ones', async () => {
+    jest.mocked(apiPut).mockResolvedValue({ isFollowing: true, notifyGroups: ['directing'] });
+
+    await peopleApi.follow(137427, ['directing']);
+
+    expect(apiPut).toHaveBeenCalledWith('me/people/137427/follow', {
+      notifyGroups: ['directing'],
+    });
+  });
+
+  it('asks for every role with null', async () => {
+    jest.mocked(apiPut).mockResolvedValue({ isFollowing: true, notifyGroups: null });
+
+    await peopleApi.follow(137427, null);
+
+    expect(apiPut).toHaveBeenCalledWith('me/people/137427/follow', { notifyGroups: null });
+  });
+});
+
+describe('peopleApi.unfollow', () => {
+  it('deletes the follow', async () => {
+    jest.mocked(apiDelete).mockResolvedValue({ isFollowing: false });
+
+    await peopleApi.unfollow(137427);
+
+    expect(apiDelete).toHaveBeenCalledWith('me/people/137427/follow');
+  });
+});
+
+describe('peopleApi.getFollowedIds', () => {
+  it('returns the bare TMDB ids', async () => {
+    jest.mocked(apiGet).mockResolvedValue({ tmdbIds: [137427, 287] });
+
+    await expect(peopleApi.getFollowedIds()).resolves.toEqual([137427, 287]);
+    expect(apiGet).toHaveBeenCalledWith('me/people/ids');
+  });
+});
+
+describe('peopleApi per-user lists', () => {
+  it('pages the followed people and their upcoming titles', async () => {
+    jest.mocked(apiGet).mockResolvedValue({ data: [], meta: {} });
+
+    await peopleApi.listFollowed({ limit: 20, offset: 40 });
+    await peopleApi.getUpcoming({ limit: 10, offset: 0 });
+    await peopleApi.getProgress(137427);
+
+    expect(apiGet).toHaveBeenCalledWith('me/people', { searchParams: { limit: 20, offset: 40 } });
+    expect(apiGet).toHaveBeenCalledWith('me/people/upcoming', {
+      searchParams: { limit: 10, offset: 0 },
+    });
+    expect(apiGet).toHaveBeenCalledWith('me/people/137427/progress');
+  });
+});

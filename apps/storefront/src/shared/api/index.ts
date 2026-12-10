@@ -39,6 +39,24 @@ export {
 } from './calendar';
 export { mediaImportApi, type ImportBatch, type MediaImportResult } from './media-import';
 export { loadMovieBySlug, loadShowBySlug } from './media-details';
+export { loadPerson } from './person-details';
+export {
+  peopleApi,
+  type CreditGroup,
+  type FollowedPeoplePage,
+  type FollowedPeopleUpcoming,
+  type FollowedPerson,
+  type FollowedUpcomingTitle,
+  type FollowPersonResult,
+  type NotifyGroups,
+  type PersonCredit,
+  type PersonCreditsPage,
+  type PersonCreditsQuery,
+  type PersonCreditsSort,
+  type PersonGroupSummary,
+  type PersonPage,
+  type PersonProgress,
+} from './people';
 export { episodeProgressApi, type ShowProgress } from './episode-progress';
 export {
   notificationsApi,
