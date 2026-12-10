@@ -194,6 +194,32 @@ describe('FollowPersonButton for a signed-in viewer', () => {
     );
   });
 
+  it('keeps the settings closed when an old toast is pressed after unfollowing', async () => {
+    jest.mocked(peopleApi.unfollow).mockImplementation(async () => {
+      jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([]);
+      return { isFollowing: false };
+    });
+    renderButton();
+    await waitFor(() => expect(peopleApi.getFollowedIds).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole('button', { name: uk.followPerson.follow }));
+    await waitFor(() => expect(toast).toHaveBeenCalled());
+    const [, followedToast] = jest.mocked(toast).mock.calls[0];
+
+    fireEvent.click(await screen.findByRole('button', { name: uk.followPerson.following }));
+    const dialog = await screen.findByRole('dialog', { name: 'Дені Вільнев' });
+    const unfollow = within(dialog).getByRole('button', { name: uk.followPerson.unfollow });
+    await waitFor(() => expect(unfollow).toBeEnabled());
+    fireEvent.click(unfollow);
+    await waitFor(() => expect(peopleApi.unfollow).toHaveBeenCalled());
+    expect(toast.close).toHaveBeenCalledWith('toast-id');
+
+    act(() => followedToast?.actionProps?.onPress?.({} as never));
+    fireEvent.click(await screen.findByRole('button', { name: uk.followPerson.follow }));
+
+    await screen.findByRole('button', { name: uk.followPerson.following });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('opens the settings when already following', async () => {
     jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([137427]);
     renderButton();

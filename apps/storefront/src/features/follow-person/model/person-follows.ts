@@ -36,6 +36,13 @@ interface Snapshot {
 }
 
 const FOLLOW_MUTATION_KEY = [...MY_PEOPLE_KEY, 'follow'] as const;
+const followedToastIds = new Map<number, string>();
+
+function closeFollowedToast(tmdbId: number): void {
+  const toastId = followedToastIds.get(tmdbId);
+  if (toastId) toast.close(toastId);
+  followedToastIds.delete(tmdbId);
+}
 const FOLLOW_MUTATION_SCOPE = 'person-follow';
 
 function undoKey(tmdbId: number): string {
@@ -80,17 +87,22 @@ export function usePersonFollows() {
 
   const showFollowed = useCallback(
     (tmdbId: number, openSettings?: SettingsOpener) => {
+      closeFollowedToast(tmdbId);
       const toastId = toast(copy.followed, {
         actionProps: {
           children: copy.configure,
           variant: 'tertiary',
           size: 'sm',
           onPress: () => {
-            toast.close(toastId);
+            closeFollowedToast(tmdbId);
             openFollowSettings(tmdbId, openSettings);
           },
         },
+        onClose: () => {
+          if (followedToastIds.get(tmdbId) === toastId) followedToastIds.delete(tmdbId);
+        },
       });
+      followedToastIds.set(tmdbId, toastId);
     },
     [copy],
   );
@@ -160,6 +172,7 @@ export function usePersonFollows() {
 
   const unfollow = useCallback(
     (person: FollowablePerson, restoreTo: NotifyGroups) => {
+      closeFollowedToast(person.tmdbId);
       mutate({ person, change: { kind: 'unfollow' } });
       showUndoToast({
         key: undoKey(person.tmdbId),
