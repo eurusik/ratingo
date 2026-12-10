@@ -1,18 +1,26 @@
 'use client';
 
 import type { PersonPage } from '@/shared/api';
+import { isDeceased, personBio, personIdentity } from '../model/person-identity';
+import { PersonFollow } from './person-follow';
+import { PersonHero } from './person-hero';
+import { PersonTopBar } from './person-top-bar';
 
 interface PersonViewProps {
   initialPerson: PersonPage;
   today: string;
 }
 
-export function PersonView({ initialPerson }: PersonViewProps) {
+export function PersonView({ initialPerson: person, today }: PersonViewProps) {
   return (
     <article className="flex flex-col gap-7 pb-10 md:gap-10">
-      <h1 className="text-[30px] leading-[1.05] font-extrabold tracking-[-0.03em] md:text-[52px]">
-        {initialPerson.name}
-      </h1>
+      <PersonTopBar tmdbId={person.tmdbId} slug={person.slug} name={person.name} />
+      <PersonHero
+        person={person}
+        identity={personIdentity(person, today)}
+        bio={personBio(person)}
+        actions={isDeceased(person) ? null : <PersonFollow person={person} />}
+      />
     </article>
   );
 }

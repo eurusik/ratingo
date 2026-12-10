@@ -3,7 +3,14 @@ import { MediaTypeIcon } from '@/entities/media';
 import { BROWSE_ROUTE, DESKTOP_MEDIA_QUERY, tmdbPosterSrcSet } from '@/shared/config';
 import { getDictionary, type Locale } from '@/shared/i18n';
 import { SHARED_ART_TARGET } from '@/shared/lib';
-import { BackdropPicture, DownscaledBlur, ReturningImage } from '@/shared/ui';
+import {
+  BackdropPicture,
+  DETAILS_HERO_ART,
+  DETAILS_HERO_BLEED,
+  DETAILS_HERO_TITLE,
+  DownscaledBlur,
+  ReturningImage,
+} from '@/shared/ui';
 import { watchingNowLabel } from '../model/details-format';
 import { browseHrefFor } from '../model/details-routes';
 import { DETAILS_REVEAL } from '../model/details-reveal';
@@ -22,7 +29,7 @@ function HeroBackdrop({ url, largeUrl }: { url?: string; largeUrl?: string }) {
     <div
       {...DETAILS_REVEAL}
       aria-hidden
-      className="absolute inset-y-0 left-1/2 w-screen -translate-x-1/2 overflow-hidden"
+      className={DETAILS_HERO_BLEED}
     >
       {url ? (
         <>
@@ -60,7 +67,7 @@ function Poster({ view }: { view: MediaDetailsView }) {
           ? { backgroundImage: `url(${JSON.stringify(view.posterPlaceholderUrl)})` }
           : undefined
       }
-      className="relative block aspect-2/3 w-full overflow-hidden rounded-[14px] bg-surface-secondary bg-cover bg-center shadow-[0_16px_40px_rgba(0,0,0,0.4)] ring-1 ring-white/12 ring-inset md:rounded-[20px]"
+      className={DETAILS_HERO_ART}
     >
       {view.posterUrl ? (
         <>
@@ -119,7 +126,7 @@ export function DetailsHero({ view, locale, actions }: DetailsHeroProps) {
             {...DETAILS_REVEAL}
             className="flex min-w-0 flex-col gap-2 pb-0.5 [grid-area:title] md:max-w-180 md:gap-2.5 md:pb-0"
           >
-            <h1 className="text-[30px] leading-[1.05] font-extrabold tracking-[-0.03em] text-balance break-words [text-shadow:0_1px_16px_color-mix(in_oklab,var(--background)_60%,transparent)] md:text-[52px]">
+            <h1 className={DETAILS_HERO_TITLE}>
               {view.title}
             </h1>
             <IdentityLine view={view} locale={locale} />
