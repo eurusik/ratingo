@@ -74,6 +74,7 @@ function PersonRowItem({ row }: { row: PersonRow }) {
         <PersonAvatar
           name={row.name}
           photoUrl={row.photoUrl}
+          pixels={64}
           className="size-15 shrink-0 text-xl font-bold md:size-16 md:text-[22px]"
         />
       }

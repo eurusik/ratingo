@@ -1,21 +1,23 @@
 'use client';
 
-import { Avatar } from '@heroui/react';
-import { initialOf } from '@/shared/lib';
+import { ImageAvatar } from '@/shared/ui';
 
 interface PersonAvatarProps {
   name: string;
   photoUrl?: string | null;
+  pixels: number;
   className?: string;
 }
 
-export function PersonAvatar({ name, photoUrl, className }: PersonAvatarProps) {
+export function PersonAvatar({ name, photoUrl, pixels, className }: PersonAvatarProps) {
   return (
-    <Avatar aria-hidden className={className}>
-      {photoUrl ? (
-        <Avatar.Image src={photoUrl} alt="" className="object-cover object-[50%_20%]" />
-      ) : null}
-      <Avatar.Fallback>{initialOf(name)}</Avatar.Fallback>
-    </Avatar>
+    <ImageAvatar
+      aria-hidden
+      name={name}
+      src={photoUrl}
+      pixels={pixels}
+      imageClassName="object-[50%_20%]"
+      className={className}
+    />
   );
 }

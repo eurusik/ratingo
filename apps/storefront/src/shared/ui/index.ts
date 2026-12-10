@@ -62,6 +62,7 @@ export { ProviderMark } from './provider-mark/provider-mark';
 export { PageTransition } from './page-transition/page-transition';
 export { Rail, RailItem } from './rail/rail';
 export { RailPager } from './rail/rail-pager';
+export { ImageAvatar } from './image-avatar/image-avatar';
 export { ReturningImage } from './returning-image/returning-image';
 export { SpoilerCover } from './spoiler-cover/spoiler-cover';
 export { StillFrame, type StillSize } from './still-frame/still-frame';
