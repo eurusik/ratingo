@@ -517,4 +517,24 @@ describe('FollowPersonButton for a person without roles', () => {
 
     await waitFor(() => expect(peopleApi.follow).toHaveBeenCalledWith(137427, null));
   });
+
+  it('does not say «Стежиш» once the follow was taken back before it was saved', async () => {
+    let finishFollow: () => void = () => {};
+    jest.mocked(peopleApi.follow).mockReturnValue(
+      new Promise((resolve) => {
+        finishFollow = () => resolve({ isFollowing: true, notifyGroups: null });
+      }),
+    );
+    const { rerender } = renderButtons(0);
+    rerender(<FollowPersonButton person={VILLENEUVE} groups={[]} defaultGroup={null} />);
+    await waitFor(() => expect(peopleApi.getFollowedIds).toHaveBeenCalled());
+
+    fireEvent.click(screen.getByRole('button', { name: uk.followPerson.follow }));
+    fireEvent.click(await screen.findByRole('button', { name: uk.followPerson.following }));
+    await act(async () => finishFollow());
+
+    await waitFor(() => expect(peopleApi.unfollow).toHaveBeenCalledWith(137427));
+    expect(toast).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: uk.followPerson.follow })).toBeInTheDocument();
+  });
 });

@@ -86,6 +86,24 @@ function withNotifyGroups(
   return follow ? { ...follow, notifyGroups } : follow;
 }
 
+function isMembershipChangeOf(variables: unknown, tmdbId: number): boolean {
+  const { person, change } = variables as FollowChangeVariables;
+  return person.tmdbId === tmdbId && change.kind !== 'roles';
+}
+
+function hasLaterMembershipChange(queryClient: QueryClient, variables: FollowMutation): boolean {
+  const pending = queryClient
+    .getMutationCache()
+    .findAll({ mutationKey: FOLLOW_MUTATION_KEY, status: 'pending' });
+  const current = pending.find((mutation) => mutation.state.variables === variables);
+  return pending.some(
+    (mutation) =>
+      current !== undefined &&
+      mutation.mutationId > current.mutationId &&
+      isMembershipChangeOf(mutation.state.variables, variables.person.tmdbId),
+  );
+}
+
 function notifyGroupsOf(queryClient: QueryClient, tmdbId: number): NotifyGroups {
   return (
     queryClient.getQueryData<PersonFollow | null>(personFollowKey(tmdbId))?.notifyGroups ?? null
@@ -168,10 +186,13 @@ export function usePersonFollows() {
       }
       return { userId: peopleCacheOwner(queryClient), ids, follow };
     },
-    onSuccess: (notifyGroups, { person, change, openSettings }, snapshot) => {
+    onSuccess: (notifyGroups, variables, snapshot) => {
+      const { person, change, openSettings } = variables;
       track('follow_person', { action: change.kind });
       if (!isStillTheUserOf(snapshot)) return;
-      if (change.kind === 'follow') showFollowed(person.tmdbId, openSettings);
+      if (change.kind === 'follow' && !hasLaterMembershipChange(queryClient, variables)) {
+        showFollowed(person.tmdbId, openSettings);
+      }
       if (change.kind !== 'roles') {
         queryClient.setQueryData<number[]>(FOLLOWED_PERSON_IDS_KEY, (ids) =>
           ids ? withFollowedId(ids, person.tmdbId, change.kind !== 'unfollow') : ids,
