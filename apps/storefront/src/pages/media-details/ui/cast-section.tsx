@@ -34,6 +34,7 @@ function CastCard({ member }: { member: CastMember }) {
       <PersonAvatar
         name={member.name}
         photoUrl={member.photoUrl}
+        pixels={88}
         className="size-18 text-[22px] font-bold md:size-22 md:text-[26px]"
       />
       <span className="text-[13px] leading-tight font-semibold md:text-sm">{member.name}</span>

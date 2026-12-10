@@ -1,16 +1,21 @@
-import { Avatar } from '@heroui/react';
 import type { MeDto } from '@ratingo/web-core/auth';
+import { ImageAvatar } from '@/shared/ui';
+
+const PIXELS = { sm: 32, md: 40, lg: 48 } as const;
 
 interface UserAvatarProps {
   user: Pick<MeDto, 'username' | 'avatarUrl'>;
-  size?: 'sm' | 'md' | 'lg';
+  size?: keyof typeof PIXELS;
 }
 
 export function UserAvatar({ user, size = 'sm' }: UserAvatarProps) {
   return (
-    <Avatar size={size}>
-      {user.avatarUrl ? <Avatar.Image src={user.avatarUrl} alt="" /> : null}
-      <Avatar.Fallback>{user.username.slice(0, 1).toUpperCase()}</Avatar.Fallback>
-    </Avatar>
+    <ImageAvatar
+      size={size}
+      name={user.username}
+      src={user.avatarUrl}
+      pixels={PIXELS[size]}
+      loading="eager"
+    />
   );
 }

@@ -1,13 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { Avatar, Button } from '@heroui/react';
+import { Button } from '@heroui/react';
 import { ChevronRight, Download, Eye, Lock, User, Bell, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@ratingo/web-core/auth';
 import { cn } from '@ratingo/web-core/lib';
-import { initialOf } from '@/shared/lib';
 import { interpolate, useTranslation } from '@/shared/i18n';
-import { CARD_LIST } from '@/shared/ui';
+import { CARD_LIST, ImageAvatar } from '@/shared/ui';
 import { useAccount, visibilityOf } from '../model/account';
 import { runningProgress } from '../model/import/import-batches';
 import { useImportBatches } from '../model/import/import-queries';
@@ -55,10 +54,13 @@ function AccountCard() {
         'text-foreground no-underline outline-none transition-colors [@media(hover:hover)]:hover:bg-default focus-visible:outline-2 focus-visible:outline-focus',
       )}
     >
-      <Avatar className="size-14 shrink-0 rounded-full text-[22px] font-extrabold">
-        {user.avatarUrl ? <Avatar.Image src={user.avatarUrl} alt="" /> : null}
-        <Avatar.Fallback>{initialOf(user.username)}</Avatar.Fallback>
-      </Avatar>
+      <ImageAvatar
+        name={user.username}
+        src={user.avatarUrl}
+        pixels={56}
+        loading="eager"
+        className="size-14 shrink-0 rounded-full text-[22px] font-extrabold"
+      />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span translate="no" className="truncate font-bold">
           {user.username}

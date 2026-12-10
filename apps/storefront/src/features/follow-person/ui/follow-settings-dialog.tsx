@@ -83,6 +83,7 @@ export function FollowSettingsDialog({
         <PersonAvatar
           name={person.name}
           photoUrl={person.profileUrl}
+          pixels={48}
           className="size-12 shrink-0 text-lg font-bold"
         />
       }
