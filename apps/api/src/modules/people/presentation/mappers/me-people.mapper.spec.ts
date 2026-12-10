@@ -47,6 +47,27 @@ describe('toFollowedPersonDto', () => {
     });
   });
 
+  it('carries the catalog media of the next upcoming title, or none', () => {
+    const nextUpcoming = {
+      mediaType: MediaType.MOVIE,
+      titleTmdbId: 603,
+      title: 'The Matrix 5',
+      posterPath: null,
+      releaseDate: '2999-01-01',
+      catalogMedia: { id: 'media-1', slug: 'the-matrix-5' },
+      people: [],
+    };
+
+    expect(toFollowedPersonDto({ ...person, nextUpcoming }).nextUpcoming?.media).toEqual({
+      id: 'media-1',
+      slug: 'the-matrix-5',
+    });
+    expect(
+      toFollowedPersonDto({ ...person, nextUpcoming: { ...nextUpcoming, catalogMedia: null } })
+        .nextUpcoming?.media,
+    ).toBeNull();
+  });
+
   it('keeps both main group fields null for a person without credits', () => {
     const dto = toFollowedPersonDto({ ...person, mainGroup: null, mainGroupProgress: null });
 
@@ -68,6 +89,7 @@ describe('toUpcomingTitleDto', () => {
 
   it('carries the catalog id and slug of a catalog title', () => {
     expect(toUpcomingTitleDto(title).media).toEqual({ id: 'media-1', slug: 'the-matrix-5' });
+    expect(toUpcomingTitleDto(title)).not.toHaveProperty('slug');
   });
 
   it('has no media for a title outside the catalog', () => {

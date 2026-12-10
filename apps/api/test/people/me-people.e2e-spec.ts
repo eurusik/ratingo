@@ -446,8 +446,31 @@ describe('Me people e2e', () => {
         tmdbId: 2,
         title: 'Coming',
         releaseDate: '2999-01-01',
-        slug: null,
+        media: null,
       });
+    });
+
+    it('links the next upcoming title to the catalog with its id and slug', async () => {
+      const token = await makeToken('user-1');
+      store.addPerson(ann, [
+        {
+          mediaType: MediaType.MOVIE,
+          titleTmdbId: 2,
+          creditGroups: [CREDIT_GROUP.ACTING],
+          title: 'Coming',
+          releaseDate: '2999-01-01',
+        },
+      ]);
+      store.addCatalogTitle(MediaType.MOVIE, 2);
+      await authed('put', '/100/follow', token).send({}).expect(200);
+
+      const res = await authed('get', '', token).expect(200);
+
+      expect(res.body.data.data[0].nextUpcoming.media).toEqual({
+        id: 'media-movie-2',
+        slug: 'catalog-2',
+      });
+      expect(res.body.data.data[0].nextUpcoming).not.toHaveProperty('slug');
     });
   });
 
@@ -741,7 +764,10 @@ describe('Me people e2e', () => {
         'Ann Actor',
         'Bob Director',
       ]);
-      expect(titles[1]).toMatchObject({ slug: 'catalog-10', releaseDate: '2999-06-01' });
+      expect(titles[1]).toMatchObject({
+        media: { id: 'media-movie-10', slug: 'catalog-10' },
+        releaseDate: '2999-06-01',
+      });
       expect(titles[2]).toMatchObject({ releaseDate: null, mediaType: 'show' });
       expect(res.body.data.meta).toMatchObject({ total: 3, count: 3, hasMore: false });
     });

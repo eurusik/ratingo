@@ -93,11 +93,11 @@ export class UpcomingTitleSummaryDto {
   releaseDate: string | null;
 
   @ApiProperty({
-    type: String,
+    type: PersonEventFeedMediaDto,
     nullable: true,
-    description: 'Slug when the title is in our catalog',
+    description: 'Set when the title is a ready catalog title',
   })
-  slug: string | null;
+  media: PersonEventFeedMediaDto | null;
 }
 
 export class FollowedPersonProgressDto {
@@ -233,13 +233,6 @@ export class UpcomingPersonDto {
 }
 
 export class UpcomingTitleDto extends UpcomingTitleSummaryDto {
-  @ApiProperty({
-    type: PersonEventFeedMediaDto,
-    nullable: true,
-    description: 'Set when the title is a ready catalog title',
-  })
-  media: PersonEventFeedMediaDto | null;
-
   @ApiProperty({ type: UpcomingPersonDto, isArray: true })
   people: UpcomingPersonDto[];
 }
