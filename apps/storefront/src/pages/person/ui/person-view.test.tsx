@@ -145,6 +145,33 @@ function blocksOf(root: ParentNode): string[] {
   );
 }
 
+describe('follow block', () => {
+  afterEach(() => jest.clearAllMocks());
+
+  it('keeps the hint line hidden but in place until the session is known', () => {
+    jest
+      .mocked(useAuth)
+      .mockReturnValue({ isLoading: true, isAuthenticated: false } as ReturnType<typeof useAuth>);
+    renderView();
+
+    const hint = screen.getByText('Сповістимо про новий фільм чи серіал цієї людини');
+    expect(hint).toHaveClass('invisible');
+    expect(hint).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('lets a follower of a deceased person reach the follow settings', async () => {
+    signIn(true);
+    jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([137427]);
+    jest.mocked(peopleApi.getProgress).mockResolvedValue({ groups: [], nextToWatch: null });
+    renderView(personFixture({ deathday: '2025-01-16' }));
+
+    expect(await screen.findByRole('button', { name: 'Стежити' })).toBeInTheDocument();
+    expect(
+      screen.queryByText('Сповістимо про новий фільм чи серіал цієї людини'),
+    ).not.toBeInTheDocument();
+  });
+});
+
 describe('progress slot', () => {
   beforeEach(() => {
     signIn(true);

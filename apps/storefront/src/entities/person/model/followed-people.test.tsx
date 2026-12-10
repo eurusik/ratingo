@@ -4,7 +4,12 @@ import type { ReactNode } from 'react';
 import { useAuth } from '@ratingo/web-core/auth';
 import { peopleApi, type PersonFollow } from '@/shared/api';
 import { FOLLOW_MUTATION_KEY } from './follow-changes';
-import { useFollowedPeopleCount, useIsFollowingPerson, usePersonFollow } from './followed-people';
+import {
+  useFollowedPeopleCount,
+  useFollowingState,
+  useIsFollowingPerson,
+  usePersonFollow,
+} from './followed-people';
 
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('@/shared/api', () => ({
@@ -51,6 +56,45 @@ describe('useIsFollowingPerson', () => {
 
     expect(result.current).toBe(false);
     expect(peopleApi.getFollowedIds).not.toHaveBeenCalled();
+  });
+});
+
+describe('useFollowingState', () => {
+  it('is unknown while the session loads', () => {
+    jest
+      .mocked(useAuth)
+      .mockReturnValue({ isLoading: true, isAuthenticated: false, user: null } as ReturnType<
+        typeof useAuth
+      >);
+    const wrapper = wrapperFor(new QueryClient());
+
+    const { result } = renderHook(() => useFollowingState(137427), { wrapper });
+
+    expect(result.current).toBe('unknown');
+  });
+
+  it('knows a guest does not follow', () => {
+    signIn(false);
+    const wrapper = wrapperFor(new QueryClient());
+
+    const { result } = renderHook(() => useFollowingState(137427), { wrapper });
+
+    expect(result.current).toBe('not-following');
+  });
+
+  it('stays unknown until the followed ids arrive, then answers', async () => {
+    signIn(true);
+    let resolveIds: (ids: number[]) => void = () => {};
+    jest
+      .mocked(peopleApi.getFollowedIds)
+      .mockReturnValue(new Promise((resolve) => (resolveIds = resolve)));
+    const wrapper = wrapperFor(new QueryClient());
+
+    const { result } = renderHook(() => useFollowingState(137427), { wrapper });
+
+    expect(result.current).toBe('unknown');
+    act(() => resolveIds([137427]));
+    await waitFor(() => expect(result.current).toBe('following'));
   });
 });
 

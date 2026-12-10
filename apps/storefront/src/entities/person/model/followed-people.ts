@@ -39,6 +39,25 @@ export function useIsFollowingPerson(tmdbId: number): boolean {
   return canRead && (isFollowingAfter(pendingChange) ?? data ?? false);
 }
 
+export type FollowingState = 'unknown' | 'following' | 'not-following';
+
+function followingStateOf(isFollowing: boolean): FollowingState {
+  return isFollowing ? 'following' : 'not-following';
+}
+
+export function useFollowingState(tmdbId: number): FollowingState {
+  const { isLoading, isAuthenticated } = useAuth();
+  const pendingChange = usePendingMembershipChange(tmdbId);
+  const isFollowed = useCallback((ids: readonly number[]) => ids.includes(tmdbId), [tmdbId]);
+  const { canRead, data } = useFollowedIds(isFollowed);
+  if (isLoading) return 'unknown';
+  if (!isAuthenticated) return 'not-following';
+  if (!canRead) return 'unknown';
+  const afterChange = isFollowingAfter(pendingChange);
+  if (afterChange !== null) return followingStateOf(afterChange);
+  return data === undefined ? 'unknown' : followingStateOf(data);
+}
+
 const countIds = (ids: readonly number[]) => ids.length;
 
 export function useFollowedPeopleCount(): number | undefined {

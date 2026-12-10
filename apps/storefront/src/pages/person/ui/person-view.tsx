@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useIsFollowingPerson } from '@/entities/person';
+import { useFollowingState } from '@/entities/person';
 import type { PersonPage } from '@/shared/api';
 import { filmographyGroups } from '../model/filmography-groups';
 import { isDeceased, personBio, personIdentity } from '../model/person-identity';
@@ -39,7 +39,8 @@ export function PersonView({ initialPerson, today, loadedAt }: PersonViewProps) 
     [person.groups, person.defaultGroup, comingUp],
   );
   const startGroup = groups[0]?.group;
-  const isFollowing = useIsFollowingPerson(person.tmdbId);
+  const following = useFollowingState(person.tmdbId);
+  const isFollowing = following === 'following';
   const progress = usePersonProgress({
     tmdbId: person.tmdbId,
     isFollowing,
@@ -54,7 +55,9 @@ export function PersonView({ initialPerson, today, loadedAt }: PersonViewProps) 
         person={person}
         identity={personIdentity(person, today)}
         bio={personBio(person)}
-        actions={deceased ? null : <PersonFollow person={person} />}
+        actions={
+          deceased && !isFollowing ? null : <PersonFollow person={person} following={following} />
+        }
         progress={progressSlotView(progress)}
       />
       {stub === 'complete' ? (
