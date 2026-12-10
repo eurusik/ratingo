@@ -8,17 +8,27 @@ import { FOLLOWED_PERSON_IDS_KEY, personFollowKey } from './followed-people-keys
 
 const FOLLOWS_STALE_MS = 5 * 60 * 1000;
 
-export function useIsFollowingPerson(tmdbId: number): boolean {
+function useFollowedIds<T>(select: (ids: readonly number[]) => T): T | undefined {
   const { isAuthenticated } = useAuth();
-  const isFollowed = useCallback((ids: readonly number[]) => ids.includes(tmdbId), [tmdbId]);
   const { data } = useQuery({
     queryKey: FOLLOWED_PERSON_IDS_KEY,
     queryFn: peopleApi.getFollowedIds,
     enabled: isAuthenticated,
     staleTime: FOLLOWS_STALE_MS,
-    select: isFollowed,
+    select,
   });
-  return isAuthenticated && (data ?? false);
+  return isAuthenticated ? data : undefined;
+}
+
+export function useIsFollowingPerson(tmdbId: number): boolean {
+  const isFollowed = useCallback((ids: readonly number[]) => ids.includes(tmdbId), [tmdbId]);
+  return useFollowedIds(isFollowed) ?? false;
+}
+
+const countIds = (ids: readonly number[]) => ids.length;
+
+export function useFollowedPeopleCount(): number | undefined {
+  return useFollowedIds(countIds);
 }
 
 type PersonFollowState =

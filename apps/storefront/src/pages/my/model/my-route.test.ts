@@ -3,6 +3,7 @@ import { resolveMyRoute } from './my-route';
 describe('resolveMyRoute', () => {
   it('opens a main list by name', () => {
     expect(resolveMyRoute('history')).toEqual({ list: 'history' });
+    expect(resolveMyRoute('people')).toEqual({ list: 'people' });
   });
 
   it('opens set-aside titles inside Watching for old paused and dropped links', () => {

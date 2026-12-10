@@ -6,24 +6,26 @@ import { cn } from '@ratingo/web-core/lib';
 import {
   MAIN_LIBRARY_LISTS,
   libraryListRoute,
-  listCount,
   showLibraryList,
-  useLibraryCounts,
   type MainLibraryList,
 } from '@/entities/library';
+import { useMainListCount } from '@/widgets/library-nav';
 import { useTranslation } from '@/shared/i18n';
 import { FadingScrollRow } from '@/shared/ui';
 
 export function ListChips({ current }: { current: MainLibraryList }) {
   const { dict } = useTranslation();
-  const counts = useLibraryCounts();
+  const countOf = useMainListCount();
+  const counts = MAIN_LIBRARY_LISTS.map(countOf);
+  const countedLists = counts.map((count) => (count === undefined ? 'plain' : 'counted')).join();
 
   return (
-    <FadingScrollRow activeKey={current} contentKey={counts ? 'counted' : 'plain'}>
+    <FadingScrollRow activeKey={current} contentKey={countedLists}>
       <nav aria-label={dict.my.listsLabel} className="w-max">
         <ul className="flex gap-2">
-          {MAIN_LIBRARY_LISTS.map((list) => {
+          {MAIN_LIBRARY_LISTS.map((list, index) => {
             const isCurrent = list === current;
+            const count = counts[index];
             return (
               <li key={list} className="shrink-0">
                 <Link
@@ -40,11 +42,11 @@ export function ListChips({ current }: { current: MainLibraryList }) {
                   )}
                 >
                   {dict.my.lists[list]}
-                  {counts ? (
+                  {count === undefined ? null : (
                     <span className={cn('tabular-nums', isCurrent ? 'opacity-70' : 'text-muted')}>
-                      {listCount(counts, list)}
+                      {count}
                     </span>
-                  ) : null}
+                  )}
                 </Link>
               </li>
             );

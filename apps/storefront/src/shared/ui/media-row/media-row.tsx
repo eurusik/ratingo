@@ -75,6 +75,7 @@ interface MediaRowProps {
   title: string;
   identity: string;
   imageUrl?: string;
+  art?: ReactNode;
   status?: ReactNode;
   progress?: RowProgress;
   action?: ReactNode;
@@ -88,6 +89,7 @@ function RowBody({
   title,
   identity,
   imageUrl,
+  art,
   status,
   progress,
   action,
@@ -96,7 +98,7 @@ function RowBody({
 }: Omit<MediaRowProps, 'menu'> & { moreButton?: ReactNode }) {
   const content = (
     <>
-      <MediaRowPoster imageUrl={imageUrl} isEager={isEager} />
+      {art ?? <MediaRowPoster imageUrl={imageUrl} isEager={isEager} />}
       <span className="flex min-w-0 flex-1 flex-col gap-[5px] md:gap-1.5">
         <span className="line-clamp-3 text-base leading-tight font-bold md:line-clamp-2 md:text-[17px]">
           {title}

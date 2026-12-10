@@ -154,6 +154,7 @@
   "my": {
     "lists": {
       "watching": "Watching",
+      "people": "People",
       "plan": "Want to watch",
       "history": "Watched",
       "paused": "Paused",
@@ -164,7 +165,7 @@
     "loadMore": "Show more",
     "signIn": {
       "title": "Sign in to see your library",
-      "text": "Shows you're watching, titles for later and everything you've watched will live here.",
+      "text": "Shows you're watching, titles for later, everything you've watched and the people you follow will live here.",
       "action": "Sign in"
     },
     "watching": {
@@ -318,6 +319,20 @@
       "noMatches": "Nothing found for “{query}”.",
       "noMatchesText": "Try another title or change the filter.",
       "noMatchesAnywhereText": "Try another title."
+    }
+  },
+  "myPeople": {
+    "upcoming": "Coming soon from people you follow",
+    "following": "Following",
+    "seen": "{seen} of {total} watched",
+    "seenLabel": "Watched",
+    "next": "Coming: “{title}”, {date}",
+    "nextUndated": "Coming: “{title}”",
+    "releaseDate": "Out {date}",
+    "empty": {
+      "title": "You don’t follow anyone yet",
+      "text": "Open a movie or show and pick someone from the cast or crew. Press Follow on their page, and their new projects will show up here.",
+      "action": "Go to Browse"
     }
   },
   "rating": {

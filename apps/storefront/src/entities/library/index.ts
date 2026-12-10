@@ -10,6 +10,7 @@ export {
   listCount,
   type LibraryList,
   type MainLibraryList,
+  type MainTitleList,
 } from './model/library-lists';
 export {
   showLibraryList,

@@ -27,4 +27,10 @@ describe('SectionHeader', () => {
     expect(container.querySelector('p')).not.toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
+
+  it('renders a lower heading level inside a titled page section', () => {
+    render(<SectionHeader id="people" title="Стежиш" level={3} />);
+
+    expect(screen.getByRole('heading', { level: 3, name: 'Стежиш' })).toBeInTheDocument();
+  });
 });

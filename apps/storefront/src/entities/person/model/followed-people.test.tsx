@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useAuth } from '@ratingo/web-core/auth';
 import { peopleApi, type PersonFollow } from '@/shared/api';
-import { useIsFollowingPerson, usePersonFollow } from './followed-people';
+import { useFollowedPeopleCount, useIsFollowingPerson, usePersonFollow } from './followed-people';
 
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('@/shared/api', () => ({
@@ -49,6 +49,28 @@ describe('useIsFollowingPerson', () => {
     const { result } = renderHook(() => useIsFollowingPerson(137427), { wrapper });
 
     expect(result.current).toBe(false);
+    expect(peopleApi.getFollowedIds).not.toHaveBeenCalled();
+  });
+});
+
+describe('useFollowedPeopleCount', () => {
+  it('counts the followed people from the shared ids', async () => {
+    signIn(true);
+    jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([137427, 1190668]);
+    const wrapper = wrapperFor(new QueryClient());
+
+    const { result } = renderHook(() => useFollowedPeopleCount(), { wrapper });
+
+    await waitFor(() => expect(result.current).toBe(2));
+  });
+
+  it('has no count for a guest', () => {
+    signIn(false);
+    const wrapper = wrapperFor(new QueryClient());
+
+    const { result } = renderHook(() => useFollowedPeopleCount(), { wrapper });
+
+    expect(result.current).toBeUndefined();
     expect(peopleApi.getFollowedIds).not.toHaveBeenCalled();
   });
 });

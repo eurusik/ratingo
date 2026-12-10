@@ -5,9 +5,11 @@ export const LIBRARY_LISTS = ['watching', 'plan', 'history', 'paused', 'dropped'
 
 export type LibraryList = (typeof LIBRARY_LISTS)[number];
 
-export const MAIN_LIBRARY_LISTS = ['watching', 'plan', 'history'] as const;
+export const MAIN_LIBRARY_LISTS = ['watching', 'people', 'plan', 'history'] as const;
 
 export type MainLibraryList = (typeof MAIN_LIBRARY_LISTS)[number];
+
+export type MainTitleList = Exclude<MainLibraryList, 'people'>;
 
 export const DEFAULT_LIBRARY_LIST: MainLibraryList = 'watching';
 
