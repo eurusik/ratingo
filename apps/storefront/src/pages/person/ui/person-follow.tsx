@@ -15,6 +15,7 @@ interface PersonFollowProps {
 
 export function PersonFollow({ person, following }: PersonFollowProps) {
   const { dict } = useTranslation();
+  const isUnknown = following === 'unknown';
 
   return (
     <div className={PERSON_FOLLOW_BLOCK}>
@@ -26,8 +27,8 @@ export function PersonFollow({ person, following }: PersonFollowProps) {
       />
       {following === 'following' ? null : (
         <p
-          aria-hidden={following === 'unknown' || undefined}
-          className={`${PERSON_FOLLOW_HINT} ${following === 'unknown' ? 'invisible' : ''}`}
+          aria-hidden={isUnknown || undefined}
+          className={`${PERSON_FOLLOW_HINT} ${isUnknown ? 'invisible' : ''}`}
         >
           {dict.followPerson.hint}
         </p>
