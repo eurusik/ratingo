@@ -1,8 +1,8 @@
 export { creditGroupHint, orderCreditGroups } from './model/credit-groups';
 export {
+  FOLLOWED_PEOPLE_KEY,
+  FOLLOWED_PERSON_IDS_KEY,
   MY_PEOPLE_KEY,
-  followedPeopleKey,
-  followedPersonIdsKey,
   personFollowKey,
 } from './model/followed-people-keys';
 export { useIsFollowingPerson, usePersonFollow } from './model/followed-people';

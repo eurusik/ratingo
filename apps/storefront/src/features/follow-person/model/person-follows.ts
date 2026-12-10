@@ -1,10 +1,14 @@
 'use client';
 
 import { useCallback } from 'react';
-import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQueryClient,
+  type QueryClient,
+  type QueryKey,
+} from '@tanstack/react-query';
 import { toast } from '@heroui/react';
-import { useAuth } from '@ratingo/web-core/auth';
-import { MY_PEOPLE_KEY, followedPersonIdsKey, personFollowKey } from '@/entities/person';
+import { FOLLOWED_PERSON_IDS_KEY, MY_PEOPLE_KEY, personFollowKey } from '@/entities/person';
 import { peopleApi, type NotifyGroups, type PersonFollow } from '@/shared/api';
 import { useSignedInAction } from '@/shared/auth';
 import { interpolate, useTranslation } from '@/shared/i18n';
@@ -29,8 +33,6 @@ interface FollowMutation {
 }
 
 interface Snapshot {
-  idsKey: QueryKey;
-  followKey: QueryKey;
   ids: number[] | undefined;
   follow: PersonFollow | null | undefined;
 }
@@ -73,10 +75,18 @@ function withNotifyGroups(
   return follow ? { ...follow, notifyGroups } : follow;
 }
 
+function restoreQuery<Data>(
+  queryClient: QueryClient,
+  queryKey: QueryKey,
+  previous: Data | undefined,
+): void {
+  if (previous === undefined) void queryClient.resetQueries({ queryKey, exact: true });
+  else queryClient.setQueryData(queryKey, previous);
+}
+
 export function usePersonFollows() {
   const { dict } = useTranslation();
   const queryClient = useQueryClient();
-  const userId = useAuth().user?.id ?? null;
   const runSignedIn = useSignedInAction();
   const copy = dict.followPerson;
 
@@ -112,27 +122,31 @@ export function usePersonFollows() {
     scope: { id: FOLLOW_MUTATION_SCOPE },
     mutationFn: ({ person, change }: FollowMutation) => send(person.tmdbId, change),
     onMutate: async ({ person, change }): Promise<Snapshot> => {
-      const idsKey = followedPersonIdsKey(userId);
-      const followKey = personFollowKey(userId, person.tmdbId);
+      const followKey = personFollowKey(person.tmdbId);
       await Promise.all([
-        queryClient.cancelQueries({ queryKey: idsKey }),
+        queryClient.cancelQueries({ queryKey: FOLLOWED_PERSON_IDS_KEY }),
         queryClient.cancelQueries({ queryKey: followKey }),
       ]);
-      const ids = queryClient.getQueryData<number[]>(idsKey);
+      const ids = queryClient.getQueryData<number[]>(FOLLOWED_PERSON_IDS_KEY);
       const follow = queryClient.getQueryData<PersonFollow | null>(followKey);
       const isFollowing = change.kind !== 'unfollow';
-      if (ids) queryClient.setQueryData(idsKey, withFollowedId(ids, person.tmdbId, isFollowing));
+      if (ids || isFollowing) {
+        queryClient.setQueryData(
+          FOLLOWED_PERSON_IDS_KEY,
+          withFollowedId(ids ?? [], person.tmdbId, isFollowing),
+        );
+      }
       if (change.kind === 'unfollow') queryClient.setQueryData(followKey, null);
       if (change.kind === 'roles' || change.kind === 'restore') {
         queryClient.setQueryData(followKey, withNotifyGroups(follow, change.notifyGroups));
       }
-      return { idsKey, followKey, ids, follow };
+      return { ids, follow };
     },
-    onSuccess: (notifyGroups, { person, change, openSettings }, snapshot) => {
+    onSuccess: (notifyGroups, { person, change, openSettings }) => {
       track('follow_person', { action: change.kind });
       if (change.kind === 'follow') showFollowed(person.tmdbId, openSettings);
       if (change.kind === 'roles' && notifyGroups !== undefined && isOnlyChange()) {
-        queryClient.setQueryData<PersonFollow | null>(snapshot.followKey, (follow) =>
+        queryClient.setQueryData<PersonFollow | null>(personFollowKey(person.tmdbId), (follow) =>
           withNotifyGroups(follow, notifyGroups),
         );
       }
@@ -144,8 +158,8 @@ export function usePersonFollows() {
         error,
       });
       if (snapshot && isOnlyChange()) {
-        queryClient.setQueryData(snapshot.idsKey, snapshot.ids);
-        queryClient.setQueryData(snapshot.followKey, snapshot.follow);
+        restoreQuery(queryClient, FOLLOWED_PERSON_IDS_KEY, snapshot.ids);
+        restoreQuery(queryClient, personFollowKey(person.tmdbId), snapshot.follow);
       }
       closeUndoToast(undoKey(person.tmdbId));
       toast.danger(copy.failed);

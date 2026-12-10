@@ -120,6 +120,21 @@ describe('FollowPersonButton for a guest', () => {
 
     await waitFor(() => expect(peopleApi.follow).toHaveBeenCalledWith(137427));
   });
+
+  it('shows «Стежиш» right after sign-in, before the followed ids arrive', async () => {
+    signIn(false);
+    jest.mocked(peopleApi.getFollowedIds).mockReturnValue(new Promise(() => {}));
+    jest.mocked(peopleApi.follow).mockReturnValue(new Promise(() => {}));
+    renderButton();
+    fireEvent.click(screen.getByRole('button', { name: uk.followPerson.follow }));
+
+    signIn(true);
+    act(() => lastAuthRequest()?.onSignedIn?.());
+
+    expect(
+      await screen.findByRole('button', { name: uk.followPerson.following }),
+    ).toBeInTheDocument();
+  });
 });
 
 describe('FollowPersonButton for a signed-in viewer', () => {
@@ -262,6 +277,33 @@ describe('FollowPersonButton for a signed-in viewer', () => {
     expect(second).toHaveAttribute('aria-expanded', 'true');
     fireEvent.click(within(dialog).getByRole('button', { name: uk.followPerson.done }));
     await waitFor(() => expect(second).toHaveFocus());
+  });
+
+  it('flips to «Стежиш» at once even before the followed ids load', async () => {
+    jest.mocked(peopleApi.getFollowedIds).mockReturnValue(new Promise(() => {}));
+    jest.mocked(peopleApi.follow).mockReturnValue(new Promise(() => {}));
+    renderButton();
+
+    fireEvent.click(screen.getByRole('button', { name: uk.followPerson.follow }));
+
+    expect(
+      await screen.findByRole('button', { name: uk.followPerson.following }),
+    ).toBeInTheDocument();
+  });
+
+  it('forgets the guessed ids when following fails before they loaded', async () => {
+    jest
+      .mocked(peopleApi.getFollowedIds)
+      .mockReturnValueOnce(new Promise(() => {}))
+      .mockResolvedValue([]);
+    jest.mocked(peopleApi.follow).mockRejectedValue(new Error('offline'));
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    renderButton();
+
+    fireEvent.click(screen.getByRole('button', { name: uk.followPerson.follow }));
+
+    await waitFor(() => expect(toast.danger).toHaveBeenCalledWith(uk.followPerson.failed));
+    expect(await screen.findByRole('button', { name: uk.followPerson.follow })).toBeInTheDocument();
   });
 
   it('goes back to «Стежити» when following fails', async () => {

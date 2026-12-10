@@ -4,15 +4,15 @@ import { useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
 import { peopleApi, type PersonFollow } from '@/shared/api';
-import { followedPersonIdsKey, personFollowKey } from './followed-people-keys';
+import { FOLLOWED_PERSON_IDS_KEY, personFollowKey } from './followed-people-keys';
 
 const FOLLOWS_STALE_MS = 5 * 60 * 1000;
 
 export function useIsFollowingPerson(tmdbId: number): boolean {
-  const { user, isAuthenticated } = useAuth();
+  const { isAuthenticated } = useAuth();
   const isFollowed = useCallback((ids: readonly number[]) => ids.includes(tmdbId), [tmdbId]);
   const { data } = useQuery({
-    queryKey: followedPersonIdsKey(user?.id ?? null),
+    queryKey: FOLLOWED_PERSON_IDS_KEY,
     queryFn: peopleApi.getFollowedIds,
     enabled: isAuthenticated,
     staleTime: FOLLOWS_STALE_MS,
@@ -27,9 +27,9 @@ type PersonFollowState =
   | { status: 'ready'; follow: PersonFollow };
 
 export function usePersonFollow(tmdbId: number, isEnabled: boolean): PersonFollowState {
-  const { user, isAuthenticated } = useAuth();
+  const { isAuthenticated } = useAuth();
   const { data, isPending, isFetching, refetch } = useQuery({
-    queryKey: personFollowKey(user?.id ?? null, tmdbId),
+    queryKey: personFollowKey(tmdbId),
     queryFn: () => peopleApi.getFollow(tmdbId),
     enabled: isAuthenticated && isEnabled,
   });
