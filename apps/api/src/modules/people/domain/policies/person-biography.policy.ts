@@ -28,7 +28,7 @@ const NO_BIOGRAPHY: PersonBiography = {
   biographySourceUrl: null,
 };
 
-export function isUkrainianBiography(biography: TmdbBiography): boolean {
+function isUkrainianBiography(biography: TmdbBiography): boolean {
   return (
     biography.biography !== null && biography.biographyLanguage === BIOGRAPHY_LANGUAGE.UKRAINIAN
   );

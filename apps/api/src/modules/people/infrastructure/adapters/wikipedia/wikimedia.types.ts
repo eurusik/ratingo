@@ -1,10 +1,10 @@
-export interface WikidataSitelink {
+interface WikidataSitelink {
   site?: string;
   title?: string;
   url?: string;
 }
 
-export interface WikidataEntity {
+interface WikidataEntity {
   id?: string;
   missing?: string;
   sitelinks?: Record<string, WikidataSitelink | undefined>;
