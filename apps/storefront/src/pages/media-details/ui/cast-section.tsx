@@ -49,7 +49,7 @@ function CastCard({ member, order }: { member: CastMember; order: number }) {
         />
         {member.tmdbId ? <KnownPersonFan tmdbId={member.tmdbId} size="card" order={order} /> : null}
       </span>
-      <span className="text-[13px] leading-tight font-semibold md:text-sm">
+      <span className="line-clamp-2 text-[13px] leading-tight font-semibold md:text-sm">
         {member.name}
         {member.tmdbId ? <KnownPersonNote tmdbId={member.tmdbId} /> : null}
       </span>
@@ -90,7 +90,7 @@ function CrewLine({
   if (shown.length === 0) return null;
 
   return (
-    <p className="mt-1 text-sm text-foreground/85 md:text-[15px]">
+    <p className="mt-2.5 text-sm text-foreground/85 md:text-[15px]">
       {shown.map((group, index) => (
         <span key={group.label}>
           {index > 0 ? ' · ' : null}
@@ -152,7 +152,7 @@ export function CastSection({
             aria-label={title}
             className="-mx-4 snap-x scroll-px-4 overscroll-x-contain rounded-xl md:mx-0 md:overflow-visible"
           >
-            <ul className="flex w-max gap-3.5 ps-4 pe-4.5 md:grid md:w-full md:grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] md:gap-4 md:px-0">
+            <ul className="flex w-max gap-5 ps-4 pe-4.5 md:grid md:w-full md:grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] md:gap-x-5 md:gap-y-6 md:px-0">
               {credits.cast.map((member, order) => (
                 <li key={member.id} className="w-21 snap-start md:w-auto">
                   <CastCard member={member} order={order} />
@@ -163,9 +163,11 @@ export function CastSection({
         ) : null}
         <CrewLine type={type} credits={credits} locale={locale} />
         {hasMoreCast ? (
-          <SectionFooterLink href={allHref}>
-            {interpolate(pluralize(castCount, dict.allCount, locale), { count: castCountLabel })}
-          </SectionFooterLink>
+          <div className="mt-2 flex flex-col">
+            <SectionFooterLink href={allHref}>
+              {interpolate(pluralize(castCount, dict.allCount, locale), { count: castCountLabel })}
+            </SectionFooterLink>
+          </div>
         ) : null}
       </DetailsSection>
     </KnownPeopleScope>
