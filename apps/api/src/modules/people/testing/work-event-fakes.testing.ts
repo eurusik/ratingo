@@ -41,7 +41,7 @@ function wantsGroups(follow: FollowRecord, creditGroups: readonly CreditGroup[])
   );
 }
 
-export class InMemoryPersonWorkEventRepository implements IPersonWorkEventRepository {
+class InMemoryPersonWorkEventRepository implements IPersonWorkEventRepository {
   readonly catalog = new Map<string, string | null>();
 
   readonly unavailableTitles = new Set<string>();
@@ -194,7 +194,7 @@ export class InMemoryPersonWorkEventRepository implements IPersonWorkEventReposi
   }
 }
 
-export class RecordingPersonWorkNotifier implements IPersonWorkNotifierPort {
+class RecordingPersonWorkNotifier implements IPersonWorkNotifierPort {
   readonly requests: PersonCreditKey[] = [];
 
   requestNotification(title: PersonCreditKey): Promise<void> {
@@ -203,7 +203,7 @@ export class RecordingPersonWorkNotifier implements IPersonWorkNotifierPort {
   }
 }
 
-export class RecordingTitleImports implements ITitleImportPort {
+class RecordingTitleImports implements ITitleImportPort {
   readonly requests: PersonCreditKey[][] = [];
 
   requestImports(titles: readonly PersonCreditKey[]): Promise<void> {

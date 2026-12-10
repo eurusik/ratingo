@@ -3,7 +3,7 @@ import { type MediaType } from '@/common/enums/media-type.enum';
 import { type CreditGroup } from '../constants/credit-group';
 import { type WorkEventKind } from '../constants/work-event-kind';
 
-export interface EventFeedMedia {
+interface EventFeedMedia {
   id: string;
   slug: string;
 }

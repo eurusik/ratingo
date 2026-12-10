@@ -29,10 +29,6 @@ export {
 // Entity types
 export { SAVED_ITEM_LIST } from '../domain/entities';
 export { SUBSCRIPTION_TRIGGER } from '../domain/entities/user-subscription.entity';
-export {
-  NOTIFICATION_TRIGGER,
-  type NotificationTrigger,
-} from '../domain/entities/user-notification.entity';
 export { ACTION_CONTEXT } from '../domain/entities/user-media-action.entity';
 export {
   MOVIE_RELEASE_NOTIFICATIONS_DESCRIPTION,

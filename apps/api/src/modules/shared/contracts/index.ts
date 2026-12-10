@@ -44,7 +44,6 @@ export {
   PERSON_FETCH_MODE,
   type NormalizedPerson,
   type NormalizedPersonCredit,
-  type PersonCreditType,
   type PersonFetchMode,
 } from './normalized-person';
 

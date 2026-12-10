@@ -2,7 +2,7 @@ import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import * as schema from '@/database/schema';
 
-export interface RecordedQuery {
+interface RecordedQuery {
   sql: string;
   params: unknown[];
 }

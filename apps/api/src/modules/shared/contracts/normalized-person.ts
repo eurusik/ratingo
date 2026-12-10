@@ -5,7 +5,7 @@ export const PERSON_CREDIT_TYPE = {
   CREW: 'crew',
 } as const;
 
-export type PersonCreditType = (typeof PERSON_CREDIT_TYPE)[keyof typeof PERSON_CREDIT_TYPE];
+type PersonCreditType = (typeof PERSON_CREDIT_TYPE)[keyof typeof PERSON_CREDIT_TYPE];
 
 export interface NormalizedPersonCredit {
   mediaType: MediaType;

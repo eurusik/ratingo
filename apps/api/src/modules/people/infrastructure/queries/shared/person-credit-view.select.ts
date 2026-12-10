@@ -5,7 +5,7 @@ import * as schema from '@/database/schema';
 
 import { catalogTitleStatus, readyCatalogTitleOfCredit } from './catalog-title.conditions';
 
-export const personCreditViewFields = {
+const personCreditViewFields = {
   mediaType: schema.personCredits.mediaType,
   titleTmdbId: schema.personCredits.titleTmdbId,
   creditGroups: schema.personCredits.creditGroups,
