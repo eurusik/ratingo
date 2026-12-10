@@ -115,6 +115,15 @@ describe('PersonView', () => {
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     expect(screen.getByText('Текст:')).toBeInTheDocument();
+    const license = screen.getByRole('link', {
+      name: 'CC BY-SA 4.0 (відкриється в новій вкладці)',
+    });
+    expect(license).toHaveAttribute(
+      'href',
+      'https://creativecommons.org/licenses/by-sa/4.0/deed.uk',
+    );
+    expect(license).toHaveAttribute('target', '_blank');
+    expect(license).toHaveAttribute('rel', 'noopener noreferrer');
     expect(
       screen.queryByText('Українського опису ще нема, показуємо англійський'),
     ).not.toBeInTheDocument();
@@ -124,6 +133,7 @@ describe('PersonView', () => {
     renderView(personFixture());
 
     expect(screen.queryByRole('link', { name: /Вікіпедія/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /CC BY-SA/ })).not.toBeInTheDocument();
   });
 
   it('shows a stub with its photo and a filmography that is still coming', () => {

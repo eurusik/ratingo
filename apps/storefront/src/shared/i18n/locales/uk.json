@@ -1377,6 +1377,8 @@
     "notUkrainian": "Українського опису ще нема, показуємо англійський",
     "bioSource": "Текст:",
     "wikipedia": "Вікіпедія",
+    "bioLicense": "CC BY-SA 4.0",
+    "bioLicenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.uk",
     "comingUp": "Скоро",
     "comingUpDate": "Вихід {date}",
     "knownFor": "Найвідоміше",

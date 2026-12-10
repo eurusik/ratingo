@@ -10,16 +10,42 @@ import {
   PERSON_BIO_SOURCE_LINK,
 } from './person-hero-layout';
 
+function NewTabLink({
+  href,
+  translate,
+  children,
+}: {
+  href: string;
+  translate?: 'no';
+  children: string;
+}) {
+  const { dict } = useTranslation();
+
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      translate={translate}
+      className={PERSON_BIO_SOURCE_LINK}
+    >
+      {children}
+      <span className="sr-only">{` ${dict.common.opensInNewTab}`}</span>
+    </a>
+  );
+}
+
 function WikipediaCredit({ url }: { url: string }) {
   const { dict } = useTranslation();
 
   return (
     <p className={PERSON_BIO_SOURCE_LINE}>
       {dict.personPage.bioSource}
-      <a href={url} target="_blank" rel="noopener noreferrer" className={PERSON_BIO_SOURCE_LINK}>
-        {dict.personPage.wikipedia}
-        <span className="sr-only">{` ${dict.common.opensInNewTab}`}</span>
-      </a>
+      <NewTabLink href={url}>{dict.personPage.wikipedia}</NewTabLink>
+      <span aria-hidden>·</span>
+      <NewTabLink href={dict.personPage.bioLicenseUrl} translate="no">
+        {dict.personPage.bioLicense}
+      </NewTabLink>
     </p>
   );
 }
