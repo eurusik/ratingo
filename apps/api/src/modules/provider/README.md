@@ -1,15 +1,16 @@
 # Provider module: where to watch by region and language (ADR-002)
 
-> Status: **Proposed, v2** · Date: 2026-12-10 · Tracking: #96
+> Status: **Proposed, v2.1** · Date: 2026-12-10 · Tracking: #96
 >
-> Where to watch a title in the viewer's country, and whether it has audio or subtitles in the viewer's language. The base works for any country with a TMDB key alone. A Ukrainian pack that reads local services is optional: on in Cloud Ratingo (ratingo.top), off by default in Self-host Ratingo.
+> Where to watch a title in the viewer's country, and whether it has audio or subtitles in the viewer's language. The open core works for any country with a TMDB key alone. Local services are read by **packs**: separate services that send their data to the core through a public ingest API. The Ukrainian pack is private and runs only for Cloud Ratingo (ratingo.top).
 >
 > v2 follows a review of v1 against the code. It fixes four wrong facts and about fifteen design gaps. The biggest changes:
 > - offers are upserted instead of deleted and re-inserted;
 > - availability state gets its own table;
 > - the policy engine is limited to the home region;
 > - the profile is stored in the database;
-> - content language moves to its own epic.
+> - content language moves to its own epic;
+> - scrapers leave the open repo: packs are separate services behind a public ingest contract (v2.1).
 
 ---
 
@@ -70,10 +71,6 @@
 - `settings.json` is checked strictly, and a mismatch stops the launcher.
 - Self-host exports no telemetry.
 
-### Infrastructure
-
-- `ResilientHttpClient` always ends in `response.json()`.
-- The scheduler's `requiredEnv` only checks that a variable is set, not its value.
 
 ## Decision
 
@@ -189,66 +186,47 @@ media_availability
 - A state change enqueues `notify-availability` on `user-notifications`, following the `PersonWorkNotifier` pattern: claim, then sweep.
 - The same state changes feed "what changed since your last visit" (#624).
 
-### 5. Sources and the Ukrainian pack
+### 5. Packs: sources outside the open core
 
-**Module.** A new `watch-sources` module owns:
-- the `WatchSource` port;
-- the source registry;
-- crawling state;
-- matching;
-- the per-source workers.
+The core stays open (MIT) and holds no scraper of any commercial service. Local services are read by **packs**: separate services that push what they found to the core through a public, versioned ingest API. The Ukrainian pack is private and runs only for ratingo.top.
 
-It depends on `provider` and `catalog` through their `public/` barrels. Ingestion's scheduler reaches it only through its barrel. This avoids the cycle that putting sources into `provider` would create.
+**Why a separate service, not a package inside the image:**
+- The public repo, its CI and the self-host image never contain or build private code. No build secrets in the public pipeline, and no dynamic import of a package that may not exist.
+- The legal exposure of scraping stays with the operator who runs the pack, not with the open repo or self-host users.
+- Anyone can write a pack for their country, in any language, and point it at their own instance. The contract is public; the implementations are not required to be.
+- The core worker stays one replica. Crawling, sessions and rate limits live in the pack.
 
-**`WatchSource` contract:**
-- `id`, `regions`, `tier` (`official` or `scraper`);
-- `capabilities` (offers, audio, subtitles, quality, deepLink);
-- `discover(cursor)`;
-- `fetch(ref)`, which returns offers **with** their tracks.
+**Core side (open, in this repo).** A new `watch-sources` module, depending on `provider` and `catalog` through their `public/` barrels:
 
-**Packs:**
-- `global` is always on: `tmdb`, and later `itunes`.
-- `ua` is optional: `kyivstar`, then `sweettv`, then `megogo` (availability only).
+- `watch_sources` table: `id`, `display_name`, `regions`, `tier` (`official` or `scraper`), `capabilities`, `enabled`, `token_hash`, `last_pass_at`. A source exists only when the instance owner registers it, which creates its token.
+- **Ingest API**, `POST /internal/watch-sources/{id}/…`, authenticated with the source's bearer token and rate-limited per token. Disabled entirely when no source is registered.
+  - `providers`: the source declares its services (external id, name, logo, offer kinds). The core maps them to `provider_registry` and `provider_mappings` with `source` and `external_provider_id` (section 3). Unknown ones go to `provider_unmapped`.
+  - `passes`: open a pass (`full` or `incremental`), returns `passId`.
+  - `passes/{passId}/items`: batches of up to 500 items. Each item has `externalId`, `seasonNumber?`, ids (`imdb?`, `tmdb?`), `type`, `title`, `originalTitle?`, `year`, and its offers with tracks. Idempotent by `(passId, externalId, seasonNumber)`.
+  - `passes/{passId}/complete` with the item count.
+- Each batch becomes an `apply-watch-source-batch` job on a `watch-sources` queue, so the API stays light. The worker matches items (section 6) and upserts offers and tracks scoped to `(source, external_id)`.
+- **Safety, enforced by the core:**
+  - Rows not seen are removed only when a `full` pass completes and its item count is within 30% of the previous full pass. Otherwise the pass is marked suspicious and nothing is removed.
+  - Items that are not sent keep their `last_seen_at`. The read model hides offers of a `scraper` source whose `last_seen_at` is older than 14 days.
+  - A source that has not completed a full pass in 8 days is flagged in `watch_sources` and, on Cloud, alerts the "Ratingo Telegram" receiver.
+- When a batch changes a title's offer set, the core enqueues a catalog policy evaluation for it and revalidates its watch data in the storefront.
+- The contract is a versioned JSON schema in `packages/api-contract` (`watch-source-ingest/v1`). Breaking changes get `v2` next to `v1`.
+- `global` sources that are official APIs (TMDB today, iTunes later) stay inside the core and write through the same upsert path. They need no pack.
 
-**Gating:**
-- A config with a parsed boolean `WATCH_PACK_UA` and `WATCH_PACK_UA_DISABLED_REASON`.
-- The scheduler gets a `requiredFlag` check that reads the value. Today's `requiredEnv` only checks that the variable exists.
-- Processors sit behind `workerOnly(...)`.
-- An unconfigured source logs one line with its reason at boot and stays quiet after that.
+**Pack side (anywhere, private for Ukraine):**
+- Owns crawling: discovery, `lastmod` state, resume after restart, politeness, `robots.txt`, crawl delay, an honest User-Agent, `Retry-After`, sessions (Kyivstar's guest session) and parsing.
+- Sends ids and titles; matching stays in the core, so every pack benefits from the same rules and the same `locked` fixes.
+- Runs a weekly `full` pass and daily `incremental` passes.
+- Has contract tests on recorded responses of each site, kept in the pack's own repo.
+- The Ukrainian pack (`ratingo-watch-ua`, private) has Kyivstar TV, then Sweet.tv, then MEGOGO (availability only). It runs as its own Railway service in the production project and talks to the API over private networking.
 
-**HTTP:**
-- `ResilientHttpClient` gets a `text` response mode.
-- A scraper wrapper adds an honest User-Agent, per-host politeness, `Retry-After`, a `robots.txt` check and crawl delay.
-- 403 and block pages count as source errors and do not mean "not available".
-- Guest-session tokens (Kyivstar Vidmind) live in Redis with their expiry, not per process.
+**Legal.** Before the Ukrainian pack ships, its repo records a reading of each service's terms and `robots.txt`. The open repo documents the contract, not how any service is read.
 
-**Crawl state.** A `watch_source_pages(source, url, lastmod, fetched_at, status)` table. This gives a resume point after a deploy and lets the crawler fetch only changed pages.
-
-**Safety:**
-- A source replaces its offers only after a complete pass that looks sane: the row count is within 30% of the previous pass.
-- Offers of a page that fails keep their `last_seen_at`.
-- The read model hides scraper offers whose `last_seen_at` is older than 14 days.
-- A full re-check runs weekly, because `lastmod` can lie.
-
-**Side effects of a change.** When a source changes a title's offer set:
-- a catalog policy evaluation is enqueued for that title;
-- the title's watch data is revalidated in the storefront (`revalidateTag`).
-
-**Ops checklist for every source:**
-- `BullModule.registerQueue`;
-- `APP_QUEUE_NAMES` in `offline-redis.ts`;
-- queue metrics and `monitored-queues.catalog.ts`;
-- an `EXTERNAL_PROVIDERS` entry with an optional-pack flag;
+**Ops checklist for the core:**
+- `BullModule.registerQueue` for `watch-sources`, `APP_QUEUE_NAMES` in `offline-redis.ts`, queue metrics and `monitored-queues.catalog.ts`;
 - `system-card:update`;
-- jobIds without `:`;
-- `removeOnComplete` and `removeOnFail`;
-- a backlog alert threshold that tolerates a 4-hour pass;
-- a Grafana rule on the "Ratingo Telegram" receiver for a drop in rows or matches. This works in Cloud only, because self-host has no telemetry.
-
-**Legal, before any scraper ships:**
-- Read each service's ToS and `robots.txt`, and record the result here.
-- Honour `robots.txt` and the crawl delay.
-- Decide whether the pack stays in this repo, off by default, or moves to a separate package that the image does not include. This is an open question.
+- jobIds without `:`, `removeOnComplete` and `removeOnFail`;
+- Grafana rules on the "Ratingo Telegram" receiver for a suspicious pass, a stale source and a drop in matches (Cloud only; self-host has no telemetry).
 
 ### 6. Matching
 
@@ -268,7 +246,7 @@ source_title_links
 **Automatic rules,** because self-host has no admin:
 - An IMDb or TMDB id match is accepted.
 - A fuzzy match is accepted only when type and year are the same, there is a single candidate and confidence is at least 0.92.
-- Everything else is stored as `unmatched` and never shown. This includes titles that are not in the catalog at all; those count separately from real misses.
+- Everything else is stored as `unmatched`, with its candidates, and never shown. This includes titles that are not in the catalog at all; those count separately from real misses.
 
 **Soft-deleted titles.** If the linked title is soft-deleted, the source stops writing offers for it.
 
@@ -349,15 +327,18 @@ Plan: a `ContentLanguageRules` value object (script test, placeholder pattern, b
 | 2 | #650 | All profile regions, TMDB watch-provider backfill, policy limited to home region, no US fallback, `{}` fix | 1 |
 | 3 | #651 | Offer upsert per source, tracks, read model, provider mapping by source | none |
 | 4 | #652 | Watch API, block, hero line, viewer region and language | 2, 3 |
-| 5 | #653 | `watch-sources` module, crawl state, matching, `ua` pack (legal check first) | 3 |
-| 6 | #654 | Availability table and baseline, `on_streaming` from offers, `language_available` | 3; language part needs 5 |
+| 5 | #653 | `watch-sources` module: source registry, ingest API, matching, pass safety | 3 |
+| 5u | private | Ukrainian pack service: Kyivstar TV, then Sweet.tv, then MEGOGO (legal check first) | 5 |
+| 6 | #654 | Availability table and baseline, `on_streaming` from offers, `language_available` | 3; language part needs 5u |
 | 7 | #655 | Watch subpages, `llms.txt` | A, 4 |
 | B | #659 | Content language (Looking into) | 1 |
 
 ## Consequences
 
-- **Language groups need a source that reports tracks.** For Ukraine that is the `ua` pack. A self-host instance without it shows services and access types only.
-- **Scrapers break when sites change.** Each source has contract tests on recorded responses, keeps old data instead of deleting it on failure, and is watched by a Cloud alert. On self-host nobody watches, so stale offers simply expire after 14 days.
+- **Language groups need a source that reports tracks.** For Ukraine that is the private pack, so only ratingo.top shows Ukrainian audio. A self-host instance shows services and access types, unless its owner runs a pack of their own.
+- **The open repo cannot reproduce ratingo.top's Ukrainian data.** That is intended: the core, the contract and the matching are open; reading commercial services is not.
+- **A new network surface.** The ingest API needs per-source tokens, rate limits and payload validation. It is off when no source is registered.
+- **Scrapers break when sites change.** The pack has contract tests; the core never deletes on a suspicious or missing pass, and alerts on Cloud. On self-host stale offers simply expire after 14 days.
 - **The offers migration is one-way** once scraper rows exist.
 - **More regions mean more rows,** and Cloud growth is measured before rollout.
 - **Content language stays Ukrainian** for every instance until epic B.
@@ -367,5 +348,5 @@ Plan: a `ContentLanguageRules` value object (script test, placeholder pattern, b
 1. Which diaspora countries Cloud stores.
 2. Whether voice-over counts as "in Ukrainian" next to dubbing, or forms its own group.
 3. Whether AI search bots may crawl ratingo.top. This is set in Cloudflare's dashboard, not in code.
-4. Whether the `ua` pack lives in this repo, off by default, or in a separate package left out of the self-host image.
+4. Decided in v2.1: the Ukrainian pack is a private, separate service. Still open: whether to publish an example pack (for example iTunes or a public-domain source) to show the contract.
 5. Why only about 3.8k shows reach `ingestion_status = 'ready'`, compared with about 35k movies. The `ready` filter is the same for both, and movies additionally drop unreleased titles.
