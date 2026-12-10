@@ -70,7 +70,12 @@ export { SideNavItem } from './split-shell/side-nav-item';
 export { SignInPrompt } from './split-shell/sign-in-prompt';
 export { SplitShell } from './split-shell/split-shell';
 export { Sheet, SheetAction } from './sheet';
-export { SWITCH_LIST, SWITCH_ROW, SettingSwitch } from './setting-switch/setting-switch';
+export {
+  SWITCH_LIST,
+  SWITCH_ROW,
+  SettingSwitch,
+  SettingSwitchSkeleton,
+} from './setting-switch/setting-switch';
 export { TrackingCard } from './tracking-card/tracking-card';
 export { TRACKING_CARD } from './tracking-card/tracking-card-layout';
 export { TitleSwitch } from './title-switch/title-switch';

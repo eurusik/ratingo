@@ -82,7 +82,7 @@ function renderDialog(onOpenChange = jest.fn()) {
 }
 
 async function loadedSwitch(dialog: HTMLElement, name: string) {
-  const roleSwitch = within(dialog).getByRole('switch', { name });
+  const roleSwitch = await within(dialog).findByRole('switch', { name });
   await waitFor(() => expect(roleSwitch).toBeEnabled());
   return roleSwitch;
 }
@@ -122,23 +122,40 @@ describe('FollowSettingsDialog', () => {
 
     const retry = await within(dialog).findByRole('button', { name: uk.common.retry });
     expect(within(dialog).getByText(uk.followPerson.loadFailed)).toBeInTheDocument();
-    for (const roleSwitch of within(dialog).getAllByRole('switch')) {
-      expect(roleSwitch).toBeDisabled();
-      expect(roleSwitch).not.toBeChecked();
-    }
+    expect(within(dialog).queryByText(uk.followPerson.notifyAbout)).toBeNull();
+    expect(within(dialog).queryAllByRole('switch')).toEqual([]);
     expect(within(dialog).getByRole('button', { name: uk.followPerson.unfollow })).toBeDisabled();
 
     serverFollows(['directing']);
     fireEvent.click(retry);
 
-    await waitFor(() =>
-      expect(within(dialog).getByRole('switch', { name: 'Режисура' })).toBeChecked(),
-    );
+    expect(await within(dialog).findByRole('switch', { name: 'Режисура' })).toBeChecked();
     expect(within(dialog).queryByText(uk.followPerson.loadFailed)).toBeNull();
     expect(within(dialog).getByRole('button', { name: uk.followPerson.unfollow })).toBeEnabled();
   });
 
-  it('locks the roles without a retry when the person is no longer followed', async () => {
+  it('shows skeleton rows, one per role, until the follow arrives', async () => {
+    let answer: () => void = () => {};
+    jest.mocked(peopleApi.getFollow).mockReturnValue(
+      new Promise((resolve) => {
+        answer = () => resolve({ tmdbId: 137427, followedAt: FOLLOWED_AT, notifyGroups: null });
+      }),
+    );
+    const dialog = await renderDialog();
+
+    const status = within(dialog).getByRole('status');
+    expect(status).toHaveTextContent(uk.common.loading);
+    expect(status.querySelectorAll('li')).toHaveLength(GROUPS.length);
+    expect(within(dialog).queryAllByRole('switch')).toEqual([]);
+    expect(within(dialog).getByRole('button', { name: uk.followPerson.unfollow })).toBeDisabled();
+
+    await act(async () => answer());
+
+    expect(await within(dialog).findAllByRole('switch')).toHaveLength(GROUPS.length);
+    expect(within(dialog).queryByRole('status')).toBeNull();
+  });
+
+  it('keeps loading without a retry when the person is no longer followed', async () => {
     jest.mocked(peopleApi.getFollow).mockResolvedValue(null);
     const invalidate = jest.spyOn(QueryClient.prototype, 'invalidateQueries');
     const dialog = await renderDialog();
@@ -148,8 +165,8 @@ describe('FollowSettingsDialog', () => {
     );
     expect(within(dialog).queryByText(uk.followPerson.loadFailed)).toBeNull();
     expect(within(dialog).queryByRole('button', { name: uk.common.retry })).toBeNull();
-    expect(within(dialog).getByRole('switch', { name: 'Режисура' })).not.toBeChecked();
-    expect(within(dialog).getByRole('switch', { name: 'Режисура' })).toBeDisabled();
+    expect(within(dialog).getByRole('status')).toBeInTheDocument();
+    expect(within(dialog).queryAllByRole('switch')).toEqual([]);
     expect(within(dialog).getByRole('button', { name: uk.followPerson.unfollow })).toBeDisabled();
   });
 

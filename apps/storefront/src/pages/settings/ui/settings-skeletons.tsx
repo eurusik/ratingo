@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { Skeleton } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
-import { CARD_LIST, ListSearchSkeleton, SWITCH_ROW } from '@/shared/ui';
+import { CARD_LIST, ListSearchSkeleton, SettingSwitchSkeleton } from '@/shared/ui';
 import { PRIVACY_TOGGLE_COUNT } from '../model/privacy-toggles';
 import type { SettingsPage } from '../model/settings-sections';
 import { FollowedRowsSkeleton } from './followed-skeleton';
@@ -150,22 +150,10 @@ function SecuritySkeleton() {
   );
 }
 
-function SwitchRowSkeleton() {
-  return (
-    <div className={SWITCH_ROW}>
-      <span className="flex flex-1 flex-col gap-2">
-        <Bar className="h-4 w-40" />
-        <Bar className="h-3 w-3/4" />
-      </span>
-      <Skeleton className="h-7 w-12 shrink-0 rounded-full" />
-    </div>
-  );
-}
-
 function PrivacySkeleton() {
   return (
     <div className="flex flex-col gap-4">
-      <SkeletonCard count={PRIVACY_TOGGLE_COUNT} Row={SwitchRowSkeleton} />
+      <SkeletonCard count={PRIVACY_TOGGLE_COUNT} Row={SettingSwitchSkeleton} />
       <Footnote />
     </div>
   );
@@ -186,7 +174,7 @@ function NotificationsSkeleton() {
       </div>
       <div className="flex flex-col gap-2">
         <GroupTitle />
-        <SkeletonCard count={1} Row={SwitchRowSkeleton} />
+        <SkeletonCard count={1} Row={SettingSwitchSkeleton} />
       </div>
     </div>
   );

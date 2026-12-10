@@ -1,7 +1,7 @@
 'use client';
 
 import { useId } from 'react';
-import { Description, Label, Switch } from '@heroui/react';
+import { Description, Label, Skeleton, Switch } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 
 export const SWITCH_LIST =
@@ -60,5 +60,17 @@ export function SettingSwitch({
         </p>
       ) : null}
     </>
+  );
+}
+
+export function SettingSwitchSkeleton() {
+  return (
+    <div className={SWITCH_ROW}>
+      <span className="flex flex-1 flex-col gap-2">
+        <Skeleton className="h-4 w-40 rounded-md" />
+        <Skeleton className="h-3 w-3/4 rounded-md" />
+      </span>
+      <Skeleton className="h-7 w-12 shrink-0 rounded-full" />
+    </div>
   );
 }

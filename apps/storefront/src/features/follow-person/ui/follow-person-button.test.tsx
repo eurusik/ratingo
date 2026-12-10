@@ -282,7 +282,7 @@ describe('FollowPersonButton for a signed-in viewer', () => {
 
     const reopened = await screen.findByRole('dialog', { name: 'Дені Вільнев' });
     expect(within(reopened).queryByText(uk.followPerson.loadFailed)).toBeNull();
-    expect(within(reopened).getByRole('list')).toHaveAttribute('aria-busy', 'true');
+    expect(within(reopened).getByRole('status')).toHaveAttribute('aria-busy', 'true');
   });
 
   it('forgets an open settings request once the person is no longer followed', async () => {

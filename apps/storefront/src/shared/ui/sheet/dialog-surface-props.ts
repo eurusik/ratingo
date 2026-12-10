@@ -10,7 +10,7 @@ export interface DialogSurfaceProps {
   onOpenChange?: (isOpen: boolean) => void;
   title: string;
   leading?: ReactNode;
-  description?: string;
+  description?: ReactNode;
   isHeaderless?: boolean;
   isWide?: boolean;
   size?: SheetSize;
