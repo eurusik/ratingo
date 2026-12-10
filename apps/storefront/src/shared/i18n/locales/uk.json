@@ -1732,10 +1732,10 @@
     "stubLoading": "Підтягуємо фільмографію…",
     "stubFailed": "Фільмографію поки не вдалося завантажити. Зазирни пізніше.",
     "progress": {
-      "title": "Переглянуто · {group}",
-      "label": "Переглянуто",
-      "next": "Далі: {title}, {year}",
-      "nextUndated": "Далі: {title}",
+      "count": "{seen} з {total}",
+      "label": "Переглянуто {seen} з {total}",
+      "next": "Подивитися: {title}, {year}",
+      "nextUndated": "Подивитися: {title}",
       "quoted": "«{title}»"
     }
   },

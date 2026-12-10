@@ -10,21 +10,20 @@ import type { ProgressSummary } from '../model/use-person-progress';
 const HEADING_ROW = 'flex min-h-[25.5px] items-center gap-2.5';
 const NEXT_ROW =
   'flex min-h-11 items-center gap-2 border-t border-separator pt-2 text-[13px] text-muted md:min-h-10 md:text-sm';
-const METER_WIDTH = 'w-full max-w-45';
 
 export function ProgressCardSkeleton() {
   return (
     <div aria-hidden className={TRACKING_CARD}>
       <div className={HEADING_ROW}>
-        <Skeleton className="h-4 w-44 rounded-full" />
+        <Skeleton className="h-4 w-32 rounded-full" />
         <span className="flex-1" />
-        <Skeleton className="h-3.5 w-10 rounded-full" />
+        <Skeleton className="h-3.5 w-12 rounded-full" />
       </div>
-      <div className={`flex h-2 items-end ${METER_WIDTH}`}>
+      <div className="flex h-2 items-end">
         <Skeleton className="h-1 w-full rounded-full" />
       </div>
       <div className={NEXT_ROW}>
-        <Skeleton className="h-3.5 w-40 rounded-full" />
+        <Skeleton className="h-3.5 w-52 rounded-full" />
       </div>
     </div>
   );
@@ -40,7 +39,10 @@ function NextTitle({ next }: { next: NonNullable<ProgressSummary['next']> }) {
   );
 
   return (
-    <ForwardLink href={mediaRoute(next.type, next.slug)} className={`${NEXT_ROW} no-underline`}>
+    <ForwardLink
+      href={mediaRoute(next.type, next.slug)}
+      className={`${NEXT_ROW} no-underline transition-colors hover:text-foreground`}
+    >
       <ChevronRight aria-hidden className="size-4 shrink-0" />
       <span className="min-w-0 flex-1">
         {next.year === undefined
@@ -52,9 +54,9 @@ function NextTitle({ next }: { next: NonNullable<ProgressSummary['next']> }) {
 }
 
 export function ProgressCard({ summary }: { summary: ProgressSummary }) {
-  const { dict, locale } = useTranslation();
+  const { dict } = useTranslation();
   const labels = dict.personPage.progress;
-  const group = dict.person.groups[summary.group].toLocaleLowerCase(locale);
+  const counts = { seen: summary.seen, total: summary.total };
 
   return (
     <TrackingCard>
@@ -62,18 +64,17 @@ export function ProgressCard({ summary }: { summary: ProgressSummary }) {
         <>
           <div className={HEADING_ROW}>
             <h2 id={headingId} className="min-w-0 flex-1 truncate text-[17px] font-extrabold">
-              {interpolate(labels.title, { group })}
+              {dict.person.groups[summary.group]}
             </h2>
-            <span className="text-sm font-semibold text-muted tabular-nums">
-              {summary.seen}/{summary.total}
+            <span aria-hidden className="shrink-0 text-sm font-semibold text-muted tabular-nums">
+              {interpolate(labels.count, counts)}
             </span>
           </div>
           <Meter
-            aria-label={labels.label}
+            aria-label={interpolate(labels.label, counts)}
             value={summary.seen}
             maxValue={summary.total}
             size="sm"
-            className={METER_WIDTH}
           >
             <Meter.Track>
               <Meter.Fill />

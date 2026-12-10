@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
 import { peopleApi } from '@/shared/api';
@@ -60,7 +60,7 @@ describe('PersonView', () => {
     expect(screen.getByRole('heading', { name: 'Скоро' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Найвідоміше' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Фільмографія' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: /^Переглянуто/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('meter', { name: /^Переглянуто/ })).not.toBeInTheDocument();
     expect(peopleApi.getFollowedIds).not.toHaveBeenCalled();
   });
 
@@ -160,15 +160,24 @@ describe('PersonView', () => {
     jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([137427]);
     jest.mocked(peopleApi.getProgress).mockResolvedValue({
       groups: [{ group: 'directing', seen: 7, inProgress: 0, total: 25, inCatalog: 20 }],
-      nextToWatch: null,
+      nextToWatch: {
+        mediaType: 'movie',
+        tmdbId: 181886,
+        mediaItemId: 'enemy-id',
+        title: 'Ворог',
+        slug: 'enemy',
+        poster: null,
+        releaseDate: '2013-09-08',
+      },
     });
     renderView();
 
-    expect(
-      await screen.findByRole('heading', { name: 'Переглянуто · режисура' }),
-    ).toBeInTheDocument();
-    expect(screen.getAllByRole('meter')).toHaveLength(1);
-    expect(screen.getByText('7/25')).toBeInTheDocument();
+    const card = await screen.findByRole('region', { name: 'Режисура' });
+    expect(within(card).getByRole('meter', { name: 'Переглянуто 7 з 25' })).toBeInTheDocument();
+    expect(within(card).getByText('7 з 25')).toBeInTheDocument();
+    const next = within(card).getByRole('link', { name: /^Подивитися:/ });
+    expect(next).toHaveTextContent('Подивитися: «Ворог», 2013');
+    expect(next).toHaveAttribute('href', '/movies/enemy');
     expect(
       screen.queryByText('Сповістимо про новий фільм чи серіал цієї людини'),
     ).not.toBeInTheDocument();
@@ -273,7 +282,7 @@ describe('PersonSkeleton parity with PersonView', () => {
     });
     renderView(personFixture({ knownFor: [KNOWN] }));
 
-    await screen.findByRole('heading', { name: 'Переглянуто · режисура' });
+    await screen.findByRole('region', { name: 'Режисура' });
     expect(blocksOf(document.body)).toEqual(['hero', 'progress', 'known-for', 'filmography']);
   });
 });
