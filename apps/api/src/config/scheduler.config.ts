@@ -172,7 +172,7 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     jobType: 'cleanup-person-credits',
     pattern: '0 3 * * 0',
     jobId: 'scheduled-person-credits-cleanup',
-    description: 'Drops filmographies of people not followed or viewed for 45 days.',
+    description: 'Drops filmographies of people not followed or viewed for forty-five days.',
     data: {},
   },
 ];
