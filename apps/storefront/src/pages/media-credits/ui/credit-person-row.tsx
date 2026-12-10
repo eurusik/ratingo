@@ -15,6 +15,7 @@ export function CreditPersonRow({ match, order }: { match: RowMatch; order: numb
   return (
     <MediaRow
       href={row.href}
+      rel={row.rel}
       prefetch={false}
       artGap="wide"
       title={

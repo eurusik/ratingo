@@ -79,6 +79,7 @@ interface RowProgress {
 
 interface RowContent {
   href?: string;
+  rel?: string;
   prefetch?: boolean;
   onOpen?: () => void;
   title: ReactNode;
@@ -102,6 +103,7 @@ type MediaRowProps = (RowContent & { menu?: undefined }) | MenuRowProps;
 
 function RowBody({
   href,
+  rel,
   prefetch,
   onOpen,
   title,
@@ -148,6 +150,7 @@ function RowBody({
       {href ? (
         <Link
           href={href}
+          rel={rel}
           prefetch={prefetch}
           onClick={onOpen}
           className={cn(

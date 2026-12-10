@@ -34,6 +34,7 @@ function castPerson(tmdbId: number, name: string, character: string, episodeCoun
     name,
     originalName: null,
     profilePath: null,
+    isStub: false,
     character,
     episodeCount,
   } satisfies CastPerson;
@@ -57,6 +58,7 @@ function moviePerson(tmdbId: number, name: string, character: string): CastPerso
     name,
     originalName: null,
     profilePath: null,
+    isStub: false,
     character,
     episodeCount: null,
   };

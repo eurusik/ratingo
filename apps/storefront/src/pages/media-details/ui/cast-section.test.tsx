@@ -42,7 +42,7 @@ const credits: Credits = {
   directors: [{ id: 'tmdb:137427', name: 'Дені Вільнев', href: '/people/137427-denis-villeneuve' }],
   writers: [
     { id: 'tmdb:137427', name: 'Дені Вільнев', href: '/people/137427-denis-villeneuve' },
-    { id: 'tmdb:79', name: 'Джон Спейгтс', href: '/people/79-jon-spaihts' },
+    { id: 'tmdb:79', name: 'Джон Спейгтс', href: '/people/79-jon-spaihts', rel: 'nofollow' },
   ],
   creators: [],
 };
@@ -161,6 +161,10 @@ describe('CastSection', () => {
     expect(screen.getByRole('link', { name: 'Джон Спейгтс' })).toHaveAttribute(
       'href',
       '/people/79-jon-spaihts',
+    );
+    expect(screen.getByRole('link', { name: 'Джон Спейгтс' })).toHaveAttribute('rel', 'nofollow');
+    expect(screen.getByRole('link', { name: 'Тімоті Шаламе Пол Атрід' })).not.toHaveAttribute(
+      'rel',
     );
     expect(screen.getByText('Сценарій').parentElement).toHaveTextContent(
       'Сценарій Дені Вільнев, Джон Спейгтс',
