@@ -118,7 +118,7 @@ Per user (`JwtAuthGuard`, never cached):
 
 - `PUT me/people/:tmdbId/follow` body `{ notifyGroups? }`, `DELETE me/people/:tmdbId/follow`
 - `GET me/people`, `GET me/people/ids`, `GET me/people/:tmdbId/progress`, `GET me/people/upcoming`, `GET me/people/events?since=&limit=&offset=`
-- `GET me/notifications` items gain `people[]` (≤ 3) and `peopleCount`.
+- `GET me/notifications` items gain `people[]` (≤ 3, each `{ tmdbId, name, slug, profile, groups }`) and `peopleCount`. `groups` is the credit groups the person has on that title (`person_work_events.credit_groups`) limited to the follow's `notify_groups` (all when null), in the order acting, directing, writing, creator, so the client can write «Нова роль» for `acting` and «Режисура» for `directing`; it can be empty when the event has no recognised group.
 - `me/people/events` returns `{ data, meta }` (standard offset meta with `total` of the titles in the window); an item is `{ kind, occurredAt, mediaType, titleTmdbId, title, poster, releaseDate, titleStatus, media: { id, slug } | null, people: [{ tmdbId, name, slug, profile, groups, jobs, character }] }`.
 
 ### Per-user reads behind `me/people`
