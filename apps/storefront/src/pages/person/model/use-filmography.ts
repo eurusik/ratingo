@@ -42,8 +42,9 @@ export function defaultFilters(group: CreditGroup): FilmographyFilters {
   return { group, type: 'all', sort: 'newest' };
 }
 
-function isDefault(filters: FilmographyFilters, group: CreditGroup): boolean {
-  const initial = defaultFilters(group);
+function isFirstServedPage(filters: FilmographyFilters, person: PersonPage): boolean {
+  if (!person.defaultGroup) return false;
+  const initial = defaultFilters(person.defaultGroup);
   return (
     filters.group === initial.group &&
     filters.type === initial.type &&
@@ -79,19 +80,12 @@ function uniqueCredits(pages: readonly PersonCreditsPage[]): PersonCredit[] {
 
 interface FilmographyOptions {
   person: PersonPage;
-  defaultGroup: CreditGroup;
   filters: FilmographyFilters;
   hidden: readonly PersonCredit[];
   loadedAt: number;
 }
 
-export function useFilmography({
-  person,
-  defaultGroup,
-  filters,
-  hidden,
-  loadedAt,
-}: FilmographyOptions) {
+export function useFilmography({ person, filters, hidden, loadedAt }: FilmographyOptions) {
   const query = useInfiniteQuery({
     queryKey: filmographyKey(person.tmdbId, filters),
     queryFn: ({ pageParam }) =>
@@ -103,7 +97,7 @@ export function useFilmography({
         offset: pageParam,
       }),
     initialPageParam: 0,
-    initialData: isDefault(filters, defaultGroup) ? firstPageOf(person) : undefined,
+    initialData: isFirstServedPage(filters, person) ? firstPageOf(person) : undefined,
     initialDataUpdatedAt: loadedAt,
     getNextPageParam: (lastPage, pages) =>
       lastPage.meta.hasMore && lastPage.data.length > 0 ? loadedCount(pages) : undefined,
@@ -119,5 +113,5 @@ export function useFilmography({
     [pages, hidden],
   );
 
-  return { query, credits, loaded: pages ? loadedCount(pages) : 0 };
+  return { query, credits };
 }

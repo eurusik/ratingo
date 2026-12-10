@@ -1,9 +1,8 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowUpDown } from 'lucide-react';
 import { PosterTileSkeleton, posterGridClass } from '@/entities/media';
-import { orderCreditGroups } from '@/entities/person';
 import type { CreditGroup, PersonCredit, PersonGroupSummary, PersonPage } from '@/shared/api';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import {
@@ -95,35 +94,40 @@ function FilmographyMenus({ filters, hasTypeChoice, onChange }: FilmographyMenus
 
 interface FilmographySectionProps {
   person: PersonPage;
-  defaultGroup: CreditGroup;
+  groups: readonly PersonGroupSummary[];
+  startGroup: CreditGroup;
   hidden: readonly PersonCredit[];
   loadedAt: number;
 }
 
 export function FilmographySection({
   person,
-  defaultGroup,
+  groups,
+  startGroup,
   hidden,
   loadedAt,
 }: FilmographySectionProps) {
   const { dict } = useTranslation();
-  const [filters, setFilters] = useState(() => defaultFilters(defaultGroup));
-  const { query, credits, loaded } = useFilmography({
+  const [filters, setFilters] = useState(() => defaultFilters(startGroup));
+  const { query, credits } = useFilmography({
     person,
-    defaultGroup,
     filters,
     hidden,
     loadedAt,
   });
-  const groups = useMemo(
-    () => orderCreditGroups(person.groups, defaultGroup),
-    [person.groups, defaultGroup],
-  );
   const tiles = useMemo(() => credits.map((credit) => toCreditTile(credit, dict)), [credits, dict]);
   const summary = groups.find((group) => group.group === filters.group);
   const hasTypeChoice = Boolean(summary && summary.movies > 0 && summary.shows > 0);
   const expected = creditsOfType(summary, filters.type);
   const filtersKey = `${filters.group}:${filters.type}:${filters.sort}`;
+  const isAwaitingVisibleTitles =
+    !query.isPending && tiles.length === 0 && query.hasNextPage && !query.isFetchNextPageError;
+  const { fetchNextPage, isFetchingNextPage } = query;
+
+  useEffect(() => {
+    if (isAwaitingVisibleTitles && !isFetchingNextPage)
+      void fetchNextPage({ cancelRefetch: false });
+  }, [isAwaitingVisibleTitles, isFetchingNextPage, fetchNextPage]);
 
   const changeFilters = (next: Partial<FilmographyFilters>) =>
     setFilters((current) => ({ ...current, ...next }));
@@ -167,7 +171,7 @@ export function FilmographySection({
             onRetry={() => void query.refetch()}
             isRetrying={query.isRefetching}
           />
-        ) : query.isPending || tiles.length > 0 ? (
+        ) : query.isPending || isAwaitingVisibleTitles || tiles.length > 0 ? (
           <ul
             aria-label={interpolate(dict.personPage.filmographyLabel, {
               group: dict.person.groups[filters.group],
@@ -182,9 +186,8 @@ export function FilmographySection({
                 />
               </li>
             ))}
-            {query.isPending ? <TileSkeletons count={expectedTiles(expected, 0)} /> : null}
-            {query.isFetchingNextPage ? (
-              <TileSkeletons count={expectedTiles(expected, loaded)} />
+            {query.isPending || query.isFetchingNextPage ? (
+              <TileSkeletons count={expectedTiles(expected, tiles.length)} />
             ) : null}
           </ul>
         ) : (

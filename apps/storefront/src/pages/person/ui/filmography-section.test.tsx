@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { peopleApi, type PersonCreditsPage, type PersonPage } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
+import { filmographyGroups } from '../model/filmography-groups';
 import { creditFixture, personFixture } from '../model/person-fixtures.testing';
 import { FilmographySection } from './filmography-section';
 
@@ -21,13 +22,15 @@ function page(credits = [ARRIVAL], hasMore = false): PersonCreditsPage {
 }
 
 function renderSection(person: PersonPage, hidden = [DUNE_3]) {
+  const groups = filmographyGroups(person.groups, person.defaultGroup, hidden);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
       <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
         <FilmographySection
           person={person}
-          defaultGroup="directing"
+          groups={groups}
+          startGroup={groups[0].group}
           hidden={hidden}
           loadedAt={Date.now()}
         />
@@ -136,5 +139,21 @@ describe('FilmographySection', () => {
     fireEvent.click(screen.getByRole('radio', { name: /Сценарії/ }));
 
     expect(await screen.findByText('Тут поки немає тайтлів.')).toBeInTheDocument();
+  });
+
+  it('counts the titles shown in «Скоро» out of the role chips', () => {
+    renderSection(personFixture({ credits: [DUNE] }));
+
+    expect(screen.getByRole('radio', { name: /Режисура/ })).toHaveTextContent('Режисура24');
+    expect(screen.getByRole('radio', { name: /Сценарії/ })).toHaveTextContent('Сценарії10');
+  });
+
+  it('keeps loading instead of showing the empty state when a page held only «Скоро» titles', async () => {
+    getCredits.mockResolvedValue(page([ARRIVAL]));
+    renderSection(personFixture({ credits: [DUNE_3], hasMore: true }));
+
+    expect(screen.queryByText('Тут поки немає тайтлів.')).not.toBeInTheDocument();
+    expect(await within(grid()).findByText('Прибуття')).toBeInTheDocument();
+    expect(getCredits).toHaveBeenCalledWith(137427, expect.objectContaining({ offset: 1 }));
   });
 });
