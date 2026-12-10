@@ -26,10 +26,12 @@ export {
   useIsClamped,
   useMediaQuery,
   useRevealedRows,
+  type RevealedRows,
 } from './layout';
 export {
   capitalizeFirst,
   currentYear,
+  findSearchMatch,
   formatCompactCount,
   formatScore,
   initialOf,
@@ -40,7 +42,12 @@ export {
   scoreFromPercent,
   scoreFromRating,
   searchableText,
+  toSearchQuery,
+  toSearchableText,
   yearFromDate,
+  type SearchQuery,
+  type SearchableText,
+  type TextRange,
 } from './format';
 export { errorDigest, useLoggedError, useRefreshRetry, useRetryTransition } from './recovery';
 export {

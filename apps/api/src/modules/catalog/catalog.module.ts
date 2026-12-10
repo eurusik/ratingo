@@ -24,6 +24,7 @@ import { MovieDetailsService } from './application/services/movie-details.servic
 import { ShowDetailsService } from './application/services/show-details.service';
 import { ShowSyncService } from './application/services/show-sync.service';
 import { ShowsCalendarService } from './application/services/shows-calendar.service';
+import { TitleCreditsService } from './application/services/title-credits.service';
 import { UpcomingMoviesService } from './application/services/upcoming-movies.service';
 import { COOLDOWN_GATE_PORT } from './domain/ports/cooldown-gate.port';
 import { IMPORT_JOB_PORT } from './domain/ports/import-job.port';
@@ -31,6 +32,7 @@ import { MEDIA_METADATA_PORT } from './domain/ports/media-metadata.port';
 import { USER_STATE_PROVIDER } from './domain/ports/user-state-provider.port';
 import { WATCHING_SHOWS_COUNT_PORT } from './domain/ports/watching-shows-count.port';
 import { GENRE_REPOSITORY } from './domain/repositories/genre.repository.interface';
+import { MEDIA_CREDITS_REPOSITORY } from './domain/repositories/media-credits.repository.interface';
 import { MEDIA_REPOSITORY } from './domain/repositories/media.repository.interface';
 import { MOVIE_REPOSITORY } from './domain/repositories/movie.repository.interface';
 import { PROVIDERS_REPOSITORY } from './domain/repositories/providers.repository.interface';
@@ -59,8 +61,10 @@ import { PopularMoviesQuery } from './infrastructure/queries/popular-movies.quer
 import { PopularShowsQuery } from './infrastructure/queries/popular-shows.query';
 import { ProvidersQuery } from './infrastructure/queries/providers.query';
 import { SeasonOverviewsQuery } from './infrastructure/queries/season-overviews.query';
+import { CreditedPeopleQuery } from './infrastructure/queries/shared/credited-people.query';
 import { GenreQuery } from './infrastructure/queries/shared/genre.query';
 import { RecentRatersQuery } from './infrastructure/queries/shared/recent-raters.query';
+import { TitleCreditsSummaryQuery } from './infrastructure/queries/shared/title-credits-summary.query';
 import { WatchOffersQuery } from './infrastructure/queries/shared/watch-offers.query';
 import { ShowDetailsQuery } from './infrastructure/queries/show-details.query';
 import { TrendingMoviesQuery } from './infrastructure/queries/trending-movies.query';
@@ -69,6 +73,7 @@ import { UpcomingMoviesQuery } from './infrastructure/queries/upcoming-movies.qu
 import { WatchingNowMediaQuery } from './infrastructure/queries/watching-now-media.query';
 import { WatchingShowsCountQuery } from './infrastructure/queries/watching-shows-count.query';
 import { DrizzleGenreRepository } from './infrastructure/repositories/drizzle-genre.repository';
+import { DrizzleMediaCreditsRepository } from './infrastructure/repositories/drizzle-media-credits.repository';
 import { DrizzleMediaRepository } from './infrastructure/repositories/drizzle-media.repository';
 import { DrizzleMovieRepository } from './infrastructure/repositories/drizzle-movie.repository';
 import { DrizzleShowRepository } from './infrastructure/repositories/drizzle-show.repository';
@@ -109,6 +114,7 @@ import { CatalogSitemapController } from './presentation/controllers/catalog.sit
     CatalogSitemapService,
     CatalogUserStateEnricher,
     MovieDetailsService,
+    TitleCreditsService,
     ShowDetailsService,
     ShowsCalendarService,
     CatalogCalendarService,
@@ -158,12 +164,18 @@ import { CatalogSitemapController } from './presentation/controllers/catalog.sit
     GenreQuery,
     WatchOffersQuery,
     RecentRatersQuery,
+    CreditedPeopleQuery,
+    TitleCreditsSummaryQuery,
     ProvidersQuery,
 
     // Repositories
     {
       provide: GENRE_REPOSITORY,
       useClass: DrizzleGenreRepository,
+    },
+    {
+      provide: MEDIA_CREDITS_REPOSITORY,
+      useClass: DrizzleMediaCreditsRepository,
     },
     {
       provide: MEDIA_REPOSITORY,

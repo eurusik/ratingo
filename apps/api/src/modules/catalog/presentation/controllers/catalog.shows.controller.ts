@@ -10,6 +10,7 @@ import {
   ParseIntPipe,
   Post,
   Query,
+  Res,
   UnauthorizedException,
   UseFilters,
   UseGuards,
@@ -18,6 +19,7 @@ import {
   ApiBadRequestResponse,
   ApiAcceptedResponse,
   ApiBearerAuth,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiQuery,
@@ -26,7 +28,10 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 
+import { type FastifyReply } from 'fastify';
+
 import { CATALOG_DEFAULT_CALENDAR_DAYS, CATALOG_MAX_CALENDAR_DAYS } from '@/common/constants';
+import { MediaType } from '@/common/enums/media-type.enum';
 import { CurrentUser } from '@/modules/auth/public';
 import { JwtAuthGuard } from '@/modules/auth/public';
 import { OptionalJwtAuthGuard } from '@/modules/auth/public';
@@ -35,6 +40,7 @@ import { CatalogUserStateEnricher } from '@/modules/catalog/application/services
 import { ShowDetailsService } from '@/modules/catalog/application/services/show-details.service';
 import { ShowSyncService } from '@/modules/catalog/application/services/show-sync.service';
 import { ShowsCalendarService } from '@/modules/catalog/application/services/shows-calendar.service';
+import { TitleCreditsService } from '@/modules/catalog/application/services/title-credits.service';
 import {
   type IShowRepository,
   SHOW_REPOSITORY,
@@ -52,8 +58,11 @@ import { NewEpisodesResponseDto } from '../dtos/new-episodes-response.dto';
 import { SeasonOverviewsParamsDto } from '../dtos/season-overviews-params.dto';
 import { EpisodeOverviewDto, ShowResponseDto } from '../dtos/show-response.dto';
 import { SyncRequestResponseDto } from '../dtos/sync-request-response.dto';
+import { CrewResponseDto, ShowCastResponseDto } from '../dtos/title-credits.dto';
 import { TrendingShowsQueryDto, TrendingShowsResponseDto } from '../dtos/trending.dto';
 import { CatalogDomainExceptionFilter } from '../filters';
+import { toCrewResponseDto, toShowCastResponseDto } from '../mappers/title-credits.mapper';
+import { PUBLIC_TITLE_CACHE_CONTROL } from '../utils/cache-control.utils';
 import { groupEpisodesByDate } from '../utils/calendar.utils';
 import { buildPaginationMeta } from '../utils/pagination.utils';
 import { applyPaginationDefaults, normalizeListQuery } from '../utils/query-normalizer';
@@ -75,6 +84,7 @@ export class CatalogShowsController {
     private readonly showsCalendarService: ShowsCalendarService,
     private readonly showSyncService: ShowSyncService,
     private readonly anticipatedShowsService: AnticipatedShowsService,
+    private readonly titleCreditsService: TitleCreditsService,
   ) {}
 
   @Get('trending')
@@ -253,6 +263,40 @@ export class CatalogShowsController {
   @ApiOkResponse({ type: [EpisodeOverviewDto] })
   async getSeasonOverviews(@Param() params: SeasonOverviewsParamsDto) {
     return this.showDetailsService.getSeasonOverviews(params.slug, params.seasonNumber);
+  }
+
+  @Get(':slug/cast')
+  @ApiOperation({
+    summary: 'Full cast of a show',
+    description:
+      'Every cast member in one response: main (in at least half of the episodes, or the first eight by billing for an anthology), recurring (5+ episodes) and guest. Public and identical for every viewer.',
+  })
+  @ApiOkResponse({ type: ShowCastResponseDto })
+  @ApiNotFoundResponse({ description: 'Show not found, not ready or deleted' })
+  async getShowCast(
+    @Param('slug') slug: string,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<ShowCastResponseDto> {
+    const page = toShowCastResponseDto(await this.titleCreditsService.getShowCast(slug));
+    reply.header('Cache-Control', PUBLIC_TITLE_CACHE_CONTROL);
+    return page;
+  }
+
+  @Get(':slug/crew')
+  @ApiOperation({
+    summary: 'Full crew of a show',
+    description:
+      'Every crew member in one response: key people, producers, then other departments, with episode counts per job. Jobs and departments are stable codes. Public and identical for every viewer.',
+  })
+  @ApiOkResponse({ type: CrewResponseDto })
+  @ApiNotFoundResponse({ description: 'Show not found, not ready or deleted' })
+  async getShowCrew(
+    @Param('slug') slug: string,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<CrewResponseDto> {
+    const page = toCrewResponseDto(await this.titleCreditsService.getCrew(MediaType.SHOW, slug));
+    reply.header('Cache-Control', PUBLIC_TITLE_CACHE_CONTROL);
+    return page;
   }
 
   @Post(':slug/sync')

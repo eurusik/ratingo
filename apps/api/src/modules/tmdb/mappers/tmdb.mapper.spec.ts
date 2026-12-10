@@ -916,4 +916,160 @@ describe('TmdbMapper', () => {
       expect(result?.videos?.[1].key).toBe('1');
     });
   });
+
+  describe('fullCredits', () => {
+    it('keeps the whole movie cast in billing order and every crew job', () => {
+      const cast = Array.from({ length: 15 }, (_, i) => ({
+        id: 100 + i,
+        name: `Актор ${i}`,
+        original_name: `Actor ${i}`,
+        character: i === 3 ? '  ' : `Character ${i}`,
+        profile_path: i % 2 === 0 ? `/p${i}.jpg` : null,
+        order: 14 - i,
+      }));
+      const crew = [
+        {
+          id: 3,
+          name: 'Девід Фінчер',
+          original_name: 'David Fincher',
+          job: 'Director',
+          department: 'Directing',
+          profile_path: null,
+        },
+        {
+          id: 3,
+          name: 'Девід Фінчер',
+          original_name: 'David Fincher',
+          job: 'Producer',
+          department: 'Production',
+          profile_path: null,
+        },
+        { id: 7, name: 'Key Grip', job: ' ', department: 'Crew', profile_path: null },
+      ];
+
+      const result = TmdbMapper.toDomain(
+        { ...mockMovie, credits: { cast, crew } },
+        MediaType.MOVIE,
+      );
+
+      expect(result?.fullCredits?.cast).toHaveLength(15);
+      expect(result?.fullCredits?.cast?.[0]).toEqual({
+        personTmdbId: 114,
+        name: 'Актор 14',
+        originalName: 'Actor 14',
+        profilePath: '/p14.jpg',
+        characters: ['Character 14'],
+        billingOrder: 0,
+        episodeCount: null,
+      });
+      expect(result?.fullCredits?.cast?.find((c) => c.personTmdbId === 103)?.characters).toEqual(
+        [],
+      );
+      expect(result?.fullCredits?.crew).toEqual([
+        {
+          personTmdbId: 3,
+          name: 'Девід Фінчер',
+          originalName: 'David Fincher',
+          profilePath: null,
+          department: 'Directing',
+          job: 'Director',
+          episodeCount: null,
+        },
+        {
+          personTmdbId: 3,
+          name: 'Девід Фінчер',
+          originalName: 'David Fincher',
+          profilePath: null,
+          department: 'Production',
+          job: 'Producer',
+          episodeCount: null,
+        },
+      ]);
+      expect(result?.credits.cast).toHaveLength(10);
+    });
+
+    it('reports an unknown kind as null so stored credits are kept', () => {
+      const noCredits = TmdbMapper.toDomain(mockMovie, MediaType.MOVIE);
+      const emptyCast = TmdbMapper.toDomain(
+        {
+          ...mockMovie,
+          credits: { cast: [], crew: [{ id: 3, name: 'D', job: 'Director', profile_path: null }] },
+        },
+        MediaType.MOVIE,
+      );
+      const noAggregate = TmdbMapper.toDomain(
+        { ...mockShow, created_by: [{ id: 20, name: 'Vince Gilligan', profile_path: null }] },
+        MediaType.SHOW,
+      );
+
+      expect(noCredits?.fullCredits).toEqual({ cast: null, crew: null });
+      expect(emptyCast?.fullCredits?.cast).toBeNull();
+      expect(emptyCast?.fullCredits?.crew).toHaveLength(1);
+      expect(noAggregate?.fullCredits).toEqual({ cast: null, crew: null });
+    });
+
+    it('maps show roles by episode count, creators first and one crew row per job', () => {
+      const showWithCredits = {
+        ...mockShow,
+        created_by: [{ id: 20, name: 'Вінс Ґілліґан', profile_path: '/vince.jpg' }],
+        aggregate_credits: {
+          cast: [
+            {
+              id: 10,
+              name: 'Браян Кренстон',
+              original_name: 'Bryan Cranston',
+              roles: [
+                { character: 'Heisenberg', episode_count: 3 },
+                { character: 'Walter White', episode_count: 62 },
+                { character: 'Walter White', episode_count: 1 },
+              ],
+              total_episode_count: 62,
+              profile_path: '/bryan.jpg',
+              order: 0,
+            },
+            { id: 0, name: 'Broken', roles: [], profile_path: null, order: 1 },
+          ],
+          crew: [
+            {
+              id: 20,
+              name: 'Вінс Ґілліґан',
+              original_name: 'Vince Gilligan',
+              department: 'Writing',
+              profile_path: '/vince.jpg',
+              jobs: [
+                { job: 'Writer', episode_count: 13 },
+                { job: 'Executive Producer', episode_count: 62 },
+              ],
+            },
+          ],
+        },
+      } as unknown as TmdbShowResponse;
+
+      const result = TmdbMapper.toDomain(showWithCredits, MediaType.SHOW);
+
+      expect(result?.fullCredits?.cast).toEqual([
+        {
+          personTmdbId: 10,
+          name: 'Браян Кренстон',
+          originalName: 'Bryan Cranston',
+          profilePath: '/bryan.jpg',
+          characters: ['Walter White', 'Heisenberg'],
+          billingOrder: 0,
+          episodeCount: 62,
+        },
+      ]);
+      expect(
+        result?.fullCredits?.crew?.map((c) => [
+          c.personTmdbId,
+          c.job,
+          c.department,
+          c.episodeCount,
+        ]),
+      ).toEqual([
+        [20, 'Creator', 'Writing', null],
+        [20, 'Writer', 'Writing', 13],
+        [20, 'Executive Producer', 'Writing', 62],
+      ]);
+    });
+  });
 });

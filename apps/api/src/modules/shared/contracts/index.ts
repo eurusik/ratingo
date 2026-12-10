@@ -25,6 +25,7 @@ export {
 } from './ingestion-jobs';
 
 export { ContentClassValues, type ContentClass } from './content-class';
+export { MEDIA_CREDIT_KIND, type MediaCreditKind } from './media-credit-kind';
 
 export type {
   NormalizedMedia,
@@ -34,6 +35,10 @@ export type {
   Credits,
   CastMember,
   CrewMember,
+  FullCastCredit,
+  FullCrewCredit,
+  FullCreditPerson,
+  FullCredits,
   WatchProvider,
   WatchProvidersMap,
 } from './normalized-media';

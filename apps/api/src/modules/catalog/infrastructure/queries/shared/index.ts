@@ -24,3 +24,5 @@ export * from './corrupted-watchers-conditions.builder';
 export * from './snapshot-conditions.builder';
 export * from './hero-candidates-conditions.builder';
 export * from './recent-raters.query';
+export * from './credited-people.query';
+export * from './title-credits-summary.query';

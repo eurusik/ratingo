@@ -1,6 +1,8 @@
 import {
   isBrowsePath,
   isSettingsPath,
+  mediaCastRoute,
+  mediaCrewRoute,
   mediaReviewsRoute,
   parsePersonParam,
   personRoute,
@@ -43,6 +45,13 @@ describe('mediaReviewsRoute', () => {
     expect(mediaReviewsRoute('show', 'андор')).toBe(
       `/shows/${encodeURIComponent('андор')}/reviews`,
     );
+  });
+});
+
+describe('mediaCastRoute and mediaCrewRoute', () => {
+  it('nest the cast and the crew under the title page', () => {
+    expect(mediaCastRoute('movie', 'dune-part-two')).toBe('/movies/dune-part-two/cast');
+    expect(mediaCrewRoute('show', 'андор')).toBe(`/shows/${encodeURIComponent('андор')}/crew`);
   });
 });
 

@@ -1,11 +1,15 @@
-import { Controller, Get, Inject, Param, Query, UseFilters, UseGuards } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Inject, Param, Query, Res, UseFilters, UseGuards } from '@nestjs/common';
+import { ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+
+import { type FastifyReply } from 'fastify';
 
 import { CATALOG_DEFAULT_NEW_RELEASE_DAYS, CATALOG_DEFAULT_DIGITAL_DAYS } from '@/common/constants';
+import { MediaType } from '@/common/enums/media-type.enum';
 import { CurrentUser } from '@/modules/auth/public';
 import { OptionalJwtAuthGuard } from '@/modules/auth/public';
 import { CatalogUserStateEnricher } from '@/modules/catalog/application/services/catalog-userstate-enricher.service';
 import { MovieDetailsService } from '@/modules/catalog/application/services/movie-details.service';
+import { TitleCreditsService } from '@/modules/catalog/application/services/title-credits.service';
 import { UpcomingMoviesService } from '@/modules/catalog/application/services/upcoming-movies.service';
 import {
   type IMovieRepository,
@@ -19,11 +23,14 @@ import { CatalogListQueryWithDaysDto } from '../dtos/catalog-list-query-with-day
 import { CatalogListQueryDto } from '../dtos/catalog-list-query.dto';
 import { MovieResponseDto } from '../dtos/movie-response.dto';
 import { PaginatedMovieResponseDto } from '../dtos/paginated-movie-response.dto';
+import { CrewResponseDto, MovieCastResponseDto } from '../dtos/title-credits.dto';
 import {
   PaginatedUpcomingMovieResponseDto,
   UpcomingMoviesQueryDto,
 } from '../dtos/upcoming-movies.dto';
 import { CatalogDomainExceptionFilter } from '../filters';
+import { toCrewResponseDto, toMovieCastResponseDto } from '../mappers/title-credits.mapper';
+import { PUBLIC_TITLE_CACHE_CONTROL } from '../utils/cache-control.utils';
 import { buildPaginationMeta } from '../utils/pagination.utils';
 import {
   applyPaginationDefaults,
@@ -46,6 +53,7 @@ export class CatalogMoviesController {
     private readonly cards: CardEnrichmentService,
     private readonly movieDetailsService: MovieDetailsService,
     private readonly upcomingMoviesService: UpcomingMoviesService,
+    private readonly titleCreditsService: TitleCreditsService,
   ) {}
 
   @Get('trending')
@@ -183,5 +191,39 @@ export class CatalogMoviesController {
     @CurrentUser() user?: { id: string } | null,
   ): Promise<EnrichedMovieDetails> {
     return this.movieDetailsService.getBySlug(slug, user?.id);
+  }
+
+  @Get(':slug/cast')
+  @ApiOperation({
+    summary: 'Full cast of a movie',
+    description:
+      'Every cast member in one response, grouped into main (first ten by billing) and other. Public and identical for every viewer.',
+  })
+  @ApiOkResponse({ type: MovieCastResponseDto })
+  @ApiNotFoundResponse({ description: 'Movie not found, not ready or deleted' })
+  async getMovieCast(
+    @Param('slug') slug: string,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<MovieCastResponseDto> {
+    const page = toMovieCastResponseDto(await this.titleCreditsService.getMovieCast(slug));
+    reply.header('Cache-Control', PUBLIC_TITLE_CACHE_CONTROL);
+    return page;
+  }
+
+  @Get(':slug/crew')
+  @ApiOperation({
+    summary: 'Full crew of a movie',
+    description:
+      'Every crew member in one response: key people, producers, then other departments. Jobs and departments are stable codes. Public and identical for every viewer.',
+  })
+  @ApiOkResponse({ type: CrewResponseDto })
+  @ApiNotFoundResponse({ description: 'Movie not found, not ready or deleted' })
+  async getMovieCrew(
+    @Param('slug') slug: string,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<CrewResponseDto> {
+    const page = toCrewResponseDto(await this.titleCreditsService.getCrew(MediaType.MOVIE, slug));
+    reply.header('Cache-Control', PUBLIC_TITLE_CACHE_CONTROL);
+    return page;
   }
 }

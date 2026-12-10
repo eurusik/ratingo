@@ -3,6 +3,8 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { formatCompactCount } from '@/shared/lib';
+import { cn } from '@ratingo/web-core/lib';
+import { HeadingCount, SUB_PAGE_TITLE } from '@/shared/ui';
 
 export const REVIEWS_HEADING_ID = 'reviews-heading';
 
@@ -25,14 +27,13 @@ export function ReviewsHeading({ total, level = 'h2', trailing }: ReviewsHeading
       <Heading
         id={REVIEWS_HEADING_ID}
         tabIndex={-1}
-        className={`flex-1 font-extrabold tracking-tight outline-none ${level === 'h1' ? 'text-2xl md:text-3xl' : 'text-xl md:text-2xl'}`}
+        className={cn(
+          'flex-1 outline-none',
+          level === 'h1' ? SUB_PAGE_TITLE : 'text-xl font-extrabold tracking-tight md:text-2xl',
+        )}
       >
         {dict.reviews.title}
-        {total > 0 ? (
-          <span className="ms-2 font-semibold text-muted tabular-nums">
-            {formatCompactCount(locale, total)}
-          </span>
-        ) : null}
+        {total > 0 ? <HeadingCount>{formatCompactCount(locale, total)}</HeadingCount> : null}
       </Heading>
       {trailing}
     </div>

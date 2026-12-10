@@ -38,6 +38,30 @@ export interface Credits {
   crew: CrewMember[];
 }
 
+export interface FullCreditPerson {
+  personTmdbId: number;
+  name: string;
+  originalName: string | null;
+  profilePath: string | null;
+}
+
+export interface FullCastCredit extends FullCreditPerson {
+  characters: string[];
+  billingOrder: number | null;
+  episodeCount: number | null;
+}
+
+export interface FullCrewCredit extends FullCreditPerson {
+  department: string | null;
+  job: string;
+  episodeCount: number | null;
+}
+
+export interface FullCredits {
+  cast: FullCastCredit[] | null;
+  crew: FullCrewCredit[] | null;
+}
+
 /**
  * Watch provider definition.
  */
@@ -211,6 +235,7 @@ export interface NormalizedMedia {
 
   videos?: NormalizedVideo[];
   credits: Credits;
+  fullCredits?: FullCredits;
 
   /**
    * Raw watch providers data from TMDB.

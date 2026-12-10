@@ -1,8 +1,11 @@
 import { ScrollShadow } from '@heroui/react';
+import { pluralize } from '@ratingo/web-core/lib';
 import { PersonAvatar } from '@/entities/person';
-import { getDictionary, type Locale } from '@/shared/i18n';
+import { getDictionary, interpolate, type Locale } from '@/shared/i18n';
 import type { MediaType } from '@/shared/api';
-import { ForwardLink } from '@/shared/ui';
+import { mediaCastRoute } from '@/shared/config';
+import { formatCompactCount } from '@/shared/lib';
+import { ForwardLink, SectionAllLink, SectionFooterLink } from '@/shared/ui';
 import type { CastMember, CreditName, Credits } from '../model/credits';
 import { DetailsSection } from './details-section';
 
@@ -18,7 +21,7 @@ function CrewNames({ people }: { people: CreditName[] }) {
     <span key={person.id}>
       {index > 0 ? ', ' : null}
       {person.href ? (
-        <ForwardLink href={person.href} className={CREW_LINK}>
+        <ForwardLink href={person.href} prefetch={false} className={CREW_LINK}>
           {person.name}
         </ForwardLink>
       ) : (
@@ -45,7 +48,7 @@ function CastCard({ member }: { member: CastMember }) {
   );
 
   return member.href ? (
-    <ForwardLink href={member.href} className={CAST_LINK}>
+    <ForwardLink href={member.href} prefetch={false} className={CAST_LINK}>
       {content}
     </ForwardLink>
   ) : (
@@ -88,15 +91,33 @@ function CrewLine({
 
 interface CastSectionProps {
   type: MediaType;
+  slug: string;
   credits: Credits;
+  castCount: number;
   locale: Locale;
 }
 
-export function CastSection({ type, credits, locale }: CastSectionProps) {
-  const title = getDictionary(locale).details.cast.title;
+export function CastSection({ type, slug, credits, castCount, locale }: CastSectionProps) {
+  const dict = getDictionary(locale).details.cast;
+  const title = dict.title;
+  const castCountLabel = formatCompactCount(locale, castCount);
+  const count = castCount > 0 ? castCountLabel : undefined;
+  const allHref = mediaCastRoute(type, slug);
+  const hasMoreCast = castCount > credits.cast.length;
 
   return (
-    <DetailsSection id="details-cast" title={title}>
+    <DetailsSection
+      id="details-cast"
+      title={title}
+      count={count}
+      trailing={
+        hasMoreCast ? (
+          <SectionAllLink href={allHref} label={dict.allLabel}>
+            {dict.all}
+          </SectionAllLink>
+        ) : null
+      }
+    >
       {credits.cast.length > 0 ? (
         <ScrollShadow
           orientation="horizontal"
@@ -117,6 +138,11 @@ export function CastSection({ type, credits, locale }: CastSectionProps) {
         </ScrollShadow>
       ) : null}
       <CrewLine type={type} credits={credits} locale={locale} />
+      {hasMoreCast ? (
+        <SectionFooterLink href={allHref}>
+          {interpolate(pluralize(castCount, dict.allCount, locale), { count: castCountLabel })}
+        </SectionFooterLink>
+      ) : null}
     </DetailsSection>
   );
 }

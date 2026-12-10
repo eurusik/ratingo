@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+export const SECTION_COUNT = 'ms-2 text-[15px] font-normal text-muted tabular-nums';
+
 interface SectionHeaderProps {
   id: string;
   title: ReactNode;

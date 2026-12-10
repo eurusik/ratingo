@@ -55,6 +55,8 @@ export {
   isPersonPath,
   isSettingsPath,
   mediaRoute,
+  mediaCastRoute,
+  mediaCrewRoute,
   mediaReviewsRoute,
   myListRoute,
   parsePersonParam,

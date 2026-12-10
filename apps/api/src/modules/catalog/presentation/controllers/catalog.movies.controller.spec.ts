@@ -4,6 +4,8 @@ import { MOVIE_REPOSITORY } from '@/modules/catalog/domain/repositories/movie.re
 import { CatalogUserStateEnricher } from '@/modules/catalog/application/services/catalog-userstate-enricher.service';
 import { MovieDetailsService } from '@/modules/catalog/application/services/movie-details.service';
 import { UpcomingMoviesService } from '@/modules/catalog/application/services/upcoming-movies.service';
+import { TitleCreditsService } from '@/modules/catalog/application/services/title-credits.service';
+import { MediaType } from '@/common/enums/media-type.enum';
 import { NotFoundException } from '@nestjs/common';
 import { CardEnrichmentService } from '@/modules/shared/cards/application/card-enrichment.service';
 import { CARD_LIST_CONTEXT } from '@/modules/shared/cards';
@@ -15,6 +17,7 @@ describe('CatalogMoviesController', () => {
   let cards: any;
   let movieDetailsService: any;
   let upcomingMoviesService: { findUpcoming: jest.Mock };
+  let titleCreditsService: { getMovieCast: jest.Mock; getCrew: jest.Mock };
 
   beforeEach(async () => {
     const mockMovieRepository = {
@@ -59,6 +62,11 @@ describe('CatalogMoviesController', () => {
         ),
     };
 
+    titleCreditsService = {
+      getMovieCast: jest.fn(),
+      getCrew: jest.fn(),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       controllers: [CatalogMoviesController],
       providers: [
@@ -67,6 +75,7 @@ describe('CatalogMoviesController', () => {
         { provide: CardEnrichmentService, useValue: mockCards },
         { provide: MovieDetailsService, useValue: mockMovieDetailsService },
         { provide: UpcomingMoviesService, useValue: upcomingMoviesService },
+        { provide: TitleCreditsService, useValue: titleCreditsService },
       ],
     }).compile();
 
@@ -269,6 +278,74 @@ describe('CatalogMoviesController', () => {
       const result = await controller.getMovieBySlug('upcoming-movie');
 
       expect(result.releaseStatus).toBe('upcoming');
+    });
+  });
+
+  describe('cast and crew', () => {
+    const person = {
+      tmdbId: 137427,
+      name: 'Дені Вільнев',
+      originalName: 'Denis Villeneuve',
+      profilePath: '/d.jpg',
+    };
+    const reply = () => ({ header: jest.fn() });
+
+    it('returns the grouped cast with a public cache header', async () => {
+      titleCreditsService.getMovieCast.mockResolvedValue({
+        castCount: 1,
+        crewCount: 0,
+        main: [{ ...person, character: 'Himself', episodeCount: null }],
+        other: [],
+      });
+      const fastifyReply = reply();
+
+      const result = await controller.getMovieCast('dune', fastifyReply as any);
+
+      expect(titleCreditsService.getMovieCast).toHaveBeenCalledWith('dune');
+      expect(result.main[0]).toEqual({
+        tmdbId: 137427,
+        slug: 'deni-vilnev',
+        name: 'Дені Вільнев',
+        originalName: 'Denis Villeneuve',
+        profilePath: '/d.jpg',
+        character: 'Himself',
+        episodeCount: null,
+      });
+      expect(fastifyReply.header).toHaveBeenCalledWith(
+        'Cache-Control',
+        'public, max-age=60, stale-while-revalidate=300',
+      );
+    });
+
+    it('returns the grouped crew of the movie', async () => {
+      titleCreditsService.getCrew.mockResolvedValue({
+        castCount: 0,
+        crewCount: 1,
+        keyPeople: [
+          { ...person, profilePath: null, jobs: [{ code: 'director', episodeCount: null }] },
+        ],
+        producers: [],
+        otherDepartments: [],
+      });
+
+      const result = await controller.getMovieCrew('dune', reply() as any);
+
+      expect(titleCreditsService.getCrew).toHaveBeenCalledWith(MediaType.MOVIE, 'dune');
+      expect(result.keyPeople[0]).toMatchObject({
+        slug: 'deni-vilnev',
+        profilePath: null,
+        jobs: [{ code: 'director', episodeCount: null }],
+      });
+    });
+
+    it('sends no cache header when the movie is missing', async () => {
+      titleCreditsService.getMovieCast.mockRejectedValue(new NotFoundException());
+      const fastifyReply = reply();
+
+      await expect(controller.getMovieCast('nope', fastifyReply as any)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(fastifyReply.header).not.toHaveBeenCalled();
     });
   });
 });

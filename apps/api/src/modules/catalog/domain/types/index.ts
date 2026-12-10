@@ -6,3 +6,4 @@ export * from './search.types';
 export * from './transaction.type';
 export * from './movie-details.types';
 export * from './show-details.types';
+export * from './title-credits.types';

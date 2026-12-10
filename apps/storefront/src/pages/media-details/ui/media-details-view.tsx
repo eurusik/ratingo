@@ -77,7 +77,13 @@ export function MediaDetailsView({ view, locale, trackingState }: MediaDetailsVi
           {view.overview ? <AboutSection type={view.type} overview={view.overview} /> : null}
           {view.trailers.length > 0 ? <TrailersSection trailers={view.trailers} /> : null}
           {hasCredits(view.credits) ? (
-            <CastSection type={view.type} credits={view.credits} locale={locale} />
+            <CastSection
+              type={view.type}
+              slug={view.slug}
+              credits={view.credits}
+              castCount={view.castCount}
+              locale={locale}
+            />
           ) : null}
         </div>
         <aside className="md:self-start">

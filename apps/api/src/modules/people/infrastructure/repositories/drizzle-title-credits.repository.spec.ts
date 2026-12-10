@@ -2,6 +2,7 @@ import { type SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 
 import { drizzleChain } from '@/modules/people/testing/drizzle-chain.testing';
+import { recordingDatabase } from '@/modules/people/testing/recording-postgres.testing';
 
 import { DrizzleTitleCreditsRepository } from './drizzle-title-credits.repository';
 
@@ -20,6 +21,18 @@ describe('DrizzleTitleCreditsRepository', () => {
     const { sql, params } = dialect.sqlToQuery(chain.where.mock.calls[0][0] as SQL);
     expect(sql).toContain('"deleted_at" is null');
     expect(params).toEqual(['media-1']);
+  });
+
+  it('reads each person of the full cast and crew once, skipping a deleted title', async () => {
+    const person = { tmdbId: 7, name: 'Bill Hader', profilePath: null };
+    const { db, queries } = recordingDatabase([[[7, 'Bill Hader', null]]]);
+
+    const result = await new DrizzleTitleCreditsRepository(db).findFullCreditPeople('media-1');
+
+    expect(result).toEqual([person]);
+    expect(queries[0].sql).toContain('select distinct on ("media_item_credits"."person_tmdb_id")');
+    expect(queries[0].sql).toContain('"media_items"."deleted_at" is null');
+    expect(queries[0].params).toEqual(['media-1']);
   });
 
   it('returns null for an unknown title', async () => {
