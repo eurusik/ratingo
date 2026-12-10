@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { peopleApi } from '@/shared/api';
-import { personFixture } from './person-fixtures';
+import { personFixture } from './person-fixtures.testing';
 import { STUB_RETRIES, STUB_RETRY_MS, usePersonPage } from './use-person-page';
 
 jest.mock('@/shared/api', () => ({ peopleApi: { getPerson: jest.fn() } }));

@@ -12,6 +12,7 @@ export async function PersonPage({ param }: { param: string }) {
     <>
       <JsonLd data={personJsonLd(person)} />
       <PersonView
+        key={person.tmdbId}
         initialPerson={person}
         today={serviceToday(renderedAt)}
         loadedAt={renderedAt.getTime()}

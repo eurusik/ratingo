@@ -1,5 +1,5 @@
 import { getDictionary } from '@/shared/i18n';
-import { creditFixture, imageFixture } from './person-fixtures';
+import { creditFixture, imageFixture } from './person-fixtures.testing';
 import { creditRolesNote, creditTitle, toCreditTile, withoutCredits } from './person-credits';
 
 const uk = getDictionary('uk');

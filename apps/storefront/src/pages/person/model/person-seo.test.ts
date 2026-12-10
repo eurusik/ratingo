@@ -1,4 +1,4 @@
-import { personFixture } from './person-fixtures';
+import { personFixture } from './person-fixtures.testing';
 import { personJsonLd, personMetadata } from './person-seo';
 
 describe('personMetadata', () => {

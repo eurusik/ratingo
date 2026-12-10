@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
 import { peopleApi } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
-import { creditFixture, imageFixture, personFixture } from '../model/person-fixtures';
+import { creditFixture, imageFixture, personFixture } from '../model/person-fixtures.testing';
 import { PersonView } from './person-view';
 
 jest.mock('next/navigation', () => ({

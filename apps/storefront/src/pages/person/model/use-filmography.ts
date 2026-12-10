@@ -119,5 +119,5 @@ export function useFilmography({
     [pages, hidden],
   );
 
-  return { query, credits };
+  return { query, credits, loaded: pages ? loadedCount(pages) : 0 };
 }

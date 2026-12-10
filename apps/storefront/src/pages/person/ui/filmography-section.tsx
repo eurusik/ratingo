@@ -108,7 +108,13 @@ export function FilmographySection({
 }: FilmographySectionProps) {
   const { dict, locale } = useTranslation();
   const [filters, setFilters] = useState(() => defaultFilters(defaultGroup));
-  const { query, credits } = useFilmography({ person, defaultGroup, filters, hidden, loadedAt });
+  const { query, credits, loaded } = useFilmography({
+    person,
+    defaultGroup,
+    filters,
+    hidden,
+    loadedAt,
+  });
   const groups = useMemo(
     () => orderCreditGroups(person.groups, defaultGroup),
     [person.groups, defaultGroup],
@@ -117,7 +123,6 @@ export function FilmographySection({
   const summary = groups.find((group) => group.group === filters.group);
   const hasTypeChoice = Boolean(summary && summary.movies > 0 && summary.shows > 0);
   const expected = creditsOfType(summary, filters.type);
-  const loaded = query.data?.pages.reduce((count, page) => count + page.data.length, 0) ?? 0;
   const worksCount = person.groups.reduce((count, group) => count + group.total, 0);
   const filtersKey = `${filters.group}:${filters.type}:${filters.sort}`;
 

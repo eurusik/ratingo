@@ -21,7 +21,7 @@ export function PersonIdentityLine({ identity }: { identity: PersonIdentity }) {
     life.kind === 'living' && life.birthday ? formatBirthDate(locale, life.birthday) : undefined;
   const facts = [role, years].filter(Boolean).join(SEPARATOR);
 
-  if (!facts && !birthday) return null;
+  if (!facts) return null;
 
   return (
     <p
@@ -30,7 +30,7 @@ export function PersonIdentityLine({ identity }: { identity: PersonIdentity }) {
       {facts}
       {birthday ? (
         <span className="hidden md:inline">
-          {facts ? SEPARATOR : null}
+          {SEPARATOR}
           {birthday}
         </span>
       ) : null}

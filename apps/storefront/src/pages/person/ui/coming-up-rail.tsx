@@ -1,14 +1,19 @@
 'use client';
 
 import { useMemo, useRef } from 'react';
-import { ReleaseTile } from '@/entities/media';
+import { ReleaseTile, type ReleaseNote } from '@/entities/media';
 import type { PersonCredit } from '@/shared/api';
-import { useTranslation } from '@/shared/i18n';
+import { useTranslation, type Dictionary } from '@/shared/i18n';
 import { Rail, RailItem, RailPager, SectionHeader } from '@/shared/ui';
 import { creditRolesNote, toCreditTile } from '../model/person-credits';
 import { MissingCreditTile } from './missing-credit-tile';
 
 const SECTION_ID = 'person-coming-up';
+
+function roleNote(groups: PersonCredit['creditGroups'], dict: Dictionary): ReleaseNote | undefined {
+  const text = creditRolesNote(groups, dict);
+  return text ? { text, tone: 'muted' } : undefined;
+}
 
 export function ComingUpRail({ credits }: { credits: readonly PersonCredit[] }) {
   const { dict } = useTranslation();
@@ -32,7 +37,7 @@ export function ComingUpRail({ credits }: { credits: readonly PersonCredit[] }) 
                 posterUrl={tile.media.posterUrl}
                 date={tile.credit.releaseDate ?? undefined}
                 dateLabel={dict.personPage.comingUpDate}
-                note={{ text: creditRolesNote(tile.credit.creditGroups, dict), tone: 'muted' }}
+                note={roleNote(tile.credit.creditGroups, dict)}
               />
             ) : (
               <div className="w-24 md:w-full">

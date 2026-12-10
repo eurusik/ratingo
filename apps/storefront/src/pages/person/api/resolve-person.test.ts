@@ -1,5 +1,5 @@
 import { loadPerson } from '@/shared/api';
-import { personFixture } from '../model/person-fixtures';
+import { personFixture } from '../model/person-fixtures.testing';
 import { resolvePerson } from './resolve-person';
 
 jest.mock('@/shared/api', () => ({ loadPerson: jest.fn() }));

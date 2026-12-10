@@ -19,7 +19,10 @@ interface PosterGridSkeletonProps {
   count?: number;
 }
 
-export function PosterGridSkeleton({ hasSidebar, count = SKELETON_TILES }: PosterGridSkeletonProps) {
+export function PosterGridSkeleton({
+  hasSidebar,
+  count = SKELETON_TILES,
+}: PosterGridSkeletonProps) {
   return (
     <div aria-hidden className={posterGridClass(hasSidebar)}>
       {Array.from({ length: count }, (_, index) => (

@@ -2,7 +2,9 @@
 
 import { useEffect, useRef } from 'react';
 
-export function usePauseOffScreen<Frame extends HTMLElement, Moving extends HTMLElement>() {
+export function usePauseOffScreen<Frame extends HTMLElement, Moving extends HTMLElement>(
+  isActive: boolean,
+) {
   const frameRef = useRef<Frame>(null);
   const movingRef = useRef<Moving>(null);
 
@@ -15,7 +17,7 @@ export function usePauseOffScreen<Frame extends HTMLElement, Moving extends HTML
     });
     observer.observe(frame);
     return () => observer.disconnect();
-  }, []);
+  }, [isActive]);
 
   return { frameRef, movingRef };
 }

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { peopleApi, type PersonCreditsPage, type PersonPage } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
-import { creditFixture, personFixture } from '../model/person-fixtures';
+import { creditFixture, personFixture } from '../model/person-fixtures.testing';
 import { FilmographySection } from './filmography-section';
 
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));

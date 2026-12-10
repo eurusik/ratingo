@@ -14,6 +14,8 @@ import { PersonTopBar } from './person-top-bar';
 import { ProgressCard } from './progress-card';
 import { StubFilmography } from './stub-filmography';
 
+const NOTHING_COMING_UP: PersonPage['comingUp'] = [];
+
 interface PersonViewProps {
   initialPerson: PersonPage;
   today: string;
@@ -23,11 +25,18 @@ interface PersonViewProps {
 export function PersonView({ initialPerson, today, loadedAt }: PersonViewProps) {
   const { person, stub, loadedAt: personLoadedAt } = usePersonPage(initialPerson, loadedAt);
   const deceased = isDeceased(person);
-  const comingUp = deceased ? [] : person.comingUp;
+  const comingUp = deceased ? NOTHING_COMING_UP : person.comingUp;
   const isFollowing = useIsFollowingPerson(person.tmdbId);
   const progress = isFollowing ? (
     <ProgressCard tmdbId={person.tmdbId} mainGroup={person.defaultGroup} />
   ) : null;
+  const heroActions =
+    deceased && !progress ? null : (
+      <>
+        {deceased ? null : <PersonFollow person={person} />}
+        {progress ? <div className="md:hidden">{progress}</div> : null}
+      </>
+    );
 
   return (
     <article className="relative isolate flex flex-col gap-7 pb-10 md:gap-10">
@@ -37,14 +46,7 @@ export function PersonView({ initialPerson, today, loadedAt }: PersonViewProps) 
         person={person}
         identity={personIdentity(person, today)}
         bio={personBio(person)}
-        actions={
-          deceased && !progress ? null : (
-            <>
-              {deceased ? null : <PersonFollow person={person} />}
-              {progress ? <div className="md:hidden">{progress}</div> : null}
-            </>
-          )
-        }
+        actions={heroActions}
         aside={progress}
       />
       {stub === 'complete' ? (

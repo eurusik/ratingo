@@ -5,7 +5,9 @@ import { usePauseOffScreen } from '../model/use-pause-off-screen';
 import { PERSON_GLOW_FRAME } from './person-hero-layout';
 
 export function PersonGlow({ imageUrl }: { imageUrl?: string }) {
-  const { frameRef, movingRef } = usePauseOffScreen<HTMLDivElement, HTMLSpanElement>();
+  const { frameRef, movingRef } = usePauseOffScreen<HTMLDivElement, HTMLSpanElement>(
+    Boolean(imageUrl),
+  );
 
   if (!imageUrl) return null;
 
