@@ -1,12 +1,13 @@
 'use client';
 
-import { formatReleaseBadge, formatReleaseDate, MediaPoster } from '@/entities/media';
-import { SaveButton } from '@/features/save-to-library';
+import type { ReactNode } from 'react';
 import type { MediaType } from '@/shared/api';
 import { mediaRoute } from '@/shared/config';
-import { SHARED_ART_SOURCE, type HomeBlock } from '@/shared/lib';
+import { SHARED_ART_SOURCE } from '@/shared/lib';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { ForwardLink } from '@/shared/ui';
+import { formatReleaseBadge, formatReleaseDate } from '../model/release-label';
+import { MediaPoster } from './media-poster';
 
 export interface ReleaseNote {
   text: string;
@@ -28,11 +29,11 @@ export interface ReleaseTileMedia {
 interface ReleaseTileProps {
   media: ReleaseTileMedia;
   posterUrl?: string;
-  date: string;
+  date?: string;
   dateLabel: string;
   note?: ReleaseNote;
-  origin: HomeBlock;
-  onOpen: () => void;
+  actions?: ReactNode;
+  onOpen?: () => void;
 }
 
 export function ReleaseTile({
@@ -41,7 +42,7 @@ export function ReleaseTile({
   date,
   dateLabel,
   note,
-  origin,
+  actions,
   onOpen,
 }: ReleaseTileProps) {
   const { locale } = useTranslation();
@@ -55,27 +56,29 @@ export function ReleaseTile({
       >
         <span {...SHARED_ART_SOURCE} className="relative">
           <MediaPoster type={media.type} posterUrl={posterUrl} size="rank" />
-          <time
-            aria-hidden
-            dateTime={date.slice(0, 10)}
-            className="absolute start-1.5 bottom-1.5 rounded-lg poster-glass px-1.5 py-0.5 text-xs font-extrabold tabular-nums"
-          >
-            {formatReleaseBadge(locale, date)}
-          </time>
+          {date ? (
+            <time
+              aria-hidden
+              dateTime={date.slice(0, 10)}
+              className="absolute start-1.5 bottom-1.5 rounded-lg poster-glass px-1.5 py-0.5 text-xs font-extrabold tabular-nums"
+            >
+              {formatReleaseBadge(locale, date)}
+            </time>
+          ) : null}
         </span>
         <span className="line-clamp-2 min-h-[2lh] text-[13px] leading-tight font-semibold break-words md:text-sm">
           {media.title}
         </span>
-        <span className="sr-only">
-          {interpolate(dateLabel, { date: formatReleaseDate(locale, date) })}
-        </span>
+        {date ? (
+          <span className="sr-only">
+            {interpolate(dateLabel, { date: formatReleaseDate(locale, date) })}
+          </span>
+        ) : null}
         {note ? (
           <span className={`truncate text-xs ${NOTE_TONE_CLASS[note.tone]}`}>{note.text}</span>
         ) : null}
       </ForwardLink>
-      <div className="absolute end-1 top-1 z-10">
-        <SaveButton media={media} tone="overlay" origin={origin} />
-      </div>
+      {actions ? <div className="absolute end-1 top-1 z-10">{actions}</div> : null}
     </div>
   );
 }

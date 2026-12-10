@@ -16,6 +16,7 @@ export type { RatingSource } from './model/rating-source';
 export { RatingSourceLogo } from './ui/rating-source-logo';
 export { TopRankTileSkeleton, TrendingCardSkeleton } from './ui/media-skeletons';
 export { PosterTile, PosterTileSkeleton } from './ui/poster-tile';
+export { ReleaseTile, type ReleaseNote, type ReleaseTileMedia } from './ui/release-tile';
 export { ScoreChip, useScoreLabel } from './ui/score-chip';
 export { ScoreVerdict } from './ui/score-verdict';
 export { CardGlow } from './ui/card-glow';
