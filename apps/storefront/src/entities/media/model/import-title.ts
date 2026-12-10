@@ -39,8 +39,8 @@ function waitUnlessAborted(ms: number, signal: AbortSignal): Promise<void> {
 }
 
 const apiGateway: ImportGateway = {
-  importMedia: catalogApi.importMedia,
-  getImportStatus: catalogApi.getImportStatus,
+  importMedia: (type, tmdbId) => catalogApi.importMedia(type, tmdbId),
+  getImportStatus: (jobId, signal) => catalogApi.getImportStatus(jobId, signal),
   wait: waitUnlessAborted,
 };
 
