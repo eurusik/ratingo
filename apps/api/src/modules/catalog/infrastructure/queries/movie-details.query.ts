@@ -71,7 +71,6 @@ export class MovieDetailsQuery {
       if (result.length === 0) return null;
       const movie = result[0] as MovieDetailsQueryRow;
 
-      // Fetch genres, watch offers, and recent raters in parallel
       const [genres, watchOffers, recentRaters, creditsSummary] = await Promise.all([
         this.genreQuery.fetchForMediaItem(movie.id),
         this.watchOffersQuery.fetchForMediaItem(movie.id),

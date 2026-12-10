@@ -1,9 +1,8 @@
 import type { MediaType } from '@/shared/api';
-import { mediaCastRoute, mediaCrewRoute } from '@/shared/config';
 import { getDictionary, type Locale } from '@/shared/i18n';
 import { formatCompactCount } from '@/shared/lib';
 import { LinkChip } from '@/shared/ui';
-import type { CreditsView } from '../model/credits-view';
+import { creditsViewRoute, type CreditsView } from '../model/credits-view';
 
 interface CreditTabsProps {
   type: MediaType;
@@ -13,7 +12,6 @@ interface CreditTabsProps {
   locale: Locale;
 }
 
-const TAB_ROUTE = { cast: mediaCastRoute, crew: mediaCrewRoute } as const;
 const TABS: readonly CreditsView[] = ['cast', 'crew'];
 
 export function CreditTabs({ type, slug, current, counts, locale }: CreditTabsProps) {
@@ -25,7 +23,7 @@ export function CreditTabs({ type, slug, current, counts, locale }: CreditTabsPr
         {TABS.map((tab) => (
           <li key={tab} className="shrink-0">
             <LinkChip
-              href={TAB_ROUTE[tab](type, slug)}
+              href={creditsViewRoute(tab, type, slug)}
               replace
               isCurrent={tab === current}
               count={counts[tab] > 0 ? formatCompactCount(locale, counts[tab]) : undefined}

@@ -65,12 +65,17 @@ function foldGroup({ id, title, sections, preview }: FoldContent, labels: Credit
 function movieCastGroups({ main, other }: MovieCast, { copy }: CreditLabels): CreditGroup[] {
   const plain = { withEpisodes: false };
   return [
-    { kind: 'list', id: 'lead', title: copy.groups.lead, rows: main.map((p) => castRow(p, plain)) },
+    {
+      kind: 'list',
+      id: 'lead',
+      title: copy.groups.lead,
+      rows: main.map((person) => castRow(person, plain)),
+    },
     {
       kind: 'list',
       id: 'other',
       title: copy.groups.other,
-      rows: other.map((p) => castRow(p, plain)),
+      rows: other.map((person) => castRow(person, plain)),
     },
   ];
 }
