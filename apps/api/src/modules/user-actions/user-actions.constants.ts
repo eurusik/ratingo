@@ -13,7 +13,7 @@ export const PERSON_WORK_SWEEP_SCHEDULER_ID = 'person-work-notifications-sweep';
 export const PERSON_WORK_SWEEP_PATTERN = '17 * * * *';
 
 export const PERSON_WORK_SWEEP_DESCRIPTION =
-  'Notifies followers about new work of people they follow once the title is ready and eligible.';
+  'Notifies followers of new projects by people they follow.';
 
 export const MOVIE_RELEASE_NOTIFICATIONS_SCHEDULER_ID = 'movie-release-notifications';
 

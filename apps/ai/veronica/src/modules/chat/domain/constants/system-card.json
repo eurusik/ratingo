@@ -22,7 +22,7 @@
       "schedule": {
         "cron": "17 * * * *"
       },
-      "description": "Notifies followers about new work of people they follow once the title is ready and eligible."
+      "description": "Notifies followers of new projects by people they follow."
     },
     {
       "job": "scheduled-anticipated-shows",
@@ -46,7 +46,7 @@
       "schedule": {
         "cron": "30 4 * * *"
       },
-      "description": "Queues a TMDB re-check of every followed person not synced today, so new projects of people users follow show up."
+      "description": "Re-checks followed people on TMDB for new projects."
     },
     {
       "job": "scheduled-key-health",
@@ -94,7 +94,7 @@
       "schedule": {
         "cron": "0 3 * * 0"
       },
-      "description": "Drops stored filmographies of people nobody follows and nobody has viewed for 45 days."
+      "description": "Drops filmographies of people not followed or viewed for 45 days."
     },
     {
       "job": "scheduled-snapshots",

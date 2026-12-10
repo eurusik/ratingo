@@ -164,8 +164,7 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     jobType: 'sync-followed-people',
     pattern: '30 4 * * *',
     jobId: 'scheduled-followed-people',
-    description:
-      'Queues a TMDB re-check of every followed person not synced today, so new projects of people users follow show up.',
+    description: 'Re-checks followed people on TMDB for new projects.',
     data: {},
   },
   {
@@ -173,8 +172,7 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     jobType: 'cleanup-person-credits',
     pattern: '0 3 * * 0',
     jobId: 'scheduled-person-credits-cleanup',
-    description:
-      'Drops stored filmographies of people nobody follows and nobody has viewed for 45 days.',
+    description: 'Drops filmographies of people not followed or viewed for 45 days.',
     data: {},
   },
 ];
