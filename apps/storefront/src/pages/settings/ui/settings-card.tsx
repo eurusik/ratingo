@@ -1,16 +1,11 @@
 import type { ReactNode } from 'react';
 import { cn } from '@ratingo/web-core/lib';
-import { SWITCH_LIST } from '@/shared/ui';
-
-export const CARD_LIST = cn(SWITCH_LIST, 'md:rounded-3xl md:px-6');
 
 export const LIST_ROW = 'flex min-h-13 w-full items-center gap-3.5';
 
 export const ROW_ICON = 'flex size-7.5 shrink-0 items-center justify-center rounded-lg';
 
 export const ACCOUNT_CARD = 'flex items-center gap-3.5 rounded-[20px] bg-surface p-4';
-
-export const FOLLOWED_LIST = cn(CARD_LIST, 'md:rounded-none md:bg-transparent md:px-0');
 
 export function SettingsGroup({
   title,

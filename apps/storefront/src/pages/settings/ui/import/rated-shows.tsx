@@ -7,7 +7,7 @@ import { cn } from '@ratingo/web-core/lib';
 import { Check } from 'lucide-react';
 import { mediaIdentity } from '@/entities/media';
 import { interpolate, interpolateNodes, useTranslation } from '@/shared/i18n';
-import { MEDIA_ROW_POSTER, MediaRow, RowStatus } from '@/shared/ui';
+import { CARD_LIST, MEDIA_ROW_POSTER, MediaRow, RowStatus } from '@/shared/ui';
 import type { MediaImportResult } from '@/shared/api';
 import {
   showEpisodesQuery,
@@ -16,7 +16,6 @@ import {
 } from '@/pages/settings/model/import/imported-show-watching';
 import { useRatedImportedShows, type RatedShow } from '@/pages/settings/model/import/rated-shows';
 import { formatOwnRating } from '@/pages/settings/lib/import/rating-label';
-import { CARD_LIST } from '../settings-card';
 import { WatchSheet, preloadEpisodesSheet } from './watch-sheet';
 
 const COLLAPSED_SHOWS = 3;

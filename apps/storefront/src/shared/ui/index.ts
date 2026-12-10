@@ -10,6 +10,7 @@ export {
   scrollToTop,
   useIsLongPage,
 } from './back-to-top';
+export { CARD_LIST, PHONE_CARD_LIST } from './card-list/card-list';
 export { Container } from './container/container';
 export { DownscaledBlur } from './downscaled-blur/downscaled-blur';
 export { EMPTY_STATE_ACTION, EmptyState } from './empty-state/empty-state';
