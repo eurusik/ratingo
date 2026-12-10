@@ -548,6 +548,10 @@
       "titleKeywordsShort": "актори",
       "castLabel": "У ролях",
       "watchOn": "Дивіться на Ratingo"
+    },
+    "person": {
+      "titleKeywords": "фільмографія",
+      "fallback": "Фільми й серіали на Ratingo: що скоро вийде, найвідоміше й уся фільмографія."
     }
   },
   "offline": {
@@ -1341,6 +1345,63 @@
     "undo": "Повернути",
     "failed": "Не вдалося зберегти зміни. Спробуй ще раз.",
     "loadFailed": "Не вдалося завантажити налаштування"
+  },
+  "personPage": {
+    "age": {
+      "one": "{count} рік",
+      "few": "{count} роки",
+      "many": "{count} років"
+    },
+    "notUkrainian": "Українського опису ще нема, показуємо англійський",
+    "comingUp": "Скоро",
+    "comingUpDate": "Вихід {date}",
+    "knownFor": "Найвідоміше",
+    "filmography": "Фільмографія",
+    "filmographyLabel": "Фільмографія: {group}",
+    "role": "Роль",
+    "creditRole": {
+      "directing": "Режисура",
+      "writing": "Сценарій",
+      "acting": "Акторська роль",
+      "creator": "Створення серіалу"
+    },
+    "and": " і ",
+    "type": {
+      "label": "Тип",
+      "all": "Фільми й серіали",
+      "movie": "Фільми",
+      "show": "Серіали"
+    },
+    "sort": {
+      "label": "Сортування",
+      "newest": {
+        "label": "Новіші",
+        "hint": "Спочатку найсвіжіші"
+      },
+      "oldest": {
+        "label": "Старіші",
+        "hint": "Від перших робіт"
+      },
+      "top": {
+        "label": "Найвища оцінка",
+        "hint": "За оцінкою Ratingo"
+      }
+    },
+    "untitled": "Назву ще не оголосили",
+    "notInCatalog": "Немає в Ratingo",
+    "loadMore": "Показати ще",
+    "loadingMore": "Завантажуємо ще…",
+    "loadMoreFailed": "Не вдалося завантажити ще",
+    "filterFailed": "Не вдалося завантажити фільмографію",
+    "noMatches": "Тут немає тайтлів цього типу.",
+    "stubLoading": "Підтягуємо фільмографію…",
+    "stubFailed": "Фільмографію поки не вдалося завантажити. Зазирни пізніше.",
+    "progress": {
+      "title": "Переглянуто · {group}",
+      "label": "Переглянуто",
+      "next": "Далі: {title}",
+      "nextLabel": "Далі: {title}, {year}"
+    }
   },
   "settings": {
     "title": "Налаштування",
