@@ -1,4 +1,5 @@
 export { creditGroupHint, orderCreditGroups } from './model/credit-groups';
+export { FOLLOW_MUTATION_KEY, type FollowChangeVariables } from './model/follow-changes';
 export {
   FOLLOWED_PEOPLE_KEY,
   FOLLOWED_PERSON_IDS_KEY,
@@ -12,5 +13,5 @@ export {
   useIsFollowingPerson,
   usePersonFollow,
 } from './model/followed-people';
-export { useForgetPeopleOnUserChange } from './model/people-owner';
+export { peopleCacheOwner, useForgetPeopleOnUserChange } from './model/people-owner';
 export { PersonAvatar } from './ui/person-avatar';

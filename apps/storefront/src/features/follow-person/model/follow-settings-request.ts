@@ -13,6 +13,6 @@ export function registerSettingsOpener(tmdbId: number, opener: SettingsOpener): 
 
 export function openFollowSettings(tmdbId: number, requestedBy?: SettingsOpener): void {
   const openers = openersByPerson.get(tmdbId) ?? [];
-  const opener = requestedBy ? openers.find((each) => each === requestedBy) : openers[0];
+  const opener = openers.find((each) => each === requestedBy) ?? openers[0];
   opener?.();
 }
