@@ -143,11 +143,13 @@ export function usePersonFollows() {
       const ids = queryClient.getQueryData<number[]>(FOLLOWED_PERSON_IDS_KEY);
       const follow = queryClient.getQueryData<PersonFollow | null>(followKey);
       const isFollowing = change.kind !== 'unfollow';
-      if (ids || isFollowing) {
+      if (ids) {
         queryClient.setQueryData(
           FOLLOWED_PERSON_IDS_KEY,
-          withFollowedId(ids ?? [], person.tmdbId, isFollowing),
+          withFollowedId(ids, person.tmdbId, isFollowing),
         );
+      } else {
+        void queryClient.invalidateQueries({ queryKey: FOLLOWED_PERSON_IDS_KEY });
       }
       if (change.kind === 'unfollow') queryClient.setQueryData(followKey, null);
       if (change.kind === 'roles' || change.kind === 'restore') {

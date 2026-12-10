@@ -340,13 +340,28 @@ describe('FollowPersonButton for a signed-in viewer', () => {
   it('flips to «Стежиш» at once even before the followed ids load', async () => {
     jest.mocked(peopleApi.getFollowedIds).mockReturnValue(new Promise(() => {}));
     jest.mocked(peopleApi.follow).mockReturnValue(new Promise(() => {}));
-    renderButton();
+    const { queryClient } = renderButton();
 
     fireEvent.click(screen.getByRole('button', { name: uk.followPerson.follow }));
 
     expect(
       await screen.findByRole('button', { name: uk.followPerson.following }),
     ).toBeInTheDocument();
+    expect(queryClient.getQueryData(['my-people', 'ids'])).toBeUndefined();
+    expect(peopleApi.getFollowedIds).toHaveBeenCalledTimes(2);
+  });
+
+  it('adds the person to followed ids that are already loaded', async () => {
+    jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([287]);
+    jest.mocked(peopleApi.follow).mockReturnValue(new Promise(() => {}));
+    const { queryClient } = renderButton();
+    await waitFor(() => expect(queryClient.getQueryData(['my-people', 'ids'])).toEqual([287]));
+
+    fireEvent.click(screen.getByRole('button', { name: uk.followPerson.follow }));
+
+    await waitFor(() =>
+      expect(queryClient.getQueryData(['my-people', 'ids'])).toEqual([287, 137427]),
+    );
   });
 
   it('forgets the guessed ids when following fails before they loaded', async () => {

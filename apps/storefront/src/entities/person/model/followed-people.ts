@@ -4,7 +4,7 @@ import { useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
 import { peopleApi, type PersonFollow } from '@/shared/api';
-import { usePendingFollowChange } from './follow-changes';
+import { usePendingFollowChange, type FollowChangeKind } from './follow-changes';
 import { FOLLOWED_PERSON_IDS_KEY, personFollowKey } from './followed-people-keys';
 import { useIsPeopleCacheOf } from './people-owner';
 
@@ -16,8 +16,14 @@ function useCanReadPeople(): boolean {
   return isAuthenticated && isOwnCache;
 }
 
+function isFollowingAfter(change: FollowChangeKind | null): boolean | null {
+  if (change === 'follow' || change === 'restore') return true;
+  return change === 'unfollow' ? false : null;
+}
+
 export function useIsFollowingPerson(tmdbId: number): boolean {
   const canRead = useCanReadPeople();
+  const pendingChange = usePendingFollowChange(tmdbId);
   const isFollowed = useCallback((ids: readonly number[]) => ids.includes(tmdbId), [tmdbId]);
   const { data } = useQuery({
     queryKey: FOLLOWED_PERSON_IDS_KEY,
@@ -26,7 +32,7 @@ export function useIsFollowingPerson(tmdbId: number): boolean {
     staleTime: FOLLOWS_STALE_MS,
     select: isFollowed,
   });
-  return canRead && (data ?? false);
+  return canRead && (isFollowingAfter(pendingChange) ?? data ?? false);
 }
 
 type PersonFollowState =
