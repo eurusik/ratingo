@@ -159,6 +159,10 @@
       "description": "External ratings under a small daily quota; drains slowly all day by design, so a long backlog is normal."
     },
     {
+      "name": "title-credits",
+      "description": "Full cast and crew of a title from TMDB, without the ratings providers. Holds the one-time backfill of the catalog and titles opened without full credits; drains at two titles a second, so a long backlog after a deploy is normal."
+    },
+    {
       "name": "catalog-policy-queue",
       "description": "Decides which titles are eligible for the public catalog."
     },

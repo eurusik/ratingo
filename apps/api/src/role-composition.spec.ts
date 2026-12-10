@@ -88,6 +88,7 @@ const WORKER_PROVIDERS = [
   'SyncWorker',
   'BackfillWorker',
   'RatingsBackfillWorker',
+  'TitleCreditsWorker',
   'CatalogPolicyWorker',
   'StatsWorker',
   'IngestionSchedulerService',
@@ -99,6 +100,7 @@ const WORKER_PROVIDERS = [
   'MonitoringSchedulerService',
   'KeyHealthGaugesObserver',
   'PersonStubBackfillStarter',
+  'TitleCreditsBackfillStarter',
 ];
 
 const EVERY_ROLE_PROVIDERS = [

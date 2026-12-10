@@ -17,6 +17,7 @@ import {
   BACKFILL_QUEUE,
   INGESTION_QUEUE,
   RATINGS_BACKFILL_QUEUE,
+  TITLE_CREDITS_QUEUE,
 } from '../modules/ingestion/public';
 import { MONITORING_QUEUE } from '../modules/monitoring/public';
 import { STATS_QUEUE } from '../modules/stats/public';
@@ -49,6 +50,7 @@ export class QueueMetricsService implements OnModuleInit, OnModuleDestroy {
     @InjectQueue(INGESTION_QUEUE) ingestion: Queue,
     @InjectQueue(BACKFILL_QUEUE) backfill: Queue,
     @InjectQueue(RATINGS_BACKFILL_QUEUE) ratingsBackfill: Queue,
+    @InjectQueue(TITLE_CREDITS_QUEUE) titleCredits: Queue,
     @InjectQueue(CATALOG_POLICY_QUEUE) catalogPolicy: Queue,
     @InjectQueue(STATS_QUEUE) stats: Queue,
     @InjectQueue(MONITORING_QUEUE) monitoring: Queue,
@@ -58,6 +60,7 @@ export class QueueMetricsService implements OnModuleInit, OnModuleDestroy {
       ingestion,
       backfill,
       ratingsBackfill,
+      titleCredits,
       catalogPolicy,
       stats,
       monitoring,

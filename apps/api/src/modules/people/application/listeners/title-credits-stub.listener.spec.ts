@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 
-import { MediaSyncedEvent } from '@/modules/ingestion/public';
+import { MediaSyncedEvent, TitleCreditsRefreshedEvent } from '@/modules/ingestion/public';
 
 import { TitleCreditsStubListener } from './title-credits-stub.listener';
 
@@ -15,6 +15,16 @@ describe('TitleCreditsStubListener', () => {
     );
 
     expect(stubs.upsertFromTitle).toHaveBeenCalledWith('media-1');
+  });
+
+  it('upserts stubs for a title whose credits alone were refreshed', async () => {
+    const stubs = { upsertFromTitle: jest.fn().mockResolvedValue(undefined) };
+
+    await new TitleCreditsStubListener(stubs as never).handleCreditsRefreshed(
+      new TitleCreditsRefreshedEvent('media-2'),
+    );
+
+    expect(stubs.upsertFromTitle).toHaveBeenCalledWith('media-2');
   });
 
   it('logs and swallows a failure so the title sync is not affected', async () => {
