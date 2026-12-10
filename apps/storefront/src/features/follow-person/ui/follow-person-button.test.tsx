@@ -78,7 +78,12 @@ function renderButtons(count: number) {
       </I18nProvider>
     </QueryClientProvider>
   );
-  const view = render(
+  const view = render(buttons(count), { wrapper });
+  return { ...view, queryClient };
+}
+
+function buttons(count: number) {
+  return (
     <>
       {Array.from({ length: count }, (_, index) => (
         <FollowPersonButton
@@ -88,10 +93,8 @@ function renderButtons(count: number) {
           defaultGroup="directing"
         />
       ))}
-    </>,
-    { wrapper },
+    </>
   );
-  return { ...view, queryClient };
 }
 
 function renderButton() {
@@ -391,6 +394,22 @@ describe('FollowPersonButton for a signed-in viewer', () => {
     await act(async () => resolveSecondUser([]));
     expect(screen.getByRole('button', { name: uk.followPerson.follow })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: uk.followPerson.following })).toBeNull();
+  });
+
+  it('opens another button for the person when the one that followed is gone', async () => {
+    const { rerender } = renderButtons(2);
+    await waitFor(() => expect(peopleApi.getFollowedIds).toHaveBeenCalled());
+    const [first, second] = screen.getAllByRole('button', { name: uk.followPerson.follow });
+    fireEvent.click(second);
+    await waitFor(() => expect(toast).toHaveBeenCalled());
+    rerender(buttons(1));
+
+    const [, options] = jest.mocked(toast).mock.calls[0];
+    act(() => options?.actionProps?.onPress?.({} as never));
+
+    await screen.findByRole('dialog', { name: 'Дені Вільнев' });
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(first).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('goes back to «Стежити» when following fails', async () => {
