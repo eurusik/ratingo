@@ -1,6 +1,4 @@
-import { type FullCredits } from '@/modules/shared/contracts';
-
-import { type TitleCreditsRefreshTarget } from './repositories/title-credits-refresh.repository.interface';
+import { type FullCredits, type TitleCreditsRefreshTarget } from '@/modules/shared/contracts';
 
 export const TITLE_CREDITS_REFRESH_OUTCOME = {
   STORED: 'stored',

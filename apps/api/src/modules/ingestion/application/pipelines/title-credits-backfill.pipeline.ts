@@ -1,13 +1,11 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
+import { type ITitleCreditsRefreshStore, MEDIA_CREDITS_REPOSITORY } from '@/modules/catalog/public';
 import {
   type ITitleCreditsJobQueuePort,
   TITLE_CREDITS_JOB_QUEUE_PORT,
 } from '@/modules/ingestion/domain/ports/title-credits-job-queue.port';
-import {
-  type ITitleCreditsRefreshRepository,
-  TITLE_CREDITS_REFRESH_REPOSITORY,
-} from '@/modules/ingestion/domain/repositories/title-credits-refresh.repository.interface';
+import { TMDB_BACKFILL_RUN_CAP } from '@/modules/ingestion/ingestion.constants';
 
 export interface TitleCreditsBackfillResult {
   titlesQueued: number;
@@ -18,14 +16,14 @@ export class TitleCreditsBackfillPipeline {
   private readonly logger = new Logger(TitleCreditsBackfillPipeline.name);
 
   constructor(
-    @Inject(TITLE_CREDITS_REFRESH_REPOSITORY)
-    private readonly titles: ITitleCreditsRefreshRepository,
+    @Inject(MEDIA_CREDITS_REPOSITORY)
+    private readonly titleCredits: ITitleCreditsRefreshStore,
     @Inject(TITLE_CREDITS_JOB_QUEUE_PORT)
     private readonly jobs: ITitleCreditsJobQueuePort,
   ) {}
 
   async dispatch(): Promise<TitleCreditsBackfillResult> {
-    const mediaItemIds = await this.titles.findTitlesWithoutCredits();
+    const mediaItemIds = await this.titleCredits.findTitlesWithoutCredits(TMDB_BACKFILL_RUN_CAP);
     await this.jobs.enqueueBackfillRefreshes(mediaItemIds);
     this.logger.log({
       message: 'ingestion.title_credits_backfill.queued',

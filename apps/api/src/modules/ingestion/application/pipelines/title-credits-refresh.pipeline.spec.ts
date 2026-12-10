@@ -1,7 +1,6 @@
 import { MediaType } from '@/common/enums/media-type.enum';
 import { TitleCreditsRefreshedEvent } from '@/modules/ingestion/domain/events/title-credits-refreshed.event';
-import { type TitleCreditsRefreshTarget } from '@/modules/ingestion/domain/repositories/title-credits-refresh.repository.interface';
-import { type FullCredits } from '@/modules/shared/contracts';
+import { type FullCredits, type TitleCreditsRefreshTarget } from '@/modules/shared/contracts';
 
 import { TitleCreditsRefreshPipeline } from './title-credits-refresh.pipeline';
 
@@ -28,17 +27,18 @@ const credits: FullCredits = {
 };
 
 function build(found: TitleCreditsRefreshTarget | null, fetched: FullCredits | null = credits) {
-  const titles = { findTarget: jest.fn().mockResolvedValue(found) };
-  const mediaCredits = { store: jest.fn().mockResolvedValue(undefined) };
+  const mediaCredits = {
+    findRefreshTarget: jest.fn().mockResolvedValue(found),
+    store: jest.fn().mockResolvedValue(undefined),
+  };
   const tmdb = { getFullCredits: jest.fn().mockResolvedValue(fetched) };
   const events = { emitAsync: jest.fn().mockResolvedValue([]) };
   const pipeline = new TitleCreditsRefreshPipeline(
-    titles as never,
     mediaCredits as never,
     tmdb as never,
     events as never,
   );
-  return { pipeline, titles, mediaCredits, tmdb, events };
+  return { pipeline, mediaCredits, tmdb, events };
 }
 
 describe('TitleCreditsRefreshPipeline', () => {

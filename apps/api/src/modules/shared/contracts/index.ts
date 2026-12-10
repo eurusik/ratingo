@@ -30,6 +30,7 @@ export {
 
 export { ContentClassValues, type ContentClass } from './content-class';
 export { MEDIA_CREDIT_KIND, type MediaCreditKind } from './media-credit-kind';
+export type { TitleCreditsRefreshTarget } from './title-credits-refresh';
 
 export type {
   NormalizedMedia,

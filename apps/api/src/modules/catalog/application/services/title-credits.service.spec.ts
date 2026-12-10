@@ -13,6 +13,8 @@ function service(record: TitleCreditsRecord | null) {
     findBySlug: jest.fn().mockResolvedValue(record),
     replace: jest.fn(),
     store: jest.fn(),
+    findRefreshTarget: jest.fn(),
+    findTitlesWithoutCredits: jest.fn(),
   };
   return { repository, titleCredits: new TitleCreditsService(repository) };
 }

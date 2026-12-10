@@ -1,7 +1,7 @@
 import { TitleCreditsBackfillPipeline } from './title-credits-backfill.pipeline';
 
 describe('TitleCreditsBackfillPipeline', () => {
-  it('queues every title without credits in the order the repository gives', async () => {
+  it('queues up to the run cap of titles without credits, in the order the repository gives', async () => {
     const titles = { findTitlesWithoutCredits: jest.fn().mockResolvedValue(['m-2', 'm-1']) };
     const jobs = { enqueueBackfillRefreshes: jest.fn().mockResolvedValue(undefined) };
 
@@ -10,6 +10,7 @@ describe('TitleCreditsBackfillPipeline', () => {
       jobs as never,
     ).dispatch();
 
+    expect(titles.findTitlesWithoutCredits).toHaveBeenCalledWith(20_000);
     expect(jobs.enqueueBackfillRefreshes).toHaveBeenCalledWith(['m-2', 'm-1']);
     expect(result).toEqual({ titlesQueued: 2 });
   });

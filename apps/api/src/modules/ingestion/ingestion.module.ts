@@ -66,7 +66,6 @@ import { EPISODE_DETAILS_BACKFILL_REPOSITORY } from './domain/repositories/episo
 import { IMDB_BACKFILL_REPOSITORY } from './domain/repositories/imdb-backfill.repository.interface';
 import { ROTTEN_TOMATOES_BACKFILL_REPOSITORY } from './domain/repositories/rotten-tomatoes-backfill.repository.interface';
 import { SNAPSHOTS_REPOSITORY } from './domain/repositories/snapshots.repository.interface';
-import { TITLE_CREDITS_REFRESH_REPOSITORY } from './domain/repositories/title-credits-refresh.repository.interface';
 import { TRACKED_SHOW_REPOSITORY } from './domain/repositories/tracked-show.repository.interface';
 import { UPCOMING_MOVIES_REPOSITORY } from './domain/repositories/upcoming-movies.repository.interface';
 import { BullMqIngestionJobStatusAdapter } from './infrastructure/adapters/job-status/bullmq-ingestion-job-status.adapter';
@@ -82,7 +81,6 @@ import { EpisodeDetailsBackfillRepository } from './infrastructure/repositories/
 import { ImdbBackfillRepository } from './infrastructure/repositories/imdb-backfill.repository';
 import { RottenTomatoesBackfillRepository } from './infrastructure/repositories/rotten-tomatoes-backfill.repository';
 import { SnapshotsRepository } from './infrastructure/repositories/snapshots.repository';
-import { TitleCreditsRefreshRepository } from './infrastructure/repositories/title-credits-refresh.repository';
 import { TrackedShowRepository } from './infrastructure/repositories/tracked-show.repository';
 import { UpcomingMoviesRepository } from './infrastructure/repositories/upcoming-movies.repository';
 import {
@@ -173,10 +171,6 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
     {
       provide: TRACKED_SHOW_REPOSITORY,
       useClass: TrackedShowRepository,
-    },
-    {
-      provide: TITLE_CREDITS_REFRESH_REPOSITORY,
-      useClass: TitleCreditsRefreshRepository,
     },
     {
       provide: TITLE_CREDITS_JOB_QUEUE_PORT,

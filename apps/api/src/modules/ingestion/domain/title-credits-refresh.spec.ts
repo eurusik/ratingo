@@ -1,9 +1,12 @@
 import fc from 'fast-check';
 
 import { MediaType } from '@/common/enums/media-type.enum';
-import { type FullCastCredit, type FullCrewCredit } from '@/modules/shared/contracts';
+import {
+  type FullCastCredit,
+  type FullCrewCredit,
+  type TitleCreditsRefreshTarget,
+} from '@/modules/shared/contracts';
 
-import { type TitleCreditsRefreshTarget } from './repositories/title-credits-refresh.repository.interface';
 import {
   decideFetchedCredits,
   planTitleCreditsRefresh,

@@ -1,4 +1,10 @@
+import { type SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
+import { drizzle } from 'drizzle-orm/postgres-js';
+
 import { MediaType } from '@/common/enums/media-type.enum';
+import { DatabaseException } from '@/common/exceptions/database.exception';
+import * as schema from '@/database/schema';
 import { type FullCastCredit, type FullCrewCredit } from '@/modules/shared/contracts';
 
 import { createDrizzleThenable } from '../__test__/drizzle-mock.utils';
@@ -253,6 +259,75 @@ describe('DrizzleMediaCreditsRepository', () => {
 
       expect(tx.select).toHaveBeenCalledTimes(1);
       expect(tx.insert).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('credits refresh queries', () => {
+    const storedCredits =
+      'select 1 from "media_item_credits" where "media_item_credits"."media_item_id" = "media_items"."id"';
+    const dialect = new PgDialect();
+    const queryBuilder = drizzle.mock({ schema });
+
+    function recordingDb(rows: unknown[] | Error) {
+      const result = rows instanceof Error ? Promise.reject(rows) : Promise.resolve(rows);
+      result.catch(() => undefined);
+      const chain = {
+        from: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        orderBy: jest.fn().mockReturnThis(),
+        limit: jest.fn().mockReturnValue(result),
+      };
+      const select = jest.fn((fields: Record<string, SQL>) =>
+        'one' in fields ? queryBuilder.select(fields) : chain,
+      );
+      const render = (fragment: unknown) => dialect.sqlToQuery(fragment as SQL);
+      return {
+        db: { select },
+        chain,
+        where: () => render(chain.where.mock.calls[0][0]),
+        selected: (field: string) => render(select.mock.calls.at(-1)![0][field]).sql,
+        order: () => chain.orderBy.mock.calls[0].map((part: unknown) => render(part).sql),
+      };
+    }
+
+    it('finds a ready title with whether it has stored credits', async () => {
+      const target = {
+        mediaItemId: 'media-1',
+        tmdbId: 550,
+        type: MediaType.MOVIE,
+        fullCreditsStored: false,
+      };
+      const { db, where, selected } = recordingDb([target]);
+
+      await expect(repository(db).findRefreshTarget('media-1')).resolves.toEqual(target);
+      expect(selected('fullCreditsStored')).toBe(`exists ((${storedCredits}))`);
+      const { sql, params } = where();
+      expect(sql).toContain('"media_items"."ingestion_status" = $');
+      expect(sql).toContain('"media_items"."deleted_at" is null');
+      expect(params).toEqual(expect.arrayContaining(['media-1', 'ready']));
+    });
+
+    it('gives null for a title that is not ready or was deleted', async () => {
+      await expect(repository(recordingDb([]).db).findRefreshTarget('media-1')).resolves.toBeNull();
+    });
+
+    it('lists up to the limit of ready titles without credits, trending then popular first', async () => {
+      const { db, chain, where, order } = recordingDb([{ id: 'm-2' }, { id: 'm-1' }]);
+
+      await expect(repository(db).findTitlesWithoutCredits(20)).resolves.toEqual(['m-2', 'm-1']);
+      expect(where().sql).toContain(`not exists (${storedCredits})`);
+      expect(order()).toEqual([
+        '"media_items"."trending_rank" asc nulls last',
+        '"media_items"."popularity" desc nulls last',
+        '"media_items"."id" asc',
+      ]);
+      expect(chain.limit).toHaveBeenCalledWith(20);
+    });
+
+    it('wraps database failures in DatabaseException', async () => {
+      await expect(
+        repository(recordingDb(new Error('connection lost')).db).findTitlesWithoutCredits(20),
+      ).rejects.toBeInstanceOf(DatabaseException);
     });
   });
 });
