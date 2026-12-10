@@ -24,6 +24,14 @@ import {
   type FilmographyFilters,
 } from '../model/use-filmography';
 import { CreditPosterTile } from './credit-poster-tile';
+import {
+  FILMOGRAPHY_BODY,
+  FILMOGRAPHY_CHIPS_AREA,
+  FILMOGRAPHY_HEAD,
+  FILMOGRAPHY_HEADER_AREA,
+  FILMOGRAPHY_MENUS_AREA,
+  FILMOGRAPHY_SECTION,
+} from './filmography-layout';
 
 const SECTION_ID = 'person-filmography';
 const HIGH_PRIORITY_TILES = 3;
@@ -58,7 +66,7 @@ function FilmographyMenus({ filters, hasTypeChoice, onChange }: FilmographyMenus
   const labels = dict.personPage;
 
   return (
-    <div className="flex items-center justify-between px-2 [grid-area:menus] md:justify-end md:gap-1 md:px-0">
+    <div className={FILMOGRAPHY_MENUS_AREA}>
       {hasTypeChoice ? (
         <GhostSelectMenu
           label={labels.type.label}
@@ -120,10 +128,10 @@ export function FilmographySection({
     <section
       aria-labelledby={SECTION_ID}
       aria-busy={query.isFetching}
-      className="flex flex-col gap-2 md:gap-3"
+      className={FILMOGRAPHY_SECTION}
     >
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-2 [grid-template-areas:'header'_'chips'_'menus'] md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-3 md:[grid-template-areas:'header_menus'_'chips_chips']">
-        <div className="[grid-area:header]">
+      <div className={FILMOGRAPHY_HEAD}>
+        <div className={FILMOGRAPHY_HEADER_AREA}>
           <SectionHeader
             id={SECTION_ID}
             title={dict.personPage.filmography}
@@ -131,7 +139,7 @@ export function FilmographySection({
           />
         </div>
         {groups.length > 1 ? (
-          <div className="px-4 [grid-area:chips] md:px-0">
+          <div className={FILMOGRAPHY_CHIPS_AREA}>
             <SegmentedFilter
               label={dict.personPage.role}
               options={groups.map((group) => ({
@@ -152,7 +160,7 @@ export function FilmographySection({
           onChange={changeFilters}
         />
       </div>
-      <div className="flex flex-col gap-6 px-4 pt-1 md:px-0 md:pt-2">
+      <div className={FILMOGRAPHY_BODY}>
         {query.isError && !query.isFetchNextPageError ? (
           <SectionError
             title={dict.personPage.filterFailed}

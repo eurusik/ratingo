@@ -4,12 +4,13 @@ import { Languages } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
 import { ClampedText } from '@/shared/ui';
 import type { PersonBio as Bio } from '../model/person-identity';
+import { PERSON_BIO_BLOCK } from './person-hero-layout';
 
 export function PersonBio({ bio }: { bio: Bio }) {
   const { dict } = useTranslation();
 
   return (
-    <div className="flex flex-col gap-2 md:max-w-[62ch]">
+    <div className={PERSON_BIO_BLOCK}>
       {bio.foreignLanguage ? (
         <p className="flex items-center gap-1.5 text-[13px] text-muted">
           <Languages aria-hidden className="size-4 shrink-0" />
