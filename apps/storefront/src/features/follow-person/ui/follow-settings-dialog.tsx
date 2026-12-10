@@ -1,7 +1,9 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
+  FOLLOWED_PERSON_IDS_KEY,
   PersonAvatar,
   creditGroupHint,
   orderCreditGroups,
@@ -42,8 +44,14 @@ export function FollowSettingsDialog({
 }: FollowSettingsDialogProps) {
   const { dict, locale } = useTranslation();
   const copy = dict.followPerson;
+  const queryClient = useQueryClient();
   const followState = usePersonFollow(person.tmdbId, isOpen);
   const follow = followState.status === 'ready' ? followState.follow : null;
+  const isNotFollowing = followState.status === 'not-following';
+
+  useEffect(() => {
+    if (isNotFollowing) void queryClient.invalidateQueries({ queryKey: FOLLOWED_PERSON_IDS_KEY });
+  }, [isNotFollowing, queryClient]);
   const { unfollow, setNotifyGroups } = usePersonFollows();
   const orderedGroups = useMemo(
     () => orderCreditGroups(groups, defaultGroup),

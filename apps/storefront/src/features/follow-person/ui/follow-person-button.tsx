@@ -29,15 +29,18 @@ export function FollowPersonButton({
   const { follow } = usePersonFollows();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [isSettingsOpen, setSettingsOpen] = useState(false);
+  const [hasOpenedSettings, setHasOpenedSettings] = useState(false);
   if (isSettingsOpen && !isFollowing) setSettingsOpen(false);
+  if (isSettingsOpen && !hasOpenedSettings) setHasOpenedSettings(true);
   const openSettings = useCallback(() => {
     buttonRef.current?.focus({ preventScroll: true });
     setSettingsOpen(true);
   }, []);
 
-  useEffect(() => {
-    if (isFollowing) return registerSettingsOpener(person.tmdbId, openSettings);
-  }, [isFollowing, person.tmdbId, openSettings]);
+  useEffect(
+    () => (isFollowing ? registerSettingsOpener(person.tmdbId, openSettings) : undefined),
+    [isFollowing, person.tmdbId, openSettings],
+  );
   const Icon = isFollowing ? Check : Plus;
 
   return (
@@ -55,13 +58,15 @@ export function FollowPersonButton({
         </span>
         {isFollowing ? <ChevronDown aria-hidden className="size-4 shrink-0 text-muted" /> : null}
       </Button>
-      <FollowSettingsDialog
-        person={person}
-        groups={groups}
-        defaultGroup={defaultGroup}
-        isOpen={isSettingsOpen}
-        onOpenChange={setSettingsOpen}
-      />
+      {hasOpenedSettings ? (
+        <FollowSettingsDialog
+          person={person}
+          groups={groups}
+          defaultGroup={defaultGroup}
+          isOpen={isSettingsOpen}
+          onOpenChange={setSettingsOpen}
+        />
+      ) : null}
     </>
   );
 }

@@ -14,7 +14,7 @@ describe('SettingSwitch', () => {
     expect(screen.getByRole('switch', { name: 'Стежити' })).toHaveAccessibleDescription('Підказка');
   });
 
-  it('tells assistive tech why a switch is locked without showing it', () => {
+  it('shows and announces why a switch is locked', () => {
     render(
       <SettingSwitch
         label="Режисура"
@@ -28,9 +28,9 @@ describe('SettingSwitch', () => {
     const roleSwitch = screen.getByRole('switch', { name: 'Режисура' });
 
     expect(roleSwitch).toHaveAccessibleDescription('25 робіт Хоча б одна роль має лишитися');
-    expect(screen.getByText('Хоча б одна роль має лишитися', { exact: false })).toHaveClass(
-      'sr-only',
-    );
+    const reason = screen.getByText('Хоча б одна роль має лишитися');
+    expect(reason).toBeVisible();
+    expect(reason.closest('[aria-hidden="true"]')).toBeNull();
   });
 
   it('keeps the reason out while the switch can be used', () => {
@@ -47,5 +47,6 @@ describe('SettingSwitch', () => {
     expect(screen.getByRole('switch', { name: 'Режисура' })).toHaveAccessibleDescription(
       '25 робіт',
     );
+    expect(screen.queryByText('Хоча б одна роль має лишитися')).toBeNull();
   });
 });
