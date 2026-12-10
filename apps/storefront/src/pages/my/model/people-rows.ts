@@ -1,18 +1,7 @@
 import { formatReleaseBadge, type ReleaseNote } from '@/entities/media';
-import type { CreditGroup, FollowedPerson, FollowedUpcomingTitle, MediaType } from '@/shared/api';
+import type { FollowedPerson, FollowedUpcomingTitle, MediaType } from '@/shared/api';
 import { personRoute } from '@/shared/config';
 import { interpolate, type Dictionary, type Locale } from '@/shared/i18n';
-
-type GroupProgress = FollowedPerson['progress'];
-
-export type FollowedPersonWithMainGroup = FollowedPerson & {
-  mainGroup?: CreditGroup | null;
-  mainGroupProgress?: GroupProgress | null;
-};
-
-export type UpcomingTitleWithMedia = FollowedUpcomingTitle & {
-  media?: { id: string; slug: string } | null;
-};
 
 export interface PersonRow {
   key: number;
@@ -46,7 +35,7 @@ function nextLine(
   });
 }
 
-function progressLine(person: FollowedPersonWithMainGroup, dict: Dictionary) {
+function progressLine(person: FollowedPerson, dict: Dictionary) {
   const { mainGroup, mainGroupProgress } = person;
   if (mainGroup && mainGroupProgress) {
     const { seen, total } = mainGroupProgress;
@@ -57,11 +46,7 @@ function progressLine(person: FollowedPersonWithMainGroup, dict: Dictionary) {
   return { seen, total, text: interpolate(dict.myPeople.seen, { seen, total }) };
 }
 
-export function toPersonRow(
-  person: FollowedPersonWithMainGroup,
-  dict: Dictionary,
-  locale: Locale,
-): PersonRow {
+export function toPersonRow(person: FollowedPerson, dict: Dictionary, locale: Locale): PersonRow {
   const { seen, total, text } = progressLine(person, dict);
   return {
     key: person.tmdbId,
@@ -74,14 +59,14 @@ export function toPersonRow(
   };
 }
 
-export function toUpcomingTile(title: UpcomingTitleWithMedia): UpcomingTile {
+export function toUpcomingTile(title: FollowedUpcomingTitle): UpcomingTile {
   const names = title.people.map((person) => person.name).join(', ');
-  const catalog = title.media ?? null;
+  const { media } = title;
   return {
     key: `${title.mediaType}:${title.tmdbId}`,
-    media: { title: title.title, type: title.mediaType, slug: catalog?.slug ?? title.slug },
-    saveMedia: catalog
-      ? { mediaItemId: catalog.id, title: title.title, type: title.mediaType, slug: catalog.slug }
+    media: { title: title.title, type: title.mediaType, slug: media?.slug ?? null },
+    saveMedia: media
+      ? { mediaItemId: media.id, title: title.title, type: title.mediaType, slug: media.slug }
       : undefined,
     posterUrl: title.poster?.small,
     date: title.releaseDate ?? undefined,

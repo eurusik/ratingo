@@ -4,6 +4,7 @@ import { useRef } from 'react';
 import { ReleaseTile } from '@/entities/media';
 import { PersonAvatar } from '@/entities/person';
 import { SaveButton } from '@/features/save-to-library';
+import type { FollowedUpcomingTitle } from '@/shared/api';
 import { BROWSE_ROUTE } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
 import { useRevealedRows } from '@/shared/lib';
@@ -18,18 +19,13 @@ import {
   ShowMore,
 } from '@/shared/ui';
 import { useFollowedPeople, useFollowedUpcoming } from '../model/people-queries';
-import {
-  toPersonRow,
-  toUpcomingTile,
-  type PersonRow,
-  type UpcomingTitleWithMedia,
-} from '../model/people-rows';
+import { toPersonRow, toUpcomingTile, type PersonRow } from '../model/people-rows';
 import { EmptyList, LibraryListSkeleton, ListFailure } from './list-states';
 
 const UPCOMING_HEADING_ID = 'my-people-upcoming';
 const FOLLOWING_HEADING_ID = 'my-people-following';
 
-function UpcomingRail({ titles }: { titles: UpcomingTitleWithMedia[] }) {
+function UpcomingRail({ titles }: { titles: FollowedUpcomingTitle[] }) {
   const { dict } = useTranslation();
   const scroller = useRef<HTMLDivElement>(null);
 

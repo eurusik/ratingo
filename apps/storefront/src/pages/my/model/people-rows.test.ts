@@ -1,10 +1,6 @@
+import type { FollowedPerson, FollowedUpcomingTitle } from '@/shared/api';
 import { getDictionary } from '@/shared/i18n';
-import {
-  toPersonRow,
-  toUpcomingTile,
-  type FollowedPersonWithMainGroup,
-  type UpcomingTitleWithMedia,
-} from './people-rows';
+import { toPersonRow, toUpcomingTile } from './people-rows';
 
 const uk = getDictionary('uk');
 
@@ -16,7 +12,7 @@ const IMAGE = {
   original: 'https://image.tmdb.org/t/p/original/v.jpg',
 };
 
-function person(overrides: Partial<FollowedPersonWithMainGroup> = {}): FollowedPersonWithMainGroup {
+function person(overrides: Partial<FollowedPerson> = {}): FollowedPerson {
   return {
     tmdbId: 137427,
     name: 'Дені Вільнев',
@@ -32,14 +28,13 @@ function person(overrides: Partial<FollowedPersonWithMainGroup> = {}): FollowedP
   };
 }
 
-function upcoming(overrides: Partial<UpcomingTitleWithMedia> = {}): UpcomingTitleWithMedia {
+function upcoming(overrides: Partial<FollowedUpcomingTitle> = {}): FollowedUpcomingTitle {
   return {
     mediaType: 'movie',
     tmdbId: 1170608,
     title: 'Дюна: Частина третя',
     poster: IMAGE,
     releaseDate: '2026-12-15',
-    slug: 'dune-part-three',
     media: { id: 'media-dune-3', slug: 'dune-part-three' },
     people: [
       {
@@ -83,7 +78,7 @@ describe('toPersonRow', () => {
       title: 'Дюна: Частина третя',
       poster: null,
       releaseDate: '2026-12-15',
-      slug: null,
+      media: null,
     };
 
     expect(toPersonRow(person({ nextUpcoming: next }), uk, 'uk').next).toBe(
@@ -137,7 +132,7 @@ describe('toUpcomingTile', () => {
   });
 
   it('keeps a title that is not in the catalog unlinked and unsavable', () => {
-    const tile = toUpcomingTile(upcoming({ slug: null, media: null }));
+    const tile = toUpcomingTile(upcoming({ media: null }));
 
     expect(tile.media.slug).toBeNull();
     expect(tile.saveMedia).toBeUndefined();

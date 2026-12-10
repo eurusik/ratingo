@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
 import { render, screen, within } from '@testing-library/react';
-import type { FollowedPerson } from '@/shared/api';
+import type { FollowedPerson, FollowedUpcomingTitle } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { useFollowedPeople, useFollowedUpcoming } from '../model/people-queries';
-import type { UpcomingTitleWithMedia } from '../model/people-rows';
 import { PeopleList } from './people-list';
 
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
@@ -37,9 +36,11 @@ const VILLENEUVE: FollowedPerson = {
     title: 'Дюна: Частина третя',
     poster: null,
     releaseDate: '2026-12-15',
-    slug: 'dune-part-three',
+    media: { id: 'media-dune-3', slug: 'dune-part-three' },
   },
   progress: { seen: 7, total: 25, inCatalog: 20 },
+  mainGroup: null,
+  mainGroupProgress: null,
 };
 
 const GERWIG: FollowedPerson = {
@@ -51,13 +52,12 @@ const GERWIG: FollowedPerson = {
   progress: { seen: 4, total: 6, inCatalog: 6 },
 };
 
-const DUNE: UpcomingTitleWithMedia = {
+const DUNE: FollowedUpcomingTitle = {
   mediaType: 'movie',
   tmdbId: 1170608,
   title: 'Дюна: Частина третя',
   poster: null,
   releaseDate: '2026-12-15',
-  slug: 'dune-part-three',
   media: { id: 'media-dune-3', slug: 'dune-part-three' },
   people: [
     {
@@ -89,7 +89,7 @@ function givenPeople(query: Partial<PeopleQuery>) {
   } as PeopleQuery);
 }
 
-function givenUpcoming(data: UpcomingTitleWithMedia[] | undefined, isPending = false) {
+function givenUpcoming(data: FollowedUpcomingTitle[] | undefined, isPending = false) {
   jest.mocked(useFollowedUpcoming).mockReturnValue({ data, isPending } as UpcomingQuery);
 }
 
@@ -113,7 +113,7 @@ describe('PeopleList', () => {
 
   it('shows the coming titles of followed people with their names', () => {
     givenPeople({ data: [VILLENEUVE] });
-    givenUpcoming([DUNE, { ...DUNE, tmdbId: 2, title: 'Без сторінки', slug: null, media: null }]);
+    givenUpcoming([DUNE, { ...DUNE, tmdbId: 2, title: 'Без сторінки', media: null }]);
 
     render(<PeopleList />, { wrapper: Wrapper });
 
