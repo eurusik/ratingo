@@ -53,6 +53,28 @@ describe('ScoreCalculatorService (property-based)', () => {
     expect(service.calculate({ ...base, imdbRating: 8, traktRating: 0 }).avgRating).toBeCloseTo(8);
   });
 
+  it('the quality score is null or above 0, never 0', () => {
+    const optionalRating = fc.option(fc.double({ min: 0, max: 10, noNaN: true }), { nil: null });
+    fc.assert(
+      fc.property(
+        optionalRating,
+        optionalRating,
+        optionalRating,
+        optionalRating,
+        (imdbRating, traktRating, metacriticRating, rottenTomatoesRating) => {
+          const { qualityScore } = service.calculate({
+            ...base,
+            imdbRating,
+            traktRating,
+            metacriticRating,
+            rottenTomatoesRating,
+          });
+          expect(qualityScore === null || qualityScore > 0).toBe(true);
+        },
+      ),
+    );
+  });
+
   it('freshness of a future release is never higher than a release today', () => {
     fc.assert(
       fc.property(fc.integer({ min: 1, max: 3650 }), (daysAhead) => {
