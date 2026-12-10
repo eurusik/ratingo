@@ -20,7 +20,11 @@ import { peopleApi, type NotifyGroups, type PersonFollow } from '@/shared/api';
 import { useSignedInAction } from '@/shared/auth';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { closeUndoToast, showUndoToast, track } from '@/shared/lib';
-import { openFollowSettings, type SettingsOpener } from './follow-settings-request';
+import {
+  hasSettingsOpener,
+  openFollowSettings,
+  type SettingsOpener,
+} from './follow-settings-request';
 
 export interface FollowablePerson {
   tmdbId: number;
@@ -36,7 +40,7 @@ type FollowChange =
 interface FollowMutation extends FollowChangeVariables {
   person: FollowablePerson;
   change: FollowChange;
-  openSettings?: SettingsOpener | null;
+  openSettings?: SettingsOpener;
 }
 
 interface Snapshot {
@@ -115,7 +119,7 @@ export function usePersonFollows() {
   );
 
   const showFollowed = useCallback(
-    (tmdbId: number, openSettings?: SettingsOpener | null) => {
+    (tmdbId: number, openSettings?: SettingsOpener) => {
       closeFollowedToast(tmdbId);
       const configure = {
         children: copy.configure,
@@ -123,11 +127,11 @@ export function usePersonFollows() {
         size: 'sm',
         onPress: () => {
           closeFollowedToast(tmdbId);
-          openFollowSettings(tmdbId, openSettings ?? undefined);
+          openFollowSettings(tmdbId, openSettings);
         },
       } as const;
       const toastId = toast(copy.followed, {
-        actionProps: openSettings === null ? undefined : configure,
+        actionProps: openSettings || hasSettingsOpener(tmdbId) ? configure : undefined,
         onClose: () => {
           if (followedToastIds.get(tmdbId) === toastId) followedToastIds.delete(tmdbId);
         },
@@ -202,7 +206,7 @@ export function usePersonFollows() {
   });
 
   const follow = useCallback(
-    (person: FollowablePerson, openSettings?: SettingsOpener | null) =>
+    (person: FollowablePerson, openSettings?: SettingsOpener) =>
       runSignedIn(() => mutate({ person, change: { kind: 'follow' }, openSettings }), {
         kind: 'follow',
         title: person.name,

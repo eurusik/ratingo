@@ -45,7 +45,7 @@ export function FollowPersonButton({
   );
   const Icon = isFollowing ? Check : Plus;
   const press = () => {
-    if (!isFollowing) follow(person, hasSettings ? openSettings : null);
+    if (!isFollowing) follow(person, hasSettings ? openSettings : undefined);
     else if (hasSettings) openSettings();
     else unfollow(person);
   };
