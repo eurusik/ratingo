@@ -153,15 +153,15 @@ Corrections:
 
 ## Plan
 
-| #   | Step                                                                     | Cloud                 | Self-host                 | Needs |
+| #     | Step                                                                     | Cloud                 | Self-host                 | Needs |
 | --- | ------------------------------------------------------------------------ | --------------------- | ------------------------- | ----- |
-| 0   | Instance profile, constants read from it, `/meta/instance`               | unchanged             | region and language set at setup | none  |
-| 1   | Store all profile regions, drop the US fallback                          | UA and diaspora       | home and extra regions    | 0     |
-| 2   | Offers per source, `watch_offer_tracks`, replace scoped to source        | none                  | none                      | none  |
-| 3   | Watch API, title block, hero line, client override                       | yes                   | yes, TMDB data only       | 1, 2  |
-| 4   | `WatchSource`, matching, `ua` pack: Kyivstar, then Sweet.tv              | yes                   | opt-in                    | 2     |
-| 5   | Availability state, `notify-availability`, `on_streaming`, `language_available` | yes            | yes                       | 2     |
-| 6   | Sitemap index, watch subpages, `llms.txt`                                | yes                   | off                       | 3     |
+| 0 (#649) | Instance profile, constants read from it, `/meta/instance`               | unchanged             | region and language set at setup | none  |
+| 1 (#650) | Store all profile regions, drop the US fallback                          | UA and diaspora       | home and extra regions    | 0     |
+| 2 (#651) | Offers per source, `watch_offer_tracks`, replace scoped to source        | none                  | none                      | none  |
+| 3 (#652) | Watch API, title block, hero line, client override                       | yes                   | yes, TMDB data only       | 1, 2  |
+| 4 (#653) | `WatchSource`, matching, `ua` pack: Kyivstar, then Sweet.tv              | yes                   | opt-in                    | 2     |
+| 5 (#654) | Availability state, `notify-availability`, `on_streaming`, `language_available` | yes            | yes                       | 2     |
+| 6 (#655) | Sitemap index, watch subpages, `llms.txt`                                | yes                   | off                       | 3     |
 
 ## Consequences
 
