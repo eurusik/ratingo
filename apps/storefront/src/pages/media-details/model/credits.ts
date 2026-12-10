@@ -55,6 +55,15 @@ function namesWithJob(crew: CrewMember[], jobs: Set<string>): CreditName[] {
   return [...people.values()].slice(0, CREW_NAMES_LIMIT);
 }
 
+function warnAboutUnlinkedPeople(credits: Credits): void {
+  const people = [credits.cast, credits.directors, credits.writers, credits.creators].flat();
+  const personIds = [...new Set(people.filter((person) => !person.href).map(({ id }) => id))];
+  if (personIds.length === 0) return;
+  console.warn('Credits show people without a person page: their ids are not tmdb:<id>', {
+    personIds,
+  });
+}
+
 export function toCredits(credits: CreditsDto | null | undefined): Credits {
   const cast = [...(credits?.cast ?? [])]
     .sort((left, right) => left.order - right.order)
@@ -67,13 +76,14 @@ export function toCredits(credits: CreditsDto | null | undefined): Credits {
       photoUrl: tmdbPosterUrl(member.profilePath, 'w154'),
     }));
   const crew = credits?.crew ?? [];
-
-  return {
+  const result = {
     cast,
     directors: namesWithJob(crew, DIRECTOR_JOBS),
     writers: namesWithJob(crew, WRITER_JOBS),
     creators: namesWithJob(crew, CREATOR_JOBS),
   };
+  warnAboutUnlinkedPeople(result);
+  return result;
 }
 
 export function hasCredits(credits: Credits): boolean {

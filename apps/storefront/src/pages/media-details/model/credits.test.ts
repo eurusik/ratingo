@@ -68,10 +68,29 @@ describe('toCredits', () => {
     expect(credits.cast[0]?.href).toBe('/people/1190668');
   });
 
-  it('leaves a person with an unknown id unlinked', () => {
-    const credits = toCredits({ cast: [castMember({ personId: 'imdb:nm1' })], crew: [] });
+  it('leaves a person with an unknown id unlinked and logs the ids once', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const credits = toCredits({
+      cast: [castMember({ personId: 'imdb:nm1' }), castMember({ personId: 'imdb:nm2', order: 1 })],
+      crew: [crewMember({ personId: 'imdb:nm1' })],
+    });
 
     expect(credits.cast[0]?.href).toBeUndefined();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('not tmdb:<id>'), {
+      personIds: ['imdb:nm1', 'imdb:nm2'],
+    });
+    warn.mockRestore();
+  });
+
+  it('logs nothing when every person has a page', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    toCredits({ cast: [castMember({})], crew: [crewMember({})] });
+
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 
   it('links crew names and lists a person once per role', () => {
