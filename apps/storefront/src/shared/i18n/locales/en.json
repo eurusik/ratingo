@@ -1656,7 +1656,7 @@
           "tooLarge": "The file is larger than 5 MB — export ratings and the list as separate files",
           "notCsv": "This isn’t a CSV file — pick the .csv export",
           "empty": "The file has no titles with an IMDb or TMDB id — check it’s a ratings or list export",
-          "notTitles": "These are favourite people. Ratingo doesn’t follow actors yet, so this file is skipped"
+          "notTitles": "These are favourite people, and import brings over only movies and shows, so this file is skipped. You can follow people on their pages"
         },
         "readFailed": "Couldn’t read the file. Try again.",
         "footer": "Ratings go to Watched, the list goes to Want to watch",
