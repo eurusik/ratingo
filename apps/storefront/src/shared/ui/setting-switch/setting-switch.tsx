@@ -33,30 +33,32 @@ export function SettingSwitch({
   const reason = isDisabled ? disabledReason : undefined;
 
   return (
-    <Switch
-      isSelected={isSelected}
-      isDisabled={isDisabled}
-      aria-describedby={reason ? reasonId : undefined}
-      onChange={onChange}
-      size="lg"
-      className="w-full"
-    >
-      <Switch.Content className={cn(SWITCH_ROW, reason && 'pb-0 md:pb-0')}>
-        <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-start">
-          <Label className="text-base font-normal">{label}</Label>
-          <Description aria-hidden className={HINT_TEXT}>
-            {hint}
-          </Description>
-        </span>
-        <Switch.Control>
-          <Switch.Thumb />
-        </Switch.Control>
-      </Switch.Content>
+    <>
+      <Switch
+        isSelected={isSelected}
+        isDisabled={isDisabled}
+        aria-describedby={reason ? reasonId : undefined}
+        onChange={onChange}
+        size="lg"
+        className="w-full"
+      >
+        <Switch.Content className={cn(SWITCH_ROW, reason && 'pb-0 md:pb-0')}>
+          <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-start">
+            <Label className="text-base font-normal">{label}</Label>
+            <Description aria-hidden className={HINT_TEXT}>
+              {hint}
+            </Description>
+          </span>
+          <Switch.Control>
+            <Switch.Thumb />
+          </Switch.Control>
+        </Switch.Content>
+      </Switch>
       {reason ? (
         <p id={reasonId} className={cn(HINT_TEXT, 'pb-2.5 md:pb-3')}>
           {reason}
         </p>
       ) : null}
-    </Switch>
+    </>
   );
 }
