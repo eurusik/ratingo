@@ -1,4 +1,5 @@
 import type { CastPerson, CrewPerson } from '@/shared/api';
+import { personLinkRel, type PersonLinkRel } from '@/entities/person';
 import { personRoute, tmdbPosterUrl } from '@/shared/config';
 import { joinJobLabels, type CreditLabels } from './credit-labels';
 
@@ -6,6 +7,7 @@ export interface CreditRow {
   key: string;
   tmdbId: number;
   href: string;
+  rel?: PersonLinkRel;
   name: string;
   originalName?: string;
   photoUrl?: string;
@@ -13,13 +15,17 @@ export interface CreditRow {
   episodeCount?: number;
 }
 
-type CreditPerson = Pick<CastPerson, 'tmdbId' | 'slug' | 'name' | 'originalName' | 'profilePath'>;
+type CreditPerson = Pick<
+  CastPerson,
+  'tmdbId' | 'slug' | 'name' | 'originalName' | 'profilePath' | 'isStub'
+>;
 
 function personRow(person: CreditPerson): CreditRow {
   return {
     key: String(person.tmdbId),
     tmdbId: person.tmdbId,
     href: personRoute(person.tmdbId, person.slug),
+    rel: personLinkRel(person.isStub),
     name: person.name,
     originalName:
       person.originalName && person.originalName !== person.name ? person.originalName : undefined,

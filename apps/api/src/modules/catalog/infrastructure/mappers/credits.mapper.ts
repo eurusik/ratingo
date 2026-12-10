@@ -33,6 +33,7 @@ export class CreditsMapper {
       character: member.character,
       profilePath: stored?.profilePath ?? member.profilePath,
       order: member.order,
+      isStub: stored?.isStub ?? true,
     };
   }
 
@@ -47,6 +48,7 @@ export class CreditsMapper {
       job: member.job,
       department: member.department,
       profilePath: stored?.profilePath ?? member.profilePath,
+      isStub: stored?.isStub ?? true,
     };
   }
 

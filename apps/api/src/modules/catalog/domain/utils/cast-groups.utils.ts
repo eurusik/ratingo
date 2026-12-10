@@ -18,6 +18,7 @@ interface CastPerson {
   name: string;
   originalName: string | null;
   profilePath: string | null;
+  isStub: boolean;
   characters: string[];
   billingOrder: number | null;
   episodeCount: number | null;
@@ -64,6 +65,7 @@ function castPeopleOf(cast: readonly TitleCastCredit[]): CastPerson[] {
         name: credit.name,
         originalName: credit.originalName,
         profilePath: credit.profilePath,
+        isStub: credit.isStub,
         characters: [...new Set(credit.characters)],
         billingOrder: credit.billingOrder,
         episodeCount: credit.episodeCount,
@@ -130,6 +132,7 @@ function toCastEntry(person: CastPerson): CastEntry {
     name: person.name,
     originalName: person.originalName,
     profilePath: person.profilePath,
+    isStub: person.isStub,
     character: person.characters.length > 0 ? person.characters.join(CHARACTER_SEPARATOR) : null,
     episodeCount: person.episodeCount,
   };

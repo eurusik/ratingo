@@ -4,6 +4,7 @@ import { getDictionary } from '@/shared/i18n';
 import { toSearchQuery } from '@/shared/lib';
 import { toCreditGroups, type FoldGroup, type ListGroup } from './credit-groups';
 import { joinJobLabels, jobLabel, lowercaseFirst } from './credit-labels';
+import { castRow, crewRow } from './credit-rows';
 import { searchRows, toSearchableRows } from './credit-search';
 
 const labels = { copy: getDictionary('uk').credits, locale: 'uk' } as const;
@@ -15,6 +16,7 @@ function castPerson(overrides: Partial<CastPerson>): CastPerson {
     name: 'Людина',
     originalName: null,
     profilePath: null,
+    isStub: false,
     character: null,
     episodeCount: null,
     ...overrides,
@@ -28,6 +30,7 @@ function crewPerson(overrides: Partial<CrewPerson>): CrewPerson {
     name: 'Людина',
     originalName: null,
     profilePath: null,
+    isStub: false,
     jobs: [],
     ...overrides,
   };
@@ -133,6 +136,14 @@ describe('credit groups', () => {
     const [fold] = toCreditGroups({ kind: 'crew', data: crew }, labels) as FoldGroup[];
 
     expect(fold.label).toBe('Уся інша знімальна група · 1: звук, візуальні ефекти');
+  });
+});
+
+describe('credit rows', () => {
+  it('asks crawlers not to follow links to stub person pages', () => {
+    expect(castRow(castPerson({ isStub: true }), { withEpisodes: false }).rel).toBe('nofollow');
+    expect(crewRow(crewPerson({ isStub: true, jobs: [] }), labels).rel).toBe('nofollow');
+    expect(castRow(castPerson({ isStub: false }), { withEpisodes: false }).rel).toBeUndefined();
   });
 });
 

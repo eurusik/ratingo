@@ -141,13 +141,17 @@ export function shortCrewCredits(credits: Credits | null, people: StoredPeople):
   }));
 }
 
-function withStoredPerson(credited: CreditedPerson, people: StoredPeople): CreditedPerson {
+function withStoredPerson(
+  credited: Omit<CreditedPerson, 'isStub'>,
+  people: StoredPeople,
+): CreditedPerson {
   const stored = people.get(credited.tmdbId);
   return {
     tmdbId: credited.tmdbId,
     name: stored?.name ?? credited.name,
     originalName: credited.originalName,
     profilePath: stored?.profilePath ?? credited.profilePath,
+    isStub: stored?.isStub ?? true,
   };
 }
 

@@ -220,6 +220,7 @@ module/
 | `ingestion`            | Movie/show import, trending sync |
 | `stats-queue`          | Stats sync, drop-off analysis    |
 | `catalog-policy-queue` | Policy evaluation, re-evaluation |
+| `title-credits`        | Full cast and crew from TMDB     |
 
 ### Ingestion Jobs
 

@@ -8,6 +8,7 @@ import {
   BACKFILL_QUEUE,
   INGESTION_QUEUE,
   RATINGS_BACKFILL_QUEUE,
+  TITLE_CREDITS_QUEUE,
 } from './modules/ingestion/public';
 import { MONITORING_QUEUE, MONITORING_REDIS_CLIENT } from './modules/monitoring/public';
 import { STATS_QUEUE } from './modules/stats/public';
@@ -18,6 +19,7 @@ const APP_QUEUE_NAMES = [
   STATS_QUEUE,
   BACKFILL_QUEUE,
   RATINGS_BACKFILL_QUEUE,
+  TITLE_CREDITS_QUEUE,
   CATALOG_POLICY_QUEUE,
   HEALTH_QUEUE,
   MONITORING_QUEUE,

@@ -1,8 +1,11 @@
+import fc from 'fast-check';
+
 import {
   buildAltTitlesBackfillJobId,
   buildMdblistRatingsJobId,
   buildNewReleaseJobId,
   buildSyncMediaJobId,
+  buildTitleCreditsRefreshJobId,
   buildUpcomingMovieJobId,
   buildUpcomingRefreshJobId,
 } from './job-ids';
@@ -91,6 +94,20 @@ describe('job-ids', () => {
     it('gives a movie and a show with the same tmdbId distinct ids', () => {
       expect(buildAltTitlesBackfillJobId('movie-uuid', '20251221')).not.toBe(
         buildAltTitlesBackfillJobId('show-uuid', '20251221'),
+      );
+    });
+  });
+
+  describe('buildTitleCreditsRefreshJobId', () => {
+    it('gives each title one refresh per UTC day and never a colon', () => {
+      fc.assert(
+        fc.property(fc.uuid(), fc.uuid(), (a, b) => {
+          const idOfA = buildTitleCreditsRefreshJobId(a, '20261210');
+          expect(idOfA).toBe(`refresh-title-credits_${a}_20261210`);
+          expect(idOfA).not.toContain(':');
+          expect(idOfA === buildTitleCreditsRefreshJobId(b, '20261210')).toBe(a === b);
+          expect(idOfA).not.toBe(buildTitleCreditsRefreshJobId(a, '20261211'));
+        }),
       );
     });
   });

@@ -26,6 +26,13 @@ export class CastMemberDto {
 
   @ApiProperty({ example: 0 })
   order: number;
+
+  @ApiProperty({
+    example: false,
+    description:
+      'True while the person page has only the name and photo from title credits; it is noindex until its first visit fills it from TMDB, so links to it should be rel="nofollow"',
+  })
+  isStub: boolean;
 }
 
 export class CrewMemberDto {
@@ -54,6 +61,13 @@ export class CrewMemberDto {
 
   @ApiProperty({ type: String, example: '/y.jpg', nullable: true })
   profilePath: string | null;
+
+  @ApiProperty({
+    example: false,
+    description:
+      'True while the person page has only the name and photo from title credits; it is noindex until its first visit fills it from TMDB, so links to it should be rel="nofollow"',
+  })
+  isStub: boolean;
 }
 
 export class CreditsDto {

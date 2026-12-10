@@ -215,6 +215,13 @@ import { CatalogSitemapController } from './presentation/controllers/catalog.sit
       useClass: HeroRepositoryAdapter,
     },
   ],
-  exports: [MEDIA_REPOSITORY, SHOW_REPOSITORY, GENRE_REPOSITORY, MOVIE_REPOSITORY, HERO_REPOSITORY],
+  exports: [
+    MEDIA_REPOSITORY,
+    MEDIA_CREDITS_REPOSITORY,
+    SHOW_REPOSITORY,
+    GENRE_REPOSITORY,
+    MOVIE_REPOSITORY,
+    HERO_REPOSITORY,
+  ],
 })
 export class CatalogModule {}

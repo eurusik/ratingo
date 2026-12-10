@@ -160,6 +160,14 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     data: {},
   },
   {
+    name: 'titleCredits',
+    jobType: 'backfill-title-credits-dispatcher',
+    pattern: '30 1 * * *',
+    jobId: 'scheduled-title-credits',
+    description: 'Queues titles missing full cast and crew.',
+    data: {},
+  },
+  {
     name: 'followedPeople',
     jobType: 'sync-followed-people',
     pattern: '30 4 * * *',

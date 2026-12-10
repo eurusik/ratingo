@@ -92,6 +92,14 @@ export const WORKER_CONFIG = {
     },
   },
 
+  titleCredits: {
+    lockDuration: 60_000,
+    limiter: {
+      max: 120,
+      duration: 60_000,
+    },
+  },
+
   /**
    * Catalog policy queue worker config.
    * Jobs: re-evaluate-all, evaluate-catalog-item, watchdog

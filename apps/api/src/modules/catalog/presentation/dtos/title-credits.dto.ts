@@ -25,6 +25,13 @@ export class CreditPersonDto {
     description: 'TMDB profile image path; the client picks the size',
   })
   profilePath: string | null;
+
+  @ApiProperty({
+    example: false,
+    description:
+      'True while the person page has only the name and photo from title credits; it is noindex until its first visit fills it from TMDB, so links to it should be rel="nofollow"',
+  })
+  isStub: boolean;
 }
 
 export class CastPersonDto extends CreditPersonDto {

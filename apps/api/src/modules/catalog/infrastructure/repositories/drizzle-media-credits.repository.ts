@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, exists, isNull, not, sql } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { IngestionStatus } from '@/common/enums/ingestion-status.enum';
@@ -13,10 +13,12 @@ import { type IMediaCreditsRepository } from '@/modules/catalog/domain/repositor
 import { type TitleCreditsRecord } from '@/modules/catalog/domain/types/title-credits.types';
 import { type DatabaseTransaction } from '@/modules/catalog/domain/types/transaction.type';
 import { withShortCreditsFallback } from '@/modules/catalog/domain/utils/credit-fallback.utils';
+import { limitStoredCredits } from '@/modules/catalog/domain/utils/stored-credits-limit.utils';
 import {
   type FullCredits,
   MEDIA_CREDIT_KIND,
   type MediaCreditKind,
+  type TitleCreditsRefreshTarget,
 } from '@/modules/shared/contracts';
 
 import {
@@ -46,8 +48,9 @@ export class DrizzleMediaCreditsRepository implements IMediaCreditsRepository {
     private readonly creditedPeople: CreditedPeopleQuery,
   ) {}
 
-  async replace(tx: DatabaseTransaction, mediaItemId: string, credits: FullCredits): Promise<void> {
+  async replace(tx: DatabaseTransaction, mediaItemId: string, full: FullCredits): Promise<void> {
     const drizzleTx = toDrizzleTx(tx);
+    const credits = limitStoredCredits(full);
     if (credits.cast !== null) {
       await this.replaceKind(
         drizzleTx,
@@ -64,6 +67,25 @@ export class DrizzleMediaCreditsRepository implements IMediaCreditsRepository {
         toCrewInserts(mediaItemId, credits.crew),
       );
     }
+  }
+
+  async store(mediaItemId: string, credits: FullCredits): Promise<void> {
+    await withDbError(
+      'store title credits',
+      this.logger,
+      () =>
+        this.db.transaction(async (tx) => {
+          const locked = await tx
+            .select({ id: mediaItems.id })
+            .from(mediaItems)
+            .where(eq(mediaItems.id, mediaItemId))
+            .for('update');
+          if (locked.length > 0) {
+            await this.replace(tx, mediaItemId, credits);
+          }
+        }),
+      { mediaItemId },
+    );
   }
 
   async findBySlug(type: MediaType, slug: string): Promise<TitleCreditsRecord | null> {
@@ -87,6 +109,57 @@ export class DrizzleMediaCreditsRepository implements IMediaCreditsRepository {
     };
   }
 
+  async findRefreshTarget(mediaItemId: string): Promise<TitleCreditsRefreshTarget | null> {
+    const targets = await withDbError(
+      'find title credits refresh target',
+      this.logger,
+      () =>
+        this.db
+          .select({
+            mediaItemId: mediaItems.id,
+            tmdbId: mediaItems.tmdbId,
+            type: mediaItems.type,
+            fullCreditsStored: sql<boolean>`exists (${this.storedCreditsOfTitle()})`,
+          })
+          .from(mediaItems)
+          .where(and(eq(mediaItems.id, mediaItemId), this.isReadyTitle()))
+          .limit(1),
+      { mediaItemId },
+    );
+    return firstOrUndefined(targets) ?? null;
+  }
+
+  async findTitlesWithoutCredits(limit: number): Promise<string[]> {
+    const titles = await withDbError(
+      'find titles without credits',
+      this.logger,
+      () =>
+        this.db
+          .select({ id: mediaItems.id })
+          .from(mediaItems)
+          .where(and(this.isReadyTitle(), not(exists(this.storedCreditsOfTitle()))))
+          .orderBy(
+            sql`${mediaItems.trendingRank} asc nulls last`,
+            sql`${mediaItems.popularity} desc nulls last`,
+            asc(mediaItems.id),
+          )
+          .limit(limit),
+      { limit },
+    );
+    return titles.map((title) => title.id);
+  }
+
+  private isReadyTitle() {
+    return and(eq(mediaItems.ingestionStatus, IngestionStatus.READY), isNull(mediaItems.deletedAt));
+  }
+
+  private storedCreditsOfTitle() {
+    return this.db
+      .select({ one: sql`1` })
+      .from(mediaItemCredits)
+      .where(eq(mediaItemCredits.mediaItemId, mediaItems.id));
+  }
+
   private async findReadyTitle(type: MediaType, slug: string) {
     const titles = await withDbError(
       'find title for credits',
@@ -100,14 +173,7 @@ export class DrizzleMediaCreditsRepository implements IMediaCreditsRepository {
           })
           .from(mediaItems)
           .leftJoin(shows, eq(shows.mediaItemId, mediaItems.id))
-          .where(
-            and(
-              eq(mediaItems.type, type),
-              eq(mediaItems.slug, slug),
-              eq(mediaItems.ingestionStatus, IngestionStatus.READY),
-              isNull(mediaItems.deletedAt),
-            ),
-          )
+          .where(and(eq(mediaItems.type, type), eq(mediaItems.slug, slug), this.isReadyTitle()))
           .limit(1),
       { type, slug },
     );

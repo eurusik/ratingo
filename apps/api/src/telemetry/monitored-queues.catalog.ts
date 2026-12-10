@@ -3,6 +3,7 @@ import {
   BACKFILL_QUEUE,
   INGESTION_QUEUE,
   RATINGS_BACKFILL_QUEUE,
+  TITLE_CREDITS_QUEUE,
 } from '../modules/ingestion/public';
 import { MONITORING_QUEUE } from '../modules/monitoring/public';
 import { STATS_QUEUE } from '../modules/stats/public';
@@ -28,6 +29,10 @@ export const MONITORED_QUEUES: readonly MonitoredQueueEntry[] = [
     name: RATINGS_BACKFILL_QUEUE,
     description:
       'External ratings under a small daily quota; drains slowly all day by design, so a long backlog is normal.',
+  },
+  {
+    name: TITLE_CREDITS_QUEUE,
+    description: 'Full cast and crew from TMDB; a backlog after the nightly sweep is normal.',
   },
   {
     name: CATALOG_POLICY_QUEUE,

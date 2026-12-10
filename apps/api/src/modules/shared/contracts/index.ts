@@ -12,12 +12,15 @@ export {
   BACKFILL_QUEUE,
   RATINGS_BACKFILL_QUEUE,
   USER_NOTIFICATIONS_QUEUE,
+  TITLE_CREDITS_QUEUE,
+  TITLE_CREDITS_JOB_OPTIONS,
   DEFAULT_INGESTION_JOB_OPTIONS,
 } from './queues';
 
 export {
   IngestionJob,
   type BackfillEpisodeDetailsJobData,
+  type RefreshTitleCreditsJobData,
   type RepairEpisodeTitlesJobData,
   type SyncMediaJobData,
   UpcomingMoviesRefreshScope,
@@ -26,6 +29,7 @@ export {
 
 export { ContentClassValues, type ContentClass } from './content-class';
 export { MEDIA_CREDIT_KIND, type MediaCreditKind } from './media-credit-kind';
+export type { TitleCreditsRefreshTarget } from './title-credits-refresh';
 
 export type {
   NormalizedMedia,

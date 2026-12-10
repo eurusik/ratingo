@@ -28,6 +28,7 @@ describe('CreditsMapper', () => {
       character: 'Tyler Durden',
       profilePath: '/brad.jpg',
       order: 0,
+      isStub: true,
     });
   });
 
@@ -55,6 +56,7 @@ describe('CreditsMapper', () => {
       job: 'Director',
       department: 'Directing',
       profilePath: '/david.jpg',
+      isStub: true,
     });
   });
 
@@ -143,7 +145,7 @@ describe('CreditsMapper', () => {
         },
       ],
     };
-    const people = new Map([[137427, { name: 'Дені Вільнев', profilePath: null }]]);
+    const people = new Map([[137427, { name: 'Дені Вільнев', profilePath: null, isStub: false }]]);
 
     const result = CreditsMapper.toDto(credits, people);
 
@@ -153,7 +155,12 @@ describe('CreditsMapper', () => {
       profilePath: '/old.jpg',
     });
     expect(result?.crew[0]).toMatchObject({ name: 'Дені Вільнев', slug: 'deni-vilnev' });
-    expect(result?.crew[1]).toMatchObject({ name: 'Unknown Person', profilePath: '/w.jpg' });
+    expect(result?.crew[1]).toMatchObject({
+      name: 'Unknown Person',
+      profilePath: '/w.jpg',
+      isStub: true,
+    });
+    expect(result?.cast[0]).toMatchObject({ isStub: false });
   });
 
   it('should return null if input is null', () => {

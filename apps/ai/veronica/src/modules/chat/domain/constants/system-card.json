@@ -105,6 +105,14 @@
       "description": "Records the daily watcher and rating snapshot of catalog titles that trend charts are built from."
     },
     {
+      "job": "scheduled-title-credits",
+      "queue": "ingestion",
+      "schedule": {
+        "cron": "30 1 * * *"
+      },
+      "description": "Queues titles missing full cast and crew."
+    },
+    {
       "job": "scheduled-tracked-shows",
       "queue": "ingestion",
       "schedule": {
@@ -157,6 +165,10 @@
     {
       "name": "ratings-backfill",
       "description": "External ratings under a small daily quota; drains slowly all day by design, so a long backlog is normal."
+    },
+    {
+      "name": "title-credits",
+      "description": "Full cast and crew from TMDB; a backlog after the nightly sweep is normal."
     },
     {
       "name": "catalog-policy-queue",
