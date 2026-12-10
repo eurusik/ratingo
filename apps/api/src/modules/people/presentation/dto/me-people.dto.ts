@@ -17,6 +17,8 @@ import {
   type CreditGroup,
 } from '@/modules/people/domain/constants/credit-group';
 
+import { PersonEventFeedMediaDto } from './person-event-feed.dto';
+
 export class FollowPersonRequestDto {
   @ApiPropertyOptional({
     enum: CREDIT_GROUP_VALUES,
@@ -39,6 +41,23 @@ export class FollowPersonResponseDto {
   isFollowing: true;
 
   @ApiProperty({ enum: CREDIT_GROUP_VALUES, isArray: true, nullable: true, type: [String] })
+  notifyGroups: CreditGroup[] | null;
+}
+
+export class PersonFollowDto {
+  @ApiProperty({ example: 6193 })
+  tmdbId: number;
+
+  @ApiProperty({ type: String, format: 'date-time', example: '2026-12-01T10:00:00.000Z' })
+  followedAt: string;
+
+  @ApiProperty({
+    enum: CREDIT_GROUP_VALUES,
+    isArray: true,
+    nullable: true,
+    type: [String],
+    description: 'Roles that notify; null means all roles',
+  })
   notifyGroups: CreditGroup[] | null;
 }
 
@@ -74,11 +93,11 @@ export class UpcomingTitleSummaryDto {
   releaseDate: string | null;
 
   @ApiProperty({
-    type: String,
+    type: PersonEventFeedMediaDto,
     nullable: true,
-    description: 'Slug when the title is in our catalog',
+    description: 'Set when the title is a ready catalog title',
   })
-  slug: string | null;
+  media: PersonEventFeedMediaDto | null;
 }
 
 export class FollowedPersonProgressDto {
@@ -114,8 +133,27 @@ export class FollowedPersonDto {
   @ApiProperty({ type: UpcomingTitleSummaryDto, nullable: true })
   nextUpcoming: UpcomingTitleSummaryDto | null;
 
-  @ApiProperty({ type: FollowedPersonProgressDto })
+  @ApiProperty({
+    type: FollowedPersonProgressDto,
+    description: 'Over all stored credits of the person, whatever the role',
+  })
   progress: FollowedPersonProgressDto;
+
+  @ApiProperty({
+    enum: CREDIT_GROUP_VALUES,
+    enumName: 'PersonCreditGroup',
+    nullable: true,
+    description:
+      'Main role: the known-for department group, else the largest group; null when the person has no credits',
+  })
+  mainGroup: CreditGroup | null;
+
+  @ApiProperty({
+    type: FollowedPersonProgressDto,
+    nullable: true,
+    description: 'Same rules as the person progress card, for mainGroup only',
+  })
+  mainGroupProgress: FollowedPersonProgressDto | null;
 }
 
 export class PaginatedFollowedPeopleResponseDto {

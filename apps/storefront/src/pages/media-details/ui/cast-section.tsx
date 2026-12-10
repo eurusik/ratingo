@@ -1,9 +1,56 @@
 import { ScrollShadow } from '@heroui/react';
+import { PersonAvatar } from '@/entities/person';
 import { getDictionary, type Locale } from '@/shared/i18n';
 import type { MediaType } from '@/shared/api';
-import type { Credits } from '../model/credits';
+import { ForwardLink } from '@/shared/ui';
+import type { CastMember, CreditName, Credits } from '../model/credits';
 import { DetailsSection } from './details-section';
-import { PersonAvatar } from './person-avatar';
+
+const CAST_CARD = 'flex flex-col items-center gap-1.5 text-center md:gap-2';
+
+const CAST_LINK = `${CAST_CARD} rounded-2xl text-foreground no-underline [@media(hover:hover)]:hover:text-accent`;
+
+const CREW_LINK =
+  'text-inherit underline decoration-foreground/30 underline-offset-4 transition-[text-decoration-color] motion-reduce:transition-none [@media(hover:hover)]:hover:decoration-foreground';
+
+function CrewNames({ people }: { people: CreditName[] }) {
+  return people.map((person, index) => (
+    <span key={person.id}>
+      {index > 0 ? ', ' : null}
+      {person.href ? (
+        <ForwardLink href={person.href} className={CREW_LINK}>
+          {person.name}
+        </ForwardLink>
+      ) : (
+        person.name
+      )}
+    </span>
+  ));
+}
+
+function CastCard({ member }: { member: CastMember }) {
+  const content = (
+    <>
+      <PersonAvatar
+        name={member.name}
+        photoUrl={member.photoUrl}
+        className="size-18 text-[22px] font-bold md:size-22 md:text-[26px]"
+      />
+      <span className="text-[13px] leading-tight font-semibold md:text-sm">{member.name}</span>
+      {member.character ? (
+        <span className="text-xs leading-tight text-muted md:text-[13px]">{member.character}</span>
+      ) : null}
+    </>
+  );
+
+  return member.href ? (
+    <ForwardLink href={member.href} className={CAST_LINK}>
+      {content}
+    </ForwardLink>
+  ) : (
+    <div className={CAST_CARD}>{content}</div>
+  );
+}
 
 function CrewLine({
   type,
@@ -17,12 +64,12 @@ function CrewLine({
   const dict = getDictionary(locale).details.cast;
   const groups =
     type === 'show'
-      ? [{ label: dict.creators, names: credits.creators }]
+      ? [{ label: dict.creators, people: credits.creators }]
       : [
-          { label: dict.directing, names: credits.directors },
-          { label: dict.writing, names: credits.writers },
+          { label: dict.directing, people: credits.directors },
+          { label: dict.writing, people: credits.writers },
         ];
-  const shown = groups.filter((group) => group.names.length > 0);
+  const shown = groups.filter((group) => group.people.length > 0);
 
   if (shown.length === 0) return null;
 
@@ -31,7 +78,7 @@ function CrewLine({
       {shown.map((group, index) => (
         <span key={group.label}>
           {index > 0 ? ' · ' : null}
-          <span className="text-muted">{group.label}</span> {group.names.join(', ')}
+          <span className="text-muted">{group.label}</span> <CrewNames people={group.people} />
         </span>
       ))}
     </p>
@@ -54,30 +101,15 @@ export function CastSection({ type, credits, locale }: CastSectionProps) {
           orientation="horizontal"
           visibility="none"
           hideScrollBar
-          tabIndex={0}
+          tabIndex={credits.cast.every((member) => member.href) ? undefined : 0}
           role="region"
           aria-label={title}
           className="-mx-4 snap-x scroll-px-4 overscroll-x-contain rounded-xl md:mx-0 md:overflow-visible"
         >
           <ul className="flex w-max gap-3.5 px-4 md:grid md:w-full md:grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] md:gap-4 md:px-0">
             {credits.cast.map((member) => (
-              <li
-                key={member.id}
-                className="flex w-21 snap-start flex-col items-center gap-1.5 text-center md:w-auto md:gap-2"
-              >
-                <PersonAvatar
-                  name={member.name}
-                  photoUrl={member.photoUrl}
-                  className="size-18 text-[22px] font-bold md:size-22 md:text-[26px]"
-                />
-                <span className="text-[13px] leading-tight font-semibold md:text-sm">
-                  {member.name}
-                </span>
-                {member.character ? (
-                  <span className="text-xs leading-tight text-muted md:text-[13px]">
-                    {member.character}
-                  </span>
-                ) : null}
+              <li key={member.id} className="w-21 snap-start md:w-auto">
+                <CastCard member={member} />
               </li>
             ))}
           </ul>

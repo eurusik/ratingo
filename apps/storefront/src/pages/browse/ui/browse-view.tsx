@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense, use } from 'react';
+import { PosterGridSkeleton } from '@/entities/media';
 import { useTranslation } from '@/shared/i18n';
 import { useRefreshRetry } from '@/shared/lib';
 import { BackToTop, SectionError } from '@/shared/ui';
@@ -17,7 +18,6 @@ import type { FirstPageResult } from '../model/first-page';
 import { useBrowseNavigation } from '../model/use-browse-navigation';
 import { yearPresets, type YearPreset } from '../model/year-presets';
 import { ActiveFilters } from './active-filters';
-import { BrowseGridSkeleton } from './browse-grid';
 import { BrowseLayout } from './browse-layout';
 import { PoolNav, TypeSwitch } from './browse-nav';
 import { BrowseResults } from './browse-results';
@@ -164,7 +164,7 @@ export function BrowseView({ category, state, currentYear, firstPage }: BrowseVi
               yearPresets={presets}
               onChange={changeFilters}
             />
-            <Suspense fallback={<BrowseGridSkeleton hasSidebar={category.isFilterable} />}>
+            <Suspense fallback={<PosterGridSkeleton hasSidebar={category.isFilterable} />}>
               <ResultsBody
                 category={category}
                 state={state}

@@ -2,6 +2,8 @@ import {
   isBrowsePath,
   isSettingsPath,
   mediaReviewsRoute,
+  parsePersonParam,
+  personRoute,
   publicProfileRoute,
   showSeasonRoute,
 } from './routes';
@@ -48,5 +50,43 @@ describe('showSeasonRoute', () => {
   it('links to a season of the show when one is given', () => {
     expect(showSeasonRoute('arcane')).toBe('/shows/arcane');
     expect(showSeasonRoute('arcane', 2)).toBe('/shows/arcane?season=2');
+  });
+});
+
+describe('personRoute', () => {
+  it('puts the TMDB id before the slug', () => {
+    expect(personRoute(137427, 'denis-villeneuve')).toBe('/people/137427-denis-villeneuve');
+  });
+
+  it('keeps the bare id when the name gave no slug', () => {
+    expect(personRoute(137427, '')).toBe('/people/137427');
+  });
+});
+
+describe('parsePersonParam', () => {
+  it.each([
+    ['137427-denis-villeneuve', { tmdbId: 137427, slug: 'denis-villeneuve' }],
+    ['137427', { tmdbId: 137427, slug: '' }],
+    ['137427-', { tmdbId: 137427, slug: '' }],
+    ['287-brad-pitt-2', { tmdbId: 287, slug: 'brad-pitt-2' }],
+  ])('reads %s', (param, expected) => {
+    expect(parsePersonParam(param)).toEqual(expected);
+  });
+
+  it.each([
+    'denis-villeneuve',
+    '',
+    '-137427',
+    '0-nobody',
+    '0137427-denis-villeneuve',
+    '12a-name',
+    '99999999999999999999-big',
+  ])('rejects %s', (param) => {
+    expect(parsePersonParam(param)).toBeNull();
+  });
+
+  it('reads back what personRoute wrote', () => {
+    const param = personRoute(287, 'brad-pitt').split('/').at(-1) ?? '';
+    expect(parsePersonParam(param)).toEqual({ tmdbId: 287, slug: 'brad-pitt' });
   });
 });

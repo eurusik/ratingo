@@ -3,13 +3,13 @@
 import { Button, Chip } from '@heroui/react';
 import { ChevronRight } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
+import { CARD_LIST } from '@/shared/ui';
 import {
   IMPORT_SOURCES,
   UPCOMING_SOURCES,
   type ImportSource,
   type ListedSource,
 } from '@/pages/settings/model/import/import-sources';
-import { CARD_LIST } from '../settings-card';
 import { SourceMark } from './source-mark';
 
 type SourceRowProps =

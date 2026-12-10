@@ -15,6 +15,7 @@ import {
   isBrowsePath,
   isMediaDetailsPath,
   isNavRouteActive,
+  isPersonPath,
   isSettingsPath,
 } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
@@ -33,6 +34,7 @@ const OWN_PHONE_HEADER_ROUTES = new Set([CALENDAR_ROUTE, MY_ROUTE, NOTIFICATIONS
 function hasOwnPhoneHeader(pathname: string): boolean {
   return (
     isMediaDetailsPath(pathname) ||
+    isPersonPath(pathname) ||
     isBrowsePath(pathname) ||
     isSettingsPath(pathname) ||
     OWN_PHONE_HEADER_ROUTES.has(pathname)

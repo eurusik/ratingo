@@ -2,12 +2,39 @@ import { ApiProperty } from '@nestjs/swagger';
 
 import { ImageDto } from '@/common/dtos/image.dto';
 import { OffsetPaginationMetaDto } from '@/common/dtos/pagination.dto';
-import { RatingoStatsDto } from '@/common/dtos/ratingo-stats.dto';
 import { MediaType } from '@/common/enums/media-type.enum';
 import {
   CREDIT_GROUP_VALUES,
   type CreditGroup,
 } from '@/modules/people/domain/constants/credit-group';
+
+export class PersonMediaStatsDto {
+  @ApiProperty({
+    type: Number,
+    example: 88.5,
+    nullable: true,
+    description: 'Ratingo quality score (0-100); null when not calculated yet',
+  })
+  qualityScore: number | null;
+}
+
+export class PersonExternalRatingsDto {
+  @ApiProperty({
+    type: Number,
+    example: 8.8,
+    nullable: true,
+    description: 'IMDb rating (0-10); null when unknown, never 0',
+  })
+  imdb: number | null;
+
+  @ApiProperty({
+    type: Number,
+    example: 79,
+    nullable: true,
+    description: 'Rotten Tomatoes critics score (Tomatometer, 0-100); null when unknown, never 0',
+  })
+  rottenTomatoes: number | null;
+}
 
 export class PersonLinkedMediaDto {
   @ApiProperty({ format: 'uuid', description: 'Catalog media item id' })
@@ -16,8 +43,11 @@ export class PersonLinkedMediaDto {
   @ApiProperty({ example: 'fight-club' })
   slug: string;
 
-  @ApiProperty({ type: RatingoStatsDto })
-  stats: RatingoStatsDto;
+  @ApiProperty({ type: PersonMediaStatsDto })
+  stats: PersonMediaStatsDto;
+
+  @ApiProperty({ type: PersonExternalRatingsDto })
+  externalRatings: PersonExternalRatingsDto;
 }
 
 export class PersonCreditDto {

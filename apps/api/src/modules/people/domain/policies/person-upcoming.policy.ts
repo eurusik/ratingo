@@ -35,7 +35,7 @@ function toTitle(candidates: UpcomingCreditCandidate[]): UpcomingTitle {
     title: first.title,
     posterPath: first.posterPath,
     releaseDate: first.releaseDate,
-    catalogSlug: first.catalogSlug,
+    catalogMedia: first.catalogMedia,
     people: candidates.map(toPerson).sort(comparePeople),
   };
 }

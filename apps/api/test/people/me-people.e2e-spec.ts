@@ -7,7 +7,10 @@ import * as request from 'supertest';
 import { MediaType } from '../../src/common/enums/media-type.enum';
 import { AuthModule } from '../../src/modules/auth/auth.module';
 import { REFRESH_TOKENS_REPOSITORY } from '../../src/modules/auth/domain/repositories/refresh-tokens.repository.interface';
-import { CREDIT_GROUP } from '../../src/modules/people/domain/constants/credit-group';
+import {
+  CREDIT_GROUP,
+  type CreditGroup,
+} from '../../src/modules/people/domain/constants/credit-group';
 import { LIBRARY_STATE } from '../../src/modules/people/domain/constants/person-library.constants';
 import { PERSON_SYNC_QUEUE_PORT } from '../../src/modules/people/domain/ports/person-sync-queue.port';
 import { PERSON_FOLLOW_REPOSITORY } from '../../src/modules/people/domain/repositories/person-follow.repository.interface';
@@ -118,6 +121,7 @@ describe('Me people e2e', () => {
       ['get', '/ids'],
       ['get', '/upcoming'],
       ['get', '/100/progress'],
+      ['get', '/100/follow'],
       ['put', '/100/follow'],
       ['delete', '/100/follow'],
     ] as const)('rejects a guest on %s %s', async (method, path) => {
@@ -246,6 +250,65 @@ describe('Me people e2e', () => {
     });
   });
 
+  describe('follow settings', () => {
+    it('returns the roles and the follow date of a followed person', async () => {
+      const token = await makeToken('user-1');
+      await authed('put', '/100/follow', token)
+        .send({ notifyGroups: ['directing', 'writing'] })
+        .expect(200);
+
+      const res = await authed('get', '/100/follow', token).expect(200);
+
+      expect(res.body.data).toEqual({
+        tmdbId: 100,
+        followedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/),
+        notifyGroups: ['directing', 'writing'],
+      });
+      expect(res.headers['cache-control']).toBe('private, no-store');
+    });
+
+    it('returns null roles for a follow with all roles and follows the toggles', async () => {
+      const token = await makeToken('user-1');
+      await authed('put', '/100/follow', token).send({}).expect(200);
+
+      const all = await authed('get', '/100/follow', token).expect(200);
+      await authed('put', '/100/follow', token)
+        .send({ notifyGroups: ['acting'] })
+        .expect(200);
+      const acting = await authed('get', '/100/follow', token).expect(200);
+
+      expect(all.body.data.notifyGroups).toBeNull();
+      expect(acting.body.data.notifyGroups).toEqual(['acting']);
+      expect(acting.body.data.followedAt).toBe(all.body.data.followedAt);
+    });
+
+    it('answers 404 PERSON_NOT_FOUND when the user does not follow the person', async () => {
+      const token = await makeToken('user-1');
+      const other = await makeToken('user-2');
+      await authed('put', '/100/follow', other).send({}).expect(200);
+
+      const notFollowed = await authed('get', '/100/follow', token).expect(404);
+      const unknown = await authed('get', '/999/follow', token).expect(404);
+
+      expect(notFollowed.body.error.code).toBe('PERSON_NOT_FOUND');
+      expect(unknown.body.error.code).toBe('PERSON_NOT_FOUND');
+    });
+
+    it('answers 404 after the user unfollows', async () => {
+      const token = await makeToken('user-1');
+      await authed('put', '/100/follow', token).send({}).expect(200);
+      await authed('delete', '/100/follow', token).expect(200);
+
+      await authed('get', '/100/follow', token).expect(404);
+    });
+
+    it('rejects a malformed id with 400', async () => {
+      const token = await makeToken('user-1');
+
+      await authed('get', '/abc/follow', token).expect(400);
+    });
+  });
+
   describe('adult people', () => {
     const adult: SeedPerson = {
       personId: 'person-adult',
@@ -293,6 +356,17 @@ describe('Me people e2e', () => {
       expect(upcoming.body.data.data).toEqual([]);
     });
 
+    it('answers 404 for the follow settings of a person flagged adult after being followed', async () => {
+      store.addPerson({ ...adult, isAdult: false }, [adultCredit]);
+      const token = await makeToken('user-1');
+      await authed('put', '/400/follow', token).send({}).expect(200);
+      store.people.set(400, adult);
+
+      const res = await authed('get', '/400/follow', token).expect(404);
+
+      expect(res.body.error.code).toBe('PERSON_NOT_FOUND');
+    });
+
     it('still lets the user unfollow such a person', async () => {
       store.addPerson(adult);
       const token = await makeToken('user-1');
@@ -321,6 +395,8 @@ describe('Me people e2e', () => {
         notifyGroups: ['directing'],
         nextUpcoming: null,
         progress: { seen: 0, total: 0, inCatalog: 0 },
+        mainGroup: null,
+        mainGroupProgress: null,
       });
       expect(rest.body.data.data[0].profile.small).toContain('/ann.jpg');
       expect(rest.body.data.meta.hasMore).toBe(false);
@@ -370,7 +446,116 @@ describe('Me people e2e', () => {
         tmdbId: 2,
         title: 'Coming',
         releaseDate: '2999-01-01',
-        slug: null,
+        media: null,
+      });
+    });
+
+    it('links the next upcoming title to the catalog with its id and slug', async () => {
+      const token = await makeToken('user-1');
+      store.addPerson(ann, [
+        {
+          mediaType: MediaType.MOVIE,
+          titleTmdbId: 2,
+          creditGroups: [CREDIT_GROUP.ACTING],
+          title: 'Coming',
+          releaseDate: '2999-01-01',
+        },
+      ]);
+      store.addCatalogTitle(MediaType.MOVIE, 2);
+      await authed('put', '/100/follow', token).send({}).expect(200);
+
+      const res = await authed('get', '', token).expect(200);
+
+      expect(res.body.data.data[0].nextUpcoming.media).toEqual({
+        id: 'media-movie-2',
+        slug: 'catalog-2',
+      });
+      expect(res.body.data.data[0].nextUpcoming).not.toHaveProperty('slug');
+    });
+  });
+
+  describe('list main group', () => {
+    const credit = (titleTmdbId: number, group: CreditGroup, releaseDate = '2020-01-01') => ({
+      mediaType: MediaType.MOVIE,
+      titleTmdbId,
+      creditGroups: [group],
+      title: `Title ${titleTmdbId}`,
+      releaseDate,
+    });
+
+    it('shows the progress of the known-for group next to the all-credits progress', async () => {
+      const token = await makeToken('user-1');
+      store.addPerson(bob, [
+        credit(1, CREDIT_GROUP.DIRECTING),
+        credit(2, CREDIT_GROUP.DIRECTING),
+        credit(3, CREDIT_GROUP.DIRECTING),
+        credit(4, CREDIT_GROUP.ACTING),
+        credit(5, CREDIT_GROUP.ACTING),
+        credit(6, CREDIT_GROUP.ACTING),
+        credit(7, CREDIT_GROUP.ACTING),
+      ]);
+      [1, 2, 4, 5].forEach((id) => store.addCatalogTitle(MediaType.MOVIE, id));
+      store.setState('user-1', MediaType.MOVIE, 1, LIBRARY_STATE.COMPLETED);
+      store.setState('user-1', MediaType.MOVIE, 4, LIBRARY_STATE.COMPLETED);
+      store.setState('user-1', MediaType.MOVIE, 5, LIBRARY_STATE.COMPLETED);
+      await authed('put', '/200/follow', token).send({}).expect(200);
+
+      const res = await authed('get', '', token).expect(200);
+
+      expect(res.body.data.data[0]).toMatchObject({
+        mainGroup: 'directing',
+        mainGroupProgress: { seen: 1, total: 3, inCatalog: 2 },
+        progress: { seen: 3, total: 7, inCatalog: 4 },
+      });
+    });
+
+    it('falls back to the largest group when the known-for group has no credits', async () => {
+      const token = await makeToken('user-1');
+      store.addPerson({ ...ann, knownForDepartment: 'Writing' }, [
+        credit(1, CREDIT_GROUP.ACTING),
+        credit(2, CREDIT_GROUP.ACTING),
+        credit(3, CREDIT_GROUP.DIRECTING),
+      ]);
+      await authed('put', '/100/follow', token).send({}).expect(200);
+
+      const res = await authed('get', '', token).expect(200);
+
+      expect(res.body.data.data[0].mainGroup).toBe('acting');
+      expect(res.body.data.data[0].mainGroupProgress).toEqual({ seen: 0, total: 2, inCatalog: 0 });
+    });
+
+    it('has no main group for a person without credits', async () => {
+      const token = await makeToken('user-1');
+      await authed('put', '/100/follow', token).send({}).expect(200);
+
+      const res = await authed('get', '', token).expect(200);
+
+      expect(res.body.data.data[0].mainGroup).toBeNull();
+      expect(res.body.data.data[0].mainGroupProgress).toBeNull();
+    });
+
+    it('matches the group progress of the person progress endpoint', async () => {
+      const token = await makeToken('user-1');
+      store.addPerson(bob, [
+        credit(1, CREDIT_GROUP.DIRECTING),
+        credit(2, CREDIT_GROUP.DIRECTING),
+        credit(3, CREDIT_GROUP.ACTING),
+      ]);
+      [1, 3].forEach((id) => store.addCatalogTitle(MediaType.MOVIE, id));
+      store.setState('user-1', MediaType.MOVIE, 1, LIBRARY_STATE.COMPLETED);
+      await authed('put', '/200/follow', token).send({}).expect(200);
+
+      const list = await authed('get', '', token).expect(200);
+      const progress = await authed('get', '/200/progress', token).expect(200);
+
+      const { mainGroup, mainGroupProgress } = list.body.data.data[0];
+      const group = progress.body.data.groups.find(
+        (candidate: { group: string }) => candidate.group === mainGroup,
+      );
+      expect(mainGroupProgress).toEqual({
+        seen: group.seen,
+        total: group.total,
+        inCatalog: group.inCatalog,
       });
     });
   });
@@ -579,9 +764,27 @@ describe('Me people e2e', () => {
         'Ann Actor',
         'Bob Director',
       ]);
-      expect(titles[1]).toMatchObject({ slug: 'catalog-10', releaseDate: '2999-06-01' });
+      expect(titles[1]).toMatchObject({
+        media: { id: 'media-movie-10', slug: 'catalog-10' },
+        releaseDate: '2999-06-01',
+      });
       expect(titles[2]).toMatchObject({ releaseDate: null, mediaType: 'show' });
       expect(res.body.data.meta).toMatchObject({ total: 3, count: 3, hasMore: false });
+    });
+
+    it('links a catalog title with its id and slug and leaves the others without media', async () => {
+      seedUpcoming();
+      const token = await makeToken('user-1');
+      await authed('put', '/100/follow', token).send({}).expect(200);
+
+      const res = await authed('get', '/upcoming', token).expect(200);
+
+      const byId = Object.fromEntries(
+        res.body.data.data.map((title: { tmdbId: number }) => [title.tmdbId, title]),
+      );
+      expect(byId[10].media).toEqual({ id: 'media-movie-10', slug: 'catalog-10' });
+      expect(byId[11].media).toBeNull();
+      expect(byId[12].media).toBeNull();
     });
 
     it('respects the roles chosen per follow', async () => {

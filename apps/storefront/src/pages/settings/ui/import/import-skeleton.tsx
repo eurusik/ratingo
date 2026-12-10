@@ -1,9 +1,9 @@
 'use client';
 
 import { Skeleton } from '@heroui/react';
+import { CARD_LIST } from '@/shared/ui';
 import { IMPORT_SOURCES, UPCOMING_SOURCES } from '@/pages/settings/model/import/import-sources';
 import { LoadingStatus } from '../loading-status';
-import { CARD_LIST } from '../settings-card';
 import { StepProgress } from './step-progress';
 
 const SOURCE_ROWS = IMPORT_SOURCES.length + UPCOMING_SOURCES.length;

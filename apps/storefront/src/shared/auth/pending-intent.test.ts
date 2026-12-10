@@ -17,16 +17,29 @@ const intents = fc.record({
   mediaItemId: fc.string({ minLength: 1 }),
 });
 
+const followIntents = fc.record({
+  kind: fc.constant('follow' as const),
+  title: fc.string(),
+  personTmdbId: fc.integer({ min: 1, max: Number.MAX_SAFE_INTEGER }),
+});
+
 const ANDOR: AuthIntent = { kind: 'save', title: 'Андор', mediaItemId: 'andor-id' };
+const VILLENEUVE: AuthIntent = { kind: 'follow', title: 'Дені Вільнев', personTmdbId: 137427 };
 
 describe('pending sign-in intent', () => {
   afterEach(() => window.sessionStorage.clear());
 
   it('reads back any intent saved within fifteen minutes', () => {
     fc.assert(
-      fc.property(intents, fc.integer({ min: 0, max: FIFTEEN_MINUTES }), (intent, age) => {
-        expect(parsePendingIntent(serializePendingIntent(intent, NOW), NOW + age)).toEqual(intent);
-      }),
+      fc.property(
+        fc.oneof(intents, followIntents),
+        fc.integer({ min: 0, max: FIFTEEN_MINUTES }),
+        (intent, age) => {
+          expect(parsePendingIntent(serializePendingIntent(intent, NOW), NOW + age)).toEqual(
+            intent,
+          );
+        },
+      ),
     );
   });
 
@@ -44,10 +57,19 @@ describe('pending sign-in intent', () => {
     fc.assert(
       fc.property(fc.oneof(fc.string(), fc.json()), (raw) => {
         const parsed = parsePendingIntent(raw, NOW);
-        if (parsed !== null) expect(['save', 'review']).toContain(parsed.kind);
+        if (parsed !== null) expect(['save', 'review', 'follow']).toContain(parsed.kind);
       }),
     );
     expect(parsePendingIntent('{"intent":{"kind":"delete"},"savedAt":0}', 0)).toBeNull();
+    expect(
+      parsePendingIntent('{"intent":{"kind":"follow","title":"","personTmdbId":0},"savedAt":0}', 0),
+    ).toBeNull();
+    expect(
+      parsePendingIntent(
+        '{"intent":{"kind":"follow","title":"","personTmdbId":"7"},"savedAt":0}',
+        0,
+      ),
+    ).toBeNull();
   });
 
   it('hands the intent over once after the redirect', () => {
@@ -63,6 +85,13 @@ describe('pending sign-in intent', () => {
 
     expect(takePendingIntent('save', NOW + 1000)).toBeNull();
     expect(takePendingIntent('review', NOW + 1000)).toEqual(review);
+  });
+
+  it('hands a follow over only to the follow screen', () => {
+    rememberPendingIntent(VILLENEUVE, NOW);
+
+    expect(takePendingIntent('save', NOW + 1000)).toBeNull();
+    expect(takePendingIntent('follow', NOW + 1000)).toEqual(VILLENEUVE);
   });
 
   it('forgets the intent when the sign-in dialog is closed', () => {

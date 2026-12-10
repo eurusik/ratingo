@@ -5,6 +5,7 @@ import { toast } from '@heroui/react';
 import { useEnabledOAuthProviders } from '@/features/authenticate';
 import type { OAuthProvider } from '@/shared/auth';
 import { interpolate, useTranslation } from '@/shared/i18n';
+import { CARD_LIST } from '@/shared/ui';
 import { useAccount } from '../model/account';
 import { useMethodNames } from '../model/method-names';
 import {
@@ -15,7 +16,7 @@ import {
 } from '../model/sign-in';
 import { canUnlink, listedProviders, methodsLeftAfterUnlink } from '../model/sign-in-methods';
 import { PasswordForm } from './password-form';
-import { CARD_LIST, SettingsGroup } from './settings-card';
+import { SettingsGroup } from './settings-card';
 import { EmailRow, ProviderRow } from './sign-in-rows';
 import { UnlinkDialog } from './unlink-dialog';
 

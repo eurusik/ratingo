@@ -3,10 +3,7 @@ import { type MediaType } from '@/common/enums/media-type.enum';
 import { type CreditGroup } from '../constants/credit-group';
 import { type WorkEventKind } from '../constants/work-event-kind';
 
-interface EventFeedMedia {
-  id: string;
-  slug: string;
-}
+import { type CatalogMediaRef } from './catalog-media-ref';
 
 export interface EventFeedCandidate {
   personTmdbId: number;
@@ -26,7 +23,7 @@ export interface EventFeedCandidate {
   releaseDate: string | null;
   titleStatus: string | null;
   occurredAt: Date;
-  media: EventFeedMedia | null;
+  media: CatalogMediaRef | null;
 }
 
 export interface EventFeedPerson {
@@ -47,7 +44,7 @@ export interface EventFeedItem {
   posterPath: string | null;
   releaseDate: string | null;
   titleStatus: string | null;
-  media: EventFeedMedia | null;
+  media: CatalogMediaRef | null;
   people: EventFeedPerson[];
 }
 

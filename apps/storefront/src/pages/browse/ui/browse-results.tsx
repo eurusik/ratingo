@@ -5,6 +5,7 @@ import { Button, Spinner } from '@heroui/react';
 import {
   PosterTile,
   PosterTileSkeleton,
+  posterGridClass,
   type GridMedia,
   type PosterLoadPriority,
 } from '@/entities/media';
@@ -17,7 +18,6 @@ import type { BrowseCategory } from '../model/browse-category';
 import { useCountLabel } from '../model/browse-labels';
 import type { BrowseState } from '../model/browse-state';
 import { useBrowseList } from '../model/use-browse-list';
-import { browseGridClass } from './browse-grid';
 
 const LOADING_TILES = 15;
 const HIGH_PRIORITY_TILES = 3;
@@ -132,7 +132,7 @@ export function BrowseResults({ category, state, title, initialPage }: BrowseRes
     <div className="flex flex-col gap-6">
       <ul
         aria-label={interpolate(dict.browse.list.label, { title })}
-        className={browseGridClass(category.isFilterable)}
+        className={posterGridClass(category.isFilterable)}
       >
         {items.map((media, index) => (
           <li key={media.mediaItemId}>

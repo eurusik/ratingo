@@ -1736,7 +1736,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Follow settings of one followed person (auth: Bearer) */
+        get: operations["MePeopleController_followSettings"];
         /** Follow a person or change which roles notify (auth: Bearer) */
         put: operations["MePeopleController_follow"];
         post?: never;
@@ -4273,6 +4274,11 @@ export interface components {
             slug: string;
             poster: components["schemas"]["ImageDto"] | null;
         };
+        /**
+         * @description Credit groups this person has on the title, limited to the roles the user follows them for. Can be empty: the event stored no credit groups (the column is nullable) or none of them is a role the user follows, so show the person without a role label
+         * @enum {string}
+         */
+        NotificationPersonGroup: "acting" | "directing" | "writing" | "creator";
         NotificationPersonDto: {
             /** @example 17419 */
             tmdbId: number;
@@ -4281,6 +4287,13 @@ export interface components {
             /** @example bryan-cranston */
             slug: string;
             profile: components["schemas"]["ImageDto"] | null;
+            /**
+             * @description Credit groups this person has on the title, limited to the roles the user follows them for. Can be empty: the event stored no credit groups (the column is nullable) or none of them is a role the user follows, so show the person without a role label
+             * @example [
+             *       "acting"
+             *     ]
+             */
+            groups: components["schemas"]["NotificationPersonGroup"][];
         };
         NotificationItemDto: {
             /** @example uuid-123 */
@@ -5751,6 +5764,25 @@ export interface components {
         PersonCreditMediaType: "movie" | "show";
         /** @enum {string} */
         PersonCreditGroup: "acting" | "directing" | "writing" | "creator";
+        PersonMediaStatsDto: {
+            /**
+             * @description Ratingo quality score (0-100); null when not calculated yet
+             * @example 88.5
+             */
+            qualityScore: number | null;
+        };
+        PersonExternalRatingsDto: {
+            /**
+             * @description IMDb rating (0-10); null when unknown, never 0
+             * @example 8.8
+             */
+            imdb: number | null;
+            /**
+             * @description Rotten Tomatoes critics score (Tomatometer, 0-100); null when unknown, never 0
+             * @example 79
+             */
+            rottenTomatoes: number | null;
+        };
         PersonLinkedMediaDto: {
             /**
              * Format: uuid
@@ -5759,7 +5791,8 @@ export interface components {
             id: string;
             /** @example fight-club */
             slug: string;
-            stats: components["schemas"]["RatingoStatsDto"];
+            stats: components["schemas"]["PersonMediaStatsDto"];
+            externalRatings: components["schemas"]["PersonExternalRatingsDto"];
         };
         PersonCreditDto: {
             mediaType: components["schemas"]["PersonCreditMediaType"];
@@ -5869,6 +5902,11 @@ export interface components {
             data: components["schemas"]["PersonCreditDto"][];
             meta: components["schemas"]["OffsetPaginationMetaDto"];
         };
+        PersonEventFeedMediaDto: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+        };
         UpcomingTitleSummaryDto: {
             /** @enum {string} */
             mediaType: "movie" | "show";
@@ -5881,8 +5919,8 @@ export interface components {
              * @example 2027-05-21
              */
             releaseDate: string | null;
-            /** @description Slug when the title is in our catalog */
-            slug: string | null;
+            /** @description Set when the title is a ready catalog title */
+            media: components["schemas"]["PersonEventFeedMediaDto"] | null;
         };
         FollowedPersonProgressDto: {
             /** @example 4 */
@@ -5905,7 +5943,12 @@ export interface components {
             followedAt: string;
             notifyGroups: ("acting" | "directing" | "writing" | "creator")[] | null;
             nextUpcoming: components["schemas"]["UpcomingTitleSummaryDto"] | null;
+            /** @description Over all stored credits of the person, whatever the role */
             progress: components["schemas"]["FollowedPersonProgressDto"];
+            /** @description Main role: the known-for department group, else the largest group; null when the person has no credits */
+            mainGroup: components["schemas"]["PersonCreditGroup"] | null;
+            /** @description Same rules as the person progress card, for mainGroup only */
+            mainGroupProgress: components["schemas"]["FollowedPersonProgressDto"] | null;
         };
         PaginatedFollowedPeopleResponseDto: {
             data: components["schemas"]["FollowedPersonDto"][];
@@ -5941,8 +5984,8 @@ export interface components {
              * @example 2027-05-21
              */
             releaseDate: string | null;
-            /** @description Slug when the title is in our catalog */
-            slug: string | null;
+            /** @description Set when the title is a ready catalog title */
+            media: components["schemas"]["PersonEventFeedMediaDto"] | null;
             people: components["schemas"]["UpcomingPersonDto"][];
         };
         PaginatedUpcomingTitlesResponseDto: {
@@ -5978,6 +6021,17 @@ export interface components {
             groups: components["schemas"]["PersonGroupProgressDto"][];
             nextToWatch: components["schemas"]["NextToWatchDto"] | null;
         };
+        PersonFollowDto: {
+            /** @example 6193 */
+            tmdbId: number;
+            /**
+             * Format: date-time
+             * @example 2026-12-01T10:00:00.000Z
+             */
+            followedAt: string;
+            /** @description Roles that notify; null means all roles */
+            notifyGroups: ("acting" | "directing" | "writing" | "creator")[] | null;
+        };
         FollowPersonRequestDto: {
             /** @description Roles to be notified about. Null means all roles. Omitted keeps the roles of an existing follow and means all roles for a new one */
             notifyGroups?: ("acting" | "directing" | "writing" | "creator")[] | null;
@@ -5990,11 +6044,6 @@ export interface components {
         UnfollowPersonResponseDto: {
             /** @example false */
             isFollowing: boolean;
-        };
-        PersonEventFeedMediaDto: {
-            /** Format: uuid */
-            id: string;
-            slug: string;
         };
         PersonEventFeedPersonDto: {
             /** @example 6193 */
@@ -12856,6 +12905,66 @@ export interface operations {
                 };
             };
             /** @description Unknown person */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MePeopleController_followSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description TMDB person id */
+                tmdbId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["PersonFollowDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unknown person or not followed */
             404: {
                 headers: {
                     [name: string]: unknown;

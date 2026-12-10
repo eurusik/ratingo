@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { ScrollShadow } from '@heroui/react';
+import { cn } from '@ratingo/web-core/lib';
 import { railMemoryMarker, restoreRememberedRailScroll } from '@/shared/lib';
 
 type RailItemSize = 'card' | 'tile';
@@ -58,6 +59,6 @@ export function Rail({
   );
 }
 
-export function RailItem({ children }: { children: ReactNode }) {
-  return <li className="shrink-0 snap-start">{children}</li>;
+export function RailItem({ children, className }: { children: ReactNode; className?: string }) {
+  return <li className={cn('shrink-0 snap-start', className)}>{children}</li>;
 }

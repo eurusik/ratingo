@@ -27,11 +27,12 @@ describe('PersonProgressService', () => {
       upsert: jest.fn(),
       remove: jest.fn(),
       findPage: jest.fn(),
+      findSettings: jest.fn(),
       findTmdbIds: jest.fn(),
     };
     library = {
       findCredits: jest.fn().mockResolvedValue([]),
-      findTotals: jest.fn(),
+      findSummaries: jest.fn(),
       findUpcomingCandidates: jest.fn(),
     };
     service = new PersonProgressService(follows, library, { now: () => NOW });

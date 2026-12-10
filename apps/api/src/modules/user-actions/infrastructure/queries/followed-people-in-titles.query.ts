@@ -60,6 +60,8 @@ export class FollowedPeopleInTitlesQuery {
         tmdbId: schema.people.tmdbId,
         name: schema.people.name,
         profilePath: schema.people.profilePath,
+        creditGroups: events.creditGroups,
+        notifyGroups: follows.notifyGroups,
         rank: popularityRankInTitle.as('rank'),
         total: followedPeopleInTitle.as('total'),
       })

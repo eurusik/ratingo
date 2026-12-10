@@ -1,15 +1,19 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
+import {
+  CREDIT_GROUP_VALUES,
+  type CreditGroup,
+} from '@/modules/people/domain/constants/credit-group';
 import { UPCOMING_CANDIDATE_LIMIT } from '@/modules/people/domain/constants/person-library.constants';
 import {
   type PersonLibraryCredit,
-  type PersonLibraryTotals,
+  type PersonLibrarySummary,
 } from '@/modules/people/domain/entities/person-library';
 import { type UpcomingCreditCandidate } from '@/modules/people/domain/entities/person-upcoming';
 import { type IPersonLibraryRepository } from '@/modules/people/domain/repositories/person-library.repository.interface';
@@ -25,6 +29,66 @@ import { notIneligibleCatalogTitle } from '../queries/shared/catalog-eligibility
 import { readyCatalogTitleOfCredit } from '../queries/shared/catalog-title.conditions';
 import { matchesFollowedRoles } from '../queries/shared/followed-roles.condition';
 import { upcomingCreditCondition } from '../queries/shared/upcoming-credit.condition';
+
+type TotalColumns = {
+  total: SQL<number>;
+  inCatalog: SQL<number>;
+  seen: SQL<number>;
+};
+
+type TotalValues = { total: number; inCatalog: number; seen: number };
+
+function allCreditTotalColumns(): {
+  allTotal: SQL<number>;
+  allInCatalog: SQL<number>;
+  allSeen: SQL<number>;
+} {
+  return {
+    allTotal: sql<number>`count(*)::int`,
+    allInCatalog: sql<number>`count(${schema.mediaItems.id})::int`,
+    allSeen: sql<number>`count(*) filter (where ${seenStateOf(schema.personCredits)})::int`,
+  };
+}
+
+function groupTotalColumns(): Record<CreditGroup, TotalColumns> {
+  return Object.fromEntries(
+    CREDIT_GROUP_VALUES.map((group) => {
+      const inGroup = sql`${group} = any(${schema.personCredits.creditGroups})`;
+      return [
+        group,
+        {
+          total: sql<number>`count(*) filter (where ${inGroup})::int`,
+          inCatalog: sql<number>`count(${schema.mediaItems.id}) filter (where ${inGroup})::int`,
+          seen: sql<number>`count(*) filter (where ${inGroup} and ${seenStateOf(schema.personCredits)})::int`,
+        },
+      ];
+    }),
+  ) as Record<CreditGroup, TotalColumns>;
+}
+
+function toSummary(
+  row: Record<CreditGroup, TotalValues> & {
+    allTotal: number;
+    allInCatalog: number;
+    allSeen: number;
+  },
+): PersonLibrarySummary {
+  return {
+    totals: { seen: row.allSeen, total: row.allTotal, inCatalog: row.allInCatalog },
+    groups: CREDIT_GROUP_VALUES.flatMap((group) =>
+      row[group].total > 0
+        ? [
+            {
+              group,
+              seen: row[group].seen,
+              total: row[group].total,
+              inCatalog: row[group].inCatalog,
+            },
+          ]
+        : [],
+    ),
+  };
+}
 
 @Injectable()
 export class DrizzlePersonLibraryRepository implements IPersonLibraryRepository {
@@ -72,23 +136,22 @@ export class DrizzlePersonLibraryRepository implements IPersonLibraryRepository 
     );
   }
 
-  async findTotals(
+  async findSummaries(
     userId: string,
     personTmdbIds: number[],
-  ): Promise<Map<number, PersonLibraryTotals>> {
+  ): Promise<Map<number, PersonLibrarySummary>> {
     if (personTmdbIds.length === 0) {
       return new Map();
     }
     return withDbError(
-      'summarize person library totals',
+      'summarize person library',
       this.logger,
       async () => {
         const rows = await this.db
           .select({
             tmdbId: schema.people.tmdbId,
-            total: sql<number>`count(*)::int`,
-            inCatalog: sql<number>`count(${schema.mediaItems.id})::int`,
-            seen: sql<number>`count(*) filter (where ${seenStateOf(schema.personCredits)})::int`,
+            ...allCreditTotalColumns(),
+            ...groupTotalColumns(),
           })
           .from(schema.people)
           .innerJoin(schema.personCredits, eq(schema.personCredits.personId, schema.people.id))
@@ -102,12 +165,7 @@ export class DrizzlePersonLibraryRepository implements IPersonLibraryRepository 
           )
           .where(inArray(schema.people.tmdbId, personTmdbIds))
           .groupBy(schema.people.tmdbId);
-        return new Map(
-          rows.map((row) => [
-            row.tmdbId,
-            { seen: row.seen, total: row.total, inCatalog: row.inCatalog },
-          ]),
-        );
+        return new Map(rows.map((row) => [row.tmdbId, toSummary(row)]));
       },
       { userId },
     );
@@ -139,6 +197,7 @@ export class DrizzlePersonLibraryRepository implements IPersonLibraryRepository 
             posterPath: schema.personCredits.posterPath,
             releaseDate: schema.personCredits.releaseDate,
             popularity: schema.personCredits.popularity,
+            mediaItemId: schema.mediaItems.id,
             mediaSlug: schema.mediaItems.slug,
           })
           .from(schema.userPersonFollows)

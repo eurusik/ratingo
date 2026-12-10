@@ -1,6 +1,13 @@
 import fc from 'fast-check';
 import type { LibraryCounts } from '@/shared/api';
-import { LIBRARY_LISTS, applyMove, isMainLibraryList, listCount } from './library-lists';
+import {
+  LIBRARY_LISTS,
+  MAIN_LIBRARY_LISTS,
+  applyMove,
+  isMainLibraryList,
+  libraryListRoute,
+  listCount,
+} from './library-lists';
 
 const countsArbitrary: fc.Arbitrary<LibraryCounts> = fc.record({
   watching: fc.nat(500),
@@ -51,8 +58,18 @@ describe('library lists', () => {
 
   it('accepts only the main list names', () => {
     expect(isMainLibraryList('plan')).toBe(true);
+    expect(isMainLibraryList('people')).toBe(true);
     expect(isMainLibraryList('paused')).toBe(false);
     expect(isMainLibraryList('saved')).toBe(false);
     expect(isMainLibraryList(null)).toBe(false);
+  });
+
+  it('puts people right after the shows the viewer is watching', () => {
+    expect(MAIN_LIBRARY_LISTS).toEqual(['watching', 'people', 'plan', 'history']);
+  });
+
+  it('opens every list but the default one by its name', () => {
+    expect(libraryListRoute('watching')).toBe('/my');
+    expect(libraryListRoute('people')).toBe('/my?list=people');
   });
 });

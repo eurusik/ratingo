@@ -82,6 +82,23 @@ describe('AuthDialog', () => {
     expect(window.gtag).not.toHaveBeenCalledWith('event', 'login', expect.anything());
   });
 
+  it('asks a guest who wants to follow a person to sign in for new projects', async () => {
+    renderDialog();
+    act(() =>
+      openAuth({ intent: { kind: 'follow', title: 'Дені Вільнев', personTmdbId: 137427 } }),
+    );
+
+    const dialog = await screen.findByRole('dialog', { name: uk.auth.intent.follow });
+    const google = await within(dialog).findByRole('link', { name: uk.auth.continueWith.google });
+    google.addEventListener('click', (event) => event.preventDefault());
+    fireEvent.click(google);
+    expect(takePendingIntent('follow')).toEqual({
+      kind: 'follow',
+      title: 'Дені Вільнев',
+      personTmdbId: 137427,
+    });
+  });
+
   it('names the title a guest wanted to save and offers only enabled providers first', async () => {
     window.history.replaceState(null, '', '/browse?type=show');
     renderDialog();

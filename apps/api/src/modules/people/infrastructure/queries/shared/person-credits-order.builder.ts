@@ -8,7 +8,7 @@ import {
 
 export const UNDATED_CREDITS_LAST = sql`(${schema.personCredits.releaseDate} IS NULL)`;
 
-export function buildPersonCreditsOrder(sort: PersonCreditsSort): SQL[] {
+export function buildOrderForCreditViews(sort: PersonCreditsSort): SQL[] {
   return [UNDATED_CREDITS_LAST, ...primaryOrder(sort), asc(schema.personCredits.id)];
 }
 
@@ -17,7 +17,11 @@ function primaryOrder(sort: PersonCreditsSort): SQL[] {
     case PERSON_CREDITS_SORT.OLDEST:
       return [asc(schema.personCredits.releaseDate)];
     case PERSON_CREDITS_SORT.TOP:
-      return [sql`${schema.personCredits.voteCount} DESC NULLS LAST`];
+      return [
+        sql`(${schema.mediaItems.id} IS NULL)`,
+        sql`${schema.mediaStats.qualityScore} DESC NULLS LAST`,
+        sql`${schema.personCredits.voteCount} DESC NULLS LAST`,
+      ];
     case PERSON_CREDITS_SORT.NEWEST:
       return [desc(schema.personCredits.releaseDate)];
   }

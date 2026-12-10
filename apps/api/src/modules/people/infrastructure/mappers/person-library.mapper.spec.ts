@@ -67,7 +67,7 @@ describe('toLibraryCredit', () => {
 });
 
 describe('toUpcomingCandidate', () => {
-  it('renames the catalog slug and keeps the rest', () => {
+  it('links the catalog title and keeps the rest', () => {
     const candidate = toUpcomingCandidate({
       personTmdbId: 10,
       personName: 'Ann',
@@ -81,13 +81,38 @@ describe('toUpcomingCandidate', () => {
       posterPath: null,
       releaseDate: null,
       popularity: null,
+      mediaItemId: 'media-1',
       mediaSlug: 'slug',
     });
 
     expect(candidate).toMatchObject({
-      catalogSlug: 'slug',
+      catalogMedia: { id: 'media-1', slug: 'slug' },
       notifyGroups: [CREDIT_GROUP.DIRECTING],
       releaseDate: null,
     });
+  });
+
+  it.each([
+    [null, 'slug'],
+    ['media-1', null],
+  ])('has no catalog media without the whole link (%s, %s)', (mediaItemId, mediaSlug) => {
+    const candidate = toUpcomingCandidate({
+      personTmdbId: 10,
+      personName: 'Ann',
+      personProfilePath: null,
+      notifyGroups: null,
+      mediaType: MediaType.MOVIE,
+      titleTmdbId: 1,
+      creditGroups: ['acting'],
+      character: null,
+      title: 'T',
+      posterPath: null,
+      releaseDate: null,
+      popularity: null,
+      mediaItemId,
+      mediaSlug,
+    });
+
+    expect(candidate.catalogMedia).toBeNull();
   });
 });

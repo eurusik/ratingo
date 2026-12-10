@@ -35,14 +35,22 @@ interface RowTextButtonProps {
   label: string;
   onPress: () => void;
   isPending?: boolean;
+  isDisabled?: boolean;
 }
 
-export function RowTextButton({ children, label, onPress, isPending }: RowTextButtonProps) {
+export function RowTextButton({
+  children,
+  label,
+  onPress,
+  isPending,
+  isDisabled,
+}: RowTextButtonProps) {
   return (
     <Button
       variant="secondary"
       aria-label={label}
       isPending={isPending}
+      isDisabled={isDisabled}
       onPress={onPress}
       className="h-11 shrink-0 rounded-full px-3 text-sm font-semibold text-foreground"
     >

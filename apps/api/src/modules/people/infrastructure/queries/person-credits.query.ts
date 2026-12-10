@@ -13,7 +13,7 @@ import { toPersonCreditView } from '../mappers/person-read.mapper';
 
 import { selectPersonCreditViews } from './shared/person-credit-view.select';
 import { buildPersonCreditsConditions } from './shared/person-credits-conditions.builder';
-import { buildPersonCreditsOrder } from './shared/person-credits-order.builder';
+import { buildOrderForCreditViews } from './shared/person-credits-order.builder';
 
 @Injectable()
 export class PersonCreditsQuery {
@@ -29,7 +29,7 @@ export class PersonCreditsQuery {
   ): Promise<PersonCreditsSlice> {
     const rows = await selectPersonCreditViews(this.db)
       .where(buildPersonCreditsConditions(personId, filter, today))
-      .orderBy(...buildPersonCreditsOrder(filter.sort))
+      .orderBy(...buildOrderForCreditViews(filter.sort))
       .limit(filter.limit + 1)
       .offset(filter.offset);
 

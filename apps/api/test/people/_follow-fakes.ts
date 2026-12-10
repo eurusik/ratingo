@@ -10,12 +10,17 @@ import {
   type PageRequest,
   type PersonRef,
 } from '../../src/modules/people/domain/entities/followed-person';
-import { type PersonFollow } from '../../src/modules/people/domain/entities/person-follow';
+import { type CatalogMediaRef } from '../../src/modules/people/domain/entities/catalog-media-ref';
+import {
+  type PersonFollow,
+  type PersonFollowSettings,
+} from '../../src/modules/people/domain/entities/person-follow';
 import {
   type CatalogTitle,
   type PersonLibraryCredit,
-  type PersonLibraryTotals,
+  type PersonLibrarySummary,
 } from '../../src/modules/people/domain/entities/person-library';
+import { computeGroupProgress } from '../../src/modules/people/domain/policies/person-progress.policy';
 import { type UpcomingCreditCandidate } from '../../src/modules/people/domain/entities/person-upcoming';
 import {
   type IPersonSyncQueuePort,
@@ -192,11 +197,21 @@ export class InMemoryPersonFollowRepository implements IPersonFollowRepository {
           tmdbId: person.tmdbId,
           name: person.name,
           profilePath: person.profilePath,
+          knownForDepartment: person.knownForDepartment,
           notifyGroups: follow.notifyGroups,
           followedAt: follow.createdAt,
         };
       }),
     };
+  }
+
+  async findSettings(userId: string, personTmdbId: number): Promise<PersonFollowSettings | null> {
+    const follow = this.newestFirst(userId).find(
+      (candidate) => this.store.personById(candidate.personId)?.tmdbId === personTmdbId,
+    );
+    return follow === undefined
+      ? null
+      : { tmdbId: personTmdbId, notifyGroups: follow.notifyGroups, followedAt: follow.createdAt };
   }
 
   async findTmdbIds(userId: string): Promise<number[]> {
@@ -227,24 +242,32 @@ export class InMemoryPersonLibraryRepository implements IPersonLibraryRepository
     });
   }
 
-  async findTotals(
+  async findSummaries(
     userId: string,
     personTmdbIds: number[],
-  ): Promise<Map<number, PersonLibraryTotals>> {
-    const totals = new Map<number, PersonLibraryTotals>();
+  ): Promise<Map<number, PersonLibrarySummary>> {
+    const summaries = new Map<number, PersonLibrarySummary>();
     for (const tmdbId of personTmdbIds) {
       const person = this.store.people.get(tmdbId);
       if (!person) continue;
       const credits = await this.findCredits(userId, person.personId);
-      totals.set(tmdbId, {
-        total: credits.length,
-        inCatalog: credits.filter((c) => c.catalogTitle !== null).length,
-        seen: credits.filter(
-          (c) => c.state !== null && SEEN_LIBRARY_STATES[c.mediaType].includes(c.state),
-        ).length,
+      summaries.set(tmdbId, {
+        totals: {
+          total: credits.length,
+          inCatalog: credits.filter((c) => c.catalogTitle !== null).length,
+          seen: credits.filter(
+            (c) => c.state !== null && SEEN_LIBRARY_STATES[c.mediaType].includes(c.state),
+          ).length,
+        },
+        groups: computeGroupProgress(credits),
       });
     }
-    return totals;
+    return summaries;
+  }
+
+  private catalogMediaOf(mediaType: MediaType, titleTmdbId: number): CatalogMediaRef | null {
+    const catalogTitle = this.store.catalogOf(mediaType, titleTmdbId);
+    return catalogTitle === null ? null : { id: catalogTitle.mediaItemId, slug: catalogTitle.slug };
   }
 
   async findUpcomingCandidates(
@@ -280,7 +303,7 @@ export class InMemoryPersonLibraryRepository implements IPersonLibraryRepository
           posterPath: null,
           releaseDate: credit.releaseDate,
           popularity: credit.popularity ?? null,
-          catalogSlug: this.store.catalogOf(credit.mediaType, credit.titleTmdbId)?.slug ?? null,
+          catalogMedia: this.catalogMediaOf(credit.mediaType, credit.titleTmdbId),
         });
       }
     }

@@ -154,6 +154,7 @@
   "my": {
     "lists": {
       "watching": "Watching",
+      "people": "People",
       "plan": "Want to watch",
       "history": "Watched",
       "paused": "Paused",
@@ -164,7 +165,7 @@
     "loadMore": "Show more",
     "signIn": {
       "title": "Sign in to see your library",
-      "text": "Shows you're watching, titles for later and everything you've watched will live here.",
+      "text": "Shows you're watching, titles for later, everything you've watched and the people you follow will live here.",
       "action": "Sign in"
     },
     "watching": {
@@ -320,6 +321,21 @@
       "noMatchesAnywhereText": "Try another title."
     }
   },
+  "myPeople": {
+    "upcoming": "Coming soon from people you follow",
+    "following": "Following",
+    "seen": "{seen} of {total} watched",
+    "seenInGroup": "{group} · {seen} of {total} watched",
+    "seenLabel": "Watched",
+    "next": "Coming: “{title}”, {date}",
+    "nextUndated": "Coming: “{title}”",
+    "releaseDate": "Out {date}",
+    "empty": {
+      "title": "You don’t follow anyone yet",
+      "text": "Open a movie or show and pick someone from the cast or crew. Press Follow on their page, and their new projects will show up here.",
+      "action": "Go to Browse"
+    }
+  },
   "rating": {
     "label": "Rating {score}: {verdict}",
     "verdict": {
@@ -334,7 +350,8 @@
     "registerTitle": "Create an account",
     "intent": {
       "save": "Sign in to save “{title}”",
-      "review": "Sign in to review “{title}”"
+      "review": "Sign in to review “{title}”",
+      "follow": "Sign in to follow new projects"
     },
     "loginLead": "Your saved titles, new episodes and calendar follow you on every device.",
     "registerLead": "It’s free and takes a minute.",
@@ -429,7 +446,11 @@
       "airDate": "Out {date}",
       "premiereDate": "Premieres {date}",
       "person_new_work": "New project: {name}",
-      "person_new_work_more": "New project: {name} and {count} more",
+      "person_new_work_acting": "New role: {name}",
+      "person_new_work_directing": "Directing: {name}",
+      "person_new_work_writing": "Writing: {name}",
+      "person_new_work_creator": "New series: {name}",
+      "person_new_work_more": "{status} · and {count} more",
       "person_new_work_unknown": "New project from someone you follow"
     },
     "footnote": "New episodes of what you watch live in My. You can turn on notifications for them in settings.",
@@ -547,6 +568,10 @@
       "titleKeywordsShort": "cast",
       "castLabel": "Starring",
       "watchOn": "Watch on Ratingo"
+    },
+    "person": {
+      "titleKeywords": "filmography",
+      "fallback": "Movies and shows on Ratingo: what is coming, the best known and the whole filmography."
     }
   },
   "offline": {
@@ -1306,6 +1331,99 @@
       "off": "Reminder turned off: {title}"
     }
   },
+  "person": {
+    "groups": {
+      "directing": "Directing",
+      "writing": "Writing",
+      "acting": "Acting",
+      "creator": "Shows created"
+    },
+    "credits": {
+      "one": "{count} title",
+      "few": "{count} titles",
+      "many": "{count} titles"
+    },
+    "roles": {
+      "one": "{count} role",
+      "few": "{count} roles",
+      "many": "{count} roles"
+    },
+    "withUpcoming": "{credits} · {upcoming} soon"
+  },
+  "followPerson": {
+    "follow": "Follow",
+    "following": "Following",
+    "hint": "We’ll tell you about this person’s next movie or show",
+    "followed": "Following. We’ll tell you about new projects",
+    "configure": "Adjust",
+    "since": "Following since {date}",
+    "notifyAbout": "Which new projects to tell you about",
+    "lastRole": "At least one role has to stay on",
+    "unfollow": "Unfollow",
+    "done": "Done",
+    "unfollowed": "No longer following {name}",
+    "undo": "Undo",
+    "failed": "Could not save the change. Try again.",
+    "loadFailed": "Could not load the follow settings"
+  },
+  "personPage": {
+    "age": {
+      "one": "{count} year old",
+      "few": "{count} years old",
+      "many": "{count} years old"
+    },
+    "notUkrainian": "No Ukrainian bio yet, showing the English one",
+    "comingUp": "Coming up",
+    "comingUpDate": "Out {date}",
+    "knownFor": "Best known for",
+    "filmography": "Filmography",
+    "filmographyLabel": "Filmography: {group}",
+    "role": "Role",
+    "creditRole": {
+      "directing": "Directing",
+      "writing": "Writing",
+      "acting": "Acting",
+      "creator": "Created the show"
+    },
+    "and": " and ",
+    "type": {
+      "label": "Type",
+      "all": "Movies and shows",
+      "movie": "Movies",
+      "show": "Shows"
+    },
+    "sort": {
+      "label": "Sort",
+      "newest": {
+        "label": "Newest",
+        "hint": "Most recent first"
+      },
+      "oldest": {
+        "label": "Oldest",
+        "hint": "From the first works"
+      },
+      "top": {
+        "label": "Top rated",
+        "hint": "By the Ratingo score"
+      }
+    },
+    "untitled": "Title not announced yet",
+    "notInCatalog": "Not on Ratingo",
+    "loadMore": "Show more",
+    "loadingMore": "Loading more…",
+    "loadMoreFailed": "Could not load more",
+    "filterFailed": "Could not load the filmography",
+    "noMatches": "No titles here yet.",
+    "stubLoading": "Fetching the filmography…",
+    "stubFailed": "Could not load the filmography yet. Check back later.",
+    "progress": {
+      "title": "Watched · {group}",
+      "label": "Watched",
+      "next": "Next: {title}, {year}",
+      "nextUndated": "Next: {title}",
+      "quoted": "“{title}”"
+    }
+  },
   "settings": {
     "title": "Settings",
     "back": "Settings",
@@ -1601,7 +1719,7 @@
           "tooLarge": "The file is larger than 5 MB — export ratings and the list as separate files",
           "notCsv": "This isn’t a CSV file — pick the .csv export",
           "empty": "The file has no titles with an IMDb or TMDB id — check it’s a ratings or list export",
-          "notTitles": "These are favourite people. Ratingo doesn’t follow actors yet, so this file is skipped"
+          "notTitles": "These are favourite people, and import brings over only movies and shows, so this file is skipped. You can follow people on their pages"
         },
         "readFailed": "Couldn’t read the file. Try again.",
         "footer": "Ratings go to Watched, the list goes to Want to watch",

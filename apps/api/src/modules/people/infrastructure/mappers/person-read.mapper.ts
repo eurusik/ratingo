@@ -8,6 +8,7 @@ import { type PersonCredit } from '@/modules/people/domain/entities/person-credi
 import { isUpcomingCredit } from '@/modules/people/domain/policies/upcoming-credit.policy';
 import {
   type PersonCreditView,
+  type PersonExternalRatings,
   type PersonGroupSummary,
 } from '@/modules/people/domain/types/person-read.types';
 
@@ -58,15 +59,8 @@ export function toPersonCreditView(row: PersonCreditViewRow, today: string): Per
         ? {
             id: row.mediaItemId,
             slug: row.mediaSlug,
-            stats: {
-              ratingoScore: row.ratingoScore,
-              qualityScore: row.qualityScore,
-              popularityScore: row.popularityScore,
-              liveWatchers: row.watchersCount,
-              totalWatchers: row.totalWatchers,
-              communityAverageRating: null,
-              communityRatingCount: null,
-            },
+            stats: { qualityScore: row.qualityScore },
+            externalRatings: toExternalRatings(row),
           }
         : null,
     status: row.mediaItemId === null ? null : row.titleStatus,
@@ -89,6 +83,19 @@ export function toPersonGroupSummaries(rows: readonly PersonGroupRow[]): PersonG
           },
         ];
   });
+}
+
+function toExternalRatings(
+  row: Pick<PersonCreditViewRow, 'ratingImdb' | 'ratingRottenTomatoes'>,
+): PersonExternalRatings {
+  return {
+    imdb: positiveOrNull(row.ratingImdb),
+    rottenTomatoes: positiveOrNull(row.ratingRottenTomatoes),
+  };
+}
+
+function positiveOrNull(value: number | null): number | null {
+  return value !== null && value > 0 ? value : null;
 }
 
 function toPersonCredit(row: PersonCreditViewRow): PersonCredit {

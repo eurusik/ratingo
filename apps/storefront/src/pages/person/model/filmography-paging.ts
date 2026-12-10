@@ -1,0 +1,1 @@
+export const FILMOGRAPHY_PAGE_SIZE = 24;
