@@ -12,7 +12,7 @@ import {
   type ListGroup,
   type TitleCredits,
 } from '../model/credit-groups';
-import { searchRows, toSearchableRows } from '../model/credit-search';
+import { searchRows, toSearchableRows, type RowMatch } from '../model/credit-search';
 import { CreditFold } from './credit-fold';
 import { CreditList, PagedCreditList } from './credit-list';
 import type { CreditListLayout } from './credit-list-layout';
@@ -78,37 +78,48 @@ function CreditGroups({ groups, labels }: { groups: CreditGroup[]; labels: Credi
   );
 }
 
+function useCreditMatches(groups: CreditGroup[], query: SearchQuery | null): RowMatch[] | null {
+  const isSearching = query !== null;
+  const searchable = useMemo(
+    () => (isSearching ? toSearchableRows(groups) : []),
+    [groups, isSearching],
+  );
+  return useMemo(() => (query ? searchRows(searchable, query) : null), [searchable, query]);
+}
+
+function foundLabel(count: number, { copy, locale }: CreditLabels): string {
+  return interpolate(pluralize(count, copy.search.found, locale), { count });
+}
+
+function emptyTitle(rawQuery: string, { copy }: CreditLabels): string {
+  return interpolate(copy.search.emptyTitle, { query: rawQuery.trim() });
+}
+
+function searchStatus(matches: RowMatch[] | null, rawQuery: string, labels: CreditLabels): string {
+  if (matches === null) return '';
+  return matches.length > 0 ? foundLabel(matches.length, labels) : emptyTitle(rawQuery, labels);
+}
+
 interface SearchResultsProps {
-  groups: CreditGroup[];
+  matches: RowMatch[];
   query: SearchQuery;
   rawQuery: string;
   labels: CreditLabels;
 }
 
-function SearchResults({ groups, query, rawQuery, labels }: SearchResultsProps) {
-  const searchable = useMemo(() => toSearchableRows(groups), [groups]);
-  const matches = useMemo(() => searchRows(searchable, query), [searchable, query]);
-  const { copy, locale } = labels;
-
+function SearchResults({ matches, query, rawQuery, labels }: SearchResultsProps) {
   return (
     <div className={cn('flex flex-col gap-2', NARROW_COLUMN)}>
-      <div role="status">
-        {matches.length > 0 ? (
-          <p className="text-[13px] text-muted">
-            {interpolate(pluralize(matches.length, copy.search.found, locale), {
-              count: matches.length,
-            })}
-          </p>
-        ) : (
-          <EmptyState
-            title={interpolate(copy.search.emptyTitle, { query: rawQuery.trim() })}
-            text={copy.search.emptyText}
-          />
-        )}
-      </div>
       {matches.length > 0 ? (
-        <PagedCreditList items={matches} layout="single" resetKey={query.folded} />
-      ) : null}
+        <>
+          <p aria-hidden className="text-[13px] text-muted">
+            {foundLabel(matches.length, labels)}
+          </p>
+          <PagedCreditList items={matches} layout="single" resetKey={query.folded} />
+        </>
+      ) : (
+        <EmptyState title={emptyTitle(rawQuery, labels)} text={labels.copy.search.emptyText} />
+      )}
     </div>
   );
 }
@@ -124,6 +135,7 @@ export function CreditsBoard({ credits, tabs }: CreditsBoardProps) {
   const deferredQuery = useDeferredValue(query);
   const searchQuery = useMemo(() => toSearchQuery(deferredQuery), [deferredQuery]);
   const groups = useMemo(() => toCreditGroups(credits, labels), [credits, labels]);
+  const matches = useCreditMatches(groups, searchQuery);
   const search = labels.copy.search[credits.kind === 'crew' ? 'crew' : 'cast'];
 
   if (groups.length === 0) {
@@ -148,9 +160,12 @@ export function CreditsBoard({ credits, tabs }: CreditsBoardProps) {
           />
         </div>
       </div>
-      {searchQuery ? (
+      <p role="status" className="sr-only">
+        {searchStatus(matches, deferredQuery, labels)}
+      </p>
+      {searchQuery && matches ? (
         <SearchResults
-          groups={groups}
+          matches={matches}
           query={searchQuery}
           rawQuery={deferredQuery}
           labels={labels}
