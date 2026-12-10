@@ -7,17 +7,27 @@ import {
   type Page,
   type PageRequest,
 } from '@/modules/people/domain/entities/followed-person';
+import { type PersonFollowSettings } from '@/modules/people/domain/entities/person-follow';
 import { type PersonProgress } from '@/modules/people/domain/entities/person-library';
 import { type UpcomingTitle } from '@/modules/people/domain/entities/person-upcoming';
 
 import {
   type FollowedPersonDto,
+  type PersonFollowDto,
   type PersonProgressResponseDto,
   type UpcomingTitleDto,
   type UpcomingTitleSummaryDto,
 } from '../dto/me-people.dto';
 
 import { toOffsetPaginationMeta } from './pagination-meta.mapper';
+
+export function toPersonFollowDto(settings: PersonFollowSettings): PersonFollowDto {
+  return {
+    tmdbId: settings.tmdbId,
+    followedAt: settings.followedAt.toISOString(),
+    notifyGroups: settings.notifyGroups,
+  };
+}
 
 export function toPageRequest(query: OffsetPaginationQueryDto): PageRequest {
   return { limit: query.limit ?? DEFAULT_PAGE_SIZE, offset: query.offset ?? 0 };

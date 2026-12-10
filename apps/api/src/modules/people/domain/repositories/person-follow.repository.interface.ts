@@ -5,7 +5,7 @@ import {
   type PageRequest,
   type PersonRef,
 } from '../entities/followed-person';
-import { type PersonFollow } from '../entities/person-follow';
+import { type PersonFollow, type PersonFollowSettings } from '../entities/person-follow';
 
 export interface IPersonFollowRepository {
   findPersonRef(tmdbId: number): Promise<PersonRef | null>;
@@ -16,6 +16,7 @@ export interface IPersonFollowRepository {
   ): Promise<PersonFollow>;
   remove(userId: string, personTmdbId: number): Promise<void>;
   findPage(userId: string, page: PageRequest): Promise<Page<FollowedPersonRecord>>;
+  findSettings(userId: string, personTmdbId: number): Promise<PersonFollowSettings | null>;
   findTmdbIds(userId: string): Promise<number[]>;
 }
 
