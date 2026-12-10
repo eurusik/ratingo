@@ -10289,6 +10289,92 @@
         ]
       }
     },
+    "/api/me/titles/{mediaItemId}/known-people": {
+      "get": {
+        "operationId": "MeKnownPeopleController_list",
+        "parameters": [
+          {
+            "name": "mediaItemId",
+            "required": true,
+            "in": "path",
+            "description": "Media item id of the title",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/KnownPeopleResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Title not found, deleted or not ready"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "People of a title who are also in titles of the viewer library (auth: Bearer)",
+        "tags": [
+          "Me: People"
+        ]
+      }
+    },
     "/api/stats/sync": {
       "post": {
         "description": "Adds a job to the queue to fetch current watchers count and trending rank from Trakt API.",
@@ -22899,6 +22985,81 @@
         "required": [
           "data",
           "meta"
+        ]
+      },
+      "KnownTitleDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "movie",
+              "show"
+            ]
+          },
+          "slug": {
+            "type": "string",
+            "example": "dyuna"
+          },
+          "title": {
+            "type": "string",
+            "example": "Дюна"
+          },
+          "posterPath": {
+            "type": "string",
+            "example": "/d5NXSklXo0qyIYkgV94XAgMIckC.jpg",
+            "description": "TMDB poster path"
+          }
+        },
+        "required": [
+          "type",
+          "slug",
+          "title",
+          "posterPath"
+        ]
+      },
+      "KnownPersonDto": {
+        "type": "object",
+        "properties": {
+          "tmdbId": {
+            "type": "number",
+            "example": 1190668
+          },
+          "inCast": {
+            "type": "boolean",
+            "description": "The person is in the cast of this title"
+          },
+          "inCrew": {
+            "type": "boolean",
+            "description": "The person is in the crew of this title"
+          },
+          "titles": {
+            "description": "One or two titles from the library, most recent first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KnownTitleDto"
+            }
+          }
+        },
+        "required": [
+          "tmdbId",
+          "inCast",
+          "inCrew",
+          "titles"
+        ]
+      },
+      "KnownPeopleResponseDto": {
+        "type": "object",
+        "properties": {
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KnownPersonDto"
+            }
+          }
+        },
+        "required": [
+          "people"
         ]
       },
       "HeroShowProgressDto": {
