@@ -47,7 +47,7 @@ export function FollowSettingsDialog({
   const queryClient = useQueryClient();
   const followState = usePersonFollow(person.tmdbId, isOpen);
   const follow = followState.status === 'ready' ? followState.follow : null;
-  const isNotFollowing = followState.status === 'not-following';
+  const isNotFollowing = isOpen && followState.status === 'not-following';
 
   useEffect(() => {
     if (isNotFollowing) void queryClient.invalidateQueries({ queryKey: FOLLOWED_PERSON_IDS_KEY });
