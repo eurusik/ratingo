@@ -5,6 +5,7 @@ import { DATABASE_CONNECTION } from '@/database/database.module';
 import { GENRE_REPOSITORY } from '@/modules/catalog/domain/repositories/genre.repository.interface';
 import { MOVIE_REPOSITORY } from '@/modules/catalog/domain/repositories/movie.repository.interface';
 import { SHOW_REPOSITORY } from '@/modules/catalog/domain/repositories/show.repository.interface';
+import { MEDIA_CREDITS_REPOSITORY } from '@/modules/catalog/domain/repositories/media-credits.repository.interface';
 import { HeroMediaQuery } from '../queries/hero-media.query';
 import { MediaSearchQuery } from '../queries/media-search.query';
 import { MediaStubUpsertQuery } from '../queries/media-stub-upsert.query';
@@ -85,6 +86,7 @@ describe('DrizzleMediaRepository', () => {
         { provide: GENRE_REPOSITORY, useValue: genreRepo },
         { provide: MOVIE_REPOSITORY, useValue: movieRepo },
         { provide: SHOW_REPOSITORY, useValue: showRepo },
+        { provide: MEDIA_CREDITS_REPOSITORY, useValue: { replace: jest.fn() } },
         { provide: HeroMediaQuery, useValue: heroQuery },
       ],
     }).compile();

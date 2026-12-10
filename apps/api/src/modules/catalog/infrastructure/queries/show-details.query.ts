@@ -14,6 +14,7 @@ import {
   GenreQuery,
   WatchOffersQuery,
   RecentRatersQuery,
+  TitleCreditsSummaryQuery,
   SHOW_DETAILS_SELECT_FIELDS,
   type ShowDetailsQueryRow,
   mapShowDetails,
@@ -37,6 +38,7 @@ export class ShowDetailsQuery {
     private readonly genreQuery: GenreQuery,
     private readonly watchOffersQuery: WatchOffersQuery,
     private readonly recentRatersQuery: RecentRatersQuery,
+    private readonly titleCreditsSummaryQuery: TitleCreditsSummaryQuery,
   ) {}
 
   /**
@@ -70,14 +72,18 @@ export class ShowDetailsQuery {
       const show = result[0] as ShowDetailsQueryRow;
 
       // Fetch genres, seasons, watch offers, and recent raters in parallel
-      const [genres, seasons, watchOffers, recentRaters] = await Promise.all([
+      const [genres, seasons, watchOffers, recentRaters, creditsSummary] = await Promise.all([
         this.genreQuery.fetchForMediaItem(show.id),
         show.showId ? this.fetchSeasons(show.showId) : Promise.resolve([]),
         this.watchOffersQuery.fetchForMediaItem(show.id),
         this.recentRatersQuery.fetchForMediaItem(show.id),
+        this.titleCreditsSummaryQuery.fetch(
+          show.id,
+          show.credits as Parameters<TitleCreditsSummaryQuery['fetch']>[1],
+        ),
       ]);
 
-      return mapShowDetails(show, genres, seasons, watchOffers, recentRaters);
+      return mapShowDetails(show, genres, seasons, watchOffers, recentRaters, creditsSummary);
     } catch (error) {
       const err = toError(error);
       this.logger.error(`Failed to find show by slug ${slug}: ${err.message}`, err.stack);

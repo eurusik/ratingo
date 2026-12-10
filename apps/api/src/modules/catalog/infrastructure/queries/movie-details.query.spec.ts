@@ -52,11 +52,16 @@ describe('MovieDetailsQuery', () => {
       fetchForMediaItem: jest.fn().mockResolvedValue([]),
     };
 
+    const mockCreditsSummaryQuery = {
+      fetch: jest.fn().mockResolvedValue({ people: new Map(), castCount: 87 }),
+    };
+
     query = new MovieDetailsQuery(
       db as any,
       mockGenreQuery as any,
       mockWatchOffersQuery as any,
       mockRecentRatersQuery as any,
+      mockCreditsSummaryQuery as any,
     );
   };
 
@@ -139,7 +144,8 @@ describe('MovieDetailsQuery', () => {
     expect(res?.releaseDate).toEqual(new Date('2020-01-01'));
     expect(res?.theatricalReleaseDate).toEqual(new Date('2020-02-01'));
     expect(res?.digitalReleaseDate).toEqual(new Date('2020-03-01'));
-    expect(CreditsMapper.toDto).toHaveBeenCalled();
+    expect(CreditsMapper.toDto).toHaveBeenCalledWith({}, expect.any(Map));
+    expect(res?.castCount).toBe(87);
     expect(MediaWatchOffersMapper.toAvailability).toHaveBeenCalled();
   });
 

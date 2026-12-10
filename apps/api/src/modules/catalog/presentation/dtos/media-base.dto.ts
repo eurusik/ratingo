@@ -89,6 +89,13 @@ export class MediaBaseDto {
   credits?: CreditsDto | null;
 
   @ApiProperty({
+    example: 87,
+    description:
+      'People in the full cast; the short credits count until the title has full credits',
+  })
+  castCount: number;
+
+  @ApiProperty({
     type: AvailabilityDto,
     required: false,
     nullable: true,

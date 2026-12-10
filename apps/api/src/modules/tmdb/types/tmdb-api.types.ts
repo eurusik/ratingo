@@ -43,10 +43,12 @@ export interface TmdbVideo {
 export interface TmdbCastMember {
   id: number;
   name: string;
+  original_name?: string;
   character?: string;
   profile_path: string | null;
   order?: number;
-  roles?: Array<{ character: string }>; // For TV shows (aggregate_credits)
+  roles?: Array<{ character: string; episode_count?: number }>; // For TV shows (aggregate_credits)
+  total_episode_count?: number;
 }
 
 /**
@@ -55,9 +57,20 @@ export interface TmdbCastMember {
 export interface TmdbCrewMember {
   id: number;
   name: string;
+  original_name?: string;
   job: string;
   department?: string;
   profile_path: string | null;
+}
+
+export interface TmdbAggregateCrewMember {
+  id: number;
+  name: string;
+  original_name?: string;
+  department?: string;
+  profile_path: string | null;
+  total_episode_count?: number;
+  jobs?: Array<{ job: string; episode_count?: number }>;
 }
 
 /**

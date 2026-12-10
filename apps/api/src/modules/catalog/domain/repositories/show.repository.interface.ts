@@ -203,6 +203,7 @@ export interface ShowDetails {
   videos: VideoData[] | null;
   primaryTrailer: VideoData | null;
   credits: CreditsData | null;
+  castCount: number;
   availability: AvailabilityData | null;
 
   stats: RatingoStats;

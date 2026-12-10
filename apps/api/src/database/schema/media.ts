@@ -1,6 +1,8 @@
 import { relations, sql } from 'drizzle-orm';
 import {
+  check,
   pgTable,
+  primaryKey,
   text,
   integer,
   bigint,
@@ -21,6 +23,7 @@ import {
   type VideoLanguageEnum,
 } from '@/common/enums/video.enum';
 import { type Credits, type WatchProvidersMap } from '@/modules/ingestion/public';
+import { MEDIA_CREDIT_KIND } from '@/modules/shared/contracts';
 
 import { tsvector } from './shared';
 
@@ -387,6 +390,36 @@ export const mediaGenres = pgTable(
     uniq: uniqueIndex('media_genres_uniq').on(t.mediaItemId, t.genreId),
     genreIdx: index('media_genres_genre_idx').on(t.genreId),
   }),
+);
+
+const mediaCreditKindList = sql.raw(
+  Object.values(MEDIA_CREDIT_KIND)
+    .map((kind) => `'${kind}'`)
+    .join(', '),
+);
+
+export const mediaItemCredits = pgTable(
+  'media_item_credits',
+  {
+    mediaItemId: uuid('media_item_id')
+      .references(() => mediaItems.id, { onDelete: 'cascade' })
+      .notNull(),
+    kind: text('kind').notNull(),
+    position: integer('position').notNull(),
+    personTmdbId: integer('person_tmdb_id').notNull(),
+    name: text('name').notNull(),
+    originalName: text('original_name'),
+    profilePath: text('profile_path'),
+    characters: text('characters').array(),
+    billingOrder: integer('billing_order'),
+    episodeCount: integer('episode_count'),
+    department: text('department'),
+    job: text('job'),
+  },
+  (t) => [
+    primaryKey({ name: 'media_item_credits_pk', columns: [t.mediaItemId, t.kind, t.position] }),
+    check('media_item_credits_kind_check', sql`${t.kind} IN (${mediaCreditKindList})`),
+  ],
 );
 
 // --- RELATIONS ---

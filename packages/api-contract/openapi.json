@@ -1213,6 +1213,146 @@
         ]
       }
     },
+    "/api/catalog/movies/{slug}/cast": {
+      "get": {
+        "description": "Every cast member in one response, grouped into main (first ten by billing) and other. Public and identical for every viewer.",
+        "operationId": "CatalogMoviesController_getMovieCast",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MovieCastResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Movie not found, not ready or deleted"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Full cast of a movie",
+        "tags": [
+          "Public: Catalog"
+        ]
+      }
+    },
+    "/api/catalog/movies/{slug}/crew": {
+      "get": {
+        "description": "Every crew member in one response: key people, producers, then other departments. Jobs and departments are stable codes. Public and identical for every viewer.",
+        "operationId": "CatalogMoviesController_getMovieCrew",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CrewResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Movie not found, not ready or deleted"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Full crew of a movie",
+        "tags": [
+          "Public: Catalog"
+        ]
+      }
+    },
     "/api/catalog/calendar": {
       "get": {
         "description": "Returns episodes and movie releases within the date range, grouped by day. Days without releases are omitted. The non-personalized calendar lists the 5 most popular movies per day.",
@@ -2142,6 +2282,146 @@
           }
         },
         "summary": "Get episode overviews of one season",
+        "tags": [
+          "Public: Catalog"
+        ]
+      }
+    },
+    "/api/catalog/shows/{slug}/cast": {
+      "get": {
+        "description": "Every cast member in one response: main (in at least half of the episodes, or the first eight by billing for an anthology), recurring (5+ episodes) and guest. Public and identical for every viewer.",
+        "operationId": "CatalogShowsController_getShowCast",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ShowCastResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Show not found, not ready or deleted"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Full cast of a show",
+        "tags": [
+          "Public: Catalog"
+        ]
+      }
+    },
+    "/api/catalog/shows/{slug}/crew": {
+      "get": {
+        "description": "Every crew member in one response: key people, producers, then other departments, with episode counts per job. Jobs and departments are stable codes. Public and identical for every viewer.",
+        "operationId": "CatalogShowsController_getShowCrew",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CrewResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Show not found, not ready or deleted"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Full crew of a show",
         "tags": [
           "Public: Catalog"
         ]
@@ -16339,6 +16619,11 @@
               }
             ]
           },
+          "castCount": {
+            "type": "number",
+            "example": 87,
+            "description": "People in the full cast; the short credits count until the title has full credits"
+          },
           "availability": {
             "nullable": true,
             "description": "Where to watch - UA primary with US fallback",
@@ -16421,7 +16706,229 @@
           "tmdbId",
           "title",
           "slug",
-          "ingestionStatus"
+          "ingestionStatus",
+          "castCount"
+        ]
+      },
+      "CastPersonDto": {
+        "type": "object",
+        "properties": {
+          "tmdbId": {
+            "type": "number",
+            "example": 137427
+          },
+          "slug": {
+            "type": "string",
+            "example": "deni-vilnev",
+            "description": "Slug of the person page, from name"
+          },
+          "name": {
+            "type": "string",
+            "example": "Дені Вільнев",
+            "description": "Name as on the person page"
+          },
+          "originalName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Denis Villeneuve",
+            "description": "Name in the original language, for search"
+          },
+          "profile": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImageDto"
+              }
+            ]
+          },
+          "character": {
+            "type": "string",
+            "nullable": true,
+            "example": "Paul Atreides",
+            "description": "Character names from TMDB, several joined with \" / \""
+          },
+          "episodeCount": {
+            "type": "number",
+            "nullable": true,
+            "example": 62,
+            "description": "Episodes the person appears in; null for movies"
+          }
+        },
+        "required": [
+          "tmdbId",
+          "slug",
+          "name",
+          "originalName",
+          "profile",
+          "character",
+          "episodeCount"
+        ]
+      },
+      "MovieCastResponseDto": {
+        "type": "object",
+        "properties": {
+          "castCount": {
+            "type": "number",
+            "example": 87,
+            "description": "People in the cast"
+          },
+          "crewCount": {
+            "type": "number",
+            "example": 312,
+            "description": "People in the crew"
+          },
+          "main": {
+            "description": "First ten by billing order",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CastPersonDto"
+            }
+          },
+          "other": {
+            "description": "Everyone else by billing order",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CastPersonDto"
+            }
+          }
+        },
+        "required": [
+          "castCount",
+          "crewCount",
+          "main",
+          "other"
+        ]
+      },
+      "CrewJobDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "director_of_photography",
+            "description": "Stable job code: the TMDB job in snake case (director, screenplay, writer, novel, story, original_music_composer, director_of_photography, editor, production_design, costume_design, casting, producer, executive_producer, creator, and any other TMDB job)"
+          },
+          "episodeCount": {
+            "type": "number",
+            "nullable": true,
+            "example": 13,
+            "description": "Episodes with this job; null for movies"
+          }
+        },
+        "required": [
+          "code",
+          "episodeCount"
+        ]
+      },
+      "CrewPersonDto": {
+        "type": "object",
+        "properties": {
+          "tmdbId": {
+            "type": "number",
+            "example": 137427
+          },
+          "slug": {
+            "type": "string",
+            "example": "deni-vilnev",
+            "description": "Slug of the person page, from name"
+          },
+          "name": {
+            "type": "string",
+            "example": "Дені Вільнев",
+            "description": "Name as on the person page"
+          },
+          "originalName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Denis Villeneuve",
+            "description": "Name in the original language, for search"
+          },
+          "profile": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImageDto"
+              }
+            ]
+          },
+          "jobs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewJobDto"
+            }
+          }
+        },
+        "required": [
+          "tmdbId",
+          "slug",
+          "name",
+          "originalName",
+          "profile",
+          "jobs"
+        ]
+      },
+      "CrewDepartmentDto": {
+        "type": "object",
+        "properties": {
+          "department": {
+            "type": "string",
+            "example": "camera",
+            "description": "Stable department code: the TMDB department in snake case (directing, writing, production, camera, editing, art, costume_and_make_up, sound, visual_effects, lighting, crew)"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewPersonDto"
+            }
+          }
+        },
+        "required": [
+          "department",
+          "people"
+        ]
+      },
+      "CrewResponseDto": {
+        "type": "object",
+        "properties": {
+          "castCount": {
+            "type": "number",
+            "example": 87,
+            "description": "People in the cast"
+          },
+          "crewCount": {
+            "type": "number",
+            "example": 312,
+            "description": "People in the crew"
+          },
+          "keyPeople": {
+            "description": "One row per person with their key jobs in the order creator, director, screenplay, writer, novel, story, original_music_composer, director_of_photography, editor, production_design, costume_design, casting",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewPersonDto"
+            }
+          },
+          "producers": {
+            "description": "Producers and executive producers",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewPersonDto"
+            }
+          },
+          "otherDepartments": {
+            "description": "Every other job, by department",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewDepartmentDto"
+            }
+          }
+        },
+        "required": [
+          "castCount",
+          "crewCount",
+          "keyPeople",
+          "producers",
+          "otherDepartments"
         ]
       },
       "CalendarEpisodeDto": {
@@ -17263,6 +17770,11 @@
               }
             ]
           },
+          "castCount": {
+            "type": "number",
+            "example": 87,
+            "description": "People in the full cast; the short credits count until the title has full credits"
+          },
           "availability": {
             "nullable": true,
             "description": "Where to watch - UA primary with US fallback",
@@ -17367,6 +17879,7 @@
           "title",
           "slug",
           "ingestionStatus",
+          "castCount",
           "showId",
           "seasons"
         ]
@@ -17392,6 +17905,55 @@
           "number",
           "overview",
           "isUkrainian"
+        ]
+      },
+      "ShowCastResponseDto": {
+        "type": "object",
+        "properties": {
+          "castCount": {
+            "type": "number",
+            "example": 87,
+            "description": "People in the cast"
+          },
+          "crewCount": {
+            "type": "number",
+            "example": 312,
+            "description": "People in the crew"
+          },
+          "mainByBilling": {
+            "type": "boolean",
+            "example": false,
+            "description": "True when nobody is in half of the episodes (an anthology), so main is the first eight by billing order"
+          },
+          "main": {
+            "description": "In at least half of the episodes, by billing order",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CastPersonDto"
+            }
+          },
+          "recurring": {
+            "description": "At least five episodes, most episodes first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CastPersonDto"
+            }
+          },
+          "guest": {
+            "description": "Everyone else, most episodes first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CastPersonDto"
+            }
+          }
+        },
+        "required": [
+          "castCount",
+          "crewCount",
+          "mainByBilling",
+          "main",
+          "recurring",
+          "guest"
         ]
       },
       "SyncRequestResponseDto": {

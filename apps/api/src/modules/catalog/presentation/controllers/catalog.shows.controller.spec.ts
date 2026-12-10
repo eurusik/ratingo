@@ -7,6 +7,8 @@ import { CatalogUserStateEnricher } from '@/modules/catalog/application/services
 import { ShowDetailsService } from '@/modules/catalog/application/services/show-details.service';
 import { AnticipatedShowsService } from '@/modules/catalog/application/services/anticipated-shows.service';
 import { ShowSyncService } from '@/modules/catalog/application/services/show-sync.service';
+import { TitleCreditsService } from '@/modules/catalog/application/services/title-credits.service';
+import { MediaType } from '@/common/enums/media-type.enum';
 import { ShowNotFoundError } from '@/modules/catalog/domain/errors';
 import { SHOW_REPOSITORY } from '@/modules/catalog/domain/repositories/show.repository.interface';
 
@@ -19,6 +21,7 @@ describe('CatalogShowsController', () => {
   let showDetailsService: any;
   let showsCalendarService: any;
   let showSyncService: any;
+  const titleCreditsService = { getShowCast: jest.fn(), getCrew: jest.fn() };
 
   const anticipatedShowsService = { findAnticipated: jest.fn() };
 
@@ -78,6 +81,7 @@ describe('CatalogShowsController', () => {
           },
         },
         { provide: AnticipatedShowsService, useValue: anticipatedShowsService },
+        { provide: TitleCreditsService, useValue: titleCreditsService },
       ],
     }).compile();
 
@@ -242,6 +246,53 @@ describe('CatalogShowsController', () => {
 
       expect(showSyncService.requestSync).toHaveBeenCalledWith('breaking-bad');
       expect(result).toEqual(expectedResult);
+    });
+  });
+
+  describe('cast and crew', () => {
+    const person = {
+      tmdbId: 17419,
+      name: 'Браян Кренстон',
+      originalName: 'Bryan Cranston',
+      profilePath: null,
+    };
+
+    it('returns the grouped show cast with a public cache header', async () => {
+      titleCreditsService.getShowCast.mockResolvedValue({
+        castCount: 1,
+        crewCount: 0,
+        mainByBilling: false,
+        main: [{ ...person, character: 'Walter White', episodeCount: 62 }],
+        recurring: [],
+        guest: [],
+      });
+      const reply = { header: jest.fn() };
+
+      const result = await controller.getShowCast('breaking-bad', reply as any);
+
+      expect(result).toMatchObject({
+        castCount: 1,
+        mainByBilling: false,
+        main: [
+          { tmdbId: 17419, slug: 'brayan-krenston', character: 'Walter White', episodeCount: 62 },
+        ],
+      });
+      expect(reply.header).toHaveBeenCalledWith('Cache-Control', expect.stringContaining('public'));
+    });
+
+    it('reads the crew of the show', async () => {
+      titleCreditsService.getCrew.mockResolvedValue({
+        castCount: 0,
+        crewCount: 0,
+        keyPeople: [],
+        producers: [],
+        otherDepartments: [{ department: 'camera', people: [{ ...person, jobs: [] }] }],
+      });
+
+      const result = await controller.getShowCrew('breaking-bad', { header: jest.fn() } as any);
+
+      expect(titleCreditsService.getCrew).toHaveBeenCalledWith(MediaType.SHOW, 'breaking-bad');
+      expect(result.otherDepartments[0].people[0].slug).toBe('brayan-krenston');
     });
   });
 });

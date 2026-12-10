@@ -144,6 +144,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/catalog/movies/{slug}/cast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Full cast of a movie
+         * @description Every cast member in one response, grouped into main (first ten by billing) and other. Public and identical for every viewer.
+         */
+        get: operations["CatalogMoviesController_getMovieCast"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/movies/{slug}/crew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Full crew of a movie
+         * @description Every crew member in one response: key people, producers, then other departments. Jobs and departments are stable codes. Public and identical for every viewer.
+         */
+        get: operations["CatalogMoviesController_getMovieCrew"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/catalog/calendar": {
         parameters: {
             query?: never;
@@ -296,6 +336,46 @@ export interface paths {
          * @description Returns the stored overview of each episode in the season, loaded when a viewer opens an episode.
          */
         get: operations["CatalogShowsController_getSeasonOverviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/shows/{slug}/cast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Full cast of a show
+         * @description Every cast member in one response: main (in at least half of the episodes, or the first eight by billing for an anthology), recurring (5+ episodes) and guest. Public and identical for every viewer.
+         */
+        get: operations["CatalogShowsController_getShowCast"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/shows/{slug}/crew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Full crew of a show
+         * @description Every crew member in one response: key people, producers, then other departments, with episode counts per job. Jobs and departments are stable codes. Public and identical for every viewer.
+         */
+        get: operations["CatalogShowsController_getShowCrew"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3322,6 +3402,11 @@ export interface components {
             /** @description Primary trailer (first UK or EN trailer) */
             primaryTrailer?: components["schemas"]["VideoDto"] | null;
             credits?: components["schemas"]["CreditsDto"] | null;
+            /**
+             * @description People in the full cast; the short credits count until the title has full credits
+             * @example 87
+             */
+            castCount: number;
             /** @description Where to watch - UA primary with US fallback */
             availability?: components["schemas"]["AvailabilityDto"] | null;
             /** @example 120 */
@@ -3348,6 +3433,111 @@ export interface components {
             releaseStatus?: "upcoming" | "in_theaters" | "streaming" | "new_on_streaming" | null;
             /** @description Computed verdict for movie details page. Clients use messageKey for i18n lookup. */
             verdict?: components["schemas"]["MovieVerdictDto"] | null;
+        };
+        CastPersonDto: {
+            /** @example 137427 */
+            tmdbId: number;
+            /**
+             * @description Slug of the person page, from name
+             * @example deni-vilnev
+             */
+            slug: string;
+            /**
+             * @description Name as on the person page
+             * @example Дені Вільнев
+             */
+            name: string;
+            /**
+             * @description Name in the original language, for search
+             * @example Denis Villeneuve
+             */
+            originalName: string | null;
+            profile: components["schemas"]["ImageDto"] | null;
+            /**
+             * @description Character names from TMDB, several joined with " / "
+             * @example Paul Atreides
+             */
+            character: string | null;
+            /**
+             * @description Episodes the person appears in; null for movies
+             * @example 62
+             */
+            episodeCount: number | null;
+        };
+        MovieCastResponseDto: {
+            /**
+             * @description People in the cast
+             * @example 87
+             */
+            castCount: number;
+            /**
+             * @description People in the crew
+             * @example 312
+             */
+            crewCount: number;
+            /** @description First ten by billing order */
+            main: components["schemas"]["CastPersonDto"][];
+            /** @description Everyone else by billing order */
+            other: components["schemas"]["CastPersonDto"][];
+        };
+        CrewJobDto: {
+            /**
+             * @description Stable job code: the TMDB job in snake case (director, screenplay, writer, novel, story, original_music_composer, director_of_photography, editor, production_design, costume_design, casting, producer, executive_producer, creator, and any other TMDB job)
+             * @example director_of_photography
+             */
+            code: string;
+            /**
+             * @description Episodes with this job; null for movies
+             * @example 13
+             */
+            episodeCount: number | null;
+        };
+        CrewPersonDto: {
+            /** @example 137427 */
+            tmdbId: number;
+            /**
+             * @description Slug of the person page, from name
+             * @example deni-vilnev
+             */
+            slug: string;
+            /**
+             * @description Name as on the person page
+             * @example Дені Вільнев
+             */
+            name: string;
+            /**
+             * @description Name in the original language, for search
+             * @example Denis Villeneuve
+             */
+            originalName: string | null;
+            profile: components["schemas"]["ImageDto"] | null;
+            jobs: components["schemas"]["CrewJobDto"][];
+        };
+        CrewDepartmentDto: {
+            /**
+             * @description Stable department code: the TMDB department in snake case (directing, writing, production, camera, editing, art, costume_and_make_up, sound, visual_effects, lighting, crew)
+             * @example camera
+             */
+            department: string;
+            people: components["schemas"]["CrewPersonDto"][];
+        };
+        CrewResponseDto: {
+            /**
+             * @description People in the cast
+             * @example 87
+             */
+            castCount: number;
+            /**
+             * @description People in the crew
+             * @example 312
+             */
+            crewCount: number;
+            /** @description One row per person with their key jobs in the order creator, director, screenplay, writer, novel, story, original_music_composer, director_of_photography, editor, production_design, costume_design, casting */
+            keyPeople: components["schemas"]["CrewPersonDto"][];
+            /** @description Producers and executive producers */
+            producers: components["schemas"]["CrewPersonDto"][];
+            /** @description Every other job, by department */
+            otherDepartments: components["schemas"]["CrewDepartmentDto"][];
         };
         CalendarEpisodeDto: {
             /** @example 0b6f2c1e-5d8a-4f3b-9c2e-7a1d4e6f8b90 */
@@ -3670,6 +3860,11 @@ export interface components {
             /** @description Primary trailer (first UK or EN trailer) */
             primaryTrailer?: components["schemas"]["VideoDto"] | null;
             credits?: components["schemas"]["CreditsDto"] | null;
+            /**
+             * @description People in the full cast; the short credits count until the title has full credits
+             * @example 87
+             */
+            castCount: number;
             /** @description Where to watch - UA primary with US fallback */
             availability?: components["schemas"]["AvailabilityDto"] | null;
             /**
@@ -3719,6 +3914,29 @@ export interface components {
              * @example true
              */
             isUkrainian: boolean;
+        };
+        ShowCastResponseDto: {
+            /**
+             * @description People in the cast
+             * @example 87
+             */
+            castCount: number;
+            /**
+             * @description People in the crew
+             * @example 312
+             */
+            crewCount: number;
+            /**
+             * @description True when nobody is in half of the episodes (an anthology), so main is the first eight by billing order
+             * @example false
+             */
+            mainByBilling: boolean;
+            /** @description In at least half of the episodes, by billing order */
+            main: components["schemas"]["CastPersonDto"][];
+            /** @description At least five episodes, most episodes first */
+            recurring: components["schemas"]["CastPersonDto"][];
+            /** @description Everyone else, most episodes first */
+            guest: components["schemas"]["CastPersonDto"][];
         };
         SyncRequestResponseDto: {
             /** @description Whether a sync job was queued */
@@ -7610,6 +7828,106 @@ export interface operations {
             };
         };
     };
+    CatalogMoviesController_getMovieCast: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["MovieCastResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Movie not found, not ready or deleted */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    CatalogMoviesController_getMovieCrew: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["CrewResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Movie not found, not ready or deleted */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     CatalogCalendarController_getCalendar: {
         parameters: {
             query?: {
@@ -8032,6 +8350,106 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    CatalogShowsController_getShowCast: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ShowCastResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Show not found, not ready or deleted */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    CatalogShowsController_getShowCrew: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["CrewResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Show not found, not ready or deleted */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Internal server error */
             500: {

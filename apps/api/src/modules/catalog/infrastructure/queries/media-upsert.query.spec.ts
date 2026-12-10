@@ -60,13 +60,36 @@ describe('MediaUpsertQuery', () => {
       return { mockDb, txInternals };
     };
 
-    const buildUpsertQuery = (mockDb: any) =>
+    const buildUpsertQuery = (mockDb: any, creditsRepository = { replace: jest.fn() }) =>
       new MediaUpsertQuery(
         mockDb,
         { syncGenres: jest.fn() } as any,
         { upsertDetails: jest.fn() } as any,
         {} as any,
+        creditsRepository as any,
       );
+
+    it('replaces the full credits inside the upsert transaction', async () => {
+      const { mockDb, txInternals } = buildUpsertMock();
+      const creditsRepository = { replace: jest.fn() };
+      const fullCredits = { cast: [], crew: null };
+
+      await buildUpsertQuery(mockDb, creditsRepository).execute({
+        ...baseMedia,
+        fullCredits,
+      } as NormalizedMedia);
+
+      expect(creditsRepository.replace).toHaveBeenCalledWith(txInternals, 'new-id', fullCredits);
+    });
+
+    it('leaves stored credits alone when the payload has no full credits', async () => {
+      const { mockDb } = buildUpsertMock();
+      const creditsRepository = { replace: jest.fn() };
+
+      await buildUpsertQuery(mockDb, creditsRepository).execute(baseMedia as NormalizedMedia);
+
+      expect(creditsRepository.replace).not.toHaveBeenCalled();
+    });
 
     it('should proactively resolve slug when taken by different tmdbId', async () => {
       const { mockDb } = buildUpsertMock({ slugOwnerTmdbId: 100 });
