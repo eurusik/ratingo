@@ -51,6 +51,7 @@ interface Snapshot {
 
 const FOLLOW_MUTATION_SCOPE = 'person-follow';
 const followedToastIds = new Map<number, string>();
+const clientsOwingReload = new WeakSet<QueryClient>();
 
 function closeFollowedToast(tmdbId: number): void {
   const toastId = followedToastIds.get(tmdbId);
@@ -209,19 +210,24 @@ export function usePersonFollows() {
         change: change.kind,
         error,
       });
-      if (isStillTheUserOf(snapshot) && isOnlyChange()) {
-        restoreQuery(queryClient, FOLLOWED_PERSON_IDS_KEY, snapshot.ids);
-        restoreQuery(queryClient, personFollowKey(person.tmdbId), snapshot.follow);
+      if (isStillTheUserOf(snapshot)) {
+        if (isOnlyChange()) {
+          restoreQuery(queryClient, FOLLOWED_PERSON_IDS_KEY, snapshot.ids);
+          restoreQuery(queryClient, personFollowKey(person.tmdbId), snapshot.follow);
+        } else {
+          clientsOwingReload.add(queryClient);
+        }
       }
       closeUndoToast(undoKey(person.tmdbId));
       toast.danger(copy.failed);
     },
     onSettled: async (_notifyGroups, error, { change }) => {
       if (!isOnlyChange()) return;
+      const owesReload = clientsOwingReload.delete(queryClient);
       const isSavedRoleChange = change.kind === 'roles' && !error;
       await queryClient.invalidateQueries({
         queryKey: MY_PEOPLE_KEY,
-        refetchType: isSavedRoleChange ? 'none' : 'active',
+        refetchType: isSavedRoleChange && !owesReload ? 'none' : 'active',
       });
     },
   });

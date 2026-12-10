@@ -8,6 +8,7 @@ import { peopleApi, type PersonGroupSummary } from '@/shared/api';
 import { closeAuth, useAuthRequest, type AuthRequest } from '@/shared/auth';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { showUndoToast, track } from '@/shared/lib';
+import { usePersonFollows } from '../model/person-follows';
 import { FollowPersonButton } from './follow-person-button';
 
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
@@ -65,6 +66,14 @@ function lastAuthRequest(): AuthRequest | null {
 function AuthRequestProbe() {
   const request = useAuthRequest();
   useEffect(() => seeAuthRequest(request), [request]);
+  return null;
+}
+
+const seeFollows = jest.fn<void, [ReturnType<typeof usePersonFollows>]>();
+
+function RoleChanger() {
+  const follows = usePersonFollows();
+  useEffect(() => seeFollows(follows), [follows]);
   return null;
 }
 
@@ -461,6 +470,35 @@ describe('FollowPersonButton for a signed-in viewer', () => {
     await waitFor(() => expect(toast.danger).toHaveBeenCalledWith(uk.followPerson.failed));
     expect(screen.getByRole('button', { name: uk.followPerson.follow })).toBeInTheDocument();
     expect(toast).not.toHaveBeenCalled();
+  });
+});
+
+describe('FollowPersonButton after a failed change with others in flight', () => {
+  beforeEach(() => signIn(true));
+
+  it('reloads the follow state once an earlier change fails', async () => {
+    let failFollow: (error: Error) => void = () => {};
+    jest
+      .mocked(peopleApi.follow)
+      .mockReturnValueOnce(new Promise((_resolve, reject) => (failFollow = reject)))
+      .mockResolvedValueOnce({ isFollowing: true, notifyGroups: ['directing'] });
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const { rerender } = renderButtons(1);
+    rerender(
+      <>
+        {buttons(1)}
+        <RoleChanger />
+      </>,
+    );
+    await waitFor(() => expect(peopleApi.getFollowedIds).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole('button', { name: uk.followPerson.follow }));
+    await screen.findByRole('button', { name: uk.followPerson.following });
+    act(() => seeFollows.mock.lastCall?.[0].setNotifyGroups(VILLENEUVE, ['directing']));
+    await act(async () => failFollow(new Error('offline')));
+
+    await waitFor(() => expect(peopleApi.getFollowedIds).toHaveBeenCalledTimes(2));
+    expect(await screen.findByRole('button', { name: uk.followPerson.follow })).toBeInTheDocument();
   });
 });
 
