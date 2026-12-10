@@ -41,7 +41,7 @@ describe('BullMQImportJobAdapter', () => {
       expect(queue.add).toHaveBeenCalledWith(
         IngestionJob.SYNC_MOVIE,
         { tmdbId: 123, userRequested: true },
-        { jobId: 'sync-movie_123', priority: 1 },
+        { jobId: 'sync-movie_123', lifo: true },
       );
       expect(result.jobId).toBe('sync-movie_123');
     });
@@ -54,9 +54,19 @@ describe('BullMQImportJobAdapter', () => {
       expect(queue.add).toHaveBeenCalledWith(
         IngestionJob.SYNC_SHOW,
         { tmdbId: 456, userRequested: true },
-        { jobId: 'sync-show_456', priority: 1 },
+        { jobId: 'sync-show_456', lifo: true },
       );
       expect(result.jobId).toBe('sync-show_456');
+    });
+
+    it('should leave priority unset, since BullMQ runs prioritized jobs after every waiting one', async () => {
+      queue.add.mockResolvedValue({ id: 'sync-movie_123' });
+
+      await adapter.queueImport(123, MediaType.MOVIE);
+
+      const [, , options] = queue.add.mock.calls[0];
+      expect(options).not.toHaveProperty('priority');
+      expect(options.lifo).toBe(true);
     });
 
     it.each(['completed', 'failed'])(
@@ -73,7 +83,11 @@ describe('BullMQImportJobAdapter', () => {
         const result = await adapter.queueImport(123, MediaType.MOVIE);
 
         expect(remove).toHaveBeenCalled();
-        expect(queue.add).toHaveBeenCalled();
+        expect(queue.add).toHaveBeenCalledWith(
+          IngestionJob.SYNC_MOVIE,
+          { tmdbId: 123, userRequested: true },
+          { jobId: 'sync-movie_123', lifo: true },
+        );
         expect(result).toEqual({ jobId: 'sync-movie_123', deduplicated: false });
       },
     );
