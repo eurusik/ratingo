@@ -23,7 +23,7 @@ export interface Credits {
   creators: CreditName[];
 }
 
-const CAST_LIMIT = 15;
+const CAST_LIMIT = 10;
 const CREW_NAMES_LIMIT = 3;
 const DIRECTOR_JOBS = new Set(['Director']);
 const WRITER_JOBS = new Set(['Screenplay', 'Writer', 'Story', 'Novel']);

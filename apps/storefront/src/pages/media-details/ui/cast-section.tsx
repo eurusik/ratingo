@@ -1,8 +1,11 @@
 import { ScrollShadow } from '@heroui/react';
+import { pluralize } from '@ratingo/web-core/lib';
 import { PersonAvatar } from '@/entities/person';
-import { getDictionary, type Locale } from '@/shared/i18n';
+import { getDictionary, interpolate, type Locale } from '@/shared/i18n';
 import type { MediaType } from '@/shared/api';
-import { ForwardLink } from '@/shared/ui';
+import { mediaCastRoute } from '@/shared/config';
+import { formatCompactCount } from '@/shared/lib';
+import { ForwardLink, SectionAllLink, SectionFooterLink } from '@/shared/ui';
 import type { CastMember, CreditName, Credits } from '../model/credits';
 import { DetailsSection } from './details-section';
 
@@ -87,15 +90,31 @@ function CrewLine({
 
 interface CastSectionProps {
   type: MediaType;
+  slug: string;
   credits: Credits;
+  castCount: number;
   locale: Locale;
 }
 
-export function CastSection({ type, credits, locale }: CastSectionProps) {
-  const title = getDictionary(locale).details.cast.title;
+export function CastSection({ type, slug, credits, castCount, locale }: CastSectionProps) {
+  const dict = getDictionary(locale).details.cast;
+  const title = dict.title;
+  const count = castCount > 0 ? formatCompactCount(locale, castCount) : undefined;
+  const allHref = mediaCastRoute(type, slug);
 
   return (
-    <DetailsSection id="details-cast" title={title}>
+    <DetailsSection
+      id="details-cast"
+      title={title}
+      count={count}
+      trailing={
+        count ? (
+          <SectionAllLink href={allHref} label={dict.allLabel}>
+            {dict.all}
+          </SectionAllLink>
+        ) : null
+      }
+    >
       {credits.cast.length > 0 ? (
         <ScrollShadow
           orientation="horizontal"
@@ -116,6 +135,11 @@ export function CastSection({ type, credits, locale }: CastSectionProps) {
         </ScrollShadow>
       ) : null}
       <CrewLine type={type} credits={credits} locale={locale} />
+      {count ? (
+        <SectionFooterLink href={allHref}>
+          {interpolate(pluralize(castCount, dict.allCount, locale), { count })}
+        </SectionFooterLink>
+      ) : null}
     </DetailsSection>
   );
 }

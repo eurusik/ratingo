@@ -22,9 +22,37 @@ const credits: Credits = {
   creators: [],
 };
 
+const SECTION = {
+  type: 'movie',
+  slug: 'dyuna-chastyna-druha',
+  castCount: 87,
+  locale: 'uk',
+} as const;
+
 describe('CastSection', () => {
+  it('counts the whole cast in the heading and links to it', () => {
+    render(<CastSection {...SECTION} credits={credits} />);
+
+    expect(screen.getByRole('heading', { name: 'Актори 87' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Усі актори' })).toHaveAttribute(
+      'href',
+      '/movies/dyuna-chastyna-druha/cast',
+    );
+    expect(screen.getByRole('link', { name: 'Усі 87 акторів' })).toHaveAttribute(
+      'href',
+      '/movies/dyuna-chastyna-druha/cast',
+    );
+  });
+
+  it('leaves out the count and the links when the cast count is unknown', () => {
+    render(<CastSection {...SECTION} castCount={0} credits={credits} />);
+
+    expect(screen.getByRole('heading', { name: 'Актори' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Усі актори' })).toBeNull();
+  });
+
   it('links a cast member with the name and the character', () => {
-    render(<CastSection type="movie" credits={credits} locale="uk" />);
+    render(<CastSection {...SECTION} credits={credits} />);
 
     expect(screen.getByRole('link', { name: 'Тімоті Шаламе Пол Атрід' })).toHaveAttribute(
       'href',
@@ -33,13 +61,13 @@ describe('CastSection', () => {
   });
 
   it('shows a cast member without a person page as plain text', () => {
-    render(<CastSection type="movie" credits={credits} locale="uk" />);
+    render(<CastSection {...SECTION} credits={credits} />);
 
     expect(screen.getByText('Без сторінки').closest('a')).toBeNull();
   });
 
   it('links each crew name under a gender-neutral role', () => {
-    render(<CastSection type="movie" credits={credits} locale="uk" />);
+    render(<CastSection {...SECTION} credits={credits} />);
 
     expect(screen.getByText('Режисура')).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'Дені Вільнев' })).toHaveLength(2);
@@ -54,13 +82,13 @@ describe('CastSection', () => {
 
   it('lets the cards take focus instead of the scroll region when every card is a link', () => {
     const linked = { ...credits, cast: credits.cast.filter((member) => member.href) };
-    const { container } = render(<CastSection type="movie" credits={linked} locale="uk" />);
+    const { container } = render(<CastSection {...SECTION} credits={linked} />);
 
     expect(container.querySelector('[data-slot="scroll-shadow"]')).not.toHaveAttribute('tabindex');
   });
 
   it('keeps the scroll region focusable while any card is not a link', () => {
-    const { container } = render(<CastSection type="movie" credits={credits} locale="uk" />);
+    const { container } = render(<CastSection {...SECTION} credits={credits} />);
 
     expect(container.querySelector('[data-slot="scroll-shadow"]')).toHaveAttribute('tabindex', '0');
   });

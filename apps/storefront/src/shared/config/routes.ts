@@ -26,6 +26,14 @@ export function mediaReviewsRoute(type: MediaKind, slug: string): string {
   return `${mediaRoute(type, slug)}/reviews`;
 }
 
+export function mediaCastRoute(type: MediaKind, slug: string): string {
+  return `${mediaRoute(type, slug)}/cast`;
+}
+
+export function mediaCrewRoute(type: MediaKind, slug: string): string {
+  return `${mediaRoute(type, slug)}/crew`;
+}
+
 export function isMediaDetailsPath(pathname: string): boolean {
   return Object.values(MEDIA_ROUTE_PREFIXES).some((prefix) => pathname.startsWith(`${prefix}/`));
 }

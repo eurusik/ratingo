@@ -11,6 +11,7 @@ const movie: MovieDetailsView = {
   externalRatings: [],
   community: { raters: [], ratingCount: 0 },
   credits: { cast: [], directors: [], writers: [], creators: [] },
+  castCount: 0,
   trailers: [],
 };
 

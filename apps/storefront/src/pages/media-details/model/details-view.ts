@@ -41,6 +41,7 @@ interface DetailsBase {
   totalWatchers?: number;
   community: Community;
   credits: Credits;
+  castCount: number;
   trailers: Trailer[];
   upcoming?: UpcomingKind;
 }
@@ -113,6 +114,7 @@ function toBase(media: MovieDetails | ShowDetails): DetailsBase {
       averageScore: scoreFromPercent(media.stats?.communityAverageRating),
     },
     credits: toCredits(media.credits),
+    castCount: media.castCount,
     trailers: toTrailers(media.videos ?? [], media.primaryTrailer),
   };
 }
