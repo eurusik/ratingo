@@ -15,6 +15,8 @@ import {
   TITLE_CREDITS_QUEUE,
 } from '@/modules/shared/contracts';
 
+const PENDING_JOB_STATES = ['waiting', 'prioritized', 'delayed', 'active'] as const;
+
 @Injectable()
 export class BullMqTitleCreditsJobsAdapter implements ITitleCreditsJobQueuePort {
   constructor(
@@ -35,5 +37,10 @@ export class BullMqTitleCreditsJobsAdapter implements ITitleCreditsJobQueuePort 
         })),
       );
     }
+  }
+
+  async countPendingRefreshes(): Promise<number> {
+    const counts = await this.queue.getJobCounts(...PENDING_JOB_STATES);
+    return PENDING_JOB_STATES.reduce((total, state) => total + (counts[state] ?? 0), 0);
   }
 }

@@ -26,7 +26,7 @@ const crewCredit = (personTmdbId: number): fc.Arbitrary<FullCrewCredit> =>
     originalName: fc.constant(null),
     profilePath: fc.constant(null),
     department: fc.constantFrom('Writing', 'Directing', 'Crew'),
-    job: fc.constantFrom('Creator', 'Writer', 'Director', 'Grip'),
+    job: fc.constantFrom('Creator', 'Writer', 'Director', 'Producer', 'Grip', 'Key Grip'),
     episodeCount: episodes,
   });
 
@@ -75,17 +75,37 @@ describe('limitStoredCredits', () => {
     );
   });
 
-  it('keeps every creator however long the crew is', () => {
+  it('drops a key job only once every other job is gone, creators last of all', () => {
+    const rankOf = (job: string): number =>
+      ['Creator', 'Director', 'Writer', 'Producer'].includes(job)
+        ? ['Creator', 'Director', 'Writer', 'Producer'].indexOf(job)
+        : 4;
     fc.assert(
       fc.property(listOf(crewCredit, STORED_CREW_LIMIT + 60), (crew) => {
-        const creators = crew.filter((credit) => credit.job === 'Creator');
-        const kept = limitStoredCredits({ cast: null, crew }).crew ?? [];
-        expect(creators.slice(0, STORED_CREW_LIMIT).every((credit) => kept.includes(credit))).toBe(
-          true,
-        );
+        const kept = new Set(limitStoredCredits({ cast: null, crew }).crew);
+        const worstKept = Math.max(...[...kept].map((credit) => rankOf(credit.job)));
+        const dropped = crew.filter((credit) => !kept.has(credit));
+        expect(dropped.every((credit) => rankOf(credit.job) >= worstKept)).toBe(true);
       }),
       { numRuns: 40 },
     );
+  });
+
+  it('keeps the director of a movie whose crew TMDB lists past the limit', () => {
+    const crew = Array.from({ length: STORED_CREW_LIMIT + 300 }, (_, index) => ({
+      personTmdbId: index + 1,
+      name: `Person ${index + 1}`,
+      originalName: null,
+      profilePath: null,
+      department: 'Visual Effects',
+      job: index === STORED_CREW_LIMIT + 250 ? 'Director' : 'Visual Effects Artist',
+      episodeCount: null,
+    }));
+
+    const kept = limitStoredCredits({ cast: null, crew }).crew ?? [];
+
+    expect(kept).toHaveLength(STORED_CREW_LIMIT);
+    expect(kept.some((credit) => credit.job === 'Director')).toBe(true);
   });
 
   it('breaks an episode tie by billing order, the way a movie cast is cut', () => {

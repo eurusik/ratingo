@@ -1,7 +1,12 @@
 import { BullMqTitleCreditsJobsAdapter } from './bullmq-title-credits-jobs.adapter';
 
 function build() {
-  const queue = { addBulk: jest.fn().mockResolvedValue([]) };
+  const queue = {
+    addBulk: jest.fn().mockResolvedValue([]),
+    getJobCounts: jest
+      .fn()
+      .mockResolvedValue({ waiting: 3, prioritized: 0, delayed: 1, active: 2, completed: 90 }),
+  };
   const clock = { now: () => new Date('2026-12-10T23:30:00Z') };
   return { queue, adapter: new BullMqTitleCreditsJobsAdapter(queue as never, clock) };
 }
@@ -28,5 +33,12 @@ describe('BullMqTitleCreditsJobsAdapter', () => {
     await adapter.enqueueRefreshes([]);
 
     expect(queue.addBulk).not.toHaveBeenCalled();
+  });
+
+  it('counts the refreshes still waiting, delayed or running, not finished ones', async () => {
+    const { queue, adapter } = build();
+
+    await expect(adapter.countPendingRefreshes()).resolves.toBe(6);
+    expect(queue.getJobCounts).toHaveBeenCalledWith('waiting', 'prioritized', 'delayed', 'active');
   });
 });

@@ -4,11 +4,8 @@ import {
   type FullCrewCredit,
 } from '@/modules/shared/contracts';
 
-import {
-  CREATOR_JOB_CODE,
-  STORED_CAST_LIMIT,
-  STORED_CREW_LIMIT,
-} from '../constants/stored-credits.constants';
+import { KEY_CREW_JOB_CODES, PRODUCER_JOB_CODES } from '../constants/credit-grouping.constants';
+import { STORED_CAST_LIMIT, STORED_CREW_LIMIT } from '../constants/stored-credits.constants';
 
 import { creditCodeOf } from './credit-code.utils';
 
@@ -45,8 +42,10 @@ const castRank: RankOrder<FullCastCredit> = (a, b) =>
   billingOf(a.credit) - billingOf(b.credit) ||
   a.position - b.position;
 
+const RANKED_JOB_CODES: readonly string[] = [...KEY_CREW_JOB_CODES, ...PRODUCER_JOB_CODES];
+
 const crewRank: RankOrder<FullCrewCredit> = (a, b) =>
-  Number(isCreator(b.credit)) - Number(isCreator(a.credit)) ||
+  jobRankOf(a.credit) - jobRankOf(b.credit) ||
   episodesOf(b.credit) - episodesOf(a.credit) ||
   a.position - b.position;
 
@@ -58,6 +57,7 @@ function billingOf(credit: FullCastCredit): number {
   return credit.billingOrder ?? Number.MAX_SAFE_INTEGER;
 }
 
-function isCreator(credit: FullCrewCredit): boolean {
-  return creditCodeOf(credit.job) === CREATOR_JOB_CODE;
+function jobRankOf(credit: FullCrewCredit): number {
+  const rank = RANKED_JOB_CODES.indexOf(creditCodeOf(credit.job));
+  return rank === -1 ? RANKED_JOB_CODES.length : rank;
 }
