@@ -22,7 +22,11 @@ export function ComingUpRail({ credits }: { credits: readonly PersonCredit[] }) 
   const title = dict.personPage.comingUp;
 
   return (
-    <section aria-labelledby={SECTION_ID} className="flex flex-col gap-2">
+    <section
+      data-person-block="coming-up"
+      aria-labelledby={SECTION_ID}
+      className="flex flex-col gap-2"
+    >
       <SectionHeader
         id={SECTION_ID}
         title={title}

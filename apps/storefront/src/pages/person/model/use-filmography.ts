@@ -10,6 +10,7 @@ import {
   type PersonCreditsSort,
   type PersonPage,
 } from '@/shared/api';
+import { FILMOGRAPHY_PAGE_SIZE } from './filmography-paging';
 import { creditKey, withoutCredits } from './person-credits';
 
 export type CreditTypeFilter = 'all' | PersonCredit['mediaType'];
@@ -27,8 +28,6 @@ export const CREDIT_SORTS = [
 ] as const satisfies readonly PersonCreditsSort[];
 
 export const CREDIT_TYPES = ['all', 'movie', 'show'] as const satisfies readonly CreditTypeFilter[];
-
-export const FILMOGRAPHY_PAGE_SIZE = 24;
 
 const FILMOGRAPHY_FRESH_MS = 5 * 60 * 1000;
 

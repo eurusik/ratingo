@@ -12,11 +12,11 @@ import {
   SegmentedFilter,
   ShowMore,
 } from '@/shared/ui';
+import { FILMOGRAPHY_PAGE_SIZE } from '../model/filmography-paging';
 import { toCreditTile } from '../model/person-credits';
 import {
   CREDIT_SORTS,
   CREDIT_TYPES,
-  FILMOGRAPHY_PAGE_SIZE,
   defaultFilters,
   useFilmography,
   type CreditTypeFilter,
@@ -134,6 +134,7 @@ export function FilmographySection({
 
   return (
     <section
+      data-person-block="filmography"
       aria-labelledby={SECTION_ID}
       aria-busy={query.isFetching}
       className={FILMOGRAPHY_SECTION}

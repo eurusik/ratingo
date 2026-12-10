@@ -4,6 +4,7 @@ import { useAuth } from '@ratingo/web-core/auth';
 import { peopleApi } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { creditFixture, imageFixture, personFixture } from '../model/person-fixtures.testing';
+import { PersonSkeleton } from './person-skeleton';
 import { PersonView } from './person-view';
 
 jest.mock('next/navigation', () => ({
@@ -135,5 +136,48 @@ describe('PersonView', () => {
     expect(
       screen.queryByText('Сповістимо про новий фільм чи серіал цієї людини'),
     ).not.toBeInTheDocument();
+  });
+});
+
+function blocksOf(root: ParentNode): string[] {
+  return [...root.querySelectorAll('[data-person-block]')].map(
+    (block) => block.getAttribute('data-person-block') ?? '',
+  );
+}
+
+describe('PersonSkeleton parity with PersonView', () => {
+  beforeEach(() => signIn(false));
+  afterEach(() => jest.clearAllMocks());
+
+  it('draws the same blocks in the same order as a page without anything coming up', () => {
+    const { container: skeleton } = render(<PersonSkeleton label="Завантаження…" />);
+    const skeletonBlocks = blocksOf(skeleton);
+    skeleton.remove();
+    renderView(personFixture({ knownFor: [KNOWN] }));
+
+    expect(skeletonBlocks).toEqual(['hero', 'progress', 'known-for', 'filmography']);
+    expect(blocksOf(document.body)).toEqual(['hero', 'known-for', 'filmography']);
+    expect(skeletonBlocks.filter((block) => block !== 'progress')).toEqual(blocksOf(document.body));
+  });
+
+  it('keeps the progress card place on desktop only, where a follower sees the card', () => {
+    const { container } = render(<PersonSkeleton label="Завантаження…" />);
+    const progress = container.querySelector('[data-person-block="progress"]');
+
+    expect(progress).toHaveClass('hidden', 'lg:block');
+    expect(progress?.closest('[data-person-block="hero"]')).not.toBeNull();
+  });
+
+  it('places the progress card inside the hero for a follower', async () => {
+    signIn(true);
+    jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([137427]);
+    jest.mocked(peopleApi.getProgress).mockResolvedValue({
+      groups: [{ group: 'directing', seen: 7, inProgress: 0, total: 25, inCatalog: 20 }],
+      nextToWatch: null,
+    });
+    renderView(personFixture({ knownFor: [KNOWN] }));
+
+    await screen.findByRole('heading', { name: 'Переглянуто · режисура' });
+    expect(blocksOf(document.body)).toEqual(['hero', 'progress', 'known-for', 'filmography']);
   });
 });

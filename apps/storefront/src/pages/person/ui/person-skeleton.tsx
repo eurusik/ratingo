@@ -1,6 +1,13 @@
 import { Skeleton } from '@heroui/react';
 import { PosterTileSkeleton, posterGridClass } from '@/entities/media';
-import { DETAILS_HERO_BLEED, GlassTopBarSkeleton, Rail, RailItem } from '@/shared/ui';
+import {
+  DETAILS_HERO_BLEED,
+  GlassTopBarSkeleton,
+  Rail,
+  RailItem,
+  TRACKING_CARD,
+} from '@/shared/ui';
+import { FILMOGRAPHY_PAGE_SIZE } from '../model/filmography-paging';
 import {
   FILMOGRAPHY_BODY,
   FILMOGRAPHY_CHIPS_AREA,
@@ -16,8 +23,9 @@ import {
   PERSON_HERO_ACTIONS_AREA,
   PERSON_HERO_BIO_AREA,
   PERSON_HERO_FRAME,
-  PERSON_HERO_GRID,
+  PERSON_HERO_GRID_WITH_WIDE_PROGRESS,
   PERSON_HERO_PHOTO_AREA,
+  PERSON_HERO_PROGRESS_AREA,
   PERSON_HERO_TITLE_AREA,
   PERSON_IDENTITY_TEXT,
 } from './person-hero-layout';
@@ -29,11 +37,28 @@ const BIO_LINES = [
   { line: 'last', width: 'w-2/3' },
 ] as const;
 
-const RAIL_TILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'] as const;
+const RAIL_TILES = [
+  { tile: 'first', visibility: '' },
+  { tile: 'second', visibility: '' },
+  { tile: 'third', visibility: '' },
+  { tile: 'fourth', visibility: '' },
+  { tile: 'fifth', visibility: 'hidden md:block' },
+  { tile: 'sixth', visibility: 'hidden md:block' },
+  { tile: 'seventh', visibility: 'hidden lg:block' },
+  { tile: 'eighth', visibility: 'hidden xl:block' },
+  { tile: 'ninth', visibility: 'hidden 2xl:block' },
+] as const;
 
-const ROLE_CHIP_WIDTHS = ['w-32', 'w-28', 'w-36'] as const;
+const ROLE_CHIP_WIDTHS = ['w-32', 'w-28'] as const;
 
-const GRID_TILES = Array.from({ length: 12 }, (_, index) => `tile-${index + 1}`);
+const PHONE_GRID_TILES = 18;
+
+const GRID_TILES = Array.from({ length: FILMOGRAPHY_PAGE_SIZE }, (_, index) => ({
+  tile: `tile-${index + 1}`,
+  visibility: index < PHONE_GRID_TILES ? '' : 'hidden sm:block',
+}));
+
+const PROGRESS_CARD_HEIGHT = 'h-[133.5px]';
 
 function TextLine({
   lineClassName,
@@ -49,11 +74,17 @@ function TextLine({
   );
 }
 
-function SectionHeaderSkeleton() {
+function SectionHeaderSkeleton({ hasPager = false }: { hasPager?: boolean }) {
   return (
     <div className="flex flex-col gap-0.5 px-4 md:px-0">
-      <div className="flex min-h-tap items-center">
+      <div className="flex min-h-tap items-center justify-between gap-3">
         <Skeleton className="h-5 w-40 rounded-full" />
+        {hasPager ? (
+          <div className="hidden gap-1.5 md:pointer-fine:flex">
+            <Skeleton className="size-8 rounded-full" />
+            <Skeleton className="size-8 rounded-full" />
+          </div>
+        ) : null}
       </div>
     </div>
   );
@@ -61,8 +92,8 @@ function SectionHeaderSkeleton() {
 
 function HeroSkeleton() {
   return (
-    <div className={PERSON_HERO_FRAME}>
-      <div className={PERSON_HERO_GRID}>
+    <div data-person-block="hero" className={PERSON_HERO_FRAME}>
+      <div className={PERSON_HERO_GRID_WITH_WIDE_PROGRESS}>
         <div className={PERSON_HERO_PHOTO_AREA}>
           <Skeleton className="aspect-2/3 w-full rounded-[14px] md:rounded-[20px]" />
         </div>
@@ -79,11 +110,13 @@ function HeroSkeleton() {
         <div className={PERSON_HERO_ACTIONS_AREA}>
           <div className={PERSON_FOLLOW_BLOCK}>
             <Skeleton className="h-13 w-full rounded-full md:w-36" />
-            <TextLine
-              lineClassName="h-[1.5em] justify-center text-[13px] md:justify-start"
-              barClassName="h-[0.8em] w-72"
-            />
           </div>
+        </div>
+        <div
+          data-person-block="progress"
+          className={`${PERSON_HERO_PROGRESS_AREA} hidden lg:block`}
+        >
+          <div className={`${TRACKING_CARD} ${PROGRESS_CARD_HEIGHT}`} />
         </div>
         <div className={PERSON_HERO_BIO_AREA}>
           <div className={PERSON_BIO_BLOCK}>
@@ -106,12 +139,12 @@ function HeroSkeleton() {
 
 function RailSkeleton() {
   return (
-    <div aria-hidden className="flex flex-col gap-2">
-      <SectionHeaderSkeleton />
+    <div data-person-block="known-for" aria-hidden className="flex flex-col gap-2">
+      <SectionHeaderSkeleton hasPager />
       <Rail label="" itemSize="tile" memoryKey="person-skeleton">
-        {RAIL_TILES.map((tile) => (
+        {RAIL_TILES.map(({ tile, visibility }) => (
           <RailItem key={tile}>
-            <div className="w-24 md:w-full">
+            <div className={`w-24 md:w-full ${visibility}`}>
               <PosterTileSkeleton />
             </div>
           </RailItem>
@@ -123,7 +156,7 @@ function RailSkeleton() {
 
 function FilmographySkeleton() {
   return (
-    <div className={FILMOGRAPHY_SECTION}>
+    <div data-person-block="filmography" className={FILMOGRAPHY_SECTION}>
       <div className={FILMOGRAPHY_HEAD}>
         <div className={FILMOGRAPHY_HEADER_AREA}>
           <SectionHeaderSkeleton />
@@ -141,8 +174,10 @@ function FilmographySkeleton() {
       </div>
       <div className={FILMOGRAPHY_BODY}>
         <div className={posterGridClass(false)}>
-          {GRID_TILES.map((tile) => (
-            <PosterTileSkeleton key={tile} />
+          {GRID_TILES.map(({ tile, visibility }) => (
+            <div key={tile} className={visibility}>
+              <PosterTileSkeleton />
+            </div>
           ))}
         </div>
       </div>

@@ -16,7 +16,11 @@ export function KnownForRail({ credits }: { credits: readonly PersonCredit[] }) 
   const title = dict.personPage.knownFor;
 
   return (
-    <section aria-labelledby={SECTION_ID} className="flex flex-col gap-2">
+    <section
+      data-person-block="known-for"
+      aria-labelledby={SECTION_ID}
+      className="flex flex-col gap-2"
+    >
       <SectionHeader
         id={SECTION_ID}
         title={title}

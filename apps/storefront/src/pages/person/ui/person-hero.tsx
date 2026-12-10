@@ -52,7 +52,7 @@ interface PersonHeroProps {
 
 export function PersonHero({ person, identity, bio, actions, progress }: PersonHeroProps) {
   return (
-    <header className={PERSON_HERO_FRAME}>
+    <header data-person-block="hero" className={PERSON_HERO_FRAME}>
       <div className={progress ? PERSON_HERO_GRID_WITH_PROGRESS : PERSON_HERO_GRID}>
         <div className={PERSON_HERO_PHOTO_AREA}>
           <PersonPhoto profile={person.profile} />
@@ -62,7 +62,11 @@ export function PersonHero({ person, identity, bio, actions, progress }: PersonH
           <PersonIdentityLine identity={identity} />
         </div>
         {actions ? <div className={PERSON_HERO_ACTIONS_AREA}>{actions}</div> : null}
-        {progress ? <div className={PERSON_HERO_PROGRESS_AREA}>{progress}</div> : null}
+        {progress ? (
+          <div data-person-block="progress" className={PERSON_HERO_PROGRESS_AREA}>
+            {progress}
+          </div>
+        ) : null}
         {bio ? (
           <div className={PERSON_HERO_BIO_AREA}>
             <PersonBio bio={bio} />
