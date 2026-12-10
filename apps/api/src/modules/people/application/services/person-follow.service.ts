@@ -77,22 +77,19 @@ export class PersonFollowService {
   async listFollowed(userId: string, page: PageRequest): Promise<Page<FollowedPerson>> {
     const { items, total } = await this.follows.findPage(userId, page);
     const tmdbIds = items.map((person) => person.tmdbId);
-    const [totals, groupTotals, candidates] = await Promise.all([
-      this.library.findTotals(userId, tmdbIds),
-      this.library.findGroupTotals(userId, tmdbIds),
+    const [summaries, candidates] = await Promise.all([
+      this.library.findSummaries(userId, tmdbIds),
       this.library.findUpcomingCandidates(userId, this.today(), tmdbIds),
     ]);
     const nextUpcoming = nextUpcomingByPerson(candidates, tmdbIds);
     return {
       total,
       items: items.map((person) => {
-        const main = mainGroupTotalsOf(
-          groupTotals.get(person.tmdbId) ?? [],
-          person.knownForDepartment,
-        );
+        const summary = summaries.get(person.tmdbId);
+        const main = mainGroupTotalsOf(summary?.groups ?? [], person.knownForDepartment);
         return {
           ...person,
-          progress: totals.get(person.tmdbId) ?? EMPTY_TOTALS,
+          progress: summary?.totals ?? EMPTY_TOTALS,
           mainGroup: main?.group ?? null,
           mainGroupProgress:
             main === null

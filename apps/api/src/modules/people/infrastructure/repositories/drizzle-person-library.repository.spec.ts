@@ -74,28 +74,12 @@ describe('DrizzlePersonLibraryRepository', () => {
     });
   });
 
-  describe('findTotals', () => {
-    it('skips the query without people', async () => {
-      await build();
-
-      await expect(repository.findTotals('u1', [])).resolves.toEqual(new Map());
-      expect(db.select).not.toHaveBeenCalled();
-    });
-
-    it('keys totals by TMDB id', async () => {
-      db.select.mockReturnValue(createThenable([{ tmdbId: 10, total: 5, inCatalog: 3, seen: 2 }]));
-      await build();
-
-      const totals = await repository.findTotals('u1', [10, 11]);
-
-      expect(totals.get(10)).toEqual({ seen: 2, total: 5, inCatalog: 3 });
-      expect(totals.has(11)).toBe(false);
-    });
-  });
-
-  describe('findGroupTotals', () => {
+  describe('findSummaries', () => {
     const groupRow = (tmdbId: number, overrides: Record<string, unknown> = {}) => ({
       tmdbId,
+      allTotal: 0,
+      allInCatalog: 0,
+      allSeen: 0,
       acting: { total: 0, inCatalog: 0, seen: 0 },
       directing: { total: 0, inCatalog: 0, seen: 0 },
       writing: { total: 0, inCatalog: 0, seen: 0 },
@@ -106,7 +90,7 @@ describe('DrizzlePersonLibraryRepository', () => {
     it('skips the query without people', async () => {
       await build();
 
-      await expect(repository.findGroupTotals('u1', [])).resolves.toEqual(new Map());
+      await expect(repository.findSummaries('u1', [])).resolves.toEqual(new Map());
       expect(db.select).not.toHaveBeenCalled();
     });
 
@@ -114,6 +98,9 @@ describe('DrizzlePersonLibraryRepository', () => {
       db.select.mockReturnValue(
         createThenable([
           groupRow(10, {
+            allTotal: 6,
+            allInCatalog: 4,
+            allSeen: 2,
             creator: { total: 2, inCatalog: 1, seen: 0 },
             acting: { total: 5, inCatalog: 3, seen: 2 },
           }),
@@ -121,20 +108,39 @@ describe('DrizzlePersonLibraryRepository', () => {
       );
       await build();
 
-      const totals = await repository.findGroupTotals('u1', [10, 11]);
+      const summaries = await repository.findSummaries('u1', [10, 11]);
 
-      expect(totals.get(10)).toEqual([
+      expect(summaries.get(10)?.groups).toEqual([
         { group: 'acting', seen: 2, total: 5, inCatalog: 3 },
         { group: 'creator', seen: 0, total: 2, inCatalog: 1 },
       ]);
-      expect(totals.has(11)).toBe(false);
+      expect(summaries.has(11)).toBe(false);
+    });
+
+    it('counts a credit of several groups once in the all-credit totals', async () => {
+      db.select.mockReturnValue(
+        createThenable([
+          groupRow(10, {
+            allTotal: 3,
+            allInCatalog: 2,
+            allSeen: 1,
+            acting: { total: 3, inCatalog: 2, seen: 1 },
+            directing: { total: 3, inCatalog: 2, seen: 1 },
+          }),
+        ]),
+      );
+      await build();
+
+      const summaries = await repository.findSummaries('u1', [10]);
+
+      expect(summaries.get(10)?.totals).toEqual({ seen: 1, total: 3, inCatalog: 2 });
     });
 
     it('reads every person of the page in one query', async () => {
       db.select.mockReturnValue(createThenable([]));
       await build();
 
-      await repository.findGroupTotals('u1', [10, 11, 12]);
+      await repository.findSummaries('u1', [10, 11, 12]);
 
       expect(db.select).toHaveBeenCalledTimes(1);
     });

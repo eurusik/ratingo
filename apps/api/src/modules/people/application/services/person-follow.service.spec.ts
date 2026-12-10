@@ -42,8 +42,7 @@ describe('PersonFollowService', () => {
     };
     library = {
       findCredits: jest.fn().mockResolvedValue([]),
-      findTotals: jest.fn().mockResolvedValue(new Map()),
-      findGroupTotals: jest.fn().mockResolvedValue(new Map()),
+      findSummaries: jest.fn().mockResolvedValue(new Map()),
       findUpcomingCandidates: jest.fn().mockResolvedValue([]),
     };
     syncQueue = { enqueueSync: jest.fn().mockResolvedValue(undefined) };
@@ -138,7 +137,9 @@ describe('PersonFollowService', () => {
 
     it('adds library totals and the next upcoming title to each person', async () => {
       follows.findPage.mockResolvedValue({ items: [record, { ...record, tmdbId: 11 }], total: 5 });
-      library.findTotals.mockResolvedValue(new Map([[10, { seen: 2, total: 9, inCatalog: 4 }]]));
+      library.findSummaries.mockResolvedValue(
+        new Map([[10, { totals: { seen: 2, total: 9, inCatalog: 4 }, groups: [] }]]),
+      );
       library.findUpcomingCandidates.mockResolvedValue([
         upcomingCandidate({ personTmdbId: 10, titleTmdbId: 7, releaseDate: '2027-03-01' }),
       ]);
@@ -155,14 +156,17 @@ describe('PersonFollowService', () => {
 
     it('adds the main group and its progress, and none for a person without credits', async () => {
       follows.findPage.mockResolvedValue({ items: [record, { ...record, tmdbId: 11 }], total: 2 });
-      library.findGroupTotals.mockResolvedValue(
+      library.findSummaries.mockResolvedValue(
         new Map([
           [
             10,
-            [
-              { group: CREDIT_GROUP.ACTING, seen: 9, total: 30, inCatalog: 12 },
-              { group: CREDIT_GROUP.DIRECTING, seen: 7, total: 25, inCatalog: 10 },
-            ],
+            {
+              totals: { seen: 12, total: 40, inCatalog: 16 },
+              groups: [
+                { group: CREDIT_GROUP.ACTING, seen: 9, total: 30, inCatalog: 12 },
+                { group: CREDIT_GROUP.DIRECTING, seen: 7, total: 25, inCatalog: 10 },
+              ],
+            },
           ],
         ]),
       );
@@ -180,14 +184,17 @@ describe('PersonFollowService', () => {
         items: [{ ...record, knownForDepartment: 'Writing' }],
         total: 1,
       });
-      library.findGroupTotals.mockResolvedValue(
+      library.findSummaries.mockResolvedValue(
         new Map([
           [
             10,
-            [
-              { group: CREDIT_GROUP.ACTING, seen: 1, total: 4, inCatalog: 2 },
-              { group: CREDIT_GROUP.DIRECTING, seen: 0, total: 6, inCatalog: 1 },
-            ],
+            {
+              totals: { seen: 1, total: 9, inCatalog: 3 },
+              groups: [
+                { group: CREDIT_GROUP.ACTING, seen: 1, total: 4, inCatalog: 2 },
+                { group: CREDIT_GROUP.DIRECTING, seen: 0, total: 6, inCatalog: 1 },
+              ],
+            },
           ],
         ]),
       );
@@ -197,13 +204,13 @@ describe('PersonFollowService', () => {
       expect(person.mainGroup).toBe(CREDIT_GROUP.DIRECTING);
     });
 
-    it('reads the group totals of the whole page in one call', async () => {
+    it('reads the totals and the group totals of the whole page in one call', async () => {
       follows.findPage.mockResolvedValue({ items: [record, { ...record, tmdbId: 11 }], total: 2 });
 
       await service.listFollowed(USER_ID, { limit: 2, offset: 0 });
 
-      expect(library.findGroupTotals).toHaveBeenCalledTimes(1);
-      expect(library.findGroupTotals).toHaveBeenCalledWith(USER_ID, [10, 11]);
+      expect(library.findSummaries).toHaveBeenCalledTimes(1);
+      expect(library.findSummaries).toHaveBeenCalledWith(USER_ID, [10, 11]);
     });
   });
 

@@ -18,8 +18,7 @@ import {
 import {
   type CatalogTitle,
   type PersonLibraryCredit,
-  type GroupTotals,
-  type PersonLibraryTotals,
+  type PersonLibrarySummary,
 } from '../../src/modules/people/domain/entities/person-library';
 import { computeGroupProgress } from '../../src/modules/people/domain/policies/person-progress.policy';
 import { type UpcomingCreditCandidate } from '../../src/modules/people/domain/entities/person-upcoming';
@@ -243,38 +242,27 @@ export class InMemoryPersonLibraryRepository implements IPersonLibraryRepository
     });
   }
 
-  async findTotals(
+  async findSummaries(
     userId: string,
     personTmdbIds: number[],
-  ): Promise<Map<number, PersonLibraryTotals>> {
-    const totals = new Map<number, PersonLibraryTotals>();
+  ): Promise<Map<number, PersonLibrarySummary>> {
+    const summaries = new Map<number, PersonLibrarySummary>();
     for (const tmdbId of personTmdbIds) {
       const person = this.store.people.get(tmdbId);
       if (!person) continue;
       const credits = await this.findCredits(userId, person.personId);
-      totals.set(tmdbId, {
-        total: credits.length,
-        inCatalog: credits.filter((c) => c.catalogTitle !== null).length,
-        seen: credits.filter(
-          (c) => c.state !== null && SEEN_LIBRARY_STATES[c.mediaType].includes(c.state),
-        ).length,
+      summaries.set(tmdbId, {
+        totals: {
+          total: credits.length,
+          inCatalog: credits.filter((c) => c.catalogTitle !== null).length,
+          seen: credits.filter(
+            (c) => c.state !== null && SEEN_LIBRARY_STATES[c.mediaType].includes(c.state),
+          ).length,
+        },
+        groups: computeGroupProgress(credits),
       });
     }
-    return totals;
-  }
-
-  async findGroupTotals(
-    userId: string,
-    personTmdbIds: number[],
-  ): Promise<Map<number, GroupTotals[]>> {
-    const totals = new Map<number, GroupTotals[]>();
-    for (const tmdbId of personTmdbIds) {
-      const person = this.store.people.get(tmdbId);
-      if (!person) continue;
-      const credits = await this.findCredits(userId, person.personId);
-      totals.set(tmdbId, computeGroupProgress(credits));
-    }
-    return totals;
+    return summaries;
   }
 
   private catalogMediaOf(mediaType: MediaType, titleTmdbId: number): CatalogMediaRef | null {
