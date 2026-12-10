@@ -24,7 +24,7 @@ export class TitleCreditsBackfillPipeline {
 
   async dispatch(): Promise<TitleCreditsBackfillResult> {
     const mediaItemIds = await this.titleCredits.findTitlesWithoutCredits(TMDB_BACKFILL_RUN_CAP);
-    await this.jobs.enqueueBackfillRefreshes(mediaItemIds);
+    await this.jobs.enqueueRefreshes(mediaItemIds);
     this.logger.log({
       message: 'ingestion.title_credits_backfill.queued',
       titlesQueued: mediaItemIds.length,

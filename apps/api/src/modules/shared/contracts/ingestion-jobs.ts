@@ -63,7 +63,7 @@ export enum IngestionJob {
   BACKFILL_PERSON_STUBS = 'backfill-person-stubs',
 
   REFRESH_TITLE_CREDITS = 'refresh-title-credits',
-  BACKFILL_TITLE_CREDITS = 'backfill-title-credits',
+  BACKFILL_TITLE_CREDITS_DISPATCHER = 'backfill-title-credits-dispatcher',
 }
 
 export const UpcomingMoviesRefreshScope = {
@@ -82,8 +82,6 @@ export interface SyncMediaJobData {
 export interface RefreshTitleCreditsJobData {
   mediaItemId: string;
 }
-
-export type BackfillTitleCreditsJobData = Record<string, never>;
 
 export interface BackfillEpisodeDetailsJobData {
   showId: string;

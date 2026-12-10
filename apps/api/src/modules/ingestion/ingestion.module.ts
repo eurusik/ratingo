@@ -44,7 +44,6 @@ import { IngestionSchedulerService } from './application/services/ingestion-sche
 import { MediaPageCacheService } from './application/services/media-page-cache.service';
 import { SnapshotsService } from './application/services/snapshots.service';
 import { SyncMediaService } from './application/services/sync-media.service';
-import { TitleCreditsBackfillStarter } from './application/services/title-credits-backfill.starter';
 import { TmdbEpisodeSourcesService } from './application/services/tmdb-episode-sources.service';
 import { TrackedSyncService } from './application/services/tracked-sync.service';
 import { TvMazeEnrichmentService } from './application/services/tvmaze-enrichment.service';
@@ -216,7 +215,6 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
       BackfillWorker,
       RatingsBackfillWorker,
       TitleCreditsWorker,
-      TitleCreditsBackfillStarter,
       IngestionSchedulerService,
       FirstRunSeedService,
       AnticipatedShowsGaugeObserver,

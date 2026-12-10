@@ -5,8 +5,7 @@ import {
   buildMdblistRatingsJobId,
   buildNewReleaseJobId,
   buildSyncMediaJobId,
-  buildTitleCreditsBackfillJobId,
-  buildTitleCreditsBackfillRefreshJobId,
+  buildTitleCreditsRefreshJobId,
   buildUpcomingMovieJobId,
   buildUpcomingRefreshJobId,
 } from './job-ids';
@@ -99,19 +98,15 @@ describe('job-ids', () => {
     });
   });
 
-  describe('title credits job ids', () => {
-    it('names the one-time backfill run by its version', () => {
-      expect(buildTitleCreditsBackfillJobId(1)).toBe('backfill-title-credits_v1');
-    });
-
-    it('gives each title one backfill refresh per version and never a colon', () => {
+  describe('buildTitleCreditsRefreshJobId', () => {
+    it('gives each title one refresh per UTC day and never a colon', () => {
       fc.assert(
-        fc.property(fc.uuid(), fc.uuid(), fc.integer({ min: 1, max: 99 }), (a, b, version) => {
-          const idOfA = buildTitleCreditsBackfillRefreshJobId(a, version);
-          expect(idOfA).toBe(buildTitleCreditsBackfillRefreshJobId(a, version));
+        fc.property(fc.uuid(), fc.uuid(), (a, b) => {
+          const idOfA = buildTitleCreditsRefreshJobId(a, '20261210');
+          expect(idOfA).toBe(`refresh-title-credits_${a}_20261210`);
           expect(idOfA).not.toContain(':');
-          expect(idOfA === buildTitleCreditsBackfillRefreshJobId(b, version)).toBe(a === b);
-          expect(idOfA).not.toBe(buildTitleCreditsBackfillRefreshJobId(a, version + 1));
+          expect(idOfA === buildTitleCreditsRefreshJobId(b, '20261210')).toBe(a === b);
+          expect(idOfA).not.toBe(buildTitleCreditsRefreshJobId(a, '20261211'));
         }),
       );
     });

@@ -13,7 +13,6 @@ import {
   TITLE_CREDITS_QUEUE,
 } from '@/modules/shared/contracts';
 
-import { TitleCreditsBackfillPipeline } from '../pipelines/title-credits-backfill.pipeline';
 import { TitleCreditsRefreshPipeline } from '../pipelines/title-credits-refresh.pipeline';
 
 function isRefreshTitleCreditsJobData(data: unknown): data is RefreshTitleCreditsJobData {
@@ -29,10 +28,7 @@ function isRefreshTitleCreditsJobData(data: unknown): data is RefreshTitleCredit
 export class TitleCreditsWorker extends WorkerHost {
   private readonly logger = new Logger(TitleCreditsWorker.name);
 
-  constructor(
-    private readonly refreshPipeline: TitleCreditsRefreshPipeline,
-    private readonly backfillPipeline: TitleCreditsBackfillPipeline,
-  ) {
+  constructor(private readonly refreshPipeline: TitleCreditsRefreshPipeline) {
     super();
   }
 
@@ -50,8 +46,6 @@ export class TitleCreditsWorker extends WorkerHost {
     switch (job.name) {
       case IngestionJob.REFRESH_TITLE_CREDITS:
         return this.refresh(job.data);
-      case IngestionJob.BACKFILL_TITLE_CREDITS:
-        return this.backfillPipeline.dispatch();
       default:
         this.logger.warn({ message: 'ingestion.title_credits.unknown_job', jobName: job.name });
         return null;

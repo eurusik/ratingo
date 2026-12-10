@@ -1,34 +1,23 @@
 import { BullMqTitleCreditsJobsAdapter } from './bullmq-title-credits-jobs.adapter';
 
-function retainedJob(state: { completed?: boolean; failed?: boolean }) {
-  return {
-    isCompleted: jest.fn().mockResolvedValue(state.completed ?? false),
-    isFailed: jest.fn().mockResolvedValue(state.failed ?? false),
-    remove: jest.fn().mockResolvedValue(undefined),
-  };
-}
-
-function build(retained?: ReturnType<typeof retainedJob>) {
-  const queue = {
-    add: jest.fn().mockResolvedValue({}),
-    addBulk: jest.fn().mockResolvedValue([]),
-    getJob: jest.fn().mockResolvedValue(retained),
-  };
-  return { queue, adapter: new BullMqTitleCreditsJobsAdapter(queue as never) };
+function build() {
+  const queue = { addBulk: jest.fn().mockResolvedValue([]) };
+  const clock = { now: () => new Date('2026-12-10T23:30:00Z') };
+  return { queue, adapter: new BullMqTitleCreditsJobsAdapter(queue as never, clock) };
 }
 
 describe('BullMqTitleCreditsJobsAdapter', () => {
-  it('queues backfill refreshes in chunks of 500, behind on-view refreshes, in the given order', async () => {
+  it('queues refreshes in chunks of 500 with one job id per title and UTC day, in order', async () => {
     const { queue, adapter } = build();
     const ids = Array.from({ length: 1001 }, (_, index) => `m-${index}`);
 
-    await adapter.enqueueBackfillRefreshes(ids);
+    await adapter.enqueueRefreshes(ids);
 
     expect(queue.addBulk.mock.calls.map(([jobs]) => jobs.length)).toEqual([500, 500, 1]);
     expect(queue.addBulk.mock.calls[0][0][0]).toEqual({
       name: 'refresh-title-credits',
       data: { mediaItemId: 'm-0' },
-      opts: { jobId: 'refresh-title-credits_m-0_v1', priority: 10 },
+      opts: { jobId: 'refresh-title-credits_m-0_20261210' },
     });
     expect(queue.addBulk.mock.calls[2][0][0].data).toEqual({ mediaItemId: 'm-1000' });
   });
@@ -36,39 +25,8 @@ describe('BullMqTitleCreditsJobsAdapter', () => {
   it('queues nothing for an empty list', async () => {
     const { queue, adapter } = build();
 
-    await adapter.enqueueBackfillRefreshes([]);
+    await adapter.enqueueRefreshes([]);
 
     expect(queue.addBulk).not.toHaveBeenCalled();
-  });
-
-  it('schedules the backfill run once per version, delayed and kept after it completes', async () => {
-    const { queue, adapter } = build();
-
-    await adapter.scheduleBackfill();
-
-    expect(queue.getJob).toHaveBeenCalledWith('backfill-title-credits_v1');
-    expect(queue.add).toHaveBeenCalledWith(
-      'backfill-title-credits',
-      {},
-      { jobId: 'backfill-title-credits_v1', removeOnComplete: false, delay: 300_000 },
-    );
-  });
-
-  it('keeps a completed run so the same version does not run again', async () => {
-    const retained = retainedJob({ completed: true });
-    const { adapter } = build(retained);
-
-    await adapter.scheduleBackfill();
-
-    expect(retained.remove).not.toHaveBeenCalled();
-  });
-
-  it('removes a failed run so the next start queues it again', async () => {
-    const retained = retainedJob({ failed: true });
-    const { adapter } = build(retained);
-
-    await adapter.scheduleBackfill();
-
-    expect(retained.remove).toHaveBeenCalled();
   });
 });

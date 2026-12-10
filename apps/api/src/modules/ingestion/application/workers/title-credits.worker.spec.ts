@@ -9,8 +9,7 @@ function build() {
   const refresh = {
     refresh: jest.fn().mockResolvedValue({ outcome: 'stored', castRows: 3, crewRows: 2 }),
   };
-  const backfill = { dispatch: jest.fn().mockResolvedValue({ titlesQueued: 7 }) };
-  return { refresh, backfill, worker: new TitleCreditsWorker(refresh as never, backfill as never) };
+  return { refresh, worker: new TitleCreditsWorker(refresh as never) };
 }
 
 describe('TitleCreditsWorker', () => {
@@ -23,15 +22,6 @@ describe('TitleCreditsWorker', () => {
       worker.process(job('refresh-title-credits', { mediaItemId: 'media-1' })),
     ).resolves.toEqual({ outcome: 'stored', castRows: 3, crewRows: 2 });
     expect(refresh.refresh).toHaveBeenCalledWith('media-1');
-  });
-
-  it('runs the backfill and keeps its counts on the job', async () => {
-    const { backfill, worker } = build();
-
-    await expect(worker.process(job('backfill-title-credits', {}))).resolves.toEqual({
-      titlesQueued: 7,
-    });
-    expect(backfill.dispatch).toHaveBeenCalledTimes(1);
   });
 
   it('warns on a failure that will be retried and rethrows it', async () => {
