@@ -193,6 +193,7 @@ describe('DrizzlePersonLibraryRepository', () => {
             posterPath: null,
             releaseDate: null,
             popularity: null,
+            mediaItemId: 'media-1',
             mediaSlug: 'slug',
           },
         ]),
@@ -201,7 +202,7 @@ describe('DrizzlePersonLibraryRepository', () => {
 
       const [candidate] = await repository.findUpcomingCandidates('u1', '2026-12-09', null);
 
-      expect(candidate.catalogSlug).toBe('slug');
+      expect(candidate.catalogMedia).toEqual({ id: 'media-1', slug: 'slug' });
     });
   });
 });

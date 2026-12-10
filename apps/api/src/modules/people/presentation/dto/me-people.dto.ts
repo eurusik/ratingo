@@ -17,6 +17,8 @@ import {
   type CreditGroup,
 } from '@/modules/people/domain/constants/credit-group';
 
+import { PersonEventFeedMediaDto } from './person-event-feed.dto';
+
 export class FollowPersonRequestDto {
   @ApiPropertyOptional({
     enum: CREDIT_GROUP_VALUES,
@@ -231,6 +233,13 @@ export class UpcomingPersonDto {
 }
 
 export class UpcomingTitleDto extends UpcomingTitleSummaryDto {
+  @ApiProperty({
+    type: PersonEventFeedMediaDto,
+    nullable: true,
+    description: 'Set when the title is a ready catalog title',
+  })
+  media: PersonEventFeedMediaDto | null;
+
   @ApiProperty({ type: UpcomingPersonDto, isArray: true })
   people: UpcomingPersonDto[];
 }

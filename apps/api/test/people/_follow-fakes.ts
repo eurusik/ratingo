@@ -10,6 +10,7 @@ import {
   type PageRequest,
   type PersonRef,
 } from '../../src/modules/people/domain/entities/followed-person';
+import { type CatalogMediaRef } from '../../src/modules/people/domain/entities/catalog-media-ref';
 import {
   type PersonFollow,
   type PersonFollowSettings,
@@ -276,6 +277,11 @@ export class InMemoryPersonLibraryRepository implements IPersonLibraryRepository
     return totals;
   }
 
+  private catalogMediaOf(mediaType: MediaType, titleTmdbId: number): CatalogMediaRef | null {
+    const catalogTitle = this.store.catalogOf(mediaType, titleTmdbId);
+    return catalogTitle === null ? null : { id: catalogTitle.mediaItemId, slug: catalogTitle.slug };
+  }
+
   async findUpcomingCandidates(
     userId: string,
     today: string,
@@ -309,7 +315,7 @@ export class InMemoryPersonLibraryRepository implements IPersonLibraryRepository
           posterPath: null,
           releaseDate: credit.releaseDate,
           popularity: credit.popularity ?? null,
-          catalogSlug: this.store.catalogOf(credit.mediaType, credit.titleTmdbId)?.slug ?? null,
+          catalogMedia: this.catalogMediaOf(credit.mediaType, credit.titleTmdbId),
         });
       }
     }

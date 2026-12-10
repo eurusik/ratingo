@@ -207,6 +207,7 @@ export class DrizzlePersonLibraryRepository implements IPersonLibraryRepository 
             posterPath: schema.personCredits.posterPath,
             releaseDate: schema.personCredits.releaseDate,
             popularity: schema.personCredits.popularity,
+            mediaItemId: schema.mediaItems.id,
             mediaSlug: schema.mediaItems.slug,
           })
           .from(schema.userPersonFollows)

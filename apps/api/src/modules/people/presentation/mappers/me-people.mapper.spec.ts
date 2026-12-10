@@ -1,6 +1,8 @@
 import { CREDIT_GROUP } from '@/modules/people/domain/constants/credit-group';
 
-import { toFollowedPersonDto, toPersonFollowDto } from './me-people.mapper';
+import { MediaType } from '@/common/enums/media-type.enum';
+
+import { toFollowedPersonDto, toPersonFollowDto, toUpcomingTitleDto } from './me-people.mapper';
 
 describe('toPersonFollowDto', () => {
   const followedAt = new Date('2026-12-01T10:00:00.000Z');
@@ -50,5 +52,25 @@ describe('toFollowedPersonDto', () => {
 
     expect(dto.mainGroup).toBeNull();
     expect(dto.mainGroupProgress).toBeNull();
+  });
+});
+
+describe('toUpcomingTitleDto', () => {
+  const title = {
+    mediaType: MediaType.MOVIE,
+    titleTmdbId: 603,
+    title: 'The Matrix 5',
+    posterPath: null,
+    releaseDate: '2999-01-01',
+    catalogMedia: { id: 'media-1', slug: 'the-matrix-5' },
+    people: [],
+  };
+
+  it('carries the catalog id and slug of a catalog title', () => {
+    expect(toUpcomingTitleDto(title).media).toEqual({ id: 'media-1', slug: 'the-matrix-5' });
+  });
+
+  it('has no media for a title outside the catalog', () => {
+    expect(toUpcomingTitleDto({ ...title, catalogMedia: null }).media).toBeNull();
   });
 });

@@ -746,6 +746,21 @@ describe('Me people e2e', () => {
       expect(res.body.data.meta).toMatchObject({ total: 3, count: 3, hasMore: false });
     });
 
+    it('links a catalog title with its id and slug and leaves the others without media', async () => {
+      seedUpcoming();
+      const token = await makeToken('user-1');
+      await authed('put', '/100/follow', token).send({}).expect(200);
+
+      const res = await authed('get', '/upcoming', token).expect(200);
+
+      const byId = Object.fromEntries(
+        res.body.data.data.map((title: { tmdbId: number }) => [title.tmdbId, title]),
+      );
+      expect(byId[10].media).toEqual({ id: 'media-movie-10', slug: 'catalog-10' });
+      expect(byId[11].media).toBeNull();
+      expect(byId[12].media).toBeNull();
+    });
+
     it('respects the roles chosen per follow', async () => {
       seedUpcoming();
       const token = await makeToken('user-1');

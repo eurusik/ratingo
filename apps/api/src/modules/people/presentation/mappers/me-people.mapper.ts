@@ -48,13 +48,14 @@ function toUpcomingSummary(title: UpcomingTitle): UpcomingTitleSummaryDto {
     title: title.title,
     poster: ImageMapper.toPoster(title.posterPath),
     releaseDate: title.releaseDate,
-    slug: title.catalogSlug,
+    slug: title.catalogMedia?.slug ?? null,
   };
 }
 
 export function toUpcomingTitleDto(title: UpcomingTitle): UpcomingTitleDto {
   return {
     ...toUpcomingSummary(title),
+    media: title.catalogMedia,
     people: title.people.map((person) => ({
       tmdbId: person.tmdbId,
       name: person.name,
