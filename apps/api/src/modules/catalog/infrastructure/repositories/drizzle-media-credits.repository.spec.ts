@@ -97,13 +97,31 @@ describe('DrizzleMediaCreditsRepository', () => {
       expect(tx.insert).not.toHaveBeenCalled();
     });
 
-    it('inserts a long cast in chunks', async () => {
+    it('stores at most the cast limit, keeping the people with the most episodes', async () => {
       const tx = fakeTx([[]]);
-      const cast = Array.from({ length: 2500 }, (_, i) => castCredit({ personTmdbId: i + 1 }));
+      const cast = Array.from({ length: 2500 }, (_, i) =>
+        castCredit({ personTmdbId: i + 1, billingOrder: i, episodeCount: i % 7 === 0 ? 40 : 1 }),
+      );
 
       await repository().replace(tx, 'media-1', { cast, crew: null });
 
-      expect(tx.insertChain.values).toHaveBeenCalledTimes(3);
+      const written: Array<{ episodeCount: number }> = tx.insertChain.values.mock.calls.flatMap(
+        ([rows]: [Array<{ episodeCount: number }>]) => rows,
+      );
+      expect(written).toHaveLength(300);
+      expect(
+        written.filter((row: { episodeCount: number }) => row.episodeCount === 40),
+      ).toHaveLength(300);
+    });
+
+    it('inserts a long crew in chunks of a thousand rows at most', async () => {
+      const tx = fakeTx([[]]);
+      const crew = Array.from({ length: 2500 }, (_, i) => crewCredit({ personTmdbId: i + 1 }));
+
+      await repository().replace(tx, 'media-1', { cast: null, crew });
+
+      expect(tx.insertChain.values).toHaveBeenCalledTimes(1);
+      expect(tx.insertChain.values.mock.calls[0][0]).toHaveLength(600);
     });
   });
 

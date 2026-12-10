@@ -13,6 +13,7 @@ import { type IMediaCreditsRepository } from '@/modules/catalog/domain/repositor
 import { type TitleCreditsRecord } from '@/modules/catalog/domain/types/title-credits.types';
 import { type DatabaseTransaction } from '@/modules/catalog/domain/types/transaction.type';
 import { withShortCreditsFallback } from '@/modules/catalog/domain/utils/credit-fallback.utils';
+import { limitStoredCredits } from '@/modules/catalog/domain/utils/stored-credits-limit.utils';
 import {
   type FullCredits,
   MEDIA_CREDIT_KIND,
@@ -46,8 +47,9 @@ export class DrizzleMediaCreditsRepository implements IMediaCreditsRepository {
     private readonly creditedPeople: CreditedPeopleQuery,
   ) {}
 
-  async replace(tx: DatabaseTransaction, mediaItemId: string, credits: FullCredits): Promise<void> {
+  async replace(tx: DatabaseTransaction, mediaItemId: string, full: FullCredits): Promise<void> {
     const drizzleTx = toDrizzleTx(tx);
+    const credits = limitStoredCredits(full);
     if (credits.cast !== null) {
       await this.replaceKind(
         drizzleTx,
