@@ -10,7 +10,7 @@ import { PersonBio } from './person-bio';
 import { PersonIdentityLine } from './person-identity-line';
 
 export const PERSON_HERO_FRAME =
-  'relative -mt-(--page-top) pt-[calc(var(--safe-top)+4rem)] md:-mx-(--page-gutter) md:px-(--page-gutter) md:pt-[calc(var(--page-top)+1.5rem)]';
+  'relative isolate -mt-(--page-top) pt-[calc(var(--safe-top)+4rem)] md:-mx-(--page-gutter) md:px-(--page-gutter) md:pt-[calc(var(--page-top)+1.5rem)]';
 
 export const PERSON_HERO_ROW = 'flex flex-col md:flex-row md:flex-wrap md:items-start md:gap-10';
 

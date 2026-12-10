@@ -3,6 +3,7 @@
 import type { PersonPage } from '@/shared/api';
 import { isDeceased, personBio, personIdentity } from '../model/person-identity';
 import { PersonFollow } from './person-follow';
+import { PersonGlow } from './person-glow';
 import { PersonHero } from './person-hero';
 import { PersonTopBar } from './person-top-bar';
 
@@ -19,6 +20,7 @@ export function PersonView({ initialPerson: person, today }: PersonViewProps) {
         person={person}
         identity={personIdentity(person, today)}
         bio={personBio(person)}
+        glow={<PersonGlow imageUrl={person.profile?.small} />}
         actions={isDeceased(person) ? null : <PersonFollow person={person} />}
       />
     </article>
