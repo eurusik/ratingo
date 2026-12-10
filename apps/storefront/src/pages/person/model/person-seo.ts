@@ -12,10 +12,17 @@ const SEO_DESCRIPTION_MAX_LENGTH = 160;
 const PROFILE_IMAGE_SIZE = { width: 500, height: 750 };
 const TMDB_PERSON_URL = 'https://www.themoviedb.org/person/';
 const UKRAINIAN = 'uk';
+const WIKIPEDIA = 'wikipedia';
 
 function ukrainianBiography(person: PersonPage): string | undefined {
   const text = person.biography?.replace(/\s+/g, ' ').trim();
   return text && person.biographyLanguage === UKRAINIAN ? text : undefined;
+}
+
+function wikipediaArticle(person: PersonPage): string[] {
+  return person.biographySource === WIKIPEDIA && person.biographySourceUrl
+    ? [person.biographySourceUrl]
+    : [];
 }
 
 function seoTitle(name: string): string {
@@ -64,6 +71,6 @@ export function personJsonLd(person: PersonPage): JsonLdData {
     birthDate: person.birthday ?? undefined,
     deathDate: person.deathday ?? undefined,
     birthPlace: person.placeOfBirth ? { '@type': 'Place', name: person.placeOfBirth } : undefined,
-    sameAs: [`${TMDB_PERSON_URL}${person.tmdbId}`],
+    sameAs: [`${TMDB_PERSON_URL}${person.tmdbId}`, ...wikipediaArticle(person)],
   };
 }

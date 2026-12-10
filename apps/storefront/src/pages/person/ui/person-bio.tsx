@@ -4,7 +4,25 @@ import { Languages } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
 import { ClampedText } from '@/shared/ui';
 import type { PersonBio as Bio } from '../model/person-identity';
-import { PERSON_BIO_BLOCK } from './person-hero-layout';
+import {
+  PERSON_BIO_BLOCK,
+  PERSON_BIO_SOURCE_LINE,
+  PERSON_BIO_SOURCE_LINK,
+} from './person-hero-layout';
+
+function WikipediaCredit({ url }: { url: string }) {
+  const { dict } = useTranslation();
+
+  return (
+    <p className={PERSON_BIO_SOURCE_LINE}>
+      {dict.personPage.bioSource}
+      <a href={url} target="_blank" rel="noopener noreferrer" className={PERSON_BIO_SOURCE_LINK}>
+        {dict.personPage.wikipedia}
+        <span className="sr-only">{` ${dict.common.opensInNewTab}`}</span>
+      </a>
+    </p>
+  );
+}
 
 export function PersonBio({ bio }: { bio: Bio }) {
   const { dict } = useTranslation();
@@ -25,6 +43,7 @@ export function PersonBio({ bio }: { bio: Bio }) {
         lessLabel={dict.details.about.less}
         clamp="everywhere"
       />
+      {bio.wikipediaUrl ? <WikipediaCredit url={bio.wikipediaUrl} /> : null}
     </div>
   );
 }

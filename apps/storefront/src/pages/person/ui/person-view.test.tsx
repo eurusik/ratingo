@@ -100,6 +100,32 @@ describe('PersonView', () => {
     expect(screen.getByText('Canadian director.')).toHaveAttribute('lang', 'en');
   });
 
+  it('credits Ukrainian Wikipedia under a bio taken from it', () => {
+    const articleUrl = 'https://uk.wikipedia.org/wiki/%D0%94%D0%B5%D0%BD%D1%96';
+    renderView(
+      personFixture({
+        biography: 'Дені Вільнев — канадський кінорежисер.',
+        biographySource: 'wikipedia',
+        biographySourceUrl: articleUrl,
+      }),
+    );
+
+    const link = screen.getByRole('link', { name: 'Вікіпедія (відкриється в новій вкладці)' });
+    expect(link).toHaveAttribute('href', articleUrl);
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(screen.getByText('Текст:')).toBeInTheDocument();
+    expect(
+      screen.queryByText('Українського опису ще нема, показуємо англійський'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows no source line under a TMDB bio', () => {
+    renderView(personFixture());
+
+    expect(screen.queryByRole('link', { name: /Вікіпедія/ })).not.toBeInTheDocument();
+  });
+
   it('shows a stub with its photo and a filmography that is still coming', () => {
     renderView(
       personFixture({

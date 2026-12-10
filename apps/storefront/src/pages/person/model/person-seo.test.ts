@@ -51,4 +51,14 @@ describe('personJsonLd', () => {
       sameAs: ['https://www.themoviedb.org/person/137427'],
     });
   });
+
+  it('links the Wikipedia article a bio was taken from', () => {
+    const articleUrl = 'https://uk.wikipedia.org/wiki/%D0%94%D0%B5%D0%BD%D1%96';
+    const person = personFixture({ biographySource: 'wikipedia', biographySourceUrl: articleUrl });
+
+    expect(personJsonLd(person).sameAs).toEqual([
+      'https://www.themoviedb.org/person/137427',
+      articleUrl,
+    ]);
+  });
 });

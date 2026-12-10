@@ -1375,6 +1375,8 @@
       "many": "{count} years old"
     },
     "notUkrainian": "No Ukrainian bio yet, showing the English one",
+    "bioSource": "Text:",
+    "wikipedia": "Wikipedia",
     "comingUp": "Coming up",
     "comingUpDate": "Out {date}",
     "knownFor": "Best known for",

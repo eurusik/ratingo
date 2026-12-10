@@ -1375,6 +1375,8 @@
       "many": "{count} років"
     },
     "notUkrainian": "Українського опису ще нема, показуємо англійський",
+    "bioSource": "Текст:",
+    "wikipedia": "Вікіпедія",
     "comingUp": "Скоро",
     "comingUpDate": "Вихід {date}",
     "knownFor": "Найвідоміше",

@@ -47,6 +47,8 @@ export function personFixture(overrides: Partial<PersonPage> = {}): PersonPage {
     profile: null,
     biography: 'Франко-канадський режисер.',
     biographyLanguage: 'uk',
+    biographySource: 'tmdb',
+    biographySourceUrl: null,
     birthday: '1967-10-03',
     deathday: null,
     placeOfBirth: 'Trois-Rivières, Québec, Canada',
