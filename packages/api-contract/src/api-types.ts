@@ -4275,7 +4275,7 @@ export interface components {
             poster: components["schemas"]["ImageDto"] | null;
         };
         /**
-         * @description Credit groups this person has on the title, limited to the roles the user follows them for
+         * @description Credit groups this person has on the title, limited to the roles the user follows them for. Can be empty: the event stored no credit groups (the column is nullable) or none of them is a role the user follows, so show the person without a role label
          * @enum {string}
          */
         NotificationPersonGroup: "acting" | "directing" | "writing" | "creator";
@@ -4288,7 +4288,7 @@ export interface components {
             slug: string;
             profile: components["schemas"]["ImageDto"] | null;
             /**
-             * @description Credit groups this person has on the title, limited to the roles the user follows them for
+             * @description Credit groups this person has on the title, limited to the roles the user follows them for. Can be empty: the event stored no credit groups (the column is nullable) or none of them is a role the user follows, so show the person without a role label
              * @example [
              *       "acting"
              *     ]
