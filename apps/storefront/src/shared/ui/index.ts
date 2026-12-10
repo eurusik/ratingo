@@ -31,9 +31,12 @@ export { EdgeFade } from './edge-fade/edge-fade';
 export { FadingScrollRow } from './edge-fade/fading-scroll-row';
 export { useHorizontalScroller } from './edge-fade/horizontal-scroller';
 export { ForwardLink } from './forward-link/forward-link';
+export { FOLD_FRAME, FOLD_ROW, Fold } from './fold/fold';
 export { GhostSelectMenu } from './ghost-select-menu/ghost-select-menu';
 export { GlassTopBar } from './glass-top-bar/glass-top-bar';
 export { GlassTopBarSkeleton } from './glass-top-bar/glass-top-bar-skeleton';
+export { HeadingCount } from './heading-count/heading-count';
+export { HighlightedText } from './highlighted-text/highlighted-text';
 export { MORE_ICON } from './glass-top-bar/glass-top-bar-layout';
 export {
   PAGE_HEADER_ROW,
@@ -53,6 +56,7 @@ export {
   type RowMenu,
   type RowMenuItem,
 } from './media-row';
+export { LinkChip } from './link-chip/link-chip';
 export { ListSearch, ListSearchSkeleton } from './list-search/list-search';
 export { ProviderMark } from './provider-mark/provider-mark';
 export { PageTransition } from './page-transition/page-transition';
@@ -62,15 +66,23 @@ export { ReturningImage } from './returning-image/returning-image';
 export { SpoilerCover } from './spoiler-cover/spoiler-cover';
 export { StillFrame, type StillSize } from './still-frame/still-frame';
 export { ResponsiveDialog } from './responsive-dialog/responsive-dialog';
-export { SectionHeader } from './section-header/section-header';
+export { SECTION_COUNT, SectionHeader } from './section-header/section-header';
+export { SectionAllLink, SectionFooterLink } from './section-links/section-links';
 export { SectionError } from './section-error/section-error';
 export { SegmentedFilter } from './segmented-filter/segmented-filter';
 export { ShowMore } from './show-more/show-more';
 export { SideNavItem } from './split-shell/side-nav-item';
 export { SignInPrompt } from './split-shell/sign-in-prompt';
 export { SplitShell } from './split-shell/split-shell';
+export { SubPageBackLink, SubPageTopBar } from './sub-page-top-bar/sub-page-top-bar';
+export { SUB_PAGE_TITLE } from './sub-page-top-bar/sub-page-top-bar-frame';
+export {
+  SubPageBackLinkSkeleton,
+  SubPageTopBarSkeleton,
+} from './sub-page-top-bar/sub-page-top-bar-skeleton';
 export { Sheet, SheetAction } from './sheet';
-export { SWITCH_LIST, SettingSwitch, SettingSwitchSkeleton } from './setting-switch/setting-switch';
+export { SettingSwitch, SettingSwitchSkeleton } from './setting-switch/setting-switch';
+export { SWITCH_LIST } from './setting-switch/switch-list';
 export { TrackingCard } from './tracking-card/tracking-card';
 export { TRACKING_CARD } from './tracking-card/tracking-card-layout';
 export { TitleSwitch } from './title-switch/title-switch';

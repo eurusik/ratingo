@@ -1,18 +1,15 @@
 'use client';
 
-import { useId } from 'react';
-import { Button } from '@heroui/react';
-import { Check, ChevronDown, Clock } from 'lucide-react';
+import { Check, Clock } from 'lucide-react';
 import { cn, pluralize } from '@ratingo/web-core/lib';
 import { interpolate, useTranslation, type Dictionary, type Locale } from '@/shared/i18n';
 import { capitalizeFirst } from '@/shared/lib';
+import { FOLD_FRAME, FOLD_ROW, Fold } from '@/shared/ui';
 import { dayHeadingId, daySectionProps } from '../lib/day-anchor';
 import { formatDay } from '../model/calendar-format';
 import { summarizePast, type CalendarDay, type PastSummary } from '../model/week-layout';
 import { useCalendarContext } from './calendar-context';
 import { DayReleases } from './day-releases';
-
-const PAST_ROW = 'flex h-13 items-center gap-2 px-3.5 text-[15px] font-semibold';
 
 function pastLabel(
   summary: PastSummary,
@@ -48,12 +45,11 @@ interface PastDaysProps {
   onOpenChange: (isOpen: boolean) => void;
 }
 
-const PAST_FRAME =
-  'mx-4 mt-3.5 rounded-2xl border border-default bg-surface-secondary [--swipeable-row-surface:var(--surface-secondary)] md:mx-0 md:my-4';
+const PAST_FRAME = cn(FOLD_FRAME, 'mx-4 mt-3.5 md:mx-0 md:my-4');
 
 function AllWatchedRow({ label }: { label: string }) {
   return (
-    <p className={PAST_ROW}>
+    <p className={FOLD_ROW}>
       <Clock aria-hidden className="size-4.5 shrink-0 text-muted" />
       <span className="flex-1">{label}</span>
       <Check aria-hidden className="size-4.5 text-success" strokeWidth={2.6} />
@@ -66,35 +62,17 @@ interface PastDaysAccordionProps extends PastDaysProps {
 }
 
 function PastDaysAccordion({ days, isOpen, onOpenChange, label }: PastDaysAccordionProps) {
-  const panelId = useId();
-
   return (
-    <>
-      <Button
-        variant="ghost"
-        fullWidth
-        aria-expanded={isOpen}
-        aria-controls={panelId}
-        onPress={() => onOpenChange(!isOpen)}
-        className={cn(
-          PAST_ROW,
-          'h-auto min-h-13 justify-start rounded-2xl py-2.5 whitespace-normal text-foreground',
-        )}
-      >
-        <Clock aria-hidden className="size-4.5 shrink-0 text-muted" />
-        <span className="min-w-0 flex-1 text-start leading-snug">{label}</span>
-        <ChevronDown
-          aria-hidden
-          className={cn(
-            'size-4 shrink-0 text-muted transition-transform motion-reduce:transition-none',
-            isOpen && 'rotate-180',
-          )}
-        />
-      </Button>
-      <div id={panelId} className={cn('flex flex-col gap-3 px-3.5', isOpen && 'pb-2')}>
-        {isOpen ? days.map((day) => <PastDaySection key={day.key} day={day} />) : null}
-      </div>
-    </>
+    <Fold
+      label={label}
+      icon={<Clock aria-hidden className="size-4.5 shrink-0 text-muted" />}
+      isOpen={isOpen}
+      onOpenChange={onOpenChange}
+    >
+      {days.map((day) => (
+        <PastDaySection key={day.key} day={day} />
+      ))}
+    </Fold>
   );
 }
 

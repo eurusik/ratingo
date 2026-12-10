@@ -69,22 +69,31 @@ interface RowProgress {
   label: string;
 }
 
-interface MediaRowProps {
+interface RowContent {
   href?: string;
+  prefetch?: boolean;
   onOpen?: () => void;
-  title: string;
-  identity: string;
+  title: ReactNode;
+  identity: ReactNode;
   imageUrl?: string;
   art?: ReactNode;
   status?: ReactNode;
   progress?: RowProgress;
   action?: ReactNode;
-  menu?: RowMenu;
   isEager?: boolean;
 }
 
+interface MenuRowProps extends RowContent {
+  title: string;
+  identity: string;
+  menu: RowMenu;
+}
+
+type MediaRowProps = (RowContent & { menu?: undefined }) | MenuRowProps;
+
 function RowBody({
   href,
+  prefetch,
   onOpen,
   title,
   identity,
@@ -95,7 +104,7 @@ function RowBody({
   action,
   isEager,
   moreButton,
-}: Omit<MediaRowProps, 'menu'> & { moreButton?: ReactNode }) {
+}: RowContent & { moreButton?: ReactNode }) {
   const content = (
     <>
       {art ?? <MediaRowPoster imageUrl={imageUrl} isEager={isEager} />}
@@ -103,7 +112,9 @@ function RowBody({
         <span className="line-clamp-3 text-base leading-tight font-bold md:line-clamp-2 md:text-[17px]">
           {title}
         </span>
-        <span className="text-[13px] text-muted tabular-nums md:text-sm">{identity}</span>
+        {identity == null ? null : (
+          <span className="text-[13px] text-muted tabular-nums md:text-sm">{identity}</span>
+        )}
         {status}
         {progress ? (
           <Meter
@@ -127,6 +138,7 @@ function RowBody({
       {href ? (
         <Link
           href={href}
+          prefetch={prefetch}
           onClick={onOpen}
           className={cn(
             ROW_TEXT,
@@ -144,12 +156,10 @@ function RowBody({
   );
 }
 
-export function MediaRow({ menu, ...row }: MediaRowProps) {
+function MenuRow({ menu, ...row }: MenuRowProps) {
   const { dict } = useTranslation();
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [hasOpenedSheet, setHasOpenedSheet] = useState(false);
-
-  if (!menu) return <RowBody {...row} />;
 
   const openSheet = () => {
     setHasOpenedSheet(true);
@@ -211,4 +221,8 @@ export function MediaRow({ menu, ...row }: MediaRowProps) {
       ) : null}
     </>
   );
+}
+
+export function MediaRow(props: MediaRowProps) {
+  return props.menu ? <MenuRow {...props} /> : <RowBody {...props} />;
 }

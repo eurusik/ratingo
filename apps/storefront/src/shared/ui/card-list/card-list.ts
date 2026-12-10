@@ -1,5 +1,5 @@
 import { cn } from '@ratingo/web-core/lib';
-import { SWITCH_LIST } from '../setting-switch/setting-switch';
+import { SWITCH_LIST } from '../setting-switch/switch-list';
 
 export const CARD_LIST = cn(SWITCH_LIST, 'md:rounded-3xl md:px-6');
 

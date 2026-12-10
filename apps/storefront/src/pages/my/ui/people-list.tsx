@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef } from 'react';
+import { cn } from '@ratingo/web-core/lib';
 import { ReleaseTile } from '@/entities/media';
 import { PersonAvatar, useFollowedPeopleCount } from '@/entities/person';
 import { SaveButton } from '@/features/save-to-library';
@@ -15,6 +16,7 @@ import {
   RailItem,
   RailPager,
   RowStatus,
+  SECTION_COUNT,
   SectionHeader,
   ShowMore,
 } from '@/shared/ui';
@@ -100,9 +102,7 @@ function FollowingSection({ rows }: { rows: PersonRow[] }) {
           title={
             <>
               {dict.myPeople.following}
-              <span className="ms-2 text-[15px] font-normal text-muted tabular-nums md:hidden">
-                {rows.length}
-              </span>
+              <span className={cn(SECTION_COUNT, 'md:hidden')}>{rows.length}</span>
             </>
           }
         />

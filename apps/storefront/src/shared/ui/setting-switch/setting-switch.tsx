@@ -4,11 +4,7 @@ import { useId } from 'react';
 import { Description, Label, Skeleton, Switch } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 
-export const SWITCH_LIST =
-  'rounded-[20px] bg-surface px-3.5 [&>li+li]:border-t [&>li+li]:border-separator';
-
-const SWITCH_ROW =
-  'flex min-h-16 w-full items-center gap-3 py-2.5 md:min-h-17 md:gap-4 md:py-3';
+const SWITCH_ROW = 'flex min-h-16 w-full items-center gap-3 py-2.5 md:min-h-17 md:gap-4 md:py-3';
 
 const HINT_TEXT = 'text-[13px] leading-snug text-muted md:text-sm';
 
