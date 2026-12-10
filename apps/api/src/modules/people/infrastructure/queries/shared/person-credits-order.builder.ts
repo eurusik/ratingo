@@ -8,7 +8,7 @@ import {
 
 export const UNDATED_CREDITS_LAST = sql`(${schema.personCredits.releaseDate} IS NULL)`;
 
-export function buildPersonCreditsOrder(sort: PersonCreditsSort): SQL[] {
+export function buildOrderForCreditViews(sort: PersonCreditsSort): SQL[] {
   return [UNDATED_CREDITS_LAST, ...primaryOrder(sort), asc(schema.personCredits.id)];
 }
 
