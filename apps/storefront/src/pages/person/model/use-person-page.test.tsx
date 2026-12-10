@@ -62,4 +62,19 @@ describe('usePersonPage', () => {
     expect(result.current.stub).toBe('failed');
     expect(getPerson).toHaveBeenCalledTimes(STUB_RETRIES);
   });
+
+  it('starts a fresh bounded round when the viewer asks to try again', async () => {
+    getPerson.mockResolvedValue(STUB);
+    const { result } = renderHook(() => usePersonPage(STUB, Date.now()), { wrapper });
+    for (let attempt = 0; attempt < STUB_RETRIES + 1; attempt += 1) await waitOneRetry();
+    expect(result.current.stub).toBe('failed');
+
+    getPerson.mockResolvedValueOnce(STUB).mockResolvedValue(FULL);
+    act(() => result.current.retryStub());
+
+    expect(result.current.stub).toBe('loading');
+    await waitOneRetry();
+    await waitFor(() => expect(result.current.stub).toBe('complete'));
+    expect(getPerson).toHaveBeenCalledTimes(STUB_RETRIES + 2);
+  });
 });

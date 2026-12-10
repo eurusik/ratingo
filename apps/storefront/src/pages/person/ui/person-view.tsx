@@ -31,7 +31,12 @@ interface PersonViewProps {
 }
 
 export function PersonView({ initialPerson, today, loadedAt }: PersonViewProps) {
-  const { person, stub, loadedAt: personLoadedAt } = usePersonPage(initialPerson, loadedAt);
+  const {
+    person,
+    stub,
+    retryStub,
+    loadedAt: personLoadedAt,
+  } = usePersonPage(initialPerson, loadedAt);
   const deceased = isDeceased(person);
   const comingUp = deceased ? NOTHING_COMING_UP : person.comingUp;
   const groups = useMemo(
@@ -75,7 +80,7 @@ export function PersonView({ initialPerson, today, loadedAt }: PersonViewProps) 
           ) : null}
         </>
       ) : (
-        <StubFilmography status={stub} />
+        <StubFilmography status={stub} onRetry={retryStub} />
       )}
     </article>
   );
