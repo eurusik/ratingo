@@ -23,7 +23,14 @@ export function CreditPersonRow({ match }: { match: RowMatch }) {
           </span>
         ) : null
       }
-      art={<PersonAvatar name={row.name} photoUrl={row.photoUrl} className={CREDIT_AVATAR} />}
+      art={
+        <PersonAvatar
+          name={row.name}
+          photoUrl={row.photoUrl}
+          pixels={52}
+          className={CREDIT_AVATAR}
+        />
+      }
       action={
         row.episodeCount === undefined ? undefined : (
           <span className="shrink-0 text-[13px] text-muted tabular-nums md:text-sm">
