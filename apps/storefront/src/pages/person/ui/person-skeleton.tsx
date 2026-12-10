@@ -113,6 +113,10 @@ function HeroSkeleton() {
         <div className={PERSON_HERO_ACTIONS_AREA}>
           <div className={PERSON_FOLLOW_BLOCK}>
             <Skeleton className="h-13 w-full rounded-full md:w-36" />
+            <TextLine
+              lineClassName="h-[1.5em] justify-center text-[13px] md:justify-start"
+              barClassName="h-[0.8em] w-72 max-w-full"
+            />
           </div>
         </div>
         <div

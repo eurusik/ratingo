@@ -8,4 +8,13 @@ describe('PersonSkeleton', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Завантаження…');
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
+
+  it('keeps room for the follow hint a guest sees under the button', () => {
+    const { container } = render(<PersonSkeleton label="Завантаження…" />);
+    const actions = container.querySelector('[class*="grid-area:actions"]');
+    const followBlock = actions?.firstElementChild;
+
+    expect(followBlock?.children).toHaveLength(2);
+    expect(followBlock?.lastElementChild).toHaveClass('h-[1.5em]', 'text-[13px]');
+  });
 });
