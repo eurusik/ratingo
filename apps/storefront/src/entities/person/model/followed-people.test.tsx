@@ -1,8 +1,9 @@
-import { renderHook, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider, useMutation } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useAuth } from '@ratingo/web-core/auth';
 import { peopleApi, type PersonFollow } from '@/shared/api';
+import { FOLLOW_MUTATION_KEY } from './follow-changes';
 import { useIsFollowingPerson, usePersonFollow } from './followed-people';
 
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
@@ -72,12 +73,9 @@ describe('usePersonFollow', () => {
     expect(peopleApi.getFollow).toHaveBeenCalledWith(137427);
   });
 
-  it.each([
-    ['the read fails', () => jest.mocked(peopleApi.getFollow).mockRejectedValue(new Error('500'))],
-    ['the person is not followed', () => jest.mocked(peopleApi.getFollow).mockResolvedValue(null)],
-  ])('offers a retry when %s', async (_case, arrange) => {
+  it('offers a retry when the read fails', async () => {
     signIn(true);
-    arrange();
+    jest.mocked(peopleApi.getFollow).mockRejectedValue(new Error('500'));
     const wrapper = wrapperFor(new QueryClient({ defaultOptions: { queries: { retry: false } } }));
 
     const { result } = renderHook(() => usePersonFollow(137427, true), { wrapper });
@@ -86,5 +84,67 @@ describe('usePersonFollow', () => {
     jest.mocked(peopleApi.getFollow).mockResolvedValue(FOLLOW);
     if (result.current.status === 'failed') result.current.retry();
     await waitFor(() => expect(result.current).toEqual({ status: 'ready', follow: FOLLOW }));
+  });
+
+  it('tells a person who is not followed apart from a failed read', async () => {
+    signIn(true);
+    jest.mocked(peopleApi.getFollow).mockResolvedValue(null);
+    const wrapper = wrapperFor(new QueryClient());
+
+    const { result } = renderHook(() => usePersonFollow(137427, true), { wrapper });
+
+    await waitFor(() => expect(result.current).toEqual({ status: 'not-following' }));
+  });
+
+  it('keeps loading while a follow change for the person is on its way', async () => {
+    signIn(true);
+    jest.mocked(peopleApi.getFollow).mockResolvedValue(null);
+    const wrapper = wrapperFor(new QueryClient());
+    const { result } = renderHook(
+      () => {
+        const change = useMutation({
+          mutationKey: FOLLOW_MUTATION_KEY,
+          mutationFn: () => new Promise<never>(() => {}),
+        });
+        return { state: usePersonFollow(137427, true), change };
+      },
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.state).toEqual({ status: 'not-following' }));
+
+    act(() =>
+      result.current.change.mutate({
+        person: { tmdbId: 137427 },
+        change: { kind: 'follow' },
+      } as never),
+    );
+
+    await waitFor(() => expect(result.current.state).toEqual({ status: 'loading' }));
+  });
+
+  it('ignores a change for someone else', async () => {
+    signIn(true);
+    jest.mocked(peopleApi.getFollow).mockResolvedValue(null);
+    const wrapper = wrapperFor(new QueryClient());
+    const { result } = renderHook(
+      () => {
+        const change = useMutation({
+          mutationKey: FOLLOW_MUTATION_KEY,
+          mutationFn: () => new Promise<never>(() => {}),
+        });
+        return { state: usePersonFollow(137427, true), change };
+      },
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.state).toEqual({ status: 'not-following' }));
+
+    act(() =>
+      result.current.change.mutate({
+        person: { tmdbId: 287 },
+        change: { kind: 'follow' },
+      } as never),
+    );
+
+    expect(result.current.state).toEqual({ status: 'not-following' });
   });
 });

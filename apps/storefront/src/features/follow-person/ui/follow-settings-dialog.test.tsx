@@ -138,13 +138,19 @@ describe('FollowSettingsDialog', () => {
     expect(within(dialog).getByRole('button', { name: uk.followPerson.unfollow })).toBeEnabled();
   });
 
-  it('treats a follow the server does not know as unknown, not as every role', async () => {
+  it('locks the roles without a retry when the person is no longer followed', async () => {
     jest.mocked(peopleApi.getFollow).mockResolvedValue(null);
+    const invalidate = jest.spyOn(QueryClient.prototype, 'invalidateQueries');
     const dialog = await renderDialog();
 
-    expect(await within(dialog).findByText(uk.followPerson.loadFailed)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ['my-people', 'ids'] }),
+    );
+    expect(within(dialog).queryByText(uk.followPerson.loadFailed)).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: uk.common.retry })).toBeNull();
     expect(within(dialog).getByRole('switch', { name: 'Режисура' })).not.toBeChecked();
     expect(within(dialog).getByRole('switch', { name: 'Режисура' })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: uk.followPerson.unfollow })).toBeDisabled();
   });
 
   it('does not reload the followed people after a role change', async () => {

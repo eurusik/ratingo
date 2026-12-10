@@ -1,4 +1,5 @@
 export { creditGroupHint, orderCreditGroups } from './model/credit-groups';
+export { FOLLOW_MUTATION_KEY, type FollowChangeVariables } from './model/follow-changes';
 export {
   FOLLOWED_PERSON_IDS_KEY,
   MY_PEOPLE_KEY,

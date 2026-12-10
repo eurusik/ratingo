@@ -8,7 +8,13 @@ import {
   type QueryKey,
 } from '@tanstack/react-query';
 import { toast } from '@heroui/react';
-import { FOLLOWED_PERSON_IDS_KEY, MY_PEOPLE_KEY, personFollowKey } from '@/entities/person';
+import {
+  FOLLOWED_PERSON_IDS_KEY,
+  FOLLOW_MUTATION_KEY,
+  MY_PEOPLE_KEY,
+  personFollowKey,
+  type FollowChangeVariables,
+} from '@/entities/person';
 import { peopleApi, type NotifyGroups, type PersonFollow } from '@/shared/api';
 import { useSignedInAction } from '@/shared/auth';
 import { interpolate, useTranslation } from '@/shared/i18n';
@@ -26,7 +32,7 @@ type FollowChange =
   | { kind: 'restore'; notifyGroups: NotifyGroups }
   | { kind: 'roles'; notifyGroups: NotifyGroups };
 
-interface FollowMutation {
+interface FollowMutation extends FollowChangeVariables {
   person: FollowablePerson;
   change: FollowChange;
   openSettings?: SettingsOpener;
@@ -37,7 +43,6 @@ interface Snapshot {
   follow: PersonFollow | null | undefined;
 }
 
-const FOLLOW_MUTATION_KEY = [...MY_PEOPLE_KEY, 'follow'] as const;
 const FOLLOW_MUTATION_SCOPE = 'person-follow';
 const followedToastIds = new Map<number, string>();
 
