@@ -8,6 +8,7 @@ import { type PersonCredit } from '@/modules/people/domain/entities/person-credi
 import { isUpcomingCredit } from '@/modules/people/domain/policies/upcoming-credit.policy';
 import {
   type PersonCreditView,
+  type PersonExternalRatings,
   type PersonGroupSummary,
 } from '@/modules/people/domain/types/person-read.types';
 
@@ -67,6 +68,7 @@ export function toPersonCreditView(row: PersonCreditViewRow, today: string): Per
               communityAverageRating: null,
               communityRatingCount: null,
             },
+            externalRatings: toExternalRatings(row),
           }
         : null,
     status: row.mediaItemId === null ? null : row.titleStatus,
@@ -89,6 +91,15 @@ export function toPersonGroupSummaries(rows: readonly PersonGroupRow[]): PersonG
           },
         ];
   });
+}
+
+function toExternalRatings(
+  row: Pick<PersonCreditViewRow, 'ratingImdb' | 'ratingRottenTomatoes'>,
+): PersonExternalRatings {
+  return {
+    imdb: row.ratingImdb !== null && row.ratingImdb > 0 ? row.ratingImdb : null,
+    rottenTomatoes: row.ratingRottenTomatoes,
+  };
 }
 
 function toPersonCredit(row: PersonCreditViewRow): PersonCredit {

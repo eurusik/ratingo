@@ -26,6 +26,8 @@ const personCreditViewFields = {
   mediaItemId: schema.mediaItems.id,
   mediaSlug: schema.mediaItems.slug,
   titleStatus: catalogTitleStatus,
+  ratingImdb: schema.mediaItems.ratingImdb,
+  ratingRottenTomatoes: schema.mediaItems.ratingRottenTomatoes,
   ratingoScore: schema.mediaStats.ratingoScore,
   qualityScore: schema.mediaStats.qualityScore,
   popularityScore: schema.mediaStats.popularityScore,

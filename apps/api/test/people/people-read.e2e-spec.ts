@@ -28,6 +28,8 @@ const EMPTY_STATS = {
   communityRatingCount: null,
 };
 
+const NO_EXTERNAL_RATINGS = { imdb: null, rottenTomatoes: null };
+
 const refreshForView = jest.fn(async (person: unknown) => person);
 
 @Global()
@@ -116,6 +118,7 @@ describe('People read API (E2E)', () => {
           communityAverageRating: null,
           communityRatingCount: null,
         },
+        externalRatings: { imdb: 8.8, rottenTomatoes: 79 },
       },
     });
     repository.seedLinkedTitle(MediaType.SHOW, 3, {
@@ -132,6 +135,7 @@ describe('People read API (E2E)', () => {
           communityAverageRating: null,
           communityRatingCount: null,
         },
+        externalRatings: NO_EXTERNAL_RATINGS,
       },
     });
 
@@ -168,11 +172,21 @@ describe('People read API (E2E)', () => {
     ]);
     repository.seedLinkedTitle(MediaType.MOVIE, 25, {
       status: 'In Production',
-      media: { id: 'm-25', slug: 'pre-release', stats: EMPTY_STATS },
+      media: {
+        id: 'm-25',
+        slug: 'pre-release',
+        stats: EMPTY_STATS,
+        externalRatings: NO_EXTERNAL_RATINGS,
+      },
     });
     repository.seedLinkedTitle(MediaType.MOVIE, 26, {
       status: 'Released',
-      media: { id: 'm-26', slug: 'released', stats: EMPTY_STATS },
+      media: {
+        id: 'm-26',
+        slug: 'released',
+        stats: EMPTY_STATS,
+        externalRatings: NO_EXTERNAL_RATINGS,
+      },
     });
     repository.seedPerson(
       buildPerson({ id: 'adult', tmdbId: 900, name: 'Adult Person', isAdult: true }),
@@ -284,6 +298,7 @@ describe('People read API (E2E)', () => {
         id: '11111111-1111-4111-8111-111111111111',
         slug: 'linked-movie',
         stats: expect.objectContaining({ ratingoScore: 80, totalWatchers: 30 }),
+        externalRatings: { imdb: 8.8, rottenTomatoes: 79 },
       });
       expect(byTitle['Linked movie'].status).toBe('Released');
       expect(byTitle['Linked show'].status).toBe('Returning Series');

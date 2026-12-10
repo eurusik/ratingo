@@ -27,6 +27,8 @@ const row = (overrides: Partial<PersonCreditViewRow> = {}): PersonCreditViewRow 
   mediaItemId: null,
   mediaSlug: null,
   titleStatus: null,
+  ratingImdb: null,
+  ratingRottenTomatoes: null,
   ratingoScore: null,
   qualityScore: null,
   popularityScore: null,
@@ -77,7 +79,31 @@ describe('toPersonCreditView', () => {
         communityAverageRating: null,
         communityRatingCount: null,
       },
+      externalRatings: { imdb: null, rottenTomatoes: null },
     });
+  });
+
+  it('exposes the external ratings of a linked title', () => {
+    const view = toPersonCreditView(
+      row({
+        mediaItemId: 'media-1',
+        mediaSlug: 'fight-club',
+        ratingImdb: 8.8,
+        ratingRottenTomatoes: 79,
+      }),
+      TODAY,
+    );
+
+    expect(view.media?.externalRatings).toEqual({ imdb: 8.8, rottenTomatoes: 79 });
+  });
+
+  it('never exposes an IMDb rating of 0', () => {
+    const view = toPersonCreditView(
+      row({ mediaItemId: 'media-1', mediaSlug: 'x', ratingImdb: 0, ratingRottenTomatoes: null }),
+      TODAY,
+    );
+
+    expect(view.media?.externalRatings).toEqual({ imdb: null, rottenTomatoes: null });
   });
 
   it('keeps a linked title status null when the catalog has none', () => {

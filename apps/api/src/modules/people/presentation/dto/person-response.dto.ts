@@ -9,6 +9,24 @@ import {
   type CreditGroup,
 } from '@/modules/people/domain/constants/credit-group';
 
+export class PersonExternalRatingsDto {
+  @ApiProperty({
+    type: Number,
+    example: 8.8,
+    nullable: true,
+    description: 'IMDb rating (0-10); null when unknown',
+  })
+  imdb: number | null;
+
+  @ApiProperty({
+    type: Number,
+    example: 79,
+    nullable: true,
+    description: 'Rotten Tomatoes critics score (Tomatometer, 0-100); null when unknown',
+  })
+  rottenTomatoes: number | null;
+}
+
 export class PersonLinkedMediaDto {
   @ApiProperty({ format: 'uuid', description: 'Catalog media item id' })
   id: string;
@@ -18,6 +36,9 @@ export class PersonLinkedMediaDto {
 
   @ApiProperty({ type: RatingoStatsDto })
   stats: RatingoStatsDto;
+
+  @ApiProperty({ type: PersonExternalRatingsDto })
+  externalRatings: PersonExternalRatingsDto;
 }
 
 export class PersonCreditDto {
