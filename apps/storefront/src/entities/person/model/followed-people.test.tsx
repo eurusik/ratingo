@@ -4,7 +4,12 @@ import type { ReactNode } from 'react';
 import { useAuth } from '@ratingo/web-core/auth';
 import { peopleApi, type PersonFollow } from '@/shared/api';
 import { FOLLOW_MUTATION_KEY } from './follow-changes';
-import { useFollowedPeopleCount, useIsFollowingPerson, usePersonFollow } from './followed-people';
+import {
+  useFollowedPeopleCount,
+  useFollowedPeopleTally,
+  useIsFollowingPerson,
+  usePersonFollow,
+} from './followed-people';
 
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('@/shared/api', () => ({
@@ -76,19 +81,26 @@ describe('useFollowedPeopleCount', () => {
   });
 });
 
-describe('useFollowedPeopleCount after a failed read', () => {
-  it('keeps the count unknown instead of guessing zero', async () => {
+describe('useFollowedPeopleTally', () => {
+  it('reports a failed read with the count still unknown', async () => {
     signIn(true);
     jest.mocked(peopleApi.getFollowedIds).mockRejectedValue(new Error('down'));
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const wrapper = wrapperFor(queryClient);
+    const wrapper = wrapperFor(new QueryClient({ defaultOptions: { queries: { retry: false } } }));
 
-    const { result } = renderHook(() => useFollowedPeopleCount(), { wrapper });
+    const { result } = renderHook(() => useFollowedPeopleTally(), { wrapper });
 
-    await waitFor(() =>
-      expect(queryClient.getQueryState(['my-people', 'ids'])?.status).toBe('error'),
-    );
-    expect(result.current).toBeUndefined();
+    await waitFor(() => expect(result.current.hasFailed).toBe(true));
+    expect(result.current.count).toBeUndefined();
+  });
+
+  it('counts the followed people once they load', async () => {
+    signIn(true);
+    jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([137427]);
+    const wrapper = wrapperFor(new QueryClient());
+
+    const { result } = renderHook(() => useFollowedPeopleTally(), { wrapper });
+
+    await waitFor(() => expect(result.current).toEqual({ count: 1, hasFailed: false }));
   });
 });
 

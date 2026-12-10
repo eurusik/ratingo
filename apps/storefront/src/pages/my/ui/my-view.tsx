@@ -3,7 +3,7 @@
 import { Skeleton } from '@heroui/react';
 import { useAuth } from '@ratingo/web-core/auth';
 import { useLibraryCounts, type MainLibraryList, type MainTitleList } from '@/entities/library';
-import { useFollowedPeopleCount } from '@/entities/person';
+import { useFollowedPeopleTally } from '@/entities/person';
 import { LibraryShell, useMainListCount } from '@/widgets/library-nav';
 import { NotificationBell, ProfileMenu } from '@/widgets/header';
 import { interpolate, useTranslation, type Dictionary, type Locale } from '@/shared/i18n';
@@ -93,7 +93,7 @@ function ListHeader({ list }: { list: MainLibraryList }) {
 function Library({ list, watchingFilter }: MyRoute) {
   const actions = useLibraryActions();
   const refreshPeople = useRefreshPeople();
-  const startsEmpty = useStartsEmpty(useLibraryCounts(), useFollowedPeopleCount());
+  const startsEmpty = useStartsEmpty(useLibraryCounts(), useFollowedPeopleTally());
 
   if (startsEmpty && list !== 'people') return <NewUserStart actions={actions} />;
 

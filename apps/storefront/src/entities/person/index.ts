@@ -10,6 +10,8 @@ export {
 export {
   useCanReadPeople,
   useFollowedPeopleCount,
+  useFollowedPeopleTally,
+  type FollowedPeopleTally,
   useIsFollowingPerson,
   usePersonFollow,
 } from './model/followed-people';
