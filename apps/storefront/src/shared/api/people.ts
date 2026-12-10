@@ -1,5 +1,6 @@
 import type { GetQuery, components } from '@ratingo/api-contract';
 import { apiDelete, apiGet, apiPut } from '@ratingo/web-core/api';
+import { orNullWhenNotFound } from './not-found';
 import { cacheOptions, type CatalogCache } from './request-cache';
 
 export type PersonPage = components['schemas']['PersonPageResponseDto'];
@@ -15,6 +16,7 @@ export type PersonProgress = components['schemas']['PersonProgressResponseDto'];
 export type FollowedPeopleUpcoming = components['schemas']['PaginatedUpcomingTitlesResponseDto'];
 export type FollowedUpcomingTitle = components['schemas']['UpcomingTitleDto'];
 export type FollowPersonResult = components['schemas']['FollowPersonResponseDto'];
+export type PersonFollow = components['schemas']['PersonFollowDto'];
 type FollowPersonBody = components['schemas']['FollowPersonRequestDto'];
 type UnfollowPersonResult = components['schemas']['UnfollowPersonResponseDto'];
 type FollowedPersonIds = components['schemas']['FollowedPersonIdsResponseDto'];
@@ -56,6 +58,10 @@ export const peopleApi = {
       searchParams: definedParams(query),
       ...cacheOptions(cache),
     });
+  },
+
+  getFollow(tmdbId: number): Promise<PersonFollow | null> {
+    return orNullWhenNotFound(() => apiGet<PersonFollow>(followPath(tmdbId)));
   },
 
   follow(tmdbId: number, notifyGroups?: NotifyGroups): Promise<FollowPersonResult> {

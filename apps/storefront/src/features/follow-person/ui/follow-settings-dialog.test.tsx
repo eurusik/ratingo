@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { toast } from '@heroui/react';
-import { peopleApi, type FollowedPerson, type PersonGroupSummary } from '@/shared/api';
+import { peopleApi, type NotifyGroups, type PersonGroupSummary } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { FollowSettingsDialog } from './follow-settings-dialog';
 
@@ -13,6 +13,7 @@ jest.mock('@/shared/api', () => ({
   ...jest.requireActual('@/shared/api'),
   peopleApi: {
     getFollowedIds: jest.fn(),
+    getFollow: jest.fn(),
     listFollowed: jest.fn(),
     follow: jest.fn(),
     unfollow: jest.fn(),
@@ -38,23 +39,12 @@ const GROUPS: PersonGroupSummary[] = [
   { group: 'directing', total: 25, movies: 23, shows: 2, upcoming: 2 },
 ];
 
-function followed(notifyGroups: FollowedPerson['notifyGroups']): FollowedPerson {
-  return {
-    tmdbId: 137427,
-    name: 'Дені Вільнев',
-    slug: 'denis-villeneuve',
-    profile: null,
-    followedAt: new Date(new Date().getFullYear(), 11, 1, 12).toISOString(),
-    notifyGroups,
-    nextUpcoming: null,
-    progress: { seen: 7, total: 39, inCatalog: 30 },
-  };
-}
+const FOLLOWED_AT = new Date(new Date().getFullYear(), 11, 1, 12).toISOString();
 
-function serverFollows(notifyGroups: FollowedPerson['notifyGroups']) {
+function serverFollows(notifyGroups: NotifyGroups) {
   jest
-    .mocked(peopleApi.listFollowed)
-    .mockResolvedValue({ data: [followed(notifyGroups)], meta: { hasMore: false } } as never);
+    .mocked(peopleApi.getFollow)
+    .mockResolvedValue({ tmdbId: 137427, followedAt: FOLLOWED_AT, notifyGroups });
 }
 
 function mockViewport({ isDesktop }: { isDesktop: boolean }) {
@@ -124,6 +114,51 @@ describe('FollowSettingsDialog', () => {
         .map((item) => item.textContent),
     ).toEqual(['Режисура25 робіт · 2 скоро', 'Сценарії10 робіт · 1 скоро', 'Акторські ролі4 ролі']);
     expect(within(dialog).queryByRole('switch', { name: uk.person.groups.creator })).toBeNull();
+  });
+
+  it('locks the roles and «Не стежити» with a retry when the follow cannot be read', async () => {
+    jest.mocked(peopleApi.getFollow).mockRejectedValue(new Error('offline'));
+    const dialog = await renderDialog();
+
+    const retry = await within(dialog).findByRole('button', { name: uk.common.retry });
+    expect(within(dialog).getByText(uk.followPerson.loadFailed)).toBeInTheDocument();
+    for (const roleSwitch of within(dialog).getAllByRole('switch')) {
+      expect(roleSwitch).toBeDisabled();
+      expect(roleSwitch).not.toBeChecked();
+    }
+    expect(within(dialog).getByRole('button', { name: uk.followPerson.unfollow })).toBeDisabled();
+
+    serverFollows(['directing']);
+    fireEvent.click(retry);
+
+    await waitFor(() =>
+      expect(within(dialog).getByRole('switch', { name: 'Режисура' })).toBeChecked(),
+    );
+    expect(within(dialog).queryByText(uk.followPerson.loadFailed)).toBeNull();
+    expect(within(dialog).getByRole('button', { name: uk.followPerson.unfollow })).toBeEnabled();
+  });
+
+  it('treats a follow the server does not know as unknown, not as every role', async () => {
+    jest.mocked(peopleApi.getFollow).mockResolvedValue(null);
+    const dialog = await renderDialog();
+
+    expect(await within(dialog).findByText(uk.followPerson.loadFailed)).toBeInTheDocument();
+    expect(within(dialog).getByRole('switch', { name: 'Режисура' })).not.toBeChecked();
+    expect(within(dialog).getByRole('switch', { name: 'Режисура' })).toBeDisabled();
+  });
+
+  it('does not reload the followed people after a role change', async () => {
+    serverFollows(null);
+    const dialog = await renderDialog();
+    const acting = await loadedSwitch(dialog, 'Акторські ролі');
+    const readsBefore = jest.mocked(peopleApi.getFollow).mock.calls.length;
+
+    fireEvent.click(acting);
+
+    await waitFor(() => expect(peopleApi.follow).toHaveBeenCalled());
+    await waitFor(() => expect(acting).not.toBeChecked());
+    expect(peopleApi.listFollowed).not.toHaveBeenCalled();
+    expect(jest.mocked(peopleApi.getFollow).mock.calls.length).toBe(readsBefore);
   });
 
   it('saves a role change at once and keeps the others', async () => {

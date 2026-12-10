@@ -53,6 +53,7 @@ export {
   type PersonCreditsPage,
   type PersonCreditsQuery,
   type PersonCreditsSort,
+  type PersonFollow,
   type PersonGroupSummary,
   type PersonPage,
   type PersonProgress,

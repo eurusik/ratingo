@@ -7,3 +7,7 @@ export function followedPersonIdsKey(userId: string | null) {
 export function followedPeopleKey(userId: string | null) {
   return [...MY_PEOPLE_KEY, userId, 'followed'] as const;
 }
+
+export function personFollowKey(userId: string | null, tmdbId: number) {
+  return [...MY_PEOPLE_KEY, userId, 'follow', tmdbId] as const;
+}

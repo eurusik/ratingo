@@ -1338,7 +1338,8 @@
     "done": "Done",
     "unfollowed": "No longer following {name}",
     "undo": "Undo",
-    "failed": "Could not save the change. Try again."
+    "failed": "Could not save the change. Try again.",
+    "loadFailed": "Could not load the follow settings"
   },
   "settings": {
     "title": "Settings",

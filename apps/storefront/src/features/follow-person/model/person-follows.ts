@@ -4,8 +4,8 @@ import { useCallback } from 'react';
 import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { toast } from '@heroui/react';
 import { useAuth } from '@ratingo/web-core/auth';
-import { MY_PEOPLE_KEY, followedPeopleKey, followedPersonIdsKey } from '@/entities/person';
-import { peopleApi, type FollowedPerson, type NotifyGroups } from '@/shared/api';
+import { MY_PEOPLE_KEY, followedPersonIdsKey, personFollowKey } from '@/entities/person';
+import { peopleApi, type NotifyGroups, type PersonFollow } from '@/shared/api';
 import { useSignedInAction } from '@/shared/auth';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { closeUndoToast, showUndoToast, track } from '@/shared/lib';
@@ -29,9 +29,9 @@ interface FollowMutation {
 
 interface Snapshot {
   idsKey: QueryKey;
-  peopleKey: QueryKey;
+  followKey: QueryKey;
   ids: number[] | undefined;
-  people: FollowedPerson[] | undefined;
+  follow: PersonFollow | null | undefined;
 }
 
 const FOLLOW_MUTATION_KEY = [...MY_PEOPLE_KEY, 'follow'] as const;
@@ -41,10 +41,16 @@ function undoKey(tmdbId: number): string {
   return `person-follow:${tmdbId}`;
 }
 
-function send(tmdbId: number, change: FollowChange): Promise<unknown> {
-  if (change.kind === 'follow') return peopleApi.follow(tmdbId);
-  if (change.kind === 'unfollow') return peopleApi.unfollow(tmdbId);
-  return peopleApi.follow(tmdbId, change.notifyGroups);
+async function send(tmdbId: number, change: FollowChange): Promise<NotifyGroups | undefined> {
+  if (change.kind === 'unfollow') {
+    await peopleApi.unfollow(tmdbId);
+    return undefined;
+  }
+  const result =
+    change.kind === 'follow'
+      ? await peopleApi.follow(tmdbId)
+      : await peopleApi.follow(tmdbId, change.notifyGroups);
+  return result.notifyGroups;
 }
 
 function withFollowedId(ids: readonly number[], tmdbId: number, isFollowing: boolean): number[] {
@@ -52,15 +58,11 @@ function withFollowedId(ids: readonly number[], tmdbId: number, isFollowing: boo
   return isFollowing ? [...others, tmdbId] : others;
 }
 
-function withFollowChange(
-  people: readonly FollowedPerson[],
-  tmdbId: number,
-  change: Exclude<FollowChange, { kind: 'follow' }>,
-): FollowedPerson[] {
-  if (change.kind === 'unfollow') return people.filter((person) => person.tmdbId !== tmdbId);
-  return people.map((person) =>
-    person.tmdbId === tmdbId ? { ...person, notifyGroups: change.notifyGroups } : person,
-  );
+function withNotifyGroups(
+  follow: PersonFollow | null | undefined,
+  notifyGroups: NotifyGroups,
+): PersonFollow | null | undefined {
+  return follow ? { ...follow, notifyGroups } : follow;
 }
 
 export function usePersonFollows() {
@@ -98,23 +100,29 @@ export function usePersonFollows() {
     mutationFn: ({ person, change }: FollowMutation) => send(person.tmdbId, change),
     onMutate: async ({ person, change }): Promise<Snapshot> => {
       const idsKey = followedPersonIdsKey(userId);
-      const peopleKey = followedPeopleKey(userId);
+      const followKey = personFollowKey(userId, person.tmdbId);
       await Promise.all([
         queryClient.cancelQueries({ queryKey: idsKey }),
-        queryClient.cancelQueries({ queryKey: peopleKey }),
+        queryClient.cancelQueries({ queryKey: followKey }),
       ]);
       const ids = queryClient.getQueryData<number[]>(idsKey);
-      const people = queryClient.getQueryData<FollowedPerson[]>(peopleKey);
+      const follow = queryClient.getQueryData<PersonFollow | null>(followKey);
       const isFollowing = change.kind !== 'unfollow';
       if (ids) queryClient.setQueryData(idsKey, withFollowedId(ids, person.tmdbId, isFollowing));
-      if (people && change.kind !== 'follow') {
-        queryClient.setQueryData(peopleKey, withFollowChange(people, person.tmdbId, change));
+      if (change.kind === 'unfollow') queryClient.setQueryData(followKey, null);
+      if (change.kind === 'roles' || change.kind === 'restore') {
+        queryClient.setQueryData(followKey, withNotifyGroups(follow, change.notifyGroups));
       }
-      return { idsKey, peopleKey, ids, people };
+      return { idsKey, followKey, ids, follow };
     },
-    onSuccess: (_result, { person, change }) => {
+    onSuccess: (notifyGroups, { person, change }, snapshot) => {
       track('follow_person', { action: change.kind });
       if (change.kind === 'follow') showFollowed(person.tmdbId);
+      if (change.kind === 'roles' && notifyGroups !== undefined && isOnlyChange()) {
+        queryClient.setQueryData<PersonFollow | null>(snapshot.followKey, (follow) =>
+          withNotifyGroups(follow, notifyGroups),
+        );
+      }
     },
     onError: (error, { person, change }, snapshot) => {
       console.error('Changing a person follow failed', {
@@ -124,13 +132,18 @@ export function usePersonFollows() {
       });
       if (snapshot && isOnlyChange()) {
         queryClient.setQueryData(snapshot.idsKey, snapshot.ids);
-        queryClient.setQueryData(snapshot.peopleKey, snapshot.people);
+        queryClient.setQueryData(snapshot.followKey, snapshot.follow);
       }
       closeUndoToast(undoKey(person.tmdbId));
       toast.danger(copy.failed);
     },
-    onSettled: async () => {
-      if (isOnlyChange()) await queryClient.invalidateQueries({ queryKey: MY_PEOPLE_KEY });
+    onSettled: async (_notifyGroups, error, { change }) => {
+      if (!isOnlyChange()) return;
+      const isSavedRoleChange = change.kind === 'roles' && !error;
+      await queryClient.invalidateQueries({
+        queryKey: MY_PEOPLE_KEY,
+        refetchType: isSavedRoleChange ? 'none' : 'active',
+      });
     },
   });
 

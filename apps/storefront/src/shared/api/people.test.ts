@@ -5,6 +5,7 @@ jest.mock('@ratingo/web-core/api', () => ({
   apiGet: jest.fn(),
   apiPut: jest.fn(),
   apiDelete: jest.fn(),
+  isNotFoundError: jest.fn(async (error: unknown) => (error as { status?: number }).status === 404),
 }));
 
 describe('peopleApi.getPerson', () => {
@@ -72,6 +73,28 @@ describe('peopleApi.follow', () => {
     await peopleApi.follow(137427, null);
 
     expect(apiPut).toHaveBeenCalledWith('me/people/137427/follow', { notifyGroups: null });
+  });
+});
+
+describe('peopleApi.getFollow', () => {
+  it('reads the follow of one person', async () => {
+    const follow = { tmdbId: 137427, followedAt: '2026-12-01T10:00:00.000Z', notifyGroups: null };
+    jest.mocked(apiGet).mockResolvedValue(follow);
+
+    await expect(peopleApi.getFollow(137427)).resolves.toBe(follow);
+    expect(apiGet).toHaveBeenCalledWith('me/people/137427/follow');
+  });
+
+  it('reads a person the viewer does not follow as null', async () => {
+    jest.mocked(apiGet).mockRejectedValue({ status: 404 });
+
+    await expect(peopleApi.getFollow(137427)).resolves.toBeNull();
+  });
+
+  it('passes other failures on', async () => {
+    jest.mocked(apiGet).mockRejectedValue({ status: 500 });
+
+    await expect(peopleApi.getFollow(137427)).rejects.toEqual({ status: 500 });
   });
 });
 

@@ -3,15 +3,10 @@
 import { useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
-import { fetchAllPages, peopleApi, type FollowedPerson } from '@/shared/api';
-import { followedPeopleKey, followedPersonIdsKey } from './followed-people-keys';
+import { peopleApi, type PersonFollow } from '@/shared/api';
+import { followedPersonIdsKey, personFollowKey } from './followed-people-keys';
 
 const FOLLOWS_STALE_MS = 5 * 60 * 1000;
-const FOLLOWED_PAGE_SIZE = 100;
-
-function fetchFollowedPeople(): Promise<FollowedPerson[]> {
-  return fetchAllPages(FOLLOWED_PAGE_SIZE, peopleApi.listFollowed);
-}
 
 export function useIsFollowingPerson(tmdbId: number): boolean {
   const { user, isAuthenticated } = useAuth();
@@ -26,25 +21,21 @@ export function useIsFollowingPerson(tmdbId: number): boolean {
   return isAuthenticated && (data ?? false);
 }
 
-interface FollowedPersonState {
-  follow: FollowedPerson | null;
-  isLoading: boolean;
-}
+type PersonFollowState =
+  | { status: 'loading' }
+  | { status: 'failed'; retry: () => void; isRetrying: boolean }
+  | { status: 'ready'; follow: PersonFollow };
 
-export function useFollowedPerson(tmdbId: number, isEnabled: boolean): FollowedPersonState {
+export function usePersonFollow(tmdbId: number, isEnabled: boolean): PersonFollowState {
   const { user, isAuthenticated } = useAuth();
-  const findPerson = useCallback(
-    (people: readonly FollowedPerson[]) =>
-      people.find((person) => person.tmdbId === tmdbId) ?? null,
-    [tmdbId],
-  );
-  const { data, isPending, isFetching } = useQuery({
-    queryKey: followedPeopleKey(user?.id ?? null),
-    queryFn: fetchFollowedPeople,
+  const { data, isPending, isFetching, refetch } = useQuery({
+    queryKey: personFollowKey(user?.id ?? null, tmdbId),
+    queryFn: () => peopleApi.getFollow(tmdbId),
     enabled: isAuthenticated && isEnabled,
-    staleTime: FOLLOWS_STALE_MS,
-    select: findPerson,
   });
-  const follow = data ?? null;
-  return { follow, isLoading: isEnabled && (isPending || (!follow && isFetching)) };
+  const retry = useCallback(() => void refetch(), [refetch]);
+
+  if (data) return { status: 'ready', follow: data };
+  if (isPending) return { status: 'loading' };
+  return { status: 'failed', retry, isRetrying: isFetching };
 }

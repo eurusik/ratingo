@@ -14,7 +14,7 @@ jest.mock('@/shared/api', () => ({
   ...jest.requireActual('@/shared/api'),
   peopleApi: {
     getFollowedIds: jest.fn(),
-    listFollowed: jest.fn(),
+    getFollow: jest.fn(),
     follow: jest.fn(),
     unfollow: jest.fn(),
   },
@@ -77,7 +77,11 @@ beforeEach(() => {
   jest.clearAllMocks();
   act(() => closeAuth());
   jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([]);
-  jest.mocked(peopleApi.listFollowed).mockResolvedValue({ data: [], meta: { hasMore: false } });
+  jest.mocked(peopleApi.getFollow).mockResolvedValue({
+    tmdbId: 137427,
+    followedAt: '2026-12-01T10:00:00.000Z',
+    notifyGroups: null,
+  });
   jest.mocked(peopleApi.follow).mockImplementation(async () => {
     jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([137427]);
     return { isFollowing: true, notifyGroups: null };

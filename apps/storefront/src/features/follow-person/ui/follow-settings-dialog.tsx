@@ -5,7 +5,7 @@ import {
   PersonAvatar,
   creditGroupHint,
   orderCreditGroups,
-  useFollowedPerson,
+  usePersonFollow,
 } from '@/entities/person';
 import type { CreditGroup, PersonGroupSummary } from '@/shared/api';
 import { interpolate, useTranslation } from '@/shared/i18n';
@@ -13,6 +13,7 @@ import {
   ResponsiveDialog,
   RowTextButton,
   SWITCH_LIST,
+  SectionError,
   SettingSwitch,
   SheetAction,
 } from '@/shared/ui';
@@ -41,22 +42,23 @@ export function FollowSettingsDialog({
 }: FollowSettingsDialogProps) {
   const { dict, locale } = useTranslation();
   const copy = dict.followPerson;
-  const { follow, isLoading } = useFollowedPerson(person.tmdbId, isOpen);
+  const followState = usePersonFollow(person.tmdbId, isOpen);
+  const follow = followState.status === 'ready' ? followState.follow : null;
   const { unfollow, setNotifyGroups } = usePersonFollows();
   const orderedGroups = useMemo(
     () => orderCreditGroups(groups, defaultGroup),
     [groups, defaultGroup],
   );
   const available = orderedGroups.map(({ group }) => group);
-  const notifyGroups = follow?.notifyGroups ?? null;
   const since = follow
     ? interpolate(copy.since, { date: formatFollowedSince(follow.followedAt, locale) })
     : undefined;
 
   const close = () => onOpenChange(false);
   const stopFollowing = () => {
+    if (!follow) return;
     close();
-    unfollow(person, notifyGroups);
+    unfollow(person, follow.notifyGroups);
   };
 
   return (
@@ -74,7 +76,7 @@ export function FollowSettingsDialog({
       }
       footer={
         <div className="flex w-full flex-col items-start gap-4 md:flex-row md:items-center md:justify-between">
-          <RowTextButton label={copy.unfollow} onPress={stopFollowing} isPending={isLoading}>
+          <RowTextButton label={copy.unfollow} onPress={stopFollowing} isDisabled={!follow}>
             {copy.unfollow}
           </RowTextButton>
           <SheetAction
@@ -88,24 +90,34 @@ export function FollowSettingsDialog({
     >
       <div className="flex flex-col gap-4">
         <p className="text-[15px] text-muted">{copy.notifyAbout}</p>
-        <ul className={SWITCH_LIST}>
+        <ul className={SWITCH_LIST} aria-busy={followState.status === 'loading'}>
           {orderedGroups.map((summary) => (
             <li key={summary.group}>
               <SettingSwitch
                 label={dict.person.groups[summary.group]}
                 hint={creditGroupHint(summary, dict, locale)}
-                isSelected={isNotified(notifyGroups, summary.group)}
-                isDisabled={isLoading || isLastNotified(notifyGroups, available, summary.group)}
-                onChange={(isOn) =>
+                isSelected={follow ? isNotified(follow.notifyGroups, summary.group) : false}
+                isDisabled={
+                  !follow || isLastNotified(follow.notifyGroups, available, summary.group)
+                }
+                onChange={(isOn) => {
+                  if (!follow) return;
                   setNotifyGroups(
                     person,
-                    withGroupNotified(notifyGroups, available, summary.group, isOn),
-                  )
-                }
+                    withGroupNotified(follow.notifyGroups, available, summary.group, isOn),
+                  );
+                }}
               />
             </li>
           ))}
         </ul>
+        {followState.status === 'failed' ? (
+          <SectionError
+            title={copy.loadFailed}
+            onRetry={followState.retry}
+            isRetrying={followState.isRetrying}
+          />
+        ) : null}
       </div>
     </ResponsiveDialog>
   );
