@@ -56,8 +56,11 @@ export {
   mediaRoute,
   mediaReviewsRoute,
   myListRoute,
+  parsePersonParam,
+  personRoute,
   publicProfileRoute,
   showPickRoute,
   showSeasonRoute,
   type MediaKind,
+  type PersonParam,
 } from './routes';
