@@ -445,8 +445,12 @@
       "airDate": "Вихід {date}",
       "premiereDate": "Прем’єра {date}",
       "person_new_work": "Новий проєкт: {name}",
-      "person_new_work_more": "Новий проєкт: {name} і ще {count}",
-      "person_new_work_unknown": "Новий проєкт людини, за якою ви стежите"
+      "person_new_work_acting": "Нова роль: {name}",
+      "person_new_work_directing": "Режисура: {name}",
+      "person_new_work_writing": "Сценарій: {name}",
+      "person_new_work_creator": "Новий серіал: {name}",
+      "person_new_work_more": "{status} · і ще {count}",
+      "person_new_work_unknown": "Новий проєкт людини, за якою ти стежиш"
     },
     "footnote": "Нові серії того, що дивишся, — у «Моє». Сповіщення про них можна ввімкнути в налаштуваннях.",
     "settings": "Що сповіщати — у налаштуваннях",

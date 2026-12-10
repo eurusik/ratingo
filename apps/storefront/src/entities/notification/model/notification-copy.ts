@@ -60,13 +60,30 @@ function announcedDateText(
   });
 }
 
+type NotifiedPerson = NonNullable<NotificationItem['people']>[number];
+type NotifiedRole = NotifiedPerson['groups'][number];
+
+const ROLE_PRIORITY: readonly NotifiedRole[] = ['creator', 'directing', 'writing', 'acting'];
+
+const ROLE_TEXT: Record<NotifiedRole, (text: NotificationTexts) => string> = {
+  acting: (text) => text.person_new_work_acting,
+  directing: (text) => text.person_new_work_directing,
+  writing: (text) => text.person_new_work_writing,
+  creator: (text) => text.person_new_work_creator,
+};
+
+function personWorkText(person: NotifiedPerson, text: NotificationTexts): string {
+  const role = ROLE_PRIORITY.find((group) => person.groups.includes(group));
+  const template = role ? ROLE_TEXT[role](text) : text.person_new_work;
+  return interpolate(template, { name: person.name });
+}
+
 function personNewWorkText(item: NotificationItem, text: NotificationTexts): string {
   const [first] = item.people ?? [];
   if (!first) return text.person_new_work_unknown;
+  const status = personWorkText(first, text);
   const others = (item.peopleCount ?? 1) - 1;
-  return others > 0
-    ? interpolate(text.person_new_work_more, { name: first.name, count: others })
-    : interpolate(text.person_new_work, { name: first.name });
+  return others > 0 ? interpolate(text.person_new_work_more, { status, count: others }) : status;
 }
 
 export function notificationStatus(

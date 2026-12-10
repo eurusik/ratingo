@@ -445,7 +445,11 @@
       "airDate": "Out {date}",
       "premiereDate": "Premieres {date}",
       "person_new_work": "New project: {name}",
-      "person_new_work_more": "New project: {name} and {count} more",
+      "person_new_work_acting": "New role: {name}",
+      "person_new_work_directing": "Directing: {name}",
+      "person_new_work_writing": "Writing: {name}",
+      "person_new_work_creator": "New series: {name}",
+      "person_new_work_more": "{status} · and {count} more",
       "person_new_work_unknown": "New project from someone you follow"
     },
     "footnote": "New episodes of what you watch live in My. You can turn on notifications for them in settings.",
