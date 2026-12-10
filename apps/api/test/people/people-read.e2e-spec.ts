@@ -110,7 +110,16 @@ describe('People read API (E2E)', () => {
       media: {
         id: '22222222-2222-4222-8222-222222222222',
         slug: 'linked-show',
-        stats: { qualityScore: null },
+        stats: { qualityScore: 50 },
+        externalRatings: NO_EXTERNAL_RATINGS,
+      },
+    });
+    repository.seedLinkedTitle(MediaType.MOVIE, 8, {
+      status: 'Released',
+      media: {
+        id: 'm-8',
+        slug: 'same-day-a',
+        stats: EMPTY_STATS,
         externalRatings: NO_EXTERNAL_RATINGS,
       },
     });
@@ -508,13 +517,14 @@ describe('People read API (E2E)', () => {
       ]);
     });
 
-    it('sorts by votes with undated credits last', async () => {
+    it('sorts catalog titles by quality score, then the rest by votes, undated credits last', async () => {
       const data = await creditsOf('sort=top');
 
-      expect(titles(data.data).slice(0, 4)).toEqual([
-        'Unlinked movie',
+      expect(titles(data.data).slice(0, 5)).toEqual([
         'Linked movie',
         'Linked show',
+        'Same day A',
+        'Unlinked movie',
         'Old movie',
       ]);
       expect(titles(data.data).slice(-2)).toEqual(['Undated baseline', 'Undated new']);
