@@ -514,7 +514,7 @@ describe('FollowPersonButton before the roles are known', () => {
 
     const following = await screen.findByRole('button', { name: uk.followPerson.following });
     expect(following).not.toHaveAttribute('aria-haspopup');
-    expect(following).toHaveAttribute('aria-pressed', 'true');
+    expect(following).toBeEnabled();
     expect(peopleApi.follow).toHaveBeenCalledWith(137427);
     await waitFor(() => expect(toast).toHaveBeenCalled());
     expect(jest.mocked(toast).mock.calls[0][1]?.actionProps).toBeUndefined();
@@ -542,9 +542,8 @@ describe('FollowPersonButton for a person without roles', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: uk.followPerson.following }));
 
-    expect(await screen.findByRole('button', { name: uk.followPerson.follow })).toHaveAttribute(
+    expect(await screen.findByRole('button', { name: uk.followPerson.follow })).not.toHaveAttribute(
       'aria-pressed',
-      'false',
     );
     await waitFor(() => expect(peopleApi.unfollow).toHaveBeenCalledWith(137427));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

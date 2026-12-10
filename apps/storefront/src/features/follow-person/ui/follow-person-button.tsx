@@ -56,7 +56,6 @@ export function FollowPersonButton({
         ref={buttonRef}
         aria-haspopup={offersSettings ? 'dialog' : undefined}
         aria-expanded={offersSettings ? isSettingsOpen : undefined}
-        aria-pressed={hasSettings ? undefined : isFollowing}
         onPress={press}
         className={cn(ACTION_PILL, isFollowing && 'bg-default text-foreground', className)}
       >
