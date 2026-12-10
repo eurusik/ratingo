@@ -5,7 +5,7 @@ import { ArrowUpDown } from 'lucide-react';
 import { PosterTileSkeleton, posterGridClass } from '@/entities/media';
 import { orderCreditGroups } from '@/entities/person';
 import type { CreditGroup, PersonCredit, PersonGroupSummary, PersonPage } from '@/shared/api';
-import { formatCount, interpolate, useTranslation } from '@/shared/i18n';
+import { interpolate, useTranslation } from '@/shared/i18n';
 import {
   GhostSelectMenu,
   SectionError,
@@ -106,7 +106,7 @@ export function FilmographySection({
   hidden,
   loadedAt,
 }: FilmographySectionProps) {
-  const { dict, locale } = useTranslation();
+  const { dict } = useTranslation();
   const [filters, setFilters] = useState(() => defaultFilters(defaultGroup));
   const { query, credits, loaded } = useFilmography({
     person,
@@ -123,7 +123,6 @@ export function FilmographySection({
   const summary = groups.find((group) => group.group === filters.group);
   const hasTypeChoice = Boolean(summary && summary.movies > 0 && summary.shows > 0);
   const expected = creditsOfType(summary, filters.type);
-  const worksCount = person.groups.reduce((count, group) => count + group.total, 0);
   const filtersKey = `${filters.group}:${filters.type}:${filters.sort}`;
 
   const changeFilters = (next: Partial<FilmographyFilters>) =>
@@ -137,11 +136,7 @@ export function FilmographySection({
     >
       <div className={FILMOGRAPHY_HEAD}>
         <div className={FILMOGRAPHY_HEADER_AREA}>
-          <SectionHeader
-            id={SECTION_ID}
-            title={dict.personPage.filmography}
-            caption={formatCount(worksCount, dict.person.credits, locale)}
-          />
+          <SectionHeader id={SECTION_ID} title={dict.personPage.filmography} />
         </div>
         {groups.length > 1 ? (
           <div className={FILMOGRAPHY_CHIPS_AREA}>

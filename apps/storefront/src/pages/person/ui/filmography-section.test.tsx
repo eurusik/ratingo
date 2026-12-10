@@ -54,7 +54,7 @@ describe('FilmographySection', () => {
     expect(within(grid()).getByText('Пожежі')).toBeInTheDocument();
     expect(within(grid()).queryByRole('link', { name: 'Пожежі' })).not.toBeInTheDocument();
     expect(within(grid()).getByText('Немає в Ratingo')).toBeInTheDocument();
-    expect(screen.getByText('35 робіт')).toBeInTheDocument();
+    expect(screen.queryByText(/робіт/)).not.toBeInTheDocument();
     expect(getCredits).not.toHaveBeenCalled();
   });
 

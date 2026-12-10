@@ -50,13 +50,12 @@ function TextLine({
   );
 }
 
-function SectionHeaderSkeleton({ hasCaption = false }: { hasCaption?: boolean }) {
+function SectionHeaderSkeleton() {
   return (
     <div className="flex flex-col gap-0.5 px-4 md:px-0">
       <div className="flex min-h-tap items-center">
         <Skeleton className="h-5 w-40 rounded-full" />
       </div>
-      {hasCaption ? <TextLine lineClassName="h-4" barClassName="h-3 w-14" /> : null}
     </div>
   );
 }
@@ -130,7 +129,7 @@ function FilmographySkeleton() {
     <div className={FILMOGRAPHY_SECTION}>
       <div className={FILMOGRAPHY_HEAD}>
         <div className={FILMOGRAPHY_HEADER_AREA}>
-          <SectionHeaderSkeleton hasCaption />
+          <SectionHeaderSkeleton />
         </div>
         <div className={`${FILMOGRAPHY_CHIPS_AREA} flex gap-1 overflow-hidden`}>
           {ROLE_CHIP_WIDTHS.map((width) => (
