@@ -3,6 +3,7 @@ import { OMDB_DEFAULT_API_URL } from './omdb.config';
 import { TMDB_DEFAULT_API_URL } from './tmdb.config';
 import { TRAKT_DEFAULT_API_URL } from './trakt.config';
 import { TVMAZE_DEFAULT_API_URL } from './tvmaze.config';
+import { UK_WIKIPEDIA_DEFAULT_URL, WIKIDATA_DEFAULT_API_URL } from './wikimedia.config';
 
 export interface ExternalProviderEntry {
   apiUrl: string;
@@ -23,5 +24,14 @@ export const EXTERNAL_PROVIDERS: readonly ExternalProviderEntry[] = [
   {
     apiUrl: MDBLIST_DEFAULT_API_URL,
     description: 'Rotten Tomatoes ratings; small daily quota.',
+  },
+  {
+    apiUrl: WIKIDATA_DEFAULT_API_URL,
+    description: 'Finds the Ukrainian Wikipedia article of a person from the TMDB Wikidata id.',
+  },
+  {
+    apiUrl: UK_WIKIPEDIA_DEFAULT_URL,
+    description:
+      'Ukrainian person bios (article intro) when TMDB has none; shown with attribution.',
   },
 ];

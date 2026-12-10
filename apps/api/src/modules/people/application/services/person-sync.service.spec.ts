@@ -5,10 +5,15 @@ import { type IClockPort } from '@/modules/shared/clock';
 
 import { PERSON_SYNC_RETRY_BACKOFF } from '@/modules/people/domain/constants/person-sync.constants';
 import { PERSON_SYNC_OUTCOME } from '@/modules/people/domain/constants/person-sync-outcome';
+import { ExternalApiException } from '@/common/exceptions/external-api.exception';
+import { BIOGRAPHY_SOURCE } from '@/modules/people/domain/constants/biography.constants';
+import { WIKI_BIOGRAPHY_LOOKUP } from '@/modules/people/domain/ports/wiki-biography.port';
 import {
   FakePersonMetadata,
+  FakeWikiBiography,
   InMemoryPersonCreditRepository,
   InMemoryPersonRepository,
+  personBiographiesOf,
   storedPersonOf,
   tmdbCreditOf,
   tmdbPersonOf,
@@ -24,6 +29,7 @@ const SECOND_DAY = utcDateFromDayId('20261209');
 describe('PersonSyncService', () => {
   let now: Date;
   let metadata: FakePersonMetadata;
+  let wikipedia: FakeWikiBiography;
   let people: InMemoryPersonRepository;
   let credits: InMemoryPersonCreditRepository;
   let service: PersonSyncService;
@@ -34,6 +40,7 @@ describe('PersonSyncService', () => {
   beforeEach(() => {
     now = FIRST_DAY;
     metadata = new FakePersonMetadata();
+    wikipedia = new FakeWikiBiography();
     people = new InMemoryPersonRepository();
     credits = new InMemoryPersonCreditRepository(people);
     service = new PersonSyncService(
@@ -42,6 +49,7 @@ describe('PersonSyncService', () => {
       credits,
       clock,
       workEventHarnessOf(people, credits, clock).service,
+      personBiographiesOf(people, wikipedia),
     );
     people.people.set(TMDB_ID, storedPersonOf({ tmdbId: TMDB_ID }));
   });
@@ -184,5 +192,138 @@ describe('PersonSyncService', () => {
     await service.syncPerson(TMDB_ID, PERSON_FETCH_MODE.BACKGROUND);
 
     expect(people.people.get(TMDB_ID)).toMatchObject({ syncFailCount: 0, syncRetryAt: null });
+  });
+
+  describe('Ukrainian biography', () => {
+    const WIKIDATA_ID = 'Q81520';
+    const ARTICLE_URL = 'https://uk.wikipedia.org/wiki/%D0%9F%D1%96%D1%80%D1%81';
+    const UKRAINIAN_INTRO = 'Пірс Броснан — ірландський актор та продюсер.';
+    const englishOnly = tmdbPersonOf(TMDB_ID, [], {
+      biography: 'Irish actor.',
+      biographyLanguage: 'en',
+      externalIds: { wikidata: WIKIDATA_ID },
+    });
+
+    const storedBiography = () => {
+      const { biography, biographyLanguage, biographySource, biographySourceUrl } =
+        people.people.get(TMDB_ID)!;
+      return { biography, biographyLanguage, biographySource, biographySourceUrl };
+    };
+
+    it('stores the Ukrainian Wikipedia intro when TMDB has only English', async () => {
+      metadata.answer(TMDB_ID, englishOnly);
+      wikipedia.answer(WIKIDATA_ID, {
+        status: WIKI_BIOGRAPHY_LOOKUP.FOUND,
+        intro: UKRAINIAN_INTRO,
+        articleUrl: ARTICLE_URL,
+      });
+
+      await service.syncPerson(TMDB_ID, PERSON_FETCH_MODE.INTERACTIVE);
+
+      expect(wikipedia.calls).toEqual([
+        { wikidataId: WIKIDATA_ID, mode: PERSON_FETCH_MODE.INTERACTIVE },
+      ]);
+      expect(storedBiography()).toEqual({
+        biography: UKRAINIAN_INTRO,
+        biographyLanguage: 'uk',
+        biographySource: BIOGRAPHY_SOURCE.WIKIPEDIA,
+        biographySourceUrl: ARTICLE_URL,
+      });
+    });
+
+    it('never asks Wikipedia when TMDB has a Ukrainian bio', async () => {
+      metadata.answer(
+        TMDB_ID,
+        tmdbPersonOf(TMDB_ID, [], { externalIds: { wikidata: WIKIDATA_ID } }),
+      );
+
+      await service.syncPerson(TMDB_ID, PERSON_FETCH_MODE.BACKGROUND);
+
+      expect(wikipedia.calls).toEqual([]);
+      expect(storedBiography()).toMatchObject({
+        biographyLanguage: 'uk',
+        biographySource: BIOGRAPHY_SOURCE.TMDB,
+      });
+    });
+
+    it('never asks Wikipedia about an adult person', async () => {
+      metadata.answer(TMDB_ID, { ...englishOnly, isAdult: true });
+
+      await service.syncPerson(TMDB_ID, PERSON_FETCH_MODE.BACKGROUND);
+
+      expect(wikipedia.calls).toEqual([]);
+    });
+
+    it('keeps the English bio when there is no Ukrainian article', async () => {
+      metadata.answer(TMDB_ID, englishOnly);
+
+      await service.syncPerson(TMDB_ID, PERSON_FETCH_MODE.BACKGROUND);
+
+      expect(storedBiography()).toEqual({
+        biography: 'Irish actor.',
+        biographyLanguage: 'en',
+        biographySource: BIOGRAPHY_SOURCE.TMDB,
+        biographySourceUrl: null,
+      });
+    });
+
+    it('keeps the stored Wikipedia bio when Wikipedia fails', async () => {
+      people.people.set(
+        TMDB_ID,
+        storedPersonOf({
+          tmdbId: TMDB_ID,
+          biography: UKRAINIAN_INTRO,
+          biographyLanguage: 'uk',
+          biographySource: BIOGRAPHY_SOURCE.WIKIPEDIA,
+          biographySourceUrl: ARTICLE_URL,
+        }),
+      );
+      metadata.answer(TMDB_ID, englishOnly);
+      wikipedia.answer(WIKIDATA_ID, new ExternalApiException(undefined, 'Wikimedia: 503'));
+
+      const result = await service.syncPerson(TMDB_ID, PERSON_FETCH_MODE.BACKGROUND);
+
+      expect(result.outcome).toBe(PERSON_SYNC_OUTCOME.SYNCED);
+      expect(storedBiography()).toEqual({
+        biography: UKRAINIAN_INTRO,
+        biographyLanguage: 'uk',
+        biographySource: BIOGRAPHY_SOURCE.WIKIPEDIA,
+        biographySourceUrl: ARTICLE_URL,
+      });
+    });
+
+    it('keeps the stored Wikipedia bio when TMDB sends no Wikidata id', async () => {
+      people.people.set(
+        TMDB_ID,
+        storedPersonOf({
+          tmdbId: TMDB_ID,
+          biography: UKRAINIAN_INTRO,
+          biographyLanguage: 'uk',
+          biographySource: BIOGRAPHY_SOURCE.WIKIPEDIA,
+          biographySourceUrl: ARTICLE_URL,
+        }),
+      );
+      metadata.answer(TMDB_ID, { ...englishOnly, externalIds: {} });
+
+      await service.syncPerson(TMDB_ID, PERSON_FETCH_MODE.BACKGROUND);
+
+      expect(wikipedia.calls).toEqual([]);
+      expect(storedBiography()).toMatchObject({
+        biography: UKRAINIAN_INTRO,
+        biographySource: BIOGRAPHY_SOURCE.WIKIPEDIA,
+      });
+    });
+
+    it('stores the English bio when Wikipedia fails and nothing Ukrainian is stored', async () => {
+      metadata.answer(TMDB_ID, englishOnly);
+      wikipedia.answer(WIKIDATA_ID, new ExternalApiException(undefined, 'Wikimedia: timeout'));
+
+      await service.syncPerson(TMDB_ID, PERSON_FETCH_MODE.BACKGROUND);
+
+      expect(storedBiography()).toMatchObject({
+        biography: 'Irish actor.',
+        biographySource: BIOGRAPHY_SOURCE.TMDB,
+      });
+    });
   });
 });

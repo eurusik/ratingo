@@ -16,6 +16,7 @@ import {
   FakePersonMetadata,
   InMemoryPersonCreditRepository,
   InMemoryPersonRepository,
+  personBiographiesOf,
   storedPersonOf,
   tmdbCreditOf,
   tmdbPersonOf,
@@ -75,7 +76,14 @@ describe('PersonWorkEventService', () => {
     people = new InMemoryPersonRepository();
     credits = new InMemoryPersonCreditRepository(people);
     harness = workEventHarnessOf(people, credits, clock);
-    sync = new PersonSyncService(metadata, people, credits, clock, harness.service);
+    sync = new PersonSyncService(
+      metadata,
+      people,
+      credits,
+      clock,
+      harness.service,
+      personBiographiesOf(people),
+    );
     people.people.set(TMDB_ID, storedPersonOf({ tmdbId: TMDB_ID }));
     harness.repository.follow(PERSON_ID, FOLLOWED_AT);
   });

@@ -5,13 +5,13 @@ Person pages and following people (issue #354, with #87). Backend first; the sto
 ## What the viewer gets
 
 1. On a title page, cast avatars and crew names link to a person page.
-2. The person page shows photo, bio (Ukrainian, or English with a label when there is no Ukrainian bio), dates, known-for department, a "Coming up" block, "Known for" (top 12), and the filmography as one card per title with role tabs and counts.
+2. The person page shows photo, bio (Ukrainian from TMDB, else the intro of the Ukrainian Wikipedia article with a «Вікіпедія» link, else English with a label), dates, known-for department, a "Coming up" block, "Known for" (top 12), and the filmography as one card per title with role tabs and counts.
 3. Follow a person, optionally only for some roles (as actor, director, writer, creator).
 4. Once a day Ratingo re-checks followed people. A new project on an upcoming or just-released title becomes one event and one in-app notification per title, however many followed people are in it.
 5. "Seen N of M" per role with a "next one to watch", and "Coming up from people you follow".
 6. The same events feed the home block "what changed since your last visit" (#624).
 
-Only real TMDB data. Nothing is invented: no bio means no bio block, no date means "TBA".
+Only real TMDB data, plus Ukrainian Wikipedia intros for bios. Nothing is invented or machine-translated: no bio means no bio block, no date means "TBA".
 
 ## Decisions (agreed 2026-12-09)
 
@@ -39,7 +39,7 @@ All tables are new except two small changes to `user_notifications`.
 
 - `id uuid pk`, `tmdb_id int not null unique`, `imdb_id text`
 - `name text not null`, `also_known_as text[]`, `profile_path text`, `known_for_department text`
-- `biography text`, `biography_language text`, `birthday date`, `deathday date`, `place_of_birth text`, `gender smallint`, `popularity double precision`, `is_adult boolean not null default false`, `external_ids jsonb`
+- `biography text`, `biography_language text`, `biography_source text` (`tmdb` or `wikipedia`, null without a bio), `biography_source_url text` (the ukwiki article, only for `wikipedia`), `birthday date`, `deathday date`, `place_of_birth text`, `gender smallint`, `popularity double precision`, `is_adult boolean not null default false`, `external_ids jsonb`
 - Sync state: `details_synced_at`, `credits_synced_at`, `baseline_at`, `tmdb_gone_at` (a TMDB 404 is a result, not an error), `sync_fail_count int not null default 0`, `sync_retry_at`, `sync_version smallint not null default 0`
 - `created_at`, `updated_at`
 - No stored slug; it is derived from `name` with `generatePersonSlug` (`common/utils/slug.util.ts`), the same everywhere a person is linked; a name with nothing left after transliteration gives `person`.
@@ -79,6 +79,7 @@ Changes to existing objects
 
 - **Stubs from title sync.** After a title is persisted, upsert `(tmdb_id, name, profile_path)` for its credits with `COALESCE`, no TMDB call. A one-time DB-only job backfills stubs from existing `media_items.credits`.
 - **One TMDB call per person:** `/person/{id}?append_to_response=combined_credits,translations,external_ids` in `DEFAULT_LANGUAGE`; the English bio comes from `translations`.
+- **Ukrainian bio from Wikipedia.** TMDB rarely has a Ukrainian bio. When it has none and the person is not adult, the sync (`PersonBiographyService`) takes `external_ids.wikidata_id`, asks Wikidata for the `ukwiki` sitelink (`wbgetentities`) and reads the article intro as plain text from `uk.wikipedia.org/api/rest_v1/page/summary/{title}` (stress marks dropped). It goes through `WIKI_BIOGRAPHY_PORT` (`WikipediaBiographyAdapter`, `ResilientHttpClient` with the generic User-Agent `WIKIMEDIA_USER_AGENT`; interactive: no retry, 1.5 s per call; background: 2 retries). The choice is `choosePersonBiography`: a Ukrainian TMDB bio wins, then the Wikipedia intro (`biography_source = wikipedia` and the article URL), then the TMDB bio in English. No entity, no `ukwiki` sitelink, a 404 summary, a disambiguation page or an empty intro are results (debug log) and give the English bio. A failed request (logged as `warn`, `people.biography.wikipedia_failed`) or a TMDB answer without a Wikidata id keeps a stored Ukrainian bio, else the English one; neither stores absence. Wikipedia text is CC BY-SA, so a client must show it with attribution and a link to `biographySourceUrl`. Only the sync calls Wikipedia: stubs never do, and existing people pick it up at their next sync (daily when followed, 7 days after a view), with no backfill.
 - **Interactive mode** (first view of a stub): no retries, about 4 s timeout; on 429 or timeout serve the stub and enqueue `sync-person`. **Background mode** (queue jobs): the existing TMDB retry config.
 - **Refresh:** viewed and older than 7 days → serve stale, enqueue a refresh. Followed → daily `sync-followed-people` dispatcher on the ingestion queue, item jobs `sync-person` on `BACKFILL_QUEUE`, jobId `sync-person_{tmdbId}_{reason}_{utcDay}`.
 - **Credit diff** in one transaction: insert new, update changed, delete removed. The first full sync marks everything `is_baseline` and sets `baseline_at`.
@@ -110,7 +111,7 @@ Changes to existing objects
 
 Public, cacheable (no user state; `Cache-Control` is sent on 200 responses only):
 
-- `GET people/:tmdbId` → profile (`tmdbId`, `slug` derived from the name, `name`, `profile` image, `biography` + `biographyLanguage`, `birthday`, `deathday`, `placeOfBirth`, `knownForDepartment`, `isStub`), `comingUp` (≤ 6: credits that pass the upcoming rule, soonest first, undated last), `knownFor` (≤ 12 by `known_for_rank`), `groups [{ group, total, movies, shows, upcoming }]` (only groups that have credits), `defaultGroup` (the `known_for_department` group, else the largest group, else null), the first 24 `credits` of that group newest first, `hasMore`. `isStub` is true while the person details were never synced (`details_synced_at` null, for example when TMDB was down on first view): the page is incomplete, so the storefront should mark it `noindex`, and the response carries `Cache-Control: public, max-age=10` instead of `max-age=60, stale-while-revalidate=300` (the credits endpoint does the same for a stub). Unknown id → 404 `PERSON_NOT_FOUND` without a TMDB call. The stored person is refreshed through `PERSON_ENRICHMENT_PORT` on every view; if the refresh fails the stored data is served.
+- `GET people/:tmdbId` → profile (`tmdbId`, `slug` derived from the name, `name`, `profile` image, `biography` + `biographyLanguage` + `biographySource` (`tmdb`, `wikipedia` or null) + `biographySourceUrl` (the ukwiki article for `wikipedia`, else null), `birthday`, `deathday`, `placeOfBirth`, `knownForDepartment`, `isStub`), `comingUp` (≤ 6: credits that pass the upcoming rule, soonest first, undated last), `knownFor` (≤ 12 by `known_for_rank`), `groups [{ group, total, movies, shows, upcoming }]` (only groups that have credits), `defaultGroup` (the `known_for_department` group, else the largest group, else null), the first 24 `credits` of that group newest first, `hasMore`. `isStub` is true while the person details were never synced (`details_synced_at` null, for example when TMDB was down on first view): the page is incomplete, so the storefront should mark it `noindex`, and the response carries `Cache-Control: public, max-age=10` instead of `max-age=60, stale-while-revalidate=300` (the credits endpoint does the same for a stub). Unknown id → 404 `PERSON_NOT_FOUND` without a TMDB call. The stored person is refreshed through `PERSON_ENRICHMENT_PORT` on every view; if the refresh fails the stored data is served.
 - `GET people/:tmdbId/credits?group=&type=&decade=&upcoming=&sort=&limit=&offset=` → `{ group, data, meta }` where `meta` is the standard offset meta (`count`, `limit`, `offset`, `hasMore`, no `total`); `group` ∈ acting, directing, writing, creator (default: `defaultGroup`); `type` ∈ movie, show; `decade` is any year in the wanted decade and drops undated credits; `upcoming=true` keeps future-dated and undated non-baseline credits; `sort` ∈ newest (default), oldest, top (titles in the catalog first by their `media_stats.quality_score`, highest first, a title without a score after the scored ones; then titles outside the catalog by TMDB `vote_count`, highest first, unknown last); `limit` ≤ 48 (default 24); `offset` ≤ 5000; undated last in every sort; order always ends with the credit `id`.
 - A credit has `mediaType`, `tmdbId`, `title`, `poster`, `releaseDate` (null = TBA), `creditGroups`, `jobs`, `character`, `episodeCount`, `voteCount`, `voteAverage`, `isUpcoming`, `status` and `media: { id, slug, stats: { qualityScore }, externalRatings } | null`. `media` and `status` come from the catalog title joined on `(type, tmdb_id)` and are null when the title is missing, soft-deleted or not ready. `externalRatings` is `{ imdb, rottenTomatoes }` from `media_items.rating_imdb` (0-10) and `rating_rotten_tomatoes` (critics, 0-100); each is null when unknown; a stored 0 (or a negative value) counts as unknown for both, so the page never shows a real 0.
 
@@ -141,7 +142,7 @@ Per user (`JwtAuthGuard`, never cached):
 
 ## Cloud Ratingo and Self-host Ratingo
 
-Everything works with the TMDB key alone. The daily job has no `requiredEnv`. A self-host with 20 followed people makes about 20 TMDB calls a day; Cloud with 10k followed people uses about 17 minutes of the TMDB backfill limiter.
+Everything works with the TMDB key alone; Wikidata and Ukrainian Wikipedia need no key. The daily job has no `requiredEnv`. A self-host with 20 followed people makes about 20 TMDB calls a day; Cloud with 10k followed people uses about 17 minutes of the TMDB backfill limiter.
 
 ## Delivery
 

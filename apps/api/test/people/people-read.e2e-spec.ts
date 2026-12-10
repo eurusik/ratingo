@@ -15,6 +15,9 @@ import { buildCredit, buildPerson, InMemoryPersonReadRepository } from './_fakes
 const NOW = new Date('2026-12-09T12:00:00.000Z');
 const PEOPLE_BASE = '/api/people';
 const BRAD = 287;
+const BROSNAN = 517;
+const BROSNAN_ARTICLE_URL =
+  'https://uk.wikipedia.org/wiki/%D0%9F%D1%96%D1%80%D1%81_%D0%91%D1%80%D0%BE%D1%81%D0%BD%D0%B0%D0%BD';
 const STUB = 950;
 const AGREEMENT = 960;
 
@@ -181,6 +184,18 @@ describe('People read API (E2E)', () => {
       buildPerson({ id: 'cyrillic', tmdbId: 800, name: 'Іван Франко', biography: null }),
       [],
     );
+    repository.seedPerson(
+      buildPerson({
+        id: 'brosnan',
+        tmdbId: BROSNAN,
+        name: 'Pierce Brosnan',
+        biography: 'Пірс Броснан — ірландський актор та продюсер.',
+        biographyLanguage: 'uk',
+        biographySource: 'wikipedia',
+        biographySourceUrl: BROSNAN_ARTICLE_URL,
+      }),
+      [],
+    );
   });
 
   afterAll(async () => {
@@ -201,6 +216,8 @@ describe('People read API (E2E)', () => {
         name: 'Brad Pitt',
         biography: 'Біографія',
         biographyLanguage: 'uk',
+        biographySource: 'tmdb',
+        biographySourceUrl: null,
         birthday: '1963-12-18',
         deathday: null,
         placeOfBirth: 'Shawnee, Oklahoma, USA',
@@ -217,6 +234,18 @@ describe('People read API (E2E)', () => {
       expect(res.body.data.slug).toBe('ivan-franko');
       expect(res.body.data.biography).toBeNull();
       expect(res.body.data.biographyLanguage).toBeNull();
+      expect(res.body.data.biographySource).toBeNull();
+      expect(res.body.data.biographySourceUrl).toBeNull();
+    });
+
+    it('names Ukrainian Wikipedia and links the article of a Wikipedia bio', async () => {
+      const res = await get(`/${BROSNAN}`).expect(200);
+
+      expect(res.body.data).toMatchObject({
+        biographyLanguage: 'uk',
+        biographySource: 'wikipedia',
+        biographySourceUrl: BROSNAN_ARTICLE_URL,
+      });
     });
 
     it('lists groups with their counts', async () => {

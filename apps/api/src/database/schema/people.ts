@@ -26,6 +26,8 @@ export const people = pgTable('people', {
   knownForDepartment: text('known_for_department'),
   biography: text('biography'),
   biographyLanguage: text('biography_language'),
+  biographySource: text('biography_source'),
+  biographySourceUrl: text('biography_source_url'),
   birthday: date('birthday'),
   deathday: date('deathday'),
   placeOfBirth: text('place_of_birth'),

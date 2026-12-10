@@ -37,6 +37,8 @@ export function buildPerson(overrides: Partial<Person> = {}): Person {
     knownForDepartment: 'Acting',
     biography: 'Біографія',
     biographyLanguage: 'uk',
+    biographySource: 'tmdb',
+    biographySourceUrl: null,
     birthday: '1963-12-18',
     deathday: null,
     placeOfBirth: 'Shawnee, Oklahoma, USA',

@@ -14,6 +14,8 @@ import {
 
 import { type PersonCreditViewRow } from '../queries/shared/person-credit-view.select';
 
+import { biographySourceOf } from './biography-source.mapper';
+
 type PersonRow = typeof people.$inferSelect;
 
 export interface PersonGroupRow {
@@ -35,6 +37,8 @@ export function toPerson(row: PersonRow): Person {
     knownForDepartment: row.knownForDepartment,
     biography: row.biography,
     biographyLanguage: row.biographyLanguage,
+    biographySource: biographySourceOf(row.biographySource),
+    biographySourceUrl: row.biographySourceUrl,
     birthday: row.birthday,
     deathday: row.deathday,
     placeOfBirth: row.placeOfBirth,

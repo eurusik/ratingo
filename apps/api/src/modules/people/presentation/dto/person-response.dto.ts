@@ -4,6 +4,10 @@ import { ImageDto } from '@/common/dtos/image.dto';
 import { OffsetPaginationMetaDto } from '@/common/dtos/pagination.dto';
 import { MediaType } from '@/common/enums/media-type.enum';
 import {
+  BIOGRAPHY_SOURCE_VALUES,
+  type BiographySource,
+} from '@/modules/people/domain/constants/biography.constants';
+import {
   CREDIT_GROUP_VALUES,
   type CreditGroup,
 } from '@/modules/people/domain/constants/credit-group';
@@ -155,6 +159,26 @@ export class PersonProfileDto {
     description: 'Language of the biography text; null when there is no biography',
   })
   biographyLanguage: string | null;
+
+  @ApiProperty({
+    enum: BIOGRAPHY_SOURCE_VALUES,
+    enumName: 'PersonBiographySource',
+    nullable: true,
+    example: 'wikipedia',
+    description:
+      'Where the biography text comes from; wikipedia text is CC BY-SA and must be shown with attribution and a link to biographySourceUrl. Null when there is no biography',
+  })
+  biographySource: BiographySource | null;
+
+  @ApiProperty({
+    type: String,
+    format: 'uri',
+    nullable: true,
+    example:
+      'https://uk.wikipedia.org/wiki/%D0%9F%D1%96%D1%80%D1%81_%D0%91%D1%80%D0%BE%D1%81%D0%BD%D0%B0%D0%BD',
+    description: 'Article the biography was taken from; set only when biographySource is wikipedia',
+  })
+  biographySourceUrl: string | null;
 
   @ApiProperty({ type: String, format: 'date', example: '1963-12-18', nullable: true })
   birthday: string | null;

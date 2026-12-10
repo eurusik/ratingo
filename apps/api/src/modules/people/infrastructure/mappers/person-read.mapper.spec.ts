@@ -146,6 +146,8 @@ describe('toPerson', () => {
       knownForDepartment: null,
       biography: null,
       biographyLanguage: null,
+      biographySource: null,
+      biographySourceUrl: null,
       birthday: null,
       deathday: null,
       placeOfBirth: null,
