@@ -8,21 +8,23 @@ interface CreditedPerson {
   profilePath?: unknown;
 }
 
-export function personStubsOf(titleCredits: readonly (Credits | null)[]): PersonStub[] {
+export function personStubsOf(
+  titleCredits: readonly (Credits | null)[],
+  fullCreditPeople: readonly PersonStub[],
+): PersonStub[] {
   const stubsByTmdbId = new Map<number, PersonStub>();
-  for (const credits of titleCredits) {
-    for (const member of creditedPeopleOf(credits)) {
-      const stub = toStub(member);
-      if (stub === null) {
-        continue;
-      }
-      const known = stubsByTmdbId.get(stub.tmdbId);
-      stubsByTmdbId.set(stub.tmdbId, {
-        tmdbId: stub.tmdbId,
-        name: known?.name ?? stub.name,
-        profilePath: known?.profilePath ?? stub.profilePath,
-      });
+  const members = [...titleCredits.flatMap(creditedPeopleOf), ...fullCreditPeople];
+  for (const member of members) {
+    const stub = toStub(member);
+    if (stub === null) {
+      continue;
     }
+    const known = stubsByTmdbId.get(stub.tmdbId);
+    stubsByTmdbId.set(stub.tmdbId, {
+      tmdbId: stub.tmdbId,
+      name: known?.name ?? stub.name,
+      profilePath: known?.profilePath ?? stub.profilePath,
+    });
   }
   return [...stubsByTmdbId.values()].sort((a, b) => a.tmdbId - b.tmdbId);
 }

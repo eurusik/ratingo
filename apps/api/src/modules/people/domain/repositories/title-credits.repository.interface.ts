@@ -1,5 +1,7 @@
 import { type Credits } from '@/modules/shared/contracts';
 
+import { type PersonStub } from '../entities/person';
+
 export interface TitleCredits {
   mediaItemId: string;
   credits: Credits | null;
@@ -12,6 +14,7 @@ export interface TitleCreditsPageQuery {
 
 export interface ITitleCreditsRepository {
   findByMediaItemId(mediaItemId: string): Promise<Credits | null>;
+  findFullCreditPeople(mediaItemId: string): Promise<PersonStub[]>;
   findPage(query: TitleCreditsPageQuery): Promise<TitleCredits[]>;
 }
 

@@ -24,7 +24,11 @@ export class PersonStubService {
   ) {}
 
   async upsertFromTitle(mediaItemId: string): Promise<void> {
-    const stubs = personStubsOf([await this.titleCredits.findByMediaItemId(mediaItemId)]);
+    const [credits, fullCreditPeople] = await Promise.all([
+      this.titleCredits.findByMediaItemId(mediaItemId),
+      this.titleCredits.findFullCreditPeople(mediaItemId),
+    ]);
+    const stubs = personStubsOf([credits], fullCreditPeople);
     if (stubs.length > 0) {
       await this.people.upsertStubs(stubs);
     }
@@ -40,7 +44,10 @@ export class PersonStubService {
         afterMediaItemId,
         limit: PERSON_STUB_BACKFILL_BATCH_SIZE,
       });
-      const pageStubs = personStubsOf(page.map(({ credits }) => credits));
+      const pageStubs = personStubsOf(
+        page.map(({ credits }) => credits),
+        [],
+      );
       if (pageStubs.length > 0) {
         await this.people.upsertStubs(pageStubs);
       }

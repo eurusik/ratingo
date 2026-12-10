@@ -7,6 +7,7 @@ import { firstOrUndefined } from '@/common/utils/array.utils';
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
+import { type PersonStub } from '@/modules/people/domain/entities/person';
 import {
   type ITitleCreditsRepository,
   type TitleCredits,
@@ -14,7 +15,7 @@ import {
 } from '@/modules/people/domain/repositories/title-credits.repository.interface';
 import { type Credits } from '@/modules/shared/contracts';
 
-const { mediaItems } = schema;
+const { mediaItemCredits, mediaItems } = schema;
 
 @Injectable()
 export class DrizzleTitleCreditsRepository implements ITitleCreditsRepository {
@@ -38,6 +39,29 @@ export class DrizzleTitleCreditsRepository implements ITitleCreditsRepository {
       { mediaItemId },
     );
     return firstOrUndefined(rows)?.credits ?? null;
+  }
+
+  findFullCreditPeople(mediaItemId: string): Promise<PersonStub[]> {
+    return withDbError(
+      'find full credit people of title',
+      this.logger,
+      () =>
+        this.db
+          .selectDistinctOn([mediaItemCredits.personTmdbId], {
+            tmdbId: mediaItemCredits.personTmdbId,
+            name: mediaItemCredits.name,
+            profilePath: mediaItemCredits.profilePath,
+          })
+          .from(mediaItemCredits)
+          .innerJoin(mediaItems, eq(mediaItems.id, mediaItemCredits.mediaItemId))
+          .where(and(eq(mediaItemCredits.mediaItemId, mediaItemId), isNull(mediaItems.deletedAt)))
+          .orderBy(
+            asc(mediaItemCredits.personTmdbId),
+            asc(mediaItemCredits.kind),
+            asc(mediaItemCredits.position),
+          ),
+      { mediaItemId },
+    );
   }
 
   findPage({ afterMediaItemId, limit }: TitleCreditsPageQuery): Promise<TitleCredits[]> {
