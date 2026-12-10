@@ -2,12 +2,12 @@
 
 import { Dropdown, Label, type Key } from '@heroui/react';
 import { Ellipsis, Share, Trash2 } from 'lucide-react';
-import { MORE_ICON } from './details-top-bar-layout';
 import { useMediaState } from '@/entities/library';
 import { useRemoveFromLibrary } from '@/features/remove-from-library';
 import { mediaRoute } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { useShareLink } from '@/shared/lib';
+import { MORE_ICON } from '@/shared/ui';
 import type { ActionMedia } from '../model/action-media';
 import { HERO_GLASS_BUTTON } from './hero-glass';
 

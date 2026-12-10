@@ -1,0 +1,71 @@
+'use client';
+
+import { useMemo } from 'react';
+import { useIsFollowingPerson } from '@/entities/person';
+import type { PersonPage } from '@/shared/api';
+import { filmographyGroups } from '../model/filmography-groups';
+import { isDeceased, personBio, personIdentity } from '../model/person-identity';
+import { usePersonPage } from '../model/use-person-page';
+import { ComingUpRail } from './coming-up-rail';
+import { FilmographySection } from './filmography-section';
+import { KnownForRail } from './known-for-rail';
+import { PersonFollow } from './person-follow';
+import { PersonGlow } from './person-glow';
+import { PersonHero } from './person-hero';
+import { PersonTopBar } from './person-top-bar';
+import { ProgressCard } from './progress-card';
+import { StubFilmography } from './stub-filmography';
+
+const NOTHING_COMING_UP: PersonPage['comingUp'] = [];
+
+interface PersonViewProps {
+  initialPerson: PersonPage;
+  today: string;
+  loadedAt: number;
+}
+
+export function PersonView({ initialPerson, today, loadedAt }: PersonViewProps) {
+  const { person, stub, loadedAt: personLoadedAt } = usePersonPage(initialPerson, loadedAt);
+  const deceased = isDeceased(person);
+  const comingUp = deceased ? NOTHING_COMING_UP : person.comingUp;
+  const groups = useMemo(
+    () => filmographyGroups(person.groups, person.defaultGroup, comingUp),
+    [person.groups, person.defaultGroup, comingUp],
+  );
+  const startGroup = groups[0]?.group;
+  const isFollowing = useIsFollowingPerson(person.tmdbId);
+  const progress = isFollowing ? (
+    <ProgressCard tmdbId={person.tmdbId} mainGroup={person.defaultGroup} />
+  ) : null;
+
+  return (
+    <article className="relative isolate flex flex-col gap-7 pb-10 md:gap-10">
+      <PersonGlow imageUrl={person.profile?.small} />
+      <PersonTopBar tmdbId={person.tmdbId} slug={person.slug} name={person.name} />
+      <PersonHero
+        person={person}
+        identity={personIdentity(person, today)}
+        bio={personBio(person)}
+        actions={deceased ? null : <PersonFollow person={person} />}
+        progress={progress}
+      />
+      {stub === 'complete' ? (
+        <>
+          {comingUp.length > 0 ? <ComingUpRail credits={comingUp} /> : null}
+          {person.knownFor.length > 0 ? <KnownForRail credits={person.knownFor} /> : null}
+          {startGroup ? (
+            <FilmographySection
+              person={person}
+              groups={groups}
+              startGroup={startGroup}
+              hidden={comingUp}
+              loadedAt={personLoadedAt}
+            />
+          ) : null}
+        </>
+      ) : (
+        <StubFilmography status={stub} />
+      )}
+    </article>
+  );
+}

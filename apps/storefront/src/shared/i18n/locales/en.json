@@ -548,6 +548,10 @@
       "titleKeywordsShort": "cast",
       "castLabel": "Starring",
       "watchOn": "Watch on Ratingo"
+    },
+    "person": {
+      "titleKeywords": "filmography",
+      "fallback": "Movies and shows on Ratingo: what is coming, the best known and the whole filmography."
     }
   },
   "offline": {
@@ -1341,6 +1345,64 @@
     "undo": "Undo",
     "failed": "Could not save the change. Try again.",
     "loadFailed": "Could not load the follow settings"
+  },
+  "personPage": {
+    "age": {
+      "one": "{count} year old",
+      "few": "{count} years old",
+      "many": "{count} years old"
+    },
+    "notUkrainian": "No Ukrainian bio yet, showing the English one",
+    "comingUp": "Coming up",
+    "comingUpDate": "Out {date}",
+    "knownFor": "Best known for",
+    "filmography": "Filmography",
+    "filmographyLabel": "Filmography: {group}",
+    "role": "Role",
+    "creditRole": {
+      "directing": "Directing",
+      "writing": "Writing",
+      "acting": "Acting",
+      "creator": "Created the show"
+    },
+    "and": " and ",
+    "type": {
+      "label": "Type",
+      "all": "Movies and shows",
+      "movie": "Movies",
+      "show": "Shows"
+    },
+    "sort": {
+      "label": "Sort",
+      "newest": {
+        "label": "Newest",
+        "hint": "Most recent first"
+      },
+      "oldest": {
+        "label": "Oldest",
+        "hint": "From the first works"
+      },
+      "top": {
+        "label": "Top rated",
+        "hint": "By the Ratingo score"
+      }
+    },
+    "untitled": "Title not announced yet",
+    "notInCatalog": "Not on Ratingo",
+    "loadMore": "Show more",
+    "loadingMore": "Loading more…",
+    "loadMoreFailed": "Could not load more",
+    "filterFailed": "Could not load the filmography",
+    "noMatches": "No titles here yet.",
+    "stubLoading": "Fetching the filmography…",
+    "stubFailed": "Could not load the filmography yet. Check back later.",
+    "progress": {
+      "title": "Watched · {group}",
+      "label": "Watched",
+      "next": "Next: {title}, {year}",
+      "nextUndated": "Next: {title}",
+      "quoted": "“{title}”"
+    }
   },
   "settings": {
     "title": "Settings",

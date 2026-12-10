@@ -32,8 +32,8 @@ function renderButtons(count: number) {
         <FollowPersonButton
           key={index}
           person={{ tmdbId: 137427 + index, name: `Людина ${index}` }}
-          groups={[]}
-          defaultGroup={null}
+          groups={[{ group: 'acting', total: 4, movies: 4, shows: 0, upcoming: 0 }]}
+          defaultGroup="acting"
         />
       ))}
     </>,

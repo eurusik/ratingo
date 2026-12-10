@@ -82,5 +82,6 @@ export {
   buildSitemap,
   buildWebSiteJsonLd,
   createMediaMetadata,
+  truncateAtWord,
 } from './seo';
 export { closeUndoToast, showUndoToast, useShareLink } from './toast';

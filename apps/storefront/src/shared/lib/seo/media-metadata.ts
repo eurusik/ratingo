@@ -46,7 +46,7 @@ const OPEN_GRAPH_TYPES: Record<SeoMediaKind, 'video.tv_show' | 'video.movie'> = 
 const BACKDROP_IMAGE_SIZE = { width: 1280, height: 720 };
 const POSTER_IMAGE_SIZE = { width: 500, height: 750 };
 
-function truncateAtWord(text: string, maxLength: number): string {
+export function truncateAtWord(text: string, maxLength: number): string {
   const chars = Array.from(text);
   if (chars.length <= maxLength) return text;
   const cut = chars.slice(0, maxLength - 1).join('');

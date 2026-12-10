@@ -52,6 +52,7 @@ export {
   SHOW_SEASON_PARAM,
   isBrowsePath,
   isMediaDetailsPath,
+  isPersonPath,
   isSettingsPath,
   mediaRoute,
   mediaReviewsRoute,

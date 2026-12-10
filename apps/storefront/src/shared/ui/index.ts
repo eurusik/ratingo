@@ -10,7 +10,13 @@ export {
   scrollToTop,
   useIsLongPage,
 } from './back-to-top';
+export { ClampedText } from './clamped-text/clamped-text';
 export { Container } from './container/container';
+export {
+  DETAILS_HERO_ART,
+  DETAILS_HERO_BLEED,
+  DETAILS_HERO_TITLE,
+} from './details-hero/details-hero-layout';
 export { DownscaledBlur } from './downscaled-blur/downscaled-blur';
 export { EMPTY_STATE_ACTION, EmptyState } from './empty-state/empty-state';
 export {
@@ -24,6 +30,10 @@ export { EdgeFade } from './edge-fade/edge-fade';
 export { FadingScrollRow } from './edge-fade/fading-scroll-row';
 export { useHorizontalScroller } from './edge-fade/horizontal-scroller';
 export { ForwardLink } from './forward-link/forward-link';
+export { GhostSelectMenu, type GhostSelectOption } from './ghost-select-menu/ghost-select-menu';
+export { GlassTopBar } from './glass-top-bar/glass-top-bar';
+export { GlassTopBarSkeleton } from './glass-top-bar/glass-top-bar-skeleton';
+export { MORE_ICON } from './glass-top-bar/glass-top-bar-layout';
 export {
   PAGE_HEADER_ROW,
   PAGE_TITLE,
@@ -60,4 +70,6 @@ export { SignInPrompt } from './split-shell/sign-in-prompt';
 export { SplitShell } from './split-shell/split-shell';
 export { Sheet, SheetAction } from './sheet';
 export { SWITCH_LIST, SWITCH_ROW, SettingSwitch } from './setting-switch/setting-switch';
+export { TrackingCard } from './tracking-card/tracking-card';
+export { TRACKING_CARD } from './tracking-card/tracking-card-layout';
 export { TitleSwitch } from './title-switch/title-switch';

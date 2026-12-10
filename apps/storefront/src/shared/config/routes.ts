@@ -44,6 +44,10 @@ export function personRoute(tmdbId: number, slug: string): string {
   return `${PEOPLE_ROUTE}/${encodeURIComponent(param)}`;
 }
 
+export function isPersonPath(pathname: string): boolean {
+  return pathname.startsWith(`${PEOPLE_ROUTE}/`);
+}
+
 export function parsePersonParam(param: string): PersonParam | null {
   const match = PERSON_PARAM.exec(param);
   if (!match) return null;

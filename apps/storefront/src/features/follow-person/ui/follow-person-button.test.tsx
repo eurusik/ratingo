@@ -462,3 +462,29 @@ describe('FollowPersonButton for a signed-in viewer', () => {
     expect(toast).not.toHaveBeenCalled();
   });
 });
+
+describe('FollowPersonButton before the roles are known', () => {
+  beforeEach(() => signIn(true));
+
+  it('follows a person without roles yet and offers no settings until the roles arrive', async () => {
+    const { rerender } = renderButtons(0);
+    rerender(<FollowPersonButton person={VILLENEUVE} groups={[]} defaultGroup={null} />);
+    await waitFor(() => expect(peopleApi.getFollowedIds).toHaveBeenCalled());
+
+    fireEvent.click(screen.getByRole('button', { name: uk.followPerson.follow }));
+
+    const following = await screen.findByRole('button', { name: uk.followPerson.following });
+    expect(following).not.toHaveAttribute('aria-haspopup');
+    expect(following).toBeDisabled();
+    expect(peopleApi.follow).toHaveBeenCalledWith(137427);
+    await waitFor(() => expect(toast).toHaveBeenCalled());
+    expect(jest.mocked(toast).mock.calls[0][1]?.actionProps).toBeUndefined();
+
+    rerender(<FollowPersonButton person={VILLENEUVE} groups={GROUPS} defaultGroup="directing" />);
+
+    expect(screen.getByRole('button', { name: uk.followPerson.following })).toHaveAttribute(
+      'aria-haspopup',
+      'dialog',
+    );
+  });
+});

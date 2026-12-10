@@ -26,6 +26,8 @@ export function FollowPersonButton({
 }: FollowPersonButtonProps) {
   const { dict } = useTranslation();
   const isFollowing = useIsFollowingPerson(person.tmdbId);
+  const hasSettings = groups.length > 0;
+  const offersSettings = isFollowing && hasSettings;
   const { follow } = usePersonFollows();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [isSettingsOpen, setSettingsOpen] = useState(false);
@@ -38,8 +40,8 @@ export function FollowPersonButton({
   }, []);
 
   useEffect(
-    () => (isFollowing ? registerSettingsOpener(person.tmdbId, openSettings) : undefined),
-    [isFollowing, person.tmdbId, openSettings],
+    () => (offersSettings ? registerSettingsOpener(person.tmdbId, openSettings) : undefined),
+    [offersSettings, person.tmdbId, openSettings],
   );
   const Icon = isFollowing ? Check : Plus;
 
@@ -47,16 +49,23 @@ export function FollowPersonButton({
     <>
       <Button
         ref={buttonRef}
-        aria-haspopup={isFollowing ? 'dialog' : undefined}
-        aria-expanded={isFollowing ? isSettingsOpen : undefined}
-        onPress={isFollowing ? openSettings : () => follow(person, openSettings)}
-        className={cn(ACTION_PILL, isFollowing && 'bg-default text-foreground', className)}
+        aria-haspopup={offersSettings ? 'dialog' : undefined}
+        aria-expanded={offersSettings ? isSettingsOpen : undefined}
+        isDisabled={isFollowing && !hasSettings}
+        onPress={
+          isFollowing ? openSettings : () => follow(person, hasSettings ? openSettings : null)
+        }
+        className={cn(
+          ACTION_PILL,
+          isFollowing && 'bg-default text-foreground data-[disabled=true]:opacity-100',
+          className,
+        )}
       >
         <Icon aria-hidden className="size-5 shrink-0" />
         <span className="truncate">
           {isFollowing ? dict.followPerson.following : dict.followPerson.follow}
         </span>
-        {isFollowing ? <ChevronDown aria-hidden className="size-4 shrink-0 text-muted" /> : null}
+        {offersSettings ? <ChevronDown aria-hidden className="size-4 shrink-0 text-muted" /> : null}
       </Button>
       {hasOpenedSettings ? (
         <FollowSettingsDialog

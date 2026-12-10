@@ -1,0 +1,78 @@
+'use client';
+
+import type { ReactNode } from 'react';
+import { User } from 'lucide-react';
+import type { PersonPage } from '@/shared/api';
+import { DESKTOP_MEDIA_QUERY } from '@/shared/config';
+import { DETAILS_HERO_ART, DETAILS_HERO_TITLE, ReturningImage } from '@/shared/ui';
+import type { PersonBio as Bio, PersonIdentity } from '../model/person-identity';
+import { PersonBio } from './person-bio';
+import { PersonIdentityLine } from './person-identity-line';
+import {
+  PERSON_HERO_ACTIONS_AREA,
+  PERSON_HERO_BIO_AREA,
+  PERSON_HERO_PHOTO_AREA,
+  PERSON_HERO_TITLE_AREA,
+  PERSON_HERO_FRAME,
+  PERSON_HERO_GRID,
+  PERSON_HERO_GRID_WITH_PROGRESS,
+  PERSON_HERO_PROGRESS_AREA,
+} from './person-hero-layout';
+
+function PersonPhoto({ profile }: { profile: PersonPage['profile'] }) {
+  return (
+    <span className={DETAILS_HERO_ART}>
+      {profile ? (
+        <ReturningImage
+          src={profile.large}
+          alt=""
+          fill
+          unoptimized
+          loading="eager"
+          fetchPriority="high"
+          sizes={`${DESKTOP_MEDIA_QUERY} 240px, 120px`}
+          className="object-cover object-[50%_20%]"
+        />
+      ) : (
+        <span className="flex size-full items-center justify-center text-muted">
+          <User aria-hidden className="size-8" />
+        </span>
+      )}
+    </span>
+  );
+}
+
+interface PersonHeroProps {
+  person: Pick<PersonPage, 'name' | 'profile'>;
+  identity: PersonIdentity;
+  bio?: Bio;
+  actions?: ReactNode;
+  progress?: ReactNode;
+}
+
+export function PersonHero({ person, identity, bio, actions, progress }: PersonHeroProps) {
+  return (
+    <header data-person-block="hero" className={PERSON_HERO_FRAME}>
+      <div className={progress ? PERSON_HERO_GRID_WITH_PROGRESS : PERSON_HERO_GRID}>
+        <div className={PERSON_HERO_PHOTO_AREA}>
+          <PersonPhoto profile={person.profile} />
+        </div>
+        <div className={PERSON_HERO_TITLE_AREA}>
+          <h1 className={DETAILS_HERO_TITLE}>{person.name}</h1>
+          <PersonIdentityLine identity={identity} />
+        </div>
+        {actions ? <div className={PERSON_HERO_ACTIONS_AREA}>{actions}</div> : null}
+        {progress ? (
+          <div data-person-block="progress" className={PERSON_HERO_PROGRESS_AREA}>
+            {progress}
+          </div>
+        ) : null}
+        {bio ? (
+          <div className={PERSON_HERO_BIO_AREA}>
+            <PersonBio bio={bio} />
+          </div>
+        ) : null}
+      </div>
+    </header>
+  );
+}
