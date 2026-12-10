@@ -573,7 +573,23 @@
     },
     "person": {
       "titleKeywords": "filmography",
-      "fallback": "Movies and shows on Ratingo: what is coming, the best known and the whole filmography."
+      "fallback": "Movies and shows on Ratingo: what is coming, the best known and the whole filmography.",
+      "summary": {
+        "roleWithTitles": "{group}: {titles}",
+        "quotedTitle": "“{title}”",
+        "creditsSplit": "{credits}: {movies} and {shows}",
+        "movies": {
+          "one": "{count} movie",
+          "few": "{count} movies",
+          "many": "{count} movies"
+        },
+        "shows": {
+          "one": "{count} show",
+          "few": "{count} shows",
+          "many": "{count} shows"
+        },
+        "lifespan": "Lived {lifespan}"
+      }
     }
   },
   "offline": {

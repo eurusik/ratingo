@@ -573,7 +573,23 @@
     },
     "person": {
       "titleKeywords": "фільмографія",
-      "fallback": "Фільми й серіали на Ratingo: що скоро вийде, найвідоміше й уся фільмографія."
+      "fallback": "Фільми й серіали на Ratingo: що скоро вийде, найвідоміше й уся фільмографія.",
+      "summary": {
+        "roleWithTitles": "{group}: {titles}",
+        "quotedTitle": "«{title}»",
+        "creditsSplit": "{credits}: {movies} і {shows}",
+        "movies": {
+          "one": "{count} фільм",
+          "few": "{count} фільми",
+          "many": "{count} фільмів"
+        },
+        "shows": {
+          "one": "{count} серіал",
+          "few": "{count} серіали",
+          "many": "{count} серіалів"
+        },
+        "lifespan": "Роки життя: {lifespan}"
+      }
     }
   },
   "offline": {
