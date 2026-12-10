@@ -5,6 +5,8 @@ const row = (overrides: Record<string, unknown> = {}) => ({
   tmdbId: 17419,
   name: 'Bryan Cranston',
   profilePath: '/cranston.jpg',
+  creditGroups: ['acting'],
+  notifyGroups: null,
   total: 1,
   ...overrides,
 });
@@ -40,5 +42,29 @@ describe('toNotificationPeopleByTitle', () => {
     const [person] = toNotificationPeopleByTitle([row({ name: '金城武' })]).get('m1')?.people ?? [];
 
     expect(person.slug).toBe('person');
+  });
+
+  it('lists the credit groups of the person in the title', () => {
+    const [person] =
+      toNotificationPeopleByTitle([row({ creditGroups: ['creator', 'directing'] })]).get('m1')
+        ?.people ?? [];
+
+    expect(person.groups).toEqual(['directing', 'creator']);
+  });
+
+  it('limits the groups to the roles the follow asks for', () => {
+    const [person] =
+      toNotificationPeopleByTitle([
+        row({ creditGroups: ['acting', 'directing'], notifyGroups: ['directing'] }),
+      ]).get('m1')?.people ?? [];
+
+    expect(person.groups).toEqual(['directing']);
+  });
+
+  it('gives no groups for an event without credit groups', () => {
+    const [person] =
+      toNotificationPeopleByTitle([row({ creditGroups: null })]).get('m1')?.people ?? [];
+
+    expect(person.groups).toEqual([]);
   });
 });

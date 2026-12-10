@@ -1,14 +1,23 @@
 import { type MediaType } from '@/common/enums/media-type.enum';
-import { type RatingoStats } from '@/common/types/media.types';
 
 import { type CreditGroup } from '../constants/credit-group';
 import { type PersonCreditsSort } from '../constants/person-page.constants';
 import { type PersonCredit } from '../entities/person-credit';
 
+interface PersonLinkedMediaStats {
+  qualityScore: number | null;
+}
+
+export interface PersonExternalRatings {
+  imdb: number | null;
+  rottenTomatoes: number | null;
+}
+
 export interface PersonLinkedMedia {
   id: string;
   slug: string;
-  stats: RatingoStats;
+  stats: PersonLinkedMediaStats;
+  externalRatings: PersonExternalRatings;
 }
 
 export interface PersonCreditView {

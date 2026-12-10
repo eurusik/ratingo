@@ -9625,6 +9625,92 @@
       }
     },
     "/api/me/people/{tmdbId}/follow": {
+      "get": {
+        "operationId": "MePeopleController_followSettings",
+        "parameters": [
+          {
+            "name": "tmdbId",
+            "required": true,
+            "in": "path",
+            "description": "TMDB person id",
+            "schema": {
+              "minimum": 1,
+              "maximum": 2147483647,
+              "example": 287,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PersonFollowDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown person or not followed"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Follow settings of one followed person (auth: Bearer)",
+        "tags": [
+          "Me: People"
+        ]
+      },
       "put": {
         "operationId": "MePeopleController_follow",
         "parameters": [
@@ -18537,6 +18623,16 @@
           "poster"
         ]
       },
+      "NotificationPersonGroup": {
+        "type": "string",
+        "enum": [
+          "acting",
+          "directing",
+          "writing",
+          "creator"
+        ],
+        "description": "Credit groups this person has on the title, limited to the roles the user follows them for"
+      },
       "NotificationPersonDto": {
         "type": "object",
         "properties": {
@@ -18560,13 +18656,24 @@
                 "$ref": "#/components/schemas/ImageDto"
               }
             ]
+          },
+          "groups": {
+            "type": "array",
+            "example": [
+              "acting"
+            ],
+            "description": "Credit groups this person has on the title, limited to the roles the user follows them for",
+            "items": {
+              "$ref": "#/components/schemas/NotificationPersonGroup"
+            }
           }
         },
         "required": [
           "tmdbId",
           "name",
           "slug",
-          "profile"
+          "profile",
+          "groups"
         ]
       },
       "NotificationItemDto": {
@@ -21145,6 +21252,41 @@
           "creator"
         ]
       },
+      "PersonMediaStatsDto": {
+        "type": "object",
+        "properties": {
+          "qualityScore": {
+            "type": "number",
+            "example": 88.5,
+            "nullable": true,
+            "description": "Ratingo quality score (0-100); null when not calculated yet"
+          }
+        },
+        "required": [
+          "qualityScore"
+        ]
+      },
+      "PersonExternalRatingsDto": {
+        "type": "object",
+        "properties": {
+          "imdb": {
+            "type": "number",
+            "example": 8.8,
+            "nullable": true,
+            "description": "IMDb rating (0-10); null when unknown, never 0"
+          },
+          "rottenTomatoes": {
+            "type": "number",
+            "example": 79,
+            "nullable": true,
+            "description": "Rotten Tomatoes critics score (Tomatometer, 0-100); null when unknown, never 0"
+          }
+        },
+        "required": [
+          "imdb",
+          "rottenTomatoes"
+        ]
+      },
       "PersonLinkedMediaDto": {
         "type": "object",
         "properties": {
@@ -21158,13 +21300,17 @@
             "example": "fight-club"
           },
           "stats": {
-            "$ref": "#/components/schemas/RatingoStatsDto"
+            "$ref": "#/components/schemas/PersonMediaStatsDto"
+          },
+          "externalRatings": {
+            "$ref": "#/components/schemas/PersonExternalRatingsDto"
           }
         },
         "required": [
           "id",
           "slug",
-          "stats"
+          "stats",
+          "externalRatings"
         ]
       },
       "PersonCreditDto": {
@@ -21871,6 +22017,39 @@
         "required": [
           "groups",
           "nextToWatch"
+        ]
+      },
+      "PersonFollowDto": {
+        "type": "object",
+        "properties": {
+          "tmdbId": {
+            "type": "number",
+            "example": 6193
+          },
+          "followedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-01T10:00:00.000Z"
+          },
+          "notifyGroups": {
+            "type": "array",
+            "nullable": true,
+            "description": "Roles that notify; null means all roles",
+            "items": {
+              "type": "string",
+              "enum": [
+                "acting",
+                "directing",
+                "writing",
+                "creator"
+              ]
+            }
+          }
+        },
+        "required": [
+          "tmdbId",
+          "followedAt",
+          "notifyGroups"
         ]
       },
       "FollowPersonRequestDto": {

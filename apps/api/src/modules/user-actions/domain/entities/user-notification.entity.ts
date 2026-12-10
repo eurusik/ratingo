@@ -1,7 +1,10 @@
 import { type MediaType } from '@/common/enums/media-type.enum';
 import { type ImageData } from '@/common/types/media.types';
 
-import { type PersonWorkKind } from '../constants/person-work-notification.constants';
+import {
+  type NotificationPersonGroup,
+  type PersonWorkKind,
+} from '../constants/person-work-notification.constants';
 
 import { SUBSCRIPTION_TRIGGER } from './user-subscription.entity';
 
@@ -44,6 +47,7 @@ export interface NotificationPerson {
   name: string;
   slug: string;
   profile: ImageData | null;
+  groups: NotificationPersonGroup[];
 }
 
 export interface NotificationPeople {

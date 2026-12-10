@@ -20,6 +20,16 @@ describe('FollowedPeopleInTitlesQuery', () => {
     expect(params).toEqual(expect.arrayContaining(['user-1', 'media-1', 3]));
   });
 
+  it('reads the credit groups of the event and the follow to name the roles', async () => {
+    const { db, queries } = recordingDatabase();
+
+    await new FollowedPeopleInTitlesQuery(db).execute('user-1', ['media-1'], 3);
+
+    const [{ sql }] = queries;
+    expect(sql).toContain('"person_work_events"."credit_groups"');
+    expect(sql).toContain('"user_person_follows"."notify_groups"');
+  });
+
   it('maps a title without matching followed people to no entry', async () => {
     const { db } = recordingDatabase([[]]);
 

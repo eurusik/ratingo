@@ -18,15 +18,9 @@ const BRAD = 287;
 const STUB = 950;
 const AGREEMENT = 960;
 
-const EMPTY_STATS = {
-  ratingoScore: null,
-  qualityScore: null,
-  popularityScore: null,
-  liveWatchers: null,
-  totalWatchers: null,
-  communityAverageRating: null,
-  communityRatingCount: null,
-};
+const EMPTY_STATS = { qualityScore: null };
+
+const NO_EXTERNAL_RATINGS = { imdb: null, rottenTomatoes: null };
 
 const refreshForView = jest.fn(async (person: unknown) => person);
 
@@ -107,15 +101,8 @@ describe('People read API (E2E)', () => {
       media: {
         id: '11111111-1111-4111-8111-111111111111',
         slug: 'linked-movie',
-        stats: {
-          ratingoScore: 80,
-          qualityScore: 70,
-          popularityScore: 60,
-          liveWatchers: 2,
-          totalWatchers: 30,
-          communityAverageRating: null,
-          communityRatingCount: null,
-        },
+        stats: { qualityScore: 70 },
+        externalRatings: { imdb: 8.8, rottenTomatoes: 79 },
       },
     });
     repository.seedLinkedTitle(MediaType.SHOW, 3, {
@@ -123,15 +110,17 @@ describe('People read API (E2E)', () => {
       media: {
         id: '22222222-2222-4222-8222-222222222222',
         slug: 'linked-show',
-        stats: {
-          ratingoScore: null,
-          qualityScore: null,
-          popularityScore: null,
-          liveWatchers: null,
-          totalWatchers: null,
-          communityAverageRating: null,
-          communityRatingCount: null,
-        },
+        stats: { qualityScore: 50 },
+        externalRatings: NO_EXTERNAL_RATINGS,
+      },
+    });
+    repository.seedLinkedTitle(MediaType.MOVIE, 8, {
+      status: 'Released',
+      media: {
+        id: 'm-8',
+        slug: 'same-day-a',
+        stats: EMPTY_STATS,
+        externalRatings: NO_EXTERNAL_RATINGS,
       },
     });
 
@@ -168,11 +157,21 @@ describe('People read API (E2E)', () => {
     ]);
     repository.seedLinkedTitle(MediaType.MOVIE, 25, {
       status: 'In Production',
-      media: { id: 'm-25', slug: 'pre-release', stats: EMPTY_STATS },
+      media: {
+        id: 'm-25',
+        slug: 'pre-release',
+        stats: EMPTY_STATS,
+        externalRatings: NO_EXTERNAL_RATINGS,
+      },
     });
     repository.seedLinkedTitle(MediaType.MOVIE, 26, {
       status: 'Released',
-      media: { id: 'm-26', slug: 'released', stats: EMPTY_STATS },
+      media: {
+        id: 'm-26',
+        slug: 'released',
+        stats: EMPTY_STATS,
+        externalRatings: NO_EXTERNAL_RATINGS,
+      },
     });
     repository.seedPerson(
       buildPerson({ id: 'adult', tmdbId: 900, name: 'Adult Person', isAdult: true }),
@@ -283,7 +282,8 @@ describe('People read API (E2E)', () => {
       expect(byTitle['Linked movie'].media).toEqual({
         id: '11111111-1111-4111-8111-111111111111',
         slug: 'linked-movie',
-        stats: expect.objectContaining({ ratingoScore: 80, totalWatchers: 30 }),
+        stats: { qualityScore: 70 },
+        externalRatings: { imdb: 8.8, rottenTomatoes: 79 },
       });
       expect(byTitle['Linked movie'].status).toBe('Released');
       expect(byTitle['Linked show'].status).toBe('Returning Series');
@@ -517,13 +517,14 @@ describe('People read API (E2E)', () => {
       ]);
     });
 
-    it('sorts by votes with undated credits last', async () => {
+    it('sorts catalog titles by quality score, then the rest by votes, undated credits last', async () => {
       const data = await creditsOf('sort=top');
 
-      expect(titles(data.data).slice(0, 4)).toEqual([
-        'Unlinked movie',
+      expect(titles(data.data).slice(0, 5)).toEqual([
         'Linked movie',
         'Linked show',
+        'Same day A',
+        'Unlinked movie',
         'Old movie',
       ]);
       expect(titles(data.data).slice(-2)).toEqual(['Undated baseline', 'Undated new']);

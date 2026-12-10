@@ -31,18 +31,24 @@ const NEW_FILM_ID = testUuid('new-film');
 const QUIET_SHOW_ID = testUuid('quiet-show');
 const RELEASED_FILM_ID = testUuid('released-film');
 
-const person = (tmdbId: number, name: string, profilePath: string | null): NotificationPerson => ({
+const person = (
+  tmdbId: number,
+  name: string,
+  profilePath: string | null,
+  groups: NotificationPerson['groups'],
+): NotificationPerson => ({
   tmdbId,
   name,
   slug: name.toLowerCase().replace(/ /g, '-'),
   profile: ImageMapper.toProfile(profilePath),
+  groups,
 });
 
 const followedInNewFilm = [
-  person(17419, 'Bryan Cranston', '/cranston.jpg'),
-  person(84497, 'Aaron Paul', null),
-  person(66, 'Vince Gilligan', null),
-  person(1, 'Anna Gunn', null),
+  person(17419, 'Bryan Cranston', '/cranston.jpg', ['acting']),
+  person(84497, 'Aaron Paul', null, ['acting']),
+  person(66, 'Vince Gilligan', null, ['directing', 'creator']),
+  person(1, 'Anna Gunn', null, ['acting']),
 ];
 
 const notification = (
@@ -167,9 +173,16 @@ describe('Person work notifications e2e', () => {
         name: 'Bryan Cranston',
         slug: 'bryan-cranston',
         profile: ImageMapper.toProfile('/cranston.jpg'),
+        groups: ['acting'],
       },
-      { tmdbId: 84497, name: 'Aaron Paul', slug: 'aaron-paul', profile: null },
-      { tmdbId: 66, name: 'Vince Gilligan', slug: 'vince-gilligan', profile: null },
+      { tmdbId: 84497, name: 'Aaron Paul', slug: 'aaron-paul', profile: null, groups: ['acting'] },
+      {
+        tmdbId: 66,
+        name: 'Vince Gilligan',
+        slug: 'vince-gilligan',
+        profile: null,
+        groups: ['directing', 'creator'],
+      },
     ]);
   });
 

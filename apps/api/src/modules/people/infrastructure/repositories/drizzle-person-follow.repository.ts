@@ -14,7 +14,10 @@ import {
   type PageRequest,
   type PersonRef,
 } from '@/modules/people/domain/entities/followed-person';
-import { type PersonFollow } from '@/modules/people/domain/entities/person-follow';
+import {
+  type PersonFollow,
+  type PersonFollowSettings,
+} from '@/modules/people/domain/entities/person-follow';
 import { type IPersonFollowRepository } from '@/modules/people/domain/repositories/person-follow.repository.interface';
 
 function servedFollowsOf(userId: string): SQL {
@@ -143,6 +146,30 @@ export class DrizzlePersonFollowRepository implements IPersonFollowRepository {
         };
       },
       { userId },
+    );
+  }
+
+  async findSettings(userId: string, personTmdbId: number): Promise<PersonFollowSettings | null> {
+    return withDbError(
+      'find person follow settings',
+      this.logger,
+      async () => {
+        const rows = await this.db
+          .select({
+            tmdbId: schema.people.tmdbId,
+            notifyGroups: schema.userPersonFollows.notifyGroups,
+            followedAt: schema.userPersonFollows.createdAt,
+          })
+          .from(schema.userPersonFollows)
+          .innerJoin(schema.people, eq(schema.people.id, schema.userPersonFollows.personId))
+          .where(and(servedFollowsOf(userId), eq(schema.people.tmdbId, personTmdbId)))
+          .limit(1);
+        const row = firstOrUndefined(rows);
+        return row === undefined
+          ? null
+          : { ...row, notifyGroups: row.notifyGroups as CreditGroup[] | null };
+      },
+      { userId, personTmdbId },
     );
   }
 
