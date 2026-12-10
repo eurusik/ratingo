@@ -60,6 +60,8 @@ export {
   type FollowedPerson,
   type FollowedUpcomingTitle,
   type FollowPersonResult,
+  type KnownPeople,
+  type KnownPerson,
   type NotifyGroups,
   type PersonCredit,
   type PersonCreditsPage,

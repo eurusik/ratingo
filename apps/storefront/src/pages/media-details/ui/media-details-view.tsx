@@ -78,6 +78,7 @@ export function MediaDetailsView({ view, locale, trackingState }: MediaDetailsVi
           {view.trailers.length > 0 ? <TrailersSection trailers={view.trailers} /> : null}
           {hasCredits(view.credits) ? (
             <CastSection
+              mediaItemId={view.mediaItemId}
               type={view.type}
               slug={view.slug}
               credits={view.credits}

@@ -7,6 +7,7 @@ import { Ellipsis } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
 import { useTranslation } from '@/shared/i18n';
 import { SwipeAction, SwipeableRow } from '../gestures';
+import { FAN_HOST } from '../mini-poster-fan/fan-host';
 import { MediaRowPoster } from './media-row-poster';
 import { RowMenuDropdown } from './row-menu';
 import type { RowMenu } from './row-menu-item';
@@ -17,7 +18,14 @@ const ROW_FRAME = 'flex items-center gap-3 py-1.5 md:gap-3.5 md:py-2';
 const DESKTOP_ROW_HOVER =
   'md:-mx-3 md:rounded-2xl md:px-3 md:transition-colors md:hover:bg-foreground/10 motion-reduce:transition-none';
 
-const ROW_TEXT = 'flex min-w-0 flex-1 items-center gap-3.5 text-foreground md:gap-4.5';
+const ROW_TEXT = 'flex min-w-0 flex-1 items-center text-foreground';
+
+type RowArtGap = 'default' | 'wide';
+
+const ART_GAP: Record<RowArtGap, string> = {
+  default: 'gap-3.5 md:gap-4.5',
+  wide: cn('gap-5.5', FAN_HOST),
+};
 
 const KEYBOARD_ONLY = 'not-focus-visible:sr-only md:hidden';
 
@@ -81,6 +89,7 @@ interface RowContent {
   progress?: RowProgress;
   action?: ReactNode;
   isEager?: boolean;
+  artGap?: RowArtGap;
 }
 
 interface MenuRowProps extends RowContent {
@@ -103,6 +112,7 @@ function RowBody({
   progress,
   action,
   isEager,
+  artGap = 'default',
   moreButton,
 }: RowContent & { moreButton?: ReactNode }) {
   const content = (
@@ -142,13 +152,14 @@ function RowBody({
           onClick={onOpen}
           className={cn(
             ROW_TEXT,
+            ART_GAP[artGap],
             'rounded-xl no-underline outline-none [-webkit-touch-callout:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
           )}
         >
           {content}
         </Link>
       ) : (
-        <div className={ROW_TEXT}>{content}</div>
+        <div className={cn(ROW_TEXT, ART_GAP[artGap])}>{content}</div>
       )}
       {action}
       {moreButton}

@@ -1,17 +1,23 @@
 import { ScrollShadow } from '@heroui/react';
 import { pluralize } from '@ratingo/web-core/lib';
+import {
+  KnownFacesCount,
+  KnownPeopleScope,
+  KnownPersonFan,
+  KnownPersonNote,
+} from '@/features/known-people';
 import { PersonAvatar } from '@/entities/person';
 import { getDictionary, interpolate, type Locale } from '@/shared/i18n';
 import type { MediaType } from '@/shared/api';
 import { mediaCastRoute } from '@/shared/config';
 import { formatCompactCount } from '@/shared/lib';
-import { ForwardLink, SectionAllLink, SectionFooterLink } from '@/shared/ui';
+import { FAN_HOST, ForwardLink, SectionAllLink, SectionFooterLink } from '@/shared/ui';
 import type { CastMember, CreditName, Credits } from '../model/credits';
 import { DetailsSection } from './details-section';
 
 const CAST_CARD = 'flex flex-col items-center gap-1.5 text-center md:gap-2';
 
-const CAST_LINK = `${CAST_CARD} rounded-2xl text-foreground no-underline [@media(hover:hover)]:hover:text-accent`;
+const CAST_LINK = `${CAST_CARD} ${FAN_HOST} rounded-2xl text-foreground no-underline [@media(hover:hover)]:hover:text-accent`;
 
 const CREW_LINK =
   'text-inherit underline decoration-foreground/30 underline-offset-4 transition-[text-decoration-color] motion-reduce:transition-none [@media(hover:hover)]:hover:decoration-foreground';
@@ -31,16 +37,22 @@ function CrewNames({ people }: { people: CreditName[] }) {
   ));
 }
 
-function CastCard({ member }: { member: CastMember }) {
+function CastCard({ member, order }: { member: CastMember; order: number }) {
   const content = (
     <>
-      <PersonAvatar
-        name={member.name}
-        photoUrl={member.photoUrl}
-        pixels={88}
-        className="size-18 text-[22px] font-bold md:size-22 md:text-[26px]"
-      />
-      <span className="text-[13px] leading-tight font-semibold md:text-sm">{member.name}</span>
+      <span className="relative">
+        <PersonAvatar
+          name={member.name}
+          photoUrl={member.photoUrl}
+          pixels={88}
+          className="size-18 text-[22px] font-bold md:size-22 md:text-[26px]"
+        />
+        {member.tmdbId ? <KnownPersonFan tmdbId={member.tmdbId} size="card" order={order} /> : null}
+      </span>
+      <span className="text-[13px] leading-tight font-semibold md:text-sm">
+        {member.name}
+        {member.tmdbId ? <KnownPersonNote tmdbId={member.tmdbId} /> : null}
+      </span>
       {member.character ? (
         <span className="text-xs leading-tight text-muted md:text-[13px]">{member.character}</span>
       ) : null}
@@ -90,6 +102,7 @@ function CrewLine({
 }
 
 interface CastSectionProps {
+  mediaItemId: string;
   type: MediaType;
   slug: string;
   credits: Credits;
@@ -97,7 +110,14 @@ interface CastSectionProps {
   locale: Locale;
 }
 
-export function CastSection({ type, slug, credits, castCount, locale }: CastSectionProps) {
+export function CastSection({
+  mediaItemId,
+  type,
+  slug,
+  credits,
+  castCount,
+  locale,
+}: CastSectionProps) {
   const dict = getDictionary(locale).details.cast;
   const title = dict.title;
   const castCountLabel = formatCompactCount(locale, castCount);
@@ -106,43 +126,48 @@ export function CastSection({ type, slug, credits, castCount, locale }: CastSect
   const hasMoreCast = castCount > credits.cast.length;
 
   return (
-    <DetailsSection
-      id="details-cast"
-      title={title}
-      count={count}
-      trailing={
-        hasMoreCast ? (
-          <SectionAllLink href={allHref} label={dict.allLabel}>
-            {dict.all}
-          </SectionAllLink>
-        ) : null
-      }
-    >
-      {credits.cast.length > 0 ? (
-        <ScrollShadow
-          orientation="horizontal"
-          visibility="none"
-          hideScrollBar
-          tabIndex={credits.cast.every((member) => member.href) ? undefined : 0}
-          role="region"
-          aria-label={title}
-          className="-mx-4 snap-x scroll-px-4 overscroll-x-contain rounded-xl md:mx-0 md:overflow-visible"
-        >
-          <ul className="flex w-max gap-3.5 px-4 md:grid md:w-full md:grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] md:gap-4 md:px-0">
-            {credits.cast.map((member) => (
-              <li key={member.id} className="w-21 snap-start md:w-auto">
-                <CastCard member={member} />
-              </li>
-            ))}
-          </ul>
-        </ScrollShadow>
-      ) : null}
-      <CrewLine type={type} credits={credits} locale={locale} />
-      {hasMoreCast ? (
-        <SectionFooterLink href={allHref}>
-          {interpolate(pluralize(castCount, dict.allCount, locale), { count: castCountLabel })}
-        </SectionFooterLink>
-      ) : null}
-    </DetailsSection>
+    <KnownPeopleScope mediaItemId={mediaItemId}>
+      <DetailsSection
+        id="details-cast"
+        title={title}
+        count={count}
+        countNote={
+          <KnownFacesCount className="ms-2 text-[15px] font-semibold text-muted tabular-nums md:text-base" />
+        }
+        trailing={
+          hasMoreCast ? (
+            <SectionAllLink href={allHref} label={dict.allLabel}>
+              {dict.all}
+            </SectionAllLink>
+          ) : null
+        }
+      >
+        {credits.cast.length > 0 ? (
+          <ScrollShadow
+            orientation="horizontal"
+            visibility="none"
+            hideScrollBar
+            tabIndex={credits.cast.every((member) => member.href) ? undefined : 0}
+            role="region"
+            aria-label={title}
+            className="-mx-4 snap-x scroll-px-4 overscroll-x-contain rounded-xl md:mx-0 md:overflow-visible"
+          >
+            <ul className="flex w-max gap-3.5 ps-4 pe-4.5 md:grid md:w-full md:grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] md:gap-4 md:px-0">
+              {credits.cast.map((member, order) => (
+                <li key={member.id} className="w-21 snap-start md:w-auto">
+                  <CastCard member={member} order={order} />
+                </li>
+              ))}
+            </ul>
+          </ScrollShadow>
+        ) : null}
+        <CrewLine type={type} credits={credits} locale={locale} />
+        {hasMoreCast ? (
+          <SectionFooterLink href={allHref}>
+            {interpolate(pluralize(castCount, dict.allCount, locale), { count: castCountLabel })}
+          </SectionFooterLink>
+        ) : null}
+      </DetailsSection>
+    </KnownPeopleScope>
   );
 }

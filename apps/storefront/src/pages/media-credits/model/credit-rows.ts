@@ -4,6 +4,7 @@ import { joinJobLabels, type CreditLabels } from './credit-labels';
 
 export interface CreditRow {
   key: string;
+  tmdbId: number;
   href: string;
   name: string;
   originalName?: string;
@@ -17,6 +18,7 @@ type CreditPerson = Pick<CastPerson, 'tmdbId' | 'slug' | 'name' | 'originalName'
 function personRow(person: CreditPerson): CreditRow {
   return {
     key: String(person.tmdbId),
+    tmdbId: person.tmdbId,
     href: personRoute(person.tmdbId, person.slug),
     name: person.name,
     originalName:

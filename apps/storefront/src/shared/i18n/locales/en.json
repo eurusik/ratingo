@@ -2187,5 +2187,14 @@
   "release": {
     "theatrical": "in theaters",
     "digital": "streaming"
+  },
+  "knownPeople": {
+    "count": {
+      "one": "{count} familiar face",
+      "few": "{count} familiar faces",
+      "many": "{count} familiar faces"
+    },
+    "inLibrary": "In titles from your library: {titles}",
+    "quotedTitle": "“{title}”"
   }
 }

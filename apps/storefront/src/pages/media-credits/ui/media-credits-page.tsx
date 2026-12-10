@@ -31,6 +31,7 @@ export async function MediaCreditsPage({ type, slug, view, locale }: MediaCredit
       <div className="flex flex-col gap-3 px-4 md:gap-4 md:px-0">
         <h1 className={cn(SUB_PAGE_TITLE, 'text-balance')}>{dict.heading}</h1>
         <CreditsBoard
+          mediaItemId={subject.mediaItemId}
           credits={subject.credits}
           tabs={
             <CreditTabs

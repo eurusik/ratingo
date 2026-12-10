@@ -1,5 +1,6 @@
 'use client';
 
+import { KnownPersonFan, KnownPersonNote } from '@/features/known-people';
 import { PersonAvatar } from '@/entities/person';
 import { HighlightedText, MediaRow } from '@/shared/ui';
 import { episodesLabel } from '../model/credit-groups';
@@ -7,7 +8,7 @@ import type { RowMatch } from '../model/credit-search';
 import { CREDIT_AVATAR } from './credit-avatar';
 import { useCreditLabels } from './use-credit-labels';
 
-export function CreditPersonRow({ match }: { match: RowMatch }) {
+export function CreditPersonRow({ match, order }: { match: RowMatch; order: number }) {
   const labels = useCreditLabels();
   const { row } = match;
 
@@ -15,7 +16,13 @@ export function CreditPersonRow({ match }: { match: RowMatch }) {
     <MediaRow
       href={row.href}
       prefetch={false}
-      title={<HighlightedText text={row.name} range={match.name} />}
+      artGap="wide"
+      title={
+        <>
+          <HighlightedText text={row.name} range={match.name} />
+          <KnownPersonNote tmdbId={row.tmdbId} />
+        </>
+      }
       identity={
         row.role ? (
           <span className="block truncate">
@@ -24,12 +31,15 @@ export function CreditPersonRow({ match }: { match: RowMatch }) {
         ) : null
       }
       art={
-        <PersonAvatar
-          name={row.name}
-          photoUrl={row.photoUrl}
-          pixels={52}
-          className={CREDIT_AVATAR}
-        />
+        <span className="relative shrink-0">
+          <PersonAvatar
+            name={row.name}
+            photoUrl={row.photoUrl}
+            pixels={52}
+            className={CREDIT_AVATAR}
+          />
+          <KnownPersonFan tmdbId={row.tmdbId} size="row" order={order} />
+        </span>
       }
       action={
         row.episodeCount === undefined ? undefined : (

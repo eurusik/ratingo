@@ -1,0 +1,112 @@
+import type { ReactNode } from 'react';
+import { renderHook, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { knownPeopleKey } from '@/entities/library';
+import { peopleApi, type KnownPeople } from '@/shared/api';
+import { ENTRANCE_WINDOW_MS, useKnownPeople } from './use-known-people';
+
+const auth = {
+  user: null as { id: string } | null,
+  isAuthenticated: false,
+};
+
+jest.mock('@ratingo/web-core/auth', () => ({ useAuth: () => auth }));
+jest.mock('@/shared/api', () => ({
+  ...jest.requireActual('@/shared/api'),
+  peopleApi: { getKnownPeople: jest.fn() },
+}));
+
+const KNOWN: KnownPeople = {
+  people: [
+    {
+      tmdbId: 7,
+      inCast: true,
+      inCrew: false,
+      titles: [{ type: 'show', slug: 'vedmid', title: 'Ведмідь', posterPath: '/bear.jpg' }],
+    },
+  ],
+};
+
+function wrapperFor(queryClient: QueryClient) {
+  return function Wrapper({ children }: { children: ReactNode }) {
+    return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+  };
+}
+
+function newClient() {
+  return new QueryClient({ defaultOptions: { queries: { retry: false } } });
+}
+
+beforeEach(() => {
+  auth.user = null;
+  auth.isAuthenticated = false;
+  jest.mocked(peopleApi.getKnownPeople).mockReset().mockResolvedValue(KNOWN);
+});
+
+describe('useKnownPeople', () => {
+  it('asks nothing for a guest', () => {
+    const { result } = renderHook(() => useKnownPeople('title-1'), {
+      wrapper: wrapperFor(newClient()),
+    });
+
+    expect(result.current.people.size).toBe(0);
+    expect(peopleApi.getKnownPeople).not.toHaveBeenCalled();
+  });
+
+  it('keys the answer by the viewer and slides it in when it arrives after mount', async () => {
+    auth.user = { id: 'user-1' };
+    auth.isAuthenticated = true;
+    const queryClient = newClient();
+
+    const { result } = renderHook(() => useKnownPeople('title-1'), {
+      wrapper: wrapperFor(queryClient),
+    });
+
+    await waitFor(() => expect(result.current.people.get(7)?.titles).toHaveLength(1));
+    expect(result.current.isEntering).toBe(true);
+    expect(queryClient.getQueryData(knownPeopleKey('user-1', 'title-1'))).toEqual(KNOWN);
+  });
+
+  it('ends the slide window soon after the answer arrives, so rows shown later do not slide', async () => {
+    auth.user = { id: 'user-1' };
+    auth.isAuthenticated = true;
+    const { result } = renderHook(() => useKnownPeople('title-1'), {
+      wrapper: wrapperFor(newClient()),
+    });
+    await waitFor(() => expect(result.current.isEntering).toBe(true));
+
+    await waitFor(() => expect(result.current.isEntering).toBe(false), {
+      timeout: ENTRANCE_WINDOW_MS * 2,
+    });
+    expect(result.current.people.has(7)).toBe(true);
+  });
+
+  it('shows an answer already in the cache without the slide', () => {
+    auth.user = { id: 'user-1' };
+    auth.isAuthenticated = true;
+    const queryClient = newClient();
+    queryClient.setQueryData(knownPeopleKey('user-1', 'title-1'), KNOWN);
+
+    const { result } = renderHook(() => useKnownPeople('title-1'), {
+      wrapper: wrapperFor(queryClient),
+    });
+
+    expect(result.current.people.has(7)).toBe(true);
+    expect(result.current.isEntering).toBe(false);
+    expect(peopleApi.getKnownPeople).not.toHaveBeenCalled();
+  });
+
+  it('never reads the answer of another viewer', () => {
+    auth.user = { id: 'user-2' };
+    auth.isAuthenticated = true;
+    const queryClient = newClient();
+    queryClient.setQueryData(knownPeopleKey('user-1', 'title-1'), KNOWN);
+    jest.mocked(peopleApi.getKnownPeople).mockReturnValue(new Promise(() => {}));
+
+    const { result } = renderHook(() => useKnownPeople('title-1'), {
+      wrapper: wrapperFor(queryClient),
+    });
+
+    expect(result.current.people.size).toBe(0);
+  });
+});

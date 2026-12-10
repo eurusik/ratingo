@@ -2,6 +2,7 @@
 
 import { Activity, useDeferredValue, useMemo, useState, type ReactNode } from 'react';
 import { cn, pluralize } from '@ratingo/web-core/lib';
+import { KnownFacesCount, KnownPeopleScope } from '@/features/known-people';
 import { interpolate } from '@/shared/i18n';
 import { formatCompactCount, toSearchQuery, type SearchQuery } from '@/shared/lib';
 import { EmptyState, ListSearch, SECTION_COUNT, SectionHeader } from '@/shared/ui';
@@ -43,12 +44,16 @@ function GroupList({
         <SectionHeader
           id={headingId}
           title={
-            <>
+            <span className="block truncate">
               {group.title}
               <span className={SECTION_COUNT}>
                 {formatCompactCount(labels.locale, group.rows.length)}
+                <KnownFacesCount
+                  amongTmdbIds={group.rows.map((row) => row.tmdbId)}
+                  className="ms-1.5"
+                />
               </span>
-            </>
+            </span>
           }
           caption={group.caption}
         />
@@ -125,11 +130,12 @@ function SearchResults({ matches, query, rawQuery, labels }: SearchResultsProps)
 }
 
 interface CreditsBoardProps {
+  mediaItemId: string;
   credits: TitleCredits;
   tabs: ReactNode;
 }
 
-export function CreditsBoard({ credits, tabs }: CreditsBoardProps) {
+export function CreditsBoard({ mediaItemId, credits, tabs }: CreditsBoardProps) {
   const labels = useCreditLabels();
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query);
@@ -148,32 +154,34 @@ export function CreditsBoard({ credits, tabs }: CreditsBoardProps) {
   }
 
   return (
-    <div className="flex flex-col gap-4 md:gap-7">
-      <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-4">
-        {tabs}
-        <div className="md:ms-auto md:w-full md:max-w-105">
-          <ListSearch
-            label={search.label}
-            placeholder={search.placeholder}
-            value={query}
-            onChange={setQuery}
-          />
+    <KnownPeopleScope mediaItemId={mediaItemId}>
+      <div className="flex flex-col gap-4 md:gap-7">
+        <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-4">
+          {tabs}
+          <div className="md:ms-auto md:w-full md:max-w-105">
+            <ListSearch
+              label={search.label}
+              placeholder={search.placeholder}
+              value={query}
+              onChange={setQuery}
+            />
+          </div>
         </div>
+        <p role="status" className="sr-only">
+          {searchStatus(matches, deferredQuery, labels)}
+        </p>
+        {searchQuery && matches ? (
+          <SearchResults
+            matches={matches}
+            query={searchQuery}
+            rawQuery={deferredQuery}
+            labels={labels}
+          />
+        ) : null}
+        <Activity mode={searchQuery ? 'hidden' : 'visible'}>
+          <CreditGroups groups={groups} labels={labels} />
+        </Activity>
       </div>
-      <p role="status" className="sr-only">
-        {searchStatus(matches, deferredQuery, labels)}
-      </p>
-      {searchQuery && matches ? (
-        <SearchResults
-          matches={matches}
-          query={searchQuery}
-          rawQuery={deferredQuery}
-          labels={labels}
-        />
-      ) : null}
-      <Activity mode={searchQuery ? 'hidden' : 'visible'}>
-        <CreditGroups groups={groups} labels={labels} />
-      </Activity>
-    </div>
+    </KnownPeopleScope>
   );
 }

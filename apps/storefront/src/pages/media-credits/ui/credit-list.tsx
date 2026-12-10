@@ -15,9 +15,9 @@ interface CreditListProps {
 export function CreditList({ items, layout }: CreditListProps) {
   return (
     <ul className={CREDIT_LIST_LAYOUT[layout]}>
-      {items.map((match) => (
+      {items.map((match, order) => (
         <li key={match.row.key}>
-          <CreditPersonRow match={match} />
+          <CreditPersonRow match={match} order={order} />
         </li>
       ))}
     </ul>
