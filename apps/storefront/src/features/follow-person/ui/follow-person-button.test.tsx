@@ -67,7 +67,7 @@ function renderButtons(count: number) {
       </I18nProvider>
     </QueryClientProvider>
   );
-  return render(
+  const view = render(
     <>
       {Array.from({ length: count }, (_, index) => (
         <FollowPersonButton
@@ -80,6 +80,7 @@ function renderButtons(count: number) {
     </>,
     { wrapper },
   );
+  return { ...view, queryClient };
 }
 
 function renderButton() {
@@ -230,6 +231,49 @@ describe('FollowPersonButton for a signed-in viewer', () => {
 
     act(() => followedToast?.actionProps?.onPress?.({} as never));
     fireEvent.click(await screen.findByRole('button', { name: uk.followPerson.follow }));
+
+    await screen.findByRole('button', { name: uk.followPerson.following });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('shows the settings loading, not failing, when following again after an unfollow', async () => {
+    jest.mocked(peopleApi.unfollow).mockImplementation(async () => {
+      jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([]);
+      return { isFollowing: false };
+    });
+    renderButton();
+    await waitFor(() => expect(peopleApi.getFollowedIds).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole('button', { name: uk.followPerson.follow }));
+    fireEvent.click(await screen.findByRole('button', { name: uk.followPerson.following }));
+    const dialog = await screen.findByRole('dialog', { name: 'Дені Вільнев' });
+    const unfollow = within(dialog).getByRole('button', { name: uk.followPerson.unfollow });
+    await waitFor(() => expect(unfollow).toBeEnabled());
+    fireEvent.click(unfollow);
+    await waitFor(() => expect(peopleApi.unfollow).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    jest.mocked(peopleApi.getFollow).mockReturnValue(new Promise(() => {}));
+    fireEvent.click(await screen.findByRole('button', { name: uk.followPerson.follow }));
+    fireEvent.click(await screen.findByRole('button', { name: uk.followPerson.following }));
+
+    const reopened = await screen.findByRole('dialog', { name: 'Дені Вільнев' });
+    expect(within(reopened).queryByText(uk.followPerson.loadFailed)).toBeNull();
+    expect(within(reopened).getByRole('list')).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('forgets an open settings request once the person is no longer followed', async () => {
+    jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([137427]);
+    const { queryClient } = renderButton();
+    fireEvent.click(await screen.findByRole('button', { name: uk.followPerson.following }));
+    await screen.findByRole('dialog', { name: 'Дені Вільнев' });
+
+    act(() => {
+      queryClient.setQueryData(['my-people', 'ids'], []);
+    });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    act(() => {
+      queryClient.setQueryData(['my-people', 'ids'], [137427]);
+    });
 
     await screen.findByRole('button', { name: uk.followPerson.following });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

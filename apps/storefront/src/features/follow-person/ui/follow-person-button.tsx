@@ -29,6 +29,7 @@ export function FollowPersonButton({
   const { follow } = usePersonFollows();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [isSettingsOpen, setSettingsOpen] = useState(false);
+  if (isSettingsOpen && !isFollowing) setSettingsOpen(false);
   const openSettings = useCallback(() => {
     buttonRef.current?.focus({ preventScroll: true });
     setSettingsOpen(true);
@@ -58,7 +59,7 @@ export function FollowPersonButton({
         person={person}
         groups={groups}
         defaultGroup={defaultGroup}
-        isOpen={isFollowing && isSettingsOpen}
+        isOpen={isSettingsOpen}
         onOpenChange={setSettingsOpen}
       />
     </>

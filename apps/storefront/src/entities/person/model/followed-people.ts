@@ -36,6 +36,6 @@ export function usePersonFollow(tmdbId: number, isEnabled: boolean): PersonFollo
   const retry = useCallback(() => void refetch(), [refetch]);
 
   if (data) return { status: 'ready', follow: data };
-  if (isPending) return { status: 'loading' };
+  if (isPending || (data === null && isFetching)) return { status: 'loading' };
   return { status: 'failed', retry, isRetrying: isFetching };
 }

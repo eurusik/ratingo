@@ -38,6 +38,7 @@ interface Snapshot {
 }
 
 const FOLLOW_MUTATION_KEY = [...MY_PEOPLE_KEY, 'follow'] as const;
+const FOLLOW_MUTATION_SCOPE = 'person-follow';
 const followedToastIds = new Map<number, string>();
 
 function closeFollowedToast(tmdbId: number): void {
@@ -45,7 +46,6 @@ function closeFollowedToast(tmdbId: number): void {
   if (toastId) toast.close(toastId);
   followedToastIds.delete(tmdbId);
 }
-const FOLLOW_MUTATION_SCOPE = 'person-follow';
 
 function undoKey(tmdbId: number): string {
   return `person-follow:${tmdbId}`;
