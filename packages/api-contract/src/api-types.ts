@@ -1736,7 +1736,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Follow settings of one followed person (auth: Bearer) */
+        get: operations["MePeopleController_followSettings"];
         /** Follow a person or change which roles notify (auth: Bearer) */
         put: operations["MePeopleController_follow"];
         post?: never;
@@ -6009,6 +6010,17 @@ export interface components {
         PersonProgressResponseDto: {
             groups: components["schemas"]["PersonGroupProgressDto"][];
             nextToWatch: components["schemas"]["NextToWatchDto"] | null;
+        };
+        PersonFollowDto: {
+            /** @example 6193 */
+            tmdbId: number;
+            /**
+             * Format: date-time
+             * @example 2026-12-01T10:00:00.000Z
+             */
+            followedAt: string;
+            /** @description Roles that notify; null means all roles */
+            notifyGroups: ("acting" | "directing" | "writing" | "creator")[] | null;
         };
         FollowPersonRequestDto: {
             /** @description Roles to be notified about. Null means all roles. Omitted keeps the roles of an existing follow and means all roles for a new one */
@@ -12888,6 +12900,66 @@ export interface operations {
                 };
             };
             /** @description Unknown person */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MePeopleController_followSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description TMDB person id */
+                tmdbId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["PersonFollowDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unknown person or not followed */
             404: {
                 headers: {
                     [name: string]: unknown;
