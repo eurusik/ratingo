@@ -8,10 +8,12 @@ export {
   personFollowKey,
 } from './model/followed-people-keys';
 export {
+  type FollowingState,
   useCanReadPeople,
   useFollowedPeopleCount,
   useFollowedPeopleTally,
   type FollowedPeopleTally,
+  useFollowingState,
   useIsFollowingPerson,
   usePersonFollow,
 } from './model/followed-people';

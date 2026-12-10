@@ -24,6 +24,7 @@ export function PersonGlow({ imageUrl }: { imageUrl?: string }) {
             fill
             unoptimized
             loading="eager"
+            fetchPriority="low"
             className="scale-125 object-cover"
           />
         </DownscaledBlur>

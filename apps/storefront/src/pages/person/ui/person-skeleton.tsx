@@ -1,17 +1,10 @@
 import { Skeleton } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 import { PosterTileSkeleton, posterGridClass } from '@/entities/media';
-import {
-  DETAILS_HERO_BLEED,
-  GlassTopBarSkeleton,
-  Rail,
-  RailItem,
-  TRACKING_CARD,
-} from '@/shared/ui';
+import { DETAILS_HERO_BLEED, GlassTopBarSkeleton, Rail, RailItem } from '@/shared/ui';
 import { FILMOGRAPHY_PAGE_SIZE } from '../model/filmography-paging';
 import {
   FILMOGRAPHY_BODY,
-  FILMOGRAPHY_CHIPS_AREA,
   FILMOGRAPHY_HEAD,
   FILMOGRAPHY_HEADER_AREA,
   FILMOGRAPHY_MENUS_AREA,
@@ -24,9 +17,8 @@ import {
   PERSON_HERO_ACTIONS_AREA,
   PERSON_HERO_BIO_AREA,
   PERSON_HERO_FRAME,
-  PERSON_HERO_GRID_WITH_WIDE_PROGRESS,
+  PERSON_HERO_GRID,
   PERSON_HERO_PHOTO_AREA,
-  PERSON_HERO_PROGRESS_AREA,
   PERSON_HERO_TITLE_AREA,
   PERSON_IDENTITY_TEXT,
 } from './person-hero-layout';
@@ -52,16 +44,12 @@ const RAIL_TILES = [
   { tile: 'ninth', visibility: 'hidden 2xl:block' },
 ] as const;
 
-const ROLE_CHIP_WIDTHS = ['w-32', 'w-28'] as const;
-
 const PHONE_GRID_TILES = 18;
 
 const GRID_TILES = Array.from({ length: FILMOGRAPHY_PAGE_SIZE }, (_, index) => ({
   tile: `tile-${index + 1}`,
   visibility: index < PHONE_GRID_TILES ? '' : 'hidden sm:block',
 }));
-
-const PROGRESS_CARD_HEIGHT = 'h-[133.5px]';
 
 function TextLine({
   lineClassName,
@@ -96,7 +84,7 @@ function SectionHeaderSkeleton({ hasPager = false }: { hasPager?: boolean }) {
 function HeroSkeleton() {
   return (
     <div data-person-block="hero" className={PERSON_HERO_FRAME}>
-      <div className={PERSON_HERO_GRID_WITH_WIDE_PROGRESS}>
+      <div className={PERSON_HERO_GRID}>
         <div className={PERSON_HERO_PHOTO_AREA}>
           <Skeleton className="aspect-2/3 w-full rounded-[14px] md:rounded-[20px]" />
         </div>
@@ -118,12 +106,6 @@ function HeroSkeleton() {
               barClassName="h-[0.8em] w-72 max-w-full"
             />
           </div>
-        </div>
-        <div
-          data-person-block="progress"
-          className={`${PERSON_HERO_PROGRESS_AREA} hidden lg:block`}
-        >
-          <div className={`${TRACKING_CARD} ${PROGRESS_CARD_HEIGHT}`} />
         </div>
         <div className={PERSON_HERO_BIO_AREA}>
           <div className={PERSON_BIO_BLOCK}>
@@ -167,11 +149,6 @@ function FilmographySkeleton() {
       <div className={FILMOGRAPHY_HEAD}>
         <div className={FILMOGRAPHY_HEADER_AREA}>
           <SectionHeaderSkeleton />
-        </div>
-        <div className={`${FILMOGRAPHY_CHIPS_AREA} flex gap-1 overflow-hidden`}>
-          {ROLE_CHIP_WIDTHS.map((width) => (
-            <Skeleton key={width} className={`h-11 shrink-0 rounded-full ${width}`} />
-          ))}
         </div>
         <div className={FILMOGRAPHY_MENUS_AREA}>
           <div className="ms-auto flex h-11 items-center px-2 md:ms-0">

@@ -2,22 +2,17 @@
 
 import { Meter, Skeleton } from '@heroui/react';
 import { ChevronRight } from 'lucide-react';
-import type { CreditGroup } from '@/shared/api';
 import { mediaRoute } from '@/shared/config';
 import { interpolate, interpolateNodes, useTranslation } from '@/shared/i18n';
 import { ForwardLink, TRACKING_CARD, TrackingCard } from '@/shared/ui';
-import {
-  summarizeProgress,
-  usePersonProgress,
-  type ProgressSummary,
-} from '../model/use-person-progress';
+import type { ProgressSummary } from '../model/use-person-progress';
 
 const HEADING_ROW = 'flex min-h-[25.5px] items-center gap-2.5';
 const NEXT_ROW =
   'flex min-h-11 items-center gap-2 border-t border-separator pt-2 text-[13px] text-muted md:min-h-10 md:text-sm';
 const METER_WIDTH = 'w-full max-w-45';
 
-function ProgressCardSkeleton() {
+export function ProgressCardSkeleton() {
   return (
     <div aria-hidden className={TRACKING_CARD}>
       <div className={HEADING_ROW}>
@@ -56,7 +51,7 @@ function NextTitle({ next }: { next: NonNullable<ProgressSummary['next']> }) {
   );
 }
 
-function ProgressSummaryCard({ summary }: { summary: ProgressSummary }) {
+export function ProgressCard({ summary }: { summary: ProgressSummary }) {
   const { dict, locale } = useTranslation();
   const labels = dict.personPage.progress;
   const group = dict.person.groups[summary.group].toLocaleLowerCase(locale);
@@ -89,17 +84,4 @@ function ProgressSummaryCard({ summary }: { summary: ProgressSummary }) {
       )}
     </TrackingCard>
   );
-}
-
-interface ProgressCardProps {
-  tmdbId: number;
-  mainGroup: CreditGroup | null;
-}
-
-export function ProgressCard({ tmdbId, mainGroup }: ProgressCardProps) {
-  const { data, isPending } = usePersonProgress(tmdbId);
-
-  if (isPending) return <ProgressCardSkeleton />;
-  const summary = data ? summarizeProgress(data, mainGroup) : undefined;
-  return summary ? <ProgressSummaryCard summary={summary} /> : null;
 }

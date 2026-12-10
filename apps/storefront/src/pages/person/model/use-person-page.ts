@@ -1,6 +1,7 @@
 'use client';
 
-import { useQuery, useQueryClient, type Query } from '@tanstack/react-query';
+import { useCallback, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { peopleApi, type PersonPage } from '@/shared/api';
 
 export const STUB_RETRY_MS = 11 * 1000;
@@ -24,12 +25,14 @@ function attemptsOf({ dataUpdateCount, errorUpdateCount }: FetchCounts): number 
   return dataUpdateCount + errorUpdateCount;
 }
 
-function keepsPolling({ state }: Query<PersonPage>): number | false {
-  return state.data?.isStub && attemptsOf(state) < STUB_RETRIES ? STUB_RETRY_MS : false;
+function stubStatusOf(person: PersonPage, attemptsThisRound: number): StubStatus {
+  if (!person.isStub) return 'complete';
+  return attemptsThisRound >= STUB_RETRIES ? 'failed' : 'loading';
 }
 
 export function usePersonPage(initial: PersonPage, loadedAt: number) {
   const queryClient = useQueryClient();
+  const [roundStart, setRoundStart] = useState(0);
   const query = useQuery({
     queryKey: personKey(initial.tmdbId),
     queryFn: () => peopleApi.getPerson(initial.tmdbId),
@@ -39,17 +42,23 @@ export function usePersonPage(initial: PersonPage, loadedAt: number) {
     staleTime: STUB_RETRY_MS,
     gcTime: STUB_RETRY_MS,
     retry: false,
-    refetchInterval: keepsPolling,
+    refetchInterval: ({ state }) =>
+      state.data?.isStub && attemptsOf(state) - roundStart < STUB_RETRIES ? STUB_RETRY_MS : false,
     refetchOnWindowFocus: false,
   });
 
   const person = initial.isStub ? query.data : initial;
   const attempts = attemptsOf(queryClient.getQueryState(personKey(initial.tmdbId)) ?? NO_FETCHES);
-  const stub: StubStatus = !person.isStub
-    ? 'complete'
-    : attempts >= STUB_RETRIES
-      ? 'failed'
-      : 'loading';
+  const { refetch } = query;
+  const retryStub = useCallback(() => {
+    setRoundStart(attempts);
+    void refetch();
+  }, [attempts, refetch]);
 
-  return { person, stub, loadedAt: initial.isStub ? query.dataUpdatedAt : loadedAt };
+  return {
+    person,
+    stub: stubStatusOf(person, attempts - roundStart),
+    retryStub,
+    loadedAt: initial.isStub ? query.dataUpdatedAt : loadedAt,
+  };
 }

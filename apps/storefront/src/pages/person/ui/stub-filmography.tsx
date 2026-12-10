@@ -1,6 +1,6 @@
 'use client';
 
-import { Spinner } from '@heroui/react';
+import { Button, Spinner } from '@heroui/react';
 import { PosterTileSkeleton, posterGridClass } from '@/entities/media';
 import { useTranslation } from '@/shared/i18n';
 import { SectionHeader } from '@/shared/ui';
@@ -30,17 +30,29 @@ function OneRowOfTiles() {
   );
 }
 
-export function StubFilmography({ status }: { status: Exclude<StubStatus, 'complete'> }) {
+interface StubFilmographyProps {
+  status: Exclude<StubStatus, 'complete'>;
+  onRetry: () => void;
+}
+
+export function StubFilmography({ status, onRetry }: StubFilmographyProps) {
   const { dict } = useTranslation();
   const isLoading = status === 'loading';
 
   return (
     <section aria-labelledby={SECTION_ID} aria-busy={isLoading} className="flex flex-col gap-2">
       <SectionHeader id={SECTION_ID} title={dict.personPage.filmography} />
-      <p role="status" className="flex items-center gap-2 px-4 text-[13px] text-muted md:px-0">
-        {isLoading ? <Spinner size="sm" aria-hidden /> : null}
-        {isLoading ? dict.personPage.stubLoading : dict.personPage.stubFailed}
-      </p>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 md:px-0">
+        <p role="status" className="flex items-center gap-2 text-[13px] text-muted">
+          {isLoading ? <Spinner size="sm" aria-hidden /> : null}
+          {isLoading ? dict.personPage.stubLoading : dict.personPage.stubFailed}
+        </p>
+        {isLoading ? null : (
+          <Button variant="secondary" size="sm" onPress={onRetry} className="phone-tap-target">
+            {dict.common.retry}
+          </Button>
+        )}
+      </div>
       {isLoading ? (
         <div className="px-4 pt-1 md:px-0">
           <OneRowOfTiles />

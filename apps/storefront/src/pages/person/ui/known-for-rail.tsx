@@ -26,7 +26,7 @@ export function KnownForRail({ credits }: { credits: readonly PersonCredit[] }) 
         title={title}
         trailing={<RailPager scrollerRef={scroller} />}
       />
-      <Rail label={title} itemSize="tile" scrollerRef={scroller}>
+      <Rail label={title} itemSize="tile" scrollerRef={scroller} memoryKey={SECTION_ID}>
         {tiles.map((tile) => (
           <RailItem key={tile.key}>
             <div className="w-24 md:w-full">

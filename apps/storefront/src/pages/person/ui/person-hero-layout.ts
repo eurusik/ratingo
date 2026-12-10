@@ -17,8 +17,6 @@ export const PERSON_HERO_GRID = `${HERO_GRID_FRAME} ${HERO_AREAS}`;
 
 export const PERSON_HERO_GRID_WITH_PROGRESS = `${HERO_GRID_FRAME} ${HERO_AREAS_WITH_PROGRESS} ${HERO_PROGRESS_COLUMN}`;
 
-export const PERSON_HERO_GRID_WITH_WIDE_PROGRESS = `${HERO_GRID_FRAME} ${HERO_AREAS} ${HERO_PROGRESS_COLUMN}`;
-
 export const PERSON_HERO_PROGRESS_AREA =
   'min-w-0 [grid-area:progress] md:max-w-80 lg:ms-2 lg:self-start';
 
