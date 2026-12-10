@@ -3,6 +3,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { errorMessage } from '@/common/utils/error.utils';
 import { PERSON_SYNC_OUTCOME } from '@/modules/people/domain/constants/person-sync-outcome';
 import { type Person } from '@/modules/people/domain/entities/person';
+import { type PersonBiography } from '@/modules/people/domain/entities/person-biography';
 import { rankKnownFor } from '@/modules/people/domain/policies/known-for.policy';
 import { diffPersonCredits } from '@/modules/people/domain/policies/person-credit-diff.policy';
 import { mergePersonCredits } from '@/modules/people/domain/policies/person-credit-merge.policy';
@@ -27,10 +28,15 @@ import {
   type PersonFetchMode,
 } from '@/modules/shared/contracts';
 
+import { type BiographySyncRequest, PersonBiographyService } from './person-biography.service';
 import { PersonWorkEventService } from './person-work-event.service';
 
 export type PersonSyncResult =
-  | { outcome: typeof PERSON_SYNC_OUTCOME.SYNCED; person: Person }
+  | {
+      outcome: typeof PERSON_SYNC_OUTCOME.SYNCED;
+      person: Person;
+      ukrainianBiographyDeferred: boolean;
+    }
   | { outcome: typeof PERSON_SYNC_OUTCOME.GONE; person: Person }
   | { outcome: typeof PERSON_SYNC_OUTCOME.UNKNOWN; person: null };
 
@@ -48,11 +54,13 @@ export class PersonSyncService {
     @Inject(CLOCK_PORT)
     private readonly clock: IClockPort,
     private readonly workEvents: PersonWorkEventService,
+    private readonly biographies: PersonBiographyService,
   ) {}
 
   async syncPerson(tmdbId: number, mode: PersonFetchMode): Promise<PersonSyncResult> {
+    const startedAt = this.clock.now();
     const fetched = await this.fetchPerson(tmdbId, mode);
-    return fetched === null ? this.markGone(tmdbId) : this.store(fetched, mode);
+    return fetched === null ? this.markGone(tmdbId) : this.store(fetched, { mode, startedAt });
   }
 
   private async fetchPerson(
@@ -101,9 +109,17 @@ export class PersonSyncService {
     return { outcome: PERSON_SYNC_OUTCOME.GONE, person: { ...person, tmdbGoneAt: goneAt } };
   }
 
-  private async store(fetched: NormalizedPerson, mode: PersonFetchMode): Promise<PersonSyncResult> {
+  private async store(
+    fetched: NormalizedPerson,
+    request: BiographySyncRequest,
+  ): Promise<PersonSyncResult> {
+    const { mode } = request;
+    const { biography, ukrainianBiographyDeferred } = await this.biographies.biographyOf(
+      fetched,
+      request,
+    );
     const syncedAt = this.clock.now();
-    const person = await this.people.saveDetails(personDetailsOf(fetched), syncedAt);
+    const person = await this.people.saveDetails(personDetailsOf(fetched, biography), syncedAt);
     const isBaseline = person.baselineAt === null;
     const freshCredits = rankKnownFor(
       mergePersonCredits(fetched.credits),
@@ -134,12 +150,13 @@ export class PersonSyncService {
     });
     return {
       outcome: PERSON_SYNC_OUTCOME.SYNCED,
+      ukrainianBiographyDeferred,
       person: { ...person, creditsSyncedAt: syncedAt, baselineAt: person.baselineAt ?? syncedAt },
     };
   }
 }
 
-function personDetailsOf(person: NormalizedPerson): PersonDetails {
+function personDetailsOf(person: NormalizedPerson, biography: PersonBiography): PersonDetails {
   return {
     tmdbId: person.tmdbId,
     imdbId: person.imdbId,
@@ -147,8 +164,7 @@ function personDetailsOf(person: NormalizedPerson): PersonDetails {
     alsoKnownAs: person.alsoKnownAs,
     profilePath: person.profilePath,
     knownForDepartment: person.knownForDepartment,
-    biography: person.biography,
-    biographyLanguage: person.biographyLanguage,
+    ...biography,
     birthday: person.birthday,
     deathday: person.deathday,
     placeOfBirth: person.placeOfBirth,

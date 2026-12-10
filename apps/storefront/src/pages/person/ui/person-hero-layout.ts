@@ -37,5 +37,11 @@ export const PERSON_FOLLOW_HINT = 'text-center text-[13px] text-muted md:text-st
 
 export const PERSON_BIO_BLOCK = 'flex flex-col gap-2 md:max-w-[62ch]';
 
+export const PERSON_BIO_SOURCE_LINE =
+  'flex min-h-7 flex-wrap items-center gap-1 text-[13px] text-muted';
+
+export const PERSON_BIO_SOURCE_LINK =
+  'whitespace-nowrap rounded-sm text-muted underline decoration-separator underline-offset-2 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus';
+
 export const PERSON_GLOW_FRAME =
   'pointer-events-none -top-(--page-top) bottom-auto -z-10 h-[29.375rem] [mask-image:linear-gradient(to_bottom,black_55%,transparent_96%)] md:h-[38.75rem]';

@@ -15,6 +15,7 @@ import { TmdbModule } from '../tmdb/tmdb.module';
 import { TitleCreditsStubListener } from './application/listeners/title-credits-stub.listener';
 import { TitleWorkEventsListener } from './application/listeners/title-work-events.listener';
 import { FollowedPeopleSyncService } from './application/services/followed-people-sync.service';
+import { PersonBiographyService } from './application/services/person-biography.service';
 import { PersonCreditsCleanupService } from './application/services/person-credits-cleanup.service';
 import { PersonEnrichmentService } from './application/services/person-enrichment.service';
 import { PersonEventFeedService } from './application/services/person-event-feed.service';
@@ -31,6 +32,7 @@ import { PERSON_METADATA_PORT } from './domain/ports/person-metadata.port';
 import { PERSON_SYNC_QUEUE_PORT } from './domain/ports/person-sync-queue.port';
 import { PERSON_WORK_NOTIFIER_PORT } from './domain/ports/person-work-notifier.port';
 import { TITLE_IMPORT_PORT } from './domain/ports/title-import.port';
+import { WIKI_BIOGRAPHY_PORT } from './domain/ports/wiki-biography.port';
 import { PERSON_CREDIT_REPOSITORY } from './domain/repositories/person-credit.repository.interface';
 import { PERSON_EVENT_FEED_REPOSITORY } from './domain/repositories/person-event-feed.repository.interface';
 import { PERSON_FOLLOW_REPOSITORY } from './domain/repositories/person-follow.repository.interface';
@@ -46,6 +48,7 @@ import {
 } from './infrastructure/adapters/bullmq-person-work-notifier.adapter';
 import { BullMqTitleImportAdapter } from './infrastructure/adapters/bullmq-title-import.adapter';
 import { TmdbPersonMetadataAdapter } from './infrastructure/adapters/tmdb-person-metadata.adapter';
+import { WikipediaBiographyAdapter } from './infrastructure/adapters/wikipedia/wikipedia-biography.adapter';
 import { PersonCreditsQuery } from './infrastructure/queries/person-credits.query';
 import { PersonGroupsQuery } from './infrastructure/queries/person-groups.query';
 import { PersonHighlightsQuery } from './infrastructure/queries/person-highlights.query';
@@ -88,6 +91,8 @@ import { PeopleController } from './presentation/controllers/people.controller';
     { provide: PERSON_CREDIT_REPOSITORY, useClass: DrizzlePersonCreditRepository },
     { provide: TITLE_CREDITS_REPOSITORY, useClass: DrizzleTitleCreditsRepository },
     { provide: PERSON_METADATA_PORT, useClass: TmdbPersonMetadataAdapter },
+    { provide: WIKI_BIOGRAPHY_PORT, useClass: WikipediaBiographyAdapter },
+    PersonBiographyService,
     BullMqPersonJobsAdapter,
     { provide: PERSON_SYNC_QUEUE_PORT, useExisting: BullMqPersonJobsAdapter },
     { provide: PERSON_JOB_QUEUE_PORT, useExisting: BullMqPersonJobsAdapter },

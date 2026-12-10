@@ -1,4 +1,5 @@
 import { MediaType } from '@/common/enums/media-type.enum';
+import { type IClockPort } from '@/modules/shared/clock';
 import {
   PERSON_CREDIT_TYPE,
   type NormalizedPerson,
@@ -6,10 +7,19 @@ import {
   type PersonFetchMode,
 } from '@/modules/shared/contracts';
 
+import { PersonBiographyService } from '../application/services/person-biography.service';
 import { type Person, type PersonStub } from '../domain/entities/person';
+import { type PersonBiography } from '../domain/entities/person-biography';
 import { type PersonCredit } from '../domain/entities/person-credit';
 import { type PersonCreditDiff } from '../domain/policies/person-credit-diff.policy';
 import { type IPersonMetadataPort } from '../domain/ports/person-metadata.port';
+import {
+  type IWikiBiographyPort,
+  WIKI_BIOGRAPHY_LOOKUP,
+  WIKI_NO_ARTICLE_REASON,
+  type WikiBiographyLookup,
+  type WikiLookupRequest,
+} from '../domain/ports/wiki-biography.port';
 import {
   type CreditDiffApplication,
   type IPersonCreditRepository,
@@ -42,6 +52,8 @@ export function storedPersonOf(
     knownForDepartment: null,
     biography: null,
     biographyLanguage: null,
+    biographySource: null,
+    biographySourceUrl: null,
     birthday: null,
     deathday: null,
     placeOfBirth: null,
@@ -56,6 +68,15 @@ export function storedPersonOf(
     syncFailCount: 0,
     syncRetryAt: null,
     ...overrides,
+  };
+}
+
+function biographyOf(person: Person): PersonBiography {
+  return {
+    biography: person.biography,
+    biographyLanguage: person.biographyLanguage,
+    biographySource: person.biographySource,
+    biographySourceUrl: person.biographySourceUrl,
   };
 }
 
@@ -82,7 +103,7 @@ export class InMemoryPersonRepository implements IPersonRepository {
     const saved: StoredPerson = {
       ...stored,
       ...details,
-      biography: details.biography ?? stored.biography,
+      ...(details.biography === null ? biographyOf(stored) : {}),
       detailsSyncedAt: syncedAt,
       tmdbGoneAt: null,
       syncFailCount: 0,
@@ -250,6 +271,33 @@ export function tmdbCreditOf(
     isAdult: false,
     ...overrides,
   };
+}
+
+export class FakeWikiBiography implements IWikiBiographyPort {
+  readonly calls: ({ wikidataId: string } & WikiLookupRequest)[] = [];
+
+  private readonly answers = new Map<string, WikiBiographyLookup | Error>();
+
+  answer(wikidataId: string, answer: WikiBiographyLookup | Error): void {
+    this.answers.set(wikidataId, answer);
+  }
+
+  findUkrainianIntro(wikidataId: string, request: WikiLookupRequest): Promise<WikiBiographyLookup> {
+    this.calls.push({ wikidataId, ...request });
+    const answer = this.answers.get(wikidataId) ?? {
+      status: WIKI_BIOGRAPHY_LOOKUP.NO_ARTICLE,
+      reason: WIKI_NO_ARTICLE_REASON.NO_SITELINK,
+    };
+    return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
+  }
+}
+
+export function personBiographiesOf(
+  people: IPersonRepository,
+  clock: IClockPort,
+  wikipedia: IWikiBiographyPort = new FakeWikiBiography(),
+): PersonBiographyService {
+  return new PersonBiographyService(wikipedia, people, clock);
 }
 
 export function tmdbPersonOf(

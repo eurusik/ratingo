@@ -27,6 +27,9 @@ const keepStoredWhenMissing = (column: string) =>
 const keepStoredWhenEmpty = (column: string, emptyValue: string) =>
   sql.raw(`COALESCE(NULLIF(excluded.${column}, ${emptyValue}), people.${column})`);
 
+const followBiography = (column: string) =>
+  sql.raw(`CASE WHEN excluded.biography IS NULL THEN people.${column} ELSE excluded.${column} END`);
+
 @Injectable()
 export class DrizzlePersonRepository implements IPersonRepository {
   private readonly logger = new Logger(DrizzlePersonRepository.name);
@@ -99,9 +102,9 @@ export class DrizzlePersonRepository implements IPersonRepository {
               profilePath: keepStoredWhenMissing('profile_path'),
               knownForDepartment: keepStoredWhenMissing('known_for_department'),
               biography: keepStoredWhenMissing('biography'),
-              biographyLanguage: sql.raw(
-                'CASE WHEN excluded.biography IS NULL THEN people.biography_language ELSE excluded.biography_language END',
-              ),
+              biographyLanguage: followBiography('biography_language'),
+              biographySource: followBiography('biography_source'),
+              biographySourceUrl: followBiography('biography_source_url'),
               birthday: keepStoredWhenMissing('birthday'),
               deathday: keepStoredWhenMissing('deathday'),
               placeOfBirth: keepStoredWhenMissing('place_of_birth'),

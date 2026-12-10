@@ -5,6 +5,7 @@ import {
   type PersonCreditsResult,
   type PersonPage,
 } from '@/modules/people/application/services/person-page.service';
+import { BIOGRAPHY_SOURCE } from '@/modules/people/domain/constants/biography.constants';
 import { type PageRequest } from '@/modules/people/domain/entities/followed-person';
 import { isPersonStub, type Person } from '@/modules/people/domain/entities/person';
 import { type PersonCreditView } from '@/modules/people/domain/types/person-read.types';
@@ -50,13 +51,35 @@ export function toPersonProfileDto(person: Person): PersonProfileDto {
     slug: generatePersonSlug(person.name),
     name: person.name,
     profile: ImageMapper.toProfile(person.profilePath),
-    biography: person.biography,
-    biographyLanguage: person.biography === null ? null : person.biographyLanguage,
+    ...biographyOf(person),
     birthday: person.birthday,
     deathday: person.deathday,
     placeOfBirth: person.placeOfBirth,
     knownForDepartment: person.knownForDepartment,
     isStub: isPersonStub(person),
+  };
+}
+
+function biographyOf(
+  person: Person,
+): Pick<
+  PersonProfileDto,
+  'biography' | 'biographyLanguage' | 'biographySource' | 'biographySourceUrl'
+> {
+  if (person.biography === null) {
+    return {
+      biography: null,
+      biographyLanguage: null,
+      biographySource: null,
+      biographySourceUrl: null,
+    };
+  }
+  return {
+    biography: person.biography,
+    biographyLanguage: person.biographyLanguage,
+    biographySource: person.biographySource,
+    biographySourceUrl:
+      person.biographySource === BIOGRAPHY_SOURCE.WIKIPEDIA ? person.biographySourceUrl : null,
   };
 }
 

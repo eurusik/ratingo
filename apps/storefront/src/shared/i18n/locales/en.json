@@ -1375,6 +1375,10 @@
       "many": "{count} years old"
     },
     "notUkrainian": "No Ukrainian bio yet, showing the English one",
+    "bioSource": "Text:",
+    "wikipedia": "Wikipedia",
+    "bioLicense": "CC BY-SA 4.0",
+    "bioLicenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
     "comingUp": "Coming up",
     "comingUpDate": "Out {date}",
     "knownFor": "Best known for",

@@ -195,6 +195,14 @@
     {
       "host": "api.mdblist.com",
       "description": "Rotten Tomatoes ratings; small daily quota."
+    },
+    {
+      "host": "www.wikidata.org",
+      "description": "Finds the Ukrainian Wikipedia article of a person from the TMDB Wikidata id."
+    },
+    {
+      "host": "uk.wikipedia.org",
+      "description": "Ukrainian person bios (article intro) when TMDB has none; shown with attribution."
     }
   ]
 }

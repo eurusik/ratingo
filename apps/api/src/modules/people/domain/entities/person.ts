@@ -1,4 +1,6 @@
-export interface Person {
+import { type PersonBiography } from './person-biography';
+
+export interface Person extends PersonBiography {
   id: string;
   tmdbId: number;
   imdbId: string | null;
@@ -6,8 +8,6 @@ export interface Person {
   alsoKnownAs: string[];
   profilePath: string | null;
   knownForDepartment: string | null;
-  biography: string | null;
-  biographyLanguage: string | null;
   birthday: string | null;
   deathday: string | null;
   placeOfBirth: string | null;
