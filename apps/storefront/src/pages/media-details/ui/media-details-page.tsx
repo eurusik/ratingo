@@ -5,6 +5,7 @@ import { loadMovieBySlug, loadShowBySlug } from '@/shared/api';
 import { DESKTOP_MEDIA_QUERY, PHONE_MEDIA_QUERY } from '@/shared/config';
 import type { Locale } from '@/shared/i18n';
 import { JsonLd } from '@/shared/lib';
+import { warnAboutUnlinkedPeople } from '../model/credits';
 import { movieJsonLd, showJsonLd, type JsonLdData } from '../model/details-seo';
 import {
   fromMovieDetails,
@@ -45,6 +46,7 @@ function DetailsDocument({
   trackingState?: TrackingState;
 }) {
   preloadBackdrop(view);
+  warnAboutUnlinkedPeople(view.credits);
 
   return (
     <>
