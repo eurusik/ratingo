@@ -11,7 +11,7 @@ const CAST_CARD = 'flex flex-col items-center gap-1.5 text-center md:gap-2';
 const CAST_LINK = `${CAST_CARD} rounded-2xl text-foreground no-underline [@media(hover:hover)]:hover:text-accent`;
 
 const CREW_LINK =
-  'text-inherit no-underline underline-offset-2 [@media(hover:hover)]:hover:underline';
+  'text-inherit underline decoration-foreground/30 underline-offset-4 transition-[text-decoration-color] motion-reduce:transition-none [@media(hover:hover)]:hover:decoration-foreground';
 
 function CrewNames({ people }: { people: CreditName[] }) {
   return people.map((person, index) => (

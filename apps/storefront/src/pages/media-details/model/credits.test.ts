@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import type { MovieDetails } from '@/shared/api';
-import { parseTmdbPersonId, toCredits } from './credits';
+import { parseTmdbPersonId, toCredits, warnAboutUnlinkedPeople } from './credits';
 
 type CreditsDto = NonNullable<MovieDetails['credits']>;
 
@@ -68,27 +68,12 @@ describe('toCredits', () => {
     expect(credits.cast[0]?.href).toBe('/people/1190668');
   });
 
-  it('leaves a person with an unknown id unlinked and logs the ids once', () => {
+  it('leaves a person with an unknown id unlinked without logging', () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
 
-    const credits = toCredits({
-      cast: [castMember({ personId: 'imdb:nm1' }), castMember({ personId: 'imdb:nm2', order: 1 })],
-      crew: [crewMember({ personId: 'imdb:nm1' })],
-    });
+    const credits = toCredits({ cast: [castMember({ personId: 'imdb:nm1' })], crew: [] });
 
     expect(credits.cast[0]?.href).toBeUndefined();
-    expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('not tmdb:<id>'), {
-      personIds: ['imdb:nm1', 'imdb:nm2'],
-    });
-    warn.mockRestore();
-  });
-
-  it('logs nothing when every person has a page', () => {
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
-
-    toCredits({ cast: [castMember({})], crew: [crewMember({})] });
-
     expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();
   });
@@ -126,5 +111,32 @@ describe('toCredits', () => {
     });
 
     expect(credits.directors.map((person) => person.id)).toEqual(['tmdb:137427', 'tmdb:5']);
+  });
+});
+
+describe('warnAboutUnlinkedPeople', () => {
+  it('logs every id it could not link in one line', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const credits = toCredits({
+      cast: [castMember({ personId: 'imdb:nm1' }), castMember({ personId: 'imdb:nm2', order: 1 })],
+      crew: [crewMember({ personId: 'imdb:nm1' })],
+    });
+
+    warnAboutUnlinkedPeople(credits);
+
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('not tmdb:<id>'), {
+      personIds: ['imdb:nm1', 'imdb:nm2'],
+    });
+    warn.mockRestore();
+  });
+
+  it('logs nothing when every person has a page', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    warnAboutUnlinkedPeople(toCredits({ cast: [castMember({})], crew: [crewMember({})] }));
+
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 });
