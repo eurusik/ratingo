@@ -6,16 +6,34 @@ import { ReleaseTileSkeleton } from '@/entities/media';
 import { useFollowedPeopleCount } from '@/entities/person';
 import { useTranslation } from '@/shared/i18n';
 import { PHONE_CARD_LIST, Rail, RailItem } from '@/shared/ui';
+import { useFollowedUpcoming } from '../model/people-queries';
 
-const UPCOMING_TILES = 8;
 const DEFAULT_PEOPLE_ROWS = 5;
 const MAX_PEOPLE_ROWS = 10;
 const ROWS_WITH_NEXT = 2;
 
-function SectionHeaderSkeleton({ width }: { width: string }) {
+const TILE_SLOTS = [
+  { id: 'phone-1', visibility: '' },
+  { id: 'phone-2', visibility: '' },
+  { id: 'phone-3', visibility: '' },
+  { id: 'phone-4', visibility: '' },
+  { id: 'md-5', visibility: 'max-md:hidden' },
+  { id: 'md-6', visibility: 'max-md:hidden' },
+  { id: 'lg-7', visibility: 'max-lg:hidden' },
+  { id: 'xl-8', visibility: 'max-xl:hidden' },
+  { id: '2xl-9', visibility: 'max-2xl:hidden' },
+] as const;
+
+interface SectionHeaderSkeletonProps {
+  width: string;
+  hasPhoneCount?: boolean;
+}
+
+function SectionHeaderSkeleton({ width, hasPhoneCount = false }: SectionHeaderSkeletonProps) {
   return (
     <div className="flex min-h-tap items-center px-4 text-xl md:px-0">
       <Skeleton className={cn('h-5 rounded-full', width)} />
+      {hasPhoneCount ? <Skeleton className="ms-2 h-3.5 w-4 rounded-full md:hidden" /> : null}
     </div>
   );
 }
@@ -49,21 +67,26 @@ function PersonRowSkeleton({ hasNext }: { hasNext: boolean }) {
   );
 }
 
-function useSkeletonRowCount(): number {
-  const count = useFollowedPeopleCount();
-  if (!count) return DEFAULT_PEOPLE_ROWS;
-  return Math.min(count, MAX_PEOPLE_ROWS);
+function useExpectedUpcomingTiles(): number {
+  const upcoming = useFollowedUpcoming();
+  const peopleCount = useFollowedPeopleCount();
+  if (upcoming?.data) return Math.min(upcoming.data.length, TILE_SLOTS.length);
+  if (upcoming?.isError || !peopleCount) return 0;
+  return TILE_SLOTS.length;
 }
 
 export function UpcomingRailSkeleton() {
   const { dict } = useTranslation();
+  const tiles = useExpectedUpcomingTiles();
+
+  if (tiles === 0) return null;
 
   return (
     <div aria-hidden className="-mx-4 flex flex-col gap-2 md:mx-0 md:[--page-gutter:0px]">
       <SectionHeaderSkeleton width="w-64" />
       <Rail label={dict.myPeople.upcoming} itemSize="tile" memoryKey="my-people-upcoming-skeleton">
-        {Array.from({ length: UPCOMING_TILES }, (_, index) => (
-          <RailItem key={index}>
+        {TILE_SLOTS.slice(0, tiles).map((slot) => (
+          <RailItem key={slot.id} className={slot.visibility}>
             <ReleaseTileSkeleton />
           </RailItem>
         ))}
@@ -72,18 +95,25 @@ export function UpcomingRailSkeleton() {
   );
 }
 
+function skeletonRowCount(peopleCount: number | undefined): number {
+  if (peopleCount === undefined) return DEFAULT_PEOPLE_ROWS;
+  return Math.min(peopleCount, MAX_PEOPLE_ROWS);
+}
+
 export function PeopleListSkeleton() {
-  const rows = useSkeletonRowCount();
+  const peopleCount = useFollowedPeopleCount();
+
+  if (peopleCount === 0) return null;
 
   return (
     <div aria-hidden className="flex flex-col gap-6 md:gap-7">
       <UpcomingRailSkeleton />
       <div className="flex flex-col gap-2">
         <div className="-mx-4 md:mx-0">
-          <SectionHeaderSkeleton width="w-28" />
+          <SectionHeaderSkeleton width="w-28" hasPhoneCount />
         </div>
         <ul className={PHONE_CARD_LIST}>
-          {Array.from({ length: rows }, (_, index) => (
+          {Array.from({ length: skeletonRowCount(peopleCount) }, (_, index) => (
             <li key={index}>
               <PersonRowSkeleton hasNext={index < ROWS_WITH_NEXT} />
             </li>

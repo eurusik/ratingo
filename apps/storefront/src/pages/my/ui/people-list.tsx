@@ -2,7 +2,7 @@
 
 import { useRef } from 'react';
 import { ReleaseTile } from '@/entities/media';
-import { PersonAvatar } from '@/entities/person';
+import { PersonAvatar, useFollowedPeopleCount } from '@/entities/person';
 import { SaveButton } from '@/features/save-to-library';
 import type { FollowedUpcomingTitle } from '@/shared/api';
 import { BROWSE_ROUTE } from '@/shared/config';
@@ -131,11 +131,14 @@ function FollowingSection({ rows }: { rows: PersonRow[] }) {
 export function PeopleList() {
   const { dict, locale } = useTranslation();
   const people = useFollowedPeople();
+  const peopleCount = useFollowedPeopleCount();
+  const emptyList = <EmptyList {...dict.myPeople.empty} href={BROWSE_ROUTE} />;
 
-  if (!people || people.isPending) return <LibraryListSkeleton list="people" />;
+  if (!people || people.isPending)
+    return peopleCount === 0 ? emptyList : <LibraryListSkeleton list="people" />;
   if (people.isError)
     return <ListFailure onRetry={() => void people.refetch()} isRetrying={people.isFetching} />;
-  if (people.data.length === 0) return <EmptyList {...dict.myPeople.empty} href={BROWSE_ROUTE} />;
+  if (people.data.length === 0) return emptyList;
 
   const rows = people.data.map((person) => toPersonRow(person, dict, locale));
   return (

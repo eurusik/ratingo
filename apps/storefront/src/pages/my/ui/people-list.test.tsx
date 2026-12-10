@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { render, screen, within } from '@testing-library/react';
 import type { FollowedPerson, FollowedUpcomingTitle } from '@/shared/api';
+import { useFollowedPeopleCount } from '@/entities/person';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { useFollowedPeople, useFollowedUpcoming } from '../model/people-queries';
 import { PeopleList } from './people-list';
@@ -13,7 +14,7 @@ jest.mock('@/features/save-to-library', () => ({
 }));
 jest.mock('@/entities/person', () => ({
   ...jest.requireActual<object>('@/entities/person'),
-  useFollowedPeopleCount: () => 3,
+  useFollowedPeopleCount: jest.fn(() => 3),
 }));
 jest.mock('../model/people-queries', () => ({
   useFollowedPeople: jest.fn(),
@@ -198,5 +199,16 @@ describe('PeopleList', () => {
 
     expect(screen.queryByText('Скоро від тих, за ким стежиш')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Дені Вільнев/ })).toBeInTheDocument();
+  });
+
+  it('goes straight to the empty state when the viewer is known to follow nobody', () => {
+    jest.mocked(useFollowedPeopleCount).mockReturnValueOnce(0);
+    givenPeople({ isPending: true });
+    givenUpcoming(undefined, true);
+
+    render(<PeopleList />, { wrapper: Wrapper });
+
+    expect(screen.getByText('Поки ні за ким не стежиш')).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 });
