@@ -1845,6 +1845,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/titles/{mediaItemId}/known-people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** People of a title who are also in titles of the viewer library (auth: Bearer) */
+        get: operations["MeKnownPeopleController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stats/sync": {
         parameters: {
             query?: never;
@@ -6333,6 +6350,32 @@ export interface components {
         PersonEventFeedResponseDto: {
             data: components["schemas"]["PersonEventFeedItemDto"][];
             meta: components["schemas"]["OffsetPaginationMetaDto"];
+        };
+        KnownTitleDto: {
+            /** @enum {string} */
+            type: "movie" | "show";
+            /** @example dyuna */
+            slug: string;
+            /** @example Дюна */
+            title: string;
+            /**
+             * @description TMDB poster path
+             * @example /d5NXSklXo0qyIYkgV94XAgMIckC.jpg
+             */
+            posterPath: string;
+        };
+        KnownPersonDto: {
+            /** @example 1190668 */
+            tmdbId: number;
+            /** @description The person is in the cast of this title */
+            inCast: boolean;
+            /** @description The person is in the crew of this title */
+            inCrew: boolean;
+            /** @description One or two titles from the library, most recent first */
+            titles: components["schemas"]["KnownTitleDto"][];
+        };
+        KnownPeopleResponseDto: {
+            people: components["schemas"]["KnownPersonDto"][];
         };
         HeroShowProgressDto: {
             /** @example 5 */
@@ -13595,6 +13638,66 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MeKnownPeopleController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Media item id of the title */
+                mediaItemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["KnownPeopleResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Title not found, deleted or not ready */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Internal server error */
             500: {

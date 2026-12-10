@@ -57,6 +57,12 @@ export {
   type RowMenuItem,
 } from './media-row';
 export { LinkChip } from './link-chip/link-chip';
+export { FAN_HOST } from './mini-poster-fan/fan-host';
+export {
+  MiniPosterFan,
+  type MiniPoster,
+  type MiniPosterFanSize,
+} from './mini-poster-fan/mini-poster-fan';
 export { ListSearch, ListSearchSkeleton } from './list-search/list-search';
 export { ProviderMark } from './provider-mark/provider-mark';
 export { PageTransition } from './page-transition/page-transition';

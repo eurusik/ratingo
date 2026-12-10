@@ -2187,5 +2187,14 @@
   "release": {
     "theatrical": "в кіно",
     "digital": "на стрімінгу"
+  },
+  "knownPeople": {
+    "count": {
+      "one": "{count} знайоме обличчя",
+      "few": "{count} знайомі обличчя",
+      "many": "{count} знайомих облич"
+    },
+    "inLibrary": "Є в тайтлах твоєї бібліотеки: {titles}",
+    "quotedTitle": "«{title}»"
   }
 }

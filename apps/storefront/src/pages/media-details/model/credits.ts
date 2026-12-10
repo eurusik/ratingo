@@ -12,6 +12,7 @@ export interface CreditName {
 }
 
 export interface CastMember extends CreditName {
+  tmdbId?: number;
   character?: string;
   photoUrl?: string;
 }
@@ -70,6 +71,7 @@ export function toCredits(credits: CreditsDto | null | undefined): Credits {
     .slice(0, CAST_LIMIT)
     .map((member) => ({
       id: member.personId,
+      tmdbId: parseTmdbPersonId(member.personId) ?? undefined,
       name: member.name,
       href: personHref(member),
       character: member.character.trim() || undefined,

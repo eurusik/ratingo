@@ -17,6 +17,8 @@ export type FollowedPeopleUpcoming = components['schemas']['PaginatedUpcomingTit
 export type FollowedUpcomingTitle = components['schemas']['UpcomingTitleDto'];
 export type FollowPersonResult = components['schemas']['FollowPersonResponseDto'];
 export type PersonFollow = components['schemas']['PersonFollowDto'];
+export type KnownPeople = components['schemas']['KnownPeopleResponseDto'];
+export type KnownPerson = components['schemas']['KnownPersonDto'];
 type FollowPersonBody = components['schemas']['FollowPersonRequestDto'];
 type UnfollowPersonResult = components['schemas']['UnfollowPersonResponseDto'];
 type FollowedPersonIds = components['schemas']['FollowedPersonIdsResponseDto'];
@@ -58,6 +60,10 @@ export const peopleApi = {
       searchParams: definedParams(query),
       ...cacheOptions(cache),
     });
+  },
+
+  getKnownPeople(mediaItemId: string): Promise<KnownPeople> {
+    return apiGet<KnownPeople>(`me/titles/${mediaItemId}/known-people`);
   },
 
   getFollow(tmdbId: number): Promise<PersonFollow | null> {

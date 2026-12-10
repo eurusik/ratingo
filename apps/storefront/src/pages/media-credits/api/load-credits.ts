@@ -13,6 +13,7 @@ import type { TitleCredits } from '../model/credit-groups';
 import type { CreditsView } from '../model/credits-view';
 
 export interface CreditsSubject {
+  mediaItemId: string;
   title: string;
   slug: string;
   castCount: number;
@@ -57,6 +58,7 @@ export async function loadCreditsSubject(
   ]);
   if (!credits) notFound();
   return {
+    mediaItemId: details.id,
     title: details.title,
     slug: details.slug,
     castCount: credits.data.castCount,

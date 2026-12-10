@@ -15,6 +15,7 @@ import { TmdbModule } from '../tmdb/tmdb.module';
 import { TitleCreditsStubListener } from './application/listeners/title-credits-stub.listener';
 import { TitleWorkEventsListener } from './application/listeners/title-work-events.listener';
 import { FollowedPeopleSyncService } from './application/services/followed-people-sync.service';
+import { KnownPeopleService } from './application/services/known-people.service';
 import { PersonBiographyService } from './application/services/person-biography.service';
 import { PersonCreditsCleanupService } from './application/services/person-credits-cleanup.service';
 import { PersonEnrichmentService } from './application/services/person-enrichment.service';
@@ -33,6 +34,7 @@ import { PERSON_SYNC_QUEUE_PORT } from './domain/ports/person-sync-queue.port';
 import { PERSON_WORK_NOTIFIER_PORT } from './domain/ports/person-work-notifier.port';
 import { TITLE_IMPORT_PORT } from './domain/ports/title-import.port';
 import { WIKI_BIOGRAPHY_PORT } from './domain/ports/wiki-biography.port';
+import { KNOWN_PEOPLE_REPOSITORY } from './domain/repositories/known-people.repository.interface';
 import { PERSON_CREDIT_REPOSITORY } from './domain/repositories/person-credit.repository.interface';
 import { PERSON_EVENT_FEED_REPOSITORY } from './domain/repositories/person-event-feed.repository.interface';
 import { PERSON_FOLLOW_REPOSITORY } from './domain/repositories/person-follow.repository.interface';
@@ -49,10 +51,12 @@ import {
 import { BullMqTitleImportAdapter } from './infrastructure/adapters/bullmq-title-import.adapter';
 import { TmdbPersonMetadataAdapter } from './infrastructure/adapters/tmdb-person-metadata.adapter';
 import { WikipediaBiographyAdapter } from './infrastructure/adapters/wikipedia/wikipedia-biography.adapter';
+import { KnownPeopleQuery } from './infrastructure/queries/known-people.query';
 import { PersonCreditsQuery } from './infrastructure/queries/person-credits.query';
 import { PersonGroupsQuery } from './infrastructure/queries/person-groups.query';
 import { PersonHighlightsQuery } from './infrastructure/queries/person-highlights.query';
 import { PersonProfileQuery } from './infrastructure/queries/person-profile.query';
+import { DrizzleKnownPeopleRepository } from './infrastructure/repositories/drizzle-known-people.repository';
 import { DrizzlePersonCreditRepository } from './infrastructure/repositories/drizzle-person-credit.repository';
 import { DrizzlePersonEventFeedRepository } from './infrastructure/repositories/drizzle-person-event-feed.repository';
 import { DrizzlePersonFollowRepository } from './infrastructure/repositories/drizzle-person-follow.repository';
@@ -61,12 +65,18 @@ import { DrizzlePersonReadRepository } from './infrastructure/repositories/drizz
 import { DrizzlePersonWorkEventRepository } from './infrastructure/repositories/drizzle-person-work-event.repository';
 import { DrizzlePersonRepository } from './infrastructure/repositories/drizzle-person.repository';
 import { DrizzleTitleCreditsRepository } from './infrastructure/repositories/drizzle-title-credits.repository';
+import { MeKnownPeopleController } from './presentation/controllers/me-known-people.controller';
 import { MePeopleEventsController } from './presentation/controllers/me-people-events.controller';
 import { MePeopleController } from './presentation/controllers/me-people.controller';
 import { PeopleController } from './presentation/controllers/people.controller';
 
 @Module({
-  controllers: apiOnly(PeopleController, MePeopleController, MePeopleEventsController),
+  controllers: apiOnly(
+    PeopleController,
+    MePeopleController,
+    MePeopleEventsController,
+    MeKnownPeopleController,
+  ),
   imports: [
     DatabaseModule,
     TmdbModule,
@@ -121,6 +131,9 @@ import { PeopleController } from './presentation/controllers/people.controller';
     PersonProgressService,
     { provide: PERSON_FOLLOW_REPOSITORY, useClass: DrizzlePersonFollowRepository },
     { provide: PERSON_LIBRARY_REPOSITORY, useClass: DrizzlePersonLibraryRepository },
+    KnownPeopleQuery,
+    { provide: KNOWN_PEOPLE_REPOSITORY, useClass: DrizzleKnownPeopleRepository },
+    KnownPeopleService,
   ],
   exports: [
     PERSON_REPOSITORY,
