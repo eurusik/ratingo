@@ -9,7 +9,7 @@ import {
   useTranslation,
   type Dictionary,
 } from '@/shared/i18n';
-import { SegmentedFilter } from '@/shared/ui';
+import { SegmentedFilter, SettingSwitch } from '@/shared/ui';
 import {
   MAX_IMPORT_ITEMS,
   filterItems,
@@ -19,7 +19,6 @@ import {
 import type { ImportSource } from '@/pages/settings/model/import/import-sources';
 import type { PreviewFilter } from '@/pages/settings/model/import/import-wizard';
 import type { ImportWizard } from '@/pages/settings/model/import/use-import-wizard';
-import { SettingSwitch } from '../setting-switch';
 import { OverwriteDialog } from './overwrite-dialog';
 import { PreviewRows } from './preview-rows';
 import { useSkippedTemplate } from './source-copy';

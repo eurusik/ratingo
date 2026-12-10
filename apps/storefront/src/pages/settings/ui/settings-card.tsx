@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { cn } from '@ratingo/web-core/lib';
+import { SWITCH_LIST } from '@/shared/ui';
 
-export const CARD_LIST =
-  'rounded-[20px] bg-surface px-3.5 md:rounded-3xl md:px-6 [&>li+li]:border-t [&>li+li]:border-separator';
+export const CARD_LIST = cn(SWITCH_LIST, 'md:rounded-3xl md:px-6');
 
 export const LIST_ROW = 'flex min-h-13 w-full items-center gap-3.5';
 

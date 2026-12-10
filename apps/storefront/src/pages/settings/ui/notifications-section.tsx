@@ -3,14 +3,13 @@
 import { useState } from 'react';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { useRevealedRows } from '@/shared/lib';
-import { EmptyState, ListSearch, SectionError, ShowMore } from '@/shared/ui';
+import { EmptyState, ListSearch, SectionError, SettingSwitch, ShowMore } from '@/shared/ui';
 import { useAccountToggles } from '../model/account-toggles';
 import { useFollowedSummary, useFollowedTitles, useUnfollowTitle } from '../model/followed-queries';
 import { matchingFollowedTitles } from '../model/followed-titles';
 import { CARD_LIST, FOLLOWED_LIST, SettingsGroup } from './settings-card';
 import { FollowedRow } from './followed-row';
 import { FollowedSkeleton } from './followed-skeleton';
-import { SettingSwitch } from './setting-switch';
 
 function FollowedTitles() {
   const { dict } = useTranslation();
