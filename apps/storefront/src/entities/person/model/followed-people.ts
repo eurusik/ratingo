@@ -38,12 +38,13 @@ export function useFollowedPerson(tmdbId: number, isEnabled: boolean): FollowedP
       people.find((person) => person.tmdbId === tmdbId) ?? null,
     [tmdbId],
   );
-  const { data, isPending } = useQuery({
+  const { data, isPending, isFetching } = useQuery({
     queryKey: followedPeopleKey(user?.id ?? null),
     queryFn: fetchFollowedPeople,
     enabled: isAuthenticated && isEnabled,
     staleTime: FOLLOWS_STALE_MS,
     select: findPerson,
   });
-  return { follow: data ?? null, isLoading: isEnabled && isPending };
+  const follow = data ?? null;
+  return { follow, isLoading: isEnabled && (isPending || (!follow && isFetching)) };
 }
