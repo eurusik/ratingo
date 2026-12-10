@@ -10,10 +10,22 @@ import { useIsPeopleCacheOf } from './people-owner';
 
 const FOLLOWS_STALE_MS = 5 * 60 * 1000;
 
-function useCanReadPeople(): boolean {
+export function useCanReadPeople(): boolean {
   const { user, isAuthenticated } = useAuth();
   const isOwnCache = useIsPeopleCacheOf(user?.id ?? null);
   return isAuthenticated && isOwnCache;
+}
+
+function useFollowedIds<T>(select: (ids: readonly number[]) => T) {
+  const canRead = useCanReadPeople();
+  const { data } = useQuery({
+    queryKey: FOLLOWED_PERSON_IDS_KEY,
+    queryFn: peopleApi.getFollowedIds,
+    enabled: canRead,
+    staleTime: FOLLOWS_STALE_MS,
+    select,
+  });
+  return { canRead, data: canRead ? data : undefined };
 }
 
 function isFollowingAfter(change: ReturnType<typeof usePendingMembershipChange>): boolean | null {
@@ -21,17 +33,16 @@ function isFollowingAfter(change: ReturnType<typeof usePendingMembershipChange>)
 }
 
 export function useIsFollowingPerson(tmdbId: number): boolean {
-  const canRead = useCanReadPeople();
   const pendingChange = usePendingMembershipChange(tmdbId);
   const isFollowed = useCallback((ids: readonly number[]) => ids.includes(tmdbId), [tmdbId]);
-  const { data } = useQuery({
-    queryKey: FOLLOWED_PERSON_IDS_KEY,
-    queryFn: peopleApi.getFollowedIds,
-    enabled: canRead,
-    staleTime: FOLLOWS_STALE_MS,
-    select: isFollowed,
-  });
+  const { canRead, data } = useFollowedIds(isFollowed);
   return canRead && (isFollowingAfter(pendingChange) ?? data ?? false);
+}
+
+const countIds = (ids: readonly number[]) => ids.length;
+
+export function useFollowedPeopleCount(): number | undefined {
+  return useFollowedIds(countIds).data;
 }
 
 type PersonFollowState =

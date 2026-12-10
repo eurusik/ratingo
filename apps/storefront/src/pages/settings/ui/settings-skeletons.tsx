@@ -3,13 +3,13 @@
 import type { ReactNode } from 'react';
 import { Skeleton } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
-import { ListSearchSkeleton, SWITCH_ROW } from '@/shared/ui';
+import { CARD_LIST, ListSearchSkeleton, SWITCH_ROW } from '@/shared/ui';
 import { PRIVACY_TOGGLE_COUNT } from '../model/privacy-toggles';
 import type { SettingsPage } from '../model/settings-sections';
 import { FollowedRowsSkeleton } from './followed-skeleton';
 import { ImportSkeletonRows } from './import/import-skeleton';
 import { LoadingStatus } from './loading-status';
-import { ACCOUNT_CARD, CARD_LIST, LIST_ROW, ROW_ICON } from './settings-card';
+import { ACCOUNT_CARD, LIST_ROW, ROW_ICON } from './settings-card';
 import { SectionHeader } from './settings-headers';
 import { SettingsShell, useShellHeader } from './settings-shell';
 

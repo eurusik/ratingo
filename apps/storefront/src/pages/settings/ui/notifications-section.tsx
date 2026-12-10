@@ -3,11 +3,19 @@
 import { useState } from 'react';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { useRevealedRows } from '@/shared/lib';
-import { EmptyState, ListSearch, SectionError, SettingSwitch, ShowMore } from '@/shared/ui';
+import {
+  CARD_LIST,
+  EmptyState,
+  ListSearch,
+  PHONE_CARD_LIST,
+  SectionError,
+  SettingSwitch,
+  ShowMore,
+} from '@/shared/ui';
 import { useAccountToggles } from '../model/account-toggles';
 import { useFollowedSummary, useFollowedTitles, useUnfollowTitle } from '../model/followed-queries';
 import { matchingFollowedTitles } from '../model/followed-titles';
-import { CARD_LIST, FOLLOWED_LIST, SettingsGroup } from './settings-card';
+import { SettingsGroup } from './settings-card';
 import { FollowedRow } from './followed-row';
 import { FollowedSkeleton } from './followed-skeleton';
 
@@ -48,7 +56,7 @@ function FollowedTitles() {
           {interpolate(copy.noMatch, { query: query.trim() })}
         </p>
       ) : (
-        <ul className={FOLLOWED_LIST}>
+        <ul className={PHONE_CARD_LIST}>
           {reveal.shown.map((title) => (
             <li key={title.mediaItemId}>
               <FollowedRow

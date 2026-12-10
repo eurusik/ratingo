@@ -7,13 +7,14 @@ import { useAuth } from '@ratingo/web-core/auth';
 import { cn } from '@ratingo/web-core/lib';
 import { initialOf } from '@/shared/lib';
 import { interpolate, useTranslation } from '@/shared/i18n';
+import { CARD_LIST } from '@/shared/ui';
 import { useAccount, visibilityOf } from '../model/account';
 import { runningProgress } from '../model/import/import-batches';
 import { useImportBatches } from '../model/import/import-queries';
 import { useFollowedSummary } from '../model/followed-queries';
 import { useSignInSummary } from '../model/method-names';
 import { SECTION_ROUTES, type SettingsSection } from '../model/settings-sections';
-import { ACCOUNT_CARD, CARD_LIST, LIST_ROW, ROW_ICON, SettingsGroup } from './settings-card';
+import { ACCOUNT_CARD, LIST_ROW, ROW_ICON, SettingsGroup } from './settings-card';
 
 const ROW_LINK = cn(
   LIST_ROW,

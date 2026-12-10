@@ -10,6 +10,7 @@ export {
   scrollToTop,
   useIsLongPage,
 } from './back-to-top';
+export { CARD_LIST, PHONE_CARD_LIST } from './card-list/card-list';
 export { ClampedText } from './clamped-text/clamped-text';
 export { Container } from './container/container';
 export {

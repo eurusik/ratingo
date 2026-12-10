@@ -154,6 +154,7 @@
   "my": {
     "lists": {
       "watching": "Watching",
+      "people": "People",
       "plan": "Want to watch",
       "history": "Watched",
       "paused": "Paused",
@@ -164,7 +165,7 @@
     "loadMore": "Show more",
     "signIn": {
       "title": "Sign in to see your library",
-      "text": "Shows you're watching, titles for later and everything you've watched will live here.",
+      "text": "Shows you're watching, titles for later, everything you've watched and the people you follow will live here.",
       "action": "Sign in"
     },
     "watching": {
@@ -320,6 +321,21 @@
       "noMatchesAnywhereText": "Try another title."
     }
   },
+  "myPeople": {
+    "upcoming": "Coming soon from people you follow",
+    "following": "Following",
+    "seen": "{seen} of {total} watched",
+    "seenInGroup": "{group} · {seen} of {total} watched",
+    "seenLabel": "Watched",
+    "next": "Coming: “{title}”, {date}",
+    "nextUndated": "Coming: “{title}”",
+    "releaseDate": "Out {date}",
+    "empty": {
+      "title": "You don’t follow anyone yet",
+      "text": "Open a movie or show and pick someone from the cast or crew. Press Follow on their page, and their new projects will show up here.",
+      "action": "Go to Browse"
+    }
+  },
   "rating": {
     "label": "Rating {score}: {verdict}",
     "verdict": {
@@ -430,7 +446,11 @@
       "airDate": "Out {date}",
       "premiereDate": "Premieres {date}",
       "person_new_work": "New project: {name}",
-      "person_new_work_more": "New project: {name} and {count} more",
+      "person_new_work_acting": "New role: {name}",
+      "person_new_work_directing": "Directing: {name}",
+      "person_new_work_writing": "Writing: {name}",
+      "person_new_work_creator": "New series: {name}",
+      "person_new_work_more": "{status} · and {count} more",
       "person_new_work_unknown": "New project from someone you follow"
     },
     "footnote": "New episodes of what you watch live in My. You can turn on notifications for them in settings.",
@@ -1699,7 +1719,7 @@
           "tooLarge": "The file is larger than 5 MB — export ratings and the list as separate files",
           "notCsv": "This isn’t a CSV file — pick the .csv export",
           "empty": "The file has no titles with an IMDb or TMDB id — check it’s a ratings or list export",
-          "notTitles": "These are favourite people. Ratingo doesn’t follow actors yet, so this file is skipped"
+          "notTitles": "These are favourite people, and import brings over only movies and shows, so this file is skipped. You can follow people on their pages"
         },
         "readFailed": "Couldn’t read the file. Try again.",
         "footer": "Ratings go to Watched, the list goes to Want to watch",

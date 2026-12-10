@@ -7,10 +7,12 @@ const MOVIE = {
   stats: { ratingoScore: 83, communityAverageRating: 86.3, communityRatingCount: 3 },
   credits: {
     cast: [
-      { personId: 'b', name: 'Том Голланд', character: '', order: 1 },
-      { personId: 'a', name: 'Метт Деймон', character: '', order: 0 },
+      { personId: 'tmdb:2', name: 'Том Голланд', character: '', order: 1 },
+      { personId: 'tmdb:1', name: 'Метт Деймон', character: '', order: 0 },
     ],
-    crew: [{ personId: 'n', name: 'Крістофер Нолан', job: 'Director', department: 'Directing' }],
+    crew: [
+      { personId: 'tmdb:3', name: 'Крістофер Нолан', job: 'Director', department: 'Directing' },
+    ],
   },
 } as unknown as MovieDetails;
 

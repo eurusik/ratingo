@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { useAuth } from '@ratingo/web-core/auth';
 import { peopleApi, type PersonFollow } from '@/shared/api';
 import { FOLLOW_MUTATION_KEY } from './follow-changes';
-import { useIsFollowingPerson, usePersonFollow } from './followed-people';
+import { useFollowedPeopleCount, useIsFollowingPerson, usePersonFollow } from './followed-people';
 
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('@/shared/api', () => ({
@@ -51,6 +51,44 @@ describe('useIsFollowingPerson', () => {
 
     expect(result.current).toBe(false);
     expect(peopleApi.getFollowedIds).not.toHaveBeenCalled();
+  });
+});
+
+describe('useFollowedPeopleCount', () => {
+  it('counts the followed people from the shared ids', async () => {
+    signIn(true);
+    jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([137427, 1190668]);
+    const wrapper = wrapperFor(new QueryClient());
+
+    const { result } = renderHook(() => useFollowedPeopleCount(), { wrapper });
+
+    await waitFor(() => expect(result.current).toBe(2));
+  });
+
+  it('has no count for a guest', () => {
+    signIn(false);
+    const wrapper = wrapperFor(new QueryClient());
+
+    const { result } = renderHook(() => useFollowedPeopleCount(), { wrapper });
+
+    expect(result.current).toBeUndefined();
+    expect(peopleApi.getFollowedIds).not.toHaveBeenCalled();
+  });
+});
+
+describe('useFollowedPeopleCount after a failed read', () => {
+  it('keeps the count unknown instead of guessing zero', async () => {
+    signIn(true);
+    jest.mocked(peopleApi.getFollowedIds).mockRejectedValue(new Error('down'));
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = wrapperFor(queryClient);
+
+    const { result } = renderHook(() => useFollowedPeopleCount(), { wrapper });
+
+    await waitFor(() =>
+      expect(queryClient.getQueryState(['my-people', 'ids'])?.status).toBe('error'),
+    );
+    expect(result.current).toBeUndefined();
   });
 });
 

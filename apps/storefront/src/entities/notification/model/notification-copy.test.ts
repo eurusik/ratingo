@@ -122,34 +122,60 @@ describe('notification status', () => {
   });
 
   describe('new work by followed people', () => {
-    const person = (name: string) => ({
+    type Role = NonNullable<NotificationItem['people']>[number]['groups'][number];
+
+    const person = (name: string, groups: Role[] = ['acting']) => ({
       tmdbId: 1,
       name,
       slug: 'x',
       profile: null,
-      groups: ['acting' as const],
+      groups,
     });
 
-    it('names the followed person', () => {
-      expect(
-        status({ trigger: 'person_new_work', people: [person('Крістофер Нолан')], peopleCount: 1 }),
-      ).toBe('Новий проєкт: Крістофер Нолан');
+    const newWork = (people: ReturnType<typeof person>[], peopleCount = people.length) =>
+      status({ trigger: 'person_new_work', people, peopleCount });
+
+    it.each([
+      [['acting'], 'Нова роль: Тімоті Шаламе'],
+      [['directing'], 'Режисура: Тімоті Шаламе'],
+      [['writing'], 'Сценарій: Тімоті Шаламе'],
+      [['creator'], 'Новий серіал: Тімоті Шаламе'],
+    ] as const)('names the role %p of the followed person', (groups, expected) => {
+      expect(newWork([person('Тімоті Шаламе', [...groups])])).toBe(expected);
+    });
+
+    it('names the main role when the person has several on the title', () => {
+      expect(newWork([person('Дені Вільнев', ['acting', 'directing', 'writing'])])).toBe(
+        'Режисура: Дені Вільнев',
+      );
+      expect(newWork([person('Вінс Ґілліґан', ['directing', 'creator'])])).toBe(
+        'Новий серіал: Вінс Ґілліґан',
+      );
+    });
+
+    it('says only that there is a new project when the role is not known', () => {
+      expect(newWork([person('Крістофер Нолан', [])])).toBe('Новий проєкт: Крістофер Нолан');
     });
 
     it('counts the other followed people in the title', () => {
-      expect(
-        status({
-          trigger: 'person_new_work',
-          people: [person('Кілліан Мерфі'), person('Емілі Блант')],
-          peopleCount: 3,
-        }),
-      ).toBe('Новий проєкт: Кілліан Мерфі і ще 2');
+      expect(newWork([person('Дені Вільнев', ['directing']), person('Тімоті Шаламе')], 2)).toBe(
+        'Режисура: Дені Вільнев · і ще 1',
+      );
     });
 
     it('falls back when the user no longer follows anyone in the title', () => {
-      expect(status({ trigger: 'person_new_work', people: [], peopleCount: 0 })).toBe(
-        'Новий проєкт людини, за якою ви стежите',
-      );
+      expect(newWork([], 0)).toBe('Новий проєкт людини, за якою ти стежиш');
+    });
+
+    it('writes the same roles in English', () => {
+      const en = getDictionary('en');
+      const item = notification({
+        trigger: 'person_new_work',
+        people: [person('Denis Villeneuve', ['directing']), person('Timothée Chalamet')],
+        peopleCount: 3,
+      });
+
+      expect(notificationStatus(item, en, 'en')).toBe('Directing: Denis Villeneuve · and 2 more');
     });
   });
 });
