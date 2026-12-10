@@ -1,8 +1,9 @@
 'use client';
 
-import { Avatar, AvatarGroup } from '@heroui/react';
+import { AvatarGroup } from '@heroui/react';
 import { interpolate, useTranslation } from '@/shared/i18n';
-import { formatCompactCount, formatScore, initialOf } from '@/shared/lib';
+import { formatCompactCount, formatScore } from '@/shared/lib';
+import { ImageAvatar } from '@/shared/ui';
 import type { Community } from '../model/details-view';
 
 export function CommunityLine({ community }: { community: Community }) {
@@ -30,12 +31,12 @@ export function CommunityLine({ community }: { community: Community }) {
       {raters.length > 0 ? (
         <AvatarGroup size="sm" aria-hidden className="shrink-0">
           {raters.map((rater) => (
-            <Avatar key={rater.userId}>
-              {rater.avatarUrl ? (
-                <Avatar.Image src={rater.avatarUrl} alt="" className="object-cover" />
-              ) : null}
-              <Avatar.Fallback>{initialOf(rater.username)}</Avatar.Fallback>
-            </Avatar>
+            <ImageAvatar
+              key={rater.userId}
+              name={rater.username}
+              src={rater.avatarUrl}
+              pixels={32}
+            />
           ))}
         </AvatarGroup>
       ) : null}
