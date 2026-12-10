@@ -83,9 +83,14 @@ describe('toPersonCreditView', () => {
     expect(view.media?.externalRatings).toEqual({ imdb: 8.8, rottenTomatoes: 79 });
   });
 
-  it('never exposes an IMDb rating of 0', () => {
+  it.each([0, -1])('never exposes an IMDb rating or a Rotten Tomatoes score of %i', (value) => {
     const view = toPersonCreditView(
-      row({ mediaItemId: 'media-1', mediaSlug: 'x', ratingImdb: 0, ratingRottenTomatoes: null }),
+      row({
+        mediaItemId: 'media-1',
+        mediaSlug: 'x',
+        ratingImdb: value,
+        ratingRottenTomatoes: value,
+      }),
       TODAY,
     );
 

@@ -21187,13 +21187,13 @@
             "type": "number",
             "example": 8.8,
             "nullable": true,
-            "description": "IMDb rating (0-10); null when unknown"
+            "description": "IMDb rating (0-10); null when unknown, never 0"
           },
           "rottenTomatoes": {
             "type": "number",
             "example": 79,
             "nullable": true,
-            "description": "Rotten Tomatoes critics score (Tomatometer, 0-100); null when unknown"
+            "description": "Rotten Tomatoes critics score (Tomatometer, 0-100); null when unknown, never 0"
           }
         },
         "required": [

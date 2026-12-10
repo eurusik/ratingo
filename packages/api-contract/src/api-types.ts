@@ -5772,12 +5772,12 @@ export interface components {
         };
         PersonExternalRatingsDto: {
             /**
-             * @description IMDb rating (0-10); null when unknown
+             * @description IMDb rating (0-10); null when unknown, never 0
              * @example 8.8
              */
             imdb: number | null;
             /**
-             * @description Rotten Tomatoes critics score (Tomatometer, 0-100); null when unknown
+             * @description Rotten Tomatoes critics score (Tomatometer, 0-100); null when unknown, never 0
              * @example 79
              */
             rottenTomatoes: number | null;

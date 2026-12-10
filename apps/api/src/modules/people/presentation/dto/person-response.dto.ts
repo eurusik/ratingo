@@ -23,7 +23,7 @@ export class PersonExternalRatingsDto {
     type: Number,
     example: 8.8,
     nullable: true,
-    description: 'IMDb rating (0-10); null when unknown',
+    description: 'IMDb rating (0-10); null when unknown, never 0',
   })
   imdb: number | null;
 
@@ -31,7 +31,7 @@ export class PersonExternalRatingsDto {
     type: Number,
     example: 79,
     nullable: true,
-    description: 'Rotten Tomatoes critics score (Tomatometer, 0-100); null when unknown',
+    description: 'Rotten Tomatoes critics score (Tomatometer, 0-100); null when unknown, never 0',
   })
   rottenTomatoes: number | null;
 }

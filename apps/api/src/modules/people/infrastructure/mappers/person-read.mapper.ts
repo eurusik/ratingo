@@ -89,9 +89,13 @@ function toExternalRatings(
   row: Pick<PersonCreditViewRow, 'ratingImdb' | 'ratingRottenTomatoes'>,
 ): PersonExternalRatings {
   return {
-    imdb: row.ratingImdb !== null && row.ratingImdb > 0 ? row.ratingImdb : null,
-    rottenTomatoes: row.ratingRottenTomatoes,
+    imdb: positiveOrNull(row.ratingImdb),
+    rottenTomatoes: positiveOrNull(row.ratingRottenTomatoes),
   };
+}
+
+function positiveOrNull(value: number | null): number | null {
+  return value !== null && value > 0 ? value : null;
 }
 
 function toPersonCredit(row: PersonCreditViewRow): PersonCredit {
