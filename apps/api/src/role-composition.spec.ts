@@ -98,9 +98,14 @@ const WORKER_PROVIDERS = [
   'MonitoringWorker',
   'MonitoringSchedulerService',
   'KeyHealthGaugesObserver',
+  'PersonStubBackfillStarter',
 ];
 
-const EVERY_ROLE_PROVIDERS = ['RuntimeMetricsService'];
+const EVERY_ROLE_PROVIDERS = [
+  'RuntimeMetricsService',
+  'TitleCreditsStubListener',
+  'TitleWorkEventsListener',
+];
 
 const GATED_CONTROLLERS = [
   'IngestionController',

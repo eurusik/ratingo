@@ -2,6 +2,7 @@ import { TmdbMapper } from './tmdb.mapper';
 import { MediaType } from '@/common/enums/media-type.enum';
 import { VideoLanguageEnum } from '@/common/enums/video.enum';
 import { DEFAULT_REGION } from '@/common/constants';
+import type { TmdbShowResponse } from '../types/tmdb-api.types';
 
 describe('TmdbMapper', () => {
   const mockMovie = {
@@ -534,8 +535,7 @@ describe('TmdbMapper', () => {
         order: 0,
       });
 
-      // Only Directors are included
-      expect(result?.credits.crew).toHaveLength(1);
+      expect(result?.credits.crew).toHaveLength(2);
       expect(result?.credits.crew[0]).toEqual({
         tmdbId: 3,
         name: 'David Fincher',
@@ -543,6 +543,202 @@ describe('TmdbMapper', () => {
         department: 'Directing',
         profilePath: '/david.jpg',
       });
+      expect(result?.credits.crew[1]).toEqual({
+        tmdbId: 4,
+        name: 'Jim Uhls',
+        job: 'Screenplay',
+        department: 'Writing',
+        profilePath: null,
+      });
+    });
+
+    it('should keep writing jobs for movies and ignore other crew jobs', () => {
+      const crewMember = (id: number, name: string, job: string, department: string) => ({
+        id,
+        name,
+        job,
+        department,
+        profile_path: null,
+      });
+      const movie = {
+        ...mockMovie,
+        credits: {
+          cast: [],
+          crew: [
+            crewMember(1, 'Dir', 'Director', 'Directing'),
+            crewMember(2, 'Prod', 'Producer', 'Production'),
+            crewMember(3, 'Screen', 'Screenplay', 'Writing'),
+            crewMember(4, 'Wri', 'Writer', 'Writing'),
+            crewMember(5, 'Sto', 'Story', 'Writing'),
+            crewMember(6, 'Nov', 'Novel', 'Writing'),
+            crewMember(7, 'Tele', 'Teleplay', 'Writing'),
+            crewMember(8, 'Edit', 'Editor', 'Editing'),
+          ],
+        },
+      };
+
+      const result = TmdbMapper.toDomain(movie, MediaType.MOVIE);
+
+      expect(result?.credits.crew.map((c) => c.job)).toEqual([
+        'Director',
+        'Screenplay',
+        'Writer',
+        'Story',
+        'Novel',
+        'Teleplay',
+      ]);
+    });
+
+    it('should keep one entry per person and job when a director also writes', () => {
+      const movie = {
+        ...mockMovie,
+        credits: {
+          cast: [],
+          crew: [
+            { id: 1, name: 'Auteur', job: 'Director', department: 'Directing', profile_path: null },
+            { id: 1, name: 'Auteur', job: 'Screenplay', department: 'Writing', profile_path: null },
+            { id: 1, name: 'Auteur', job: 'Screenplay', department: 'Writing', profile_path: null },
+          ],
+        },
+      };
+
+      const result = TmdbMapper.toDomain(movie, MediaType.MOVIE);
+
+      expect(result?.credits.crew.map((c) => `${c.tmdbId}:${c.job}`)).toEqual([
+        '1:Director',
+        '1:Screenplay',
+      ]);
+    });
+
+    it('should cap writing credits for movies at 6 and keep all directors', () => {
+      const writers = Array.from({ length: 10 }, (_, i) => ({
+        id: 100 + i,
+        name: `Writer ${i}`,
+        job: 'Writer',
+        department: 'Writing',
+        profile_path: null,
+      }));
+      const movie = {
+        ...mockMovie,
+        credits: {
+          cast: [],
+          crew: [
+            { id: 1, name: 'D1', job: 'Director', department: 'Directing', profile_path: null },
+            { id: 2, name: 'D2', job: 'Director', department: 'Directing', profile_path: null },
+            ...writers,
+          ],
+        },
+      };
+
+      const result = TmdbMapper.toDomain(movie, MediaType.MOVIE);
+
+      expect(result?.credits.crew.filter((c) => c.job === 'Director')).toHaveLength(2);
+      expect(result?.credits.crew.filter((c) => c.job === 'Writer')).toHaveLength(6);
+    });
+
+    it('should add the most active writers of a show after its creators', () => {
+      const person = (
+        id: number,
+        total: number,
+        jobs: Array<{ job: string; episode_count: number }>,
+        department = 'Writing',
+      ) => ({
+        id,
+        name: `Person ${id}`,
+        department,
+        profile_path: null,
+        total_episode_count: total,
+        jobs,
+      });
+      const show = {
+        ...mockShow,
+        created_by: [{ id: 20, name: 'Vince Gilligan', profile_path: null }],
+        aggregate_credits: {
+          cast: [],
+          crew: [
+            person(30, 3, [{ job: 'Writer', episode_count: 3 }]),
+            person(31, 12, [
+              { job: 'Story', episode_count: 2 },
+              { job: 'Teleplay', episode_count: 10 },
+            ]),
+            person(32, 50, [{ job: 'Editor', episode_count: 50 }], 'Editing'),
+          ],
+        },
+      } as unknown as TmdbShowResponse;
+
+      const result = TmdbMapper.toDomain(show, MediaType.SHOW);
+
+      expect(result?.credits.crew).toEqual([
+        {
+          tmdbId: 20,
+          name: 'Vince Gilligan',
+          job: 'Creator',
+          department: 'Writing',
+          profilePath: null,
+        },
+        {
+          tmdbId: 31,
+          name: 'Person 31',
+          job: 'Teleplay',
+          department: 'Writing',
+          profilePath: null,
+        },
+        { tmdbId: 30, name: 'Person 30', job: 'Writer', department: 'Writing', profilePath: null },
+      ]);
+    });
+
+    it('should rank show writers by writing episodes, not total episodes', () => {
+      const show = {
+        ...mockShow,
+        aggregate_credits: {
+          cast: [],
+          crew: [
+            {
+              id: 1,
+              name: 'Producer Writer',
+              department: 'Production',
+              profile_path: null,
+              total_episode_count: 100,
+              jobs: [
+                { job: 'Producer', episode_count: 97 },
+                { job: 'Writer', episode_count: 3 },
+              ],
+            },
+            {
+              id: 2,
+              name: 'Staff Writer',
+              department: 'Writing',
+              profile_path: null,
+              total_episode_count: 10,
+              jobs: [{ job: 'Writer', episode_count: 10 }],
+            },
+          ],
+        },
+      } as unknown as TmdbShowResponse;
+
+      const result = TmdbMapper.toDomain(show, MediaType.SHOW);
+
+      expect(result?.credits.crew.map((c) => c.tmdbId)).toEqual([2, 1]);
+    });
+
+    it('should cap show writers at 6', () => {
+      const crew = Array.from({ length: 12 }, (_, i) => ({
+        id: 200 + i,
+        name: `W${i}`,
+        department: 'Writing',
+        profile_path: null,
+        total_episode_count: i + 1,
+        jobs: [{ job: 'Writer', episode_count: i + 1 }],
+      }));
+      const show = {
+        ...mockShow,
+        aggregate_credits: { cast: [], crew },
+      } as unknown as TmdbShowResponse;
+
+      const result = TmdbMapper.toDomain(show, MediaType.SHOW);
+
+      expect(result?.credits.crew).toHaveLength(6);
+      expect(result?.credits.crew[0].tmdbId).toBe(211);
     });
 
     it('should extract credits for shows correctly (aggregate_credits + created_by)', () => {

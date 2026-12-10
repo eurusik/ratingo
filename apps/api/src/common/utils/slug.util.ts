@@ -15,6 +15,20 @@ const MIN_SLUG_LENGTH = 3;
 // Pattern for slugs that are only digits (high collision risk)
 const DIGITS_ONLY_PATTERN = /^\d+$/;
 
+export function slugifyText(text: string): string {
+  return slugify(text.trim(), {
+    lower: SLUG_CONFIG.LOWER,
+    strict: SLUG_CONFIG.STRICT,
+    locale: SLUG_CONFIG.LOCALE,
+  });
+}
+
+const PERSON_SLUG_FALLBACK = 'person';
+
+export function generatePersonSlug(name: string): string {
+  return slugifyText(name) || PERSON_SLUG_FALLBACK;
+}
+
 /**
  * Generates a URL-friendly slug from a title.
  * Falls back to tmdb-{id} format if:
@@ -35,11 +49,7 @@ export function generateSlug(title: string | null | undefined, tmdbId: number): 
     return `tmdb-${tmdbId}`;
   }
 
-  const baseSlug = slugify(trimmedTitle, {
-    lower: SLUG_CONFIG.LOWER,
-    strict: SLUG_CONFIG.STRICT,
-    locale: SLUG_CONFIG.LOCALE,
-  });
+  const baseSlug = slugifyText(trimmedTitle);
 
   // Empty slug (e.g., Chinese-only title "城市印象：深圳")
   // Too short (e.g., "2", "a")

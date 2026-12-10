@@ -1,0 +1,159 @@
+import { ErrorCode } from '@/common/enums/error-code.enum';
+
+import { CREDIT_GROUP } from '@/modules/people/domain/constants/credit-group';
+import { type PersonRef } from '@/modules/people/domain/entities/followed-person';
+import { PERSON_SYNC_REASON } from '@/modules/people/domain/ports/person-sync-queue.port';
+import { type IPersonFollowRepository } from '@/modules/people/domain/repositories/person-follow.repository.interface';
+import { type IPersonLibraryRepository } from '@/modules/people/domain/repositories/person-library.repository.interface';
+import { upcomingCandidate } from '@/modules/people/domain/testing/person-library-fixtures.testing';
+import { PersonNotFoundException } from '../exceptions/person-not-found.exception';
+
+import { PersonFollowService } from './person-follow.service';
+
+const NOW = new Date('2026-12-09T15:30:00.000Z');
+const USER_ID = 'user-1';
+
+const syncedPerson: PersonRef = {
+  personId: 'person-1',
+  tmdbId: 10,
+  knownForDepartment: 'Acting',
+  baselineAt: new Date('2026-12-01T00:00:00.000Z'),
+};
+
+describe('PersonFollowService', () => {
+  let follows: jest.Mocked<IPersonFollowRepository>;
+  let library: jest.Mocked<IPersonLibraryRepository>;
+  let syncQueue: { enqueueSync: jest.Mock };
+  let service: PersonFollowService;
+
+  beforeEach(() => {
+    follows = {
+      findPersonRef: jest.fn().mockResolvedValue(syncedPerson),
+      upsert: jest.fn().mockImplementation(async (userId, personId, notifyGroups) => ({
+        userId,
+        personId,
+        notifyGroups,
+        createdAt: NOW,
+      })),
+      remove: jest.fn().mockResolvedValue(undefined),
+      findPage: jest.fn().mockResolvedValue({ items: [], total: 0 }),
+      findTmdbIds: jest.fn().mockResolvedValue([]),
+    };
+    library = {
+      findCredits: jest.fn().mockResolvedValue([]),
+      findTotals: jest.fn().mockResolvedValue(new Map()),
+      findUpcomingCandidates: jest.fn().mockResolvedValue([]),
+    };
+    syncQueue = { enqueueSync: jest.fn().mockResolvedValue(undefined) };
+    service = new PersonFollowService(follows, library, syncQueue, { now: () => NOW });
+  });
+
+  describe('follow', () => {
+    it('upserts the follow with the chosen roles', async () => {
+      const follow = await service.follow(USER_ID, 10, [CREDIT_GROUP.DIRECTING]);
+
+      expect(follows.upsert).toHaveBeenCalledWith('user-1', 'person-1', [CREDIT_GROUP.DIRECTING]);
+      expect(follow.notifyGroups).toEqual([CREDIT_GROUP.DIRECTING]);
+    });
+
+    it('passes an omitted choice of roles on as omitted so an existing follow keeps its roles', async () => {
+      await service.follow(USER_ID, 10);
+
+      expect(follows.upsert).toHaveBeenCalledWith('user-1', 'person-1', undefined);
+    });
+
+    it('does not queue a sync for a person that already has a baseline', async () => {
+      await service.follow(USER_ID, 10, null);
+
+      expect(syncQueue.enqueueSync).not.toHaveBeenCalled();
+    });
+
+    it('queues a followed sync for a person that was never fully synced', async () => {
+      follows.findPersonRef.mockResolvedValue({ ...syncedPerson, baselineAt: null });
+
+      await service.follow(USER_ID, 10, null);
+
+      expect(syncQueue.enqueueSync).toHaveBeenCalledWith(10, PERSON_SYNC_REASON.FOLLOWED);
+    });
+
+    it('keeps the follow when queueing the sync fails', async () => {
+      follows.findPersonRef.mockResolvedValue({ ...syncedPerson, baselineAt: null });
+      syncQueue.enqueueSync.mockRejectedValue(new Error('redis down'));
+
+      await expect(service.follow(USER_ID, 10, null)).resolves.toMatchObject({
+        personId: 'person-1',
+      });
+    });
+
+    it('rejects an unknown person without touching follows or the queue', async () => {
+      follows.findPersonRef.mockResolvedValue(null);
+
+      await expect(service.follow(USER_ID, 99, null)).rejects.toBeInstanceOf(
+        PersonNotFoundException,
+      );
+      await expect(service.follow(USER_ID, 99, null)).rejects.toMatchObject({
+        code: ErrorCode.PERSON_NOT_FOUND,
+      });
+      expect(follows.upsert).not.toHaveBeenCalled();
+      expect(syncQueue.enqueueSync).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('unfollow', () => {
+    it('removes the follow by TMDB id', async () => {
+      await service.unfollow(USER_ID, 10);
+
+      expect(follows.remove).toHaveBeenCalledWith('user-1', 10);
+    });
+  });
+
+  describe('listFollowed', () => {
+    const record = {
+      personId: 'person-1',
+      tmdbId: 10,
+      name: 'Ann',
+      profilePath: null,
+      notifyGroups: null,
+      followedAt: NOW,
+    };
+
+    it('adds library totals and the next upcoming title to each person', async () => {
+      follows.findPage.mockResolvedValue({ items: [record, { ...record, tmdbId: 11 }], total: 5 });
+      library.findTotals.mockResolvedValue(new Map([[10, { seen: 2, total: 9, inCatalog: 4 }]]));
+      library.findUpcomingCandidates.mockResolvedValue([
+        upcomingCandidate({ personTmdbId: 10, titleTmdbId: 7, releaseDate: '2027-03-01' }),
+      ]);
+
+      const page = await service.listFollowed(USER_ID, { limit: 2, offset: 0 });
+
+      expect(page.total).toBe(5);
+      expect(page.items[0].progress).toEqual({ seen: 2, total: 9, inCatalog: 4 });
+      expect(page.items[0].nextUpcoming?.titleTmdbId).toBe(7);
+      expect(page.items[1].progress).toEqual({ seen: 0, total: 0, inCatalog: 0 });
+      expect(page.items[1].nextUpcoming).toBeNull();
+      expect(library.findUpcomingCandidates).toHaveBeenCalledWith(USER_ID, '2026-12-09', [10, 11]);
+    });
+  });
+
+  describe('listUpcoming', () => {
+    it('pages merged upcoming titles of all followed people', async () => {
+      library.findUpcomingCandidates.mockResolvedValue([
+        upcomingCandidate({ titleTmdbId: 1, releaseDate: '2027-01-01' }),
+        upcomingCandidate({ titleTmdbId: 2, releaseDate: '2027-02-01' }),
+        upcomingCandidate({ titleTmdbId: 3, releaseDate: '2027-03-01' }),
+      ]);
+
+      const page = await service.listUpcoming(USER_ID, { limit: 2, offset: 1 });
+
+      expect(library.findUpcomingCandidates).toHaveBeenCalledWith(USER_ID, '2026-12-09', null);
+      expect(page.total).toBe(3);
+      expect(page.items.map((title) => title.titleTmdbId)).toEqual([2, 3]);
+    });
+  });
+
+  it('lists followed TMDB ids', async () => {
+    follows.findTmdbIds.mockResolvedValue([3, 1]);
+
+    await expect(service.listFollowedTmdbIds(USER_ID)).resolves.toEqual([3, 1]);
+  });
+});

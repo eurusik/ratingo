@@ -11,6 +11,7 @@ import { NotificationsService } from './notifications.service';
 import { USER_SUBSCRIPTION_REPOSITORY } from '../domain/repositories/user-subscription.repository.interface';
 import { USER_MEDIA_ACTION_REPOSITORY } from '../domain/repositories/user-media-action.repository.interface';
 import { USER_NOTIFICATION_REPOSITORY } from '../domain/repositories/user-notification.repository.interface';
+import { PERSON_WORK_NOTIFICATION_REPOSITORY } from '../domain/repositories/person-work-notification.repository.interface';
 import { SHOW_STATE_PORT } from '../domain/ports/show-state.port';
 import { USER_PREFERENCE_PORT } from '../domain/ports/user-preference.port';
 import { MOVIE_RELEASE_PORT } from '../domain/ports/movie-release.port';
@@ -205,6 +206,10 @@ describe('Notification Flow Integration', () => {
         { provide: USER_SUBSCRIPTION_REPOSITORY, useValue: subscriptionRepo },
         { provide: USER_MEDIA_ACTION_REPOSITORY, useValue: actionRepo },
         { provide: USER_NOTIFICATION_REPOSITORY, useValue: notificationRepo },
+        {
+          provide: PERSON_WORK_NOTIFICATION_REPOSITORY,
+          useValue: { findFollowedPeople: jest.fn().mockResolvedValue(new Map()) },
+        },
         { provide: SHOW_STATE_PORT, useValue: showStatePort },
         { provide: USER_PREFERENCE_PORT, useValue: userPreferencePort },
         { provide: EventEmitter2, useValue: { emit: jest.fn() } },

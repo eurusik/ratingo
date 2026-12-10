@@ -11,6 +11,7 @@ export {
   INGESTION_QUEUE,
   BACKFILL_QUEUE,
   RATINGS_BACKFILL_QUEUE,
+  USER_NOTIFICATIONS_QUEUE,
   DEFAULT_INGESTION_JOB_OPTIONS,
 } from './queues';
 
@@ -37,3 +38,17 @@ export type {
   WatchProvidersMap,
 } from './normalized-media';
 export { SAME_AIRING_MAX_GAP_DAYS } from './episode-airing';
+
+export {
+  PERSON_CREDIT_TYPE,
+  PERSON_FETCH_MODE,
+  type NormalizedPerson,
+  type NormalizedPersonCredit,
+  type PersonFetchMode,
+} from './normalized-person';
+
+export {
+  NOTIFY_PERSON_WORK_JOB,
+  PERSON_WORK_NOTIFY_WINDOW_DAYS,
+  type NotifyPersonWorkJobData,
+} from './person-work-jobs';

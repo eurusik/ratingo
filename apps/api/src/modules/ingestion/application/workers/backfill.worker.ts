@@ -8,6 +8,8 @@ import { WithJobLogContext } from '@/common/logging/with-job-log-context.decorat
 import { toError } from '@/common/utils/error.utils';
 import { WORKER_CONFIG } from '@/config/queue.config';
 import { BACKFILL_QUEUE, IngestionJob } from '@/modules/ingestion/ingestion.constants';
+import { PersonStubService, PersonSyncService } from '@/modules/people/public';
+import { PERSON_FETCH_MODE } from '@/modules/shared/contracts';
 import {
   type ILinkPendingImportsSweep,
   LINK_PENDING_IMPORTS_SWEEP,
@@ -45,6 +47,8 @@ export class BackfillWorker extends WorkerHost {
     private readonly resolveImportItemPipeline: ResolveImportItemPipeline,
     @Inject(LINK_PENDING_IMPORTS_SWEEP)
     private readonly linkPendingImportsSweep: ILinkPendingImportsSweep,
+    private readonly personSync: PersonSyncService,
+    private readonly personStubs: PersonStubService,
   ) {
     super();
   }
@@ -61,7 +65,7 @@ export class BackfillWorker extends WorkerHost {
       pendingItemId?: string;
       showId?: string;
     }>,
-  ): Promise<void> {
+  ): Promise<unknown> {
     this.logger.debug(`[job:${job.id}] Processing ${job.name}`);
     try {
       switch (job.name) {
@@ -101,6 +105,13 @@ export class BackfillWorker extends WorkerHost {
           await this.linkPendingImportsSweep.execute();
           break;
 
+        case IngestionJob.SYNC_PERSON:
+          await this.personSync.syncPerson(job.data.tmdbId!, PERSON_FETCH_MODE.BACKGROUND);
+          break;
+
+        case IngestionJob.BACKFILL_PERSON_STUBS:
+          return await this.personStubs.backfillFromCatalog();
+
         default:
           this.logger.warn({
             message: 'Unknown backfill job type',
@@ -108,6 +119,7 @@ export class BackfillWorker extends WorkerHost {
             jobName: job.name,
           });
       }
+      return null;
     } catch (error) {
       const err = toError(error);
       this.logger.error(`[job:${job.id}] Failed: ${err.message}`, err.stack);

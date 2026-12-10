@@ -4,18 +4,23 @@ import { Logger } from '@nestjs/common';
 import { type Job } from 'bullmq';
 
 import { WithJobLogContext } from '@/common/logging/with-job-log-context.decorator';
+import { type NotifyPersonWorkJobData } from '@/modules/shared/contracts';
 import {
   USER_NOTIFICATIONS_JOB,
   USER_NOTIFICATIONS_QUEUE,
 } from '@/modules/user-actions/user-actions.constants';
 
 import { MovieReleaseNotifier } from '../movie-release-notifier.service';
+import { PersonWorkNotifier } from '../person-work-notifier.service';
 
 @Processor(USER_NOTIFICATIONS_QUEUE, { concurrency: 1 })
 export class UserNotificationsWorker extends WorkerHost {
   private readonly logger = new Logger(UserNotificationsWorker.name);
 
-  constructor(private readonly movieReleaseNotifier: MovieReleaseNotifier) {
+  constructor(
+    private readonly movieReleaseNotifier: MovieReleaseNotifier,
+    private readonly personWorkNotifier: PersonWorkNotifier,
+  ) {
     super();
   }
 
@@ -25,8 +30,21 @@ export class UserNotificationsWorker extends WorkerHost {
       case USER_NOTIFICATIONS_JOB.NOTIFY_MOVIE_RELEASES:
         await this.movieReleaseNotifier.notifyMovieReleases();
         break;
+      case USER_NOTIFICATIONS_JOB.NOTIFY_PERSON_WORK:
+        await this.notifyPersonWork(job as Job<NotifyPersonWorkJobData>);
+        break;
+      case USER_NOTIFICATIONS_JOB.SWEEP_PERSON_WORK:
+        await this.personWorkNotifier.sweepUnclaimedTitles();
+        break;
       default:
         this.logger.warn(`Unknown job type: ${job.name}`);
     }
+  }
+
+  private async notifyPersonWork({ data }: Job<NotifyPersonWorkJobData>): Promise<void> {
+    await this.personWorkNotifier.notifyPersonWork({
+      mediaType: data.mediaType,
+      titleTmdbId: data.titleTmdbId,
+    });
   }
 }

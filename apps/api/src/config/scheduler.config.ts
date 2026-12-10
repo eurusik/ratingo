@@ -159,6 +159,22 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
       'Fills episode texts, stills, runtimes, ratings and air dates from TMDB for shows the regular syncs no longer touch.',
     data: {},
   },
+  {
+    name: 'followedPeople',
+    jobType: 'sync-followed-people',
+    pattern: '30 4 * * *',
+    jobId: 'scheduled-followed-people',
+    description: 'Re-checks followed people on TMDB for new projects.',
+    data: {},
+  },
+  {
+    name: 'personCreditsCleanup',
+    jobType: 'cleanup-person-credits',
+    pattern: '0 3 * * 0',
+    jobId: 'scheduled-person-credits-cleanup',
+    description: 'Drops filmographies of people not followed or viewed for forty-five days.',
+    data: {},
+  },
 ];
 
 /**

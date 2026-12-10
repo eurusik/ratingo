@@ -56,6 +56,11 @@ export enum IngestionJob {
   BACKFILL_MDBLIST_RATINGS_DISPATCHER = 'backfill-mdblist-ratings-dispatcher',
   /** Item job: fetches RT ratings (critics + audience) from MDBList. @queue ratings-backfill */
   BACKFILL_MDBLIST_RATINGS_ITEM = 'backfill-mdblist-ratings-item',
+
+  SYNC_FOLLOWED_PEOPLE = 'sync-followed-people',
+  SYNC_PERSON = 'sync-person',
+  CLEANUP_PERSON_CREDITS = 'cleanup-person-credits',
+  BACKFILL_PERSON_STUBS = 'backfill-person-stubs',
 }
 
 export const UpcomingMoviesRefreshScope = {

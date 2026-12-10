@@ -29,6 +29,7 @@ import {
   HttpError,
 } from '@/common/http/resilient-http.client';
 import tmdbConfig from '@/config/tmdb.config';
+import type { NormalizedPerson, PersonFetchMode } from '@/modules/shared/contracts';
 
 import {
   type MetadataProviderPort,
@@ -37,6 +38,7 @@ import {
 } from '../ingestion/public';
 
 import { TmdbMapper } from './mappers/tmdb.mapper';
+import { TmdbPersonFetcher } from './tmdb-person.fetcher';
 import type {
   TmdbAlternativeTitle,
   TmdbMediaResponse,
@@ -132,6 +134,7 @@ export class TmdbAdapter implements MetadataProviderPort {
   private readonly logger = new Logger(TmdbAdapter.name);
   private readonly DEFAULT_LANG = DEFAULT_LANGUAGE;
   private readonly httpClient: ResilientHttpClient;
+  private readonly personFetcher: TmdbPersonFetcher;
 
   constructor(
     @Inject(tmdbConfig.KEY)
@@ -139,6 +142,7 @@ export class TmdbAdapter implements MetadataProviderPort {
     private readonly eventEmitter: EventEmitter2,
   ) {
     this.httpClient = new ResilientHttpClient(TMDB_RETRY_CONFIG);
+    this.personFetcher = new TmdbPersonFetcher(this.httpClient, this.fetch.bind(this));
   }
 
   /**
@@ -253,6 +257,10 @@ export class TmdbAdapter implements MetadataProviderPort {
       this.logger.error(`TMDB getShow error for ${tmdbId}:`, error);
       throw error;
     }
+  }
+
+  public getPerson(tmdbId: number, mode: PersonFetchMode): Promise<NormalizedPerson | null> {
+    return this.personFetcher.fetchPerson(tmdbId, mode);
   }
 
   /**
@@ -592,7 +600,7 @@ export class TmdbAdapter implements MetadataProviderPort {
   private async fetch<T = unknown>(
     endpoint: string,
     params: Record<string, string> = {},
-    options: { skipLanguage?: boolean } = {},
+    options: { skipLanguage?: boolean; httpClient?: ResilientHttpClient } = {},
   ): Promise<T> {
     if (!this.config.apiKey) {
       throw new TmdbApiException('API key is required');
@@ -611,7 +619,7 @@ export class TmdbAdapter implements MetadataProviderPort {
       url.searchParams.append(key, value);
     });
 
-    const result = await this.httpClient.get<T>(url.toString());
+    const result = await (options.httpClient ?? this.httpClient).get<T>(url.toString());
 
     if (!result.success) {
       const { error } = result;

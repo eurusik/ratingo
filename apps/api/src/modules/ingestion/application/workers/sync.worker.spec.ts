@@ -18,6 +18,7 @@ import { RepairEpisodeTitlesPipeline } from '../pipelines/repair-episode-titles.
 import { BackfillImdbPipeline } from '../pipelines/backfill-imdb.pipeline';
 import { BackfillMdblistRatingsPipeline } from '../pipelines/backfill-mdblist-ratings.pipeline';
 import { destroyTraktRateLimiter } from '@/modules/trakt/infrastructure/adapters/base-trakt-http';
+import { FollowedPeopleSyncService, PersonCreditsCleanupService } from '@/modules/people/public';
 
 afterAll(() => {
   destroyTraktRateLimiter();
@@ -39,8 +40,12 @@ describe('SyncWorker', () => {
   let repairEpisodeTitlesPipeline: any;
   let backfillMdblistRatingsPipeline: any;
   let mediaPageCache: any;
+  let followedPeopleSync: { dispatch: jest.Mock };
+  let personCreditsCleanup: { evictUnfollowed: jest.Mock };
 
   beforeEach(async () => {
+    followedPeopleSync = { dispatch: jest.fn().mockResolvedValue(undefined) };
+    personCreditsCleanup = { evictUnfollowed: jest.fn().mockResolvedValue(undefined) };
     mediaPageCache = {
       invalidateAfterSync: jest.fn().mockResolvedValue(undefined),
     };
@@ -126,10 +131,28 @@ describe('SyncWorker', () => {
         { provide: RepairEpisodeTitlesPipeline, useValue: repairEpisodeTitlesPipeline },
         { provide: BackfillMdblistRatingsPipeline, useValue: backfillMdblistRatingsPipeline },
         { provide: MediaPageCacheService, useValue: mediaPageCache },
+        { provide: FollowedPeopleSyncService, useValue: followedPeopleSync },
+        { provide: PersonCreditsCleanupService, useValue: personCreditsCleanup },
       ],
     }).compile();
 
     worker = module.get<SyncWorker>(SyncWorker);
+  });
+
+  describe('process - people jobs', () => {
+    it('dispatches the daily sync of followed people', async () => {
+      await worker.process({ name: IngestionJob.SYNC_FOLLOWED_PEOPLE, data: {}, id: 'p-1' } as Job);
+      expect(followedPeopleSync.dispatch).toHaveBeenCalledTimes(1);
+    });
+
+    it('runs the weekly eviction of unfollowed filmographies', async () => {
+      await worker.process({
+        name: IngestionJob.CLEANUP_PERSON_CREDITS,
+        data: {},
+        id: 'p-2',
+      } as Job);
+      expect(personCreditsCleanup.evictUnfollowed).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('process - direct sync jobs', () => {

@@ -1,0 +1,55 @@
+import { Inject, Injectable, Logger } from '@nestjs/common';
+
+import { PERSON_STUB_BACKFILL_BATCH_SIZE } from '@/modules/people/domain/constants/person-sync.constants';
+import { type PersonStubBackfillResult } from '@/modules/people/domain/entities/person-stub-backfill';
+import { personStubsOf } from '@/modules/people/domain/policies/person-stub.policy';
+import {
+  type IPersonRepository,
+  PERSON_REPOSITORY,
+} from '@/modules/people/domain/repositories/person.repository.interface';
+import {
+  type ITitleCreditsRepository,
+  TITLE_CREDITS_REPOSITORY,
+} from '@/modules/people/domain/repositories/title-credits.repository.interface';
+
+@Injectable()
+export class PersonStubService {
+  private readonly logger = new Logger(PersonStubService.name);
+
+  constructor(
+    @Inject(TITLE_CREDITS_REPOSITORY)
+    private readonly titleCredits: ITitleCreditsRepository,
+    @Inject(PERSON_REPOSITORY)
+    private readonly people: IPersonRepository,
+  ) {}
+
+  async upsertFromTitle(mediaItemId: string): Promise<void> {
+    const stubs = personStubsOf([await this.titleCredits.findByMediaItemId(mediaItemId)]);
+    if (stubs.length > 0) {
+      await this.people.upsertStubs(stubs);
+    }
+  }
+
+  async backfillFromCatalog(): Promise<PersonStubBackfillResult> {
+    let afterMediaItemId: string | null = null;
+    let titles = 0;
+    let stubs = 0;
+    let pageSize: number;
+    do {
+      const page = await this.titleCredits.findPage({
+        afterMediaItemId,
+        limit: PERSON_STUB_BACKFILL_BATCH_SIZE,
+      });
+      const pageStubs = personStubsOf(page.map(({ credits }) => credits));
+      if (pageStubs.length > 0) {
+        await this.people.upsertStubs(pageStubs);
+      }
+      titles += page.length;
+      stubs += pageStubs.length;
+      pageSize = page.length;
+      afterMediaItemId = page.at(-1)?.mediaItemId ?? afterMediaItemId;
+    } while (pageSize === PERSON_STUB_BACKFILL_BATCH_SIZE);
+    this.logger.log({ message: 'people.stub_backfill.finished', titles, stubs });
+    return { titles, stubs };
+  }
+}

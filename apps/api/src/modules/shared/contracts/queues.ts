@@ -18,6 +18,8 @@ export const BACKFILL_QUEUE = 'backfill';
  */
 export const RATINGS_BACKFILL_QUEUE = 'ratings-backfill';
 
+export const USER_NOTIFICATIONS_QUEUE = 'user-notifications';
+
 /**
  * Shared default job options for both ingestion and backfill queues.
  * Backfill queue overrides `removeOnComplete` for higher observability.
