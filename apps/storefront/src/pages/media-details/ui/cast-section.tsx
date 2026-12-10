@@ -101,7 +101,7 @@ export function CastSection({ type, credits, locale }: CastSectionProps) {
           orientation="horizontal"
           visibility="none"
           hideScrollBar
-          tabIndex={credits.cast.some((member) => member.href) ? undefined : 0}
+          tabIndex={credits.cast.every((member) => member.href) ? undefined : 0}
           role="region"
           aria-label={title}
           className="-mx-4 snap-x scroll-px-4 overscroll-x-contain rounded-xl md:mx-0 md:overflow-visible"
