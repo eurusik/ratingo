@@ -17,7 +17,7 @@ const NEXT_ROW =
   'flex min-h-11 items-center gap-2 border-t border-separator pt-2 text-[13px] text-muted md:min-h-10 md:text-sm';
 const METER_WIDTH = 'w-full max-w-45';
 
-export function ProgressCardSkeleton() {
+function ProgressCardSkeleton() {
   return (
     <div aria-hidden className={TRACKING_CARD}>
       <div className={HEADING_ROW}>

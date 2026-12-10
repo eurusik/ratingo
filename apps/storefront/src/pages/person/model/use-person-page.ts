@@ -9,7 +9,7 @@ export const STUB_RETRIES = 6;
 
 export type StubStatus = 'complete' | 'loading' | 'failed';
 
-export function personKey(tmdbId: number) {
+function personKey(tmdbId: number) {
   return ['person', tmdbId] as const;
 }
 

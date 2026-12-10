@@ -3,7 +3,7 @@ import { ageOn, lifespanOf } from './person-dates';
 
 const UKRAINIAN = 'uk';
 
-export type PersonLife =
+type PersonLife =
   { kind: 'living'; age?: number; birthday?: string } | { kind: 'deceased'; lifespan: string };
 
 export interface PersonIdentity {

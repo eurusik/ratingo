@@ -31,9 +31,9 @@ export const CREDIT_TYPES = ['all', 'movie', 'show'] as const satisfies readonly
 
 const FILMOGRAPHY_FRESH_MS = 5 * 60 * 1000;
 
-export const PERSON_CREDITS_KEY = ['person-credits'] as const;
+const PERSON_CREDITS_KEY = ['person-credits'] as const;
 
-export function filmographyKey(tmdbId: number, filters: FilmographyFilters) {
+function filmographyKey(tmdbId: number, filters: FilmographyFilters) {
   return [...PERSON_CREDITS_KEY, tmdbId, filters.group, filters.type, filters.sort] as const;
 }
 

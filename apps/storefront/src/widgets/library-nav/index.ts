@@ -1,2 +1,2 @@
 export { LibraryShell } from './ui/library-shell';
-export { useMainListCount, type MainListCount } from './model/list-counts';
+export { useMainListCount } from './model/list-counts';

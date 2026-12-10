@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { Button, Description, Dropdown, Label, type Selection } from '@heroui/react';
 import { ChevronDown } from 'lucide-react';
 
-export interface GhostSelectOption<T extends string> {
+interface GhostSelectOption<T extends string> {
   id: T;
   label: string;
   hint?: string;
