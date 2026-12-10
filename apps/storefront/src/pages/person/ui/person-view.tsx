@@ -3,6 +3,7 @@
 import type { PersonPage } from '@/shared/api';
 import { isDeceased, personBio, personIdentity } from '../model/person-identity';
 import { ComingUpRail } from './coming-up-rail';
+import { FilmographySection } from './filmography-section';
 import { KnownForRail } from './known-for-rail';
 import { PersonFollow } from './person-follow';
 import { PersonGlow } from './person-glow';
@@ -12,9 +13,10 @@ import { PersonTopBar } from './person-top-bar';
 interface PersonViewProps {
   initialPerson: PersonPage;
   today: string;
+  loadedAt: number;
 }
 
-export function PersonView({ initialPerson: person, today }: PersonViewProps) {
+export function PersonView({ initialPerson: person, today, loadedAt }: PersonViewProps) {
   const deceased = isDeceased(person);
   const comingUp = deceased ? [] : person.comingUp;
 
@@ -30,6 +32,14 @@ export function PersonView({ initialPerson: person, today }: PersonViewProps) {
       />
       {comingUp.length > 0 ? <ComingUpRail credits={comingUp} /> : null}
       {person.knownFor.length > 0 ? <KnownForRail credits={person.knownFor} /> : null}
+      {person.defaultGroup ? (
+        <FilmographySection
+          person={person}
+          defaultGroup={person.defaultGroup}
+          hidden={comingUp}
+          loadedAt={loadedAt}
+        />
+      ) : null}
     </article>
   );
 }

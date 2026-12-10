@@ -6,11 +6,16 @@ import { PersonView } from './person-view';
 
 export async function PersonPage({ param }: { param: string }) {
   const person = await resolvePerson(param);
+  const renderedAt = new Date();
 
   return (
     <>
       <JsonLd data={personJsonLd(person)} />
-      <PersonView initialPerson={person} today={serviceToday(new Date())} />
+      <PersonView
+        initialPerson={person}
+        today={serviceToday(renderedAt)}
+        loadedAt={renderedAt.getTime()}
+      />
     </>
   );
 }

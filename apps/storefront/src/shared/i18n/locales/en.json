@@ -1393,7 +1393,7 @@
     "loadingMore": "Loading more…",
     "loadMoreFailed": "Could not load more",
     "filterFailed": "Could not load the filmography",
-    "noMatches": "No titles of this type here.",
+    "noMatches": "No titles here yet.",
     "stubLoading": "Fetching the filmography…",
     "stubFailed": "Could not load the filmography yet. Check back later.",
     "progress": {

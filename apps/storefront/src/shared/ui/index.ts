@@ -30,6 +30,7 @@ export { EdgeFade } from './edge-fade/edge-fade';
 export { FadingScrollRow } from './edge-fade/fading-scroll-row';
 export { useHorizontalScroller } from './edge-fade/horizontal-scroller';
 export { ForwardLink } from './forward-link/forward-link';
+export { GhostSelectMenu, type GhostSelectOption } from './ghost-select-menu/ghost-select-menu';
 export { GlassTopBar } from './glass-top-bar/glass-top-bar';
 export { GlassTopBarSkeleton } from './glass-top-bar/glass-top-bar-skeleton';
 export { MORE_ICON } from './glass-top-bar/glass-top-bar-layout';
