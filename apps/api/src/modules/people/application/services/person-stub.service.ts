@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { PERSON_STUB_BACKFILL_BATCH_SIZE } from '@/modules/people/domain/constants/person-sync.constants';
+import { type PersonStubBackfillResult } from '@/modules/people/domain/entities/person-stub-backfill';
 import { personStubsOf } from '@/modules/people/domain/policies/person-stub.policy';
 import {
   type IPersonRepository,
@@ -29,7 +30,7 @@ export class PersonStubService {
     }
   }
 
-  async backfillFromCatalog(): Promise<void> {
+  async backfillFromCatalog(): Promise<PersonStubBackfillResult> {
     let afterMediaItemId: string | null = null;
     let titles = 0;
     let stubs = 0;
@@ -49,5 +50,6 @@ export class PersonStubService {
       afterMediaItemId = page.at(-1)?.mediaItemId ?? afterMediaItemId;
     } while (pageSize === PERSON_STUB_BACKFILL_BATCH_SIZE);
     this.logger.log({ message: 'people.stub_backfill.finished', titles, stubs });
+    return { titles, stubs };
   }
 }

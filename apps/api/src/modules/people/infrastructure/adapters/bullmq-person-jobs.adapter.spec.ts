@@ -22,6 +22,13 @@ describe('BullMqPersonJobsAdapter', () => {
     remove: jest.fn().mockResolvedValue(undefined),
   });
 
+  const completedJob = (returnvalue: unknown) => ({
+    isCompleted: jest.fn().mockResolvedValue(true),
+    isFailed: jest.fn().mockResolvedValue(false),
+    returnvalue,
+    remove: jest.fn().mockResolvedValue(undefined),
+  });
+
   it('queues one sync per person, reason and UTC day', async () => {
     const { queue, adapter } = build();
 
@@ -103,7 +110,7 @@ describe('BullMqPersonJobsAdapter', () => {
     expect(jobIds.every((jobId) => !jobId.includes(':'))).toBe(true);
   });
 
-  it('keeps the finished stub backfill so it runs once per version', async () => {
+  it('keeps the finished stub backfill and starts it after old workers are gone', async () => {
     const { queue, adapter } = build();
 
     await adapter.enqueueStubBackfill();
@@ -111,7 +118,41 @@ describe('BullMqPersonJobsAdapter', () => {
     expect(queue.add).toHaveBeenCalledWith(
       IngestionJob.BACKFILL_PERSON_STUBS,
       {},
-      { jobId: 'backfill-person-stubs_v1', removeOnComplete: false },
+      { jobId: 'backfill-person-stubs_v1', removeOnComplete: false, delay: 5 * 60 * 1000 },
     );
+  });
+
+  it('leaves a stub backfill that finished with a result, so it never runs twice', async () => {
+    const { queue, adapter } = build();
+    const finished = completedJob({ titles: 10, stubs: 40 });
+    queue.getJob.mockResolvedValue(finished);
+
+    await adapter.enqueueStubBackfill();
+
+    expect(queue.getJob).toHaveBeenCalledWith('backfill-person-stubs_v1');
+    expect(finished.remove).not.toHaveBeenCalled();
+  });
+
+  it('removes a stub backfill an older worker completed without running it', async () => {
+    const { queue, adapter } = build();
+    const skipped = completedJob(null);
+    queue.getJob.mockResolvedValue(skipped);
+
+    await adapter.enqueueStubBackfill();
+
+    expect(skipped.remove).toHaveBeenCalled();
+    expect(skipped.remove.mock.invocationCallOrder[0]).toBeLessThan(
+      queue.add.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('removes a failed stub backfill so the next start queues it again', async () => {
+    const { queue, adapter } = build();
+    const failed = { ...retainedJob(true), isCompleted: jest.fn().mockResolvedValue(false) };
+    queue.getJob.mockResolvedValue(failed);
+
+    await adapter.enqueueStubBackfill();
+
+    expect(failed.remove).toHaveBeenCalled();
   });
 });
