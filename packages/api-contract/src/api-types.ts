@@ -5938,7 +5938,12 @@ export interface components {
             followedAt: string;
             notifyGroups: ("acting" | "directing" | "writing" | "creator")[] | null;
             nextUpcoming: components["schemas"]["UpcomingTitleSummaryDto"] | null;
+            /** @description Over all stored credits of the person, whatever the role */
             progress: components["schemas"]["FollowedPersonProgressDto"];
+            /** @description Main role: the known-for department group, else the largest group; null when the person has no credits */
+            mainGroup: components["schemas"]["PersonCreditGroup"] | null;
+            /** @description Same rules as the person progress card, for mainGroup only */
+            mainGroupProgress: components["schemas"]["FollowedPersonProgressDto"] | null;
         };
         PaginatedFollowedPeopleResponseDto: {
             data: components["schemas"]["FollowedPersonDto"][];

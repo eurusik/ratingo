@@ -21740,7 +21740,31 @@
             ]
           },
           "progress": {
-            "$ref": "#/components/schemas/FollowedPersonProgressDto"
+            "description": "Over all stored credits of the person, whatever the role",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FollowedPersonProgressDto"
+              }
+            ]
+          },
+          "mainGroup": {
+            "nullable": true,
+            "description": "Main role: the known-for department group, else the largest group; null when the person has no credits",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonCreditGroup"
+              }
+            ]
+          },
+          "mainGroupProgress": {
+            "nullable": true,
+            "description": "Same rules as the person progress card, for mainGroup only",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FollowedPersonProgressDto"
+              }
+            ]
           }
         },
         "required": [
@@ -21751,7 +21775,9 @@
           "followedAt",
           "notifyGroups",
           "nextUpcoming",
-          "progress"
+          "progress",
+          "mainGroup",
+          "mainGroupProgress"
         ]
       },
       "PaginatedFollowedPeopleResponseDto": {
