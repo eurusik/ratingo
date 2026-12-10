@@ -6,6 +6,10 @@ import { useFollowedPeople, useFollowedUpcoming } from '../model/people-queries'
 import { PeopleList } from './people-list';
 
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+jest.mock('@/entities/person', () => ({
+  ...jest.requireActual<object>('@/entities/person'),
+  useFollowedPeopleCount: () => 3,
+}));
 jest.mock('../model/people-queries', () => ({
   useFollowedPeople: jest.fn(),
   useFollowedUpcoming: jest.fn(),
@@ -78,8 +82,8 @@ function givenPeople(query: Partial<PeopleQuery>) {
   } as PeopleQuery);
 }
 
-function givenUpcoming(data: FollowedUpcomingTitle[] | undefined) {
-  jest.mocked(useFollowedUpcoming).mockReturnValue({ data } as UpcomingQuery);
+function givenUpcoming(data: FollowedUpcomingTitle[] | undefined, isPending = false) {
+  jest.mocked(useFollowedUpcoming).mockReturnValue({ data, isPending } as UpcomingQuery);
 }
 
 describe('PeopleList', () => {
@@ -147,5 +151,16 @@ describe('PeopleList', () => {
     render(<PeopleList />, { wrapper: Wrapper });
 
     expect(screen.getByText('Не вдалося завантажити список')).toBeInTheDocument();
+  });
+
+  it('shows one skeleton row per followed person until both lists load', () => {
+    givenPeople({ data: [VILLENEUVE] });
+    givenUpcoming(undefined, true);
+
+    const { container } = render(<PeopleList />, { wrapper: Wrapper });
+
+    expect(screen.getByRole('status')).toHaveTextContent('Завантаження');
+    expect(container.querySelectorAll('ul')[1]?.children).toHaveLength(3);
+    expect(screen.queryByText('Дені Вільнев')).not.toBeInTheDocument();
   });
 });

@@ -3,6 +3,7 @@
 import { useRef } from 'react';
 import { ReleaseTile } from '@/entities/media';
 import { PersonAvatar } from '@/entities/person';
+import type { FollowedUpcomingTitle } from '@/shared/api';
 import { BROWSE_ROUTE } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
 import { useRevealedRows } from '@/shared/lib';
@@ -23,12 +24,11 @@ import { EmptyList, LibraryListSkeleton, ListFailure } from './list-states';
 const UPCOMING_HEADING_ID = 'my-people-upcoming';
 const FOLLOWING_HEADING_ID = 'my-people-following';
 
-function UpcomingRail() {
+function UpcomingRail({ titles }: { titles: FollowedUpcomingTitle[] }) {
   const { dict } = useTranslation();
-  const upcoming = useFollowedUpcoming();
   const scroller = useRef<HTMLDivElement>(null);
 
-  if (!upcoming.data?.length) return null;
+  if (titles.length === 0) return null;
 
   const title = dict.myPeople.upcoming;
   return (
@@ -43,7 +43,7 @@ function UpcomingRail() {
         trailing={<RailPager scrollerRef={scroller} />}
       />
       <Rail label={title} itemSize="tile" scrollerRef={scroller} memoryKey={UPCOMING_HEADING_ID}>
-        {upcoming.data.map(toUpcomingTile).map(({ key, ...tile }) => (
+        {titles.map(toUpcomingTile).map(({ key, ...tile }) => (
           <RailItem key={key}>
             <ReleaseTile {...tile} dateLabel={dict.myPeople.releaseDate} />
           </RailItem>
@@ -119,8 +119,9 @@ function FollowingSection({ rows }: { rows: PersonRow[] }) {
 export function PeopleList() {
   const { dict, locale } = useTranslation();
   const people = useFollowedPeople();
+  const upcoming = useFollowedUpcoming();
 
-  if (people.isPending) return <LibraryListSkeleton list="people" />;
+  if (people.isPending || upcoming.isPending) return <LibraryListSkeleton list="people" />;
   if (people.isError)
     return <ListFailure onRetry={() => void people.refetch()} isRetrying={people.isFetching} />;
   if (people.data.length === 0) return <EmptyList {...dict.myPeople.empty} href={BROWSE_ROUTE} />;
@@ -128,7 +129,7 @@ export function PeopleList() {
   const rows = people.data.map((person) => toPersonRow(person, dict, locale));
   return (
     <div className="flex flex-col gap-6 md:gap-7">
-      <UpcomingRail />
+      <UpcomingRail titles={upcoming.data ?? []} />
       <FollowingSection rows={rows} />
     </div>
   );

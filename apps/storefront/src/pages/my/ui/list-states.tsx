@@ -14,6 +14,7 @@ import {
   STICKY_TOOLBAR,
   SectionError,
 } from '@/shared/ui';
+import { PeopleListSkeleton } from './people-skeleton';
 
 const SKELETON_ROWS = 10;
 
@@ -95,6 +96,7 @@ const TYPE_FILTER_WIDTHS = ['w-14', 'w-20', 'w-22'] as const;
 const WATCHING_FILTER_WIDTHS = ['w-28', 'w-32', 'w-30'] as const;
 
 function ListSkeletonBody({ list }: { list: MainLibraryList }) {
+  if (list === 'people') return <PeopleListSkeleton />;
   if (list === 'plan') {
     return (
       <div className="flex flex-col gap-3">
