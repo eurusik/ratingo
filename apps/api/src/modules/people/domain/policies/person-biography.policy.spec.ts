@@ -4,11 +4,16 @@ import {
   BIOGRAPHY_LANGUAGE,
   BIOGRAPHY_SOURCE,
   WIKIPEDIA_BIOGRAPHY_OUTCOME,
+  WIKIPEDIA_MIN_TIME_LEFT_MS,
 } from '../constants/biography.constants';
 import { type PersonBiography } from '../entities/person-biography';
 
+import { PERSON_INTERACTIVE_SYNC_BUDGET_MS } from '../constants/person-sync.constants';
+
 import {
   choosePersonBiography,
+  hasTimeForWikipedia,
+  interactiveSyncDeadlineMs,
   needsWikipediaBiography,
   wikidataIdOf,
   type TmdbBiography,
@@ -183,5 +188,26 @@ describe('wikidataIdOf', () => {
 
   it.each(['', 'P31', 'Q0', 'Q1&x=y', 'q42'])('ignores the malformed id %p', (wikidata) => {
     expect(wikidataIdOf({ wikidata })).toBeNull();
+  });
+});
+
+describe('interactive Wikipedia budget', () => {
+  const startedAtMs = 1_796_904_000_000;
+  const deadlineMs = interactiveSyncDeadlineMs(startedAtMs);
+
+  it('ends the interactive sync a fixed budget after it started', () => {
+    expect(deadlineMs - startedAtMs).toBe(PERSON_INTERACTIVE_SYNC_BUDGET_MS);
+  });
+
+  it('asks Wikipedia only while enough time is left', () => {
+    fc.assert(
+      fc.property(fc.nat({ max: 10_000 }), (elapsedMs) => {
+        const timeLeftMs = PERSON_INTERACTIVE_SYNC_BUDGET_MS - elapsedMs;
+
+        expect(hasTimeForWikipedia(deadlineMs, startedAtMs + elapsedMs)).toBe(
+          timeLeftMs >= WIKIPEDIA_MIN_TIME_LEFT_MS,
+        );
+      }),
+    );
   });
 });

@@ -28,11 +28,15 @@ import {
   type PersonFetchMode,
 } from '@/modules/shared/contracts';
 
-import { PersonBiographyService } from './person-biography.service';
+import { type BiographySyncRequest, PersonBiographyService } from './person-biography.service';
 import { PersonWorkEventService } from './person-work-event.service';
 
 export type PersonSyncResult =
-  | { outcome: typeof PERSON_SYNC_OUTCOME.SYNCED; person: Person }
+  | {
+      outcome: typeof PERSON_SYNC_OUTCOME.SYNCED;
+      person: Person;
+      ukrainianBiographyDeferred: boolean;
+    }
   | { outcome: typeof PERSON_SYNC_OUTCOME.GONE; person: Person }
   | { outcome: typeof PERSON_SYNC_OUTCOME.UNKNOWN; person: null };
 
@@ -54,8 +58,9 @@ export class PersonSyncService {
   ) {}
 
   async syncPerson(tmdbId: number, mode: PersonFetchMode): Promise<PersonSyncResult> {
+    const startedAt = this.clock.now();
     const fetched = await this.fetchPerson(tmdbId, mode);
-    return fetched === null ? this.markGone(tmdbId) : this.store(fetched, mode);
+    return fetched === null ? this.markGone(tmdbId) : this.store(fetched, { mode, startedAt });
   }
 
   private async fetchPerson(
@@ -104,8 +109,15 @@ export class PersonSyncService {
     return { outcome: PERSON_SYNC_OUTCOME.GONE, person: { ...person, tmdbGoneAt: goneAt } };
   }
 
-  private async store(fetched: NormalizedPerson, mode: PersonFetchMode): Promise<PersonSyncResult> {
-    const biography = await this.biographies.biographyOf(fetched, mode);
+  private async store(
+    fetched: NormalizedPerson,
+    request: BiographySyncRequest,
+  ): Promise<PersonSyncResult> {
+    const { mode } = request;
+    const { biography, ukrainianBiographyDeferred } = await this.biographies.biographyOf(
+      fetched,
+      request,
+    );
     const syncedAt = this.clock.now();
     const person = await this.people.saveDetails(personDetailsOf(fetched, biography), syncedAt);
     const isBaseline = person.baselineAt === null;
@@ -138,6 +150,7 @@ export class PersonSyncService {
     });
     return {
       outcome: PERSON_SYNC_OUTCOME.SYNCED,
+      ukrainianBiographyDeferred,
       person: { ...person, creditsSyncedAt: syncedAt, baselineAt: person.baselineAt ?? syncedAt },
     };
   }

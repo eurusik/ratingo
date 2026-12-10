@@ -19,3 +19,13 @@ export const WIKIPEDIA_BIOGRAPHY_OUTCOME = {
   ABSENT: 'absent',
   UNKNOWN: 'unknown',
 } as const;
+
+export const WIKIPEDIA_MIN_TIME_LEFT_MS = 1_500;
+
+export const WIKIPEDIA_DEFERRAL_REASON = {
+  NOT_ENOUGH_TIME: 'not_enough_time',
+  RAN_OUT_OF_TIME: 'ran_out_of_time',
+} as const;
+
+export type WikipediaDeferralReason =
+  (typeof WIKIPEDIA_DEFERRAL_REASON)[keyof typeof WIKIPEDIA_DEFERRAL_REASON];

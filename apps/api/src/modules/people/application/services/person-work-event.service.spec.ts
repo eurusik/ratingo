@@ -82,7 +82,7 @@ describe('PersonWorkEventService', () => {
       credits,
       clock,
       harness.service,
-      personBiographiesOf(people),
+      personBiographiesOf(people, clock),
     );
     people.people.set(TMDB_ID, storedPersonOf({ tmdbId: TMDB_ID }));
     harness.repository.follow(PERSON_ID, FOLLOWED_AT);

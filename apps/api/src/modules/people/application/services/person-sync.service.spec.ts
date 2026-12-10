@@ -3,10 +3,14 @@ import { utcDateFromDayId } from '@/common/utils/date.util';
 import { PERSON_FETCH_MODE } from '@/modules/shared/contracts';
 import { type IClockPort } from '@/modules/shared/clock';
 
-import { PERSON_SYNC_RETRY_BACKOFF } from '@/modules/people/domain/constants/person-sync.constants';
+import {
+  PERSON_INTERACTIVE_SYNC_BUDGET_MS,
+  PERSON_SYNC_RETRY_BACKOFF,
+} from '@/modules/people/domain/constants/person-sync.constants';
 import { PERSON_SYNC_OUTCOME } from '@/modules/people/domain/constants/person-sync-outcome';
 import { ExternalApiException } from '@/common/exceptions/external-api.exception';
 import { BIOGRAPHY_SOURCE } from '@/modules/people/domain/constants/biography.constants';
+import { WikiLookupDeadlineError } from '@/modules/people/domain/errors/wiki-lookup-deadline.error';
 import { WIKI_BIOGRAPHY_LOOKUP } from '@/modules/people/domain/ports/wiki-biography.port';
 import {
   FakePersonMetadata,
@@ -49,7 +53,7 @@ describe('PersonSyncService', () => {
       credits,
       clock,
       workEventHarnessOf(people, credits, clock).service,
-      personBiographiesOf(people, wikipedia),
+      personBiographiesOf(people, clock, wikipedia),
     );
     people.people.set(TMDB_ID, storedPersonOf({ tmdbId: TMDB_ID }));
   });
@@ -221,7 +225,11 @@ describe('PersonSyncService', () => {
       await service.syncPerson(TMDB_ID, PERSON_FETCH_MODE.INTERACTIVE);
 
       expect(wikipedia.calls).toEqual([
-        { wikidataId: WIKIDATA_ID, mode: PERSON_FETCH_MODE.INTERACTIVE },
+        {
+          wikidataId: WIKIDATA_ID,
+          mode: PERSON_FETCH_MODE.INTERACTIVE,
+          deadline: new Date(FIRST_DAY.getTime() + PERSON_INTERACTIVE_SYNC_BUDGET_MS),
+        },
       ]);
       expect(storedBiography()).toEqual({
         biography: UKRAINIAN_INTRO,
@@ -323,6 +331,45 @@ describe('PersonSyncService', () => {
       expect(storedBiography()).toMatchObject({
         biography: 'Irish actor.',
         biographySource: BIOGRAPHY_SOURCE.TMDB,
+      });
+    });
+
+    it('never sets a deadline on a background sync, however slow TMDB was', async () => {
+      metadata.answer(TMDB_ID, englishOnly);
+      const fetchPerson = metadata.fetchPerson.bind(metadata);
+      jest.spyOn(metadata, 'fetchPerson').mockImplementation((tmdbId, mode) => {
+        now = new Date(now.getTime() + 10_000);
+        return fetchPerson(tmdbId, mode);
+      });
+
+      const result = await service.syncPerson(TMDB_ID, PERSON_FETCH_MODE.BACKGROUND);
+
+      expect(wikipedia.calls).toEqual([
+        { wikidataId: WIKIDATA_ID, mode: PERSON_FETCH_MODE.BACKGROUND, deadline: null },
+      ]);
+      expect(result).toMatchObject({ ukrainianBiographyDeferred: false });
+    });
+
+    it('keeps a stored Ukrainian bio when an interactive sync has no time for Wikipedia', async () => {
+      people.people.set(
+        TMDB_ID,
+        storedPersonOf({
+          tmdbId: TMDB_ID,
+          biography: UKRAINIAN_INTRO,
+          biographyLanguage: 'uk',
+          biographySource: BIOGRAPHY_SOURCE.WIKIPEDIA,
+          biographySourceUrl: ARTICLE_URL,
+        }),
+      );
+      metadata.answer(TMDB_ID, englishOnly);
+      wikipedia.answer(WIKIDATA_ID, new WikiLookupDeadlineError(WIKIDATA_ID));
+
+      const result = await service.syncPerson(TMDB_ID, PERSON_FETCH_MODE.INTERACTIVE);
+
+      expect(result).toMatchObject({ ukrainianBiographyDeferred: true });
+      expect(storedBiography()).toMatchObject({
+        biography: UKRAINIAN_INTRO,
+        biographySource: BIOGRAPHY_SOURCE.WIKIPEDIA,
       });
     });
   });

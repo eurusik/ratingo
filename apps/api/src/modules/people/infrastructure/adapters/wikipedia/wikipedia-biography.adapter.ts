@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 
 import { ErrorCode } from '@/common/enums/error-code.enum';
 import { ExternalApiException } from '@/common/exceptions/external-api.exception';
@@ -12,16 +12,21 @@ import {
   WIKIDATA_DEFAULT_API_URL,
   WIKIMEDIA_USER_AGENT,
 } from '@/config/wikimedia.config';
+import { WikiLookupDeadlineError } from '@/modules/people/domain/errors/wiki-lookup-deadline.error';
 import {
   WIKI_BIOGRAPHY_LOOKUP,
   WIKI_NO_ARTICLE_REASON,
   type IWikiBiographyPort,
   type WikiBiographyLookup,
+  type WikiLookupRequest,
 } from '@/modules/people/domain/ports/wiki-biography.port';
+import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
 import { PERSON_FETCH_MODE, type PersonFetchMode } from '@/modules/shared/contracts';
 
 import { type WikidataEntitiesResponse, type WikipediaSummaryResponse } from './wikimedia.types';
 import { UKWIKI_SITE, introLookupOf, noArticle, ukwikiArticleOf } from './wikipedia-intro.mapper';
+
+const WIKIMEDIA_INTERACTIVE_CALL_MS = 1_500;
 
 const WIKIMEDIA_BACKGROUND_RETRY_CONFIG: Partial<RetryConfig> = {
   maxRetries: 2,
@@ -32,8 +37,8 @@ const WIKIMEDIA_BACKGROUND_RETRY_CONFIG: Partial<RetryConfig> = {
 
 const WIKIMEDIA_INTERACTIVE_RETRY_CONFIG: Partial<RetryConfig> = {
   maxRetries: 0,
-  maxTotalTimeMs: 1_500,
-  timeoutMs: 1_500,
+  maxTotalTimeMs: WIKIMEDIA_INTERACTIVE_CALL_MS,
+  timeoutMs: WIKIMEDIA_INTERACTIVE_CALL_MS,
 };
 
 const WIKIMEDIA_HEADERS = {
@@ -48,14 +53,19 @@ export class WikipediaBiographyAdapter implements IWikiBiographyPort {
     [PERSON_FETCH_MODE.INTERACTIVE]: new ResilientHttpClient(WIKIMEDIA_INTERACTIVE_RETRY_CONFIG),
   };
 
+  constructor(
+    @Inject(CLOCK_PORT)
+    private readonly clock: IClockPort,
+  ) {}
+
   async findUkrainianIntro(
     wikidataId: string,
-    mode: PersonFetchMode,
+    request: WikiLookupRequest,
   ): Promise<WikiBiographyLookup> {
-    const httpClient = this.httpClients[mode];
     const entities = await this.getJson<WikidataEntitiesResponse>(
-      httpClient,
       wikidataSitelinkUrl(wikidataId),
+      wikidataId,
+      request,
     );
     if (entities === null) {
       return noArticle(WIKI_NO_ARTICLE_REASON.NO_ENTITY);
@@ -65,17 +75,22 @@ export class WikipediaBiographyAdapter implements IWikiBiographyPort {
       return resolution;
     }
     const summary = await this.getJson<WikipediaSummaryResponse>(
-      httpClient,
       wikipediaSummaryUrl(resolution.article.title),
+      wikidataId,
+      request,
     );
     return summary === null
       ? noArticle(WIKI_NO_ARTICLE_REASON.ARTICLE_MISSING)
       : introLookupOf(summary, resolution.article);
   }
 
-  private async getJson<T>(httpClient: ResilientHttpClient, url: string): Promise<T | null> {
+  private async getJson<T>(
+    url: string,
+    wikidataId: string,
+    request: WikiLookupRequest,
+  ): Promise<T | null> {
     const host = new URL(url).hostname;
-    const result = await httpClient.get<T>(url, WIKIMEDIA_HEADERS);
+    const result = await this.httpClientFor(wikidataId, request).get<T>(url, WIKIMEDIA_HEADERS);
     if (result.success) {
       if (result.data !== null) {
         return result.data;
@@ -86,7 +101,22 @@ export class WikipediaBiographyAdapter implements IWikiBiographyPort {
     if (statusCode === HttpStatus.NOT_FOUND) {
       return null;
     }
+    if (statusCode === HttpStatus.REQUEST_TIMEOUT && request.deadline !== null) {
+      throw new WikiLookupDeadlineError(wikidataId);
+    }
     throw wikimediaError(result.error?.message ?? 'request failed', host, statusCode);
+  }
+
+  private httpClientFor(wikidataId: string, request: WikiLookupRequest): ResilientHttpClient {
+    if (request.deadline === null) {
+      return this.httpClients[request.mode];
+    }
+    const timeLeftMs = request.deadline.getTime() - this.clock.now().getTime();
+    if (timeLeftMs <= 0) {
+      throw new WikiLookupDeadlineError(wikidataId);
+    }
+    const timeoutMs = Math.min(timeLeftMs, WIKIMEDIA_INTERACTIVE_CALL_MS);
+    return new ResilientHttpClient({ maxRetries: 0, timeoutMs, maxTotalTimeMs: timeoutMs });
   }
 }
 

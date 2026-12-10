@@ -1,4 +1,5 @@
 import { MediaType } from '@/common/enums/media-type.enum';
+import { type IClockPort } from '@/modules/shared/clock';
 import {
   PERSON_CREDIT_TYPE,
   type NormalizedPerson,
@@ -17,6 +18,7 @@ import {
   WIKI_BIOGRAPHY_LOOKUP,
   WIKI_NO_ARTICLE_REASON,
   type WikiBiographyLookup,
+  type WikiLookupRequest,
 } from '../domain/ports/wiki-biography.port';
 import {
   type CreditDiffApplication,
@@ -272,7 +274,7 @@ export function tmdbCreditOf(
 }
 
 export class FakeWikiBiography implements IWikiBiographyPort {
-  readonly calls: { wikidataId: string; mode: PersonFetchMode }[] = [];
+  readonly calls: ({ wikidataId: string } & WikiLookupRequest)[] = [];
 
   private readonly answers = new Map<string, WikiBiographyLookup | Error>();
 
@@ -280,8 +282,8 @@ export class FakeWikiBiography implements IWikiBiographyPort {
     this.answers.set(wikidataId, answer);
   }
 
-  findUkrainianIntro(wikidataId: string, mode: PersonFetchMode): Promise<WikiBiographyLookup> {
-    this.calls.push({ wikidataId, mode });
+  findUkrainianIntro(wikidataId: string, request: WikiLookupRequest): Promise<WikiBiographyLookup> {
+    this.calls.push({ wikidataId, ...request });
     const answer = this.answers.get(wikidataId) ?? {
       status: WIKI_BIOGRAPHY_LOOKUP.NO_ARTICLE,
       reason: WIKI_NO_ARTICLE_REASON.NO_SITELINK,
@@ -292,9 +294,10 @@ export class FakeWikiBiography implements IWikiBiographyPort {
 
 export function personBiographiesOf(
   people: IPersonRepository,
+  clock: IClockPort,
   wikipedia: IWikiBiographyPort = new FakeWikiBiography(),
 ): PersonBiographyService {
-  return new PersonBiographyService(wikipedia, people);
+  return new PersonBiographyService(wikipedia, people, clock);
 }
 
 export function tmdbPersonOf(

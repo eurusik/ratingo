@@ -2,6 +2,7 @@ import { HttpStatus } from '@nestjs/common';
 
 import { ExternalApiException } from '@/common/exceptions/external-api.exception';
 import { WIKIMEDIA_USER_AGENT } from '@/config/wikimedia.config';
+import { WikiLookupDeadlineError } from '@/modules/people/domain/errors/wiki-lookup-deadline.error';
 import {
   WIKI_BIOGRAPHY_LOOKUP,
   WIKI_NO_ARTICLE_REASON,
@@ -31,12 +32,26 @@ const jsonResponse = (body: unknown, status: number = HttpStatus.OK): Response =
 
 describe('WikipediaBiographyAdapter', () => {
   let fetchMock: jest.SpiedFunction<typeof fetch>;
-  const adapter = new WikipediaBiographyAdapter();
+  const NOW = new Date('2026-12-10T12:00:00.000Z');
+  const adapter = new WikipediaBiographyAdapter({ now: () => NOW });
 
   const requestedUrls = () => fetchMock.mock.calls.map(([url]) => decodeURI(url as string));
 
   const lookUp = (mode: PersonFetchMode = PERSON_FETCH_MODE.INTERACTIVE) =>
-    adapter.findUkrainianIntro(PIERCE_BROSNAN_WIKIDATA_ID, mode);
+    adapter.findUkrainianIntro(PIERCE_BROSNAN_WIKIDATA_ID, { mode, deadline: null });
+
+  const lookUpBy = (deadline: Date) =>
+    adapter.findUkrainianIntro(PIERCE_BROSNAN_WIKIDATA_ID, {
+      mode: PERSON_FETCH_MODE.INTERACTIVE,
+      deadline,
+    });
+
+  const hangUntilAborted = (_url: unknown, init?: RequestInit): Promise<Response> =>
+    new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => {
+        reject(Object.assign(new Error('aborted'), { name: 'AbortError' }));
+      });
+    });
 
   beforeEach(() => {
     fetchMock = jest.spyOn(global, 'fetch');
@@ -132,5 +147,36 @@ describe('WikipediaBiographyAdapter', () => {
       .mockRejectedValueOnce(new TypeError('fetch failed'));
 
     await expect(lookUp()).rejects.toThrow('Wikimedia: fetch failed');
+  });
+
+  describe('with a deadline', () => {
+    it('asks nothing once the deadline has passed', async () => {
+      await expect(lookUpBy(new Date(NOW.getTime() - 1))).rejects.toBeInstanceOf(
+        WikiLookupDeadlineError,
+      );
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('gives up a slow call when the deadline comes', async () => {
+      fetchMock.mockImplementation(hangUntilAborted);
+      const startedMs = performance.now();
+
+      await expect(lookUpBy(new Date(NOW.getTime() + 50))).rejects.toBeInstanceOf(
+        WikiLookupDeadlineError,
+      );
+      expect(performance.now() - startedMs).toBeLessThan(1_000);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('still finds the intro when Wikimedia answers in time', async () => {
+      fetchMock
+        .mockResolvedValueOnce(jsonResponse(PIERCE_BROSNAN_SITELINK))
+        .mockResolvedValueOnce(jsonResponse(PIERCE_BROSNAN_SUMMARY));
+
+      await expect(lookUpBy(new Date(NOW.getTime() + 1_500))).resolves.toMatchObject({
+        status: WIKI_BIOGRAPHY_LOOKUP.FOUND,
+        intro: PIERCE_BROSNAN_INTRO,
+      });
+    });
   });
 });

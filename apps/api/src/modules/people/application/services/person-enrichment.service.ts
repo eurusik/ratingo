@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { errorMessage } from '@/common/utils/error.utils';
+import { PERSON_SYNC_OUTCOME } from '@/modules/people/domain/constants/person-sync-outcome';
 import { type Person } from '@/modules/people/domain/entities/person';
 import {
   isRefreshDue,
@@ -56,6 +57,9 @@ export class PersonEnrichmentService implements IPersonEnrichmentPort {
   private async enrich(stub: Person): Promise<Person> {
     try {
       const result = await this.personSync.syncPerson(stub.tmdbId, PERSON_FETCH_MODE.INTERACTIVE);
+      if (result.outcome === PERSON_SYNC_OUTCOME.SYNCED && result.ukrainianBiographyDeferred) {
+        void this.enqueueBackgroundSync(stub.tmdbId);
+      }
       return result.person ?? stub;
     } catch (error) {
       this.logger.warn({

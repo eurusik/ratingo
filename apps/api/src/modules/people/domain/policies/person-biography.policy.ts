@@ -3,7 +3,9 @@ import {
   BIOGRAPHY_SOURCE,
   WIKIDATA_ID_PATTERN,
   WIKIPEDIA_BIOGRAPHY_OUTCOME,
+  WIKIPEDIA_MIN_TIME_LEFT_MS,
 } from '../constants/biography.constants';
+import { PERSON_INTERACTIVE_SYNC_BUDGET_MS } from '../constants/person-sync.constants';
 import { type PersonBiography } from '../entities/person-biography';
 
 export type TmdbBiography = Pick<PersonBiography, 'biography' | 'biographyLanguage'>;
@@ -41,6 +43,14 @@ export function wikidataIdOf(
 
 export function needsWikipediaBiography(person: TmdbBiography & { isAdult: boolean }): boolean {
   return !person.isAdult && !isUkrainianBiography(person);
+}
+
+export function interactiveSyncDeadlineMs(startedAtMs: number): number {
+  return startedAtMs + PERSON_INTERACTIVE_SYNC_BUDGET_MS;
+}
+
+export function hasTimeForWikipedia(deadlineMs: number, nowMs: number): boolean {
+  return deadlineMs - nowMs >= WIKIPEDIA_MIN_TIME_LEFT_MS;
 }
 
 export function choosePersonBiography({

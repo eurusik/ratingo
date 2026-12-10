@@ -2,10 +2,16 @@ import { addUtcDays, utcDateFromDayId } from '@/common/utils/date.util';
 import { type IClockPort } from '@/modules/shared/clock';
 import { PERSON_FETCH_MODE } from '@/modules/shared/contracts';
 
-import { PERSON_REFRESH_AFTER_DAYS } from '@/modules/people/domain/constants/person-sync.constants';
+import {
+  PERSON_INTERACTIVE_SYNC_BUDGET_MS,
+  PERSON_REFRESH_AFTER_DAYS,
+} from '@/modules/people/domain/constants/person-sync.constants';
+import { WikiLookupDeadlineError } from '@/modules/people/domain/errors/wiki-lookup-deadline.error';
 import { PERSON_SYNC_REASON } from '@/modules/people/domain/ports/person-sync-queue.port';
+import { WIKI_BIOGRAPHY_LOOKUP } from '@/modules/people/domain/ports/wiki-biography.port';
 import {
   FakePersonMetadata,
+  FakeWikiBiography,
   InMemoryPersonCreditRepository,
   InMemoryPersonRepository,
   personBiographiesOf,
@@ -21,17 +27,38 @@ import { PersonSyncService } from './person-sync.service';
 const TMDB_ID = 287;
 const NOW = utcDateFromDayId('20261209');
 
+const WIKIDATA_ID = 'Q81520';
+const STOREFRONT_PERSON_TIMEOUT_MS = 5_000;
+
 describe('PersonEnrichmentService', () => {
+  let now: Date;
   let metadata: FakePersonMetadata;
+  let wikipedia: FakeWikiBiography;
   let people: InMemoryPersonRepository;
   let syncQueue: { enqueueSync: jest.Mock };
   let service: PersonEnrichmentService;
 
-  const clock: IClockPort = { now: () => NOW };
+  const clock: IClockPort = { now: () => now };
+
+  const englishOnly = tmdbPersonOf(TMDB_ID, [], {
+    biography: 'Irish actor.',
+    biographyLanguage: 'en',
+    externalIds: { wikidata: WIKIDATA_ID },
+  });
+
+  const tmdbTakes = (ms: number): void => {
+    const fetchPerson = metadata.fetchPerson.bind(metadata);
+    jest.spyOn(metadata, 'fetchPerson').mockImplementation((tmdbId, mode) => {
+      now = new Date(now.getTime() + ms);
+      return fetchPerson(tmdbId, mode);
+    });
+  };
   const stub = storedPersonOf({ tmdbId: TMDB_ID, name: 'Brad Pitt' });
 
   beforeEach(() => {
+    now = NOW;
     metadata = new FakePersonMetadata();
+    wikipedia = new FakeWikiBiography();
     people = new InMemoryPersonRepository();
     people.people.set(TMDB_ID, { ...stub });
     const credits = new InMemoryPersonCreditRepository(people);
@@ -43,7 +70,7 @@ describe('PersonEnrichmentService', () => {
         credits,
         clock,
         workEventHarnessOf(people, credits, clock).service,
-        personBiographiesOf(people),
+        personBiographiesOf(people, clock, wikipedia),
       ),
       syncQueue,
       clock,
@@ -130,5 +157,55 @@ describe('PersonEnrichmentService', () => {
     await expect(service.refreshForView(stale)).resolves.toBe(stale);
     expect(metadata.calls).toEqual([]);
     expect(syncQueue.enqueueSync).toHaveBeenCalledWith(TMDB_ID, PERSON_SYNC_REASON.VIEWED);
+  });
+
+  describe('Ukrainian bio on a first view', () => {
+    it('leaves Wikipedia to a background sync when TMDB was slow', async () => {
+      metadata.answer(TMDB_ID, englishOnly);
+      tmdbTakes(3_500);
+
+      const person = await service.refreshForView(stub);
+
+      expect(wikipedia.calls).toEqual([]);
+      expect(person).toMatchObject({ biography: 'Irish actor.', biographyLanguage: 'en' });
+      expect(syncQueue.enqueueSync).toHaveBeenCalledWith(TMDB_ID, PERSON_SYNC_REASON.VIEWED);
+    });
+
+    it('still reads Wikipedia when TMDB answered quickly', async () => {
+      metadata.answer(TMDB_ID, englishOnly);
+      wikipedia.answer(WIKIDATA_ID, {
+        status: WIKI_BIOGRAPHY_LOOKUP.FOUND,
+        intro: 'Пірс Броснан — ірландський актор.',
+        articleUrl: 'https://uk.wikipedia.org/wiki/%D0%9F%D1%96%D1%80%D1%81',
+      });
+      tmdbTakes(500);
+
+      const person = await service.refreshForView(stub);
+
+      expect(person).toMatchObject({ biographyLanguage: 'uk', biographySource: 'wikipedia' });
+      expect(syncQueue.enqueueSync).not.toHaveBeenCalled();
+    });
+
+    it('queues a background sync when Wikipedia runs out of time', async () => {
+      metadata.answer(TMDB_ID, englishOnly);
+      wikipedia.answer(WIKIDATA_ID, new WikiLookupDeadlineError(WIKIDATA_ID));
+
+      const person = await service.refreshForView(stub);
+
+      expect(person.biographyLanguage).toBe('en');
+      expect(syncQueue.enqueueSync).toHaveBeenCalledWith(TMDB_ID, PERSON_SYNC_REASON.VIEWED);
+    });
+
+    it('gives Wikipedia a deadline that ends before the storefront gives up', async () => {
+      metadata.answer(TMDB_ID, englishOnly);
+      tmdbTakes(1_000);
+
+      await service.refreshForView(stub);
+
+      const [call] = wikipedia.calls;
+      expect(call.deadline).not.toBeNull();
+      expect(call.deadline!.getTime() - NOW.getTime()).toBe(PERSON_INTERACTIVE_SYNC_BUDGET_MS);
+      expect(PERSON_INTERACTIVE_SYNC_BUDGET_MS).toBeLessThan(STOREFRONT_PERSON_TIMEOUT_MS);
+    });
   });
 });
