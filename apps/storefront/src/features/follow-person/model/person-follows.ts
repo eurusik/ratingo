@@ -36,7 +36,7 @@ type FollowChange =
 interface FollowMutation extends FollowChangeVariables {
   person: FollowablePerson;
   change: FollowChange;
-  openSettings?: SettingsOpener;
+  openSettings?: SettingsOpener | null;
 }
 
 interface Snapshot {
@@ -109,18 +109,19 @@ export function usePersonFollows() {
   );
 
   const showFollowed = useCallback(
-    (tmdbId: number, openSettings?: SettingsOpener) => {
+    (tmdbId: number, openSettings?: SettingsOpener | null) => {
       closeFollowedToast(tmdbId);
-      const toastId = toast(copy.followed, {
-        actionProps: {
-          children: copy.configure,
-          variant: 'tertiary',
-          size: 'sm',
-          onPress: () => {
-            closeFollowedToast(tmdbId);
-            openFollowSettings(tmdbId, openSettings);
-          },
+      const configure = {
+        children: copy.configure,
+        variant: 'tertiary',
+        size: 'sm',
+        onPress: () => {
+          closeFollowedToast(tmdbId);
+          openFollowSettings(tmdbId, openSettings ?? undefined);
         },
+      } as const;
+      const toastId = toast(copy.followed, {
+        actionProps: openSettings === null ? undefined : configure,
         onClose: () => {
           if (followedToastIds.get(tmdbId) === toastId) followedToastIds.delete(tmdbId);
         },
@@ -195,7 +196,7 @@ export function usePersonFollows() {
   });
 
   const follow = useCallback(
-    (person: FollowablePerson, openSettings?: SettingsOpener) =>
+    (person: FollowablePerson, openSettings?: SettingsOpener | null) =>
       runSignedIn(() => mutate({ person, change: { kind: 'follow' }, openSettings }), {
         kind: 'follow',
         title: person.name,
