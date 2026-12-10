@@ -1,13 +1,13 @@
 'use client';
 
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@heroui/react';
 import { Check, ChevronDown, Plus } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
 import { useIsFollowingPerson } from '@/entities/person';
 import { useTranslation } from '@/shared/i18n';
 import { ACTION_PILL } from '@/shared/ui';
-import { useFollowSettingsOpen } from '../model/follow-settings-request';
+import { registerSettingsOpener } from '../model/follow-settings-request';
 import { usePersonFollows } from '../model/person-follows';
 import { FollowSettingsDialog, type FollowSettingsDialogProps } from './follow-settings-dialog';
 
@@ -28,8 +28,16 @@ export function FollowPersonButton({
   const isFollowing = useIsFollowingPerson(person.tmdbId);
   const { follow } = usePersonFollows();
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const focusButton = useCallback(() => buttonRef.current?.focus({ preventScroll: true }), []);
-  const [isSettingsOpen, setSettingsOpen] = useFollowSettingsOpen(person.tmdbId, focusButton);
+  const [isSettingsOpen, setSettingsOpen] = useState(false);
+  const openSettings = useCallback(() => {
+    buttonRef.current?.focus({ preventScroll: true });
+    setSettingsOpen(true);
+  }, []);
+
+  useEffect(
+    () => registerSettingsOpener(person.tmdbId, openSettings),
+    [person.tmdbId, openSettings],
+  );
   const Icon = isFollowing ? Check : Plus;
 
   return (
@@ -38,7 +46,7 @@ export function FollowPersonButton({
         ref={buttonRef}
         aria-haspopup={isFollowing ? 'dialog' : undefined}
         aria-expanded={isFollowing ? isSettingsOpen : undefined}
-        onPress={isFollowing ? () => setSettingsOpen(true) : () => follow(person)}
+        onPress={isFollowing ? openSettings : () => follow(person, openSettings)}
         className={cn(ACTION_PILL, isFollowing && 'bg-default text-foreground', className)}
       >
         <Icon aria-hidden className="size-5 shrink-0" />

@@ -9,7 +9,7 @@ import { peopleApi, type NotifyGroups, type PersonFollow } from '@/shared/api';
 import { useSignedInAction } from '@/shared/auth';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { closeUndoToast, showUndoToast, track } from '@/shared/lib';
-import { openFollowSettings } from './follow-settings-request';
+import { openFollowSettings, type SettingsOpener } from './follow-settings-request';
 
 export interface FollowablePerson {
   tmdbId: number;
@@ -25,6 +25,7 @@ type FollowChange =
 interface FollowMutation {
   person: FollowablePerson;
   change: FollowChange;
+  openSettings?: SettingsOpener;
 }
 
 interface Snapshot {
@@ -78,7 +79,7 @@ export function usePersonFollows() {
   );
 
   const showFollowed = useCallback(
-    (tmdbId: number) => {
+    (tmdbId: number, openSettings?: SettingsOpener) => {
       const toastId = toast(copy.followed, {
         actionProps: {
           children: copy.configure,
@@ -86,7 +87,7 @@ export function usePersonFollows() {
           size: 'sm',
           onPress: () => {
             toast.close(toastId);
-            openFollowSettings(tmdbId);
+            openFollowSettings(tmdbId, openSettings);
           },
         },
       });
@@ -115,9 +116,9 @@ export function usePersonFollows() {
       }
       return { idsKey, followKey, ids, follow };
     },
-    onSuccess: (notifyGroups, { person, change }, snapshot) => {
+    onSuccess: (notifyGroups, { person, change, openSettings }, snapshot) => {
       track('follow_person', { action: change.kind });
-      if (change.kind === 'follow') showFollowed(person.tmdbId);
+      if (change.kind === 'follow') showFollowed(person.tmdbId, openSettings);
       if (change.kind === 'roles' && notifyGroups !== undefined && isOnlyChange()) {
         queryClient.setQueryData<PersonFollow | null>(snapshot.followKey, (follow) =>
           withNotifyGroups(follow, notifyGroups),
@@ -148,8 +149,8 @@ export function usePersonFollows() {
   });
 
   const follow = useCallback(
-    (person: FollowablePerson) =>
-      runSignedIn(() => mutate({ person, change: { kind: 'follow' } }), {
+    (person: FollowablePerson, openSettings?: SettingsOpener) =>
+      runSignedIn(() => mutate({ person, change: { kind: 'follow' }, openSettings }), {
         kind: 'follow',
         title: person.name,
         personTmdbId: person.tmdbId,

@@ -57,7 +57,7 @@ function AuthRequestProbe() {
   return null;
 }
 
-function renderButton() {
+function renderButtons(count: number) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>
@@ -68,9 +68,22 @@ function renderButton() {
     </QueryClientProvider>
   );
   return render(
-    <FollowPersonButton person={VILLENEUVE} groups={GROUPS} defaultGroup="directing" />,
+    <>
+      {Array.from({ length: count }, (_, index) => (
+        <FollowPersonButton
+          key={index}
+          person={VILLENEUVE}
+          groups={GROUPS}
+          defaultGroup="directing"
+        />
+      ))}
+    </>,
     { wrapper },
   );
+}
+
+function renderButton() {
+  return renderButtons(1);
 }
 
 beforeEach(() => {
@@ -189,6 +202,40 @@ describe('FollowPersonButton for a signed-in viewer', () => {
 
     expect(await screen.findByRole('dialog', { name: 'Дені Вільнев' })).toBeInTheDocument();
     expect(peopleApi.follow).not.toHaveBeenCalled();
+  });
+
+  it('opens only the settings of the button that was pressed and returns focus to it', async () => {
+    jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([137427]);
+    renderButtons(2);
+    await waitFor(() =>
+      expect(screen.getAllByRole('button', { name: uk.followPerson.following })).toHaveLength(2),
+    );
+    const [, second] = screen.getAllByRole('button', { name: uk.followPerson.following });
+
+    fireEvent.click(second);
+
+    const dialog = await screen.findByRole('dialog', { name: 'Дені Вільнев' });
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    fireEvent.click(within(dialog).getByRole('button', { name: uk.followPerson.done }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(second).toHaveFocus());
+  });
+
+  it('opens the settings of the button that followed from its toast', async () => {
+    renderButtons(2);
+    await waitFor(() => expect(peopleApi.getFollowedIds).toHaveBeenCalled());
+    const [, second] = screen.getAllByRole('button', { name: uk.followPerson.follow });
+    fireEvent.click(second);
+    await waitFor(() => expect(toast).toHaveBeenCalled());
+
+    const [, options] = jest.mocked(toast).mock.calls[0];
+    act(() => options?.actionProps?.onPress?.({} as never));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Дені Вільнев' });
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(second).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(within(dialog).getByRole('button', { name: uk.followPerson.done }));
+    await waitFor(() => expect(second).toHaveFocus());
   });
 
   it('goes back to «Стежити» when following fails', async () => {

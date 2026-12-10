@@ -1,53 +1,18 @@
-'use client';
+export type SettingsOpener = () => void;
 
-import { useCallback, useEffect, useSyncExternalStore } from 'react';
+const openersByPerson = new Map<number, SettingsOpener[]>();
 
-let openTmdbId: number | null = null;
-const listeners = new Set<() => void>();
-const triggerFocusers = new Map<number, () => void>();
-
-function publish(tmdbId: number | null): void {
-  openTmdbId = tmdbId;
-  listeners.forEach((listener) => listener());
+export function registerSettingsOpener(tmdbId: number, opener: SettingsOpener): () => void {
+  openersByPerson.set(tmdbId, [...(openersByPerson.get(tmdbId) ?? []), opener]);
+  return () => {
+    const remaining = (openersByPerson.get(tmdbId) ?? []).filter((each) => each !== opener);
+    if (remaining.length > 0) openersByPerson.set(tmdbId, remaining);
+    else openersByPerson.delete(tmdbId);
+  };
 }
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-export function openFollowSettings(tmdbId: number): void {
-  const focusTrigger = triggerFocusers.get(tmdbId);
-  if (!focusTrigger) return;
-  focusTrigger();
-  publish(tmdbId);
-}
-
-function closeFollowSettings(tmdbId: number): void {
-  if (openTmdbId === tmdbId) publish(null);
-}
-
-export function useFollowSettingsOpen(
-  tmdbId: number,
-  focusTrigger: () => void,
-): [boolean, (isOpen: boolean) => void] {
-  const isOpen = useSyncExternalStore(
-    subscribe,
-    () => openTmdbId === tmdbId,
-    () => false,
-  );
-  const setOpen = useCallback(
-    (next: boolean) => (next ? publish(tmdbId) : closeFollowSettings(tmdbId)),
-    [tmdbId],
-  );
-
-  useEffect(() => {
-    triggerFocusers.set(tmdbId, focusTrigger);
-    return () => {
-      if (triggerFocusers.get(tmdbId) === focusTrigger) triggerFocusers.delete(tmdbId);
-      closeFollowSettings(tmdbId);
-    };
-  }, [tmdbId, focusTrigger]);
-
-  return [isOpen, setOpen];
+export function openFollowSettings(tmdbId: number, requestedBy?: SettingsOpener): void {
+  const openers = openersByPerson.get(tmdbId) ?? [];
+  const opener = requestedBy ? openers.find((each) => each === requestedBy) : openers[0];
+  opener?.();
 }
