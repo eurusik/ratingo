@@ -48,7 +48,7 @@ function toUpcomingSummary(title: UpcomingTitle): UpcomingTitleSummaryDto {
     title: title.title,
     poster: ImageMapper.toPoster(title.posterPath),
     releaseDate: title.releaseDate,
-    slug: title.catalogSlug,
+    media: title.catalogMedia,
   };
 }
 
@@ -76,6 +76,8 @@ export function toFollowedPersonDto(person: FollowedPerson): FollowedPersonDto {
     notifyGroups: person.notifyGroups,
     nextUpcoming: person.nextUpcoming === null ? null : toUpcomingSummary(person.nextUpcoming),
     progress: person.progress,
+    mainGroup: person.mainGroup,
+    mainGroupProgress: person.mainGroupProgress,
   };
 }
 

@@ -2,6 +2,8 @@ import { type MediaType } from '@/common/enums/media-type.enum';
 
 import { type CreditGroup } from '../constants/credit-group';
 
+import { type CatalogMediaRef } from './catalog-media-ref';
+
 export interface UpcomingCreditCandidate {
   personTmdbId: number;
   personName: string;
@@ -15,7 +17,7 @@ export interface UpcomingCreditCandidate {
   posterPath: string | null;
   releaseDate: string | null;
   popularity: number | null;
-  catalogSlug: string | null;
+  catalogMedia: CatalogMediaRef | null;
 }
 
 export interface UpcomingTitlePerson {
@@ -32,6 +34,6 @@ export interface UpcomingTitle {
   title: string;
   posterPath: string | null;
   releaseDate: string | null;
-  catalogSlug: string | null;
+  catalogMedia: CatalogMediaRef | null;
   people: UpcomingTitlePerson[];
 }

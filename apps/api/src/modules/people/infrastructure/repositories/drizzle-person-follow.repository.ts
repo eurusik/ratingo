@@ -122,6 +122,7 @@ export class DrizzlePersonFollowRepository implements IPersonFollowRepository {
               tmdbId: schema.people.tmdbId,
               name: schema.people.name,
               profilePath: schema.people.profilePath,
+              knownForDepartment: schema.people.knownForDepartment,
               notifyGroups: schema.userPersonFollows.notifyGroups,
               followedAt: schema.userPersonFollows.createdAt,
             })

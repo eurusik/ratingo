@@ -5902,6 +5902,11 @@ export interface components {
             data: components["schemas"]["PersonCreditDto"][];
             meta: components["schemas"]["OffsetPaginationMetaDto"];
         };
+        PersonEventFeedMediaDto: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+        };
         UpcomingTitleSummaryDto: {
             /** @enum {string} */
             mediaType: "movie" | "show";
@@ -5914,8 +5919,8 @@ export interface components {
              * @example 2027-05-21
              */
             releaseDate: string | null;
-            /** @description Slug when the title is in our catalog */
-            slug: string | null;
+            /** @description Set when the title is a ready catalog title */
+            media: components["schemas"]["PersonEventFeedMediaDto"] | null;
         };
         FollowedPersonProgressDto: {
             /** @example 4 */
@@ -5938,7 +5943,12 @@ export interface components {
             followedAt: string;
             notifyGroups: ("acting" | "directing" | "writing" | "creator")[] | null;
             nextUpcoming: components["schemas"]["UpcomingTitleSummaryDto"] | null;
+            /** @description Over all stored credits of the person, whatever the role */
             progress: components["schemas"]["FollowedPersonProgressDto"];
+            /** @description Main role: the known-for department group, else the largest group; null when the person has no credits */
+            mainGroup: components["schemas"]["PersonCreditGroup"] | null;
+            /** @description Same rules as the person progress card, for mainGroup only */
+            mainGroupProgress: components["schemas"]["FollowedPersonProgressDto"] | null;
         };
         PaginatedFollowedPeopleResponseDto: {
             data: components["schemas"]["FollowedPersonDto"][];
@@ -5974,8 +5984,8 @@ export interface components {
              * @example 2027-05-21
              */
             releaseDate: string | null;
-            /** @description Slug when the title is in our catalog */
-            slug: string | null;
+            /** @description Set when the title is a ready catalog title */
+            media: components["schemas"]["PersonEventFeedMediaDto"] | null;
             people: components["schemas"]["UpcomingPersonDto"][];
         };
         PaginatedUpcomingTitlesResponseDto: {
@@ -6034,11 +6044,6 @@ export interface components {
         UnfollowPersonResponseDto: {
             /** @example false */
             isFollowing: boolean;
-        };
-        PersonEventFeedMediaDto: {
-            /** Format: uuid */
-            id: string;
-            slug: string;
         };
         PersonEventFeedPersonDto: {
             /** @example 6193 */
