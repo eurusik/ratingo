@@ -27,6 +27,7 @@ describe('PersonProgressService', () => {
       upsert: jest.fn(),
       remove: jest.fn(),
       findPage: jest.fn(),
+      findSettings: jest.fn(),
       findTmdbIds: jest.fn(),
     };
     library = {

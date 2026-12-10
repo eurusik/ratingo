@@ -167,6 +167,41 @@ describe('DrizzlePersonFollowRepository', () => {
     });
   });
 
+  describe('findSettings', () => {
+    it('returns the roles and the follow date of the followed person', async () => {
+      const row = { tmdbId: 10, notifyGroups: ['directing'], followedAt };
+      db.select.mockReturnValue(createThenable([row]));
+      await build();
+
+      await expect(repository.findSettings('u1', 10)).resolves.toEqual(row);
+    });
+
+    it('returns null when the person is not followed, unknown or adult', async () => {
+      db.select.mockReturnValue(createThenable([]));
+      await build();
+
+      await expect(repository.findSettings('u1', 10)).resolves.toBeNull();
+    });
+
+    it('reads one row in one query', async () => {
+      const chain = createThenable([]);
+      db.select.mockReturnValue(chain);
+      await build();
+
+      await repository.findSettings('u1', 10);
+
+      expect(db.select).toHaveBeenCalledTimes(1);
+      expect(chain.limit).toHaveBeenCalledWith(1);
+    });
+
+    it('wraps database failures', async () => {
+      db.select.mockReturnValue(createThenable([], new Error('boom')));
+      await build();
+
+      await expect(repository.findSettings('u1', 10)).rejects.toBeInstanceOf(DatabaseException);
+    });
+  });
+
   describe('findPage', () => {
     it('returns the page with the total count', async () => {
       const row = {

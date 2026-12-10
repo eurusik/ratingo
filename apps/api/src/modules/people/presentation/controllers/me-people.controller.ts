@@ -28,6 +28,7 @@ import {
   FollowedPersonIdsResponseDto,
   FollowPersonRequestDto,
   FollowPersonResponseDto,
+  PersonFollowDto,
   PaginatedFollowedPeopleResponseDto,
   PaginatedUpcomingTitlesResponseDto,
   PersonProgressResponseDto,
@@ -37,6 +38,7 @@ import { PersonParamsDto } from '../dto/person-params.dto';
 import {
   toFollowedPersonDto,
   toPageRequest,
+  toPersonFollowDto,
   toPaginationMeta,
   toProgressDto,
   toUpcomingTitleDto,
@@ -100,6 +102,18 @@ export class MePeopleController {
     @Param() params: PersonParamsDto,
   ): Promise<PersonProgressResponseDto> {
     return toProgressDto(await this.progressService.getProgress(user.id, params.tmdbId));
+  }
+
+  @Get(':tmdbId/follow')
+  @Header('Cache-Control', NO_STORE)
+  @ApiOperation({ summary: 'Follow settings of one followed person (auth: Bearer)' })
+  @ApiOkResponse({ type: PersonFollowDto })
+  @ApiNotFoundResponse({ description: 'Unknown person or not followed' })
+  async followSettings(
+    @CurrentUser() user: { id: string },
+    @Param() params: PersonParamsDto,
+  ): Promise<PersonFollowDto> {
+    return toPersonFollowDto(await this.followService.getFollow(user.id, params.tmdbId));
   }
 
   @Put(':tmdbId/follow')

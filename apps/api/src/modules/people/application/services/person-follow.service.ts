@@ -8,7 +8,10 @@ import {
   type PageRequest,
   type PersonRef,
 } from '@/modules/people/domain/entities/followed-person';
-import { type PersonFollow } from '@/modules/people/domain/entities/person-follow';
+import {
+  type PersonFollow,
+  type PersonFollowSettings,
+} from '@/modules/people/domain/entities/person-follow';
 import { type UpcomingTitle } from '@/modules/people/domain/entities/person-upcoming';
 import {
   buildUpcomingTitles,
@@ -56,6 +59,14 @@ export class PersonFollowService {
       await this.requestFirstSync(personTmdbId);
     }
     return follow;
+  }
+
+  async getFollow(userId: string, personTmdbId: number): Promise<PersonFollowSettings> {
+    const settings = await this.follows.findSettings(userId, personTmdbId);
+    if (settings === null) {
+      throw new PersonNotFoundException(personTmdbId);
+    }
+    return settings;
   }
 
   async unfollow(userId: string, personTmdbId: number): Promise<void> {

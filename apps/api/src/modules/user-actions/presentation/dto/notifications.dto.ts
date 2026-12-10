@@ -5,6 +5,10 @@ import { IsBoolean, IsOptional } from 'class-validator';
 import { ImageDto } from '@/common/dtos/image.dto';
 import { OffsetPaginationQueryDto } from '@/common/dtos/pagination.dto';
 import { TransformRawQueryBoolean } from '@/common/dtos/raw-boolean-query.transform';
+import {
+  NOTIFICATION_PERSON_GROUP_ORDER,
+  type NotificationPersonGroup,
+} from '@/modules/user-actions/domain/constants/person-work-notification.constants';
 
 /**
  * Query parameters for notification list endpoint.
@@ -72,6 +76,16 @@ export class NotificationPersonDto {
 
   @ApiProperty({ type: ImageDto, nullable: true })
   profile: ImageDto | null;
+
+  @ApiProperty({
+    enum: NOTIFICATION_PERSON_GROUP_ORDER,
+    enumName: 'NotificationPersonGroup',
+    isArray: true,
+    example: ['acting'],
+    description:
+      'Credit groups this person has on the title, limited to the roles the user follows them for',
+  })
+  groups: NotificationPersonGroup[];
 }
 
 /**

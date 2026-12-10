@@ -42,6 +42,23 @@ export class FollowPersonResponseDto {
   notifyGroups: CreditGroup[] | null;
 }
 
+export class PersonFollowDto {
+  @ApiProperty({ example: 6193 })
+  tmdbId: number;
+
+  @ApiProperty({ type: String, format: 'date-time', example: '2026-12-01T10:00:00.000Z' })
+  followedAt: string;
+
+  @ApiProperty({
+    enum: CREDIT_GROUP_VALUES,
+    isArray: true,
+    nullable: true,
+    type: [String],
+    description: 'Roles that notify; null means all roles',
+  })
+  notifyGroups: CreditGroup[] | null;
+}
+
 export class UnfollowPersonResponseDto {
   @ApiProperty({ example: false })
   isFollowing: false;

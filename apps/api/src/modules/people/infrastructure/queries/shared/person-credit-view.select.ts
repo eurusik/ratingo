@@ -26,11 +26,9 @@ const personCreditViewFields = {
   mediaItemId: schema.mediaItems.id,
   mediaSlug: schema.mediaItems.slug,
   titleStatus: catalogTitleStatus,
-  ratingoScore: schema.mediaStats.ratingoScore,
+  ratingImdb: schema.mediaItems.ratingImdb,
+  ratingRottenTomatoes: schema.mediaItems.ratingRottenTomatoes,
   qualityScore: schema.mediaStats.qualityScore,
-  popularityScore: schema.mediaStats.popularityScore,
-  watchersCount: schema.mediaStats.watchersCount,
-  totalWatchers: schema.mediaStats.totalWatchers,
 };
 
 export type PersonCreditViewRow = Awaited<ReturnType<typeof selectPersonCreditViews>>[number];

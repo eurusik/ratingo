@@ -58,4 +58,12 @@ describe('PersonCreditsQuery', () => {
     expect(chain.orderBy).toHaveBeenCalledTimes(1);
     expect(chain.orderBy.mock.calls[0]).toHaveLength(3);
   });
+
+  it('orders the top sort by catalog presence, quality score, votes and id', async () => {
+    const { query, chain } = setup([]);
+
+    await query.execute('p1', { ...filter, sort: PERSON_CREDITS_SORT.TOP }, '2026-12-09');
+
+    expect(chain.orderBy.mock.calls[0]).toHaveLength(5);
+  });
 });

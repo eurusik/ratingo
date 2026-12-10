@@ -79,13 +79,20 @@ describe('upcomingCreditCondition', () => {
 
 describe('buildPersonCreditsOrder', () => {
   it.each([
-    [PERSON_CREDITS_SORT.NEWEST, '"person_credits"."release_date" desc'],
-    [PERSON_CREDITS_SORT.OLDEST, '"person_credits"."release_date" asc'],
-    [PERSON_CREDITS_SORT.TOP, '"person_credits"."vote_count" DESC NULLS LAST'],
+    [PERSON_CREDITS_SORT.NEWEST, ['"person_credits"."release_date" desc']],
+    [PERSON_CREDITS_SORT.OLDEST, ['"person_credits"."release_date" asc']],
+    [
+      PERSON_CREDITS_SORT.TOP,
+      [
+        '("media_items"."id" IS NULL)',
+        '"media_stats"."quality_score" DESC NULLS LAST',
+        '"person_credits"."vote_count" DESC NULLS LAST',
+      ],
+    ],
   ])('puts undated last, then %s, and ends with the id', (sort, primary) => {
     expect(renderOrder(sort)).toEqual([
       '("person_credits"."release_date" IS NULL)',
-      primary,
+      ...primary,
       '"person_credits"."id" asc',
     ]);
   });

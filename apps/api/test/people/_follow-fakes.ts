@@ -10,7 +10,10 @@ import {
   type PageRequest,
   type PersonRef,
 } from '../../src/modules/people/domain/entities/followed-person';
-import { type PersonFollow } from '../../src/modules/people/domain/entities/person-follow';
+import {
+  type PersonFollow,
+  type PersonFollowSettings,
+} from '../../src/modules/people/domain/entities/person-follow';
 import {
   type CatalogTitle,
   type PersonLibraryCredit,
@@ -197,6 +200,15 @@ export class InMemoryPersonFollowRepository implements IPersonFollowRepository {
         };
       }),
     };
+  }
+
+  async findSettings(userId: string, personTmdbId: number): Promise<PersonFollowSettings | null> {
+    const follow = this.newestFirst(userId).find(
+      (candidate) => this.store.personById(candidate.personId)?.tmdbId === personTmdbId,
+    );
+    return follow === undefined
+      ? null
+      : { tmdbId: personTmdbId, notifyGroups: follow.notifyGroups, followedAt: follow.createdAt };
   }
 
   async findTmdbIds(userId: string): Promise<number[]> {

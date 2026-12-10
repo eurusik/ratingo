@@ -118,6 +118,7 @@ describe('Me people e2e', () => {
       ['get', '/ids'],
       ['get', '/upcoming'],
       ['get', '/100/progress'],
+      ['get', '/100/follow'],
       ['put', '/100/follow'],
       ['delete', '/100/follow'],
     ] as const)('rejects a guest on %s %s', async (method, path) => {
@@ -246,6 +247,65 @@ describe('Me people e2e', () => {
     });
   });
 
+  describe('follow settings', () => {
+    it('returns the roles and the follow date of a followed person', async () => {
+      const token = await makeToken('user-1');
+      await authed('put', '/100/follow', token)
+        .send({ notifyGroups: ['directing', 'writing'] })
+        .expect(200);
+
+      const res = await authed('get', '/100/follow', token).expect(200);
+
+      expect(res.body.data).toEqual({
+        tmdbId: 100,
+        followedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/),
+        notifyGroups: ['directing', 'writing'],
+      });
+      expect(res.headers['cache-control']).toBe('private, no-store');
+    });
+
+    it('returns null roles for a follow with all roles and follows the toggles', async () => {
+      const token = await makeToken('user-1');
+      await authed('put', '/100/follow', token).send({}).expect(200);
+
+      const all = await authed('get', '/100/follow', token).expect(200);
+      await authed('put', '/100/follow', token)
+        .send({ notifyGroups: ['acting'] })
+        .expect(200);
+      const acting = await authed('get', '/100/follow', token).expect(200);
+
+      expect(all.body.data.notifyGroups).toBeNull();
+      expect(acting.body.data.notifyGroups).toEqual(['acting']);
+      expect(acting.body.data.followedAt).toBe(all.body.data.followedAt);
+    });
+
+    it('answers 404 PERSON_NOT_FOUND when the user does not follow the person', async () => {
+      const token = await makeToken('user-1');
+      const other = await makeToken('user-2');
+      await authed('put', '/100/follow', other).send({}).expect(200);
+
+      const notFollowed = await authed('get', '/100/follow', token).expect(404);
+      const unknown = await authed('get', '/999/follow', token).expect(404);
+
+      expect(notFollowed.body.error.code).toBe('PERSON_NOT_FOUND');
+      expect(unknown.body.error.code).toBe('PERSON_NOT_FOUND');
+    });
+
+    it('answers 404 after the user unfollows', async () => {
+      const token = await makeToken('user-1');
+      await authed('put', '/100/follow', token).send({}).expect(200);
+      await authed('delete', '/100/follow', token).expect(200);
+
+      await authed('get', '/100/follow', token).expect(404);
+    });
+
+    it('rejects a malformed id with 400', async () => {
+      const token = await makeToken('user-1');
+
+      await authed('get', '/abc/follow', token).expect(400);
+    });
+  });
+
   describe('adult people', () => {
     const adult: SeedPerson = {
       personId: 'person-adult',
@@ -291,6 +351,17 @@ describe('Me people e2e', () => {
       expect(list.body.data.meta.total).toBe(1);
       expect(ids.body.data.tmdbIds).toEqual([100]);
       expect(upcoming.body.data.data).toEqual([]);
+    });
+
+    it('answers 404 for the follow settings of a person flagged adult after being followed', async () => {
+      store.addPerson({ ...adult, isAdult: false }, [adultCredit]);
+      const token = await makeToken('user-1');
+      await authed('put', '/400/follow', token).send({}).expect(200);
+      store.people.set(400, adult);
+
+      const res = await authed('get', '/400/follow', token).expect(404);
+
+      expect(res.body.error.code).toBe('PERSON_NOT_FOUND');
     });
 
     it('still lets the user unfollow such a person', async () => {

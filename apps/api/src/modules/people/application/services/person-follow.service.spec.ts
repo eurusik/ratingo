@@ -37,6 +37,7 @@ describe('PersonFollowService', () => {
       })),
       remove: jest.fn().mockResolvedValue(undefined),
       findPage: jest.fn().mockResolvedValue({ items: [], total: 0 }),
+      findSettings: jest.fn().mockResolvedValue(null),
       findTmdbIds: jest.fn().mockResolvedValue([]),
     };
     library = {
@@ -96,6 +97,22 @@ describe('PersonFollowService', () => {
       });
       expect(follows.upsert).not.toHaveBeenCalled();
       expect(syncQueue.enqueueSync).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('getFollow', () => {
+    it('returns the settings of a followed person', async () => {
+      const settings = { tmdbId: 10, notifyGroups: [CREDIT_GROUP.ACTING], followedAt: NOW };
+      follows.findSettings.mockResolvedValue(settings);
+
+      await expect(service.getFollow(USER_ID, 10)).resolves.toBe(settings);
+      expect(follows.findSettings).toHaveBeenCalledWith('user-1', 10);
+    });
+
+    it('answers person not found when the user does not follow the person', async () => {
+      await expect(service.getFollow(USER_ID, 10)).rejects.toMatchObject({
+        code: ErrorCode.PERSON_NOT_FOUND,
+      });
     });
   });
 
