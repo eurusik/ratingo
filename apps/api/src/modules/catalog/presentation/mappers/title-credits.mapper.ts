@@ -72,5 +72,6 @@ function toCreditPerson(person: CreditedPerson): CreditPersonDto {
     name: person.name,
     originalName: person.originalName,
     profilePath: person.profilePath,
+    isStub: person.isStub,
   };
 }

@@ -99,6 +99,7 @@ export interface CastMember {
   character: string;
   profilePath: string | null;
   order: number;
+  isStub: boolean;
 }
 
 /**
@@ -112,6 +113,7 @@ export interface CrewMember {
   job: string;
   department: string;
   profilePath: string | null;
+  isStub: boolean;
 }
 
 /**

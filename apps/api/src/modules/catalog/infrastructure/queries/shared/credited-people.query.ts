@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { inArray } from 'drizzle-orm';
+import { inArray, sql } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { withDbError } from '@/common/utils/db-error.utils';
@@ -10,6 +10,7 @@ import * as schema from '@/database/schema';
 interface StoredPerson {
   name: string;
   profilePath: string | null;
+  isStub: boolean;
 }
 
 export type StoredPeople = ReadonlyMap<number, StoredPerson>;
@@ -37,11 +38,12 @@ export class CreditedPeopleQuery {
             tmdbId: schema.people.tmdbId,
             name: schema.people.name,
             profilePath: schema.people.profilePath,
+            isStub: sql<boolean>`${schema.people.detailsSyncedAt} is null`,
           })
           .from(schema.people)
           .where(inArray(schema.people.tmdbId, distinctIds)),
       { people: distinctIds.length },
     );
-    return new Map(rows.map(({ tmdbId, name, profilePath }) => [tmdbId, { name, profilePath }]));
+    return new Map(rows.map(({ tmdbId, ...person }) => [tmdbId, person]));
   }
 }

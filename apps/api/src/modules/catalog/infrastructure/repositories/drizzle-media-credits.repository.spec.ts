@@ -159,7 +159,9 @@ describe('DrizzleMediaCreditsRepository', () => {
           job: 'Original Music Composer',
         },
       ];
-      const people: StoredPeople = new Map([[1, { name: 'Дені Вільнев', profilePath: null }]]);
+      const people: StoredPeople = new Map([
+        [1, { name: 'Дені Вільнев', profilePath: null, isStub: false }],
+      ]);
 
       const record = await repository(
         stubDb([{ id: 'media-1', shortCredits: { cast: [], crew: [] }, totalEpisodes: 10 }], rows),
@@ -175,6 +177,7 @@ describe('DrizzleMediaCreditsRepository', () => {
               name: 'Дені Вільнев',
               originalName: 'Denis Villeneuve',
               profilePath: '/d.jpg',
+              isStub: false,
               position: 0,
               characters: ['Himself'],
               billingOrder: 0,
@@ -187,6 +190,7 @@ describe('DrizzleMediaCreditsRepository', () => {
               name: 'Ганс Ціммер',
               originalName: 'Hans Zimmer',
               profilePath: null,
+              isStub: true,
               position: 0,
               department: 'Sound',
               job: 'Original Music Composer',
@@ -216,7 +220,7 @@ describe('DrizzleMediaCreditsRepository', () => {
 
       const record = await repository(
         stubDb([{ id: 'media-1', shortCredits, totalEpisodes: null }], []),
-        new Map([[5, { name: 'Бред Пітт', profilePath: '/b.jpg' }]]),
+        new Map([[5, { name: 'Бред Пітт', profilePath: '/b.jpg', isStub: true }]]),
       ).findBySlug(MediaType.MOVIE, 'fight-club');
 
       expect(record?.credits.cast.slice(0, 1)).toEqual([
@@ -225,6 +229,7 @@ describe('DrizzleMediaCreditsRepository', () => {
           name: 'Бред Пітт',
           originalName: null,
           profilePath: '/b.jpg',
+          isStub: true,
           position: 0,
           characters: ['Tyler'],
           billingOrder: 0,

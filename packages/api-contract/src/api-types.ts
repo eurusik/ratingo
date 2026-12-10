@@ -3250,6 +3250,11 @@ export interface components {
             profilePath: string | null;
             /** @example 0 */
             order: number;
+            /**
+             * @description True while the person page has only the name and photo from title credits; it is noindex until its first visit fills it from TMDB, so links to it should be rel="nofollow"
+             * @example false
+             */
+            isStub: boolean;
         };
         CrewMemberDto: {
             /**
@@ -3275,6 +3280,11 @@ export interface components {
             department: string;
             /** @example /y.jpg */
             profilePath: string | null;
+            /**
+             * @description True while the person page has only the name and photo from title credits; it is noindex until its first visit fills it from TMDB, so links to it should be rel="nofollow"
+             * @example false
+             */
+            isStub: boolean;
         };
         CreditsDto: {
             /**
@@ -3475,6 +3485,11 @@ export interface components {
              */
             profilePath: string | null;
             /**
+             * @description True while the person page has only the name and photo from title credits; it is noindex until its first visit fills it from TMDB, so links to it should be rel="nofollow"
+             * @example false
+             */
+            isStub: boolean;
+            /**
              * @description Character names from TMDB, several joined with " / "
              * @example Paul Atreides
              */
@@ -3536,6 +3551,11 @@ export interface components {
              * @example /lZ7VNvvSb8vPt9Ozs2Uh4Rq3Gac.jpg
              */
             profilePath: string | null;
+            /**
+             * @description True while the person page has only the name and photo from title credits; it is noindex until its first visit fills it from TMDB, so links to it should be rel="nofollow"
+             * @example false
+             */
+            isStub: boolean;
             jobs: components["schemas"]["CrewJobDto"][];
         };
         CrewDepartmentDto: {
