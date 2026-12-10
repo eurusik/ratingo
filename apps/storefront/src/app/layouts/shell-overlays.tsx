@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { useTrackingHintsSession } from '@/entities/episode';
 import { useForgetLibraryOnUserChange } from '@/entities/library';
 import { useForgetNotificationsOnUserChange } from '@/entities/notification';
+import { useForgetPeopleOnUserChange } from '@/entities/person';
 import {
   SearchShortcut,
   useIsSearchOpen,
@@ -54,6 +55,7 @@ export function ShellOverlays() {
   );
   useForgetLibraryOnUserChange();
   useForgetNotificationsOnUserChange();
+  useForgetPeopleOnUserChange();
   useTrackingHintsSession();
   useSearchFromUrl();
   const isWarm = useWarmOverlays();

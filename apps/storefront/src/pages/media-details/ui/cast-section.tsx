@@ -1,9 +1,9 @@
 import { ScrollShadow } from '@heroui/react';
+import { PersonAvatar } from '@/entities/person';
 import { getDictionary, type Locale } from '@/shared/i18n';
 import type { MediaType } from '@/shared/api';
 import type { Credits } from '../model/credits';
 import { DetailsSection } from './details-section';
-import { PersonAvatar } from './person-avatar';
 
 function CrewLine({
   type,
