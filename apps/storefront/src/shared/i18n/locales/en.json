@@ -1732,10 +1732,10 @@
     "stubLoading": "Fetching the filmography…",
     "stubFailed": "Could not load the filmography yet. Check back later.",
     "progress": {
-      "title": "Watched · {group}",
-      "label": "Watched",
-      "next": "Next: {title}, {year}",
-      "nextUndated": "Next: {title}",
+      "count": "{seen} of {total}",
+      "label": "Watched {seen} of {total}",
+      "next": "Watch: {title}, {year}",
+      "nextUndated": "Watch: {title}",
       "quoted": "“{title}”"
     }
   },
