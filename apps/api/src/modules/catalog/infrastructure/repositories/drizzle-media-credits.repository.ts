@@ -98,8 +98,6 @@ export class DrizzleMediaCreditsRepository implements IMediaCreditsRepository {
       ...(shortCredits?.crew ?? []).map((member) => member.tmdbId),
     ]);
     return {
-      mediaItemId: title.id,
-      fullCreditsStored: rows.length > 0,
       totalEpisodes: title.totalEpisodes,
       credits: withShortCreditsFallback(toTitleCredits(rows, people), {
         cast: shortCastCredits(shortCredits, people),

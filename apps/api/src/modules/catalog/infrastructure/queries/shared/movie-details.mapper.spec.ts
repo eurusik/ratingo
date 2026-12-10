@@ -12,7 +12,7 @@ import {
   mapRatingoStats,
 } from './movie-details.mapper';
 
-const NO_CREDITS_SUMMARY = { people: new Map(), castCount: 0, fullCreditsStored: false };
+const NO_CREDITS_SUMMARY = { people: new Map(), castCount: 0 };
 
 describe('movie-details.mapper', () => {
   beforeEach(() => {

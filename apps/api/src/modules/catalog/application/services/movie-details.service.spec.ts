@@ -9,12 +9,10 @@ import { MOVIE_REPOSITORY } from '@/modules/catalog/domain/repositories/movie.re
 
 import { CatalogUserStateEnricher } from './catalog-userstate-enricher.service';
 import { MovieDetailsService } from './movie-details.service';
-import { TitleCreditsRefreshRequester } from './title-credits-refresh-requester.service';
 
 describe('MovieDetailsService', () => {
   let service: MovieDetailsService;
   let movieRepository: any;
-  let creditsRefresh: { requestWhenMissing: jest.Mock };
   let userStateEnricher: any;
   let clock: any;
 
@@ -51,7 +49,6 @@ describe('MovieDetailsService', () => {
     const mockMovieRepository = {
       findBySlug: jest.fn(),
     };
-    creditsRefresh = { requestWhenMissing: jest.fn().mockResolvedValue(undefined) };
 
     const mockUserStateEnricher = {
       enrichOne: jest.fn(async (_userId: string | null, item: any) => ({
@@ -77,7 +74,6 @@ describe('MovieDetailsService', () => {
       providers: [
         MovieDetailsService,
         { provide: MOVIE_REPOSITORY, useValue: mockMovieRepository },
-        { provide: TitleCreditsRefreshRequester, useValue: creditsRefresh },
         { provide: CLOCK_PORT, useValue: mockClock },
         { provide: CatalogUserStateEnricher, useValue: mockUserStateEnricher },
         { provide: MovieVerdictService, useValue: mockVerdictService },
@@ -101,18 +97,6 @@ describe('MovieDetailsService', () => {
       expect(result.id).toBe('movie-1');
       expect(result.title).toBe('Test Movie');
       expect(result.userState).toBeNull();
-    });
-
-    it('asks for the full credits and keeps the flag out of the details', async () => {
-      movieRepository.findBySlug.mockResolvedValue({ ...mockMovie, fullCreditsStored: false });
-
-      const result = await service.getBySlug('test-movie');
-
-      expect(creditsRefresh.requestWhenMissing).toHaveBeenCalledWith({
-        mediaItemId: 'movie-1',
-        fullCreditsStored: false,
-      });
-      expect(result).not.toHaveProperty('fullCreditsStored');
     });
 
     it('should throw MovieNotFoundError when movie not found', async () => {

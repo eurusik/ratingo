@@ -143,8 +143,6 @@ describe('DrizzleMediaCreditsRepository', () => {
       ).findBySlug(MediaType.SHOW, 'dune');
 
       expect(record).toEqual({
-        mediaItemId: 'media-1',
-        fullCreditsStored: true,
         totalEpisodes: 10,
         credits: {
           cast: [
@@ -211,7 +209,6 @@ describe('DrizzleMediaCreditsRepository', () => {
       ]);
       expect(record?.credits.cast[1].characters).toEqual([]);
       expect(record?.credits.crew[0]).toMatchObject({ tmdbId: 6, job: 'Director' });
-      expect(record).toMatchObject({ mediaItemId: 'media-1', fullCreditsStored: false });
     });
   });
 

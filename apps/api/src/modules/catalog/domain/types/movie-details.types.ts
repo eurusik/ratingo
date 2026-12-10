@@ -13,9 +13,7 @@ import type { MovieDetails } from '../repositories/movie.repository.interface';
  * Enriched movie details with user state, card metadata, and verdict.
  * This is the result type for movie details queries.
  */
-export type MovieDetailsView = Omit<MovieDetails, 'fullCreditsStored'>;
-
-export interface EnrichedMovieDetails extends MovieDetailsView {
+export interface EnrichedMovieDetails extends MovieDetails {
   userState: UserState | null;
   card: CardMeta | null;
   releaseStatus: ReleaseStatus;

@@ -9,7 +9,6 @@ import { hasRecentEpisode } from '@/common/utils/media.utils';
 
 import { CatalogUserStateEnricher } from './catalog-userstate-enricher.service';
 import { ShowDetailsService } from './show-details.service';
-import { TitleCreditsRefreshRequester } from './title-credits-refresh-requester.service';
 
 jest.mock('@/common/utils/media.utils', () => ({
   ...jest.requireActual('@/common/utils/media.utils'),
@@ -19,7 +18,6 @@ jest.mock('@/common/utils/media.utils', () => ({
 describe('ShowDetailsService', () => {
   let service: ShowDetailsService;
   let showRepository: any;
-  let creditsRefresh: { requestWhenMissing: jest.Mock };
   let userStateEnricher: any;
 
   const mockShow = {
@@ -65,7 +63,6 @@ describe('ShowDetailsService', () => {
     const mockShowRepository = {
       findBySlug: jest.fn(),
     };
-    creditsRefresh = { requestWhenMissing: jest.fn().mockResolvedValue(undefined) };
 
     const mockUserStateEnricher = {
       enrichOne: jest.fn(async (_userId: string | null, item: any) => ({
@@ -78,7 +75,6 @@ describe('ShowDetailsService', () => {
       providers: [
         ShowDetailsService,
         { provide: SHOW_REPOSITORY, useValue: mockShowRepository },
-        { provide: TitleCreditsRefreshRequester, useValue: creditsRefresh },
         { provide: CatalogUserStateEnricher, useValue: mockUserStateEnricher },
         { provide: CLOCK_PORT, useValue: { now: () => new Date() } },
       ],
@@ -100,18 +96,6 @@ describe('ShowDetailsService', () => {
       expect(result.id).toBe('media-1');
       expect(result.title).toBe('Test Show');
       expect(result.userState).toBeNull();
-    });
-
-    it('asks for the full credits and keeps the flag out of the details', async () => {
-      showRepository.findBySlug.mockResolvedValue({ ...mockShow, fullCreditsStored: false });
-
-      const result = await service.getBySlug('test-show');
-
-      expect(creditsRefresh.requestWhenMissing).toHaveBeenCalledWith({
-        mediaItemId: 'media-1',
-        fullCreditsStored: false,
-      });
-      expect(result).not.toHaveProperty('fullCreditsStored');
     });
 
     it('should throw ShowNotFoundError when show not found', async () => {

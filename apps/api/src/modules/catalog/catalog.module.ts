@@ -9,12 +9,7 @@ import { apiOnly } from '@/common/runtime/app-role';
 
 import { HERO_REPOSITORY } from '../home/public';
 import { CardsModule } from '../shared/cards/cards.module';
-import {
-  DEFAULT_INGESTION_JOB_OPTIONS,
-  INGESTION_QUEUE,
-  TITLE_CREDITS_JOB_OPTIONS,
-  TITLE_CREDITS_QUEUE,
-} from '../shared/contracts';
+import { DEFAULT_INGESTION_JOB_OPTIONS, INGESTION_QUEUE } from '../shared/contracts';
 import { VerdictModule } from '../shared/verdict/verdict.module';
 import { TmdbModule } from '../tmdb/tmdb.module';
 import { UserMediaModule } from '../user-media/user-media.module';
@@ -29,13 +24,11 @@ import { MovieDetailsService } from './application/services/movie-details.servic
 import { ShowDetailsService } from './application/services/show-details.service';
 import { ShowSyncService } from './application/services/show-sync.service';
 import { ShowsCalendarService } from './application/services/shows-calendar.service';
-import { TitleCreditsRefreshRequester } from './application/services/title-credits-refresh-requester.service';
 import { TitleCreditsService } from './application/services/title-credits.service';
 import { UpcomingMoviesService } from './application/services/upcoming-movies.service';
 import { COOLDOWN_GATE_PORT } from './domain/ports/cooldown-gate.port';
 import { IMPORT_JOB_PORT } from './domain/ports/import-job.port';
 import { MEDIA_METADATA_PORT } from './domain/ports/media-metadata.port';
-import { TITLE_CREDITS_REFRESH_QUEUE_PORT } from './domain/ports/title-credits-refresh-queue.port';
 import { USER_STATE_PROVIDER } from './domain/ports/user-state-provider.port';
 import { WATCHING_SHOWS_COUNT_PORT } from './domain/ports/watching-shows-count.port';
 import { GENRE_REPOSITORY } from './domain/repositories/genre.repository.interface';
@@ -46,7 +39,6 @@ import { PROVIDERS_REPOSITORY } from './domain/repositories/providers.repository
 import { SHOW_REPOSITORY } from './domain/repositories/show.repository.interface';
 import { SITEMAP_REPOSITORY } from './domain/repositories/sitemap.repository.interface';
 import { BullMQImportJobAdapter } from './infrastructure/adapters/bullmq-import-job.adapter';
-import { BullMqTitleCreditsRefreshAdapter } from './infrastructure/adapters/bullmq-title-credits-refresh.adapter';
 import { HeroRepositoryAdapter } from './infrastructure/adapters/hero.repository.adapter';
 import {
   COOLDOWN_REDIS_CLIENT,
@@ -107,10 +99,6 @@ import { CatalogSitemapController } from './presentation/controllers/catalog.sit
       name: INGESTION_QUEUE,
       defaultJobOptions: DEFAULT_INGESTION_JOB_OPTIONS,
     }),
-    BullModule.registerQueue({
-      name: TITLE_CREDITS_QUEUE,
-      defaultJobOptions: TITLE_CREDITS_JOB_OPTIONS,
-    }),
   ],
   controllers: apiOnly(
     CatalogMoviesController,
@@ -127,7 +115,6 @@ import { CatalogSitemapController } from './presentation/controllers/catalog.sit
     CatalogUserStateEnricher,
     MovieDetailsService,
     TitleCreditsService,
-    TitleCreditsRefreshRequester,
     ShowDetailsService,
     ShowsCalendarService,
     CatalogCalendarService,
@@ -218,10 +205,6 @@ import { CatalogSitemapController } from './presentation/controllers/catalog.sit
     {
       provide: MEDIA_METADATA_PORT,
       useClass: TmdbMetadataAdapter,
-    },
-    {
-      provide: TITLE_CREDITS_REFRESH_QUEUE_PORT,
-      useClass: BullMqTitleCreditsRefreshAdapter,
     },
     {
       provide: USER_STATE_PROVIDER,

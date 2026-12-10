@@ -204,7 +204,6 @@ export interface ShowDetails {
   primaryTrailer: VideoData | null;
   credits: CreditsData | null;
   castCount: number;
-  fullCreditsStored: boolean;
   availability: AvailabilityData | null;
 
   stats: RatingoStats;

@@ -155,7 +155,6 @@ export interface MovieDetails {
   primaryTrailer: VideoData | null;
   credits: CreditsData | null;
   castCount: number;
-  fullCreditsStored: boolean;
   availability: AvailabilityData | null;
 
   runtime: number | null;

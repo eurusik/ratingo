@@ -133,7 +133,6 @@ export function mapShowDetails(
       creditsSummary.people,
     ),
     castCount: creditsSummary.castCount,
-    fullCreditsStored: creditsSummary.fullCreditsStored,
     availability: MediaWatchOffersMapper.toAvailability(
       watchOffers,
       row.watchProvidersRaw as Parameters<typeof MediaWatchOffersMapper.toAvailability>[1],

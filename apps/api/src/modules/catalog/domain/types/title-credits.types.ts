@@ -25,8 +25,6 @@ export interface TitleCredits {
 }
 
 export interface TitleCreditsRecord {
-  mediaItemId: string;
-  fullCreditsStored: boolean;
   totalEpisodes: number | null;
   credits: TitleCredits;
 }

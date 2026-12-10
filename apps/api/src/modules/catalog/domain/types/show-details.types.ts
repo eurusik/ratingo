@@ -8,9 +8,7 @@ import type { ShowDetails } from '../repositories/show.repository.interface';
  * Enriched show details with user state, card metadata, and verdict.
  * This is the result type for show details queries.
  */
-export type ShowDetailsView = Omit<ShowDetails, 'fullCreditsStored'>;
-
-export interface EnrichedShowDetails extends ShowDetailsView {
+export interface EnrichedShowDetails extends ShowDetails {
   userState: UserState | null;
   card: CardMeta | null;
   verdict: ShowVerdict;

@@ -5,8 +5,9 @@ import { MovieNotFoundError } from '@/modules/catalog/domain/errors';
 import {
   type IMovieRepository,
   MOVIE_REPOSITORY,
+  type MovieDetails,
 } from '@/modules/catalog/domain/repositories/movie.repository.interface';
-import type { EnrichedMovieDetails, MovieDetailsView } from '@/modules/catalog/domain/types';
+import type { EnrichedMovieDetails } from '@/modules/catalog/domain/types';
 import { computeReleaseStatus } from '@/modules/catalog/domain/utils/release-status.utils';
 import { CARD_LIST_CONTEXT } from '@/modules/shared/cards';
 import { isHitQuality } from '@/modules/shared/cards';
@@ -16,7 +17,6 @@ import { MovieVerdictService } from '@/modules/shared/verdict';
 import { mapBadgeToPopularitySignal } from '@/modules/shared/verdict';
 
 import { CatalogUserStateEnricher } from './catalog-userstate-enricher.service';
-import { TitleCreditsRefreshRequester } from './title-credits-refresh-requester.service';
 
 /**
  * Application service for movie details operations.
@@ -30,7 +30,6 @@ export class MovieDetailsService {
     @Inject(CLOCK_PORT)
     private readonly clock: IClockPort,
     private readonly userStateEnricher: CatalogUserStateEnricher,
-    private readonly creditsRefresh: TitleCreditsRefreshRequester,
     private readonly verdictService: MovieVerdictService,
   ) {}
 
@@ -40,14 +39,11 @@ export class MovieDetailsService {
    * @throws MovieNotFoundError if movie not found
    */
   async getBySlug(slug: string, userId?: string | null): Promise<EnrichedMovieDetails> {
-    const found = await this.movieRepository.findBySlug(slug);
+    const movie = await this.movieRepository.findBySlug(slug);
 
-    if (!found) {
+    if (!movie) {
       throw new MovieNotFoundError(slug);
     }
-
-    const { fullCreditsStored, ...movie } = found;
-    void this.creditsRefresh.requestWhenMissing({ mediaItemId: movie.id, fullCreditsStored });
 
     const enriched = await this.userStateEnricher.enrichOne(userId, {
       ...movie,
@@ -70,7 +66,7 @@ export class MovieDetailsService {
   }
 
   private buildCard(
-    movie: MovieDetailsView,
+    movie: MovieDetails,
     userState: EnrichedMovieDetails['userState'],
   ): EnrichedMovieDetails['card'] {
     return buildCardMeta(
@@ -89,7 +85,7 @@ export class MovieDetailsService {
   }
 
   private computeVerdict(
-    movie: MovieDetailsView,
+    movie: MovieDetails,
     releaseStatus: EnrichedMovieDetails['releaseStatus'],
     card: EnrichedMovieDetails['card'],
   ): EnrichedMovieDetails['verdict'] {
