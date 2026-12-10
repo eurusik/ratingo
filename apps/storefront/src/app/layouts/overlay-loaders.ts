@@ -18,7 +18,7 @@ export const loadPendingSaveReplay = () =>
   import('@/features/save-to-library').then((module) => module.PendingSaveReplay);
 
 export const loadPendingFollowReplay = () =>
-  import('@/features/follow-person').then((module) => module.PendingFollowReplay);
+  import('@/features/follow-person/index.replay').then((module) => module.PendingFollowReplay);
 
 const PENDING_NOTICE_DELAY_MS = 150;
 
