@@ -76,10 +76,9 @@ describe('limitStoredCredits', () => {
   });
 
   it('drops a key job only once every other job is gone, creators last of all', () => {
+    const ranked = ['Creator', 'Director', 'Writer', 'Producer'];
     const rankOf = (job: string): number =>
-      ['Creator', 'Director', 'Writer', 'Producer'].includes(job)
-        ? ['Creator', 'Director', 'Writer', 'Producer'].indexOf(job)
-        : 4;
+      ranked.includes(job) ? ranked.indexOf(job) : ranked.length;
     fc.assert(
       fc.property(listOf(crewCredit, STORED_CREW_LIMIT + 60), (crew) => {
         const kept = new Set(limitStoredCredits({ cast: null, crew }).crew);
