@@ -3,7 +3,7 @@
 import { useRef } from 'react';
 import { ReleaseTile } from '@/entities/media';
 import { PersonAvatar } from '@/entities/person';
-import type { FollowedUpcomingTitle } from '@/shared/api';
+import { SaveButton } from '@/features/save-to-library';
 import { BROWSE_ROUTE } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
 import { useRevealedRows } from '@/shared/lib';
@@ -18,13 +18,18 @@ import {
   ShowMore,
 } from '@/shared/ui';
 import { useFollowedPeople, useFollowedUpcoming } from '../model/people-queries';
-import { toPersonRow, toUpcomingTile, type PersonRow } from '../model/people-rows';
+import {
+  toPersonRow,
+  toUpcomingTile,
+  type PersonRow,
+  type UpcomingTitleWithMedia,
+} from '../model/people-rows';
 import { EmptyList, LibraryListSkeleton, ListFailure } from './list-states';
 
 const UPCOMING_HEADING_ID = 'my-people-upcoming';
 const FOLLOWING_HEADING_ID = 'my-people-following';
 
-function UpcomingRail({ titles }: { titles: FollowedUpcomingTitle[] }) {
+function UpcomingRail({ titles }: { titles: UpcomingTitleWithMedia[] }) {
   const { dict } = useTranslation();
   const scroller = useRef<HTMLDivElement>(null);
 
@@ -43,9 +48,13 @@ function UpcomingRail({ titles }: { titles: FollowedUpcomingTitle[] }) {
         trailing={<RailPager scrollerRef={scroller} />}
       />
       <Rail label={title} itemSize="tile" scrollerRef={scroller} memoryKey={UPCOMING_HEADING_ID}>
-        {titles.map(toUpcomingTile).map(({ key, ...tile }) => (
+        {titles.map(toUpcomingTile).map(({ key, saveMedia, ...tile }) => (
           <RailItem key={key}>
-            <ReleaseTile {...tile} dateLabel={dict.myPeople.releaseDate} />
+            <ReleaseTile
+              {...tile}
+              dateLabel={dict.myPeople.releaseDate}
+              actions={saveMedia ? <SaveButton media={saveMedia} tone="overlay" /> : undefined}
+            />
           </RailItem>
         ))}
       </Rail>

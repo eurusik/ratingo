@@ -1,11 +1,17 @@
 import type { ReactNode } from 'react';
 import { render, screen, within } from '@testing-library/react';
-import type { FollowedPerson, FollowedUpcomingTitle } from '@/shared/api';
+import type { FollowedPerson } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { useFollowedPeople, useFollowedUpcoming } from '../model/people-queries';
+import type { UpcomingTitleWithMedia } from '../model/people-rows';
 import { PeopleList } from './people-list';
 
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+jest.mock('@/features/save-to-library', () => ({
+  SaveButton: ({ media }: { media: { title: string } }) => (
+    <button type="button">Зберегти: {media.title}</button>
+  ),
+}));
 jest.mock('@/entities/person', () => ({
   ...jest.requireActual<object>('@/entities/person'),
   useFollowedPeopleCount: () => 3,
@@ -45,13 +51,14 @@ const GERWIG: FollowedPerson = {
   progress: { seen: 4, total: 6, inCatalog: 6 },
 };
 
-const DUNE: FollowedUpcomingTitle = {
+const DUNE: UpcomingTitleWithMedia = {
   mediaType: 'movie',
   tmdbId: 1170608,
   title: 'Дюна: Частина третя',
   poster: null,
   releaseDate: '2026-12-15',
   slug: 'dune-part-three',
+  media: { id: 'media-dune-3', slug: 'dune-part-three' },
   people: [
     {
       tmdbId: 137427,
@@ -82,7 +89,7 @@ function givenPeople(query: Partial<PeopleQuery>) {
   } as PeopleQuery);
 }
 
-function givenUpcoming(data: FollowedUpcomingTitle[] | undefined, isPending = false) {
+function givenUpcoming(data: UpcomingTitleWithMedia[] | undefined, isPending = false) {
   jest.mocked(useFollowedUpcoming).mockReturnValue({ data, isPending } as UpcomingQuery);
 }
 
@@ -106,7 +113,7 @@ describe('PeopleList', () => {
 
   it('shows the coming titles of followed people with their names', () => {
     givenPeople({ data: [VILLENEUVE] });
-    givenUpcoming([DUNE, { ...DUNE, tmdbId: 2, title: 'Без сторінки', slug: null }]);
+    givenUpcoming([DUNE, { ...DUNE, tmdbId: 2, title: 'Без сторінки', slug: null, media: null }]);
 
     render(<PeopleList />, { wrapper: Wrapper });
 
@@ -117,6 +124,12 @@ describe('PeopleList', () => {
     );
     expect(within(rail).getAllByText('Дені Вільнев')).toHaveLength(2);
     expect(within(rail).getByText('Без сторінки').closest('a')).toBeNull();
+    expect(
+      within(rail).getByRole('button', { name: 'Зберегти: Дюна: Частина третя' }),
+    ).toBeInTheDocument();
+    expect(
+      within(rail).queryByRole('button', { name: 'Зберегти: Без сторінки' }),
+    ).not.toBeInTheDocument();
   });
 
   it('leaves the coming titles out when there are none', () => {

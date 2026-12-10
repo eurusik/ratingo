@@ -325,6 +325,7 @@
     "upcoming": "Coming soon from people you follow",
     "following": "Following",
     "seen": "{seen} of {total} watched",
+    "seenInGroup": "{group} · {seen} of {total} watched",
     "seenLabel": "Watched",
     "next": "Coming: “{title}”, {date}",
     "nextUndated": "Coming: “{title}”",

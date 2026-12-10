@@ -325,6 +325,7 @@
     "upcoming": "Скоро від тих, за ким стежиш",
     "following": "Стежиш",
     "seen": "{seen} з {total} переглянуто",
+    "seenInGroup": "{group} · {seen} з {total} переглянуто",
     "seenLabel": "Переглянуто",
     "next": "Скоро: «{title}», {date}",
     "nextUndated": "Скоро: «{title}»",

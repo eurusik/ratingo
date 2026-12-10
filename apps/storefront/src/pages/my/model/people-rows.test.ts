@@ -1,6 +1,10 @@
-import type { FollowedPerson, FollowedUpcomingTitle } from '@/shared/api';
 import { getDictionary } from '@/shared/i18n';
-import { toPersonRow, toUpcomingTile } from './people-rows';
+import {
+  toPersonRow,
+  toUpcomingTile,
+  type FollowedPersonWithMainGroup,
+  type UpcomingTitleWithMedia,
+} from './people-rows';
 
 const uk = getDictionary('uk');
 
@@ -12,7 +16,7 @@ const IMAGE = {
   original: 'https://image.tmdb.org/t/p/original/v.jpg',
 };
 
-function person(overrides: Partial<FollowedPerson> = {}): FollowedPerson {
+function person(overrides: Partial<FollowedPersonWithMainGroup> = {}): FollowedPersonWithMainGroup {
   return {
     tmdbId: 137427,
     name: 'Дені Вільнев',
@@ -21,12 +25,14 @@ function person(overrides: Partial<FollowedPerson> = {}): FollowedPerson {
     followedAt: '2026-12-01T10:00:00.000Z',
     notifyGroups: null,
     nextUpcoming: null,
-    progress: { seen: 7, total: 25, inCatalog: 20 },
+    progress: { seen: 9, total: 40, inCatalog: 30 },
+    mainGroup: 'directing',
+    mainGroupProgress: { seen: 7, total: 25, inCatalog: 20 },
     ...overrides,
   };
 }
 
-function upcoming(overrides: Partial<FollowedUpcomingTitle> = {}): FollowedUpcomingTitle {
+function upcoming(overrides: Partial<UpcomingTitleWithMedia> = {}): UpcomingTitleWithMedia {
   return {
     mediaType: 'movie',
     tmdbId: 1170608,
@@ -34,6 +40,7 @@ function upcoming(overrides: Partial<FollowedUpcomingTitle> = {}): FollowedUpcom
     poster: IMAGE,
     releaseDate: '2026-12-15',
     slug: 'dune-part-three',
+    media: { id: 'media-dune-3', slug: 'dune-part-three' },
     people: [
       {
         tmdbId: 137427,
@@ -57,13 +64,13 @@ function upcoming(overrides: Partial<FollowedUpcomingTitle> = {}): FollowedUpcom
 }
 
 describe('toPersonRow', () => {
-  it('links to the person page and counts what the viewer has seen', () => {
+  it('links to the person page and counts what the viewer has seen in the main role', () => {
     expect(toPersonRow(person(), uk, 'uk')).toEqual({
       key: 137427,
       href: '/people/137427-denis-villeneuve',
       name: 'Дені Вільнев',
       photoUrl: IMAGE.small,
-      identity: '7 з 25 переглянуто',
+      identity: 'Режисура · 7 з 25 переглянуто',
       next: undefined,
       progress: { value: 7, max: 25, label: 'Переглянуто' },
     });
@@ -87,6 +94,22 @@ describe('toPersonRow', () => {
     ).toBe('Скоро: «Дюна: Частина третя»');
   });
 
+  it('counts all the work when the person has no main role', () => {
+    const row = toPersonRow(person({ mainGroup: null, mainGroupProgress: null }), uk, 'uk');
+
+    expect(row.identity).toBe('9 з 40 переглянуто');
+    expect(row.progress).toEqual({ value: 9, max: 40, label: 'Переглянуто' });
+  });
+
+  it('names the acting role the way the person page does', () => {
+    const actor = person({
+      mainGroup: 'acting',
+      mainGroupProgress: { seen: 9, total: 31, inCatalog: 31 },
+    });
+
+    expect(toPersonRow(actor, uk, 'uk').identity).toBe('Акторські ролі · 9 з 31 переглянуто');
+  });
+
   it('draws the initial when the person has no photo', () => {
     expect(toPersonRow(person({ profile: null }), uk, 'uk').photoUrl).toBeUndefined();
   });
@@ -97,6 +120,12 @@ describe('toUpcomingTile', () => {
     expect(toUpcomingTile(upcoming())).toEqual({
       key: 'movie:1170608',
       media: { title: 'Дюна: Частина третя', type: 'movie', slug: 'dune-part-three' },
+      saveMedia: {
+        mediaItemId: 'media-dune-3',
+        title: 'Дюна: Частина третя',
+        type: 'movie',
+        slug: 'dune-part-three',
+      },
       posterUrl: IMAGE.small,
       date: '2026-12-15',
       note: { text: 'Дені Вільнев, Тімоті Шаламе', tone: 'muted' },
@@ -107,7 +136,10 @@ describe('toUpcomingTile', () => {
     expect(toUpcomingTile(upcoming({ releaseDate: null })).date).toBeUndefined();
   });
 
-  it('keeps a title that is not in the catalog without a slug', () => {
-    expect(toUpcomingTile(upcoming({ slug: null })).media.slug).toBeNull();
+  it('keeps a title that is not in the catalog unlinked and unsavable', () => {
+    const tile = toUpcomingTile(upcoming({ slug: null, media: null }));
+
+    expect(tile.media.slug).toBeNull();
+    expect(tile.saveMedia).toBeUndefined();
   });
 });
