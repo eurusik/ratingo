@@ -1,6 +1,7 @@
 import { HttpStatus } from '@nestjs/common';
 
 import { ErrorCode } from '../enums/error-code.enum';
+import { type HttpError } from '../http/resilient-http.client';
 
 import { AppException } from './app.exception';
 
@@ -24,14 +25,26 @@ export class ExternalApiException extends AppException {
   isRateLimited(): boolean {
     return this.upstreamStatus === HttpStatus.TOO_MANY_REQUESTS;
   }
+
+  get retryAfterMs(): number | null {
+    const retryAfterMs = this.details?.retryAfterMs;
+    return typeof retryAfterMs === 'number' ? retryAfterMs : null;
+  }
 }
 
 /**
  * Exception for TMDB API errors.
  */
 export class TmdbApiException extends ExternalApiException {
-  constructor(message: string, statusCode?: number) {
-    super(ErrorCode.TMDB_API_ERROR, `TMDB API: ${message}`, { statusCode });
+  constructor(message: string, statusCode?: number, retryAfterMs?: number | null) {
+    super(ErrorCode.TMDB_API_ERROR, `TMDB API: ${message}`, {
+      statusCode,
+      ...(retryAfterMs != null && { retryAfterMs }),
+    });
+  }
+
+  static fromHttpError(error: HttpError): TmdbApiException {
+    return new TmdbApiException(error.message, error.status, error.retryAfterMs);
   }
 }
 
