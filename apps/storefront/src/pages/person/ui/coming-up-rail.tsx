@@ -32,7 +32,7 @@ export function ComingUpRail({ credits }: { credits: readonly PersonCredit[] }) 
         title={title}
         trailing={<RailPager scrollerRef={scroller} />}
       />
-      <Rail label={title} itemSize="tile" scrollerRef={scroller}>
+      <Rail label={title} itemSize="tile" scrollerRef={scroller} memoryKey={SECTION_ID}>
         {tiles.map((tile) => (
           <RailItem key={tile.key}>
             {tile.kind === 'catalog' ? (
