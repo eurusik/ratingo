@@ -1,4 +1,17 @@
+import type { components } from '@ratingo/api-contract';
 import type { PersonCredit, PersonPage } from '@/shared/api';
+
+type Image = components['schemas']['ImageDto'];
+
+export function imageFixture(name: string): Image {
+  return {
+    thumb: `thumb/${name}`,
+    small: `small/${name}`,
+    medium: `medium/${name}`,
+    large: `large/${name}`,
+    original: `original/${name}`,
+  };
+}
 
 export function creditFixture(overrides: Partial<PersonCredit> = {}): PersonCredit {
   return {

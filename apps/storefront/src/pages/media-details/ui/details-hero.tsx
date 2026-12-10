@@ -26,11 +26,7 @@ const DETAILS_BACKDROP_FOCUS = 'object-top md:object-[center_25%]';
 
 function HeroBackdrop({ url, largeUrl }: { url?: string; largeUrl?: string }) {
   return (
-    <div
-      {...DETAILS_REVEAL}
-      aria-hidden
-      className={DETAILS_HERO_BLEED}
-    >
+    <div {...DETAILS_REVEAL} aria-hidden className={DETAILS_HERO_BLEED}>
       {url ? (
         <>
           <div className="absolute inset-x-0 top-0 bottom-2">
@@ -126,9 +122,7 @@ export function DetailsHero({ view, locale, actions }: DetailsHeroProps) {
             {...DETAILS_REVEAL}
             className="flex min-w-0 flex-col gap-2 pb-0.5 [grid-area:title] md:max-w-180 md:gap-2.5 md:pb-0"
           >
-            <h1 className={DETAILS_HERO_TITLE}>
-              {view.title}
-            </h1>
+            <h1 className={DETAILS_HERO_TITLE}>{view.title}</h1>
             <IdentityLine view={view} locale={locale} />
           </div>
           <div {...DETAILS_REVEAL} className="min-w-0 [grid-area:actions] md:max-w-180 md:pb-2">
