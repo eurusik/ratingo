@@ -14,7 +14,7 @@ interface ListSearchProps {
 
 export function ListSearch({ label, placeholder, value, onChange }: ListSearchProps) {
   return (
-    <SearchField aria-label={label} value={value} onChange={onChange} variant="secondary" fullWidth>
+    <SearchField aria-label={label} value={value} onChange={onChange} variant="primary" fullWidth>
       <SearchField.Group className={SEARCH_HEIGHT}>
         <SearchField.SearchIcon />
         <SearchField.Input
