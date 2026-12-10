@@ -419,6 +419,7 @@ export const mediaItemCredits = pgTable(
   (t) => [
     primaryKey({ name: 'media_item_credits_pk', columns: [t.mediaItemId, t.kind, t.position] }),
     check('media_item_credits_kind_check', sql`${t.kind} IN (${mediaCreditKindList})`),
+    index('media_item_credits_person_idx').on(t.personTmdbId, t.mediaItemId),
   ],
 );
 
