@@ -4273,6 +4273,11 @@ export interface components {
             slug: string;
             poster: components["schemas"]["ImageDto"] | null;
         };
+        /**
+         * @description Credit groups this person has on the title, limited to the roles the user follows them for
+         * @enum {string}
+         */
+        NotificationPersonGroup: "acting" | "directing" | "writing" | "creator";
         NotificationPersonDto: {
             /** @example 17419 */
             tmdbId: number;
@@ -4281,6 +4286,13 @@ export interface components {
             /** @example bryan-cranston */
             slug: string;
             profile: components["schemas"]["ImageDto"] | null;
+            /**
+             * @description Credit groups this person has on the title, limited to the roles the user follows them for
+             * @example [
+             *       "acting"
+             *     ]
+             */
+            groups: components["schemas"]["NotificationPersonGroup"][];
         };
         NotificationItemDto: {
             /** @example uuid-123 */
@@ -5751,6 +5763,25 @@ export interface components {
         PersonCreditMediaType: "movie" | "show";
         /** @enum {string} */
         PersonCreditGroup: "acting" | "directing" | "writing" | "creator";
+        PersonMediaStatsDto: {
+            /**
+             * @description Ratingo quality score (0-100); null when not calculated yet
+             * @example 88.5
+             */
+            qualityScore: number | null;
+        };
+        PersonExternalRatingsDto: {
+            /**
+             * @description IMDb rating (0-10); null when unknown
+             * @example 8.8
+             */
+            imdb: number | null;
+            /**
+             * @description Rotten Tomatoes critics score (Tomatometer, 0-100); null when unknown
+             * @example 79
+             */
+            rottenTomatoes: number | null;
+        };
         PersonLinkedMediaDto: {
             /**
              * Format: uuid
@@ -5759,7 +5790,8 @@ export interface components {
             id: string;
             /** @example fight-club */
             slug: string;
-            stats: components["schemas"]["RatingoStatsDto"];
+            stats: components["schemas"]["PersonMediaStatsDto"];
+            externalRatings: components["schemas"]["PersonExternalRatingsDto"];
         };
         PersonCreditDto: {
             mediaType: components["schemas"]["PersonCreditMediaType"];

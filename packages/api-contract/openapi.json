@@ -18537,6 +18537,16 @@
           "poster"
         ]
       },
+      "NotificationPersonGroup": {
+        "type": "string",
+        "enum": [
+          "acting",
+          "directing",
+          "writing",
+          "creator"
+        ],
+        "description": "Credit groups this person has on the title, limited to the roles the user follows them for"
+      },
       "NotificationPersonDto": {
         "type": "object",
         "properties": {
@@ -18560,13 +18570,24 @@
                 "$ref": "#/components/schemas/ImageDto"
               }
             ]
+          },
+          "groups": {
+            "type": "array",
+            "example": [
+              "acting"
+            ],
+            "description": "Credit groups this person has on the title, limited to the roles the user follows them for",
+            "items": {
+              "$ref": "#/components/schemas/NotificationPersonGroup"
+            }
           }
         },
         "required": [
           "tmdbId",
           "name",
           "slug",
-          "profile"
+          "profile",
+          "groups"
         ]
       },
       "NotificationItemDto": {
@@ -21145,6 +21166,41 @@
           "creator"
         ]
       },
+      "PersonMediaStatsDto": {
+        "type": "object",
+        "properties": {
+          "qualityScore": {
+            "type": "number",
+            "example": 88.5,
+            "nullable": true,
+            "description": "Ratingo quality score (0-100); null when not calculated yet"
+          }
+        },
+        "required": [
+          "qualityScore"
+        ]
+      },
+      "PersonExternalRatingsDto": {
+        "type": "object",
+        "properties": {
+          "imdb": {
+            "type": "number",
+            "example": 8.8,
+            "nullable": true,
+            "description": "IMDb rating (0-10); null when unknown"
+          },
+          "rottenTomatoes": {
+            "type": "number",
+            "example": 79,
+            "nullable": true,
+            "description": "Rotten Tomatoes critics score (Tomatometer, 0-100); null when unknown"
+          }
+        },
+        "required": [
+          "imdb",
+          "rottenTomatoes"
+        ]
+      },
       "PersonLinkedMediaDto": {
         "type": "object",
         "properties": {
@@ -21158,13 +21214,17 @@
             "example": "fight-club"
           },
           "stats": {
-            "$ref": "#/components/schemas/RatingoStatsDto"
+            "$ref": "#/components/schemas/PersonMediaStatsDto"
+          },
+          "externalRatings": {
+            "$ref": "#/components/schemas/PersonExternalRatingsDto"
           }
         },
         "required": [
           "id",
           "slug",
-          "stats"
+          "stats",
+          "externalRatings"
         ]
       },
       "PersonCreditDto": {
