@@ -40,4 +40,4 @@ export const PERSON_FOLLOW_HINT = 'text-center text-[13px] text-muted md:text-st
 export const PERSON_BIO_BLOCK = 'flex flex-col gap-2 md:max-w-[62ch]';
 
 export const PERSON_GLOW_FRAME =
-  'pointer-events-none -top-(--page-top) bottom-auto -z-10 h-[29.375rem] md:h-[38.75rem]';
+  'pointer-events-none -top-(--page-top) bottom-auto -z-10 h-[29.375rem] [mask-image:linear-gradient(to_bottom,black_55%,transparent_96%)] md:h-[38.75rem]';
