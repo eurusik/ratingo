@@ -535,6 +535,7 @@ describe('FollowPersonButton for a person without roles', () => {
     jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([137427]);
     jest.mocked(peopleApi.unfollow).mockImplementation(async () => {
       jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([]);
+      return { isFollowing: false };
     });
     const { rerender } = renderButtons(0);
     rerender(<FollowPersonButton person={VILLENEUVE} groups={[]} defaultGroup={null} />);
