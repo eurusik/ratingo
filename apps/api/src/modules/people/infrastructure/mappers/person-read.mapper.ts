@@ -59,15 +59,7 @@ export function toPersonCreditView(row: PersonCreditViewRow, today: string): Per
         ? {
             id: row.mediaItemId,
             slug: row.mediaSlug,
-            stats: {
-              ratingoScore: row.ratingoScore,
-              qualityScore: row.qualityScore,
-              popularityScore: row.popularityScore,
-              liveWatchers: row.watchersCount,
-              totalWatchers: row.totalWatchers,
-              communityAverageRating: null,
-              communityRatingCount: null,
-            },
+            stats: { qualityScore: row.qualityScore },
             externalRatings: toExternalRatings(row),
           }
         : null,

@@ -29,11 +29,7 @@ const row = (overrides: Partial<PersonCreditViewRow> = {}): PersonCreditViewRow 
   titleStatus: null,
   ratingImdb: null,
   ratingRottenTomatoes: null,
-  ratingoScore: null,
   qualityScore: null,
-  popularityScore: null,
-  watchersCount: null,
-  totalWatchers: null,
   ...overrides,
 });
 
@@ -53,15 +49,13 @@ describe('toPersonCreditView', () => {
     expect(view.status).toBeNull();
   });
 
-  it('links the catalog title with its stats and status', () => {
+  it('links the catalog title with its quality score and status', () => {
     const view = toPersonCreditView(
       row({
         mediaItemId: 'media-1',
         mediaSlug: 'fight-club',
         titleStatus: 'Released',
-        ratingoScore: 91,
-        watchersCount: 3,
-        totalWatchers: 40,
+        qualityScore: 91,
       }),
       TODAY,
     );
@@ -70,15 +64,7 @@ describe('toPersonCreditView', () => {
     expect(view.media).toEqual({
       id: 'media-1',
       slug: 'fight-club',
-      stats: {
-        ratingoScore: 91,
-        qualityScore: null,
-        popularityScore: null,
-        liveWatchers: 3,
-        totalWatchers: 40,
-        communityAverageRating: null,
-        communityRatingCount: null,
-      },
+      stats: { qualityScore: 91 },
       externalRatings: { imdb: null, rottenTomatoes: null },
     });
   });

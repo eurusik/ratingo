@@ -18,15 +18,7 @@ const BRAD = 287;
 const STUB = 950;
 const AGREEMENT = 960;
 
-const EMPTY_STATS = {
-  ratingoScore: null,
-  qualityScore: null,
-  popularityScore: null,
-  liveWatchers: null,
-  totalWatchers: null,
-  communityAverageRating: null,
-  communityRatingCount: null,
-};
+const EMPTY_STATS = { qualityScore: null };
 
 const NO_EXTERNAL_RATINGS = { imdb: null, rottenTomatoes: null };
 
@@ -109,15 +101,7 @@ describe('People read API (E2E)', () => {
       media: {
         id: '11111111-1111-4111-8111-111111111111',
         slug: 'linked-movie',
-        stats: {
-          ratingoScore: 80,
-          qualityScore: 70,
-          popularityScore: 60,
-          liveWatchers: 2,
-          totalWatchers: 30,
-          communityAverageRating: null,
-          communityRatingCount: null,
-        },
+        stats: { qualityScore: 70 },
         externalRatings: { imdb: 8.8, rottenTomatoes: 79 },
       },
     });
@@ -126,15 +110,7 @@ describe('People read API (E2E)', () => {
       media: {
         id: '22222222-2222-4222-8222-222222222222',
         slug: 'linked-show',
-        stats: {
-          ratingoScore: null,
-          qualityScore: null,
-          popularityScore: null,
-          liveWatchers: null,
-          totalWatchers: null,
-          communityAverageRating: null,
-          communityRatingCount: null,
-        },
+        stats: { qualityScore: null },
         externalRatings: NO_EXTERNAL_RATINGS,
       },
     });
@@ -297,7 +273,7 @@ describe('People read API (E2E)', () => {
       expect(byTitle['Linked movie'].media).toEqual({
         id: '11111111-1111-4111-8111-111111111111',
         slug: 'linked-movie',
-        stats: expect.objectContaining({ ratingoScore: 80, totalWatchers: 30 }),
+        stats: { qualityScore: 70 },
         externalRatings: { imdb: 8.8, rottenTomatoes: 79 },
       });
       expect(byTitle['Linked movie'].status).toBe('Released');

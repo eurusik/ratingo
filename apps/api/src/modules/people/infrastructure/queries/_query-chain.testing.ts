@@ -41,11 +41,7 @@ export function creditRow(overrides: Record<string, unknown> = {}) {
     titleStatus: null,
     ratingImdb: null,
     ratingRottenTomatoes: null,
-    ratingoScore: null,
     qualityScore: null,
-    popularityScore: null,
-    watchersCount: null,
-    totalWatchers: null,
     ...overrides,
   };
 }
