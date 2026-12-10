@@ -155,7 +155,7 @@ export function LibraryListSkeleton({ list }: { list: MainLibraryList }) {
 export function ChipsSkeleton() {
   return (
     <div className={cn(STICKY_TOOLBAR, 'md:hidden')}>
-      <PillsSkeleton widths={['w-28', 'w-44', 'w-32']} />
+      <PillsSkeleton widths={['w-28', 'w-21', 'w-44', 'w-32']} />
     </div>
   );
 }
