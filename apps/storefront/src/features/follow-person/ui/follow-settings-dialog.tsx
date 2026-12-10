@@ -91,25 +91,28 @@ export function FollowSettingsDialog({
       <div className="flex flex-col gap-4">
         <p className="text-[15px] text-muted">{copy.notifyAbout}</p>
         <ul className={SWITCH_LIST} aria-busy={followState.status === 'loading'}>
-          {orderedGroups.map((summary) => (
-            <li key={summary.group}>
-              <SettingSwitch
-                label={dict.person.groups[summary.group]}
-                hint={creditGroupHint(summary, dict, locale)}
-                isSelected={follow ? isNotified(follow.notifyGroups, summary.group) : false}
-                isDisabled={
-                  !follow || isLastNotified(follow.notifyGroups, available, summary.group)
-                }
-                onChange={(isOn) => {
-                  if (!follow) return;
-                  setNotifyGroups(
-                    person,
-                    withGroupNotified(follow.notifyGroups, available, summary.group, isOn),
-                  );
-                }}
-              />
-            </li>
-          ))}
+          {orderedGroups.map((summary) => {
+            const isLastRole =
+              follow !== null && isLastNotified(follow.notifyGroups, available, summary.group);
+            return (
+              <li key={summary.group}>
+                <SettingSwitch
+                  label={dict.person.groups[summary.group]}
+                  hint={creditGroupHint(summary, dict, locale)}
+                  isSelected={follow ? isNotified(follow.notifyGroups, summary.group) : false}
+                  isDisabled={!follow || isLastRole}
+                  disabledReason={isLastRole ? copy.lastRole : undefined}
+                  onChange={(isOn) => {
+                    if (!follow) return;
+                    setNotifyGroups(
+                      person,
+                      withGroupNotified(follow.notifyGroups, available, summary.group, isOn),
+                    );
+                  }}
+                />
+              </li>
+            );
+          })}
         </ul>
         {followState.status === 'failed' ? (
           <SectionError

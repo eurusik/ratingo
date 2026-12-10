@@ -191,7 +191,13 @@ describe('FollowSettingsDialog', () => {
 
     expect(within(dialog).getByRole('switch', { name: 'Режисура' })).toBeChecked();
     expect(within(dialog).getByRole('switch', { name: 'Режисура' })).toBeDisabled();
+    expect(within(dialog).getByRole('switch', { name: 'Режисура' })).toHaveAccessibleDescription(
+      `25 робіт · 2 скоро ${uk.followPerson.lastRole}`,
+    );
     expect(within(dialog).getByRole('switch', { name: 'Сценарії' })).not.toBeChecked();
+    expect(within(dialog).getByRole('switch', { name: 'Сценарії' })).toHaveAccessibleDescription(
+      '10 робіт · 1 скоро',
+    );
   });
 
   it('puts the role back when saving it fails', async () => {

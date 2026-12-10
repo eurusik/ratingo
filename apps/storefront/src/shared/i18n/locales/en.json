@@ -1334,6 +1334,7 @@
     "configure": "Adjust",
     "since": "Following since {date}",
     "notifyAbout": "Which new projects to tell you about",
+    "lastRole": "At least one role has to stay on",
     "unfollow": "Unfollow",
     "done": "Done",
     "unfollowed": "No longer following {name}",

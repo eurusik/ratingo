@@ -13,6 +13,7 @@ interface SettingSwitchProps {
   hint: string;
   isSelected: boolean;
   isDisabled?: boolean;
+  disabledReason?: string;
   onChange: (isSelected: boolean) => void;
 }
 
@@ -21,6 +22,7 @@ export function SettingSwitch({
   hint,
   isSelected,
   isDisabled = false,
+  disabledReason,
   onChange,
 }: SettingSwitchProps) {
   return (
@@ -36,6 +38,9 @@ export function SettingSwitch({
           <Label className="text-base font-normal">{label}</Label>
           <Description aria-hidden className="text-[13px] leading-snug text-muted md:text-sm">
             {hint}
+            {isDisabled && disabledReason ? (
+              <span className="sr-only">{` ${disabledReason}`}</span>
+            ) : null}
           </Description>
         </span>
         <Switch.Control>
