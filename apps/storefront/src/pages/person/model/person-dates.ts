@@ -46,10 +46,12 @@ export function lifespanOf(birthday: string | null, deathday: string | null): st
 export function formatBirthDate(locale: string, birthday: string): string {
   const day = calendarDay(birthday);
   if (!day) return '';
+  const date = new Date(0);
+  date.setUTCFullYear(day.year, day.month - 1, day.day);
   return new Intl.DateTimeFormat(locale, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',
-  }).format(Date.UTC(day.year, day.month - 1, day.day));
+  }).format(date);
 }

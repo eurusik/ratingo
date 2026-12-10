@@ -63,7 +63,7 @@ export function personJsonLd(person: PersonPage): JsonLdData {
     description: ukrainianBiography(person),
     birthDate: person.birthday ?? undefined,
     deathDate: person.deathday ?? undefined,
-    birthPlace: person.placeOfBirth ?? undefined,
+    birthPlace: person.placeOfBirth ? { '@type': 'Place', name: person.placeOfBirth } : undefined,
     sameAs: [`${TMDB_PERSON_URL}${person.tmdbId}`],
   };
 }

@@ -23,6 +23,10 @@ describe('person dates', () => {
     expect(formatBirthDate('uk', '1967-10-03')).toBe('3 жовтня 1967 р.');
   });
 
+  it('keeps a year below 100 as written', () => {
+    expect(formatBirthDate('en', '0050-03-01')).toBe('March 1, 50');
+  });
+
   it('takes today in the service time zone', () => {
     expect(serviceToday(new Date('2026-12-09T23:30:00Z'))).toBe('2026-12-10');
   });

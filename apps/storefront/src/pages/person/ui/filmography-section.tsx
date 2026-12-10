@@ -13,7 +13,7 @@ import {
   ShowMore,
 } from '@/shared/ui';
 import { FILMOGRAPHY_PAGE_SIZE } from '../model/filmography-paging';
-import { toCreditTile } from '../model/person-credits';
+import { toCreditTile, type CreditTile } from '../model/person-credits';
 import {
   CREDIT_SORTS,
   CREDIT_TYPES,
@@ -92,6 +92,85 @@ function FilmographyMenus({ filters, hasTypeChoice, onChange }: FilmographyMenus
   );
 }
 
+type FilmographyQuery = ReturnType<typeof useFilmography>['query'];
+
+type BodyState = 'failed' | 'grid' | 'empty';
+
+function bodyStateOf(query: FilmographyQuery, hasTiles: boolean, isAwaiting: boolean): BodyState {
+  if (query.isError && !query.isFetchNextPageError) return 'failed';
+  return query.isPending || isAwaiting || hasTiles ? 'grid' : 'empty';
+}
+
+interface FilmographyBodyProps {
+  query: FilmographyQuery;
+  tiles: readonly CreditTile[];
+  isAwaitingVisibleTitles: boolean;
+  loadingTiles: number;
+  groupLabel: string;
+  resetKey: string;
+}
+
+function FilmographyBody({
+  query,
+  tiles,
+  isAwaitingVisibleTitles,
+  loadingTiles,
+  groupLabel,
+  resetKey,
+}: FilmographyBodyProps) {
+  const { dict } = useTranslation();
+  const state = bodyStateOf(query, tiles.length > 0, isAwaitingVisibleTitles);
+  const loadMore = () => void query.fetchNextPage({ cancelRefetch: false });
+
+  return (
+    <div className={FILMOGRAPHY_BODY}>
+      {state === 'failed' ? (
+        <SectionError
+          title={dict.personPage.filterFailed}
+          onRetry={() => void query.refetch()}
+          isRetrying={query.isRefetching}
+        />
+      ) : null}
+      {state === 'grid' ? (
+        <ul
+          aria-label={interpolate(dict.personPage.filmographyLabel, { group: groupLabel })}
+          className={posterGridClass(false)}
+        >
+          {tiles.map((tile, index) => (
+            <li key={tile.key}>
+              <CreditPosterTile
+                tile={tile}
+                loadPriority={index < HIGH_PRIORITY_TILES ? 'eager' : 'lazy'}
+              />
+            </li>
+          ))}
+          {query.isPending || query.isFetchingNextPage ? (
+            <TileSkeletons count={loadingTiles} />
+          ) : null}
+        </ul>
+      ) : null}
+      {state === 'empty' ? <p className="text-sm text-muted">{dict.personPage.noMatches}</p> : null}
+      {query.isFetchNextPageError ? (
+        <SectionError
+          title={dict.personPage.loadMoreFailed}
+          onRetry={loadMore}
+          isRetrying={query.isFetchingNextPage}
+        />
+      ) : (
+        <ShowMore
+          key={resetKey}
+          hasMore={query.hasNextPage}
+          isLoading={query.isFetchingNextPage}
+          label={dict.personPage.loadMore}
+          loadingLabel={dict.personPage.loadingMore}
+          rearmKey={query.data?.pages.length ?? 0}
+          onMore={loadMore}
+        />
+      )}
+    </div>
+  );
+}
+
 interface FilmographySectionProps {
   person: PersonPage;
   groups: readonly PersonGroupSummary[];
@@ -165,53 +244,14 @@ export function FilmographySection({
           onChange={changeFilters}
         />
       </div>
-      <div className={FILMOGRAPHY_BODY}>
-        {query.isError && !query.isFetchNextPageError ? (
-          <SectionError
-            title={dict.personPage.filterFailed}
-            onRetry={() => void query.refetch()}
-            isRetrying={query.isRefetching}
-          />
-        ) : query.isPending || isAwaitingVisibleTitles || tiles.length > 0 ? (
-          <ul
-            aria-label={interpolate(dict.personPage.filmographyLabel, {
-              group: dict.person.groups[filters.group],
-            })}
-            className={posterGridClass(false)}
-          >
-            {tiles.map((tile, index) => (
-              <li key={tile.key}>
-                <CreditPosterTile
-                  tile={tile}
-                  loadPriority={index < HIGH_PRIORITY_TILES ? 'eager' : 'lazy'}
-                />
-              </li>
-            ))}
-            {query.isPending || query.isFetchingNextPage ? (
-              <TileSkeletons count={expectedTiles(expected, tiles.length)} />
-            ) : null}
-          </ul>
-        ) : (
-          <p className="text-sm text-muted">{dict.personPage.noMatches}</p>
-        )}
-        {query.isFetchNextPageError ? (
-          <SectionError
-            title={dict.personPage.loadMoreFailed}
-            onRetry={() => void query.fetchNextPage({ cancelRefetch: false })}
-            isRetrying={query.isFetchingNextPage}
-          />
-        ) : (
-          <ShowMore
-            key={filtersKey}
-            hasMore={query.hasNextPage}
-            isLoading={query.isFetchingNextPage}
-            label={dict.personPage.loadMore}
-            loadingLabel={dict.personPage.loadingMore}
-            rearmKey={query.data?.pages.length ?? 0}
-            onMore={() => void query.fetchNextPage({ cancelRefetch: false })}
-          />
-        )}
-      </div>
+      <FilmographyBody
+        query={query}
+        tiles={tiles}
+        isAwaitingVisibleTitles={isAwaitingVisibleTitles}
+        loadingTiles={expectedTiles(expected, tiles.length)}
+        groupLabel={dict.person.groups[filters.group]}
+        resetKey={filtersKey}
+      />
     </section>
   );
 }

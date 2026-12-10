@@ -15,7 +15,7 @@ export function PersonGlow({ imageUrl }: { imageUrl?: string }) {
     <div ref={frameRef} aria-hidden className={`${DETAILS_HERO_BLEED} ${PERSON_GLOW_FRAME}`}>
       <span
         ref={movingRef}
-        className="absolute -inset-[15%] animate-glow-drift will-change-[transform,opacity] motion-reduce:animate-none data-paused:[animation-play-state:paused]"
+        className="absolute -inset-[15%] animate-glow-drift will-change-[transform,opacity] motion-reduce:animate-none motion-reduce:will-change-auto data-paused:[animation-play-state:paused] data-paused:will-change-auto"
       >
         <DownscaledBlur>
           <ReturningImage

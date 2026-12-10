@@ -37,6 +37,6 @@ export function isDeceased(person: PersonPage): boolean {
 export function personBio(person: PersonPage): PersonBio | undefined {
   const text = person.biography?.trim();
   if (!text) return undefined;
-  const language = person.biographyLanguage ?? UKRAINIAN;
-  return { text, foreignLanguage: language === UKRAINIAN ? undefined : language };
+  const language = person.biographyLanguage;
+  return { text, foreignLanguage: language && language !== UKRAINIAN ? language : undefined };
 }

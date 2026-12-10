@@ -32,6 +32,14 @@ describe('personMetadata', () => {
   });
 });
 
+describe('a bio of unknown language', () => {
+  it('stays out of the description', () => {
+    const unknown = personFixture({ biography: 'Somewhere.', biographyLanguage: null });
+    expect(personMetadata(unknown).description).toMatch(/^Дені Вільнев\. Фільми й серіали/);
+    expect(personJsonLd(unknown).description).toBeUndefined();
+  });
+});
+
 describe('personJsonLd', () => {
   it('describes a Person with dates and a TMDB link', () => {
     expect(personJsonLd(personFixture({ deathday: '2025-01-16' }))).toMatchObject({
@@ -39,6 +47,7 @@ describe('personJsonLd', () => {
       name: 'Дені Вільнев',
       birthDate: '1967-10-03',
       deathDate: '2025-01-16',
+      birthPlace: { '@type': 'Place', name: 'Trois-Rivières, Québec, Canada' },
       sameAs: ['https://www.themoviedb.org/person/137427'],
     });
   });

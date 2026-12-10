@@ -12,11 +12,19 @@ export function usePauseOffScreen<Frame extends HTMLElement, Moving extends HTML
     const frame = frameRef.current;
     const moving = movingRef.current;
     if (!frame || !moving) return;
+    let isOnScreen = true;
+    const update = () => moving.toggleAttribute('data-paused', !isOnScreen || document.hidden);
     const observer = new IntersectionObserver(([entry]) => {
-      moving.toggleAttribute('data-paused', !entry.isIntersecting);
+      isOnScreen = entry.isIntersecting;
+      update();
     });
     observer.observe(frame);
-    return () => observer.disconnect();
+    document.addEventListener('visibilitychange', update);
+    update();
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', update);
+    };
   }, [isActive]);
 
   return { frameRef, movingRef };

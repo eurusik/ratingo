@@ -18,7 +18,7 @@ const ONE_ROW_OF_TILES = [
   { slot: 'seventh', visibility: 'hidden 2xl:block' },
 ] as const;
 
-export function OneRowOfTiles() {
+function OneRowOfTiles() {
   return (
     <div aria-hidden className={posterGridClass(false)}>
       {ONE_ROW_OF_TILES.map(({ slot, visibility }) => (
