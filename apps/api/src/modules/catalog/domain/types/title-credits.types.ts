@@ -3,6 +3,7 @@ export interface CreditedPerson {
   name: string;
   originalName: string | null;
   profilePath: string | null;
+  isStub: boolean;
 }
 
 export interface TitleCastCredit extends CreditedPerson {

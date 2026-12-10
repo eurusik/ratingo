@@ -9,7 +9,13 @@ import { type TitleCreditsRecord } from '@/modules/catalog/domain/types/title-cr
 import { TitleCreditsService } from './title-credits.service';
 
 function service(record: TitleCreditsRecord | null) {
-  const repository = { findBySlug: jest.fn().mockResolvedValue(record), replace: jest.fn() };
+  const repository = {
+    findBySlug: jest.fn().mockResolvedValue(record),
+    replace: jest.fn(),
+    store: jest.fn(),
+    findRefreshTarget: jest.fn(),
+    findTitlesWithoutCredits: jest.fn(),
+  };
   return { repository, titleCredits: new TitleCreditsService(repository) };
 }
 

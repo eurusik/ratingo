@@ -61,6 +61,7 @@ function toSlot(credit: TitleCrewCredit): CrewSlot {
       name: credit.name,
       originalName: credit.originalName,
       profilePath: credit.profilePath,
+      isStub: credit.isStub,
     },
     code: creditCodeOf(credit.job) || UNKNOWN_JOB_CODE,
     department: creditCodeOf(credit.department ?? '') || UNKNOWN_DEPARTMENT_CODE,

@@ -20,6 +20,8 @@ export const RATINGS_BACKFILL_QUEUE = 'ratings-backfill';
 
 export const USER_NOTIFICATIONS_QUEUE = 'user-notifications';
 
+export const TITLE_CREDITS_QUEUE = 'title-credits';
+
 /**
  * Shared default job options for both ingestion and backfill queues.
  * Backfill queue overrides `removeOnComplete` for higher observability.
@@ -29,4 +31,9 @@ export const DEFAULT_INGESTION_JOB_OPTIONS = {
   backoff: { type: 'exponential' as const, delay: 2000 },
   removeOnComplete: 100,
   removeOnFail: 50,
+} as const;
+
+export const TITLE_CREDITS_JOB_OPTIONS = {
+  ...DEFAULT_INGESTION_JOB_OPTIONS,
+  removeOnFail: 500,
 } as const;

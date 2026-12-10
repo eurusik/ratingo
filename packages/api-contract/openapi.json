@@ -16310,6 +16310,11 @@
           "order": {
             "type": "number",
             "example": 0
+          },
+          "isStub": {
+            "type": "boolean",
+            "example": false,
+            "description": "True while the person page has only the name and photo from title credits; it is noindex until its first visit fills it from TMDB, so links to it should be rel=\"nofollow\""
           }
         },
         "required": [
@@ -16319,7 +16324,8 @@
           "name",
           "character",
           "profilePath",
-          "order"
+          "order",
+          "isStub"
         ]
       },
       "CrewMemberDto": {
@@ -16357,6 +16363,11 @@
             "type": "string",
             "example": "/y.jpg",
             "nullable": true
+          },
+          "isStub": {
+            "type": "boolean",
+            "example": false,
+            "description": "True while the person page has only the name and photo from title credits; it is noindex until its first visit fills it from TMDB, so links to it should be rel=\"nofollow\""
           }
         },
         "required": [
@@ -16366,7 +16377,8 @@
           "name",
           "job",
           "department",
-          "profilePath"
+          "profilePath",
+          "isStub"
         ]
       },
       "CreditsDto": {
@@ -16825,6 +16837,11 @@
             "example": "/lZ7VNvvSb8vPt9Ozs2Uh4Rq3Gac.jpg",
             "description": "TMDB profile image path; the client picks the size"
           },
+          "isStub": {
+            "type": "boolean",
+            "example": false,
+            "description": "True while the person page has only the name and photo from title credits; it is noindex until its first visit fills it from TMDB, so links to it should be rel=\"nofollow\""
+          },
           "character": {
             "type": "string",
             "nullable": true,
@@ -16844,6 +16861,7 @@
           "name",
           "originalName",
           "profilePath",
+          "isStub",
           "character",
           "episodeCount"
         ]
@@ -16932,6 +16950,11 @@
             "example": "/lZ7VNvvSb8vPt9Ozs2Uh4Rq3Gac.jpg",
             "description": "TMDB profile image path; the client picks the size"
           },
+          "isStub": {
+            "type": "boolean",
+            "example": false,
+            "description": "True while the person page has only the name and photo from title credits; it is noindex until its first visit fills it from TMDB, so links to it should be rel=\"nofollow\""
+          },
           "jobs": {
             "type": "array",
             "items": {
@@ -16945,6 +16968,7 @@
           "name",
           "originalName",
           "profilePath",
+          "isStub",
           "jobs"
         ]
       },

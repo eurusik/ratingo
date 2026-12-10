@@ -13,6 +13,7 @@ function castMember(overrides: Partial<CreditsDto['cast'][number]>): CreditsDto[
     character: 'Пол Атрід',
     profilePath: null,
     order: 0,
+    isStub: false,
     ...overrides,
   };
 }
@@ -26,6 +27,7 @@ function crewMember(overrides: Partial<CreditsDto['crew'][number]>): CreditsDto[
     job: 'Director',
     department: 'Directing',
     profilePath: null,
+    isStub: false,
     ...overrides,
   };
 }
@@ -102,6 +104,16 @@ describe('toCredits', () => {
       '/people/137427-denis-villeneuve',
       '/people/79-jon-spaihts',
     ]);
+  });
+
+  it('asks crawlers not to follow links to stub person pages', () => {
+    const credits = toCredits({
+      cast: [castMember({ isStub: true }), castMember({ personId: 'tmdb:2', isStub: false })],
+      crew: [crewMember({ isStub: true })],
+    });
+
+    expect(credits.cast.map((member) => member.rel)).toEqual(['nofollow', undefined]);
+    expect(credits.directors[0]?.rel).toBe('nofollow');
   });
 
   it('keeps two crew members who share a name apart', () => {

@@ -88,6 +88,7 @@ const WORKER_PROVIDERS = [
   'SyncWorker',
   'BackfillWorker',
   'RatingsBackfillWorker',
+  'TitleCreditsWorker',
   'CatalogPolicyWorker',
   'StatsWorker',
   'IngestionSchedulerService',

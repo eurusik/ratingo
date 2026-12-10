@@ -355,6 +355,80 @@ describe('TmdbAdapter', () => {
     });
   });
 
+  describe('fullCreditsFetcher.getFullCredits', () => {
+    const respondWith = (body: unknown) =>
+      mockFetch.mockResolvedValue({ ok: true, json: () => Promise.resolve(body) });
+
+    it('fetches the movie with its credits in one call', async () => {
+      respondWith({
+        id: 603,
+        credits: {
+          cast: [
+            { id: 6384, name: 'Keanu Reeves', character: 'Neo', order: 0, profile_path: null },
+          ],
+          crew: [{ id: 9339, name: 'Lilly Wachowski', job: 'Director', department: 'Directing' }],
+        },
+      });
+
+      const credits = await adapter.fullCreditsFetcher.getFullCredits(603, MediaType.MOVIE);
+
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+      expect(mockFetch).toHaveBeenCalledWith(
+        expect.stringMatching(/\/movie\/603\?.*append_to_response=credits/),
+        expect.anything(),
+      );
+      expect(credits?.cast?.map((member) => member.characters)).toEqual([['Neo']]);
+      expect(credits?.crew?.map((member) => member.job)).toEqual(['Director']);
+    });
+
+    it('fetches the show with its aggregate credits and keeps the creators', async () => {
+      respondWith({
+        id: 1396,
+        created_by: [{ id: 66633, name: 'Vince Gilligan', profile_path: null }],
+        aggregate_credits: {
+          cast: [
+            {
+              id: 17419,
+              name: 'Bryan Cranston',
+              order: 0,
+              total_episode_count: 62,
+              roles: [{ character: 'Walter White', episode_count: 62 }],
+              profile_path: null,
+            },
+          ],
+          crew: [],
+        },
+      });
+
+      const credits = await adapter.fullCreditsFetcher.getFullCredits(1396, MediaType.SHOW);
+
+      expect(mockFetch).toHaveBeenCalledWith(
+        expect.stringMatching(/\/tv\/1396\?.*append_to_response=aggregate_credits/),
+        expect.anything(),
+      );
+      expect(credits?.cast?.[0]).toMatchObject({ personTmdbId: 17419, episodeCount: 62 });
+      expect(credits?.crew).toEqual([
+        expect.objectContaining({ personTmdbId: 66633, job: 'Creator', department: 'Writing' }),
+      ]);
+    });
+
+    it('returns null when TMDB no longer has the title', async () => {
+      mockFetch.mockResolvedValue({ ok: false, status: 404, statusText: 'Not Found' });
+
+      await expect(
+        adapter.fullCreditsFetcher.getFullCredits(1, MediaType.MOVIE),
+      ).resolves.toBeNull();
+    });
+
+    it('throws on other errors', async () => {
+      mockFetch.mockResolvedValue({ ok: false, status: 500, statusText: 'Server Error' });
+
+      await expect(adapter.fullCreditsFetcher.getFullCredits(1, MediaType.SHOW)).rejects.toThrow(
+        TmdbApiException,
+      );
+    });
+  });
+
   describe('getTrending', () => {
     it('should fetch trending and filter by media type', async () => {
       const mockTrendingData = {

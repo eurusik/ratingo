@@ -1,6 +1,10 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 
+import IORedis from 'ioredis';
+
+import { buildRedisConnectionOptions } from '@/common/infrastructure/redis/redis-connection';
 import { apiOnly, workerOnly } from '@/common/runtime/app-role';
 import { DatabaseModule } from '@/database/database.module';
 import {
@@ -27,10 +31,12 @@ import { PersonStubBackfillStarter } from './application/services/person-stub-ba
 import { PersonStubService } from './application/services/person-stub.service';
 import { PersonSyncService } from './application/services/person-sync.service';
 import { PersonWorkEventService } from './application/services/person-work-event.service';
+import { PERSON_ENRICHMENT_METRICS_PORT } from './domain/ports/person-enrichment-metrics.port';
 import { PERSON_ENRICHMENT_PORT } from './domain/ports/person-enrichment.port';
 import { PERSON_JOB_QUEUE_PORT } from './domain/ports/person-job-queue.port';
 import { PERSON_METADATA_PORT } from './domain/ports/person-metadata.port';
 import { PERSON_SYNC_QUEUE_PORT } from './domain/ports/person-sync-queue.port';
+import { PERSON_TMDB_BUDGET_PORT } from './domain/ports/person-tmdb-budget.port';
 import { PERSON_WORK_NOTIFIER_PORT } from './domain/ports/person-work-notifier.port';
 import { TITLE_IMPORT_PORT } from './domain/ports/title-import.port';
 import { WIKI_BIOGRAPHY_PORT } from './domain/ports/wiki-biography.port';
@@ -49,8 +55,14 @@ import {
   NOTIFY_PERSON_WORK_JOB_OPTIONS,
 } from './infrastructure/adapters/bullmq-person-work-notifier.adapter';
 import { BullMqTitleImportAdapter } from './infrastructure/adapters/bullmq-title-import.adapter';
+import {
+  PERSON_TMDB_BUDGET_COMMAND_TIMEOUT_MS,
+  PERSON_TMDB_BUDGET_REDIS_CLIENT,
+  RedisPersonTmdbBudgetAdapter,
+} from './infrastructure/adapters/redis-person-tmdb-budget.adapter';
 import { TmdbPersonMetadataAdapter } from './infrastructure/adapters/tmdb-person-metadata.adapter';
 import { WikipediaBiographyAdapter } from './infrastructure/adapters/wikipedia/wikipedia-biography.adapter';
+import { OtelPersonEnrichmentMetricsAdapter } from './infrastructure/metrics/otel-person-enrichment-metrics.adapter';
 import { KnownPeopleQuery } from './infrastructure/queries/known-people.query';
 import { PersonCreditsQuery } from './infrastructure/queries/person-credits.query';
 import { PersonGroupsQuery } from './infrastructure/queries/person-groups.query';
@@ -107,6 +119,19 @@ import { PeopleController } from './presentation/controllers/people.controller';
     { provide: PERSON_SYNC_QUEUE_PORT, useExisting: BullMqPersonJobsAdapter },
     { provide: PERSON_JOB_QUEUE_PORT, useExisting: BullMqPersonJobsAdapter },
     PersonSyncService,
+    {
+      provide: PERSON_TMDB_BUDGET_REDIS_CLIENT,
+      useFactory: (config: ConfigService) =>
+        new IORedis({
+          ...buildRedisConnectionOptions(config),
+          commandTimeout: PERSON_TMDB_BUDGET_COMMAND_TIMEOUT_MS,
+          enableOfflineQueue: false,
+          maxRetriesPerRequest: 1,
+        }),
+      inject: [ConfigService],
+    },
+    { provide: PERSON_TMDB_BUDGET_PORT, useClass: RedisPersonTmdbBudgetAdapter },
+    { provide: PERSON_ENRICHMENT_METRICS_PORT, useClass: OtelPersonEnrichmentMetricsAdapter },
     PersonEnrichmentService,
     { provide: PERSON_ENRICHMENT_PORT, useExisting: PersonEnrichmentService },
     PersonStubService,

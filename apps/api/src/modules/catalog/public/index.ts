@@ -14,6 +14,10 @@
 
 // Repository tokens (runtime values)
 export { MEDIA_REPOSITORY } from '../domain/repositories/media.repository.interface';
+export {
+  MEDIA_CREDITS_REPOSITORY,
+  type ITitleCreditsRefreshStore,
+} from '../domain/repositories/media-credits.repository.interface';
 export { MOVIE_REPOSITORY } from '../domain/repositories/movie.repository.interface';
 export { SHOW_REPOSITORY } from '../domain/repositories/show.repository.interface';
 // Repository interfaces (type-only)

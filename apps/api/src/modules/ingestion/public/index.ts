@@ -32,12 +32,14 @@ export {
   INGESTION_QUEUE,
   BACKFILL_QUEUE,
   RATINGS_BACKFILL_QUEUE,
+  TITLE_CREDITS_QUEUE,
   IngestionJob,
   DEFAULT_INGESTION_JOB_OPTIONS,
 } from '@/modules/shared/contracts';
 
 // Domain events
 export { MediaSyncedEvent } from '../domain/events/media-synced.event';
+export { TitleCreditsRefreshedEvent } from '../domain/events/title-credits-refreshed.event';
 
 // Job ID utilities
 export { buildSyncMediaJobId } from '../domain/job-ids';

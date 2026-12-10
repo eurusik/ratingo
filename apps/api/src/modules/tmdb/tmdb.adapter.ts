@@ -38,6 +38,7 @@ import {
 } from '../ingestion/public';
 
 import { TmdbMapper } from './mappers/tmdb.mapper';
+import { TmdbFullCreditsFetcher } from './tmdb-full-credits.fetcher';
 import { TmdbPersonFetcher } from './tmdb-person.fetcher';
 import type {
   TmdbAlternativeTitle,
@@ -46,6 +47,7 @@ import type {
   TmdbSeasonDetailResponse,
   SeasonsEpisodesResult,
 } from './types/tmdb-api.types';
+import { buildTmdbUrl } from './utils/tmdb-url.util';
 
 /**
  * TMDB-specific retry configuration.
@@ -135,6 +137,7 @@ export class TmdbAdapter implements MetadataProviderPort {
   private readonly DEFAULT_LANG = DEFAULT_LANGUAGE;
   private readonly httpClient: ResilientHttpClient;
   private readonly personFetcher: TmdbPersonFetcher;
+  public readonly fullCreditsFetcher: TmdbFullCreditsFetcher;
 
   constructor(
     @Inject(tmdbConfig.KEY)
@@ -143,6 +146,7 @@ export class TmdbAdapter implements MetadataProviderPort {
   ) {
     this.httpClient = new ResilientHttpClient(TMDB_RETRY_CONFIG);
     this.personFetcher = new TmdbPersonFetcher(this.httpClient, this.fetch.bind(this));
+    this.fullCreditsFetcher = new TmdbFullCreditsFetcher(this.httpClient, this.fetch.bind(this));
   }
 
   /**
@@ -606,20 +610,12 @@ export class TmdbAdapter implements MetadataProviderPort {
       throw new TmdbApiException('API key is required');
     }
 
-    const url = new URL(`${this.config.apiUrl}${endpoint}`);
-
-    // Default params
-    url.searchParams.append('api_key', this.config.apiKey);
-    if (!options.skipLanguage) {
-      url.searchParams.append('language', this.DEFAULT_LANG);
-    }
-
-    // Custom params
-    Object.entries(params).forEach(([key, value]) => {
-      url.searchParams.append(key, value);
+    const url = buildTmdbUrl(`${this.config.apiUrl}${endpoint}`, {
+      api_key: this.config.apiKey,
+      ...(options.skipLanguage ? {} : { language: this.DEFAULT_LANG }),
+      ...params,
     });
-
-    const result = await (options.httpClient ?? this.httpClient).get<T>(url.toString());
+    const result = await (options.httpClient ?? this.httpClient).get<T>(url);
 
     if (!result.success) {
       const { error } = result;
@@ -629,7 +625,7 @@ export class TmdbAdapter implements MetadataProviderPort {
           throw new TmdbApiException('Resource not found', HttpStatus.NOT_FOUND);
         }
         emitExternalApiFailure(this.eventEmitter, EXTERNAL_API_PROVIDER.TMDB, error.status);
-        throw new TmdbApiException(error.message, error.status);
+        throw TmdbApiException.fromHttpError(error);
       }
 
       // Network/timeout errors after all retries

@@ -17,6 +17,7 @@ import { BackfillEpisodeDetailsPipeline } from '../pipelines/backfill-episode-de
 import { RepairEpisodeTitlesPipeline } from '../pipelines/repair-episode-titles.pipeline';
 import { BackfillImdbPipeline } from '../pipelines/backfill-imdb.pipeline';
 import { BackfillMdblistRatingsPipeline } from '../pipelines/backfill-mdblist-ratings.pipeline';
+import { TitleCreditsBackfillPipeline } from '../pipelines/title-credits-backfill.pipeline';
 import { destroyTraktRateLimiter } from '@/modules/trakt/infrastructure/adapters/base-trakt-http';
 import { FollowedPeopleSyncService, PersonCreditsCleanupService } from '@/modules/people/public';
 
@@ -39,6 +40,7 @@ describe('SyncWorker', () => {
   let backfillEpisodeDetailsPipeline: any;
   let repairEpisodeTitlesPipeline: any;
   let backfillMdblistRatingsPipeline: any;
+  let titleCreditsBackfillPipeline: { dispatch: jest.Mock };
   let mediaPageCache: any;
   let followedPeopleSync: { dispatch: jest.Mock };
   let personCreditsCleanup: { evictUnfollowed: jest.Mock };
@@ -109,6 +111,7 @@ describe('SyncWorker', () => {
       processItem: jest.fn().mockResolvedValue(undefined),
     };
 
+    titleCreditsBackfillPipeline = { dispatch: jest.fn().mockResolvedValue({ titlesQueued: 3 }) };
     backfillMdblistRatingsPipeline = {
       dispatch: jest.fn().mockResolvedValue(undefined),
       processItem: jest.fn().mockResolvedValue(undefined),
@@ -130,6 +133,7 @@ describe('SyncWorker', () => {
         { provide: BackfillEpisodeDetailsPipeline, useValue: backfillEpisodeDetailsPipeline },
         { provide: RepairEpisodeTitlesPipeline, useValue: repairEpisodeTitlesPipeline },
         { provide: BackfillMdblistRatingsPipeline, useValue: backfillMdblistRatingsPipeline },
+        { provide: TitleCreditsBackfillPipeline, useValue: titleCreditsBackfillPipeline },
         { provide: MediaPageCacheService, useValue: mediaPageCache },
         { provide: FollowedPeopleSyncService, useValue: followedPeopleSync },
         { provide: PersonCreditsCleanupService, useValue: personCreditsCleanup },
@@ -239,6 +243,17 @@ describe('SyncWorker', () => {
       } as Job;
       await worker.process(job);
       expect(backfillEpisodeDetailsPipeline.dispatch).toHaveBeenCalled();
+    });
+  });
+
+  describe('process - title credits backfill', () => {
+    it('delegates the nightly dispatcher to the title credits backfill', async () => {
+      await worker.process({
+        name: IngestionJob.BACKFILL_TITLE_CREDITS_DISPATCHER,
+        data: {},
+        id: 'title-credits',
+      } as Job);
+      expect(titleCreditsBackfillPipeline.dispatch).toHaveBeenCalledTimes(1);
     });
   });
 

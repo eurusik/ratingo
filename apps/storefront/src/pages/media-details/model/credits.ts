@@ -1,4 +1,5 @@
 import type { MovieDetails, ShowDetails } from '@/shared/api';
+import { personLinkRel, type PersonLinkRel } from '@/entities/person';
 import { personRoute, tmdbPosterUrl } from '@/shared/config';
 
 type CreditsDto = NonNullable<MovieDetails['credits'] | ShowDetails['credits']>;
@@ -9,6 +10,7 @@ export interface CreditName {
   id: string;
   name: string;
   href?: string;
+  rel?: PersonLinkRel;
 }
 
 export interface CastMember extends CreditName {
@@ -51,6 +53,7 @@ function namesWithJob(crew: CrewMember[], jobs: Set<string>): CreditName[] {
       id: member.personId,
       name: member.name,
       href: personHref(member),
+      rel: personLinkRel(member.isStub),
     });
   }
   return [...people.values()].slice(0, CREW_NAMES_LIMIT);
@@ -74,6 +77,7 @@ export function toCredits(credits: CreditsDto | null | undefined): Credits {
       tmdbId: parseTmdbPersonId(member.personId) ?? undefined,
       name: member.name,
       href: personHref(member),
+      rel: personLinkRel(member.isStub),
       character: member.character.trim() || undefined,
       photoUrl: tmdbPosterUrl(member.profilePath, 'w154'),
     }));

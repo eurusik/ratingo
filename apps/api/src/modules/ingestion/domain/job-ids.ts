@@ -66,3 +66,7 @@ export function buildEpisodeDetailsBackfillJobId(showId: string, day: string): s
 export function buildEpisodeTitlesRepairJobId(showId: string, day: string): string {
   return `repair-episode-titles_${showId}_${day}`;
 }
+
+export function buildTitleCreditsRefreshJobId(mediaItemId: string, day: string): string {
+  return `refresh-title-credits_${mediaItemId}_${day}`;
+}
