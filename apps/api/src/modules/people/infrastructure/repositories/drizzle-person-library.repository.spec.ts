@@ -93,6 +93,53 @@ describe('DrizzlePersonLibraryRepository', () => {
     });
   });
 
+  describe('findGroupTotals', () => {
+    const groupRow = (tmdbId: number, overrides: Record<string, unknown> = {}) => ({
+      tmdbId,
+      acting: { total: 0, inCatalog: 0, seen: 0 },
+      directing: { total: 0, inCatalog: 0, seen: 0 },
+      writing: { total: 0, inCatalog: 0, seen: 0 },
+      creator: { total: 0, inCatalog: 0, seen: 0 },
+      ...overrides,
+    });
+
+    it('skips the query without people', async () => {
+      await build();
+
+      await expect(repository.findGroupTotals('u1', [])).resolves.toEqual(new Map());
+      expect(db.select).not.toHaveBeenCalled();
+    });
+
+    it('keeps only the groups that have credits, in the canonical order', async () => {
+      db.select.mockReturnValue(
+        createThenable([
+          groupRow(10, {
+            creator: { total: 2, inCatalog: 1, seen: 0 },
+            acting: { total: 5, inCatalog: 3, seen: 2 },
+          }),
+        ]),
+      );
+      await build();
+
+      const totals = await repository.findGroupTotals('u1', [10, 11]);
+
+      expect(totals.get(10)).toEqual([
+        { group: 'acting', seen: 2, total: 5, inCatalog: 3 },
+        { group: 'creator', seen: 0, total: 2, inCatalog: 1 },
+      ]);
+      expect(totals.has(11)).toBe(false);
+    });
+
+    it('reads every person of the page in one query', async () => {
+      db.select.mockReturnValue(createThenable([]));
+      await build();
+
+      await repository.findGroupTotals('u1', [10, 11, 12]);
+
+      expect(db.select).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('findUpcomingCandidates', () => {
     it('skips the query for an empty person filter', async () => {
       await build();

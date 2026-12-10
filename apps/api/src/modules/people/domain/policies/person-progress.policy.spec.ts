@@ -2,15 +2,20 @@ import * as fc from 'fast-check';
 
 import { MediaType } from '@/common/enums/media-type.enum';
 
-import { CREDIT_GROUP, CREDIT_GROUP_VALUES } from '../constants/credit-group';
+import { CREDIT_GROUP, CREDIT_GROUP_VALUES, type CreditGroup } from '../constants/credit-group';
 import { LIBRARY_STATE, type LibraryState } from '../constants/person-library.constants';
-import { type CatalogTitle, type PersonLibraryCredit } from '../entities/person-library';
+import {
+  type CatalogTitle,
+  type GroupTotals,
+  type PersonLibraryCredit,
+} from '../entities/person-library';
 import { libraryCredit } from '../testing/person-library-fixtures.testing';
 
 import {
   computeGroupProgress,
   computePersonProgress,
   mainGroupOf,
+  mainGroupTotalsOf,
   pickNextToWatch,
 } from './person-progress.policy';
 
@@ -94,6 +99,50 @@ describe('mainGroupOf', () => {
 
   it('is null without any group', () => {
     expect(mainGroupOf([], 'Acting')).toBeNull();
+  });
+});
+
+describe('mainGroupTotalsOf', () => {
+  const totals = (group: CreditGroup, total: number): GroupTotals => ({
+    group,
+    seen: 1,
+    total,
+    inCatalog: 2,
+  });
+
+  it('returns the totals of the known-for group', () => {
+    const groups = [totals(CREDIT_GROUP.ACTING, 5), totals(CREDIT_GROUP.DIRECTING, 9)];
+
+    expect(mainGroupTotalsOf(groups, 'Acting')).toBe(groups[0]);
+  });
+
+  it('falls back to the largest group', () => {
+    const groups = [totals(CREDIT_GROUP.ACTING, 5), totals(CREDIT_GROUP.DIRECTING, 9)];
+
+    expect(mainGroupTotalsOf(groups, null)).toBe(groups[1]);
+  });
+
+  it('is null without groups', () => {
+    expect(mainGroupTotalsOf([], 'Acting')).toBeNull();
+  });
+
+  it('always names the group mainGroupOf picks, with that group totals', () => {
+    const groupsArb = fc.uniqueArray(fc.constantFrom(...CREDIT_GROUP_VALUES), { maxLength: 4 });
+    fc.assert(
+      fc.property(
+        groupsArb,
+        fc.array(fc.integer({ min: 1, max: 30 }), { minLength: 4, maxLength: 4 }),
+        fc.constantFrom('Acting', 'Directing', 'Writing', 'Sound', null),
+        (groupNames, sizes, department) => {
+          const groups = groupNames.map((group, index) => totals(group, sizes[index]));
+
+          const main = mainGroupTotalsOf(groups, department);
+
+          expect(main?.group ?? null).toBe(mainGroupOf(groups, department));
+          expect(main === null).toBe(groups.length === 0);
+        },
+      ),
+    );
   });
 });
 

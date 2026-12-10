@@ -1,13 +1,18 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
+import {
+  CREDIT_GROUP_VALUES,
+  type CreditGroup,
+} from '@/modules/people/domain/constants/credit-group';
 import { UPCOMING_CANDIDATE_LIMIT } from '@/modules/people/domain/constants/person-library.constants';
 import {
+  type GroupTotals,
   type PersonLibraryCredit,
   type PersonLibraryTotals,
 } from '@/modules/people/domain/entities/person-library';
@@ -25,6 +30,38 @@ import { notIneligibleCatalogTitle } from '../queries/shared/catalog-eligibility
 import { readyCatalogTitleOfCredit } from '../queries/shared/catalog-title.conditions';
 import { matchesFollowedRoles } from '../queries/shared/followed-roles.condition';
 import { upcomingCreditCondition } from '../queries/shared/upcoming-credit.condition';
+
+type GroupTotalColumns = {
+  total: SQL<number>;
+  inCatalog: SQL<number>;
+  seen: SQL<number>;
+};
+
+function groupTotalColumns(): Record<CreditGroup, GroupTotalColumns> {
+  return Object.fromEntries(
+    CREDIT_GROUP_VALUES.map((group) => {
+      const inGroup = sql`${group} = any(${schema.personCredits.creditGroups})`;
+      return [
+        group,
+        {
+          total: sql<number>`count(*) filter (where ${inGroup})::int`,
+          inCatalog: sql<number>`count(${schema.mediaItems.id}) filter (where ${inGroup})::int`,
+          seen: sql<number>`count(*) filter (where ${inGroup} and ${seenStateOf(schema.personCredits)})::int`,
+        },
+      ];
+    }),
+  ) as Record<CreditGroup, GroupTotalColumns>;
+}
+
+function toGroupTotals(
+  row: Record<CreditGroup, { total: number; inCatalog: number; seen: number }>,
+): GroupTotals[] {
+  return CREDIT_GROUP_VALUES.flatMap((group) =>
+    row[group].total > 0
+      ? [{ group, seen: row[group].seen, total: row[group].total, inCatalog: row[group].inCatalog }]
+      : [],
+  );
+}
 
 @Injectable()
 export class DrizzlePersonLibraryRepository implements IPersonLibraryRepository {
@@ -108,6 +145,37 @@ export class DrizzlePersonLibraryRepository implements IPersonLibraryRepository 
             { seen: row.seen, total: row.total, inCatalog: row.inCatalog },
           ]),
         );
+      },
+      { userId },
+    );
+  }
+
+  async findGroupTotals(
+    userId: string,
+    personTmdbIds: number[],
+  ): Promise<Map<number, GroupTotals[]>> {
+    if (personTmdbIds.length === 0) {
+      return new Map();
+    }
+    return withDbError(
+      'summarize person library totals per group',
+      this.logger,
+      async () => {
+        const rows = await this.db
+          .select({ tmdbId: schema.people.tmdbId, ...groupTotalColumns() })
+          .from(schema.people)
+          .innerJoin(schema.personCredits, eq(schema.personCredits.personId, schema.people.id))
+          .leftJoin(schema.mediaItems, readyCatalogTitleOfCredit(schema.personCredits))
+          .leftJoin(
+            schema.userMediaState,
+            and(
+              eq(schema.userMediaState.mediaItemId, schema.mediaItems.id),
+              eq(schema.userMediaState.userId, userId),
+            ),
+          )
+          .where(inArray(schema.people.tmdbId, personTmdbIds))
+          .groupBy(schema.people.tmdbId);
+        return new Map(rows.map((row) => [row.tmdbId, toGroupTotals(row)]));
       },
       { userId },
     );

@@ -131,8 +131,27 @@ export class FollowedPersonDto {
   @ApiProperty({ type: UpcomingTitleSummaryDto, nullable: true })
   nextUpcoming: UpcomingTitleSummaryDto | null;
 
-  @ApiProperty({ type: FollowedPersonProgressDto })
+  @ApiProperty({
+    type: FollowedPersonProgressDto,
+    description: 'Over all stored credits of the person, whatever the role',
+  })
   progress: FollowedPersonProgressDto;
+
+  @ApiProperty({
+    enum: CREDIT_GROUP_VALUES,
+    enumName: 'PersonCreditGroup',
+    nullable: true,
+    description:
+      'Main role: the known-for department group, else the largest group; null when the person has no credits',
+  })
+  mainGroup: CreditGroup | null;
+
+  @ApiProperty({
+    type: FollowedPersonProgressDto,
+    nullable: true,
+    description: 'Same rules as the person progress card, for mainGroup only',
+  })
+  mainGroupProgress: FollowedPersonProgressDto | null;
 }
 
 export class PaginatedFollowedPeopleResponseDto {

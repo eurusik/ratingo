@@ -33,6 +33,7 @@ describe('PersonProgressService', () => {
     library = {
       findCredits: jest.fn().mockResolvedValue([]),
       findTotals: jest.fn(),
+      findGroupTotals: jest.fn(),
       findUpcomingCandidates: jest.fn(),
     };
     service = new PersonProgressService(follows, library, { now: () => NOW });

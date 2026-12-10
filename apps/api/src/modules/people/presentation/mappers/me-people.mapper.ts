@@ -76,6 +76,8 @@ export function toFollowedPersonDto(person: FollowedPerson): FollowedPersonDto {
     notifyGroups: person.notifyGroups,
     nextUpcoming: person.nextUpcoming === null ? null : toUpcomingSummary(person.nextUpcoming),
     progress: person.progress,
+    mainGroup: person.mainGroup,
+    mainGroupProgress: person.mainGroupProgress,
   };
 }
 
