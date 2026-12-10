@@ -5,7 +5,7 @@ import { MY_PEOPLE_KEY } from './followed-people-keys';
 
 export const FOLLOW_MUTATION_KEY = [...MY_PEOPLE_KEY, 'follow'] as const;
 
-export type FollowChangeKind = 'follow' | 'unfollow' | 'restore' | 'roles';
+type FollowChangeKind = 'follow' | 'unfollow' | 'restore' | 'roles';
 
 export interface FollowChangeVariables {
   person: { tmdbId: number };
