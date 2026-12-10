@@ -4,12 +4,7 @@ import type { ReactNode } from 'react';
 import { useAuth } from '@ratingo/web-core/auth';
 import { peopleApi, type PersonFollow } from '@/shared/api';
 import { FOLLOW_MUTATION_KEY } from './follow-changes';
-import {
-  useFollowedPeopleCount,
-  useFollowsAnyone,
-  useIsFollowingPerson,
-  usePersonFollow,
-} from './followed-people';
+import { useFollowedPeopleCount, useIsFollowingPerson, usePersonFollow } from './followed-people';
 
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('@/shared/api', () => ({
@@ -81,26 +76,19 @@ describe('useFollowedPeopleCount', () => {
   });
 });
 
-describe('useFollowsAnyone', () => {
-  it('says whether the viewer follows anyone', async () => {
-    signIn(true);
-    jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([]);
-    const wrapper = wrapperFor(new QueryClient());
-
-    const { result } = renderHook(() => useFollowsAnyone(), { wrapper });
-
-    expect(result.current).toBeUndefined();
-    await waitFor(() => expect(result.current).toBe(false));
-  });
-
-  it('counts a failed read as following nobody', async () => {
+describe('useFollowedPeopleCount after a failed read', () => {
+  it('keeps the count unknown instead of guessing zero', async () => {
     signIn(true);
     jest.mocked(peopleApi.getFollowedIds).mockRejectedValue(new Error('down'));
-    const wrapper = wrapperFor(new QueryClient({ defaultOptions: { queries: { retry: false } } }));
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = wrapperFor(queryClient);
 
-    const { result } = renderHook(() => useFollowsAnyone(), { wrapper });
+    const { result } = renderHook(() => useFollowedPeopleCount(), { wrapper });
 
-    await waitFor(() => expect(result.current).toBe(false));
+    await waitFor(() =>
+      expect(queryClient.getQueryState(['my-people', 'ids'])?.status).toBe('error'),
+    );
+    expect(result.current).toBeUndefined();
   });
 });
 

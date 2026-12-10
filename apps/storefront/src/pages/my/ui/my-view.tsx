@@ -1,18 +1,11 @@
 'use client';
 
-import { useState } from 'react';
 import { Skeleton } from '@heroui/react';
 import { useAuth } from '@ratingo/web-core/auth';
-import {
-  isEmptyLibrary,
-  useLibraryCounts,
-  type MainLibraryList,
-  type MainTitleList,
-} from '@/entities/library';
-import { useFollowsAnyone } from '@/entities/person';
+import { useLibraryCounts, type MainLibraryList, type MainTitleList } from '@/entities/library';
+import { useFollowedPeopleCount } from '@/entities/person';
 import { LibraryShell, useMainListCount } from '@/widgets/library-nav';
 import { NotificationBell, ProfileMenu } from '@/widgets/header';
-import type { LibraryCounts } from '@/shared/api';
 import { interpolate, useTranslation, type Dictionary, type Locale } from '@/shared/i18n';
 import { cn, pluralize } from '@ratingo/web-core/lib';
 import { PageHeader, SECTION_TITLE_DESKTOP, STICKY_TOOLBAR } from '@/shared/ui';
@@ -21,6 +14,7 @@ import { useLibraryActions, type LibraryActions } from '../model/library-actions
 import { LibraryMovesProvider } from '../model/library-moves';
 import type { MyRoute } from '../model/my-route';
 import { useRefreshPeople } from '../model/people-queries';
+import { useStartsEmpty } from '../model/starts-empty';
 import { HistoryList } from './history-list';
 import { ListChips } from './list-chips';
 import { ChipsSkeleton, LibraryListSkeleton } from './list-states';
@@ -28,16 +22,6 @@ import { NewUserStart } from './new-user-start';
 import { PeopleList } from './people-list';
 import { PlanList } from './plan-list';
 import { WatchingList } from './watching-list';
-
-function useStartsEmpty(
-  counts: LibraryCounts | undefined,
-  followsAnyone: boolean | undefined,
-): boolean | undefined {
-  const [startsEmpty, setStartsEmpty] = useState<boolean>();
-  if (counts && followsAnyone !== undefined && startsEmpty === undefined)
-    setStartsEmpty(isEmptyLibrary(counts) && !followsAnyone);
-  return startsEmpty;
-}
 
 const PHONE_ACTIONS = 'flex items-center gap-1 md:hidden';
 
@@ -109,7 +93,7 @@ function ListHeader({ list }: { list: MainLibraryList }) {
 function Library({ list, watchingFilter }: MyRoute) {
   const actions = useLibraryActions();
   const refreshPeople = useRefreshPeople();
-  const startsEmpty = useStartsEmpty(useLibraryCounts(), useFollowsAnyone());
+  const startsEmpty = useStartsEmpty(useLibraryCounts(), useFollowedPeopleCount());
 
   if (startsEmpty && list !== 'people') return <NewUserStart actions={actions} />;
 

@@ -18,14 +18,14 @@ function useCanReadPeople(): boolean {
 
 function useFollowedIds<T>(select: (ids: readonly number[]) => T) {
   const canRead = useCanReadPeople();
-  const { data, isError } = useQuery({
+  const { data } = useQuery({
     queryKey: FOLLOWED_PERSON_IDS_KEY,
     queryFn: peopleApi.getFollowedIds,
     enabled: canRead,
     staleTime: FOLLOWS_STALE_MS,
     select,
   });
-  return canRead ? { canRead, data, isError } : { canRead, data: undefined, isError: false };
+  return { canRead, data: canRead ? data : undefined };
 }
 
 function isFollowingAfter(change: ReturnType<typeof usePendingMembershipChange>): boolean | null {
@@ -43,12 +43,6 @@ const countIds = (ids: readonly number[]) => ids.length;
 
 export function useFollowedPeopleCount(): number | undefined {
   return useFollowedIds(countIds).data;
-}
-
-export function useFollowsAnyone(): boolean | undefined {
-  const { data, isError } = useFollowedIds(countIds);
-  if (isError) return false;
-  return data === undefined ? undefined : data > 0;
 }
 
 type PersonFollowState =
