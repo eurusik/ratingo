@@ -21621,6 +21621,22 @@
           "meta"
         ]
       },
+      "PersonEventFeedMediaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug"
+        ]
+      },
       "UpcomingTitleSummaryDto": {
         "type": "object",
         "properties": {
@@ -21653,10 +21669,15 @@
             "example": "2027-05-21",
             "description": "Null means TBA"
           },
-          "slug": {
-            "type": "string",
+          "media": {
             "nullable": true,
-            "description": "Slug when the title is in our catalog"
+            "description": "Set when the title is a ready catalog title",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonEventFeedMediaDto"
+              }
+            ]
           }
         },
         "required": [
@@ -21665,7 +21686,7 @@
           "title",
           "poster",
           "releaseDate",
-          "slug"
+          "media"
         ]
       },
       "FollowedPersonProgressDto": {
@@ -21896,10 +21917,15 @@
             "example": "2027-05-21",
             "description": "Null means TBA"
           },
-          "slug": {
-            "type": "string",
+          "media": {
             "nullable": true,
-            "description": "Slug when the title is in our catalog"
+            "description": "Set when the title is a ready catalog title",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonEventFeedMediaDto"
+              }
+            ]
           },
           "people": {
             "type": "array",
@@ -21914,7 +21940,7 @@
           "title",
           "poster",
           "releaseDate",
-          "slug",
+          "media",
           "people"
         ]
       },
@@ -22133,22 +22159,6 @@
         },
         "required": [
           "isFollowing"
-        ]
-      },
-      "PersonEventFeedMediaDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "slug": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "slug"
         ]
       },
       "PersonEventFeedPersonDto": {

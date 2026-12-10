@@ -5902,6 +5902,11 @@ export interface components {
             data: components["schemas"]["PersonCreditDto"][];
             meta: components["schemas"]["OffsetPaginationMetaDto"];
         };
+        PersonEventFeedMediaDto: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+        };
         UpcomingTitleSummaryDto: {
             /** @enum {string} */
             mediaType: "movie" | "show";
@@ -5914,8 +5919,8 @@ export interface components {
              * @example 2027-05-21
              */
             releaseDate: string | null;
-            /** @description Slug when the title is in our catalog */
-            slug: string | null;
+            /** @description Set when the title is a ready catalog title */
+            media: components["schemas"]["PersonEventFeedMediaDto"] | null;
         };
         FollowedPersonProgressDto: {
             /** @example 4 */
@@ -5979,8 +5984,8 @@ export interface components {
              * @example 2027-05-21
              */
             releaseDate: string | null;
-            /** @description Slug when the title is in our catalog */
-            slug: string | null;
+            /** @description Set when the title is a ready catalog title */
+            media: components["schemas"]["PersonEventFeedMediaDto"] | null;
             people: components["schemas"]["UpcomingPersonDto"][];
         };
         PaginatedUpcomingTitlesResponseDto: {
@@ -6039,11 +6044,6 @@ export interface components {
         UnfollowPersonResponseDto: {
             /** @example false */
             isFollowing: boolean;
-        };
-        PersonEventFeedMediaDto: {
-            /** Format: uuid */
-            id: string;
-            slug: string;
         };
         PersonEventFeedPersonDto: {
             /** @example 6193 */
