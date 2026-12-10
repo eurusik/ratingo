@@ -122,7 +122,13 @@ describe('notification status', () => {
   });
 
   describe('new work by followed people', () => {
-    const person = (name: string) => ({ tmdbId: 1, name, slug: 'x', profile: null });
+    const person = (name: string) => ({
+      tmdbId: 1,
+      name,
+      slug: 'x',
+      profile: null,
+      groups: ['acting' as const],
+    });
 
     it('names the followed person', () => {
       expect(
