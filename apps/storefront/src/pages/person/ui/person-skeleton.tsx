@@ -1,4 +1,5 @@
 import { Skeleton } from '@heroui/react';
+import { cn } from '@ratingo/web-core/lib';
 import { PosterTileSkeleton, posterGridClass } from '@/entities/media';
 import {
   DETAILS_HERO_BLEED,
@@ -31,10 +32,12 @@ import {
 } from './person-hero-layout';
 
 const BIO_LINES = [
-  { line: 'first', width: 'w-full' },
-  { line: 'second', width: 'w-full' },
-  { line: 'third', width: 'w-full' },
-  { line: 'last', width: 'w-2/3' },
+  { line: 'first', visibility: '', width: 'w-full' },
+  { line: 'second', visibility: '', width: 'w-full' },
+  { line: 'third', visibility: '', width: 'w-full' },
+  { line: 'fourth', visibility: '', width: 'w-2/3 md:w-full' },
+  { line: 'fifth', visibility: 'hidden md:flex', width: 'w-full' },
+  { line: 'sixth', visibility: 'hidden md:flex', width: 'w-2/3' },
 ] as const;
 
 const RAIL_TILES = [
@@ -68,7 +71,7 @@ function TextLine({
   barClassName: string;
 }) {
   return (
-    <div className={`flex items-center ${lineClassName}`}>
+    <div className={cn('flex items-center', lineClassName)}>
       <Skeleton className={`rounded-full ${barClassName}`} />
     </div>
   );
@@ -121,15 +124,15 @@ function HeroSkeleton() {
         <div className={PERSON_HERO_BIO_AREA}>
           <div className={PERSON_BIO_BLOCK}>
             <div className="flex flex-col">
-              {BIO_LINES.map(({ line, width }) => (
+              {BIO_LINES.map(({ line, visibility, width }) => (
                 <TextLine
                   key={line}
-                  lineClassName="h-[1.625em] text-[15px] md:text-base"
+                  lineClassName={`h-[1.625em] text-[15px] md:text-base ${visibility}`}
                   barClassName={`h-[0.7em] ${width}`}
                 />
               ))}
             </div>
-            <TextLine lineClassName="h-7 md:hidden" barClassName="h-3.5 w-24" />
+            <TextLine lineClassName="h-7" barClassName="h-3.5 w-24" />
           </div>
         </div>
       </div>

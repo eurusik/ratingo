@@ -23,6 +23,7 @@ export function PersonBio({ bio }: { bio: Bio }) {
         lang={bio.foreignLanguage}
         moreLabel={dict.details.about.more}
         lessLabel={dict.details.about.less}
+        clamp="everywhere"
       />
     </div>
   );

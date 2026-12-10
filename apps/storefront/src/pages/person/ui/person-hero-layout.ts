@@ -5,13 +5,13 @@ const HERO_GRID_FRAME =
   'grid grid-cols-[120px_minmax(0,1fr)] items-end gap-x-4 gap-y-5 px-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-x-8 md:gap-y-3.5 md:px-0';
 
 const HERO_AREAS =
-  "[grid-template-areas:'photo_title'_'actions_actions'_'bio_bio'] md:grid-rows-[auto_auto_1fr] md:[grid-template-areas:'photo_title'_'photo_bio'_'photo_actions']";
+  "[grid-template-areas:'photo_title'_'actions_actions'_'bio_bio'] md:grid-rows-[auto_auto_1fr] md:[grid-template-areas:'photo_title'_'photo_actions'_'photo_bio']";
 
 const HERO_AREAS_WITH_PROGRESS =
-  "[grid-template-areas:'photo_title'_'actions_actions'_'progress_progress'_'bio_bio'] md:grid-rows-[auto_auto_auto_1fr] md:[grid-template-areas:'photo_title'_'photo_bio'_'photo_actions'_'photo_progress']";
+  "[grid-template-areas:'photo_title'_'actions_actions'_'progress_progress'_'bio_bio'] md:grid-rows-[auto_auto_auto_1fr] md:[grid-template-areas:'photo_title'_'photo_actions'_'photo_progress'_'photo_bio']";
 
 const HERO_PROGRESS_COLUMN =
-  "lg:grid-cols-[240px_minmax(0,1fr)_minmax(17.5rem,20rem)] lg:grid-rows-[auto_auto_1fr] lg:[grid-template-areas:'photo_title_progress'_'photo_bio_progress'_'photo_actions_progress']";
+  "lg:grid-cols-[240px_minmax(0,1fr)_minmax(17.5rem,20rem)] lg:grid-rows-[auto_auto_1fr] lg:[grid-template-areas:'photo_title_progress'_'photo_actions_progress'_'photo_bio_progress']";
 
 export const PERSON_HERO_GRID = `${HERO_GRID_FRAME} ${HERO_AREAS}`;
 
@@ -29,7 +29,7 @@ export const PERSON_HERO_TITLE_AREA =
 
 export const PERSON_HERO_ACTIONS_AREA = 'flex min-w-0 flex-col gap-5 [grid-area:actions] md:mt-1';
 
-export const PERSON_HERO_BIO_AREA = 'mt-1 min-w-0 [grid-area:bio] md:mt-0';
+export const PERSON_HERO_BIO_AREA = 'mt-1 min-w-0 [grid-area:bio]';
 
 export const PERSON_IDENTITY_TEXT = 'text-[15px] leading-snug md:text-lg';
 

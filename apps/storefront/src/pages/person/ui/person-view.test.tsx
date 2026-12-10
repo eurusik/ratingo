@@ -181,3 +181,41 @@ describe('PersonSkeleton parity with PersonView', () => {
     expect(blocksOf(document.body)).toEqual(['hero', 'progress', 'known-for', 'filmography']);
   });
 });
+
+const AREA_ORDER = ['title', 'actions', 'progress', 'bio'];
+
+function heroAreasOf(root: ParentNode): string[] {
+  const grid = root.querySelector('[data-person-block="hero"] > div');
+  return [...(grid?.children ?? [])]
+    .map((cell) => /\[grid-area:(\w+)\]/.exec(cell.className)?.[1] ?? '')
+    .filter((area) => AREA_ORDER.includes(area));
+}
+
+describe('desktop hero order', () => {
+  beforeEach(() => signIn(false));
+  afterEach(() => jest.clearAllMocks());
+
+  it('puts the follow button before a clamped bio, in the DOM and in the desktop grid', () => {
+    renderView(personFixture({ biography: 'Довга біографія. '.repeat(40) }));
+    const grid = document.querySelector('[data-person-block="hero"] > div');
+
+    expect(heroAreasOf(document)).toEqual(['title', 'actions', 'bio']);
+    expect(grid?.className).toContain(
+      "md:[grid-template-areas:'photo_title'_'photo_actions'_'photo_bio']",
+    );
+    expect(document.getElementById('person-bio')).toHaveClass('line-clamp-4', 'md:line-clamp-6');
+  });
+
+  it('keeps the same order with the progress card and in the skeleton', () => {
+    const { container } = render(<PersonSkeleton label="Завантаження…" />);
+    const skeletonGrid = container.querySelector('[data-person-block="hero"] > div');
+
+    expect(heroAreasOf(container)).toEqual(['title', 'actions', 'progress', 'bio']);
+    expect(skeletonGrid?.className).toContain(
+      "lg:[grid-template-areas:'photo_title_progress'_'photo_actions_progress'_'photo_bio_progress']",
+    );
+    expect(skeletonGrid?.className).toContain(
+      "md:[grid-template-areas:'photo_title'_'photo_actions'_'photo_bio']",
+    );
+  });
+});
