@@ -65,7 +65,7 @@ export class BackfillWorker extends WorkerHost {
       pendingItemId?: string;
       showId?: string;
     }>,
-  ): Promise<void> {
+  ): Promise<unknown> {
     this.logger.debug(`[job:${job.id}] Processing ${job.name}`);
     try {
       switch (job.name) {
@@ -110,8 +110,7 @@ export class BackfillWorker extends WorkerHost {
           break;
 
         case IngestionJob.BACKFILL_PERSON_STUBS:
-          await this.personStubs.backfillFromCatalog();
-          break;
+          return await this.personStubs.backfillFromCatalog();
 
         default:
           this.logger.warn({
@@ -120,6 +119,7 @@ export class BackfillWorker extends WorkerHost {
             jobName: job.name,
           });
       }
+      return null;
     } catch (error) {
       const err = toError(error);
       this.logger.error(`[job:${job.id}] Failed: ${err.message}`, err.stack);

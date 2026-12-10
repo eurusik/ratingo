@@ -3,8 +3,10 @@ import { Inject, Injectable } from '@nestjs/common';
 
 import { Queue } from 'bullmq';
 
+import { MS_PER_MINUTE } from '@/common/constants';
 import { chunksOf } from '@/common/utils/array.utils';
 import { formatUtcDayId } from '@/common/utils/date.util';
+import { PERSON_STUB_BACKFILL_START_DELAY_MINUTES } from '@/modules/people/domain/constants/person-sync.constants';
 import { type IPersonJobQueuePort } from '@/modules/people/domain/ports/person-job-queue.port';
 import {
   PERSON_SYNC_REASON,
@@ -52,11 +54,28 @@ export class BullMqPersonJobsAdapter implements IPersonSyncQueuePort, IPersonJob
   }
 
   async enqueueStubBackfill(): Promise<void> {
+    const jobId = buildPersonStubBackfillJobId();
+    await this.removeBackfillThatDidNotRun(jobId);
     await this.queue.add(
       IngestionJob.BACKFILL_PERSON_STUBS,
       {},
-      { jobId: buildPersonStubBackfillJobId(), removeOnComplete: false },
+      {
+        jobId,
+        removeOnComplete: false,
+        delay: PERSON_STUB_BACKFILL_START_DELAY_MINUTES * MS_PER_MINUTE,
+      },
     );
+  }
+
+  private async removeBackfillThatDidNotRun(jobId: string): Promise<void> {
+    const retained = await this.queue.getJob(jobId);
+    if (retained === undefined) {
+      return;
+    }
+    const completedWithoutResult = (await retained.isCompleted()) && retained.returnvalue == null;
+    if (completedWithoutResult || (await retained.isFailed())) {
+      await retained.remove();
+    }
   }
 
   private async removeFailedJob(jobId: string): Promise<void> {

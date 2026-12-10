@@ -53,8 +53,13 @@ describe('PersonStubService', () => {
       .mockResolvedValueOnce([{ mediaItemId: 'media-9999', credits: null }]);
     const { people, service } = build({ findPage });
 
-    await service.backfillFromCatalog();
+    const result = await service.backfillFromCatalog();
 
+    expect(result).toEqual({
+      titles: PERSON_STUB_BACKFILL_BATCH_SIZE + 1,
+      stubs: expect.any(Number),
+    });
+    expect(result.stubs).toBeGreaterThan(0);
     expect(findPage).toHaveBeenNthCalledWith(1, {
       afterMediaItemId: null,
       limit: PERSON_STUB_BACKFILL_BATCH_SIZE,

@@ -162,10 +162,11 @@ describe('BackfillWorker', () => {
       expect(personSync.syncPerson).toHaveBeenCalledWith(17419, PERSON_FETCH_MODE.BACKGROUND);
     });
 
-    it('backfills person stubs from stored title credits', async () => {
+    it('backfills person stubs from stored title credits and keeps the counts as the result', async () => {
+      personStubs.backfillFromCatalog.mockResolvedValue({ titles: 3, stubs: 12 });
       const job = { name: IngestionJob.BACKFILL_PERSON_STUBS, data: {}, id: 'stubs-1' } as Job;
 
-      await worker.process(job);
+      await expect(worker.process(job)).resolves.toEqual({ titles: 3, stubs: 12 });
 
       expect(personStubs.backfillFromCatalog).toHaveBeenCalledTimes(1);
     });
