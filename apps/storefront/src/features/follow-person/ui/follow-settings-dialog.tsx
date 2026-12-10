@@ -58,9 +58,8 @@ export function FollowSettingsDialog({
     [groups, defaultGroup],
   );
   const available = orderedGroups.map(({ group }) => group);
-  const since = follow
-    ? interpolate(copy.since, { date: formatFollowedSince(follow.followedAt, locale) })
-    : undefined;
+  const followedSince = follow ? formatFollowedSince(follow.followedAt, locale) : undefined;
+  const since = followedSince ? interpolate(copy.since, { date: followedSince }) : undefined;
 
   const close = () => onOpenChange(false);
   const stopFollowing = () => {

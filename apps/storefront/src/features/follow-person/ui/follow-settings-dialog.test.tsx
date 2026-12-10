@@ -306,6 +306,17 @@ describe('FollowSettingsDialog', () => {
     await waitFor(() => expect(peopleApi.follow).toHaveBeenCalledWith(137427, ['directing']));
   });
 
+  it('leaves out the follow date when the server sends one it cannot read', async () => {
+    jest
+      .mocked(peopleApi.getFollow)
+      .mockResolvedValue({ tmdbId: 137427, followedAt: 'not-a-date', notifyGroups: null });
+    const dialog = await renderDialog();
+
+    await loadedSwitch(dialog, 'Сценарії');
+
+    expect(within(dialog).queryByText(/Стежиш з/)).not.toBeInTheDocument();
+  });
+
   it('closes on «Готово» without saving anything', async () => {
     serverFollows(null);
     const onOpenChange = jest.fn();
