@@ -64,6 +64,14 @@ describe('CastSection', () => {
     expect(screen.queryByRole('link', { name: 'Усі актори' })).toBeNull();
   });
 
+  it('counts the cast but leaves out the links when every actor is already shown', () => {
+    render(<CastSection {...SECTION} castCount={2} credits={credits} />);
+
+    expect(screen.getByRole('heading', { name: 'Актори 2' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Усі актори' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Усі 2/ })).toBeNull();
+  });
+
   it('does not prefetch person pages, which would sync each person from TMDB', () => {
     render(<CastSection {...SECTION} credits={credits} />);
 

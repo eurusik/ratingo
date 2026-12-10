@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { cn } from '@ratingo/web-core/lib';
 import { HeadingCount } from '@/shared/ui';
 
 interface DetailsSectionProps {
@@ -11,7 +12,10 @@ interface DetailsSectionProps {
 
 export function DetailsSection({ id, title, count, trailing, children }: DetailsSectionProps) {
   const heading = (
-    <h2 id={id} className="flex-1 text-xl font-extrabold tracking-tight md:text-2xl">
+    <h2
+      id={id}
+      className={cn('text-xl font-extrabold tracking-tight md:text-2xl', trailing && 'flex-1')}
+    >
       {title}
       {count ? <HeadingCount>{count}</HeadingCount> : null}
     </h2>

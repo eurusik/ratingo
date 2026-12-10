@@ -100,8 +100,10 @@ interface CastSectionProps {
 export function CastSection({ type, slug, credits, castCount, locale }: CastSectionProps) {
   const dict = getDictionary(locale).details.cast;
   const title = dict.title;
-  const count = castCount > 0 ? formatCompactCount(locale, castCount) : undefined;
+  const castCountLabel = formatCompactCount(locale, castCount);
+  const count = castCount > 0 ? castCountLabel : undefined;
   const allHref = mediaCastRoute(type, slug);
+  const hasMoreCast = castCount > credits.cast.length;
 
   return (
     <DetailsSection
@@ -109,7 +111,7 @@ export function CastSection({ type, slug, credits, castCount, locale }: CastSect
       title={title}
       count={count}
       trailing={
-        count ? (
+        hasMoreCast ? (
           <SectionAllLink href={allHref} label={dict.allLabel}>
             {dict.all}
           </SectionAllLink>
@@ -136,9 +138,9 @@ export function CastSection({ type, slug, credits, castCount, locale }: CastSect
         </ScrollShadow>
       ) : null}
       <CrewLine type={type} credits={credits} locale={locale} />
-      {count ? (
+      {hasMoreCast ? (
         <SectionFooterLink href={allHref}>
-          {interpolate(pluralize(castCount, dict.allCount, locale), { count })}
+          {interpolate(pluralize(castCount, dict.allCount, locale), { count: castCountLabel })}
         </SectionFooterLink>
       ) : null}
     </DetailsSection>
