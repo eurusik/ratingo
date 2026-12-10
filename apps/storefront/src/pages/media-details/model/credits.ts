@@ -1,21 +1,26 @@
 import type { MovieDetails, ShowDetails } from '@/shared/api';
-import { tmdbPosterUrl } from '@/shared/config';
+import { personRoute, tmdbPosterUrl } from '@/shared/config';
 
 type CreditsDto = NonNullable<MovieDetails['credits'] | ShowDetails['credits']>;
 type CrewMember = CreditsDto['crew'][number];
+type CreditPerson = Pick<CrewMember, 'personId' | 'slug'>;
 
-interface CastMember {
+export interface CreditName {
   id: string;
   name: string;
+  href?: string;
+}
+
+interface CastMember extends CreditName {
   character?: string;
   photoUrl?: string;
 }
 
 export interface Credits {
   cast: CastMember[];
-  directors: string[];
-  writers: string[];
-  creators: string[];
+  directors: CreditName[];
+  writers: CreditName[];
+  creators: CreditName[];
 }
 
 const CAST_LIMIT = 15;
@@ -23,10 +28,31 @@ const CREW_NAMES_LIMIT = 3;
 const DIRECTOR_JOBS = new Set(['Director']);
 const WRITER_JOBS = new Set(['Screenplay', 'Writer', 'Story', 'Novel']);
 const CREATOR_JOBS = new Set(['Creator']);
+const TMDB_PERSON_ID = /^tmdb:([1-9]\d*)$/;
 
-function namesWithJob(crew: CrewMember[], jobs: Set<string>): string[] {
-  const names = crew.filter((member) => jobs.has(member.job)).map((member) => member.name);
-  return [...new Set(names)].slice(0, CREW_NAMES_LIMIT);
+export function parseTmdbPersonId(personId: string): number | null {
+  const match = TMDB_PERSON_ID.exec(personId);
+  if (!match) return null;
+  const tmdbId = Number(match[1]);
+  return Number.isSafeInteger(tmdbId) ? tmdbId : null;
+}
+
+function personHref({ personId, slug }: CreditPerson): string | undefined {
+  const tmdbId = parseTmdbPersonId(personId);
+  return tmdbId === null ? undefined : personRoute(tmdbId, slug ?? '');
+}
+
+function namesWithJob(crew: CrewMember[], jobs: Set<string>): CreditName[] {
+  const people = new Map<string, CreditName>();
+  for (const member of crew) {
+    if (!jobs.has(member.job) || people.has(member.personId)) continue;
+    people.set(member.personId, {
+      id: member.personId,
+      name: member.name,
+      href: personHref(member),
+    });
+  }
+  return [...people.values()].slice(0, CREW_NAMES_LIMIT);
 }
 
 export function toCredits(credits: CreditsDto | null | undefined): Credits {
@@ -36,6 +62,7 @@ export function toCredits(credits: CreditsDto | null | undefined): Credits {
     .map((member) => ({
       id: member.personId,
       name: member.name,
+      href: personHref(member),
       character: member.character.trim() || undefined,
       photoUrl: tmdbPosterUrl(member.profilePath, 'w154'),
     }));
