@@ -1399,8 +1399,9 @@
     "progress": {
       "title": "Watched · {group}",
       "label": "Watched",
-      "next": "Next: {title}",
-      "nextLabel": "Next: {title}, {year}"
+      "next": "Next: {title}, {year}",
+      "nextUndated": "Next: {title}",
+      "quoted": "“{title}”"
     }
   },
   "settings": {

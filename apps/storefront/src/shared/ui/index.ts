@@ -70,4 +70,5 @@ export { SignInPrompt } from './split-shell/sign-in-prompt';
 export { SplitShell } from './split-shell/split-shell';
 export { Sheet, SheetAction } from './sheet';
 export { SWITCH_LIST, SWITCH_ROW, SettingSwitch } from './setting-switch/setting-switch';
+export { TRACKING_CARD, TrackingCard } from './tracking-card/tracking-card';
 export { TitleSwitch } from './title-switch/title-switch';

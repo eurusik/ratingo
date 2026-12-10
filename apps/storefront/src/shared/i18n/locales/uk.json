@@ -1399,8 +1399,9 @@
     "progress": {
       "title": "Переглянуто · {group}",
       "label": "Переглянуто",
-      "next": "Далі: {title}",
-      "nextLabel": "Далі: {title}, {year}"
+      "next": "Далі: {title}, {year}",
+      "nextUndated": "Далі: {title}",
+      "quoted": "«{title}»"
     }
   },
   "settings": {
