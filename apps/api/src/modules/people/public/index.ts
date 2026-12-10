@@ -1,4 +1,5 @@
 export { CREDIT_GROUP_VALUES } from '../domain/constants/credit-group';
+export { PERSON_TMDB_BUDGET_REDIS_CLIENT } from '../infrastructure/adapters/redis-person-tmdb-budget.adapter';
 export { PersonSyncService } from '../application/services/person-sync.service';
 export { PersonStubService } from '../application/services/person-stub.service';
 export { FollowedPeopleSyncService } from '../application/services/followed-people-sync.service';

@@ -2,21 +2,36 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { errorMessage } from '@/common/utils/error.utils';
 import { PERSON_SYNC_OUTCOME } from '@/modules/people/domain/constants/person-sync-outcome';
+import { PERSON_ENRICHMENT_OUTCOME } from '@/modules/people/domain/constants/person-tmdb-budget.constants';
 import { type Person } from '@/modules/people/domain/entities/person';
+import { PersonSourceRateLimitedError } from '@/modules/people/domain/errors/person-source-rate-limited.error';
 import {
   isRefreshDue,
   needsInteractiveSync,
 } from '@/modules/people/domain/policies/person-refresh.policy';
+import { pauseSecondsFor } from '@/modules/people/domain/policies/person-tmdb-budget.policy';
+import {
+  type IPersonEnrichmentMetrics,
+  PERSON_ENRICHMENT_METRICS_PORT,
+} from '@/modules/people/domain/ports/person-enrichment-metrics.port';
 import { type IPersonEnrichmentPort } from '@/modules/people/domain/ports/person-enrichment.port';
 import {
   type IPersonSyncQueuePort,
   PERSON_SYNC_QUEUE_PORT,
   PERSON_SYNC_REASON,
 } from '@/modules/people/domain/ports/person-sync-queue.port';
+import {
+  type IPersonTmdbBudget,
+  PERSON_TMDB_BUDGET_DECISION,
+  PERSON_TMDB_BUDGET_PORT,
+  type PersonTmdbBudgetDecision,
+} from '@/modules/people/domain/ports/person-tmdb-budget.port';
 import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
 import { PERSON_FETCH_MODE } from '@/modules/shared/contracts';
 
-import { PersonSyncService } from './person-sync.service';
+import { PersonSyncService, type PersonSyncResult } from './person-sync.service';
+
+type BudgetAnswer = PersonTmdbBudgetDecision | typeof PERSON_ENRICHMENT_OUTCOME.BUDGET_UNAVAILABLE;
 
 @Injectable()
 export class PersonEnrichmentService implements IPersonEnrichmentPort {
@@ -28,6 +43,10 @@ export class PersonEnrichmentService implements IPersonEnrichmentPort {
     private readonly personSync: PersonSyncService,
     @Inject(PERSON_SYNC_QUEUE_PORT)
     private readonly syncQueue: IPersonSyncQueuePort,
+    @Inject(PERSON_TMDB_BUDGET_PORT)
+    private readonly tmdbBudget: IPersonTmdbBudget,
+    @Inject(PERSON_ENRICHMENT_METRICS_PORT)
+    private readonly metrics: IPersonEnrichmentMetrics,
     @Inject(CLOCK_PORT)
     private readonly clock: IClockPort,
   ) {}
@@ -47,21 +66,50 @@ export class PersonEnrichmentService implements IPersonEnrichmentPort {
     if (pending !== undefined) {
       return pending;
     }
-    const enrichment = this.enrich(stub).finally(() => {
+    const enrichment = this.enrichWithinBudget(stub).finally(() => {
       this.pendingEnrichments.delete(stub.tmdbId);
     });
     this.pendingEnrichments.set(stub.tmdbId, enrichment);
     return enrichment;
   }
 
+  private async enrichWithinBudget(stub: Person): Promise<Person> {
+    const budget = await this.takeBudget(stub.tmdbId);
+    if (budget !== PERSON_TMDB_BUDGET_DECISION.GRANTED) {
+      this.metrics.record(budget);
+      this.logger.debug({ message: 'people.enrichment.not_tried', tmdbId: stub.tmdbId, budget });
+      return stub;
+    }
+    return this.enrich(stub);
+  }
+
+  private async takeBudget(tmdbId: number): Promise<BudgetAnswer> {
+    try {
+      return await this.tmdbBudget.tryTake();
+    } catch (error) {
+      this.logger.warn({
+        message: 'people.tmdb_budget.unavailable',
+        tmdbId,
+        reason: errorMessage(error),
+      });
+      return PERSON_ENRICHMENT_OUTCOME.BUDGET_UNAVAILABLE;
+    }
+  }
+
   private async enrich(stub: Person): Promise<Person> {
     try {
       const result = await this.personSync.syncPerson(stub.tmdbId, PERSON_FETCH_MODE.INTERACTIVE);
+      this.recordSyncOutcome(result.outcome);
       if (result.outcome === PERSON_SYNC_OUTCOME.SYNCED && result.ukrainianBiographyDeferred) {
         void this.enqueueBackgroundSync(stub.tmdbId);
       }
       return result.person ?? stub;
     } catch (error) {
+      this.metrics.record(PERSON_ENRICHMENT_OUTCOME.FAILED);
+      if (error instanceof PersonSourceRateLimitedError) {
+        await this.pauseTmdb(stub.tmdbId, error.retryAfterMs);
+        return stub;
+      }
       this.logger.warn({
         message: 'people.enrichment.deferred',
         tmdbId: stub.tmdbId,
@@ -69,6 +117,29 @@ export class PersonEnrichmentService implements IPersonEnrichmentPort {
       });
       void this.enqueueBackgroundSync(stub.tmdbId);
       return stub;
+    }
+  }
+
+  private recordSyncOutcome(outcome: PersonSyncResult['outcome']): void {
+    if (outcome === PERSON_SYNC_OUTCOME.SYNCED) {
+      this.metrics.record(PERSON_ENRICHMENT_OUTCOME.SYNCED);
+    } else if (outcome === PERSON_SYNC_OUTCOME.GONE) {
+      this.metrics.record(PERSON_ENRICHMENT_OUTCOME.GONE);
+    }
+  }
+
+  private async pauseTmdb(tmdbId: number, retryAfterMs: number | null): Promise<void> {
+    const pauseSeconds = pauseSecondsFor(retryAfterMs);
+    try {
+      await this.tmdbBudget.pause(pauseSeconds);
+      this.logger.warn({ message: 'people.enrichment.rate_limited', tmdbId, pauseSeconds });
+    } catch (error) {
+      this.logger.warn({
+        message: 'people.tmdb_budget.pause_failed',
+        tmdbId,
+        pauseSeconds,
+        reason: errorMessage(error),
+      });
     }
   }
 

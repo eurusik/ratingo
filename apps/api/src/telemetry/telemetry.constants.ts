@@ -14,6 +14,7 @@ export const QUEUE_JOB_RESULT = {
 } as const;
 export type QueueJobResult = (typeof QUEUE_JOB_RESULT)[keyof typeof QUEUE_JOB_RESULT];
 export const IMPORT_LINK_SWEEP_METRIC = 'app.import.link.sweep';
+export const PEOPLE_ENRICHMENT_METRIC = 'app.people.enrichment';
 export const SERVICE_NAME_BY_ROLE = {
   api: 'ratingo-api',
   worker: 'ratingo-worker',

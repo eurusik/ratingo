@@ -10,6 +10,7 @@ import {
   RATINGS_BACKFILL_QUEUE,
 } from './modules/ingestion/public';
 import { MONITORING_QUEUE, MONITORING_REDIS_CLIENT } from './modules/monitoring/public';
+import { PERSON_TMDB_BUDGET_REDIS_CLIENT } from './modules/people/public';
 import { STATS_QUEUE } from './modules/stats/public';
 import { USER_NOTIFICATIONS_QUEUE } from './modules/user-actions/public';
 
@@ -24,7 +25,11 @@ const APP_QUEUE_NAMES = [
   USER_NOTIFICATIONS_QUEUE,
 ];
 
-const APP_REDIS_CLIENTS = [COOLDOWN_REDIS_CLIENT, MONITORING_REDIS_CLIENT];
+const APP_REDIS_CLIENTS = [
+  COOLDOWN_REDIS_CLIENT,
+  MONITORING_REDIS_CLIENT,
+  PERSON_TMDB_BUDGET_REDIS_CLIENT,
+];
 
 const NOOP_BULL_REGISTRAR = { onModuleInit: () => {}, register: () => {} };
 

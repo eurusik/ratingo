@@ -6,8 +6,13 @@ import {
   PERSON_INTERACTIVE_SYNC_BUDGET_MS,
   PERSON_REFRESH_AFTER_DAYS,
 } from '@/modules/people/domain/constants/person-sync.constants';
+import { PersonSourceRateLimitedError } from '@/modules/people/domain/errors/person-source-rate-limited.error';
 import { WikiLookupDeadlineError } from '@/modules/people/domain/errors/wiki-lookup-deadline.error';
 import { PERSON_SYNC_REASON } from '@/modules/people/domain/ports/person-sync-queue.port';
+import {
+  PERSON_TMDB_BUDGET_DECISION,
+  type PersonTmdbBudgetDecision,
+} from '@/modules/people/domain/ports/person-tmdb-budget.port';
 import { WIKI_BIOGRAPHY_LOOKUP } from '@/modules/people/domain/ports/wiki-biography.port';
 import {
   FakePersonMetadata,
@@ -36,6 +41,8 @@ describe('PersonEnrichmentService', () => {
   let wikipedia: FakeWikiBiography;
   let people: InMemoryPersonRepository;
   let syncQueue: { enqueueSync: jest.Mock };
+  let budget: { tryTake: jest.Mock<Promise<PersonTmdbBudgetDecision>, []>; pause: jest.Mock };
+  let metrics: { record: jest.Mock };
   let service: PersonEnrichmentService;
 
   const clock: IClockPort = { now: () => now };
@@ -63,6 +70,11 @@ describe('PersonEnrichmentService', () => {
     people.people.set(TMDB_ID, { ...stub });
     const credits = new InMemoryPersonCreditRepository(people);
     syncQueue = { enqueueSync: jest.fn().mockResolvedValue(undefined) };
+    budget = {
+      tryTake: jest.fn().mockResolvedValue(PERSON_TMDB_BUDGET_DECISION.GRANTED),
+      pause: jest.fn().mockResolvedValue(undefined),
+    };
+    metrics = { record: jest.fn() };
     service = new PersonEnrichmentService(
       new PersonSyncService(
         metadata,
@@ -73,6 +85,8 @@ describe('PersonEnrichmentService', () => {
         personBiographiesOf(people, clock, wikipedia),
       ),
       syncQueue,
+      budget,
+      metrics,
       clock,
     );
   });
@@ -85,9 +99,10 @@ describe('PersonEnrichmentService', () => {
     expect(metadata.calls).toEqual([{ tmdbId: TMDB_ID, mode: PERSON_FETCH_MODE.INTERACTIVE }]);
     expect(person).toMatchObject({ name: 'Real Name', detailsSyncedAt: NOW, creditsSyncedAt: NOW });
     expect(syncQueue.enqueueSync).not.toHaveBeenCalled();
+    expect(metrics.record).toHaveBeenCalledWith('synced');
   });
 
-  it('shares one TMDB call between concurrent views of the same stub', async () => {
+  it('shares one TMDB call and one budget token between concurrent views of the same stub', async () => {
     let release: () => void = () => undefined;
     metadata.holdUntil(new Promise<void>((resolve) => (release = resolve)));
     metadata.answer(TMDB_ID, tmdbPersonOf(TMDB_ID, []));
@@ -97,11 +112,12 @@ describe('PersonEnrichmentService', () => {
     const [first, second] = await Promise.all(views);
 
     expect(metadata.calls).toHaveLength(1);
+    expect(budget.tryTake).toHaveBeenCalledTimes(1);
     expect(second).toBe(first);
   });
 
   it('calls TMDB again for a later view once the first enrichment has finished', async () => {
-    metadata.answer(TMDB_ID, new Error('TMDB 429'));
+    metadata.answer(TMDB_ID, new Error('TMDB 503'));
     await service.refreshForView(stub);
 
     await service.refreshForView(stub);
@@ -109,13 +125,89 @@ describe('PersonEnrichmentService', () => {
     expect(metadata.calls).toHaveLength(2);
   });
 
-  it('serves the stub and queues a background sync when TMDB is rate limited', async () => {
-    metadata.answer(TMDB_ID, new Error('TMDB 429'));
+  it('serves the stub and queues a background sync when TMDB fails', async () => {
+    metadata.answer(TMDB_ID, new Error('TMDB 503'));
 
     const person = await service.refreshForView(stub);
 
     expect(person).toBe(stub);
     expect(syncQueue.enqueueSync).toHaveBeenCalledWith(TMDB_ID, PERSON_SYNC_REASON.VIEWED);
+    expect(metrics.record).toHaveBeenCalledWith('failed');
+  });
+
+  describe('TMDB budget', () => {
+    it.each([
+      [PERSON_TMDB_BUDGET_DECISION.OVER_BUDGET, 'over_budget'],
+      [PERSON_TMDB_BUDGET_DECISION.PAUSED, 'paused'],
+    ] as const)(
+      'serves every stub as it is with no TMDB call and no job when the budget says %s',
+      async (decision, outcome) => {
+        budget.tryTake.mockResolvedValue(decision);
+        const stubs = Array.from({ length: 20 }, (_, index) =>
+          storedPersonOf({ tmdbId: 1000 + index, name: `Person ${index}` }),
+        );
+
+        const served = await Promise.all(stubs.map((person) => service.refreshForView(person)));
+
+        expect(served).toEqual(stubs);
+        expect(metadata.calls).toEqual([]);
+        expect(syncQueue.enqueueSync).not.toHaveBeenCalled();
+        expect(metrics.record).toHaveBeenCalledTimes(20);
+        expect(metrics.record).toHaveBeenCalledWith(outcome);
+      },
+    );
+
+    it('serves the stub with no TMDB call when Redis cannot answer', async () => {
+      budget.tryTake.mockRejectedValue(new Error('Connection is closed.'));
+
+      await expect(service.refreshForView(stub)).resolves.toBe(stub);
+      expect(metadata.calls).toEqual([]);
+      expect(syncQueue.enqueueSync).not.toHaveBeenCalled();
+      expect(metrics.record).toHaveBeenCalledWith('budget_unavailable');
+    });
+
+    it('pauses every process for the Retry-After of a 429 and queues no job', async () => {
+      metadata.answer(TMDB_ID, new PersonSourceRateLimitedError(30_000));
+
+      await expect(service.refreshForView(stub)).resolves.toBe(stub);
+      expect(budget.pause).toHaveBeenCalledWith(30);
+      expect(syncQueue.enqueueSync).not.toHaveBeenCalled();
+      expect(metrics.record).toHaveBeenCalledWith('failed');
+    });
+
+    it('keeps the backoff of the person on a 429', async () => {
+      metadata.answer(TMDB_ID, new PersonSourceRateLimitedError(null));
+
+      await service.refreshForView(stub);
+
+      expect(budget.pause).toHaveBeenCalledWith(10);
+      expect(people.people.get(TMDB_ID)?.syncRetryAt).not.toBeNull();
+    });
+
+    it('still serves the stub when the pause cannot be stored', async () => {
+      metadata.answer(TMDB_ID, new PersonSourceRateLimitedError(5_000));
+      budget.pause.mockRejectedValue(new Error('Connection is closed.'));
+
+      await expect(service.refreshForView(stub)).resolves.toBe(stub);
+      expect(syncQueue.enqueueSync).not.toHaveBeenCalled();
+    });
+
+    it('counts a person TMDB no longer has as gone', async () => {
+      metadata.answer(TMDB_ID, null);
+
+      await service.refreshForView(stub);
+
+      expect(metrics.record).toHaveBeenCalledWith('gone');
+    });
+
+    it('takes no budget for a person who needs no TMDB call', async () => {
+      const fresh = { ...stub, detailsSyncedAt: NOW, creditsSyncedAt: NOW };
+
+      await service.refreshForView(fresh);
+
+      expect(budget.tryTake).not.toHaveBeenCalled();
+      expect(metrics.record).not.toHaveBeenCalled();
+    });
   });
 
   it('still serves the stub when queueing the background sync fails', async () => {
