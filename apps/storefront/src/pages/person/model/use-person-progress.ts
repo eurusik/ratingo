@@ -41,10 +41,32 @@ export function summarizeProgress(
   };
 }
 
-export function usePersonProgress(tmdbId: number) {
-  return useQuery({
+export type ProgressSlot =
+  { kind: 'hidden' } | { kind: 'loading' } | { kind: 'ready'; summary: ProgressSummary };
+
+const HIDDEN: ProgressSlot = { kind: 'hidden' };
+
+const LOADING: ProgressSlot = { kind: 'loading' };
+
+interface ProgressSlotOptions {
+  tmdbId: number;
+  isFollowing: boolean;
+  mainGroup: CreditGroup | null;
+}
+
+export function usePersonProgress({
+  tmdbId,
+  isFollowing,
+  mainGroup,
+}: ProgressSlotOptions): ProgressSlot {
+  const { data, isFetching } = useQuery({
     queryKey: personProgressKey(tmdbId),
     queryFn: () => peopleApi.getProgress(tmdbId),
+    enabled: isFollowing,
     staleTime: PROGRESS_FRESH_MS,
   });
+  if (!isFollowing) return HIDDEN;
+  if (!data) return isFetching ? LOADING : HIDDEN;
+  const summary = summarizeProgress(data, mainGroup);
+  return summary ? { kind: 'ready', summary } : HIDDEN;
 }

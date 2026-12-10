@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
 import { peopleApi } from '@/shared/api';
@@ -144,6 +144,36 @@ function blocksOf(root: ParentNode): string[] {
     (block) => block.getAttribute('data-person-block') ?? '',
   );
 }
+
+describe('progress slot', () => {
+  beforeEach(() => {
+    signIn(true);
+    jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([137427]);
+  });
+  afterEach(() => jest.clearAllMocks());
+
+  it.each([
+    [
+      'the request fails',
+      () => jest.mocked(peopleApi.getProgress).mockRejectedValue(new Error('500')),
+    ],
+    [
+      'there is nothing to count',
+      () => jest.mocked(peopleApi.getProgress).mockResolvedValue({ groups: [], nextToWatch: null }),
+    ],
+  ])('leaves no progress column when %s', async (_case, arrange) => {
+    arrange();
+    renderView();
+
+    await waitFor(() => expect(peopleApi.getProgress).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(document.querySelector('[data-person-block="progress"]')).toBeNull(),
+    );
+    expect(document.querySelector('[data-person-block="hero"] > div')?.className).not.toContain(
+      'progress_progress',
+    );
+  });
+});
 
 describe('PersonSkeleton parity with PersonView', () => {
   beforeEach(() => signIn(false));

@@ -6,6 +6,7 @@ import type { PersonPage } from '@/shared/api';
 import { filmographyGroups } from '../model/filmography-groups';
 import { isDeceased, personBio, personIdentity } from '../model/person-identity';
 import { usePersonPage } from '../model/use-person-page';
+import { usePersonProgress, type ProgressSlot } from '../model/use-person-progress';
 import { ComingUpRail } from './coming-up-rail';
 import { FilmographySection } from './filmography-section';
 import { KnownForRail } from './known-for-rail';
@@ -13,10 +14,15 @@ import { PersonFollow } from './person-follow';
 import { PersonGlow } from './person-glow';
 import { PersonHero } from './person-hero';
 import { PersonTopBar } from './person-top-bar';
-import { ProgressCard } from './progress-card';
+import { ProgressCard, ProgressCardSkeleton } from './progress-card';
 import { StubFilmography } from './stub-filmography';
 
 const NOTHING_COMING_UP: PersonPage['comingUp'] = [];
+
+function progressSlotView(slot: ProgressSlot) {
+  if (slot.kind === 'loading') return <ProgressCardSkeleton />;
+  return slot.kind === 'ready' ? <ProgressCard summary={slot.summary} /> : null;
+}
 
 interface PersonViewProps {
   initialPerson: PersonPage;
@@ -34,9 +40,11 @@ export function PersonView({ initialPerson, today, loadedAt }: PersonViewProps) 
   );
   const startGroup = groups[0]?.group;
   const isFollowing = useIsFollowingPerson(person.tmdbId);
-  const progress = isFollowing ? (
-    <ProgressCard tmdbId={person.tmdbId} mainGroup={person.defaultGroup} />
-  ) : null;
+  const progress = usePersonProgress({
+    tmdbId: person.tmdbId,
+    isFollowing,
+    mainGroup: person.defaultGroup,
+  });
 
   return (
     <article className="relative isolate flex flex-col gap-7 pb-10 md:gap-10">
@@ -47,7 +55,7 @@ export function PersonView({ initialPerson, today, loadedAt }: PersonViewProps) 
         identity={personIdentity(person, today)}
         bio={personBio(person)}
         actions={deceased ? null : <PersonFollow person={person} />}
-        progress={progress}
+        progress={progressSlotView(progress)}
       />
       {stub === 'complete' ? (
         <>
