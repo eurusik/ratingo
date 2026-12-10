@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { useTrackingHintsSession } from '@/entities/episode';
 import { useForgetLibraryOnUserChange } from '@/entities/library';
 import { useForgetNotificationsOnUserChange } from '@/entities/notification';
+import { useForgetPeopleOnUserChange } from '@/entities/person';
 import {
   SearchShortcut,
   useIsSearchOpen,
@@ -16,6 +17,7 @@ import { closeAuth, hasPendingIntent, useAuthRequest } from '@/shared/auth';
 import { InstallPromptCapture } from '@/shared/lib';
 import {
   loadAuthDialog,
+  loadPendingFollowReplay,
   loadPendingSaveReplay,
   loadSaveButton,
   loadSearchDialog,
@@ -28,6 +30,7 @@ const AuthDialog = dynamic(loadAuthDialog, { ssr: false });
 const SearchDialog = dynamic(loadSearchDialog, { ssr: false });
 const SaveButton = dynamic(loadSaveButton, { ssr: false });
 const PendingSaveReplay = dynamic(loadPendingSaveReplay, { ssr: false });
+const PendingFollowReplay = dynamic(loadPendingFollowReplay, { ssr: false });
 
 function renderSearchActions({ isInCatalog, mediaItemId, slug, title, type }: SearchTitle) {
   if (!isInCatalog || !mediaItemId || !slug) return null;
@@ -54,6 +57,7 @@ export function ShellOverlays() {
   );
   useForgetLibraryOnUserChange();
   useForgetNotificationsOnUserChange();
+  useForgetPeopleOnUserChange();
   useTrackingHintsSession();
   useSearchFromUrl();
   const isWarm = useWarmOverlays();
@@ -68,7 +72,12 @@ export function ShellOverlays() {
     <>
       <SearchShortcut />
       <InstallPromptCapture />
-      {hasIntentFromRedirect ? <PendingSaveReplay /> : null}
+      {hasIntentFromRedirect ? (
+        <>
+          <PendingSaveReplay />
+          <PendingFollowReplay />
+        </>
+      ) : null}
       {isWarm || hasOpenedSearch ? <SearchDialog renderActions={renderSearchActions} /> : null}
       {isWarm || hasOpenedAuth ? <AuthDialog /> : null}
       {isAuthDialogPending ? <AuthDialogLoading /> : null}

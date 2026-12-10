@@ -51,6 +51,29 @@ describe('ResponsiveDialog', () => {
     expect(screen.getByRole('button', { name: uk.common.close })).toBeInTheDocument();
   });
 
+  it.each([
+    ['sheet', false],
+    ['modal', true],
+  ])('shows the leading picture and description in the %s header', async (_surface, isDesktop) => {
+    mockViewport({ isDesktop });
+    render(
+      <I18nProvider locale="uk" dictionary={uk}>
+        <ResponsiveDialog
+          isOpen
+          title="Дені Вільнев"
+          leading={<span data-testid="avatar" />}
+          description="Стежиш з 10 грудня"
+        >
+          <p>Ролі</p>
+        </ResponsiveDialog>
+      </I18nProvider>,
+    );
+
+    const dialog = await screen.findByRole('dialog', { name: 'Дені Вільнев' });
+    expect(dialog).toContainElement(screen.getByTestId('avatar'));
+    expect(dialog).toHaveTextContent('Стежиш з 10 грудня');
+  });
+
   it('stays open when the viewport crosses the breakpoint', async () => {
     const listeners = new Set<() => void>();
     let isDesktop = false;

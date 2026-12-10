@@ -1,3 +1,4 @@
+export { ACTION_PILL } from './action-pill/action-pill';
 export { AppShell, MAIN_CONTENT_ID } from './app-shell/app-shell';
 export { BackdropPicture } from './backdrop-picture/backdrop-picture';
 export { BrandIcon, BrandMark } from './brand-mark/brand-mark';
@@ -58,4 +59,5 @@ export { SideNavItem } from './split-shell/side-nav-item';
 export { SignInPrompt } from './split-shell/sign-in-prompt';
 export { SplitShell } from './split-shell/split-shell';
 export { Sheet, SheetAction } from './sheet';
+export { SWITCH_LIST, SWITCH_ROW, SettingSwitch } from './setting-switch/setting-switch';
 export { TitleSwitch } from './title-switch/title-switch';

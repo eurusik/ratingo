@@ -334,7 +334,8 @@
     "registerTitle": "Create an account",
     "intent": {
       "save": "Sign in to save “{title}”",
-      "review": "Sign in to review “{title}”"
+      "review": "Sign in to review “{title}”",
+      "follow": "Sign in to follow new projects"
     },
     "loginLead": "Your saved titles, new episodes and calendar follow you on every device.",
     "registerLead": "It’s free and takes a minute.",
@@ -1305,6 +1306,41 @@
       "on": "We’ll remind you about the premiere: {title}",
       "off": "Reminder turned off: {title}"
     }
+  },
+  "person": {
+    "groups": {
+      "directing": "Directing",
+      "writing": "Writing",
+      "acting": "Acting",
+      "creator": "Shows created"
+    },
+    "credits": {
+      "one": "{count} title",
+      "few": "{count} titles",
+      "many": "{count} titles"
+    },
+    "roles": {
+      "one": "{count} role",
+      "few": "{count} roles",
+      "many": "{count} roles"
+    },
+    "withUpcoming": "{credits} · {upcoming} soon"
+  },
+  "followPerson": {
+    "follow": "Follow",
+    "following": "Following",
+    "hint": "We’ll tell you about this person’s next movie or show",
+    "followed": "Following. We’ll tell you about new projects",
+    "configure": "Adjust",
+    "since": "Following since {date}",
+    "notifyAbout": "Which new projects to tell you about",
+    "lastRole": "At least one role has to stay on",
+    "unfollow": "Unfollow",
+    "done": "Done",
+    "unfollowed": "No longer following {name}",
+    "undo": "Undo",
+    "failed": "Could not save the change. Try again.",
+    "loadFailed": "Could not load the follow settings"
   },
   "settings": {
     "title": "Settings",

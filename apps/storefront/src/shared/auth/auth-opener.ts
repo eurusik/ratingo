@@ -7,13 +7,23 @@ import { forgetPendingIntent } from './pending-intent';
 
 export type AuthMode = 'login' | 'register';
 
-export type AuthIntentKind = 'save' | 'review';
-
-export interface AuthIntent {
-  kind: AuthIntentKind;
+interface MediaIntent<Kind extends string> {
+  kind: Kind;
   title: string;
   mediaItemId: string;
 }
+
+interface FollowIntent {
+  kind: 'follow';
+  title: string;
+  personTmdbId: number;
+}
+
+export type AuthIntent = MediaIntent<'save'> | MediaIntent<'review'> | FollowIntent;
+
+export type AuthIntentKind = AuthIntent['kind'];
+
+export type AuthIntentOf<Kind extends AuthIntentKind> = Extract<AuthIntent, { kind: Kind }>;
 
 export interface AuthRequest {
   mode: AuthMode;

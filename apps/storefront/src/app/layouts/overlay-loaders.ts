@@ -17,6 +17,9 @@ const warmSaveMenuButton = () =>
 export const loadPendingSaveReplay = () =>
   import('@/features/save-to-library').then((module) => module.PendingSaveReplay);
 
+export const loadPendingFollowReplay = () =>
+  import('@/features/follow-person').then((module) => module.PendingFollowReplay);
+
 const PENDING_NOTICE_DELAY_MS = 150;
 
 function preloaded(load: () => Promise<unknown>): Promise<boolean> {

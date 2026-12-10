@@ -56,6 +56,8 @@ export {
   mediaRoute,
   mediaReviewsRoute,
   myListRoute,
+  parsePersonParam,
+  personRoute,
   publicProfileRoute,
   showPickRoute,
   showSeasonRoute,

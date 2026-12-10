@@ -1,0 +1,90 @@
+import { renderHook, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
+import { useAuth } from '@ratingo/web-core/auth';
+import { peopleApi, type PersonFollow } from '@/shared/api';
+import { useIsFollowingPerson, usePersonFollow } from './followed-people';
+
+jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
+jest.mock('@/shared/api', () => ({
+  peopleApi: { getFollowedIds: jest.fn(), getFollow: jest.fn() },
+}));
+
+function signIn(isAuthenticated: boolean) {
+  jest.mocked(useAuth).mockReturnValue({
+    isAuthenticated,
+    user: isAuthenticated ? { id: 'user-1' } : null,
+  } as ReturnType<typeof useAuth>);
+}
+
+function wrapperFor(queryClient: QueryClient) {
+  return function Wrapper({ children }: { children: ReactNode }) {
+    return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+  };
+}
+
+const FOLLOW: PersonFollow = {
+  tmdbId: 137427,
+  followedAt: '2026-12-01T10:00:00.000Z',
+  notifyGroups: ['directing'],
+};
+
+beforeEach(() => jest.clearAllMocks());
+
+describe('useIsFollowingPerson', () => {
+  it('reads the followed ids of a signed-in viewer', async () => {
+    signIn(true);
+    jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([137427]);
+    const wrapper = wrapperFor(new QueryClient());
+
+    const { result } = renderHook(() => useIsFollowingPerson(137427), { wrapper });
+
+    await waitFor(() => expect(result.current).toBe(true));
+  });
+
+  it('never asks the API for a guest', () => {
+    signIn(false);
+    const wrapper = wrapperFor(new QueryClient());
+
+    const { result } = renderHook(() => useIsFollowingPerson(137427), { wrapper });
+
+    expect(result.current).toBe(false);
+    expect(peopleApi.getFollowedIds).not.toHaveBeenCalled();
+  });
+});
+
+describe('usePersonFollow', () => {
+  it('reads the follow only when asked', async () => {
+    signIn(true);
+    jest.mocked(peopleApi.getFollow).mockResolvedValue(FOLLOW);
+    const wrapper = wrapperFor(new QueryClient());
+
+    const { result, rerender } = renderHook(({ isEnabled }) => usePersonFollow(137427, isEnabled), {
+      wrapper,
+      initialProps: { isEnabled: false },
+    });
+    expect(peopleApi.getFollow).not.toHaveBeenCalled();
+    expect(result.current.status).toBe('loading');
+
+    rerender({ isEnabled: true });
+
+    await waitFor(() => expect(result.current).toEqual({ status: 'ready', follow: FOLLOW }));
+    expect(peopleApi.getFollow).toHaveBeenCalledWith(137427);
+  });
+
+  it.each([
+    ['the read fails', () => jest.mocked(peopleApi.getFollow).mockRejectedValue(new Error('500'))],
+    ['the person is not followed', () => jest.mocked(peopleApi.getFollow).mockResolvedValue(null)],
+  ])('offers a retry when %s', async (_case, arrange) => {
+    signIn(true);
+    arrange();
+    const wrapper = wrapperFor(new QueryClient({ defaultOptions: { queries: { retry: false } } }));
+
+    const { result } = renderHook(() => usePersonFollow(137427, true), { wrapper });
+
+    await waitFor(() => expect(result.current.status).toBe('failed'));
+    jest.mocked(peopleApi.getFollow).mockResolvedValue(FOLLOW);
+    if (result.current.status === 'failed') result.current.retry();
+    await waitFor(() => expect(result.current).toEqual({ status: 'ready', follow: FOLLOW }));
+  });
+});
