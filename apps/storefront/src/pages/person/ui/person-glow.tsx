@@ -12,7 +12,7 @@ export function PersonGlow({ imageUrl }: { imageUrl?: string }) {
     <div
       ref={frameRef}
       aria-hidden
-      className={`${DETAILS_HERO_BLEED} pointer-events-none bottom-auto -z-10 h-[29.375rem] md:h-[38.75rem]`}
+      className={`${DETAILS_HERO_BLEED} pointer-events-none -top-(--page-top) bottom-auto -z-10 h-[29.375rem] md:h-[38.75rem]`}
     >
       <span
         ref={movingRef}

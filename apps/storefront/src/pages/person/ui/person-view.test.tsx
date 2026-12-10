@@ -1,0 +1,137 @@
+import { render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useAuth } from '@ratingo/web-core/auth';
+import { peopleApi } from '@/shared/api';
+import { I18nProvider, getDictionary } from '@/shared/i18n';
+import { creditFixture, imageFixture, personFixture } from '../model/person-fixtures';
+import { PersonView } from './person-view';
+
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+}));
+jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
+jest.mock('@/features/save-to-library', () => ({ SaveButton: () => null }));
+jest.mock('@/features/follow-person', () => ({
+  FollowPersonButton: () => <button type="button">Стежити</button>,
+}));
+jest.mock('@/shared/api', () => ({
+  peopleApi: {
+    getPerson: jest.fn(),
+    getCredits: jest.fn(),
+    getFollowedIds: jest.fn(),
+    getProgress: jest.fn(),
+  },
+}));
+
+const COMING = creditFixture({ tmdbId: 1, title: 'Дюна: Частина третя', isUpcoming: true });
+const KNOWN = creditFixture({ tmdbId: 2, title: 'Прибуття' });
+
+function signIn(isAuthenticated: boolean) {
+  jest
+    .mocked(useAuth)
+    .mockReturnValue({ isAuthenticated, isLoading: false } as ReturnType<typeof useAuth>);
+}
+
+function renderView(person = personFixture()) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
+        <PersonView initialPerson={person} today="2026-12-10" loadedAt={Date.now()} />
+      </I18nProvider>
+    </QueryClientProvider>,
+  );
+}
+
+describe('PersonView', () => {
+  beforeEach(() => signIn(false));
+  afterEach(() => jest.clearAllMocks());
+
+  it('shows the hero, the follow hint and every section with data to a guest', () => {
+    renderView(personFixture({ comingUp: [COMING], knownFor: [KNOWN] }));
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Дені Вільнев' })).toBeInTheDocument();
+    expect(screen.getByText('Режисура · 59 років')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Стежити' })).toBeInTheDocument();
+    expect(
+      screen.getByText('Сповістимо про новий фільм чи серіал цієї людини'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Скоро' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Найвідоміше' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Фільмографія' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /^Переглянуто/ })).not.toBeInTheDocument();
+    expect(peopleApi.getFollowedIds).not.toHaveBeenCalled();
+  });
+
+  it('hides the sections that have no data', () => {
+    renderView(
+      personFixture({
+        biography: null,
+        comingUp: [],
+        knownFor: [],
+        groups: [],
+        defaultGroup: null,
+        credits: [],
+      }),
+    );
+
+    expect(screen.queryByRole('heading', { name: 'Скоро' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Найвідоміше' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Фільмографія' })).not.toBeInTheDocument();
+    expect(screen.getByText('59 років')).toBeInTheDocument();
+  });
+
+  it('shows a deceased person with the years of life, no follow and nothing coming up', () => {
+    renderView(personFixture({ deathday: '2025-01-16', comingUp: [COMING], knownFor: [KNOWN] }));
+
+    expect(screen.getByText('Режисура · 1967–2025')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Стежити' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Скоро' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Найвідоміше' })).toBeInTheDocument();
+  });
+
+  it('marks an English bio and keeps its language for screen readers', () => {
+    renderView(personFixture({ biography: 'Canadian director.', biographyLanguage: 'en' }));
+
+    expect(
+      screen.getByText('Українського опису ще нема, показуємо англійський'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Canadian director.')).toHaveAttribute('lang', 'en');
+  });
+
+  it('shows a stub with its photo and a filmography that is still coming', () => {
+    renderView(
+      personFixture({
+        isStub: true,
+        profile: imageFixture('butler.jpg'),
+        biography: null,
+        birthday: null,
+        groups: [],
+        defaultGroup: null,
+        credits: [],
+      }),
+    );
+
+    expect(screen.getByRole('button', { name: 'Стежити' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Фільмографія' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Підтягуємо фільмографію…');
+    expect(screen.queryByRole('button', { name: /Оновити|Спробувати/ })).not.toBeInTheDocument();
+  });
+
+  it('shows the progress of a followed person to a signed-in viewer', async () => {
+    signIn(true);
+    jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([137427]);
+    jest.mocked(peopleApi.getProgress).mockResolvedValue({
+      groups: [{ group: 'directing', seen: 7, inProgress: 0, total: 25, inCatalog: 20 }],
+      nextToWatch: null,
+    });
+    renderView();
+
+    const cards = await screen.findAllByRole('heading', { name: 'Переглянуто · режисура' });
+    expect(cards.length).toBeGreaterThan(0);
+    expect(screen.getAllByText('7/25').length).toBeGreaterThan(0);
+    expect(
+      screen.queryByText('Сповістимо про новий фільм чи серіал цієї людини'),
+    ).not.toBeInTheDocument();
+  });
+});

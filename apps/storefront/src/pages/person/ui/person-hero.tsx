@@ -10,7 +10,7 @@ import { PersonBio } from './person-bio';
 import { PersonIdentityLine } from './person-identity-line';
 
 export const PERSON_HERO_FRAME =
-  'relative isolate -mt-(--page-top) pt-[calc(var(--safe-top)+4rem)] md:-mx-(--page-gutter) md:px-(--page-gutter) md:pt-[calc(var(--page-top)+1.5rem)]';
+  'relative -mt-(--page-top) pt-[calc(var(--safe-top)+4rem)] md:-mx-(--page-gutter) md:px-(--page-gutter) md:pt-[calc(var(--page-top)+1.5rem)]';
 
 export const PERSON_HERO_ROW = 'flex flex-col md:flex-row md:flex-wrap md:items-start md:gap-10';
 
@@ -46,15 +46,13 @@ interface PersonHeroProps {
   person: Pick<PersonPage, 'name' | 'profile'>;
   identity: PersonIdentity;
   bio?: Bio;
-  glow?: ReactNode;
   actions?: ReactNode;
   aside?: ReactNode;
 }
 
-export function PersonHero({ person, identity, bio, glow, actions, aside }: PersonHeroProps) {
+export function PersonHero({ person, identity, bio, actions, aside }: PersonHeroProps) {
   return (
     <header className={PERSON_HERO_FRAME}>
-      {glow}
       <div className={PERSON_HERO_ROW}>
         <div className={PERSON_HERO_GRID}>
           <div className="[grid-area:photo]">
