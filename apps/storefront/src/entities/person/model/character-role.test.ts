@@ -1,4 +1,4 @@
-import { characterRole } from './character-role';
+import { characterRole, characterRoles } from './character-role';
 
 describe('characterRole', () => {
   it('keeps a plain role as it is', () => {
@@ -36,5 +36,12 @@ describe('characterRole', () => {
     expect(characterRole('(voice)')).toBeUndefined();
     expect(characterRole('  ')).toBeUndefined();
     expect(characterRole(undefined)).toBeUndefined();
+  });
+
+  it('lists every role once, without notes, for search', () => {
+    expect(characterRoles('Duke (voice) / Bellwether / Duke (archive sound)')).toEqual([
+      'Duke',
+      'Bellwether',
+    ]);
   });
 });

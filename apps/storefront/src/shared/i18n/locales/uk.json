@@ -1174,7 +1174,6 @@
   "credits": {
     "pageTitle": "{title}: актори та знімальна група",
     "metaDescription": "Усі актори та знімальна група «{title}»: хто кого грає, режисура, сценарій, музика й решта команди.",
-    "heading": "Актори та знімальна група",
     "backToTitle": "Назад до «{title}»",
     "tabsLabel": "Склад",
     "tabs": {
@@ -1184,11 +1183,11 @@
     "search": {
       "cast": {
         "label": "Пошук серед акторів",
-        "placeholder": "Знайти людину чи роль…"
+        "placeholder": "Ім’я або роль…"
       },
       "crew": {
         "label": "Пошук серед знімальної групи",
-        "placeholder": "Знайти людину чи посаду…"
+        "placeholder": "Ім’я або посада…"
       },
       "found": {
         "one": "Знайшли {count} людину",
@@ -1206,15 +1205,13 @@
       "guest": "Гостьові ролі",
       "keyPeople": "Головні посади",
       "producers": "Продюсування",
-      "otherCrew": "Уся інша знімальна група"
+      "otherCrew": "Уся знімальна група"
     },
     "captions": {
       "mostEpisodes": "У більшості серій",
       "billing": "Перші в титрах",
       "recurring": "Від 5 серій"
     },
-    "fold": "{title} · {count}: {preview}",
-    "foldMore": "{names} та інші",
     "episodes": {
       "one": "{count} серія",
       "few": "{count} серії",
@@ -1454,11 +1451,6 @@
       "lighting": "Освітлення",
       "crew": "Робота на майданчику",
       "actors": "Акторська гра"
-    },
-    "moreRoles": {
-      "one": "і ще {count} роль",
-      "few": "і ще {count} ролі",
-      "many": "і ще {count} ролей"
     }
   },
   "calendar": {
@@ -2190,12 +2182,14 @@
     "digital": "на стрімінгу"
   },
   "knownPeople": {
-    "count": {
-      "one": "{count} знайоме обличчя",
-      "few": "{count} знайомі обличчя",
-      "many": "{count} знайомих облич"
-    },
     "inLibrary": "Є в тайтлах твоєї бібліотеки: {titles}",
     "quotedTitle": "«{title}»"
+  },
+  "castRole": {
+    "more": {
+      "one": "і ще {count} роль",
+      "few": "і ще {count} ролі",
+      "many": "і ще {count} ролей"
+    }
   }
 }

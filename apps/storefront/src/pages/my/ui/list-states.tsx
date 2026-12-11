@@ -7,6 +7,7 @@ import { cn } from '@ratingo/web-core/lib';
 import { useTranslation } from '@/shared/i18n';
 import type { MainLibraryList } from '@/entities/library';
 import {
+  ChipRowSkeleton,
   EMPTY_STATE_ACTION,
   EmptyState,
   ListSearchSkeleton,
@@ -62,16 +63,6 @@ export function RowsSkeleton({
   );
 }
 
-function PillsSkeleton({ widths }: { widths: readonly string[] }) {
-  return (
-    <span className="flex gap-2">
-      {widths.map((width) => (
-        <Skeleton key={width} className={cn('h-11 shrink-0 rounded-full', width)} />
-      ))}
-    </span>
-  );
-}
-
 const SECTION_TITLE_TEXT = 'text-xl font-extrabold md:text-2xl';
 
 function DayHeaderSkeleton() {
@@ -102,7 +93,7 @@ function ListSkeletonBody({ list }: { list: MainLibraryList }) {
       <div className="flex flex-col gap-3">
         <ListSearchSkeleton />
         <div className="-mx-4 flex items-center gap-2 overflow-hidden px-4 md:mx-0 md:justify-between md:px-0">
-          <PillsSkeleton widths={TYPE_FILTER_WIDTHS} />
+          <ChipRowSkeleton widths={TYPE_FILTER_WIDTHS} />
           <Skeleton className="h-11 w-44 shrink-0 rounded-full" />
         </div>
         <RowsSkeleton action="pill" />
@@ -117,7 +108,7 @@ function ListSkeletonBody({ list }: { list: MainLibraryList }) {
           <span className="flex h-lh items-center text-sm md:hidden">
             <Skeleton className="h-4 w-36 rounded-md" />
           </span>
-          <PillsSkeleton widths={TYPE_FILTER_WIDTHS} />
+          <ChipRowSkeleton widths={TYPE_FILTER_WIDTHS} />
         </div>
         <div className="flex flex-col">
           <SectionTitleSkeleton />
@@ -131,7 +122,7 @@ function ListSkeletonBody({ list }: { list: MainLibraryList }) {
     <div className="flex flex-col gap-3">
       <ListSearchSkeleton />
       <div className="-mx-4 overflow-hidden px-4 md:mx-0 md:px-0">
-        <PillsSkeleton widths={WATCHING_FILTER_WIDTHS} />
+        <ChipRowSkeleton widths={WATCHING_FILTER_WIDTHS} />
       </div>
       <div className="flex flex-col">
         <SectionTitleSkeleton />
@@ -155,7 +146,7 @@ export function LibraryListSkeleton({ list }: { list: MainLibraryList }) {
 export function ChipsSkeleton() {
   return (
     <div className={cn(STICKY_TOOLBAR, 'md:hidden')}>
-      <PillsSkeleton widths={['w-28', 'w-21', 'w-44', 'w-32']} />
+      <ChipRowSkeleton widths={['w-28', 'w-21', 'w-44', 'w-32']} />
     </div>
   );
 }

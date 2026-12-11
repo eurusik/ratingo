@@ -1,12 +1,12 @@
-import { cn } from '@ratingo/web-core/lib';
 import type { MediaType } from '@/shared/api';
 import { mediaRoute } from '@/shared/config';
 import { getDictionary, interpolate, type Locale } from '@/shared/i18n';
-import { SUB_PAGE_TITLE, SubPageBackLink, SubPageTopBar } from '@/shared/ui';
+import { SubPageBackLink, SubPageTopBar } from '@/shared/ui';
 import { loadCreditsSubject } from '../api/load-credits';
 import type { CreditsView } from '../model/credits-view';
 import { CreditTabs } from './credit-tabs';
 import { CreditsBoard } from './credits-board';
+import { CREDITS_PAGE_FRAME } from './credits-page-frame';
 
 interface MediaCreditsPageProps {
   type: MediaType;
@@ -25,11 +25,11 @@ export async function MediaCreditsPage({ type, slug, view, locale }: MediaCredit
   };
 
   return (
-    <article className="flex flex-col gap-3 pb-10 md:gap-4">
+    <article className={CREDITS_PAGE_FRAME}>
       <SubPageTopBar {...navigation} />
-      <SubPageBackLink {...navigation} />
-      <div className="flex flex-col gap-3 px-4 md:gap-4 md:px-0">
-        <h1 className={cn(SUB_PAGE_TITLE, 'text-balance')}>{dict.heading}</h1>
+      <h1 className="sr-only">{interpolate(dict.pageTitle, { title: subject.title })}</h1>
+      <SubPageBackLink {...navigation} look="title" />
+      <div className="px-4 pt-2 md:px-0 md:pt-0">
         <CreditsBoard
           mediaItemId={subject.mediaItemId}
           credits={subject.credits}

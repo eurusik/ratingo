@@ -73,7 +73,17 @@ export function CreditFold({ group, className }: { group: FoldGroup; className?:
 
   return (
     <section className={cn(FOLD_FRAME, className)}>
-      <Fold label={group.label} level={2} isOpen={isOpen} onOpenChange={setIsOpen}>
+      <Fold
+        label={
+          <>
+            {group.title}{' '}
+            <span className="ms-1.5 font-medium text-muted tabular-nums">{group.count}</span>
+          </>
+        }
+        level={2}
+        isOpen={isOpen}
+        onOpenChange={setIsOpen}
+      >
         <FoldContent group={group} />
       </Fold>
     </section>

@@ -116,26 +116,26 @@ beforeEach(() => {
 });
 
 describe('CreditsBoard library badge', () => {
-  it('shows plain rows and counts for a guest', () => {
+  it('shows plain rows under a heading without counts for a guest', () => {
     const { container } = renderBoard();
 
-    expect(screen.getByRole('heading', { name: 'Головні ролі 3' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Головні ролі' })).toBeInTheDocument();
     expect(container.querySelectorAll('[aria-hidden] img')).toHaveLength(0);
     expect(peopleApi.getKnownPeople).not.toHaveBeenCalled();
   });
 
-  it('badges known rows and counts them in the group heading', async () => {
+  it('badges known rows and keeps the group heading plain', async () => {
     auth.user = { id: 'user-1' };
     auth.isAuthenticated = true;
     jest.mocked(peopleApi.getKnownPeople).mockResolvedValue(KNOWN);
     const { container } = renderBoard();
 
     expect(
-      await screen.findByRole('heading', { name: 'Головні ролі 3 · 2 знайомі обличчя' }),
+      await screen.findByRole('link', {
+        name: /^Зендея\s*\. Є в тайтлах твоєї бібліотеки: «Ейфорія»/,
+      }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('link', { name: /^Зендея\s*\. Є в тайтлах твоєї бібліотеки: «Ейфорія»/ }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Головні ролі' })).toBeInTheDocument();
     expect(container.querySelectorAll('[aria-hidden] img')).toHaveLength(3);
   });
 });
@@ -145,6 +145,20 @@ function search(text: string) {
 }
 
 describe('CreditsBoard', () => {
+  it('links each person row to the person page without prefetching', () => {
+    renderBoard();
+
+    const row = screen.getByRole('link', { name: 'Зендея Chani' });
+    expect(row.getAttribute('href')).toMatch(/^\/people\/505710-/);
+    expect(row).toHaveAttribute('data-prefetch', 'false');
+  });
+
+  it('labels the guest fold with its title and count only', () => {
+    renderBoard(FRIENDS);
+
+    expect(screen.getByRole('button', { name: 'Гостьові ролі 1' })).toBeInTheDocument();
+  });
+
   it('keeps the search status region mounted before anything is searched', () => {
     renderBoard(FRIENDS);
 

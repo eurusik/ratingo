@@ -24,7 +24,7 @@ export function CharacterRoleLine({ role, className, children }: CharacterRoleLi
           </span>
           <span className="sr-only">
             {' '}
-            {interpolate(pluralize(role.moreCount, dict.credits.moreRoles, locale), {
+            {interpolate(pluralize(role.moreCount, dict.castRole.more, locale), {
               count: role.moreCount,
             })}
           </span>

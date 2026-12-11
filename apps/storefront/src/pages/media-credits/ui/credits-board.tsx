@@ -1,11 +1,11 @@
 'use client';
 
 import { Activity, useDeferredValue, useMemo, useState, type ReactNode } from 'react';
-import { cn, pluralize } from '@ratingo/web-core/lib';
-import { KnownFacesCount, KnownPeopleScope } from '@/features/known-people';
+import { pluralize } from '@ratingo/web-core/lib';
+import { KnownPeopleScope } from '@/features/known-people';
 import { interpolate } from '@/shared/i18n';
-import { formatCompactCount, toSearchQuery, type SearchQuery } from '@/shared/lib';
-import { EmptyState, ListSearch, SECTION_COUNT, SectionHeader } from '@/shared/ui';
+import { toSearchQuery, type SearchQuery } from '@/shared/lib';
+import { EmptyState, ListSearch, SectionHeader } from '@/shared/ui';
 import type { CreditLabels } from '../model/credit-labels';
 import {
   toCreditGroups,
@@ -16,69 +16,32 @@ import {
 import { searchRows, toSearchableRows, type RowMatch } from '../model/credit-search';
 import { CreditFold } from './credit-fold';
 import { CreditList, PagedCreditList } from './credit-list';
-import type { CreditListLayout } from './credit-list-layout';
 import { useCreditLabels } from './use-credit-labels';
 
-const NARROW_COLUMN = 'md:max-w-180';
-
-function GroupList({
-  group,
-  layout,
-  isPaged,
-  labels,
-}: {
-  group: ListGroup;
-  layout: CreditListLayout;
-  isPaged: boolean;
-  labels: CreditLabels;
-}) {
+function GroupList({ group, isPaged }: { group: ListGroup; isPaged: boolean }) {
   const headingId = `credits-${group.id}`;
   const items = group.rows.map((row) => ({ row }));
 
   return (
-    <section
-      aria-labelledby={headingId}
-      className={cn('flex flex-col gap-1', layout === 'single' && NARROW_COLUMN)}
-    >
+    <section aria-labelledby={headingId} className="flex flex-col gap-1">
       <div className="-mx-4 md:mx-0">
-        <SectionHeader
-          id={headingId}
-          title={
-            <span className="block truncate">
-              {group.title}
-              <span className={SECTION_COUNT}>
-                {formatCompactCount(labels.locale, group.rows.length)}
-                <KnownFacesCount
-                  amongTmdbIds={group.rows.map((row) => row.tmdbId)}
-                  className="ms-1.5"
-                />
-              </span>
-            </span>
-          }
-          caption={group.caption}
-        />
+        <SectionHeader id={headingId} title={group.title} caption={group.caption} />
       </div>
       {isPaged ? (
-        <PagedCreditList items={items} layout={layout} resetKey={group.id} />
+        <PagedCreditList items={items} layout="card" resetKey={group.id} />
       ) : (
-        <CreditList items={items} layout={layout} />
+        <CreditList items={items} layout="card" />
       )}
     </section>
   );
 }
 
-function CreditGroups({ groups, labels }: { groups: CreditGroup[]; labels: CreditLabels }) {
+function CreditGroups({ groups }: { groups: CreditGroup[] }) {
   return groups.map((group, index) =>
     group.kind === 'fold' ? (
-      <CreditFold key={group.id} group={group} className={cn('mt-2', NARROW_COLUMN)} />
+      <CreditFold key={group.id} group={group} className="mt-2" />
     ) : (
-      <GroupList
-        key={group.id}
-        group={group}
-        layout={index === 0 ? 'columns' : 'single'}
-        isPaged={index === groups.length - 1}
-        labels={labels}
-      />
+      <GroupList key={group.id} group={group} isPaged={index === groups.length - 1} />
     ),
   );
 }
@@ -114,13 +77,13 @@ interface SearchResultsProps {
 
 function SearchResults({ matches, query, rawQuery, labels }: SearchResultsProps) {
   return (
-    <div className={cn('flex flex-col gap-2', NARROW_COLUMN)}>
+    <div className="flex flex-col gap-2">
       {matches.length > 0 ? (
         <>
           <p aria-hidden className="text-[13px] text-muted">
             {foundLabel(matches.length, labels)}
           </p>
-          <PagedCreditList items={matches} layout="single" resetKey={query.folded} />
+          <PagedCreditList items={matches} layout="card" resetKey={query.folded} />
         </>
       ) : (
         <EmptyState title={emptyTitle(rawQuery, labels)} text={labels.copy.search.emptyText} />
@@ -155,18 +118,14 @@ export function CreditsBoard({ mediaItemId, credits, tabs }: CreditsBoardProps) 
 
   return (
     <KnownPeopleScope mediaItemId={mediaItemId}>
-      <div className="flex flex-col gap-4 md:gap-7">
-        <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-4">
-          {tabs}
-          <div className="md:ms-auto md:w-full md:max-w-105">
-            <ListSearch
-              label={search.label}
-              placeholder={search.placeholder}
-              value={query}
-              onChange={setQuery}
-            />
-          </div>
-        </div>
+      <div className="flex flex-col gap-3">
+        {tabs}
+        <ListSearch
+          label={search.label}
+          placeholder={search.placeholder}
+          value={query}
+          onChange={setQuery}
+        />
         <p role="status" className="sr-only">
           {searchStatus(matches, deferredQuery, labels)}
         </p>
@@ -179,7 +138,9 @@ export function CreditsBoard({ mediaItemId, credits, tabs }: CreditsBoardProps) 
           />
         ) : null}
         <Activity mode={searchQuery ? 'hidden' : 'visible'}>
-          <CreditGroups groups={groups} labels={labels} />
+          <div className="flex flex-col gap-5 md:gap-8">
+            <CreditGroups groups={groups} />
+          </div>
         </Activity>
       </div>
     </KnownPeopleScope>

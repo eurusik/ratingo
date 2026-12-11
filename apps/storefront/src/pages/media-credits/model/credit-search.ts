@@ -34,12 +34,16 @@ export function toSearchableRows(groups: readonly CreditGroup[]): SearchableRow[
     row,
     name: toSearchableText(row.name),
     originalName: searchable(row.originalName),
-    role: searchable(row.role),
+    role: searchable(row.roleSearchText),
   }));
 }
 
 function matchOf(text: SearchableText | undefined, query: SearchQuery): TextRange | undefined {
   return (text && findSearchMatch(text, query)) ?? undefined;
+}
+
+function shownPart(range: TextRange | undefined, row: CreditRow): TextRange | undefined {
+  return range && row.role && range.end <= row.role.role.length ? range : undefined;
 }
 
 export function searchRows(rows: readonly SearchableRow[], query: SearchQuery): RowMatch[] {
@@ -49,7 +53,11 @@ export function searchRows(rows: readonly SearchableRow[], query: SearchQuery): 
     const name = matchOf(candidate.name, query);
     const role = matchOf(candidate.role, query);
     if (name || role || matchOf(candidate.originalName, query)) {
-      found.set(candidate.row.key, { row: candidate.row, name, role });
+      found.set(candidate.row.key, {
+        row: candidate.row,
+        name,
+        role: shownPart(role, candidate.row),
+      });
     }
   }
   return [...found.values()];

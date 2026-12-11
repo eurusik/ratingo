@@ -33,6 +33,7 @@ export function CreditShowMore<T>({ reveal }: { reveal: RevealedRows<T> }) {
       label={dict.credits.showMore}
       loadingLabel={dict.common.loading}
       rearmKey={reveal.shownCount}
+      hasBackToTop={false}
       onMore={reveal.showMore}
     />
   );
