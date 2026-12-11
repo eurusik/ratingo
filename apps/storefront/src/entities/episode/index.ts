@@ -5,6 +5,7 @@ export {
   episodeMeta,
   episodeTitle,
   formatAirDate,
+  formatShortAirDate,
   seasonName,
   typicalRuntime,
 } from './model/episode-format';

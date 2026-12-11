@@ -23,30 +23,35 @@ interface UpNextCardProps {
   menu: RowMenu;
   isEager: boolean;
   onCheck: () => void;
-  onRelease: () => void;
-  onCollapsed: () => void;
+  onRelease: (mediaItemId: string) => void;
+  onCollapsed: (mediaItemId: string) => void;
   onRate: (rating: number) => void;
   onOpen: () => void;
 }
 
-function useLockRelease({ state }: ShownCard, onRelease: () => void) {
+function useLockRelease({ item, state }: ShownCard, onRelease: (mediaItemId: string) => void) {
   const lockedEpisodeId = state?.phase === 'locked' ? state.item.episode.id : NO_EPISODE;
   const isMarking = useIsMarkingEpisode(lockedEpisodeId);
   const canRelease = state?.phase === 'locked' && state.isTimeUp && !isMarking;
+  const mediaItemId = item.mediaSummary.id;
 
   useEffect(() => {
-    if (canRelease) onRelease();
-  }, [canRelease, onRelease]);
+    if (canRelease) onRelease(mediaItemId);
+  }, [canRelease, mediaItemId, onRelease]);
 }
 
-function useCollapse({ state }: ShownCard, onCollapsed: () => void) {
+function useCollapse({ item, state }: ShownCard, onCollapsed: (mediaItemId: string) => void) {
   const isLeaving = state?.phase === 'leaving';
+  const mediaItemId = item.mediaSummary.id;
 
   useEffect(() => {
     if (!isLeaving) return;
-    const timer = setTimeout(onCollapsed, prefersReducedMotion() ? 0 : COLLAPSE_MS);
+    const timer = setTimeout(
+      () => onCollapsed(mediaItemId),
+      prefersReducedMotion() ? 0 : COLLAPSE_MS,
+    );
     return () => clearTimeout(timer);
-  }, [isLeaving, onCollapsed]);
+  }, [isLeaving, mediaItemId, onCollapsed]);
 }
 
 export function UpNextCard({
