@@ -7,6 +7,7 @@ import { Button } from '@heroui/react';
 import { CalendarDays, Compass, Library, Search, Star, type LucideIcon } from 'lucide-react';
 import { useUnreadNotificationCount } from '@/entities/notification';
 import { openSearch } from '@/features/search';
+import { useWarmCalendar } from '@/pages/calendar';
 import { NAV_ROUTES, isNavRouteActive, type NavSection } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
 import { isPlainClick, navigateToTab, rememberTabPlace, tabPlace } from '@/shared/lib';
@@ -85,6 +86,7 @@ export function MobileDock() {
   const hasUnread = useUnreadNotificationCount() > 0;
   const router = useRouter();
   const areTabsWarm = useTabsWarm();
+  useWarmCalendar(areTabsWarm);
   const [highlightedSection, highlight] = useHighlightedSection(pathname);
   const indicatorSection = useLastKnown(highlightedSection);
   const indicatorStyle = {
