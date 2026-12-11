@@ -75,6 +75,7 @@ export {
   navigateForward,
   nameArtLinkingTo,
   nameArtOfLink,
+  onNavigationTransitionEnd,
   pendingArtImageFor,
   previousRoutePath,
   railMemoryMarker,

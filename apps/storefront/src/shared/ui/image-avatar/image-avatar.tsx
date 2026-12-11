@@ -20,6 +20,10 @@ function isBroken(image: HTMLImageElement | null | undefined): boolean {
   return Boolean(image?.complete && image.naturalWidth === 0);
 }
 
+function isLoaded(image: HTMLImageElement | null | undefined): boolean {
+  return Boolean(image?.complete && image.naturalWidth > 0);
+}
+
 export function ImageAvatar({
   name,
   src,
@@ -29,17 +33,24 @@ export function ImageAvatar({
   ...rootProps
 }: ImageAvatarProps) {
   const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
   const shownSrc = src && src !== brokenSrc ? src : null;
   const markBroken = useCallback(() => setBrokenSrc(shownSrc), [shownSrc]);
-  const catchBrokenBeforeHydration = useCallback(
+  const markLoaded = useCallback(() => setLoadedSrc(shownSrc), [shownSrc]);
+  const catchLoadBeforeHydration = useCallback(
     (root: HTMLSpanElement | null) => {
-      if (isBroken(root?.querySelector('img'))) markBroken();
+      const image = root?.querySelector('img');
+      if (isBroken(image)) markBroken();
+      else if (isLoaded(image)) markLoaded();
     },
-    [markBroken],
+    [markBroken, markLoaded],
   );
 
   return (
-    <Avatar ref={catchBrokenBeforeHydration} {...rootProps}>
+    <Avatar ref={catchLoadBeforeHydration} {...rootProps}>
+      {shownSrc && shownSrc === loadedSrc ? null : (
+        <Avatar.Fallback>{initialOf(name)}</Avatar.Fallback>
+      )}
       {shownSrc ? (
         <ReturningImage
           src={shownSrc}
@@ -49,11 +60,10 @@ export function ImageAvatar({
           unoptimized
           loading={loading}
           onError={markBroken}
+          onLoad={markLoaded}
           className={cn('avatar__image object-cover', imageClassName)}
         />
-      ) : (
-        <Avatar.Fallback>{initialOf(name)}</Avatar.Fallback>
-      )}
+      ) : null}
     </Avatar>
   );
 }

@@ -1,13 +1,25 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { pendingArtImageFor } from '@/shared/lib';
+import { cn } from '@ratingo/web-core/lib';
+import { onNavigationTransitionEnd, pendingArtImageFor } from '@/shared/lib';
 
-export function ArrivingArt({ fallback = null }: { fallback?: ReactNode }) {
+interface ArrivingArtProps {
+  fallback?: ReactNode;
+  fadesAfterArrival?: boolean;
+}
+
+export function ArrivingArt({ fallback = null, fadesAfterArrival = false }: ArrivingArtProps) {
   const pathname = usePathname() ?? '';
   const [imageUrl] = useState(() => pendingArtImageFor(pathname));
+  const [hasArrived, setHasArrived] = useState(false);
+
+  useEffect(() => {
+    if (!fadesAfterArrival || !imageUrl) return;
+    return onNavigationTransitionEnd(() => setHasArrived(true));
+  }, [fadesAfterArrival, imageUrl]);
 
   if (!imageUrl) return fallback;
 
@@ -19,7 +31,12 @@ export function ArrivingArt({ fallback = null }: { fallback?: ReactNode }) {
       unoptimized
       loading="eager"
       sizes="240px"
-      className="object-cover"
+      className={cn(
+        'object-cover',
+        fadesAfterArrival &&
+          'pointer-events-none transition-opacity duration-500 ease-out motion-reduce:transition-none',
+        hasArrived && 'opacity-0',
+      )}
     />
   );
 }

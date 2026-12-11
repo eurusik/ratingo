@@ -29,3 +29,4 @@ export {
   restoreRememberedScroll,
 } from './scroll-memory';
 export { finishReturning, markReturningHere, useRememberedState } from './view-memory';
+export { onNavigationTransitionEnd } from './next-paint';

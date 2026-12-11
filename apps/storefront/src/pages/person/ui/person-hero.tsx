@@ -25,24 +25,22 @@ function PersonPhoto({ profile }: { profile: PersonPage['profile'] }) {
   return (
     <span {...PERSON_ART_TARGET} className={DETAILS_HERO_ART}>
       {profile ? (
-        <>
-          <ArrivingArt />
-          <ReturningImage
-            src={profile.large}
-            alt=""
-            fill
-            unoptimized
-            loading="eager"
-            fetchPriority="high"
-            sizes={`${DESKTOP_MEDIA_QUERY} 240px, 120px`}
-            className="object-cover object-[50%_20%]"
-          />
-        </>
+        <ReturningImage
+          src={profile.large}
+          alt=""
+          fill
+          unoptimized
+          loading="eager"
+          fetchPriority="high"
+          sizes={`${DESKTOP_MEDIA_QUERY} 240px, 120px`}
+          className="object-cover object-[50%_20%]"
+        />
       ) : (
         <span className="flex size-full items-center justify-center text-muted">
           <User aria-hidden className="size-8" />
         </span>
       )}
+      <ArrivingArt fadesAfterArrival />
     </span>
   );
 }
