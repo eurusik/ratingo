@@ -27,7 +27,7 @@ function RowSkeleton() {
   return (
     <div className={CREDIT_ROW}>
       <Skeleton className={cn(CREDIT_AVATAR, 'rounded-full')} />
-      <span className="ms-1 flex min-w-0 flex-1 flex-col gap-0.5">
+      <span className="ms-2.5 flex min-w-0 flex-1 flex-col gap-0.5">
         <TextLineSkeleton text="text-base" width="h-4 w-36" />
         <TextLineSkeleton text="text-sm" width="h-3 w-24" />
       </span>

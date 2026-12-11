@@ -33,7 +33,7 @@ export function CreditPersonRow({ match, order }: { match: RowMatch; order: numb
         </span>
         <KnownPersonFan tmdbId={row.tmdbId} size="row" order={order} />
       </span>
-      <span className="ms-1 flex min-w-0 flex-1 flex-col gap-0.5">
+      <span className="ms-2.5 flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate text-base font-semibold">
           <HighlightedText text={row.name} range={match.name} />
           <KnownPersonNote tmdbId={row.tmdbId} />
