@@ -18,7 +18,11 @@ function rememberLoaded(src: string): void {
   if (oldest !== undefined) loadedSources.delete(oldest);
 }
 
-type ReturningImageProps = Omit<ImageProps, 'src' | 'onLoad'> & { src: string; srcSet?: string };
+type ReturningImageProps = Omit<ImageProps, 'src' | 'onLoad'> & {
+  src: string;
+  srcSet?: string;
+  onLoad?: () => void;
+};
 
 export function ReturningImage({
   src,
@@ -27,6 +31,7 @@ export function ReturningImage({
   alt,
   loading,
   decoding,
+  onLoad,
   ...props
 }: ReturningImageProps) {
   const wasLoadedBefore = loadedSources.has(src);
@@ -52,7 +57,10 @@ export function ReturningImage({
         srcSet={srcSet ?? imageProps.srcSet}
         sizes={sizes}
         ref={rememberIfLoadedBeforeHydration}
-        onLoad={() => rememberLoaded(src)}
+        onLoad={() => {
+          rememberLoaded(src);
+          onLoad?.();
+        }}
       />
     </picture>
   );

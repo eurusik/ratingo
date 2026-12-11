@@ -1,5 +1,10 @@
 import type { MovieDetails, ShowDetails } from '@/shared/api';
-import { personLinkRel, type PersonLinkRel } from '@/entities/person';
+import {
+  characterRole,
+  personLinkRel,
+  type CharacterRole,
+  type PersonLinkRel,
+} from '@/entities/person';
 import { personRoute, tmdbPosterUrl } from '@/shared/config';
 
 type CreditsDto = NonNullable<MovieDetails['credits'] | ShowDetails['credits']>;
@@ -15,7 +20,7 @@ export interface CreditName {
 
 export interface CastMember extends CreditName {
   tmdbId?: number;
-  character?: string;
+  role?: CharacterRole;
   photoUrl?: string;
 }
 
@@ -26,7 +31,7 @@ export interface Credits {
   creators: CreditName[];
 }
 
-const CAST_LIMIT = 10;
+export const CAST_LIMIT = 10;
 const CREW_NAMES_LIMIT = 3;
 const DIRECTOR_JOBS = new Set(['Director']);
 const WRITER_JOBS = new Set(['Screenplay', 'Writer', 'Story', 'Novel']);
@@ -78,7 +83,7 @@ export function toCredits(credits: CreditsDto | null | undefined): Credits {
       name: member.name,
       href: personHref(member),
       rel: personLinkRel(member.isStub),
-      character: member.character.trim() || undefined,
+      role: characterRole(member.character),
       photoUrl: tmdbPosterUrl(member.profilePath, 'w154'),
     }));
   const crew = credits?.crew ?? [];
@@ -88,10 +93,4 @@ export function toCredits(credits: CreditsDto | null | undefined): Credits {
     writers: namesWithJob(crew, WRITER_JOBS),
     creators: namesWithJob(crew, CREATOR_JOBS),
   };
-}
-
-export function hasCredits(credits: Credits): boolean {
-  return [credits.cast, credits.directors, credits.writers, credits.creators].some(
-    (group) => group.length > 0,
-  );
 }

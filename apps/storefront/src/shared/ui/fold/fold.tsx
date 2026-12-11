@@ -11,7 +11,7 @@ export const FOLD_FRAME =
 export const FOLD_ROW = 'flex h-13 items-center gap-2 px-3.5 text-[15px] font-semibold';
 
 interface FoldProps {
-  label: string;
+  label: ReactNode;
   icon?: ReactNode;
   level?: 2 | 3;
   isOpen: boolean;

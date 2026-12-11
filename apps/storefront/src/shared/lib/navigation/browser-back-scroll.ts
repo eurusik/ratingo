@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { afterNextPaint } from './next-paint';
 import { waitForRouteCommit } from './route-commit';
 import { rememberWindowScroll, restoreRememberedScroll } from './scroll-memory';
+import { finishReturning, markReturningHere } from './view-memory';
 
 const ROUTE_COMMIT_TIMEOUT_MS = 1000;
 
@@ -31,9 +32,11 @@ export function BrowserBackScrollRestorer(): null {
     };
     const onPopState = () => {
       isReturning = true;
+      markReturningHere();
       const isSamePage = window.location.pathname === renderedPathname.current;
       void (isSamePage ? afterNextPaint() : routeCommitOrTimeout()).then(() => {
         restoreRememberedScroll();
+        finishReturning();
         isReturning = false;
       });
     };

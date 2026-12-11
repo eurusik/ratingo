@@ -1,10 +1,16 @@
 import { Skeleton } from '@heroui/react';
+import { cn } from '@ratingo/web-core/lib';
 import type { TrackingHints } from '@/entities/episode';
 import type { MediaType } from '@/shared/api';
 import { DETAILS_HERO_BLEED, GlassTopBarSkeleton } from '@/shared/ui';
 import { ActionsSkeleton } from './actions-skeleton';
 import { PendingPoster } from './pending-poster';
 import { RouteShowActionsSkeleton } from './route-show-actions-skeleton';
+
+const FACTS_HEIGHT: Record<MediaType, string> = {
+  movie: 'h-84',
+  show: 'h-50',
+};
 
 interface DetailsSkeletonProps {
   label: string;
@@ -51,7 +57,7 @@ export function DetailsSkeleton({ label, type, trackingHints = null }: DetailsSk
           <Skeleton className="h-4 w-full rounded-full" />
           <Skeleton className="h-4 w-3/4 rounded-full" />
         </div>
-        <Skeleton className="hidden h-48 w-full rounded-3xl md:block" />
+        <Skeleton className={cn('hidden w-full rounded-3xl md:block', FACTS_HEIGHT[type])} />
       </div>
     </div>
   );

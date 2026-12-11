@@ -1,5 +1,10 @@
 import type { CastPerson, CrewPerson } from '@/shared/api';
-import { personLinkRel, type PersonLinkRel } from '@/entities/person';
+import {
+  characterRoles,
+  personLinkRel,
+  type CharacterRole,
+  type PersonLinkRel,
+} from '@/entities/person';
 import { personRoute, tmdbPosterUrl } from '@/shared/config';
 import { joinJobLabels, type CreditLabels } from './credit-labels';
 
@@ -11,7 +16,8 @@ export interface CreditRow {
   name: string;
   originalName?: string;
   photoUrl?: string;
-  role?: string;
+  role?: CharacterRole;
+  roleSearchText?: string;
   episodeCount?: number;
 }
 
@@ -33,24 +39,31 @@ function personRow(person: CreditPerson): CreditRow {
   };
 }
 
+function castRoles(roles: string[]): Pick<CreditRow, 'role' | 'roleSearchText'> {
+  const [role] = roles;
+  if (!role) return {};
+  return { role: { role, moreCount: roles.length - 1 }, roleSearchText: roles.join(' / ') };
+}
+
 export function castRow(
   person: CastPerson,
   { withEpisodes }: { withEpisodes: boolean },
 ): CreditRow {
   return {
     ...personRow(person),
-    role: person.character?.trim() || undefined,
+    ...castRoles(characterRoles(person.character)),
     episodeCount: withEpisodes ? (person.episodeCount ?? undefined) : undefined,
   };
 }
 
 export function crewRow(person: CrewPerson, labels: CreditLabels): CreditRow {
+  const jobs = joinJobLabels(
+    person.jobs.map((job) => job.code),
+    labels,
+  );
   return {
     ...personRow(person),
-    role:
-      joinJobLabels(
-        person.jobs.map((job) => job.code),
-        labels,
-      ) || undefined,
+    role: jobs ? { role: jobs, moreCount: 0 } : undefined,
+    roleSearchText: jobs || undefined,
   };
 }

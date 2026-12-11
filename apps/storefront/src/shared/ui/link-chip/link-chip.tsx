@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { buttonVariants } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 
-type LinkChipProps = Omit<ComponentProps<typeof Link>, 'className' | 'aria-current'> & {
+export type LinkChipProps = Omit<ComponentProps<typeof Link>, 'className' | 'aria-current'> & {
   isCurrent: boolean;
   count?: ReactNode;
 };

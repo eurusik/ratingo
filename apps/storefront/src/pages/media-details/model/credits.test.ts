@@ -116,6 +116,21 @@ describe('toCredits', () => {
     expect(credits.directors[0]?.rel).toBe('nofollow');
   });
 
+  it('shows the first role of a cast member without notes and counts the others', () => {
+    const credits = toCredits({
+      cast: [
+        castMember({ character: 'Пол Атрід (voice) / Квізац Хадерах' }),
+        castMember({ personId: 'tmdb:2', character: '(uncredited)' }),
+      ],
+      crew: [],
+    });
+
+    expect(credits.cast.map((member) => member.role)).toEqual([
+      { role: 'Пол Атрід', moreCount: 1 },
+      undefined,
+    ]);
+  });
+
   it('keeps two crew members who share a name apart', () => {
     const credits = toCredits({
       cast: [],

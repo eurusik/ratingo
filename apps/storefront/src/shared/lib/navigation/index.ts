@@ -8,7 +8,13 @@ export {
   previousRoutePath,
   waitForRouteCommit,
 } from './route-commit';
-export { SHARED_ART_SCOPE, SHARED_ART_SOURCE, SHARED_ART_TARGET } from './shared-art-markers';
+export {
+  PERSON_ART_SOURCE,
+  PERSON_ART_TARGET,
+  SHARED_ART_SCOPE,
+  SHARED_ART_SOURCE,
+  SHARED_ART_TARGET,
+} from './shared-art-markers';
 export { CONTENT_TRANSITION_ONLY } from './transition-markers';
 export {
   nameArtLinkingTo,
@@ -22,3 +28,5 @@ export {
   restoreRememberedRailScroll,
   restoreRememberedScroll,
 } from './scroll-memory';
+export { finishReturning, markReturningHere, useRememberedState } from './view-memory';
+export { onNavigationTransitionEnd } from './next-paint';

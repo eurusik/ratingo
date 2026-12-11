@@ -12,6 +12,7 @@ interface ShowMoreProps {
   label: string;
   loadingLabel: string;
   rearmKey: number;
+  hasBackToTop?: boolean;
   onMore: () => void;
 }
 
@@ -21,10 +22,11 @@ export function ShowMore({
   label,
   loadingLabel,
   rearmKey,
+  hasBackToTop = true,
   onMore,
 }: ShowMoreProps) {
   const { dict } = useTranslation();
-  const isLongPage = useIsLongPage();
+  const isLongPage = useIsLongPage() && hasBackToTop;
   const [isScrolling, setIsScrolling] = useState(false);
   const sentinelRef = useInfiniteSentinel({
     onReach: onMore,

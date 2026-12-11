@@ -8,6 +8,7 @@ const listeners = new Set<() => void>();
 const visitedPaths: string[] = [];
 
 function recordVisit(pathname: string): void {
+  if (visitedPaths.at(-1) === pathname) return;
   const isReturnToPrevious = visitedPaths.at(-2) === pathname;
   if (isReturnToPrevious) visitedPaths.pop();
   else visitedPaths.push(pathname);

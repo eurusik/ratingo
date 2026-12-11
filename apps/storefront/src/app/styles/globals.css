@@ -339,6 +339,79 @@
   object-fit: cover;
 }
 
+:root {
+  --person-art-radius: 0.875rem;
+}
+
+@media (width >= 48rem) {
+  :root {
+    --person-art-radius: 1.25rem;
+  }
+}
+
+:root[data-nav-transition]
+  :is([data-shared-art-target='person'], [data-shared-art='person'][data-shared-art-active]) {
+  view-transition-name: person-art;
+}
+
+:root[data-nav-transition]:has([data-shared-art='person'][data-shared-art-active])
+  [data-shared-art-target]:not([data-shared-art-target='person']) {
+  view-transition-name: none;
+}
+
+::view-transition-group(person-art),
+::view-transition-image-pair(person-art) {
+  animation-duration: var(--vt-morph-duration);
+  animation-timing-function: var(--vt-push-ease);
+}
+
+@media (width >= 48rem) {
+  ::view-transition-group(person-art),
+  ::view-transition-image-pair(person-art) {
+    animation-duration: var(--vt-desktop-morph-duration);
+    animation-timing-function: var(--vt-desktop-morph-ease);
+  }
+}
+
+::view-transition-group(person-art) {
+  z-index: 3;
+}
+
+::view-transition-image-pair(person-art) {
+  overflow: clip;
+  border-radius: var(--person-art-radius);
+  animation-name: person-art-to-card;
+  animation-fill-mode: both;
+}
+
+:root[data-nav-transition~='nav-back']::view-transition-image-pair(person-art) {
+  animation-name: person-art-to-round;
+}
+
+::view-transition-old(person-art),
+::view-transition-new(person-art) {
+  height: 100%;
+  object-fit: cover;
+}
+
+@keyframes person-art-to-card {
+  from {
+    border-radius: 50%;
+  }
+  to {
+    border-radius: var(--person-art-radius);
+  }
+}
+
+@keyframes person-art-to-round {
+  from {
+    border-radius: var(--person-art-radius);
+  }
+  to {
+    border-radius: 50%;
+  }
+}
+
 ::view-transition-group(site-header),
 ::view-transition-group(browse-toolbar),
 ::view-transition-group(mobile-dock) {
