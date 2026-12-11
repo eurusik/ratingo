@@ -142,8 +142,9 @@ export function UpNextCard({
   const look = checkLookOf(card);
   const outcome = state && 'outcome' in state ? state.outcome : undefined;
   const isCaughtUp = look === 'marked' && outcome === 'caughtUp';
+  const slotMotion = slotMotionOf(card, enterDelayMs);
   const slotStyle: CSSProperties | undefined =
-    enterDelayMs === undefined ? undefined : { animationDelay: `${enterDelayMs}ms` };
+    slotMotion === SLOT_MOTION.entering ? { animationDelay: `${enterDelayMs}ms` } : undefined;
 
   const action =
     state?.phase === 'rating' ? (
@@ -162,10 +163,7 @@ export function UpNextCard({
     );
 
   return (
-    <RailItem
-      className={cn(UP_NEXT_CARD_WIDTH, slotMotionOf(card, enterDelayMs))}
-      style={slotStyle}
-    >
+    <RailItem className={cn(UP_NEXT_CARD_WIDTH, slotMotion)} style={slotStyle}>
       <MediaCard
         href={mediaRoute(show.type, show.slug)}
         onOpen={onOpen}

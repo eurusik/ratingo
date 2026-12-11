@@ -267,7 +267,7 @@ describe('UpNextSection', () => {
     expect(libraryApi.pause).toHaveBeenCalledWith('severance');
   });
 
-  it('retries a failed mark through the same card lock', async () => {
+  it('shakes on a failed mark and retries through the same card lock, even mid-shake', async () => {
     signIn(true);
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
     jest.mocked(episodeProgressApi.markWatched).mockRejectedValueOnce(new Error('offline'));
@@ -280,9 +280,6 @@ describe('UpNextSection', () => {
     await waitFor(() => expect(toast.danger).toHaveBeenCalled());
     const shaking = screen.getByRole('link', { name: /Розрив/ }).parentElement!;
     expect(shaking).toHaveClass('motion-safe:animate-card-shake');
-    const check = screen.getByRole('button', { name: 'Позначити переглянутою: Розрив С2 · Е3' });
-    await waitFor(() => expect(check).toBeEnabled(), LOCK_WAIT);
-    expect(shaking).not.toHaveClass('motion-safe:animate-card-shake');
 
     const [, options] = jest.mocked(toast.danger).mock.calls[0]!;
     act(() => options?.actionProps?.onPress?.({} as never));

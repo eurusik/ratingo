@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import Link from 'next/link';
 import { pluralize } from '@ratingo/web-core/lib';
-import { rememberUpNext, useUpNext } from '@/entities/episode';
+import { UP_NEXT_EXPECTED_CLASS, rememberUpNext, useUpNext } from '@/entities/episode';
 import { libraryListRoute } from '@/entities/library';
 import type { UpNextItem } from '@/shared/api';
 import { interpolate, useTranslation } from '@/shared/i18n';
@@ -88,6 +88,9 @@ function UpNextRail({ served }: { served: readonly UpNextItem[] }) {
   const [sheetShow, setSheetShow] = useState<SheetShow>();
   const { cards, check, shelve, rate, release, settle } = useUpNextCards(served);
   const isEntering = useFirstAppearance(cards.length);
+  const [wasReserved] = useState(() =>
+    document.documentElement.classList.contains(UP_NEXT_EXPECTED_CLASS),
+  );
 
   const sheet = sheetShow ? (
     <UpNextEpisodesSheet show={sheetShow} onClose={() => setSheetShow(undefined)} />
@@ -97,13 +100,11 @@ function UpNextRail({ served }: { served: readonly UpNextItem[] }) {
   return (
     <section
       aria-labelledby={SECTION_ID}
-      className="flex flex-col gap-2"
+      className="relative flex flex-col gap-2"
       onPointerEnter={preloadUpNextSheet}
       onFocus={preloadUpNextSheet}
     >
-      <div className="motion-safe:animate-fade-in">
-        <UpNextHeader newCount={countNew(cards)} scroller={scroller} />
-      </div>
+      <UpNextHeader newCount={countNew(cards)} scroller={scroller} />
       <Rail label={dict.home.upNext.title} itemSize="agenda" scrollerRef={scroller}>
         {cards.map((card, index) => {
           const { item } = card;
@@ -136,6 +137,9 @@ function UpNextRail({ served }: { served: readonly UpNextItem[] }) {
           );
         })}
       </Rail>
+      {isEntering && wasReserved ? (
+        <UpNextSkeleton className="pointer-events-none absolute inset-0 flex animate-skeleton-out" />
+      ) : null}
       {sheet}
     </section>
   );

@@ -16,6 +16,7 @@
   --animate-poster-slide-in: poster-slide-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
   --animate-fade-in: fade-in 240ms ease both;
   --animate-fade-out: fade-out 240ms ease both;
+  --animate-skeleton-out: fade-out 200ms ease forwards;
   --animate-check-ring-draw: check-ring-draw 360ms cubic-bezier(0.65, 0, 0.35, 1) both;
   --animate-check-ring-undraw: check-ring-undraw 260ms cubic-bezier(0.65, 0, 0.35, 1) both;
   --animate-check-fill: check-fill 240ms 300ms cubic-bezier(0.34, 1.56, 0.64, 1) both;

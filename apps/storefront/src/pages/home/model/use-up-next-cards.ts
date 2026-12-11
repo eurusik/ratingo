@@ -97,7 +97,8 @@ export function useUpNextCards(served: readonly UpNextItem[]): UpNextCards {
     retryThroughCard.current = (mark) => {
       const index = cards.findIndex(({ item }) => item.episode.id === mark.episodeId);
       const card = cards[index];
-      if (card && card.state === undefined) check(card.item, index);
+      const canRetry = card && (card.state === undefined || card.state.phase === 'failed');
+      if (canRetry) check(card.item, index);
     };
   });
 
