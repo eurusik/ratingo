@@ -26,10 +26,10 @@ export async function MediaCreditsPage({ type, slug, view, locale }: MediaCredit
 
   return (
     <article className={CREDITS_PAGE_FRAME}>
-      <SubPageTopBar {...navigation} />
+      <SubPageTopBar {...navigation} hasToolbarBelow />
       <h1 className="sr-only">{interpolate(dict.pageTitle, { title: subject.title })}</h1>
       <SubPageBackLink {...navigation} look="title" />
-      <div className="px-4 pt-2 md:px-0 md:pt-0">
+      <div className="px-4 md:px-0">
         <CreditsBoard
           mediaItemId={subject.mediaItemId}
           credits={subject.credits}

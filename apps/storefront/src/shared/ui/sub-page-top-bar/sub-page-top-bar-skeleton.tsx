@@ -2,9 +2,10 @@ import { Skeleton } from '@heroui/react';
 import { ChevronLeft } from 'lucide-react';
 import { SUB_PAGE_TOP_BAR_SLOT, SubPageTopBarFrame } from './sub-page-top-bar-frame';
 
-export function SubPageTopBarSkeleton() {
+export function SubPageTopBarSkeleton({ hasToolbarBelow }: { hasToolbarBelow?: boolean }) {
   return (
     <SubPageTopBarFrame
+      hasToolbarBelow={hasToolbarBelow}
       leading={
         <span className={SUB_PAGE_TOP_BAR_SLOT}>
           <ChevronLeft aria-hidden className="size-6 text-foreground" />

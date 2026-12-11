@@ -13,9 +13,15 @@ interface SubPageNavigationProps {
   backLabel: string;
 }
 
-export function SubPageTopBar({ title, backHref, backLabel }: SubPageNavigationProps) {
+export function SubPageTopBar({
+  title,
+  backHref,
+  backLabel,
+  hasToolbarBelow,
+}: SubPageNavigationProps & { hasToolbarBelow?: boolean }) {
   return (
     <SubPageTopBarFrame
+      hasToolbarBelow={hasToolbarBelow}
       leading={
         <BackLink
           fallbackHref={backHref}

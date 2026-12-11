@@ -18,15 +18,27 @@ import { CreditFold } from './credit-fold';
 import { CreditList, PagedCreditList } from './credit-list';
 import { useCreditLabels } from './use-credit-labels';
 
-function GroupList({ group, isPaged }: { group: ListGroup; isPaged: boolean }) {
+interface GroupListProps {
+  group: ListGroup;
+  isPaged: boolean;
+  isOnlyGroup: boolean;
+}
+
+function GroupList({ group, isPaged, isOnlyGroup }: GroupListProps) {
   const headingId = `credits-${group.id}`;
   const items = group.rows.map((row) => ({ row }));
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-1">
-      <div className="-mx-4 md:mx-0">
-        <SectionHeader id={headingId} title={group.title} caption={group.caption} />
-      </div>
+    <section
+      aria-labelledby={isOnlyGroup ? undefined : headingId}
+      aria-label={isOnlyGroup ? group.title : undefined}
+      className="flex flex-col gap-1"
+    >
+      {isOnlyGroup ? null : (
+        <div className="-mx-4 md:mx-0">
+          <SectionHeader id={headingId} title={group.title} caption={group.caption} />
+        </div>
+      )}
       {isPaged ? (
         <PagedCreditList
           items={items}
@@ -46,7 +58,12 @@ function CreditGroups({ groups }: { groups: CreditGroup[] }) {
     group.kind === 'fold' ? (
       <CreditFold key={group.id} group={group} className="mt-2" />
     ) : (
-      <GroupList key={group.id} group={group} isPaged={index === groups.length - 1} />
+      <GroupList
+        key={group.id}
+        group={group}
+        isPaged={index === groups.length - 1}
+        isOnlyGroup={groups.length === 1}
+      />
     ),
   );
 }

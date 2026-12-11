@@ -41,9 +41,9 @@ export function CreditsPageSkeleton({ label }: { label: string }) {
       <span className="sr-only" role="status">
         {label}
       </span>
-      <SubPageTopBarSkeleton />
+      <SubPageTopBarSkeleton hasToolbarBelow />
       <SubPageBackLinkSkeleton look="title" />
-      <div aria-hidden className="flex flex-col gap-3 px-4 pt-2 md:px-0 md:pt-0">
+      <div aria-hidden className="flex flex-col gap-3 px-4 md:px-0">
         <div className={cn(STICKY_TOOLBAR, 'overflow-hidden')}>
           <ChipRowSkeleton widths={TAB_WIDTHS} />
         </div>
