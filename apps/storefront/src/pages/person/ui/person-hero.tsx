@@ -11,6 +11,7 @@ import { PersonBio } from './person-bio';
 import { PersonIdentityLine } from './person-identity-line';
 import {
   PERSON_HERO_ACTIONS_AREA,
+  PERSON_HERO_BACK,
   PERSON_HERO_BIO_AREA,
   PERSON_HERO_PHOTO_AREA,
   PERSON_HERO_TITLE_AREA,
@@ -50,13 +51,15 @@ interface PersonHeroProps {
   person: Pick<PersonPage, 'name' | 'profile'>;
   identity: PersonIdentity;
   bio?: Bio;
+  back?: ReactNode;
   actions?: ReactNode;
   progress?: ReactNode;
 }
 
-export function PersonHero({ person, identity, bio, actions, progress }: PersonHeroProps) {
+export function PersonHero({ person, identity, bio, back, actions, progress }: PersonHeroProps) {
   return (
     <header data-person-block="hero" className={PERSON_HERO_FRAME}>
+      {back ? <div className={PERSON_HERO_BACK}>{back}</div> : null}
       <div className={progress ? PERSON_HERO_GRID_WITH_PROGRESS : PERSON_HERO_GRID}>
         <div className={PERSON_HERO_PHOTO_AREA}>
           <PersonPhoto profile={person.profile} />
