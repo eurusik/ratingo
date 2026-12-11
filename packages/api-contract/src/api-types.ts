@@ -823,6 +823,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/up-next": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Next aired episode of each show I am watching (auth: Bearer) */
+        get: operations["MeListsController_upNext"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/favorites/updates": {
         parameters: {
             query?: never;
@@ -4422,6 +4439,39 @@ export interface components {
             forLater: number;
             /** @description Saved items in the "considering" list */
             considering: number;
+        };
+        UpNextEpisodeDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example 2 */
+            season: number;
+            /** @example 5 */
+            episode: number;
+            /** Format: date-time */
+            airDate: string;
+        };
+        UpNextItemDto: {
+            mediaSummary: components["schemas"]["MeUserMediaSummaryDto"];
+            /** @description Next episode in order, already aired */
+            episode: components["schemas"]["UpNextEpisodeDto"];
+            /** @description Aired in the last 7 days and after the last watch */
+            isNew: boolean;
+            /** @description Aired unwatched episodes from this one onward, skipped earlier ones excluded; 1 means this is the latest aired episode */
+            remainingAired: number;
+            /**
+             * Format: date-time
+             * @description Air date of the first episode that has not aired yet
+             */
+            nextAirDate: string | null;
+            /** @description The episode is the last one of its season */
+            isSeasonFinale: boolean;
+            /** Format: date-time */
+            lastWatchedAt: string | null;
+        };
+        UpNextResponseDto: {
+            data: components["schemas"]["UpNextItemDto"][];
+            /** @description All shows with an aired next episode */
+            total: number;
         };
         EpisodeInfoDto: {
             /**
@@ -9914,6 +9964,56 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MeListsController_upNext: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["UpNextResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Internal server error */
             500: {

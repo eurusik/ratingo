@@ -26,6 +26,7 @@ import { LinkImportListener } from './application/listeners/link-import.listener
 import { MeListsService } from './application/me-lists.service';
 import { ResolveImportDispatcherPipeline } from './application/pipelines/resolve-import-dispatcher.pipeline';
 import { ResolveImportItemPipeline } from './application/pipelines/resolve-import-item.pipeline';
+import { UpNextService } from './application/up-next.service';
 import { UserMediaService } from './application/user-media.service';
 import { IMPORT_PENDING_REPOSITORY } from './domain/constants/import-pending.constants';
 import { MEDIA_LOOKUP_PORT } from './domain/constants/import.constants';
@@ -34,6 +35,7 @@ import { LINK_PENDING_IMPORTS_SWEEP } from './domain/ports/link-pending-imports-
 import { RATING_SYNC_PORT } from './domain/ports/rating-sync.port';
 import { SHOW_STATUS_PORT } from './domain/ports/show-status.port';
 import { TMDB_RESOLVER } from './domain/ports/tmdb-resolver.port';
+import { UP_NEXT_READER_PORT } from './domain/ports/up-next-reader.port';
 import { EPISODE_PROGRESS_REPOSITORY } from './domain/repositories/episode-progress.repository.interface';
 import { USER_MEDIA_STATE_REPOSITORY } from './domain/repositories/user-media-state.repository.interface';
 import { DrizzleMediaLookupAdapter } from './infrastructure/adapters/drizzle-media-lookup.adapter';
@@ -42,6 +44,7 @@ import { OtelImportLinkMetricsAdapter } from './infrastructure/adapters/otel-imp
 import { TmdbResolverAdapter } from './infrastructure/adapters/tmdb-resolver.adapter';
 import { DrizzleImportPendingRepository } from './infrastructure/drizzle-import-pending.repository';
 import { FavoriteUpdatesQuery } from './infrastructure/queries/favorite-updates.query';
+import { UpNextQuery } from './infrastructure/queries/up-next.query';
 import { DrizzleEpisodeProgressRepository } from './infrastructure/repositories/drizzle-episode-progress.repository';
 import { DrizzleUserMediaStateRepository } from './infrastructure/repositories/drizzle-user-media-state.repository';
 import { EpisodeProgressController } from './presentation/controllers/episode-progress.controller';
@@ -70,6 +73,7 @@ import { UserMediaController } from './presentation/controllers/user-media.contr
   providers: [
     UserMediaService,
     MeListsService,
+    UpNextService,
     EpisodeProgressService,
     ImportMediaService,
     ImportPendingService,
@@ -116,6 +120,10 @@ import { UserMediaController } from './presentation/controllers/user-media.contr
     {
       provide: SHOW_STATUS_PORT,
       useClass: DrizzleShowStatusAdapter,
+    },
+    {
+      provide: UP_NEXT_READER_PORT,
+      useClass: UpNextQuery,
     },
   ],
   controllers: apiOnly(UserMediaController, MeListsController, EpisodeProgressController),
