@@ -5,8 +5,10 @@ import { openSearch } from '@/features/search';
 import { MobileDock } from './mobile-dock';
 
 let pathname = '/browse/movies';
+const push = jest.fn();
 jest.mock('next/navigation', () => ({
   usePathname: () => pathname,
+  useRouter: () => ({ push }),
 }));
 
 type MockLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
@@ -58,6 +60,8 @@ describe('MobileDock', () => {
   beforeEach(() => {
     unreadCount = 0;
     pathname = '/browse/movies';
+    push.mockClear();
+    window.history.replaceState(null, '', pathname);
   });
 
   it('lists the four sections and marks the active one', () => {
@@ -140,5 +144,54 @@ describe('MobileDock', () => {
       'data-prefetch',
       'auto',
     );
+  });
+
+  it('opens a tab without letting the browser scroll it', () => {
+    renderDock();
+
+    fireEvent.click(screen.getByRole('link', { name: uk.nav.calendar }));
+
+    expect(push).toHaveBeenCalledWith('/calendar', { scroll: false });
+  });
+
+  it('returns to the place a tab was left at', () => {
+    pathname = '/my';
+    window.history.replaceState(null, '', '/my?list=people');
+    const { rerender } = renderDock();
+
+    fireEvent.click(screen.getByRole('link', { name: uk.nav.browse }));
+    pathname = '/browse';
+    window.history.replaceState(null, '', '/browse');
+    rerender(dock());
+    fireEvent.click(screen.getByRole('link', { name: uk.nav.my }));
+
+    expect(push).toHaveBeenLastCalledWith('/my?list=people', { scroll: false });
+  });
+
+  it('takes the root of the current tab when it is tapped again deeper inside', () => {
+    renderDock();
+
+    fireEvent.click(screen.getByRole('link', { name: uk.nav.browse }));
+
+    expect(push).toHaveBeenCalledWith('/browse', { scroll: false });
+  });
+
+  it('moves the indicator under the tapped tab before its page arrives', () => {
+    const { container } = renderDock();
+    const indicator = container.querySelector<HTMLElement>('[data-tab-indicator]');
+
+    expect(indicator?.style.getPropertyValue('--tab-index')).toBe('1');
+
+    fireEvent.click(screen.getByRole('link', { name: uk.nav.my }));
+
+    expect(indicator?.style.getPropertyValue('--tab-index')).toBe('3');
+    expect(indicator).toHaveClass('opacity-100');
+  });
+
+  it('hides the indicator on pages outside the tabs', () => {
+    pathname = '/shows/the-bear';
+    const { container } = renderDock();
+
+    expect(container.querySelector('[data-tab-indicator]')).toHaveClass('opacity-0');
   });
 });
