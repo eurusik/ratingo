@@ -19,6 +19,7 @@ import { markedToastFor } from './up-next-toast';
 import { useRateShow } from './use-rate-show';
 
 const LOCK_MS = 1200;
+const REVEAL_MS = 620;
 
 export interface UpNextCards {
   cards: ShownCard[];
@@ -80,6 +81,7 @@ export function useUpNextCards(served: readonly UpNextItem[]): UpNextCards {
   const check = (item: UpNextItem, index: number) => {
     const mediaItemId = idOf(item);
     dispatch({ type: 'lock', item, index });
+    setTimeout(() => dispatch({ type: 'revealTime', mediaItemId }), REVEAL_MS);
     setTimeout(() => dispatch({ type: 'lockTimeUp', mediaItemId }), LOCK_MS);
     track('up_next_mark', {
       is_new: item.isNew,

@@ -173,6 +173,54 @@ describe('UpNextSection', () => {
     });
   });
 
+  it('rolls to the next episode from 620 ms while the check stays locked', async () => {
+    signIn(true);
+    serve([severance], [severanceNext]);
+    renderSection();
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Позначити переглянутою: Розрив С2 · Е3' }),
+    );
+    const marked = screen.getByRole('button', { name: 'Позначено: Розрив С2 · Е3' });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(within(cardOf('Розрив')).getByText('С2 · Е3')).toBeInTheDocument();
+
+    await waitFor(() => expect(cardOf('Розрив')).toHaveTextContent('Ще 3 серії'), LOCK_WAIT);
+    expect(marked).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Позначено: Розрив С2 · Е3' })).toBe(marked);
+
+    expect(
+      await screen.findByRole(
+        'button',
+        { name: 'Позначити переглянутою: Розрив С2 · Е4' },
+        LOCK_WAIT,
+      ),
+    ).toBeEnabled();
+  });
+
+  it('rolls the finished season in at the same moment the old status rolls out', async () => {
+    signIn(true);
+    const finale = upNextItem({
+      id: 'tulsa',
+      title: 'Король Талси',
+      season: 4,
+      episode: 10,
+      remainingAired: 1,
+      isSeasonFinale: true,
+    });
+    serve([finale], []);
+    renderSection();
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Позначити переглянутою: Король Талси С4 · Е10' }),
+    );
+
+    const done = within(cardOf('Король Талси')).getByText('Сезон 4 завершено');
+    const leaving = within(cardOf('Король Талси')).getByText('Ще 1 серія');
+    expect(done.parentElement).toHaveStyle({ animationDelay: '620ms' });
+    expect(leaving.parentElement).toHaveStyle({ animationDelay: '620ms' });
+  });
+
   it('says caught up, names the next air date and then collapses the card', async () => {
     signIn(true);
     serve([severance, tulsa], [severance]);

@@ -10,7 +10,7 @@ describe('card motion', () => {
     expect(
       checkLookOf({
         item,
-        state: { ...held, phase: 'locked', outcome: 'caughtUp', isTimeUp: false },
+        state: { ...held, phase: 'locked', outcome: 'caughtUp', isTimeUp: false, canReveal: false },
       }),
     ).toBe('marked');
     expect(checkLookOf({ item, state: { ...held, phase: 'leaving', outcome: 'caughtUp' } })).toBe(

@@ -8,7 +8,6 @@ import { useRolledValue, type Rolled } from './use-rolled-value';
 const DIGIT_STAGGER_MS = 45;
 const DIGIT_IN_DELAY_MS = 60;
 const DIGIT_SETTLE_MS = 440;
-const LINE_IN_DELAY_MS = 60;
 const LINE_SETTLE_MS = 380;
 
 const STACKED = '[grid-area:1/1]';
@@ -64,7 +63,7 @@ function LineStack({ rolled, direction, delayMs, className }: LineStackProps) {
       <span
         key={`now-${rolled.turn}`}
         className={cn(STACKED, LINE_IN[direction])}
-        style={delayed(delayMs + LINE_IN_DELAY_MS)}
+        style={delayed(delayMs)}
       >
         {rolled.current}
       </span>
@@ -81,7 +80,7 @@ interface RollingLineProps {
 }
 
 export function RollingLine({ id, direction, delayMs = 0, className, children }: RollingLineProps) {
-  const rolled = useRolledValue(children, id, delayMs + LINE_IN_DELAY_MS + LINE_SETTLE_MS);
+  const rolled = useRolledValue(children, id, delayMs + LINE_SETTLE_MS);
 
   if (rolled.previous === undefined) return <span className={className}>{rolled.current}</span>;
   return (

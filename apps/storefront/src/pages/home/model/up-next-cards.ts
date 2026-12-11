@@ -8,7 +8,7 @@ interface Held {
 }
 
 type CardState =
-  | (Held & { phase: 'locked'; outcome: MarkOutcome; isTimeUp: boolean })
+  | (Held & { phase: 'locked'; outcome: MarkOutcome; isTimeUp: boolean; canReveal: boolean })
   | (Held & { phase: 'rating'; outcome: MarkOutcome })
   | (Held & { phase: 'leaving'; outcome?: MarkOutcome })
   | (Held & { phase: 'failed' })
@@ -19,6 +19,7 @@ export type CardStates = Readonly<Record<string, CardState>>;
 
 export type CardAction =
   | { type: 'lock'; item: UpNextItem; index: number }
+  | { type: 'revealTime'; mediaItemId: string }
   | { type: 'lockTimeUp'; mediaItemId: string }
   | { type: 'release'; mediaItemId: string; served: readonly UpNextItem[] }
   | { type: 'collapse'; item: UpNextItem; index: number; outcome?: MarkOutcome }
@@ -75,7 +76,13 @@ export function cardStatesReducer(states: CardStates, action: CardAction): CardS
         index,
         outcome: outcomeOf(item),
         isTimeUp: false,
+        canReveal: false,
       });
+    }
+    case 'revealTime': {
+      const state = states[action.mediaItemId];
+      if (state?.phase !== 'locked') return states;
+      return withState(states, action.mediaItemId, { ...state, canReveal: true });
     }
     case 'lockTimeUp': {
       const state = states[action.mediaItemId];
@@ -132,6 +139,15 @@ function isHeld(state: CardState | undefined): state is HeldState {
   return state !== undefined && state.phase !== 'gone' && state.phase !== 'returning';
 }
 
+function revealsNext(state: HeldState, served: UpNextItem): boolean {
+  return (
+    state.phase === 'locked' &&
+    state.outcome === 'next' &&
+    state.canReveal &&
+    served.episode.id !== state.item.episode.id
+  );
+}
+
 function isHidden(item: UpNextItem, state: CardState | undefined): boolean {
   return state?.phase === 'gone' && state.episodeId === item.episode.id;
 }
@@ -141,7 +157,7 @@ export function shownCards(served: readonly UpNextItem[], states: CardStates): S
   for (const item of served) {
     const state = states[idOf(item)];
     if (isHidden(item, state)) continue;
-    if (isHeld(state)) shown.push({ item: state.item, state });
+    if (isHeld(state)) shown.push({ item: revealsNext(state, item) ? item : state.item, state });
     else shown.push(state?.phase === 'returning' ? { item, isReturning: true } : { item });
   }
 

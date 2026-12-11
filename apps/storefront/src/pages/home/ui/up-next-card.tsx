@@ -4,6 +4,7 @@ import { useEffect, type CSSProperties } from 'react';
 import { cn } from '@ratingo/web-core/lib';
 import { episodeCode } from '@/entities/episode';
 import { useIsMarkingEpisode } from '@/features/mark-episode';
+import type { UpNextItem } from '@/shared/api';
 import { mediaRoute } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import {
@@ -101,10 +102,10 @@ export function UpNextCard({
   useLockRelease(card, onRelease);
   useMotionSettle(card, onSettle);
 
-  const code = episodeCode(
-    { seasonNumber: item.episode.season, number: item.episode.episode },
-    dict,
-  );
+  const codeOf = ({ episode }: UpNextItem) =>
+    episodeCode({ seasonNumber: episode.season, number: episode.episode }, dict);
+  const code = codeOf(item);
+  const isShowingTapped = state !== undefined && state.item === item;
   const status = cardStatus(card, now, dict, locale);
   const isDone = status.tone === 'done';
   const direction = useRollDirection(
@@ -125,10 +126,11 @@ export function UpNextCard({
       <UpNextCheck
         look={look}
         isPopping={isCaughtUp}
-        label={interpolate(look === 'marked' ? copy.marked : copy.mark, {
-          title: show.title,
-          code,
-        })}
+        label={
+          look === 'marked' && state
+            ? interpolate(copy.marked, { title: show.title, code: codeOf(state.item) })
+            : interpolate(copy.mark, { title: show.title, code })
+        }
         isDisabled={state !== undefined}
         onCheck={onCheck}
       />
@@ -170,7 +172,7 @@ export function UpNextCard({
               <RollingLine
                 id={`${item.episode.id}:${status.text}`}
                 direction={direction}
-                delayMs={state?.phase === 'locked' ? DONE_STATUS_DELAY_MS : 0}
+                delayMs={state?.phase === 'locked' && isShowingTapped ? DONE_STATUS_DELAY_MS : 0}
               >
                 <RowStatus tone={status.tone}>{status.text}</RowStatus>
               </RollingLine>

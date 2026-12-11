@@ -50,7 +50,7 @@ describe('RollingLine', () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 
-  it('rolls the old line out after the delay and only fades under reduced motion', () => {
+  it('rolls the old line out and the new one in at the same moment, and only fades under reduced motion', () => {
     const { container, rerender } = render(
       <RollingLine id="a" direction="up" delayMs={620}>
         Ще 1 серія
@@ -69,7 +69,7 @@ describe('RollingLine', () => {
       'motion-reduce:animate-fade-out',
     );
     expect(leaving).toHaveStyle({ animationDelay: '620ms' });
-    expect(screen.getByText('Наздогнав')).toHaveStyle({ animationDelay: '680ms' });
+    expect(screen.getByText('Наздогнав')).toHaveStyle({ animationDelay: '620ms' });
 
     act(() => {
       jest.advanceTimersByTime(1100);

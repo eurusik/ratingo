@@ -37,6 +37,7 @@ describe('cardStatus', () => {
       index: 0,
       outcome: 'caughtUp',
       isTimeUp: false,
+      canReveal: false,
     } as const;
     expect(cardStatus({ item, state }, NOW, dict, 'uk')).toEqual({
       tone: 'done',
@@ -55,7 +56,14 @@ describe('cardStatus', () => {
 
   it('keeps the episode status while a plain mark is locked', () => {
     const item = upNextItem({ id: 'x', remainingAired: 3 });
-    const state = { phase: 'locked', item, index: 0, outcome: 'next', isTimeUp: false } as const;
+    const state = {
+      phase: 'locked',
+      item,
+      index: 0,
+      outcome: 'next',
+      isTimeUp: false,
+      canReveal: false,
+    } as const;
     expect(cardStatus({ item, state }, NOW, dict, 'uk').text).toBe('Ще 3 серії');
   });
 });

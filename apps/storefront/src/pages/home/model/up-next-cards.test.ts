@@ -70,6 +70,27 @@ describe('cardStatesReducer', () => {
     expect(shownCards([], states)).toEqual([{ item: finale, state: states.tulsa }]);
   });
 
+  it('shows the next episode at 620 ms while the card stays locked', () => {
+    const locked = run([{ type: 'lock', item: severance, index: 0 }]);
+    expect(shownCards([severanceNext], locked)[0]!.item).toBe(severance);
+
+    const revealed = run([{ type: 'revealTime', mediaItemId: 'severance' }], locked);
+    const [card] = shownCards([severanceNext], revealed);
+    expect(card!.item).toBe(severanceNext);
+    expect(card!.state).toMatchObject({ phase: 'locked', item: severance });
+    expect(shownCards([severance], revealed)[0]!.item).toBe(severance);
+  });
+
+  it('keeps the finished season on the card until the lock ends', () => {
+    const finale = upNextItem({ id: 'fire', season: 1, episode: 24, isSeasonFinale: true });
+    const nextSeason = upNextItem({ id: 'fire', season: 2, episode: 1 });
+    const states = run([
+      { type: 'lock', item: finale, index: 0 },
+      { type: 'revealTime', mediaItemId: 'fire' },
+    ]);
+    expect(shownCards([nextSeason], states)[0]!.item).toBe(finale);
+  });
+
   it('gives the episode back when the server still has it after the save', () => {
     const states = run([
       { type: 'lock', item: tulsa, index: 0 },
@@ -114,6 +135,7 @@ describe('shownCards', () => {
     if (kind === 2) return { type: 'collapse', item, index };
     if (kind === 3) return { type: 'collapsed', mediaItemId: id };
     if (kind === 4) return { type: 'lockTimeUp', mediaItemId: id };
+    if (kind === 5) return { type: 'revealTime', mediaItemId: id };
     return { type: 'restore', mediaItemId: id };
   };
 
@@ -121,7 +143,7 @@ describe('shownCards', () => {
     fc.assert(
       fc.property(
         ids,
-        fc.array(fc.tuple(fc.constantFrom('a', 'b', 'c', 'd', 'e', 'f'), fc.nat(5), fc.nat(8)), {
+        fc.array(fc.tuple(fc.constantFrom('a', 'b', 'c', 'd', 'e', 'f'), fc.nat(6), fc.nat(8)), {
           maxLength: 20,
         }),
         (servedIds, steps) => {
