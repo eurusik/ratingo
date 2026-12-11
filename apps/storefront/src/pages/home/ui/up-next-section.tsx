@@ -1,10 +1,18 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from 'react';
 import Link from 'next/link';
 import { ExternalLink, ListChecks, Pause, X } from 'lucide-react';
 import { pluralize } from '@ratingo/web-core/lib';
-import { episodeCode, useUpNext } from '@/entities/episode';
+import { episodeCode, rememberUpNext, useUpNext } from '@/entities/episode';
 import { libraryListRoute } from '@/entities/library';
 import { useMarkEpisode, type EpisodeMark, type MarkedToast } from '@/features/mark-episode';
 import { useShelveShow, type Shelf } from '@/features/shelve-show';
@@ -22,7 +30,6 @@ import {
   type CardAction,
   type ShownCard,
 } from '../model/up-next-cards';
-import { rememberUpNext } from '../model/up-next-hint';
 import { useRateShow } from '../model/use-rate-show';
 import { UpNextCard } from './up-next-card';
 import { UpNextEpisodesSheet, preloadUpNextSheet, type SheetShow } from './up-next-episodes-sheet';
@@ -83,7 +90,7 @@ function UpNextRail({ served }: UpNextRailProps) {
   const servedRef = useRef(served);
   const rateShow = useRateShow();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     servedRef.current = served;
   });
 
@@ -106,7 +113,9 @@ function UpNextRail({ served }: UpNextRailProps) {
     },
     [restore],
   );
-  const markEpisode = useMarkEpisode({ markedToast, onUndo: onMarkUndo });
+  const retryRef = useRef<(mark: EpisodeMark) => void>(() => undefined);
+  const onMarkRetry = useCallback((mark: EpisodeMark) => retryRef.current(mark), []);
+  const markEpisode = useMarkEpisode({ markedToast, onUndo: onMarkUndo, onRetry: onMarkRetry });
   const shelveShow = useShelveShow();
 
   const act = useCallback((action: CardAction) => dispatch(action), []);
@@ -126,6 +135,14 @@ function UpNextRail({ served }: UpNextRailProps) {
       code: episodeCode({ seasonNumber: item.episode.season, number: item.episode.episode }, dict),
     });
   };
+
+  useLayoutEffect(() => {
+    retryRef.current = (mark) => {
+      const index = cards.findIndex(({ item }) => item.episode.id === mark.episodeId);
+      const card = cards[index];
+      if (card && card.state === undefined) check(card.item, index);
+    };
+  });
 
   const shelve = (item: UpNextItem, index: number, shelf: Shelf) => {
     const { id, title, type } = item.mediaSummary;
@@ -175,7 +192,11 @@ function UpNextRail({ served }: UpNextRailProps) {
     };
   };
 
-  if (cards.length === 0) return null;
+  const sheet = sheetShow ? (
+    <UpNextEpisodesSheet show={sheetShow} onClose={() => setSheetShow(undefined)} />
+  ) : null;
+
+  if (cards.length === 0) return sheet;
 
   const newCount = countNew(cards);
 
@@ -231,9 +252,7 @@ function UpNextRail({ served }: UpNextRailProps) {
           />
         ))}
       </Rail>
-      {sheetShow ? (
-        <UpNextEpisodesSheet show={sheetShow} onClose={() => setSheetShow(undefined)} />
-      ) : null}
+      {sheet}
     </section>
   );
 }

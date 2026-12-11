@@ -24,6 +24,7 @@ export interface MarkEpisodeOptions {
   markedToast?: (mark: EpisodeMark) => MarkedToast | undefined;
   retryOnFailure?: boolean;
   onUndo?: (mark: EpisodeMark) => void;
+  onRetry?: (mark: EpisodeMark) => void;
 }
 
 interface WatchChange {
@@ -69,6 +70,7 @@ export function useMarkEpisode({
   markedToast,
   retryOnFailure = true,
   onUndo,
+  onRetry,
 }: MarkEpisodeOptions = {}): MarkEpisode {
   const { dict } = useTranslation();
   const queryClient = useQueryClient();
@@ -96,7 +98,10 @@ export function useMarkEpisode({
       closeFailureToast(mark.episodeId);
 
       const episode = { title: mark.show.title, code: mark.code };
-      const retry = { label: copy.retry, onRetry: () => markEpisode(mark) };
+      const retry = {
+        label: copy.retry,
+        onRetry: () => (onRetry ? onRetry(mark) : markEpisode(mark)),
+      };
       const markFailed = () => {
         closeUndoToast(mark.show.mediaItemId);
         showFailureToast(
@@ -135,7 +140,7 @@ export function useMarkEpisode({
         },
       });
     },
-    [copy, markedToast, onUndo, queryClient, retryOnFailure, saveWatchChange],
+    [copy, markedToast, onRetry, onUndo, queryClient, retryOnFailure, saveWatchChange],
   );
 }
 

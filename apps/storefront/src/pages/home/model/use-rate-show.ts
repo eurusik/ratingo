@@ -18,6 +18,20 @@ export function useRateShow(): (show: RatedShow, rating: number) => Promise<bool
   const lists = useLibraryListsStore();
   const copy = dict.home.upNext;
 
+  const ratingBefore = useCallback(
+    async (mediaItemId: string) => {
+      const cached = mediaStates.read(mediaItemId);
+      if (cached) return cached.rating ?? null;
+      try {
+        return (await libraryApi.getMediaState(mediaItemId))?.rating ?? null;
+      } catch (error) {
+        console.warn('Reading the rating before a change failed', { mediaItemId, error });
+        return null;
+      }
+    },
+    [mediaStates],
+  );
+
   const save = useCallback(
     async (show: RatedShow, rating: number | null) => {
       try {
@@ -40,16 +54,17 @@ export function useRateShow(): (show: RatedShow, rating: number) => Promise<bool
 
   return useCallback(
     async (show, rating) => {
+      const previous = await ratingBefore(show.mediaItemId);
       const isSaved = await save(show, rating);
       if (!isSaved) return false;
       showUndoToast({
         key: `rating:${show.mediaItemId}`,
         message: interpolate(copy.rated, { title: show.title }),
         undoLabel: copy.undo,
-        onUndo: () => void save(show, null),
+        onUndo: () => void save(show, previous),
       });
       return true;
     },
-    [copy, save],
+    [copy, ratingBefore, save],
   );
 }

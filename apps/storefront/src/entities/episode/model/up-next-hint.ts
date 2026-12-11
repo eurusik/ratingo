@@ -1,4 +1,4 @@
-import { TRACKING_HINT_COOKIE } from '@/entities/episode';
+import { TRACKING_HINT_COOKIE } from './tracking-hint';
 
 export const UP_NEXT_EXPECTED_CLASS = 'up-next-expected';
 
@@ -11,6 +11,14 @@ export function rememberUpNext(hasShows: boolean): void {
     localStorage.setItem(HINT_KEY, hasShows ? SOMETHING_UP_NEXT : NOTHING_UP_NEXT);
   } catch (error) {
     console.warn('Could not remember the up-next hint', { error });
+  }
+}
+
+export function forgetUpNext(): void {
+  try {
+    localStorage.removeItem(HINT_KEY);
+  } catch (error) {
+    console.warn('Could not forget the up-next hint', { error });
   }
 }
 

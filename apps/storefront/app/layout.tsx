@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import Script from 'next/script';
 import { AppProviders, getRequestLocale } from '@/app/entrypoint';
+import { upNextHintScript } from '@/entities/episode';
 import { configureStorefrontApi } from '@/shared/api';
 import {
   CLARITY_PROJECT_ID,
@@ -10,7 +11,6 @@ import {
   IS_PRODUCTION_SITE,
   SITE_URL,
 } from '@/shared/config';
-import { upNextHintScript } from '@/pages/home';
 import { TranslationScope, getDictionary } from '@/shared/i18n';
 import {
   APP_THEME_COLOR,

@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { toast } from '@heroui/react';
 import { useAuth } from '@ratingo/web-core/auth';
+import { UP_NEXT_EXPECTED_CLASS } from '@/entities/episode';
 import { episodeProgressApi, libraryApi, type UpNextItem } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { showUndoToast, track } from '@/shared/lib';
 import { upNextItem } from '../model/up-next-item.fixture';
-import { UP_NEXT_EXPECTED_CLASS } from '../model/up-next-hint';
 import { UP_NEXT_SLOT, UpNextSection } from './up-next-section';
 
 jest.mock('@ratingo/web-core/auth', () => ({
@@ -247,6 +248,38 @@ describe('UpNextSection', () => {
       expect(screen.queryByRole('link', { name: /Розрив/ })).not.toBeInTheDocument(),
     );
     expect(libraryApi.pause).toHaveBeenCalledWith('severance');
+  });
+
+  it('retries a failed mark through the same card lock', async () => {
+    signIn(true);
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    jest.mocked(episodeProgressApi.markWatched).mockRejectedValueOnce(new Error('offline'));
+    serve([severance], [severance], [severanceNext]);
+    renderSection();
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Позначити переглянутою: Розрив С2 · Е3' }),
+    );
+    await waitFor(() => expect(toast.danger).toHaveBeenCalled());
+    expect(
+      await screen.findByRole(
+        'button',
+        { name: 'Позначити переглянутою: Розрив С2 · Е3' },
+        LOCK_WAIT,
+      ),
+    ).toBeEnabled();
+
+    const [, options] = jest.mocked(toast.danger).mock.calls[0]!;
+    act(() => options?.actionProps?.onPress?.({} as never));
+
+    expect(screen.getByRole('button', { name: 'Позначено: Розрив С2 · Е3' })).toBeDisabled();
+    expect(
+      await screen.findByRole(
+        'button',
+        { name: 'Позначити переглянутою: Розрив С2 · Е4' },
+        LOCK_WAIT,
+      ),
+    ).toBeEnabled();
   });
 
   it('tracks opening a show with its position', async () => {
