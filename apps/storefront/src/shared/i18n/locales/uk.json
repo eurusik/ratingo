@@ -76,8 +76,16 @@
         "few": "{count} нові",
         "many": "{count} нових"
       },
-      "all": "Усе",
-      "allLabel": "Усе, що дивлюсь",
+      "moreShows": {
+        "one": "Ще {count} серіал",
+        "few": "Ще {count} серіали",
+        "many": "Ще {count} серіалів"
+      },
+      "moreShowsLabel": {
+        "one": "Ще {count} серіал у «Дивлюсь»",
+        "few": "Ще {count} серіали в «Дивлюсь»",
+        "many": "Ще {count} серіалів у «Дивлюсь»"
+      },
       "airedToday": "Вийшла сьогодні",
       "remaining": {
         "one": "Ще {count} серія",

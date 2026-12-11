@@ -33,7 +33,6 @@ export function UpNextSkeleton({ className }: { className?: string }) {
     <div aria-hidden className={cn('flex-col gap-2', className)}>
       <div className="flex min-h-tap items-center justify-between gap-3 px-4 md:px-0">
         <Skeleton className="h-5 w-28 rounded-full" />
-        <Skeleton className="h-3.5 w-10 rounded-full" />
       </div>
       <div className="flex gap-3 overflow-hidden px-4 md:gap-4 md:px-0">
         {Array.from({ length: PLACEHOLDERS }, (_, index) => (

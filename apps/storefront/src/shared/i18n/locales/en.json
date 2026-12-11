@@ -76,8 +76,16 @@
         "few": "{count} new",
         "many": "{count} new"
       },
-      "all": "All",
-      "allLabel": "All shows I'm watching",
+      "moreShows": {
+        "one": "{count} more show",
+        "few": "{count} more shows",
+        "many": "{count} more shows"
+      },
+      "moreShowsLabel": {
+        "one": "{count} more show in Watching",
+        "few": "{count} more shows in Watching",
+        "many": "{count} more shows in Watching"
+      },
       "airedToday": "Out today",
       "remaining": {
         "one": "{count} more episode",

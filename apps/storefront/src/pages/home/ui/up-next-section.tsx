@@ -1,19 +1,20 @@
 'use client';
 
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import Link from 'next/link';
+import { Library } from 'lucide-react';
 import { pluralize } from '@ratingo/web-core/lib';
 import { UP_NEXT_EXPECTED_CLASS, rememberUpNext, useUpNext } from '@/entities/episode';
 import { libraryListRoute } from '@/entities/library';
 import type { UpNextItem } from '@/shared/api';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { track, useClientNow } from '@/shared/lib';
-import { Rail, RailPager, SectionHeader } from '@/shared/ui';
+import { Rail, RailItem, RailPager, SectionHeader } from '@/shared/ui';
 import { countNew, idOf } from '../model/up-next-cards';
 import { useUpNextCards } from '../model/use-up-next-cards';
 import { UpNextCard } from './up-next-card';
 import { UpNextEpisodesSheet, preloadUpNextSheet, type SheetShow } from './up-next-episodes-sheet';
 import { upNextMenu } from './up-next-menu';
+import { RailEndTile } from './rail-end-tile';
 import { UpNextSkeleton } from './up-next-skeleton';
 
 const EAGER_POSTERS = 2;
@@ -65,23 +66,37 @@ function UpNextHeader({ newCount, scroller }: UpNextHeaderProps) {
           ) : null}
         </>
       }
-      trailing={
-        <>
-          <Link
-            href={libraryListRoute('watching')}
-            aria-label={copy.allLabel}
-            className="flex min-h-tap items-center text-sm font-semibold text-accent no-underline outline-none transition-colors hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-focus motion-reduce:transition-none"
-          >
-            {copy.all}
-          </Link>
-          <RailPager scrollerRef={scroller} />
-        </>
-      }
+      trailing={<RailPager scrollerRef={scroller} />}
     />
   );
 }
 
-function UpNextRail({ served }: { served: readonly UpNextItem[] }) {
+function MoreShowsTile({ count }: { count: number }) {
+  const { dict, locale } = useTranslation();
+  const copy = dict.home.upNext;
+  const say = (forms: typeof copy.moreShows) =>
+    interpolate(pluralize(count, forms, locale), { count });
+
+  return (
+    <RailItem>
+      <RailEndTile
+        href={libraryListRoute('watching')}
+        icon={Library}
+        size="card"
+        label={say(copy.moreShows)}
+        ariaLabel={say(copy.moreShowsLabel)}
+        onOpen={() => track('up_next_more', { remaining: count })}
+      />
+    </RailItem>
+  );
+}
+
+interface UpNextRailProps {
+  served: readonly UpNextItem[];
+  total: number;
+}
+
+function UpNextRail({ served, total }: UpNextRailProps) {
   const { dict } = useTranslation();
   const now = useClientNow();
   const scroller = useRef<HTMLDivElement>(null);
@@ -136,6 +151,7 @@ function UpNextRail({ served }: { served: readonly UpNextItem[] }) {
             />
           );
         })}
+        {total > served.length ? <MoreShowsTile count={total - served.length} /> : null}
       </Rail>
       {isEntering && wasReserved ? (
         <UpNextSkeleton className="pointer-events-none absolute inset-0 flex animate-skeleton-out" />
@@ -153,6 +169,6 @@ export function UpNextSection() {
   if (isResolvingUser || (isSignedIn && isPending)) {
     return <UpNextSkeleton className={UP_NEXT_SLOT} />;
   }
-  if (!served) return null;
-  return <UpNextRail served={served} />;
+  if (!data) return null;
+  return <UpNextRail served={data.data} total={data.total} />;
 }

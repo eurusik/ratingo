@@ -10,6 +10,8 @@ import { showUndoToast, track } from '@/shared/lib';
 import { upNextItem } from '../model/up-next-item.fixture';
 import { UP_NEXT_SLOT, UpNextSection } from './up-next-section';
 
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+
 jest.mock('@ratingo/web-core/auth', () => ({
   ...jest.requireActual('@ratingo/web-core/auth'),
   useAuth: jest.fn(),
@@ -132,7 +134,7 @@ describe('UpNextSection', () => {
     expect(UP_NEXT_SLOT).toContain(`[.${UP_NEXT_EXPECTED_CLASS}_&]`);
   });
 
-  it('lists the shows with the episode code, the status and a link to Моє', async () => {
+  it('lists the shows with the episode code and the status, with no end tile when all fit', async () => {
     signIn(true);
     serve([severance, tulsa]);
     renderSection();
@@ -140,8 +142,22 @@ describe('UpNextSection', () => {
     expect(await screen.findByRole('heading', { name: 'Дивлюсь 1 нова' })).toBeInTheDocument();
     expect(within(cardOf('Розрив')).getByText('С2 · Е3')).toBeInTheDocument();
     expect(within(cardOf('Король Талси')).getByText('Ще 1 серія')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Усе, що дивлюсь' })).toHaveTextContent('Усе');
+    expect(screen.queryByRole('link', { name: /Ще \d+ серіал/ })).not.toBeInTheDocument();
     expect(localStorage.getItem('ratingo:up-next')).toBe('1');
+  });
+
+  it('ends the rail with a tile to Моє when more shows wait than fit', async () => {
+    signIn(true);
+    jest.mocked(libraryApi.getUpNext).mockResolvedValueOnce({ data: [severance, tulsa], total: 6 });
+    renderSection();
+
+    const tile = await screen.findByRole('link', { name: 'Ще 4 серіали в «Дивлюсь»' });
+    expect(tile).toHaveTextContent('Ще 4 серіали');
+    expect(tile).toHaveAttribute('href', '/my');
+    expect(screen.getByRole('list', { name: 'Дивлюсь' }).lastElementChild).toContainElement(tile);
+
+    fireEvent.click(tile);
+    expect(track).toHaveBeenCalledWith('up_next_more', { remaining: 4 });
   });
 
   it('locks the card so a fast second tap never marks the next episode', async () => {
