@@ -31,6 +31,7 @@ export {
 export {
   capitalizeFirst,
   currentYear,
+  daysFromToday,
   findSearchMatch,
   formatCompactCount,
   formatScore,

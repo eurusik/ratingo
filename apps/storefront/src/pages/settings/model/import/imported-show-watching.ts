@@ -1,39 +1,17 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { toast } from '@heroui/react';
-import { toSeasons, useRefreshWatchProgress, type Season } from '@/entities/episode';
+import { useRefreshWatchProgress } from '@/entities/episode';
 import { useLibraryListsStore, useMediaStateStore } from '@/entities/library';
 import { SUBSCRIPTIONS_KEY } from '@/entities/subscription';
-import { catalogApi, libraryApi, type WatchState } from '@/shared/api';
+import { libraryApi, type WatchState } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import type { RatedShow } from './rated-shows';
 
 export type WatchMark =
   { kind: 'stoppedAt'; code: string } | { kind: 'notStarted' } | { kind: 'caughtUp' };
-
-export interface ShowEpisodes {
-  showId: string;
-  seasons: Season[];
-}
-
-const SHOW_STALE_MS = 10 * 60 * 1000;
-
-export function showEpisodesQuery(slug: string) {
-  return queryOptions({
-    queryKey: ['catalog', 'show-episodes', slug] as const,
-    staleTime: SHOW_STALE_MS,
-    queryFn: async (): Promise<ShowEpisodes> => {
-      const show = await catalogApi.getShowBySlug(slug);
-      return { showId: show.showId, seasons: toSeasons(show.seasons) };
-    },
-  });
-}
-
-export function useShowEpisodes(slug: string) {
-  return useQuery(showEpisodesQuery(slug));
-}
 
 export function useImportedShowWatching() {
   const { dict } = useTranslation();

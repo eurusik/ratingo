@@ -8,8 +8,8 @@ import { useMarkEpisode } from '@/features/mark-episode';
 import { ReminderToggle } from '@/features/media-reminder';
 import { mediaRoute, SERVICE_TIME_ZONE } from '@/shared/config';
 import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
+import { daysFromToday } from '@/shared/lib';
 import { MediaRow, RowCheckButton, RowStatus, type RowMenu } from '@/shared/ui';
-import { daysFromToday } from '../model/episode-days';
 import type { LibraryActions } from '../model/library-actions';
 import { type LibraryTitle } from '../model/library-title';
 import {
