@@ -11,6 +11,7 @@ import { DEFAULT_PAGE_SIZE } from '@/common/constants';
 import { CurrentUser } from '@/modules/auth/public';
 import { JwtAuthGuard } from '@/modules/auth/public';
 import { MeListsService } from '@/modules/user-media/application/me-lists.service';
+import { UpNextService } from '@/modules/user-media/application/up-next.service';
 import { type UserMediaState } from '@/modules/user-media/domain/entities/user-media-state.entity';
 import {
   type ContinuePoint,
@@ -25,6 +26,7 @@ import {
   type MeUserMediaListItemDto,
   PaginatedMeUserMediaResponseDto,
 } from '../dto/me-lists.dto';
+import { UpNextQueryDto, UpNextResponseDto } from '../dto/up-next.dto';
 
 type UserMediaWithSummary = UserMediaState & {
   mediaSummary: UserMediaSummary;
@@ -40,7 +42,10 @@ type UserMediaWithSummary = UserMediaState & {
 @UseGuards(JwtAuthGuard)
 @Controller('me')
 export class MeListsController {
-  constructor(private readonly meListsService: MeListsService) {}
+  constructor(
+    private readonly meListsService: MeListsService,
+    private readonly upNextService: UpNextService,
+  ) {}
 
   /**
    * Maps repository records to API DTO.
@@ -342,6 +347,18 @@ export class MeListsController {
   @ApiOkResponse({ type: MeListCountsResponseDto })
   async listCounts(@CurrentUser() user: { id: string }): Promise<MeListCountsResponseDto> {
     return this.meListsService.getListCounts(user.id);
+  }
+
+  @Get('up-next')
+  @ApiOperation({ summary: 'Next aired episode of each show I am watching (auth: Bearer)' })
+  @ApiOkResponse({ type: UpNextResponseDto })
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  async upNext(
+    @CurrentUser() user: { id: string },
+    @Query() query: UpNextQueryDto,
+  ): Promise<UpNextResponseDto> {
+    const { items, total } = await this.upNextService.getUpNext(user.id, query.limit);
+    return { data: items, total };
   }
 
   /**

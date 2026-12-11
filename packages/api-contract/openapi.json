@@ -4706,6 +4706,83 @@
         ]
       }
     },
+    "/api/me/up-next": {
+      "get": {
+        "operationId": "MeListsController_upNext",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 20,
+              "default": 10,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UpNextResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Next aired episode of each show I am watching (auth: Bearer)",
+        "tags": [
+          "Me: Lists"
+        ]
+      }
+    },
     "/api/me/favorites/updates": {
       "get": {
         "operationId": "MeListsController_favoriteUpdates",
@@ -19057,6 +19134,102 @@
           "caughtUp",
           "forLater",
           "considering"
+        ]
+      },
+      "UpNextEpisodeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "season": {
+            "type": "integer",
+            "example": 2
+          },
+          "episode": {
+            "type": "integer",
+            "example": 5
+          },
+          "airDate": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "season",
+          "episode",
+          "airDate"
+        ]
+      },
+      "UpNextItemDto": {
+        "type": "object",
+        "properties": {
+          "mediaSummary": {
+            "$ref": "#/components/schemas/MeUserMediaSummaryDto"
+          },
+          "episode": {
+            "description": "Next episode in order, already aired",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpNextEpisodeDto"
+              }
+            ]
+          },
+          "isNew": {
+            "type": "boolean",
+            "description": "Aired in the last 7 days and after the last watch"
+          },
+          "remainingAired": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Aired unwatched episodes; 1 means marking this one catches the user up"
+          },
+          "nextAirDate": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Air date of the first episode that has not aired yet"
+          },
+          "isSeasonFinale": {
+            "type": "boolean",
+            "description": "The episode is the last one of its season"
+          },
+          "lastWatchedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "mediaSummary",
+          "episode",
+          "isNew",
+          "remainingAired",
+          "nextAirDate",
+          "isSeasonFinale",
+          "lastWatchedAt"
+        ]
+      },
+      "UpNextResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UpNextItemDto"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "All shows with an aired next episode"
+          }
+        },
+        "required": [
+          "data",
+          "total"
         ]
       },
       "EpisodeInfoDto": {

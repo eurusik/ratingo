@@ -1,0 +1,41 @@
+import { MediaType } from '@/common/enums/media-type.enum';
+
+import { toUpNextCandidate, type UpNextRow } from './up-next.mapper';
+
+const row: UpNextRow = {
+  media_item_id: 'media-1',
+  title: 'Show',
+  slug: 'show',
+  poster_path: null,
+  episode_id: 'episode-1',
+  season_number: 2,
+  episode_number: 5,
+  air_date_ms: '1792077960000',
+  remaining_aired: 3,
+  next_air_date_ms: null,
+  is_season_finale: true,
+  last_watched_at_ms: '1792000000000',
+};
+
+describe('toUpNextCandidate', () => {
+  it('maps epoch milliseconds to dates and keeps nulls as unknown', () => {
+    expect(toUpNextCandidate(row)).toEqual({
+      mediaSummary: {
+        id: 'media-1',
+        type: MediaType.SHOW,
+        title: 'Show',
+        slug: 'show',
+        poster: null,
+      },
+      episode: { id: 'episode-1', season: 2, episode: 5, airDate: new Date(1_792_077_960_000) },
+      remainingAired: 3,
+      nextAirDate: null,
+      isSeasonFinale: true,
+      lastWatchedAt: new Date(1_792_000_000_000),
+    });
+  });
+
+  it('keeps an undated episode undated', () => {
+    expect(toUpNextCandidate({ ...row, air_date_ms: null }).episode.airDate).toBeNull();
+  });
+});
