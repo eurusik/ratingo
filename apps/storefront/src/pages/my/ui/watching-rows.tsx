@@ -4,6 +4,7 @@ import { ExternalLink, Pause, Trash2, X } from 'lucide-react';
 import { pluralize } from '@ratingo/web-core/lib';
 import { episodeCode } from '@/entities/episode';
 import { mediaIdentity } from '@/entities/media';
+import { useMarkEpisode } from '@/features/mark-episode';
 import { ReminderToggle } from '@/features/media-reminder';
 import { mediaRoute, SERVICE_TIME_ZONE } from '@/shared/config';
 import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
@@ -81,16 +82,16 @@ interface EpisodeCheckProps {
   title: LibraryTitle;
   episodeId: string;
   code: string;
-  actions: LibraryActions;
 }
 
-function EpisodeCheck({ title, episodeId, code, actions }: EpisodeCheckProps) {
+function EpisodeCheck({ title, episodeId, code }: EpisodeCheckProps) {
   const { dict } = useTranslation();
+  const markEpisode = useMarkEpisode();
 
   return (
     <RowCheckButton
       label={interpolate(dict.my.actions.markEpisode, { title: title.title, code })}
-      onCheck={() => actions.markEpisodeWatched({ title, episodeId, code })}
+      onCheck={() => markEpisode({ show: title, episodeId, code })}
     />
   );
 }
@@ -120,9 +121,7 @@ export function FreshEpisodeRow({ row, actions, now }: RowProps<FreshRow>) {
           })}
         </RowStatus>
       }
-      action={
-        <EpisodeCheck title={title} episodeId={episode.episodeId} code={code} actions={actions} />
-      }
+      action={<EpisodeCheck title={title} episodeId={episode.episodeId} code={code} />}
       menu={menu}
     />
   );
@@ -164,9 +163,7 @@ export function NextEpisodeRow({ row, actions }: Omit<RowProps<NextRow>, 'now'>)
           : undefined
       }
       action={
-        episodeId && code ? (
-          <EpisodeCheck title={title} episodeId={episodeId} code={code} actions={actions} />
-        ) : null
+        episodeId && code ? <EpisodeCheck title={title} episodeId={episodeId} code={code} /> : null
       }
       menu={menu}
     />

@@ -290,7 +290,6 @@
       "restored": "Back in Watching: {title}",
       "started": "Moved to Watching: {title}",
       "movieWatched": "Watched: {title} · in Watched",
-      "episodeWatched": "Watched: {title} {code}",
       "removed": "Removed: {title}",
       "rated": "Rated: {title}",
       "rate": "Rate",
@@ -1633,6 +1632,13 @@
       "on": "We’ll remind you about the premiere: {title}",
       "off": "Reminder turned off: {title}"
     }
+  },
+  "markEpisode": {
+    "watched": "Watched: {title} {code}",
+    "undo": "Undo",
+    "markFailed": "Couldn't mark: {title} {code}",
+    "unmarkFailed": "Couldn't undo: {title} {code}",
+    "retry": "Retry"
   },
   "person": {
     "groups": {

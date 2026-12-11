@@ -6,7 +6,7 @@ import { useAuth } from '@ratingo/web-core/auth';
 import { episodeProgressApi, type ShowProgress } from '@/shared/api';
 import { applyWatchChange, watchedEpisodeIds, type WatchChange } from './progress';
 import type { Season } from './season';
-import { EPISODE_PROGRESS_QUERY_KEY } from './watch-cache';
+import { EPISODE_PROGRESS_QUERY_KEY, UP_NEXT_QUERY_KEY } from './watch-cache';
 
 function showProgressKey(userId: string | null, showId: string) {
   return [...EPISODE_PROGRESS_QUERY_KEY, userId, showId] as const;
@@ -95,7 +95,10 @@ export function useSetEpisodesWatched({
     onSettled: async () => {
       if (queryClient.isMutating({ mutationKey }) > 1) return;
       onSynced?.();
-      await queryClient.invalidateQueries({ queryKey });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey }),
+        queryClient.invalidateQueries({ queryKey: UP_NEXT_QUERY_KEY }),
+      ]);
     },
   });
 

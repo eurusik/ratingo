@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { setEpisodeWatched } from '@/entities/episode';
 import type { LibraryList } from '@/entities/library';
 import { libraryApi, type SaveList } from '@/shared/api';
 import { interpolate, type Dictionary } from '@/shared/i18n';
@@ -14,12 +13,6 @@ export interface MoveSpec {
   description?: ReactNode;
   commit: () => Promise<unknown>;
   revert: () => Promise<unknown>;
-}
-
-export interface EpisodeTarget {
-  title: LibraryTitle;
-  episodeId: string;
-  code: string;
 }
 
 type ShelfList = 'paused' | 'dropped';
@@ -114,12 +107,6 @@ export function moveSpecs(dict: Dictionary) {
       message: say(toast.removed, row.title),
       commit: () => unsaveFrom(row.title.mediaItemId, row.lists),
       revert: () => saveTo(row.title.mediaItemId, row.lists),
-    }),
-    markEpisodeWatched: ({ title, episodeId, code }: EpisodeTarget): MoveSpec => ({
-      title,
-      message: interpolate(toast.episodeWatched, { title: title.title, code }),
-      commit: () => setEpisodeWatched(episodeId, true),
-      revert: () => setEpisodeWatched(episodeId, false),
     }),
     rate: (title: LibraryTitle, rating: number | null, previous: number | null): MoveSpec => ({
       title,
