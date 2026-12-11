@@ -74,6 +74,9 @@ export interface AnalyticsEvents {
   };
   notification_open: { type: string };
   undo: Record<string, never>;
+  up_next_mark: { is_new: boolean; remaining: number; outcome: string };
+  up_next_undo: Record<string, never>;
+  up_next_open: { position: number };
   pwa_install: Record<string, never>;
   web_vitals: { metric_name: string; value: number; metric_id: string; metric_rating: string };
 }

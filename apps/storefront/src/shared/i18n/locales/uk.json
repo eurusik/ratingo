@@ -68,6 +68,39 @@
       "title": "Каталог ще наповнюється",
       "text": "Ratingo щойно запустився і збирає фільми та серіали. Зазвичай це кілька хвилин.",
       "refresh": "Оновити"
+    },
+    "upNext": {
+      "title": "Дивлюсь",
+      "newCount": {
+        "one": "{count} нова",
+        "few": "{count} нові",
+        "many": "{count} нових"
+      },
+      "all": "Усе",
+      "allLabel": "Усі серіали, які дивлюсь",
+      "airedToday": "Вийшла сьогодні",
+      "remaining": {
+        "one": "Ще {count} серія",
+        "few": "Ще {count} серії",
+        "many": "Ще {count} серій"
+      },
+      "caughtUp": "Наздогнав",
+      "seasonDone": "Сезон {season} завершено",
+      "mark": "Позначити переглянутою: {title} {code}",
+      "marked": "Позначено: {title} {code}",
+      "rate": "Оцінити серіал {title}",
+      "rated": "Оцінено: {title}",
+      "rateFailed": "Не вдалося зберегти оцінку. Спробуй ще раз.",
+      "more": "Ще дії: {title}",
+      "markSeveral": "Позначити кілька серій",
+      "pause": "Відкласти",
+      "open": "Відкрити серіал",
+      "drop": "Кинути",
+      "caughtUpToast": "Наздогнав «{title}». Нова серія {date}",
+      "caughtUpToastNoDate": "Наздогнав «{title}»",
+      "seasonDoneToast": "Сезон {season} завершено: {title}",
+      "undo": "Скасувати",
+      "sheetFailed": "Не вдалося відкрити серії. Спробуй ще раз."
     }
   },
   "oauth": {

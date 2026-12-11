@@ -22,6 +22,7 @@ export {
 export { hasAired, nextUpcoming, toSeasons, type Episode, type Season } from './model/season';
 export { setEpisodeWatched, useSetEpisodesWatched, useShowProgress } from './model/show-progress';
 export { showEpisodesQuery, useShowEpisodes, type ShowEpisodes } from './model/show-episodes';
+export { UP_NEXT_LIMIT, useUpNext } from './model/up-next';
 export {
   CALENDAR_QUERY_KEY,
   UP_NEXT_QUERY_KEY,

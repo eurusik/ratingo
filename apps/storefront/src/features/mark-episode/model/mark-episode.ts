@@ -15,14 +15,15 @@ export interface EpisodeMark {
   code: string;
 }
 
-interface MarkedToast {
+export interface MarkedToast {
   message: string;
   description?: ReactNode;
 }
 
 export interface MarkEpisodeOptions {
-  markedToast?: (mark: EpisodeMark) => MarkedToast;
+  markedToast?: (mark: EpisodeMark) => MarkedToast | undefined;
   retryOnFailure?: boolean;
+  onUndo?: (mark: EpisodeMark) => void;
 }
 
 interface WatchChange {
@@ -67,6 +68,7 @@ function useSettleWatchChange(): (mediaItemId: string) => Promise<void> {
 export function useMarkEpisode({
   markedToast,
   retryOnFailure = true,
+  onUndo,
 }: MarkEpisodeOptions = {}): MarkEpisode {
   const { dict } = useTranslation();
   const queryClient = useQueryClient();
@@ -123,6 +125,7 @@ export function useMarkEpisode({
         description,
         undoLabel: copy.undo,
         onUndo: () => {
+          onUndo?.(mark);
           void committed.then((isCommitted) => {
             if (!isCommitted) return;
             return saveWatchChange({ mark, watched: false, onFailed: unmarkFailed }).catch(
@@ -132,7 +135,7 @@ export function useMarkEpisode({
         },
       });
     },
-    [copy, markedToast, queryClient, retryOnFailure, saveWatchChange],
+    [copy, markedToast, onUndo, queryClient, retryOnFailure, saveWatchChange],
   );
 }
 

@@ -21,6 +21,8 @@ export type LibraryPage = components['schemas']['PaginatedMeUserMediaResponseDto
 export type LibraryCounts = components['schemas']['MeListCountsResponseDto'];
 export type SavedItem = components['schemas']['SavedItemWithMediaResponseDto'];
 export type SavedPage = components['schemas']['PaginatedSavedItemsResponseDto'];
+export type UpNextList = components['schemas']['UpNextResponseDto'];
+export type UpNextItem = components['schemas']['UpNextItemDto'];
 type LibrarySort = NonNullable<
   NonNullable<operations['MeListsController_history']['parameters']['query']>['sort']
 >;
@@ -43,6 +45,10 @@ interface BatchSaveStatuses {
 const SAVE_TIMEOUT_MS = 30_000;
 
 export const libraryApi = {
+  getUpNext(limit: number): Promise<UpNextList> {
+    return apiGet<UpNextList>('me/up-next', { searchParams: { limit } });
+  },
+
   async getSaveStatuses(
     mediaItemIds: readonly string[],
     { timeout }: { timeout?: number } = {},

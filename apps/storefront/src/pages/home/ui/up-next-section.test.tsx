@@ -1,0 +1,260 @@
+import type { ReactNode } from 'react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useAuth } from '@ratingo/web-core/auth';
+import { episodeProgressApi, libraryApi, type UpNextItem } from '@/shared/api';
+import { I18nProvider, getDictionary } from '@/shared/i18n';
+import { showUndoToast, track } from '@/shared/lib';
+import { upNextItem } from '../model/up-next-item.fixture';
+import { UP_NEXT_EXPECTED_CLASS } from '../model/up-next-hint';
+import { UP_NEXT_SLOT, UpNextSection } from './up-next-section';
+
+jest.mock('@ratingo/web-core/auth', () => ({
+  ...jest.requireActual('@ratingo/web-core/auth'),
+  useAuth: jest.fn(),
+}));
+jest.mock('@/shared/api', () => ({
+  ...jest.requireActual('@/shared/api'),
+  episodeProgressApi: { markWatched: jest.fn(), markUnwatched: jest.fn() },
+  libraryApi: {
+    ...jest.requireActual('@/shared/api').libraryApi,
+    getUpNext: jest.fn(),
+    pause: jest.fn(),
+    resume: jest.fn(),
+  },
+}));
+jest.mock('@/shared/lib', () => ({
+  ...jest.requireActual('@/shared/lib'),
+  showUndoToast: jest.fn(),
+  closeUndoToast: jest.fn(),
+  track: jest.fn(),
+}));
+jest.mock('@heroui/react', () => ({
+  ...jest.requireActual('@heroui/react'),
+  toast: Object.assign(jest.fn(), { danger: jest.fn(), close: jest.fn() }),
+}));
+
+const LOCK_WAIT = { timeout: 3000 };
+
+const severance = upNextItem({
+  id: 'severance',
+  title: 'Розрив',
+  season: 2,
+  episode: 3,
+  remainingAired: 4,
+  isNew: true,
+});
+const severanceNext = upNextItem({
+  id: 'severance',
+  title: 'Розрив',
+  season: 2,
+  episode: 4,
+  remainingAired: 3,
+});
+const tulsa = upNextItem({
+  id: 'tulsa',
+  title: 'Король Талси',
+  season: 4,
+  episode: 8,
+  remainingAired: 1,
+  nextAirDate: '2026-12-17T20:00:00.000Z',
+});
+
+function serve(...lists: UpNextItem[][]) {
+  for (const data of lists) {
+    jest.mocked(libraryApi.getUpNext).mockResolvedValueOnce({ data, total: data.length });
+  }
+}
+
+function signIn(isSignedIn: boolean) {
+  jest.mocked(useAuth).mockReturnValue({
+    user: isSignedIn ? { id: 'user-1' } : null,
+    isLoading: false,
+    isAuthenticated: isSignedIn,
+  } as ReturnType<typeof useAuth>);
+}
+
+function renderSection() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>
+      <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
+        {children}
+      </I18nProvider>
+    </QueryClientProvider>
+  );
+  return render(<UpNextSection />, { wrapper });
+}
+
+function cardOf(title: string): HTMLElement {
+  return screen.getByRole('link', { name: new RegExp(title) }).closest('li')!;
+}
+
+function lastUndoToast() {
+  const calls = jest.mocked(showUndoToast).mock.calls;
+  return calls[calls.length - 1]![0];
+}
+
+describe('UpNextSection', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    localStorage.clear();
+    jest.mocked(episodeProgressApi.markWatched).mockResolvedValue(undefined);
+    jest.mocked(episodeProgressApi.markUnwatched).mockResolvedValue(undefined);
+  });
+
+  it('shows nothing to a guest', () => {
+    signIn(false);
+    const { container } = renderSection();
+    expect(container).toBeEmptyDOMElement();
+    expect(libraryApi.getUpNext).not.toHaveBeenCalled();
+  });
+
+  it('shows nothing when no show has an episode to watch and remembers that', async () => {
+    signIn(true);
+    serve([]);
+    const { container } = renderSection();
+
+    await waitFor(() => expect(localStorage.getItem('ratingo:up-next')).toBe('0'));
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('keeps the skeleton behind the hint class while loading', () => {
+    signIn(true);
+    jest.mocked(libraryApi.getUpNext).mockReturnValue(new Promise(() => undefined));
+    const { container } = renderSection();
+
+    expect(container.firstElementChild).toHaveClass('hidden');
+    expect(UP_NEXT_SLOT).toContain(`[.${UP_NEXT_EXPECTED_CLASS}_&]`);
+  });
+
+  it('lists the shows with the episode code, the status and a link to Моє', async () => {
+    signIn(true);
+    serve([severance, tulsa]);
+    renderSection();
+
+    expect(await screen.findByRole('heading', { name: 'Дивлюсь 1 нова' })).toBeInTheDocument();
+    expect(within(cardOf('Розрив')).getByText('С2 · Е3')).toBeInTheDocument();
+    expect(within(cardOf('Король Талси')).getByText('Ще 1 серія')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Усі серіали, які дивлюсь' })).toHaveTextContent('Усе');
+    expect(localStorage.getItem('ratingo:up-next')).toBe('1');
+  });
+
+  it('locks the card so a fast second tap never marks the next episode', async () => {
+    signIn(true);
+    serve([severance], [severanceNext]);
+    renderSection();
+
+    const check = await screen.findByRole('button', {
+      name: 'Позначити переглянутою: Розрив С2 · Е3',
+    });
+    fireEvent.click(check);
+    const locked = screen.getByRole('button', { name: 'Позначено: Розрив С2 · Е3' });
+    expect(locked).toBeDisabled();
+    fireEvent.click(locked);
+
+    expect(
+      await screen.findByRole(
+        'button',
+        { name: 'Позначити переглянутою: Розрив С2 · Е4' },
+        LOCK_WAIT,
+      ),
+    ).toBeEnabled();
+    expect(episodeProgressApi.markWatched).toHaveBeenCalledTimes(1);
+    expect(episodeProgressApi.markWatched).toHaveBeenCalledWith('severance-s2e3');
+    expect(track).toHaveBeenCalledWith('up_next_mark', {
+      is_new: true,
+      remaining: 4,
+      outcome: 'next',
+    });
+  });
+
+  it('says caught up, names the next air date and then collapses the card', async () => {
+    signIn(true);
+    serve([severance, tulsa], [severance]);
+    renderSection();
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Позначити переглянутою: Король Талси С4 · Е8' }),
+    );
+
+    expect(within(cardOf('Король Талси')).getByText('Наздогнав')).toBeInTheDocument();
+    expect(lastUndoToast().message).toBe('Наздогнав «Король Талси». Нова серія 17 груд.');
+    await waitFor(
+      () => expect(screen.queryByRole('link', { name: /Король Талси/ })).not.toBeInTheDocument(),
+      LOCK_WAIT,
+    );
+  });
+
+  it('asks to rate the show when the season ends with nothing else out', async () => {
+    signIn(true);
+    const finale = upNextItem({
+      id: 'tulsa',
+      title: 'Король Талси',
+      season: 4,
+      episode: 10,
+      remainingAired: 1,
+      isSeasonFinale: true,
+    });
+    serve([finale], []);
+    renderSection();
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Позначити переглянутою: Король Талси С4 · Е10' }),
+    );
+
+    expect(lastUndoToast().message).toBe('Сезон 4 завершено: Король Талси');
+    expect(
+      await screen.findByRole('button', { name: 'Оцінити серіал Король Талси' }, LOCK_WAIT),
+    ).toBeInTheDocument();
+    expect(within(cardOf('Король Талси')).getByText('Сезон 4 завершено')).toBeInTheDocument();
+  });
+
+  it('brings the episode back when the undo toast is used', async () => {
+    signIn(true);
+    serve([severance, tulsa], [severance], [severance, tulsa]);
+    renderSection();
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Позначити переглянутою: Король Талси С4 · Е8' }),
+    );
+    await waitFor(
+      () => expect(screen.queryByRole('link', { name: /Король Талси/ })).not.toBeInTheDocument(),
+      LOCK_WAIT,
+    );
+
+    lastUndoToast().onUndo();
+
+    expect(await screen.findByRole('link', { name: /Король Талси/ })).toBeInTheDocument();
+    expect(track).toHaveBeenCalledWith('up_next_undo', {});
+  });
+
+  it('collapses the card at once when the show is paused from the menu', async () => {
+    signIn(true);
+    jest
+      .mocked(libraryApi.pause)
+      .mockResolvedValue({} as Awaited<ReturnType<typeof libraryApi.pause>>);
+    serve([severance, tulsa], [tulsa]);
+    renderSection();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Ще дії: Розрив' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Відкласти' }));
+
+    expect(lastUndoToast().message).toBe('На паузі: Розрив');
+    await waitFor(() =>
+      expect(screen.queryByRole('link', { name: /Розрив/ })).not.toBeInTheDocument(),
+    );
+    expect(libraryApi.pause).toHaveBeenCalledWith('severance');
+  });
+
+  it('tracks opening a show with its position', async () => {
+    signIn(true);
+    serve([severance, tulsa]);
+    renderSection();
+
+    fireEvent.click(await screen.findByRole('link', { name: /Король Талси/ }));
+    expect(track).toHaveBeenCalledWith('up_next_open', { position: 2 });
+  });
+});

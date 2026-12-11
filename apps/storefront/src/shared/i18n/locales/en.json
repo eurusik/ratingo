@@ -68,6 +68,39 @@
       "title": "The catalog is still filling up",
       "text": "Ratingo has just started and is collecting movies and shows. It usually takes a few minutes.",
       "refresh": "Refresh"
+    },
+    "upNext": {
+      "title": "Watching",
+      "newCount": {
+        "one": "{count} new",
+        "few": "{count} new",
+        "many": "{count} new"
+      },
+      "all": "All",
+      "allLabel": "All shows I'm watching",
+      "airedToday": "Out today",
+      "remaining": {
+        "one": "{count} more episode",
+        "few": "{count} more episodes",
+        "many": "{count} more episodes"
+      },
+      "caughtUp": "Caught up",
+      "seasonDone": "Season {season} done",
+      "mark": "Mark as watched: {title} {code}",
+      "marked": "Marked: {title} {code}",
+      "rate": "Rate {title}",
+      "rated": "Rated: {title}",
+      "rateFailed": "Couldn't save the rating. Please try again.",
+      "more": "More actions: {title}",
+      "markSeveral": "Mark several episodes",
+      "pause": "Pause",
+      "open": "Open show",
+      "drop": "Drop",
+      "caughtUpToast": "Caught up on {title}. Next episode {date}",
+      "caughtUpToastNoDate": "Caught up on {title}",
+      "seasonDoneToast": "Season {season} done: {title}",
+      "undo": "Undo",
+      "sheetFailed": "Couldn't open the episodes. Please try again."
     }
   },
   "oauth": {
