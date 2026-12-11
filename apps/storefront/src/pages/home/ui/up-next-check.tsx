@@ -2,8 +2,7 @@
 
 import { Button } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
-
-export type CheckLook = 'idle' | 'marked' | 'failed';
+import type { CheckLook } from '../model/up-next-card-motion';
 
 interface UpNextCheckProps {
   look: CheckLook;
