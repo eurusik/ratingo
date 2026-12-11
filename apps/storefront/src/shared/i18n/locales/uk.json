@@ -1643,7 +1643,8 @@
   "markEpisode": {
     "watched": "Переглянуто: {title} {code}",
     "undo": "Скасувати",
-    "failed": "Не вдалося оновити список. Спробуй ще раз.",
+    "markFailed": "Не вдалося позначити: {title} {code}",
+    "unmarkFailed": "Не вдалося скасувати: {title} {code}",
     "retry": "Ще раз"
   },
   "person": {

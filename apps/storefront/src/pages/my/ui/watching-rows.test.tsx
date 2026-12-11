@@ -73,7 +73,7 @@ describe('FreshEpisodeRow', () => {
 
     await waitFor(() =>
       expect(toast.danger).toHaveBeenCalledWith(
-        'Не вдалося оновити список. Спробуй ще раз.',
+        'Не вдалося позначити: Розрив С2 · Е3',
         expect.objectContaining({ actionProps: expect.objectContaining({ children: 'Ще раз' }) }),
       ),
     );

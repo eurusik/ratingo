@@ -1643,7 +1643,8 @@
   "markEpisode": {
     "watched": "Watched: {title} {code}",
     "undo": "Undo",
-    "failed": "Couldn't update the list. Please try again.",
+    "markFailed": "Couldn't mark: {title} {code}",
+    "unmarkFailed": "Couldn't undo: {title} {code}",
     "retry": "Retry"
   },
   "person": {

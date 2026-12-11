@@ -137,7 +137,8 @@ describe('useMarkEpisode', () => {
 
     await waitFor(() => expect(toast.danger).toHaveBeenCalled());
     const { message, options } = lastFailureToast();
-    expect(message).toBe('Не вдалося оновити список. Спробуй ще раз.');
+    expect(message).toBe('Не вдалося позначити: Розрив S02E03');
+    expect(options?.timeout).toBe(0);
     expect(closeUndoToast).toHaveBeenCalledWith('severance-id');
     expect(options?.actionProps?.children).toBe('Ще раз');
     expect(track).not.toHaveBeenCalled();
@@ -171,6 +172,21 @@ describe('useMarkEpisode', () => {
 
     await waitFor(() => expect(toast.danger).toHaveBeenCalled());
     expect(lastFailureToast().options?.actionProps).toBeUndefined();
+  });
+
+  it('names the episode in a plain failure toast when undoing fails', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    jest.mocked(episodeProgressApi.markUnwatched).mockRejectedValueOnce(new Error('offline'));
+    const { result } = setup();
+
+    act(() => result.current.mark(SEVERANCE));
+    act(() => lastUndoToast().onUndo());
+
+    await waitFor(() => expect(toast.danger).toHaveBeenCalled());
+    expect(lastFailureToast()).toEqual({
+      message: 'Не вдалося скасувати: Розрив S02E03',
+      options: undefined,
+    });
   });
 
   it('does not unmark an episode whose mark failed', async () => {

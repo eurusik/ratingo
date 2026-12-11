@@ -2,12 +2,12 @@
 
 import { useCallback, type ReactNode } from 'react';
 import { useMutation, useIsMutating, useQueryClient, type Mutation } from '@tanstack/react-query';
-import { toast } from '@heroui/react';
 import { setEpisodeWatched, useRefreshWatchProgress } from '@/entities/episode';
 import { useLibraryListsStore, useLibraryStore, useMediaStateStore } from '@/entities/library';
 import { SUBSCRIPTIONS_KEY } from '@/entities/subscription';
-import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
+import { interpolate, useTranslation } from '@/shared/i18n';
 import { closeUndoToast, showUndoToast, track } from '@/shared/lib';
+import { closeFailureToast, showFailureToast } from './failure-toast';
 
 export interface EpisodeMark {
   show: { mediaItemId: string; title: string };
@@ -42,20 +42,6 @@ function pendingMarkOf(episodeId: string) {
     predicate: (mutation: Mutation<unknown, Error, unknown>) =>
       (mutation.state.variables as WatchChange | undefined)?.mark.episodeId === episodeId,
   } as const;
-}
-
-function showFailureToast(copy: Dictionary['markEpisode'], retry?: () => void): void {
-  const toastId = toast.danger(copy.failed, {
-    actionProps: retry && {
-      children: copy.retry,
-      variant: 'tertiary',
-      size: 'sm',
-      onPress: () => {
-        toast.close(toastId);
-        retry();
-      },
-    },
-  });
 }
 
 function useSettleWatchChange(): (mediaItemId: string) => Promise<void> {
@@ -105,12 +91,20 @@ export function useMarkEpisode({
   return useCallback(
     function markEpisode(mark: EpisodeMark) {
       if (queryClient.isMutating(pendingMarkOf(mark.episodeId)) > 0) return;
+      closeFailureToast(mark.episodeId);
 
+      const episode = { title: mark.show.title, code: mark.code };
+      const retry = { label: copy.retry, onRetry: () => markEpisode(mark) };
       const markFailed = () => {
         closeUndoToast(mark.show.mediaItemId);
-        showFailureToast(copy, retryOnFailure ? () => markEpisode(mark) : undefined);
+        showFailureToast(
+          mark.episodeId,
+          interpolate(copy.markFailed, episode),
+          retryOnFailure ? retry : undefined,
+        );
       };
-      const unmarkFailed = () => showFailureToast(copy);
+      const unmarkFailed = () =>
+        showFailureToast(mark.episodeId, interpolate(copy.unmarkFailed, episode));
 
       const committed = saveWatchChange({ mark, watched: true, onFailed: markFailed }).then(
         () => {
@@ -121,7 +115,7 @@ export function useMarkEpisode({
       );
 
       const { message, description } = markedToast?.(mark) ?? {
-        message: interpolate(copy.watched, { title: mark.show.title, code: mark.code }),
+        message: interpolate(copy.watched, episode),
       };
       showUndoToast({
         key: mark.show.mediaItemId,
