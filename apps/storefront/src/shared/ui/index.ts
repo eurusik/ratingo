@@ -53,6 +53,10 @@ export {
   RowEvent,
   RowStatus,
   RowTextButton,
+  MEDIA_CARD_FRAME,
+  MEDIA_CARD_GAP,
+  MEDIA_CARD_POSTER,
+  MediaCard,
   type RowMenu,
   type RowMenuItem,
 } from './media-row';
