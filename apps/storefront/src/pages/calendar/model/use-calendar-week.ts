@@ -37,7 +37,7 @@ function useViewerStatus(): ViewerStatus {
   return user ? 'signedIn' : 'guest';
 }
 
-function weekQuery(
+export function weekQuery(
   weekStart: DateKey,
   mode: CalendarMode,
   type: CalendarMediaType,

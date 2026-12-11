@@ -5,7 +5,7 @@ import { Button, Meter } from '@heroui/react';
 import { Ellipsis } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
 import { useTranslation } from '@/shared/i18n';
-import { SHARED_ART_SOURCE } from '@/shared/lib';
+import { SHARED_ART_SOURCE, useCloseOnHide } from '@/shared/lib';
 import { ForwardLink } from '../forward-link/forward-link';
 import { SwipeAction, SwipeableRow } from '../gestures';
 import { FAN_HOST } from '../mini-poster-fan/fan-host';
@@ -181,6 +181,7 @@ function RowBody({
 function MenuRow({ menu, ...row }: MenuRowProps) {
   const { dict } = useTranslation();
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  useCloseOnHide(setIsSheetOpen);
   const [hasOpenedSheet, setHasOpenedSheet] = useState(false);
 
   const openSheet = () => {

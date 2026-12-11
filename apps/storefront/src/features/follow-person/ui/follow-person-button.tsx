@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@heroui/react';
 import { Check, ChevronDown, Plus } from 'lucide-react';
+import { useCloseOnHide } from '@/shared/lib';
 import { cn } from '@ratingo/web-core/lib';
 import { useIsFollowingPerson } from '@/entities/person';
 import { useTranslation } from '@/shared/i18n';
@@ -31,6 +32,7 @@ export function FollowPersonButton({
   const { follow, unfollow } = usePersonFollows();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [isSettingsOpen, setSettingsOpen] = useState(false);
+  useCloseOnHide(setSettingsOpen);
   const [hasOpenedSettings, setHasOpenedSettings] = useState(false);
   if (isSettingsOpen && !isFollowing) setSettingsOpen(false);
   if (isSettingsOpen && !hasOpenedSettings) setHasOpenedSettings(true);
