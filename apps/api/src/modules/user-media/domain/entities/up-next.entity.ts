@@ -1,6 +1,6 @@
 import { type UserMediaSummary } from '../repositories/user-media-state.repository.interface';
 
-export interface UpNextEpisode {
+interface UpNextEpisode {
   id: string;
   season: number;
   episode: number;
