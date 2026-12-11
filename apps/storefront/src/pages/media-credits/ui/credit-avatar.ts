@@ -1,1 +1,3 @@
-export const CREDIT_AVATAR = 'size-12 shrink-0 text-[17px] font-bold md:size-13 md:text-lg';
+export const CREDIT_AVATAR = 'size-13 shrink-0 text-lg font-bold md:size-14 md:text-[19px]';
+
+export const CREDIT_ROW = 'flex min-h-19 items-center gap-4 py-2.5 md:min-h-20 md:py-3';

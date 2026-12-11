@@ -79,12 +79,12 @@ describe('job labels', () => {
 });
 
 describe('credit groups', () => {
-  it('puts show guests in a fold whose label counts and previews them', () => {
+  it('puts show guests in a fold that counts them', () => {
     const groups = toCreditGroups({ kind: 'showCast', data: friends }, labels);
     const fold = groups.at(-1) as FoldGroup;
 
     expect(groups.map((group) => group.id)).toEqual(['regular', 'recurring', 'guest']);
-    expect(fold.label).toBe('Гостьові ролі · 2: Брюс Вілліс, Бред Пітт');
+    expect(fold).toMatchObject({ title: 'Гостьові ролі', count: '2' });
   });
 
   it('shows episode counts only outside the main cast', () => {
@@ -135,7 +135,7 @@ describe('credit groups', () => {
     };
     const [fold] = toCreditGroups({ kind: 'crew', data: crew }, labels) as FoldGroup[];
 
-    expect(fold.label).toBe('Уся інша знімальна група · 1: звук, візуальні ефекти');
+    expect(fold).toMatchObject({ title: 'Уся знімальна група', count: '1' });
   });
 });
 
@@ -144,6 +144,15 @@ describe('credit rows', () => {
     expect(castRow(castPerson({ isStub: true }), { withEpisodes: false }).rel).toBe('nofollow');
     expect(crewRow(crewPerson({ isStub: true, jobs: [] }), labels).rel).toBe('nofollow');
     expect(castRow(castPerson({ isStub: false }), { withEpisodes: false }).rel).toBeUndefined();
+  });
+
+  it('shows the first role without notes and counts the others', () => {
+    const row = castRow(castPerson({ character: 'Duke (voice) / Bellwether / Mayor' }), {
+      withEpisodes: false,
+    });
+
+    expect(row.role).toEqual({ role: 'Duke', moreCount: 2 });
+    expect(row.roleSearchText).toBe('Duke / Bellwether / Mayor');
   });
 });
 
@@ -156,6 +165,21 @@ describe('credit search', () => {
 
     expect(match.row.name).toBe('Брюс Вілліс');
     expect(match.role).toEqual({ start: 0, end: 4 });
+  });
+
+  it('finds a later role but highlights only what the row shows', () => {
+    const withRoles = toSearchableRows([
+      {
+        kind: 'list',
+        id: 'lead',
+        title: 'Головні ролі',
+        rows: [castRow(castPerson({ character: 'Duke / Bellwether' }), { withEpisodes: false })],
+      },
+    ]);
+    const [match] = searchRows(withRoles, toSearchQuery('bellwether')!);
+
+    expect(match.row.role?.role).toBe('Duke');
+    expect(match.role).toBeUndefined();
   });
 
   it('lists each person at most once', () => {

@@ -2,7 +2,7 @@ import { pluralize } from '@ratingo/web-core/lib';
 import type { MovieCast, ShowCast, TitleCrew } from '@/shared/api';
 import { interpolate } from '@/shared/i18n';
 import { formatCompactCount } from '@/shared/lib';
-import { departmentLabel, lowercaseFirst, type CreditLabels } from './credit-labels';
+import { departmentLabel, type CreditLabels } from './credit-labels';
 import { castRow, crewRow, type CreditRow } from './credit-rows';
 
 export type TitleCredits =
@@ -27,39 +27,22 @@ export interface ListGroup {
 export interface FoldGroup {
   kind: 'fold';
   id: string;
-  label: string;
+  title: string;
+  count: string;
   sections: CreditSection[];
 }
 
 export type CreditGroup = ListGroup | FoldGroup;
 
-const FOLD_PREVIEW_NAMES = 3;
-const FOLD_PREVIEW_DEPARTMENTS = 4;
-
-function previewOf(names: string[], shown: number, { copy }: CreditLabels): string {
-  const joined = names.slice(0, shown).join(', ');
-  return names.length > shown ? interpolate(copy.foldMore, { names: joined }) : joined;
-}
-
 interface FoldContent {
   id: string;
   title: string;
   sections: CreditSection[];
-  preview: string;
 }
 
-function foldGroup({ id, title, sections, preview }: FoldContent, labels: CreditLabels): FoldGroup {
+function foldGroup({ id, title, sections }: FoldContent, { locale }: CreditLabels): FoldGroup {
   const count = new Set(sections.flatMap((section) => section.rows.map((row) => row.key))).size;
-  return {
-    kind: 'fold',
-    id,
-    label: interpolate(labels.copy.fold, {
-      title,
-      count: formatCompactCount(labels.locale, count),
-      preview,
-    }),
-    sections,
-  };
+  return { kind: 'fold', id, title, count: formatCompactCount(locale, count), sections };
 }
 
 function movieCastGroups({ main, other }: MovieCast, { copy }: CreditLabels): CreditGroup[] {
@@ -100,23 +83,14 @@ function showCastGroups(cast: ShowCast, labels: CreditLabels): CreditGroup[] {
       rows: cast.recurring.map((person) => castRow(person, counted)),
     },
     foldGroup(
-      {
-        id: 'guest',
-        title: copy.groups.guest,
-        sections: [{ id: 'guest', rows: guests }],
-        preview: previewOf(
-          guests.map((row) => row.name),
-          FOLD_PREVIEW_NAMES,
-          labels,
-        ),
-      },
+      { id: 'guest', title: copy.groups.guest, sections: [{ id: 'guest', rows: guests }] },
       labels,
     ),
   ];
 }
 
 function crewGroups(crew: TitleCrew, labels: CreditLabels): CreditGroup[] {
-  const { copy, locale } = labels;
+  const { copy } = labels;
   const departments = crew.otherDepartments.map(({ department, people }) => ({
     id: department,
     title: departmentLabel(department, labels),
@@ -135,19 +109,7 @@ function crewGroups(crew: TitleCrew, labels: CreditLabels): CreditGroup[] {
       title: copy.groups.producers,
       rows: crew.producers.map((person) => crewRow(person, labels)),
     },
-    foldGroup(
-      {
-        id: 'otherCrew',
-        title: copy.groups.otherCrew,
-        sections: departments,
-        preview: previewOf(
-          departments.map((department) => lowercaseFirst(department.title, locale)),
-          FOLD_PREVIEW_DEPARTMENTS,
-          labels,
-        ),
-      },
-      labels,
-    ),
+    foldGroup({ id: 'otherCrew', title: copy.groups.otherCrew, sections: departments }, labels),
   ];
 }
 

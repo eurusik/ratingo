@@ -886,11 +886,6 @@
     },
     "cast": {
       "title": "Cast",
-      "directing": "Director",
-      "writing": "Writers",
-      "creators": "Created by",
-      "all": "All",
-      "allLabel": "Full cast",
       "allCount": {
         "one": "All {count} cast member",
         "few": "All {count} cast members",
@@ -900,6 +895,9 @@
     "facts": {
       "title": "Details",
       "status": "Status",
+      "directing": "Director",
+      "writing": "Writers",
+      "creators": "Created by",
       "premiere": "Premiere",
       "lastEpisode": "Last episode",
       "budget": "Budget",
@@ -1034,7 +1032,6 @@
   },
   "reviews": {
     "title": "Reviews",
-    "all": "All",
     "allCount": {
       "one": "All {count} review",
       "few": "All {count} reviews",
@@ -1172,13 +1169,11 @@
       },
       "none": "No ratings yet — be the first"
     },
-    "allLabel": "All reviews",
     "loadMoreFailed": "Couldn’t load more reviews"
   },
   "credits": {
     "pageTitle": "{title}: full cast and crew",
     "metaDescription": "The full cast and crew of “{title}”: who plays whom, directing, writing, music and the rest of the team.",
-    "heading": "Cast and crew",
     "backToTitle": "Back to “{title}”",
     "tabsLabel": "Credits",
     "tabs": {
@@ -1188,11 +1183,11 @@
     "search": {
       "cast": {
         "label": "Search the cast",
-        "placeholder": "Find an actor or a role…"
+        "placeholder": "Name or role…"
       },
       "crew": {
         "label": "Search the crew",
-        "placeholder": "Find a person or a job…"
+        "placeholder": "Name or job…"
       },
       "found": {
         "one": "Found {count} person",
@@ -1210,15 +1205,13 @@
       "guest": "Guest roles",
       "keyPeople": "Key crew",
       "producers": "Producing",
-      "otherCrew": "All other crew"
+      "otherCrew": "All crew"
     },
     "captions": {
       "mostEpisodes": "In most episodes",
       "billing": "Top billed",
       "recurring": "5 episodes or more"
     },
-    "fold": "{title} · {count}: {preview}",
-    "foldMore": "{names} and others",
     "episodes": {
       "one": "{count} episode",
       "few": "{count} episodes",
@@ -2189,12 +2182,14 @@
     "digital": "streaming"
   },
   "knownPeople": {
-    "count": {
-      "one": "{count} familiar face",
-      "few": "{count} familiar faces",
-      "many": "{count} familiar faces"
-    },
     "inLibrary": "In titles from your library: {titles}",
     "quotedTitle": "“{title}”"
+  },
+  "castRole": {
+    "more": {
+      "one": "and {count} more role",
+      "few": "and {count} more roles",
+      "many": "and {count} more roles"
+    }
   }
 }

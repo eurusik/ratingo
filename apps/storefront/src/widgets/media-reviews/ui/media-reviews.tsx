@@ -5,7 +5,7 @@ import { pluralize } from '@ratingo/web-core/lib';
 import { mediaReviewsRoute } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { formatCompactCount } from '@/shared/lib';
-import { SectionAllLink, SectionFooterLink } from '@/shared/ui';
+import { SectionFooterLink } from '@/shared/ui';
 import type { ReviewPage } from '@/shared/api';
 import type { CommunityScore, ReviewedMedia } from '../model/reviewed-media';
 import { TOP_REVIEWS_SHOWN } from '../model/review-queries';
@@ -39,18 +39,7 @@ export function MediaReviews({ media, community, initialPage }: MediaReviewsProp
       total={total}
       status={top.status}
       onRetry={() => void top.refetch()}
-      heading={
-        <ReviewsHeading
-          total={total}
-          trailing={
-            hasMore ? (
-              <SectionAllLink href={allHref} label={dict.reviews.allLabel}>
-                {dict.reviews.all}
-              </SectionAllLink>
-            ) : null
-          }
-        />
-      }
+      heading={<ReviewsHeading total={total} />}
       footer={
         hasMore ? (
           <SectionFooterLink href={allHref}>

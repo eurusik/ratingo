@@ -9,6 +9,7 @@ import { PersonView } from './person-view';
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+  usePathname: () => '/people/1-person',
 }));
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('@/features/save-to-library', () => ({ SaveButton: () => null }));
@@ -241,9 +242,9 @@ describe('progress slot', () => {
     await waitFor(() =>
       expect(document.querySelector('[data-person-block="progress"]')).toBeNull(),
     );
-    expect(document.querySelector('[data-person-block="hero"] > div')?.className).not.toContain(
-      'progress_progress',
-    );
+    expect(
+      document.querySelector('[data-person-block="hero"] > div:last-child')?.className,
+    ).not.toContain('progress_progress');
   });
 });
 
@@ -254,7 +255,9 @@ describe('PersonSkeleton parity with PersonView', () => {
   it('draws the same blocks, hero grid and filmography head as a guest page with one role', () => {
     const { container: skeleton } = render(<PersonSkeleton label="Завантаження…" />);
     const skeletonBlocks = blocksOf(skeleton);
-    const skeletonGrid = skeleton.querySelector('[data-person-block="hero"] > div')?.className;
+    const skeletonGrid = skeleton.querySelector(
+      '[data-person-block="hero"] > div:last-child',
+    )?.className;
     const skeletonChips = skeleton.querySelector('[class*="grid-area:chips"]');
     skeleton.remove();
     renderView(
@@ -267,7 +270,7 @@ describe('PersonSkeleton parity with PersonView', () => {
     expect(skeletonBlocks).toEqual(blocksOf(document.body));
     expect(skeletonBlocks).toEqual(['hero', 'known-for', 'filmography']);
     expect(skeletonGrid).toBe(
-      document.querySelector('[data-person-block="hero"] > div')?.className,
+      document.querySelector('[data-person-block="hero"] > div:last-child')?.className,
     );
     expect(skeletonChips).toBeNull();
     expect(document.querySelector('[class*="grid-area:chips"]')).toBeNull();
@@ -290,7 +293,7 @@ describe('PersonSkeleton parity with PersonView', () => {
 const AREA_ORDER = ['title', 'actions', 'progress', 'bio'];
 
 function heroAreasOf(root: ParentNode): string[] {
-  const grid = root.querySelector('[data-person-block="hero"] > div');
+  const grid = root.querySelector('[data-person-block="hero"] > div:last-child');
   return [...(grid?.children ?? [])]
     .map((cell) => /\[grid-area:(\w+)\]/.exec(cell.className)?.[1] ?? '')
     .filter((area) => AREA_ORDER.includes(area));
@@ -302,7 +305,7 @@ describe('desktop hero order', () => {
 
   it('puts the follow button before a clamped bio, in the DOM and in the desktop grid', () => {
     renderView(personFixture({ biography: 'Довга біографія. '.repeat(40) }));
-    const grid = document.querySelector('[data-person-block="hero"] > div');
+    const grid = document.querySelector('[data-person-block="hero"] > div:last-child');
 
     expect(heroAreasOf(document)).toEqual(['title', 'actions', 'bio']);
     expect(grid?.className).toContain(
@@ -313,11 +316,27 @@ describe('desktop hero order', () => {
 
   it('keeps the same order in the skeleton', () => {
     const { container } = render(<PersonSkeleton label="Завантаження…" />);
-    const skeletonGrid = container.querySelector('[data-person-block="hero"] > div');
+    const skeletonGrid = container.querySelector('[data-person-block="hero"] > div:last-child');
 
     expect(heroAreasOf(container)).toEqual(['title', 'actions', 'bio']);
     expect(skeletonGrid?.className).toContain(
       "md:[grid-template-areas:'photo_title'_'photo_actions'_'photo_bio']",
     );
+  });
+});
+
+describe('desktop back link', () => {
+  it('opens the page with a back link and keeps room for it in the skeleton', () => {
+    signIn(false);
+    renderView();
+    const { container } = render(<PersonSkeleton label="Завантаження" />);
+
+    const hero = document.querySelector('[data-person-block="hero"]') as HTMLElement;
+    const back = within(hero).getByRole('link', { name: 'Назад' });
+    expect(back).toHaveAttribute('href', '/');
+    expect(back.closest('[data-person-block="hero"]')?.firstElementChild).toContainElement(back);
+    expect(
+      container.querySelector('[data-person-block="hero"]')?.firstElementChild?.className,
+    ).toBe(back.closest('[data-person-block="hero"]')?.firstElementChild?.className);
   });
 });

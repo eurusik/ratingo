@@ -5,9 +5,11 @@ import { Ellipsis, Share } from 'lucide-react';
 import { HOME_ROUTE, personRoute } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { useShareLink } from '@/shared/lib';
-import { GlassTopBar, MORE_ICON } from '@/shared/ui';
+import { GlassTopBar, MORE_ICON, SubPageBackLink } from '@/shared/ui';
 
 const SHARE_KEY = 'share';
+
+const PERSON_BACK_FALLBACK = HOME_ROUTE;
 
 interface PersonTopBarProps {
   tmdbId: number;
@@ -50,9 +52,21 @@ export function PersonTopBar(person: PersonTopBarProps) {
   return (
     <GlassTopBar
       title={person.name}
-      backHref={HOME_ROUTE}
+      backHref={PERSON_BACK_FALLBACK}
       backLabel={dict.details.back}
       trailing={(buttonClassName) => <ShareMenu {...person} className={buttonClassName} />}
+    />
+  );
+}
+
+export function PersonBackLink() {
+  const { dict } = useTranslation();
+
+  return (
+    <SubPageBackLink
+      title={dict.details.back}
+      backHref={PERSON_BACK_FALLBACK}
+      backLabel={dict.details.back}
     />
   );
 }

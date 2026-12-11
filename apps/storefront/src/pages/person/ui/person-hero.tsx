@@ -4,12 +4,14 @@ import type { ReactNode } from 'react';
 import { User } from 'lucide-react';
 import type { PersonPage } from '@/shared/api';
 import { DESKTOP_MEDIA_QUERY } from '@/shared/config';
-import { DETAILS_HERO_ART, DETAILS_HERO_TITLE, ReturningImage } from '@/shared/ui';
+import { PERSON_ART_TARGET } from '@/shared/lib';
+import { ArrivingArt, DETAILS_HERO_ART, DETAILS_HERO_TITLE, ReturningImage } from '@/shared/ui';
 import type { PersonBio as Bio, PersonIdentity } from '../model/person-identity';
 import { PersonBio } from './person-bio';
 import { PersonIdentityLine } from './person-identity-line';
 import {
   PERSON_HERO_ACTIONS_AREA,
+  PERSON_HERO_BACK,
   PERSON_HERO_BIO_AREA,
   PERSON_HERO_PHOTO_AREA,
   PERSON_HERO_TITLE_AREA,
@@ -21,7 +23,7 @@ import {
 
 function PersonPhoto({ profile }: { profile: PersonPage['profile'] }) {
   return (
-    <span className={DETAILS_HERO_ART}>
+    <span {...PERSON_ART_TARGET} className={DETAILS_HERO_ART}>
       {profile ? (
         <ReturningImage
           src={profile.large}
@@ -38,6 +40,7 @@ function PersonPhoto({ profile }: { profile: PersonPage['profile'] }) {
           <User aria-hidden className="size-8" />
         </span>
       )}
+      <ArrivingArt fadesAfterArrival />
     </span>
   );
 }
@@ -46,13 +49,15 @@ interface PersonHeroProps {
   person: Pick<PersonPage, 'name' | 'profile'>;
   identity: PersonIdentity;
   bio?: Bio;
+  back?: ReactNode;
   actions?: ReactNode;
   progress?: ReactNode;
 }
 
-export function PersonHero({ person, identity, bio, actions, progress }: PersonHeroProps) {
+export function PersonHero({ person, identity, bio, back, actions, progress }: PersonHeroProps) {
   return (
     <header data-person-block="hero" className={PERSON_HERO_FRAME}>
+      {back ? <div className={PERSON_HERO_BACK}>{back}</div> : null}
       <div className={progress ? PERSON_HERO_GRID_WITH_PROGRESS : PERSON_HERO_GRID}>
         <div className={PERSON_HERO_PHOTO_AREA}>
           <PersonPhoto profile={person.profile} />

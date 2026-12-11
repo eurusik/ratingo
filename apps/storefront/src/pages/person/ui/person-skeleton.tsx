@@ -1,7 +1,15 @@
 import { Skeleton } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 import { PosterTileSkeleton, posterGridClass } from '@/entities/media';
-import { DETAILS_HERO_BLEED, GlassTopBarSkeleton, Rail, RailItem } from '@/shared/ui';
+import { PERSON_ART_TARGET } from '@/shared/lib';
+import {
+  ArrivingArt,
+  DETAILS_HERO_BLEED,
+  GlassTopBarSkeleton,
+  Rail,
+  RailItem,
+  SubPageBackLinkSkeleton,
+} from '@/shared/ui';
 import { FILMOGRAPHY_PAGE_SIZE } from '../model/filmography-paging';
 import {
   FILMOGRAPHY_BODY,
@@ -15,6 +23,7 @@ import {
   PERSON_FOLLOW_BLOCK,
   PERSON_GLOW_FRAME,
   PERSON_HERO_ACTIONS_AREA,
+  PERSON_HERO_BACK,
   PERSON_HERO_BIO_AREA,
   PERSON_HERO_FRAME,
   PERSON_HERO_GRID,
@@ -84,9 +93,17 @@ function SectionHeaderSkeleton({ hasPager = false }: { hasPager?: boolean }) {
 function HeroSkeleton() {
   return (
     <div data-person-block="hero" className={PERSON_HERO_FRAME}>
+      <div className={PERSON_HERO_BACK}>
+        <SubPageBackLinkSkeleton />
+      </div>
       <div className={PERSON_HERO_GRID}>
         <div className={PERSON_HERO_PHOTO_AREA}>
-          <Skeleton className="aspect-2/3 w-full rounded-[14px] md:rounded-[20px]" />
+          <span
+            {...PERSON_ART_TARGET}
+            className="relative block aspect-2/3 w-full overflow-hidden rounded-[14px] md:rounded-[20px]"
+          >
+            <ArrivingArt fallback={<Skeleton className="size-full rounded-none" />} />
+          </span>
         </div>
         <div className={PERSON_HERO_TITLE_AREA}>
           <TextLine

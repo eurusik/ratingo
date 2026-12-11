@@ -7,7 +7,6 @@ import {
 import type { TrackingState } from '@/entities/episode';
 import { HOME_ROUTE } from '@/shared/config';
 import { getDictionary, type Locale } from '@/shared/i18n';
-import { hasCredits } from '../model/credits';
 import { watchingNowLabel } from '../model/details-format';
 import type { MediaDetailsView as View } from '../model/details-view';
 import { DETAILS_REVEAL } from '../model/details-reveal';
@@ -76,12 +75,12 @@ export function MediaDetailsView({ view, locale, trackingState }: MediaDetailsVi
         <div className="flex min-w-0 flex-col gap-7 md:gap-11">
           {view.overview ? <AboutSection type={view.type} overview={view.overview} /> : null}
           {view.trailers.length > 0 ? <TrailersSection trailers={view.trailers} /> : null}
-          {hasCredits(view.credits) ? (
+          {view.credits.cast.length > 0 ? (
             <CastSection
               mediaItemId={view.mediaItemId}
               type={view.type}
               slug={view.slug}
-              credits={view.credits}
+              cast={view.credits.cast}
               castCount={view.castCount}
               locale={locale}
             />

@@ -10,7 +10,7 @@ const KNOWN_PEOPLE_STALE_MS = 5 * 60 * 1000;
 
 export const ENTRANCE_WINDOW_MS = 1000;
 
-export type KnownPeopleMap = ReadonlyMap<number, KnownPerson>;
+type KnownPeopleMap = ReadonlyMap<number, KnownPerson>;
 
 export interface KnownPeopleView {
   people: KnownPeopleMap;

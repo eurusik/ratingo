@@ -33,6 +33,7 @@ export function CreditShowMore<T>({ reveal }: { reveal: RevealedRows<T> }) {
       label={dict.credits.showMore}
       loadingLabel={dict.common.loading}
       rearmKey={reveal.shownCount}
+      hasBackToTop={false}
       onMore={reveal.showMore}
     />
   );
@@ -42,8 +43,9 @@ export function PagedCreditList({
   items,
   layout,
   resetKey,
-}: CreditListProps & { resetKey: string }) {
-  const reveal = useRevealedRows(items, resetKey);
+  memorySlot,
+}: CreditListProps & { resetKey: string; memorySlot: string }) {
+  const reveal = useRevealedRows(items, resetKey, memorySlot);
 
   return (
     <>

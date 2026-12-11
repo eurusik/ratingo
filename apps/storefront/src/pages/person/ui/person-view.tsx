@@ -14,7 +14,7 @@ import { MissingTitleDialog } from './missing-title-dialog';
 import { PersonFollow } from './person-follow';
 import { PersonGlow } from './person-glow';
 import { PersonHero } from './person-hero';
-import { PersonTopBar } from './person-top-bar';
+import { PersonBackLink, PersonTopBar } from './person-top-bar';
 import { ProgressCard, ProgressCardSkeleton } from './progress-card';
 import { StubFilmography } from './stub-filmography';
 
@@ -61,6 +61,7 @@ export function PersonView({ initialPerson, today, loadedAt }: PersonViewProps) 
         person={person}
         identity={personIdentity(person, today)}
         bio={personBio(person)}
+        back={<PersonBackLink />}
         actions={
           deceased && !isFollowing ? null : <PersonFollow person={person} following={following} />
         }

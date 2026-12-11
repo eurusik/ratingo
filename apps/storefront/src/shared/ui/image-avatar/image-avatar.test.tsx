@@ -22,12 +22,17 @@ function restoreImage(): void {
 describe('ImageAvatar', () => {
   afterEach(restoreImage);
 
-  it('renders the photo on the first render, without waiting for it to load', () => {
+  it('renders the photo on the first render over the initial until it loads', () => {
     const { container } = render(<ImageAvatar name="Зендея" src={PHOTO} pixels={88} />);
 
     expect(container.querySelector('img')).toHaveAttribute('src', PHOTO);
     expect(container.querySelector('img')).toHaveAttribute('loading', 'lazy');
-    expect(container.querySelector('[data-slot="avatar-fallback"]')).toBeNull();
+    expect(screen.getByText('З')).toBeInTheDocument();
+
+    fireEvent.load(container.querySelector('img')!);
+
+    expect(screen.queryByText('З')).toBeNull();
+    expect(container.querySelector('img')).toHaveAttribute('src', PHOTO);
   });
 
   it('shows the initial when there is no photo', () => {

@@ -20,6 +20,8 @@ export const PERSON_HERO_GRID_WITH_PROGRESS = `${HERO_GRID_FRAME} ${HERO_AREAS_W
 export const PERSON_HERO_PROGRESS_AREA =
   'min-w-0 [grid-area:progress] md:max-w-80 lg:ms-2 lg:self-start';
 
+export const PERSON_HERO_BACK = 'mb-4 hidden md:block';
+
 export const PERSON_HERO_PHOTO_AREA = '[grid-area:photo]';
 
 export const PERSON_HERO_TITLE_AREA =

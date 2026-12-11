@@ -30,9 +30,7 @@ function UpcomingVerdict({ note, message }: { note: string; message?: string }) 
         <CalendarClock className="size-8" />
       </span>
       <div className="flex min-w-0 flex-col gap-1.5">
-        <p className="text-sm leading-snug font-semibold text-muted">
-          {note}
-        </p>
+        <p className="text-sm leading-snug font-semibold text-muted">{note}</p>
         {message ? (
           <p className="text-lg leading-tight font-bold md:text-[19px]">{message}</p>
         ) : null}
