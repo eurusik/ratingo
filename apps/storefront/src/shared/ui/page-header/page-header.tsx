@@ -33,7 +33,7 @@ export function PageHeader({
 }
 
 export const STICKY_TOOLBAR =
-  'sticky top-(--safe-top) z-20 -mx-4 border-b border-separator bg-background px-4 py-2 md:static md:mx-0 md:border-0 md:bg-transparent md:px-0 md:py-0';
+  'sticky top-[var(--sticky-toolbar-top,var(--safe-top))] z-20 -mx-4 border-b border-separator bg-background px-4 py-2 md:static md:mx-0 md:border-0 md:bg-transparent md:px-0 md:py-0';
 
 export function StatusBarBackdrop() {
   return (

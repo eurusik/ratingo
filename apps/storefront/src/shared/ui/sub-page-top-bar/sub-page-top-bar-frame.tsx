@@ -2,6 +2,9 @@ import type { ReactNode } from 'react';
 
 export const SUB_PAGE_TITLE = 'text-2xl font-extrabold tracking-tight md:text-3xl';
 
+export const BELOW_SUB_PAGE_TOP_BAR =
+  '[--sticky-toolbar-top:calc(var(--safe-top)+3.5rem+1px)] md:[--sticky-toolbar-top:var(--safe-top)]';
+
 export const SUB_PAGE_TOP_BAR_SLOT = 'flex size-11 shrink-0 items-center justify-center';
 
 export function SubPageTopBarFrame({ leading, title }: { leading: ReactNode; title: ReactNode }) {

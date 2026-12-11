@@ -3,6 +3,7 @@ import { cn } from '@ratingo/web-core/lib';
 import {
   ChipRowSkeleton,
   ListSearchSkeleton,
+  STICKY_TOOLBAR,
   SubPageBackLinkSkeleton,
   SubPageTopBarSkeleton,
 } from '@/shared/ui';
@@ -43,7 +44,7 @@ export function CreditsPageSkeleton({ label }: { label: string }) {
       <SubPageTopBarSkeleton />
       <SubPageBackLinkSkeleton look="title" />
       <div aria-hidden className="flex flex-col gap-3 px-4 pt-2 md:px-0 md:pt-0">
-        <div className="-mx-4 overflow-hidden px-4 md:mx-0 md:px-0">
+        <div className={cn(STICKY_TOOLBAR, 'overflow-hidden')}>
           <ChipRowSkeleton widths={TAB_WIDTHS} />
         </div>
         <ListSearchSkeleton />

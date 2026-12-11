@@ -5,7 +5,7 @@ import { pluralize } from '@ratingo/web-core/lib';
 import { KnownPeopleScope } from '@/features/known-people';
 import { interpolate } from '@/shared/i18n';
 import { toSearchQuery, type SearchQuery } from '@/shared/lib';
-import { EmptyState, ListSearch, SectionHeader } from '@/shared/ui';
+import { EmptyState, ListSearch, STICKY_TOOLBAR, SectionHeader } from '@/shared/ui';
 import type { CreditLabels } from '../model/credit-labels';
 import {
   toCreditGroups,
@@ -110,7 +110,7 @@ export function CreditsBoard({ mediaItemId, credits, tabs }: CreditsBoardProps) 
   if (groups.length === 0) {
     return (
       <>
-        {tabs}
+        <div className={STICKY_TOOLBAR}>{tabs}</div>
         <EmptyState {...labels.copy.empty} />
       </>
     );
@@ -119,7 +119,7 @@ export function CreditsBoard({ mediaItemId, credits, tabs }: CreditsBoardProps) 
   return (
     <KnownPeopleScope mediaItemId={mediaItemId}>
       <div className="flex flex-col gap-3">
-        {tabs}
+        <div className={STICKY_TOOLBAR}>{tabs}</div>
         <ListSearch
           label={search.label}
           placeholder={search.placeholder}

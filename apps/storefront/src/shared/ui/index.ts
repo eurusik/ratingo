@@ -83,7 +83,7 @@ export { SideNavItem } from './split-shell/side-nav-item';
 export { SignInPrompt } from './split-shell/sign-in-prompt';
 export { SplitShell } from './split-shell/split-shell';
 export { SubPageBackLink, SubPageTopBar } from './sub-page-top-bar/sub-page-top-bar';
-export { SUB_PAGE_TITLE } from './sub-page-top-bar/sub-page-top-bar-frame';
+export { BELOW_SUB_PAGE_TOP_BAR, SUB_PAGE_TITLE } from './sub-page-top-bar/sub-page-top-bar-frame';
 export {
   SubPageBackLinkSkeleton,
   SubPageTopBarSkeleton,
