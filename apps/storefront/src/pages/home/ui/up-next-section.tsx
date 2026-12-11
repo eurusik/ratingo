@@ -56,7 +56,7 @@ function UpNextHeader({ newCount, scroller }: UpNextHeaderProps) {
           <Link
             href={libraryListRoute('watching')}
             aria-label={copy.allLabel}
-            className="flex min-h-tap items-center text-sm font-semibold text-accent no-underline outline-none focus-visible:outline-2 focus-visible:outline-focus"
+            className="flex min-h-tap items-center text-sm font-semibold text-accent no-underline outline-none transition-colors hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-focus motion-reduce:transition-none"
           >
             {copy.all}
           </Link>

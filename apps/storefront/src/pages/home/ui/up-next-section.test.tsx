@@ -139,7 +139,7 @@ describe('UpNextSection', () => {
     expect(await screen.findByRole('heading', { name: 'Дивлюсь 1 нова' })).toBeInTheDocument();
     expect(within(cardOf('Розрив')).getByText('С2 · Е3')).toBeInTheDocument();
     expect(within(cardOf('Король Талси')).getByText('Ще 1 серія')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Усі серіали, які дивлюсь' })).toHaveTextContent('Усе');
+    expect(screen.getByRole('link', { name: 'Усе, що дивлюсь' })).toHaveTextContent('Усе');
     expect(localStorage.getItem('ratingo:up-next')).toBe('1');
   });
 
