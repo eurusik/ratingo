@@ -15,7 +15,7 @@ export interface EpisodeMark {
   code: string;
 }
 
-export interface MarkedToast {
+interface MarkedToast {
   message: string;
   description?: ReactNode;
 }
