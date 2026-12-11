@@ -6,7 +6,7 @@ import { cn } from '@ratingo/web-core/lib';
 import { FadingScrollRow } from '../edge-fade/fading-scroll-row';
 import { LinkChip, type LinkChipProps } from '../link-chip/link-chip';
 
-export type ChipNavItem = Omit<LinkChipProps, 'isCurrent' | 'children'> & {
+type ChipNavItem = Omit<LinkChipProps, 'isCurrent' | 'children'> & {
   key: string;
   label: ReactNode;
 };

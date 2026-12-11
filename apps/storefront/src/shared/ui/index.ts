@@ -57,7 +57,7 @@ export {
   type RowMenuItem,
 } from './media-row';
 export { LinkChip } from './link-chip/link-chip';
-export { ChipNav, ChipRowSkeleton, type ChipNavItem } from './chip-nav/chip-nav';
+export { ChipNav, ChipRowSkeleton } from './chip-nav/chip-nav';
 export { FAN_HOST } from './mini-poster-fan/fan-host';
 export {
   MiniPosterFan,
