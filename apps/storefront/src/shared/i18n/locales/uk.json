@@ -290,7 +290,6 @@
       "restored": "Повернуто в «Дивлюсь»: {title}",
       "started": "Перенесено в «Дивлюсь»: {title}",
       "movieWatched": "Переглянуто: {title} · у «Переглянуті»",
-      "episodeWatched": "Переглянуто: {title} {code}",
       "removed": "Прибрано: {title}",
       "rated": "Оцінено: {title}",
       "rate": "Оцінити",
@@ -1640,6 +1639,12 @@
       "on": "Нагадаємо про прем’єру: {title}",
       "off": "Нагадування вимкнено: {title}"
     }
+  },
+  "markEpisode": {
+    "watched": "Переглянуто: {title} {code}",
+    "undo": "Скасувати",
+    "failed": "Не вдалося оновити список. Спробуй ще раз.",
+    "retry": "Ще раз"
   },
   "person": {
     "groups": {
