@@ -37,8 +37,7 @@ const ACTIVE_JOB_STATES: ReadonlySet<string> = new Set([
   'waiting-children',
 ]);
 
-/** User-triggered imports jump ahead of batch sync jobs in the queue. */
-const IMPORT_JOB_PRIORITY = 1;
+const AHEAD_OF_BATCH_SYNCS = { lifo: true } as const;
 
 /**
  * BullMQ implementation of IImportJobPort.
@@ -71,7 +70,7 @@ export class BullMQImportJobAdapter implements IImportJobPort {
     }
 
     const data: SyncMediaJobData = { tmdbId, userRequested: true };
-    const job = await this.queue.add(jobName, data, { jobId, priority: IMPORT_JOB_PRIORITY });
+    const job = await this.queue.add(jobName, data, { jobId, ...AHEAD_OF_BATCH_SYNCS });
     return { jobId: job.id!, deduplicated: false };
   }
 
