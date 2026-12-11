@@ -2,14 +2,14 @@
 
 import { ExternalLink, Pause, Trash2, X } from 'lucide-react';
 import { pluralize } from '@ratingo/web-core/lib';
-import { episodeCode } from '@/entities/episode';
+import { episodeCode, formatShortAirDate } from '@/entities/episode';
 import { mediaIdentity } from '@/entities/media';
 import { useMarkEpisode } from '@/features/mark-episode';
 import { ReminderToggle } from '@/features/media-reminder';
-import { mediaRoute, SERVICE_TIME_ZONE } from '@/shared/config';
+import { mediaRoute } from '@/shared/config';
 import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
+import { daysFromToday } from '@/shared/lib';
 import { MediaRow, RowCheckButton, RowStatus, type RowMenu } from '@/shared/ui';
-import { daysFromToday } from '../model/episode-days';
 import type { LibraryActions } from '../model/library-actions';
 import { type LibraryTitle } from '../model/library-title';
 import {
@@ -30,14 +30,6 @@ function relativeDay(airDate: string | undefined, now: number, locale: string): 
     daysFromToday(airDate, now),
     'day',
   );
-}
-
-function shortDate(isoDate: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale, {
-    day: 'numeric',
-    month: 'short',
-    timeZone: SERVICE_TIME_ZONE,
-  }).format(new Date(isoDate));
 }
 
 function useWatchingMenu(title: LibraryTitle, actions: LibraryActions): RowMenu {
@@ -175,7 +167,7 @@ export function WaitingRowItem({ row, actions, now }: RowProps<WaitingRow>) {
   const { title, episode } = row;
   const airDate = episode?.airDate;
   const isUpcoming = airDate !== undefined && Date.parse(airDate) > now;
-  const date = isUpcoming ? shortDate(airDate, locale) : undefined;
+  const date = isUpcoming ? formatShortAirDate(locale, airDate) : undefined;
   const menu = useWatchingMenu(title, actions);
 
   return (

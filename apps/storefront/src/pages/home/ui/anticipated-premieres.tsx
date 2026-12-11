@@ -1,10 +1,11 @@
 'use client';
 
+import { CalendarDays } from 'lucide-react';
 import { CALENDAR_PREMIERES_ROUTE } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
 import { track } from '@/shared/lib';
 import type { PremiereRelease } from '../model/home-feed';
-import { CalendarTile } from './calendar-tile';
+import { RailEndTile } from './rail-end-tile';
 import { ReleaseRail } from './release-rail';
 
 export function AnticipatedPremieres({ premieres }: { premieres: PremiereRelease[] }) {
@@ -31,7 +32,8 @@ export function AnticipatedPremieres({ premieres }: { premieres: PremiereRelease
         note: { text: dict.home.premiereKind[premiere.kind], tone: 'accent' },
       }))}
       endItem={
-        <CalendarTile
+        <RailEndTile
+          icon={CalendarDays}
           href={CALENDAR_PREMIERES_ROUTE}
           label={dict.home.upcomingMore}
           onOpen={() => track('calendar_open', { origin: 'home_premieres' })}

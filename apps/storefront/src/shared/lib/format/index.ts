@@ -1,3 +1,4 @@
+export { daysFromToday } from './days-from-today';
 export { initialOf } from './initial';
 export { capitalizeFirst } from './text';
 export {

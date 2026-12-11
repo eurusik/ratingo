@@ -12,6 +12,7 @@ import {
   type TrackingHints,
   type TrackingState,
 } from './tracking-hint';
+import { forgetUpNext } from './up-next-hint';
 
 const MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 const COOKIE_PATH = '/';
@@ -63,5 +64,6 @@ export function useTrackingHintsSession(): void {
     previousUserId.current = userId;
     if (change === 'forget') forgetTrackingHints();
     if (change === 'reset') writeHints({ shows: [] });
+    if (change !== 'keep') forgetUpNext();
   }, [isLoading, userId]);
 }

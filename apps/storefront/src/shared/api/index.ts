@@ -87,6 +87,8 @@ export {
   type MediaSaveStatus,
   type SavedItem,
   type SaveList,
+  type UpNextItem,
+  type UpNextList,
   type UserMediaState,
   type WatchState,
 } from './library';

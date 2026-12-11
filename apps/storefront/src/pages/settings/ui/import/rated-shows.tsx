@@ -9,8 +9,8 @@ import { mediaIdentity } from '@/entities/media';
 import { interpolate, interpolateNodes, useTranslation } from '@/shared/i18n';
 import { CARD_LIST, MEDIA_ROW_POSTER, MediaRow, RowStatus } from '@/shared/ui';
 import type { MediaImportResult } from '@/shared/api';
+import { showEpisodesQuery } from '@/entities/episode';
 import {
-  showEpisodesQuery,
   useImportedShowWatching,
   type WatchMark,
 } from '@/pages/settings/model/import/imported-show-watching';

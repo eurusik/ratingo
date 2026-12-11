@@ -15,14 +15,17 @@ export interface EpisodeMark {
   code: string;
 }
 
-interface MarkedToast {
+export interface MarkedToast {
   message: string;
   description?: ReactNode;
 }
 
 export interface MarkEpisodeOptions {
-  markedToast?: (mark: EpisodeMark) => MarkedToast;
+  markedToast?: (mark: EpisodeMark) => MarkedToast | undefined;
   retryOnFailure?: boolean;
+  onUndo?: (mark: EpisodeMark) => void;
+  onRetry?: (mark: EpisodeMark) => void;
+  onMarkFailed?: (mark: EpisodeMark) => void;
 }
 
 interface WatchChange {
@@ -67,6 +70,9 @@ function useSettleWatchChange(): (mediaItemId: string) => Promise<void> {
 export function useMarkEpisode({
   markedToast,
   retryOnFailure = true,
+  onUndo,
+  onRetry,
+  onMarkFailed,
 }: MarkEpisodeOptions = {}): MarkEpisode {
   const { dict } = useTranslation();
   const queryClient = useQueryClient();
@@ -94,8 +100,12 @@ export function useMarkEpisode({
       closeFailureToast(mark.episodeId);
 
       const episode = { title: mark.show.title, code: mark.code };
-      const retry = { label: copy.retry, onRetry: () => markEpisode(mark) };
+      const retry = {
+        label: copy.retry,
+        onRetry: () => (onRetry ? onRetry(mark) : markEpisode(mark)),
+      };
       const markFailed = () => {
+        onMarkFailed?.(mark);
         closeUndoToast(mark.show.mediaItemId);
         showFailureToast(
           mark.episodeId,
@@ -123,6 +133,7 @@ export function useMarkEpisode({
         description,
         undoLabel: copy.undo,
         onUndo: () => {
+          onUndo?.(mark);
           void committed.then((isCommitted) => {
             if (!isCommitted) return;
             return saveWatchChange({ mark, watched: false, onFailed: unmarkFailed }).catch(
@@ -132,7 +143,16 @@ export function useMarkEpisode({
         },
       });
     },
-    [copy, markedToast, queryClient, retryOnFailure, saveWatchChange],
+    [
+      copy,
+      markedToast,
+      onMarkFailed,
+      onRetry,
+      onUndo,
+      queryClient,
+      retryOnFailure,
+      saveWatchChange,
+    ],
   );
 }
 

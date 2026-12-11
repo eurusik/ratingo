@@ -29,7 +29,13 @@ const ART_GAP: Record<RowArtGap, string> = {
 
 const KEYBOARD_ONLY = 'not-focus-visible:sr-only md:hidden';
 
-type RowStatusTone = 'new' | 'default';
+type RowStatusTone = 'new' | 'done' | 'default';
+
+const STATUS_TONE_CLASS: Record<RowStatusTone, string> = {
+  new: 'text-accent',
+  done: 'text-success',
+  default: 'text-foreground/80',
+};
 
 export function RowStatus({
   tone = 'default',
@@ -39,12 +45,7 @@ export function RowStatus({
   children: ReactNode;
 }) {
   return (
-    <span
-      className={cn(
-        'text-[13px] font-semibold md:text-sm',
-        tone === 'new' ? 'text-accent' : 'text-foreground/80',
-      )}
-    >
+    <span className={cn('text-[13px] font-semibold md:text-sm', STATUS_TONE_CLASS[tone])}>
       {children}
     </span>
   );

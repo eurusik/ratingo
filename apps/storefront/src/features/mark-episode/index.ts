@@ -1,1 +1,6 @@
-export { useMarkEpisode } from './model/mark-episode';
+export {
+  useIsMarkingEpisode,
+  useMarkEpisode,
+  type EpisodeMark,
+  type MarkedToast,
+} from './model/mark-episode';

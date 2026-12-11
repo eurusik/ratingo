@@ -24,6 +24,14 @@ export function formatAirDate(locale: Locale, airDate: string): string | undefin
   return Number.isNaN(date.getTime()) ? undefined : airDateFormat(locale).format(date);
 }
 
+export function formatShortAirDate(locale: string, airDate: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    timeZone: SERVICE_TIME_ZONE,
+  }).format(new Date(airDate));
+}
+
 export function countEpisodes(count: number, dict: Dictionary, locale: Locale): string {
   return interpolate(pluralize(count, dict.details.episodes, locale), { count });
 }
