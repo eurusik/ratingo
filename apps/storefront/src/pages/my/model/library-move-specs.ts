@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { LibraryList } from '@/entities/library';
+import { putOnShelf, shelvedMessage, takeOffShelf, type Shelf } from '@/features/shelve-show';
 import { libraryApi, type SaveList } from '@/shared/api';
 import { interpolate, type Dictionary } from '@/shared/i18n';
 import type { LibraryTitle } from './library-title';
@@ -14,8 +15,6 @@ export interface MoveSpec {
   commit: () => Promise<unknown>;
   revert: () => Promise<unknown>;
 }
-
-type ShelfList = 'paused' | 'dropped';
 
 async function saveTo(mediaItemId: string, lists: readonly SaveList[]): Promise<void> {
   for (const list of lists) await libraryApi.save(mediaItemId, list);
@@ -32,28 +31,18 @@ function backToPlan(row: PlanRow) {
   };
 }
 
-const shelve: Record<ShelfList, (title: LibraryTitle) => Promise<unknown>> = {
-  paused: (title) => libraryApi.pause(title.mediaItemId),
-  dropped: (title) => libraryApi.setState(title.mediaItemId, 'dropped', title.type),
-};
-
-const unshelve: Record<ShelfList, (title: LibraryTitle) => Promise<unknown>> = {
-  paused: (title) => libraryApi.resume(title.mediaItemId),
-  dropped: (title) => libraryApi.setState(title.mediaItemId, 'watching', title.type),
-};
-
 export function moveSpecs(dict: Dictionary) {
   const toast = dict.my.toast;
   const say = (template: string, title: LibraryTitle) =>
     interpolate(template, { title: title.title });
 
-  const toShelf = (title: LibraryTitle, shelf: ShelfList): MoveSpec => ({
+  const toShelf = (title: LibraryTitle, shelf: Shelf): MoveSpec => ({
     title,
     from: 'watching',
     to: shelf,
-    message: say(shelf === 'paused' ? toast.paused : toast.dropped, title),
-    commit: () => shelve[shelf](title),
-    revert: () => unshelve[shelf](title),
+    message: shelvedMessage(shelf, title, dict),
+    commit: () => putOnShelf[shelf](title),
+    revert: () => takeOffShelf[shelf](title),
   });
 
   return {
@@ -63,20 +52,20 @@ export function moveSpecs(dict: Dictionary) {
       title,
       from: 'paused',
       to: 'dropped',
-      message: say(toast.dropped, title),
-      commit: () => shelve.dropped(title),
+      message: shelvedMessage('dropped', title, dict),
+      commit: () => putOnShelf.dropped(title),
       revert: async () => {
-        await unshelve.dropped(title);
-        await shelve.paused(title);
+        await takeOffShelf.dropped(title);
+        await putOnShelf.paused(title);
       },
     }),
-    restore: (title: LibraryTitle, shelf: ShelfList): MoveSpec => ({
+    restore: (title: LibraryTitle, shelf: Shelf): MoveSpec => ({
       title,
       from: shelf,
       to: 'watching',
       message: say(toast.restored, title),
-      commit: () => unshelve[shelf](title),
-      revert: () => shelve[shelf](title),
+      commit: () => takeOffShelf[shelf](title),
+      revert: () => putOnShelf[shelf](title),
     }),
     start: (row: PlanRow): MoveSpec => ({
       title: row.title,

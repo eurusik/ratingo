@@ -285,8 +285,6 @@
       "removeFromPlan": "Remove from Want to watch"
     },
     "toast": {
-      "paused": "Paused: {title}",
-      "dropped": "Dropped: {title}",
       "restored": "Back in Watching: {title}",
       "started": "Moved to Watching: {title}",
       "movieWatched": "Watched: {title} · in Watched",
@@ -1639,6 +1637,12 @@
     "markFailed": "Couldn't mark: {title} {code}",
     "unmarkFailed": "Couldn't undo: {title} {code}",
     "retry": "Retry"
+  },
+  "shelveShow": {
+    "paused": "Paused: {title}",
+    "dropped": "Dropped: {title}",
+    "undo": "Undo",
+    "failed": "Couldn't update the list. Please try again."
   },
   "person": {
     "groups": {
