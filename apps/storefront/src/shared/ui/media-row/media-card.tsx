@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import Link from 'next/link';
 import { cn } from '@ratingo/web-core/lib';
+import { SHARED_ART_SOURCE } from '@/shared/lib';
+import { ForwardLink } from '../forward-link/forward-link';
 import { attachLongPress } from '../gestures/long-press';
 import { MediaRowPoster } from './media-row-poster';
 import { RowMenuDropdown } from './row-menu';
@@ -89,7 +90,7 @@ export function MediaCard({
         )}
       >
         {overlay}
-        <Link
+        <ForwardLink
           href={href}
           onClick={onOpen}
           className={cn(
@@ -97,14 +98,19 @@ export function MediaCard({
             MEDIA_CARD_GAP,
           )}
         >
-          <MediaRowPoster imageUrl={imageUrl} isEager={isEager} className={MEDIA_CARD_POSTER} />
+          <MediaRowPoster
+            imageUrl={imageUrl}
+            isEager={isEager}
+            className={MEDIA_CARD_POSTER}
+            artMarker={SHARED_ART_SOURCE}
+          />
           <span className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="line-clamp-2 text-[15px] leading-tight font-bold break-words">
               {title}
             </span>
             {details}
           </span>
-        </Link>
+        </ForwardLink>
         {action}
         <span className="absolute end-1 top-1 opacity-0 transition-opacity group-hover:opacity-100 group-has-focus-visible:opacity-100 motion-reduce:transition-none pointer-coarse:pointer-events-none">
           <RowMenuDropdown label={menu.label} items={menuItems} triggerClassName="size-9" />

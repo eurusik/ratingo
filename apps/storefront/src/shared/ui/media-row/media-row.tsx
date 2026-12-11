@@ -1,11 +1,12 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import Link from 'next/link';
 import { Button, Meter } from '@heroui/react';
 import { Ellipsis } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
 import { useTranslation } from '@/shared/i18n';
+import { SHARED_ART_SOURCE } from '@/shared/lib';
+import { ForwardLink } from '../forward-link/forward-link';
 import { SwipeAction, SwipeableRow } from '../gestures';
 import { FAN_HOST } from '../mini-poster-fan/fan-host';
 import { MediaRowPoster } from './media-row-poster';
@@ -120,7 +121,13 @@ function RowBody({
 }: RowContent & { moreButton?: ReactNode }) {
   const content = (
     <>
-      {art ?? <MediaRowPoster imageUrl={imageUrl} isEager={isEager} />}
+      {art ?? (
+        <MediaRowPoster
+          imageUrl={imageUrl}
+          isEager={isEager}
+          artMarker={href ? SHARED_ART_SOURCE : undefined}
+        />
+      )}
       <span className="flex min-w-0 flex-1 flex-col gap-[5px] md:gap-1.5">
         <span className="line-clamp-3 text-base leading-tight font-bold md:line-clamp-2 md:text-[17px]">
           {title}
@@ -149,7 +156,7 @@ function RowBody({
   return (
     <div className={cn(ROW_FRAME, href && DESKTOP_ROW_HOVER)}>
       {href ? (
-        <Link
+        <ForwardLink
           href={href}
           rel={rel}
           prefetch={prefetch}
@@ -161,7 +168,7 @@ function RowBody({
           )}
         >
           {content}
-        </Link>
+        </ForwardLink>
       ) : (
         <div className={cn(ROW_TEXT, ART_GAP[artGap])}>{content}</div>
       )}

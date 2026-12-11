@@ -9,6 +9,8 @@ import type { LibraryActions } from '../model/library-actions';
 import type { FreshRow } from '../model/watching-sections';
 import { FreshEpisodeRow } from './watching-rows';
 
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+
 jest.mock('@/shared/api', () => ({
   ...jest.requireActual('@/shared/api'),
   episodeProgressApi: { markWatched: jest.fn(), markUnwatched: jest.fn() },

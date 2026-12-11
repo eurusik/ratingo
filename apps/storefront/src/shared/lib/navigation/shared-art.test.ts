@@ -1,4 +1,4 @@
-import { nameArtOfLink, pendingArtImageFor } from './shared-art';
+import { nameArtLinkingTo, nameArtOfLink, pendingArtImageFor } from './shared-art';
 
 function renderCardLink(href: string, imageUrl: string): HTMLAnchorElement {
   document.body.innerHTML = `
@@ -47,5 +47,39 @@ describe('person art', () => {
     expect(art).toHaveAttribute('data-shared-art', 'person');
     expect(art).toHaveAttribute('data-shared-art-active');
     expect(pendingArtImageFor('/people/1-judy')).toBe('https://img.test/judy.jpg');
+  });
+});
+
+describe('nameArtLinkingTo', () => {
+  beforeEach(() => {
+    jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      width: 40,
+      height: 60,
+      top: 100,
+      bottom: 160,
+      left: 10,
+      right: 50,
+    } as DOMRect);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    document.body.innerHTML = '';
+  });
+
+  it('finds the poster of a link that opened the page with a query', () => {
+    document.body.innerHTML = `
+      <a href="/shows/a?season=2"><span data-shared-art><img alt="" /></span>A</a>
+    `;
+
+    expect(nameArtLinkingTo('/shows/a')).toHaveAttribute('data-shared-art-active');
+  });
+
+  it('leaves a page whose path only starts the same way', () => {
+    document.body.innerHTML = `
+      <a href="/shows/ab"><span data-shared-art><img alt="" /></span>AB</a>
+    `;
+
+    expect(nameArtLinkingTo('/shows/a')).toBeNull();
   });
 });

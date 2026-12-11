@@ -5,6 +5,8 @@ import { MediaRow, RowEvent, RowStatus } from './media-row';
 import { RowCheckButton } from './row-buttons';
 import type { RowMenu } from './row-menu-item';
 
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+
 const uk = getDictionary('uk');
 
 function renderRow(menu?: RowMenu) {
@@ -48,6 +50,14 @@ describe('MediaRow', () => {
     expect(link).toHaveTextContent('Ще 8 серій');
   });
 
+  it('hands its poster to the title page it opens', () => {
+    renderRow();
+
+    expect(screen.getByRole('link').querySelector('.poster-outline')).toHaveAttribute(
+      'data-shared-art',
+    );
+  });
+
   it('renders a plain row without a link when there is no page to open', () => {
     render(
       <I18nProvider locale="uk" dictionary={uk}>
@@ -56,6 +66,7 @@ describe('MediaRow', () => {
     );
 
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(document.querySelector('[data-shared-art]')).toBeNull();
     expect(screen.getByText('Серіал · 2022')).toBeInTheDocument();
   });
 

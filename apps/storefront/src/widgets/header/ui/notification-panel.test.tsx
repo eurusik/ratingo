@@ -5,6 +5,8 @@ import { notificationsApi, type NotificationItem } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { NotificationPanel } from './notification-panel';
 
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+
 jest.mock('@ratingo/web-core/auth', () => ({
   useAuth: () => ({ isAuthenticated: true, isLoading: false, user: { id: 'user-1' } }),
 }));

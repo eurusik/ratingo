@@ -4,6 +4,8 @@ import { Pause } from 'lucide-react';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { MediaCard } from './media-card';
 
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+
 function Wrapper({ children }: { children: ReactNode }) {
   return (
     <I18nProvider locale="uk" dictionary={getDictionary('uk')}>

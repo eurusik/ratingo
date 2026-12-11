@@ -15,6 +15,7 @@ import {
   NAVIGATION_DEBUG_ENABLED,
   SERVICE_WORKER_ENABLED,
   isMediaDetailsPath,
+  isPersonPath,
 } from '@/shared/config';
 import {
   AnalyticsIdentity,
@@ -72,7 +73,8 @@ export function AppProviders({ locale, children }: AppProvidersProps) {
         <AriaI18nProvider locale={locale}>
           <RouterProvider
             navigate={(href) => {
-              if (isMediaDetailsPath(href)) void navigateForward(() => router.push(href));
+              if (isMediaDetailsPath(href) || isPersonPath(href))
+                void navigateForward(() => router.push(href));
               else router.push(href);
             }}
           >
