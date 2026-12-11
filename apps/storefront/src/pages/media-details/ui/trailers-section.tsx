@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
-import Image from 'next/image';
 import { ScrollShadow } from '@heroui/react';
 import { Play } from 'lucide-react';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { preloadWhenIdle } from '@/shared/lib';
+import { ReturningImage } from '@/shared/ui';
 import { trailerThumbnailUrl, type Trailer } from '../model/trailers';
 import { DetailsSection } from './details-section';
 
@@ -25,7 +25,7 @@ function TrailerThumb({ trailer, onPlay }: { trailer: Trailer; onPlay: () => voi
       className="flex w-70 flex-col gap-2 rounded-2xl text-start text-foreground transition-opacity hover:opacity-85 active:opacity-70 md:w-full"
     >
       <span className="relative block aspect-video w-full overflow-hidden rounded-[14px] bg-surface-secondary md:rounded-2xl">
-        <Image
+        <ReturningImage
           src={trailerThumbnailUrl(trailer.key)}
           alt=""
           fill
