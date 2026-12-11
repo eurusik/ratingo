@@ -43,8 +43,9 @@ export function PagedCreditList({
   items,
   layout,
   resetKey,
-}: CreditListProps & { resetKey: string }) {
-  const reveal = useRevealedRows(items, resetKey);
+  memorySlot,
+}: CreditListProps & { resetKey: string; memorySlot: string }) {
+  const reveal = useRevealedRows(items, resetKey, memorySlot);
 
   return (
     <>

@@ -1,8 +1,8 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { cn } from '@ratingo/web-core/lib';
-import { useRevealedRows } from '@/shared/lib';
+import { useRememberedState, useRevealedRows } from '@/shared/lib';
 import { FOLD_FRAME, Fold } from '@/shared/ui';
 import type { CreditSection, FoldGroup } from '../model/credit-groups';
 import type { CreditRow } from '../model/credit-rows';
@@ -30,7 +30,7 @@ function DepartmentSections({ group }: { group: FoldGroup }) {
       ),
     [group.sections],
   );
-  const reveal = useRevealedRows(rows, group.id);
+  const reveal = useRevealedRows(rows, group.id, `credits-fold-rows-${group.id}`);
 
   return (
     <>
@@ -62,6 +62,7 @@ function FoldContent({ group }: { group: FoldGroup }) {
         items={onlySection.rows.map((row) => ({ row }))}
         layout="plain"
         resetKey={group.id}
+        memorySlot={`credits-fold-rows-${group.id}`}
       />
     );
   }
@@ -69,7 +70,7 @@ function FoldContent({ group }: { group: FoldGroup }) {
 }
 
 export function CreditFold({ group, className }: { group: FoldGroup; className?: string }) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useRememberedState(`credits-fold-${group.id}`, false);
 
   return (
     <section className={cn(FOLD_FRAME, className)}>

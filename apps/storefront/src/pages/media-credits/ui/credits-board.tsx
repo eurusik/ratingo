@@ -1,10 +1,10 @@
 'use client';
 
-import { Activity, useDeferredValue, useMemo, useState, type ReactNode } from 'react';
+import { Activity, useDeferredValue, useMemo, type ReactNode } from 'react';
 import { pluralize } from '@ratingo/web-core/lib';
 import { KnownPeopleScope } from '@/features/known-people';
 import { interpolate } from '@/shared/i18n';
-import { toSearchQuery, type SearchQuery } from '@/shared/lib';
+import { toSearchQuery, useRememberedState, type SearchQuery } from '@/shared/lib';
 import { EmptyState, ListSearch, STICKY_TOOLBAR, SectionHeader } from '@/shared/ui';
 import type { CreditLabels } from '../model/credit-labels';
 import {
@@ -28,7 +28,12 @@ function GroupList({ group, isPaged }: { group: ListGroup; isPaged: boolean }) {
         <SectionHeader id={headingId} title={group.title} caption={group.caption} />
       </div>
       {isPaged ? (
-        <PagedCreditList items={items} layout="card" resetKey={group.id} />
+        <PagedCreditList
+          items={items}
+          layout="card"
+          resetKey={group.id}
+          memorySlot={`credits-rows-${group.id}`}
+        />
       ) : (
         <CreditList items={items} layout="card" />
       )}
@@ -83,7 +88,12 @@ function SearchResults({ matches, query, rawQuery, labels }: SearchResultsProps)
           <p aria-hidden className="text-[13px] text-muted">
             {foundLabel(matches.length, labels)}
           </p>
-          <PagedCreditList items={matches} layout="card" resetKey={query.folded} />
+          <PagedCreditList
+            items={matches}
+            layout="card"
+            resetKey={query.folded}
+            memorySlot="credits-search-rows"
+          />
         </>
       ) : (
         <EmptyState title={emptyTitle(rawQuery, labels)} text={labels.copy.search.emptyText} />
@@ -100,7 +110,7 @@ interface CreditsBoardProps {
 
 export function CreditsBoard({ mediaItemId, credits, tabs }: CreditsBoardProps) {
   const labels = useCreditLabels();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useRememberedState('credits-query', '');
   const deferredQuery = useDeferredValue(query);
   const searchQuery = useMemo(() => toSearchQuery(deferredQuery), [deferredQuery]);
   const groups = useMemo(() => toCreditGroups(credits, labels), [credits, labels]);

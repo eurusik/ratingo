@@ -28,3 +28,4 @@ export {
   restoreRememberedRailScroll,
   restoreRememberedScroll,
 } from './scroll-memory';
+export { finishReturning, markReturningHere, useRememberedState } from './view-memory';

@@ -1,4 +1,3 @@
-import { ScrollShadow } from '@heroui/react';
 import { cn, pluralize } from '@ratingo/web-core/lib';
 import { KnownPeopleScope, KnownPersonFan, KnownPersonNote } from '@/features/known-people';
 import { CharacterRoleLine, PersonAvatar } from '@/entities/person';
@@ -9,6 +8,7 @@ import { PERSON_ART_SOURCE, formatCompactCount } from '@/shared/lib';
 import { FAN_HOST, ForwardLink, SectionFooterLink } from '@/shared/ui';
 import type { CastMember } from '../model/credits';
 import { CAST_CARD_DESKTOP_VISIBILITY, CAST_ROW, castFooterVisibility } from './cast-row-layout';
+import { CastRowScroller } from './cast-row-scroller';
 import { DetailsSection } from './details-section';
 
 const CAST_CARD = 'flex flex-col items-center gap-1.5 text-center md:gap-2';
@@ -53,15 +53,7 @@ function CastCard({ member, order }: { member: CastMember; order: number }) {
 
 function CastRow({ cast, label }: { cast: CastMember[]; label: string }) {
   return (
-    <ScrollShadow
-      orientation="horizontal"
-      visibility="none"
-      hideScrollBar
-      tabIndex={cast.every((member) => member.href) ? undefined : 0}
-      role="region"
-      aria-label={label}
-      className="-mx-4 snap-x scroll-px-4 overscroll-x-contain rounded-xl md:mx-0 md:overflow-visible"
-    >
+    <CastRowScroller label={label} isFocusable={!cast.every((member) => member.href)}>
       <ul className={CAST_ROW}>
         {cast.map((member, order) => (
           <li
@@ -72,7 +64,7 @@ function CastRow({ cast, label }: { cast: CastMember[]; label: string }) {
           </li>
         ))}
       </ul>
-    </ScrollShadow>
+    </CastRowScroller>
   );
 }
 
