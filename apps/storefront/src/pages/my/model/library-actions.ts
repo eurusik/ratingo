@@ -118,7 +118,6 @@ export function useLibraryActions(): LibraryActions {
       start: (...args) => run('start', specs.start(...args)),
       markMovieWatched: (...args) => run('markMovieWatched', specs.markMovieWatched(...args)),
       removeFromPlan: (...args) => run('removeFromPlan', specs.removeFromPlan(...args)),
-      markEpisodeWatched: (...args) => run('markEpisodeWatched', specs.markEpisodeWatched(...args)),
       rate: (...args) => run('rate', specs.rate(...args)),
     } satisfies LibraryActions;
   }, [dict, refresh, removeFromLibrary, run]);

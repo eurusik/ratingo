@@ -7,12 +7,21 @@ function startsOnOwnControl(target: HTMLElement, event: PointerEvent): boolean {
   return control !== null && control !== target && target.contains(control);
 }
 
-export function attachLongPress(target: HTMLElement, onLongPress: () => void): () => void {
+interface LongPressOptions {
+  onPressChange?: (isPressing: boolean) => void;
+}
+
+export function attachLongPress(
+  target: HTMLElement,
+  onLongPress: () => void,
+  { onPressChange }: LongPressOptions = {},
+): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let start = { x: 0, y: 0 };
   let hasFired = false;
 
   const cancel = () => {
+    if (timer !== undefined) onPressChange?.(false);
     clearTimeout(timer);
     timer = undefined;
   };
@@ -23,9 +32,11 @@ export function attachLongPress(target: HTMLElement, onLongPress: () => void): (
     if (event.pointerType === 'mouse' || !event.isPrimary) return;
     if (startsOnOwnControl(target, event)) return;
     start = { x: event.clientX, y: event.clientY };
+    onPressChange?.(true);
     timer = setTimeout(() => {
       timer = undefined;
       hasFired = true;
+      onPressChange?.(false);
       onLongPress();
     }, LONG_PRESS_MS);
   };

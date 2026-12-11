@@ -53,6 +53,10 @@ export {
   RowEvent,
   RowStatus,
   RowTextButton,
+  MEDIA_CARD_FRAME,
+  MEDIA_CARD_GAP,
+  MEDIA_CARD_POSTER,
+  MediaCard,
   type RowMenu,
   type RowMenuItem,
 } from './media-row';
@@ -95,3 +99,4 @@ export { TrackingCard } from './tracking-card/tracking-card';
 export { TRACKING_CARD } from './tracking-card/tracking-card-layout';
 export { TitleSwitch } from './title-switch/title-switch';
 export { ArrivingArt } from './arriving-art/arriving-art';
+export { RollingDigits, RollingLine, type RollDirection } from './rolling-text';

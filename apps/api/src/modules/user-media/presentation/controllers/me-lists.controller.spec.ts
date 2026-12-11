@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { MeListsController } from './me-lists.controller';
 import { MeListsService } from '@/modules/user-media/application/me-lists.service';
+import { UpNextService } from '@/modules/user-media/application/up-next.service';
 import { USER_MEDIA_LIST_SORT } from '@/modules/user-media/domain/repositories/user-media-state.repository.interface';
 import { MediaType } from '@/common/enums/media-type.enum';
 import { CardMeta } from '@/modules/shared/cards/domain/card.types';
@@ -14,6 +15,7 @@ const mockCard: CardMeta = {
 describe('MeListsController', () => {
   let controller: MeListsController;
   let meListsService: jest.Mocked<MeListsService>;
+  let upNextService: { getUpNext: jest.Mock };
 
   const mockUser = { id: 'user-1' };
   const mockMediaSummary = {
@@ -59,6 +61,10 @@ describe('MeListsController', () => {
         {
           provide: MeListsService,
           useValue: mockMeListsService,
+        },
+        {
+          provide: UpNextService,
+          useValue: (upNextService = { getUpNext: jest.fn() }),
         },
       ],
     }).compile();
@@ -521,6 +527,26 @@ describe('MeListsController', () => {
 
       expect(meListsService.getFavoriteUpdates).toHaveBeenCalledWith('user-1');
       expect(result).toEqual({ data: [] });
+    });
+  });
+
+  describe('upNext', () => {
+    it('passes the limit through and wraps the items with the total', async () => {
+      const item = {
+        mediaSummary: mockMediaSummary,
+        episode: { id: 'episode-1', season: 1, episode: 3, airDate: new Date('2026-12-10') },
+        isNew: true,
+        remainingAired: 1,
+        nextAirDate: null,
+        isSeasonFinale: false,
+        lastWatchedAt: null,
+      };
+      upNextService.getUpNext.mockResolvedValue({ items: [item], total: 4 });
+
+      const result = await controller.upNext(mockUser, { limit: 1 });
+
+      expect(upNextService.getUpNext).toHaveBeenCalledWith('user-1', 1);
+      expect(result).toEqual({ data: [item], total: 4 });
     });
   });
 

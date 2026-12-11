@@ -14,6 +14,33 @@
   --animate-rise-in: oauth-rise 300ms cubic-bezier(0.22, 1, 0.36, 1);
   --animate-oauth-nudge: oauth-nudge 400ms 100ms ease-in-out;
   --animate-poster-slide-in: poster-slide-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  --animate-fade-in: fade-in 240ms ease both;
+  --animate-fade-out: fade-out 240ms ease both;
+  --animate-skeleton-out: fade-out 200ms ease forwards;
+  --animate-check-ring-draw: check-ring-draw 360ms cubic-bezier(0.65, 0, 0.35, 1) both;
+  --animate-check-ring-undraw: check-ring-undraw 260ms cubic-bezier(0.65, 0, 0.35, 1) both;
+  --animate-check-fill: check-fill 240ms 300ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  --animate-check-tick: check-tick 220ms 380ms cubic-bezier(0.65, 0, 0.35, 1) both;
+  --animate-check-pop: check-pop 420ms 620ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  --animate-check-star: check-star 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  --animate-rate-button-in: rate-button-in 240ms ease both;
+  --animate-card-wash: card-wash 900ms 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-card-shake: card-shake 400ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  --animate-rail-card-enter: rail-card-enter 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-rail-card-out: rail-card-out 520ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  --animate-rail-card-in: rail-card-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-rail-card-fade-out: fade-out 520ms ease forwards;
+  --animate-rail-card-fade-in: fade-in 520ms ease both;
+  --animate-digit-out-up: digit-out-up 240ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  --animate-digit-out-down: digit-out-down 240ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  --animate-digit-in-up: digit-in-up 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-digit-in-down: digit-in-down 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-digit-grow: digit-grow 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-digit-vanish: digit-vanish 220ms 200ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  --animate-line-out-up: line-out-up 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-line-out-down: line-out-down 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-line-in-up: line-in-up 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-line-in-down: line-in-down 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-glow-drift:
     glow-drift 26s ease-in-out infinite alternate, glow-breathe 13s ease-in-out infinite;
 
@@ -72,6 +99,228 @@
     }
     75% {
       transform: translateX(4px);
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes check-ring-draw {
+    from {
+      stroke-dashoffset: 126;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes check-ring-undraw {
+    from {
+      stroke-dashoffset: 0;
+    }
+    to {
+      stroke-dashoffset: 126;
+    }
+  }
+
+  @keyframes check-fill {
+    from {
+      transform: scale(0.4);
+      opacity: 0;
+    }
+  }
+
+  @keyframes check-tick {
+    from {
+      stroke-dashoffset: 24;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes check-pop {
+    40% {
+      transform: scale(1.14);
+    }
+  }
+
+  @keyframes check-star {
+    from {
+      transform: rotate(90deg) scale(0.2);
+      opacity: 0;
+    }
+  }
+
+  @keyframes rate-button-in {
+    from {
+      background-color: var(--success);
+    }
+  }
+
+  @keyframes card-wash {
+    0% {
+      transform: scale(0);
+      opacity: 1;
+    }
+    60% {
+      opacity: 0.9;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 0;
+    }
+  }
+
+  @keyframes card-shake {
+    15% {
+      transform: translateX(-9px);
+    }
+    30% {
+      transform: translateX(8px);
+    }
+    45% {
+      transform: translateX(-6px);
+    }
+    60% {
+      transform: translateX(5px);
+    }
+    75% {
+      transform: translateX(-2px);
+    }
+  }
+
+  @keyframes rail-card-enter {
+    from {
+      transform: translateY(10px);
+      opacity: 0;
+    }
+  }
+
+  @keyframes rail-card-out {
+    0% {
+      width: var(--rail-card-width);
+      margin-inline-end: 0;
+      opacity: 1;
+      transform: scale(1);
+    }
+    45% {
+      width: var(--rail-card-width);
+      margin-inline-end: 0;
+      opacity: 0;
+      transform: scale(0.92);
+    }
+    100% {
+      width: 0;
+      margin-inline-end: calc(var(--rail-gap) * -1);
+      opacity: 0;
+      transform: scale(0.92);
+    }
+  }
+
+  @keyframes rail-card-in {
+    0% {
+      width: 0;
+      margin-inline-end: calc(var(--rail-gap) * -1);
+      opacity: 0;
+      transform: scale(0.92);
+    }
+    55% {
+      width: var(--rail-card-width);
+      margin-inline-end: 0;
+      opacity: 0;
+      transform: scale(0.92);
+    }
+    100% {
+      width: var(--rail-card-width);
+      margin-inline-end: 0;
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes digit-out-up {
+    to {
+      transform: translateY(-75%) scale(0.85);
+      filter: blur(3px);
+      opacity: 0;
+    }
+  }
+
+  @keyframes digit-out-down {
+    to {
+      transform: translateY(75%) scale(0.85);
+      filter: blur(3px);
+      opacity: 0;
+    }
+  }
+
+  @keyframes digit-in-up {
+    from {
+      transform: translateY(75%) scale(0.85);
+      filter: blur(3px);
+      opacity: 0;
+    }
+  }
+
+  @keyframes digit-in-down {
+    from {
+      transform: translateY(-75%) scale(0.85);
+      filter: blur(3px);
+      opacity: 0;
+    }
+  }
+
+  @keyframes digit-grow {
+    from {
+      width: 0;
+    }
+  }
+
+  @keyframes digit-vanish {
+    to {
+      width: 0;
+    }
+  }
+
+  @keyframes line-out-up {
+    to {
+      transform: translateY(-100%);
+      filter: blur(2px);
+      opacity: 0;
+    }
+  }
+
+  @keyframes line-out-down {
+    to {
+      transform: translateY(100%);
+      filter: blur(2px);
+      opacity: 0;
+    }
+  }
+
+  @keyframes line-in-up {
+    from {
+      transform: translateY(100%);
+      filter: blur(2px);
+      opacity: 0;
+    }
+  }
+
+  @keyframes line-in-down {
+    from {
+      transform: translateY(-100%);
+      filter: blur(2px);
+      opacity: 0;
     }
   }
 

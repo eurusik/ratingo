@@ -68,6 +68,47 @@
       "title": "The catalog is still filling up",
       "text": "Ratingo has just started and is collecting movies and shows. It usually takes a few minutes.",
       "refresh": "Refresh"
+    },
+    "upNext": {
+      "title": "Watching",
+      "newCount": {
+        "one": "{count} new",
+        "few": "{count} new",
+        "many": "{count} new"
+      },
+      "moreShows": {
+        "one": "{count} more show",
+        "few": "{count} more shows",
+        "many": "{count} more shows"
+      },
+      "moreShowsLabel": {
+        "one": "{count} more show in Watching",
+        "few": "{count} more shows in Watching",
+        "many": "{count} more shows in Watching"
+      },
+      "airedToday": "Out today",
+      "remaining": {
+        "one": "{count} more episode",
+        "few": "{count} more episodes",
+        "many": "{count} more episodes"
+      },
+      "caughtUp": "Caught up",
+      "seasonDone": "Season {season} done",
+      "mark": "Mark as watched: {title} {code}",
+      "marked": "Marked: {title} {code}",
+      "rate": "Rate {title}",
+      "rated": "Rated: {title}",
+      "rateFailed": "Couldn't save the rating. Please try again.",
+      "more": "More actions: {title}",
+      "markSeveral": "Mark several episodes",
+      "pause": "Pause",
+      "open": "Open show",
+      "drop": "Drop",
+      "caughtUpToast": "Caught up on {title}. Next episode {date}",
+      "caughtUpToastNoDate": "Caught up on {title}",
+      "seasonDoneToast": "Season {season} done: {title}",
+      "undo": "Undo",
+      "sheetFailed": "Couldn't open the episodes. Please try again."
     }
   },
   "oauth": {
@@ -285,12 +326,9 @@
       "removeFromPlan": "Remove from Want to watch"
     },
     "toast": {
-      "paused": "Paused: {title}",
-      "dropped": "Dropped: {title}",
       "restored": "Back in Watching: {title}",
       "started": "Moved to Watching: {title}",
       "movieWatched": "Watched: {title} · in Watched",
-      "episodeWatched": "Watched: {title} {code}",
       "removed": "Removed: {title}",
       "rated": "Rated: {title}",
       "rate": "Rate",
@@ -1633,6 +1671,19 @@
       "on": "We’ll remind you about the premiere: {title}",
       "off": "Reminder turned off: {title}"
     }
+  },
+  "markEpisode": {
+    "watched": "Watched: {title} {code}",
+    "undo": "Undo",
+    "markFailed": "Couldn't mark: {title} {code}",
+    "unmarkFailed": "Couldn't undo: {title} {code}",
+    "retry": "Retry"
+  },
+  "shelveShow": {
+    "paused": "Paused: {title}",
+    "dropped": "Dropped: {title}",
+    "undo": "Undo",
+    "failed": "Couldn't update the list. Please try again."
   },
   "person": {
     "groups": {

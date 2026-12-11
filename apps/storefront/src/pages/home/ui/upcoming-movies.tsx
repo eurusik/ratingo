@@ -1,10 +1,11 @@
 'use client';
 
+import { CalendarDays } from 'lucide-react';
 import { calendarRouteFor } from '@/shared/config';
 import { track } from '@/shared/lib';
 import { useTranslation } from '@/shared/i18n';
 import type { UpcomingRelease } from '../model/home-feed';
-import { CalendarTile } from './calendar-tile';
+import { RailEndTile } from './rail-end-tile';
 import { ReleaseRail } from './release-rail';
 
 export function UpcomingMovies({ releases }: { releases: UpcomingRelease[] }) {
@@ -31,7 +32,8 @@ export function UpcomingMovies({ releases }: { releases: UpcomingRelease[] }) {
         note: { text: dict.release[release.kind], tone: 'muted' },
       }))}
       endItem={
-        <CalendarTile
+        <RailEndTile
+          icon={CalendarDays}
           href={calendarRouteFor('movie')}
           label={dict.home.upcomingMore}
           onOpen={() => track('calendar_open', { origin: 'home_upcoming' })}

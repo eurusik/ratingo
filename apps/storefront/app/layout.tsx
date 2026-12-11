@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import Script from 'next/script';
 import { AppProviders, getRequestLocale } from '@/app/entrypoint';
+import { upNextHintScript } from '@/entities/episode';
 import { configureStorefrontApi } from '@/shared/api';
 import {
   CLARITY_PROJECT_ID,
@@ -56,6 +57,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             {googleTagBootstrap(GA_MEASUREMENT_ID)}
           </Script>
         ) : null}
+        <Script id="up-next-hint" strategy="beforeInteractive">
+          {upNextHintScript}
+        </Script>
         {CLARITY_PROJECT_ID ? (
           <Script id="microsoft-clarity" strategy="beforeInteractive">
             {clarityQueueStub()}

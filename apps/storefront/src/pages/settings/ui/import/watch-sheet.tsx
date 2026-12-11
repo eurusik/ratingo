@@ -8,16 +8,14 @@ import {
   hasAired,
   unwatchedAired,
   unwatchedThrough,
+  useShowEpisodes,
   type Episode,
   type Season,
+  type ShowEpisodes,
 } from '@/entities/episode';
 import { useTranslation } from '@/shared/i18n';
 import { useEpisodesTracker, type EpisodesTracker } from '@/widgets/episodes-sheet';
-import {
-  useShowEpisodes,
-  type ShowEpisodes,
-  type WatchMark,
-} from '@/pages/settings/model/import/imported-show-watching';
+import type { WatchMark } from '@/pages/settings/model/import/imported-show-watching';
 import type { RatedShow } from '@/pages/settings/model/import/rated-shows';
 
 const loadEpisodesSheet = () =>
