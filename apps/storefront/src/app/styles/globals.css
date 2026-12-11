@@ -667,3 +667,19 @@
   z-index: 1;
   animation: none;
 }
+
+@keyframes tab-fade-through-in {
+  from {
+    opacity: 0;
+  }
+}
+
+:root[data-tab-arrival] [data-page-transition] {
+  animation: 210ms cubic-bezier(0.2, 0, 0, 1) both tab-fade-through-in;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-tab-arrival] [data-page-transition] {
+    animation: none;
+  }
+}

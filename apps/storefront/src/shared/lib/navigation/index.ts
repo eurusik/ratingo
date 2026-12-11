@@ -1,5 +1,6 @@
 export { BrowserBackScrollRestorer } from './browser-back-scroll';
 export { navigateForward } from './forward-navigation';
+export { navigateToTab, rememberTabPlace, tabPlace } from './tab-navigation';
 export { isPlainClick } from './plain-click';
 export { replaceDocumentLocation } from './document-location';
 export {

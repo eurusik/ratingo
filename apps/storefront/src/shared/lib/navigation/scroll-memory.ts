@@ -54,6 +54,10 @@ function markScrollRestoring(): void {
   requestAnimationFrame(countDown);
 }
 
+export function takeRememberedScroll(locationKey: string): number | undefined {
+  return takeRemembered(scrollByLocation, locationKey);
+}
+
 export function restoreRememberedScroll(): void {
   const rememberedY = takeRemembered(scrollByLocation, currentLocationKey());
   if (rememberedY === undefined) return;
