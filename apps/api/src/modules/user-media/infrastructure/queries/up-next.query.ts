@@ -67,20 +67,17 @@ export class UpNextQuery implements IUpNextReaderPort {
           max(watched_at) AS last_watched_at,
           max(ARRAY[season_number, episode_number]) FILTER (WHERE watched_at IS NOT NULL)
             AS last_watched_position,
-          count(*) FILTER (
-            WHERE season_number > ${SPECIALS_SEASON_NUMBER}
-              AND air_date <= ${nowUtc}
-              AND watched_at IS NULL
-          )::int AS remaining_aired,
           min(air_date) FILTER (
             WHERE season_number > ${SPECIALS_SEASON_NUMBER} AND air_date > ${nowUtc}
           ) AS next_air_date
         FROM show_episodes
         GROUP BY show_id
       ),
-      next_episodes AS (
+      next_episodes AS MATERIALIZED (
         SELECT DISTINCT ON (se.show_id) se.show_id, se.id, se.season_id, se.season_number,
-          se.episode_number, se.air_date
+          se.episode_number, se.air_date,
+          count(*) FILTER (WHERE se.air_date <= ${nowUtc}) OVER (PARTITION BY se.show_id)::int
+            AS remaining_aired
         FROM show_episodes se
         JOIN show_progress sp ON sp.show_id = se.show_id
         WHERE se.season_number > ${SPECIALS_SEASON_NUMBER}
@@ -94,7 +91,7 @@ export class UpNextQuery implements IUpNextReaderPort {
       SELECT c.media_item_id, c.title, c.slug, c.poster_path,
         ne.id AS episode_id, ne.season_number, ne.episode_number,
         (extract(epoch FROM ne.air_date) * 1000)::bigint AS air_date_ms,
-        sp.remaining_aired,
+        ne.remaining_aired,
         (extract(epoch FROM sp.next_air_date) * 1000)::bigint AS next_air_date_ms,
         (
           ne.episode_number >= COALESCE(NULLIF(season.episode_count, 0), ne.episode_number)

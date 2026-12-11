@@ -4456,7 +4456,7 @@ export interface components {
             episode: components["schemas"]["UpNextEpisodeDto"];
             /** @description Aired in the last 7 days and after the last watch */
             isNew: boolean;
-            /** @description Aired unwatched episodes; 1 means marking this one catches the user up */
+            /** @description Aired unwatched episodes from this one onward, skipped earlier ones excluded; 1 means this is the latest aired episode */
             remainingAired: number;
             /**
              * Format: date-time

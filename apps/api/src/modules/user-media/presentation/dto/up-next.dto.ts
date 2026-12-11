@@ -47,7 +47,8 @@ export class UpNextItemDto {
   @ApiProperty({
     type: 'integer',
     minimum: 1,
-    description: 'Aired unwatched episodes; 1 means marking this one catches the user up',
+    description:
+      'Aired unwatched episodes from this one onward, skipped earlier ones excluded; 1 means this is the latest aired episode',
   })
   remainingAired!: number;
 
