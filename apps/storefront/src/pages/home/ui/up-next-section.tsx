@@ -84,6 +84,7 @@ function UpNextRail({ served }: { served: readonly UpNextItem[] }) {
       aria-labelledby={SECTION_ID}
       className="flex flex-col gap-2"
       onPointerEnter={preloadUpNextSheet}
+      onFocus={preloadUpNextSheet}
     >
       <UpNextHeader newCount={countNew(cards)} scroller={scroller} />
       <Rail label={dict.home.upNext.title} itemSize="agenda" scrollerRef={scroller}>
@@ -97,13 +98,15 @@ function UpNextRail({ served }: { served: readonly UpNextItem[] }) {
               now={now}
               isEager={index < EAGER_POSTERS}
               menu={upNextMenu(item, dict, {
-                markSeveral: () =>
+                markSeveral: () => {
+                  preloadUpNextSheet();
                   setSheetShow({
                     mediaItemId: show.id,
                     slug: show.slug,
                     title: show.title,
                     season: item.episode.season,
-                  }),
+                  });
+                },
                 shelve: (shelf) => shelve(item, index, shelf),
               })}
               onCheck={() => check(item, index)}
