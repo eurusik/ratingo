@@ -37,17 +37,7 @@ export function UpNextCheck({ look, isPopping, label, isDisabled, onCheck }: UpN
       )}
     >
       <svg aria-hidden viewBox="0 0 44 44" className="size-11 overflow-visible">
-        <circle
-          cx="22"
-          cy="22"
-          r="20"
-          fill="none"
-          strokeWidth="2"
-          className={cn(
-            'transition-[stroke] duration-240',
-            isMarked ? 'stroke-success' : 'stroke-muted',
-          )}
-        />
+        <circle cx="22" cy="22" r="20" fill="none" strokeWidth="2" className="stroke-muted" />
         {look === 'idle' ? null : (
           <circle
             cx="22"
@@ -83,7 +73,7 @@ export function UpNextCheck({ look, isPopping, label, isDisabled, onCheck }: UpN
               strokeLinecap="round"
               strokeLinejoin="round"
               strokeDasharray="24"
-              className="stroke-success-foreground motion-safe:animate-check-tick motion-reduce:animate-fade-in"
+              className="stroke-foreground motion-safe:animate-check-tick motion-reduce:animate-fade-in"
             />
           </>
         ) : (
