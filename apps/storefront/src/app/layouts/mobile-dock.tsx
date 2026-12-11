@@ -49,17 +49,37 @@ function canWarmTabs(): boolean {
   return !connection?.saveData && !SLOW_CONNECTION.test(connection?.effectiveType ?? '');
 }
 
+const FIRST_INTERACTION_EVENTS = ['pointerdown', 'keydown', 'scroll'] as const;
+
+function afterIdle(run: () => void): () => void {
+  if (typeof requestIdleCallback !== 'function') {
+    const timer = setTimeout(run, WARM_TABS_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }
+  const handle = requestIdleCallback(run, { timeout: WARM_TABS_TIMEOUT_MS });
+  return () => cancelIdleCallback(handle);
+}
+
 function useTabsWarm(): boolean {
   const [isWarm, setIsWarm] = useState(false);
   useEffect(() => {
     if (!canWarmTabs()) return;
-    const warm = () => setIsWarm(true);
-    if (typeof requestIdleCallback !== 'function') {
-      const timer = setTimeout(warm, WARM_TABS_TIMEOUT_MS);
-      return () => clearTimeout(timer);
-    }
-    const handle = requestIdleCallback(warm, { timeout: WARM_TABS_TIMEOUT_MS });
-    return () => cancelIdleCallback(handle);
+    let cancelIdle: (() => void) | undefined;
+    const onFirstInteraction = () => {
+      stopListening();
+      cancelIdle = afterIdle(() => setIsWarm(true));
+    };
+    const stopListening = () =>
+      FIRST_INTERACTION_EVENTS.forEach((type) =>
+        window.removeEventListener(type, onFirstInteraction),
+      );
+    FIRST_INTERACTION_EVENTS.forEach((type) =>
+      window.addEventListener(type, onFirstInteraction, { once: true, passive: true }),
+    );
+    return () => {
+      stopListening();
+      cancelIdle?.();
+    };
   }, []);
   return isWarm;
 }
