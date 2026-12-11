@@ -8,8 +8,8 @@ import { PendingPoster } from './pending-poster';
 import { RouteShowActionsSkeleton } from './route-show-actions-skeleton';
 
 const FACTS_HEIGHT: Record<MediaType, string> = {
-  movie: 'h-72',
-  show: 'h-52',
+  movie: 'h-84',
+  show: 'h-50',
 };
 
 interface DetailsSkeletonProps {
