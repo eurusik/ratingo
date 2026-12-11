@@ -35,6 +35,8 @@ const EPISODES_PER_SEASON_ORDER = 100_000;
 const WASH =
   'pointer-events-none absolute end-[30px] top-1/2 size-[560px] translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--success)_30%,transparent)_0,color-mix(in_srgb,var(--success)_12%,transparent)_38%,transparent_70%)] motion-safe:animate-card-wash motion-reduce:hidden';
 
+const STATUS_SLOT = 'block h-[1lh] text-[13px] md:text-sm';
+
 const SLOT_MOTION: Record<SlotMotion, string> = {
   leaving:
     'overflow-hidden motion-safe:animate-rail-card-out motion-reduce:animate-rail-card-fade-out',
@@ -164,13 +166,15 @@ export function UpNextCard({
               direction={direction}
               className="text-[13px] text-muted tabular-nums"
             />
-            <RollingLine
-              id={`${item.episode.id}:${status.text}`}
-              direction={direction}
-              delayMs={state?.phase === 'locked' ? DONE_STATUS_DELAY_MS : 0}
-            >
-              <RowStatus tone={status.tone}>{status.text}</RowStatus>
-            </RollingLine>
+            <span className={STATUS_SLOT}>
+              <RollingLine
+                id={`${item.episode.id}:${status.text}`}
+                direction={direction}
+                delayMs={state?.phase === 'locked' ? DONE_STATUS_DELAY_MS : 0}
+              >
+                <RowStatus tone={status.tone}>{status.text}</RowStatus>
+              </RollingLine>
+            </span>
           </>
         }
       />
