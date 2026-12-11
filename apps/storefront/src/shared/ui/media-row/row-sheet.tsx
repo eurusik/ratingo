@@ -1,9 +1,9 @@
 'use client';
 
-import Link from 'next/link';
 import { Button } from '@heroui/react';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
+import { ForwardLink } from '../forward-link/forward-link';
 import { Sheet, SheetAction } from '../sheet';
 import { MediaRowPoster, SHEET_POSTER } from './media-row-poster';
 import type { RowMenuItem } from './row-menu-item';
@@ -22,11 +22,11 @@ function SheetRow({ item, onClose }: { item: RowMenuItem; onClose: () => void })
 
   if (item.href) {
     return (
-      <Link href={item.href} onClick={onClose} className={ROW_CLASS}>
+      <ForwardLink href={item.href} onClick={onClose} className={ROW_CLASS}>
         {icon}
         <span className="flex-1">{item.label}</span>
         <ChevronRight aria-hidden className="size-[18px] text-muted" />
-      </Link>
+      </ForwardLink>
     );
   }
   return (

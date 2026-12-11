@@ -8,7 +8,7 @@ import { SaveButton } from '@/features/save-to-library';
 import type { FollowedUpcomingTitle } from '@/shared/api';
 import { BROWSE_ROUTE } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
-import { useRevealedRows } from '@/shared/lib';
+import { PERSON_ART_SOURCE, useRevealedRows } from '@/shared/lib';
 import {
   MediaRow,
   PHONE_CARD_LIST,
@@ -71,12 +71,14 @@ function PersonRowItem({ row }: { row: PersonRow }) {
       title={row.name}
       identity={row.identity}
       art={
-        <PersonAvatar
-          name={row.name}
-          photoUrl={row.photoUrl}
-          pixels={64}
-          className="size-15 shrink-0 text-xl font-bold md:size-16 md:text-[22px]"
-        />
+        <span {...PERSON_ART_SOURCE} className="block shrink-0 rounded-full">
+          <PersonAvatar
+            name={row.name}
+            photoUrl={row.photoUrl}
+            pixels={64}
+            className="size-15 shrink-0 text-xl font-bold md:size-16 md:text-[22px]"
+          />
+        </span>
       }
       status={
         row.next ? (

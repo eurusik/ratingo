@@ -39,7 +39,8 @@ export function releaseSharedArt(art: HTMLElement | null): void {
 
 export function nameArtOfLink(link: Element): HTMLElement | null {
   const art = activate(artInside(link));
-  const path = link.getAttribute('href');
+  const href = link.getAttribute('href');
+  const path = href ? new URL(href, window.location.origin).pathname : null;
   const imageUrl = art?.querySelector('img')?.currentSrc;
   pendingArt = path && imageUrl ? { path, imageUrl } : null;
   reportNavigationStep('shared-art-forward', {
@@ -55,7 +56,8 @@ export function pendingArtImageFor(path: string): string | null {
 }
 
 export function nameArtLinkingTo(pathname: string): HTMLElement | null {
-  const links = document.querySelectorAll(`a[href="${CSS.escape(pathname)}"]`);
+  const path = CSS.escape(pathname);
+  const links = document.querySelectorAll(`a[href="${path}"], a[href^="${path}?"]`);
   const art = [...links].map(artInside).find((candidate) => candidate && isOnScreen(candidate));
   reportNavigationStep('shared-art-back', { pathname, links: links.length, hasArt: Boolean(art) });
   return activate(art ?? null);

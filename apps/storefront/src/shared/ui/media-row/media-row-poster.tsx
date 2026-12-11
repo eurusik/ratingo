@@ -36,15 +36,18 @@ interface MediaRowPosterProps {
   imageUrl?: string;
   isEager?: boolean;
   className?: string;
+  artMarker?: Record<string, string>;
 }
 
 export function MediaRowPoster({
   imageUrl,
   isEager = false,
   className = MEDIA_ROW_POSTER,
+  artMarker,
 }: MediaRowPosterProps) {
   return (
     <span
+      {...artMarker}
       aria-hidden
       className={cn('poster-outline shrink-0 overflow-hidden bg-default', className)}
     >
