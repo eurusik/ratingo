@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { ScrollShadow } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 import { railMemoryMarker, restoreRememberedRailScroll } from '@/shared/lib';
@@ -62,6 +62,16 @@ export function Rail({
   );
 }
 
-export function RailItem({ children, className }: { children: ReactNode; className?: string }) {
-  return <li className={cn('shrink-0 snap-start', className)}>{children}</li>;
+interface RailItemProps {
+  children: ReactNode;
+  className?: string;
+  style?: CSSProperties;
+}
+
+export function RailItem({ children, className, style }: RailItemProps) {
+  return (
+    <li className={cn('shrink-0 snap-start', className)} style={style}>
+      {children}
+    </li>
+  );
 }

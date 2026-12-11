@@ -17,6 +17,8 @@ import { upNextMenu } from './up-next-menu';
 import { UpNextSkeleton } from './up-next-skeleton';
 
 const EAGER_POSTERS = 2;
+const ENTER_STAGGER_MS = 60;
+const ENTER_MS = 300;
 const SECTION_ID = 'up-next';
 
 export const UP_NEXT_SLOT = 'hidden [.up-next-expected_&]:flex';
@@ -27,6 +29,18 @@ function useRememberedHint(served: readonly UpNextItem[] | undefined) {
   useEffect(() => {
     if (hasShows !== undefined) rememberUpNext(hasShows);
   }, [hasShows]);
+}
+
+function useFirstAppearance(cardCount: number): boolean {
+  const [isEntering, setIsEntering] = useState(true);
+  const [enterMs] = useState(() => ENTER_MS + cardCount * ENTER_STAGGER_MS);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setIsEntering(false), enterMs);
+    return () => clearTimeout(timer);
+  }, [enterMs]);
+
+  return isEntering;
 }
 
 interface UpNextHeaderProps {
@@ -72,7 +86,8 @@ function UpNextRail({ served }: { served: readonly UpNextItem[] }) {
   const now = useClientNow();
   const scroller = useRef<HTMLDivElement>(null);
   const [sheetShow, setSheetShow] = useState<SheetShow>();
-  const { cards, check, shelve, rate, release, finishCollapse } = useUpNextCards(served);
+  const { cards, check, shelve, rate, release, settle } = useUpNextCards(served);
+  const isEntering = useFirstAppearance(cards.length);
 
   const sheet = sheetShow ? (
     <UpNextEpisodesSheet show={sheetShow} onClose={() => setSheetShow(undefined)} />
@@ -86,7 +101,9 @@ function UpNextRail({ served }: { served: readonly UpNextItem[] }) {
       onPointerEnter={preloadUpNextSheet}
       onFocus={preloadUpNextSheet}
     >
-      <UpNextHeader newCount={countNew(cards)} scroller={scroller} />
+      <div className="motion-safe:animate-fade-in">
+        <UpNextHeader newCount={countNew(cards)} scroller={scroller} />
+      </div>
       <Rail label={dict.home.upNext.title} itemSize="agenda" scrollerRef={scroller}>
         {cards.map((card, index) => {
           const { item } = card;
@@ -112,7 +129,8 @@ function UpNextRail({ served }: { served: readonly UpNextItem[] }) {
               onCheck={() => check(item, index)}
               onRate={(rating) => rate(item, index, rating)}
               onRelease={release}
-              onCollapsed={finishCollapse}
+              onSettle={settle}
+              enterDelayMs={isEntering ? index * ENTER_STAGGER_MS : undefined}
               onOpen={() => track('up_next_open', { position: index + 1 })}
             />
           );

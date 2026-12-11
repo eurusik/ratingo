@@ -16,6 +16,9 @@ export const MEDIA_CARD_POSTER = 'h-27 w-18 rounded-lg md:h-28 md:w-19';
 
 export const MEDIA_CARD_GAP = 'gap-3 md:gap-3.5';
 
+const PRESS_SCALE =
+  'transition-transform duration-220 ease-[cubic-bezier(0.34,1.56,0.64,1)] data-pressing:scale-[0.965] data-pressing:duration-500 data-pressing:ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none motion-reduce:data-pressing:scale-100';
+
 interface MediaCardProps {
   href: string;
   onOpen?: () => void;
@@ -24,6 +27,7 @@ interface MediaCardProps {
   imageUrl?: string;
   details: ReactNode;
   action?: ReactNode;
+  overlay?: ReactNode;
   menu: RowMenu;
   isEager?: boolean;
   className?: string;
@@ -32,6 +36,7 @@ interface MediaCardProps {
 function useLongPress(onLongPress: () => void) {
   const targetRef = useRef<HTMLDivElement>(null);
   const callbackRef = useRef(onLongPress);
+  const [isPressing, setIsPressing] = useState(false);
 
   useEffect(() => {
     callbackRef.current = onLongPress;
@@ -40,10 +45,12 @@ function useLongPress(onLongPress: () => void) {
   useEffect(() => {
     const target = targetRef.current;
     if (!target) return;
-    return attachLongPress(target, () => callbackRef.current());
+    return attachLongPress(target, () => callbackRef.current(), {
+      onPressChange: setIsPressing,
+    });
   }, []);
 
-  return targetRef;
+  return { targetRef, isPressing };
 }
 
 export function MediaCard({
@@ -54,6 +61,7 @@ export function MediaCard({
   imageUrl,
   details,
   action,
+  overlay,
   menu,
   isEager,
   className,
@@ -64,20 +72,23 @@ export function MediaCard({
     setHasOpenedSheet(true);
     setIsSheetOpen(true);
   };
-  const cardRef = useLongPress(openSheet);
+  const { targetRef: cardRef, isPressing } = useLongPress(openSheet);
   const menuItems = menu.destructive ? [...menu.items, menu.destructive] : menu.items;
 
   return (
     <>
       <div
         ref={cardRef}
+        data-pressing={isPressing || undefined}
         className={cn(
           'group relative flex items-center [-webkit-touch-callout:none]',
+          PRESS_SCALE,
           MEDIA_CARD_FRAME,
           MEDIA_CARD_GAP,
           className,
         )}
       >
+        {overlay}
         <Link
           href={href}
           onClick={onOpen}

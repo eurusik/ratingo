@@ -101,6 +101,7 @@ function lastUndoToast() {
 describe('UpNextSection', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.mocked(libraryApi.getUpNext).mockReset();
     localStorage.clear();
     jest.mocked(episodeProgressApi.markWatched).mockResolvedValue(undefined);
     jest.mocked(episodeProgressApi.markUnwatched).mockResolvedValue(undefined);
@@ -181,8 +182,20 @@ describe('UpNextSection', () => {
       await screen.findByRole('button', { name: 'Позначити переглянутою: Король Талси С4 · Е8' }),
     );
 
-    expect(within(cardOf('Король Талси')).getByText('Наздогнав')).toBeInTheDocument();
+    const slot = cardOf('Король Талси');
+    expect(within(slot).getByText('Наздогнав')).toBeInTheDocument();
     expect(lastUndoToast().message).toBe('Наздогнав «Король Талси». Нова серія 17 груд.');
+    expect(slot.querySelector('.motion-safe\\:animate-card-wash')).toHaveClass(
+      'motion-reduce:hidden',
+    );
+    await waitFor(
+      () =>
+        expect(slot).toHaveClass(
+          'motion-safe:animate-rail-card-out',
+          'motion-reduce:animate-rail-card-fade-out',
+        ),
+      LOCK_WAIT,
+    );
     await waitFor(
       () => expect(screen.queryByRole('link', { name: /Король Талси/ })).not.toBeInTheDocument(),
       LOCK_WAIT,
@@ -228,7 +241,11 @@ describe('UpNextSection', () => {
 
     lastUndoToast().onUndo();
 
-    expect(await screen.findByRole('link', { name: /Король Талси/ })).toBeInTheDocument();
+    await screen.findByRole('link', { name: /Король Талси/ });
+    expect(cardOf('Король Талси')).toHaveClass(
+      'motion-safe:animate-rail-card-in',
+      'motion-reduce:animate-rail-card-fade-in',
+    );
     expect(track).toHaveBeenCalledWith('up_next_undo', {});
   });
 
@@ -261,13 +278,11 @@ describe('UpNextSection', () => {
       await screen.findByRole('button', { name: 'Позначити переглянутою: Розрив С2 · Е3' }),
     );
     await waitFor(() => expect(toast.danger).toHaveBeenCalled());
-    expect(
-      await screen.findByRole(
-        'button',
-        { name: 'Позначити переглянутою: Розрив С2 · Е3' },
-        LOCK_WAIT,
-      ),
-    ).toBeEnabled();
+    const shaking = screen.getByRole('link', { name: /Розрив/ }).parentElement!;
+    expect(shaking).toHaveClass('motion-safe:animate-card-shake');
+    const check = screen.getByRole('button', { name: 'Позначити переглянутою: Розрив С2 · Е3' });
+    await waitFor(() => expect(check).toBeEnabled(), LOCK_WAIT);
+    expect(shaking).not.toHaveClass('motion-safe:animate-card-shake');
 
     const [, options] = jest.mocked(toast.danger).mock.calls[0]!;
     act(() => options?.actionProps?.onPress?.({} as never));

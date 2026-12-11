@@ -84,7 +84,8 @@ describe('cardStatesReducer', () => {
       { type: 'collapsed', mediaItemId: 'severance' },
       { type: 'restore', mediaItemId: 'severance' },
     ]);
-    expect(shownCards([severance], states)).toEqual([{ item: severance }]);
+    expect(shownCards([severance], states)).toEqual([{ item: severance, isReturning: true }]);
+    expect(run([{ type: 'returned', mediaItemId: 'severance' }], states)).toEqual({});
   });
 
   it('ignores a release or collapse end for a card in another phase', () => {

@@ -7,7 +7,14 @@ import { useShelveShow, type Shelf } from '@/features/shelve-show';
 import type { UpNextItem } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { track } from '@/shared/lib';
-import { cardStatesReducer, idOf, outcomeOf, shownCards, type ShownCard } from './up-next-cards';
+import {
+  cardStatesReducer,
+  idOf,
+  outcomeOf,
+  shownCards,
+  type CardAction,
+  type ShownCard,
+} from './up-next-cards';
 import { markedToastFor } from './up-next-toast';
 import { useRateShow } from './use-rate-show';
 
@@ -19,8 +26,13 @@ export interface UpNextCards {
   shelve: (item: UpNextItem, index: number, shelf: Shelf) => void;
   rate: (item: UpNextItem, index: number, rating: number) => void;
   release: (mediaItemId: string) => void;
-  finishCollapse: (mediaItemId: string) => void;
+  settle: (action: SettleAction) => void;
 }
+
+export type SettleAction = Extract<
+  CardAction,
+  { type: 'collapsed' } | { type: 'failShown' } | { type: 'returned' }
+>;
 
 function useLatest<T>(value: T) {
   const ref = useRef(value);
@@ -59,7 +71,11 @@ export function useUpNextCards(served: readonly UpNextItem[]): UpNextCards {
   );
   const retryThroughCard = useRef<(mark: EpisodeMark) => void>(() => undefined);
   const onRetry = useCallback((mark: EpisodeMark) => retryThroughCard.current(mark), []);
-  const markEpisode = useMarkEpisode({ markedToast, onUndo, onRetry });
+  const onMarkFailed = useCallback(
+    (mark: EpisodeMark) => dispatch({ type: 'fail', mediaItemId: mark.show.mediaItemId }),
+    [],
+  );
+  const markEpisode = useMarkEpisode({ markedToast, onUndo, onRetry, onMarkFailed });
 
   const check = (item: UpNextItem, index: number) => {
     const mediaItemId = idOf(item);
@@ -106,10 +122,7 @@ export function useUpNextCards(served: readonly UpNextItem[]): UpNextCards {
       dispatch({ type: 'release', mediaItemId, served: latestServed.current }),
     [latestServed],
   );
-  const finishCollapse = useCallback(
-    (mediaItemId: string) => dispatch({ type: 'collapsed', mediaItemId }),
-    [],
-  );
+  const settle = useCallback((action: SettleAction) => dispatch(action), []);
 
-  return { cards, check, shelve, rate, release, finishCollapse };
+  return { cards, check, shelve, rate, release, settle };
 }

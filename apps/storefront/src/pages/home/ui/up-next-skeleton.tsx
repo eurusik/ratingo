@@ -2,7 +2,8 @@ import { Skeleton } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 import { MEDIA_CARD_FRAME, MEDIA_CARD_GAP, MEDIA_CARD_POSTER } from '@/shared/ui';
 
-export const UP_NEXT_CARD_WIDTH = 'w-70 md:w-75';
+export const UP_NEXT_CARD_WIDTH =
+  'w-(--rail-card-width) [--rail-card-width:17.5rem] md:[--rail-card-width:18.75rem]';
 
 const PLACEHOLDERS = 4;
 

@@ -11,7 +11,9 @@ type CardState =
   | (Held & { phase: 'locked'; outcome: MarkOutcome; isTimeUp: boolean })
   | (Held & { phase: 'rating'; outcome: MarkOutcome })
   | (Held & { phase: 'leaving'; outcome?: MarkOutcome })
-  | { phase: 'gone'; episodeId: string };
+  | (Held & { phase: 'failed' })
+  | { phase: 'gone'; episodeId: string }
+  | { phase: 'returning' };
 
 export type CardStates = Readonly<Record<string, CardState>>;
 
@@ -21,13 +23,17 @@ export type CardAction =
   | { type: 'release'; mediaItemId: string; served: readonly UpNextItem[] }
   | { type: 'collapse'; item: UpNextItem; index: number; outcome?: MarkOutcome }
   | { type: 'collapsed'; mediaItemId: string }
-  | { type: 'restore'; mediaItemId: string };
+  | { type: 'fail'; mediaItemId: string }
+  | { type: 'failShown'; mediaItemId: string }
+  | { type: 'restore'; mediaItemId: string }
+  | { type: 'returned'; mediaItemId: string };
 
-type HeldState = Exclude<CardState, { phase: 'gone' }>;
+type HeldState = Exclude<CardState, { phase: 'gone' } | { phase: 'returning' }>;
 
 export interface ShownCard {
   item: UpNextItem;
   state?: HeldState;
+  isReturning?: boolean;
 }
 
 export function idOf(item: UpNextItem): string {
@@ -96,13 +102,34 @@ export function cardStatesReducer(states: CardStates, action: CardAction): CardS
         episodeId: state.item.episode.id,
       });
     }
-    case 'restore':
-      return withState(states, action.mediaItemId, undefined);
+    case 'fail': {
+      const state = states[action.mediaItemId];
+      if (state?.phase !== 'locked') return states;
+      const { item, index } = state;
+      return withState(states, action.mediaItemId, { phase: 'failed', item, index });
+    }
+    case 'failShown':
+      return states[action.mediaItemId]?.phase === 'failed'
+        ? withState(states, action.mediaItemId, undefined)
+        : states;
+    case 'restore': {
+      const phase = states[action.mediaItemId]?.phase;
+      const wasCollapsed = phase === 'leaving' || phase === 'gone';
+      return withState(
+        states,
+        action.mediaItemId,
+        wasCollapsed ? { phase: 'returning' } : undefined,
+      );
+    }
+    case 'returned':
+      return states[action.mediaItemId]?.phase === 'returning'
+        ? withState(states, action.mediaItemId, undefined)
+        : states;
   }
 }
 
 function isHeld(state: CardState | undefined): state is HeldState {
-  return state !== undefined && state.phase !== 'gone';
+  return state !== undefined && state.phase !== 'gone' && state.phase !== 'returning';
 }
 
 function isHidden(item: UpNextItem, state: CardState | undefined): boolean {
@@ -114,7 +141,8 @@ export function shownCards(served: readonly UpNextItem[], states: CardStates): S
   for (const item of served) {
     const state = states[idOf(item)];
     if (isHidden(item, state)) continue;
-    shown.push(isHeld(state) ? { item: state.item, state } : { item });
+    if (isHeld(state)) shown.push({ item: state.item, state });
+    else shown.push(state?.phase === 'returning' ? { item, isReturning: true } : { item });
   }
 
   const servedIds = new Set(served.map(idOf));

@@ -82,4 +82,20 @@ describe('attachLongPress', () => {
 
     expect(onLongPress).not.toHaveBeenCalled();
   });
+
+  it('reports the press while it is held and when it ends', () => {
+    detach();
+    const onPressChange = jest.fn();
+    detach = attachLongPress(target, onLongPress, { onPressChange });
+
+    pointer(target, 'pointerdown');
+    expect(onPressChange).toHaveBeenLastCalledWith(true);
+    pointer(target, 'pointerup');
+    expect(onPressChange).toHaveBeenLastCalledWith(false);
+
+    pointer(target, 'pointerdown');
+    jest.advanceTimersByTime(600);
+    expect(onPressChange).toHaveBeenLastCalledWith(false);
+    expect(onLongPress).toHaveBeenCalledTimes(1);
+  });
 });

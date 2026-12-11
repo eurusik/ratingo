@@ -18,9 +18,11 @@ export function UpNextRate({ label, onRate }: UpNextRateProps) {
     <Dropdown>
       <Dropdown.Trigger
         aria-label={label}
-        className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground outline-none hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground outline-none hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:animate-rate-button-in motion-reduce:animate-fade-in"
       >
-        <Star aria-hidden className="size-5 fill-current" />
+        <span className="inline-flex motion-safe:animate-check-star">
+          <Star aria-hidden className="size-5 fill-current" />
+        </span>
       </Dropdown.Trigger>
       <Dropdown.Popover placement="bottom end">
         <Dropdown.Menu
