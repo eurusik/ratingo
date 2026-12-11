@@ -11,7 +11,7 @@ import { track, useClientNow } from '@/shared/lib';
 import { Rail, RailItem, RailPager, SectionHeader } from '@/shared/ui';
 import { countNew, idOf } from '../model/up-next-cards';
 import { useUpNextCards } from '../model/use-up-next-cards';
-import { UpNextCard } from './up-next-card';
+import { ENTERING_MOTION, UpNextCard } from './up-next-card';
 import { UpNextEpisodesSheet, preloadUpNextSheet, type SheetShow } from './up-next-episodes-sheet';
 import { upNextMenu } from './up-next-menu';
 import { RailEndTile } from './rail-end-tile';
@@ -71,14 +71,22 @@ function UpNextHeader({ newCount, scroller }: UpNextHeaderProps) {
   );
 }
 
-function MoreShowsTile({ count }: { count: number }) {
+interface MoreShowsTileProps {
+  count: number;
+  enterDelayMs?: number;
+}
+
+function MoreShowsTile({ count, enterDelayMs }: MoreShowsTileProps) {
   const { dict, locale } = useTranslation();
   const copy = dict.home.upNext;
   const say = (forms: typeof copy.moreShows) =>
     interpolate(pluralize(count, forms, locale), { count });
 
   return (
-    <RailItem>
+    <RailItem
+      className={enterDelayMs === undefined ? undefined : ENTERING_MOTION}
+      style={enterDelayMs === undefined ? undefined : { animationDelay: `${enterDelayMs}ms` }}
+    >
       <RailEndTile
         href={libraryListRoute('watching')}
         icon={Library}
@@ -151,7 +159,12 @@ function UpNextRail({ served, total }: UpNextRailProps) {
             />
           );
         })}
-        {total > served.length ? <MoreShowsTile count={total - served.length} /> : null}
+        {total > served.length ? (
+          <MoreShowsTile
+            count={total - served.length}
+            enterDelayMs={isEntering ? cards.length * ENTER_STAGGER_MS : undefined}
+          />
+        ) : null}
       </Rail>
       {isEntering && wasReserved ? (
         <UpNextSkeleton className="pointer-events-none absolute inset-0 flex animate-skeleton-out" />

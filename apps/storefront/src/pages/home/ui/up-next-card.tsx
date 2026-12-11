@@ -38,12 +38,14 @@ const WASH =
 
 const STATUS_SLOT = 'block h-[1lh] text-[13px] md:text-sm';
 
+export const ENTERING_MOTION = 'motion-safe:animate-rail-card-enter motion-reduce:animate-fade-in';
+
 const SLOT_MOTION: Record<SlotMotion, string> = {
   leaving:
     'overflow-hidden motion-safe:animate-rail-card-out motion-reduce:animate-rail-card-fade-out',
   returning:
     'overflow-hidden motion-safe:animate-rail-card-in motion-reduce:animate-rail-card-fade-in',
-  entering: 'motion-safe:animate-rail-card-enter motion-reduce:animate-fade-in',
+  entering: ENTERING_MOTION,
 };
 
 interface UpNextCardProps {
