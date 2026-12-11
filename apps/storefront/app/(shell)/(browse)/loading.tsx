@@ -4,5 +4,9 @@ import { getDictionary } from '@/shared/i18n';
 
 export default async function BrowseLoading() {
   const dict = getDictionary(await getRequestLocale());
-  return <BrowseSkeleton label={dict.common.loading} />;
+  return (
+    <div className="animate-skeleton-in">
+      <BrowseSkeleton label={dict.common.loading} />
+    </div>
+  );
 }
