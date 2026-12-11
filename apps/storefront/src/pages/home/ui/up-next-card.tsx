@@ -17,6 +17,7 @@ import {
 } from '@/shared/ui';
 import type { ShownCard } from '../model/up-next-cards';
 import {
+  REVEAL_MS,
   checkLookOf,
   pendingSettleOf,
   slotMotionOf,
@@ -29,7 +30,6 @@ import { UpNextCheck } from './up-next-check';
 import { UP_NEXT_CARD_WIDTH } from './up-next-skeleton';
 import { UpNextRate } from './up-next-rate';
 
-const DONE_STATUS_DELAY_MS = 620;
 const NO_EPISODE = '';
 const EPISODES_PER_SEASON_ORDER = 100_000;
 
@@ -172,7 +172,7 @@ export function UpNextCard({
               <RollingLine
                 id={`${item.episode.id}:${status.text}`}
                 direction={direction}
-                delayMs={state?.phase === 'locked' && isShowingTapped ? DONE_STATUS_DELAY_MS : 0}
+                delayMs={state?.phase === 'locked' && isShowingTapped ? REVEAL_MS : 0}
               >
                 <RowStatus tone={status.tone}>{status.text}</RowStatus>
               </RollingLine>

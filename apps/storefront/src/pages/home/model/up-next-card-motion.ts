@@ -1,6 +1,8 @@
 import type { SettleAction } from './use-up-next-cards';
 import type { ShownCard } from './up-next-cards';
 
+export const REVEAL_MS = 620;
+
 const COLLAPSE_MS = 520;
 const SHAKE_MS = 400;
 const REOPEN_MS = 520;

@@ -15,11 +15,11 @@ import {
   type CardAction,
   type ShownCard,
 } from './up-next-cards';
+import { REVEAL_MS } from './up-next-card-motion';
 import { markedToastFor } from './up-next-toast';
 import { useRateShow } from './use-rate-show';
 
 const LOCK_MS = 1200;
-const REVEAL_MS = 620;
 
 export interface UpNextCards {
   cards: ShownCard[];
