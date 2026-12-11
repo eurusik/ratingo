@@ -4,7 +4,8 @@ import type { ReactNode } from 'react';
 import { User } from 'lucide-react';
 import type { PersonPage } from '@/shared/api';
 import { DESKTOP_MEDIA_QUERY } from '@/shared/config';
-import { DETAILS_HERO_ART, DETAILS_HERO_TITLE, ReturningImage } from '@/shared/ui';
+import { PERSON_ART_TARGET } from '@/shared/lib';
+import { ArrivingArt, DETAILS_HERO_ART, DETAILS_HERO_TITLE, ReturningImage } from '@/shared/ui';
 import type { PersonBio as Bio, PersonIdentity } from '../model/person-identity';
 import { PersonBio } from './person-bio';
 import { PersonIdentityLine } from './person-identity-line';
@@ -21,18 +22,21 @@ import {
 
 function PersonPhoto({ profile }: { profile: PersonPage['profile'] }) {
   return (
-    <span className={DETAILS_HERO_ART}>
+    <span {...PERSON_ART_TARGET} className={DETAILS_HERO_ART}>
       {profile ? (
-        <ReturningImage
-          src={profile.large}
-          alt=""
-          fill
-          unoptimized
-          loading="eager"
-          fetchPriority="high"
-          sizes={`${DESKTOP_MEDIA_QUERY} 240px, 120px`}
-          className="object-cover object-[50%_20%]"
-        />
+        <>
+          <ArrivingArt />
+          <ReturningImage
+            src={profile.large}
+            alt=""
+            fill
+            unoptimized
+            loading="eager"
+            fetchPriority="high"
+            sizes={`${DESKTOP_MEDIA_QUERY} 240px, 120px`}
+            className="object-cover object-[50%_20%]"
+          />
+        </>
       ) : (
         <span className="flex size-full items-center justify-center text-muted">
           <User aria-hidden className="size-8" />

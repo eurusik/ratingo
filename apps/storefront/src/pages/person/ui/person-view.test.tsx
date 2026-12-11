@@ -9,6 +9,7 @@ import { PersonView } from './person-view';
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+  usePathname: () => '/people/1-person',
 }));
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('@/features/save-to-library', () => ({ SaveButton: () => null }));

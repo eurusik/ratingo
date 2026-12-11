@@ -5,7 +5,7 @@ import { CharacterRoleLine, PersonAvatar } from '@/entities/person';
 import { getDictionary, interpolate, type Locale } from '@/shared/i18n';
 import type { MediaType } from '@/shared/api';
 import { mediaCastRoute } from '@/shared/config';
-import { formatCompactCount } from '@/shared/lib';
+import { PERSON_ART_SOURCE, formatCompactCount } from '@/shared/lib';
 import { FAN_HOST, ForwardLink, SectionFooterLink } from '@/shared/ui';
 import type { CastMember } from '../model/credits';
 import { CAST_CARD_DESKTOP_VISIBILITY, CAST_ROW, castFooterVisibility } from './cast-row-layout';
@@ -19,12 +19,14 @@ function CastCard({ member, order }: { member: CastMember; order: number }) {
   const content = (
     <>
       <span className="relative">
-        <PersonAvatar
-          name={member.name}
-          photoUrl={member.photoUrl}
-          pixels={88}
-          className="size-18 text-[22px] font-bold md:size-22 md:text-[26px]"
-        />
+        <span {...PERSON_ART_SOURCE} className="block rounded-full">
+          <PersonAvatar
+            name={member.name}
+            photoUrl={member.photoUrl}
+            pixels={88}
+            className="size-18 text-[22px] font-bold md:size-22 md:text-[26px]"
+          />
+        </span>
         {member.tmdbId ? <KnownPersonFan tmdbId={member.tmdbId} size="card" order={order} /> : null}
       </span>
       <span className="line-clamp-2 text-[13px] leading-tight font-semibold md:text-sm">

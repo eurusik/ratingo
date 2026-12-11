@@ -2,6 +2,7 @@
 
 import { KnownPersonFan, KnownPersonNote } from '@/features/known-people';
 import { CharacterRoleLine, PersonAvatar } from '@/entities/person';
+import { PERSON_ART_SOURCE } from '@/shared/lib';
 import { FAN_HOST, ForwardLink, HighlightedText } from '@/shared/ui';
 import { cn } from '@ratingo/web-core/lib';
 import { episodesLabel } from '../model/credit-groups';
@@ -22,12 +23,14 @@ export function CreditPersonRow({ match, order }: { match: RowMatch; order: numb
   return (
     <ForwardLink href={row.href} rel={row.rel} prefetch={false} className={ROW_LINK}>
       <span className="relative shrink-0">
-        <PersonAvatar
-          name={row.name}
-          photoUrl={row.photoUrl}
-          pixels={56}
-          className={CREDIT_AVATAR}
-        />
+        <span {...PERSON_ART_SOURCE} className="block rounded-full">
+          <PersonAvatar
+            name={row.name}
+            photoUrl={row.photoUrl}
+            pixels={56}
+            className={CREDIT_AVATAR}
+          />
+        </span>
         <KnownPersonFan tmdbId={row.tmdbId} size="row" order={order} />
       </span>
       <span className="ms-1 flex min-w-0 flex-1 flex-col gap-0.5">
