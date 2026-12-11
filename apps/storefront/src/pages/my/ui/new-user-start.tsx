@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { Button, Skeleton, toast } from '@heroui/react';
@@ -20,6 +19,7 @@ import { catalogApi, libraryApi } from '@/shared/api';
 import { IMPORT_ROUTE } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { interleave, track } from '@/shared/lib';
+import { ReturningImage } from '@/shared/ui';
 import type { LibraryActions } from '../model/library-actions';
 
 const POPULAR_SHOWS = 3;
@@ -107,7 +107,7 @@ function PopularRow({ media, actions }: { media: TrendingMedia; actions: Library
   return (
     <li className="flex items-center gap-3 py-2">
       {media.posterUrl ? (
-        <Image
+        <ReturningImage
           unoptimized
           src={media.posterUrl}
           alt=""
