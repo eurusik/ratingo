@@ -7,7 +7,6 @@ import {
   type HomeFeed,
 } from '../api/load-home-feed';
 import { anySectionLoads, isCatalogFilling } from '../model/home-feed';
-import { upNextHintScript } from '../model/up-next-hint';
 import { CatalogFilling } from './catalog-filling';
 import { HomeOutage } from './home-outage';
 import {
@@ -46,7 +45,6 @@ export function HomePage({ locale }: { locale: Locale }) {
   return (
     <div className={HOME_ROOT}>
       <h1 className="sr-only">{dict.home.heading}</h1>
-      <script dangerouslySetInnerHTML={{ __html: upNextHintScript }} />
       <UpNextSection />
       <Suspense fallback={<HomeFeedSkeleton />}>
         <UnlessFeedIsDown feed={feed}>

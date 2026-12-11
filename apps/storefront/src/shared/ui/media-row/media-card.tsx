@@ -95,7 +95,7 @@ export function MediaCard({
           </span>
         </Link>
         {action}
-        <span className="absolute end-1 top-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 motion-reduce:transition-none pointer-coarse:pointer-events-none">
+        <span className="absolute end-1 top-1 opacity-0 transition-opacity group-hover:opacity-100 group-has-focus-visible:opacity-100 motion-reduce:transition-none pointer-coarse:pointer-events-none">
           <RowMenuDropdown label={menu.label} items={menuItems} triggerClassName="size-9" />
         </span>
       </div>

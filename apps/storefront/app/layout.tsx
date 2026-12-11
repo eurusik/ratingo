@@ -10,6 +10,7 @@ import {
   IS_PRODUCTION_SITE,
   SITE_URL,
 } from '@/shared/config';
+import { upNextHintScript } from '@/pages/home';
 import { TranslationScope, getDictionary } from '@/shared/i18n';
 import {
   APP_THEME_COLOR,
@@ -56,6 +57,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             {googleTagBootstrap(GA_MEASUREMENT_ID)}
           </Script>
         ) : null}
+        <Script id="up-next-hint" strategy="beforeInteractive">
+          {upNextHintScript}
+        </Script>
         {CLARITY_PROJECT_ID ? (
           <Script id="microsoft-clarity" strategy="beforeInteractive">
             {clarityQueueStub()}
