@@ -886,11 +886,6 @@
     },
     "cast": {
       "title": "Актори",
-      "directing": "Режисура",
-      "writing": "Сценарій",
-      "creators": "Автори",
-      "all": "Усі",
-      "allLabel": "Усі актори",
       "allCount": {
         "one": "Усі {count} актор",
         "few": "Усі {count} актори",
@@ -900,6 +895,9 @@
     "facts": {
       "title": "Деталі",
       "status": "Статус",
+      "directing": "Режисура",
+      "writing": "Сценарій",
+      "creators": "Автори",
       "premiere": "Прем’єра",
       "lastEpisode": "Остання серія",
       "budget": "Бюджет",
@@ -1034,7 +1032,6 @@
   },
   "reviews": {
     "title": "Відгуки",
-    "all": "Усі",
     "allCount": {
       "one": "Усі {count} відгук",
       "few": "Усі {count} відгуки",
@@ -1172,7 +1169,6 @@
       },
       "none": "Ще ніхто не оцінив — стань першим"
     },
-    "allLabel": "Усі відгуки",
     "loadMoreFailed": "Не вдалося завантажити ще відгуки"
   },
   "credits": {
@@ -1458,6 +1454,11 @@
       "lighting": "Освітлення",
       "crew": "Робота на майданчику",
       "actors": "Акторська гра"
+    },
+    "moreRoles": {
+      "one": "і ще {count} роль",
+      "few": "і ще {count} ролі",
+      "many": "і ще {count} ролей"
     }
   },
   "calendar": {

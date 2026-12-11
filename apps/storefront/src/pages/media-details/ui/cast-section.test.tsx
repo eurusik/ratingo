@@ -1,9 +1,9 @@
 import type { ComponentProps } from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { peopleApi, type KnownPeople } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
-import type { Credits } from '../model/credits';
+import type { CastMember } from '../model/credits';
 import { CastSection } from './cast-section';
 
 const auth = { user: null as { id: string } | null, isAuthenticated: false };
@@ -28,24 +28,16 @@ jest.mock('next/link', () => ({
   ),
 }));
 
-const credits: Credits = {
-  cast: [
-    {
-      id: 'tmdb:1190668',
-      tmdbId: 1190668,
-      name: 'Тімоті Шаламе',
-      character: 'Пол Атрід',
-      href: '/people/1190668-timothee-chalamet',
-    },
-    { id: 'imdb:nm1', name: 'Без сторінки' },
-  ],
-  directors: [{ id: 'tmdb:137427', name: 'Дені Вільнев', href: '/people/137427-denis-villeneuve' }],
-  writers: [
-    { id: 'tmdb:137427', name: 'Дені Вільнев', href: '/people/137427-denis-villeneuve' },
-    { id: 'tmdb:79', name: 'Джон Спейгтс', href: '/people/79-jon-spaihts', rel: 'nofollow' },
-  ],
-  creators: [],
-};
+const cast: CastMember[] = [
+  {
+    id: 'tmdb:1190668',
+    tmdbId: 1190668,
+    name: 'Тімоті Шаламе',
+    role: { role: 'Пол Атрід', moreCount: 0 },
+    href: '/people/1190668-timothee-chalamet',
+  },
+  { id: 'imdb:nm1', name: 'Без сторінки', role: { role: 'Фрімен', moreCount: 2 } },
+];
 
 const SECTION = {
   mediaItemId: 'dune-part-two',
@@ -60,7 +52,7 @@ function renderSection(props: Partial<ComponentProps<typeof CastSection>> = {}) 
   return render(
     <QueryClientProvider client={queryClient}>
       <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
-        <CastSection {...SECTION} credits={credits} {...props} />
+        <CastSection {...SECTION} cast={cast} {...props} />
       </I18nProvider>
     </QueryClientProvider>,
   );
@@ -99,33 +91,29 @@ beforeEach(() => {
 });
 
 describe('CastSection', () => {
-  it('counts the whole cast in the heading and links to it', () => {
+  it('names the section without counts and links to the whole cast once', () => {
     renderSection();
-
-    expect(screen.getByRole('heading', { name: 'Актори 87' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Усі актори' })).toHaveAttribute(
-      'href',
-      '/movies/dyuna-chastyna-druha/cast',
-    );
-    expect(screen.getByRole('link', { name: 'Усі 87 акторів' })).toHaveAttribute(
-      'href',
-      '/movies/dyuna-chastyna-druha/cast',
-    );
-  });
-
-  it('leaves out the count and the links when the cast count is unknown', () => {
-    renderSection({ castCount: 0 });
 
     expect(screen.getByRole('heading', { name: 'Актори' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Усі актори' })).toBeNull();
+    const all = screen.getByRole('link', { name: 'Усі 87 акторів' });
+    expect(all).toHaveAttribute('href', '/movies/dyuna-chastyna-druha/cast');
+    expect(all).not.toHaveClass('hidden');
   });
 
-  it('counts the cast but leaves out the links when every actor is already shown', () => {
+  it('keeps the link for a desktop row too narrow for every card when the whole cast is shown', () => {
     renderSection({ castCount: 2 });
 
-    expect(screen.getByRole('heading', { name: 'Актори 2' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Усі актори' })).toBeNull();
-    expect(screen.queryByRole('link', { name: /^Усі 2/ })).toBeNull();
+    const all = screen.getByRole('link', { name: 'Усі 2 актори' });
+    expect(all).toHaveClass('hidden', 'md:@max-[16rem]:flex');
+  });
+
+  it('hides from a narrow desktop row the cards that would wrap to a second row', () => {
+    const { container } = renderSection();
+
+    const [first, second] = container.querySelectorAll('li');
+    expect(first?.className).not.toContain('hidden');
+    expect(second).toHaveClass('md:@max-[16rem]:hidden');
   });
 
   it('does not prefetch person pages, which would sync each person from TMDB', () => {
@@ -147,33 +135,22 @@ describe('CastSection', () => {
     );
   });
 
+  it('shows the first of several roles and how many more there are', () => {
+    renderSection();
+
+    expect(screen.getByText('Фрімен')).toBeInTheDocument();
+    expect(screen.getByText('+2')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByText('і ще 2 ролі')).toHaveClass('sr-only');
+  });
+
   it('shows a cast member without a person page as plain text', () => {
     renderSection();
 
     expect(screen.getByText('Без сторінки').closest('a')).toBeNull();
   });
 
-  it('links each crew name under a gender-neutral role', () => {
-    renderSection();
-
-    expect(screen.getByText('Режисура')).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: 'Дені Вільнев' })).toHaveLength(2);
-    expect(screen.getByRole('link', { name: 'Джон Спейгтс' })).toHaveAttribute(
-      'href',
-      '/people/79-jon-spaihts',
-    );
-    expect(screen.getByRole('link', { name: 'Джон Спейгтс' })).toHaveAttribute('rel', 'nofollow');
-    expect(screen.getByRole('link', { name: 'Тімоті Шаламе Пол Атрід' })).not.toHaveAttribute(
-      'rel',
-    );
-    expect(screen.getByText('Сценарій').parentElement).toHaveTextContent(
-      'Сценарій Дені Вільнев, Джон Спейгтс',
-    );
-  });
-
   it('lets the cards take focus instead of the scroll region when every card is a link', () => {
-    const linked = { ...credits, cast: credits.cast.filter((member) => member.href) };
-    const { container } = renderSection({ credits: linked });
+    const { container } = renderSection({ cast: cast.filter((member) => member.href) });
 
     expect(container.querySelector('[data-slot="scroll-shadow"]')).not.toHaveAttribute('tabindex');
   });
@@ -189,11 +166,10 @@ describe('CastSection', () => {
       const { container } = renderSection();
 
       expect(peopleApi.getKnownPeople).not.toHaveBeenCalled();
-      expect(screen.getByRole('heading', { name: 'Актори 87' })).toBeInTheDocument();
       expect(container.querySelectorAll('img')).toHaveLength(0);
     });
 
-    it('fans the library posters on a known cast member and counts known cast in the heading', async () => {
+    it('fans the library posters on a known cast member', async () => {
       signIn(KNOWN_CHALAMET);
       renderSection();
 
@@ -202,16 +178,14 @@ describe('CastSection', () => {
       });
       expect(peopleApi.getKnownPeople).toHaveBeenCalledWith('dune-part-two');
       expect(card.querySelectorAll('[aria-hidden] img')).toHaveLength(2);
-      expect(
-        screen.getByRole('heading', { name: 'Актори 87 · 1 знайоме обличчя' }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Актори' })).toBeInTheDocument();
     });
 
-    it('shows no badge and no count when nothing in the library matches', async () => {
+    it('shows no badge when nothing in the library matches', async () => {
       signIn({ people: [] });
       const { container } = renderSection();
 
-      await screen.findByRole('heading', { name: 'Актори 87' });
+      await waitFor(() => expect(peopleApi.getKnownPeople).toHaveBeenCalled());
       expect(peopleApi.getKnownPeople).toHaveBeenCalledTimes(1);
       expect(container.querySelectorAll('img')).toHaveLength(0);
     });

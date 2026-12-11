@@ -1,6 +1,5 @@
 'use client';
 
-import type { ReactNode } from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { formatCompactCount } from '@/shared/lib';
 import { cn } from '@ratingo/web-core/lib';
@@ -15,10 +14,9 @@ export function focusReviewsHeading(): void {
 interface ReviewsHeadingProps {
   total: number;
   level?: 'h1' | 'h2';
-  trailing?: ReactNode;
 }
 
-export function ReviewsHeading({ total, level = 'h2', trailing }: ReviewsHeadingProps) {
+export function ReviewsHeading({ total, level = 'h2' }: ReviewsHeadingProps) {
   const { dict, locale } = useTranslation();
   const Heading = level;
 
@@ -35,7 +33,6 @@ export function ReviewsHeading({ total, level = 'h2', trailing }: ReviewsHeading
         {dict.reviews.title}
         {total > 0 ? <HeadingCount>{formatCompactCount(locale, total)}</HeadingCount> : null}
       </Heading>
-      {trailing}
     </div>
   );
 }

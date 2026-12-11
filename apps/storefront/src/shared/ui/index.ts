@@ -74,7 +74,7 @@ export { SpoilerCover } from './spoiler-cover/spoiler-cover';
 export { StillFrame, type StillSize } from './still-frame/still-frame';
 export { ResponsiveDialog } from './responsive-dialog/responsive-dialog';
 export { SECTION_COUNT, SectionHeader } from './section-header/section-header';
-export { SectionAllLink, SectionFooterLink } from './section-links/section-links';
+export { SectionFooterLink } from './section-links/section-links';
 export { SectionError } from './section-error/section-error';
 export { SegmentedFilter } from './segmented-filter/segmented-filter';
 export { ShowMore } from './show-more/show-more';
