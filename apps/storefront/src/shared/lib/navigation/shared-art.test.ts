@@ -23,6 +23,12 @@ describe('pendingArtImageFor', () => {
     expect(pendingArtImageFor('/movies/a')).toBe('https://img.test/a.jpg');
   });
 
+  it('hands the poster over when the link carries a query', () => {
+    nameArtOfLink(renderCardLink('/shows/a?season=2', 'https://img.test/a.jpg'));
+
+    expect(pendingArtImageFor('/shows/a')).toBe('https://img.test/a.jpg');
+  });
+
   it('keeps a stale poster away from a page opened another way', () => {
     nameArtOfLink(renderCardLink('/movies/a', 'https://img.test/a.jpg'));
 

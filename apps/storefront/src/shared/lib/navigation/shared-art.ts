@@ -39,7 +39,8 @@ export function releaseSharedArt(art: HTMLElement | null): void {
 
 export function nameArtOfLink(link: Element): HTMLElement | null {
   const art = activate(artInside(link));
-  const path = link.getAttribute('href');
+  const href = link.getAttribute('href');
+  const path = href ? new URL(href, window.location.origin).pathname : null;
   const imageUrl = art?.querySelector('img')?.currentSrc;
   pendingArt = path && imageUrl ? { path, imageUrl } : null;
   reportNavigationStep('shared-art-forward', {
