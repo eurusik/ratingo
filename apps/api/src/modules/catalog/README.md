@@ -264,6 +264,8 @@ POST /catalog/import/movie/550           (Fight Club)
    ├─ generateSlug("Fight Club", 550) → "fight-club"
    ├─ IMediaRepository.upsertStub() → { id, slug }
    └─ IImportJobPort.queueImport(550, MOVIE) → jobId: "SYNC_MOVIE_550"
+      (added with `lifo: true` and no `priority`: the `ingestion` worker takes it
+       next, while a `priority` would put it behind every non-prioritized batch sync)
 
 5. Return { status: 'importing', id, slug, jobId }
 
