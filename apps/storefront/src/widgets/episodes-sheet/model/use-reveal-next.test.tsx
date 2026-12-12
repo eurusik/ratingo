@@ -29,7 +29,7 @@ function buildSheet() {
   document.body.append(dialog);
   scroller.getBoundingClientRect = () => box(0, 700);
 
-  return { dialog, scroller, header, reveal: jest.fn() };
+  return { dialog, scroller, header, reveal: jest.fn(() => true) };
 }
 
 describe('useRevealNext', () => {
@@ -136,6 +136,15 @@ describe('useRevealNext', () => {
     settle();
 
     expect(sheet.reveal).not.toHaveBeenCalled();
+  });
+
+  it('keeps trying while the list cannot place the row yet', () => {
+    sheet.reveal.mockReturnValueOnce(false);
+    renderReveal(NEXT);
+    settle();
+
+    expect(sheet.reveal).toHaveBeenCalledTimes(2);
+    expect(sheet.reveal).toHaveBeenLastCalledWith(NEXT);
   });
 
   it('waits until the sheet lets the list scroll', () => {

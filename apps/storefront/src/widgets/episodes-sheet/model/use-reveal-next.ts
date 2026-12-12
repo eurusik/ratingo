@@ -13,7 +13,7 @@ interface RevealNextOptions {
   headerRef: RefObject<HTMLElement | null>;
   targetIndex?: number;
   seasonNumber: number;
-  reveal: (index: number) => void;
+  reveal: (index: number) => boolean;
 }
 
 function isOnScreen(box: DOMRect): boolean {
@@ -82,9 +82,8 @@ export function useRevealNext({
     const tick = (now: number) => {
       if (!isArmed.current || !hasTimeLeft(now)) return;
       const scroller = headerRef.current ? scrollContainerOf(headerRef.current) : undefined;
-      if (scroller && hasSettled(scroller)) {
+      if (scroller && hasSettled(scroller) && reveal(targetIndex)) {
         isArmed.current = false;
-        reveal(targetIndex);
         return;
       }
       frame = requestAnimationFrame(tick);

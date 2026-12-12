@@ -50,7 +50,11 @@ export function nextRevealTop({
   if (isVisible) return undefined;
   const anchor = visibleTop + (visibleBottom - visibleTop) * ANCHOR_RATIO;
   const target = clamp(scrollTop + rowTop - anchor, maxScrollTop);
-  return Math.abs(target - scrollTop) < MIN_TRAVEL_PX ? undefined : Math.round(target);
+  return hasTravel(scrollTop, target) ? Math.round(target) : undefined;
+}
+
+export function hasTravel(from: number, to: number): boolean {
+  return Math.abs(to - from) >= MIN_TRAVEL_PX;
 }
 
 export function centeredTop(
@@ -60,6 +64,10 @@ export function centeredTop(
   maxScrollTop: number,
 ): number {
   return Math.round(clamp(rowStart - (viewportHeight - rowHeight) / 2, maxScrollTop));
+}
+
+export function pinnedTop(rowStart: number, offset: number, maxScrollTop: number): number {
+  return Math.round(clamp(rowStart - offset, maxScrollTop));
 }
 
 export function farJumpStart(from: number, to: number, viewportHeight: number): number | undefined {

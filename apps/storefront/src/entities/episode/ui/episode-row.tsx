@@ -15,7 +15,7 @@ import {
 } from './episode-row-controls';
 import { EpisodeStill } from './episode-still';
 
-interface EpisodeRowProps {
+interface EpisodeRowProps extends Partial<ListPlacement> {
   episode: Episode;
   isAired: boolean;
   isNext?: boolean;
@@ -27,10 +27,13 @@ interface EpisodeRowProps {
   onOpen?: (episode: Episode) => void;
   onOpenIntent?: (episode: Episode) => void;
   onMenu?: (episode: Episode, anchor: Element) => void;
-  listIndex?: number;
-  listSize?: number;
-  listOffset?: number;
-  listItemRef?: Ref<HTMLLIElement>;
+}
+
+export interface ListPlacement {
+  listIndex: number;
+  listSize: number;
+  listOffset: number;
+  listItemRef: Ref<HTMLLIElement>;
 }
 
 type EpisodeState = Required<Pick<EpisodeRowProps, 'episode' | 'isAired' | 'isNext' | 'isWatched'>>;

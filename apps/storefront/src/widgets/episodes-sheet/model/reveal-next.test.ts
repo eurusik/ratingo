@@ -3,6 +3,7 @@ import {
   episodeIndexIn,
   farJumpStart,
   nextRevealTop,
+  pinnedTop,
   jumpDirection,
   rowPlacement,
   type RevealGeometry,
@@ -127,5 +128,16 @@ describe('jumpDirection', () => {
   it('points towards the season of the next episode', () => {
     expect(jumpDirection(next, 1, undefined)).toBe('forward');
     expect(jumpDirection(next, 3, 'above')).toBe('back');
+  });
+});
+
+describe('pinnedTop', () => {
+  it('keeps the row at the same spot on screen', () => {
+    expect(pinnedTop(12900, 420, 100000)).toBe(12480);
+  });
+
+  it('stays within the list', () => {
+    expect(pinnedTop(100, 420, 100000)).toBe(0);
+    expect(pinnedTop(100500, 100, 100000)).toBe(100000);
   });
 });

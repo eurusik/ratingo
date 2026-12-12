@@ -19,7 +19,9 @@ import { motionScrollBehavior } from '@/shared/lib';
 import { pixelsOf, viewportOf } from '../lib/scroll-container';
 import {
   centeredTop,
+  pinnedTop,
   farJumpStart,
+  hasTravel,
   nextRevealTop,
   rowPlacement,
   type RevealGeometry,
@@ -30,8 +32,14 @@ const ROW_HEIGHT_PX = 79;
 const ROW_GAP_PX = 6;
 const OVERSCAN_ROWS = 10;
 const SCROLL_SETTLE_MS = 250;
-const MIN_TRAVEL_PX = 1;
 const INDEX_ATTRIBUTE = 'data-index';
+const MARK_CONTROL_SELECTOR = 'button[aria-pressed]';
+const USER_INPUT = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+
+export interface LandingSpot {
+  offset?: number;
+  focus: boolean;
+}
 
 interface EpisodeListOptions {
   listRef: RefObject<HTMLElement | null>;
@@ -71,10 +79,6 @@ function glide(scroller: HTMLElement, top: number): void {
   scroller.scrollTo({ top, behavior });
 }
 
-function willMove(scroller: HTMLElement, top: number): boolean {
-  return Math.abs(top - scroller.scrollTop) >= MIN_TRAVEL_PX;
-}
-
 export function useEpisodeList({ listRef, headerRef, count, keyAt }: EpisodeListOptions) {
   const [viewport, setViewport] = useState<HTMLElement>();
   const [scrollMargin, setScrollMargin] = useState<number>();
@@ -83,6 +87,7 @@ export function useEpisodeList({ listRef, headerRef, count, keyAt }: EpisodeList
   const pendingFocus = useRef<number>(undefined);
   const isAutoScrolling = useRef(false);
   const wasScrolling = useRef(false);
+  const insets = useRef({ top: 0, bottom: 0 });
 
   const keepFocused = useCallback(
     (range: Range) => withIndex(defaultRangeExtractor(range), focusedIndex.current),
@@ -121,12 +126,29 @@ export function useEpisodeList({ listRef, headerRef, count, keyAt }: EpisodeList
   useLayoutEffect(() => {
     const list = listRef.current;
     if (!list || !viewport) return;
-    const measure = () => setScrollMargin(offsetWithin(list, viewport));
+    const measure = () => {
+      insets.current = {
+        top: headerRef.current?.offsetHeight ?? 0,
+        bottom: pixelsOf(getComputedStyle(list).paddingBottom),
+      };
+      setScrollMargin(offsetWithin(list, viewport));
+    };
     measure();
     const observer = new ResizeObserver(measure);
     Array.from(viewport.children).forEach((child) => observer.observe(child));
     return () => observer.disconnect();
-  }, [listRef, viewport]);
+  }, [listRef, headerRef, viewport]);
+
+  useEffect(() => {
+    if (!viewport) return;
+    const handOver = () => {
+      isAutoScrolling.current = false;
+    };
+    const options = { capture: true, passive: true };
+    USER_INPUT.forEach((type) => viewport.addEventListener(type, handOver, options));
+    return () =>
+      USER_INPUT.forEach((type) => viewport.removeEventListener(type, handOver, options));
+  }, [viewport]);
 
   useLayoutEffect(() => {
     const index = pendingFocus.current;
@@ -134,57 +156,73 @@ export function useEpisodeList({ listRef, headerRef, count, keyAt }: EpisodeList
     const row = listRef.current?.querySelector(`[${INDEX_ATTRIBUTE}="${index}"]`);
     if (!row) return;
     pendingFocus.current = undefined;
-    row.querySelector('button')?.focus({ preventScroll: true });
+    const control =
+      row.querySelector<HTMLElement>(MARK_CONTROL_SELECTOR) ?? row.querySelector('button');
+    control?.focus({ preventScroll: true });
   });
 
   const geometryOf = useCallback(
     (index: number): (RevealGeometry & { row: VirtualItem }) | undefined => {
       const scroller = virtualizer.scrollElement;
       const row = virtualizer.measurementsCache[index];
-      const list = listRef.current;
-      if (!scroller || !row || !list) return undefined;
+      if (!scroller || !row) return undefined;
       return {
         row,
         scrollTop: scroller.scrollTop,
         maxScrollTop: maxScrollTopOf(scroller),
         viewportHeight: scroller.clientHeight,
-        headerHeight: headerRef.current?.offsetHeight ?? 0,
-        bottomInset: pixelsOf(getComputedStyle(list).paddingBottom),
+        headerHeight: insets.current.top,
+        bottomInset: insets.current.bottom,
         rowTop: row.start - scroller.scrollTop,
         rowHeight: row.size,
       };
     },
-    [virtualizer, listRef, headerRef],
+    [virtualizer],
   );
 
   const reveal = useCallback(
-    (index: number, options?: { focus: boolean }) => {
+    (index: number, options?: { focus: boolean }): boolean => {
       const scroller = virtualizer.scrollElement;
       const geometry = geometryOf(index);
-      if (!scroller || !geometry) return;
+      if (!scroller || !geometry) return false;
       if (options?.focus) pendingFocus.current = index;
       const top = nextRevealTop(geometry);
-      if (top === undefined) return;
+      if (top === undefined) return true;
       isAutoScrolling.current = true;
       glide(scroller, top);
+      return true;
     },
     [virtualizer, geometryOf],
   );
 
-  const focusRow = useCallback(
-    (index: number) => {
+  const landRow = useCallback(
+    (index: number, { offset, focus }: LandingSpot) => {
       const scroller = virtualizer.scrollElement;
       const geometry = geometryOf(index);
       if (!scroller || !geometry) return;
       const { row, viewportHeight, maxScrollTop } = geometry;
-      const top = centeredTop(row.start, row.size, viewportHeight, maxScrollTop);
-      focusedIndex.current = index;
-      pendingFocus.current = index;
-      if (!willMove(scroller, top)) return;
+      const top =
+        offset === undefined
+          ? centeredTop(row.start, row.size, viewportHeight, maxScrollTop)
+          : pinnedTop(row.start, offset, maxScrollTop);
+      if (focus) {
+        focusedIndex.current = index;
+        pendingFocus.current = index;
+      }
+      if (!hasTravel(scroller.scrollTop, top)) return;
       isAutoScrolling.current = true;
       scroller.scrollTop = top;
     },
     [virtualizer, geometryOf],
+  );
+
+  const offsetOnScreen = useCallback(
+    (index: number): number | undefined => {
+      const geometry = geometryOf(index);
+      if (!geometry || rowPlacement(geometry) !== undefined) return undefined;
+      return geometry.rowTop;
+    },
+    [geometryOf],
   );
 
   const placementOf = (index: number | undefined): RowPlacement | undefined => {
@@ -210,7 +248,8 @@ export function useEpisodeList({ listRef, headerRef, count, keyAt }: EpisodeList
     isScrolling,
     placementOf,
     reveal,
-    focusRow,
+    landRow,
+    offsetOnScreen,
     trackFocus,
     forgetFocus,
   };

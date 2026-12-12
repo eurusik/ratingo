@@ -4,36 +4,35 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useRef,
   type ReactNode,
   type Ref,
   type RefObject,
 } from 'react';
-import { episodeKey, type Episode, type Season } from '@/entities/episode';
+import { episodeKey, type Episode, type ListPlacement, type Season } from '@/entities/episode';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { episodeIndexIn, type RowPlacement } from '../model/reveal-next';
-import { useEpisodeList } from '../model/use-episode-list';
-
-export interface RowSlot {
-  listIndex: number;
-  listSize: number;
-  listOffset: number;
-  listItemRef: Ref<HTMLLIElement>;
-}
+import { useEpisodeList, type LandingSpot } from '../model/use-episode-list';
 
 export interface EpisodeListHandle {
-  reveal: (index: number, options?: { focus: boolean }) => void;
+  reveal: (index: number, options?: { focus: boolean }) => boolean;
+  offsetOnScreen: (index: number) => number | undefined;
+}
+
+export interface Landing extends LandingSpot {
+  episode: Episode;
 }
 
 interface EpisodeListProps {
   ref: Ref<EpisodeListHandle>;
   season: Season;
   headerRef: RefObject<HTMLElement | null>;
-  landOn?: Episode;
+  landOn?: Landing;
   onLanded: () => void;
   nextIndex?: number;
   onNextPlacement: (placement: RowPlacement | undefined) => void;
-  renderRow: (episode: Episode, slot: RowSlot) => ReactNode;
+  renderRow: (episode: Episode, placement: ListPlacement) => ReactNode;
 }
 
 export function EpisodeList({
@@ -51,21 +50,21 @@ export function EpisodeList({
   const { episodes } = season;
   const keyAt = useCallback((index: number) => episodeKey(episodes[index]), [episodes]);
   const list = useEpisodeList({ listRef, headerRef, count: episodes.length, keyAt });
-  const { isReady, focusRow, reveal } = list;
-  useImperativeHandle(ref, () => ({ reveal }), [reveal]);
+  const { isReady, landRow, reveal, offsetOnScreen } = list;
+  useImperativeHandle(ref, () => ({ reveal, offsetOnScreen }), [reveal, offsetOnScreen]);
 
-  const landIndex = episodeIndexIn(season, landOn);
-  useEffect(() => {
-    if (!isReady || landIndex === undefined) return;
-    focusRow(landIndex);
+  useLayoutEffect(() => {
+    const index = episodeIndexIn(season, landOn?.episode);
+    if (!isReady || !landOn || index === undefined) return;
+    landRow(index, landOn);
     onLanded();
-  }, [isReady, landIndex, focusRow, onLanded]);
+  }, [isReady, season, landOn, landRow, onLanded]);
 
-  const nextPlacement =
-    list.hasUserScrolled && !list.isScrolling ? list.placementOf(nextIndex) : undefined;
+  const placement = list.hasUserScrolled ? list.placementOf(nextIndex) : undefined;
+  const isStillMoving = list.isScrolling && placement !== undefined;
   useEffect(() => {
-    onNextPlacement(nextPlacement);
-  }, [nextPlacement, onNextPlacement]);
+    if (!isStillMoving) onNextPlacement(placement);
+  }, [isStillMoving, placement, onNextPlacement]);
   useEffect(() => () => onNextPlacement(undefined), [onNextPlacement]);
 
   return (

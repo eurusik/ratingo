@@ -1005,7 +1005,7 @@
     "episodeAria": "{code}: {title}",
     "next": "Далі",
     "toEpisode": "До {code}",
-    "toEpisodeLabel": "Перейти до наступної серії: {code}",
+    "toEpisodeLabel": "{text}, наступна серія {code}",
     "seasonEpisode": "С{season} Е{episode}",
     "markSeason": "Весь сезон",
     "allEpisodes": "Усі серії",

@@ -27,6 +27,7 @@ export function NextEpisodeJump({ episode, direction, onJump }: NextEpisodeJumpP
   });
   const isAcrossSeasons = direction === 'back' || direction === 'forward';
   const code = isAcrossSeasons ? fullCode : episodeShortCode(episode, dict);
+  const text = interpolate(dict.episodes.toEpisode, { code });
   const Arrow = ARROWS[direction];
 
   return (
@@ -34,11 +35,11 @@ export function NextEpisodeJump({ episode, direction, onJump }: NextEpisodeJumpP
       <Button
         variant="ghost"
         onPress={onJump}
-        aria-label={interpolate(dict.episodes.toEpisodeLabel, { code: fullCode })}
+        aria-label={interpolate(dict.episodes.toEpisodeLabel, { text, code: fullCode })}
         className="pointer-events-auto h-11 gap-2 rounded-full bg-surface-tertiary ps-3.5 pe-4.5 text-sm font-bold text-surface-tertiary-foreground tabular-nums shadow-overlay hover:bg-default motion-safe:animate-rise-in"
       >
         <Arrow aria-hidden className="size-4.5 text-accent" strokeWidth={2.4} />
-        {interpolate(dict.episodes.toEpisode, { code })}
+        {text}
       </Button>
     </div>
   );

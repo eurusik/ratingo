@@ -1005,7 +1005,7 @@
     "episodeAria": "{code}: {title}",
     "next": "Next",
     "toEpisode": "To {code}",
-    "toEpisodeLabel": "Go to the next episode: {code}",
+    "toEpisodeLabel": "{text}, next episode {code}",
     "seasonEpisode": "S{season} E{episode}",
     "markSeason": "Whole season",
     "allEpisodes": "All episodes",

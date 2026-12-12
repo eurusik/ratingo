@@ -8,6 +8,7 @@ export interface OpenedEpisode {
   returnTo?: Episode;
   open: (episode: Episode) => void;
   close: () => void;
+  dismiss: () => void;
   returned: () => void;
 }
 
@@ -20,7 +21,11 @@ export function useOpenedEpisode(): OpenedEpisode {
     setReturnTo(episode);
     setEpisode(undefined);
   }, [episode]);
+  const dismiss = useCallback(() => {
+    setReturnTo(undefined);
+    setEpisode(undefined);
+  }, []);
   const returned = useCallback(() => setReturnTo(undefined), []);
 
-  return { episode, returnTo, open, close, returned };
+  return { episode, returnTo, open, close, dismiss, returned };
 }

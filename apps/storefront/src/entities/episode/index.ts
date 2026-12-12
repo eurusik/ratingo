@@ -47,5 +47,5 @@ export {
   type EpisodeOverviewState,
 } from './model/episode-overview';
 export { NextBadge, TvMazeRating } from './ui/episode-badges';
-export { EpisodeRow } from './ui/episode-row';
+export { EpisodeRow, type ListPlacement } from './ui/episode-row';
 export { EpisodeStill } from './ui/episode-still';
