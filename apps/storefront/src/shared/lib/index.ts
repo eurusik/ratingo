@@ -15,7 +15,13 @@ export {
   type HomeBlock,
   type SignInMethod,
 } from './analytics';
-export { useBrowserOrigin, useBrowserPath, useIsApplePlatform, useIsOffline } from './browser';
+export {
+  useBrowserOrigin,
+  useBrowserPath,
+  useIsApplePlatform,
+  useIsOffline,
+  useTrueAfterHydration,
+} from './browser';
 export { useClientNow } from './client-now';
 export { useDebouncedValue } from './debounced-value';
 export { interleave } from './interleave';
