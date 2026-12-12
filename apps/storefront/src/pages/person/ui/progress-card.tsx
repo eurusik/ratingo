@@ -94,7 +94,7 @@ function OtherCounts({ lines }: { lines: readonly ProgressLine[] }) {
   const labels = dict.personPage.progress;
 
   return (
-    <ul className="grid grid-cols-2 gap-3 border-t border-separator pt-3">
+    <ul className="grid grid-cols-2 gap-3 pt-1">
       {lines.map(({ group, seen, total }) => (
         <li key={group} className="flex min-w-0 flex-col gap-0.5">
           <span className={LABEL}>{dict.person.groups[group]}</span>
