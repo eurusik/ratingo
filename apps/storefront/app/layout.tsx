@@ -26,6 +26,8 @@ import '@/app/styles/globals.css';
 
 configureStorefrontApi();
 
+export const instant = false;
+
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getRequestLocale();
 

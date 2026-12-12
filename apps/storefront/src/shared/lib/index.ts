@@ -75,6 +75,7 @@ export {
   isPlainClick,
   navigateForward,
   navigateToTab,
+  useCloseOnHide,
   rememberTabPlace,
   tabPlace,
   nameArtLinkingTo,

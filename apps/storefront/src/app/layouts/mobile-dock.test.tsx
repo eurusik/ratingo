@@ -1,5 +1,5 @@
 import type { AnchorHTMLAttributes, MouseEvent } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { openSearch } from '@/features/search';
 import { MobileDock } from './mobile-dock';
@@ -37,6 +37,11 @@ jest.mock('next/link', () => ({
 
 jest.mock('@/features/search', () => ({ openSearch: jest.fn() }));
 
+const warmCalendar = jest.fn();
+jest.mock('@/pages/calendar', () => ({
+  useWarmCalendar: (isEnabled: boolean) => warmCalendar(isEnabled),
+}));
+
 let unreadCount = 0;
 jest.mock('@/entities/notification', () => ({
   useUnreadNotificationCount: () => unreadCount,
@@ -61,6 +66,7 @@ describe('MobileDock', () => {
     unreadCount = 0;
     pathname = '/browse/movies';
     push.mockClear();
+    warmCalendar.mockClear();
     window.history.replaceState(null, '', pathname);
   });
 
@@ -144,6 +150,28 @@ describe('MobileDock', () => {
       'data-prefetch',
       'auto',
     );
+  });
+
+  it('warms the other tabs only after the visitor interacts and the page goes idle', () => {
+    jest.useFakeTimers();
+    try {
+      renderDock();
+      const calendar = screen.getByRole('link', { name: uk.nav.calendar });
+
+      act(() => jest.advanceTimersByTime(10_000));
+      expect(calendar).toHaveAttribute('data-prefetch', 'auto');
+      expect(warmCalendar).not.toHaveBeenCalledWith(true);
+
+      act(() => {
+        window.dispatchEvent(new Event('scroll'));
+      });
+      act(() => jest.advanceTimersByTime(3_000));
+
+      expect(calendar).toHaveAttribute('data-prefetch', 'true');
+      expect(warmCalendar).toHaveBeenLastCalledWith(true);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('opens a tab without letting the browser scroll it', () => {

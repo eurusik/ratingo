@@ -3,6 +3,7 @@
 import { Suspense, use, useMemo, useState } from 'react';
 import { Button, Chip } from '@heroui/react';
 import { SlidersHorizontal } from 'lucide-react';
+import { useCloseOnHide } from '@/shared/lib';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { ResponsiveDialog, SheetAction } from '@/shared/ui';
 import type { BrowseCategory } from '../model/browse-category';
@@ -81,6 +82,7 @@ export function FiltersDialog({
   const { dict } = useTranslation();
   const labels = dict.browse.filters;
   const [isOpen, setIsOpen] = useState(false);
+  useCloseOnHide(setIsOpen);
   const [draft, setDraft] = useState<BrowseFilters>(state.filters);
   const draftState = useMemo(() => ({ sort: state.sort, filters: draft }), [state.sort, draft]);
   const activeCount = activeFilterCount(state.filters);

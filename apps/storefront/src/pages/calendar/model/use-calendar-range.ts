@@ -8,7 +8,7 @@ import { calendarKey, isSameRangeAfterSignIn } from './calendar-keys';
 const GUEST_STALE_MS = 5 * 60 * 1000;
 const VIEWER_STALE_MS = 30 * 1000;
 
-function rangeOptions(viewerId: string | null, query: CalendarRangeQuery) {
+export function rangeOptions(viewerId: string | null, query: CalendarRangeQuery) {
   return {
     queryKey: calendarKey({ viewerId, ...query }),
     queryFn: () => calendarApi.getRange(query),

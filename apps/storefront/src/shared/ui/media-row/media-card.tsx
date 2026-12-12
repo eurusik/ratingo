@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from '@ratingo/web-core/lib';
-import { SHARED_ART_SOURCE } from '@/shared/lib';
+import { SHARED_ART_SOURCE, useCloseOnHide } from '@/shared/lib';
 import { ForwardLink } from '../forward-link/forward-link';
 import { attachLongPress } from '../gestures/long-press';
 import { MediaRowPoster } from './media-row-poster';
@@ -68,6 +68,7 @@ export function MediaCard({
   className,
 }: MediaCardProps) {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  useCloseOnHide(setIsSheetOpen);
   const [hasOpenedSheet, setHasOpenedSheet] = useState(false);
   const openSheet = () => {
     setHasOpenedSheet(true);

@@ -9,8 +9,6 @@ import {
   type BrowseSearchParams,
 } from '@/pages/browse';
 
-export const dynamicParams = false;
-
 interface BrowseCategoryRouteProps {
   params: Promise<{ category: string }>;
   searchParams: Promise<BrowseSearchParams>;

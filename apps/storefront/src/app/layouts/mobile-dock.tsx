@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, type CSSProperties, type MouseEvent } from 'react';
+import { useEffect, useState, type CSSProperties, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Button } from '@heroui/react';
 import { CalendarDays, Compass, Library, Search, Star, type LucideIcon } from 'lucide-react';
 import { useUnreadNotificationCount } from '@/entities/notification';
 import { openSearch } from '@/features/search';
+import { useWarmCalendar } from '@/pages/calendar';
 import { NAV_ROUTES, isNavRouteActive, type NavSection } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
 import { isPlainClick, navigateToTab, rememberTabPlace, tabPlace } from '@/shared/lib';
@@ -35,6 +36,54 @@ function useLastKnown<T>(value: T | undefined): T | undefined {
 
 const FULLY_PREFETCHED_SECTIONS: ReadonlySet<NavSection> = new Set(['my']);
 
+const WARM_TABS_TIMEOUT_MS = 3000;
+const SLOW_CONNECTION = /(^|-)2g$/;
+
+interface NetworkHints {
+  saveData?: boolean;
+  effectiveType?: string;
+}
+
+function canWarmTabs(): boolean {
+  const connection = (navigator as Navigator & { connection?: NetworkHints }).connection;
+  return !connection?.saveData && !SLOW_CONNECTION.test(connection?.effectiveType ?? '');
+}
+
+const FIRST_INTERACTION_EVENTS = ['pointerdown', 'keydown', 'scroll'] as const;
+
+function afterIdle(run: () => void): () => void {
+  if (typeof requestIdleCallback !== 'function') {
+    const timer = setTimeout(run, WARM_TABS_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }
+  const handle = requestIdleCallback(run, { timeout: WARM_TABS_TIMEOUT_MS });
+  return () => cancelIdleCallback(handle);
+}
+
+function useTabsWarm(): boolean {
+  const [isWarm, setIsWarm] = useState(false);
+  useEffect(() => {
+    if (!canWarmTabs()) return;
+    let cancelIdle: (() => void) | undefined;
+    const onFirstInteraction = () => {
+      stopListening();
+      cancelIdle = afterIdle(() => setIsWarm(true));
+    };
+    const stopListening = () =>
+      FIRST_INTERACTION_EVENTS.forEach((type) =>
+        window.removeEventListener(type, onFirstInteraction),
+      );
+    FIRST_INTERACTION_EVENTS.forEach((type) =>
+      window.addEventListener(type, onFirstInteraction, { once: true, passive: true }),
+    );
+    return () => {
+      stopListening();
+      cancelIdle?.();
+    };
+  }, []);
+  return isWarm;
+}
+
 function useHighlightedSection(pathname: string) {
   const [pendingSection, setPendingSection] = useState<NavSection | null>(null);
   const [settledPathname, setSettledPathname] = useState(pathname);
@@ -56,6 +105,8 @@ export function MobileDock() {
   const { dict } = useTranslation();
   const hasUnread = useUnreadNotificationCount() > 0;
   const router = useRouter();
+  const areTabsWarm = useTabsWarm();
+  useWarmCalendar(areTabsWarm);
   const [highlightedSection, highlight] = useHighlightedSection(pathname);
   const indicatorSection = useLastKnown(highlightedSection);
   const indicatorStyle = {
@@ -99,7 +150,9 @@ export function MobileDock() {
             <Link
               key={route.section}
               href={route.href}
-              prefetch={FULLY_PREFETCHED_SECTIONS.has(route.section) ? true : undefined}
+              prefetch={
+                areTabsWarm || FULLY_PREFETCHED_SECTIONS.has(route.section) ? true : undefined
+              }
               onClick={(event) => openTab(event, route)}
               aria-current={isActive ? 'page' : undefined}
               aria-label={showsUnread ? dict.nav.myUnread : undefined}

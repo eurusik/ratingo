@@ -55,6 +55,8 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   env: { NEXT_PUBLIC_BUILD_REVISION: BUILD_REVISION },
   expireTime: 3600,
+  cacheComponents: true,
+  partialPrefetching: false,
   experimental: {
     staleTimes: { dynamic: DYNAMIC_PAGE_REUSE_SECONDS },
     isrFlushToDisk: false,
