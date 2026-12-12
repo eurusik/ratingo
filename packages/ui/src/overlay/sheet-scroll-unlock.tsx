@@ -103,11 +103,14 @@ export function SheetScrollUnlock() {
       const sheet = parts();
       if (!sheet || !isOpen || !(event.target instanceof Element)) return;
       if (!sheet.dialog.contains(event.target)) return;
-      stopAllGestures();
       const touch = event.touches[0];
       const startsOnFocusedField = document.activeElement?.contains(event.target) ?? false;
       touchStartY = touch && !startsOnFocusedField ? touch.clientY : null;
-      if (event.target.closest(NO_SWIPE_SELECTOR) || event.target.closest(HANDLE_SELECTOR)) return;
+      if (event.target.closest(NO_SWIPE_SELECTOR) || event.target.closest(HANDLE_SELECTOR)) {
+        stopActiveGestures();
+        return;
+      }
+      stopAllGestures();
       if (!touch) return;
       if (!isFullyOpen(sheet)) {
         pullDown = startSheetPullDown(sheet.scroller, touch.clientY, () => close?.(), true);

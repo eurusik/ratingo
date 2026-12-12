@@ -16,7 +16,8 @@ import {
 } from '@/pages/settings/model/import/imported-show-watching';
 import { useRatedImportedShows, type RatedShow } from '@/pages/settings/model/import/rated-shows';
 import { formatOwnRating } from '@/pages/settings/lib/import/rating-label';
-import { WatchSheet, preloadEpisodesSheet } from './watch-sheet';
+import { preloadEpisodesSheet } from '@/widgets/episodes-sheet';
+import { WatchSheet } from './watch-sheet';
 
 const COLLAPSED_SHOWS = 3;
 

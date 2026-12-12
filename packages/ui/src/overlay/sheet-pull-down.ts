@@ -3,6 +3,7 @@ import { animateSpring } from '../motion/spring';
 const FLICK_VELOCITY_PX_PER_MS = 0.4;
 const DRAGGING_ATTRIBUTE = 'data-handle-dragging';
 const SNAP_MARKER_SELECTOR = '[style*="scroll-snap-align"]';
+const OFF_TARGET_PX = 1;
 
 function snapTargets(scroller: HTMLElement): number[] {
   const scrollerTop = scroller.getBoundingClientRect().top;
@@ -58,6 +59,33 @@ export function startSheetPullDown(
   let velocity = 0;
   let cancelSpring: (() => void) | null = null;
 
+  const settle = (releaseVelocity: number) => {
+    const targets = snapTargets(scroller);
+    if (targets.length === 0) {
+      scroller.removeAttribute(DRAGGING_ATTRIBUTE);
+      return;
+    }
+    const target = nearestTarget(targets, scroller.scrollTop, releaseVelocity);
+    if (Math.abs(target - scroller.scrollTop) < OFF_TARGET_PX) {
+      scroller.removeAttribute(DRAGGING_ATTRIBUTE);
+      return;
+    }
+    const dismisses = target <= Math.min(...targets);
+    scroller.setAttribute(DRAGGING_ATTRIBUTE, '');
+    cancelSpring = animateSpring(
+      scroller.scrollTop,
+      target,
+      -releaseVelocity,
+      (value) => {
+        scroller.scrollTop = value;
+      },
+      () => {
+        scroller.removeAttribute(DRAGGING_ATTRIBUTE);
+        if (dismisses) onDismiss();
+      },
+    );
+  };
+
   return {
     move(event) {
       const touch = event.touches[0];
@@ -80,27 +108,11 @@ export function startSheetPullDown(
       scroller.scrollTop = Math.min(startScrollTop - travel, scroller.scrollHeight);
     },
     end() {
-      if (state !== 'dragging') return;
+      const wasDragging = state === 'dragging';
+      const wasPending = state === 'pending';
       state = 'released';
-      const targets = snapTargets(scroller);
-      if (targets.length === 0) {
-        scroller.removeAttribute(DRAGGING_ATTRIBUTE);
-        return;
-      }
-      const target = nearestTarget(targets, scroller.scrollTop, velocity);
-      const dismisses = target <= Math.min(...targets);
-      cancelSpring = animateSpring(
-        scroller.scrollTop,
-        target,
-        -velocity,
-        (value) => {
-          scroller.scrollTop = value;
-        },
-        () => {
-          scroller.removeAttribute(DRAGGING_ATTRIBUTE);
-          if (dismisses) onDismiss();
-        },
-      );
+      if (wasDragging) settle(velocity);
+      else if (wasPending) settle(0);
     },
     cancel() {
       cancelSpring?.();

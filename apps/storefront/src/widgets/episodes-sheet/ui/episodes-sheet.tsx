@@ -6,7 +6,6 @@ import {
   EpisodeRow,
   currentSeason,
   episodeKey,
-  episodeRowSelector,
   hasAired,
   seasonProgress,
   unwatchedThrough,
@@ -15,7 +14,7 @@ import {
   type Season,
 } from '@/entities/episode';
 import { WIDE_DESKTOP_MEDIA_QUERY } from '@/shared/config';
-import { interpolate, useTranslation } from '@/shared/i18n';
+import { useTranslation } from '@/shared/i18n';
 import { useMediaQuery } from '@/shared/lib';
 import { ResponsiveDialog } from '@/shared/ui';
 import { scrollContainerOf } from '../lib/scroll-container';
@@ -23,13 +22,17 @@ import { useSeasonNavigation, type SlideDirection } from '../model/season-naviga
 import type { EpisodesShow, EpisodesTracker } from '../model/use-episodes-tracker';
 import { isSeasonComplete } from '../model/season-status';
 import { isEarlierEpisode } from '../model/episode-neighbours';
-import { revealTarget } from '../model/reveal-next';
+import { episodeIndexIn } from '../model/reveal-next';
 import { useOpenedEpisode, type OpenedEpisode } from '../model/use-opened-episode';
 import { useHeaderStuck } from '../model/use-header-stuck';
+import { useNextEpisodeJump } from '../model/use-next-episode-jump';
+import type { RowFocus } from '../model/use-episode-list';
 import { useRevealNext } from '../model/use-reveal-next';
 import { useRowHint } from '../model/use-row-hint';
 import { EpisodeDetail } from './episode-detail';
+import { EpisodeList, type EpisodeListHandle, type Landing } from './episode-list';
 import { EpisodeMenu, type EpisodeMenuTarget } from './episode-menu';
+import { NextEpisodeJump } from './next-episode-jump';
 import { PickBanner } from './pick-banner';
 import { RowHint } from './row-hint';
 import { SeasonSummary } from './season-summary';
@@ -79,7 +82,6 @@ function SheetBody({
   canSplit,
   onClose,
 }: SheetBodyProps) {
-  const { dict } = useTranslation();
   const [pickTarget, setPickTarget] = useState<Episode>();
   const [menuTarget, setMenuTarget] = useState<EpisodeMenuTarget>();
   const rowHint = useRowHint();
@@ -114,22 +116,41 @@ function SheetBody({
     `${canSplit ? 'split' : 'single'}:${opened.episode ? 'detail' : 'list'}`,
   );
 
-  useEffect(() => {
-    if (direction && headerRef.current) scrollToSeasonStart(headerRef.current);
-  }, [season.number, direction]);
-
   const prefetchOverview = usePrefetchEpisodeOverview(show.slug);
-  const { episode: openedEpisode, listRef: episodeListRef, open, close } = opened;
-  const revealed = revealTarget(tracker.summary.next, season.number, tracker.isResolving);
+  const { episode: openedEpisode, open, close, returned } = opened;
+  const listHandle = useRef<EpisodeListHandle>(null);
+  const revealRow = useCallback((index: number) => listHandle.current?.reveal(index) ?? false, []);
+  const nextEpisode = tracker.isResolving ? undefined : tracker.summary.next;
+  const nextIndex = episodeIndexIn(season, nextEpisode);
   useRevealNext({
-    listRef: episodeListRef,
     headerRef,
-    nextRowSelector: revealed ? episodeRowSelector(revealed) : undefined,
+    targetIndex: nextIndex,
     seasonNumber: season.number,
+    reveal: revealRow,
   });
+  const [pinned, setPinned] = useState<Landing>();
+  const settleLanding = useCallback(() => {
+    setPinned(undefined);
+    returned();
+  }, [returned]);
+  const jumpToNext = useNextEpisodeJump({
+    shownSeason: season.number,
+    next: nextEpisode,
+    nextIndex,
+    isPicking,
+    revealInList: (index) => listHandle.current?.reveal(index, { focus: 'mark' }),
+    selectSeason: navigation.select,
+    onLanded: settleLanding,
+  });
+  const { takeLanding } = jumpToNext;
+  useEffect(() => {
+    if (takeLanding()) return;
+    if (direction && headerRef.current) scrollToSeasonStart(headerRef.current);
+  }, [season.number, direction, takeLanding]);
   const openedKey = openedEpisode ? episodeKey(openedEpisode) : undefined;
   const [screenMotion, setScreenMotion] = useState<SlideDirection>();
   const listSeason = useRef({
+    season,
     number: season.number,
     select: navigation.select,
     canSplit,
@@ -137,15 +158,26 @@ function SheetBody({
   });
   useLayoutEffect(() => {
     listSeason.current = {
+      season,
       number: season.number,
       select: navigation.select,
       canSplit,
       opened: openedEpisode,
     };
   });
+  const openedFrom = useRef<Landing>(undefined);
+  const spotOnScreen = useCallback((episode: Episode, focus?: RowFocus): Landing | undefined => {
+    const index = episodeIndexIn(listSeason.current.season, episode);
+    const offset = index === undefined ? undefined : listHandle.current?.offsetOnScreen(index);
+    return offset === undefined ? undefined : { episode, offset, focus };
+  }, []);
   const openEpisode = useCallback(
     (episode: Episode) => {
       const current = listSeason.current;
+      if (!current.opened) {
+        openedFrom.current = spotOnScreen(episode, 'open');
+        if (current.canSplit) setPinned(spotOnScreen(episode));
+      }
       if (current.canSplit && episode.seasonNumber !== current.number) {
         current.select(episode.seasonNumber);
       }
@@ -153,9 +185,14 @@ function SheetBody({
       setScreenMotion(isStepBack ? 'back' : 'forward');
       open(episode);
     },
-    [open],
+    [open, spotOnScreen],
   );
   const backToSeason = () => {
+    const from = openedFrom.current;
+    openedFrom.current = undefined;
+    const isSameEpisode = from !== undefined && from.episode === openedEpisode;
+    if (isSameEpisode) setPinned(from);
+    else if (canSplit && openedEpisode) setPinned(spotOnScreen(openedEpisode, 'open'));
     if (openedEpisode && openedEpisode.seasonNumber !== season.number) {
       navigation.select(openedEpisode.seasonNumber);
     }
@@ -163,6 +200,12 @@ function SheetBody({
     close();
   };
   const screenIn = canSplit || !screenMotion ? undefined : SCREEN_IN[screenMotion];
+  const returnLanding = opened.returnTo
+    ? { episode: opened.returnTo, focus: 'open' as const }
+    : undefined;
+  const jumpLanding = jumpToNext.landOn
+    ? { episode: jumpToNext.landOn, focus: 'mark' as const }
+    : undefined;
 
   const picked = new Set(
     isPicking && pickTarget
@@ -262,14 +305,18 @@ function SheetBody({
               tracker={tracker}
               onMarkSeason={() => tracker.markSeason(season)}
             />
-            <ul
-              ref={episodeListRef}
-              aria-label={interpolate(dict.episodes.season, { number: season.number })}
-              className="flex flex-col gap-1.5 pb-[calc(6rem+var(--safe-bottom))] [&>li]:scroll-mt-40 [&>li]:scroll-mb-28"
-            >
-              {season.episodes.map((episode) => (
+            <EpisodeList
+              ref={listHandle}
+              season={season}
+              headerRef={headerRef}
+              landOn={jumpLanding ?? pinned ?? returnLanding}
+              onLanded={jumpToNext.landed}
+              nextIndex={nextIndex}
+              onNextPlacement={jumpToNext.setPlacement}
+              renderRow={(episode, slot) => (
                 <EpisodeRow
-                  key={episode.id ?? episode.number}
+                  key={episodeKey(episode)}
+                  {...slot}
                   episode={episode}
                   isAired={hasAired(episode, tracker.now)}
                   isNext={
@@ -286,8 +333,8 @@ function SheetBody({
                   onOpenIntent={prefetchOverview}
                   onMenu={showMenu}
                 />
-              ))}
-            </ul>
+              )}
+            />
           </div>
         </div>
       </div>
@@ -299,6 +346,13 @@ function SheetBody({
       />
       <div className="sticky bottom-0 z-20 h-0">
         <div className="absolute inset-x-0 bottom-[calc(var(--safe-bottom)+0.75rem)]">
+          {nextEpisode && jumpToNext.direction ? (
+            <NextEpisodeJump
+              episode={nextEpisode}
+              direction={jumpToNext.direction}
+              onJump={jumpToNext.jump}
+            />
+          ) : null}
           {rowHint.isVisible && !isPicking && !tracker.notice ? (
             <RowHint onDismiss={rowHint.dismiss} />
           ) : null}
@@ -344,7 +398,7 @@ export function EpisodesSheet({
   const isWideScreen = useMediaQuery(WIDE_DESKTOP_MEDIA_QUERY);
   const isSplit = isWideScreen && opened.episode !== undefined && !isPicking;
   const changeOpen = (next: boolean) => {
-    if (!next) opened.close();
+    if (!next) opened.dismiss();
     onOpenChange(next);
   };
 

@@ -1,33 +1,31 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { episodeRowSelector, type Episode } from '@/entities/episode';
+import { useCallback, useState } from 'react';
+import type { Episode } from '@/entities/episode';
 
 export interface OpenedEpisode {
   episode?: Episode;
-  listRef: RefObject<HTMLUListElement | null>;
+  returnTo?: Episode;
   open: (episode: Episode) => void;
   close: () => void;
+  dismiss: () => void;
+  returned: () => void;
 }
 
 export function useOpenedEpisode(): OpenedEpisode {
   const [episode, setEpisode] = useState<Episode>();
-  const listRef = useRef<HTMLUListElement>(null);
-  const returnTo = useRef<Episode | undefined>(undefined);
+  const [returnTo, setReturnTo] = useState<Episode>();
 
   const open = useCallback((target: Episode) => setEpisode(target), []);
   const close = useCallback(() => {
-    returnTo.current = episode;
+    setReturnTo(episode);
     setEpisode(undefined);
   }, [episode]);
+  const dismiss = useCallback(() => {
+    setReturnTo(undefined);
+    setEpisode(undefined);
+  }, []);
+  const returned = useCallback(() => setReturnTo(undefined), []);
 
-  useEffect(() => {
-    if (episode || !returnTo.current) return;
-    const row = listRef.current?.querySelector<HTMLElement>(episodeRowSelector(returnTo.current));
-    returnTo.current = undefined;
-    row?.scrollIntoView({ block: 'center' });
-    row?.querySelector('button')?.focus({ preventScroll: true });
-  }, [episode]);
-
-  return { episode, listRef, open, close };
+  return { episode, returnTo, open, close, dismiss, returned };
 }

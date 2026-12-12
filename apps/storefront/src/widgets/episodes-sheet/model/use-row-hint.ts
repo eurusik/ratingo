@@ -2,7 +2,7 @@
 
 import { useState, useSyncExternalStore } from 'react';
 
-const ROW_HINT_SEEN_KEY = 'ratingo:episode-row-hint-seen';
+const ROW_HINT_SEEN_KEY = 'ratingo:episode-row-zones-hint-seen';
 
 function hasSeenHint(): boolean {
   try {

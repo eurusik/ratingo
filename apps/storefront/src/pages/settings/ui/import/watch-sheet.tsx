@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useEffectEvent } from 'react';
-import dynamic from 'next/dynamic';
 import { toast } from '@heroui/react';
 import {
   episodeCode,
@@ -14,18 +13,9 @@ import {
   type ShowEpisodes,
 } from '@/entities/episode';
 import { useTranslation } from '@/shared/i18n';
-import { useEpisodesTracker, type EpisodesTracker } from '@/widgets/episodes-sheet';
+import { EpisodesSheet, useEpisodesTracker, type EpisodesTracker } from '@/widgets/episodes-sheet';
 import type { WatchMark } from '@/pages/settings/model/import/imported-show-watching';
 import type { RatedShow } from '@/pages/settings/model/import/rated-shows';
-
-const loadEpisodesSheet = () =>
-  import('@/widgets/episodes-sheet/index.client').then((module) => module.EpisodesSheet);
-
-const EpisodesSheet = dynamic(loadEpisodesSheet, { ssr: false });
-
-export function preloadEpisodesSheet(): void {
-  void loadEpisodesSheet();
-}
 
 const NOT_STARTED: WatchMark = { kind: 'notStarted' };
 const CAUGHT_UP: WatchMark = { kind: 'caughtUp' };

@@ -20,7 +20,9 @@ export {
   useBrowserPath,
   useIsApplePlatform,
   useIsOffline,
+  useScrollSafePress,
   useTrueAfterHydration,
+  type ScrollSafePressHandlers,
 } from './browser';
 export { useClientNow } from './client-now';
 export { useDebouncedValue } from './debounced-value';
@@ -103,7 +105,13 @@ export {
   restoreRememberedScroll,
   waitForRouteCommit,
 } from './navigation';
-export { createBatchLoader, preloadWhenIdle, whenIdleOnFastConnection } from './scheduling';
+export {
+  createBatchLoader,
+  createPreloadedComponent,
+  preloadWhenIdle,
+  whenIdleOnFastConnection,
+  type PreloadedComponent,
+} from './scheduling';
 export {
   JsonLd,
   buildOpenGraph,
