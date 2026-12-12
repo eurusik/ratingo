@@ -94,12 +94,13 @@ describe('CreditPosterTile for a guest TV part', () => {
     expect(screen.queryByText('Епізод')).not.toBeInTheDocument();
   });
 
-  it('says both when the guest part is not in Ratingo yet', () => {
+  it('names only the guest part when it is not in Ratingo yet, the faded poster says the rest', () => {
     render(
       <CreditPosterTile tile={toCreditTile({ ...guestPart, media: null }, uk)} group="acting" />,
       { wrapper: Wrapper },
     );
 
-    expect(screen.getByText('Епізод, немає в Ratingo')).toBeInTheDocument();
+    expect(screen.getByText('Епізод')).toBeInTheDocument();
+    expect(screen.queryByText('Немає в Ratingo')).not.toBeInTheDocument();
   });
 });

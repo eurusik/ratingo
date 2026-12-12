@@ -62,10 +62,10 @@ export function PosterTile({
         )}
         <ExternalRatings
           imdbRating={media.imdbRating}
-          criticsPercent={isCompact ? undefined : media.criticsPercent}
+          criticsPercent={isCompact || note ? undefined : media.criticsPercent}
           size="sm"
         />
-        {note ? <span className="min-w-0 truncate text-xs text-muted">{note}</span> : null}
+        {note ? <span className="shrink-0 text-xs text-muted">{note}</span> : null}
       </div>
       {actions ? <div className="absolute end-1 top-1 z-10">{actions}</div> : null}
     </div>

@@ -45,7 +45,7 @@ export function MissingCreditTile({
         {title}
       </span>
       <span className="-mt-1 text-xs">
-        {isEpisodic ? dict.personPage.episodicNotInCatalog : dict.personPage.notInCatalog}
+        {isEpisodic ? dict.personPage.episodic : dict.personPage.notInCatalog}
       </span>
     </button>
   );
