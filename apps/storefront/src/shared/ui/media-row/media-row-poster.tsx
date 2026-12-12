@@ -3,6 +3,7 @@
 import { useCallback, useState } from 'react';
 import { cn } from '@ratingo/web-core/lib';
 import { tmdbPosterSrcSet, type TmdbPosterWidth } from '@/shared/config';
+import { useTrueAfterHydration } from '@/shared/lib';
 import { ReturningImage } from '../returning-image/returning-image';
 import { MEDIA_ROW_POSTER } from './media-row-layout';
 
@@ -15,10 +16,12 @@ const ROW_POSTER_WIDTHS: readonly TmdbPosterWidth[] = ['w92', 'w154', 'w185'];
 const ROW_POSTER_SIZES = '76px';
 
 function PosterImage({ src, isEager }: { src: string; isEager: boolean }) {
-  const [isShown, setIsShown] = useState(() => shownPosters.has(src));
+  const wasShownBefore = useTrueAfterHydration(() => shownPosters.has(src));
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const isShown = wasShownBefore || hasLoaded;
   const markShown = useCallback(() => {
     shownPosters.add(src);
-    setIsShown(true);
+    setHasLoaded(true);
   }, [src]);
   const catchLoadBeforeHydration = useCallback(
     (root: HTMLSpanElement | null) => {

@@ -2,6 +2,7 @@
 
 import { useCallback } from 'react';
 import { getImageProps, type ImageProps } from 'next/image';
+import { useTrueAfterHydration } from '@/shared/lib';
 
 const REMEMBERED_SOURCES = 200;
 
@@ -34,7 +35,7 @@ export function ReturningImage({
   onLoad,
   ...props
 }: ReturningImageProps) {
-  const wasLoadedBefore = loadedSources.has(src);
+  const wasLoadedBefore = useTrueAfterHydration(() => loadedSources.has(src));
   const { props: imageProps } = getImageProps({
     ...props,
     src,

@@ -58,6 +58,7 @@ export function BrandIcon({ size = 32, playing = false }: BrandIconProps) {
   return (
     <span
       aria-hidden
+      data-brand-icon
       className="flex shrink-0 items-center justify-center overflow-hidden rounded-[31%] bg-surface text-surface ring-1 ring-foreground/10 ring-inset"
       style={{ width: size, height: size }}
     >

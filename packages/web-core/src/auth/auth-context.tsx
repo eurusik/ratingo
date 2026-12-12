@@ -18,6 +18,7 @@ import {
   useCallback,
   useMemo,
   useRef,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -296,6 +297,19 @@ export function AuthProvider({
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
+const SERVER_AUTH_STATE: AuthState = {
+  user: null,
+  isLoading: true,
+  isAuthenticated: false,
+  isAdmin: false,
+};
+
+const subscribeToNothing = () => () => {};
+
+function useIsHydrating(): boolean {
+  return useSyncExternalStore(subscribeToNothing, () => false, () => true);
+}
+
 /**
  * Hook to access authentication context.
  *
@@ -311,8 +325,13 @@ export function AuthProvider({
  */
 export function useAuth(): AuthContextValue {
   const context = useContext(AuthContext);
+  const isHydrating = useIsHydrating();
+  const hydratingContext = useMemo(
+    () => (context ? { ...context, ...SERVER_AUTH_STATE } : null),
+    [context],
+  );
   if (!context) {
     throw new Error('useAuth must be used within AuthProvider');
   }
-  return context;
+  return isHydrating && hydratingContext ? hydratingContext : context;
 }

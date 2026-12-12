@@ -15,7 +15,13 @@ export {
   type HomeBlock,
   type SignInMethod,
 } from './analytics';
-export { useBrowserOrigin, useBrowserPath, useIsApplePlatform, useIsOffline } from './browser';
+export {
+  useBrowserOrigin,
+  useBrowserPath,
+  useIsApplePlatform,
+  useIsOffline,
+  useTrueAfterHydration,
+} from './browser';
 export { useClientNow } from './client-now';
 export { useDebouncedValue } from './debounced-value';
 export { interleave } from './interleave';
@@ -54,9 +60,16 @@ export { errorDigest, useLoggedError, useRefreshRetry, useRetryTransition } from
 export {
   APP_THEME_COLOR,
   InstallPromptCapture,
+  LAUNCH_MARK_SIZE,
+  LAUNCH_SCREENS,
+  LAUNCH_TARGET_PROPS,
+  LAUNCH_TARGET_SELECTOR,
+  LaunchReadySignal,
   ServiceWorkerProvider,
   buildWebAppManifest,
+  launchScreenMedia,
   useInstallApp,
+  whenLaunchReady,
 } from './pwa';
 export {
   BrowserBackScrollRestorer,

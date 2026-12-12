@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { BRAND_NAME } from '@/shared/config';
 import type { Dictionary, Locale } from '@/shared/i18n';
 import { buildOpenGraph } from './open-graph';
+import { LAUNCH_SCREEN_IMAGES } from '../pwa/launch-screens';
 import { DEFAULT_SHARE_IMAGE } from './share-image';
 
 export interface RootMetadataOptions {
@@ -62,7 +63,13 @@ export function buildRootMetadata({
     twitter: { card: 'summary_large_image', images: [DEFAULT_SHARE_IMAGE] },
     icons: SITE_ICONS,
     robots: indexingEnabled ? INDEXED_ROBOTS : HIDDEN_ROBOTS,
-    appleWebApp: { capable: true, title: BRAND_NAME, statusBarStyle: 'black-translucent' },
+    appleWebApp: {
+      capable: true,
+      title: BRAND_NAME,
+      statusBarStyle: 'black-translucent',
+      startupImage: LAUNCH_SCREEN_IMAGES,
+    },
     formatDetection: { telephone: false },
+    other: { 'apple-mobile-web-app-capable': 'yes' },
   };
 }
