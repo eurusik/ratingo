@@ -52,6 +52,7 @@ describe('PersonProgressService', () => {
     expect(progress.groups).toEqual([
       { group: CREDIT_GROUP.ACTING, seen: 2, inProgress: 1, total: 4, inCatalog: 3 },
     ]);
+    expect(progress.mainGroup).toBe(CREDIT_GROUP.ACTING);
     expect(progress.nextToWatch?.titleTmdbId).toBe(3);
   });
 

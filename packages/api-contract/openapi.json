@@ -22636,7 +22636,7 @@
           },
           "mainGroup": {
             "nullable": true,
-            "description": "Main role: the known-for department group, else the largest group; null when the person has no credits",
+            "description": "Main role: the group with the most seen titles, ties and nothing seen going to the known-for department group, else the largest group; null when the person has no credits",
             "allOf": [
               {
                 "$ref": "#/components/schemas/PersonCreditGroup"
@@ -22922,6 +22922,15 @@
               "$ref": "#/components/schemas/PersonGroupProgressDto"
             }
           },
+          "mainGroup": {
+            "nullable": true,
+            "description": "Group shown first and used for nextToWatch: the one with the most seen titles, ties and nothing seen going to the known-for department group, else the largest group",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonCreditGroup"
+              }
+            ]
+          },
           "nextToWatch": {
             "nullable": true,
             "type": "object",
@@ -22934,6 +22943,7 @@
         },
         "required": [
           "groups",
+          "mainGroup",
           "nextToWatch"
         ]
       },

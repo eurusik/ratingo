@@ -1,9 +1,8 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { MY_PEOPLE_KEY } from '@/entities/person';
+import { MY_PEOPLE_KEY, orderCreditGroups, useCanReadPeople } from '@/entities/person';
 import { peopleApi, type CreditGroup, type PersonProgress } from '@/shared/api';
-import { yearFromDate } from '@/shared/lib';
 
 const PROGRESS_FRESH_MS = 60 * 1000;
 
@@ -11,31 +10,47 @@ export function personProgressKey(tmdbId: number) {
   return [...MY_PEOPLE_KEY, 'progress', tmdbId] as const;
 }
 
-export interface ProgressSummary {
+export interface ProgressLine {
   group: CreditGroup;
   seen: number;
   total: number;
-  next?: { title: string; year?: number; type: 'movie' | 'show'; slug: string };
 }
 
-export function summarizeProgress(
-  progress: PersonProgress,
-  mainGroup: CreditGroup | null,
-): ProgressSummary | undefined {
-  const group =
-    progress.groups.find((candidate) => candidate.group === mainGroup) ?? progress.groups[0];
-  if (!group || group.total === 0) return undefined;
+export interface ProgressNext {
+  title: string;
+  type: 'movie' | 'show';
+  slug: string;
+  posterUrl?: string;
+}
+
+export interface ProgressSummary {
+  main: ProgressLine;
+  others: ProgressLine[];
+  next?: ProgressNext;
+}
+
+const MAX_OTHER_LINES = 2;
+
+export function summarizeProgress(progress: PersonProgress): ProgressSummary | undefined {
+  const lines = orderCreditGroups(
+    progress.groups.filter((group) => group.total > 0),
+    progress.mainGroup,
+  ).map(({ group, seen, total }) => ({ group, seen, total }));
+  const [main, ...rest] = lines;
+  if (!main) return undefined;
   const next = progress.nextToWatch;
   return {
-    group: group.group,
-    seen: group.seen,
-    total: group.total,
+    main,
+    others: rest
+      .filter((line) => line.seen > 0)
+      .sort((left, right) => right.seen - left.seen)
+      .slice(0, MAX_OTHER_LINES),
     next: next
       ? {
           title: next.title,
-          year: yearFromDate(next.releaseDate),
           type: next.mediaType,
           slug: next.slug,
+          posterUrl: next.poster?.thumb,
         }
       : undefined,
   };
@@ -48,25 +63,16 @@ const HIDDEN: ProgressSlot = { kind: 'hidden' };
 
 const LOADING: ProgressSlot = { kind: 'loading' };
 
-interface ProgressSlotOptions {
-  tmdbId: number;
-  isFollowing: boolean;
-  mainGroup: CreditGroup | null;
-}
-
-export function usePersonProgress({
-  tmdbId,
-  isFollowing,
-  mainGroup,
-}: ProgressSlotOptions): ProgressSlot {
-  const { data, isFetching } = useQuery({
+export function usePersonProgress(tmdbId: number): ProgressSlot {
+  const canRead = useCanReadPeople();
+  const { data, isPending } = useQuery({
     queryKey: personProgressKey(tmdbId),
     queryFn: () => peopleApi.getProgress(tmdbId),
-    enabled: isFollowing,
+    enabled: canRead,
     staleTime: PROGRESS_FRESH_MS,
   });
-  if (!isFollowing) return HIDDEN;
-  if (!data) return isFetching ? LOADING : HIDDEN;
-  const summary = summarizeProgress(data, mainGroup);
+  if (!canRead) return HIDDEN;
+  if (!data) return isPending ? LOADING : HIDDEN;
+  const summary = summarizeProgress(data);
   return summary ? { kind: 'ready', summary } : HIDDEN;
 }

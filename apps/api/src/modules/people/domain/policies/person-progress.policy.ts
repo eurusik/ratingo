@@ -49,19 +49,30 @@ export function computeGroupProgress(credits: readonly PersonLibraryCredit[]): G
   );
 }
 
-export function mainGroupOf(
-  groups: readonly Pick<GroupTotals, 'group' | 'total'>[],
-  knownForDepartment: string | null,
+type GroupRank = Pick<GroupTotals, 'group' | 'seen' | 'total'>;
+
+function knownOrLargest(
+  groups: readonly GroupRank[],
+  known: CreditGroup | null,
 ): CreditGroup | null {
-  const known = knownForGroupOf(knownForDepartment);
   if (known !== null && groups.some((progress) => progress.group === known)) {
     return known;
   }
-  const largest = groups.reduce<Pick<GroupTotals, 'group' | 'total'> | null>(
+  const largest = groups.reduce<GroupRank | null>(
     (best, progress) => (best === null || progress.total > best.total ? progress : best),
     null,
   );
   return largest?.group ?? null;
+}
+
+export function mainGroupOf(
+  groups: readonly GroupRank[],
+  knownForDepartment: string | null,
+): CreditGroup | null {
+  const mostSeen = Math.max(0, ...groups.map((progress) => progress.seen));
+  const candidates =
+    mostSeen === 0 ? groups : groups.filter((progress) => progress.seen === mostSeen);
+  return knownOrLargest(candidates, knownForGroupOf(knownForDepartment));
 }
 
 export function mainGroupTotalsOf(
@@ -143,8 +154,10 @@ export function computePersonProgress(
   today: string,
 ): PersonProgress {
   const groups = computeGroupProgress(credits);
+  const mainGroup = mainGroupOf(groups, knownForDepartment);
   return {
     groups,
-    nextToWatch: pickNextToWatch(credits, mainGroupOf(groups, knownForDepartment), today),
+    mainGroup,
+    nextToWatch: pickNextToWatch(credits, mainGroup, today),
   };
 }
