@@ -26,6 +26,7 @@ import { episodeIndexIn } from '../model/reveal-next';
 import { useOpenedEpisode, type OpenedEpisode } from '../model/use-opened-episode';
 import { useHeaderStuck } from '../model/use-header-stuck';
 import { useNextEpisodeJump } from '../model/use-next-episode-jump';
+import type { RowFocus } from '../model/use-episode-list';
 import { useRevealNext } from '../model/use-reveal-next';
 import { useRowHint } from '../model/use-row-hint';
 import { EpisodeDetail } from './episode-detail';
@@ -137,7 +138,7 @@ function SheetBody({
     next: nextEpisode,
     nextIndex,
     isPicking,
-    revealInList: (index) => listHandle.current?.reveal(index, { focus: true }),
+    revealInList: (index) => listHandle.current?.reveal(index, { focus: 'mark' }),
     selectSeason: navigation.select,
     onLanded: settleLanding,
   });
@@ -165,7 +166,7 @@ function SheetBody({
     };
   });
   const openedFrom = useRef<Landing>(undefined);
-  const spotOnScreen = useCallback((episode: Episode, focus: boolean): Landing | undefined => {
+  const spotOnScreen = useCallback((episode: Episode, focus?: RowFocus): Landing | undefined => {
     const index = episodeIndexIn(listSeason.current.season, episode);
     const offset = index === undefined ? undefined : listHandle.current?.offsetOnScreen(index);
     return offset === undefined ? undefined : { episode, offset, focus };
@@ -174,8 +175,8 @@ function SheetBody({
     (episode: Episode) => {
       const current = listSeason.current;
       if (!current.opened) {
-        openedFrom.current = spotOnScreen(episode, true);
-        if (current.canSplit) setPinned(spotOnScreen(episode, false));
+        openedFrom.current = spotOnScreen(episode, 'open');
+        if (current.canSplit) setPinned(spotOnScreen(episode));
       }
       if (current.canSplit && episode.seasonNumber !== current.number) {
         current.select(episode.seasonNumber);
@@ -191,7 +192,7 @@ function SheetBody({
     openedFrom.current = undefined;
     const isSameEpisode = from !== undefined && from.episode === openedEpisode;
     if (isSameEpisode) setPinned(from);
-    else if (canSplit && openedEpisode) setPinned(spotOnScreen(openedEpisode, true));
+    else if (canSplit && openedEpisode) setPinned(spotOnScreen(openedEpisode, 'open'));
     if (openedEpisode && openedEpisode.seasonNumber !== season.number) {
       navigation.select(openedEpisode.seasonNumber);
     }
@@ -199,8 +200,12 @@ function SheetBody({
     close();
   };
   const screenIn = canSplit || !screenMotion ? undefined : SCREEN_IN[screenMotion];
-  const returnLanding = opened.returnTo ? { episode: opened.returnTo, focus: true } : undefined;
-  const jumpLanding = jumpToNext.landOn ? { episode: jumpToNext.landOn, focus: true } : undefined;
+  const returnLanding = opened.returnTo
+    ? { episode: opened.returnTo, focus: 'open' as const }
+    : undefined;
+  const jumpLanding = jumpToNext.landOn
+    ? { episode: jumpToNext.landOn, focus: 'mark' as const }
+    : undefined;
 
   const picked = new Set(
     isPicking && pickTarget

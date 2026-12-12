@@ -13,10 +13,10 @@ import {
 import { episodeKey, type Episode, type ListPlacement, type Season } from '@/entities/episode';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { episodeIndexIn, type RowPlacement } from '../model/reveal-next';
-import { useEpisodeList, type LandingSpot } from '../model/use-episode-list';
+import { useEpisodeList, type LandingSpot, type RowFocus } from '../model/use-episode-list';
 
 export interface EpisodeListHandle {
-  reveal: (index: number, options?: { focus: boolean }) => boolean;
+  reveal: (index: number, options?: { focus: RowFocus }) => boolean;
   offsetOnScreen: (index: number) => number | undefined;
 }
 

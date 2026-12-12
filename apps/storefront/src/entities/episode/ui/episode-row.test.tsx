@@ -252,4 +252,16 @@ describe('EpisodeRow check animation', () => {
       'animate-check-ring-undraw',
     ]);
   });
+
+  it('does not replay the tap later when the save was rolled back', () => {
+    const onWatchedChange = jest.fn();
+    const { rerender } = render(rowWith({ onWatchedChange }));
+
+    fireEvent.click(screen.getByRole('button', { name: MARK }));
+    rerender(rowWith({ isWatched: true, onWatchedChange }));
+    rerender(rowWith({ isWatched: false, onWatchedChange }));
+    rerender(rowWith({ isWatched: true, onWatchedChange }));
+
+    expect(animationsIn(screen.getByRole('button', { name: MARK }))).toEqual([]);
+  });
 });

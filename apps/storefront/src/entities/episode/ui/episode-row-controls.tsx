@@ -121,9 +121,15 @@ const SQUEEZE =
   'flex transition-transform delay-0 duration-180 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-data-[pressed=true]/mark:scale-88 group-data-[pressed=true]/mark:delay-90 motion-reduce:transition-none motion-reduce:group-data-[pressed=true]/mark:scale-100';
 
 export function MarkZone({ label, isWatched, onWatchedChange }: MarkZoneProps) {
-  const [motion, setMotion] = useState<CheckMotion>();
+  const [tapped, setTapped] = useState<{ motion: CheckMotion; isWatched: boolean }>();
+  const motion = tapped?.isWatched === isWatched ? tapped.motion : undefined;
+  const [seenWatched, setSeenWatched] = useState(isWatched);
+  if (seenWatched !== isWatched) {
+    setSeenWatched(isWatched);
+    if (tapped && tapped.isWatched !== isWatched) setTapped(undefined);
+  }
   const { ref, buttonProps } = useZoneButton(label, () => {
-    setMotion(isWatched ? 'undraw' : 'draw');
+    setTapped({ motion: isWatched ? 'undraw' : 'draw', isWatched: !isWatched });
     onWatchedChange(!isWatched);
   });
 
@@ -141,7 +147,7 @@ export function MarkZone({ label, isWatched, onWatchedChange }: MarkZoneProps) {
           motion={motion}
           previewRingClassName={HOVER_RING}
           idleTickClassName={HOVER_TICK}
-          onMotionEnd={() => setMotion(undefined)}
+          onMotionEnd={() => setTapped(undefined)}
         />
       </span>
     </button>

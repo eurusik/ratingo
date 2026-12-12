@@ -5,16 +5,21 @@ export type CheckMotion = 'draw' | 'undraw';
 
 export type CheckTone = 'success' | 'accent';
 
-const TONES: Record<CheckTone, { base: string; ring: string; fill: string; tick: string }> = {
+const TONES: Record<
+  CheckTone,
+  { base: string; ring: string; reducedRing: string; fill: string; tick: string }
+> = {
   success: {
     base: 'stroke-muted',
     ring: 'stroke-success',
+    reducedRing: 'motion-reduce:stroke-success',
     fill: 'bg-success',
     tick: 'stroke-foreground',
   },
   accent: {
     base: 'stroke-muted/40',
     ring: 'stroke-accent',
+    reducedRing: 'motion-reduce:stroke-accent',
     fill: 'bg-accent',
     tick: 'stroke-accent-foreground',
   },
@@ -74,7 +79,14 @@ export function CheckGlyph({
         />
       ) : null}
       <svg viewBox="0 0 44 44" className="relative size-11 overflow-visible">
-        <circle cx="22" cy="22" r="20" fill="none" strokeWidth="2" className={colors.base} />
+        <circle
+          cx="22"
+          cy="22"
+          r="20"
+          fill="none"
+          strokeWidth="2"
+          className={cn(colors.base, isOn && colors.reducedRing)}
+        />
         {previewRingClassName ? (
           <circle
             cx="22"

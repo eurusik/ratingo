@@ -34,12 +34,17 @@ const ROW_GAP_PX = 6;
 const OVERSCAN_ROWS = 10;
 const SCROLL_SETTLE_MS = 250;
 const INDEX_ATTRIBUTE = 'data-index';
-const MARK_CONTROL_SELECTOR = 'button[aria-pressed]';
+const FOCUS_SELECTORS: Record<RowFocus, string> = {
+  open: 'button:not([aria-pressed])',
+  mark: 'button[aria-pressed]',
+};
 const USER_INPUT = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+
+export type RowFocus = 'open' | 'mark';
 
 export interface LandingSpot {
   offset?: number;
-  focus: boolean;
+  focus?: RowFocus;
 }
 
 interface EpisodeListOptions {
@@ -85,8 +90,9 @@ export function useEpisodeList({ listRef, headerRef, count, keyAt }: EpisodeList
   const [viewportRect, setViewportRect] = useState<Rect>();
   const [scrollMargin, setScrollMargin] = useState<number>();
   const [hasUserScrolled, setHasUserScrolled] = useState(false);
+  const [, setFocusTick] = useState(0);
   const focusedIndex = useRef<number>(undefined);
-  const pendingFocus = useRef<number>(undefined);
+  const pendingFocus = useRef<{ index: number; target: RowFocus }>(undefined);
   const isAutoScrolling = useRef(false);
   const wasScrolling = useRef(false);
   const insets = useRef({ top: 0, bottom: 0 });
@@ -156,13 +162,14 @@ export function useEpisodeList({ listRef, headerRef, count, keyAt }: EpisodeList
   }, [viewport]);
 
   useLayoutEffect(() => {
-    const index = pendingFocus.current;
-    if (index === undefined) return;
-    const row = listRef.current?.querySelector(`[${INDEX_ATTRIBUTE}="${index}"]`);
+    const pending = pendingFocus.current;
+    if (!pending) return;
+    const row = listRef.current?.querySelector(`[${INDEX_ATTRIBUTE}="${pending.index}"]`);
     if (!row) return;
     pendingFocus.current = undefined;
     const control =
-      row.querySelector<HTMLElement>(MARK_CONTROL_SELECTOR) ?? row.querySelector('button');
+      row.querySelector<HTMLElement>(FOCUS_SELECTORS[pending.target]) ??
+      row.querySelector('button');
     control?.focus({ preventScroll: true });
   });
 
@@ -186,13 +193,19 @@ export function useEpisodeList({ listRef, headerRef, count, keyAt }: EpisodeList
   );
 
   const reveal = useCallback(
-    (index: number, options?: { focus: boolean }): boolean => {
+    (index: number, options?: { focus: RowFocus }): boolean => {
       const scroller = virtualizer.scrollElement;
       const geometry = geometryOf(index);
       if (!scroller || !geometry) return false;
-      if (options?.focus) pendingFocus.current = index;
       const top = nextRevealTop(geometry);
-      if (top === undefined) return true;
+      if (options?.focus) {
+        focusedIndex.current = index;
+        pendingFocus.current = { index, target: options.focus };
+      }
+      if (top === undefined) {
+        setFocusTick((tick) => tick + 1);
+        return true;
+      }
       isAutoScrolling.current = true;
       glide(scroller, top);
       return true;
@@ -212,7 +225,7 @@ export function useEpisodeList({ listRef, headerRef, count, keyAt }: EpisodeList
           : pinnedTop(row.start, offset, maxScrollTop);
       if (focus) {
         focusedIndex.current = index;
-        pendingFocus.current = index;
+        pendingFocus.current = { index, target: focus };
       }
       if (!hasTravel(scroller.scrollTop, top)) return;
       isAutoScrolling.current = true;
