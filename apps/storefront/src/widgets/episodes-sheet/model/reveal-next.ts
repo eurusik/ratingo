@@ -18,15 +18,6 @@ interface SeasonEpisodes {
   episodes: readonly EpisodeNumbers[];
 }
 
-export function revealTarget(
-  next: EpisodeNumbers | undefined,
-  shownSeason: number,
-  isResolving: boolean,
-): EpisodeNumbers | undefined {
-  if (isResolving || !next || next.seasonNumber !== shownSeason) return undefined;
-  return next;
-}
-
 export function episodeIndexIn(
   season: SeasonEpisodes,
   episode: EpisodeNumbers | undefined,
@@ -75,4 +66,34 @@ export function farJumpStart(from: number, to: number, viewportHeight: number): 
   const distance = to - from;
   if (Math.abs(distance) <= viewportHeight * FAR_JUMP_SCREENS) return undefined;
   return to - Math.sign(distance) * viewportHeight;
+}
+
+export type RowPlacement = 'above' | 'below';
+
+export function rowPlacement({
+  viewportHeight,
+  headerHeight,
+  bottomInset,
+  rowTop,
+  rowHeight,
+}: Omit<RevealGeometry, 'scrollTop' | 'maxScrollTop'>): RowPlacement | undefined {
+  if (rowTop + rowHeight <= headerHeight) return 'above';
+  if (rowTop >= viewportHeight - bottomInset) return 'below';
+  return undefined;
+}
+
+export type JumpDirection = 'up' | 'down' | 'back' | 'forward';
+
+export function jumpDirection(
+  next: EpisodeNumbers | undefined,
+  shownSeason: number,
+  placement: RowPlacement | undefined,
+): JumpDirection | undefined {
+  if (!next) return undefined;
+  if (next.seasonNumber !== shownSeason) {
+    return next.seasonNumber > shownSeason ? 'forward' : 'back';
+  }
+  if (placement === 'above') return 'up';
+  if (placement === 'below') return 'down';
+  return undefined;
 }

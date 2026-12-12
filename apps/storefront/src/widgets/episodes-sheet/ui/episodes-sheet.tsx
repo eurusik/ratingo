@@ -22,7 +22,7 @@ import { useSeasonNavigation, type SlideDirection } from '../model/season-naviga
 import type { EpisodesShow, EpisodesTracker } from '../model/use-episodes-tracker';
 import { isSeasonComplete } from '../model/season-status';
 import { isEarlierEpisode } from '../model/episode-neighbours';
-import { episodeIndexIn, revealTarget } from '../model/reveal-next';
+import { episodeIndexIn, jumpDirection, type RowPlacement } from '../model/reveal-next';
 import { useOpenedEpisode, type OpenedEpisode } from '../model/use-opened-episode';
 import { useHeaderStuck } from '../model/use-header-stuck';
 import { useRevealNext } from '../model/use-reveal-next';
@@ -30,6 +30,7 @@ import { useRowHint } from '../model/use-row-hint';
 import { EpisodeDetail } from './episode-detail';
 import { EpisodeList, type EpisodeListHandle } from './episode-list';
 import { EpisodeMenu, type EpisodeMenuTarget } from './episode-menu';
+import { NextEpisodeJump } from './next-episode-jump';
 import { PickBanner } from './pick-banner';
 import { RowHint } from './row-hint';
 import { SeasonSummary } from './season-summary';
@@ -113,23 +114,44 @@ function SheetBody({
     `${canSplit ? 'split' : 'single'}:${opened.episode ? 'detail' : 'list'}`,
   );
 
+  const isLanding = useRef(false);
   useEffect(() => {
+    if (isLanding.current) {
+      isLanding.current = false;
+      return;
+    }
     if (direction && headerRef.current) scrollToSeasonStart(headerRef.current);
   }, [season.number, direction]);
 
   const prefetchOverview = usePrefetchEpisodeOverview(show.slug);
-  const { episode: openedEpisode, open, close } = opened;
+  const { episode: openedEpisode, open, close, returned } = opened;
   const listHandle = useRef<EpisodeListHandle>(null);
   const revealRow = useCallback((index: number) => listHandle.current?.reveal(index), []);
+  const nextEpisode = tracker.isResolving ? undefined : tracker.summary.next;
+  const nextIndex = episodeIndexIn(season, nextEpisode);
   useRevealNext({
     headerRef,
-    targetIndex: episodeIndexIn(
-      season,
-      revealTarget(tracker.summary.next, season.number, tracker.isResolving),
-    ),
+    targetIndex: nextIndex,
     seasonNumber: season.number,
     reveal: revealRow,
   });
+  const [nextPlacement, setNextPlacement] = useState<RowPlacement>();
+  const [jumpTarget, setJumpTarget] = useState<Episode>();
+  const landed = useCallback(() => {
+    setJumpTarget(undefined);
+    returned();
+  }, [returned]);
+  const jump = isPicking ? undefined : jumpDirection(nextEpisode, season.number, nextPlacement);
+  const jumpToNext = () => {
+    if (!nextEpisode) return;
+    if (nextIndex !== undefined) {
+      listHandle.current?.reveal(nextIndex, { focus: true });
+      return;
+    }
+    isLanding.current = true;
+    setJumpTarget(nextEpisode);
+    navigation.select(nextEpisode.seasonNumber);
+  };
   const openedKey = openedEpisode ? episodeKey(openedEpisode) : undefined;
   const [screenMotion, setScreenMotion] = useState<SlideDirection>();
   const listSeason = useRef({
@@ -269,8 +291,10 @@ function SheetBody({
               ref={listHandle}
               season={season}
               headerRef={headerRef}
-              returnTo={opened.returnTo}
-              onReturned={opened.returned}
+              landOn={jumpTarget ?? opened.returnTo}
+              onLanded={landed}
+              nextIndex={nextIndex}
+              onNextPlacement={setNextPlacement}
               renderRow={(episode, slot) => (
                 <EpisodeRow
                   key={episodeKey(episode)}
@@ -304,6 +328,9 @@ function SheetBody({
       />
       <div className="sticky bottom-0 z-20 h-0">
         <div className="absolute inset-x-0 bottom-[calc(var(--safe-bottom)+0.75rem)]">
+          {nextEpisode && jump ? (
+            <NextEpisodeJump episode={nextEpisode} direction={jump} onJump={jumpToNext} />
+          ) : null}
           {rowHint.isVisible && !isPicking && !tracker.notice ? (
             <RowHint onDismiss={rowHint.dismiss} />
           ) : null}

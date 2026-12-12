@@ -3,7 +3,8 @@ import {
   episodeIndexIn,
   farJumpStart,
   nextRevealTop,
-  revealTarget,
+  jumpDirection,
+  rowPlacement,
   type RevealGeometry,
 } from './reveal-next';
 
@@ -40,26 +41,6 @@ describe('nextRevealTop', () => {
 
   it('does nothing when the list cannot move', () => {
     expect(nextRevealTop({ ...GEOMETRY, maxScrollTop: 0 })).toBeUndefined();
-  });
-});
-
-describe('revealTarget', () => {
-  const next = { seasonNumber: 1, number: 148 };
-
-  it('targets the next episode in the shown season', () => {
-    expect(revealTarget(next, 1, false)).toBe(next);
-  });
-
-  it('waits while progress is still loading', () => {
-    expect(revealTarget(next, 1, true)).toBeUndefined();
-  });
-
-  it('skips a next episode from another season', () => {
-    expect(revealTarget(next, 2, false)).toBeUndefined();
-  });
-
-  it('has nothing to reveal without a next episode', () => {
-    expect(revealTarget(undefined, 1, false)).toBeUndefined();
   });
 });
 
@@ -107,5 +88,44 @@ describe('episodeIndexIn', () => {
 
   it('ignores an episode the season does not list', () => {
     expect(episodeIndexIn(season, { seasonNumber: 2, number: 3 })).toBeUndefined();
+  });
+});
+
+describe('rowPlacement', () => {
+  const view = { viewportHeight: 700, headerHeight: 140, bottomInset: 100, rowHeight: 60 };
+
+  it('says nothing while any part of the row shows', () => {
+    expect(rowPlacement({ ...view, rowTop: 100 })).toBeUndefined();
+    expect(rowPlacement({ ...view, rowTop: 590 })).toBeUndefined();
+  });
+
+  it('points up once the row is fully behind the header', () => {
+    expect(rowPlacement({ ...view, rowTop: 80 })).toBe('above');
+  });
+
+  it('points down once the row is fully behind the footer', () => {
+    expect(rowPlacement({ ...view, rowTop: 600 })).toBe('below');
+  });
+});
+
+describe('jumpDirection', () => {
+  const next = { seasonNumber: 2, number: 48 };
+
+  it('stays hidden with nothing left to watch', () => {
+    expect(jumpDirection(undefined, 2, 'below')).toBeUndefined();
+  });
+
+  it('stays hidden while the next episode shows', () => {
+    expect(jumpDirection(next, 2, undefined)).toBeUndefined();
+  });
+
+  it('points along the list in the same season', () => {
+    expect(jumpDirection(next, 2, 'above')).toBe('up');
+    expect(jumpDirection(next, 2, 'below')).toBe('down');
+  });
+
+  it('points towards the season of the next episode', () => {
+    expect(jumpDirection(next, 1, undefined)).toBe('forward');
+    expect(jumpDirection(next, 3, 'above')).toBe('back');
   });
 });

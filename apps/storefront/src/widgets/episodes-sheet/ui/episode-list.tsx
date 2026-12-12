@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { episodeKey, type Episode, type Season } from '@/entities/episode';
 import { interpolate, useTranslation } from '@/shared/i18n';
-import { episodeIndexIn } from '../model/reveal-next';
+import { episodeIndexIn, type RowPlacement } from '../model/reveal-next';
 import { useEpisodeList } from '../model/use-episode-list';
 
 export interface RowSlot {
@@ -22,15 +22,17 @@ export interface RowSlot {
 }
 
 export interface EpisodeListHandle {
-  reveal: (index: number) => void;
+  reveal: (index: number, options?: { focus: boolean }) => void;
 }
 
 interface EpisodeListProps {
   ref: Ref<EpisodeListHandle>;
   season: Season;
   headerRef: RefObject<HTMLElement | null>;
-  returnTo?: Episode;
-  onReturned: () => void;
+  landOn?: Episode;
+  onLanded: () => void;
+  nextIndex?: number;
+  onNextPlacement: (placement: RowPlacement | undefined) => void;
   renderRow: (episode: Episode, slot: RowSlot) => ReactNode;
 }
 
@@ -38,8 +40,10 @@ export function EpisodeList({
   ref,
   season,
   headerRef,
-  returnTo,
-  onReturned,
+  landOn,
+  onLanded,
+  nextIndex,
+  onNextPlacement,
   renderRow,
 }: EpisodeListProps) {
   const { dict } = useTranslation();
@@ -50,12 +54,19 @@ export function EpisodeList({
   const { isReady, focusRow, reveal } = list;
   useImperativeHandle(ref, () => ({ reveal }), [reveal]);
 
-  const returnIndex = episodeIndexIn(season, returnTo);
+  const landIndex = episodeIndexIn(season, landOn);
   useEffect(() => {
-    if (!isReady || returnIndex === undefined) return;
-    focusRow(returnIndex);
-    onReturned();
-  }, [isReady, returnIndex, focusRow, onReturned]);
+    if (!isReady || landIndex === undefined) return;
+    focusRow(landIndex);
+    onLanded();
+  }, [isReady, landIndex, focusRow, onLanded]);
+
+  const nextPlacement =
+    list.hasUserScrolled && !list.isScrolling ? list.placementOf(nextIndex) : undefined;
+  useEffect(() => {
+    onNextPlacement(nextPlacement);
+  }, [nextPlacement, onNextPlacement]);
+  useEffect(() => () => onNextPlacement(undefined), [onNextPlacement]);
 
   return (
     <ul

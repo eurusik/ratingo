@@ -6,7 +6,10 @@ export function dialogOf(element: Element | null | undefined): Element | null {
   return element?.closest(DIALOG_SELECTOR) ?? null;
 }
 
-function closestWithOverflow(element: HTMLElement, overflows: Set<string>): HTMLElement | undefined {
+function closestWithOverflow(
+  element: HTMLElement,
+  overflows: Set<string>,
+): HTMLElement | undefined {
   const boundary = dialogOf(element);
   for (let parent = element.parentElement; parent; parent = parent.parentElement) {
     if (overflows.has(getComputedStyle(parent).overflowY)) return parent;
