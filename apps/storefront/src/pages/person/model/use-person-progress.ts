@@ -16,7 +16,7 @@ export interface ProgressLine {
   total: number;
 }
 
-export type ProgressState = 'zero' | 'progress' | 'complete';
+type ProgressState = 'zero' | 'progress' | 'complete';
 
 export type ProgressNextSlot = 'next' | 'start' | 'coming';
 
