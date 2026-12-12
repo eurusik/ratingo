@@ -14,6 +14,7 @@ import { libraryCredit } from '../testing/person-library-fixtures.testing';
 import {
   computeGroupProgress,
   computePersonProgress,
+  isCountedCredit,
   mainGroupOf,
   mainGroupTotalsOf,
   pickNextToWatch,
@@ -199,6 +200,22 @@ describe('computeGroupProgress - which credits count', () => {
     ]);
     expect(progress.mainGroup).toBe(CREDIT_GROUP.ACTING);
     expect(progress.nextToWatch?.titleTmdbId).toBe(1);
+  });
+});
+
+describe('isCountedCredit', () => {
+  it('counts a credit when at least one of its roles counts it', () => {
+    const creatorWithGuestSpot = libraryCredit({
+      mediaType: MediaType.SHOW,
+      episodeCount: 1,
+      creditGroups: [CREDIT_GROUP.ACTING, CREDIT_GROUP.CREATOR],
+    });
+
+    expect(isCountedCredit(creatorWithGuestSpot, TODAY)).toBe(true);
+    expect(
+      isCountedCredit({ ...creatorWithGuestSpot, creditGroups: [CREDIT_GROUP.ACTING] }, TODAY),
+    ).toBe(false);
+    expect(isCountedCredit(libraryCredit({ releaseDate: '2027-01-01' }), TODAY)).toBe(false);
   });
 });
 

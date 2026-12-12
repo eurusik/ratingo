@@ -38,7 +38,9 @@ export function toPersonCreditDto({
     jobs: credit.jobs,
     character: credit.character,
     episodeCount: credit.episodeCount,
-    episodicGroups: credit.creditGroups.filter((group) => isEpisodicIn(credit, group)),
+    episodicGroups: isUpcoming
+      ? []
+      : credit.creditGroups.filter((group) => isEpisodicIn(credit, group)),
     voteCount: credit.voteCount,
     voteAverage: credit.voteAverage,
     isUpcoming,

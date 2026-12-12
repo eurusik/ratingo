@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { MY_PEOPLE_KEY, orderCreditGroups, useCanReadPeople } from '@/entities/person';
 import { peopleApi, type CreditGroup, type PersonCredit, type PersonProgress } from '@/shared/api';
@@ -107,8 +108,10 @@ export function usePersonProgress(tmdbId: number, comingUp: readonly PersonCredi
     enabled: canRead,
     staleTime: PROGRESS_FRESH_MS,
   });
-  if (!canRead) return HIDDEN;
-  if (!data) return isPending ? LOADING : HIDDEN;
-  const summary = summarizeProgress(data, comingUp);
-  return summary ? { kind: 'ready', summary } : HIDDEN;
+  return useMemo(() => {
+    if (!canRead) return HIDDEN;
+    if (!data) return isPending ? LOADING : HIDDEN;
+    const summary = summarizeProgress(data, comingUp);
+    return summary ? { kind: 'ready', summary } : HIDDEN;
+  }, [canRead, data, isPending, comingUp]);
 }

@@ -101,6 +101,16 @@ describe('person page mapper', () => {
     expect(toPersonCreditDto(creditView).episodicGroups).toEqual([]);
   });
 
+  it('never marks an upcoming show as a guest part, since TMDB lists one episode before it airs', () => {
+    const dto = toPersonCreditDto({
+      ...creditView,
+      isUpcoming: true,
+      credit: { ...creditView.credit, mediaType: MediaType.SHOW, episodeCount: 1 },
+    });
+
+    expect(dto.episodicGroups).toEqual([]);
+  });
+
   it('derives the slug from the name and builds the profile image', () => {
     const dto = toPersonProfileDto(person);
 
