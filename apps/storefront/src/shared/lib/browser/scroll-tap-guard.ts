@@ -22,7 +22,7 @@ function watchScrolls(): void {
   document.addEventListener('scroll', rememberScroll, { capture: true, passive: true });
 }
 
-export function isScrollSettling(element: Element, now: number): boolean {
+function isScrollSettling(element: Element, now: number): boolean {
   const { source, at } = lastScroll;
   return source !== null && source.contains(element) && now - at < SCROLL_SETTLE_MS;
 }

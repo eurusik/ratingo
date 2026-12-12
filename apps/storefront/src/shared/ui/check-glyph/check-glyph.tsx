@@ -3,7 +3,7 @@ import { cn } from '@ratingo/web-core/lib';
 
 export type CheckMotion = 'draw' | 'undraw';
 
-export type CheckTone = 'success' | 'accent';
+type CheckTone = 'success' | 'accent';
 
 const TONES: Record<
   CheckTone,

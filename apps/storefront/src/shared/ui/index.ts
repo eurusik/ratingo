@@ -11,7 +11,7 @@ export {
   useIsLongPage,
 } from './back-to-top';
 export { CARD_LIST, PHONE_CARD_LIST } from './card-list/card-list';
-export { CheckGlyph, type CheckMotion, type CheckTone } from './check-glyph/check-glyph';
+export { CheckGlyph, type CheckMotion } from './check-glyph/check-glyph';
 export { ClampedText } from './clamped-text/clamped-text';
 export { Container } from './container/container';
 export {
