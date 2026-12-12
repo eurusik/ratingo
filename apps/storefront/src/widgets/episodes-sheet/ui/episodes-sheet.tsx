@@ -108,7 +108,7 @@ function SheetBody({
   );
   const { season, direction } = navigation;
   const headerRef = useRef<HTMLDivElement>(null);
-  const isHeaderStuck = useHeaderStuck(headerRef);
+  const isHeaderStuck = useHeaderStuck(headerRef, opened.episode !== undefined);
 
   useEffect(() => {
     if (direction && headerRef.current) scrollToSeasonStart(headerRef.current);
@@ -121,7 +121,9 @@ function SheetBody({
     listRef: episodeListRef,
     headerRef,
     nextRowSelector:
-      next && next.seasonNumber === season.number ? episodeRowSelector(next) : undefined,
+      !tracker.isResolving && next && next.seasonNumber === season.number
+        ? episodeRowSelector(next)
+        : undefined,
     seasonNumber: season.number,
   });
   const openedKey = openedEpisode ? episodeKey(openedEpisode) : undefined;

@@ -6,7 +6,7 @@ import { scrollContainerOf } from '../lib/scroll-container';
 import { nextRevealTop } from './reveal-next';
 
 const STABLE_FRAMES = 3;
-const MAX_WAIT_MS = 2000;
+const MAX_WAIT_FRAMES = 120;
 const USER_INPUT = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
 
 interface RevealNextOptions {
@@ -73,13 +73,14 @@ export function useRevealNext({
 
   useEffect(() => {
     if (!nextRowSelector || !isArmed.current) return;
-    const deadline = performance.now() + MAX_WAIT_MS;
+    let framesLeft = MAX_WAIT_FRAMES;
     let frame = 0;
     let stableFrames = 0;
     let lastPosition = '';
 
     const tick = () => {
-      if (!isArmed.current || performance.now() > deadline) return;
+      framesLeft -= 1;
+      if (!isArmed.current || framesLeft < 0) return;
       const list = listRef.current;
       const row = list?.querySelector<HTMLElement>(nextRowSelector);
       const scroller = row ? scrollContainerOf(row) : undefined;

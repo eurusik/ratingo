@@ -6,6 +6,7 @@ function buildSheet() {
   dialog.setAttribute('role', 'dialog');
   const scroller = document.createElement('div');
   scroller.style.paddingTop = '8px';
+  scroller.style.overflowY = 'auto';
   const header = document.createElement('div');
   scroller.append(header);
   dialog.append(scroller);
@@ -24,7 +25,9 @@ describe('useHeaderStuck', () => {
   it('shows the line only once the list scrolls past its top padding', () => {
     const { dialog, scroller, header } = buildSheet();
     const headerRef = { current: header };
-    const { result } = renderHook(() => useHeaderStuck(headerRef));
+    const { result } = renderHook(({ layoutKey }) => useHeaderStuck(headerRef, layoutKey), {
+      initialProps: { layoutKey: false },
+    });
 
     scrollTo(scroller, 6);
     expect(result.current).toBe(false);
@@ -38,7 +41,9 @@ describe('useHeaderStuck', () => {
   it('keeps tracking after the header remounts', () => {
     const { dialog, scroller, header } = buildSheet();
     const headerRef = { current: header };
-    const { result } = renderHook(() => useHeaderStuck(headerRef));
+    const { result } = renderHook(({ layoutKey }) => useHeaderStuck(headerRef, layoutKey), {
+      initialProps: { layoutKey: false },
+    });
 
     const remounted = document.createElement('div');
     header.replaceWith(remounted);
@@ -46,6 +51,24 @@ describe('useHeaderStuck', () => {
     scrollTo(scroller, 400);
 
     expect(result.current).toBe(true);
+    dialog.remove();
+  });
+
+  it('rereads the position when the list comes back without a scroll', () => {
+    const { dialog, scroller, header } = buildSheet();
+    const headerRef = { current: header };
+    const { result, rerender } = renderHook(
+      ({ layoutKey }) => useHeaderStuck(headerRef, layoutKey),
+      { initialProps: { layoutKey: false } },
+    );
+
+    scrollTo(scroller, 400);
+    expect(result.current).toBe(true);
+    scroller.scrollTop = 0;
+    rerender({ layoutKey: true });
+    rerender({ layoutKey: false });
+
+    expect(result.current).toBe(false);
     dialog.remove();
   });
 });
