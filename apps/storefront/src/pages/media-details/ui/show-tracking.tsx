@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect } from 'react';
-import dynamic from 'next/dynamic';
 import { Button, Meter, Skeleton } from '@heroui/react';
 import { CalendarClock, Check, ChevronRight, Flag } from 'lucide-react';
 import {
@@ -24,7 +23,12 @@ import { WantToWatchButton } from '@/features/save-to-library';
 import { formatCount, interpolate, useTranslation } from '@/shared/i18n';
 import { preloadWhenIdle } from '@/shared/lib';
 import { TrackingCard } from '@/shared/ui';
-import { NoticeBar, useEpisodesTracker, type EpisodesTracker } from '@/widgets/episodes-sheet';
+import {
+  EpisodesSheet,
+  NoticeBar,
+  useEpisodesTracker,
+  type EpisodesTracker,
+} from '@/widgets/episodes-sheet';
 import { useEpisodesDialog } from '../model/use-episodes-dialog';
 import { useRememberTracking } from '../model/use-remember-tracking';
 import { useRateMedia } from '../model/use-rate-media';
@@ -35,11 +39,6 @@ import { RatingDialog } from './rating-dialog';
 import { ShowActionsSkeleton } from './show-actions-skeleton';
 
 const EPISODE_SLOT = 'flex min-h-[4.125rem] items-center gap-3';
-
-const loadEpisodesSheet = () =>
-  import('@/widgets/episodes-sheet/index.client').then((module) => module.EpisodesSheet);
-
-const EpisodesSheet = dynamic(loadEpisodesSheet, { ssr: false });
 
 const PAGE_NOTICE =
   'fixed inset-x-3 bottom-[calc(var(--tab-bar-height)+var(--safe-bottom)+0.75rem)] z-30 md:inset-x-auto md:end-6 md:bottom-6 md:w-[26rem]';
@@ -271,7 +270,7 @@ function EpisodeTracking({ media, showId, seasons }: TrackedShow) {
     isResolving: tracker.isResolving,
   });
 
-  useEffect(() => preloadWhenIdle(loadEpisodesSheet), []);
+  useEffect(() => preloadWhenIdle(EpisodesSheet.preload), []);
 
   if (tracker.isResolving) {
     return <ShowActionsSkeleton state={signedInTrackingState(media.trackingState)} />;

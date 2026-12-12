@@ -1,16 +1,10 @@
 'use client';
 
 import { useEffect, useEffectEvent, useState } from 'react';
-import dynamic from 'next/dynamic';
 import { toast } from '@heroui/react';
 import { useShowEpisodes, type ShowEpisodes } from '@/entities/episode';
 import { useTranslation } from '@/shared/i18n';
-import { useEpisodesTracker } from '@/widgets/episodes-sheet';
-
-const loadEpisodesSheet = () =>
-  import('@/widgets/episodes-sheet/index.client').then((module) => module.EpisodesSheet);
-
-const EpisodesSheet = dynamic(loadEpisodesSheet, { ssr: false });
+import { EpisodesSheet, useEpisodesTracker } from '@/widgets/episodes-sheet';
 
 export interface SheetShow {
   mediaItemId: string;
@@ -61,8 +55,4 @@ export function UpNextEpisodesSheet({ show, onClose }: UpNextEpisodesSheetProps)
 
   if (!episodes.data) return null;
   return <OpenSheet show={show} episodes={episodes.data} onClose={onClose} />;
-}
-
-export function preloadUpNextSheet(): void {
-  void loadEpisodesSheet();
 }
