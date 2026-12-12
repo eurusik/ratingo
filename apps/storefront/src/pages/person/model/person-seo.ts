@@ -70,7 +70,8 @@ export function personJsonLd(person: PersonPage): JsonLdData {
     name: person.name,
     url: `${SITE_URL}${personRoute(person.tmdbId, person.slug)}`,
     image: person.profile?.large ?? undefined,
-    description: ukrainianBiography(person) ?? personSummary(person, SEO_DESCRIPTION_MAX_LENGTH),
+    description:
+      ukrainianBiography(person) ?? personSummary(person, SEO_DESCRIPTION_MAX_LENGTH),
     birthDate: person.birthday ?? undefined,
     deathDate: person.deathday ?? undefined,
     birthPlace: person.placeOfBirth ? { '@type': 'Place', name: person.placeOfBirth } : undefined,
