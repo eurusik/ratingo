@@ -1,4 +1,11 @@
-import { nextRevealTop, revealTarget, type RevealGeometry } from './reveal-next';
+import {
+  centeredTop,
+  episodeIndexIn,
+  farJumpStart,
+  nextRevealTop,
+  revealTarget,
+  type RevealGeometry,
+} from './reveal-next';
 
 const GEOMETRY: RevealGeometry = {
   scrollTop: 0,
@@ -53,5 +60,52 @@ describe('revealTarget', () => {
 
   it('has nothing to reveal without a next episode', () => {
     expect(revealTarget(undefined, 1, false)).toBeUndefined();
+  });
+});
+
+describe('centeredTop', () => {
+  it('puts the row in the middle of the list', () => {
+    expect(centeredTop(5000, 80, 700, 20000)).toBe(4690);
+  });
+
+  it('stays at the top for the first rows', () => {
+    expect(centeredTop(100, 80, 700, 20000)).toBe(0);
+  });
+
+  it('stops at the end of the list', () => {
+    expect(centeredTop(19900, 80, 700, 19500)).toBe(19500);
+  });
+});
+
+describe('farJumpStart', () => {
+  it('lets a near jump glide all the way', () => {
+    expect(farJumpStart(0, 1400, 700)).toBeUndefined();
+  });
+
+  it('lands one screen before a far row below', () => {
+    expect(farJumpStart(0, 50000, 700)).toBe(49300);
+  });
+
+  it('lands one screen after a far row above', () => {
+    expect(farJumpStart(50000, 1000, 700)).toBe(1700);
+  });
+});
+
+describe('episodeIndexIn', () => {
+  const season = {
+    number: 2,
+    episodes: [1, 2, 4].map((number) => ({ seasonNumber: 2, number })),
+  };
+
+  it('finds the row of an episode in the shown season', () => {
+    expect(episodeIndexIn(season, { seasonNumber: 2, number: 4 })).toBe(2);
+  });
+
+  it('ignores an episode from another season', () => {
+    expect(episodeIndexIn(season, { seasonNumber: 1, number: 4 })).toBeUndefined();
+  });
+
+  it('ignores an episode the season does not list', () => {
+    expect(episodeIndexIn(season, { seasonNumber: 2, number: 3 })).toBeUndefined();
   });
 });

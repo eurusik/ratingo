@@ -99,6 +99,7 @@ const dumeEvalTestFiles = ['apps/ai/dume/eval/**/*.spec.ts'];
 const heroUiAutoFocusRule = { 'jsx-a11y/no-autofocus': ['error', { ignoreNonDOM: true }] };
 const webCoreTestFiles = ['packages/web-core/src/**/__tests__/**'];
 const tanstackTableFiles = ['apps/web-client/src/modules/admin/components/ui/DataTable.tsx'];
+const tanstackVirtualFiles = [`${storefrontDir}/src/widgets/episodes-sheet/model/use-episode-list.ts`];
 const oversizedWebFilesToSplit = {
   'apps/web-client/src/modules/settings/utils/csv-parsers.ts': 519,
 };
@@ -998,6 +999,12 @@ export default [
         },
       ],
       'max-lines': ['error', { max: 500, ...maxLinesOptions }],
+    },
+  },
+  {
+    files: tanstackVirtualFiles,
+    rules: {
+      'react-hooks/incompatible-library': 'off',
     },
   },
   {

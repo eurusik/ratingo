@@ -8,22 +8,41 @@ export interface RevealGeometry {
   rowHeight: number;
 }
 
-interface NextEpisode {
+interface EpisodeNumbers {
   seasonNumber: number;
   number: number;
 }
 
+interface SeasonEpisodes {
+  number: number;
+  episodes: readonly EpisodeNumbers[];
+}
+
 export function revealTarget(
-  next: NextEpisode | undefined,
+  next: EpisodeNumbers | undefined,
   shownSeason: number,
   isResolving: boolean,
-): NextEpisode | undefined {
+): EpisodeNumbers | undefined {
   if (isResolving || !next || next.seasonNumber !== shownSeason) return undefined;
   return next;
 }
 
+export function episodeIndexIn(
+  season: SeasonEpisodes,
+  episode: EpisodeNumbers | undefined,
+): number | undefined {
+  if (!episode || episode.seasonNumber !== season.number) return undefined;
+  const index = season.episodes.findIndex((candidate) => candidate.number === episode.number);
+  return index === -1 ? undefined : index;
+}
+
 const ANCHOR_RATIO = 0.3;
 const MIN_TRAVEL_PX = 1;
+const FAR_JUMP_SCREENS = 2;
+
+function clamp(value: number, max: number): number {
+  return Math.min(max, Math.max(0, value));
+}
 
 export function nextRevealTop({
   scrollTop,
@@ -39,6 +58,21 @@ export function nextRevealTop({
   const isVisible = rowTop >= visibleTop && rowTop + rowHeight <= visibleBottom;
   if (isVisible) return undefined;
   const anchor = visibleTop + (visibleBottom - visibleTop) * ANCHOR_RATIO;
-  const target = Math.min(maxScrollTop, Math.max(0, scrollTop + rowTop - anchor));
+  const target = clamp(scrollTop + rowTop - anchor, maxScrollTop);
   return Math.abs(target - scrollTop) < MIN_TRAVEL_PX ? undefined : Math.round(target);
+}
+
+export function centeredTop(
+  rowStart: number,
+  rowHeight: number,
+  viewportHeight: number,
+  maxScrollTop: number,
+): number {
+  return Math.round(clamp(rowStart - (viewportHeight - rowHeight) / 2, maxScrollTop));
+}
+
+export function farJumpStart(from: number, to: number, viewportHeight: number): number | undefined {
+  const distance = to - from;
+  if (Math.abs(distance) <= viewportHeight * FAR_JUMP_SCREENS) return undefined;
+  return to - Math.sign(distance) * viewportHeight;
 }

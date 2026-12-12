@@ -6,7 +6,6 @@ import {
   EpisodeRow,
   currentSeason,
   episodeKey,
-  episodeRowSelector,
   hasAired,
   seasonProgress,
   unwatchedThrough,
@@ -15,7 +14,7 @@ import {
   type Season,
 } from '@/entities/episode';
 import { WIDE_DESKTOP_MEDIA_QUERY } from '@/shared/config';
-import { interpolate, useTranslation } from '@/shared/i18n';
+import { useTranslation } from '@/shared/i18n';
 import { useMediaQuery } from '@/shared/lib';
 import { ResponsiveDialog } from '@/shared/ui';
 import { scrollContainerOf } from '../lib/scroll-container';
@@ -23,12 +22,13 @@ import { useSeasonNavigation, type SlideDirection } from '../model/season-naviga
 import type { EpisodesShow, EpisodesTracker } from '../model/use-episodes-tracker';
 import { isSeasonComplete } from '../model/season-status';
 import { isEarlierEpisode } from '../model/episode-neighbours';
-import { revealTarget } from '../model/reveal-next';
+import { episodeIndexIn, revealTarget } from '../model/reveal-next';
 import { useOpenedEpisode, type OpenedEpisode } from '../model/use-opened-episode';
 import { useHeaderStuck } from '../model/use-header-stuck';
 import { useRevealNext } from '../model/use-reveal-next';
 import { useRowHint } from '../model/use-row-hint';
 import { EpisodeDetail } from './episode-detail';
+import { EpisodeList, type EpisodeListHandle } from './episode-list';
 import { EpisodeMenu, type EpisodeMenuTarget } from './episode-menu';
 import { PickBanner } from './pick-banner';
 import { RowHint } from './row-hint';
@@ -79,7 +79,6 @@ function SheetBody({
   canSplit,
   onClose,
 }: SheetBodyProps) {
-  const { dict } = useTranslation();
   const [pickTarget, setPickTarget] = useState<Episode>();
   const [menuTarget, setMenuTarget] = useState<EpisodeMenuTarget>();
   const rowHint = useRowHint();
@@ -119,13 +118,17 @@ function SheetBody({
   }, [season.number, direction]);
 
   const prefetchOverview = usePrefetchEpisodeOverview(show.slug);
-  const { episode: openedEpisode, listRef: episodeListRef, open, close } = opened;
-  const revealed = revealTarget(tracker.summary.next, season.number, tracker.isResolving);
+  const { episode: openedEpisode, open, close } = opened;
+  const listHandle = useRef<EpisodeListHandle>(null);
+  const revealRow = useCallback((index: number) => listHandle.current?.reveal(index), []);
   useRevealNext({
-    listRef: episodeListRef,
     headerRef,
-    nextRowSelector: revealed ? episodeRowSelector(revealed) : undefined,
+    targetIndex: episodeIndexIn(
+      season,
+      revealTarget(tracker.summary.next, season.number, tracker.isResolving),
+    ),
     seasonNumber: season.number,
+    reveal: revealRow,
   });
   const openedKey = openedEpisode ? episodeKey(openedEpisode) : undefined;
   const [screenMotion, setScreenMotion] = useState<SlideDirection>();
@@ -262,14 +265,16 @@ function SheetBody({
               tracker={tracker}
               onMarkSeason={() => tracker.markSeason(season)}
             />
-            <ul
-              ref={episodeListRef}
-              aria-label={interpolate(dict.episodes.season, { number: season.number })}
-              className="flex flex-col gap-1.5 pb-[calc(6rem+var(--safe-bottom))] [&>li]:scroll-mt-40 [&>li]:scroll-mb-28"
-            >
-              {season.episodes.map((episode) => (
+            <EpisodeList
+              ref={listHandle}
+              season={season}
+              headerRef={headerRef}
+              returnTo={opened.returnTo}
+              onReturned={opened.returned}
+              renderRow={(episode, slot) => (
                 <EpisodeRow
-                  key={episode.id ?? episode.number}
+                  key={episodeKey(episode)}
+                  {...slot}
                   episode={episode}
                   isAired={hasAired(episode, tracker.now)}
                   isNext={
@@ -286,8 +291,8 @@ function SheetBody({
                   onOpenIntent={prefetchOverview}
                   onMenu={showMenu}
                 />
-              ))}
-            </ul>
+              )}
+            />
           </div>
         </div>
       </div>

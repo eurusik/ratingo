@@ -1,9 +1,7 @@
 'use client';
 
 import { useEffect, useRef, type RefObject } from 'react';
-import { motionScrollBehavior } from '@/shared/lib';
-import { dialogOf, pixelsOf, scrollContainerOf } from '../lib/scroll-container';
-import { nextRevealTop } from './reveal-next';
+import { dialogOf, scrollContainerOf } from '../lib/scroll-container';
 
 const STABLE_FRAMES = 3;
 const MAX_WAIT_MS = 2000;
@@ -12,16 +10,10 @@ const USER_INPUT = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
 const MODIFIER_KEYS = new Set(['Shift', 'Meta', 'Control', 'Alt']);
 
 interface RevealNextOptions {
-  listRef: RefObject<HTMLElement | null>;
   headerRef: RefObject<HTMLElement | null>;
-  nextRowSelector?: string;
+  targetIndex?: number;
   seasonNumber: number;
-}
-
-interface RevealTarget {
-  list: HTMLElement;
-  row: HTMLElement;
-  scroller: HTMLElement;
+  reveal: (index: number) => void;
 }
 
 function isOnScreen(box: DOMRect): boolean {
@@ -33,12 +25,6 @@ function isOnScreen(box: DOMRect): boolean {
 function isDeliberateInput(event: Event): boolean {
   if (!(event instanceof KeyboardEvent)) return true;
   return !event.repeat && !MODIFIER_KEYS.has(event.key);
-}
-
-function findTarget(list: HTMLElement | null, selector: string): RevealTarget | undefined {
-  const row = list?.querySelector<HTMLElement>(selector);
-  const scroller = row ? scrollContainerOf(row) : undefined;
-  return list && row && scroller ? { list, row, scroller } : undefined;
 }
 
 function createSettleWatch() {
@@ -63,26 +49,11 @@ function createWaitBudget() {
   };
 }
 
-function reveal({ list, row, scroller }: RevealTarget, header: HTMLElement | null): void {
-  const rowBox = row.getBoundingClientRect();
-  const scrollerBox = scroller.getBoundingClientRect();
-  const top = nextRevealTop({
-    scrollTop: scroller.scrollTop,
-    maxScrollTop: scroller.scrollHeight - scroller.clientHeight,
-    viewportHeight: scroller.clientHeight,
-    headerHeight: header?.offsetHeight ?? 0,
-    bottomInset: pixelsOf(getComputedStyle(list).paddingBottom),
-    rowTop: rowBox.top - scrollerBox.top,
-    rowHeight: rowBox.height,
-  });
-  if (top !== undefined) scroller.scrollTo({ top, behavior: motionScrollBehavior() });
-}
-
 export function useRevealNext({
-  listRef,
   headerRef,
-  nextRowSelector,
+  targetIndex,
   seasonNumber,
+  reveal,
 }: RevealNextOptions): void {
   const isArmed = useRef(true);
   const openedSeason = useRef(seasonNumber);
@@ -92,7 +63,7 @@ export function useRevealNext({
   }, [seasonNumber]);
 
   useEffect(() => {
-    const dialog = dialogOf(headerRef.current ?? listRef.current);
+    const dialog = dialogOf(headerRef.current);
     if (!dialog) return;
     const disarm = (event: Event) => {
       if (isDeliberateInput(event)) isArmed.current = false;
@@ -100,21 +71,20 @@ export function useRevealNext({
     const options = { capture: true, passive: true };
     USER_INPUT.forEach((type) => dialog.addEventListener(type, disarm, options));
     return () => USER_INPUT.forEach((type) => dialog.removeEventListener(type, disarm, options));
-  }, [headerRef, listRef]);
+  }, [headerRef]);
 
   useEffect(() => {
-    if (!nextRowSelector || !isArmed.current) return;
+    if (targetIndex === undefined || !isArmed.current) return;
     const hasTimeLeft = createWaitBudget();
     const hasSettled = createSettleWatch();
-    let target: RevealTarget | undefined;
     let frame = 0;
 
     const tick = (now: number) => {
       if (!isArmed.current || !hasTimeLeft(now)) return;
-      target ??= findTarget(listRef.current, nextRowSelector);
-      if (target && hasSettled(target.scroller)) {
+      const scroller = headerRef.current ? scrollContainerOf(headerRef.current) : undefined;
+      if (scroller && hasSettled(scroller)) {
         isArmed.current = false;
-        reveal(target, headerRef.current);
+        reveal(targetIndex);
         return;
       }
       frame = requestAnimationFrame(tick);
@@ -122,5 +92,5 @@ export function useRevealNext({
 
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [nextRowSelector, listRef, headerRef]);
+  }, [targetIndex, headerRef, reveal]);
 }

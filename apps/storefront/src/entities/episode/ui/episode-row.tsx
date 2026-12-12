@@ -1,6 +1,6 @@
 'use client';
 
-import { memo } from 'react';
+import { memo, type Ref } from 'react';
 import { cn } from '@ratingo/web-core/lib';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { episodeCode, episodeKey, episodeShortCode } from '../model/episode-code';
@@ -27,10 +27,10 @@ interface EpisodeRowProps {
   onOpen?: (episode: Episode) => void;
   onOpenIntent?: (episode: Episode) => void;
   onMenu?: (episode: Episode, anchor: Element) => void;
-}
-
-export function episodeRowSelector(episode: Pick<Episode, 'seasonNumber' | 'number'>): string {
-  return `[data-episode-key="${episodeKey(episode)}"]`;
+  listIndex?: number;
+  listSize?: number;
+  listOffset?: number;
+  listItemRef?: Ref<HTMLLIElement>;
 }
 
 type EpisodeState = Required<Pick<EpisodeRowProps, 'episode' | 'isAired' | 'isNext' | 'isWatched'>>;
@@ -83,7 +83,12 @@ export const EpisodeRow = memo(function EpisodeRow(props: EpisodeRowProps) {
     onOpen,
     onOpenIntent,
     onMenu,
+    listIndex,
+    listSize,
+    listOffset,
+    listItemRef,
   } = props;
+  const isPlaced = listOffset !== undefined;
   const { dict } = useTranslation();
   const labelValues = { code: episodeCode(episode, dict), title: episodeTitle(episode, dict) };
   const label = interpolate(dict.episodes.episodeAria, labelValues);
@@ -95,9 +100,15 @@ export const EpisodeRow = memo(function EpisodeRow(props: EpisodeRowProps) {
 
   return (
     <li
+      ref={listItemRef}
       data-episode-key={episodeKey(episode)}
+      data-index={listIndex}
+      aria-setsize={listSize}
+      aria-posinset={listIndex === undefined ? undefined : listIndex + 1}
+      style={isPlaced ? { transform: `translateY(${listOffset}px)` } : undefined}
       className={cn(
-        'relative -mx-2 rounded-2xl',
+        '-mx-2 rounded-2xl',
+        isPlaced ? 'absolute inset-x-0 top-0' : 'relative',
         isDimmed && 'opacity-60',
         (isPicked || isOpened) && 'bg-accent-soft',
       )}
