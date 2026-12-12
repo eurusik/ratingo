@@ -1065,8 +1065,8 @@
         "unmark": "Unmark"
       },
       "hint": {
-        "touch": "Tap an episode to mark it. For the description, tap ⓘ on the still or press and hold.",
-        "pointer": "Click an episode to mark it. For the description, click the still or right-click.",
+        "touch": "Tap an episode to read about it, tap the circle to mark it. Press and hold for the menu.",
+        "pointer": "Click an episode to read about it, click the circle to mark it. Right-click for the menu.",
         "dismiss": "Got it"
       }
     }
