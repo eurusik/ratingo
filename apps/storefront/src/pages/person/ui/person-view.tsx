@@ -6,6 +6,7 @@ import type { PersonPage } from '@/shared/api';
 import { filmographyGroups } from '../model/filmography-groups';
 import { isDeceased, personBio, personIdentity } from '../model/person-identity';
 import { usePersonPage } from '../model/use-person-page';
+import { useTrackProgressView } from '../model/track-progress';
 import { usePersonProgress, type ProgressSlot } from '../model/use-person-progress';
 import { ComingUpRail } from './coming-up-rail';
 import { FilmographySection } from './filmography-section';
@@ -47,7 +48,8 @@ export function PersonView({ initialPerson, today, loadedAt }: PersonViewProps) 
   const startGroup = groups[0]?.group;
   const following = useFollowingState(person.tmdbId);
   const isFollowing = following === 'following';
-  const progress = usePersonProgress(person.tmdbId);
+  const progress = usePersonProgress(person.tmdbId, comingUp);
+  useTrackProgressView(person.tmdbId, progress);
 
   return (
     <article className="relative isolate flex flex-col gap-7 pb-10 md:gap-10">

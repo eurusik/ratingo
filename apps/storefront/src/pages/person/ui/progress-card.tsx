@@ -12,7 +12,13 @@ import {
   TRACKING_CARD,
   TrackingCard,
 } from '@/shared/ui';
-import type { ProgressLine, ProgressNext, ProgressSummary } from '../model/use-person-progress';
+import { trackProgressOpen } from '../model/track-progress';
+import type {
+  ProgressLine,
+  ProgressNext,
+  ProgressNextSlot,
+  ProgressSummary,
+} from '../model/use-person-progress';
 
 const LABEL = 'text-[15px] font-medium text-muted';
 const BIG_NUMBER =
@@ -43,17 +49,27 @@ export function ProgressCardSkeleton() {
   );
 }
 
-function NextTile({ next, isStart }: { next: ProgressNext; isStart: boolean }) {
+function useSlotLabel(slot: ProgressNextSlot): string {
   const { dict } = useTranslation();
   const labels = dict.personPage.progress;
+  if (slot === 'start') return labels.startWith;
+  return slot === 'coming' ? labels.comingNext : labels.next;
+}
+
+function NextTile({ next }: { next: ProgressNext }) {
+  const label = useSlotLabel(next.slot);
 
   return (
-    <ForwardLink href={mediaRoute(next.type, next.slug)} className={NEXT_TILE}>
+    <ForwardLink
+      href={mediaRoute(next.type, next.slug)}
+      onClick={() => trackProgressOpen(next)}
+      className={NEXT_TILE}
+    >
       {next.posterUrl ? (
         <MediaRowPoster imageUrl={next.posterUrl} className={SHEET_POSTER} />
       ) : null}
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-[13px] text-muted">{isStart ? labels.startWith : labels.next}</span>
+        <span className="text-[13px] text-muted">{label}</span>
         <span className="truncate text-base font-bold text-foreground">{next.title}</span>
       </span>
       <ChevronRight aria-hidden className="size-5 shrink-0 text-muted" />
@@ -76,6 +92,31 @@ function SeenCount({ line }: { line: ProgressLine }) {
       </span>
       <span className="sr-only">{interpolate(labels.label, counts)}</span>
     </p>
+  );
+}
+
+function AllSeen({ line }: { line: ProgressLine }) {
+  const { dict } = useTranslation();
+  const labels = dict.personPage.progress;
+
+  return (
+    <p className="flex min-h-[43px] items-center">
+      <span aria-hidden className="text-[28px] leading-tight font-extrabold tracking-tight">
+        {labels.allSeen}
+      </span>
+      <span className="sr-only">
+        {interpolate(labels.label, { seen: line.seen, total: line.total })}
+      </span>
+    </p>
+  );
+}
+
+function MainCount({ summary }: { summary: ProgressSummary }) {
+  if (summary.state === 'zero') return <TotalWorks line={summary.main} />;
+  return summary.state === 'complete' ? (
+    <AllSeen line={summary.main} />
+  ) : (
+    <SeenCount line={summary.main} />
   );
 }
 
@@ -118,7 +159,7 @@ export function ProgressCard({ summary }: { summary: ProgressSummary }) {
   const { dict } = useTranslation();
   const labels = dict.personPage.progress;
   const { main, others, next } = summary;
-  const hasSeen = main.seen > 0;
+  const hasSeen = summary.state !== 'zero';
 
   return (
     <TrackingCard>
@@ -128,7 +169,7 @@ export function ProgressCard({ summary }: { summary: ProgressSummary }) {
             <h2 id={headingId} className={`truncate ${LABEL}`}>
               {dict.person.groups[main.group]}
             </h2>
-            {hasSeen ? <SeenCount line={main} /> : <TotalWorks line={main} />}
+            <MainCount summary={summary} />
           </div>
           {hasSeen ? (
             <Meter
@@ -143,7 +184,7 @@ export function ProgressCard({ summary }: { summary: ProgressSummary }) {
             </Meter>
           ) : null}
           {others.length > 0 ? <OtherCounts lines={others} /> : null}
-          {next ? <NextTile next={next} isStart={!hasSeen} /> : null}
+          {next ? <NextTile next={next} /> : null}
         </>
       )}
     </TrackingCard>

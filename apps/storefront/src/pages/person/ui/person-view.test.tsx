@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
 import { peopleApi } from '@/shared/api';
@@ -233,6 +233,67 @@ describe('PersonView', () => {
     const start = within(card).getByRole('link', { name: /Почни з/ });
     expect(start).toHaveAttribute('href', '/movies/sicario');
     expect(start.querySelector('.poster-outline')).toBeNull();
+  });
+
+  it('says everything is watched and points to the nearest upcoming work', async () => {
+    signIn(true);
+    jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([]);
+    jest.mocked(peopleApi.getProgress).mockResolvedValue({
+      groups: [{ group: 'directing', seen: 22, inProgress: 0, total: 22, inCatalog: 20 }],
+      mainGroup: 'directing',
+      nextToWatch: null,
+    });
+    renderView(
+      personFixture({
+        comingUp: [{ ...COMING, media: { ...COMING.media!, slug: 'dune-part-three' } }],
+      }),
+    );
+
+    const card = await screen.findByRole('region', { name: 'Режисура' });
+    expect(card).toHaveTextContent('Усе переглянуто');
+    expect(within(card).getByRole('meter', { name: 'Переглянуто 22 з 22' })).toBeInTheDocument();
+    const coming = within(card).getByRole('link', { name: /Далі вийде/ });
+    expect(coming).toHaveTextContent('Далі вийдеДюна: Частина третя');
+    expect(coming).toHaveAttribute('href', '/movies/dune-part-three');
+  });
+
+  it('reports one progress view and the tile a viewer opens', async () => {
+    const gtag = jest.fn();
+    window.gtag = gtag;
+    signIn(true);
+    jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([]);
+    jest.mocked(peopleApi.getProgress).mockResolvedValue({
+      groups: [{ group: 'directing', seen: 0, inProgress: 0, total: 13, inCatalog: 13 }],
+      mainGroup: 'directing',
+      nextToWatch: {
+        mediaType: 'movie',
+        tmdbId: 273481,
+        mediaItemId: 'sicario-id',
+        title: 'Сікаріо',
+        slug: 'sicario',
+        poster: null,
+        releaseDate: '2015-09-18',
+      },
+    });
+    renderView();
+
+    const card = await screen.findByRole('region', { name: 'Режисура' });
+    fireEvent.click(within(card).getByRole('link', { name: /Почни з/ }));
+
+    const events = gtag.mock.calls.filter(([kind]) => kind === 'event');
+    expect(events).toEqual([
+      [
+        'event',
+        'person_progress_view',
+        { main_group: 'directing', state: 'zero', ratio_bucket: '0' },
+      ],
+      [
+        'event',
+        'open_title',
+        { origin: 'person_progress', media_type: 'movie', in_catalog: 'true', slot: 'start' },
+      ],
+    ]);
+    delete window.gtag;
   });
 
   it('shows progress for a deceased person nobody can follow any more', async () => {

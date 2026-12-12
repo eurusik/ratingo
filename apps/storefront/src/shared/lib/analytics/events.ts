@@ -15,11 +15,17 @@ export interface AnalyticsEvents {
   search: { results_count: number; filter: string };
   search_no_results: { search_term: string; filter: string };
   open_title: {
-    origin: 'search' | 'person' | HomeBlock;
+    origin: 'search' | 'person' | 'person_progress' | HomeBlock;
     media_type: AnalyticsMediaType;
     in_catalog: boolean;
     position?: number;
     list?: string;
+    slot?: 'next' | 'start' | 'coming';
+  };
+  person_progress_view: {
+    main_group: string;
+    state: 'zero' | 'progress' | 'complete';
+    ratio_bucket: '0' | '1-25' | '26-50' | '51-99' | '100';
   };
   title_import: {
     media_type: AnalyticsMediaType;

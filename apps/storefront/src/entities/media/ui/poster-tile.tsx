@@ -18,6 +18,7 @@ interface PosterTileProps {
   loadPriority?: PosterLoadPriority;
   actions?: ReactNode;
   isCompact?: boolean;
+  note?: string;
 }
 
 export function PosterTile({
@@ -25,6 +26,7 @@ export function PosterTile({
   loadPriority = 'lazy',
   actions,
   isCompact = false,
+  note,
 }: PosterTileProps) {
   const titleId = useId();
   const scoreId = useId();
@@ -63,6 +65,7 @@ export function PosterTile({
           criticsPercent={isCompact ? undefined : media.criticsPercent}
           size="sm"
         />
+        {note ? <span className="min-w-0 truncate text-xs text-muted">{note}</span> : null}
       </div>
       {actions ? <div className="absolute end-1 top-1 z-10">{actions}</div> : null}
     </div>

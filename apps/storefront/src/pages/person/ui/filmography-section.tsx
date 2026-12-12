@@ -106,6 +106,7 @@ interface FilmographyBodyProps {
   tiles: readonly CreditTile[];
   isAwaitingVisibleTitles: boolean;
   loadingTiles: number;
+  group: CreditGroup;
   groupLabel: string;
   resetKey: string;
 }
@@ -115,6 +116,7 @@ function FilmographyBody({
   tiles,
   isAwaitingVisibleTitles,
   loadingTiles,
+  group,
   groupLabel,
   resetKey,
 }: FilmographyBodyProps) {
@@ -140,6 +142,7 @@ function FilmographyBody({
             <li key={tile.key}>
               <CreditPosterTile
                 tile={tile}
+                group={group}
                 loadPriority={index < HIGH_PRIORITY_TILES ? 'eager' : 'lazy'}
               />
             </li>
@@ -249,6 +252,7 @@ export function FilmographySection({
         tiles={tiles}
         isAwaitingVisibleTitles={isAwaitingVisibleTitles}
         loadingTiles={expectedTiles(expected, tiles.length)}
+        group={filters.group}
         groupLabel={dict.person.groups[filters.group]}
         resetKey={filtersKey}
       />

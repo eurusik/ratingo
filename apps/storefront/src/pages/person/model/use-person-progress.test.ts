@@ -1,4 +1,6 @@
 import type { PersonProgress } from '@/shared/api';
+import { creditFixture } from './person-fixtures.testing';
+import { ratioBucketOf } from './track-progress';
 import { personProgressKey, summarizeProgress } from './use-person-progress';
 
 const PROGRESS: PersonProgress = {
@@ -22,9 +24,10 @@ const PROGRESS: PersonProgress = {
 describe('summarizeProgress', () => {
   it('leads with the main group of the response and names the next title', () => {
     expect(summarizeProgress(PROGRESS)).toEqual({
+      state: 'progress',
       main: { group: 'directing', seen: 2, total: 5 },
       others: [{ group: 'writing', seen: 1, total: 3 }],
-      next: { title: 'Ворог', type: 'movie', slug: 'enemy', posterUrl: undefined },
+      next: { slot: 'next', title: 'Ворог', type: 'movie', slug: 'enemy', posterUrl: undefined },
     });
   });
 
@@ -78,7 +81,67 @@ describe('summarizeProgress', () => {
     ).toBeUndefined();
   });
 
+  it('offers the next title as a place to start when nothing is seen yet', () => {
+    const summary = summarizeProgress({
+      ...PROGRESS,
+      groups: [{ group: 'directing', seen: 0, inProgress: 0, total: 5, inCatalog: 5 }],
+    });
+
+    expect(summary?.state).toBe('zero');
+    expect(summary?.next?.slot).toBe('start');
+  });
+
+  describe('when every counted work of the main role is seen', () => {
+    const complete: PersonProgress = {
+      ...PROGRESS,
+      groups: [{ group: 'directing', seen: 5, inProgress: 0, total: 5, inCatalog: 5 }],
+      nextToWatch: null,
+    };
+    const comingDirecting = creditFixture({
+      tmdbId: 1,
+      title: 'Дюна: Частина третя',
+      creditGroups: ['directing', 'writing'],
+      releaseDate: '2026-12-18',
+      isUpcoming: true,
+      media: { ...creditFixture().media!, slug: 'dune-part-three' },
+    });
+
+    it('shows the nearest upcoming work of that role instead of «Далі»', () => {
+      const actingFirst = creditFixture({
+        tmdbId: 2,
+        creditGroups: ['acting'],
+        media: { ...creditFixture().media!, slug: 'cameo' },
+      });
+
+      expect(summarizeProgress(complete, [actingFirst, comingDirecting])).toMatchObject({
+        state: 'complete',
+        next: { slot: 'coming', title: 'Дюна: Частина третя', slug: 'dune-part-three' },
+      });
+    });
+
+    it('shows no tile when nothing of that role is coming to Ratingo', () => {
+      const notInCatalog = { ...comingDirecting, media: null };
+
+      expect(summarizeProgress(complete, [notInCatalog])?.next).toBeUndefined();
+      expect(summarizeProgress(complete)?.next).toBeUndefined();
+    });
+  });
+
   it('keeps the progress under the per-user people key', () => {
     expect(personProgressKey(42)).toEqual(['my-people', 'progress', 42]);
+  });
+});
+
+describe('ratioBucketOf', () => {
+  it.each([
+    [0, 25, '0'],
+    [1, 200, '1-25'],
+    [5, 20, '1-25'],
+    [6, 20, '26-50'],
+    [10, 20, '26-50'],
+    [19, 20, '51-99'],
+    [20, 20, '100'],
+  ] as const)('puts %i of %i in %s', (seen, total, bucket) => {
+    expect(ratioBucketOf(seen, total)).toBe(bucket);
   });
 });

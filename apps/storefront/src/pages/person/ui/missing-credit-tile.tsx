@@ -10,6 +10,7 @@ interface MissingCreditTileProps {
   title: string;
   posterSize: 'rank' | 'grid';
   loadPriority?: PosterLoadPriority;
+  isEpisodic?: boolean;
 }
 
 export function MissingCreditTile({
@@ -17,6 +18,7 @@ export function MissingCreditTile({
   title,
   posterSize,
   loadPriority,
+  isEpisodic = false,
 }: MissingCreditTileProps) {
   const { dict } = useTranslation();
   const openMissingTitle = useMissingTitleOpener();
@@ -42,7 +44,9 @@ export function MissingCreditTile({
       <span className="line-clamp-2 min-h-[2lh] text-[13px] leading-tight font-semibold break-words md:text-sm">
         {title}
       </span>
-      <span className="-mt-1 text-xs">{dict.personPage.notInCatalog}</span>
+      <span className="-mt-1 text-xs">
+        {isEpisodic ? dict.personPage.episodicNotInCatalog : dict.personPage.notInCatalog}
+      </span>
     </button>
   );
 }

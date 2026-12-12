@@ -65,3 +65,41 @@ describe('CreditPosterTile for a title not in Ratingo', () => {
     });
   });
 });
+
+describe('CreditPosterTile for a guest TV part', () => {
+  const guestPart = creditFixture({
+    mediaType: 'show',
+    title: 'Сімпсони',
+    creditGroups: ['acting'],
+    episodeCount: 1,
+    episodicGroups: ['acting'],
+  });
+
+  it('labels the tile in the role where it is a guest part', () => {
+    render(<CreditPosterTile tile={toCreditTile(guestPart, uk)} group="acting" />, {
+      wrapper: Wrapper,
+    });
+
+    expect(screen.getByText('Епізод')).toBeInTheDocument();
+  });
+
+  it('keeps the tile plain in other roles and outside the filmography', () => {
+    const { rerender } = render(
+      <CreditPosterTile tile={toCreditTile(guestPart, uk)} group="directing" />,
+      { wrapper: Wrapper },
+    );
+    expect(screen.queryByText('Епізод')).not.toBeInTheDocument();
+
+    rerender(<CreditPosterTile tile={toCreditTile(guestPart, uk)} />);
+    expect(screen.queryByText('Епізод')).not.toBeInTheDocument();
+  });
+
+  it('says both when the guest part is not in Ratingo yet', () => {
+    render(
+      <CreditPosterTile tile={toCreditTile({ ...guestPart, media: null }, uk)} group="acting" />,
+      { wrapper: Wrapper },
+    );
+
+    expect(screen.getByText('Епізод, немає в Ratingo')).toBeInTheDocument();
+  });
+});
