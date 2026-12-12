@@ -23,6 +23,7 @@ import { useSeasonNavigation, type SlideDirection } from '../model/season-naviga
 import type { EpisodesShow, EpisodesTracker } from '../model/use-episodes-tracker';
 import { isSeasonComplete } from '../model/season-status';
 import { isEarlierEpisode } from '../model/episode-neighbours';
+import { revealTarget } from '../model/reveal-next';
 import { useOpenedEpisode, type OpenedEpisode } from '../model/use-opened-episode';
 import { useHeaderStuck } from '../model/use-header-stuck';
 import { useRevealNext } from '../model/use-reveal-next';
@@ -108,7 +109,10 @@ function SheetBody({
   );
   const { season, direction } = navigation;
   const headerRef = useRef<HTMLDivElement>(null);
-  const isHeaderStuck = useHeaderStuck(headerRef, opened.episode !== undefined);
+  const isHeaderStuck = useHeaderStuck(
+    headerRef,
+    `${canSplit ? 'split' : 'single'}:${opened.episode ? 'detail' : 'list'}`,
+  );
 
   useEffect(() => {
     if (direction && headerRef.current) scrollToSeasonStart(headerRef.current);
@@ -116,14 +120,11 @@ function SheetBody({
 
   const prefetchOverview = usePrefetchEpisodeOverview(show.slug);
   const { episode: openedEpisode, listRef: episodeListRef, open, close } = opened;
-  const next = tracker.summary.next;
+  const revealed = revealTarget(tracker.summary.next, season.number, tracker.isResolving);
   useRevealNext({
     listRef: episodeListRef,
     headerRef,
-    nextRowSelector:
-      !tracker.isResolving && next && next.seasonNumber === season.number
-        ? episodeRowSelector(next)
-        : undefined,
+    nextRowSelector: revealed ? episodeRowSelector(revealed) : undefined,
     seasonNumber: season.number,
   });
   const openedKey = openedEpisode ? episodeKey(openedEpisode) : undefined;
@@ -264,7 +265,7 @@ function SheetBody({
             <ul
               ref={episodeListRef}
               aria-label={interpolate(dict.episodes.season, { number: season.number })}
-              className="flex flex-col gap-1.5 pb-[calc(6rem+var(--safe-bottom))] [&>li]:scroll-mt-40"
+              className="flex flex-col gap-1.5 pb-[calc(6rem+var(--safe-bottom))] [&>li]:scroll-mt-40 [&>li]:scroll-mb-28"
             >
               {season.episodes.map((episode) => (
                 <EpisodeRow

@@ -8,6 +8,20 @@ export interface RevealGeometry {
   rowHeight: number;
 }
 
+interface NextEpisode {
+  seasonNumber: number;
+  number: number;
+}
+
+export function revealTarget(
+  next: NextEpisode | undefined,
+  shownSeason: number,
+  isResolving: boolean,
+): NextEpisode | undefined {
+  if (isResolving || !next || next.seasonNumber !== shownSeason) return undefined;
+  return next;
+}
+
 const ANCHOR_RATIO = 0.3;
 const MIN_TRAVEL_PX = 1;
 

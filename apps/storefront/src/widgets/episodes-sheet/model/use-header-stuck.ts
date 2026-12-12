@@ -1,15 +1,15 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
-import { scrollContainerOf } from '../lib/scroll-container';
+import { dialogOf, pixelsOf, scrollContainerOf } from '../lib/scroll-container';
 
 function isScrolledPastPadding(scroller: HTMLElement): boolean {
-  return scroller.scrollTop > parseFloat(getComputedStyle(scroller).paddingTop || '0');
+  return scroller.scrollTop > pixelsOf(getComputedStyle(scroller).paddingTop);
 }
 
 export function useHeaderStuck(
   headerRef: RefObject<HTMLElement | null>,
-  layoutKey: unknown,
+  remountKey: string,
 ): boolean {
   const [isStuck, setStuck] = useState(false);
 
@@ -17,10 +17,10 @@ export function useHeaderStuck(
     const header = headerRef.current;
     const scroller = header ? scrollContainerOf(header) : undefined;
     setStuck(scroller ? isScrolledPastPadding(scroller) : false);
-  }, [headerRef, layoutKey]);
+  }, [headerRef, remountKey]);
 
   useEffect(() => {
-    const dialog = headerRef.current?.closest('[role="dialog"]');
+    const dialog = dialogOf(headerRef.current);
     if (!dialog) return;
     const update = (event: Event) => {
       const header = headerRef.current;

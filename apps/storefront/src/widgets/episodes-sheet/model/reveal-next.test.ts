@@ -1,4 +1,4 @@
-import { nextRevealTop, type RevealGeometry } from './reveal-next';
+import { nextRevealTop, revealTarget, type RevealGeometry } from './reveal-next';
 
 const GEOMETRY: RevealGeometry = {
   scrollTop: 0,
@@ -33,5 +33,25 @@ describe('nextRevealTop', () => {
 
   it('does nothing when the list cannot move', () => {
     expect(nextRevealTop({ ...GEOMETRY, maxScrollTop: 0 })).toBeUndefined();
+  });
+});
+
+describe('revealTarget', () => {
+  const next = { seasonNumber: 1, number: 148 };
+
+  it('targets the next episode in the shown season', () => {
+    expect(revealTarget(next, 1, false)).toBe(next);
+  });
+
+  it('waits while progress is still loading', () => {
+    expect(revealTarget(next, 1, true)).toBeUndefined();
+  });
+
+  it('skips a next episode from another season', () => {
+    expect(revealTarget(next, 2, false)).toBeUndefined();
+  });
+
+  it('has nothing to reveal without a next episode', () => {
+    expect(revealTarget(undefined, 1, false)).toBeUndefined();
   });
 });

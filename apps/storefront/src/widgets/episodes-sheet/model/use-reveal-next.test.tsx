@@ -132,6 +132,22 @@ describe('useRevealNext', () => {
     expect(sheet.scrollTo).not.toHaveBeenCalled();
   });
 
+  it('keeps going when only a modifier key is pressed', () => {
+    renderReveal(NEXT_ROW);
+    sheet.list.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', bubbles: true }));
+    settle();
+
+    expect(sheet.scrollTo).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives up when the viewer presses a key', () => {
+    renderReveal(NEXT_ROW);
+    sheet.list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    settle();
+
+    expect(sheet.scrollTo).not.toHaveBeenCalled();
+  });
+
   it('gives up when the viewer switches the season', () => {
     const { rerender } = renderReveal(undefined);
     rerender({ nextRowSelector: undefined, seasonNumber: 2 });

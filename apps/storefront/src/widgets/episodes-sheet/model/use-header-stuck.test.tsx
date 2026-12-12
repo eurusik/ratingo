@@ -26,7 +26,7 @@ describe('useHeaderStuck', () => {
     const { dialog, scroller, header } = buildSheet();
     const headerRef = { current: header };
     const { result } = renderHook(({ layoutKey }) => useHeaderStuck(headerRef, layoutKey), {
-      initialProps: { layoutKey: false },
+      initialProps: { layoutKey: 'list' },
     });
 
     scrollTo(scroller, 6);
@@ -42,7 +42,7 @@ describe('useHeaderStuck', () => {
     const { dialog, scroller, header } = buildSheet();
     const headerRef = { current: header };
     const { result } = renderHook(({ layoutKey }) => useHeaderStuck(headerRef, layoutKey), {
-      initialProps: { layoutKey: false },
+      initialProps: { layoutKey: 'list' },
     });
 
     const remounted = document.createElement('div');
@@ -59,14 +59,14 @@ describe('useHeaderStuck', () => {
     const headerRef = { current: header };
     const { result, rerender } = renderHook(
       ({ layoutKey }) => useHeaderStuck(headerRef, layoutKey),
-      { initialProps: { layoutKey: false } },
+      { initialProps: { layoutKey: 'list' } },
     );
 
     scrollTo(scroller, 400);
     expect(result.current).toBe(true);
     scroller.scrollTop = 0;
-    rerender({ layoutKey: true });
-    rerender({ layoutKey: false });
+    rerender({ layoutKey: 'detail' });
+    rerender({ layoutKey: 'list' });
 
     expect(result.current).toBe(false);
     dialog.remove();
