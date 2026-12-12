@@ -161,6 +161,7 @@ describe('PersonView', () => {
     jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([137427]);
     jest.mocked(peopleApi.getProgress).mockResolvedValue({
       groups: [{ group: 'directing', seen: 7, inProgress: 0, total: 25, inCatalog: 20 }],
+      mainGroup: 'directing',
       nextToWatch: {
         mediaType: 'movie',
         tmdbId: 181886,
@@ -182,6 +183,49 @@ describe('PersonView', () => {
     expect(
       screen.queryByText('Сповістимо про новий фільм чи серіал цієї людини'),
     ).not.toBeInTheDocument();
+  });
+
+  it('shows progress without following, leading with the main group and listing the others', async () => {
+    signIn(true);
+    jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([]);
+    jest.mocked(peopleApi.getProgress).mockResolvedValue({
+      groups: [
+        { group: 'acting', seen: 0, inProgress: 0, total: 22, inCatalog: 20 },
+        { group: 'directing', seen: 2, inProgress: 0, total: 5, inCatalog: 5 },
+      ],
+      mainGroup: 'directing',
+      nextToWatch: null,
+    });
+    renderView();
+
+    const card = await screen.findByRole('region', { name: 'Режисура' });
+    expect(within(card).getByRole('meter', { name: 'Переглянуто 2 з 5' })).toBeInTheDocument();
+    expect(within(card).getAllByRole('meter')).toHaveLength(1);
+    const others = within(card).getAllByRole('listitem');
+    expect(others).toHaveLength(1);
+    expect(others[0]).toHaveTextContent('Акторські ролі');
+    expect(others[0]).toHaveTextContent('Переглянуто 0 з 22');
+  });
+
+  it('shows progress for a deceased person nobody can follow any more', async () => {
+    signIn(true);
+    jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([]);
+    jest.mocked(peopleApi.getProgress).mockResolvedValue({
+      groups: [{ group: 'directing', seen: 7, inProgress: 0, total: 13, inCatalog: 13 }],
+      mainGroup: 'directing',
+      nextToWatch: null,
+    });
+    renderView(personFixture({ deathday: '1999-03-07' }));
+
+    expect(await screen.findByRole('region', { name: 'Режисура' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Стежити' })).not.toBeInTheDocument();
+  });
+
+  it('never asks a guest for progress', () => {
+    renderView();
+
+    expect(peopleApi.getProgress).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-person-block="progress"]')).toBeNull();
   });
 });
 
@@ -208,7 +252,9 @@ describe('follow block', () => {
   it('lets a follower of a deceased person reach the follow settings', async () => {
     signIn(true);
     jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([137427]);
-    jest.mocked(peopleApi.getProgress).mockResolvedValue({ groups: [], nextToWatch: null });
+    jest
+      .mocked(peopleApi.getProgress)
+      .mockResolvedValue({ groups: [], mainGroup: null, nextToWatch: null });
     renderView(personFixture({ deathday: '2025-01-16' }));
 
     expect(await screen.findByRole('button', { name: 'Стежити' })).toBeInTheDocument();
@@ -232,7 +278,10 @@ describe('progress slot', () => {
     ],
     [
       'there is nothing to count',
-      () => jest.mocked(peopleApi.getProgress).mockResolvedValue({ groups: [], nextToWatch: null }),
+      () =>
+        jest
+          .mocked(peopleApi.getProgress)
+          .mockResolvedValue({ groups: [], mainGroup: null, nextToWatch: null }),
     ],
   ])('leaves no progress column when %s', async (_case, arrange) => {
     arrange();
@@ -276,11 +325,12 @@ describe('PersonSkeleton parity with PersonView', () => {
     expect(document.querySelector('[class*="grid-area:chips"]')).toBeNull();
   });
 
-  it('adds the progress card inside the hero only for a follower', async () => {
+  it('adds the progress card inside the hero for any signed-in viewer', async () => {
     signIn(true);
-    jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([137427]);
+    jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([]);
     jest.mocked(peopleApi.getProgress).mockResolvedValue({
       groups: [{ group: 'directing', seen: 7, inProgress: 0, total: 25, inCatalog: 20 }],
+      mainGroup: 'directing',
       nextToWatch: null,
     });
     renderView(personFixture({ knownFor: [KNOWN] }));

@@ -1,11 +1,13 @@
 import type { PersonProgress } from '@/shared/api';
-import { personProgressKey, summarizeProgress } from './use-person-progress';
+import { expectedOtherLines, personProgressKey, summarizeProgress } from './use-person-progress';
 
 const PROGRESS: PersonProgress = {
   groups: [
-    { group: 'acting', seen: 1, inProgress: 0, total: 4, inCatalog: 4 },
-    { group: 'directing', seen: 7, inProgress: 1, total: 25, inCatalog: 20 },
+    { group: 'acting', seen: 0, inProgress: 0, total: 22, inCatalog: 20 },
+    { group: 'directing', seen: 2, inProgress: 1, total: 5, inCatalog: 5 },
+    { group: 'writing', seen: 1, inProgress: 0, total: 3, inCatalog: 3 },
   ],
+  mainGroup: 'directing',
   nextToWatch: {
     mediaType: 'movie',
     tmdbId: 181886,
@@ -18,33 +20,45 @@ const PROGRESS: PersonProgress = {
 };
 
 describe('summarizeProgress', () => {
-  it('counts the main role and names the next title with its year', () => {
-    expect(summarizeProgress(PROGRESS, 'directing')).toEqual({
-      group: 'directing',
-      seen: 7,
-      total: 25,
+  it('leads with the main group of the response and names the next title with its year', () => {
+    expect(summarizeProgress(PROGRESS)).toEqual({
+      main: { group: 'directing', seen: 2, total: 5 },
+      others: [
+        { group: 'acting', seen: 0, total: 22 },
+        { group: 'writing', seen: 1, total: 3 },
+      ],
       next: { title: 'Ворог', year: 2013, type: 'movie', slug: 'enemy' },
     });
   });
 
-  it('falls back to the first role when the main one has no progress', () => {
-    expect(summarizeProgress(PROGRESS, 'writing')?.group).toBe('acting');
+  it('keeps a group with nothing seen as a quiet line', () => {
+    expect(summarizeProgress(PROGRESS)?.others.map((line) => line.group)).toContain('acting');
+  });
+
+  it('falls back to the largest group when the response names no main group', () => {
+    expect(summarizeProgress({ ...PROGRESS, mainGroup: null })?.main.group).toBe('acting');
   });
 
   it('has nothing to show without credits', () => {
-    expect(summarizeProgress({ groups: [], nextToWatch: null }, 'directing')).toBeUndefined();
+    expect(summarizeProgress({ groups: [], mainGroup: null, nextToWatch: null })).toBeUndefined();
     expect(
-      summarizeProgress(
-        {
-          groups: [{ group: 'acting', seen: 0, inProgress: 0, total: 0, inCatalog: 0 }],
-          nextToWatch: null,
-        },
-        'acting',
-      ),
+      summarizeProgress({
+        groups: [{ group: 'acting', seen: 0, inProgress: 0, total: 0, inCatalog: 0 }],
+        mainGroup: 'acting',
+        nextToWatch: null,
+      }),
     ).toBeUndefined();
   });
 
   it('keeps the progress under the per-user people key', () => {
     expect(personProgressKey(42)).toEqual(['my-people', 'progress', 42]);
+  });
+});
+
+describe('expectedOtherLines', () => {
+  it('expects one quiet line per group after the main one', () => {
+    expect(expectedOtherLines(0)).toBe(0);
+    expect(expectedOtherLines(1)).toBe(0);
+    expect(expectedOtherLines(3)).toBe(2);
   });
 });
