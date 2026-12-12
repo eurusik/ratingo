@@ -12,7 +12,8 @@ import { Rail, RailItem, RailPager, SectionHeader } from '@/shared/ui';
 import { countNew, idOf } from '../model/up-next-cards';
 import { useUpNextCards } from '../model/use-up-next-cards';
 import { ENTERING_MOTION, UpNextCard } from './up-next-card';
-import { UpNextEpisodesSheet, preloadUpNextSheet, type SheetShow } from './up-next-episodes-sheet';
+import { preloadEpisodesSheet } from '@/widgets/episodes-sheet';
+import { UpNextEpisodesSheet, type SheetShow } from './up-next-episodes-sheet';
 import { upNextMenu } from './up-next-menu';
 import { RailEndTile } from './rail-end-tile';
 import { UpNextSkeleton } from './up-next-skeleton';
@@ -124,8 +125,8 @@ function UpNextRail({ served, total }: UpNextRailProps) {
     <section
       aria-labelledby={SECTION_ID}
       className="relative flex flex-col gap-2"
-      onPointerEnter={preloadUpNextSheet}
-      onFocus={preloadUpNextSheet}
+      onPointerEnter={preloadEpisodesSheet}
+      onFocus={preloadEpisodesSheet}
     >
       <UpNextHeader newCount={countNew(cards)} scroller={scroller} />
       <Rail label={dict.home.upNext.title} itemSize="agenda" scrollerRef={scroller}>
@@ -140,7 +141,7 @@ function UpNextRail({ served, total }: UpNextRailProps) {
               isEager={index < EAGER_POSTERS}
               menu={upNextMenu(item, dict, {
                 markSeveral: () => {
-                  preloadUpNextSheet();
+                  preloadEpisodesSheet();
                   setSheetShow({
                     mediaItemId: show.id,
                     slug: show.slug,

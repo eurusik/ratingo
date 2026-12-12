@@ -13,6 +13,7 @@ import {
   defaultRangeExtractor,
   useVirtualizer,
   type Range,
+  type Rect,
   type VirtualItem,
 } from '@tanstack/react-virtual';
 import { motionScrollBehavior } from '@/shared/lib';
@@ -81,6 +82,7 @@ function glide(scroller: HTMLElement, top: number): void {
 
 export function useEpisodeList({ listRef, headerRef, count, keyAt }: EpisodeListOptions) {
   const [viewport, setViewport] = useState<HTMLElement>();
+  const [viewportRect, setViewportRect] = useState<Rect>();
   const [scrollMargin, setScrollMargin] = useState<number>();
   const [hasUserScrolled, setHasUserScrolled] = useState(false);
   const focusedIndex = useRef<number>(undefined);
@@ -99,6 +101,7 @@ export function useEpisodeList({ listRef, headerRef, count, keyAt }: EpisodeList
     enabled: viewport !== undefined,
     getScrollElement: () => viewport ?? null,
     initialOffset: () => viewport?.scrollTop ?? 0,
+    initialRect: viewportRect,
     estimateSize: () => ROW_HEIGHT_PX,
     gap: ROW_GAP_PX,
     overscan: OVERSCAN_ROWS,
@@ -120,7 +123,9 @@ export function useEpisodeList({ listRef, headerRef, count, keyAt }: EpisodeList
 
   useLayoutEffect(() => {
     const list = listRef.current;
-    setViewport(list ? viewportOf(list) : undefined);
+    const found = list ? viewportOf(list) : undefined;
+    setViewportRect(found && { width: found.clientWidth, height: found.clientHeight });
+    setViewport(found);
   }, [listRef]);
 
   useLayoutEffect(() => {
