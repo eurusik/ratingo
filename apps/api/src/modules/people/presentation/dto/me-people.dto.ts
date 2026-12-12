@@ -144,7 +144,7 @@ export class FollowedPersonDto {
     enumName: 'PersonCreditGroup',
     nullable: true,
     description:
-      'Main role: the known-for department group, else the largest group; null when the person has no credits',
+      'Main role: the group with the most seen titles, ties and nothing seen going to the known-for department group, else the largest group; null when the person has no credits',
   })
   mainGroup: CreditGroup | null;
 
@@ -207,6 +207,15 @@ export class NextToWatchDto {
 export class PersonProgressResponseDto {
   @ApiProperty({ type: PersonGroupProgressDto, isArray: true })
   groups: PersonGroupProgressDto[];
+
+  @ApiProperty({
+    enum: CREDIT_GROUP_VALUES,
+    enumName: 'PersonCreditGroup',
+    nullable: true,
+    description:
+      'Group shown first and used for nextToWatch: the one with the most seen titles, ties and nothing seen going to the known-for department group, else the largest group',
+  })
+  mainGroup: CreditGroup | null;
 
   @ApiProperty({ type: NextToWatchDto, nullable: true })
   nextToWatch: NextToWatchDto | null;

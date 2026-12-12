@@ -85,6 +85,7 @@ export function toProgressDto(progress: PersonProgress): PersonProgressResponseD
   const { nextToWatch } = progress;
   return {
     groups: progress.groups,
+    mainGroup: progress.mainGroup,
     nextToWatch:
       nextToWatch === null
         ? null

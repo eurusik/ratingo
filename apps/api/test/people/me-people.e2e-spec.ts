@@ -483,7 +483,7 @@ describe('Me people e2e', () => {
       releaseDate,
     });
 
-    it('shows the progress of the known-for group next to the all-credits progress', async () => {
+    it('shows the progress of the most seen group next to the all-credits progress', async () => {
       const token = await makeToken('user-1');
       store.addPerson(bob, [
         credit(1, CREDIT_GROUP.DIRECTING),
@@ -503,8 +503,8 @@ describe('Me people e2e', () => {
       const res = await authed('get', '', token).expect(200);
 
       expect(res.body.data.data[0]).toMatchObject({
-        mainGroup: 'directing',
-        mainGroupProgress: { seen: 1, total: 3, inCatalog: 2 },
+        mainGroup: 'acting',
+        mainGroupProgress: { seen: 2, total: 4, inCatalog: 2 },
         progress: { seen: 3, total: 7, inCatalog: 4 },
       });
     });
@@ -549,6 +549,7 @@ describe('Me people e2e', () => {
       const progress = await authed('get', '/200/progress', token).expect(200);
 
       const { mainGroup, mainGroupProgress } = list.body.data.data[0];
+      expect(progress.body.data.mainGroup).toBe(mainGroup);
       const group = progress.body.data.groups.find(
         (candidate: { group: string }) => candidate.group === mainGroup,
       );
@@ -645,6 +646,7 @@ describe('Me people e2e', () => {
 
       const res = await authed('get', '/100/progress', token).expect(200);
 
+      expect(res.body.data.mainGroup).toBe('acting');
       expect(res.body.data.nextToWatch).toMatchObject({
         mediaType: 'movie',
         tmdbId: 4,
@@ -696,7 +698,7 @@ describe('Me people e2e', () => {
 
       const res = await authed('get', '/200/progress', token).expect(200);
 
-      expect(res.body.data).toEqual({ groups: [], nextToWatch: null });
+      expect(res.body.data).toEqual({ groups: [], mainGroup: null, nextToWatch: null });
     });
 
     it('answers 404 for an unknown person', async () => {

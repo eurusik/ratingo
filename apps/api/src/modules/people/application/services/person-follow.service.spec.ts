@@ -154,7 +154,7 @@ describe('PersonFollowService', () => {
       expect(library.findUpcomingCandidates).toHaveBeenCalledWith(USER_ID, '2026-12-09', [10, 11]);
     });
 
-    it('adds the main group and its progress, and none for a person without credits', async () => {
+    it('adds the most seen group and its progress, and none for a person without credits', async () => {
       follows.findPage.mockResolvedValue({ items: [record, { ...record, tmdbId: 11 }], total: 2 });
       library.findSummaries.mockResolvedValue(
         new Map([
@@ -173,13 +173,13 @@ describe('PersonFollowService', () => {
 
       const page = await service.listFollowed(USER_ID, { limit: 2, offset: 0 });
 
-      expect(page.items[0].mainGroup).toBe(CREDIT_GROUP.DIRECTING);
-      expect(page.items[0].mainGroupProgress).toEqual({ seen: 7, total: 25, inCatalog: 10 });
+      expect(page.items[0].mainGroup).toBe(CREDIT_GROUP.ACTING);
+      expect(page.items[0].mainGroupProgress).toEqual({ seen: 9, total: 30, inCatalog: 12 });
       expect(page.items[1].mainGroup).toBeNull();
       expect(page.items[1].mainGroupProgress).toBeNull();
     });
 
-    it('falls back to the largest group when the known-for group has no credits', async () => {
+    it('falls back to the largest group when nothing is seen and the known-for group has no credits', async () => {
       follows.findPage.mockResolvedValue({
         items: [{ ...record, knownForDepartment: 'Writing' }],
         total: 1,
@@ -189,9 +189,9 @@ describe('PersonFollowService', () => {
           [
             10,
             {
-              totals: { seen: 1, total: 9, inCatalog: 3 },
+              totals: { seen: 0, total: 9, inCatalog: 3 },
               groups: [
-                { group: CREDIT_GROUP.ACTING, seen: 1, total: 4, inCatalog: 2 },
+                { group: CREDIT_GROUP.ACTING, seen: 0, total: 4, inCatalog: 2 },
                 { group: CREDIT_GROUP.DIRECTING, seen: 0, total: 6, inCatalog: 1 },
               ],
             },
