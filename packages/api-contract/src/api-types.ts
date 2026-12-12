@@ -6274,7 +6274,7 @@ export interface components {
             nextUpcoming: components["schemas"]["UpcomingTitleSummaryDto"] | null;
             /** @description Over all stored credits of the person, whatever the role */
             progress: components["schemas"]["FollowedPersonProgressDto"];
-            /** @description Main role: the known-for department group, else the largest group; null when the person has no credits */
+            /** @description Main role: the group with the most seen titles, ties and nothing seen going to the known-for department group, else the largest group; null when the person has no credits */
             mainGroup: components["schemas"]["PersonCreditGroup"] | null;
             /** @description Same rules as the person progress card, for mainGroup only */
             mainGroupProgress: components["schemas"]["FollowedPersonProgressDto"] | null;
@@ -6348,6 +6348,8 @@ export interface components {
         };
         PersonProgressResponseDto: {
             groups: components["schemas"]["PersonGroupProgressDto"][];
+            /** @description Group shown first and used for nextToWatch: the one with the most seen titles, ties and nothing seen going to the known-for department group, else the largest group */
+            mainGroup: components["schemas"]["PersonCreditGroup"] | null;
             nextToWatch: components["schemas"]["NextToWatchDto"] | null;
         };
         PersonFollowDto: {

@@ -100,6 +100,40 @@ describe('mainGroupOf', () => {
   it('is null without any group', () => {
     expect(mainGroupOf([], 'Acting')).toBeNull();
   });
+
+  it('prefers the group with the most seen titles over the known-for department', () => {
+    const seenGroups = computeGroupProgress([
+      libraryCredit({ titleTmdbId: 1, creditGroups: [CREDIT_GROUP.ACTING] }),
+      libraryCredit({ titleTmdbId: 2, creditGroups: [CREDIT_GROUP.ACTING] }),
+      libraryCredit({
+        titleTmdbId: 3,
+        creditGroups: [CREDIT_GROUP.DIRECTING],
+        state: LIBRARY_STATE.COMPLETED,
+      }),
+    ]);
+
+    expect(mainGroupOf(seenGroups, 'Acting')).toBe(CREDIT_GROUP.DIRECTING);
+  });
+
+  it('breaks a tie in seen titles with the known-for department', () => {
+    const tied = [
+      { group: CREDIT_GROUP.DIRECTING, seen: 2, total: 9 },
+      { group: CREDIT_GROUP.ACTING, seen: 2, total: 3 },
+      { group: CREDIT_GROUP.WRITING, seen: 1, total: 20 },
+    ];
+
+    expect(mainGroupOf(tied, 'Acting')).toBe(CREDIT_GROUP.ACTING);
+  });
+
+  it('breaks a tie in seen titles outside the known-for department with the largest group', () => {
+    const tied = [
+      { group: CREDIT_GROUP.DIRECTING, seen: 2, total: 4 },
+      { group: CREDIT_GROUP.WRITING, seen: 2, total: 7 },
+      { group: CREDIT_GROUP.ACTING, seen: 0, total: 30 },
+    ];
+
+    expect(mainGroupOf(tied, 'Acting')).toBe(CREDIT_GROUP.WRITING);
+  });
 });
 
 describe('mainGroupTotalsOf', () => {
@@ -275,7 +309,35 @@ describe('computePersonProgress', () => {
     expect(progress.groups).toEqual([
       { group: CREDIT_GROUP.ACTING, seen: 2, inProgress: 1, total: 4, inCatalog: 3 },
     ]);
+    expect(progress.mainGroup).toBe(CREDIT_GROUP.ACTING);
     expect(progress.nextToWatch?.titleTmdbId).toBe(3);
+  });
+
+  it('picks next to watch from the most seen group, not the known-for department', () => {
+    const progress = computePersonProgress(
+      [
+        libraryCredit({ titleTmdbId: 1, creditGroups: [CREDIT_GROUP.ACTING], knownForRank: 1 }),
+        libraryCredit({
+          titleTmdbId: 2,
+          creditGroups: [CREDIT_GROUP.DIRECTING],
+          state: LIBRARY_STATE.COMPLETED,
+        }),
+        libraryCredit({ titleTmdbId: 3, creditGroups: [CREDIT_GROUP.DIRECTING] }),
+      ],
+      'Acting',
+      TODAY,
+    );
+
+    expect(progress.mainGroup).toBe(CREDIT_GROUP.DIRECTING);
+    expect(progress.nextToWatch?.titleTmdbId).toBe(3);
+  });
+
+  it('has no main group for a person without credits', () => {
+    expect(computePersonProgress([], 'Acting', TODAY)).toEqual({
+      groups: [],
+      mainGroup: null,
+      nextToWatch: null,
+    });
   });
 });
 

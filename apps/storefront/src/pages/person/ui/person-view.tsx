@@ -47,11 +47,7 @@ export function PersonView({ initialPerson, today, loadedAt }: PersonViewProps) 
   const startGroup = groups[0]?.group;
   const following = useFollowingState(person.tmdbId);
   const isFollowing = following === 'following';
-  const progress = usePersonProgress({
-    tmdbId: person.tmdbId,
-    isFollowing,
-    mainGroup: person.defaultGroup,
-  });
+  const progress = usePersonProgress(person.tmdbId);
 
   return (
     <article className="relative isolate flex flex-col gap-7 pb-10 md:gap-10">

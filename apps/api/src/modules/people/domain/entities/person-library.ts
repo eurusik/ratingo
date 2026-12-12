@@ -57,5 +57,6 @@ export interface NextToWatch {
 
 export interface PersonProgress {
   groups: GroupProgress[];
+  mainGroup: CreditGroup | null;
   nextToWatch: NextToWatch | null;
 }

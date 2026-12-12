@@ -7,4 +7,13 @@ describe('interpolateNodes', () => {
     expect(screen.getByRole('link', { name: 'site' })).toBeInTheDocument();
     expect(screen.getByRole('paragraph')).toHaveTextContent('Open site or {other}');
   });
+
+  it('gives a template that starts with a placeholder unique keys', () => {
+    const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    render(<p>{interpolateNodes('{count} робіт', { count: <b>13</b> })}</p>);
+
+    expect(screen.getByRole('paragraph')).toHaveTextContent('13 робіт');
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
+  });
 });

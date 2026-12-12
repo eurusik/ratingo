@@ -2,85 +2,148 @@
 
 import { Meter, Skeleton } from '@heroui/react';
 import { ChevronRight } from 'lucide-react';
+import { pluralize } from '@ratingo/web-core/lib';
 import { mediaRoute } from '@/shared/config';
-import { interpolate, interpolateNodes, useTranslation } from '@/shared/i18n';
-import { ForwardLink, TRACKING_CARD, TrackingCard } from '@/shared/ui';
-import type { ProgressSummary } from '../model/use-person-progress';
+import { formatNumber, interpolate, interpolateNodes, useTranslation } from '@/shared/i18n';
+import {
+  ForwardLink,
+  MediaRowPoster,
+  SHEET_POSTER,
+  TRACKING_CARD,
+  TrackingCard,
+} from '@/shared/ui';
+import type { ProgressLine, ProgressNext, ProgressSummary } from '../model/use-person-progress';
 
-const HEADING_ROW = 'flex min-h-[25.5px] items-center gap-2.5';
-const NEXT_ROW =
-  'flex min-h-11 items-center gap-2 border-t border-separator pt-2 text-[13px] text-muted md:min-h-10 md:text-sm';
+const LABEL = 'text-[15px] font-medium text-muted';
+const BIG_NUMBER =
+  'text-[40px] leading-none font-extrabold tracking-tight text-foreground tabular-nums';
+const BIG_UNIT = 'text-[22px] font-bold text-muted';
+const NEXT_TILE =
+  'flex min-h-tap items-center gap-3 rounded-2xl bg-default/60 p-2.5 no-underline transition-colors hover:bg-default';
 
 export function ProgressCardSkeleton() {
   return (
     <div aria-hidden className={TRACKING_CARD}>
-      <div className={HEADING_ROW}>
-        <Skeleton className="h-4 w-32 rounded-full" />
-        <span className="flex-1" />
-        <Skeleton className="h-3.5 w-12 rounded-full" />
+      <div className="flex flex-col gap-1.5">
+        <div className="flex h-[23px] items-center">
+          <Skeleton className="h-4 w-28 rounded-full" />
+        </div>
+        <div className="flex h-[43px] items-center">
+          <Skeleton className="h-10 w-40 rounded-xl" />
+        </div>
       </div>
-      <div className="flex h-2 items-end">
-        <Skeleton className="h-1 w-full rounded-full" />
-      </div>
-      <div className={NEXT_ROW}>
-        <Skeleton className="h-3.5 w-52 rounded-full" />
+      <div className="flex items-center gap-3 rounded-2xl bg-default/60 p-2.5">
+        <Skeleton className={SHEET_POSTER} />
+        <div className="flex flex-1 flex-col gap-1.5">
+          <Skeleton className="h-3 w-12 rounded-full" />
+          <Skeleton className="h-4 w-40 rounded-full" />
+        </div>
       </div>
     </div>
   );
 }
 
-function NextTitle({ next }: { next: NonNullable<ProgressSummary['next']> }) {
+function NextTile({ next, isStart }: { next: ProgressNext; isStart: boolean }) {
   const { dict } = useTranslation();
   const labels = dict.personPage.progress;
-  const title = (
-    <span className="font-semibold text-foreground">
-      {interpolate(labels.quoted, { title: next.title })}
-    </span>
-  );
 
   return (
-    <ForwardLink
-      href={mediaRoute(next.type, next.slug)}
-      className={`${NEXT_ROW} no-underline transition-colors hover:text-foreground`}
-    >
-      <ChevronRight aria-hidden className="size-4 shrink-0" />
-      <span className="min-w-0 flex-1">
-        {next.year === undefined
-          ? interpolateNodes(labels.nextUndated, { title })
-          : interpolateNodes(labels.next, { title, year: next.year })}
+    <ForwardLink href={mediaRoute(next.type, next.slug)} className={NEXT_TILE}>
+      {next.posterUrl ? (
+        <MediaRowPoster imageUrl={next.posterUrl} className={SHEET_POSTER} />
+      ) : null}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-[13px] text-muted">{isStart ? labels.startWith : labels.next}</span>
+        <span className="truncate text-base font-bold text-foreground">{next.title}</span>
       </span>
+      <ChevronRight aria-hidden className="size-5 shrink-0 text-muted" />
     </ForwardLink>
+  );
+}
+
+function SeenCount({ line }: { line: ProgressLine }) {
+  const { dict } = useTranslation();
+  const labels = dict.personPage.progress;
+  const counts = { seen: line.seen, total: line.total };
+
+  return (
+    <p className="flex flex-wrap items-baseline gap-x-2">
+      <span aria-hidden className={BIG_NUMBER}>
+        {line.seen} <span className={BIG_UNIT}>{interpolate(labels.of, counts)}</span>
+      </span>
+      <span aria-hidden className="text-[15px] text-muted">
+        {labels.seenUnit}
+      </span>
+      <span className="sr-only">{interpolate(labels.label, counts)}</span>
+    </p>
+  );
+}
+
+function TotalWorks({ line }: { line: ProgressLine }) {
+  const { dict, locale } = useTranslation();
+  const forms = line.group === 'acting' ? dict.person.roles : dict.person.credits;
+
+  return (
+    <p className={BIG_UNIT}>
+      {interpolateNodes(pluralize(line.total, forms, locale), {
+        count: <span className={BIG_NUMBER}>{formatNumber(locale, line.total)}</span>,
+      })}
+    </p>
+  );
+}
+
+function OtherCounts({ lines }: { lines: readonly ProgressLine[] }) {
+  const { dict } = useTranslation();
+  const labels = dict.personPage.progress;
+
+  return (
+    <ul className="grid grid-cols-2 gap-3 pt-1">
+      {lines.map(({ group, seen, total }) => (
+        <li key={group} className="flex min-w-0 flex-col gap-0.5">
+          <span className={LABEL}>{dict.person.groups[group]}</span>
+          <span aria-hidden className="text-2xl leading-tight font-extrabold tabular-nums">
+            {seen}{' '}
+            <span className="text-[15px] font-bold text-muted">
+              {interpolate(labels.of, { total })}
+            </span>
+          </span>
+          <span className="sr-only">{interpolate(labels.label, { seen, total })}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
 export function ProgressCard({ summary }: { summary: ProgressSummary }) {
   const { dict } = useTranslation();
   const labels = dict.personPage.progress;
-  const counts = { seen: summary.seen, total: summary.total };
+  const { main, others, next } = summary;
+  const hasSeen = main.seen > 0;
 
   return (
     <TrackingCard>
       {(headingId) => (
         <>
-          <div className={HEADING_ROW}>
-            <h2 id={headingId} className="min-w-0 flex-1 truncate text-[17px] font-extrabold">
-              {dict.person.groups[summary.group]}
+          <div className="flex flex-col gap-1.5">
+            <h2 id={headingId} className={`truncate ${LABEL}`}>
+              {dict.person.groups[main.group]}
             </h2>
-            <span aria-hidden className="shrink-0 text-sm font-semibold text-muted tabular-nums">
-              {interpolate(labels.count, counts)}
-            </span>
+            {hasSeen ? <SeenCount line={main} /> : <TotalWorks line={main} />}
           </div>
-          <Meter
-            aria-label={interpolate(labels.label, counts)}
-            value={summary.seen}
-            maxValue={summary.total}
-            size="sm"
-          >
-            <Meter.Track>
-              <Meter.Fill />
-            </Meter.Track>
-          </Meter>
-          {summary.next ? <NextTitle next={summary.next} /> : null}
+          {hasSeen ? (
+            <Meter
+              aria-label={interpolate(labels.label, { seen: main.seen, total: main.total })}
+              value={main.seen}
+              maxValue={main.total}
+              size="md"
+            >
+              <Meter.Track>
+                <Meter.Fill />
+              </Meter.Track>
+            </Meter>
+          ) : null}
+          {others.length > 0 ? <OtherCounts lines={others} /> : null}
+          {next ? <NextTile next={next} isStart={!hasSeen} /> : null}
         </>
       )}
     </TrackingCard>
