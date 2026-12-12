@@ -1779,11 +1779,11 @@
     "stubLoading": "Підтягуємо фільмографію…",
     "stubFailed": "Фільмографію поки не вдалося завантажити. Зазирни пізніше.",
     "progress": {
-      "count": "{seen} з {total}",
+      "of": "з {total}",
+      "seenUnit": "переглянуто",
       "label": "Переглянуто {seen} з {total}",
-      "next": "Подивитися: {title}, {year}",
-      "nextUndated": "Подивитися: {title}",
-      "quoted": "«{title}»"
+      "next": "Далі",
+      "startWith": "Почни з"
     }
   },
   "settings": {

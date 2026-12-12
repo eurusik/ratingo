@@ -1779,11 +1779,11 @@
     "stubLoading": "Fetching the filmography…",
     "stubFailed": "Could not load the filmography yet. Check back later.",
     "progress": {
-      "count": "{seen} of {total}",
+      "of": "of {total}",
+      "seenUnit": "watched",
       "label": "Watched {seen} of {total}",
-      "next": "Watch: {title}, {year}",
-      "nextUndated": "Watch: {title}",
-      "quoted": "“{title}”"
+      "next": "Up next",
+      "startWith": "Start with"
     }
   },
   "settings": {
