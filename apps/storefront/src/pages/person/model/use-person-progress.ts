@@ -3,7 +3,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { MY_PEOPLE_KEY, orderCreditGroups, useCanReadPeople } from '@/entities/person';
 import { peopleApi, type CreditGroup, type PersonProgress } from '@/shared/api';
-import { yearFromDate } from '@/shared/lib';
 
 const PROGRESS_FRESH_MS = 60 * 1000;
 
@@ -17,10 +16,17 @@ export interface ProgressLine {
   total: number;
 }
 
+export interface ProgressNext {
+  title: string;
+  type: 'movie' | 'show';
+  slug: string;
+  posterUrl?: string;
+}
+
 export interface ProgressSummary {
   main: ProgressLine;
   others: ProgressLine[];
-  next?: { title: string; year?: number; type: 'movie' | 'show'; slug: string };
+  next?: ProgressNext;
 }
 
 export function summarizeProgress(progress: PersonProgress): ProgressSummary | undefined {
@@ -28,25 +34,21 @@ export function summarizeProgress(progress: PersonProgress): ProgressSummary | u
     progress.groups.filter((group) => group.total > 0),
     progress.mainGroup,
   ).map(({ group, seen, total }) => ({ group, seen, total }));
-  const [main, ...others] = lines;
+  const [main, ...rest] = lines;
   if (!main) return undefined;
   const next = progress.nextToWatch;
   return {
     main,
-    others,
+    others: rest.filter((line) => line.seen > 0),
     next: next
       ? {
           title: next.title,
-          year: yearFromDate(next.releaseDate),
           type: next.mediaType,
           slug: next.slug,
+          posterUrl: next.poster?.thumb,
         }
       : undefined,
   };
-}
-
-export function expectedOtherLines(groupCount: number): number {
-  return Math.max(groupCount - 1, 0);
 }
 
 export type ProgressSlot =

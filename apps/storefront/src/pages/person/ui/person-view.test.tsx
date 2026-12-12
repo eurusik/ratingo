@@ -176,22 +176,23 @@ describe('PersonView', () => {
 
     const card = await screen.findByRole('region', { name: 'Режисура' });
     expect(within(card).getByRole('meter', { name: 'Переглянуто 7 з 25' })).toBeInTheDocument();
-    expect(within(card).getByText('7 з 25')).toBeInTheDocument();
-    const next = within(card).getByRole('link', { name: /^Подивитися:/ });
-    expect(next).toHaveTextContent('Подивитися: «Ворог», 2013');
+    expect(within(card).getByText('переглянуто')).toBeInTheDocument();
+    const next = within(card).getByRole('link', { name: /Далі/ });
+    expect(next).toHaveTextContent('ДаліВорог');
     expect(next).toHaveAttribute('href', '/movies/enemy');
     expect(
       screen.queryByText('Сповістимо про новий фільм чи серіал цієї людини'),
     ).not.toBeInTheDocument();
   });
 
-  it('shows progress without following, leading with the main group and listing the others', async () => {
+  it('shows progress without following, with the other seen groups and without empty ones', async () => {
     signIn(true);
     jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([]);
     jest.mocked(peopleApi.getProgress).mockResolvedValue({
       groups: [
         { group: 'acting', seen: 0, inProgress: 0, total: 22, inCatalog: 20 },
         { group: 'directing', seen: 2, inProgress: 0, total: 5, inCatalog: 5 },
+        { group: 'writing', seen: 1, inProgress: 0, total: 3, inCatalog: 3 },
       ],
       mainGroup: 'directing',
       nextToWatch: null,
@@ -203,8 +204,36 @@ describe('PersonView', () => {
     expect(within(card).getAllByRole('meter')).toHaveLength(1);
     const others = within(card).getAllByRole('listitem');
     expect(others).toHaveLength(1);
-    expect(others[0]).toHaveTextContent('Акторські ролі');
-    expect(others[0]).toHaveTextContent('Переглянуто 0 з 22');
+    expect(others[0]).toHaveTextContent('Сценарії');
+    expect(others[0]).toHaveTextContent('Переглянуто 1 з 3');
+    expect(card).not.toHaveTextContent('Акторські ролі');
+  });
+
+  it('invites to start when nothing of the person is seen yet', async () => {
+    signIn(true);
+    jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([]);
+    jest.mocked(peopleApi.getProgress).mockResolvedValue({
+      groups: [{ group: 'directing', seen: 0, inProgress: 0, total: 13, inCatalog: 13 }],
+      mainGroup: 'directing',
+      nextToWatch: {
+        mediaType: 'movie',
+        tmdbId: 273481,
+        mediaItemId: 'sicario-id',
+        title: 'Сікаріо',
+        slug: 'sicario',
+        poster: null,
+        releaseDate: '2015-09-18',
+      },
+    });
+    renderView();
+
+    const card = await screen.findByRole('region', { name: 'Режисура' });
+    expect(card).toHaveTextContent('13 робіт');
+    expect(within(card).queryByRole('meter')).not.toBeInTheDocument();
+    expect(within(card).getByRole('link', { name: /Почни з/ })).toHaveAttribute(
+      'href',
+      '/movies/sicario',
+    );
   });
 
   it('shows progress for a deceased person nobody can follow any more', async () => {

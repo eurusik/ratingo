@@ -1,5 +1,5 @@
 import type { PersonProgress } from '@/shared/api';
-import { expectedOtherLines, personProgressKey, summarizeProgress } from './use-person-progress';
+import { personProgressKey, summarizeProgress } from './use-person-progress';
 
 const PROGRESS: PersonProgress = {
   groups: [
@@ -20,19 +20,32 @@ const PROGRESS: PersonProgress = {
 };
 
 describe('summarizeProgress', () => {
-  it('leads with the main group of the response and names the next title with its year', () => {
+  it('leads with the main group of the response and names the next title', () => {
     expect(summarizeProgress(PROGRESS)).toEqual({
       main: { group: 'directing', seen: 2, total: 5 },
-      others: [
-        { group: 'acting', seen: 0, total: 22 },
-        { group: 'writing', seen: 1, total: 3 },
-      ],
-      next: { title: 'Ворог', year: 2013, type: 'movie', slug: 'enemy' },
+      others: [{ group: 'writing', seen: 1, total: 3 }],
+      next: { title: 'Ворог', type: 'movie', slug: 'enemy', posterUrl: undefined },
     });
   });
 
-  it('keeps a group with nothing seen as a quiet line', () => {
-    expect(summarizeProgress(PROGRESS)?.others.map((line) => line.group)).toContain('acting');
+  it('leaves out other groups with nothing seen', () => {
+    expect(summarizeProgress(PROGRESS)?.others.map((line) => line.group)).not.toContain('acting');
+  });
+
+  it('passes the poster thumbnail of the next title', () => {
+    const poster = {
+      thumb: 't.jpg',
+      small: 's.jpg',
+      medium: 'm.jpg',
+      large: 'l.jpg',
+      original: 'o.jpg',
+    };
+    const next = summarizeProgress({
+      ...PROGRESS,
+      nextToWatch: { ...PROGRESS.nextToWatch!, poster },
+    })?.next;
+
+    expect(next?.posterUrl).toBe('t.jpg');
   });
 
   it('falls back to the largest group when the response names no main group', () => {
@@ -52,13 +65,5 @@ describe('summarizeProgress', () => {
 
   it('keeps the progress under the per-user people key', () => {
     expect(personProgressKey(42)).toEqual(['my-people', 'progress', 42]);
-  });
-});
-
-describe('expectedOtherLines', () => {
-  it('expects one quiet line per group after the main one', () => {
-    expect(expectedOtherLines(0)).toBe(0);
-    expect(expectedOtherLines(1)).toBe(0);
-    expect(expectedOtherLines(3)).toBe(2);
   });
 });

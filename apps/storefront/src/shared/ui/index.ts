@@ -49,7 +49,9 @@ export {
 export {
   MEDIA_ROW_POSTER,
   MediaRow,
+  MediaRowPoster,
   RowCheckButton,
+  SHEET_POSTER,
   RowEvent,
   RowStatus,
   RowTextButton,

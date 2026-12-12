@@ -6,11 +6,7 @@ import type { PersonPage } from '@/shared/api';
 import { filmographyGroups } from '../model/filmography-groups';
 import { isDeceased, personBio, personIdentity } from '../model/person-identity';
 import { usePersonPage } from '../model/use-person-page';
-import {
-  expectedOtherLines,
-  usePersonProgress,
-  type ProgressSlot,
-} from '../model/use-person-progress';
+import { usePersonProgress, type ProgressSlot } from '../model/use-person-progress';
 import { ComingUpRail } from './coming-up-rail';
 import { FilmographySection } from './filmography-section';
 import { KnownForRail } from './known-for-rail';
@@ -24,9 +20,8 @@ import { StubFilmography } from './stub-filmography';
 
 const NOTHING_COMING_UP: PersonPage['comingUp'] = [];
 
-function progressSlotView(slot: ProgressSlot, groupCount: number) {
-  if (slot.kind === 'loading')
-    return <ProgressCardSkeleton otherLines={expectedOtherLines(groupCount)} />;
+function progressSlotView(slot: ProgressSlot) {
+  if (slot.kind === 'loading') return <ProgressCardSkeleton />;
   return slot.kind === 'ready' ? <ProgressCard summary={slot.summary} /> : null;
 }
 
@@ -66,7 +61,7 @@ export function PersonView({ initialPerson, today, loadedAt }: PersonViewProps) 
         actions={
           deceased && !isFollowing ? null : <PersonFollow person={person} following={following} />
         }
-        progress={progressSlotView(progress, person.groups.length)}
+        progress={progressSlotView(progress)}
       />
       {stub === 'complete' ? (
         <MissingTitleDialog>
