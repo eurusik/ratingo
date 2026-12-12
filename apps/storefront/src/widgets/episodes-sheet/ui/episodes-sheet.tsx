@@ -6,6 +6,7 @@ import {
   EpisodeRow,
   currentSeason,
   episodeKey,
+  episodeRowSelector,
   hasAired,
   seasonProgress,
   unwatchedThrough,
@@ -17,11 +18,14 @@ import { WIDE_DESKTOP_MEDIA_QUERY } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { useMediaQuery } from '@/shared/lib';
 import { ResponsiveDialog } from '@/shared/ui';
+import { scrollContainerOf } from '../lib/scroll-container';
 import { useSeasonNavigation, type SlideDirection } from '../model/season-navigation';
 import type { EpisodesShow, EpisodesTracker } from '../model/use-episodes-tracker';
 import { isSeasonComplete } from '../model/season-status';
 import { isEarlierEpisode } from '../model/episode-neighbours';
 import { useOpenedEpisode, type OpenedEpisode } from '../model/use-opened-episode';
+import { useHeaderStuck } from '../model/use-header-stuck';
+import { useRevealNext } from '../model/use-reveal-next';
 import { useRowHint } from '../model/use-row-hint';
 import { EpisodeDetail } from './episode-detail';
 import { EpisodeMenu, type EpisodeMenuTarget } from './episode-menu';
@@ -43,22 +47,9 @@ export interface EpisodesSheetProps {
   onNotStarted?: () => void;
 }
 
-const REVEAL_GAP_PX = 16;
-
-function scrollParent(element: HTMLElement): HTMLElement | undefined {
-  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
-    const { overflowY } = getComputedStyle(parent);
-    if (overflowY === 'auto' || overflowY === 'scroll') return parent;
-  }
-  return undefined;
-}
-
-function revealInScroller(element: HTMLElement): void {
-  const scroller = scrollParent(element);
-  if (!scroller) return;
-  const offset = element.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
-  if (offset >= 0) return;
-  scroller.scrollTo({ top: Math.max(0, scroller.scrollTop + offset - REVEAL_GAP_PX) });
+function scrollToSeasonStart(header: HTMLElement): void {
+  const scroller = scrollContainerOf(header);
+  if (scroller && scroller.scrollTop > 0) scroller.scrollTo({ top: 0 });
 }
 
 const SLIDE_IN: Record<SlideDirection, string> = {
@@ -116,14 +107,23 @@ function SheetBody({
     [],
   );
   const { season, direction } = navigation;
-  const topRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const isHeaderStuck = useHeaderStuck(headerRef);
 
   useEffect(() => {
-    if (direction && topRef.current) revealInScroller(topRef.current);
+    if (direction && headerRef.current) scrollToSeasonStart(headerRef.current);
   }, [season.number, direction]);
 
   const prefetchOverview = usePrefetchEpisodeOverview(show.slug);
   const { episode: openedEpisode, listRef: episodeListRef, open, close } = opened;
+  const next = tracker.summary.next;
+  useRevealNext({
+    listRef: episodeListRef,
+    headerRef,
+    nextRowSelector:
+      next && next.seasonNumber === season.number ? episodeRowSelector(next) : undefined,
+    seasonNumber: season.number,
+  });
   const openedKey = openedEpisode ? episodeKey(openedEpisode) : undefined;
   const [screenMotion, setScreenMotion] = useState<SlideDirection>();
   const listSeason = useRef({
@@ -226,15 +226,22 @@ function SheetBody({
       {isPicking ? (
         <PickBanner onCancel={onNotStarted ? onClose : () => setPicking(false)} />
       ) : null}
-      <div className="flex flex-col gap-3">
-        <SheetHeading
-          title={show.title}
-          tracker={tracker}
-          disabledActions={disabledActions}
-          onMenuAction={runMenuAction}
-          onClose={onClose}
-        />
-        <div ref={topRef}>
+      <div className="flex flex-col">
+        <div
+          ref={headerRef}
+          className={cn(
+            'sticky top-0 z-10 flex flex-col gap-3 border-b bg-overlay pb-3 transition-colors duration-200 before:absolute before:inset-x-0 before:bottom-full before:h-3 before:bg-overlay motion-reduce:transition-none',
+            detail ? '-mr-5 pr-5' : '-mx-5 px-5',
+            isHeaderStuck ? 'border-separator' : 'border-transparent',
+          )}
+        >
+          <SheetHeading
+            title={show.title}
+            tracker={tracker}
+            disabledActions={disabledActions}
+            onMenuAction={runMenuAction}
+            onClose={onClose}
+          />
           <SeasonTiles
             seasons={show.seasons}
             selected={season.number}
@@ -242,7 +249,7 @@ function SheetBody({
             tracker={tracker}
           />
         </div>
-        <div className="-mx-4 overflow-x-clip px-4">
+        <div className="isolate -mx-4 overflow-x-clip px-4">
           <div
             key={season.number}
             className={cn('flex flex-col gap-3', direction && SLIDE_IN[direction])}
@@ -255,7 +262,7 @@ function SheetBody({
             <ul
               ref={episodeListRef}
               aria-label={interpolate(dict.episodes.season, { number: season.number })}
-              className="flex flex-col gap-1.5 pb-[calc(6rem+var(--safe-bottom))]"
+              className="flex flex-col gap-1.5 pb-[calc(6rem+var(--safe-bottom))] [&>li]:scroll-mt-40"
             >
               {season.episodes.map((episode) => (
                 <EpisodeRow
