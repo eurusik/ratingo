@@ -24,12 +24,15 @@ const NEXT_TILE =
 export function ProgressCardSkeleton() {
   return (
     <div aria-hidden className={TRACKING_CARD}>
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-4 w-28 rounded-full" />
-        <Skeleton className="h-10 w-32 rounded-xl" />
+      <div className="flex flex-col gap-1.5">
+        <div className="flex h-[23px] items-center">
+          <Skeleton className="h-4 w-28 rounded-full" />
+        </div>
+        <div className="flex h-[43px] items-center">
+          <Skeleton className="h-10 w-40 rounded-xl" />
+        </div>
       </div>
-      <Skeleton className="h-1.5 w-full rounded-full" />
-      <div className="flex items-center gap-3 p-2.5">
+      <div className="flex items-center gap-3 rounded-2xl bg-default/60 p-2.5">
         <Skeleton className={SHEET_POSTER} />
         <div className="flex flex-1 flex-col gap-1.5">
           <Skeleton className="h-3 w-12 rounded-full" />
