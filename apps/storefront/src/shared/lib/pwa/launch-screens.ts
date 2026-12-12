@@ -1,6 +1,6 @@
 import LAUNCH_SCREEN_CONFIG from './launch-screens.json';
 
-export const LAUNCH_SCREEN_DIRECTORY = '/launch';
+const LAUNCH_SCREEN_DIRECTORY = '/launch';
 
 export const LAUNCH_MARK_SIZE = LAUNCH_SCREEN_CONFIG.markSize;
 
@@ -14,7 +14,7 @@ export interface LaunchScreen {
   pixelRatio: number;
 }
 
-export function launchScreenFileName({ width, height, pixelRatio }: LaunchScreen): string {
+function launchScreenFileName({ width, height, pixelRatio }: LaunchScreen): string {
   return `${width * pixelRatio}x${height * pixelRatio}.png`;
 }
 
