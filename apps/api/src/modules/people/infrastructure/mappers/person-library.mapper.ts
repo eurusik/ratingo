@@ -12,8 +12,13 @@ export interface PersonLibraryCreditRow {
   mediaType: MediaType;
   titleTmdbId: number;
   creditGroups: string[];
+  releaseDate: string | null;
+  episodeCount: number | null;
+  character: string | null;
+  billingOrder: number | null;
+  voteCount: number | null;
+  voteAverage: number | null;
   knownForRank: number | null;
-  popularity: number | null;
   mediaItemId: string | null;
   mediaTitle: string | null;
   mediaSlug: string | null;
@@ -58,8 +63,13 @@ export function toLibraryCredit(row: PersonLibraryCreditRow): PersonLibraryCredi
     mediaType: row.mediaType,
     titleTmdbId: row.titleTmdbId,
     creditGroups: row.creditGroups as CreditGroup[],
+    releaseDate: row.releaseDate,
+    episodeCount: row.episodeCount,
+    character: row.character,
+    billingOrder: row.billingOrder,
+    voteCount: row.voteCount,
+    voteAverage: row.voteAverage,
     knownForRank: row.knownForRank,
-    popularity: row.popularity,
     state: row.state,
     isEligible: row.isEligible,
     catalogTitle: toCatalogTitle(row),

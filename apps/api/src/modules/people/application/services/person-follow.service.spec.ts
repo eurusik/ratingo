@@ -210,7 +210,7 @@ describe('PersonFollowService', () => {
       await service.listFollowed(USER_ID, { limit: 2, offset: 0 });
 
       expect(library.findSummaries).toHaveBeenCalledTimes(1);
-      expect(library.findSummaries).toHaveBeenCalledWith(USER_ID, [10, 11]);
+      expect(library.findSummaries).toHaveBeenCalledWith(USER_ID, [10, 11], '2026-12-09');
     });
   });
 

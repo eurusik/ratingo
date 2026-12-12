@@ -417,7 +417,7 @@ describe('Me people e2e', () => {
       await authed('get', '?limit=1000', token).expect(400);
     });
 
-    it('shows seen/total and the next upcoming title', async () => {
+    it('shows seen/total over released titles only, and the next upcoming title', async () => {
       const token = await makeToken('user-1');
       store.addPerson(ann, [
         {
@@ -441,13 +441,42 @@ describe('Me people e2e', () => {
 
       const res = await authed('get', '', token).expect(200);
 
-      expect(res.body.data.data[0].progress).toEqual({ seen: 1, total: 2, inCatalog: 1 });
+      expect(res.body.data.data[0].progress).toEqual({ seen: 1, total: 1, inCatalog: 1 });
       expect(res.body.data.data[0].nextUpcoming).toMatchObject({
         tmdbId: 2,
         title: 'Coming',
         releaseDate: '2999-01-01',
         media: null,
       });
+    });
+
+    it('leaves a guest episode out of the main role progress', async () => {
+      const token = await makeToken('user-1');
+      store.addPerson(ann, [
+        {
+          mediaType: MediaType.MOVIE,
+          titleTmdbId: 1,
+          creditGroups: [CREDIT_GROUP.ACTING],
+          title: 'Lead Movie',
+          releaseDate: '2020-01-01',
+        },
+        {
+          mediaType: MediaType.SHOW,
+          titleTmdbId: 3,
+          creditGroups: [CREDIT_GROUP.ACTING],
+          title: 'Long Show',
+          releaseDate: '1989-12-17',
+          episodeCount: 1,
+        },
+      ]);
+      store.addCatalogTitle(MediaType.MOVIE, 1);
+      store.addCatalogTitle(MediaType.SHOW, 3);
+      store.setState('user-1', MediaType.SHOW, 3, LIBRARY_STATE.COMPLETED);
+      await authed('put', '/100/follow', token).send({}).expect(200);
+
+      const res = await authed('get', '', token).expect(200);
+
+      expect(res.body.data.data[0].mainGroupProgress).toEqual({ seen: 0, total: 1, inCatalog: 1 });
     });
 
     it('links the next upcoming title to the catalog with its id and slug', async () => {

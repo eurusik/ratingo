@@ -4,6 +4,7 @@ import { CREDIT_GROUP_VALUES, type CreditGroup } from '../constants/credit-group
 import {
   LIBRARY_STATE,
   NEXT_TO_WATCH_EXCLUDED_STATE,
+  NEXT_TO_WATCH_START_ORDER,
   SEEN_LIBRARY_STATES,
 } from '../constants/person-library.constants';
 import {
@@ -15,7 +16,13 @@ import {
 } from '../entities/person-library';
 import { comparePersonCreditKeys } from '../utils/person-credit-key';
 
-import { knownForGroupOf } from './known-for.policy';
+import { isCountableIn, type CountableCredit } from './countable-credit.policy';
+import {
+  compareKnownForScores,
+  knownForGroupOf,
+  knownForScoreOf,
+  type KnownForScore,
+} from './known-for.policy';
 
 function isSeen(credit: PersonLibraryCredit): boolean {
   return (
@@ -29,11 +36,31 @@ function isInProgress(credit: PersonLibraryCredit): boolean {
   return credit.catalogTitle !== null && credit.state === LIBRARY_STATE.WATCHING;
 }
 
+function countableViewOf(credit: PersonLibraryCredit): CountableCredit {
+  return {
+    mediaType: credit.mediaType,
+    releaseDate: credit.releaseDate ?? credit.catalogTitle?.releaseDate ?? null,
+    episodeCount: credit.episodeCount,
+    character: credit.character,
+  };
+}
+
+function countsIn(credit: PersonLibraryCredit, group: CreditGroup, today: string): boolean {
+  return (
+    credit.creditGroups.includes(group) && isCountableIn(countableViewOf(credit), group, today)
+  );
+}
+
+export function isCountedCredit(credit: PersonLibraryCredit, today: string): boolean {
+  return credit.creditGroups.some((group) => countsIn(credit, group, today));
+}
+
 function progressOfGroup(
   group: CreditGroup,
   credits: readonly PersonLibraryCredit[],
+  today: string,
 ): GroupProgress {
-  const inGroup = credits.filter((credit) => credit.creditGroups.includes(group));
+  const inGroup = credits.filter((credit) => countsIn(credit, group, today));
   return {
     group,
     seen: inGroup.filter(isSeen).length,
@@ -43,8 +70,11 @@ function progressOfGroup(
   };
 }
 
-export function computeGroupProgress(credits: readonly PersonLibraryCredit[]): GroupProgress[] {
-  return CREDIT_GROUP_VALUES.map((group) => progressOfGroup(group, credits)).filter(
+export function computeGroupProgress(
+  credits: readonly PersonLibraryCredit[],
+  today: string,
+): GroupProgress[] {
+  return CREDIT_GROUP_VALUES.map((group) => progressOfGroup(group, credits, today)).filter(
     (progress) => progress.total > 0,
   );
 }
@@ -96,20 +126,36 @@ function compareNullsLast(a: number | null, b: number | null, direction: 1 | -1)
   return direction * (a - b);
 }
 
-function compareForNextToWatch(a: PersonLibraryCredit, b: PersonLibraryCredit): number {
+interface NextCandidate {
+  credit: PersonLibraryCredit;
+  score: KnownForScore;
+}
+
+function startOrder(credit: PersonLibraryCredit): number {
+  if (credit.state === LIBRARY_STATE.PLANNED) {
+    return NEXT_TO_WATCH_START_ORDER.PLANNED;
+  }
+  return credit.state === LIBRARY_STATE.WATCHING
+    ? NEXT_TO_WATCH_START_ORDER.WATCHING
+    : NEXT_TO_WATCH_START_ORDER.NOT_STARTED;
+}
+
+function compareForNextToWatch(a: NextCandidate, b: NextCandidate): number {
   return (
-    compareNullsLast(a.knownForRank, b.knownForRank, 1) ||
-    compareNullsLast(a.popularity, b.popularity, -1) ||
-    comparePersonCreditKeys(a, b)
+    startOrder(a.credit) - startOrder(b.credit) ||
+    compareNullsLast(a.credit.knownForRank, b.credit.knownForRank, 1) ||
+    compareKnownForScores(a.score, b.score) ||
+    comparePersonCreditKeys(a.credit, b.credit)
   );
 }
 
-function isWatchableNow(credit: PersonLibraryCredit, today: string): boolean {
-  const releaseDate = credit.catalogTitle?.releaseDate ?? null;
+function isWatchableNow(credit: PersonLibraryCredit, group: CreditGroup, today: string): boolean {
+  const catalogReleaseDate = credit.catalogTitle?.releaseDate ?? null;
   return (
+    countsIn(credit, group, today) &&
     credit.isEligible &&
-    releaseDate !== null &&
-    releaseDate <= today &&
+    catalogReleaseDate !== null &&
+    catalogReleaseDate <= today &&
     !isSeen(credit) &&
     credit.state !== NEXT_TO_WATCH_EXCLUDED_STATE
   );
@@ -142,10 +188,11 @@ export function pickNextToWatch(
   }
   const best = firstOrUndefined(
     credits
-      .filter((credit) => credit.creditGroups.includes(group) && isWatchableNow(credit, today))
+      .filter((credit) => isWatchableNow(credit, group, today))
+      .map((credit) => ({ credit, score: knownForScoreOf(credit, group) }))
       .sort(compareForNextToWatch),
   );
-  return best === undefined ? null : toNextToWatch(best);
+  return best === undefined ? null : toNextToWatch(best.credit);
 }
 
 export function computePersonProgress(
@@ -153,7 +200,7 @@ export function computePersonProgress(
   knownForDepartment: string | null,
   today: string,
 ): PersonProgress {
-  const groups = computeGroupProgress(credits);
+  const groups = computeGroupProgress(credits, today);
   const mainGroup = mainGroupOf(groups, knownForDepartment);
   return {
     groups,
