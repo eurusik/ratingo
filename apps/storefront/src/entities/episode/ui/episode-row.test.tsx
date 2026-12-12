@@ -27,64 +27,88 @@ function renderRow(props: Partial<Parameters<typeof EpisodeRow>[0]>) {
 }
 
 describe('EpisodeRow', () => {
-  it('marks an aired episode when the row is pressed', () => {
+  it('marks an aired episode only from the check', () => {
     const onWatchedChange = jest.fn();
-    renderRow({ onWatchedChange });
+    const onOpen = jest.fn();
+    renderRow({ onWatchedChange, onOpen });
 
-    const row = screen.getByRole('button', { name: MARK });
-    expect(row).toHaveAttribute('aria-pressed', 'false');
+    const check = screen.getByRole('button', { name: MARK });
+    expect(check).toHaveAttribute('aria-pressed', 'false');
 
-    fireEvent.click(row);
+    fireEvent.click(check);
     expect(onWatchedChange).toHaveBeenCalledWith(EPISODE, true);
+    expect(onOpen).not.toHaveBeenCalled();
   });
 
   it('unmarks a watched episode', () => {
     const onWatchedChange = jest.fn();
-    renderRow({ isWatched: true, onWatchedChange });
+    renderRow({ isWatched: true, onWatchedChange, onOpen: jest.fn() });
 
-    const row = screen.getByRole('button', { name: MARK });
-    expect(row).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(row);
+    const check = screen.getByRole('button', { name: MARK });
+    expect(check).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(check);
     expect(onWatchedChange).toHaveBeenCalledWith(EPISODE, false);
   });
 
-  it('opens the description from the still without marking the episode', () => {
+  it('opens the episode from the rest of the row without marking it', () => {
     const onOpen = jest.fn();
     const onWatchedChange = jest.fn();
     renderRow({ onOpen, onWatchedChange });
 
-    fireEvent.click(screen.getByRole('button', { name: OPEN }));
+    const row = screen.getByRole('button', { name: OPEN });
+    expect(row).toHaveTextContent('Reckoning');
+    fireEvent.click(row);
     expect(onOpen).toHaveBeenCalledWith(EPISODE);
     expect(onWatchedChange).not.toHaveBeenCalled();
   });
 
-  it('opens the episode menu on right click instead of marking', () => {
-    const onMenu = jest.fn();
+  it('puts the episode before the check in tab order and presses both from the keyboard', () => {
+    const onOpen = jest.fn();
     const onWatchedChange = jest.fn();
-    renderRow({ onMenu, onWatchedChange });
+    renderRow({ onOpen, onWatchedChange });
 
-    const row = screen.getByRole('button', { name: MARK });
+    const [first, second] = screen.getAllByRole('button');
+    expect(first).toHaveAccessibleName(OPEN);
+    expect(second).toHaveAccessibleName(MARK);
+
+    fireEvent.keyDown(first, { key: 'Enter' });
+    fireEvent.keyUp(first, { key: 'Enter' });
+    expect(onOpen).toHaveBeenCalledWith(EPISODE);
+
+    fireEvent.keyDown(second, { key: ' ' });
+    fireEvent.keyUp(second, { key: ' ' });
+    expect(onWatchedChange).toHaveBeenCalledWith(EPISODE, true);
+  });
+
+  it('opens the episode menu on right click of the row instead of opening or marking', () => {
+    const onMenu = jest.fn();
+    const onOpen = jest.fn();
+    const onWatchedChange = jest.fn();
+    renderRow({ onMenu, onOpen, onWatchedChange });
+
+    const row = screen.getByRole('button', { name: OPEN });
     fireEvent.contextMenu(row);
     expect(onMenu).toHaveBeenCalledWith(EPISODE, row);
+    expect(onOpen).not.toHaveBeenCalled();
     expect(onWatchedChange).not.toHaveBeenCalled();
   });
 
   it('leaves a touch context menu to the long press so the menu opens once', () => {
     const onMenu = jest.fn();
-    renderRow({ onMenu, onWatchedChange: jest.fn() });
+    renderRow({ onMenu, onOpen: jest.fn(), onWatchedChange: jest.fn() });
 
     const contextMenu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
     Object.defineProperty(contextMenu, 'pointerType', { value: 'touch' });
-    fireEvent(screen.getByRole('button', { name: MARK }), contextMenu);
+    fireEvent(screen.getByRole('button', { name: OPEN }), contextMenu);
 
     expect(onMenu).not.toHaveBeenCalled();
     expect(contextMenu.defaultPrevented).toBe(true);
   });
 
   it('keeps the browser menu when the row has no episode menu', () => {
-    renderRow({ onWatchedChange: jest.fn() });
+    renderRow({ onOpen: jest.fn(), onWatchedChange: jest.fn() });
 
-    const event = fireEvent.contextMenu(screen.getByRole('button', { name: MARK }));
+    const event = fireEvent.contextMenu(screen.getByRole('button', { name: OPEN }));
     expect(event).toBe(true);
   });
 
@@ -108,11 +132,12 @@ describe('EpisodeRow', () => {
     expect(onOpen).toHaveBeenCalledWith(EPISODE);
   });
 
-  it('picks instead of opening while choosing where the viewer stopped', () => {
+  it('picks from the whole row instead of opening while choosing where the viewer stopped', () => {
     const onPick = jest.fn();
     renderRow({ onOpen: jest.fn(), onWatchedChange: jest.fn(), onPick });
 
     expect(screen.queryByRole('button', { name: OPEN })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: MARK })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: PICK }));
     expect(onPick).toHaveBeenCalledWith(EPISODE);
   });
@@ -127,5 +152,46 @@ describe('EpisodeRow', () => {
     renderRow({ episode: { ...EPISODE, airDate: undefined }, isAired: false });
 
     expect(screen.getByText(/Дата ще невідома/)).toBeInTheDocument();
+  });
+});
+
+describe('EpisodeRow while the list is scrolling', () => {
+  function touch(element: Element) {
+    const point = { clientX: 0, clientY: 0, identifier: 1, target: element };
+    fireEvent.touchStart(element, { targetTouches: [point], changedTouches: [point] });
+    fireEvent.touchEnd(element, { targetTouches: [], changedTouches: [point] });
+  }
+
+  function renderZones() {
+    const handlers = { onOpen: jest.fn(), onWatchedChange: jest.fn(), onPick: jest.fn() };
+    renderRow({ onOpen: handlers.onOpen, onWatchedChange: handlers.onWatchedChange });
+    renderRow({ onPick: handlers.onPick });
+    return handlers;
+  }
+
+  const ZONES = [
+    ['check', MARK, 'onWatchedChange'],
+    ['row', OPEN, 'onOpen'],
+    ['pick', PICK, 'onPick'],
+  ] as const;
+
+  it.each(ZONES)('ignores a tap on the %s that only stops the scroll', (_zone, name, handler) => {
+    const handlers = renderZones();
+
+    fireEvent.scroll(document);
+    touch(screen.getByRole('button', { name }));
+
+    expect(handlers[handler]).not.toHaveBeenCalled();
+  });
+
+  it.each(ZONES)('takes a tap on the %s once the list has settled', (_zone, name, handler) => {
+    const handlers = renderZones();
+
+    fireEvent.scroll(document);
+    jest.spyOn(performance, 'now').mockReturnValue(performance.now() + 250);
+    touch(screen.getByRole('button', { name }));
+    jest.restoreAllMocks();
+
+    expect(handlers[handler]).toHaveBeenCalledTimes(1);
   });
 });

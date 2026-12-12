@@ -20,7 +20,9 @@ export {
   useBrowserPath,
   useIsApplePlatform,
   useIsOffline,
+  useScrollSafePress,
   useTrueAfterHydration,
+  type ScrollSafePressHandlers,
 } from './browser';
 export { useClientNow } from './client-now';
 export { useDebouncedValue } from './debounced-value';
