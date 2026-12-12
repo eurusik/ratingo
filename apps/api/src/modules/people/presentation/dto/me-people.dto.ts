@@ -101,13 +101,17 @@ export class UpcomingTitleSummaryDto {
 }
 
 export class FollowedPersonProgressDto {
-  @ApiProperty({ example: 4 })
+  @ApiProperty({ example: 4, description: 'Counted works the viewer has seen' })
   seen: number;
 
-  @ApiProperty({ example: 40 })
+  @ApiProperty({
+    example: 40,
+    description:
+      'Released works that count as a role: no guest TV parts under 2 episodes, no uncredited acting, no unreleased or undated titles; titles outside the catalog included',
+  })
   total: number;
 
-  @ApiProperty({ example: 12 })
+  @ApiProperty({ example: 12, description: 'Counted works that are in the catalog' })
   inCatalog: number;
 }
 
@@ -144,7 +148,7 @@ export class FollowedPersonDto {
     enumName: 'PersonCreditGroup',
     nullable: true,
     description:
-      'Main role: the group with the most seen titles, ties and nothing seen going to the known-for department group, else the largest group; null when the person has no credits',
+      'Main role: the group with the most seen titles, ties and nothing seen going to the known-for department group, else the largest group; null when the person has no counted credits',
   })
   mainGroup: CreditGroup | null;
 
@@ -168,16 +172,20 @@ export class PersonGroupProgressDto {
   @ApiProperty({ enum: CREDIT_GROUP_VALUES })
   group: CreditGroup;
 
-  @ApiProperty({ example: 3 })
+  @ApiProperty({ example: 3, description: 'Counted works the viewer has seen' })
   seen: number;
 
-  @ApiProperty({ example: 1 })
+  @ApiProperty({ example: 1, description: 'Counted works the viewer is watching' })
   inProgress: number;
 
-  @ApiProperty({ example: 20 })
+  @ApiProperty({
+    example: 20,
+    description:
+      'Released works that count as a role: no guest TV parts under 2 episodes, no uncredited acting, no unreleased or undated titles; titles outside the catalog included',
+  })
   total: number;
 
-  @ApiProperty({ example: 8 })
+  @ApiProperty({ example: 8, description: 'Counted works that are in the catalog' })
   inCatalog: number;
 }
 
@@ -217,7 +225,12 @@ export class PersonProgressResponseDto {
   })
   mainGroup: CreditGroup | null;
 
-  @ApiProperty({ type: NextToWatchDto, nullable: true })
+  @ApiProperty({
+    type: NextToWatchDto,
+    nullable: true,
+    description:
+      'Best unseen counted catalog title of mainGroup: planned first, in progress last, then known-for rank, then the known-for score of that role',
+  })
   nextToWatch: NextToWatchDto | null;
 }
 

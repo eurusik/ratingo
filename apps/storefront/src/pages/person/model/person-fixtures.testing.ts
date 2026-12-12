@@ -25,6 +25,7 @@ export function creditFixture(overrides: Partial<PersonCredit> = {}): PersonCred
     jobs: ['Director'],
     character: null,
     episodeCount: null,
+    episodicGroups: [],
     voteCount: 12000,
     voteAverage: 7.8,
     isUpcoming: false,
