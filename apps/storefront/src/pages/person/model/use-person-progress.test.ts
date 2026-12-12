@@ -32,6 +32,21 @@ describe('summarizeProgress', () => {
     expect(summarizeProgress(PROGRESS)?.others.map((line) => line.group)).not.toContain('acting');
   });
 
+  it('keeps at most two other groups, the most seen first', () => {
+    const others = summarizeProgress({
+      groups: [
+        { group: 'acting', seen: 5, inProgress: 0, total: 90, inCatalog: 80 },
+        { group: 'directing', seen: 1, inProgress: 0, total: 16, inCatalog: 10 },
+        { group: 'writing', seen: 2, inProgress: 0, total: 22, inCatalog: 20 },
+        { group: 'creator', seen: 3, inProgress: 0, total: 17, inCatalog: 15 },
+      ],
+      mainGroup: 'acting',
+      nextToWatch: null,
+    })?.others;
+
+    expect(others?.map((line) => line.group)).toEqual(['creator', 'writing']);
+  });
+
   it('passes the poster thumbnail of the next title', () => {
     const poster = {
       thumb: 't.jpg',

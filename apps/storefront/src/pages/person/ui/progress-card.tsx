@@ -46,7 +46,9 @@ function NextTile({ next, isStart }: { next: ProgressNext; isStart: boolean }) {
 
   return (
     <ForwardLink href={mediaRoute(next.type, next.slug)} className={NEXT_TILE}>
-      <MediaRowPoster imageUrl={next.posterUrl} className={SHEET_POSTER} />
+      {next.posterUrl ? (
+        <MediaRowPoster imageUrl={next.posterUrl} className={SHEET_POSTER} />
+      ) : null}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-[13px] text-muted">{isStart ? labels.startWith : labels.next}</span>
         <span className="truncate text-base font-bold text-foreground">{next.title}</span>

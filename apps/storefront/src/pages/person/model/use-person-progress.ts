@@ -29,6 +29,8 @@ export interface ProgressSummary {
   next?: ProgressNext;
 }
 
+const MAX_OTHER_LINES = 2;
+
 export function summarizeProgress(progress: PersonProgress): ProgressSummary | undefined {
   const lines = orderCreditGroups(
     progress.groups.filter((group) => group.total > 0),
@@ -39,7 +41,10 @@ export function summarizeProgress(progress: PersonProgress): ProgressSummary | u
   const next = progress.nextToWatch;
   return {
     main,
-    others: rest.filter((line) => line.seen > 0),
+    others: rest
+      .filter((line) => line.seen > 0)
+      .sort((left, right) => right.seen - left.seen)
+      .slice(0, MAX_OTHER_LINES),
     next: next
       ? {
           title: next.title,

@@ -230,10 +230,9 @@ describe('PersonView', () => {
     const card = await screen.findByRole('region', { name: 'Режисура' });
     expect(card).toHaveTextContent('13 робіт');
     expect(within(card).queryByRole('meter')).not.toBeInTheDocument();
-    expect(within(card).getByRole('link', { name: /Почни з/ })).toHaveAttribute(
-      'href',
-      '/movies/sicario',
-    );
+    const start = within(card).getByRole('link', { name: /Почни з/ });
+    expect(start).toHaveAttribute('href', '/movies/sicario');
+    expect(start.querySelector('.poster-outline')).toBeNull();
   });
 
   it('shows progress for a deceased person nobody can follow any more', async () => {
