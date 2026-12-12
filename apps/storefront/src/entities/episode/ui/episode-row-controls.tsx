@@ -1,45 +1,19 @@
 'use client';
 
-import { useRef, type MouseEvent, type ReactNode } from 'react';
+import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { mergeProps, useButton, useLongPress } from 'react-aria';
 import { ToggleButton } from '@heroui/react';
-import { Check, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
 import { useTranslation } from '@/shared/i18n';
 import { useScrollSafePress } from '@/shared/lib';
+import { CheckGlyph, type CheckMotion } from '@/shared/ui';
 
 const PRESSABLE_ZONE =
   'cursor-pointer rounded-2xl transition-colors delay-0 select-none [-webkit-touch-callout:none] hover:bg-default/40 data-[pressed=true]:bg-default/55 data-[pressed=true]:delay-90';
 
-function CheckMark({
-  isOn,
-  previewsOnHover = false,
-}: {
-  isOn: boolean;
-  previewsOnHover?: boolean;
-}) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        'flex size-11 shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-200',
-        isOn ? 'border-accent bg-accent text-accent-foreground' : 'border-muted/40',
-        !isOn && previewsOnHover && 'group-hover/mark:border-accent',
-      )}
-    >
-      {isOn ? <Check className="size-5" strokeWidth={2.8} /> : null}
-      {!isOn && previewsOnHover ? (
-        <Check
-          className="size-5 text-accent opacity-0 transition-opacity group-hover/mark:opacity-60"
-          strokeWidth={2.8}
-        />
-      ) : null}
-    </span>
-  );
-}
-
 const PICK_OVERLAY =
-  'absolute inset-0 h-auto w-auto justify-end rounded-2xl px-0 pe-2 transform-none active:transform-none data-[pressed=true]:transform-none [--toggle-button-bg-hover:transparent] [--toggle-button-bg-pressed:transparent] [--toggle-button-bg-selected-hover:transparent] [--toggle-button-bg-selected-pressed:transparent] [--toggle-button-bg-selected:transparent] [--toggle-button-fg-selected:currentColor] [&_svg]:size-5';
+  'absolute inset-0 h-auto w-auto justify-end rounded-2xl px-0 pe-2 transform-none active:transform-none data-[pressed=true]:transform-none [--toggle-button-bg-hover:transparent] [--toggle-button-bg-pressed:transparent] [--toggle-button-bg-selected-hover:transparent] [--toggle-button-bg-selected-pressed:transparent] [--toggle-button-bg-selected:transparent] [--toggle-button-fg-selected:currentColor]';
 
 interface PickToggleProps {
   label: string;
@@ -60,7 +34,7 @@ export function PickToggle({ label, isMarked, isDisabled, onPick }: PickTogglePr
       {...pressHandlers}
       className={PICK_OVERLAY}
     >
-      <CheckMark isOn={isMarked} />
+      <CheckGlyph isOn={isMarked} tone="accent" />
     </ToggleButton>
   );
 }
@@ -137,8 +111,21 @@ interface MarkZoneProps {
   onWatchedChange: (watched: boolean) => void;
 }
 
+const HOVER_RING =
+  'opacity-50 transition-[stroke-dashoffset] duration-360 ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:transition-none pointer-fine:group-hover/mark:[stroke-dashoffset:0]';
+
+const HOVER_TICK =
+  'stroke-accent opacity-0 transition-opacity duration-200 pointer-fine:group-hover/mark:opacity-70';
+
+const SQUEEZE =
+  'flex transition-transform delay-0 duration-180 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-data-[pressed=true]/mark:scale-88 group-data-[pressed=true]/mark:delay-90 motion-reduce:transition-none motion-reduce:group-data-[pressed=true]/mark:scale-100';
+
 export function MarkZone({ label, isWatched, onWatchedChange }: MarkZoneProps) {
-  const { ref, buttonProps } = useZoneButton(label, () => onWatchedChange(!isWatched));
+  const [motion, setMotion] = useState<CheckMotion>();
+  const { ref, buttonProps } = useZoneButton(label, () => {
+    setMotion(isWatched ? 'undraw' : 'draw');
+    onWatchedChange(!isWatched);
+  });
 
   return (
     <button
@@ -147,7 +134,16 @@ export function MarkZone({ label, isWatched, onWatchedChange }: MarkZoneProps) {
       aria-pressed={isWatched}
       className={cn(PRESSABLE_ZONE, 'group/mark flex w-15 shrink-0 items-center justify-center')}
     >
-      <CheckMark isOn={isWatched} previewsOnHover />
+      <span className={SQUEEZE}>
+        <CheckGlyph
+          isOn={isWatched}
+          tone="accent"
+          motion={motion}
+          previewRingClassName={HOVER_RING}
+          idleTickClassName={HOVER_TICK}
+          onMotionEnd={() => setMotion(undefined)}
+        />
+      </span>
     </button>
   );
 }

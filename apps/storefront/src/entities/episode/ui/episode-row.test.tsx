@@ -195,3 +195,61 @@ describe('EpisodeRow while the list is scrolling', () => {
     expect(handlers[handler]).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('EpisodeRow check animation', () => {
+  function rowWith(props: Partial<Parameters<typeof EpisodeRow>[0]>) {
+    return (
+      <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
+        <ul>
+          <EpisodeRow episode={EPISODE} isAired onOpen={jest.fn()} {...props} />
+        </ul>
+      </I18nProvider>
+    );
+  }
+
+  function animationsIn(element: Element): string[] {
+    return [...element.querySelectorAll('[class*="animate-check"]')].map(
+      (node) => node.getAttribute('class')!.match(/animate-check-[a-z-]+/)![0],
+    );
+  }
+
+  function endAnimation(element: Element, animationName: string) {
+    const event = new Event('animationend', { bubbles: true });
+    Object.defineProperty(event, 'animationName', { value: animationName });
+    fireEvent(element, event);
+  }
+
+  it('stays still when the episode is marked from elsewhere, like a whole season at once', () => {
+    const onWatchedChange = jest.fn();
+    const { rerender } = render(rowWith({ onWatchedChange }));
+
+    rerender(rowWith({ isWatched: true, onWatchedChange }));
+
+    expect(animationsIn(screen.getByRole('button', { name: MARK }))).toEqual([]);
+  });
+
+  it('draws the check on the row the viewer tapped and settles once it is done', () => {
+    const onWatchedChange = jest.fn();
+    const { rerender } = render(rowWith({ onWatchedChange }));
+
+    fireEvent.click(screen.getByRole('button', { name: MARK }));
+    rerender(rowWith({ isWatched: true, onWatchedChange }));
+    const check = screen.getByRole('button', { name: MARK });
+    expect(animationsIn(check)).toContain('animate-check-ring-draw');
+
+    endAnimation(check.querySelector('path')!, 'check-tick');
+    expect(animationsIn(check)).toEqual([]);
+  });
+
+  it('undraws the ring when the viewer unmarks the episode', () => {
+    const onWatchedChange = jest.fn();
+    const { rerender } = render(rowWith({ isWatched: true, onWatchedChange }));
+
+    fireEvent.click(screen.getByRole('button', { name: MARK }));
+    rerender(rowWith({ isWatched: false, onWatchedChange }));
+
+    expect(animationsIn(screen.getByRole('button', { name: MARK }))).toEqual([
+      'animate-check-ring-undraw',
+    ]);
+  });
+});
