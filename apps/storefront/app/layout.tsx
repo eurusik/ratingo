@@ -1,7 +1,12 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import Script from 'next/script';
-import { AppProviders, getRequestLocale } from '@/app/entrypoint';
+import {
+  AppProviders,
+  LAUNCH_SCREEN_SCRIPT,
+  LaunchScreen,
+  getRequestLocale,
+} from '@/app/entrypoint';
 import { upNextHintScript } from '@/entities/episode';
 import { configureStorefrontApi } from '@/shared/api';
 import {
@@ -51,8 +56,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const locale = await getRequestLocale();
 
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html lang={locale} style={{ backgroundColor: APP_THEME_COLOR }} suppressHydrationWarning>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: LAUNCH_SCREEN_SCRIPT }} />
+        <LaunchScreen />
         {IMAGE_HOST_ORIGIN ? <link rel="preconnect" href={IMAGE_HOST_ORIGIN} /> : null}
         {GA_MEASUREMENT_ID ? (
           <Script id="google-analytics" strategy="beforeInteractive">

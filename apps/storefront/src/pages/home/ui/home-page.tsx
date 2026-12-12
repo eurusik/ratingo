@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from 'react';
 import { getDictionary, type Locale } from '@/shared/i18n';
+import { LaunchReadySignal } from '@/shared/lib';
 import {
   feedSections,
   feedSectionSizes,
@@ -71,6 +72,7 @@ export function HomePage({ locale }: { locale: Locale }) {
           </Suspense>
           <TrackShowsCard />
         </UnlessFeedIsDown>
+        <LaunchReadySignal />
       </Suspense>
     </div>
   );

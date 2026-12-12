@@ -19,7 +19,8 @@ import {
   isSettingsPath,
 } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
-import { BrandMark, Container } from '@/shared/ui';
+import { LAUNCH_TARGET_PROPS } from '@/shared/lib';
+import { BRAND_LOCKUP_STYLE, BrandMark, Container } from '@/shared/ui';
 import { NotificationBell } from './notification-bell';
 import { ProfileMenu } from './profile-menu';
 import { SearchTrigger } from './search-trigger';
@@ -88,7 +89,9 @@ export function SiteHeader() {
           href={HOME_ROUTE}
           aria-label={dict.nav.home}
           translate="no"
-          className="inline-flex min-h-tap items-center gap-2 text-lg font-extrabold tracking-tight text-foreground no-underline"
+          {...LAUNCH_TARGET_PROPS}
+          className="inline-flex min-h-tap items-center text-foreground no-underline"
+          style={BRAND_LOCKUP_STYLE}
         >
           <BrandMark />
         </Link>
