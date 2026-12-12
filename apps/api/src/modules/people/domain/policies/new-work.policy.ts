@@ -2,9 +2,9 @@ import { MS_PER_DAY } from '@/common/constants';
 import { MediaType } from '@/common/enums/media-type.enum';
 import { startOfUtcDay, utcDateFromDayId } from '@/common/utils/date.util';
 
+import { MIN_TV_EPISODES_FOR_ROLE } from '../constants/credit-classification.constants';
 import { CREDIT_GROUP, type CreditGroup } from '../constants/credit-group';
 import {
-  NEW_WORK_MIN_TV_ACTING_EPISODES,
   NEW_WORK_RECENT_RELEASE_DAYS,
   PRE_RELEASE_CATALOG_STATUSES,
 } from '../constants/new-work.constants';
@@ -92,7 +92,7 @@ function isNewWorkRole(credit: NewWorkCredit, group: CreditGroup, aired: boolean
   if (credit.mediaType !== MediaType.SHOW || !aired) {
     return true;
   }
-  return credit.episodeCount !== null && credit.episodeCount >= NEW_WORK_MIN_TV_ACTING_EPISODES;
+  return credit.episodeCount !== null && credit.episodeCount >= MIN_TV_EPISODES_FOR_ROLE;
 }
 
 function hasAired(releaseMs: number | null, now: Date): boolean {
