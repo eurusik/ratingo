@@ -1,7 +1,7 @@
 export { ACTION_PILL } from './action-pill/action-pill';
 export { AppShell, MAIN_CONTENT_ID } from './app-shell/app-shell';
 export { BackdropPicture } from './backdrop-picture/backdrop-picture';
-export { BrandIcon, BrandMark } from './brand-mark/brand-mark';
+export { BRAND_LOCKUP, BRAND_LOCKUP_STYLE, BrandIcon, BrandMark } from './brand-mark/brand-mark';
 export { BackLink } from './back-link/back-link';
 export {
   BackToTop,

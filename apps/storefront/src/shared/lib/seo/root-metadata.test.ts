@@ -64,4 +64,17 @@ describe('buildRootMetadata', () => {
   it('uses the short brand name for the home screen title', () => {
     expect(metadataFor('uk', false).appleWebApp).toMatchObject({ title: 'Ratingo' });
   });
+
+  it('links an existing launch screen for every listed device', () => {
+    const { startupImage } = metadataFor('uk', false).appleWebApp as {
+      startupImage: { url: string; media: string }[];
+    };
+
+    expect(startupImage.length).toBeGreaterThan(0);
+    expect(startupImage.filter(({ url }) => !existsSync(join(publicDir, url)))).toEqual([]);
+  });
+
+  it('marks the site as a home screen app so iOS shows the launch screen', () => {
+    expect(metadataFor('uk', false).other).toMatchObject({ 'apple-mobile-web-app-capable': 'yes' });
+  });
 });
