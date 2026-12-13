@@ -20,6 +20,7 @@ import {
 import { BackfillAltTitlesPipeline } from '../pipelines/backfill-alt-titles.pipeline';
 import { BackfillEpisodeDetailsPipeline } from '../pipelines/backfill-episode-details.pipeline';
 import { BackfillImdbPipeline } from '../pipelines/backfill-imdb.pipeline';
+import { RefreshEpisodeTextsPipeline } from '../pipelines/refresh-episode-texts.pipeline';
 
 /**
  * High-throughput worker for backfill item jobs (TMDB-only, no Trakt).
@@ -43,6 +44,7 @@ export class BackfillWorker extends WorkerHost {
     private readonly backfillAltTitlesPipeline: BackfillAltTitlesPipeline,
     private readonly backfillEpisodeDetailsPipeline: BackfillEpisodeDetailsPipeline,
     private readonly backfillImdbPipeline: BackfillImdbPipeline,
+    private readonly refreshEpisodeTextsPipeline: RefreshEpisodeTextsPipeline,
     private readonly resolveImportDispatcherPipeline: ResolveImportDispatcherPipeline,
     private readonly resolveImportItemPipeline: ResolveImportItemPipeline,
     @Inject(LINK_PENDING_IMPORTS_SWEEP)
@@ -64,6 +66,7 @@ export class BackfillWorker extends WorkerHost {
       batchId?: string;
       pendingItemId?: string;
       showId?: string;
+      changedSince?: string;
     }>,
   ): Promise<unknown> {
     this.logger.debug(`[job:${job.id}] Processing ${job.name}`);
@@ -83,6 +86,14 @@ export class BackfillWorker extends WorkerHost {
           await this.backfillEpisodeDetailsPipeline.processItem({
             showId: job.data.showId!,
             tmdbId: job.data.tmdbId!,
+          });
+          break;
+
+        case IngestionJob.REFRESH_EPISODE_TEXTS_ITEM:
+          await this.refreshEpisodeTextsPipeline.processItem({
+            showId: job.data.showId!,
+            tmdbId: job.data.tmdbId!,
+            changedSince: job.data.changedSince!,
           });
           break;
 

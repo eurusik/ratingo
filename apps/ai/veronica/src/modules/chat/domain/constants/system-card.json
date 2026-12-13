@@ -113,6 +113,14 @@
       "description": "Queues titles missing full cast and crew."
     },
     {
+      "job": "scheduled-tmdb-changes",
+      "queue": "ingestion",
+      "schedule": {
+        "cron": "50 1-22/3 * * *"
+      },
+      "description": "Refreshes Ukrainian episode titles and overviews of stored shows whose seasons changed on TMDB; skips a run while the backfill queue is busy or tracked shows are syncing."
+    },
+    {
       "job": "scheduled-tracked-shows",
       "queue": "ingestion",
       "schedule": {

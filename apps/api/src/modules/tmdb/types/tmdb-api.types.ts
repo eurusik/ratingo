@@ -255,3 +255,28 @@ export interface SeasonsEpisodesResult {
   episodesBySeason: Map<number, NormalizedEpisode[]>;
   failedSeasons: number[];
 }
+
+export interface TmdbChangedIdsResponse {
+  results?: { id: number }[];
+  page?: number;
+  total_pages?: number;
+}
+
+export interface TmdbChangeItem {
+  time?: string;
+  value?: unknown;
+}
+
+export interface TmdbChangesResponse {
+  changes?: { key: string; items?: TmdbChangeItem[] }[];
+}
+
+export interface ChangedShowIdsPage {
+  tmdbIds: number[];
+  totalPages: number;
+}
+
+export interface SeasonChange {
+  seasonNumber: number;
+  changedAt: Date;
+}

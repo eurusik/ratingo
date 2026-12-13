@@ -22,7 +22,7 @@ const TMDB_PERSON_APPENDED_RESPONSES = 'combined_credits,translations,external_i
 export type TmdbRequest = <T>(
   endpoint: string,
   params: Record<string, string>,
-  options: { httpClient: ResilientHttpClient },
+  options: { httpClient: ResilientHttpClient; skipLanguage?: boolean },
 ) => Promise<T>;
 
 export class TmdbPersonFetcher {

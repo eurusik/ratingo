@@ -3,6 +3,10 @@ export interface EpisodeDetailsBackfillCandidate {
   tmdbId: number;
 }
 
+export interface EpisodeTextsRefreshCandidate extends EpisodeDetailsBackfillCandidate {
+  episodeTextsSyncedAt: Date | null;
+}
+
 export interface EpisodeTitleRepairCandidate extends EpisodeDetailsBackfillCandidate {
   imdbId: string;
 }

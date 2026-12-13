@@ -14,6 +14,7 @@ import { AnticipatedShowsPipeline } from '../pipelines/anticipated-shows.pipelin
 import { UpcomingMoviesPipeline } from '../pipelines/upcoming-movies.pipeline';
 import { BackfillAltTitlesPipeline } from '../pipelines/backfill-alt-titles.pipeline';
 import { BackfillEpisodeDetailsPipeline } from '../pipelines/backfill-episode-details.pipeline';
+import { RefreshEpisodeTextsPipeline } from '../pipelines/refresh-episode-texts.pipeline';
 import { RepairEpisodeTitlesPipeline } from '../pipelines/repair-episode-titles.pipeline';
 import { BackfillImdbPipeline } from '../pipelines/backfill-imdb.pipeline';
 import { BackfillMdblistRatingsPipeline } from '../pipelines/backfill-mdblist-ratings.pipeline';
@@ -38,6 +39,7 @@ describe('SyncWorker', () => {
   let backfillImdbPipeline: any;
   let backfillAltTitlesPipeline: any;
   let backfillEpisodeDetailsPipeline: any;
+  let refreshEpisodeTextsPipeline: { dispatch: jest.Mock };
   let repairEpisodeTitlesPipeline: any;
   let backfillMdblistRatingsPipeline: any;
   let titleCreditsBackfillPipeline: { dispatch: jest.Mock };
@@ -106,6 +108,10 @@ describe('SyncWorker', () => {
       dispatch: jest.fn().mockResolvedValue(undefined),
     };
 
+    refreshEpisodeTextsPipeline = {
+      dispatch: jest.fn().mockResolvedValue(undefined),
+    };
+
     repairEpisodeTitlesPipeline = {
       dispatch: jest.fn().mockResolvedValue(undefined),
       processItem: jest.fn().mockResolvedValue(undefined),
@@ -131,6 +137,7 @@ describe('SyncWorker', () => {
         { provide: BackfillImdbPipeline, useValue: backfillImdbPipeline },
         { provide: BackfillAltTitlesPipeline, useValue: backfillAltTitlesPipeline },
         { provide: BackfillEpisodeDetailsPipeline, useValue: backfillEpisodeDetailsPipeline },
+        { provide: RefreshEpisodeTextsPipeline, useValue: refreshEpisodeTextsPipeline },
         { provide: RepairEpisodeTitlesPipeline, useValue: repairEpisodeTitlesPipeline },
         { provide: BackfillMdblistRatingsPipeline, useValue: backfillMdblistRatingsPipeline },
         { provide: TitleCreditsBackfillPipeline, useValue: titleCreditsBackfillPipeline },
@@ -243,6 +250,12 @@ describe('SyncWorker', () => {
       } as Job;
       await worker.process(job);
       expect(backfillEpisodeDetailsPipeline.dispatch).toHaveBeenCalled();
+    });
+
+    it('delegates SYNC_TMDB_CHANGES to the episode texts refresh', async () => {
+      const job = { name: IngestionJob.SYNC_TMDB_CHANGES, data: {}, id: 'tmdb-changes' } as Job;
+      await worker.process(job);
+      expect(refreshEpisodeTextsPipeline.dispatch).toHaveBeenCalled();
     });
   });
 
