@@ -164,8 +164,7 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     jobType: 'sync-tmdb-changes',
     pattern: '50 1-22/3 * * *',
     jobId: 'scheduled-tmdb-changes',
-    description:
-      'Refreshes Ukrainian episode titles and overviews of stored shows whose seasons changed on TMDB; skips a run while the backfill queue is busy or tracked shows are syncing.',
+    description: 'Pulls Ukrainian episode text edits from TMDB.',
     data: {},
   },
   {
