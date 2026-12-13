@@ -28,7 +28,7 @@ import { UserReviewsController } from './presentation/controllers/user-reviews.c
  *
  * Handles:
  * - Short reviews (280 chars) with ratings
- * - Reactions (legacy like votes map to heart)
+ * - Like/dislike voting
  * - Replies (nested comments)
  * - Spoiler warnings
  * - Privacy-aware display

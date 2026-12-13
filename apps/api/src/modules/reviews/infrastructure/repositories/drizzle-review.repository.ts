@@ -74,10 +74,7 @@ export class DrizzleReviewRepository implements IReviewRepository {
           .from(schema.reviews)
           .innerJoin(schema.users, eq(schema.users.id, schema.reviews.userId))
           .where(and(...conditions))
-          .orderBy(
-            orderBy,
-            sort === REVIEW_SORT.OLDEST ? asc(schema.reviews.id) : desc(schema.reviews.id),
-          )
+          .orderBy(orderBy, ...this.getTieBreakers(sort))
           .limit(limit)
           .offset(offset);
 
@@ -314,30 +311,6 @@ export class DrizzleReviewRepository implements IReviewRepository {
   /**
    * Update vote counts on a review.
    */
-  async updateVoteCounts(
-    reviewId: string,
-    counts: { likesCount: number; dislikesCount: number },
-  ): Promise<void> {
-    return withDbError(
-      'update vote counts',
-      this.logger,
-      () =>
-        this.db
-          .update(schema.reviews)
-          .set({
-            likesCount: counts.likesCount,
-            dislikesCount: counts.dislikesCount,
-            updatedAt: new Date(),
-          })
-          .where(eq(schema.reviews.id, reviewId))
-          .then(() => undefined),
-      { reviewId },
-    );
-  }
-
-  /**
-   * Increment replies count on a review.
-   */
   async incrementRepliesCount(reviewId: string): Promise<void> {
     return withDbError(
       'increment replies count',
@@ -375,6 +348,14 @@ export class DrizzleReviewRepository implements IReviewRepository {
     );
   }
 
+  private getTieBreakers(sort: ReviewSort) {
+    if (sort === REVIEW_SORT.OLDEST) return [asc(schema.reviews.id)];
+    if (sort === REVIEW_SORT.MOST_LIKED || sort === REVIEW_SORT.MOST_REACTED) {
+      return [desc(schema.reviews.createdAt), desc(schema.reviews.id)];
+    }
+    return [desc(schema.reviews.id)];
+  }
+
   private getOrderBy(sort: ReviewSort) {
     switch (sort) {
       case REVIEW_SORT.OLDEST:
@@ -397,8 +378,6 @@ export class DrizzleReviewRepository implements IReviewRepository {
       rating: row.rating,
       hasSpoiler: row.hasSpoiler,
       isDeleted: row.isDeleted,
-      likesCount: row.likesCount,
-      dislikesCount: row.dislikesCount,
       repliesCount: row.repliesCount,
       reactorsCount: row.reactorsCount,
       authorProgress: {

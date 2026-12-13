@@ -11,8 +11,6 @@ export interface Review {
   rating: number; // 0-100
   hasSpoiler: boolean;
   isDeleted: boolean;
-  likesCount: number;
-  dislikesCount: number;
   repliesCount: number;
   reactorsCount: number;
   authorProgress: AuthorProgressSnapshot;

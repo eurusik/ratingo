@@ -24,8 +24,6 @@ function review(overrides: Partial<ReviewWithAuthor> = {}): ReviewWithAuthor {
     rating: 80,
     hasSpoiler: false,
     isDeleted: false,
-    likesCount: 0,
-    dislikesCount: 0,
     repliesCount: 2,
     reactorsCount: 0,
     authorProgress: { season: 2, episode: 7, finished: false },

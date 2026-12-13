@@ -26,7 +26,7 @@ import {
   type ReviewListOptions,
 } from '../domain/repositories/review.repository.interface';
 
-import { toAuthorProgressSnapshot } from './author-progress.mapper';
+import { sameProgress, toAuthorProgressSnapshot } from './author-progress.mapper';
 
 /**
  * Payload for creating a review from controller.
@@ -159,7 +159,9 @@ export class ReviewsService {
 
     await this.trySyncRating(userId, mediaItemId, rating, mediaType);
 
-    return review;
+    const progressAfterSync = await this.readAuthorProgress(userId, mediaItemId);
+    if (sameProgress(progressAfterSync, input.authorProgress)) return review;
+    return this.reviewRepo.update(review.id, { authorProgress: progressAfterSync });
   }
 
   /**

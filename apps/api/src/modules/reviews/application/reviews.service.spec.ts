@@ -284,6 +284,43 @@ describe('ReviewsService', () => {
       });
     });
 
+    it('re-reads progress after the rating sync marks an untracked movie as watched', async () => {
+      progressReader.getProgress
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ kind: 'movie', watched: true });
+      const order: string[] = [];
+      ratingSync.syncRating.mockImplementation(async () => {
+        order.push('sync');
+      });
+      reviewRepo.update.mockImplementation(async () => {
+        order.push('update');
+        return mockReview;
+      });
+
+      await service.create({
+        userId: 'user-id-1',
+        mediaItemId: 'media-id-1',
+        content: 'Loved it',
+        rating: 90,
+      });
+
+      expect(order).toEqual(['sync', 'update']);
+      expect(reviewRepo.update).toHaveBeenCalledWith('review-id-1', {
+        authorProgress: { season: null, episode: null, finished: true },
+      });
+    });
+
+    it('skips the extra write when the sync does not change the progress', async () => {
+      await service.create({
+        userId: 'user-id-1',
+        mediaItemId: 'media-id-1',
+        content: 'Loved it',
+        rating: 90,
+      });
+
+      expect(reviewRepo.update).not.toHaveBeenCalled();
+    });
+
     it('stores the author progress at writing time on create', async () => {
       progressReader.getProgress.mockResolvedValue({
         kind: 'show',

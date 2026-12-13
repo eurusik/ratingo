@@ -12,3 +12,7 @@ export function toAuthorProgressSnapshot(progress: MediaProgress | null): Author
   }
   return { season: progress.season, episode: progress.episode, finished: progress.finished };
 }
+
+export function sameProgress(a: AuthorProgressSnapshot, b: AuthorProgressSnapshot): boolean {
+  return a.season === b.season && a.episode === b.episode && a.finished === b.finished;
+}

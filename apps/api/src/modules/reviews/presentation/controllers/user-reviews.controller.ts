@@ -62,7 +62,7 @@ import {
 } from '../mappers/review-response.mapper';
 
 /**
- * Authenticated endpoints for user reviews (CRUD, reactions, replies, reports).
+ * Authenticated endpoints for user reviews (CRUD + voting).
  */
 @ApiTags('Me: Reviews')
 @ApiBearerAuth()

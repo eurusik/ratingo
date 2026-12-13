@@ -35,7 +35,7 @@ import {
 
 /**
  * Public endpoints for reading reviews.
- * Authentication is optional - used for enriching with the viewer's reactions.
+ * Authentication is optional - used for enriching with current user's vote.
  */
 @ApiTags('Public: Reviews')
 @UseGuards(OptionalJwtAuthGuard)

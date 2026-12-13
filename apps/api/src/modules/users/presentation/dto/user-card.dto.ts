@@ -32,7 +32,7 @@ export class UserCardProgressDto {
 
   @ApiProperty({
     example: false,
-    description: 'Show finished (completed or caught up), or movie watched',
+    description: 'Show completed, or movie watched',
   })
   finished: boolean;
 }

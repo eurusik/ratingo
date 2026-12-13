@@ -63,8 +63,6 @@ describe('Review reactions e2e', () => {
       rating: 80,
       hasSpoiler: false,
       isDeleted: false,
-      likesCount: 0,
-      dislikesCount: 0,
       repliesCount: 0,
       reactorsCount: 0,
       authorProgress: { season: 2, episode: 3, finished: false },
