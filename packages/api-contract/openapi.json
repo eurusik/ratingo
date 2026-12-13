@@ -12357,14 +12357,7 @@
             }
           },
           "404": {
-            "description": "Resource not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
+            "description": "No such user, or the profile is private"
           },
           "500": {
             "description": "Internal server error",
@@ -13871,7 +13864,7 @@
     },
     "/api/reviews/media/{mediaItemId}": {
       "get": {
-        "description": "Returns reviews for a movie/show with author info and optional current user vote.",
+        "description": "Returns reviews for a movie/show with author info and the viewer's reactions.",
         "operationId": "ReviewsController_listForMedia",
         "parameters": [
           {
@@ -14002,7 +13995,7 @@
     },
     "/api/reviews/{reviewId}": {
       "get": {
-        "description": "Returns a single review with author info and optional current user vote.",
+        "description": "Returns a single review with author info and the viewer's reactions.",
         "operationId": "ReviewsController_getById",
         "parameters": [
           {
@@ -14080,7 +14073,7 @@
     },
     "/api/reviews/{reviewId}/replies": {
       "get": {
-        "description": "Returns all replies as one flat thread: root replies in the requested order, each followed by its children oldest first. Reactions of the viewer are included when authenticated.",
+        "description": "Returns all replies as one flat thread: root replies in the requested order, each followed by its children oldest first, with the viewer's reactions.",
         "operationId": "ReviewsController_listReplies",
         "parameters": [
           {
@@ -14749,6 +14742,8 @@
     },
     "/api/me/reviews/{reviewId}/vote": {
       "post": {
+        "deprecated": true,
+        "description": "Legacy: like adds a heart reaction, dislike changes nothing.",
         "operationId": "UserReviewsController_vote",
         "parameters": [
           {
@@ -14849,6 +14844,8 @@
         ]
       },
       "delete": {
+        "deprecated": true,
+        "description": "Legacy: removes the heart reaction.",
         "operationId": "UserReviewsController_unvote",
         "parameters": [
           {
@@ -25791,6 +25788,7 @@
           },
           "avatarUrl": {
             "type": "string",
+            "nullable": true,
             "description": "Author avatar URL"
           },
           "isProfilePublic": {
@@ -25801,6 +25799,7 @@
         "required": [
           "id",
           "username",
+          "avatarUrl",
           "isProfilePublic"
         ]
       },
@@ -25817,10 +25816,12 @@
           },
           "parentReplyId": {
             "type": "string",
+            "nullable": true,
             "description": "Parent reply UUID for nested replies"
           },
           "replyToUsername": {
             "type": "string",
+            "nullable": true,
             "description": "Username of the person being replied to"
           },
           "content": {
@@ -25896,6 +25897,8 @@
         "required": [
           "id",
           "reviewId",
+          "parentReplyId",
+          "replyToUsername",
           "content",
           "author",
           "hasSpoiler",
@@ -26113,7 +26116,8 @@
               "dislike"
             ],
             "example": "like",
-            "description": "Vote type: like or dislike"
+            "deprecated": true,
+            "description": "Legacy vote: like adds a heart reaction, dislike changes nothing"
           }
         },
         "required": [
@@ -26127,17 +26131,22 @@
             "type": "string",
             "enum": [
               "added",
-              "changed",
-              "removed"
+              "removed",
+              "unchanged"
             ],
             "example": "added",
-            "description": "Action taken"
+            "deprecated": true,
+            "description": "What happened to the vote"
           },
           "currentVote": {
             "type": "string",
+            "enum": [
+              "like"
+            ],
             "example": "like",
             "nullable": true,
-            "description": "Current vote type (null if removed)"
+            "deprecated": true,
+            "description": "'like' when the viewer has a heart reaction"
           }
         },
         "required": [
@@ -26241,10 +26250,12 @@
           },
           "parentReplyId": {
             "type": "string",
+            "nullable": true,
             "description": "Parent reply UUID"
           },
           "replyToUsername": {
             "type": "string",
+            "nullable": true,
             "description": "Username of the person being replied to"
           },
           "content": {
@@ -26269,6 +26280,8 @@
         "required": [
           "id",
           "reviewId",
+          "parentReplyId",
+          "replyToUsername",
           "content",
           "hasSpoiler",
           "createdAt",

@@ -2644,7 +2644,7 @@ export interface paths {
         };
         /**
          * List reviews for a media item
-         * @description Returns reviews for a movie/show with author info and optional current user vote.
+         * @description Returns reviews for a movie/show with author info and the viewer's reactions.
          */
         get: operations["ReviewsController_listForMedia"];
         put?: never;
@@ -2664,7 +2664,7 @@ export interface paths {
         };
         /**
          * Get a single review
-         * @description Returns a single review with author info and optional current user vote.
+         * @description Returns a single review with author info and the viewer's reactions.
          */
         get: operations["ReviewsController_getById"];
         put?: never;
@@ -2684,7 +2684,7 @@ export interface paths {
         };
         /**
          * List replies for a review
-         * @description Returns all replies as one flat thread: root replies in the requested order, each followed by its children oldest first. Reactions of the viewer are included when authenticated.
+         * @description Returns all replies as one flat thread: root replies in the requested order, each followed by its children oldest first, with the viewer's reactions.
          */
         get: operations["ReviewsController_listReplies"];
         put?: never;
@@ -2796,9 +2796,17 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Vote on a review (auth: Bearer) */
+        /**
+         * Vote on a review (auth: Bearer)
+         * @deprecated
+         * @description Legacy: like adds a heart reaction, dislike changes nothing.
+         */
         post: operations["UserReviewsController_vote"];
-        /** Remove vote from a review (auth: Bearer) */
+        /**
+         * Remove vote from a review (auth: Bearer)
+         * @deprecated
+         * @description Legacy: removes the heart reaction.
+         */
         delete: operations["UserReviewsController_unvote"];
         options?: never;
         head?: never;
@@ -7432,7 +7440,7 @@ export interface components {
             /** @description Author username */
             username: string;
             /** @description Author avatar URL */
-            avatarUrl?: string;
+            avatarUrl: string | null;
             /** @description Whether author profile is public */
             isProfilePublic: boolean;
         };
@@ -7442,9 +7450,9 @@ export interface components {
             /** @description Review UUID this reply belongs to */
             reviewId: string;
             /** @description Parent reply UUID for nested replies */
-            parentReplyId?: string;
+            parentReplyId: string | null;
             /** @description Username of the person being replied to */
-            replyToUsername?: string;
+            replyToUsername: string | null;
             /** @description Reply content */
             content: string;
             /** @description Reply author info */
@@ -7577,7 +7585,8 @@ export interface components {
         };
         ReviewVoteDto: {
             /**
-             * @description Vote type: like or dislike
+             * @deprecated
+             * @description Legacy vote: like adds a heart reaction, dislike changes nothing
              * @example like
              * @enum {string}
              */
@@ -7585,16 +7594,19 @@ export interface components {
         };
         VoteResultDto: {
             /**
-             * @description Action taken
+             * @deprecated
+             * @description What happened to the vote
              * @example added
              * @enum {string}
              */
-            action: "added" | "changed" | "removed";
+            action: "added" | "removed" | "unchanged";
             /**
-             * @description Current vote type (null if removed)
+             * @deprecated
+             * @description 'like' when the viewer has a heart reaction
              * @example like
+             * @enum {string|null}
              */
-            currentVote: string | null;
+            currentVote: "like" | null;
         };
         ReactionRequestDto: {
             /**
@@ -7637,9 +7649,9 @@ export interface components {
             /** @description Review UUID */
             reviewId: string;
             /** @description Parent reply UUID */
-            parentReplyId?: string;
+            parentReplyId: string | null;
             /** @description Username of the person being replied to */
-            replyToUsername?: string;
+            replyToUsername: string | null;
             /** @description Reply content */
             content: string;
             /** @example false */
@@ -15527,14 +15539,12 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Resource not found */
+            /** @description No such user, or the profile is private */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
+                content?: never;
             };
             /** @description Internal server error */
             500: {
