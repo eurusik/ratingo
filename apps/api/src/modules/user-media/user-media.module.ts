@@ -32,6 +32,7 @@ import { IMPORT_PENDING_REPOSITORY } from './domain/constants/import-pending.con
 import { MEDIA_LOOKUP_PORT } from './domain/constants/import.constants';
 import { IMPORT_LINK_METRICS } from './domain/ports/import-link-metrics.port';
 import { LINK_PENDING_IMPORTS_SWEEP } from './domain/ports/link-pending-imports-sweep.port';
+import { MEDIA_PROGRESS_READER } from './domain/ports/media-progress-reader.port';
 import { RATING_SYNC_PORT } from './domain/ports/rating-sync.port';
 import { SHOW_STATUS_PORT } from './domain/ports/show-status.port';
 import { TMDB_RESOLVER } from './domain/ports/tmdb-resolver.port';
@@ -39,6 +40,7 @@ import { UP_NEXT_READER_PORT } from './domain/ports/up-next-reader.port';
 import { EPISODE_PROGRESS_REPOSITORY } from './domain/repositories/episode-progress.repository.interface';
 import { USER_MEDIA_STATE_REPOSITORY } from './domain/repositories/user-media-state.repository.interface';
 import { DrizzleMediaLookupAdapter } from './infrastructure/adapters/drizzle-media-lookup.adapter';
+import { DrizzleMediaProgressReaderAdapter } from './infrastructure/adapters/drizzle-media-progress-reader.adapter';
 import { DrizzleShowStatusAdapter } from './infrastructure/adapters/drizzle-show-status.adapter';
 import { OtelImportLinkMetricsAdapter } from './infrastructure/adapters/otel-import-link-metrics.adapter';
 import { TmdbResolverAdapter } from './infrastructure/adapters/tmdb-resolver.adapter';
@@ -125,6 +127,10 @@ import { UserMediaController } from './presentation/controllers/user-media.contr
       provide: UP_NEXT_READER_PORT,
       useClass: UpNextQuery,
     },
+    {
+      provide: MEDIA_PROGRESS_READER,
+      useClass: DrizzleMediaProgressReaderAdapter,
+    },
   ],
   controllers: apiOnly(UserMediaController, MeListsController, EpisodeProgressController),
   exports: [
@@ -138,6 +144,7 @@ import { UserMediaController } from './presentation/controllers/user-media.contr
     LINK_PENDING_IMPORTS_SWEEP,
     IMPORT_PENDING_REPOSITORY,
     TMDB_RESOLVER,
+    MEDIA_PROGRESS_READER,
   ],
 })
 export class UserMediaModule {}

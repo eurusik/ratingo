@@ -1,3 +1,5 @@
+import type { AuthorProgressSnapshot } from './author-progress.entity';
+
 /**
  * Review entity - user's short review of a movie or show.
  */
@@ -12,6 +14,8 @@ export interface Review {
   likesCount: number;
   dislikesCount: number;
   repliesCount: number;
+  reactorsCount: number;
+  authorProgress: AuthorProgressSnapshot;
   createdAt: Date;
   updatedAt: Date;
   deletedAt: Date | null;
@@ -39,6 +43,7 @@ export interface CreateReviewInput {
   content: string;
   rating: number;
   hasSpoiler: boolean;
+  authorProgress: AuthorProgressSnapshot;
 }
 
 /**
@@ -48,4 +53,5 @@ export interface UpdateReviewInput {
   content?: string;
   rating?: number;
   hasSpoiler?: boolean;
+  authorProgress?: AuthorProgressSnapshot;
 }

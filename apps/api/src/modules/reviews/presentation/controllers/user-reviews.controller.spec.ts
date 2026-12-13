@@ -25,6 +25,8 @@ describe('UserReviewsController', () => {
     likesCount: 0,
     dislikesCount: 0,
     repliesCount: 0,
+    reactorsCount: 0,
+    authorProgress: { season: null, episode: null, finished: false },
     createdAt: new Date('2024-01-15T10:00:00Z'),
     updatedAt: new Date('2024-01-15T10:00:00Z'),
     deletedAt: null,

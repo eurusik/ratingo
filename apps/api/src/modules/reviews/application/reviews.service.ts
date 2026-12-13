@@ -8,6 +8,7 @@ import { NotFoundException } from '@/common/exceptions/not-found.exception';
 import { RATING_SYNC_PORT, type IRatingSyncPort } from '@/modules/user-media/public';
 
 import { REVIEW_LIMITS, REVIEW_SORT, type ReviewSort } from '../domain/constants/review.constants';
+import { UNKNOWN_AUTHOR_PROGRESS } from '../domain/entities/author-progress.entity';
 import type {
   Review,
   ReviewWithAuthor,
@@ -140,6 +141,7 @@ export class ReviewsService {
       content: content.trim(),
       rating,
       hasSpoiler: hasSpoiler ?? false,
+      authorProgress: UNKNOWN_AUTHOR_PROGRESS,
     };
 
     const review = await this.reviewRepo.create(input);

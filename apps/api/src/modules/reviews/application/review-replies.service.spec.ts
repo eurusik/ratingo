@@ -25,6 +25,8 @@ describe('ReviewRepliesService', () => {
     likesCount: 10,
     dislikesCount: 2,
     repliesCount: 3,
+    reactorsCount: 0,
+    authorProgress: { season: null, episode: null, finished: false },
     createdAt: new Date('2024-01-15T10:00:00Z'),
     updatedAt: new Date('2024-01-15T10:00:00Z'),
     deletedAt: null,
@@ -84,7 +86,7 @@ describe('ReviewRepliesService', () => {
 
       expect(result).toEqual([mockReplyWithAuthor]);
       expect(reviewRepo.findById).toHaveBeenCalledWith('review-id-1');
-      expect(replyRepo.findByReview).toHaveBeenCalledWith('review-id-1');
+      expect(replyRepo.findByReview).toHaveBeenCalledWith('review-id-1', 'oldest');
     });
 
     it('should throw NotFoundException when review not found', async () => {
@@ -115,6 +117,8 @@ describe('ReviewRepliesService', () => {
         parentReplyId: null,
         replyToUsername: null,
         content: 'Nice review!',
+        hasSpoiler: false,
+        authorProgress: { season: null, episode: null, finished: false },
       });
       // Counter is incremented atomically inside replyRepo.create (same transaction)
       expect(reviewRepo.incrementRepliesCount).not.toHaveBeenCalled();
@@ -138,6 +142,8 @@ describe('ReviewRepliesService', () => {
         parentReplyId: 'parent-reply-id',
         replyToUsername: null,
         content: 'Reply to reply!',
+        hasSpoiler: false,
+        authorProgress: { season: null, episode: null, finished: false },
       });
     });
 

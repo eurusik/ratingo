@@ -9,10 +9,12 @@ import { ReviewRepliesService } from './application/review-replies.service';
 import { ReviewReportsService } from './application/review-reports.service';
 import { ReviewVotesService } from './application/review-votes.service';
 import { ReviewsService } from './application/reviews.service';
+import { REVIEW_REACTION_REPOSITORY } from './domain/repositories/review-reaction.repository.interface';
 import { REVIEW_REPLY_REPOSITORY } from './domain/repositories/review-reply.repository.interface';
 import { REVIEW_REPORT_REPOSITORY } from './domain/repositories/review-report.repository.interface';
 import { REVIEW_VOTE_REPOSITORY } from './domain/repositories/review-vote.repository.interface';
 import { REVIEW_REPOSITORY } from './domain/repositories/review.repository.interface';
+import { DrizzleReviewReactionRepository } from './infrastructure/repositories/drizzle-review-reaction.repository';
 import { DrizzleReviewReplyRepository } from './infrastructure/repositories/drizzle-review-reply.repository';
 import { DrizzleReviewReportRepository } from './infrastructure/repositories/drizzle-review-report.repository';
 import { DrizzleReviewVoteRepository } from './infrastructure/repositories/drizzle-review-vote.repository';
@@ -50,6 +52,10 @@ import { UserReviewsController } from './presentation/controllers/user-reviews.c
     {
       provide: REVIEW_REPLY_REPOSITORY,
       useClass: DrizzleReviewReplyRepository,
+    },
+    {
+      provide: REVIEW_REACTION_REPOSITORY,
+      useClass: DrizzleReviewReactionRepository,
     },
     {
       provide: REVIEW_REPORT_REPOSITORY,

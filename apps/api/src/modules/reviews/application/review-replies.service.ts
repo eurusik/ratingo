@@ -4,7 +4,8 @@ import { ErrorCode } from '@/common/enums/error-code.enum';
 import { AppException } from '@/common/exceptions/app.exception';
 import { NotFoundException } from '@/common/exceptions/not-found.exception';
 
-import { REVIEW_LIMITS } from '../domain/constants/review.constants';
+import { REPLY_SORT, REVIEW_LIMITS } from '../domain/constants/review.constants';
+import { UNKNOWN_AUTHOR_PROGRESS } from '../domain/entities/author-progress.entity';
 import type { ReviewReply, ReviewReplyWithAuthor } from '../domain/entities/review-reply.entity';
 import {
   REVIEW_REPLY_REPOSITORY,
@@ -50,7 +51,7 @@ export class ReviewRepliesService {
       throw new NotFoundException(ErrorCode.REVIEW_NOT_FOUND, 'Review not found', { reviewId });
     }
 
-    return this.replyRepo.findByReview(reviewId);
+    return this.replyRepo.findByReview(reviewId, REPLY_SORT.OLDEST);
   }
 
   /**
@@ -103,6 +104,8 @@ export class ReviewRepliesService {
       parentReplyId: parentReplyId ?? null,
       replyToUsername: replyToUsername ?? null,
       content: content.trim(),
+      hasSpoiler: false,
+      authorProgress: UNKNOWN_AUTHOR_PROGRESS,
     });
 
     this.logger.log(`User ${userId} created reply ${reply.id} for review ${reviewId}`);

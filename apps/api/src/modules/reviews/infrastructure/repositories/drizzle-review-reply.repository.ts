@@ -8,12 +8,16 @@ import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
 import { reviewReplies, users } from '@/database/schema';
+import type { ReplySort } from '@/modules/reviews/domain/constants/review.constants';
 import type {
   ReviewReply,
   ReviewReplyWithAuthor,
   CreateReplyInput,
 } from '@/modules/reviews/domain/entities/review-reply.entity';
+import { orderReplyThread } from '@/modules/reviews/domain/policies/reply-order.policy';
 import type { IReviewReplyRepository } from '@/modules/reviews/domain/repositories/review-reply.repository.interface';
+
+type ReplyRow = typeof reviewReplies.$inferSelect;
 
 @Injectable()
 export class DrizzleReviewReplyRepository implements IReviewReplyRepository {
@@ -24,22 +28,14 @@ export class DrizzleReviewReplyRepository implements IReviewReplyRepository {
     private readonly db: PostgresJsDatabase<typeof schema>,
   ) {}
 
-  async findByReview(reviewId: string): Promise<ReviewReplyWithAuthor[]> {
+  async findByReview(reviewId: string, sort: ReplySort): Promise<ReviewReplyWithAuthor[]> {
     return withDbError(
       'find replies by review',
       this.logger,
       async () => {
         const rows = await this.db
           .select({
-            id: reviewReplies.id,
-            reviewId: reviewReplies.reviewId,
-            userId: reviewReplies.userId,
-            parentReplyId: reviewReplies.parentReplyId,
-            replyToUsername: reviewReplies.replyToUsername,
-            content: reviewReplies.content,
-            isDeleted: reviewReplies.isDeleted,
-            createdAt: reviewReplies.createdAt,
-            updatedAt: reviewReplies.updatedAt,
+            reply: reviewReplies,
             authorId: users.id,
             authorUsername: users.username,
             authorAvatarUrl: users.avatarUrl,
@@ -48,18 +44,10 @@ export class DrizzleReviewReplyRepository implements IReviewReplyRepository {
           .from(reviewReplies)
           .innerJoin(users, eq(reviewReplies.userId, users.id))
           .where(and(eq(reviewReplies.reviewId, reviewId), eq(reviewReplies.isDeleted, false)))
-          .orderBy(asc(reviewReplies.createdAt));
+          .orderBy(asc(reviewReplies.createdAt), asc(reviewReplies.id));
 
-        return rows.map((row) => ({
-          id: row.id,
-          reviewId: row.reviewId,
-          userId: row.userId,
-          parentReplyId: row.parentReplyId,
-          replyToUsername: row.replyToUsername,
-          content: row.content,
-          isDeleted: row.isDeleted,
-          createdAt: row.createdAt,
-          updatedAt: row.updatedAt,
+        const replies = rows.map((row) => ({
+          ...this.mapRow(row.reply),
           author: {
             id: row.authorId,
             username: row.authorUsername,
@@ -67,6 +55,8 @@ export class DrizzleReviewReplyRepository implements IReviewReplyRepository {
             isProfilePublic: row.authorIsProfilePublic ?? true,
           },
         }));
+
+        return orderReplyThread(replies, sort);
       },
       { reviewId },
     );
@@ -77,13 +67,11 @@ export class DrizzleReviewReplyRepository implements IReviewReplyRepository {
       'find reply by ID',
       this.logger,
       async () => {
-        const rows = await this.db
-          .select()
-          .from(reviewReplies)
-          .where(eq(reviewReplies.id, id))
-          .limit(1);
+        const row = firstOrUndefined(
+          await this.db.select().from(reviewReplies).where(eq(reviewReplies.id, id)).limit(1),
+        );
 
-        return rows[0] ?? null;
+        return row ? this.mapRow(row) : null;
       },
       { id },
     );
@@ -107,6 +95,10 @@ export class DrizzleReviewReplyRepository implements IReviewReplyRepository {
               parentReplyId: input.parentReplyId ?? null,
               replyToUsername: input.replyToUsername ?? null,
               content: input.content,
+              hasSpoiler: input.hasSpoiler,
+              authorSeason: input.authorProgress.season,
+              authorEpisode: input.authorProgress.episode,
+              authorFinished: input.authorProgress.finished,
               createdAt: now,
               updatedAt: now,
             })
@@ -120,7 +112,7 @@ export class DrizzleReviewReplyRepository implements IReviewReplyRepository {
             })
             .where(eq(schema.reviews.id, input.reviewId));
 
-          return reply;
+          return this.mapRow(reply);
         });
       },
       { reviewId: input.reviewId, userId: input.userId },
@@ -207,5 +199,26 @@ export class DrizzleReviewReplyRepository implements IReviewReplyRepository {
       },
       { replyId },
     );
+  }
+
+  private mapRow(row: ReplyRow): ReviewReply {
+    return {
+      id: row.id,
+      reviewId: row.reviewId,
+      userId: row.userId,
+      parentReplyId: row.parentReplyId,
+      replyToUsername: row.replyToUsername,
+      content: row.content,
+      hasSpoiler: row.hasSpoiler,
+      isDeleted: row.isDeleted,
+      reactorsCount: row.reactorsCount,
+      authorProgress: {
+        season: row.authorSeason,
+        episode: row.authorEpisode,
+        finished: row.authorFinished,
+      },
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    };
   }
 }

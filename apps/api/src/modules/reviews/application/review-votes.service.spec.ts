@@ -24,6 +24,8 @@ describe('ReviewVotesService', () => {
     likesCount: 10,
     dislikesCount: 2,
     repliesCount: 0,
+    reactorsCount: 0,
+    authorProgress: { season: null, episode: null, finished: false },
     createdAt: new Date(),
     updatedAt: new Date(),
     deletedAt: null,
