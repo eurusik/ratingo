@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 
-import { addUtcDays, utcDateFromDayId } from '@/common/utils/date.util';
+import { addUtcDays, formatUtcDayId, utcDateFromDayId } from '@/common/utils/date.util';
 
 import {
   appendTmdbTails,
@@ -297,6 +297,48 @@ describe('appendTmdbTails', () => {
     expect(seasons[0].episodes.map(({ number }) => number)).toEqual([1, 2, 3, 4, 5]);
   });
 
+  it('keeps the TMDB episodes of a new show TVMaze lists only the first two of', () => {
+    const season = { number: 1, episodeCount: 2, episodes: tvMaze(2, '20261201', 7) };
+    const weekly = Array.from({ length: 8 }, (_, index) => index + 1);
+
+    const { seasons, appended } = appendTmdbTails(
+      [season],
+      new Map([
+        [
+          1,
+          tmdb(
+            weekly,
+            weekly.map((number) => formatUtcDayId(addUtcDays(day('20261201'), (number - 1) * 7))),
+          ),
+        ],
+      ]),
+    );
+
+    expect(appended).toBe(6);
+    expect(seasons[0].episodeCount).toBe(8);
+  });
+
+  it('keeps nothing when the tail outgrows both the TVMaze season and a usual season, as for a daily show TVMaze lists in part', () => {
+    const season = { number: 1, episodeCount: 9, episodes: tvMaze(9, '20261201', 1) };
+    const daily = Array.from({ length: 312 }, (_, index) => index + 1);
+
+    const { seasons, appended } = appendTmdbTails(
+      [season],
+      new Map([
+        [
+          1,
+          tmdb(
+            daily,
+            daily.map((number) => formatUtcDayId(addUtcDays(day('20261201'), number - 1))),
+          ),
+        ],
+      ]),
+    );
+
+    expect(appended).toBe(0);
+    expect(seasons[0]).toBe(season);
+  });
+
   it('drops tail episodes that air with another season, so a season TVMaze split is not duplicated', () => {
     const season2 = { number: 2, episodeCount: 2, episodes: tvMaze(2, '20140101', 7) };
     const season3 = { number: 3, episodeCount: 2, episodes: tvMaze(2, '20140115', 7) };
@@ -343,8 +385,8 @@ describe('appendTmdbTails properties', () => {
   const seasonArb = fc
     .record({
       listed: fc.integer({ min: 1, max: 8 }),
-      tmdbExtra: fc.integer({ min: 0, max: 6 }),
-      offsets: fc.array(fc.integer({ min: -30, max: 60 }), { minLength: 14, maxLength: 14 }),
+      tmdbExtra: fc.integer({ min: 0, max: 30 }),
+      offsets: fc.array(fc.integer({ min: -30, max: 60 }), { minLength: 38, maxLength: 38 }),
     })
     .map(({ listed, tmdbExtra, offsets }) => ({
       season: {
@@ -373,6 +415,7 @@ describe('appendTmdbTails properties', () => {
         expect(seasons[0].episodes.slice(0, season.episodes.length)).toEqual(season.episodes);
         expect(new Set(numbers).size).toBe(numbers.length);
         expect(numbers).toHaveLength(season.episodes.length + appended);
+        expect(appended).toBeLessThanOrEqual(Math.max(season.episodes.length, 13));
         expect(seasons[0].episodeCount).toBeGreaterThanOrEqual(numbers.length);
       }),
     );

@@ -5,6 +5,7 @@ import {
   MAX_PAIRED_AIR_DATE_GAP_DAYS,
   SPECIALS_SEASON_NUMBER,
   TMDB_AIR_DATE_SETTLE_DAYS,
+  TRUSTED_TMDB_TAIL_EPISODES,
 } from './constants/episode-details.constants';
 import { pairTmdbEpisodes } from './episode-pairing';
 import { type EpisodeDetails } from './models/episode-details.model';
@@ -109,7 +110,7 @@ function tmdbTail(
   if (listedAirTimes.length === 0) return [];
   const lastListedAirTime = Math.max(...listedAirTimes);
 
-  return tmdbEpisodes.filter(({ number, airDate }) => {
+  const tail = tmdbEpisodes.filter(({ number, airDate }) => {
     if (number <= lastNumber || !airDate) return false;
     const airTime = airDate.getTime();
     return (
@@ -117,6 +118,8 @@ function tmdbTail(
       otherSeasonsAirTimes.every((other) => Math.abs(other - airTime) > SAME_AIRING_GAP_MS)
     );
   });
+  const largestTrustedTail = Math.max(season.episodes.length, TRUSTED_TMDB_TAIL_EPISODES);
+  return tail.length <= largestTrustedTail ? tail : [];
 }
 
 export interface TailedSeasons {
