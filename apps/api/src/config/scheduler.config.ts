@@ -160,6 +160,14 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     data: {},
   },
   {
+    name: 'tmdbChanges',
+    jobType: 'sync-tmdb-changes',
+    pattern: '50 1,4,7,10,13,16,19,22 * * *',
+    jobId: 'scheduled-tmdb-changes',
+    description: 'Pulls Ukrainian episode text edits from TMDB.',
+    data: {},
+  },
+  {
     name: 'titleCredits',
     jobType: 'backfill-title-credits-dispatcher',
     pattern: '30 1 * * *',

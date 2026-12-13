@@ -2,6 +2,7 @@ import {
   type EpisodeDetailsBackfillCandidate,
   type EpisodeDetailsCandidatePage,
   type EpisodeDetailsUpdate,
+  type EpisodeTextsRefreshCandidate,
   type EpisodeTitleRepairCandidate,
   type StoredEpisode,
 } from '../models/episode-details.model';
@@ -15,6 +16,8 @@ export interface IEpisodeDetailsBackfillRepository {
   updateEpisodeDetails(updates: readonly EpisodeDetailsUpdate[]): Promise<number>;
   markChecked(showId: string, checkedAt: Date): Promise<void>;
   fillSeasonAirDatesFromEpisodes(): Promise<number>;
+  findTextsRefreshCandidates(tmdbIds: readonly number[]): Promise<EpisodeTextsRefreshCandidate[]>;
+  markEpisodeTextsSynced(showId: string, syncedAt: Date): Promise<void>;
 }
 
 export const EPISODE_DETAILS_BACKFILL_REPOSITORY = Symbol('EPISODE_DETAILS_BACKFILL_REPOSITORY');

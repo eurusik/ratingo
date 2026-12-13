@@ -1,8 +1,22 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, asc, eq, exists, gt, isNotNull, isNull, lt, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  eq,
+  exists,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
+import { MediaType } from '@/common/enums/media-type.enum';
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import { hasUkrainianEpisodeTitle } from '@/database/episode-text-conditions';
@@ -13,6 +27,7 @@ import {
   type EpisodeDetailsBackfillCandidate,
   type EpisodeDetailsCandidatePage,
   type EpisodeDetailsUpdate,
+  type EpisodeTextsRefreshCandidate,
   type EpisodeTitleRepairCandidate,
   type StoredEpisode,
 } from '@/modules/ingestion/domain/models/episode-details.model';
@@ -163,6 +178,39 @@ export class EpisodeDetailsBackfillRepository implements IEpisodeDetailsBackfill
       this.db
         .update(schema.shows)
         .set({ episodeDetailsCheckedAt: checkedAt })
+        .where(eq(schema.shows.id, showId)),
+    );
+  }
+
+  async findTextsRefreshCandidates(
+    tmdbIds: readonly number[],
+  ): Promise<EpisodeTextsRefreshCandidate[]> {
+    if (tmdbIds.length === 0) return [];
+    return withDbError('find episode texts refresh candidates', this.logger, () =>
+      this.db
+        .select({
+          showId: schema.shows.id,
+          tmdbId: schema.mediaItems.tmdbId,
+          episodeTextsSyncedAt: schema.shows.episodeTextsSyncedAt,
+        })
+        .from(schema.shows)
+        .innerJoin(schema.mediaItems, eq(schema.mediaItems.id, schema.shows.mediaItemId))
+        .where(
+          and(
+            eq(schema.mediaItems.type, MediaType.SHOW),
+            isNull(schema.mediaItems.deletedAt),
+            inArray(schema.mediaItems.tmdbId, [...tmdbIds]),
+          ),
+        )
+        .orderBy(asc(schema.shows.id)),
+    );
+  }
+
+  async markEpisodeTextsSynced(showId: string, syncedAt: Date): Promise<void> {
+    await withDbError('mark episode texts synced', this.logger, () =>
+      this.db
+        .update(schema.shows)
+        .set({ episodeTextsSyncedAt: syncedAt })
         .where(eq(schema.shows.id, showId)),
     );
   }
