@@ -37,6 +37,7 @@ export function attachLongPress(
       timer = undefined;
       hasFired = true;
       onPressChange?.(false);
+      window.getSelection()?.removeAllRanges();
       onLongPress();
     }, LONG_PRESS_MS);
   };
