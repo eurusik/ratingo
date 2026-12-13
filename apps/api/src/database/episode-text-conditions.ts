@@ -6,6 +6,7 @@ import {
   UKRAINIAN_LETTERS,
 } from '@/modules/shared/episode-text';
 
+const UKRAINIAN_LETTER = `[${UKRAINIAN_LETTERS}]`;
 const NON_UKRAINIAN_LETTER = `[^${UKRAINIAN_LETTERS}]`;
 const RUSSIAN_ONLY_LETTER = `[${RUSSIAN_ONLY_LETTERS}]`;
 const NON_LETTER = '[^[:alpha:]]';
@@ -20,5 +21,6 @@ export function hasUkrainianText(text: SQL): SQL {
 }
 
 export function hasUkrainianEpisodeTitle(title: SQL): SQL {
-  return sql`(${hasUkrainianText(title)} AND coalesce(${title}, '') !~ ${PLACEHOLDER_EPISODE_TITLE_PATTERN})`;
+  const value = sql`coalesce(${title}, '')`;
+  return sql`(${value} !~ ${RUSSIAN_ONLY_LETTER} AND ${value} ~ ${UKRAINIAN_LETTER} AND ${value} !~ ${PLACEHOLDER_EPISODE_TITLE_PATTERN})`;
 }

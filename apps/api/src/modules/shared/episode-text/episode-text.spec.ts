@@ -9,6 +9,10 @@ describe('pickUkrainianEpisodeTitle', () => {
     ['Ґудзик', 'Ґудзик'],
     ['Подвір’я', 'Подвір’я'],
     ['Серія з сюрпризом', 'Серія з сюрпризом'],
+    ['Emperor і Hanged Man (частина 1)', 'Emperor і Hanged Man (частина 1)'],
+    ['«Aerosmith» Наранчі', '«Aerosmith» Наранчі'],
+    ['Таємниця King Crimson', 'Таємниця King Crimson'],
+    ['The Grateful Dead. Частина 1', 'The Grateful Dead. Частина 1'],
   ])('keeps a real translation %p', (title, expected) => {
     expect(pickUkrainianEpisodeTitle(title)).toBe(expected);
   });
@@ -17,7 +21,9 @@ describe('pickUkrainianEpisodeTitle', () => {
     ['Серія 1'],
     ['серія 12'],
     ['Епізод 3'],
+    ['Серия 25'],
     ['Episode 1'],
+    ['The Emperor and the Hanged Man, Part 1'],
     ['1893'],
     [''],
     [null],
@@ -59,5 +65,9 @@ describe('pickUkrainianText', () => {
   ])('rejects Russian text, even with mostly shared letters %p', (text) => {
     expect(pickUkrainianText(text)).toBeNull();
     expect(pickUkrainianEpisodeTitle(text)).toBeNull();
+  });
+
+  it('keeps the Ukrainian majority rule for overviews', () => {
+    expect(pickUkrainianText('Emperor і Hanged Man (частина 1)')).toBeNull();
   });
 });
