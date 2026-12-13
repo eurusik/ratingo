@@ -19,14 +19,14 @@ interface AuthorPrivacy {
   showWatchHistory: boolean;
 }
 
-export interface AuthorView {
+interface AuthorView {
   id: string;
   username: string;
   avatarUrl: string | null;
   isProfilePublic: boolean;
 }
 
-export interface ProgressView {
+interface ProgressView {
   authorProgress: AuthorProgressSnapshot | null;
   spoiler: SpoilerLevel | null;
 }
@@ -57,7 +57,7 @@ export interface ReplyView extends ProgressView {
   updatedAt: Date;
 }
 
-export function toAuthorView(author: AuthorPrivacy): AuthorView {
+function toAuthorView(author: AuthorPrivacy): AuthorView {
   return {
     id: author.id,
     username: author.isProfilePublic ? author.username : ANONYMOUS_AUTHOR_NAME,
@@ -66,7 +66,7 @@ export function toAuthorView(author: AuthorPrivacy): AuthorView {
   };
 }
 
-export function toProgressView(
+function toProgressView(
   hasSpoiler: boolean,
   snapshot: AuthorProgressSnapshot,
   author: AuthorPrivacy,

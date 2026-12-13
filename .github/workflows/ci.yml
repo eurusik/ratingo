@@ -277,6 +277,12 @@ jobs:
           EXPLORER_ACCESS_DATABASE_URL: postgres://postgres:ci@localhost:5432/postgres
         run: npm run test:explorer-access
 
+      - name: Check review reactions SQL on the migrated Postgres
+        working-directory: apps/api
+        env:
+          REVIEWS_DATABASE_URL: postgres://postgres:ci@localhost:5432/postgres
+        run: npm run test:db
+
   api-prod-install:
     name: api-prod-install
     needs: changes

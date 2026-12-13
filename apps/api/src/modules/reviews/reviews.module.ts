@@ -14,6 +14,7 @@ import { REVIEW_REACTION_REPOSITORY } from './domain/repositories/review-reactio
 import { REVIEW_REPLY_REPOSITORY } from './domain/repositories/review-reply.repository.interface';
 import { REVIEW_REPORT_REPOSITORY } from './domain/repositories/review-report.repository.interface';
 import { REVIEW_REPOSITORY } from './domain/repositories/review.repository.interface';
+import { ReviewReactorsQuery } from './infrastructure/queries/review-reactors.query';
 import { DrizzleReviewReactionRepository } from './infrastructure/repositories/drizzle-review-reaction.repository';
 import { DrizzleReviewReplyRepository } from './infrastructure/repositories/drizzle-review-reply.repository';
 import { DrizzleReviewReportRepository } from './infrastructure/repositories/drizzle-review-report.repository';
@@ -41,6 +42,7 @@ import { UserReviewsController } from './presentation/controllers/user-reviews.c
     ReviewRepliesService,
     ReviewReportsService,
     UserMediaRatingChangedListener,
+    ReviewReactorsQuery,
     {
       provide: REVIEW_REPOSITORY,
       useClass: DrizzleReviewRepository,

@@ -35,7 +35,6 @@ export { MEDIA_PROGRESS_READER } from '../domain/ports/media-progress-reader.por
 export type {
   IMediaProgressReader,
   MediaProgress,
-  TrackedTitleCounts,
 } from '../domain/ports/media-progress-reader.port';
 export { RATING_SYNC_PORT } from '../domain/ports/rating-sync.port';
 export type { IRatingSyncPort } from '../domain/ports/rating-sync.port';
