@@ -2,7 +2,13 @@ import fc from 'fast-check';
 
 import { addUtcDays, utcDateFromDayId } from '@/common/utils/date.util';
 
-import { fillSeasonAirDates, latestAiredDate, mergeTmdbEpisodeDetails } from './episode-sync-merge';
+import {
+  appendTmdbTails,
+  fillSeasonAirDates,
+  latestAiredDate,
+  mergeTmdbEpisodeDetails,
+  regularEpisodeTotal,
+} from './episode-sync-merge';
 import { type TmdbSeasonEpisodes } from './models/episode-sources.model';
 import { type NormalizedEpisode } from './models/normalized-media.model';
 
@@ -234,5 +240,100 @@ describe('latestAiredDate', () => {
         NOW_MS,
       ),
     ).toBeNull();
+  });
+});
+
+describe('appendTmdbTails', () => {
+  const tvMaze = (count: number, firstDayId: string, stepDays: number): NormalizedEpisode[] =>
+    Array.from({ length: count }, (_, index) => ({
+      number: index + 1,
+      title: `Серия ${index + 1}`,
+      airDate: addUtcDays(day(firstDayId), index * stepDays),
+    }));
+  const tmdb = (numbers: number[], dayIds: (string | null)[]): NormalizedEpisode[] =>
+    numbers.map((number, index) => ({
+      tmdbId: 6_070_000 + number,
+      number,
+      title: `Серія ${number}`,
+      airDate: dayIds[index] ? day(dayIds[index]) : null,
+    }));
+
+  it('keeps the episodes TMDB lists past the end of a TVMaze season and counts them', () => {
+    const season4 = { number: 4, episodeCount: 26, episodes: tvMaze(26, '20230201', 1) };
+    const season5 = { number: 5, episodeCount: 32, episodes: tvMaze(32, '20240325', 1) };
+    const tmdbSeason4 = [
+      ...tmdb(
+        Array.from({ length: 26 }, (_, index) => index + 1),
+        Array.from({ length: 26 }, () => '20230201'),
+      ),
+      ...tmdb(
+        [27, 28, 29, 30, 31, 32],
+        ['20230228', '20230228', '20230301', '20230302', '20230302', '20230303'],
+      ),
+    ];
+
+    const { seasons, appended } = appendTmdbTails([season4, season5], new Map([[4, tmdbSeason4]]));
+
+    expect(appended).toBe(6);
+    expect(seasons[0].episodes.map(({ number }) => number)).toEqual(
+      Array.from({ length: 32 }, (_, index) => index + 1),
+    );
+    expect(seasons[0].episodeCount).toBe(32);
+    expect(seasons[0].episodes[26]).toMatchObject({ number: 27, tmdbId: 6_070_027 });
+    expect(seasons[1]).toBe(season5);
+    expect(regularEpisodeTotal(seasons)).toBe(64);
+  });
+
+  it('keeps a daily tail that airs the day after the last TVMaze episode', () => {
+    const season = { number: 1, episodeCount: 3, episodes: tvMaze(3, '20261201', 1) };
+
+    const { seasons } = appendTmdbTails(
+      [season],
+      new Map([
+        [1, tmdb([1, 2, 3, 4, 5], ['20261201', '20261202', '20261203', '20261204', '20261205'])],
+      ]),
+    );
+
+    expect(seasons[0].episodes.map(({ number }) => number)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('drops tail episodes that air with another season, so a season TVMaze split is not duplicated', () => {
+    const season2 = { number: 2, episodeCount: 2, episodes: tvMaze(2, '20140101', 7) };
+    const season3 = { number: 3, episodeCount: 2, episodes: tvMaze(2, '20140115', 7) };
+
+    const { seasons, appended } = appendTmdbTails(
+      [season2, season3],
+      new Map([[2, tmdb([1, 2, 3, 4], ['20140101', '20140108', '20140115', '20140122'])]]),
+    );
+
+    expect(appended).toBe(0);
+    expect(seasons[0]).toBe(season2);
+  });
+
+  it('drops undated tail episodes and ones dated before the last TVMaze episode', () => {
+    const season = { number: 1, episodeCount: 2, episodes: tvMaze(2, '20261201', 7) };
+
+    const { appended } = appendTmdbTails(
+      [season],
+      new Map([[1, tmdb([1, 2, 3, 4], ['20261201', '20261208', null, '20261205'])]]),
+    );
+
+    expect(appended).toBe(0);
+  });
+
+  it('leaves specials and seasons TMDB does not list longer untouched', () => {
+    const specials = { number: 0, episodes: tvMaze(1, '20261201', 1) };
+    const season = { number: 1, episodeCount: 2, episodes: tvMaze(2, '20261201', 1) };
+
+    const { seasons, appended } = appendTmdbTails(
+      [specials, season],
+      new Map([
+        [0, tmdb([1, 2], ['20261201', '20261210'])],
+        [1, tmdb([1, 2], ['20261201', '20261202'])],
+      ]),
+    );
+
+    expect(appended).toBe(0);
+    expect(seasons).toEqual([specials, season]);
   });
 });

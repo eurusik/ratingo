@@ -2,15 +2,21 @@ import { MS_PER_DAY } from '@/common/constants';
 import { pickUkrainianEpisodeTitle, pickUkrainianText } from '@/modules/shared/episode-text';
 
 import {
+  MAX_PAIRED_AIR_DATE_GAP_DAYS,
   SPECIALS_SEASON_NUMBER,
   TMDB_AIR_DATE_SETTLE_DAYS,
 } from './constants/episode-details.constants';
 import { pairTmdbEpisodes } from './episode-pairing';
 import { type EpisodeDetails } from './models/episode-details.model';
-import { type MergeableEpisode, type TmdbSeasonEpisodes } from './models/episode-sources.model';
+import {
+  type EpisodesBySeason,
+  type MergeableEpisode,
+  type TmdbSeasonEpisodes,
+} from './models/episode-sources.model';
 import { type NormalizedEpisode, type NormalizedSeason } from './models/normalized-media.model';
 
 const TMDB_AIR_DATE_SETTLE_MS = TMDB_AIR_DATE_SETTLE_DAYS * MS_PER_DAY;
+const SAME_AIRING_GAP_MS = MAX_PAIRED_AIR_DATE_GAP_DAYS * MS_PER_DAY;
 
 function settledTmdbAirDate(airDate: Date | null | undefined, nowMs: number): Date | null {
   return airDate && airDate.getTime() + TMDB_AIR_DATE_SETTLE_MS <= nowMs ? airDate : null;
@@ -86,4 +92,66 @@ export function latestAiredDate(seasons: readonly NormalizedSeason[], nowMs: num
         airDate && airDate.getTime() <= nowMs && (!latest || airDate > latest) ? airDate : latest,
       null,
     );
+}
+
+function airTimes(episodes: readonly NormalizedEpisode[]): number[] {
+  return episodes.flatMap(({ airDate }) => (airDate ? [airDate.getTime()] : []));
+}
+
+function tmdbTail(
+  season: NormalizedSeason,
+  tmdbEpisodes: readonly NormalizedEpisode[],
+  otherSeasonsAirTimes: readonly number[],
+): NormalizedEpisode[] {
+  if (tmdbEpisodes.length <= season.episodes.length) return [];
+  const lastNumber = Math.max(...season.episodes.map(({ number }) => number));
+  const listedAirTimes = airTimes(season.episodes);
+  if (listedAirTimes.length === 0) return [];
+  const lastListedAirTime = Math.max(...listedAirTimes);
+
+  return tmdbEpisodes.filter(({ number, airDate }) => {
+    if (number <= lastNumber || !airDate) return false;
+    const airTime = airDate.getTime();
+    return (
+      airTime >= lastListedAirTime &&
+      otherSeasonsAirTimes.every((other) => Math.abs(other - airTime) > SAME_AIRING_GAP_MS)
+    );
+  });
+}
+
+export interface TailedSeasons {
+  seasons: NormalizedSeason[];
+  appended: number;
+}
+
+export function appendTmdbTails(
+  seasons: readonly NormalizedSeason[],
+  localized: EpisodesBySeason,
+): TailedSeasons {
+  let appended = 0;
+  const tailed = seasons.map((season) => {
+    if (season.number <= SPECIALS_SEASON_NUMBER || season.episodes.length === 0) return season;
+    const otherSeasonsAirTimes = airTimes(
+      seasons
+        .filter(({ number }) => number > SPECIALS_SEASON_NUMBER && number !== season.number)
+        .flatMap(({ episodes }) => episodes),
+    );
+    const tail = tmdbTail(season, localized.get(season.number) ?? [], otherSeasonsAirTimes);
+    if (tail.length === 0) return season;
+
+    appended += tail.length;
+    const episodes = [...season.episodes, ...tail];
+    return {
+      ...season,
+      episodes,
+      episodeCount: Math.max(season.episodeCount ?? 0, episodes.length),
+    };
+  });
+  return { seasons: tailed, appended };
+}
+
+export function regularEpisodeTotal(seasons: readonly NormalizedSeason[]): number {
+  return seasons
+    .filter(({ number }) => number > SPECIALS_SEASON_NUMBER)
+    .reduce((sum, { episodeCount }) => sum + (episodeCount ?? 0), 0);
 }
