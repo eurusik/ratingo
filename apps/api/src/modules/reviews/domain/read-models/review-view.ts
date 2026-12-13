@@ -9,8 +9,6 @@ import type { ReactionState } from '../entities/review-reaction.entity';
 import type { ReviewReplyWithAuthor } from '../entities/review-reply.entity';
 import type { ReviewWithAuthor } from '../entities/review.entity';
 
-export const ANONYMOUS_AUTHOR_NAME = 'Анонім';
-
 interface AuthorPrivacy {
   id: string;
   username: string;
@@ -19,11 +17,11 @@ interface AuthorPrivacy {
   showWatchHistory: boolean;
 }
 
-interface AuthorView {
+export interface AuthorView {
   id: string;
-  username: string;
+  username: string | null;
   avatarUrl: string | null;
-  isProfilePublic: boolean;
+  anonymous: boolean;
 }
 
 interface ProgressView {
@@ -60,9 +58,9 @@ export interface ReplyView extends ProgressView {
 function toAuthorView(author: AuthorPrivacy): AuthorView {
   return {
     id: author.id,
-    username: author.isProfilePublic ? author.username : ANONYMOUS_AUTHOR_NAME,
+    username: author.isProfilePublic ? author.username : null,
     avatarUrl: author.isProfilePublic ? author.avatarUrl : null,
-    isProfilePublic: author.isProfilePublic,
+    anonymous: !author.isProfilePublic,
   };
 }
 

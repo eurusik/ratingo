@@ -46,12 +46,8 @@ describe('UserReviewsController', () => {
     };
 
     const mockVotesService = {
-      vote: jest
-        .fn()
-        .mockResolvedValue({ action: 'added', currentVote: VOTE_TYPE.LIKE, state: noReactions }),
-      unvote: jest
-        .fn()
-        .mockResolvedValue({ action: 'removed', currentVote: null, state: noReactions }),
+      vote: jest.fn().mockResolvedValue({ action: 'added', currentVote: VOTE_TYPE.LIKE }),
+      unvote: jest.fn().mockResolvedValue({ action: 'removed', currentVote: null }),
     };
 
     const mockRepliesService = {
@@ -233,7 +229,6 @@ describe('UserReviewsController', () => {
       votesService.vote.mockResolvedValue({
         action: 'removed',
         currentVote: null,
-        state: noReactions,
       });
 
       const result = await controller.vote(mockUser, 'review-id-1', {

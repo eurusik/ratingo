@@ -6,6 +6,7 @@ import { ReviewRepliesService } from '@/modules/reviews/application/review-repli
 import { ReviewReactionsService } from '@/modules/reviews/application/review-reactions.service';
 import { emptyReactionCounts } from '@/modules/reviews/domain/entities/review-reaction.entity';
 import { ReviewsService } from '@/modules/reviews/application/reviews.service';
+import { ReviewViewsService } from '@/modules/reviews/application/review-views.service';
 import { ReviewsController } from './reviews.controller';
 
 describe('ReviewsController', () => {
@@ -82,6 +83,7 @@ describe('ReviewsController', () => {
         { provide: ReviewsService, useValue: mockReviewsService },
         { provide: ReviewReactionsService, useValue: mockReactionsService },
         { provide: ReviewRepliesService, useValue: mockRepliesService },
+        ReviewViewsService,
       ],
     }).compile();
 

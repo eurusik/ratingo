@@ -87,6 +87,32 @@ describe('DrizzleReviewReactionRepository', () => {
     expect(tx.update).not.toHaveBeenCalled();
   });
 
+  it('answers the stored reactors count with per-kind counts', async () => {
+    const db = fakeDb(fakeTx({ locked: true }), [
+      [{ targetId: 'review-1', reaction: 'fire', count: 2 }],
+      [
+        { targetId: 'review-1', reactorsCount: 2 },
+        { targetId: 'review-2', reactorsCount: 0 },
+      ],
+    ]);
+    const summaries = await new DrizzleReviewReactionRepository(db as never, noQuery).summariesFor(
+      'review',
+      ['review-1', 'review-2'],
+    );
+
+    expect(summaries).toEqual(
+      new Map([
+        [
+          'review-1',
+          {
+            counts: { heart: 0, laugh: 0, wow: 0, sad: 0, fire: 2, think: 0 },
+            reactorsCount: 2,
+          },
+        ],
+      ]),
+    );
+  });
+
   it('skips the database for empty id lists', async () => {
     const db = fakeDb(fakeTx({ locked: true }));
     const repo = new DrizzleReviewReactionRepository(db as never, noQuery);

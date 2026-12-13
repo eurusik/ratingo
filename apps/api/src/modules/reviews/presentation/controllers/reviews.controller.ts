@@ -5,17 +5,13 @@ import { DEFAULT_PAGE_SIZE } from '@/common/constants';
 import { CurrentUser } from '@/modules/auth/public';
 import { OptionalJwtAuthGuard } from '@/modules/auth/public';
 import { ReviewReactionsService } from '@/modules/reviews/application/review-reactions.service';
-import { ReviewRepliesService } from '@/modules/reviews/application/review-replies.service';
-import { ReviewsService } from '@/modules/reviews/application/reviews.service';
+import { ReviewViewsService } from '@/modules/reviews/application/review-views.service';
 import { REACTORS_PAGE } from '@/modules/reviews/domain/constants/review.constants';
 import {
-  REACTION_TARGET_KIND,
   replyTarget,
   reviewTarget,
-  toReactionState,
   type ReactionTarget,
 } from '@/modules/reviews/domain/entities/review-reaction.entity';
-import { toReplyView, toReviewView } from '@/modules/reviews/domain/read-models/review-view';
 
 import {
   ReplyListQueryDto,
@@ -42,9 +38,8 @@ import {
 @Controller('reviews')
 export class ReviewsController {
   constructor(
-    private readonly reviewsService: ReviewsService,
+    private readonly viewsService: ReviewViewsService,
     private readonly reactionsService: ReviewReactionsService,
-    private readonly repliesService: ReviewRepliesService,
   ) {}
 
   @Get('media/:mediaItemId')
@@ -59,23 +54,19 @@ export class ReviewsController {
     @Query() query: ReviewQueryDto,
     @CurrentUser() user: { id: string } | null,
   ): Promise<ReviewListResponseDto> {
-    const { reviews, total } = await this.reviewsService.listForMedia({
-      mediaItemId,
-      sort: query.sort,
-      limit: query.limit,
-      offset: query.offset,
-      hideSpoilers: query.hideSpoilers,
-    });
-    const states = await this.reactionsService.statesFor(
-      REACTION_TARGET_KIND.REVIEW,
-      reviews.map((review) => review.id),
+    const { views, total } = await this.viewsService.listForMedia(
+      {
+        mediaItemId,
+        sort: query.sort,
+        limit: query.limit,
+        offset: query.offset,
+        hideSpoilers: query.hideSpoilers,
+      },
       user?.id ?? null,
     );
 
     return {
-      data: reviews.map((review) =>
-        toReviewResponse(toReviewView(review, states.get(review.id) ?? toReactionState())),
-      ),
+      data: views.map(toReviewResponse),
       meta: {
         total,
         limit: query.limit ?? DEFAULT_PAGE_SIZE,
@@ -95,14 +86,7 @@ export class ReviewsController {
     @Param('reviewId', ParseUUIDPipe) reviewId: string,
     @CurrentUser() user: { id: string } | null,
   ): Promise<ReviewResponseDto> {
-    const review = await this.reviewsService.getById(reviewId);
-    const states = await this.reactionsService.statesFor(
-      REACTION_TARGET_KIND.REVIEW,
-      [review.id],
-      user?.id ?? null,
-    );
-
-    return toReviewResponse(toReviewView(review, states.get(review.id) ?? toReactionState()));
+    return toReviewResponse(await this.viewsService.getReview(reviewId, user?.id ?? null));
   }
 
   @Get(':reviewId/replies')
@@ -118,16 +102,8 @@ export class ReviewsController {
     @Query() query: ReplyListQueryDto,
     @CurrentUser() user: { id: string } | null,
   ): Promise<ReplyResponseDto[]> {
-    const replies = await this.repliesService.listForReview(reviewId, query.sort);
-    const states = await this.reactionsService.statesFor(
-      REACTION_TARGET_KIND.REPLY,
-      replies.map((reply) => reply.id),
-      user?.id ?? null,
-    );
-
-    return replies.map((reply) =>
-      toReplyResponse(toReplyView(reply, states.get(reply.id) ?? toReactionState())),
-    );
+    const views = await this.viewsService.listReplies(reviewId, query.sort, user?.id ?? null);
+    return views.map(toReplyResponse);
   }
 
   @Get(':reviewId/reactions')

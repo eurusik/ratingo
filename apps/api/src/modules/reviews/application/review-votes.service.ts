@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 
 import { REACTION_TYPE, VOTE_TYPE, type VoteType } from '../domain/constants/review.constants';
 import { reviewTarget } from '../domain/entities/review-reaction.entity';
-import type { VoteResult } from '../domain/entities/review-vote.entity';
+import { legacyVoteOf, type VoteResult } from '../domain/entities/review-vote.entity';
 
 import { ReviewReactionsService } from './review-reactions.service';
 
@@ -15,16 +15,15 @@ export class ReviewVotesService {
 
     if (voteType === VOTE_TYPE.DISLIKE) {
       const state = await this.reactions.stateOf(target, userId);
-      const currentVote = state.mine.includes(REACTION_TYPE.HEART) ? VOTE_TYPE.LIKE : null;
-      return { action: 'unchanged', currentVote, state };
+      return { action: 'unchanged', currentVote: legacyVoteOf(state).currentVote };
     }
 
     const state = await this.reactions.react(userId, target, REACTION_TYPE.HEART);
-    return { action: 'added', currentVote: VOTE_TYPE.LIKE, state };
+    return { action: 'added', currentVote: legacyVoteOf(state).currentVote };
   }
 
   async unvote(userId: string, reviewId: string): Promise<VoteResult> {
     const state = await this.reactions.unreact(userId, reviewTarget(reviewId), REACTION_TYPE.HEART);
-    return { action: 'removed', currentVote: null, state };
+    return { action: 'removed', currentVote: legacyVoteOf(state).currentVote };
   }
 }

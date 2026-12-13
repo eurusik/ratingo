@@ -27,7 +27,6 @@ describe('ReviewVotesService', () => {
     await expect(service.vote('voter', 'review-1', 'like')).resolves.toEqual({
       action: 'added',
       currentVote: 'like',
-      state: liked,
     });
     expect(reactions.react).toHaveBeenCalledWith(
       'voter',
@@ -40,7 +39,6 @@ describe('ReviewVotesService', () => {
     await expect(service.vote('voter', 'review-1', 'dislike')).resolves.toEqual({
       action: 'unchanged',
       currentVote: 'like',
-      state: liked,
     });
     expect(reactions.react).not.toHaveBeenCalled();
     expect(reactions.unreact).not.toHaveBeenCalled();

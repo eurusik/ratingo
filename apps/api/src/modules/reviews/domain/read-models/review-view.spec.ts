@@ -2,7 +2,7 @@ import { emptyReactionCounts } from '../entities/review-reaction.entity';
 import type { ReviewReplyWithAuthor } from '../entities/review-reply.entity';
 import type { ReviewWithAuthor } from '../entities/review.entity';
 
-import { ANONYMOUS_AUTHOR_NAME, toReplyView, toReviewView } from './review-view';
+import { toReplyView, toReviewView } from './review-view';
 
 const at = { getTime: (): number => 0 } as Date;
 const noReactions = { counts: emptyReactionCounts(), reactorsCount: 0, mine: [] };
@@ -62,7 +62,7 @@ describe('toReviewView', () => {
       id: 'author-1',
       username: 'marta',
       avatarUrl: 'https://img.example/marta.jpg',
-      isProfilePublic: true,
+      anonymous: false,
       showRatings: true,
     });
     expect(view.rating).toBe(80);
@@ -76,7 +76,8 @@ describe('toReviewView', () => {
       noReactions,
     );
 
-    expect(view.author.username).toBe(ANONYMOUS_AUTHOR_NAME);
+    expect(view.author.username).toBeNull();
+    expect(view.author.anonymous).toBe(true);
     expect(view.author.avatarUrl).toBeNull();
     expect(view.authorProgress).toBeNull();
     expect(view.spoiler).toEqual({ kind: 'unknown' });

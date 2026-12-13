@@ -8,6 +8,7 @@ import { UserMediaRatingChangedListener } from './application/listeners/user-med
 import { ReviewReactionsService } from './application/review-reactions.service';
 import { ReviewRepliesService } from './application/review-replies.service';
 import { ReviewReportsService } from './application/review-reports.service';
+import { ReviewViewsService } from './application/review-views.service';
 import { ReviewVotesService } from './application/review-votes.service';
 import { ReviewsService } from './application/reviews.service';
 import { REVIEW_REACTION_REPOSITORY } from './domain/repositories/review-reaction.repository.interface';
@@ -40,6 +41,7 @@ import { UserReviewsController } from './presentation/controllers/user-reviews.c
     ReviewVotesService,
     ReviewReactionsService,
     ReviewRepliesService,
+    ReviewViewsService,
     ReviewReportsService,
     UserMediaRatingChangedListener,
     ReviewReactorsQuery,

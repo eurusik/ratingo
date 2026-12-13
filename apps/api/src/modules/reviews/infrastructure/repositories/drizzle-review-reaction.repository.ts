@@ -105,23 +105,21 @@ export class DrizzleReviewReactionRepository implements IReviewReactionRepositor
       'reaction summaries',
       this.logger,
       async () => {
-        const [countRows, reactorRows] = await Promise.all([
+        const [countRows, targetRows] = await Promise.all([
           this.countByReaction(this.db, kind, ids),
           this.db
-            .select({
-              targetId: tables.targetColumn,
-              reactors: sql<number>`count(distinct ${tables.reactions.userId})::int`,
-            })
-            .from(tables.reactions)
-            .where(inArray(tables.targetColumn, ids))
-            .groupBy(tables.targetColumn),
+            .select({ targetId: tables.target.id, reactorsCount: tables.target.reactorsCount })
+            .from(tables.target)
+            .where(inArray(tables.target.id, ids)),
         ]);
 
         return new Map(
-          reactorRows.map((row) => [
-            row.targetId,
-            { counts: countsFrom(countRows, row.targetId), reactorsCount: Number(row.reactors) },
-          ]),
+          targetRows
+            .filter((row) => row.reactorsCount > 0)
+            .map((row) => [
+              row.targetId,
+              { counts: countsFrom(countRows, row.targetId), reactorsCount: row.reactorsCount },
+            ]),
         );
       },
       { kind, ids: ids.length },

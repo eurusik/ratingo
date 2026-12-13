@@ -1,12 +1,16 @@
-import { VOTE_TYPE, REACTION_TYPE } from '@/modules/reviews/domain/constants/review.constants';
 import type { SpoilerLevel } from '@/modules/reviews/domain/entities/author-progress.entity';
 import type {
   ReactionState,
   ReactorsPage,
 } from '@/modules/reviews/domain/entities/review-reaction.entity';
 import type { ReviewReply } from '@/modules/reviews/domain/entities/review-reply.entity';
+import { legacyVoteOf } from '@/modules/reviews/domain/entities/review-vote.entity';
 import type { Review } from '@/modules/reviews/domain/entities/review.entity';
-import type { ReplyView, ReviewView } from '@/modules/reviews/domain/read-models/review-view';
+import type {
+  AuthorView,
+  ReplyView,
+  ReviewView,
+} from '@/modules/reviews/domain/read-models/review-view';
 
 import type { SpoilerLevelDto } from '../dto/author-progress.dto';
 import type { ReactionStateResponseDto, ReactorsPageResponseDto } from '../dto/review-reaction.dto';
@@ -27,24 +31,40 @@ function toSpoilerDto(level: SpoilerLevel | null): SpoilerLevelDto | null {
   return { kind: level.kind, season: null, episode: null };
 }
 
+const ANONYMOUS_AUTHOR_LABEL = 'Анонім';
+
+function toAuthorDto(author: AuthorView): {
+  id: string;
+  username: string;
+  avatarUrl: string | null;
+  isProfilePublic: boolean;
+} {
+  return {
+    id: author.id,
+    username: author.username ?? ANONYMOUS_AUTHOR_LABEL,
+    avatarUrl: author.avatarUrl,
+    isProfilePublic: !author.anonymous,
+  };
+}
+
 export function toReviewResponse(view: ReviewView): ReviewResponseDto {
-  const likedByViewer = view.reactions.mine.includes(REACTION_TYPE.HEART);
+  const legacy = legacyVoteOf(view.reactions);
   return {
     id: view.id,
     mediaItemId: view.mediaItemId,
     content: view.content,
     rating: view.rating,
     hasSpoiler: view.hasSpoiler,
-    likesCount: view.reactions.counts.heart,
-    dislikesCount: 0,
+    likesCount: legacy.likesCount,
+    dislikesCount: legacy.dislikesCount,
     repliesCount: view.repliesCount,
     ...toReactionStateResponse(view.reactions),
     authorProgress: view.authorProgress,
     spoiler: toSpoilerDto(view.spoiler),
     createdAt: view.createdAt,
     updatedAt: view.updatedAt,
-    author: view.author,
-    currentUserVote: likedByViewer ? VOTE_TYPE.LIKE : null,
+    author: { ...toAuthorDto(view.author), showRatings: view.author.showRatings },
+    currentUserVote: legacy.currentVote,
   };
 }
 
@@ -55,7 +75,7 @@ export function toReplyResponse(view: ReplyView): ReplyResponseDto {
     parentReplyId: view.parentReplyId,
     replyToUsername: view.replyToUsername,
     content: view.content,
-    author: view.author,
+    author: toAuthorDto(view.author),
     hasSpoiler: view.hasSpoiler,
     ...toReactionStateResponse(view.reactions),
     authorProgress: view.authorProgress,
