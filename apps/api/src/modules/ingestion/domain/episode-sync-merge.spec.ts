@@ -337,3 +337,44 @@ describe('appendTmdbTails', () => {
     expect(seasons).toEqual([specials, season]);
   });
 });
+
+describe('appendTmdbTails properties', () => {
+  const dated = (dayOffset: number): Date => addUtcDays(day('20260101'), dayOffset);
+  const seasonArb = fc
+    .record({
+      listed: fc.integer({ min: 1, max: 8 }),
+      tmdbExtra: fc.integer({ min: 0, max: 6 }),
+      offsets: fc.array(fc.integer({ min: -30, max: 60 }), { minLength: 14, maxLength: 14 }),
+    })
+    .map(({ listed, tmdbExtra, offsets }) => ({
+      season: {
+        number: 1,
+        episodeCount: listed,
+        episodes: Array.from({ length: listed }, (_, index) => ({
+          number: index + 1,
+          title: `E${index + 1}`,
+          airDate: dated(index),
+        })),
+      },
+      tmdb: Array.from({ length: listed + tmdbExtra }, (_, index) => ({
+        tmdbId: index + 1,
+        number: index + 1,
+        title: `Серія ${index + 1}`,
+        airDate: dated(offsets[index]),
+      })),
+    }));
+
+  it('keeps every TVMaze episode, never repeats a number and counts at least what it lists', () => {
+    fc.assert(
+      fc.property(seasonArb, ({ season, tmdb }) => {
+        const { seasons, appended } = appendTmdbTails([season], new Map([[1, tmdb]]));
+        const numbers = seasons[0].episodes.map(({ number }) => number);
+
+        expect(seasons[0].episodes.slice(0, season.episodes.length)).toEqual(season.episodes);
+        expect(new Set(numbers).size).toBe(numbers.length);
+        expect(numbers).toHaveLength(season.episodes.length + appended);
+        expect(seasons[0].episodeCount).toBeGreaterThanOrEqual(numbers.length);
+      }),
+    );
+  });
+});
