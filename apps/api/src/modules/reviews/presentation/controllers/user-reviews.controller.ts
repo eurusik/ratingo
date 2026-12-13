@@ -152,7 +152,7 @@ export class UserReviewsController {
 
     return {
       action: result.action,
-      currentVote: result.newVote?.voteType ?? null,
+      currentVote: result.currentVote,
     };
   }
 

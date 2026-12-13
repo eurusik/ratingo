@@ -3,6 +3,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AppException } from '@/common/exceptions/app.exception';
 import { NotFoundException } from '@/common/exceptions/not-found.exception';
 import { ErrorCode } from '@/common/enums/error-code.enum';
+import { MEDIA_PROGRESS_READER } from '@/modules/user-media/public';
+
 import { REVIEW_LIMITS } from '../domain/constants/review.constants';
 import { REVIEW_REPLY_REPOSITORY } from '../domain/repositories/review-reply.repository.interface';
 import { REVIEW_REPOSITORY } from '../domain/repositories/review.repository.interface';
@@ -13,6 +15,7 @@ describe('ReviewRepliesService', () => {
   let service: ReviewRepliesService;
   let replyRepo: any;
   let reviewRepo: any;
+  let progressReader: { getProgress: jest.Mock; countTracked: jest.Mock };
 
   const mockReview = {
     id: 'review-id-1',
@@ -69,11 +72,17 @@ describe('ReviewRepliesService', () => {
       decrementRepliesCount: jest.fn().mockResolvedValue(undefined),
     };
 
+    progressReader = {
+      getProgress: jest.fn().mockResolvedValue(null),
+      countTracked: jest.fn(),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ReviewRepliesService,
         { provide: REVIEW_REPLY_REPOSITORY, useValue: replyRepo },
         { provide: REVIEW_REPOSITORY, useValue: reviewRepo },
+        { provide: MEDIA_PROGRESS_READER, useValue: progressReader },
       ],
     }).compile();
 
@@ -87,6 +96,12 @@ describe('ReviewRepliesService', () => {
       expect(result).toEqual([mockReplyWithAuthor]);
       expect(reviewRepo.findById).toHaveBeenCalledWith('review-id-1');
       expect(replyRepo.findByReview).toHaveBeenCalledWith('review-id-1', 'oldest');
+    });
+
+    it('passes the requested sort to the repository', async () => {
+      await service.listForReview('review-id-1', 'most_reacted');
+
+      expect(replyRepo.findByReview).toHaveBeenCalledWith('review-id-1', 'most_reacted');
     });
 
     it('should throw NotFoundException when review not found', async () => {
@@ -145,6 +160,30 @@ describe('ReviewRepliesService', () => {
         hasSpoiler: false,
         authorProgress: { season: null, episode: null, finished: false },
       });
+    });
+
+    it('stores the spoiler flag and the author progress on the title of the review', async () => {
+      progressReader.getProgress.mockResolvedValue({
+        kind: 'show',
+        season: 3,
+        episode: 10,
+        finished: true,
+      });
+
+      await service.create({
+        userId: 'user-id-1',
+        reviewId: 'review-id-1',
+        content: 'That ending!',
+        hasSpoiler: true,
+      });
+
+      expect(progressReader.getProgress).toHaveBeenCalledWith('user-id-1', 'media-id-1');
+      expect(replyRepo.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          hasSpoiler: true,
+          authorProgress: { season: 3, episode: 10, finished: true },
+        }),
+      );
     });
 
     it('should trim content', async () => {

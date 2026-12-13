@@ -7,6 +7,7 @@ import { REVIEW_LIMITS, REVIEW_SORT } from '../domain/constants/review.constants
 import { REVIEW_REPOSITORY } from '../domain/repositories/review.repository.interface';
 
 import { RATING_SYNC_PORT } from '@/modules/user-media/domain/ports/rating-sync.port';
+import { MEDIA_PROGRESS_READER } from '@/modules/user-media/public';
 
 import { ReviewsService } from './reviews.service';
 
@@ -14,6 +15,7 @@ describe('ReviewsService', () => {
   let service: ReviewsService;
   let reviewRepo: any;
   let ratingSync: any;
+  let progressReader: { getProgress: jest.Mock; countTracked: jest.Mock };
 
   const mockReview = {
     id: 'review-id-1',
@@ -64,11 +66,17 @@ describe('ReviewsService', () => {
       syncRating: jest.fn().mockResolvedValue(undefined),
     };
 
+    progressReader = {
+      getProgress: jest.fn().mockResolvedValue(null),
+      countTracked: jest.fn(),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ReviewsService,
         { provide: REVIEW_REPOSITORY, useValue: reviewRepo },
         { provide: RATING_SYNC_PORT, useValue: ratingSync },
+        { provide: MEDIA_PROGRESS_READER, useValue: progressReader },
       ],
     }).compile();
 
@@ -273,7 +281,42 @@ describe('ReviewsService', () => {
       expect(reviewRepo.update).toHaveBeenCalledWith('review-id-1', {
         content: 'Updated content',
         rating: 90,
+        authorProgress: { season: null, episode: null, finished: false },
       });
+    });
+
+    it('stores the author progress at writing time on create', async () => {
+      progressReader.getProgress.mockResolvedValue({
+        kind: 'show',
+        season: 2,
+        episode: 8,
+        finished: false,
+      });
+
+      await service.create({
+        userId: 'user-id-1',
+        mediaItemId: 'media-id-1',
+        content: 'Great show!',
+        rating: 85,
+      });
+
+      expect(progressReader.getProgress).toHaveBeenCalledWith('user-id-1', 'media-id-1');
+      expect(reviewRepo.create).toHaveBeenCalledWith(
+        expect.objectContaining({ authorProgress: { season: 2, episode: 8, finished: false } }),
+      );
+    });
+
+    it('refreshes the progress snapshot when the text changes, not for a rating only', async () => {
+      progressReader.getProgress.mockResolvedValue({ kind: 'movie', watched: true });
+
+      await service.update('review-id-1', 'user-id-1', { content: 'Rewritten' });
+      expect(reviewRepo.update).toHaveBeenLastCalledWith('review-id-1', {
+        content: 'Rewritten',
+        authorProgress: { season: null, episode: null, finished: true },
+      });
+
+      await service.update('review-id-1', 'user-id-1', { rating: 70 });
+      expect(reviewRepo.update).toHaveBeenLastCalledWith('review-id-1', { rating: 70 });
     });
 
     it('should throw NotFoundException when review not found', async () => {

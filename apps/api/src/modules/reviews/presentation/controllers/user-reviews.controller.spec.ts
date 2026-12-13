@@ -5,6 +5,7 @@ import { ReviewRepliesService } from '@/modules/reviews/application/review-repli
 import { ReviewReportsService } from '@/modules/reviews/application/review-reports.service';
 import { ReviewVotesService } from '@/modules/reviews/application/review-votes.service';
 import { ReviewsService } from '@/modules/reviews/application/reviews.service';
+import { emptyReactionCounts } from '@/modules/reviews/domain/entities/review-reaction.entity';
 import { UserReviewsController } from './user-reviews.controller';
 
 describe('UserReviewsController', () => {
@@ -32,13 +33,7 @@ describe('UserReviewsController', () => {
     deletedAt: null,
   };
 
-  const mockVote = {
-    id: 'vote-id-1',
-    reviewId: 'review-id-1',
-    userId: 'user-id-1',
-    voteType: VOTE_TYPE.LIKE,
-    createdAt: new Date(),
-  };
+  const noReactions = { counts: emptyReactionCounts(), reactorsCount: 0, mine: [] };
 
   beforeEach(async () => {
     const mockReviewsService = {
@@ -49,8 +44,12 @@ describe('UserReviewsController', () => {
     };
 
     const mockVotesService = {
-      vote: jest.fn().mockResolvedValue({ action: 'added', newVote: mockVote }),
-      unvote: jest.fn().mockResolvedValue({ action: 'removed', newVote: null }),
+      vote: jest
+        .fn()
+        .mockResolvedValue({ action: 'added', currentVote: VOTE_TYPE.LIKE, state: noReactions }),
+      unvote: jest
+        .fn()
+        .mockResolvedValue({ action: 'removed', currentVote: null, state: noReactions }),
     };
 
     const mockRepliesService = {
@@ -216,20 +215,18 @@ describe('UserReviewsController', () => {
       expect(votesService.vote).toHaveBeenCalledWith('user-id-1', 'review-id-1', VOTE_TYPE.LIKE);
     });
 
-    it('should return changed action when vote type changes', async () => {
+    it('reports the real vote after a dislike', async () => {
       votesService.vote.mockResolvedValue({
-        action: 'changed',
-        newVote: { ...mockVote, voteType: VOTE_TYPE.DISLIKE },
+        action: 'removed',
+        currentVote: null,
+        state: noReactions,
       });
 
       const result = await controller.vote(mockUser, 'review-id-1', {
         voteType: VOTE_TYPE.DISLIKE,
       });
 
-      expect(result).toEqual({
-        action: 'changed',
-        currentVote: VOTE_TYPE.DISLIKE,
-      });
+      expect(result).toEqual({ action: 'removed', currentVote: null });
     });
   });
 

@@ -3,14 +3,15 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { DEFAULT_PAGE_SIZE } from '@/common/constants';
 import { REVIEW_SORT, VOTE_TYPE } from '@/modules/reviews/domain/constants/review.constants';
 import { ReviewRepliesService } from '@/modules/reviews/application/review-replies.service';
-import { ReviewVotesService } from '@/modules/reviews/application/review-votes.service';
+import { ReviewReactionsService } from '@/modules/reviews/application/review-reactions.service';
+import { emptyReactionCounts } from '@/modules/reviews/domain/entities/review-reaction.entity';
 import { ReviewsService } from '@/modules/reviews/application/reviews.service';
 import { ReviewsController } from './reviews.controller';
 
 describe('ReviewsController', () => {
   let controller: ReviewsController;
   let reviewsService: jest.Mocked<ReviewsService>;
-  let votesService: jest.Mocked<ReviewVotesService>;
+  let reactionsService: { statesFor: jest.Mock };
 
   const mockUser = { id: 'user-id-1' };
 
@@ -39,13 +40,16 @@ describe('ReviewsController', () => {
     },
   };
 
-  const mockVote = {
-    id: 'vote-id-1',
-    reviewId: 'review-id-1',
-    userId: 'user-id-1',
-    voteType: VOTE_TYPE.LIKE,
-    createdAt: new Date(),
-  };
+  const likedByViewer = new Map([
+    [
+      'review-id-1',
+      {
+        counts: { ...emptyReactionCounts(), heart: 4, laugh: 1 },
+        reactorsCount: 4,
+        mine: ['heart'],
+      },
+    ],
+  ]);
 
   beforeEach(async () => {
     const mockReviewsService = {
@@ -56,9 +60,8 @@ describe('ReviewsController', () => {
       getById: jest.fn().mockResolvedValue(mockReviewWithAuthor),
     };
 
-    const mockVotesService = {
-      getUserVotesForReviews: jest.fn().mockResolvedValue(new Map()),
-      getUserVote: jest.fn().mockResolvedValue(null),
+    const mockReactionsService = {
+      statesFor: jest.fn().mockResolvedValue(new Map()),
     };
 
     const mockRepliesService = {
@@ -69,14 +72,14 @@ describe('ReviewsController', () => {
       controllers: [ReviewsController],
       providers: [
         { provide: ReviewsService, useValue: mockReviewsService },
-        { provide: ReviewVotesService, useValue: mockVotesService },
+        { provide: ReviewReactionsService, useValue: mockReactionsService },
         { provide: ReviewRepliesService, useValue: mockRepliesService },
       ],
     }).compile();
 
     controller = module.get<ReviewsController>(ReviewsController);
     reviewsService = module.get(ReviewsService);
-    votesService = module.get(ReviewVotesService);
+    reactionsService = module.get(ReviewReactionsService);
   });
 
   describe('listForMedia', () => {
@@ -119,22 +122,25 @@ describe('ReviewsController', () => {
       });
     });
 
-    it('should enrich reviews with user votes when authenticated', async () => {
-      const votesMap = new Map([[mockReviewWithAuthor.id, mockVote]]);
-      votesService.getUserVotesForReviews.mockResolvedValue(votesMap);
+    it('answers likes and the current vote from heart reactions', async () => {
+      reactionsService.statesFor.mockResolvedValue(likedByViewer);
 
       const result = await controller.listForMedia('media-id-1', {}, mockUser);
 
-      expect(votesService.getUserVotesForReviews).toHaveBeenCalledWith('user-id-1', [
-        'review-id-1',
-      ]);
+      expect(reactionsService.statesFor).toHaveBeenCalledWith(
+        'review',
+        ['review-id-1'],
+        'user-id-1',
+      );
+      expect(result.data[0].likesCount).toBe(4);
+      expect(result.data[0].dislikesCount).toBe(0);
       expect(result.data[0].currentUserVote).toBe(VOTE_TYPE.LIKE);
     });
 
-    it('should not call votes service when user is null', async () => {
+    it('asks for reactions without a viewer for guests', async () => {
       await controller.listForMedia('media-id-1', {}, null);
 
-      expect(votesService.getUserVotesForReviews).not.toHaveBeenCalled();
+      expect(reactionsService.statesFor).toHaveBeenCalledWith('review', ['review-id-1'], null);
     });
 
     it('should map review to response DTO correctly', async () => {
@@ -147,8 +153,8 @@ describe('ReviewsController', () => {
         content: 'Great movie!',
         rating: 85,
         hasSpoiler: false,
-        likesCount: 10,
-        dislikesCount: 2,
+        likesCount: 0,
+        dislikesCount: 0,
         repliesCount: 3,
         createdAt: mockReviewWithAuthor.createdAt,
         updatedAt: mockReviewWithAuthor.updatedAt,
@@ -206,24 +212,20 @@ describe('ReviewsController', () => {
       expect(reviewsService.getById).toHaveBeenCalledWith('review-id-1');
     });
 
-    it('should enrich with user vote when authenticated', async () => {
-      votesService.getUserVote.mockResolvedValue(mockVote);
+    it('marks the vote as like when the viewer gave a heart', async () => {
+      reactionsService.statesFor.mockResolvedValue(likedByViewer);
 
       const result = await controller.getById('review-id-1', mockUser);
 
-      expect(votesService.getUserVote).toHaveBeenCalledWith('user-id-1', 'review-id-1');
+      expect(reactionsService.statesFor).toHaveBeenCalledWith(
+        'review',
+        ['review-id-1'],
+        'user-id-1',
+      );
       expect(result.currentUserVote).toBe(VOTE_TYPE.LIKE);
     });
 
-    it('should not call votes service when user is null', async () => {
-      await controller.getById('review-id-1', null);
-
-      expect(votesService.getUserVote).not.toHaveBeenCalled();
-    });
-
-    it('should return null for currentUserVote when no vote exists', async () => {
-      votesService.getUserVote.mockResolvedValue(null);
-
+    it('returns no vote when the viewer gave no heart', async () => {
       const result = await controller.getById('review-id-1', mockUser);
 
       expect(result.currentUserVote).toBeNull();

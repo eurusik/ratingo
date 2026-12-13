@@ -1,29 +1,12 @@
 import type { VoteType } from '../constants/review.constants';
 
-/**
- * Vote on a review (like or dislike).
- */
-export interface ReviewVote {
-  id: string;
-  reviewId: string;
-  userId: string;
-  voteType: VoteType;
-  createdAt: Date;
-}
+import type { ReactionState } from './review-reaction.entity';
 
 /**
- * Input for creating/updating a vote.
- */
-export interface UpsertVoteInput {
-  reviewId: string;
-  userId: string;
-  voteType: VoteType;
-}
-
-/**
- * Result of a vote operation.
+ * Result of a legacy vote call, answered from heart reactions.
  */
 export interface VoteResult {
-  action: 'added' | 'changed' | 'removed';
-  newVote: ReviewVote | null;
+  action: 'added' | 'removed';
+  currentVote: VoteType | null;
+  state: ReactionState;
 }

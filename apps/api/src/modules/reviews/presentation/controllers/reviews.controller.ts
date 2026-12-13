@@ -4,12 +4,15 @@ import { ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger'
 import { DEFAULT_PAGE_SIZE } from '@/common/constants';
 import { CurrentUser } from '@/modules/auth/public';
 import { OptionalJwtAuthGuard } from '@/modules/auth/public';
+import { ReviewReactionsService } from '@/modules/reviews/application/review-reactions.service';
 import { ReviewRepliesService } from '@/modules/reviews/application/review-replies.service';
-import { ReviewVotesService } from '@/modules/reviews/application/review-votes.service';
 import { ReviewsService } from '@/modules/reviews/application/reviews.service';
-import type { VoteType } from '@/modules/reviews/domain/constants/review.constants';
+import { REACTION_TYPE, VOTE_TYPE } from '@/modules/reviews/domain/constants/review.constants';
+import {
+  emptyReactionCounts,
+  type ReactionState,
+} from '@/modules/reviews/domain/entities/review-reaction.entity';
 import type { ReviewReplyWithAuthor } from '@/modules/reviews/domain/entities/review-reply.entity';
-import type { ReviewVote } from '@/modules/reviews/domain/entities/review-vote.entity';
 import type { ReviewWithAuthor } from '@/modules/reviews/domain/entities/review.entity';
 
 import { ReviewQueryDto, ReviewResponseDto, ReviewListResponseDto, ReplyResponseDto } from '../dto';
@@ -24,7 +27,7 @@ import { ReviewQueryDto, ReviewResponseDto, ReviewListResponseDto, ReplyResponse
 export class ReviewsController {
   constructor(
     private readonly reviewsService: ReviewsService,
-    private readonly votesService: ReviewVotesService,
+    private readonly reactionsService: ReviewReactionsService,
     private readonly repliesService: ReviewRepliesService,
   ) {}
 
@@ -52,15 +55,14 @@ export class ReviewsController {
       hideSpoilers: query.hideSpoilers,
     });
 
-    // Enrich with user's votes if authenticated
-    let userVotesMap = new Map<string, ReviewVote>();
-    if (user && reviews.length > 0) {
-      const reviewIds = reviews.map((r) => r.id);
-      userVotesMap = await this.votesService.getUserVotesForReviews(user.id, reviewIds);
-    }
+    const states = await this.reactionsService.statesFor(
+      'review',
+      reviews.map((r) => r.id),
+      user?.id ?? null,
+    );
 
     return {
-      data: reviews.map((review) => this.toResponseDto(review, userVotesMap)),
+      data: reviews.map((review) => this.toResponseDto(review, states.get(review.id))),
       meta: {
         total,
         limit: query.limit ?? DEFAULT_PAGE_SIZE,
@@ -84,14 +86,9 @@ export class ReviewsController {
     @CurrentUser() user: { id: string } | null,
   ): Promise<ReviewResponseDto> {
     const review = await this.reviewsService.getById(reviewId);
+    const states = await this.reactionsService.statesFor('review', [review.id], user?.id ?? null);
 
-    let currentUserVote: VoteType | null = null;
-    if (user) {
-      const vote = await this.votesService.getUserVote(user.id, reviewId);
-      currentUserVote = vote?.voteType ?? null;
-    }
-
-    return this.toResponseDto(review, new Map(), currentUserVote);
+    return this.toResponseDto(review, states.get(review.id));
   }
 
   /**
@@ -130,12 +127,9 @@ export class ReviewsController {
     };
   }
 
-  private toResponseDto(
-    review: ReviewWithAuthor,
-    userVotesMap: Map<string, ReviewVote>,
-    explicitVote?: VoteType | null,
-  ): ReviewResponseDto {
-    const userVote = userVotesMap.get(review.id);
+  private toResponseDto(review: ReviewWithAuthor, state?: ReactionState): ReviewResponseDto {
+    const counts = state?.counts ?? emptyReactionCounts();
+    const likedByMe = state?.mine.includes(REACTION_TYPE.HEART) ?? false;
 
     return {
       id: review.id,
@@ -144,8 +138,8 @@ export class ReviewsController {
       // Respect privacy: hide rating if author has showRatings=false
       rating: review.author.showRatings ? review.rating : null,
       hasSpoiler: review.hasSpoiler,
-      likesCount: review.likesCount,
-      dislikesCount: review.dislikesCount,
+      likesCount: counts.heart,
+      dislikesCount: 0,
       repliesCount: review.repliesCount,
       createdAt: review.createdAt,
       updatedAt: review.updatedAt,
@@ -156,7 +150,7 @@ export class ReviewsController {
         showRatings: review.author.showRatings,
         isProfilePublic: review.author.isProfilePublic,
       },
-      currentUserVote: explicitVote !== undefined ? explicitVote : (userVote?.voteType ?? null),
+      currentUserVote: likedByMe ? VOTE_TYPE.LIKE : null,
     };
   }
 }

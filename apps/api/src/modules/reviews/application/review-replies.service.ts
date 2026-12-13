@@ -3,9 +3,9 @@ import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { ErrorCode } from '@/common/enums/error-code.enum';
 import { AppException } from '@/common/exceptions/app.exception';
 import { NotFoundException } from '@/common/exceptions/not-found.exception';
+import { MEDIA_PROGRESS_READER, type IMediaProgressReader } from '@/modules/user-media/public';
 
-import { REPLY_SORT, REVIEW_LIMITS } from '../domain/constants/review.constants';
-import { UNKNOWN_AUTHOR_PROGRESS } from '../domain/entities/author-progress.entity';
+import { REPLY_SORT, REVIEW_LIMITS, type ReplySort } from '../domain/constants/review.constants';
 import type { ReviewReply, ReviewReplyWithAuthor } from '../domain/entities/review-reply.entity';
 import {
   REVIEW_REPLY_REPOSITORY,
@@ -16,6 +16,8 @@ import {
   type IReviewRepository,
 } from '../domain/repositories/review.repository.interface';
 
+import { toAuthorProgressSnapshot } from './author-progress.mapper';
+
 /**
  * Payload for creating a reply from controller.
  */
@@ -25,6 +27,7 @@ export interface CreateReplyPayload {
   parentReplyId?: string | null;
   replyToUsername?: string | null;
   content: string;
+  hasSpoiler?: boolean;
 }
 
 /**
@@ -39,19 +42,24 @@ export class ReviewRepliesService {
     private readonly replyRepo: IReviewReplyRepository,
     @Inject(REVIEW_REPOSITORY)
     private readonly reviewRepo: IReviewRepository,
+    @Inject(MEDIA_PROGRESS_READER)
+    private readonly progressReader: IMediaProgressReader,
   ) {}
 
   /**
    * Lists replies for a review with author info.
    */
-  async listForReview(reviewId: string): Promise<ReviewReplyWithAuthor[]> {
+  async listForReview(
+    reviewId: string,
+    sort: ReplySort = REPLY_SORT.OLDEST,
+  ): Promise<ReviewReplyWithAuthor[]> {
     // Verify review exists
     const review = await this.reviewRepo.findById(reviewId);
     if (!review || review.isDeleted) {
       throw new NotFoundException(ErrorCode.REVIEW_NOT_FOUND, 'Review not found', { reviewId });
     }
 
-    return this.replyRepo.findByReview(reviewId, REPLY_SORT.OLDEST);
+    return this.replyRepo.findByReview(reviewId, sort);
   }
 
   /**
@@ -59,7 +67,7 @@ export class ReviewRepliesService {
    * Enforces max nesting depth.
    */
   async create(payload: CreateReplyPayload): Promise<ReviewReply> {
-    const { userId, reviewId, parentReplyId, replyToUsername, content } = payload;
+    const { userId, reviewId, parentReplyId, replyToUsername, content, hasSpoiler } = payload;
 
     // Verify review exists
     const review = await this.reviewRepo.findById(reviewId);
@@ -104,8 +112,10 @@ export class ReviewRepliesService {
       parentReplyId: parentReplyId ?? null,
       replyToUsername: replyToUsername ?? null,
       content: content.trim(),
-      hasSpoiler: false,
-      authorProgress: UNKNOWN_AUTHOR_PROGRESS,
+      hasSpoiler: hasSpoiler ?? false,
+      authorProgress: toAuthorProgressSnapshot(
+        await this.progressReader.getProgress(userId, review.mediaItemId),
+      ),
     });
 
     this.logger.log(`User ${userId} created reply ${reply.id} for review ${reviewId}`);
