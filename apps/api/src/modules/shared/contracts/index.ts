@@ -20,6 +20,7 @@ export {
 export {
   IngestionJob,
   type BackfillEpisodeDetailsJobData,
+  type RefreshEpisodeTextsJobData,
   type RefreshTitleCreditsJobData,
   type RepairEpisodeTitlesJobData,
   type SyncMediaJobData,

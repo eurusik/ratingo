@@ -38,6 +38,7 @@ import {
 } from '../ingestion/public';
 
 import { TmdbMapper } from './mappers/tmdb.mapper';
+import { TmdbChangesFetcher } from './tmdb-changes.fetcher';
 import { TmdbFullCreditsFetcher } from './tmdb-full-credits.fetcher';
 import { TmdbPersonFetcher } from './tmdb-person.fetcher';
 import type {
@@ -135,19 +136,17 @@ export class TmdbAdapter implements MetadataProviderPort {
   public readonly providerName = 'tmdb';
   private readonly logger = new Logger(TmdbAdapter.name);
   private readonly DEFAULT_LANG = DEFAULT_LANGUAGE;
-  private readonly httpClient: ResilientHttpClient;
-  private readonly personFetcher: TmdbPersonFetcher;
-  public readonly fullCreditsFetcher: TmdbFullCreditsFetcher;
+  private readonly httpClient = new ResilientHttpClient(TMDB_RETRY_CONFIG);
+  private readonly request = this.fetch.bind(this);
+  private readonly personFetcher = new TmdbPersonFetcher(this.httpClient, this.request);
+  public readonly fullCreditsFetcher = new TmdbFullCreditsFetcher(this.httpClient, this.request);
+  public readonly changesFetcher = new TmdbChangesFetcher(this.httpClient, this.request);
 
   constructor(
     @Inject(tmdbConfig.KEY)
     private readonly config: ConfigType<typeof tmdbConfig>,
     private readonly eventEmitter: EventEmitter2,
-  ) {
-    this.httpClient = new ResilientHttpClient(TMDB_RETRY_CONFIG);
-    this.personFetcher = new TmdbPersonFetcher(this.httpClient, this.fetch.bind(this));
-    this.fullCreditsFetcher = new TmdbFullCreditsFetcher(this.httpClient, this.fetch.bind(this));
-  }
+  ) {}
 
   /**
    * Fetches full movie details including credits and videos in a single request.

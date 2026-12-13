@@ -4,9 +4,12 @@ import { MediaType } from '@/common/enums/media-type.enum';
 import { errorMessage } from '@/common/utils/error.utils';
 import { tvMazeEpisodeCounts } from '@/modules/ingestion/domain/episode-pairing';
 import {
+  appendTmdbTails,
   fillSeasonAirDates,
   latestAiredDate,
   mergeTmdbEpisodeDetails,
+  regularEpisodeTotal,
+  type TailedSeasons,
 } from '@/modules/ingestion/domain/episode-sync-merge';
 import {
   type NormalizedMedia,
@@ -31,14 +34,18 @@ export class EpisodeMergeService {
     if (type !== MediaType.SHOW || !seasons?.length) return media;
 
     const nowMs = this.clock.now().getTime();
-    const merged = fillSeasonAirDates(
-      await this.withTmdbEpisodeDetails(media.externalIds.tmdbId, seasons, nowMs),
+    const { seasons: withDetails, appended } = await this.withTmdbEpisodeDetails(
+      media.externalIds.tmdbId,
+      seasons,
+      nowMs,
     );
+    const merged = fillSeasonAirDates(withDetails);
     return {
       ...media,
       details: {
         ...media.details,
         seasons: merged,
+        totalEpisodes: appended > 0 ? regularEpisodeTotal(merged) : media.details?.totalEpisodes,
         lastAirDate: latestAiredDate(merged, nowMs) ?? media.details?.lastAirDate,
       },
     };
@@ -48,9 +55,9 @@ export class EpisodeMergeService {
     tmdbId: number,
     seasons: NormalizedSeason[],
     nowMs: number,
-  ): Promise<NormalizedSeason[]> {
+  ): Promise<TailedSeasons> {
     const episodeCounts = tvMazeEpisodeCounts(seasons);
-    if (episodeCounts.size === 0) return seasons;
+    if (episodeCounts.size === 0) return { seasons, appended: 0 };
 
     try {
       const { episodes, failedSeasons } = await this.tmdbEpisodeSources.fetch(
@@ -64,14 +71,14 @@ export class EpisodeMergeService {
           failedSeasons,
         });
       }
-      return mergeTmdbEpisodeDetails(seasons, episodes, nowMs);
+      return appendTmdbTails(mergeTmdbEpisodeDetails(seasons, episodes, nowMs), episodes.localized);
     } catch (err) {
       this.logger.warn({
         message: 'TMDB episode details merge failed',
         tmdbId,
         error: errorMessage(err),
       });
-      return seasons;
+      return { seasons, appended: 0 };
     }
   }
 }

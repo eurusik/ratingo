@@ -37,10 +37,21 @@ describe('hasUkrainianText', () => {
 });
 
 describe('hasUkrainianEpisodeTitle', () => {
-  it('adds the placeholder title check to the Ukrainian text check', () => {
-    const { sql: text, params } = render(hasUkrainianEpisodeTitle(sql`e.title`));
+  it('builds its patterns from the same letters and placeholder as pickUkrainianEpisodeTitle', () => {
+    const { params } = render(hasUkrainianEpisodeTitle(sql`e.title`));
 
-    expect(text).toMatch(/ AND coalesce\(e\.title, ''\) !~ \$\d+\)$/);
-    expect(params).toEqual(expect.arrayContaining([PLACEHOLDER_EPISODE_TITLE_PATTERN]));
+    expect(params).toEqual([
+      `[${RUSSIAN_ONLY_LETTERS}]`,
+      `[${UKRAINIAN_LETTERS}]`,
+      PLACEHOLDER_EPISODE_TITLE_PATTERN,
+    ]);
+  });
+
+  it('needs one Ukrainian letter instead of a Ukrainian majority', () => {
+    const { sql: text } = render(hasUkrainianEpisodeTitle(sql`e.title`));
+
+    expect(text).toBe(
+      "(coalesce(e.title, '') !~ $1 AND coalesce(e.title, '') ~ $2 AND coalesce(e.title, '') !~ $3)",
+    );
   });
 });

@@ -70,3 +70,7 @@ export function buildEpisodeTitlesRepairJobId(showId: string, day: string): stri
 export function buildTitleCreditsRefreshJobId(mediaItemId: string, day: string): string {
   return `refresh-title-credits_${mediaItemId}_${day}`;
 }
+
+export function buildEpisodeTextsRefreshJobId(showId: string, window: string): string {
+  return `refresh-episode-texts_${showId}_${window}`;
+}

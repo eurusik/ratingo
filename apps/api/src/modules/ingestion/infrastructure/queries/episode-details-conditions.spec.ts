@@ -13,7 +13,7 @@ describe('episodeNeedsTmdbDetails', () => {
   it('treats a non-Ukrainian title or overview and a missing air date as gaps', () => {
     const { sql } = render(episodeNeedsTmdbDetails(asOf));
 
-    expect(sql).toContain('NOT ((coalesce("episodes"."title"');
+    expect(sql).toContain('NOT (coalesce("episodes"."title"');
     expect(sql).toContain('NOT (coalesce("episodes"."overview"');
     expect(sql).toContain('"episodes"."air_date" is null');
   });

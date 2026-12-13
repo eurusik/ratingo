@@ -43,6 +43,8 @@ export enum IngestionJob {
 
   BACKFILL_EPISODE_DETAILS_DISPATCHER = 'backfill-episode-details-dispatcher',
   BACKFILL_EPISODE_DETAILS_ITEM = 'backfill-episode-details-item',
+  SYNC_TMDB_CHANGES = 'sync-tmdb-changes',
+  REFRESH_EPISODE_TEXTS_ITEM = 'refresh-episode-texts-item',
   REPAIR_EPISODE_TITLES_DISPATCHER = 'repair-episode-titles-dispatcher',
   REPAIR_EPISODE_TITLES_ITEM = 'repair-episode-titles-item',
 
@@ -86,6 +88,10 @@ export interface RefreshTitleCreditsJobData {
 export interface BackfillEpisodeDetailsJobData {
   showId: string;
   tmdbId: number;
+}
+
+export interface RefreshEpisodeTextsJobData extends BackfillEpisodeDetailsJobData {
+  changedSince: string;
 }
 
 export interface RepairEpisodeTitlesJobData extends BackfillEpisodeDetailsJobData {
