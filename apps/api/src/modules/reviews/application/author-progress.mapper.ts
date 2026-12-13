@@ -5,9 +5,6 @@ import {
   type AuthorProgressSnapshot,
 } from '../domain/entities/author-progress.entity';
 
-/**
- * Turns a user's live progress into the snapshot stored with a review or reply.
- */
 export function toAuthorProgressSnapshot(progress: MediaProgress | null): AuthorProgressSnapshot {
   if (!progress) return UNKNOWN_AUTHOR_PROGRESS;
   if (progress.kind === 'movie') {

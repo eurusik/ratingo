@@ -22,9 +22,6 @@ import {
 import { AuthorProgressDto, SpoilerLevelDto } from './author-progress.dto';
 import { ReactionCountsDto } from './review-reaction.dto';
 
-/**
- * Query for listing a review's replies.
- */
 export class ReplyListQueryDto {
   @ApiPropertyOptional({
     enum: REPLY_SORT_VALUES,

@@ -7,10 +7,6 @@ import type { UserCard } from '../domain/read-models/user-card';
 import { UserProfileVisibilityPolicy, type ViewerContext } from './user-profile-visibility.policy';
 import { UsersService } from './users.service';
 
-/**
- * Builds the short card shown when someone opens a person from a review,
- * a reply or any other list. Privacy follows the public profile rules.
- */
 @Injectable()
 export class UserCardService {
   constructor(
@@ -19,9 +15,6 @@ export class UserCardService {
     private readonly progressReader: IMediaProgressReader,
   ) {}
 
-  /**
-   * @returns null when the user does not exist or the viewer may not see the profile
-   */
   async getCard(
     userId: string,
     viewer: ViewerContext,

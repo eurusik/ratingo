@@ -1,8 +1,5 @@
 import type { ReactionType } from '../constants/review.constants';
 
-/**
- * What a reaction is attached to.
- */
 export const REACTION_TARGET_KIND = {
   REVIEW: 'review',
   REPLY: 'reply',
@@ -15,29 +12,17 @@ export interface ReactionTarget {
   id: string;
 }
 
-/**
- * Count of people per reaction kind. Every kind is present, zero when unused.
- */
 export type ReactionCounts = Record<ReactionType, number>;
 
-/**
- * Reaction summary of one target.
- */
 export interface ReactionSummary {
   counts: ReactionCounts;
   reactorsCount: number;
 }
 
-/**
- * Reaction summary plus the viewer's own reactions.
- */
 export interface ReactionState extends ReactionSummary {
   mine: ReactionType[];
 }
 
-/**
- * One person in the "who reacted" list.
- */
 export interface Reactor {
   user: {
     id: string;
@@ -48,9 +33,6 @@ export interface Reactor {
   reactedAt: Date;
 }
 
-/**
- * Keyset position in the "who reacted" list (newest first).
- */
 export interface ReactorsCursor {
   reactedAt: Date;
   userId: string;
@@ -62,10 +44,6 @@ export interface ListReactorsQuery {
   limit: number;
 }
 
-/**
- * Page of the "who reacted" list. People with private profiles are counted in
- * `hiddenCount` and never listed.
- */
 export interface ReactorsPage {
   counts: ReactionCounts;
   hiddenCount: number;

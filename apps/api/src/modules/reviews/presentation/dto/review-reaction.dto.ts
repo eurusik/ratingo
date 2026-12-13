@@ -10,27 +10,18 @@ import {
   type ReactionType,
 } from '@/modules/reviews/domain/constants/review.constants';
 
-/**
- * Body for adding a reaction.
- */
 export class ReactionRequestDto {
   @ApiProperty({ enum: REACTION_TYPE_VALUES, example: REACTION_TYPE.HEART })
   @IsIn(REACTION_TYPE_VALUES)
   reaction!: ReactionType;
 }
 
-/**
- * Query for removing a reaction.
- */
 export class RemoveReactionQueryDto {
   @ApiProperty({ enum: REACTION_TYPE_VALUES, example: REACTION_TYPE.HEART })
   @IsIn(REACTION_TYPE_VALUES)
   reaction!: ReactionType;
 }
 
-/**
- * People per reaction kind. Every kind is present.
- */
 export class ReactionCountsDto {
   @ApiProperty({ type: Number, example: 4 })
   heart!: number;
@@ -51,9 +42,6 @@ export class ReactionCountsDto {
   think!: number;
 }
 
-/**
- * Reaction state of one review or reply.
- */
 export class ReactionStateResponseDto {
   @ApiProperty({ type: ReactionCountsDto })
   reactions!: ReactionCountsDto;
@@ -70,9 +58,6 @@ export class ReactionStateResponseDto {
   myReactions!: ReactionType[];
 }
 
-/**
- * Query for the "who reacted" list.
- */
 export class ReactorsQueryDto {
   @ApiPropertyOptional({
     enum: REACTION_TYPE_VALUES,
@@ -123,10 +108,6 @@ export class ReactorDto {
   reactedAt!: Date;
 }
 
-/**
- * Page of the "who reacted" list. People with private profiles are counted
- * in hiddenCount and never listed.
- */
 export class ReactorsPageResponseDto {
   @ApiProperty({ type: ReactionCountsDto })
   counts!: ReactionCountsDto;

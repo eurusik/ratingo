@@ -6,11 +6,6 @@ import type { VoteResult } from '../domain/entities/review-vote.entity';
 
 import { ReviewReactionsService } from './review-reactions.service';
 
-/**
- * Legacy like/dislike voting, kept for older clients (admin web).
- * A like is the heart reaction. Dislikes no longer exist: a dislike is
- * accepted and changes nothing, and the answer reports the real vote.
- */
 @Injectable()
 export class ReviewVotesService {
   constructor(private readonly reactions: ReviewReactionsService) {}

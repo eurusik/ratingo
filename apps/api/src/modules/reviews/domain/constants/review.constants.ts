@@ -2,9 +2,7 @@
  * Review system limits and constants.
  */
 export const REVIEW_LIMITS = {
-  /** Maximum review content length (like Twitter) */
   MAX_CONTENT_LENGTH: 280,
-  /** Maximum reply content length */
   MAX_REPLY_LENGTH: 1000,
   /** Minimum rating value */
   MIN_RATING: 0,
@@ -31,9 +29,6 @@ export const REVIEW_SORT = {
 export type ReviewSort = (typeof REVIEW_SORT)[keyof typeof REVIEW_SORT];
 export const REVIEW_SORT_VALUES = Object.values(REVIEW_SORT);
 
-/**
- * Sort options for replies. Only root replies are sorted; children stay oldest first.
- */
 export const REPLY_SORT = {
   OLDEST: 'oldest',
   MOST_REACTED: 'most_reacted',
@@ -42,9 +37,6 @@ export const REPLY_SORT = {
 export type ReplySort = (typeof REPLY_SORT)[keyof typeof REPLY_SORT];
 export const REPLY_SORT_VALUES = Object.values(REPLY_SORT);
 
-/**
- * Curated reactions on reviews and replies.
- */
 export const REACTION_TYPE = {
   HEART: 'heart',
   LAUGH: 'laugh',
@@ -57,9 +49,6 @@ export const REACTION_TYPE = {
 export type ReactionType = (typeof REACTION_TYPE)[keyof typeof REACTION_TYPE];
 export const REACTION_TYPE_VALUES = Object.values(REACTION_TYPE);
 
-/**
- * Page size limits for the "who reacted" list.
- */
 export const REACTION_THROTTLE = { limit: 60, ttl: 60_000 } as const;
 
 export const REACTORS_PAGE = {

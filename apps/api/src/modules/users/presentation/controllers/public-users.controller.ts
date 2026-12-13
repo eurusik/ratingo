@@ -40,15 +40,6 @@ export class PublicUsersController {
     private readonly userCardService: UserCardService,
   ) {}
 
-  /**
-   * Gets the short card about a person.
-   *
-   * @param {string} id - User UUID
-   * @param {UserCardQueryDto} query - Optional title to report progress on
-   * @param {ViewerContext} viewer - Optional viewer context (auth optional)
-   * @returns {Promise<UserCardDto>} Card with existing data only
-   * @throws {NotFoundException} When user is not found or profile is not visible
-   */
   @ApiOperation({
     summary: 'Get the short card about a person (auth optional, privacy aware)',
     description:

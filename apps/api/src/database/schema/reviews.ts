@@ -23,9 +23,6 @@ import { users } from './users';
  */
 export const reviewVoteTypeEnum = pgEnum('review_vote_type', ['like', 'dislike']);
 
-/**
- * Curated reactions on reviews and replies.
- */
 export const reviewReactionTypeEnum = pgEnum('review_reaction_type', [
   'heart',
   'laugh',
@@ -150,9 +147,6 @@ export const reviewReplies = pgTable(
   }),
 );
 
-/**
- * Reactions on reviews. Several kinds per person, one of each kind.
- */
 export const reviewReactions = pgTable(
   'review_reactions',
   {
@@ -177,9 +171,6 @@ export const reviewReactions = pgTable(
   }),
 );
 
-/**
- * Reactions on review replies. Same rules as review reactions.
- */
 export const reviewReplyReactions = pgTable(
   'review_reply_reactions',
   {

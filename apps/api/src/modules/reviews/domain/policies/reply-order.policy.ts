@@ -15,11 +15,6 @@ function byMostReacted(a: OrderableReply, b: OrderableReply): number {
   return b.reactorsCount - a.reactorsCount || byOldest(a, b);
 }
 
-/**
- * Orders a review's replies as a flat list: root replies by `sort`, each
- * followed by its children oldest first. A reply whose parent is not in the
- * list (deleted) is treated as a root.
- */
 export function orderReplyThread<T extends OrderableReply>(
   replies: readonly T[],
   sort: ReplySort,
