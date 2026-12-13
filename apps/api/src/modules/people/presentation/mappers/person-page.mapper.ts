@@ -8,6 +8,7 @@ import {
 import { BIOGRAPHY_SOURCE } from '@/modules/people/domain/constants/biography.constants';
 import { type PageRequest } from '@/modules/people/domain/entities/followed-person';
 import { isPersonStub, type Person } from '@/modules/people/domain/entities/person';
+import { isEpisodicIn } from '@/modules/people/domain/policies/countable-credit.policy';
 import { type PersonCreditView } from '@/modules/people/domain/types/person-read.types';
 
 import { type PersonCreditsQueryDto } from '../dto/person-credits-query.dto';
@@ -37,6 +38,9 @@ export function toPersonCreditDto({
     jobs: credit.jobs,
     character: credit.character,
     episodeCount: credit.episodeCount,
+    episodicGroups: isUpcoming
+      ? []
+      : credit.creditGroups.filter((group) => isEpisodicIn(credit, group)),
     voteCount: credit.voteCount,
     voteAverage: credit.voteAverage,
     isUpcoming,

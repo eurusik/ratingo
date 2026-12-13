@@ -86,6 +86,31 @@ describe('person page mapper', () => {
     expect(dto).not.toHaveProperty('billingOrder');
   });
 
+  it('lists the roles of a guest TV part, never the creator role', () => {
+    const dto = toPersonCreditDto({
+      ...creditView,
+      credit: {
+        ...creditView.credit,
+        mediaType: MediaType.SHOW,
+        creditGroups: [CREDIT_GROUP.ACTING, CREDIT_GROUP.CREATOR],
+        episodeCount: 1,
+      },
+    });
+
+    expect(dto.episodicGroups).toEqual([CREDIT_GROUP.ACTING]);
+    expect(toPersonCreditDto(creditView).episodicGroups).toEqual([]);
+  });
+
+  it('never marks an upcoming show as a guest part, since TMDB lists one episode before it airs', () => {
+    const dto = toPersonCreditDto({
+      ...creditView,
+      isUpcoming: true,
+      credit: { ...creditView.credit, mediaType: MediaType.SHOW, episodeCount: 1 },
+    });
+
+    expect(dto.episodicGroups).toEqual([]);
+  });
+
   it('derives the slug from the name and builds the profile image', () => {
     const dto = toPersonProfileDto(person);
 

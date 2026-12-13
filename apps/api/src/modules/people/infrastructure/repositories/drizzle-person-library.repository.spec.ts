@@ -47,8 +47,13 @@ describe('DrizzlePersonLibraryRepository', () => {
             mediaType: MediaType.MOVIE,
             titleTmdbId: 1,
             creditGroups: ['acting'],
+            releaseDate: '2020-01-01',
+            episodeCount: null,
+            character: null,
+            billingOrder: null,
+            voteCount: null,
+            voteAverage: null,
             knownForRank: null,
-            popularity: null,
             mediaItemId: null,
             mediaTitle: null,
             mediaSlug: null,
@@ -90,7 +95,7 @@ describe('DrizzlePersonLibraryRepository', () => {
     it('skips the query without people', async () => {
       await build();
 
-      await expect(repository.findSummaries('u1', [])).resolves.toEqual(new Map());
+      await expect(repository.findSummaries('u1', [], '2026-12-09')).resolves.toEqual(new Map());
       expect(db.select).not.toHaveBeenCalled();
     });
 
@@ -108,7 +113,7 @@ describe('DrizzlePersonLibraryRepository', () => {
       );
       await build();
 
-      const summaries = await repository.findSummaries('u1', [10, 11]);
+      const summaries = await repository.findSummaries('u1', [10, 11], '2026-12-09');
 
       expect(summaries.get(10)?.groups).toEqual([
         { group: 'acting', seen: 2, total: 5, inCatalog: 3 },
@@ -131,7 +136,7 @@ describe('DrizzlePersonLibraryRepository', () => {
       );
       await build();
 
-      const summaries = await repository.findSummaries('u1', [10]);
+      const summaries = await repository.findSummaries('u1', [10], '2026-12-09');
 
       expect(summaries.get(10)?.totals).toEqual({ seen: 1, total: 3, inCatalog: 2 });
     });
@@ -140,7 +145,7 @@ describe('DrizzlePersonLibraryRepository', () => {
       db.select.mockReturnValue(createThenable([]));
       await build();
 
-      await repository.findSummaries('u1', [10, 11, 12]);
+      await repository.findSummaries('u1', [10, 11, 12], '2026-12-09');
 
       expect(db.select).toHaveBeenCalledTimes(1);
     });

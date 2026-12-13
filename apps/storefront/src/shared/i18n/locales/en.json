@@ -1769,7 +1769,7 @@
       }
     },
     "untitled": "Title not announced yet",
-    "notInCatalog": "Not on Ratingo",
+    "episodic": "Guest role",
     "openMissing": "Open “{title}”: we’ll add it to Ratingo",
     "loadMore": "Show more",
     "loadingMore": "Loading more…",
@@ -1783,7 +1783,9 @@
       "seenUnit": "watched",
       "label": "Watched {seen} of {total}",
       "next": "Up next",
-      "startWith": "Start with"
+      "startWith": "Start with",
+      "allSeen": "All watched",
+      "comingNext": "Coming next"
     }
   },
   "settings": {
