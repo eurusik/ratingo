@@ -46,9 +46,7 @@ const sha256 = (value: string): Buffer => createHash('sha256').update(value).dig
  * @param {string | undefined} secret - Shared secret; when unset no request is trusted
  * @returns {(req: FastifyRequest) => boolean} Constant-time header check
  */
-export function buildInternalRequestCheck(
-  secret: string | undefined,
-): (req: FastifyRequest) => boolean {
+function buildInternalRequestCheck(secret: string | undefined): (req: FastifyRequest) => boolean {
   if (!secret) return () => false;
   const expected = sha256(secret);
   return (req) => {
