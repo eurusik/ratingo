@@ -13,6 +13,12 @@ const SERVER_API_ORIGIN = withoutTrailingSlashes(process.env.API_INTERNAL_URL ||
 
 export const SERVER_API_BASE_URL = `${SERVER_API_ORIGIN}/api`;
 
+const INTERNAL_API_SECRET = process.env.INTERNAL_API_SECRET?.trim();
+
+export const SERVER_API_HEADERS: Readonly<Record<string, string>> = INTERNAL_API_SECRET
+  ? { 'x-ratingo-internal': INTERNAL_API_SECRET }
+  : {};
+
 const LEGACY_ADMIN_URL = 'https://ratingo.top/admin';
 
 export const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL || LEGACY_ADMIN_URL;

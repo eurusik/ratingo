@@ -99,6 +99,7 @@ const httpEnvKeys = {
 
   // Rate Limiting
   THROTTLE_LIMIT: Joi.number().default(600),
+  INTERNAL_API_SECRET: secretString().optional(),
 
   CORS_ALLOW_VERCEL_PREVIEWS: optionalString().valid('true', 'false').optional(),
   OAUTH_RETURN_ORIGINS: optionalString()
