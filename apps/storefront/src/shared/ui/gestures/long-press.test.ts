@@ -98,4 +98,26 @@ describe('attachLongPress', () => {
     expect(onPressChange).toHaveBeenLastCalledWith(false);
     expect(onLongPress).toHaveBeenCalledTimes(1);
   });
+
+  it('drops the text selection the held finger started inside the card', () => {
+    target.textContent = 'Пекельне шосе';
+    window.getSelection()?.selectAllChildren(target);
+
+    pointer(target, 'pointerdown');
+    jest.advanceTimersByTime(600);
+
+    expect(window.getSelection()?.rangeCount).toBe(0);
+  });
+
+  it('keeps a selection the user made elsewhere on the page', () => {
+    const review = document.createElement('p');
+    review.textContent = 'Найкращий сезон';
+    document.body.append(review);
+    window.getSelection()?.selectAllChildren(review);
+
+    pointer(target, 'pointerdown');
+    jest.advanceTimersByTime(600);
+
+    expect(window.getSelection()?.toString()).toBe('Найкращий сезон');
+  });
 });

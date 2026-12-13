@@ -7,6 +7,11 @@ function startsOnOwnControl(target: HTMLElement, event: PointerEvent): boolean {
   return control !== null && control !== target && target.contains(control);
 }
 
+function clearSelectionInside(target: HTMLElement) {
+  const selection = window.getSelection();
+  if (selection?.anchorNode && target.contains(selection.anchorNode)) selection.removeAllRanges();
+}
+
 interface LongPressOptions {
   onPressChange?: (isPressing: boolean) => void;
 }
@@ -37,7 +42,7 @@ export function attachLongPress(
       timer = undefined;
       hasFired = true;
       onPressChange?.(false);
-      window.getSelection()?.removeAllRanges();
+      clearSelectionInside(target);
       onLongPress();
     }, LONG_PRESS_MS);
   };
