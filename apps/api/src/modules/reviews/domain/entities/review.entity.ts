@@ -31,6 +31,7 @@ export interface ReviewWithAuthor extends Review {
     avatarUrl: string | null;
     showRatings: boolean;
     isProfilePublic: boolean;
+    showWatchHistory: boolean;
   };
 }
 

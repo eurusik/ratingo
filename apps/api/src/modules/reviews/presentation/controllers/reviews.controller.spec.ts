@@ -11,7 +11,8 @@ import { ReviewsController } from './reviews.controller';
 describe('ReviewsController', () => {
   let controller: ReviewsController;
   let reviewsService: jest.Mocked<ReviewsService>;
-  let reactionsService: { statesFor: jest.Mock };
+  let reactionsService: { statesFor: jest.Mock; listReactors: jest.Mock };
+  let repliesService: { listForReview: jest.Mock };
 
   const mockUser = { id: 'user-id-1' };
 
@@ -37,6 +38,7 @@ describe('ReviewsController', () => {
       avatarUrl: 'https://example.com/avatar.jpg',
       showRatings: true,
       isProfilePublic: true,
+      showWatchHistory: true,
     },
   };
 
@@ -62,6 +64,12 @@ describe('ReviewsController', () => {
 
     const mockReactionsService = {
       statesFor: jest.fn().mockResolvedValue(new Map()),
+      listReactors: jest.fn().mockResolvedValue({
+        counts: emptyReactionCounts(),
+        hiddenCount: 0,
+        data: [],
+        nextCursor: null,
+      }),
     };
 
     const mockRepliesService = {
@@ -80,6 +88,7 @@ describe('ReviewsController', () => {
     controller = module.get<ReviewsController>(ReviewsController);
     reviewsService = module.get(ReviewsService);
     reactionsService = module.get(ReviewReactionsService);
+    repliesService = module.get(ReviewRepliesService);
   });
 
   describe('listForMedia', () => {
@@ -156,6 +165,11 @@ describe('ReviewsController', () => {
         likesCount: 0,
         dislikesCount: 0,
         repliesCount: 3,
+        reactions: { heart: 0, laugh: 0, wow: 0, sad: 0, fire: 0, think: 0 },
+        reactorsCount: 0,
+        myReactions: [],
+        authorProgress: null,
+        spoiler: null,
         createdAt: mockReviewWithAuthor.createdAt,
         updatedAt: mockReviewWithAuthor.updatedAt,
         author: {
@@ -229,6 +243,98 @@ describe('ReviewsController', () => {
       const result = await controller.getById('review-id-1', mockUser);
 
       expect(result.currentUserVote).toBeNull();
+    });
+  });
+
+  describe('listReplies', () => {
+    const reply = {
+      id: 'reply-1',
+      reviewId: 'review-id-1',
+      userId: 'replier',
+      parentReplyId: null,
+      replyToUsername: null,
+      content: 'Wait until S2E7',
+      hasSpoiler: true,
+      isDeleted: false,
+      reactorsCount: 2,
+      authorProgress: { season: 2, episode: 7, finished: false },
+      createdAt: new Date('2026-12-13T10:00:00Z'),
+      updatedAt: new Date('2026-12-13T10:00:00Z'),
+      author: {
+        id: 'replier',
+        username: 'marta',
+        avatarUrl: null,
+        isProfilePublic: true,
+        showWatchHistory: true,
+      },
+    };
+
+    it('passes the sort and enriches each reply with reactions and progress', async () => {
+      repliesService.listForReview.mockResolvedValue([reply]);
+      reactionsService.statesFor.mockResolvedValue(
+        new Map([
+          [
+            'reply-1',
+            { counts: { ...emptyReactionCounts(), laugh: 2 }, reactorsCount: 2, mine: ['laugh'] },
+          ],
+        ]),
+      );
+
+      const [dto] = await controller.listReplies('review-id-1', { sort: 'most_reacted' }, mockUser);
+
+      expect(repliesService.listForReview).toHaveBeenCalledWith('review-id-1', 'most_reacted');
+      expect(reactionsService.statesFor).toHaveBeenCalledWith('reply', ['reply-1'], 'user-id-1');
+      expect(dto).toMatchObject({
+        hasSpoiler: true,
+        reactions: { laugh: 2 },
+        reactorsCount: 2,
+        myReactions: ['laugh'],
+        authorProgress: { season: 2, episode: 7, finished: false },
+        spoiler: { kind: 'episode', season: 2, episode: 7 },
+      });
+    });
+
+    it('hides the progress of an author who hides their watch history', async () => {
+      repliesService.listForReview.mockResolvedValue([
+        { ...reply, author: { ...reply.author, showWatchHistory: false } },
+      ]);
+
+      const [dto] = await controller.listReplies('review-id-1', {}, null);
+
+      expect(dto.authorProgress).toBeNull();
+      expect(dto.spoiler).toEqual({ kind: 'unknown', season: null, episode: null });
+      expect(dto.myReactions).toEqual([]);
+    });
+  });
+
+  describe('reactors', () => {
+    it('decodes the cursor and encodes the next one', async () => {
+      const next = {
+        reactedAt: new Date('2026-12-13T10:00:00.000Z'),
+        userId: '123e4567-e89b-12d3-a456-426614174000',
+      };
+      reactionsService.listReactors.mockResolvedValue({
+        counts: emptyReactionCounts(),
+        hiddenCount: 1,
+        data: [],
+        nextCursor: next,
+      });
+
+      const first = await controller.listReplyReactors('reply-1', { reaction: 'laugh' });
+      expect(reactionsService.listReactors).toHaveBeenCalledWith(
+        { kind: 'reply', id: 'reply-1' },
+        { reaction: 'laugh', cursor: undefined, limit: 20 },
+      );
+      expect(first.hiddenCount).toBe(1);
+
+      await controller.listReviewReactors('review-id-1', {
+        cursor: first.nextCursor ?? undefined,
+        limit: 5,
+      });
+      expect(reactionsService.listReactors).toHaveBeenLastCalledWith(
+        { kind: 'review', id: 'review-id-1' },
+        { reaction: undefined, cursor: next, limit: 5 },
+      );
     });
   });
 });

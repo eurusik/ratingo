@@ -2,6 +2,7 @@ import {
   toSpoilerLevel,
   hasKnownProgress,
   UNKNOWN_AUTHOR_PROGRESS,
+  visibleAuthorProgress,
 } from './author-progress.entity';
 
 describe('toSpoilerLevel', () => {
@@ -48,5 +49,23 @@ describe('hasKnownProgress', () => {
   it('is true for a finished title or a known episode', () => {
     expect(hasKnownProgress({ season: null, episode: null, finished: true })).toBe(true);
     expect(hasKnownProgress({ season: 1, episode: 3, finished: false })).toBe(true);
+  });
+});
+
+describe('visibleAuthorProgress', () => {
+  const snapshot = { season: 2, episode: 8, finished: false };
+  const open = { isProfilePublic: true, showWatchHistory: true };
+
+  it('shows a known snapshot of an open profile', () => {
+    expect(visibleAuthorProgress(snapshot, open)).toEqual(snapshot);
+  });
+
+  it('hides it for a private profile or a hidden watch history', () => {
+    expect(visibleAuthorProgress(snapshot, { ...open, isProfilePublic: false })).toBeNull();
+    expect(visibleAuthorProgress(snapshot, { ...open, showWatchHistory: false })).toBeNull();
+  });
+
+  it('returns null instead of an empty snapshot', () => {
+    expect(visibleAuthorProgress(UNKNOWN_AUTHOR_PROGRESS, open)).toBeNull();
   });
 });

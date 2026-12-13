@@ -8,14 +8,30 @@ import { ReviewReactionsService } from '@/modules/reviews/application/review-rea
 import { ReviewRepliesService } from '@/modules/reviews/application/review-replies.service';
 import { ReviewsService } from '@/modules/reviews/application/reviews.service';
 import { REACTION_TYPE, VOTE_TYPE } from '@/modules/reviews/domain/constants/review.constants';
+import { REACTORS_PAGE } from '@/modules/reviews/domain/constants/review.constants';
 import {
   emptyReactionCounts,
   type ReactionState,
 } from '@/modules/reviews/domain/entities/review-reaction.entity';
+import type { ReactionTarget } from '@/modules/reviews/domain/entities/review-reaction.entity';
 import type { ReviewReplyWithAuthor } from '@/modules/reviews/domain/entities/review-reply.entity';
 import type { ReviewWithAuthor } from '@/modules/reviews/domain/entities/review.entity';
 
-import { ReviewQueryDto, ReviewResponseDto, ReviewListResponseDto, ReplyResponseDto } from '../dto';
+import {
+  ReplyListQueryDto,
+  ReactorsPageResponseDto,
+  ReactorsQueryDto,
+  ReviewQueryDto,
+  ReviewResponseDto,
+  ReviewListResponseDto,
+  ReplyResponseDto,
+} from '../dto';
+import { decodeReactorsCursor } from '../mappers/reactors-cursor.mapper';
+import {
+  toProgressFields,
+  toReactionStateResponse,
+  toReactorsPageResponse,
+} from '../mappers/review-response.mapper';
 
 /**
  * Public endpoints for reading reviews.
@@ -97,19 +113,78 @@ export class ReviewsController {
   @Get(':reviewId/replies')
   @ApiOperation({
     summary: 'List replies for a review',
-    description: 'Returns all replies for a review with author info.',
+    description:
+      'Returns all replies as one flat thread: root replies in the requested order, each followed by its children oldest first. Reactions of the viewer are included when authenticated.',
   })
   @ApiParam({ name: 'reviewId', type: String, description: 'Review UUID' })
   @ApiOkResponse({ type: [ReplyResponseDto] })
   async listReplies(
     @Param('reviewId', ParseUUIDPipe) reviewId: string,
+    @Query() query: ReplyListQueryDto,
+    @CurrentUser() user: { id: string } | null,
   ): Promise<ReplyResponseDto[]> {
-    const replies = await this.repliesService.listForReview(reviewId);
+    const replies = await this.repliesService.listForReview(reviewId, query.sort);
+    const states = await this.reactionsService.statesFor(
+      'reply',
+      replies.map((reply) => reply.id),
+      user?.id ?? null,
+    );
 
-    return replies.map((reply) => this.toReplyResponseDto(reply));
+    return replies.map((reply) => this.toReplyResponseDto(reply, states.get(reply.id)));
   }
 
-  private toReplyResponseDto(reply: ReviewReplyWithAuthor): ReplyResponseDto {
+  /**
+   * Lists who reacted to a review.
+   */
+  @Get(':reviewId/reactions')
+  @ApiOperation({
+    summary: 'Who reacted to a review',
+    description:
+      'Newest first, keyset paged. People with private profiles are counted in hiddenCount and never listed.',
+  })
+  @ApiParam({ name: 'reviewId', type: String, description: 'Review UUID' })
+  @ApiOkResponse({ type: ReactorsPageResponseDto })
+  async listReviewReactors(
+    @Param('reviewId', ParseUUIDPipe) reviewId: string,
+    @Query() query: ReactorsQueryDto,
+  ): Promise<ReactorsPageResponseDto> {
+    return this.listReactors({ kind: 'review', id: reviewId }, query);
+  }
+
+  /**
+   * Lists who reacted to a reply.
+   */
+  @Get('replies/:replyId/reactions')
+  @ApiOperation({
+    summary: 'Who reacted to a reply',
+    description:
+      'Newest first, keyset paged. People with private profiles are counted in hiddenCount and never listed.',
+  })
+  @ApiParam({ name: 'replyId', type: String, description: 'Reply UUID' })
+  @ApiOkResponse({ type: ReactorsPageResponseDto })
+  async listReplyReactors(
+    @Param('replyId', ParseUUIDPipe) replyId: string,
+    @Query() query: ReactorsQueryDto,
+  ): Promise<ReactorsPageResponseDto> {
+    return this.listReactors({ kind: 'reply', id: replyId }, query);
+  }
+
+  private async listReactors(
+    target: ReactionTarget,
+    query: ReactorsQueryDto,
+  ): Promise<ReactorsPageResponseDto> {
+    const page = await this.reactionsService.listReactors(target, {
+      reaction: query.reaction,
+      cursor: query.cursor ? decodeReactorsCursor(query.cursor) : undefined,
+      limit: query.limit ?? REACTORS_PAGE.DEFAULT_LIMIT,
+    });
+    return toReactorsPageResponse(page);
+  }
+
+  private toReplyResponseDto(
+    reply: ReviewReplyWithAuthor,
+    state?: ReactionState,
+  ): ReplyResponseDto {
     return {
       id: reply.id,
       reviewId: reply.reviewId,
@@ -122,6 +197,9 @@ export class ReviewsController {
         avatarUrl: reply.author.isProfilePublic ? reply.author.avatarUrl : null,
         isProfilePublic: reply.author.isProfilePublic,
       },
+      hasSpoiler: reply.hasSpoiler,
+      ...toReactionStateResponse(state),
+      ...toProgressFields(reply.hasSpoiler, reply.authorProgress, reply.author),
       createdAt: reply.createdAt,
       updatedAt: reply.updatedAt,
     };
@@ -141,6 +219,8 @@ export class ReviewsController {
       likesCount: counts.heart,
       dislikesCount: 0,
       repliesCount: review.repliesCount,
+      ...toReactionStateResponse(state),
+      ...toProgressFields(review.hasSpoiler, review.authorProgress, review.author),
       createdAt: review.createdAt,
       updatedAt: review.updatedAt,
       author: {

@@ -7,6 +7,8 @@ import {
   Param,
   ParseUUIDPipe,
   Body,
+  Put,
+  Query,
   UseGuards,
   HttpCode,
   HttpStatus,
@@ -23,6 +25,7 @@ import {
 
 import { CurrentUser } from '@/modules/auth/public';
 import { JwtAuthGuard } from '@/modules/auth/public';
+import { ReviewReactionsService } from '@/modules/reviews/application/review-reactions.service';
 import { ReviewRepliesService } from '@/modules/reviews/application/review-replies.service';
 import { ReviewReportsService } from '@/modules/reviews/application/review-reports.service';
 import { ReviewVotesService } from '@/modules/reviews/application/review-votes.service';
@@ -38,7 +41,11 @@ import {
   ReplyMutationResponseDto,
   CreateReportDto,
   ReportResponseDto,
+  ReactionRequestDto,
+  ReactionStateResponseDto,
+  RemoveReactionQueryDto,
 } from '../dto';
+import { toReactionStateResponse } from '../mappers/review-response.mapper';
 
 /**
  * Authenticated endpoints for user reviews (CRUD + voting).
@@ -53,6 +60,7 @@ export class UserReviewsController {
     private readonly votesService: ReviewVotesService,
     private readonly repliesService: ReviewRepliesService,
     private readonly reportsService: ReviewReportsService,
+    private readonly reactionsService: ReviewReactionsService,
   ) {}
 
   /**
@@ -177,6 +185,90 @@ export class UserReviewsController {
   }
 
   // ============================================================================
+  // Reactions
+  // ============================================================================
+
+  /**
+   * Adds a reaction to a review. Idempotent; several kinds per person.
+   */
+  @Put(':reviewId/reaction')
+  @ApiOperation({ summary: 'React to a review (auth: Bearer)' })
+  @ApiParam({ name: 'reviewId', type: String, description: 'Review UUID' })
+  @ApiOkResponse({ type: ReactionStateResponseDto })
+  async reactToReview(
+    @CurrentUser() user: { id: string },
+    @Param('reviewId', ParseUUIDPipe) reviewId: string,
+    @Body() body: ReactionRequestDto,
+  ): Promise<ReactionStateResponseDto> {
+    const state = await this.reactionsService.react(
+      user.id,
+      { kind: 'review', id: reviewId },
+      body.reaction,
+    );
+    return toReactionStateResponse(state);
+  }
+
+  /**
+   * Removes a reaction from a review. Idempotent.
+   */
+  @Delete(':reviewId/reaction')
+  @ApiOperation({ summary: 'Remove a reaction from a review (auth: Bearer)' })
+  @ApiParam({ name: 'reviewId', type: String, description: 'Review UUID' })
+  @ApiOkResponse({ type: ReactionStateResponseDto })
+  async unreactToReview(
+    @CurrentUser() user: { id: string },
+    @Param('reviewId', ParseUUIDPipe) reviewId: string,
+    @Query() query: RemoveReactionQueryDto,
+  ): Promise<ReactionStateResponseDto> {
+    const state = await this.reactionsService.unreact(
+      user.id,
+      { kind: 'review', id: reviewId },
+      query.reaction,
+    );
+    return toReactionStateResponse(state);
+  }
+
+  /**
+   * Adds a reaction to a reply. Idempotent; several kinds per person.
+   */
+  @Put('replies/:replyId/reaction')
+  @ApiOperation({ summary: 'React to a reply (auth: Bearer)' })
+  @ApiParam({ name: 'replyId', type: String, description: 'Reply UUID' })
+  @ApiOkResponse({ type: ReactionStateResponseDto })
+  async reactToReply(
+    @CurrentUser() user: { id: string },
+    @Param('replyId', ParseUUIDPipe) replyId: string,
+    @Body() body: ReactionRequestDto,
+  ): Promise<ReactionStateResponseDto> {
+    const state = await this.reactionsService.react(
+      user.id,
+      { kind: 'reply', id: replyId },
+      body.reaction,
+    );
+    return toReactionStateResponse(state);
+  }
+
+  /**
+   * Removes a reaction from a reply. Idempotent.
+   */
+  @Delete('replies/:replyId/reaction')
+  @ApiOperation({ summary: 'Remove a reaction from a reply (auth: Bearer)' })
+  @ApiParam({ name: 'replyId', type: String, description: 'Reply UUID' })
+  @ApiOkResponse({ type: ReactionStateResponseDto })
+  async unreactToReply(
+    @CurrentUser() user: { id: string },
+    @Param('replyId', ParseUUIDPipe) replyId: string,
+    @Query() query: RemoveReactionQueryDto,
+  ): Promise<ReactionStateResponseDto> {
+    const state = await this.reactionsService.unreact(
+      user.id,
+      { kind: 'reply', id: replyId },
+      query.reaction,
+    );
+    return toReactionStateResponse(state);
+  }
+
+  // ============================================================================
   // Replies
   // ============================================================================
 
@@ -198,6 +290,7 @@ export class UserReviewsController {
       parentReplyId: body.parentReplyId,
       replyToUsername: body.replyToUsername,
       content: body.content,
+      hasSpoiler: body.hasSpoiler,
     });
 
     return {
@@ -206,6 +299,7 @@ export class UserReviewsController {
       parentReplyId: reply.parentReplyId,
       replyToUsername: reply.replyToUsername,
       content: reply.content,
+      hasSpoiler: reply.hasSpoiler,
       createdAt: reply.createdAt,
       updatedAt: reply.updatedAt,
     };

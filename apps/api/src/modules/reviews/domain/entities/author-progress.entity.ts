@@ -38,3 +38,15 @@ export function toSpoilerLevel(
   }
   return { kind: 'unknown' };
 }
+
+/**
+ * The snapshot as other people may see it: hidden when the author keeps their
+ * profile private or hides their watch history.
+ */
+export function visibleAuthorProgress(
+  snapshot: AuthorProgressSnapshot,
+  author: { isProfilePublic: boolean; showWatchHistory: boolean },
+): AuthorProgressSnapshot | null {
+  if (!author.isProfilePublic || !author.showWatchHistory) return null;
+  return hasKnownProgress(snapshot) ? snapshot : null;
+}

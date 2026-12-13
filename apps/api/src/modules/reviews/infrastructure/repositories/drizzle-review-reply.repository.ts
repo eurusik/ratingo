@@ -40,6 +40,7 @@ export class DrizzleReviewReplyRepository implements IReviewReplyRepository {
             authorUsername: users.username,
             authorAvatarUrl: users.avatarUrl,
             authorIsProfilePublic: users.isProfilePublic,
+            authorShowWatchHistory: users.showWatchHistory,
           })
           .from(reviewReplies)
           .innerJoin(users, eq(reviewReplies.userId, users.id))
@@ -53,6 +54,7 @@ export class DrizzleReviewReplyRepository implements IReviewReplyRepository {
             username: row.authorUsername,
             avatarUrl: row.authorAvatarUrl,
             isProfilePublic: row.authorIsProfilePublic ?? true,
+            showWatchHistory: row.authorShowWatchHistory ?? true,
           },
         }));
 

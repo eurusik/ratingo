@@ -5,3 +5,5 @@ export * from './review-query.dto';
 export * from './review-response.dto';
 export * from './review-reply.dto';
 export * from './review-report.dto';
+export * from './review-reaction.dto';
+export * from './author-progress.dto';

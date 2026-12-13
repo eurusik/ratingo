@@ -27,6 +27,7 @@ export interface ReviewReplyWithAuthor extends ReviewReply {
     username: string;
     avatarUrl: string | null;
     isProfilePublic: boolean;
+    showWatchHistory: boolean;
   };
 }
 

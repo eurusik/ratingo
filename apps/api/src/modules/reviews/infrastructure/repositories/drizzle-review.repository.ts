@@ -68,6 +68,7 @@ export class DrizzleReviewRepository implements IReviewRepository {
               avatarUrl: schema.users.avatarUrl,
               showRatings: schema.users.showRatings,
               isProfilePublic: schema.users.isProfilePublic,
+              showWatchHistory: schema.users.showWatchHistory,
             },
           })
           .from(schema.reviews)
@@ -137,6 +138,7 @@ export class DrizzleReviewRepository implements IReviewRepository {
                 avatarUrl: schema.users.avatarUrl,
                 showRatings: schema.users.showRatings,
                 isProfilePublic: schema.users.isProfilePublic,
+                showWatchHistory: schema.users.showWatchHistory,
               },
             })
             .from(schema.reviews)
@@ -418,6 +420,7 @@ export class DrizzleReviewRepository implements IReviewRepository {
       avatarUrl: string | null;
       showRatings: boolean | null;
       isProfilePublic: boolean | null;
+      showWatchHistory: boolean | null;
     },
   ): ReviewWithAuthor {
     return {
@@ -428,6 +431,7 @@ export class DrizzleReviewRepository implements IReviewRepository {
         avatarUrl: author.avatarUrl,
         showRatings: author.showRatings ?? false,
         isProfilePublic: author.isProfilePublic ?? false,
+        showWatchHistory: author.showWatchHistory ?? false,
       },
     };
   }

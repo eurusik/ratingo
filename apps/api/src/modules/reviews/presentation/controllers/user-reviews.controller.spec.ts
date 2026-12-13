@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 
 import { VOTE_TYPE, REPORT_REASON } from '@/modules/reviews/domain/constants/review.constants';
 import { ReviewRepliesService } from '@/modules/reviews/application/review-replies.service';
+import { ReviewReactionsService } from '@/modules/reviews/application/review-reactions.service';
 import { ReviewReportsService } from '@/modules/reviews/application/review-reports.service';
 import { ReviewVotesService } from '@/modules/reviews/application/review-votes.service';
 import { ReviewsService } from '@/modules/reviews/application/reviews.service';
@@ -12,6 +13,7 @@ describe('UserReviewsController', () => {
   let controller: UserReviewsController;
   let reviewsService: jest.Mocked<ReviewsService>;
   let votesService: jest.Mocked<ReviewVotesService>;
+  let reactionsService: { react: jest.Mock; unreact: jest.Mock };
 
   const mockUser = { id: 'user-id-1' };
 
@@ -84,12 +86,24 @@ describe('UserReviewsController', () => {
         { provide: ReviewVotesService, useValue: mockVotesService },
         { provide: ReviewRepliesService, useValue: mockRepliesService },
         { provide: ReviewReportsService, useValue: mockReportsService },
+        {
+          provide: ReviewReactionsService,
+          useValue: {
+            react: jest.fn().mockResolvedValue({
+              counts: { ...emptyReactionCounts(), fire: 1 },
+              reactorsCount: 1,
+              mine: ['fire'],
+            }),
+            unreact: jest.fn().mockResolvedValue(noReactions),
+          },
+        },
       ],
     }).compile();
 
     controller = module.get<UserReviewsController>(UserReviewsController);
     reviewsService = module.get(ReviewsService);
     votesService = module.get(ReviewVotesService);
+    reactionsService = module.get(ReviewReactionsService);
   });
 
   describe('create', () => {
@@ -239,6 +253,50 @@ describe('UserReviewsController', () => {
         currentVote: null,
       });
       expect(votesService.unvote).toHaveBeenCalledWith('user-id-1', 'review-id-1');
+    });
+  });
+
+  describe('reactions', () => {
+    it('reacts to a review and answers the new state', async () => {
+      const result = await controller.reactToReview(mockUser, 'review-id-1', { reaction: 'fire' });
+
+      expect(reactionsService.react).toHaveBeenCalledWith(
+        'user-id-1',
+        { kind: 'review', id: 'review-id-1' },
+        'fire',
+      );
+      expect(result).toEqual({
+        reactions: { heart: 0, laugh: 0, wow: 0, sad: 0, fire: 1, think: 0 },
+        reactorsCount: 1,
+        myReactions: ['fire'],
+      });
+    });
+
+    it('removes a reaction from a reply', async () => {
+      const result = await controller.unreactToReply(mockUser, 'reply-1', { reaction: 'sad' });
+
+      expect(reactionsService.unreact).toHaveBeenCalledWith(
+        'user-id-1',
+        { kind: 'reply', id: 'reply-1' },
+        'sad',
+      );
+      expect(result.myReactions).toEqual([]);
+    });
+
+    it('routes reply reactions and review un-reactions to the right target', async () => {
+      await controller.reactToReply(mockUser, 'reply-1', { reaction: 'think' });
+      await controller.unreactToReview(mockUser, 'review-id-1', { reaction: 'heart' });
+
+      expect(reactionsService.react).toHaveBeenCalledWith(
+        'user-id-1',
+        { kind: 'reply', id: 'reply-1' },
+        'think',
+      );
+      expect(reactionsService.unreact).toHaveBeenCalledWith(
+        'user-id-1',
+        { kind: 'review', id: 'review-id-1' },
+        'heart',
+      );
     });
   });
 });
