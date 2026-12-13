@@ -83,7 +83,7 @@ export function MediaCard({
         ref={cardRef}
         data-pressing={isPressing || undefined}
         className={cn(
-          'group relative flex items-center [-webkit-touch-callout:none]',
+          'group relative flex items-center [-webkit-touch-callout:none] [@media(pointer:coarse)]:select-none',
           PRESS_SCALE,
           MEDIA_CARD_FRAME,
           MEDIA_CARD_GAP,
