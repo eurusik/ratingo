@@ -1,4 +1,3 @@
-import type { ReplySort } from '../constants/review.constants';
 import type {
   ReviewReply,
   ReviewReplyWithAuthor,
@@ -11,11 +10,7 @@ export const REVIEW_REPLY_REPOSITORY = Symbol('REVIEW_REPLY_REPOSITORY');
  * Repository interface for review replies.
  */
 export interface IReviewReplyRepository {
-  /**
-   * Find replies for a review with author info as a flat list: root replies in
-   * `sort` order, each followed by its children oldest first.
-   */
-  findByReview(reviewId: string, sort: ReplySort): Promise<ReviewReplyWithAuthor[]>;
+  findByReview(reviewId: string): Promise<ReviewReplyWithAuthor[]>;
 
   /**
    * Find a single reply by ID.

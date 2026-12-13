@@ -3,7 +3,12 @@ import type { ReactionType } from '../constants/review.constants';
 /**
  * What a reaction is attached to.
  */
-export type ReactionTargetKind = 'review' | 'reply';
+export const REACTION_TARGET_KIND = {
+  REVIEW: 'review',
+  REPLY: 'reply',
+} as const;
+
+export type ReactionTargetKind = (typeof REACTION_TARGET_KIND)[keyof typeof REACTION_TARGET_KIND];
 
 export interface ReactionTarget {
   kind: ReactionTargetKind;
@@ -70,4 +75,20 @@ export interface ReactorsPage {
 
 export function emptyReactionCounts(): ReactionCounts {
   return { heart: 0, laugh: 0, wow: 0, sad: 0, fire: 0, think: 0 };
+}
+
+export function reviewTarget(id: string): ReactionTarget {
+  return { kind: REACTION_TARGET_KIND.REVIEW, id };
+}
+
+export function replyTarget(id: string): ReactionTarget {
+  return { kind: REACTION_TARGET_KIND.REPLY, id };
+}
+
+export function toReactionState(summary?: ReactionSummary, mine?: ReactionType[]): ReactionState {
+  return {
+    counts: summary?.counts ?? emptyReactionCounts(),
+    reactorsCount: summary?.reactorsCount ?? 0,
+    mine: mine ?? [],
+  };
 }

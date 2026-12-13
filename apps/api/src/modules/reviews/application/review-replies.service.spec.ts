@@ -95,13 +95,26 @@ describe('ReviewRepliesService', () => {
 
       expect(result).toEqual([mockReplyWithAuthor]);
       expect(reviewRepo.findById).toHaveBeenCalledWith('review-id-1');
-      expect(replyRepo.findByReview).toHaveBeenCalledWith('review-id-1', 'oldest');
+      expect(replyRepo.findByReview).toHaveBeenCalledWith('review-id-1');
     });
 
-    it('passes the requested sort to the repository', async () => {
-      await service.listForReview('review-id-1', 'most_reacted');
+    it('orders root replies by people reacted and keeps children under their root', async () => {
+      const at = (minute: number): Date => new Date(Date.UTC(2026, 11, 13, 10, minute));
+      replyRepo.findByReview.mockResolvedValue([
+        { ...mockReplyWithAuthor, id: 'quiet', reactorsCount: 0, createdAt: at(1) },
+        { ...mockReplyWithAuthor, id: 'loud', reactorsCount: 5, createdAt: at(2) },
+        {
+          ...mockReplyWithAuthor,
+          id: 'quiet-child',
+          parentReplyId: 'quiet',
+          reactorsCount: 9,
+          createdAt: at(3),
+        },
+      ]);
 
-      expect(replyRepo.findByReview).toHaveBeenCalledWith('review-id-1', 'most_reacted');
+      const result = await service.listForReview('review-id-1', 'most_reacted');
+
+      expect(result.map((reply) => reply.id)).toEqual(['loud', 'quiet', 'quiet-child']);
     });
 
     it('should throw NotFoundException when review not found', async () => {

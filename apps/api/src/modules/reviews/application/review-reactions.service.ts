@@ -6,10 +6,10 @@ import { NotFoundException } from '@/common/exceptions/not-found.exception';
 
 import type { ReactionType } from '../domain/constants/review.constants';
 import {
-  emptyReactionCounts,
+  REACTION_TARGET_KIND,
+  toReactionState,
   type ListReactorsQuery,
   type ReactionState,
-  type ReactionSummary,
   type ReactionTarget,
   type ReactionTargetKind,
   type ReactorsPage,
@@ -27,10 +27,6 @@ import {
   type IReviewRepository,
 } from '../domain/repositories/review.repository.interface';
 
-/**
- * Reactions on reviews and replies: toggling, read-side enrichment and the
- * "who reacted" list. Nobody can react to their own review or reply.
- */
 @Injectable()
 export class ReviewReactionsService {
   constructor(
@@ -47,9 +43,17 @@ export class ReviewReactionsService {
     target: ReactionTarget,
     reaction: ReactionType,
   ): Promise<ReactionState> {
-    await this.assertCanReact(userId, target);
+    const ownerId = await this.findTargetOwnerId(target);
+    if (ownerId === userId) {
+      throw new AppException(
+        ErrorCode.FORBIDDEN,
+        'You cannot react to your own review or reply',
+        HttpStatus.FORBIDDEN,
+        { kind: target.kind, targetId: target.id },
+      );
+    }
     const summary = await this.reactionRepo.add(target, userId, reaction);
-    return this.withMine(summary, userId, target);
+    return toReactionState(summary, await this.mineOn(target, userId));
   }
 
   async unreact(
@@ -57,14 +61,11 @@ export class ReviewReactionsService {
     target: ReactionTarget,
     reaction: ReactionType,
   ): Promise<ReactionState> {
-    await this.findOwnerId(target);
+    await this.assertTargetExists(target);
     const summary = await this.reactionRepo.remove(target, userId, reaction);
-    return this.withMine(summary, userId, target);
+    return toReactionState(summary, await this.mineOn(target, userId));
   }
 
-  /**
-   * Reaction state of many targets of one kind. `mine` is empty for guests.
-   */
   async statesFor(
     kind: ReactionTargetKind,
     ids: string[],
@@ -77,55 +78,32 @@ export class ReviewReactionsService {
         : Promise.resolve(new Map<string, ReactionType[]>()),
     ]);
 
-    const result = new Map<string, ReactionState>();
-    for (const id of ids) {
-      const summary = summaries.get(id);
-      result.set(id, {
-        counts: summary?.counts ?? emptyReactionCounts(),
-        reactorsCount: summary?.reactorsCount ?? 0,
-        mine: mine.get(id) ?? [],
-      });
-    }
-    return result;
+    return new Map(ids.map((id) => [id, toReactionState(summaries.get(id), mine.get(id))]));
   }
 
-  /**
-   * Reaction state of one existing target as the viewer sees it.
-   */
   async stateOf(target: ReactionTarget, viewerId: string | null): Promise<ReactionState> {
-    await this.findOwnerId(target);
-    const states = await this.statesFor(target.kind, [target.id], viewerId);
-    return states.get(target.id) ?? { counts: emptyReactionCounts(), reactorsCount: 0, mine: [] };
+    await this.assertTargetExists(target);
+    const summaries = await this.reactionRepo.summariesFor(target.kind, [target.id]);
+    const mine = viewerId ? await this.mineOn(target, viewerId) : [];
+    return toReactionState(summaries.get(target.id), mine);
   }
 
   async listReactors(target: ReactionTarget, query: ListReactorsQuery): Promise<ReactorsPage> {
-    await this.findOwnerId(target);
+    await this.assertTargetExists(target);
     return this.reactionRepo.listReactors(target, query);
   }
 
-  private async withMine(
-    summary: ReactionSummary,
-    userId: string,
-    target: ReactionTarget,
-  ): Promise<ReactionState> {
+  private async mineOn(target: ReactionTarget, userId: string): Promise<ReactionType[]> {
     const mine = await this.reactionRepo.mineFor(target.kind, userId, [target.id]);
-    return { ...summary, mine: mine.get(target.id) ?? [] };
+    return mine.get(target.id) ?? [];
   }
 
-  private async assertCanReact(userId: string, target: ReactionTarget): Promise<void> {
-    const ownerId = await this.findOwnerId(target);
-    if (ownerId === userId) {
-      throw new AppException(
-        ErrorCode.FORBIDDEN,
-        'You cannot react to your own review or reply',
-        HttpStatus.FORBIDDEN,
-        { kind: target.kind, targetId: target.id },
-      );
-    }
+  private async assertTargetExists(target: ReactionTarget): Promise<void> {
+    await this.findTargetOwnerId(target);
   }
 
-  private async findOwnerId(target: ReactionTarget): Promise<string> {
-    if (target.kind === 'review') {
+  private async findTargetOwnerId(target: ReactionTarget): Promise<string> {
+    if (target.kind === REACTION_TARGET_KIND.REVIEW) {
       const review = await this.reviewRepo.findById(target.id);
       if (!review || review.isDeleted) {
         throw new NotFoundException(ErrorCode.REVIEW_NOT_FOUND, 'Review not found', {
@@ -136,13 +114,9 @@ export class ReviewReactionsService {
     }
 
     const reply = await this.replyRepo.findById(target.id);
-    if (!reply || reply.isDeleted) {
-      throw new NotFoundException(ErrorCode.REPLY_NOT_FOUND, 'Reply not found', {
-        replyId: target.id,
-      });
-    }
-    const review = await this.reviewRepo.findById(reply.reviewId);
-    if (!review || review.isDeleted) {
+    const review =
+      reply && !reply.isDeleted ? await this.reviewRepo.findById(reply.reviewId) : null;
+    if (!reply || !review || review.isDeleted) {
       throw new NotFoundException(ErrorCode.REPLY_NOT_FOUND, 'Reply not found', {
         replyId: target.id,
       });

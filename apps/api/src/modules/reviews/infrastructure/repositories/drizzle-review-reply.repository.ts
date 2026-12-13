@@ -8,13 +8,11 @@ import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
 import { reviewReplies, users } from '@/database/schema';
-import type { ReplySort } from '@/modules/reviews/domain/constants/review.constants';
 import type {
   ReviewReply,
   ReviewReplyWithAuthor,
   CreateReplyInput,
 } from '@/modules/reviews/domain/entities/review-reply.entity';
-import { orderReplyThread } from '@/modules/reviews/domain/policies/reply-order.policy';
 import type { IReviewReplyRepository } from '@/modules/reviews/domain/repositories/review-reply.repository.interface';
 
 type ReplyRow = typeof reviewReplies.$inferSelect;
@@ -28,7 +26,7 @@ export class DrizzleReviewReplyRepository implements IReviewReplyRepository {
     private readonly db: PostgresJsDatabase<typeof schema>,
   ) {}
 
-  async findByReview(reviewId: string, sort: ReplySort): Promise<ReviewReplyWithAuthor[]> {
+  async findByReview(reviewId: string): Promise<ReviewReplyWithAuthor[]> {
     return withDbError(
       'find replies by review',
       this.logger,
@@ -47,7 +45,7 @@ export class DrizzleReviewReplyRepository implements IReviewReplyRepository {
           .where(and(eq(reviewReplies.reviewId, reviewId), eq(reviewReplies.isDeleted, false)))
           .orderBy(asc(reviewReplies.createdAt), asc(reviewReplies.id));
 
-        const replies = rows.map((row) => ({
+        return rows.map((row) => ({
           ...this.mapRow(row.reply),
           author: {
             id: row.authorId,
@@ -57,8 +55,6 @@ export class DrizzleReviewReplyRepository implements IReviewReplyRepository {
             showWatchHistory: row.authorShowWatchHistory ?? false,
           },
         }));
-
-        return orderReplyThread(replies, sort);
       },
       { reviewId },
     );

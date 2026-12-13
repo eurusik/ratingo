@@ -60,6 +60,8 @@ export const REACTION_TYPE_VALUES = Object.values(REACTION_TYPE);
 /**
  * Page size limits for the "who reacted" list.
  */
+export const REACTION_THROTTLE = { limit: 60, ttl: 60_000 } as const;
+
 export const REACTORS_PAGE = {
   DEFAULT_LIMIT: 20,
   MAX_LIMIT: 50,

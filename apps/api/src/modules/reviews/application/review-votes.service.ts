@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 import { REACTION_TYPE, VOTE_TYPE, type VoteType } from '../domain/constants/review.constants';
+import { reviewTarget } from '../domain/entities/review-reaction.entity';
 import type { VoteResult } from '../domain/entities/review-vote.entity';
 
 import { ReviewReactionsService } from './review-reactions.service';
@@ -15,12 +16,12 @@ export class ReviewVotesService {
   constructor(private readonly reactions: ReviewReactionsService) {}
 
   async vote(userId: string, reviewId: string, voteType: VoteType): Promise<VoteResult> {
-    const target = { kind: 'review' as const, id: reviewId };
+    const target = reviewTarget(reviewId);
 
     if (voteType === VOTE_TYPE.DISLIKE) {
       const state = await this.reactions.stateOf(target, userId);
       const currentVote = state.mine.includes(REACTION_TYPE.HEART) ? VOTE_TYPE.LIKE : null;
-      return { action: 'removed', currentVote, state };
+      return { action: 'unchanged', currentVote, state };
     }
 
     const state = await this.reactions.react(userId, target, REACTION_TYPE.HEART);
@@ -28,11 +29,7 @@ export class ReviewVotesService {
   }
 
   async unvote(userId: string, reviewId: string): Promise<VoteResult> {
-    const state = await this.reactions.unreact(
-      userId,
-      { kind: 'review', id: reviewId },
-      REACTION_TYPE.HEART,
-    );
+    const state = await this.reactions.unreact(userId, reviewTarget(reviewId), REACTION_TYPE.HEART);
     return { action: 'removed', currentVote: null, state };
   }
 }

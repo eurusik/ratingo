@@ -38,7 +38,7 @@ describe('ReviewVotesService', () => {
 
   it('accepts a dislike without changing any reaction and reports the real vote', async () => {
     await expect(service.vote('voter', 'review-1', 'dislike')).resolves.toEqual({
-      action: 'removed',
+      action: 'unchanged',
       currentVote: 'like',
       state: liked,
     });

@@ -7,6 +7,7 @@ import { MEDIA_PROGRESS_READER, type IMediaProgressReader } from '@/modules/user
 
 import { REPLY_SORT, REVIEW_LIMITS, type ReplySort } from '../domain/constants/review.constants';
 import type { ReviewReply, ReviewReplyWithAuthor } from '../domain/entities/review-reply.entity';
+import { orderReplyThread } from '../domain/policies/reply-order.policy';
 import {
   REVIEW_REPLY_REPOSITORY,
   type IReviewReplyRepository,
@@ -59,7 +60,7 @@ export class ReviewRepliesService {
       throw new NotFoundException(ErrorCode.REVIEW_NOT_FOUND, 'Review not found', { reviewId });
     }
 
-    return this.replyRepo.findByReview(reviewId, sort);
+    return orderReplyThread(await this.replyRepo.findByReview(reviewId), sort);
   }
 
   /**
