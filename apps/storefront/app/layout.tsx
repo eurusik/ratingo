@@ -5,6 +5,7 @@ import {
   AppProviders,
   LAUNCH_SCREEN_SCRIPT,
   LaunchScreen,
+  PINCH_ZOOM_GUARD_SCRIPT,
   getRequestLocale,
 } from '@/app/entrypoint';
 import { upNextHintScript } from '@/entities/episode';
@@ -49,6 +50,8 @@ export const viewport: Viewport = {
   colorScheme: 'dark',
   width: 'device-width',
   initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
   viewportFit: 'cover',
 };
 
@@ -60,6 +63,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body>
         <script dangerouslySetInnerHTML={{ __html: LAUNCH_SCREEN_SCRIPT }} />
         <LaunchScreen />
+        <script dangerouslySetInnerHTML={{ __html: PINCH_ZOOM_GUARD_SCRIPT }} />
         {IMAGE_HOST_ORIGIN ? <link rel="preconnect" href={IMAGE_HOST_ORIGIN} /> : null}
         {GA_MEASUREMENT_ID ? (
           <Script id="google-analytics" strategy="beforeInteractive">
