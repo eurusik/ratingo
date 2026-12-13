@@ -10,6 +10,7 @@ import {
   index,
   pgEnum,
   uuid,
+  primaryKey,
 } from 'drizzle-orm/pg-core';
 
 import { mediaItems } from './media';
@@ -21,6 +22,18 @@ import { users } from './users';
  * Vote type for reviews: like or dislike.
  */
 export const reviewVoteTypeEnum = pgEnum('review_vote_type', ['like', 'dislike']);
+
+/**
+ * Curated reactions on reviews and replies.
+ */
+export const reviewReactionTypeEnum = pgEnum('review_reaction_type', [
+  'heart',
+  'laugh',
+  'wow',
+  'sad',
+  'fire',
+  'think',
+]);
 
 /**
  * Report reason for reviews.
@@ -65,6 +78,10 @@ export const reviews = pgTable(
     likesCount: integer('likes_count').default(0).notNull(),
     dislikesCount: integer('dislikes_count').default(0).notNull(),
     repliesCount: integer('replies_count').default(0).notNull(),
+    reactorsCount: integer('reactors_count').default(0).notNull(),
+    authorSeason: integer('author_season'),
+    authorEpisode: integer('author_episode'),
+    authorFinished: boolean('author_finished').default(false).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
@@ -117,14 +134,76 @@ export const reviewReplies = pgTable(
       .notNull(),
     parentReplyId: uuid('parent_reply_id'),
     replyToUsername: varchar('reply_to_username', { length: 50 }),
-    content: varchar('content', { length: 280 }).notNull(),
+    content: varchar('content', { length: 1000 }).notNull(),
+    hasSpoiler: boolean('has_spoiler').default(false).notNull(),
     isDeleted: boolean('is_deleted').default(false).notNull(),
+    reactorsCount: integer('reactors_count').default(0).notNull(),
+    authorSeason: integer('author_season'),
+    authorEpisode: integer('author_episode'),
+    authorFinished: boolean('author_finished').default(false).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => ({
     reviewIdx: index('review_replies_review_idx').on(t.reviewId, t.createdAt),
     parentIdx: index('review_replies_parent_idx').on(t.parentReplyId),
+  }),
+);
+
+/**
+ * Reactions on reviews. Several kinds per person, one of each kind.
+ */
+export const reviewReactions = pgTable(
+  'review_reactions',
+  {
+    reviewId: uuid('review_id')
+      .references(() => reviews.id, { onDelete: 'cascade' })
+      .notNull(),
+    userId: uuid('user_id')
+      .references(() => users.id, { onDelete: 'cascade' })
+      .notNull(),
+    reaction: reviewReactionTypeEnum('reaction').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    pk: primaryKey({ name: 'review_reactions_pk', columns: [t.reviewId, t.userId, t.reaction] }),
+    reactorsIdx: index('review_reactions_reactors_idx').on(
+      t.reviewId,
+      t.reaction,
+      t.createdAt,
+      t.userId,
+    ),
+    userIdx: index('review_reactions_user_idx').on(t.userId),
+  }),
+);
+
+/**
+ * Reactions on review replies. Same rules as review reactions.
+ */
+export const reviewReplyReactions = pgTable(
+  'review_reply_reactions',
+  {
+    replyId: uuid('reply_id')
+      .references(() => reviewReplies.id, { onDelete: 'cascade' })
+      .notNull(),
+    userId: uuid('user_id')
+      .references(() => users.id, { onDelete: 'cascade' })
+      .notNull(),
+    reaction: reviewReactionTypeEnum('reaction').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    pk: primaryKey({
+      name: 'review_reply_reactions_pk',
+      columns: [t.replyId, t.userId, t.reaction],
+    }),
+    reactorsIdx: index('review_reply_reactions_reactors_idx').on(
+      t.replyId,
+      t.reaction,
+      t.createdAt,
+      t.userId,
+    ),
+    userIdx: index('review_reply_reactions_user_idx').on(t.userId),
   }),
 );
 
