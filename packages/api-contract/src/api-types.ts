@@ -2375,6 +2375,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users/{id}/card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the short card about a person (auth optional, privacy aware)
+         * @description Name, avatar, joined date, tracked shows and movies, and progress on mediaItemId. Counts and progress are null when the person hides their watch history.
+         */
+        get: operations["PublicUsersController_getCard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/{username}": {
         parameters: {
             query?: never;
@@ -2664,9 +2684,49 @@ export interface paths {
         };
         /**
          * List replies for a review
-         * @description Returns all replies for a review with author info.
+         * @description Returns all replies as one flat thread: root replies in the requested order, each followed by its children oldest first. Reactions of the viewer are included when authenticated.
          */
         get: operations["ReviewsController_listReplies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reviews/{reviewId}/reactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who reacted to a review
+         * @description Newest first, keyset paged. People with private profiles are counted in hiddenCount and never listed.
+         */
+        get: operations["ReviewsController_listReviewReactors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reviews/replies/{replyId}/reactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who reacted to a reply
+         * @description Newest first, keyset paged. People with private profiles are counted in hiddenCount and never listed.
+         */
+        get: operations["ReviewsController_listReplyReactors"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2740,6 +2800,42 @@ export interface paths {
         post: operations["UserReviewsController_vote"];
         /** Remove vote from a review (auth: Bearer) */
         delete: operations["UserReviewsController_unvote"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/reviews/{reviewId}/reaction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** React to a review (auth: Bearer) */
+        put: operations["UserReviewsController_reactToReview"];
+        post?: never;
+        /** Remove a reaction from a review (auth: Bearer) */
+        delete: operations["UserReviewsController_unreactToReview"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/reviews/replies/{replyId}/reaction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** React to a reply (auth: Bearer) */
+        put: operations["UserReviewsController_reactToReply"];
+        post?: never;
+        /** Remove a reaction from a reply (auth: Bearer) */
+        delete: operations["UserReviewsController_unreactToReply"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6750,6 +6846,49 @@ export interface components {
             publicUrl: string;
             key: string;
         };
+        UserCardTrackedDto: {
+            /** @example 12 */
+            shows: number;
+            /** @example 30 */
+            movies: number;
+        };
+        UserCardProgressDto: {
+            /**
+             * @example show
+             * @enum {string}
+             */
+            kind: "show" | "movie";
+            /**
+             * @description Shows only
+             * @example 2
+             */
+            season: number | null;
+            /**
+             * @description Shows only
+             * @example 8
+             */
+            episode: number | null;
+            /**
+             * @description Show finished (completed or caught up), or movie watched
+             * @example false
+             */
+            finished: boolean;
+        };
+        UserCardDto: {
+            id: string;
+            /** @example marta */
+            username: string;
+            avatarUrl: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-03-01T00:00:00.000Z
+             */
+            joinedAt: string;
+            /** @description Null when the person hides their watch history */
+            tracked: components["schemas"]["UserCardTrackedDto"] | null;
+            /** @description Null without mediaItemId, when untracked, or when watch history is hidden */
+            progressHere: components["schemas"]["UserCardProgressDto"] | null;
+        };
         PublicUserMediaSummaryDto: {
             id: string;
             /** @enum {string} */
@@ -7164,6 +7303,42 @@ export interface components {
              */
             url: string;
         };
+        ReactionCountsDto: {
+            /** @example 4 */
+            heart: number;
+            /** @example 1 */
+            laugh: number;
+            /** @example 0 */
+            wow: number;
+            /** @example 0 */
+            sad: number;
+            /** @example 2 */
+            fire: number;
+            /** @example 0 */
+            think: number;
+        };
+        AuthorProgressDto: {
+            /** @example 2 */
+            season: number | null;
+            /** @example 8 */
+            episode: number | null;
+            /**
+             * @description Finished the show, or watched the movie
+             * @example false
+             */
+            finished: boolean;
+        };
+        SpoilerLevelDto: {
+            /**
+             * @example episode
+             * @enum {string}
+             */
+            kind: "episode" | "finished" | "unknown";
+            /** @example 2 */
+            season: number | null;
+            /** @example 8 */
+            episode: number | null;
+        };
         ReviewAuthorDto: {
             /** @example 123e4567-e89b-12d3-a456-426614174000 */
             id: string;
@@ -7196,12 +7371,32 @@ export interface components {
             rating: number | null;
             /** @example false */
             hasSpoiler: boolean;
-            /** @example 42 */
+            /**
+             * @deprecated
+             * @description Heart reactions (legacy likes)
+             * @example 42
+             */
             likesCount: number;
-            /** @example 3 */
+            /**
+             * @deprecated
+             * @description Always 0, dislikes are gone
+             * @example 0
+             */
             dislikesCount: number;
             /** @example 5 */
             repliesCount: number;
+            reactions: components["schemas"]["ReactionCountsDto"];
+            /**
+             * @description Distinct people who reacted
+             * @example 7
+             */
+            reactorsCount: number;
+            /** @description The viewer's reactions, empty for guests */
+            myReactions: ("heart" | "laugh" | "wow" | "sad" | "fire" | "think")[];
+            /** @description Author progress when writing; null if unknown or hidden by the author */
+            authorProgress: components["schemas"]["AuthorProgressDto"] | null;
+            /** @description Null when the review has no spoiler */
+            spoiler: components["schemas"]["SpoilerLevelDto"] | null;
             /**
              * Format: date-time
              * @example 2024-01-15T10:30:00.000Z
@@ -7214,7 +7409,8 @@ export interface components {
             updatedAt: string;
             author: components["schemas"]["ReviewAuthorDto"];
             /**
-             * @description Current user vote (null if not voted or not authenticated)
+             * @deprecated
+             * @description 'like' when the viewer gave a heart; legacy field
              * @example like
              */
             currentUserVote: string | null;
@@ -7253,6 +7449,20 @@ export interface components {
             content: string;
             /** @description Reply author info */
             author: components["schemas"]["ReplyAuthorDto"];
+            /** @example false */
+            hasSpoiler: boolean;
+            reactions: components["schemas"]["ReactionCountsDto"];
+            /**
+             * @description Distinct people who reacted
+             * @example 3
+             */
+            reactorsCount: number;
+            /** @description The viewer's reactions, empty for guests */
+            myReactions: ("heart" | "laugh" | "wow" | "sad" | "fire" | "think")[];
+            /** @description Author progress when writing; null if unknown or hidden by the author */
+            authorProgress: components["schemas"]["AuthorProgressDto"] | null;
+            /** @description Null when the reply has no spoiler */
+            spoiler: components["schemas"]["SpoilerLevelDto"] | null;
             /**
              * Format: date-time
              * @description When reply was created
@@ -7263,6 +7473,39 @@ export interface components {
              * @description When reply was last updated
              */
             updatedAt: string;
+        };
+        ReactorUserDto: {
+            /** @example 123e4567-e89b-12d3-a456-426614174000 */
+            id: string;
+            /** @example marta */
+            username: string;
+            /** @example null */
+            avatarUrl: string | null;
+        };
+        ReactorDto: {
+            user: components["schemas"]["ReactorUserDto"];
+            /**
+             * @example [
+             *       "laugh"
+             *     ]
+             */
+            reactions: ("heart" | "laugh" | "wow" | "sad" | "fire" | "think")[];
+            /**
+             * Format: date-time
+             * @example 2026-12-13T10:30:00.000Z
+             */
+            reactedAt: string;
+        };
+        ReactorsPageResponseDto: {
+            counts: components["schemas"]["ReactionCountsDto"];
+            /**
+             * @description Reactors with private profiles, not listed
+             * @example 1
+             */
+            hiddenCount: number;
+            data: components["schemas"]["ReactorDto"][];
+            /** @description Pass as cursor for the next page */
+            nextCursor: string | null;
         };
         CreateReviewDto: {
             /**
@@ -7353,9 +7596,33 @@ export interface components {
              */
             currentVote: string | null;
         };
+        ReactionRequestDto: {
+            /**
+             * @example heart
+             * @enum {string}
+             */
+            reaction: "heart" | "laugh" | "wow" | "sad" | "fire" | "think";
+        };
+        ReactionStateResponseDto: {
+            reactions: components["schemas"]["ReactionCountsDto"];
+            /**
+             * @description Distinct people who reacted
+             * @example 5
+             */
+            reactorsCount: number;
+            /**
+             * @description The viewer's reactions, empty for guests
+             * @example [
+             *       "heart"
+             *     ]
+             */
+            myReactions: ("heart" | "laugh" | "wow" | "sad" | "fire" | "think")[];
+        };
         CreateReplyDto: {
             /** @description Reply content */
             content: string;
+            /** @description The reply contains a spoiler; false when omitted */
+            hasSpoiler?: boolean;
             /**
              * Format: uuid
              * @description Parent reply ID for nested replies
@@ -7375,6 +7642,8 @@ export interface components {
             replyToUsername?: string;
             /** @description Reply content */
             content: string;
+            /** @example false */
+            hasSpoiler: boolean;
             /**
              * Format: date-time
              * @description When reply was created
@@ -15223,6 +15492,61 @@ export interface operations {
             };
         };
     };
+    PublicUsersController_getCard: {
+        parameters: {
+            query?: {
+                /** @description Title to report the person progress on */
+                mediaItemId?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["UserCardDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     PublicUsersController_getPublicProfile: {
         parameters: {
             query?: never;
@@ -16170,7 +16494,7 @@ export interface operations {
         parameters: {
             query?: {
                 /** @description Sort order: newest, oldest, or most_liked */
-                sort?: "newest" | "oldest" | "most_liked";
+                sort?: "newest" | "oldest" | "most_liked" | "most_reacted";
                 /** @description Number of reviews to return */
                 limit?: number;
                 /** @description Offset for pagination */
@@ -16283,7 +16607,10 @@ export interface operations {
     };
     ReviewsController_listReplies: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Order of root replies; children always stay oldest first */
+                sort?: "oldest" | "most_reacted";
+            };
             header?: never;
             path: {
                 /** @description Review UUID */
@@ -16302,6 +16629,124 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["ReplyResponseDto"][];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ReviewsController_listReviewReactors: {
+        parameters: {
+            query?: {
+                /** @description Only people with this reaction; omit for everyone */
+                reaction?: "heart" | "laugh" | "wow" | "sad" | "fire" | "think";
+                /** @description nextCursor from the previous page */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Review UUID */
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ReactorsPageResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ReviewsController_listReplyReactors: {
+        parameters: {
+            query?: {
+                /** @description Only people with this reaction; omit for everyone */
+                reaction?: "heart" | "laugh" | "wow" | "sad" | "fire" | "think";
+                /** @description nextCursor from the previous page */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Reply UUID */
+                replyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ReactorsPageResponseDto"];
                     };
                 };
             };
@@ -16665,6 +17110,266 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["VoteResultDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    UserReviewsController_reactToReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Review UUID */
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReactionRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ReactionStateResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    UserReviewsController_unreactToReview: {
+        parameters: {
+            query: {
+                reaction: "heart" | "laugh" | "wow" | "sad" | "fire" | "think";
+            };
+            header?: never;
+            path: {
+                /** @description Review UUID */
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ReactionStateResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    UserReviewsController_reactToReply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Reply UUID */
+                replyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReactionRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ReactionStateResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    UserReviewsController_unreactToReply: {
+        parameters: {
+            query: {
+                reaction: "heart" | "laugh" | "wow" | "sad" | "fire" | "think";
+            };
+            header?: never;
+            path: {
+                /** @description Reply UUID */
+                replyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ReactionStateResponseDto"];
                     };
                 };
             };

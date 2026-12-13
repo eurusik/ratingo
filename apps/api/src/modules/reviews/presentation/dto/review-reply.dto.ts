@@ -50,7 +50,7 @@ export class CreateReplyDto {
   @MaxLength(REVIEW_LIMITS.MAX_REPLY_LENGTH)
   content!: string;
 
-  @ApiPropertyOptional({ default: false, description: 'The reply contains a spoiler' })
+  @ApiPropertyOptional({ description: 'The reply contains a spoiler; false when omitted' })
   @IsOptional()
   @IsBoolean()
   hasSpoiler?: boolean;
