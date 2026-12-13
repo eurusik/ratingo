@@ -11,10 +11,18 @@ import { comparePersonCreditKeys, personCreditKeyOf } from '../utils/person-cred
 
 const NEUTRAL_FACTOR = 1;
 
-interface ScoredCredit {
-  credit: PersonCredit;
+export interface KnownForScore {
   hasAudience: boolean;
   score: number;
+}
+
+export type KnownForScorable = Pick<
+  PersonCredit,
+  'mediaType' | 'creditGroups' | 'episodeCount' | 'billingOrder' | 'voteCount' | 'voteAverage'
+>;
+
+interface ScoredCredit extends KnownForScore {
+  credit: PersonCredit;
 }
 
 export function knownForGroupOf(knownForDepartment: string | null): CreditGroup | null {
@@ -61,36 +69,43 @@ function bestCredits(
     .map(({ credit }) => credit);
 }
 
-function compareScoredCredits(a: ScoredCredit, b: ScoredCredit): number {
+export function compareKnownForScores(a: KnownForScore, b: KnownForScore): number {
   if (a.hasAudience !== b.hasAudience) {
     return a.hasAudience ? -1 : 1;
   }
-  if (a.score !== b.score) {
-    return b.score - a.score;
-  }
-  return comparePersonCreditKeys(a.credit, b.credit);
+  return b.score - a.score;
 }
 
-function scoreCredit(credit: PersonCredit, focusGroup: CreditGroup | null): ScoredCredit {
+export function knownForScoreOf(
+  credit: KnownForScorable,
+  focusGroup: CreditGroup | null,
+): KnownForScore {
   return {
-    credit,
     hasAudience: credit.voteCount !== null,
     score: audienceFactor(credit) * qualityFactor(credit) * prominence(credit, focusGroup),
   };
 }
 
-function prominence(credit: PersonCredit, focusGroup: CreditGroup | null): number {
+function compareScoredCredits(a: ScoredCredit, b: ScoredCredit): number {
+  return compareKnownForScores(a, b) || comparePersonCreditKeys(a.credit, b.credit);
+}
+
+function scoreCredit(credit: PersonCredit, focusGroup: CreditGroup | null): ScoredCredit {
+  return { credit, ...knownForScoreOf(credit, focusGroup) };
+}
+
+function prominence(credit: KnownForScorable, focusGroup: CreditGroup | null): number {
   const roles = focusGroup === null ? credit.creditGroups : [focusGroup];
   return roles.length === 0
     ? NEUTRAL_FACTOR
     : Math.max(...roles.map((role) => roleProminence(credit, role)));
 }
 
-function audienceFactor(credit: PersonCredit): number {
+function audienceFactor(credit: KnownForScorable): number {
   return credit.voteCount === null ? NEUTRAL_FACTOR : Math.log10(1 + Math.max(credit.voteCount, 0));
 }
 
-function qualityFactor(credit: PersonCredit): number {
+function qualityFactor(credit: KnownForScorable): number {
   if (credit.voteAverage === null) {
     return NEUTRAL_FACTOR;
   }
@@ -104,7 +119,7 @@ function qualityFactor(credit: PersonCredit): number {
   return weightedAverage / QUALITY_PRIOR_AVERAGE;
 }
 
-function roleProminence(credit: PersonCredit, role: CreditGroup): number {
+function roleProminence(credit: KnownForScorable, role: CreditGroup): number {
   if (role === CREDIT_GROUP.CREATOR) {
     return NEUTRAL_FACTOR;
   }
@@ -112,13 +127,13 @@ function roleProminence(credit: PersonCredit, role: CreditGroup): number {
   return role === CREDIT_GROUP.ACTING ? billingWeight(credit) * share : share;
 }
 
-function billingWeight(credit: PersonCredit): number {
+function billingWeight(credit: KnownForScorable): number {
   return credit.billingOrder === null
     ? NEUTRAL_FACTOR
     : 1 / (1 + Math.max(credit.billingOrder, 0) / KNOWN_FOR_SCORING.BILLING_HALF_WEIGHT_ORDER);
 }
 
-function episodeShare(credit: PersonCredit): number {
+function episodeShare(credit: KnownForScorable): number {
   if (credit.mediaType !== MediaType.SHOW || credit.episodeCount === null) {
     return NEUTRAL_FACTOR;
   }

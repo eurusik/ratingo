@@ -6,6 +6,7 @@ export interface IPersonLibraryRepository {
   findSummaries(
     userId: string,
     personTmdbIds: number[],
+    today: string,
   ): Promise<Map<number, PersonLibrarySummary>>;
   findUpcomingCandidates(
     userId: string,

@@ -15,8 +15,13 @@ export interface PersonLibraryCredit {
   mediaType: MediaType;
   titleTmdbId: number;
   creditGroups: CreditGroup[];
+  releaseDate: string | null;
+  episodeCount: number | null;
+  character: string | null;
+  billingOrder: number | null;
+  voteCount: number | null;
+  voteAverage: number | null;
   knownForRank: number | null;
-  popularity: number | null;
   catalogTitle: CatalogTitle | null;
   isEligible: boolean;
   state: LibraryState | null;

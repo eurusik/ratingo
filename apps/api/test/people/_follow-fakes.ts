@@ -20,7 +20,10 @@ import {
   type PersonLibraryCredit,
   type PersonLibrarySummary,
 } from '../../src/modules/people/domain/entities/person-library';
-import { computeGroupProgress } from '../../src/modules/people/domain/policies/person-progress.policy';
+import {
+  computeGroupProgress,
+  isCountedCredit,
+} from '../../src/modules/people/domain/policies/person-progress.policy';
 import { type UpcomingCreditCandidate } from '../../src/modules/people/domain/entities/person-upcoming';
 import {
   type IPersonSyncQueuePort,
@@ -49,6 +52,10 @@ export interface SeedCredit {
   knownForRank?: number | null;
   popularity?: number | null;
   character?: string | null;
+  episodeCount?: number | null;
+  billingOrder?: number | null;
+  voteCount?: number | null;
+  voteAverage?: number | null;
   isBaseline?: boolean;
 }
 
@@ -231,8 +238,13 @@ export class InMemoryPersonLibraryRepository implements IPersonLibraryRepository
         mediaType: credit.mediaType,
         titleTmdbId: credit.titleTmdbId,
         creditGroups: credit.creditGroups,
+        releaseDate: credit.releaseDate,
+        episodeCount: credit.episodeCount ?? null,
+        character: credit.character ?? null,
+        billingOrder: credit.billingOrder ?? null,
+        voteCount: credit.voteCount ?? null,
+        voteAverage: credit.voteAverage ?? null,
         knownForRank: credit.knownForRank ?? null,
-        popularity: credit.popularity ?? null,
         catalogTitle,
         isEligible: this.store.isEligible(credit.mediaType, credit.titleTmdbId),
         state: catalogTitle
@@ -245,21 +257,23 @@ export class InMemoryPersonLibraryRepository implements IPersonLibraryRepository
   async findSummaries(
     userId: string,
     personTmdbIds: number[],
+    today: string,
   ): Promise<Map<number, PersonLibrarySummary>> {
     const summaries = new Map<number, PersonLibrarySummary>();
     for (const tmdbId of personTmdbIds) {
       const person = this.store.people.get(tmdbId);
       if (!person) continue;
       const credits = await this.findCredits(userId, person.personId);
+      const counted = credits.filter((c) => isCountedCredit(c, today));
       summaries.set(tmdbId, {
         totals: {
-          total: credits.length,
-          inCatalog: credits.filter((c) => c.catalogTitle !== null).length,
-          seen: credits.filter(
+          total: counted.length,
+          inCatalog: counted.filter((c) => c.catalogTitle !== null).length,
+          seen: counted.filter(
             (c) => c.state !== null && SEEN_LIBRARY_STATES[c.mediaType].includes(c.state),
           ).length,
         },
-        groups: computeGroupProgress(credits),
+        groups: computeGroupProgress(credits, today),
       });
     }
     return summaries;

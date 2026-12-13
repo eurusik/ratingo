@@ -22228,6 +22228,16 @@
             "example": 12,
             "nullable": true
           },
+          "episodicGroups": {
+            "type": "array",
+            "example": [
+              "acting"
+            ],
+            "description": "Roles that are a guest TV part here (fewer than 2 episodes, never creator); they do not count in progress",
+            "items": {
+              "$ref": "#/components/schemas/PersonCreditGroup"
+            }
+          },
           "voteCount": {
             "type": "number",
             "example": 28000,
@@ -22269,6 +22279,7 @@
           "jobs",
           "character",
           "episodeCount",
+          "episodicGroups",
           "voteCount",
           "voteAverage",
           "isUpcoming",
@@ -22560,15 +22571,18 @@
         "properties": {
           "seen": {
             "type": "number",
-            "example": 4
+            "example": 4,
+            "description": "Counted works the viewer has seen"
           },
           "total": {
             "type": "number",
-            "example": 40
+            "example": 40,
+            "description": "Released works that count as a role: no guest TV parts under 2 episodes, no uncredited acting, no unreleased or undated titles; titles outside the catalog included"
           },
           "inCatalog": {
             "type": "number",
-            "example": 12
+            "example": 12,
+            "description": "Counted works that are in the catalog"
           }
         },
         "required": [
@@ -22636,7 +22650,7 @@
           },
           "mainGroup": {
             "nullable": true,
-            "description": "Main role: the group with the most seen titles, ties and nothing seen going to the known-for department group, else the largest group; null when the person has no credits",
+            "description": "Main role: the group with the most seen titles, ties and nothing seen going to the known-for department group, else the largest group; null when the person has no counted credits",
             "allOf": [
               {
                 "$ref": "#/components/schemas/PersonCreditGroup"
@@ -22842,19 +22856,23 @@
           },
           "seen": {
             "type": "number",
-            "example": 3
+            "example": 3,
+            "description": "Counted works the viewer has seen"
           },
           "inProgress": {
             "type": "number",
-            "example": 1
+            "example": 1,
+            "description": "Counted works the viewer is watching"
           },
           "total": {
             "type": "number",
-            "example": 20
+            "example": 20,
+            "description": "Released works that count as a role: no guest TV parts under 2 episodes, no uncredited acting, no unreleased or undated titles; titles outside the catalog included"
           },
           "inCatalog": {
             "type": "number",
-            "example": 8
+            "example": 8,
+            "description": "Counted works that are in the catalog"
           }
         },
         "required": [
@@ -22933,6 +22951,7 @@
           },
           "nextToWatch": {
             "nullable": true,
+            "description": "Best unseen counted catalog title of mainGroup: planned first, in progress last, then known-for rank, then the known-for score of that role",
             "type": "object",
             "allOf": [
               {

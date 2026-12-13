@@ -27,6 +27,10 @@ import {
 import { seenStateOf } from '../queries/library-catalog.conditions';
 import { notIneligibleCatalogTitle } from '../queries/shared/catalog-eligibility.condition';
 import { readyCatalogTitleOfCredit } from '../queries/shared/catalog-title.conditions';
+import {
+  countableCreditIn,
+  countableCreditInAnyGroup,
+} from '../queries/shared/countable-credit.condition';
 import { matchesFollowedRoles } from '../queries/shared/followed-roles.condition';
 import { upcomingCreditCondition } from '../queries/shared/upcoming-credit.condition';
 
@@ -38,31 +42,26 @@ type TotalColumns = {
 
 type TotalValues = { total: number; inCatalog: number; seen: number };
 
-function allCreditTotalColumns(): {
+function totalColumnsWhere(counted: SQL): TotalColumns {
+  return {
+    total: sql<number>`count(*) filter (where ${counted})::int`,
+    inCatalog: sql<number>`count(${schema.mediaItems.id}) filter (where ${counted})::int`,
+    seen: sql<number>`count(*) filter (where ${counted} and ${seenStateOf(schema.personCredits)})::int`,
+  };
+}
+
+function allCreditTotalColumns(today: string): {
   allTotal: SQL<number>;
   allInCatalog: SQL<number>;
   allSeen: SQL<number>;
 } {
-  return {
-    allTotal: sql<number>`count(*)::int`,
-    allInCatalog: sql<number>`count(${schema.mediaItems.id})::int`,
-    allSeen: sql<number>`count(*) filter (where ${seenStateOf(schema.personCredits)})::int`,
-  };
+  const { total, inCatalog, seen } = totalColumnsWhere(countableCreditInAnyGroup(today));
+  return { allTotal: total, allInCatalog: inCatalog, allSeen: seen };
 }
 
-function groupTotalColumns(): Record<CreditGroup, TotalColumns> {
+function groupTotalColumns(today: string): Record<CreditGroup, TotalColumns> {
   return Object.fromEntries(
-    CREDIT_GROUP_VALUES.map((group) => {
-      const inGroup = sql`${group} = any(${schema.personCredits.creditGroups})`;
-      return [
-        group,
-        {
-          total: sql<number>`count(*) filter (where ${inGroup})::int`,
-          inCatalog: sql<number>`count(${schema.mediaItems.id}) filter (where ${inGroup})::int`,
-          seen: sql<number>`count(*) filter (where ${inGroup} and ${seenStateOf(schema.personCredits)})::int`,
-        },
-      ];
-    }),
+    CREDIT_GROUP_VALUES.map((group) => [group, totalColumnsWhere(countableCreditIn(group, today))]),
   ) as Record<CreditGroup, TotalColumns>;
 }
 
@@ -109,8 +108,13 @@ export class DrizzlePersonLibraryRepository implements IPersonLibraryRepository 
             mediaType: schema.personCredits.mediaType,
             titleTmdbId: schema.personCredits.titleTmdbId,
             creditGroups: schema.personCredits.creditGroups,
+            releaseDate: schema.personCredits.releaseDate,
+            episodeCount: schema.personCredits.episodeCount,
+            character: schema.personCredits.character,
+            billingOrder: schema.personCredits.billingOrder,
+            voteCount: schema.personCredits.voteCount,
+            voteAverage: schema.personCredits.voteAverage,
             knownForRank: schema.personCredits.knownForRank,
-            popularity: schema.personCredits.popularity,
             mediaItemId: schema.mediaItems.id,
             mediaTitle: schema.mediaItems.title,
             mediaSlug: schema.mediaItems.slug,
@@ -139,6 +143,7 @@ export class DrizzlePersonLibraryRepository implements IPersonLibraryRepository 
   async findSummaries(
     userId: string,
     personTmdbIds: number[],
+    today: string,
   ): Promise<Map<number, PersonLibrarySummary>> {
     if (personTmdbIds.length === 0) {
       return new Map();
@@ -150,8 +155,8 @@ export class DrizzlePersonLibraryRepository implements IPersonLibraryRepository 
         const rows = await this.db
           .select({
             tmdbId: schema.people.tmdbId,
-            ...allCreditTotalColumns(),
-            ...groupTotalColumns(),
+            ...allCreditTotalColumns(today),
+            ...groupTotalColumns(today),
           })
           .from(schema.people)
           .innerJoin(schema.personCredits, eq(schema.personCredits.personId, schema.people.id))

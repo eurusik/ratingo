@@ -96,6 +96,16 @@ export class PersonCreditDto {
   @ApiProperty({ type: Number, example: 12, nullable: true })
   episodeCount: number | null;
 
+  @ApiProperty({
+    enum: CREDIT_GROUP_VALUES,
+    enumName: 'PersonCreditGroup',
+    isArray: true,
+    example: ['acting'],
+    description:
+      'Roles that are a guest TV part here (fewer than 2 episodes, never creator); they do not count in progress',
+  })
+  episodicGroups: CreditGroup[];
+
   @ApiProperty({ type: Number, example: 28000, nullable: true })
   voteCount: number | null;
 

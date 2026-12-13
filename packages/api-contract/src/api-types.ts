@@ -6146,6 +6146,13 @@ export interface components {
             character: string | null;
             /** @example 12 */
             episodeCount: number | null;
+            /**
+             * @description Roles that are a guest TV part here (fewer than 2 episodes, never creator); they do not count in progress
+             * @example [
+             *       "acting"
+             *     ]
+             */
+            episodicGroups: components["schemas"]["PersonCreditGroup"][];
             /** @example 28000 */
             voteCount: number | null;
             /** @example 8.4 */
@@ -6252,11 +6259,20 @@ export interface components {
             media: components["schemas"]["PersonEventFeedMediaDto"] | null;
         };
         FollowedPersonProgressDto: {
-            /** @example 4 */
+            /**
+             * @description Counted works the viewer has seen
+             * @example 4
+             */
             seen: number;
-            /** @example 40 */
+            /**
+             * @description Released works that count as a role: no guest TV parts under 2 episodes, no uncredited acting, no unreleased or undated titles; titles outside the catalog included
+             * @example 40
+             */
             total: number;
-            /** @example 12 */
+            /**
+             * @description Counted works that are in the catalog
+             * @example 12
+             */
             inCatalog: number;
         };
         FollowedPersonDto: {
@@ -6274,7 +6290,7 @@ export interface components {
             nextUpcoming: components["schemas"]["UpcomingTitleSummaryDto"] | null;
             /** @description Over all stored credits of the person, whatever the role */
             progress: components["schemas"]["FollowedPersonProgressDto"];
-            /** @description Main role: the group with the most seen titles, ties and nothing seen going to the known-for department group, else the largest group; null when the person has no credits */
+            /** @description Main role: the group with the most seen titles, ties and nothing seen going to the known-for department group, else the largest group; null when the person has no counted credits */
             mainGroup: components["schemas"]["PersonCreditGroup"] | null;
             /** @description Same rules as the person progress card, for mainGroup only */
             mainGroupProgress: components["schemas"]["FollowedPersonProgressDto"] | null;
@@ -6324,13 +6340,25 @@ export interface components {
         PersonGroupProgressDto: {
             /** @enum {string} */
             group: "acting" | "directing" | "writing" | "creator";
-            /** @example 3 */
+            /**
+             * @description Counted works the viewer has seen
+             * @example 3
+             */
             seen: number;
-            /** @example 1 */
+            /**
+             * @description Counted works the viewer is watching
+             * @example 1
+             */
             inProgress: number;
-            /** @example 20 */
+            /**
+             * @description Released works that count as a role: no guest TV parts under 2 episodes, no uncredited acting, no unreleased or undated titles; titles outside the catalog included
+             * @example 20
+             */
             total: number;
-            /** @example 8 */
+            /**
+             * @description Counted works that are in the catalog
+             * @example 8
+             */
             inCatalog: number;
         };
         NextToWatchDto: {
@@ -6350,6 +6378,7 @@ export interface components {
             groups: components["schemas"]["PersonGroupProgressDto"][];
             /** @description Group shown first and used for nextToWatch: the one with the most seen titles, ties and nothing seen going to the known-for department group, else the largest group */
             mainGroup: components["schemas"]["PersonCreditGroup"] | null;
+            /** @description Best unseen counted catalog title of mainGroup: planned first, in progress last, then known-for rank, then the known-for score of that role */
             nextToWatch: components["schemas"]["NextToWatchDto"] | null;
         };
         PersonFollowDto: {

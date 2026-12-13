@@ -65,7 +65,6 @@ describe('FilmographySection', () => {
     expect(
       within(grid()).getByRole('button', { name: 'Відкрити «Пожежі»: додамо в Ratingo' }),
     ).toBeInTheDocument();
-    expect(within(grid()).getByText('Немає в Ratingo')).toBeInTheDocument();
     expect(screen.queryByText(/робіт/)).not.toBeInTheDocument();
     expect(getCredits).not.toHaveBeenCalled();
   });

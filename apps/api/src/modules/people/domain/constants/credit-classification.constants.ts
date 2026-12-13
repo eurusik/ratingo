@@ -8,6 +8,10 @@ export const SELF_APPEARANCE_GENRE_IDS: ReadonlySet<number> = new Set([
 
 export const SELF_CHARACTER_PATTERN = /^(?:self|himself|herself|themselves|themself)(?![a-z])/i;
 
+export const UNCREDITED_CHARACTER_MARK = '(uncredited)';
+
+export const MIN_TV_EPISODES_FOR_ROLE = 2;
+
 export const DIRECTING_JOBS: ReadonlySet<string> = new Set(['director']);
 
 export const WRITING_JOBS: ReadonlySet<string> = new Set([
