@@ -27,22 +27,37 @@ let tokenGetter: TokenGetter = () => null;
 
 export interface ApiClientConfig {
   baseUrl: string;
+  headers?: Readonly<Record<string, string>>;
 }
 
 let clientConfig: ApiClientConfig | null = null;
 let client: KyInstance | null = null;
 
+function sameHeaders(left: ApiClientConfig['headers'], right: ApiClientConfig['headers']): boolean {
+  const leftEntries = Object.entries(left ?? {});
+  const rightEntries = right ?? {};
+  return (
+    leftEntries.length === Object.keys(rightEntries).length &&
+    leftEntries.every(([name, value]) => rightEntries[name] === value)
+  );
+}
+
 export function configureApiClient(config: ApiClientConfig): void {
-  if (clientConfig?.baseUrl === config.baseUrl) return;
+  if (
+    clientConfig?.baseUrl === config.baseUrl &&
+    sameHeaders(clientConfig.headers, config.headers)
+  ) {
+    return;
+  }
   clientConfig = config;
   client = null;
 }
 
-function configuredBaseUrl(): string {
+function requireConfig(): ApiClientConfig {
   if (!clientConfig) {
     throw new Error('API client is not configured: call configureApiClient({ baseUrl }) first');
   }
-  return clientConfig.baseUrl;
+  return clientConfig;
 }
 
 /**
@@ -72,8 +87,10 @@ const retriedRequests = new WeakSet<Request>();
  * Lazy initialized on first request.
  */
 function createClient(): KyInstance {
+  const config = requireConfig();
   return ky.create({
-    prefixUrl: configuredBaseUrl(),
+    prefixUrl: config.baseUrl,
+    headers: config.headers,
     timeout: 15000,
     retry: {
       limit: 2,
@@ -152,7 +169,10 @@ function createClient(): KyInstance {
             // Only clear tokens on a definitive auth rejection from the backend.
             // Network errors or 5xx failures are transient — leave tokens intact
             // so the user is not logged out unnecessarily.
-            if (error instanceof ApiError && (error.statusCode === 401 || error.statusCode === 403)) {
+            if (
+              error instanceof ApiError &&
+              (error.statusCode === 401 || error.statusCode === 403)
+            ) {
               tokenStorage.clearTokens();
               window.dispatchEvent(new CustomEvent('auth:unauthorized'));
             }

@@ -36,7 +36,10 @@ import { QueueMetricsModule } from './telemetry/queue-metrics.module';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        throttlers: buildThrottlerTiers(config.get('THROTTLE_LIMIT', 600)), // 600 req/min (10 rps)
+        throttlers: buildThrottlerTiers(
+          config.get('THROTTLE_LIMIT', 600), // 600 req/min (10 rps)
+          config.get<string>('INTERNAL_API_SECRET'),
+        ),
       }),
     }),
     ...buildAppCoreImports(),
