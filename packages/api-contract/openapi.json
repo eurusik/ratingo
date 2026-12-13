@@ -12296,6 +12296,86 @@
         ]
       }
     },
+    "/api/users/{id}/card": {
+      "get": {
+        "description": "Name, avatar, joined date, tracked shows and movies, and progress on mediaItemId. Counts and progress are null when the person hides their watch history.",
+        "operationId": "PublicUsersController_getCard",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaItemId",
+            "required": false,
+            "in": "query",
+            "description": "Title to report the person progress on",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UserCardDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such user, or the profile is private"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get the short card about a person (auth optional, privacy aware)",
+        "tags": [
+          "Public: Users"
+        ]
+      }
+    },
     "/api/users/{username}": {
       "get": {
         "operationId": "PublicUsersController_getPublicProfile",
@@ -13784,7 +13864,7 @@
     },
     "/api/reviews/media/{mediaItemId}": {
       "get": {
-        "description": "Returns reviews for a movie/show with author info and optional current user vote.",
+        "description": "Returns reviews for a movie/show with author info and the viewer's reactions.",
         "operationId": "ReviewsController_listForMedia",
         "parameters": [
           {
@@ -13808,7 +13888,8 @@
               "enum": [
                 "newest",
                 "oldest",
-                "most_liked"
+                "most_liked",
+                "most_reacted"
               ]
             }
           },
@@ -13914,7 +13995,7 @@
     },
     "/api/reviews/{reviewId}": {
       "get": {
-        "description": "Returns a single review with author info and optional current user vote.",
+        "description": "Returns a single review with author info and the viewer's reactions.",
         "operationId": "ReviewsController_getById",
         "parameters": [
           {
@@ -13992,7 +14073,7 @@
     },
     "/api/reviews/{reviewId}/replies": {
       "get": {
-        "description": "Returns all replies for a review with author info.",
+        "description": "Returns all replies as one flat thread: root replies in the requested order, each followed by its children oldest first, with the viewer's reactions.",
         "operationId": "ReviewsController_listReplies",
         "parameters": [
           {
@@ -14002,6 +14083,20 @@
             "description": "Review UUID",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Order of root replies; children always stay oldest first",
+            "schema": {
+              "default": "oldest",
+              "type": "string",
+              "enum": [
+                "oldest",
+                "most_reacted"
+              ]
             }
           }
         ],
@@ -14066,6 +14161,236 @@
           }
         },
         "summary": "List replies for a review",
+        "tags": [
+          "Public: Reviews"
+        ]
+      }
+    },
+    "/api/reviews/{reviewId}/reactions": {
+      "get": {
+        "description": "Newest first, keyset paged. People with private profiles are counted in hiddenCount and never listed.",
+        "operationId": "ReviewsController_listReviewReactors",
+        "parameters": [
+          {
+            "name": "reviewId",
+            "required": true,
+            "in": "path",
+            "description": "Review UUID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reaction",
+            "required": false,
+            "in": "query",
+            "description": "Only people with this reaction; omit for everyone",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "heart",
+                "laugh",
+                "wow",
+                "sad",
+                "fire",
+                "think"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor from the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReactorsPageResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Who reacted to a review",
+        "tags": [
+          "Public: Reviews"
+        ]
+      }
+    },
+    "/api/reviews/replies/{replyId}/reactions": {
+      "get": {
+        "description": "Newest first, keyset paged. People with private profiles are counted in hiddenCount and never listed.",
+        "operationId": "ReviewsController_listReplyReactors",
+        "parameters": [
+          {
+            "name": "replyId",
+            "required": true,
+            "in": "path",
+            "description": "Reply UUID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reaction",
+            "required": false,
+            "in": "query",
+            "description": "Only people with this reaction; omit for everyone",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "heart",
+                "laugh",
+                "wow",
+                "sad",
+                "fire",
+                "think"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor from the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReactorsPageResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Who reacted to a reply",
         "tags": [
           "Public: Reviews"
         ]
@@ -14417,6 +14742,8 @@
     },
     "/api/me/reviews/{reviewId}/vote": {
       "post": {
+        "deprecated": true,
+        "description": "Legacy: like adds a heart reaction, dislike changes nothing.",
         "operationId": "UserReviewsController_vote",
         "parameters": [
           {
@@ -14517,6 +14844,8 @@
         ]
       },
       "delete": {
+        "deprecated": true,
+        "description": "Legacy: removes the heart reaction.",
         "operationId": "UserReviewsController_unvote",
         "parameters": [
           {
@@ -14602,6 +14931,424 @@
           }
         ],
         "summary": "Remove vote from a review (auth: Bearer)",
+        "tags": [
+          "Me: Reviews"
+        ]
+      }
+    },
+    "/api/me/reviews/{reviewId}/reaction": {
+      "put": {
+        "operationId": "UserReviewsController_reactToReview",
+        "parameters": [
+          {
+            "name": "reviewId",
+            "required": true,
+            "in": "path",
+            "description": "Review UUID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReactionRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReactionStateResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "React to a review (auth: Bearer)",
+        "tags": [
+          "Me: Reviews"
+        ]
+      },
+      "delete": {
+        "operationId": "UserReviewsController_unreactToReview",
+        "parameters": [
+          {
+            "name": "reviewId",
+            "required": true,
+            "in": "path",
+            "description": "Review UUID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reaction",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "heart",
+              "type": "string",
+              "enum": [
+                "heart",
+                "laugh",
+                "wow",
+                "sad",
+                "fire",
+                "think"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReactionStateResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a reaction from a review (auth: Bearer)",
+        "tags": [
+          "Me: Reviews"
+        ]
+      }
+    },
+    "/api/me/reviews/replies/{replyId}/reaction": {
+      "put": {
+        "operationId": "UserReviewsController_reactToReply",
+        "parameters": [
+          {
+            "name": "replyId",
+            "required": true,
+            "in": "path",
+            "description": "Reply UUID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReactionRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReactionStateResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "React to a reply (auth: Bearer)",
+        "tags": [
+          "Me: Reviews"
+        ]
+      },
+      "delete": {
+        "operationId": "UserReviewsController_unreactToReply",
+        "parameters": [
+          {
+            "name": "replyId",
+            "required": true,
+            "in": "path",
+            "description": "Reply UUID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reaction",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "heart",
+              "type": "string",
+              "enum": [
+                "heart",
+                "laugh",
+                "wow",
+                "sad",
+                "fire",
+                "think"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReactionStateResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a reaction from a reply (auth: Bearer)",
         "tags": [
           "Me: Reviews"
         ]
@@ -23972,6 +24719,108 @@
           "key"
         ]
       },
+      "UserCardTrackedDto": {
+        "type": "object",
+        "properties": {
+          "shows": {
+            "type": "number",
+            "example": 12
+          },
+          "movies": {
+            "type": "number",
+            "example": 30
+          }
+        },
+        "required": [
+          "shows",
+          "movies"
+        ]
+      },
+      "UserCardProgressDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "show",
+              "movie"
+            ],
+            "example": "show"
+          },
+          "season": {
+            "type": "number",
+            "nullable": true,
+            "example": 2,
+            "description": "Shows only"
+          },
+          "episode": {
+            "type": "number",
+            "nullable": true,
+            "example": 8,
+            "description": "Shows only"
+          },
+          "finished": {
+            "type": "boolean",
+            "example": false,
+            "description": "Show completed, or movie watched"
+          }
+        },
+        "required": [
+          "kind",
+          "season",
+          "episode",
+          "finished"
+        ]
+      },
+      "UserCardDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string",
+            "example": "marta"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "joinedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-03-01T00:00:00.000Z"
+          },
+          "tracked": {
+            "nullable": true,
+            "description": "Null when the person hides their watch history",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserCardTrackedDto"
+              }
+            ]
+          },
+          "progressHere": {
+            "nullable": true,
+            "description": "Null without mediaItemId, when untracked, or when watch history is hidden",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserCardProgressDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "avatarUrl",
+          "joinedAt",
+          "tracked",
+          "progressHere"
+        ]
+      },
       "PublicUserMediaSummaryDto": {
         "type": "object",
         "properties": {
@@ -24652,6 +25501,97 @@
           "url"
         ]
       },
+      "ReactionCountsDto": {
+        "type": "object",
+        "properties": {
+          "heart": {
+            "type": "number",
+            "example": 4
+          },
+          "laugh": {
+            "type": "number",
+            "example": 1
+          },
+          "wow": {
+            "type": "number",
+            "example": 0
+          },
+          "sad": {
+            "type": "number",
+            "example": 0
+          },
+          "fire": {
+            "type": "number",
+            "example": 2
+          },
+          "think": {
+            "type": "number",
+            "example": 0
+          }
+        },
+        "required": [
+          "heart",
+          "laugh",
+          "wow",
+          "sad",
+          "fire",
+          "think"
+        ]
+      },
+      "AuthorProgressDto": {
+        "type": "object",
+        "properties": {
+          "season": {
+            "type": "number",
+            "nullable": true,
+            "example": 2
+          },
+          "episode": {
+            "type": "number",
+            "nullable": true,
+            "example": 8
+          },
+          "finished": {
+            "type": "boolean",
+            "example": false,
+            "description": "Finished the show, or watched the movie"
+          }
+        },
+        "required": [
+          "season",
+          "episode",
+          "finished"
+        ]
+      },
+      "SpoilerLevelDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "episode",
+              "finished",
+              "unknown"
+            ],
+            "example": "episode"
+          },
+          "season": {
+            "type": "number",
+            "nullable": true,
+            "example": 2
+          },
+          "episode": {
+            "type": "number",
+            "nullable": true,
+            "example": 8
+          }
+        },
+        "required": [
+          "kind",
+          "season",
+          "episode"
+        ]
+      },
       "ReviewAuthorDto": {
         "type": "object",
         "properties": {
@@ -24714,15 +25654,62 @@
           },
           "likesCount": {
             "type": "number",
-            "example": 42
+            "example": 42,
+            "deprecated": true,
+            "description": "Heart reactions (legacy likes)"
           },
           "dislikesCount": {
             "type": "number",
-            "example": 3
+            "example": 0,
+            "deprecated": true,
+            "description": "Always 0, dislikes are gone"
           },
           "repliesCount": {
             "type": "number",
             "example": 5
+          },
+          "reactions": {
+            "$ref": "#/components/schemas/ReactionCountsDto"
+          },
+          "reactorsCount": {
+            "type": "number",
+            "example": 7,
+            "description": "Distinct people who reacted"
+          },
+          "myReactions": {
+            "type": "array",
+            "description": "The viewer's reactions, empty for guests",
+            "items": {
+              "type": "string",
+              "enum": [
+                "heart",
+                "laugh",
+                "wow",
+                "sad",
+                "fire",
+                "think"
+              ]
+            }
+          },
+          "authorProgress": {
+            "nullable": true,
+            "description": "Author progress when writing; null if unknown or hidden by the author",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuthorProgressDto"
+              }
+            ]
+          },
+          "spoiler": {
+            "nullable": true,
+            "description": "Null when the review has no spoiler",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SpoilerLevelDto"
+              }
+            ]
           },
           "createdAt": {
             "format": "date-time",
@@ -24741,7 +25728,8 @@
             "type": "string",
             "example": "like",
             "nullable": true,
-            "description": "Current user vote (null if not voted or not authenticated)"
+            "deprecated": true,
+            "description": "'like' when the viewer gave a heart; legacy field"
           }
         },
         "required": [
@@ -24753,6 +25741,11 @@
           "likesCount",
           "dislikesCount",
           "repliesCount",
+          "reactions",
+          "reactorsCount",
+          "myReactions",
+          "authorProgress",
+          "spoiler",
           "createdAt",
           "updatedAt",
           "author",
@@ -24795,6 +25788,7 @@
           },
           "avatarUrl": {
             "type": "string",
+            "nullable": true,
             "description": "Author avatar URL"
           },
           "isProfilePublic": {
@@ -24805,6 +25799,7 @@
         "required": [
           "id",
           "username",
+          "avatarUrl",
           "isProfilePublic"
         ]
       },
@@ -24821,10 +25816,12 @@
           },
           "parentReplyId": {
             "type": "string",
+            "nullable": true,
             "description": "Parent reply UUID for nested replies"
           },
           "replyToUsername": {
             "type": "string",
+            "nullable": true,
             "description": "Username of the person being replied to"
           },
           "content": {
@@ -24836,6 +25833,53 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/ReplyAuthorDto"
+              }
+            ]
+          },
+          "hasSpoiler": {
+            "type": "boolean",
+            "example": false
+          },
+          "reactions": {
+            "$ref": "#/components/schemas/ReactionCountsDto"
+          },
+          "reactorsCount": {
+            "type": "number",
+            "example": 3,
+            "description": "Distinct people who reacted"
+          },
+          "myReactions": {
+            "type": "array",
+            "description": "The viewer's reactions, empty for guests",
+            "items": {
+              "type": "string",
+              "enum": [
+                "heart",
+                "laugh",
+                "wow",
+                "sad",
+                "fire",
+                "think"
+              ]
+            }
+          },
+          "authorProgress": {
+            "nullable": true,
+            "description": "Author progress when writing; null if unknown or hidden by the author",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuthorProgressDto"
+              }
+            ]
+          },
+          "spoiler": {
+            "nullable": true,
+            "description": "Null when the reply has no spoiler",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SpoilerLevelDto"
               }
             ]
           },
@@ -24853,10 +25897,106 @@
         "required": [
           "id",
           "reviewId",
+          "parentReplyId",
+          "replyToUsername",
           "content",
           "author",
+          "hasSpoiler",
+          "reactions",
+          "reactorsCount",
+          "myReactions",
+          "authorProgress",
+          "spoiler",
           "createdAt",
           "updatedAt"
+        ]
+      },
+      "ReactorUserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "username": {
+            "type": "string",
+            "example": "marta"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true,
+            "example": null
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "avatarUrl"
+        ]
+      },
+      "ReactorDto": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/ReactorUserDto"
+          },
+          "reactions": {
+            "type": "array",
+            "example": [
+              "laugh"
+            ],
+            "items": {
+              "type": "string",
+              "enum": [
+                "heart",
+                "laugh",
+                "wow",
+                "sad",
+                "fire",
+                "think"
+              ]
+            }
+          },
+          "reactedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-13T10:30:00.000Z"
+          }
+        },
+        "required": [
+          "user",
+          "reactions",
+          "reactedAt"
+        ]
+      },
+      "ReactorsPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/ReactionCountsDto"
+          },
+          "hiddenCount": {
+            "type": "number",
+            "example": 1,
+            "description": "Reactors with private profiles, not listed"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReactorDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass as cursor for the next page"
+          }
+        },
+        "required": [
+          "counts",
+          "hiddenCount",
+          "data",
+          "nextCursor"
         ]
       },
       "CreateReviewDto": {
@@ -24976,7 +26116,8 @@
               "dislike"
             ],
             "example": "like",
-            "description": "Vote type: like or dislike"
+            "deprecated": true,
+            "description": "Legacy vote: like adds a heart reaction, dislike changes nothing"
           }
         },
         "required": [
@@ -24990,22 +26131,83 @@
             "type": "string",
             "enum": [
               "added",
-              "changed",
-              "removed"
+              "removed",
+              "unchanged"
             ],
             "example": "added",
-            "description": "Action taken"
+            "deprecated": true,
+            "description": "What happened to the vote"
           },
           "currentVote": {
             "type": "string",
+            "enum": [
+              "like"
+            ],
             "example": "like",
             "nullable": true,
-            "description": "Current vote type (null if removed)"
+            "deprecated": true,
+            "description": "'like' when the viewer has a heart reaction"
           }
         },
         "required": [
           "action",
           "currentVote"
+        ]
+      },
+      "ReactionRequestDto": {
+        "type": "object",
+        "properties": {
+          "reaction": {
+            "type": "string",
+            "enum": [
+              "heart",
+              "laugh",
+              "wow",
+              "sad",
+              "fire",
+              "think"
+            ],
+            "example": "heart"
+          }
+        },
+        "required": [
+          "reaction"
+        ]
+      },
+      "ReactionStateResponseDto": {
+        "type": "object",
+        "properties": {
+          "reactions": {
+            "$ref": "#/components/schemas/ReactionCountsDto"
+          },
+          "reactorsCount": {
+            "type": "number",
+            "example": 5,
+            "description": "Distinct people who reacted"
+          },
+          "myReactions": {
+            "type": "array",
+            "example": [
+              "heart"
+            ],
+            "description": "The viewer's reactions, empty for guests",
+            "items": {
+              "type": "string",
+              "enum": [
+                "heart",
+                "laugh",
+                "wow",
+                "sad",
+                "fire",
+                "think"
+              ]
+            }
+          }
+        },
+        "required": [
+          "reactions",
+          "reactorsCount",
+          "myReactions"
         ]
       },
       "CreateReplyDto": {
@@ -25015,7 +26217,11 @@
             "type": "string",
             "description": "Reply content",
             "minLength": 1,
-            "maxLength": 280
+            "maxLength": 1000
+          },
+          "hasSpoiler": {
+            "type": "boolean",
+            "description": "The reply contains a spoiler; false when omitted"
           },
           "parentReplyId": {
             "type": "string",
@@ -25044,15 +26250,21 @@
           },
           "parentReplyId": {
             "type": "string",
+            "nullable": true,
             "description": "Parent reply UUID"
           },
           "replyToUsername": {
             "type": "string",
+            "nullable": true,
             "description": "Username of the person being replied to"
           },
           "content": {
             "type": "string",
             "description": "Reply content"
+          },
+          "hasSpoiler": {
+            "type": "boolean",
+            "example": false
           },
           "createdAt": {
             "format": "date-time",
@@ -25068,7 +26280,10 @@
         "required": [
           "id",
           "reviewId",
+          "parentReplyId",
+          "replyToUsername",
           "content",
+          "hasSpoiler",
           "createdAt",
           "updatedAt"
         ]

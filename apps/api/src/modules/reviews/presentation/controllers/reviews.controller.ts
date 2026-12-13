@@ -4,15 +4,30 @@ import { ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger'
 import { DEFAULT_PAGE_SIZE } from '@/common/constants';
 import { CurrentUser } from '@/modules/auth/public';
 import { OptionalJwtAuthGuard } from '@/modules/auth/public';
-import { ReviewRepliesService } from '@/modules/reviews/application/review-replies.service';
-import { ReviewVotesService } from '@/modules/reviews/application/review-votes.service';
-import { ReviewsService } from '@/modules/reviews/application/reviews.service';
-import type { VoteType } from '@/modules/reviews/domain/constants/review.constants';
-import type { ReviewReplyWithAuthor } from '@/modules/reviews/domain/entities/review-reply.entity';
-import type { ReviewVote } from '@/modules/reviews/domain/entities/review-vote.entity';
-import type { ReviewWithAuthor } from '@/modules/reviews/domain/entities/review.entity';
+import { ReviewReactionsService } from '@/modules/reviews/application/review-reactions.service';
+import { ReviewViewsService } from '@/modules/reviews/application/review-views.service';
+import { REACTORS_PAGE } from '@/modules/reviews/domain/constants/review.constants';
+import {
+  replyTarget,
+  reviewTarget,
+  type ReactionTarget,
+} from '@/modules/reviews/domain/entities/review-reaction.entity';
 
-import { ReviewQueryDto, ReviewResponseDto, ReviewListResponseDto, ReplyResponseDto } from '../dto';
+import {
+  ReplyListQueryDto,
+  ReactorsPageResponseDto,
+  ReactorsQueryDto,
+  ReviewQueryDto,
+  ReviewResponseDto,
+  ReviewListResponseDto,
+  ReplyResponseDto,
+} from '../dto';
+import { decodeReactorsCursor } from '../mappers/reactors-cursor.mapper';
+import {
+  toReactorsPageResponse,
+  toReplyResponse,
+  toReviewResponse,
+} from '../mappers/review-response.mapper';
 
 /**
  * Public endpoints for reading reviews.
@@ -23,19 +38,14 @@ import { ReviewQueryDto, ReviewResponseDto, ReviewListResponseDto, ReplyResponse
 @Controller('reviews')
 export class ReviewsController {
   constructor(
-    private readonly reviewsService: ReviewsService,
-    private readonly votesService: ReviewVotesService,
-    private readonly repliesService: ReviewRepliesService,
+    private readonly viewsService: ReviewViewsService,
+    private readonly reactionsService: ReviewReactionsService,
   ) {}
 
-  /**
-   * Lists reviews for a media item with optional user vote enrichment.
-   */
   @Get('media/:mediaItemId')
   @ApiOperation({
     summary: 'List reviews for a media item',
-    description:
-      'Returns reviews for a movie/show with author info and optional current user vote.',
+    description: "Returns reviews for a movie/show with author info and the viewer's reactions.",
   })
   @ApiParam({ name: 'mediaItemId', type: String, description: 'Media item UUID' })
   @ApiOkResponse({ type: ReviewListResponseDto })
@@ -44,23 +54,19 @@ export class ReviewsController {
     @Query() query: ReviewQueryDto,
     @CurrentUser() user: { id: string } | null,
   ): Promise<ReviewListResponseDto> {
-    const { reviews, total } = await this.reviewsService.listForMedia({
-      mediaItemId,
-      sort: query.sort,
-      limit: query.limit,
-      offset: query.offset,
-      hideSpoilers: query.hideSpoilers,
-    });
-
-    // Enrich with user's votes if authenticated
-    let userVotesMap = new Map<string, ReviewVote>();
-    if (user && reviews.length > 0) {
-      const reviewIds = reviews.map((r) => r.id);
-      userVotesMap = await this.votesService.getUserVotesForReviews(user.id, reviewIds);
-    }
+    const { views, total } = await this.viewsService.listForMedia(
+      {
+        mediaItemId,
+        sort: query.sort,
+        limit: query.limit,
+        offset: query.offset,
+        hideSpoilers: query.hideSpoilers,
+      },
+      user?.id ?? null,
+    );
 
     return {
-      data: reviews.map((review) => this.toResponseDto(review, userVotesMap)),
+      data: views.map(toReviewResponse),
       meta: {
         total,
         limit: query.limit ?? DEFAULT_PAGE_SIZE,
@@ -69,13 +75,10 @@ export class ReviewsController {
     };
   }
 
-  /**
-   * Gets a single review by ID.
-   */
   @Get(':reviewId')
   @ApiOperation({
     summary: 'Get a single review',
-    description: 'Returns a single review with author info and optional current user vote.',
+    description: "Returns a single review with author info and the viewer's reactions.",
   })
   @ApiParam({ name: 'reviewId', type: String, description: 'Review UUID' })
   @ApiOkResponse({ type: ReviewResponseDto })
@@ -83,80 +86,65 @@ export class ReviewsController {
     @Param('reviewId', ParseUUIDPipe) reviewId: string,
     @CurrentUser() user: { id: string } | null,
   ): Promise<ReviewResponseDto> {
-    const review = await this.reviewsService.getById(reviewId);
-
-    let currentUserVote: VoteType | null = null;
-    if (user) {
-      const vote = await this.votesService.getUserVote(user.id, reviewId);
-      currentUserVote = vote?.voteType ?? null;
-    }
-
-    return this.toResponseDto(review, new Map(), currentUserVote);
+    return toReviewResponse(await this.viewsService.getReview(reviewId, user?.id ?? null));
   }
 
-  /**
-   * Lists replies for a review.
-   */
   @Get(':reviewId/replies')
   @ApiOperation({
     summary: 'List replies for a review',
-    description: 'Returns all replies for a review with author info.',
+    description:
+      "Returns all replies as one flat thread: root replies in the requested order, each followed by its children oldest first, with the viewer's reactions.",
   })
   @ApiParam({ name: 'reviewId', type: String, description: 'Review UUID' })
   @ApiOkResponse({ type: [ReplyResponseDto] })
   async listReplies(
     @Param('reviewId', ParseUUIDPipe) reviewId: string,
+    @Query() query: ReplyListQueryDto,
+    @CurrentUser() user: { id: string } | null,
   ): Promise<ReplyResponseDto[]> {
-    const replies = await this.repliesService.listForReview(reviewId);
-
-    return replies.map((reply) => this.toReplyResponseDto(reply));
+    const views = await this.viewsService.listReplies(reviewId, query.sort, user?.id ?? null);
+    return views.map(toReplyResponse);
   }
 
-  private toReplyResponseDto(reply: ReviewReplyWithAuthor): ReplyResponseDto {
-    return {
-      id: reply.id,
-      reviewId: reply.reviewId,
-      parentReplyId: reply.parentReplyId,
-      replyToUsername: reply.replyToUsername,
-      content: reply.content,
-      author: {
-        id: reply.author.id,
-        username: reply.author.isProfilePublic ? reply.author.username : 'Анонім',
-        avatarUrl: reply.author.isProfilePublic ? reply.author.avatarUrl : null,
-        isProfilePublic: reply.author.isProfilePublic,
-      },
-      createdAt: reply.createdAt,
-      updatedAt: reply.updatedAt,
-    };
+  @Get(':reviewId/reactions')
+  @ApiOperation({
+    summary: 'Who reacted to a review',
+    description:
+      'Newest first, keyset paged. People with private profiles are counted in hiddenCount and never listed.',
+  })
+  @ApiParam({ name: 'reviewId', type: String, description: 'Review UUID' })
+  @ApiOkResponse({ type: ReactorsPageResponseDto })
+  async listReviewReactors(
+    @Param('reviewId', ParseUUIDPipe) reviewId: string,
+    @Query() query: ReactorsQueryDto,
+  ): Promise<ReactorsPageResponseDto> {
+    return this.listReactors(reviewTarget(reviewId), query);
   }
 
-  private toResponseDto(
-    review: ReviewWithAuthor,
-    userVotesMap: Map<string, ReviewVote>,
-    explicitVote?: VoteType | null,
-  ): ReviewResponseDto {
-    const userVote = userVotesMap.get(review.id);
+  @Get('replies/:replyId/reactions')
+  @ApiOperation({
+    summary: 'Who reacted to a reply',
+    description:
+      'Newest first, keyset paged. People with private profiles are counted in hiddenCount and never listed.',
+  })
+  @ApiParam({ name: 'replyId', type: String, description: 'Reply UUID' })
+  @ApiOkResponse({ type: ReactorsPageResponseDto })
+  async listReplyReactors(
+    @Param('replyId', ParseUUIDPipe) replyId: string,
+    @Query() query: ReactorsQueryDto,
+  ): Promise<ReactorsPageResponseDto> {
+    return this.listReactors(replyTarget(replyId), query);
+  }
 
-    return {
-      id: review.id,
-      mediaItemId: review.mediaItemId,
-      content: review.content,
-      // Respect privacy: hide rating if author has showRatings=false
-      rating: review.author.showRatings ? review.rating : null,
-      hasSpoiler: review.hasSpoiler,
-      likesCount: review.likesCount,
-      dislikesCount: review.dislikesCount,
-      repliesCount: review.repliesCount,
-      createdAt: review.createdAt,
-      updatedAt: review.updatedAt,
-      author: {
-        id: review.author.id,
-        username: review.author.isProfilePublic ? review.author.username : 'Анонім',
-        avatarUrl: review.author.isProfilePublic ? review.author.avatarUrl : null,
-        showRatings: review.author.showRatings,
-        isProfilePublic: review.author.isProfilePublic,
-      },
-      currentUserVote: explicitVote !== undefined ? explicitVote : (userVote?.voteType ?? null),
-    };
+  private async listReactors(
+    target: ReactionTarget,
+    query: ReactorsQueryDto,
+  ): Promise<ReactorsPageResponseDto> {
+    const page = await this.reactionsService.listReactors(target, {
+      reaction: query.reaction,
+      cursor: query.cursor ? decodeReactorsCursor(query.cursor) : undefined,
+      limit: query.limit ?? REACTORS_PAGE.DEFAULT_LIMIT,
+    });
+    return toReactorsPageResponse(page);
   }
 }

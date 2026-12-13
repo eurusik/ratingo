@@ -37,7 +37,9 @@ describe('DrizzleReviewReplyRepository', () => {
       reviewId: 'review-1',
       userId: 'user-1',
       content: 'hi',
-    } as never);
+      hasSpoiler: false,
+      authorProgress: { season: 1, episode: 2, finished: false },
+    });
 
     expect(db.transaction).toHaveBeenCalledTimes(1);
     expect(tx.insert).toHaveBeenCalledTimes(1);

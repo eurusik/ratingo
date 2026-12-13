@@ -7,6 +7,8 @@ import {
   Param,
   ParseUUIDPipe,
   Body,
+  Put,
+  Query,
   UseGuards,
   HttpCode,
   HttpStatus,
@@ -20,13 +22,24 @@ import {
   ApiNoContentResponse,
   ApiParam,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 
 import { CurrentUser } from '@/modules/auth/public';
 import { JwtAuthGuard } from '@/modules/auth/public';
+import { ReviewReactionsService } from '@/modules/reviews/application/review-reactions.service';
 import { ReviewRepliesService } from '@/modules/reviews/application/review-replies.service';
 import { ReviewReportsService } from '@/modules/reviews/application/review-reports.service';
 import { ReviewVotesService } from '@/modules/reviews/application/review-votes.service';
 import { ReviewsService } from '@/modules/reviews/application/reviews.service';
+import {
+  REACTION_THROTTLE,
+  type ReactionType,
+} from '@/modules/reviews/domain/constants/review.constants';
+import {
+  replyTarget,
+  reviewTarget,
+  type ReactionTarget,
+} from '@/modules/reviews/domain/entities/review-reaction.entity';
 
 import {
   CreateReviewDto,
@@ -38,7 +51,15 @@ import {
   ReplyMutationResponseDto,
   CreateReportDto,
   ReportResponseDto,
+  ReactionRequestDto,
+  ReactionStateResponseDto,
+  RemoveReactionQueryDto,
 } from '../dto';
+import {
+  toReactionStateResponse,
+  toReplyMutationResponse,
+  toReviewMutationResponse,
+} from '../mappers/review-response.mapper';
 
 /**
  * Authenticated endpoints for user reviews (CRUD + voting).
@@ -53,6 +74,7 @@ export class UserReviewsController {
     private readonly votesService: ReviewVotesService,
     private readonly repliesService: ReviewRepliesService,
     private readonly reportsService: ReviewReportsService,
+    private readonly reactionsService: ReviewReactionsService,
   ) {}
 
   /**
@@ -75,7 +97,7 @@ export class UserReviewsController {
       mediaType: body.mediaType,
     });
 
-    return this.toMutationResponse(review);
+    return toReviewMutationResponse(review);
   }
 
   /**
@@ -95,7 +117,7 @@ export class UserReviewsController {
       return null;
     }
 
-    return this.toMutationResponse(review);
+    return toReviewMutationResponse(review);
   }
 
   /**
@@ -117,7 +139,7 @@ export class UserReviewsController {
       hasSpoiler: body.hasSpoiler,
     });
 
-    return this.toMutationResponse(review);
+    return toReviewMutationResponse(review);
   }
 
   /**
@@ -136,11 +158,12 @@ export class UserReviewsController {
     await this.reviewsService.delete(reviewId, user.id);
   }
 
-  /**
-   * Votes on a review (like or dislike).
-   */
   @Post(':reviewId/vote')
-  @ApiOperation({ summary: 'Vote on a review (auth: Bearer)' })
+  @ApiOperation({
+    summary: 'Vote on a review (auth: Bearer)',
+    description: 'Legacy: like adds a heart reaction, dislike changes nothing.',
+    deprecated: true,
+  })
   @ApiParam({ name: 'reviewId', type: String, description: 'Review UUID' })
   @ApiCreatedResponse({ type: VoteResultDto, description: 'Vote registered' })
   async vote(
@@ -152,16 +175,17 @@ export class UserReviewsController {
 
     return {
       action: result.action,
-      currentVote: result.newVote?.voteType ?? null,
+      currentVote: result.currentVote,
     };
   }
 
-  /**
-   * Removes a vote from a review.
-   */
   @Delete(':reviewId/vote')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Remove vote from a review (auth: Bearer)' })
+  @ApiOperation({
+    summary: 'Remove vote from a review (auth: Bearer)',
+    description: 'Legacy: removes the heart reaction.',
+    deprecated: true,
+  })
   @ApiParam({ name: 'reviewId', type: String, description: 'Review UUID' })
   @ApiOkResponse({ type: VoteResultDto, description: 'Vote removed' })
   async unvote(
@@ -174,6 +198,58 @@ export class UserReviewsController {
       action: result.action,
       currentVote: null,
     };
+  }
+
+  @Put(':reviewId/reaction')
+  @Throttle({ strict: REACTION_THROTTLE })
+  @ApiOperation({ summary: 'React to a review (auth: Bearer)' })
+  @ApiParam({ name: 'reviewId', type: String, description: 'Review UUID' })
+  @ApiOkResponse({ type: ReactionStateResponseDto })
+  async reactToReview(
+    @CurrentUser() user: { id: string },
+    @Param('reviewId', ParseUUIDPipe) reviewId: string,
+    @Body() body: ReactionRequestDto,
+  ): Promise<ReactionStateResponseDto> {
+    return this.react(user.id, reviewTarget(reviewId), body.reaction);
+  }
+
+  @Delete(':reviewId/reaction')
+  @Throttle({ strict: REACTION_THROTTLE })
+  @ApiOperation({ summary: 'Remove a reaction from a review (auth: Bearer)' })
+  @ApiParam({ name: 'reviewId', type: String, description: 'Review UUID' })
+  @ApiOkResponse({ type: ReactionStateResponseDto })
+  async unreactToReview(
+    @CurrentUser() user: { id: string },
+    @Param('reviewId', ParseUUIDPipe) reviewId: string,
+    @Query() query: RemoveReactionQueryDto,
+  ): Promise<ReactionStateResponseDto> {
+    return this.unreact(user.id, reviewTarget(reviewId), query.reaction);
+  }
+
+  @Put('replies/:replyId/reaction')
+  @Throttle({ strict: REACTION_THROTTLE })
+  @ApiOperation({ summary: 'React to a reply (auth: Bearer)' })
+  @ApiParam({ name: 'replyId', type: String, description: 'Reply UUID' })
+  @ApiOkResponse({ type: ReactionStateResponseDto })
+  async reactToReply(
+    @CurrentUser() user: { id: string },
+    @Param('replyId', ParseUUIDPipe) replyId: string,
+    @Body() body: ReactionRequestDto,
+  ): Promise<ReactionStateResponseDto> {
+    return this.react(user.id, replyTarget(replyId), body.reaction);
+  }
+
+  @Delete('replies/:replyId/reaction')
+  @Throttle({ strict: REACTION_THROTTLE })
+  @ApiOperation({ summary: 'Remove a reaction from a reply (auth: Bearer)' })
+  @ApiParam({ name: 'replyId', type: String, description: 'Reply UUID' })
+  @ApiOkResponse({ type: ReactionStateResponseDto })
+  async unreactToReply(
+    @CurrentUser() user: { id: string },
+    @Param('replyId', ParseUUIDPipe) replyId: string,
+    @Query() query: RemoveReactionQueryDto,
+  ): Promise<ReactionStateResponseDto> {
+    return this.unreact(user.id, replyTarget(replyId), query.reaction);
   }
 
   // ============================================================================
@@ -198,17 +274,10 @@ export class UserReviewsController {
       parentReplyId: body.parentReplyId,
       replyToUsername: body.replyToUsername,
       content: body.content,
+      hasSpoiler: body.hasSpoiler,
     });
 
-    return {
-      id: reply.id,
-      reviewId: reply.reviewId,
-      parentReplyId: reply.parentReplyId,
-      replyToUsername: reply.replyToUsername,
-      content: reply.content,
-      createdAt: reply.createdAt,
-      updatedAt: reply.updatedAt,
-    };
+    return toReplyMutationResponse(reply);
   }
 
   /**
@@ -261,23 +330,19 @@ export class UserReviewsController {
     };
   }
 
-  private toMutationResponse(review: {
-    id: string;
-    mediaItemId: string;
-    content: string;
-    rating: number;
-    hasSpoiler: boolean;
-    createdAt: Date;
-    updatedAt: Date;
-  }): ReviewMutationResponseDto {
-    return {
-      id: review.id,
-      mediaItemId: review.mediaItemId,
-      content: review.content,
-      rating: review.rating,
-      hasSpoiler: review.hasSpoiler,
-      createdAt: review.createdAt,
-      updatedAt: review.updatedAt,
-    };
+  private async react(
+    userId: string,
+    target: ReactionTarget,
+    reaction: ReactionType,
+  ): Promise<ReactionStateResponseDto> {
+    return toReactionStateResponse(await this.reactionsService.react(userId, target, reaction));
+  }
+
+  private async unreact(
+    userId: string,
+    target: ReactionTarget,
+    reaction: ReactionType,
+  ): Promise<ReactionStateResponseDto> {
+    return toReactionStateResponse(await this.reactionsService.unreact(userId, target, reaction));
   }
 }

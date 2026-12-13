@@ -1,6 +1,13 @@
 import { ApiProperty } from '@nestjs/swagger';
 
-import type { VoteType } from '@/modules/reviews/domain/constants/review.constants';
+import {
+  REACTION_TYPE_VALUES,
+  type ReactionType,
+  type VoteType,
+} from '@/modules/reviews/domain/constants/review.constants';
+
+import { AuthorProgressDto, SpoilerLevelDto } from './author-progress.dto';
+import { ReactionCountsDto } from './review-reaction.dto';
 
 /**
  * Author information in review response.
@@ -56,14 +63,41 @@ export class ReviewResponseDto {
   @ApiProperty({ example: false })
   hasSpoiler: boolean;
 
-  @ApiProperty({ example: 42 })
+  @ApiProperty({ example: 42, deprecated: true, description: 'Heart reactions (legacy likes)' })
   likesCount: number;
 
-  @ApiProperty({ example: 3 })
+  @ApiProperty({ example: 0, deprecated: true, description: 'Always 0, dislikes are gone' })
   dislikesCount: number;
 
   @ApiProperty({ example: 5 })
   repliesCount: number;
+
+  @ApiProperty({ type: ReactionCountsDto })
+  reactions: ReactionCountsDto;
+
+  @ApiProperty({ type: Number, example: 7, description: 'Distinct people who reacted' })
+  reactorsCount: number;
+
+  @ApiProperty({
+    enum: REACTION_TYPE_VALUES,
+    isArray: true,
+    description: "The viewer's reactions, empty for guests",
+  })
+  myReactions: ReactionType[];
+
+  @ApiProperty({
+    type: AuthorProgressDto,
+    nullable: true,
+    description: 'Author progress when writing; null if unknown or hidden by the author',
+  })
+  authorProgress: AuthorProgressDto | null;
+
+  @ApiProperty({
+    type: SpoilerLevelDto,
+    nullable: true,
+    description: 'Null when the review has no spoiler',
+  })
+  spoiler: SpoilerLevelDto | null;
 
   @ApiProperty({ example: '2024-01-15T10:30:00.000Z' })
   createdAt: Date;
@@ -78,9 +112,10 @@ export class ReviewResponseDto {
     type: String,
     example: 'like',
     nullable: true,
-    description: 'Current user vote (null if not voted or not authenticated)',
+    deprecated: true,
+    description: "'like' when the viewer gave a heart; legacy field",
   })
-  currentUserVote?: VoteType | null;
+  currentUserVote: VoteType | null;
 }
 
 /**

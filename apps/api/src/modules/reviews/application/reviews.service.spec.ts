@@ -7,6 +7,7 @@ import { REVIEW_LIMITS, REVIEW_SORT } from '../domain/constants/review.constants
 import { REVIEW_REPOSITORY } from '../domain/repositories/review.repository.interface';
 
 import { RATING_SYNC_PORT } from '@/modules/user-media/domain/ports/rating-sync.port';
+import { MEDIA_PROGRESS_READER } from '@/modules/user-media/public';
 
 import { ReviewsService } from './reviews.service';
 
@@ -14,6 +15,7 @@ describe('ReviewsService', () => {
   let service: ReviewsService;
   let reviewRepo: any;
   let ratingSync: any;
+  let progressReader: { getProgress: jest.Mock; countTracked: jest.Mock };
 
   const mockReview = {
     id: 'review-id-1',
@@ -26,6 +28,8 @@ describe('ReviewsService', () => {
     likesCount: 10,
     dislikesCount: 2,
     repliesCount: 3,
+    reactorsCount: 0,
+    authorProgress: { season: null, episode: null, finished: false },
     createdAt: new Date('2024-01-15T10:00:00Z'),
     updatedAt: new Date('2024-01-15T10:00:00Z'),
     deletedAt: null,
@@ -62,11 +66,17 @@ describe('ReviewsService', () => {
       syncRating: jest.fn().mockResolvedValue(undefined),
     };
 
+    progressReader = {
+      getProgress: jest.fn().mockResolvedValue(null),
+      countTracked: jest.fn(),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ReviewsService,
         { provide: REVIEW_REPOSITORY, useValue: reviewRepo },
         { provide: RATING_SYNC_PORT, useValue: ratingSync },
+        { provide: MEDIA_PROGRESS_READER, useValue: progressReader },
       ],
     }).compile();
 
@@ -154,6 +164,7 @@ describe('ReviewsService', () => {
         content: 'Great movie!',
         rating: 85,
         hasSpoiler: false,
+        authorProgress: { season: null, episode: null, finished: false },
       });
     });
 
@@ -271,6 +282,101 @@ describe('ReviewsService', () => {
         content: 'Updated content',
         rating: 90,
       });
+    });
+
+    it('re-reads progress after the rating sync marks an untracked movie as watched', async () => {
+      progressReader.getProgress
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ kind: 'movie', watched: true });
+      const order: string[] = [];
+      ratingSync.syncRating.mockImplementation(async () => {
+        order.push('sync');
+      });
+      reviewRepo.update.mockImplementation(async () => {
+        order.push('update');
+        return mockReview;
+      });
+
+      await service.create({
+        userId: 'user-id-1',
+        mediaItemId: 'media-id-1',
+        content: 'Loved it',
+        rating: 90,
+      });
+
+      expect(order).toEqual(['sync', 'update']);
+      expect(reviewRepo.update).toHaveBeenCalledWith('review-id-1', {
+        authorProgress: { season: null, episode: null, finished: true },
+      });
+    });
+
+    it('skips the extra write when the sync does not change the progress', async () => {
+      await service.create({
+        userId: 'user-id-1',
+        mediaItemId: 'media-id-1',
+        content: 'Loved it',
+        rating: 90,
+      });
+
+      expect(reviewRepo.update).not.toHaveBeenCalled();
+    });
+
+    it('stores the author progress at writing time on create', async () => {
+      progressReader.getProgress.mockResolvedValue({
+        kind: 'show',
+        season: 2,
+        episode: 8,
+        finished: false,
+      });
+
+      await service.create({
+        userId: 'user-id-1',
+        mediaItemId: 'media-id-1',
+        content: 'Great show!',
+        rating: 85,
+      });
+
+      expect(progressReader.getProgress).toHaveBeenCalledWith('user-id-1', 'media-id-1');
+      expect(reviewRepo.create).toHaveBeenCalledWith(
+        expect.objectContaining({ authorProgress: { season: 2, episode: 8, finished: false } }),
+      );
+    });
+
+    it('keeps the progress from writing time when the text or rating changes', async () => {
+      progressReader.getProgress.mockResolvedValue({ kind: 'movie', watched: true });
+
+      await service.update('review-id-1', 'user-id-1', { content: 'Rewritten', rating: 70 });
+
+      expect(progressReader.getProgress).not.toHaveBeenCalled();
+      expect(reviewRepo.update).toHaveBeenLastCalledWith('review-id-1', {
+        content: 'Rewritten',
+        rating: 70,
+      });
+    });
+
+    it('takes a new progress snapshot when the spoiler flag is turned on', async () => {
+      progressReader.getProgress.mockResolvedValue({
+        kind: 'show',
+        season: 3,
+        episode: 1,
+        finished: false,
+      });
+
+      await service.update('review-id-1', 'user-id-1', { hasSpoiler: true });
+
+      expect(reviewRepo.update).toHaveBeenLastCalledWith('review-id-1', {
+        hasSpoiler: true,
+        authorProgress: { season: 3, episode: 1, finished: false },
+      });
+    });
+
+    it('leaves the snapshot alone when the spoiler flag was already on or is turned off', async () => {
+      reviewRepo.findById.mockResolvedValue({ ...mockReview, hasSpoiler: true });
+
+      await service.update('review-id-1', 'user-id-1', { hasSpoiler: true });
+      await service.update('review-id-1', 'user-id-1', { hasSpoiler: false });
+
+      expect(progressReader.getProgress).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when review not found', async () => {

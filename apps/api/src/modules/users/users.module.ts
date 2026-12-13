@@ -6,6 +6,7 @@ import { UserMediaModule } from '../user-media/user-media.module';
 
 import { AvatarUploadService } from './application/avatar-upload.service';
 import { PublicUserMediaService } from './application/public-user-media.service';
+import { UserCardService } from './application/user-card.service';
 import { UsersService } from './application/users.service';
 import { USERS_REPOSITORY } from './domain/repositories/users.repository.interface';
 import { OBJECT_STORAGE_SERVICE } from './domain/services/object-storage.service.interface';
@@ -22,6 +23,7 @@ import { UsersController } from './presentation/controllers/users.controller';
   providers: [
     UsersService,
     PublicUserMediaService,
+    UserCardService,
     AvatarUploadService,
     {
       provide: OBJECT_STORAGE_SERVICE,

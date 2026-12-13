@@ -2,8 +2,8 @@
  * Review system limits and constants.
  */
 export const REVIEW_LIMITS = {
-  /** Maximum content length (like Twitter) */
   MAX_CONTENT_LENGTH: 280,
+  MAX_REPLY_LENGTH: 1000,
   /** Minimum rating value */
   MIN_RATING: 0,
   /** Maximum rating value */
@@ -23,10 +23,38 @@ export const REVIEW_SORT = {
   NEWEST: 'newest',
   OLDEST: 'oldest',
   MOST_LIKED: 'most_liked',
+  MOST_REACTED: 'most_reacted',
 } as const;
 
 export type ReviewSort = (typeof REVIEW_SORT)[keyof typeof REVIEW_SORT];
 export const REVIEW_SORT_VALUES = Object.values(REVIEW_SORT);
+
+export const REPLY_SORT = {
+  OLDEST: 'oldest',
+  MOST_REACTED: 'most_reacted',
+} as const;
+
+export type ReplySort = (typeof REPLY_SORT)[keyof typeof REPLY_SORT];
+export const REPLY_SORT_VALUES = Object.values(REPLY_SORT);
+
+export const REACTION_TYPE = {
+  HEART: 'heart',
+  LAUGH: 'laugh',
+  WOW: 'wow',
+  SAD: 'sad',
+  FIRE: 'fire',
+  THINK: 'think',
+} as const;
+
+export type ReactionType = (typeof REACTION_TYPE)[keyof typeof REACTION_TYPE];
+export const REACTION_TYPE_VALUES = Object.values(REACTION_TYPE);
+
+export const REACTION_THROTTLE = { limit: 60, ttl: 60_000 } as const;
+
+export const REACTORS_PAGE = {
+  DEFAULT_LIMIT: 20,
+  MAX_LIMIT: 50,
+} as const;
 
 /**
  * Vote types for reviews.

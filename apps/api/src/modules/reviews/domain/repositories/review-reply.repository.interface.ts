@@ -10,10 +10,6 @@ export const REVIEW_REPLY_REPOSITORY = Symbol('REVIEW_REPLY_REPOSITORY');
  * Repository interface for review replies.
  */
 export interface IReviewReplyRepository {
-  /**
-   * Find replies for a review with author info.
-   * Ordered by createdAt ascending (oldest first).
-   */
   findByReview(reviewId: string): Promise<ReviewReplyWithAuthor[]>;
 
   /**

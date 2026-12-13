@@ -1,8 +1,37 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
-import { IsString, IsUUID, IsOptional, MinLength, MaxLength } from 'class-validator';
+import {
+  IsBoolean,
+  IsIn,
+  IsString,
+  IsUUID,
+  IsOptional,
+  MinLength,
+  MaxLength,
+} from 'class-validator';
 
-import { REVIEW_LIMITS } from '@/modules/reviews/domain/constants/review.constants';
+import {
+  REACTION_TYPE_VALUES,
+  REPLY_SORT,
+  REPLY_SORT_VALUES,
+  REVIEW_LIMITS,
+  type ReactionType,
+  type ReplySort,
+} from '@/modules/reviews/domain/constants/review.constants';
+
+import { AuthorProgressDto, SpoilerLevelDto } from './author-progress.dto';
+import { ReactionCountsDto } from './review-reaction.dto';
+
+export class ReplyListQueryDto {
+  @ApiPropertyOptional({
+    enum: REPLY_SORT_VALUES,
+    default: REPLY_SORT.OLDEST,
+    description: 'Order of root replies; children always stay oldest first',
+  })
+  @IsOptional()
+  @IsIn(REPLY_SORT_VALUES)
+  sort?: ReplySort;
+}
 
 /**
  * DTO for creating a reply to a review.
@@ -11,12 +40,17 @@ export class CreateReplyDto {
   @ApiProperty({
     description: 'Reply content',
     minLength: 1,
-    maxLength: REVIEW_LIMITS.MAX_CONTENT_LENGTH,
+    maxLength: REVIEW_LIMITS.MAX_REPLY_LENGTH,
   })
   @IsString()
   @MinLength(1)
-  @MaxLength(REVIEW_LIMITS.MAX_CONTENT_LENGTH)
+  @MaxLength(REVIEW_LIMITS.MAX_REPLY_LENGTH)
   content!: string;
+
+  @ApiPropertyOptional({ description: 'The reply contains a spoiler; false when omitted' })
+  @IsOptional()
+  @IsBoolean()
+  hasSpoiler?: boolean;
 
   @ApiPropertyOptional({ description: 'Parent reply ID for nested replies', format: 'uuid' })
   @IsOptional()
@@ -40,7 +74,7 @@ export class ReplyAuthorDto {
   @ApiProperty({ description: 'Author username' })
   username!: string;
 
-  @ApiPropertyOptional({ type: String, description: 'Author avatar URL' })
+  @ApiProperty({ type: String, nullable: true, description: 'Author avatar URL' })
   avatarUrl!: string | null;
 
   @ApiProperty({ description: 'Whether author profile is public' })
@@ -57,10 +91,18 @@ export class ReplyResponseDto {
   @ApiProperty({ description: 'Review UUID this reply belongs to' })
   reviewId!: string;
 
-  @ApiPropertyOptional({ type: String, description: 'Parent reply UUID for nested replies' })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Parent reply UUID for nested replies',
+  })
   parentReplyId!: string | null;
 
-  @ApiPropertyOptional({ type: String, description: 'Username of the person being replied to' })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Username of the person being replied to',
+  })
   replyToUsername!: string | null;
 
   @ApiProperty({ description: 'Reply content' })
@@ -68,6 +110,36 @@ export class ReplyResponseDto {
 
   @ApiProperty({ description: 'Reply author info', type: ReplyAuthorDto })
   author!: ReplyAuthorDto;
+
+  @ApiProperty({ example: false })
+  hasSpoiler!: boolean;
+
+  @ApiProperty({ type: ReactionCountsDto })
+  reactions!: ReactionCountsDto;
+
+  @ApiProperty({ type: Number, example: 3, description: 'Distinct people who reacted' })
+  reactorsCount!: number;
+
+  @ApiProperty({
+    enum: REACTION_TYPE_VALUES,
+    isArray: true,
+    description: "The viewer's reactions, empty for guests",
+  })
+  myReactions!: ReactionType[];
+
+  @ApiProperty({
+    type: AuthorProgressDto,
+    nullable: true,
+    description: 'Author progress when writing; null if unknown or hidden by the author',
+  })
+  authorProgress!: AuthorProgressDto | null;
+
+  @ApiProperty({
+    type: SpoilerLevelDto,
+    nullable: true,
+    description: 'Null when the reply has no spoiler',
+  })
+  spoiler!: SpoilerLevelDto | null;
 
   @ApiProperty({ description: 'When reply was created' })
   createdAt!: Date;
@@ -86,14 +158,21 @@ export class ReplyMutationResponseDto {
   @ApiProperty({ description: 'Review UUID' })
   reviewId!: string;
 
-  @ApiPropertyOptional({ type: String, description: 'Parent reply UUID' })
+  @ApiProperty({ type: String, nullable: true, description: 'Parent reply UUID' })
   parentReplyId!: string | null;
 
-  @ApiPropertyOptional({ type: String, description: 'Username of the person being replied to' })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Username of the person being replied to',
+  })
   replyToUsername!: string | null;
 
   @ApiProperty({ description: 'Reply content' })
   content!: string;
+
+  @ApiProperty({ example: false })
+  hasSpoiler!: boolean;
 
   @ApiProperty({ description: 'When reply was created' })
   createdAt!: Date;
