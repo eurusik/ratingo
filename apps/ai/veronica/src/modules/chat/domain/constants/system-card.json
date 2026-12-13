@@ -113,6 +113,14 @@
       "description": "Queues titles missing full cast and crew."
     },
     {
+      "job": "scheduled-tmdb-changes",
+      "queue": "ingestion",
+      "schedule": {
+        "cron": "50 1,4,7,10,13,16,19,22 * * *"
+      },
+      "description": "Pulls Ukrainian episode text edits from TMDB."
+    },
+    {
       "job": "scheduled-tracked-shows",
       "queue": "ingestion",
       "schedule": {

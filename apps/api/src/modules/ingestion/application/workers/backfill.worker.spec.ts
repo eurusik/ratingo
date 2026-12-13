@@ -12,6 +12,7 @@ import { PERSON_FETCH_MODE } from '@/modules/shared/contracts';
 import { destroyTraktRateLimiter } from '@/modules/trakt/infrastructure/adapters/base-trakt-http';
 import { BackfillAltTitlesPipeline } from '../pipelines/backfill-alt-titles.pipeline';
 import { BackfillEpisodeDetailsPipeline } from '../pipelines/backfill-episode-details.pipeline';
+import { RefreshEpisodeTextsPipeline } from '../pipelines/refresh-episode-texts.pipeline';
 import { BackfillImdbPipeline } from '../pipelines/backfill-imdb.pipeline';
 
 import { BackfillWorker } from './backfill.worker';
@@ -24,6 +25,7 @@ describe('BackfillWorker', () => {
   let worker: BackfillWorker;
   let backfillAltTitlesPipeline: any;
   let backfillEpisodeDetailsPipeline: any;
+  let refreshEpisodeTextsPipeline: { processItem: jest.Mock };
   let backfillImdbPipeline: any;
   let resolveImportDispatcherPipeline: any;
   let resolveImportItemPipeline: any;
@@ -37,6 +39,10 @@ describe('BackfillWorker', () => {
     };
 
     backfillEpisodeDetailsPipeline = {
+      processItem: jest.fn().mockResolvedValue(undefined),
+    };
+
+    refreshEpisodeTextsPipeline = {
       processItem: jest.fn().mockResolvedValue(undefined),
     };
 
@@ -64,6 +70,7 @@ describe('BackfillWorker', () => {
         BackfillWorker,
         { provide: BackfillAltTitlesPipeline, useValue: backfillAltTitlesPipeline },
         { provide: BackfillEpisodeDetailsPipeline, useValue: backfillEpisodeDetailsPipeline },
+        { provide: RefreshEpisodeTextsPipeline, useValue: refreshEpisodeTextsPipeline },
         { provide: BackfillImdbPipeline, useValue: backfillImdbPipeline },
         {
           provide: ResolveImportDispatcherPipeline,
@@ -121,6 +128,24 @@ describe('BackfillWorker', () => {
       expect(backfillEpisodeDetailsPipeline.processItem).toHaveBeenCalledWith({
         showId: 'show-1',
         tmdbId: 1399,
+      });
+    });
+  });
+
+  describe('process - REFRESH_EPISODE_TEXTS_ITEM', () => {
+    it('routes to the episode texts refresh with the change cutoff', async () => {
+      const job = {
+        name: IngestionJob.REFRESH_EPISODE_TEXTS_ITEM,
+        data: { showId: 'show-1', tmdbId: 45790, changedSince: '2026-12-13T04:50:00.000Z' },
+        id: 'episode-texts-1',
+      } as Job;
+
+      await worker.process(job);
+
+      expect(refreshEpisodeTextsPipeline.processItem).toHaveBeenCalledWith({
+        showId: 'show-1',
+        tmdbId: 45790,
+        changedSince: '2026-12-13T04:50:00.000Z',
       });
     });
   });
