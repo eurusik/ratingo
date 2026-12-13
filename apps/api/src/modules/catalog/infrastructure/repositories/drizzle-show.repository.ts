@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, eq, inArray, isNull, notExists, notInArray, or, type SQL, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, notExists, notInArray, type SQL, sql } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { MediaType } from '@/common/enums/media-type.enum';
@@ -166,7 +166,7 @@ export class DrizzleShowRepository implements IShowRepository {
     if (pruned.length === 0) return;
     const undated = pruned.filter((episode) => episode.airDate === null).length;
     this.logger.log(
-      `Pruned ${pruned.length} stale episode(s) from ${scope}; ${undated} were undated and lost any watch marks with them`,
+      `Pruned ${pruned.length} stale unwatched episode(s) from ${scope}; ${undated} were undated`,
     );
   }
 
@@ -228,15 +228,12 @@ export class DrizzleShowRepository implements IShowRepository {
     return removed.map((s) => s.number);
   }
 
-  private isPrunableEpisode(drizzleTx: DrizzleTransaction): SQL | undefined {
-    return or(
-      isNull(schema.episodes.airDate),
-      notExists(
-        drizzleTx
-          .select({ episodeId: schema.userEpisodeProgress.episodeId })
-          .from(schema.userEpisodeProgress)
-          .where(eq(schema.userEpisodeProgress.episodeId, schema.episodes.id)),
-      ),
+  private isPrunableEpisode(drizzleTx: DrizzleTransaction): SQL {
+    return notExists(
+      drizzleTx
+        .select({ episodeId: schema.userEpisodeProgress.episodeId })
+        .from(schema.userEpisodeProgress)
+        .where(eq(schema.userEpisodeProgress.episodeId, schema.episodes.id)),
     );
   }
 
