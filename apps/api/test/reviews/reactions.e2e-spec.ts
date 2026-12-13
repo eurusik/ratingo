@@ -12,6 +12,8 @@ import { REVIEW_REPOSITORY } from '../../src/modules/reviews/domain/repositories
 import type { ReviewReplyWithAuthor } from '../../src/modules/reviews/domain/entities/review-reply.entity';
 import type { ReviewWithAuthor } from '../../src/modules/reviews/domain/entities/review.entity';
 import { ReviewsModule } from '../../src/modules/reviews/reviews.module';
+import { UserReviewsController } from '../../src/modules/reviews/presentation/controllers/user-reviews.controller';
+import { REACTION_THROTTLE } from '../../src/modules/reviews/domain/constants/review.constants';
 import { MEDIA_PROGRESS_READER } from '../../src/modules/user-media/public';
 import { USER_MEDIA_STATE_REPOSITORY } from '../../src/modules/user-media/domain/repositories/user-media-state.repository.interface';
 import { USERS_REPOSITORY } from '../../src/modules/users/domain/repositories/users.repository.interface';
@@ -281,5 +283,95 @@ describe('Review reactions e2e', () => {
 
     const profile = await get(`/api/users/${someone.username}`).expect(200);
     expect(profile.body.data.username).toBe(someone.username);
+  });
+
+  it('asks for a token before any reaction change', async () => {
+    const author = await signUp();
+    const reviewId = seedReview(author.id);
+
+    await http()
+      .put(`/api/me/reviews/${reviewId}/reaction`)
+      .send({ reaction: 'heart' })
+      .expect(401);
+    await http().delete(`/api/me/reviews/${reviewId}/reaction?reaction=heart`).expect(401);
+  });
+
+  it('needs the reaction kind to remove one', async () => {
+    const author = await signUp();
+    const viewer = await signUp();
+    const reviewId = seedReview(author.id);
+
+    await del(`/api/me/reviews/${reviewId}/reaction`, viewer.token).expect(400);
+  });
+
+  it('answers 404 for a soft-deleted reply as the target', async () => {
+    const author = await signUp();
+    const viewer = await signUp();
+    const reviewId = seedReview(author.id);
+    const replyId = seedReply(reviewId, author.id, { isDeleted: true });
+
+    const res = await put(`/api/me/reviews/replies/${replyId}/reaction`, viewer.token)
+      .send({ reaction: 'heart' })
+      .expect(404);
+    expect(res.body.error.code).toBe('REPLY_NOT_FOUND');
+  });
+
+  it('answers 404 for who reacted to a deleted or unknown review', async () => {
+    const author = await signUp();
+    const deletedReviewId = seedReview(author.id, { isDeleted: true });
+
+    await get(`/api/reviews/${deletedReviewId}/reactions`).expect(404);
+    await get(`/api/reviews/${randomUUID()}/reactions`).expect(404);
+  });
+
+  it('validates the reaction filter and page size of who reacted', async () => {
+    const author = await signUp();
+    const reviewId = seedReview(author.id);
+
+    await get(`/api/reviews/${reviewId}/reactions?reaction=dislike`).expect(400);
+    await get(`/api/reviews/${reviewId}/reactions?limit=51`).expect(400);
+    await get(`/api/reviews/${reviewId}/reactions?limit=50`).expect(200);
+  });
+
+  it('keeps the deprecated vote routes working through hearts', async () => {
+    const author = await signUp();
+    const viewer = await signUp();
+    const reviewId = seedReview(author.id);
+    const vote = (voteType: string) =>
+      http()
+        .post(`/api/me/reviews/${reviewId}/vote`)
+        .set('Authorization', `Bearer ${viewer.token}`)
+        .send({ voteType });
+
+    const liked = await vote('like').expect(201);
+    expect(liked.body.data).toEqual({ action: 'added', currentVote: 'like' });
+
+    const disliked = await vote('dislike').expect(201);
+    expect(disliked.body.data).toEqual({ action: 'unchanged', currentVote: 'like' });
+
+    const review = await get(`/api/reviews/${reviewId}`, viewer.token).expect(200);
+    expect(review.body.data).toMatchObject({
+      likesCount: 1,
+      dislikesCount: 0,
+      currentUserVote: 'like',
+      myReactions: ['heart'],
+    });
+
+    const removed = await del(`/api/me/reviews/${reviewId}/vote`, viewer.token).expect(200);
+    expect(removed.body.data).toEqual({ action: 'removed', currentVote: null });
+  });
+
+  it('gives every reaction mutation its own strict throttle limit', () => {
+    const handlers = [
+      'reactToReview',
+      'unreactToReview',
+      'reactToReply',
+      'unreactToReply',
+    ] as const;
+    for (const name of handlers) {
+      const handler = UserReviewsController.prototype[name];
+      expect(Reflect.getMetadata('THROTTLER:LIMITstrict', handler)).toBe(REACTION_THROTTLE.limit);
+      expect(Reflect.getMetadata('THROTTLER:TTLstrict', handler)).toBe(REACTION_THROTTLE.ttl);
+    }
   });
 });
