@@ -75,7 +75,7 @@ export class ReviewResponseDto {
   @ApiProperty({ type: ReactionCountsDto })
   reactions: ReactionCountsDto;
 
-  @ApiProperty({ example: 7, description: 'Distinct people who reacted' })
+  @ApiProperty({ type: Number, example: 7, description: 'Distinct people who reacted' })
   reactorsCount: number;
 
   @ApiProperty({
@@ -115,7 +115,7 @@ export class ReviewResponseDto {
     deprecated: true,
     description: "'like' when the viewer gave a heart; legacy field",
   })
-  currentUserVote?: VoteType | null;
+  currentUserVote: VoteType | null;
 }
 
 /**

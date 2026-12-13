@@ -77,7 +77,7 @@ export class ReplyAuthorDto {
   @ApiProperty({ description: 'Author username' })
   username!: string;
 
-  @ApiPropertyOptional({ type: String, description: 'Author avatar URL' })
+  @ApiProperty({ type: String, nullable: true, description: 'Author avatar URL' })
   avatarUrl!: string | null;
 
   @ApiProperty({ description: 'Whether author profile is public' })
@@ -94,10 +94,18 @@ export class ReplyResponseDto {
   @ApiProperty({ description: 'Review UUID this reply belongs to' })
   reviewId!: string;
 
-  @ApiPropertyOptional({ type: String, description: 'Parent reply UUID for nested replies' })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Parent reply UUID for nested replies',
+  })
   parentReplyId!: string | null;
 
-  @ApiPropertyOptional({ type: String, description: 'Username of the person being replied to' })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Username of the person being replied to',
+  })
   replyToUsername!: string | null;
 
   @ApiProperty({ description: 'Reply content' })
@@ -112,7 +120,7 @@ export class ReplyResponseDto {
   @ApiProperty({ type: ReactionCountsDto })
   reactions!: ReactionCountsDto;
 
-  @ApiProperty({ example: 3, description: 'Distinct people who reacted' })
+  @ApiProperty({ type: Number, example: 3, description: 'Distinct people who reacted' })
   reactorsCount!: number;
 
   @ApiProperty({
@@ -153,10 +161,14 @@ export class ReplyMutationResponseDto {
   @ApiProperty({ description: 'Review UUID' })
   reviewId!: string;
 
-  @ApiPropertyOptional({ type: String, description: 'Parent reply UUID' })
+  @ApiProperty({ type: String, nullable: true, description: 'Parent reply UUID' })
   parentReplyId!: string | null;
 
-  @ApiPropertyOptional({ type: String, description: 'Username of the person being replied to' })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Username of the person being replied to',
+  })
   replyToUsername!: string | null;
 
   @ApiProperty({ description: 'Reply content' })

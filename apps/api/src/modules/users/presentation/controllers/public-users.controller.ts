@@ -7,8 +7,10 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 
+import { ErrorCode } from '@/common/enums/error-code.enum';
+import { NotFoundException as AppNotFoundException } from '@/common/exceptions/not-found.exception';
 import { CurrentUser } from '@/modules/auth/public';
 import { OptionalJwtAuthGuard } from '@/modules/auth/public';
 import { PublicUserMediaService } from '@/modules/users/application/public-user-media.service';
@@ -53,6 +55,7 @@ export class PublicUsersController {
       'Name, avatar, joined date, tracked shows and movies, and progress on mediaItemId. Counts and progress are null when the person hides their watch history.',
   })
   @ApiOkResponse({ type: UserCardDto })
+  @ApiNotFoundResponse({ description: 'No such user, or the profile is private' })
   @Get(':id/card')
   async getCard(
     @Param('id', ParseUUIDPipe) id: string,
@@ -60,7 +63,9 @@ export class PublicUsersController {
     @CurrentUser() viewer?: ViewerContext,
   ): Promise<UserCardDto> {
     const card = await this.userCardService.getCard(id, viewer, query.mediaItemId);
-    if (!card) throw new NotFoundException('User not found');
+    if (!card) {
+      throw new AppNotFoundException(ErrorCode.RESOURCE_NOT_FOUND, 'User not found', { id });
+    }
 
     return toUserCardDto(card);
   }

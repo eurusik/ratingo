@@ -13,10 +13,10 @@ export class UserCardQueryDto {
 }
 
 export class UserCardTrackedDto {
-  @ApiProperty({ example: 12 })
+  @ApiProperty({ type: Number, example: 12 })
   shows: number;
 
-  @ApiProperty({ example: 30 })
+  @ApiProperty({ type: Number, example: 30 })
   movies: number;
 }
 

@@ -32,22 +32,22 @@ export class RemoveReactionQueryDto {
  * People per reaction kind. Every kind is present.
  */
 export class ReactionCountsDto {
-  @ApiProperty({ example: 4 })
+  @ApiProperty({ type: Number, example: 4 })
   heart!: number;
 
-  @ApiProperty({ example: 1 })
+  @ApiProperty({ type: Number, example: 1 })
   laugh!: number;
 
-  @ApiProperty({ example: 0 })
+  @ApiProperty({ type: Number, example: 0 })
   wow!: number;
 
-  @ApiProperty({ example: 0 })
+  @ApiProperty({ type: Number, example: 0 })
   sad!: number;
 
-  @ApiProperty({ example: 2 })
+  @ApiProperty({ type: Number, example: 2 })
   fire!: number;
 
-  @ApiProperty({ example: 0 })
+  @ApiProperty({ type: Number, example: 0 })
   think!: number;
 }
 
@@ -58,7 +58,7 @@ export class ReactionStateResponseDto {
   @ApiProperty({ type: ReactionCountsDto })
   reactions!: ReactionCountsDto;
 
-  @ApiProperty({ example: 5, description: 'Distinct people who reacted' })
+  @ApiProperty({ type: Number, example: 5, description: 'Distinct people who reacted' })
   reactorsCount!: number;
 
   @ApiProperty({
@@ -131,7 +131,11 @@ export class ReactorsPageResponseDto {
   @ApiProperty({ type: ReactionCountsDto })
   counts!: ReactionCountsDto;
 
-  @ApiProperty({ example: 1, description: 'Reactors with private profiles, not listed' })
+  @ApiProperty({
+    type: Number,
+    example: 1,
+    description: 'Reactors with private profiles, not listed',
+  })
   hiddenCount!: number;
 
   @ApiProperty({ type: [ReactorDto] })

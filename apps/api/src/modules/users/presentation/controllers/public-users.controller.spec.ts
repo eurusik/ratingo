@@ -115,7 +115,9 @@ describe('PublicUsersController', () => {
 
     it('answers 404 when the profile is not visible', async () => {
       userCardService.getCard.mockResolvedValue(null);
-      await expect(controller.getCard('u1', {}, null)).rejects.toThrow(NotFoundException);
+      const error = await controller.getCard('u1', {}, null).catch((e: unknown) => e);
+      expect(error).toMatchObject({ code: 'RESOURCE_NOT_FOUND' });
+      expect((error as { getStatus(): number }).getStatus()).toBe(404);
     });
   });
 });
