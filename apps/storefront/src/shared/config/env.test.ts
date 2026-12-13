@@ -6,6 +6,7 @@ interface DeploymentEnv {
   NEXT_PUBLIC_CLARITY_PROJECT_ID?: string;
   NEXT_PUBLIC_API_URL?: string;
   API_INTERNAL_URL?: string;
+  INTERNAL_API_SECRET?: string;
 }
 
 function loadEnv(deployment: DeploymentEnv): typeof import('./env') {
@@ -96,4 +97,22 @@ describe('API origins', () => {
       expect(env.SERVER_API_BASE_URL).toBe('https://api-dev.ratingo.top/api');
     },
   );
+});
+
+describe('server API headers', () => {
+  afterEach(() => {
+    process.env = ORIGINAL_ENV;
+  });
+
+  it('marks server requests as internal when INTERNAL_API_SECRET is set', () => {
+    const env = loadEnv({ INTERNAL_API_SECRET: ' internal-secret ' });
+
+    expect(env.SERVER_API_HEADERS).toEqual({ 'x-ratingo-internal': 'internal-secret' });
+  });
+
+  it.each([undefined, '', '   '])('sends no internal header when the secret is %p', (secret) => {
+    const env = loadEnv({ INTERNAL_API_SECRET: secret });
+
+    expect(env.SERVER_API_HEADERS).toEqual({});
+  });
 });

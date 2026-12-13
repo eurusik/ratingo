@@ -150,6 +150,7 @@ describe('buildEnvSchema', () => {
     'OAUTH_STATE_SECRET',
     'OAUTH_EXCHANGE_CODE_PEPPER',
     'WEB_REVALIDATE_SECRET',
+    'INTERNAL_API_SECRET',
   ])('rejects any known placeholder as %s, even with surrounding whitespace', (key) => {
     KNOWN_PLACEHOLDER_SECRETS.forEach((placeholder) => {
       const { error } = validate('api', {
@@ -159,6 +160,15 @@ describe('buildEnvSchema', () => {
       });
       expect(error?.message).toMatch(new RegExp(`${key}.*placeholder from \\.env\\.example`));
     });
+  });
+
+  it('rejects an INTERNAL_API_SECRET shorter than 32 characters', () => {
+    const { error } = validate('api', {
+      ...BASE_ENV,
+      ...JWT_SECRETS,
+      INTERNAL_API_SECRET: 'short',
+    });
+    expect(error?.message).toMatch(/INTERNAL_API_SECRET/);
   });
 
   it('treats a whitespace-only secret as missing', () => {
@@ -189,9 +199,11 @@ describe('buildEnvSchema', () => {
       CORS_ALLOW_VERCEL_PREVIEWS: '',
       OAUTH_RETURN_ORIGINS: '',
       OAUTH_ALLOW_VERCEL_PREVIEWS: '',
+      INTERNAL_API_SECRET: '',
     });
     expect(error).toBeUndefined();
     expect(value.REDIS_URL).toBeUndefined();
+    expect(value.INTERNAL_API_SECRET).toBeUndefined();
     expect(value.MDBLIST_API_KEY).toBeUndefined();
   });
 
