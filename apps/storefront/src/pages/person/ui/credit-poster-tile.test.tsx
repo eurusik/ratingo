@@ -30,18 +30,19 @@ function renderMissing(poster: ReturnType<typeof imageFixture> | null) {
 describe('CreditPosterTile for a title not in Ratingo', () => {
   beforeEach(() => openMissingTitle.mockReset());
 
-  it('shows the real poster, muted, without a link, save button or ratings', () => {
+  it('looks like a plain tile: real poster, unfaded, no link, save button, ratings or catalog note', () => {
     const { container } = renderMissing(imageFixture('incendies.jpg'));
 
     const poster = container.querySelector('img');
     expect(poster).toHaveAttribute('src', expect.stringContaining('incendies.jpg'));
     expect(poster).toHaveAttribute('loading', 'lazy');
-    expect(poster?.closest('.opacity-75')).not.toBeNull();
+    expect(container.querySelector('.opacity-75')).toBeNull();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
     expect(screen.getAllByRole('button')).toHaveLength(1);
     expect(screen.queryByText('IMDb')).not.toBeInTheDocument();
     expect(screen.getByText('Пожежі')).toBeInTheDocument();
-    expect(screen.getByText('Немає в Ratingo')).toBeInTheDocument();
+    expect(screen.queryByText('Немає в Ratingo')).not.toBeInTheDocument();
+    expect(screen.queryByText('Епізод')).not.toBeInTheDocument();
   });
 
   it('keeps the placeholder when there is no poster', () => {
@@ -49,7 +50,7 @@ describe('CreditPosterTile for a title not in Ratingo', () => {
 
     expect(container.querySelector('img')).toBeNull();
     expect(container.querySelector('svg')).not.toBeNull();
-    expect(screen.getByText('Немає в Ratingo')).toBeInTheDocument();
+    expect(screen.getByText('Пожежі')).toBeInTheDocument();
   });
 
   it('is a button that asks to open the title by importing it', () => {
@@ -94,7 +95,7 @@ describe('CreditPosterTile for a guest TV part', () => {
     expect(screen.queryByText('Епізод')).not.toBeInTheDocument();
   });
 
-  it('names only the guest part when it is not in Ratingo yet, the faded poster says the rest', () => {
+  it('labels a guest part the same way when the title is not in Ratingo yet', () => {
     render(
       <CreditPosterTile tile={toCreditTile({ ...guestPart, media: null }, uk)} group="acting" />,
       { wrapper: Wrapper },

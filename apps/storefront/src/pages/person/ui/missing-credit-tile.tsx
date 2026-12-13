@@ -31,9 +31,9 @@ export function MissingCreditTile({
       onClick={() =>
         openMissingTitle({ type: credit.mediaType, tmdbId: credit.tmdbId, title, posterUrl })
       }
-      className="flex w-full min-w-0 cursor-pointer flex-col gap-1.5 rounded-xl text-start text-muted transition-opacity outline-none hover:opacity-85 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-focus active:opacity-70 md:gap-2"
+      className="flex w-full min-w-0 cursor-pointer flex-col gap-1.5 rounded-xl text-start text-foreground transition-opacity outline-none hover:opacity-85 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-focus active:opacity-70 md:gap-2"
     >
-      <span className={posterUrl ? 'block opacity-75' : 'block'}>
+      <span className="block">
         <MediaPoster
           type={credit.mediaType}
           posterUrl={posterUrl}
@@ -44,8 +44,10 @@ export function MissingCreditTile({
       <span className="line-clamp-2 min-h-[2lh] text-[13px] leading-tight font-semibold break-words md:text-sm">
         {title}
       </span>
-      <span className="-mt-1 text-xs">
-        {isEpisodic ? dict.personPage.episodic : dict.personPage.notInCatalog}
+      <span className="flex min-h-6 items-center">
+        {isEpisodic ? (
+          <span className="shrink-0 text-xs text-muted">{dict.personPage.episodic}</span>
+        ) : null}
       </span>
     </button>
   );
