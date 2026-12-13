@@ -185,13 +185,15 @@ export class ReviewsService {
     const input: UpdateReviewInput = {};
     if (payload.content !== undefined) {
       input.content = payload.content.trim();
-      input.authorProgress = await this.readAuthorProgress(userId, review.mediaItemId);
     }
     if (payload.rating !== undefined) {
       input.rating = payload.rating;
     }
     if (payload.hasSpoiler !== undefined) {
       input.hasSpoiler = payload.hasSpoiler;
+    }
+    if (payload.hasSpoiler === true && !review.hasSpoiler) {
+      input.authorProgress = await this.readAuthorProgress(userId, review.mediaItemId);
     }
 
     const updated = await this.reviewRepo.update(reviewId, input);

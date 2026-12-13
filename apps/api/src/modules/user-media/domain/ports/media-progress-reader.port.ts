@@ -3,7 +3,7 @@ export const MEDIA_PROGRESS_READER = Symbol('MEDIA_PROGRESS_READER');
 /**
  * Where a user is in one title.
  * Shows: the furthest watched regular episode (specials excluded) and whether
- * the user finished it (completed or caught up). Movies: whether it was watched.
+ * the user finished it (completed). Movies: whether it was watched.
  */
 export type MediaProgress =
   | { kind: 'show'; season: number | null; episode: number | null; finished: boolean }

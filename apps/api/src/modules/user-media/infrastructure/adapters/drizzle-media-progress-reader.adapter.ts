@@ -18,8 +18,6 @@ import type {
   TrackedTitleCounts,
 } from '@/modules/user-media/domain/ports/media-progress-reader.port';
 
-const FINISHED_SHOW_STATES: string[] = [USER_MEDIA_STATE.COMPLETED, USER_MEDIA_STATE.CAUGHT_UP];
-
 @Injectable()
 export class DrizzleMediaProgressReaderAdapter implements IMediaProgressReader {
   private readonly logger = new Logger(DrizzleMediaProgressReaderAdapter.name);
@@ -83,7 +81,7 @@ export class DrizzleMediaProgressReaderAdapter implements IMediaProgressReader {
           kind: 'show',
           season: furthest?.season ?? null,
           episode: furthest?.episode ?? null,
-          finished: item.state !== null && FINISHED_SHOW_STATES.includes(item.state),
+          finished: item.state === USER_MEDIA_STATE.COMPLETED,
         };
       },
       { userId, mediaItemId },

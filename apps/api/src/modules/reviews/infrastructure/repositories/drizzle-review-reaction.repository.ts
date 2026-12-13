@@ -239,7 +239,7 @@ export class DrizzleReviewReactionRepository implements IReviewReactionRepositor
         const hasReaction: SQL = query.reaction
           ? sql`bool_or(r.reaction = ${query.reaction})`
           : sql`true`;
-        const isPublic = sql`coalesce(u.is_profile_public, true)`;
+        const isPublic = sql`coalesce(u.is_profile_public, false)`;
 
         const hiddenRow = firstOrUndefined(
           Array.from(

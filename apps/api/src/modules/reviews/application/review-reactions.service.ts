@@ -141,6 +141,12 @@ export class ReviewReactionsService {
         replyId: target.id,
       });
     }
+    const review = await this.reviewRepo.findById(reply.reviewId);
+    if (!review || review.isDeleted) {
+      throw new NotFoundException(ErrorCode.REPLY_NOT_FOUND, 'Reply not found', {
+        replyId: target.id,
+      });
+    }
     return reply.userId;
   }
 }

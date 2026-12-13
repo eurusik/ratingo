@@ -281,7 +281,6 @@ describe('ReviewsService', () => {
       expect(reviewRepo.update).toHaveBeenCalledWith('review-id-1', {
         content: 'Updated content',
         rating: 90,
-        authorProgress: { season: null, episode: null, finished: false },
       });
     });
 
@@ -306,17 +305,41 @@ describe('ReviewsService', () => {
       );
     });
 
-    it('refreshes the progress snapshot when the text changes, not for a rating only', async () => {
+    it('keeps the progress from writing time when the text or rating changes', async () => {
       progressReader.getProgress.mockResolvedValue({ kind: 'movie', watched: true });
 
-      await service.update('review-id-1', 'user-id-1', { content: 'Rewritten' });
+      await service.update('review-id-1', 'user-id-1', { content: 'Rewritten', rating: 70 });
+
+      expect(progressReader.getProgress).not.toHaveBeenCalled();
       expect(reviewRepo.update).toHaveBeenLastCalledWith('review-id-1', {
         content: 'Rewritten',
-        authorProgress: { season: null, episode: null, finished: true },
+        rating: 70,
+      });
+    });
+
+    it('takes a new progress snapshot when the spoiler flag is turned on', async () => {
+      progressReader.getProgress.mockResolvedValue({
+        kind: 'show',
+        season: 3,
+        episode: 1,
+        finished: false,
       });
 
-      await service.update('review-id-1', 'user-id-1', { rating: 70 });
-      expect(reviewRepo.update).toHaveBeenLastCalledWith('review-id-1', { rating: 70 });
+      await service.update('review-id-1', 'user-id-1', { hasSpoiler: true });
+
+      expect(reviewRepo.update).toHaveBeenLastCalledWith('review-id-1', {
+        hasSpoiler: true,
+        authorProgress: { season: 3, episode: 1, finished: false },
+      });
+    });
+
+    it('leaves the snapshot alone when the spoiler flag was already on or is turned off', async () => {
+      reviewRepo.findById.mockResolvedValue({ ...mockReview, hasSpoiler: true });
+
+      await service.update('review-id-1', 'user-id-1', { hasSpoiler: true });
+      await service.update('review-id-1', 'user-id-1', { hasSpoiler: false });
+
+      expect(progressReader.getProgress).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when review not found', async () => {

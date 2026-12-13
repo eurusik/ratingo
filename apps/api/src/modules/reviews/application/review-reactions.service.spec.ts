@@ -10,7 +10,7 @@ import { ReviewReactionsService } from './review-reactions.service';
 describe('ReviewReactionsService', () => {
   const summary = { counts: { ...emptyReactionCounts(), fire: 2 }, reactorsCount: 2 };
   const review = { id: 'review-1', userId: 'author', isDeleted: false };
-  const reply = { id: 'reply-1', userId: 'replier', isDeleted: false };
+  const reply = { id: 'reply-1', reviewId: 'review-1', userId: 'replier', isDeleted: false };
 
   let reactionRepo: jest.Mocked<IReviewReactionRepository>;
   let reviewRepo: { findById: jest.Mock };
@@ -65,6 +65,21 @@ describe('ReviewReactionsService', () => {
       await expect(
         service.react('viewer', { kind: 'reply', id: 'reply-1' }, 'laugh'),
       ).rejects.toMatchObject({ code: ErrorCode.REPLY_NOT_FOUND });
+    });
+
+    it('answers not found for a reply under a deleted review', async () => {
+      reviewRepo.findById.mockResolvedValue({ ...review, isDeleted: true });
+      await expect(
+        service.react('viewer', { kind: 'reply', id: 'reply-1' }, 'laugh'),
+      ).rejects.toMatchObject({ code: ErrorCode.REPLY_NOT_FOUND });
+      await expect(
+        service.unreact('viewer', { kind: 'reply', id: 'reply-1' }, 'laugh'),
+      ).rejects.toMatchObject({ code: ErrorCode.REPLY_NOT_FOUND });
+      await expect(
+        service.listReactors({ kind: 'reply', id: 'reply-1' }, { limit: 20 }),
+      ).rejects.toMatchObject({ code: ErrorCode.REPLY_NOT_FOUND });
+      expect(reactionRepo.add).not.toHaveBeenCalled();
+      expect(reactionRepo.remove).not.toHaveBeenCalled();
     });
 
     it('answers not found for a missing review', async () => {

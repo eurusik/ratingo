@@ -46,13 +46,18 @@ describe('DrizzleMediaProgressReaderAdapter', () => {
       ).resolves.toEqual({ kind: 'show', season: 2, episode: 8, finished: false });
     });
 
-    it('counts completed and caught up shows as finished, even without episodes', async () => {
-      for (const state of ['completed', 'caught_up']) {
-        const db = fakeDb([[{ type: 'show', state }], []]);
-        await expect(
-          new DrizzleMediaProgressReaderAdapter(db as never).getProgress(USER, MEDIA),
-        ).resolves.toEqual({ kind: 'show', season: null, episode: null, finished: true });
-      }
+    it('counts only a completed show as finished', async () => {
+      const db = fakeDb([[{ type: 'show', state: 'completed' }], []]);
+      await expect(
+        new DrizzleMediaProgressReaderAdapter(db as never).getProgress(USER, MEDIA),
+      ).resolves.toEqual({ kind: 'show', season: null, episode: null, finished: true });
+    });
+
+    it('keeps the episode of a caught up airing show and does not call it finished', async () => {
+      const db = fakeDb([[{ type: 'show', state: 'caught_up' }], [{ season: 3, episode: 6 }]]);
+      await expect(
+        new DrizzleMediaProgressReaderAdapter(db as never).getProgress(USER, MEDIA),
+      ).resolves.toEqual({ kind: 'show', season: 3, episode: 6, finished: false });
     });
 
     it('returns null for a show with neither a state nor watched episodes', async () => {

@@ -53,8 +53,8 @@ export class DrizzleReviewReplyRepository implements IReviewReplyRepository {
             id: row.authorId,
             username: row.authorUsername,
             avatarUrl: row.authorAvatarUrl,
-            isProfilePublic: row.authorIsProfilePublic ?? true,
-            showWatchHistory: row.authorShowWatchHistory ?? true,
+            isProfilePublic: row.authorIsProfilePublic ?? false,
+            showWatchHistory: row.authorShowWatchHistory ?? false,
           },
         }));
 
