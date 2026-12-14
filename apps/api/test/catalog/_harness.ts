@@ -20,7 +20,11 @@ import { MediaType } from '../../src/common/enums/media-type.enum';
 import { MOVIE_REPOSITORY } from '../../src/modules/catalog/domain/repositories/movie.repository.interface';
 import { SHOW_REPOSITORY } from '../../src/modules/catalog/domain/repositories/show.repository.interface';
 import { CatalogSearchService } from '../../src/modules/catalog/application/services/catalog-search.service';
-import { SearchResponseDto } from '../../src/modules/catalog/presentation/dtos/search.dto';
+import {
+  type HybridSearchResult,
+  SEARCH_SOURCE,
+} from '../../src/modules/catalog/domain/types/search.types';
+import { titleMatchFixture } from '../../src/modules/shared/title-search/testing';
 import { MEDIA_REPOSITORY } from '../../src/modules/catalog/domain/repositories/media.repository.interface';
 import { TmdbAdapter } from '../../src/modules/tmdb/tmdb.adapter';
 import { FakeMovieRepository, FakeShowRepository } from './_fakes';
@@ -238,26 +242,26 @@ class FakeMediaRepository {
 }
 
 class FakeCatalogSearchService {
-  async search(query: string): Promise<SearchResponseDto> {
-    if (!query || query.length < 2) return { query, local: [], tmdb: [] };
+  async search(query: string): Promise<HybridSearchResult> {
+    if (!query || query.length < 2) return { query, results: [] };
     return {
       query,
-      local: [
+      results: [
         {
-          source: 'local' as any,
+          source: SEARCH_SOURCE.LOCAL,
           type: MediaType.MOVIE,
           id: MOVIE_ONE_ID,
           slug: 'movie-one',
           tmdbId: 1,
           title: 'Movie One',
           originalTitle: null,
+          alternativeTitles: null,
           year: 2024,
-          poster: null,
+          posterPath: null,
           rating: 7,
-          isImported: true,
+          match: titleMatchFixture(),
         },
       ],
-      tmdb: [],
     };
   }
 }

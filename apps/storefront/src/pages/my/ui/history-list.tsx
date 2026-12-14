@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ExternalLink, Star, Trash2 } from 'lucide-react';
 import { cn, pluralize } from '@ratingo/web-core/lib';
 import { IMPORT_ROUTE, mediaRoute } from '@/shared/config';
@@ -11,18 +11,27 @@ import {
   EmptyState,
   ListSearch,
   MediaRow,
+  RowStatus,
   SegmentedFilter,
   ShowMore,
   type RowMenuItem,
 } from '@/shared/ui';
 import { useLibraryCounts } from '@/entities/library';
+import { alsoKnownAsNote } from '../model/library-search';
 import type { LibraryActions } from '../model/library-actions';
 import { useIsMovedOut } from '../model/library-moves';
 import { useHistoryPages } from '../model/library-queries';
 import { dayHeading } from '../model/history-day-heading';
+import { watchedOnDate } from '../model/history-watched-on';
 import { groupByMonth, type HistoryDay, type HistoryRow } from '../model/history-months';
 import { TYPE_FILTERS, type TypeFilter } from '../model/plan-order';
-import { EmptyList, LibraryListSkeleton, ListFailure, SectionTitle } from './list-states';
+import {
+  EmptyList,
+  LibraryListSkeleton,
+  ListFailure,
+  MatchCount,
+  SectionTitle,
+} from './list-states';
 import { RatingPicker } from './rating-picker';
 
 function monthTitle(key: string, locale: Locale): string {
@@ -36,7 +45,13 @@ function monthTitle(key: string, locale: Locale): string {
   return capitalizeFirst(title, locale);
 }
 
-function HistoryRowItem({ row, actions }: { row: HistoryRow; actions: LibraryActions }) {
+interface HistoryRowItemProps {
+  row: HistoryRow;
+  actions: LibraryActions;
+  status?: ReactNode;
+}
+
+function HistoryRowItem({ row, actions, status }: HistoryRowItemProps) {
   const { dict } = useTranslation();
   const [isRating, setIsRating] = useState(false);
   const { title } = row;
@@ -53,8 +68,10 @@ function HistoryRowItem({ row, actions }: { row: HistoryRow; actions: LibraryAct
     <MediaRow
       href={href}
       title={title.title}
+      note={alsoKnownAsNote(title, dict)}
       imageUrl={title.imageUrl}
       identity={mediaIdentity(title, dict)}
+      status={status}
       action={
         <RatingPicker
           title={title}
@@ -126,14 +143,17 @@ function useHistoryRows(filter: TypeFilter, query: string) {
   const isMovedOut = useIsMovedOut();
   const term = useSearchTerm(query);
   const pages = useHistoryPages(filter === 'all' ? undefined : filter, term);
-  const rows = (pages.data?.pages.flatMap((page) => page.rows) ?? []).filter(
-    (row) => !isMovedOut(row.title.mediaItemId, 'history'),
-  );
+  const loaded = pages.data?.pages.flatMap((page) => page.rows) ?? [];
+  const rows = loaded.filter((row) => !isMovedOut(row.title.mediaItemId, 'history'));
+  const serverTotal = pages.data?.pages[0]?.total ?? loaded.length;
 
   return {
     term,
     pages,
     rows,
+    matches: pages.hasNextPage
+      ? Math.max(0, serverTotal - (loaded.length - rows.length))
+      : rows.length,
     isUpdating: pages.isPlaceholderData,
     more: {
       hasMore: pages.hasNextPage,
@@ -177,6 +197,28 @@ export function HistoryList({ actions }: { actions: LibraryActions }) {
         />
       );
     }
+    if (term !== undefined) {
+      return (
+        <ul aria-label={dict.search.results} className="flex flex-col">
+          {history.rows.map((row) => {
+            const date = watchedOnDate(row.watchedAt, locale, now);
+            return (
+              <li key={row.title.mediaItemId}>
+                <HistoryRowItem
+                  row={row}
+                  actions={actions}
+                  status={
+                    date ? (
+                      <RowStatus>{interpolate(dict.my.history.watchedOn, { date })}</RowStatus>
+                    ) : undefined
+                  }
+                />
+              </li>
+            );
+          })}
+        </ul>
+      );
+    }
     return months.map((month) => (
       <section key={month.key} aria-labelledby={`month-${month.key}`}>
         <SectionTitle id={`month-${month.key}`}>
@@ -217,9 +259,13 @@ export function HistoryList({ actions }: { actions: LibraryActions }) {
         onChange={setQuery}
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted tabular-nums md:hidden">
-          {interpolate(pluralize(total, dict.my.history.summary, locale), { count: total })}
-        </p>
+        {term === undefined ? (
+          <p className="text-sm text-muted tabular-nums md:hidden">
+            {interpolate(pluralize(total, dict.my.history.summary, locale), { count: total })}
+          </p>
+        ) : (
+          <MatchCount count={history.matches} isUpdating={history.isUpdating} />
+        )}
         <SegmentedFilter
           label={dict.my.plan.filterLabel}
           options={TYPE_FILTERS.map((id) => ({ id, label: dict.my.plan.filter[id] }))}

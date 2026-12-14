@@ -83,6 +83,7 @@ describe('DrizzleUserMediaStateRepository', () => {
 
     return {
       select: jest.fn().mockReturnValue(chain),
+      execute: jest.fn().mockResolvedValue([{ found: true }]),
     };
   };
 
@@ -277,7 +278,7 @@ describe('DrizzleUserMediaStateRepository', () => {
 
   describe('title search', () => {
     const whereOf = (db: { select: jest.Mock }) =>
-      render(db.select.mock.results[0].value.where.mock.calls[0][0]);
+      render(db.select.mock.results[0].value.where.mock.calls[0][0]).replace(/\s+/g, ' ');
 
     it('listWithMedia narrows the user list by every title of the media', async () => {
       const db = makeDbMock();
@@ -288,8 +289,51 @@ describe('DrizzleUserMediaStateRepository', () => {
 
       const where = whereOf(db);
       expect(where).toContain('"user_media_state"."user_id" = $1');
-      expect(where).toContain('EXISTS (SELECT 1 FROM unnest(ARRAY["media_items"."title"');
-      expect(where).toContain('name % $');
+      expect(where).toContain(
+        'FROM unnest((ARRAY["media_items"."title", "media_items"."original_title"]',
+      );
+      expect(where).toContain('"user_media_state"."state" in ($');
+      const strongCheck = render(db.execute.mock.calls[0][0]).replace(/\s+/g, ' ');
+      expect(strongCheck).toContain(
+        'SELECT EXISTS (SELECT 1 FROM "user_media_state" INNER JOIN "media_items" ON "media_items"."id" = "user_media_state"."media_item_id" WHERE ("user_media_state"."user_id" = $',
+      );
+    });
+
+    it('listWithMedia ranks a searched list by match before its own order', async () => {
+      const db = makeDbMock();
+      const repo = new DrizzleUserMediaStateRepository(db as any, mockQuery);
+      (repo as any).mapRow = jest.fn((state) => state);
+
+      await repo.listWithMedia('u1', 20, 0, { search: 'interstellar' });
+
+      const orderBy: unknown[] = db.select.mock.results[0].value.orderBy.mock.calls[0];
+      const rendered = orderBy.map((part) => render(part).replace(/\s+/g, ' '));
+      expect(rendered[0]).toBe('"search_relevance" DESC');
+      expect(rendered[1]).toBe('"media_items"."vote_count" DESC NULLS LAST');
+      expect(rendered.at(-1)).toBe('"user_media_state"."id" desc');
+    });
+
+    it('listWithMedia returns the matched alternative name and relevance only when searching', async () => {
+      const searchedRow = {
+        ...rows[0],
+        matchedAlternativeTitle: 'Brighton Falls',
+        searchRelevance: '4.25',
+      };
+      const repo = new DrizzleUserMediaStateRepository(makeDbMock([searchedRow]) as any, mockQuery);
+      (repo as any).mapRow = jest.fn((state) => state);
+
+      const [searched] = await repo.listWithMedia('u1', 20, 0, { search: 'falls' });
+      const [plain] = await new DrizzleUserMediaStateRepository(
+        makeDbMock([searchedRow]) as any,
+        mockQuery,
+      ).listWithMedia('u1', 20, 0);
+
+      expect(searched.mediaSummary).toMatchObject({
+        matchedAlternativeTitle: 'Brighton Falls',
+        searchRelevance: 4.25,
+      });
+      expect(plain.mediaSummary).not.toHaveProperty('matchedAlternativeTitle');
+      expect(plain.mediaSummary).not.toHaveProperty('searchRelevance');
     });
 
     it('countWithMedia applies the same title search', async () => {
@@ -298,12 +342,15 @@ describe('DrizzleUserMediaStateRepository', () => {
         innerJoin: jest.fn().mockReturnThis(),
         where: jest.fn().mockResolvedValue([{ count: 2 }]),
       };
-      const db = { select: jest.fn().mockReturnValue(chain) };
+      const db = {
+        select: jest.fn().mockReturnValue(chain),
+        execute: jest.fn().mockResolvedValue([{ found: true }]),
+      };
       const repo = new DrizzleUserMediaStateRepository(db as any, mockQuery);
 
       await expect(repo.countWithMedia('u1', { search: 'dune' })).resolves.toBe(2);
 
-      expect(whereOf(db)).toContain('name ILIKE $');
+      expect(whereOf(db)).toContain('title_norm(u.name)');
     });
 
     it('leaves the list unfiltered when nothing is searched', async () => {

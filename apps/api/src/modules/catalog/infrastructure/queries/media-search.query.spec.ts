@@ -2,6 +2,11 @@ import { type SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { Logger } from '@nestjs/common';
 import { DatabaseException } from '@/common/exceptions/database.exception';
+import {
+  parseTitleSearchQuery,
+  TitleMatchTier,
+  TitleNameKind,
+} from '@/modules/shared/title-search';
 import { MediaSearchQuery } from './media-search.query';
 
 const dialect = new PgDialect();
@@ -18,6 +23,16 @@ const dbRow = (overrides: Record<string, unknown> = {}) => ({
   rating: 8.4,
   release_date: '2014-11-05 00:00:00+00',
   ingestion_status: 'ready',
+  vote_count: 38664,
+  popularity: 31.2,
+  match_tier: 1,
+  year_matches: false,
+  matched_whole_query: true,
+  article_stripped: false,
+  name_kind: 0,
+  has_extra_words: false,
+  similarity: 0.5,
+  matched_name: 'Інтерстеллар',
   ...overrides,
 });
 
@@ -25,221 +40,163 @@ describe('MediaSearchQuery', () => {
   let tx: { execute: jest.Mock };
   let db: { transaction: jest.Mock };
 
-  const createQuery = (options: { rows?: unknown[]; reject?: Error } = {}) => {
-    tx = {
-      execute: jest
-        .fn()
-        .mockResolvedValueOnce([])
-        .mockImplementationOnce(() =>
-          options.reject ? Promise.reject(options.reject) : Promise.resolve(options.rows ?? []),
-        ),
-    };
+  const createQuery = (results: Array<unknown[] | Error>) => {
+    tx = { execute: jest.fn() };
+    for (const result of results) {
+      tx.execute.mockImplementationOnce(() =>
+        result instanceof Error ? Promise.reject(result) : Promise.resolve(result),
+      );
+    }
     db = { transaction: jest.fn((run: (t: typeof tx) => unknown) => run(tx)) };
     return new MediaSearchQuery(db as never);
   };
 
-  const renderedCall = (index: number) =>
-    dialect.sqlToQuery(tx.execute.mock.calls[index][0] as SQL);
-  const searchSql = () => renderedCall(1);
-  const normalizedSearchText = () => searchSql().sql.replace(/\s+/g, ' ');
+  const sqlOfCall = (index: number) =>
+    dialect.sqlToQuery(tx.execute.mock.calls[index][0] as SQL).sql.replace(/\s+/g, ' ');
 
-  it('maps snake_case rows to search results', async () => {
-    const query = createQuery({ rows: [dbRow()] });
+  it('maps rows with their match details', async () => {
+    const query = createQuery([[dbRow()]]);
 
-    const result = await query.execute('інтер', 10);
+    const [result] = await query.execute(parseTitleSearchQuery('інтер'), 10);
 
-    expect(result).toEqual([
-      {
-        id: 'm1',
-        tmdbId: 157336,
-        type: 'movie',
-        title: 'Інтерстеллар',
-        originalTitle: 'Interstellar',
-        alternativeTitles: ['Интерстеллар'],
-        slug: 'interstellar',
-        posterPath: '/poster.jpg',
-        rating: 8.4,
-        releaseDate: new Date('2014-11-05T00:00:00Z'),
-        ingestionStatus: 'ready',
+    expect(result).toMatchObject({
+      id: 'm1',
+      tmdbId: 157336,
+      originalTitle: 'Interstellar',
+      releaseDate: new Date('2014-11-05T00:00:00Z'),
+      voteCount: 38664,
+      popularity: 31.2,
+      match: {
+        tier: TitleMatchTier.PREFIX,
+        nameKind: TitleNameKind.PRIMARY,
+        matchedName: 'Інтерстеллар',
+        similarity: 0.5,
       },
-    ]);
+    });
   });
 
-  it('keeps a missing release date as null', async () => {
-    const query = createQuery({ rows: [dbRow({ release_date: null })] });
+  it('keeps a missing release date and missing votes as null and zero', async () => {
+    const query = createQuery([[dbRow({ release_date: null, vote_count: null })], [], []]);
 
-    const [result] = await query.execute('dune', 10);
+    const [result] = await query.execute(parseTitleSearchQuery('інтер'), 10);
 
     expect(result.releaseDate).toBeNull();
+    expect(result.voteCount).toBe(0);
   });
 
-  it('runs inside one transaction and lowers the word similarity threshold first', async () => {
-    const query = createQuery();
+  it('stops after strong matches and never runs the fuzzy search', async () => {
+    const query = createQuery([[dbRow()]]);
 
-    await query.execute('игра престолов', 10);
+    await query.execute(parseTitleSearchQuery('інтер'), 10);
 
-    expect(db.transaction).toHaveBeenCalledTimes(1);
-    const { sql: setConfig, params } = renderedCall(0);
-    expect(setConfig).toContain("set_config('pg_trgm.word_similarity_threshold'");
-    expect(params).toEqual(['0.3']);
-    expect(tx.execute).toHaveBeenCalledTimes(2);
+    expect(tx.execute).toHaveBeenCalledTimes(1);
+    expect(sqlOfCall(0)).not.toContain(' % ');
   });
 
-  it.each([
-    ['Ukrainian prefix', 'інтер'],
-    ['Ukrainian typo', 'інтерстелар'],
-    ['English typo', 'interstelar'],
-    ['Russian alternative title', 'Интерстеллар'],
-    ['Russian phrase', 'игра престолов'],
-    ['English', 'dune'],
-    ['Ukrainian capitalised', 'Дюна'],
-  ])('builds prefix, word prefix and substring patterns for %s', async (_label, term) => {
-    const query = createQuery();
+  it('looks for fuzzy matches only when nothing matched strongly', async () => {
+    const query = createQuery([[], [], [dbRow({ match_tier: 5 })]]);
 
-    await query.execute(`  ${term}  `, 10);
+    const [result] = await query.execute(parseTitleSearchQuery('інтерстелар'), 10);
 
-    const { params } = searchSql();
-    expect(params).toEqual(expect.arrayContaining([term, `${term}%`, `% ${term}%`, `%${term}%`]));
+    expect(tx.execute).toHaveBeenCalledTimes(3);
+    expect(sqlOfCall(1)).toContain('pg_trgm.word_similarity_threshold');
+    expect(sqlOfCall(2)).toContain('title_norm("media_items"."title") % title_bare($');
+    expect(result.match.tier).toBe(TitleMatchTier.FUZZY);
   });
 
-  it('escapes LIKE wildcards in patterns but keeps the raw term for similarity', async () => {
-    const query = createQuery();
+  it('also looks for fuzzy matches when the only strong match is little known', async () => {
+    const obscure = dbRow({ id: 'trap', vote_count: 3, popularity: 0.1, match_tier: 0 });
+    const famous = dbRow({ id: 'm1', match_tier: 5, similarity: 0.79 });
+    const query = createQuery([[obscure], [], [famous, obscure]]);
 
-    await query.execute('100%_a\\b', 10);
+    const results = await query.execute(parseTitleSearchQuery('interstelar'), 10);
 
-    const { params } = searchSql();
-    expect(params).toEqual(
-      expect.arrayContaining([
-        '100%_a\\b',
-        '100\\%\\_a\\\\b%',
-        '% 100\\%\\_a\\\\b%',
-        '%100\\%\\_a\\\\b%',
-      ]),
+    expect(results.map((result) => result.id)).toEqual(['trap', 'm1']);
+    expect(tx.execute).toHaveBeenCalledTimes(3);
+  });
+
+  it('never runs a fuzzy search for a short query', async () => {
+    const query = createQuery([[]]);
+
+    await expect(query.execute(parseTitleSearchQuery('ти'), 10)).resolves.toEqual([]);
+
+    expect(tx.execute).toHaveBeenCalledTimes(1);
+  });
+
+  it('filters candidates with normalized names the expression indexes serve', async () => {
+    const query = createQuery([[]]);
+    createQuery([[], [], []]);
+    await query.execute(parseTitleSearchQuery('the office'), 10);
+
+    const text = sqlOfCall(0);
+    expect(text).toContain(`title_norm("media_items"."title") LIKE '%' || title_norm($`);
+    expect(text).toContain(`title_norm("media_items"."original_title") LIKE '%' || title_bare($`);
+    expect(text).toContain(
+      `title_norm(immutable_array_to_string("media_items"."alternative_titles", ' ')) LIKE '%'`,
     );
   });
 
-  it('filters candidates only with conditions the trigram indexes can serve', async () => {
-    const query = createQuery();
+  it('matches a short query only from the start of a name', async () => {
+    const query = createQuery([[]]);
 
-    await query.execute('інтер', 10);
+    await query.execute(parseTitleSearchQuery('ти'), 10);
 
-    const text = normalizedSearchText();
-    const candidateBlock = text.slice(
-      text.indexOf('"media_items"."title" ILIKE'),
-      text.indexOf('AND name_match.matches'),
-    );
-    expect(candidateBlock).toContain('"media_items"."title" %');
-    expect(candidateBlock).toContain('"media_items"."original_title" ILIKE');
-    expect(candidateBlock).toContain('"media_items"."original_title" %');
-    expect(candidateBlock).toContain(
-      `COALESCE(immutable_array_to_string("media_items"."alternative_titles", ' '), '') ILIKE`,
-    );
-    expect(candidateBlock).toMatch(
-      /<% COALESCE\(immutable_array_to_string\("media_items"\."alternative_titles", ' '\), ''\)/,
-    );
-    expect(candidateBlock).not.toContain('unnest');
+    expect(sqlOfCall(0)).toContain(`title_norm("media_items"."title") LIKE title_norm($`);
+    expect(sqlOfCall(0)).not.toContain(`LIKE '%' || title_norm("`);
   });
 
   it('keeps only eligible, ready, non-deleted titles', async () => {
-    const query = createQuery();
+    const query = createQuery([[]]);
+    createQuery([[], [], []]);
+    await query.execute(parseTitleSearchQuery('dune'), 10);
 
-    await query.execute('dune', 10);
-
-    const text = normalizedSearchText();
-    const { params } = searchSql();
+    const text = sqlOfCall(0);
     expect(text).toContain('"media_items"."deleted_at" IS NULL');
-    expect(text).toMatch(/"media_items"\."ingestion_status" = \$\d+/);
-    expect(text).toMatch(/EXISTS \( SELECT 1 FROM "media_catalog_evaluations" e/);
-    expect(params).toEqual(expect.arrayContaining(['ready', 'eligible', 'catalog']));
+    expect(text).toContain('"media_items"."ingestion_status" = $');
+    expect(text).toContain('e.context = $');
   });
 
-  const paramAt = (text: string, pattern: RegExp) => {
-    const match = pattern.exec(text);
-    expect(match).not.toBeNull();
-    return searchSql().params[Number(match![1]) - 1];
-  };
+  it('orders by relevance, then votes, popularity and id', async () => {
+    const query = createQuery([[]]);
+    createQuery([[], [], []]);
+    await query.execute(parseTitleSearchQuery('dune'), 7);
 
-  it.each([
-    ['exact', 0, /WHEN lower\(name\) = lower\(\$(\d+)\) THEN 0/, 'breaking bad'],
-    ['prefix', 1, /WHEN name ILIKE \$(\d+) THEN 1/, 'breaking bad%'],
-    ['word prefix', 2, /WHEN name ILIKE \$(\d+) THEN 2/, '% breaking bad%'],
-    ['substring', 3, /WHEN name ILIKE \$(\d+) THEN 3/, '%breaking bad%'],
-  ])('ranks %s matches as tier %i', async (_label, _tier, pattern, expectedParam) => {
-    const query = createQuery();
-
-    await query.execute('breaking bad', 10);
-
-    expect(paramAt(normalizedSearchText(), pattern)).toBe(expectedParam);
-  });
-
-  it('ranks every other match as fuzzy, last tier, ordered by similarity', async () => {
-    const query = createQuery();
-
-    await query.execute('breaking bad', 10);
-
-    const text = normalizedSearchText();
-    expect(text).toContain('ELSE 4 END');
-    expect(text).toContain(
-      'ORDER BY name_match.tier, CASE WHEN name_match.tier = 4 THEN name_match.best_similarity ELSE 0 END DESC, "media_items"."popularity" DESC NULLS LAST, "media_items"."id"',
+    const { sql: text, params } = dialect.sqlToQuery(tx.execute.mock.calls[0][0] as SQL);
+    const order = text.replace(/\s+/g, ' ').split('ORDER BY').at(-1);
+    expect(order).toContain('1.5 * log(');
+    expect(order).toMatch(
+      /DESC, "media_items"."vote_count" DESC NULLS LAST, "media_items"."popularity" DESC NULLS LAST, "media_items"."id" LIMIT \$\d+ ?$/,
     );
+    expect(params.at(-1)).toBe(7);
   });
 
-  it('uses the same substring pattern for the substring tier and the candidate filter', async () => {
-    const query = createQuery();
+  it('passes the year typed after a title as a separate query variant', async () => {
+    const query = createQuery([[]]);
+    createQuery([[], [], []]);
+    await query.execute(parseTitleSearchQuery('дюна 1984'), 10);
 
-    await query.execute('dune', 10);
-
-    const text = normalizedSearchText();
-    const substringTier = paramAt(text, /WHEN name ILIKE \$(\d+) THEN 3/);
-    const titleFilter = paramAt(text, /\("media_items"\."title" ILIKE \$(\d+)/);
-    expect(substringTier).toBe('%dune%');
-    expect(titleFilter).toBe(substringTier);
-  });
-
-  it('checks every name of the title: title, original title and alternative titles', async () => {
-    const query = createQuery();
-
-    await query.execute('Интерстеллар', 10);
-
-    expect(normalizedSearchText()).toContain(
-      `unnest(ARRAY["media_items"."title", "media_items"."original_title"] || COALESCE("media_items"."alternative_titles", '{}')) AS name`,
-    );
-    expect(normalizedSearchText()).toContain('AND name_match.matches');
-  });
-
-  it('passes the limit to the database', async () => {
-    const query = createQuery();
-
-    await query.execute('popular', 5);
-
-    const { sql: text, params } = searchSql();
-    const limitParam = /LIMIT \$(\d+)/.exec(text);
-    expect(limitParam).not.toBeNull();
-    expect(params[Number(limitParam![1]) - 1]).toBe(5);
+    const { sql: text, params } = dialect.sqlToQuery(tx.execute.mock.calls[0][0] as SQL);
+    expect(params).toEqual(expect.arrayContaining(['дюна 1984', 'дюна', 1984]));
+    expect(text).toContain('extract(year from "media_items"."release_date")::int = $');
   });
 
   it('throws a DatabaseException when the database fails', async () => {
-    const query = createQuery({ reject: new Error('DB Error') });
+    const query = createQuery([new Error('connection lost')]);
 
-    await expect(query.execute('bad', 5)).rejects.toBeInstanceOf(DatabaseException);
+    await expect(query.execute(parseTitleSearchQuery('dune'), 10)).rejects.toThrow(
+      DatabaseException,
+    );
   });
 
   it('logs the query length and limit, never the query text', async () => {
-    const errorSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
-    const query = createQuery({ reject: new Error('DB Error') });
+    const error = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    const query = createQuery([new Error('connection lost')]);
 
-    await expect(query.execute('приватний запит', 5)).rejects.toThrow();
+    await expect(query.execute(parseTitleSearchQuery('secret'), 10)).rejects.toThrow();
 
-    const logged = errorSpy.mock.calls.map((call) => call.join(' ')).join('\n');
-    expect(logged).toContain('"queryLength":15');
-    expect(logged).toContain('"limit":5');
-    expect(logged).not.toContain('приватний запит');
-    errorSpy.mockRestore();
-  });
-
-  it('returns an empty list when nothing matches', async () => {
-    const query = createQuery({ rows: [] });
-
-    await expect(query.execute('zzznomatch', 10)).resolves.toEqual([]);
+    const logged = JSON.stringify(error.mock.calls);
+    expect(logged).toMatch(/queryLength\W+6/);
+    expect(logged).not.toContain('secret');
+    error.mockRestore();
   });
 });

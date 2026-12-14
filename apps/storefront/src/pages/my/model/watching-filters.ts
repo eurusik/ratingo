@@ -61,6 +61,16 @@ export function visibleWatchingItems(
   return items.filter((item) => isInFilter(item, filter));
 }
 
+export function groupByKindInOrder(items: readonly WatchingItem[]): WatchingGroup[] {
+  const groups = new Map<WatchingKind, WatchingGroup>();
+  for (const item of items) {
+    const group = groups.get(item.kind);
+    if (group) group.rows.push(item);
+    else groups.set(item.kind, { kind: item.kind, rows: [item] });
+  }
+  return [...groups.values()];
+}
+
 export function groupByKind(items: readonly WatchingItem[]): WatchingGroup[] {
   const groups: WatchingGroup[] = [];
   for (const item of items) {

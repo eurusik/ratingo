@@ -18312,13 +18312,24 @@
           "query": {
             "type": "string"
           },
+          "results": {
+            "description": "Catalog and TMDB titles ranked as one list, the best match first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchItemDto"
+            }
+          },
           "local": {
+            "deprecated": true,
+            "description": "Catalog titles from results, in the same order. Use results",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SearchItemDto"
             }
           },
           "tmdb": {
+            "deprecated": true,
+            "description": "TMDB titles from results, in the same order. Use results",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SearchItemDto"
@@ -18327,6 +18338,7 @@
         },
         "required": [
           "query",
+          "results",
           "local",
           "tmdb"
         ]
@@ -18955,6 +18967,16 @@
             "nullable": true,
             "minimum": 0,
             "maximum": 100
+          },
+          "matchedAlternativeTitle": {
+            "type": "string",
+            "nullable": true,
+            "description": "Alternative title that matched the search query"
+          },
+          "searchRelevance": {
+            "type": "number",
+            "nullable": true,
+            "description": "How well the title matches the search query, comparable across lists; higher is better"
           },
           "card": {
             "$ref": "#/components/schemas/CardMetaDto"
@@ -19893,6 +19915,16 @@
             "nullable": true,
             "minimum": 0,
             "maximum": 100
+          },
+          "matchedAlternativeTitle": {
+            "type": "string",
+            "nullable": true,
+            "description": "Alternative title that matched the search query"
+          },
+          "searchRelevance": {
+            "type": "number",
+            "nullable": true,
+            "description": "How well the title matches the search query, comparable across lists; higher is better"
           }
         },
         "required": [

@@ -20,6 +20,7 @@ import {
   ShowMore,
   type RowMenuItem,
 } from '@/shared/ui';
+import { alsoKnownAsNote, byRelevance } from '../model/library-search';
 import type { LibraryActions } from '../model/library-actions';
 import { useIsMovedOut } from '../model/library-moves';
 import { usePlanList } from '../model/library-queries';
@@ -31,7 +32,7 @@ import {
   type PlanSort,
   type TypeFilter,
 } from '../model/plan-order';
-import { EmptyList, LibraryListSkeleton, ListFailure } from './list-states';
+import { EmptyList, LibraryListSkeleton, ListFailure, MatchCount } from './list-states';
 
 const EAGER_ROWS = 3;
 
@@ -118,6 +119,7 @@ function PlanRowItem({
     <MediaRow
       href={href}
       title={title.title}
+      note={alsoKnownAsNote(title, dict)}
       imageUrl={title.imageUrl}
       isEager={isEager}
       identity={mediaIdentity(title, dict)}
@@ -159,10 +161,11 @@ export function PlanList({ actions }: { actions: LibraryActions }) {
   const [query, setQuery] = useState('');
   const term = useSearchTerm(query);
   const plan = usePlanList(term);
-  const rows = orderPlan(
-    (plan.data ?? []).filter((row) => !isMovedOut(row.title.mediaItemId, 'plan')),
-    { sort, filter, now },
-  );
+  const shownRows = (plan.data ?? []).filter((row) => !isMovedOut(row.title.mediaItemId, 'plan'));
+  const rows =
+    term === undefined
+      ? orderPlan(shownRows, { sort, filter, now })
+      : byRelevance(orderPlan(shownRows, { sort: 'recent', filter, now }), (row) => row.title);
   const resetKey = `${filter}:${sort}:${term ?? ''}`;
   const reveal = useRevealedRows(rows, resetKey);
 
@@ -199,9 +202,12 @@ export function PlanList({ actions }: { actions: LibraryActions }) {
             onChange={setFilter}
             className="shrink-0 px-0"
           />
-          <SortMenu sort={sort} onSort={setSort} />
+          {term === undefined ? <SortMenu sort={sort} onSort={setSort} /> : null}
         </div>
       </FadingScrollRow>
+      {term === undefined ? null : (
+        <MatchCount count={rows.length} isUpdating={plan.isPlaceholderData} />
+      )}
       {plan.isError ? failure : null}
       {!plan.isError && rows.length === 0 ? <EmptyState {...noMatches} /> : null}
       <ul

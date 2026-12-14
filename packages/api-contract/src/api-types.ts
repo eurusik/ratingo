@@ -4039,7 +4039,17 @@ export interface components {
         };
         SearchResponseDto: {
             query: string;
+            /** @description Catalog and TMDB titles ranked as one list, the best match first */
+            results: components["schemas"]["SearchItemDto"][];
+            /**
+             * @deprecated
+             * @description Catalog titles from results, in the same order. Use results
+             */
             local: components["schemas"]["SearchItemDto"][];
+            /**
+             * @deprecated
+             * @description TMDB titles from results, in the same order. Use results
+             */
             tmdb: components["schemas"]["SearchItemDto"][];
         };
         ImportResultDto: {
@@ -4320,6 +4330,10 @@ export interface components {
             /** Format: date-time */
             releaseDate?: string | null;
             qualityScore?: number | null;
+            /** @description Alternative title that matched the search query */
+            matchedAlternativeTitle?: string | null;
+            /** @description How well the title matches the search query, comparable across lists; higher is better */
+            searchRelevance?: number | null;
             card?: components["schemas"]["CardMetaDto"];
         };
         ProgressSummaryDto: {
@@ -4739,6 +4753,10 @@ export interface components {
             /** Format: date-time */
             releaseDate?: string | null;
             qualityScore?: number | null;
+            /** @description Alternative title that matched the search query */
+            matchedAlternativeTitle?: string | null;
+            /** @description How well the title matches the search query, comparable across lists; higher is better */
+            searchRelevance?: number | null;
         };
         SavedItemWithMediaResponseDto: {
             /** @example 123e4567-e89b-12d3-a456-426614174000 */

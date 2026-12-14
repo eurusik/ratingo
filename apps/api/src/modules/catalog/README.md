@@ -279,15 +279,25 @@ Client polls: GET /catalog/import/status/SYNC_MOVIE_550
 GET /catalog/search?query=matrix
 
 1. CatalogSearchService.search('matrix')
+   parseTitleSearchQuery: trims, turns ʼ ’ into ', reads a trailing year ("dune 1984")
 2. Parallel:
-   ├─ IMediaRepository.search('matrix', 10)   — trigram + ILIKE (pg_trgm)
-   └─ IMediaMetadataPort.searchMulti('matrix') — TMDB API
-3. Dedup: remove TMDB results that exist locally (by tmdbId)
-4. SearchMapper.toResponseDto()
-5. Return { query, local: [...], tmdb: [...] }
+   ├─ IMediaRepository.search(query, 10)       — MediaSearchQuery, strong matches, fuzzy only if none
+   └─ IMediaMetadataPort.searchMulti(text)      — TMDB; a TMDB failure keeps the catalog results
+3. TMDB titles not already in the catalog results are classified by ITitleMatchPort
+   (TitleMatchQuery: the same SQL as the catalog search, over jsonb_to_recordset)
+4. rankTitles(): one list, best relevance first, capped at 20
+5. SearchMapper.toResponseDto() → { query, results, local, tmdb }   (local/tmdb are deprecated views of results)
 ```
 
-`MediaSearchQuery` matches a title, original title or alternative title by substring (ILIKE) or by trigram similarity (`%`, threshold 0.3). Each condition in its `WHERE` has its own GIN trigram index (`media_title_trgm_idx`, `media_original_title_trgm_idx`, `media_alt_titles_trgm_idx`), so Postgres combines them with a BitmapOr and never scans the whole table. Alternative titles are indexed as one joined string, so their fuzzy branch uses word similarity (`<%`) with the threshold set to 0.3 for the query's transaction, then the exact per-title check runs on the few candidates. Results are ranked by the best match over all names: exact, then prefix, then word prefix, then substring, then fuzzy by similarity; popularity breaks ties.
+Matching and ranking live in `modules/shared/title-search`, shared with the library list searches:
+
+- **Normalization** happens only in Postgres, so a title and a query can never be normalized two different ways. Migration 0055 adds `title_norm(text)` (lower case, accents removed through NFKD, ø ł đ ı ґ ß æ œ folded, apostrophes and the French/Italian elision `l'` `d'` dropped, punctuation turned into spaces) and `title_bare(text)` (the same without a leading article: the, a, an, der, das, le, la, les, el, los, il, lo, gli, het, een; words that are also ordinary words elsewhere, such as die, las, as, o and os, are kept, so «hard» does not match «Die Hard» exactly). Both are built from `lower`, `normalize`, `translate` and regular expressions with explicit character lists, not locale classes, so glibc on Railway and musl in the self-host image give the same result.
+- **Indexes**: GIN trigram indexes on `title_norm(title)`, `title_norm(original_title)` and `title_norm(immutable_array_to_string(alternative_titles, ' '))`, and btree `text_pattern_ops` indexes on the first two for queries shorter than three letters.
+- **Match tier** of each name, against the query and against the query without its trailing year: exact, prefix, word prefix (in Chinese, Japanese and Thai, which have no spaces, any substring counts as a word prefix), substring, fuzzy (`%`, similarity 0.3). The name with the smallest penalty wins. Queries shorter than three letters match only from the start of a name or word.
+- **Relevance** (`relevanceScore`, `TITLE_RANKING_WEIGHTS`): notability `1.5 × log10(votes + 10 × popularity + 1)` minus the penalty of the match: tier (exact 0, prefix 1, word prefix 2, substring 3, found only by TMDB 1.5, fuzzy 5 minus 2 × similarity), plus 0.25 when only the name without its article matched, 0.25 for an exact alternative name (often the only English title of a non-English film) and 1 for a partial one (a working title such as «Brighton Falls» should not lift «Бамблбі» above «Таємниці Ґравіті Фоллс»), 0.5 when the name has more words than the query; the release year typed in the query gives a bonus of 3, a title matched only by the yearless text loses 1; catalog titles get 0.1. An exact name beats a prefix match unless the prefix title is about 30 times better known, so «Шерлок» (series) comes before «Шерлок Голмс», and «The Matrix» before an obscure film called «Matrix». The SQL `ORDER BY` uses the same weights, passed in from the TypeScript constants.
+- **Fuzzy matches** are dropped once any strong (exact to substring) match exists, unless the fuzzy title outscores the best strong one («interstelar» still finds «Інтерстеллар» when a little-known film is literally called «Interstelar»). A TMDB title whose names we do not store (TMDB matched it in another language) counts as «found only by TMDB», not as fuzzy.
+
+The relevance report `npm run search:eval --workspace=api -- --base-url <api>` runs the golden queries in `src/scripts/search-relevance/golden-queries.json` against a running API and prints top-1, top-3, MRR@5, rows above the meant title, misses and latency.
 
 ### Movie Details
 

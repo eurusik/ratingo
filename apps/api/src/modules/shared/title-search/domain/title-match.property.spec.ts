@@ -1,0 +1,197 @@
+import * as fc from 'fast-check';
+
+import {
+  compareRankedTitles,
+  isStrongMatch,
+  rankTitles,
+  type RankedTitle,
+  relevanceScore,
+  TITLE_RANKING_WEIGHTS,
+  TitleMatchTier,
+  TitleNameKind,
+} from './title-match';
+
+const tiers = Object.values(TitleMatchTier);
+
+const rankedTitle = (tier = fc.constantFrom(...tiers)): fc.Arbitrary<RankedTitle> =>
+  fc.record({
+    match: fc.record({
+      tier,
+      yearMatches: fc.boolean(),
+      matchedWholeQuery: fc.boolean(),
+      articleStripped: fc.boolean(),
+      nameKind: fc.constantFrom(TitleNameKind.PRIMARY, TitleNameKind.ALTERNATIVE),
+      hasExtraWords: fc.boolean(),
+      similarity: fc.double({ min: 0, max: 1, noNaN: true }),
+      matchedName: fc.option(fc.string(), { nil: null }),
+    }),
+    isInCatalog: fc.boolean(),
+    voteCount: fc.nat({ max: 100_000 }),
+    popularity: fc.double({ min: 0, max: 1000, noNaN: true }),
+  });
+
+const strongTiers = [
+  TitleMatchTier.EXACT,
+  TitleMatchTier.PREFIX,
+  TitleMatchTier.WORD_PREFIX,
+  TitleMatchTier.SUBSTRING,
+];
+
+describe('title ranking (property-based)', () => {
+  it('orders any two titles consistently in both directions', () => {
+    fc.assert(
+      fc.property(rankedTitle(), rankedTitle(), (a, b) => {
+        expect(Math.sign(compareRankedTitles(a, b))).toBe(-Math.sign(compareRankedTitles(b, a)));
+        expect(compareRankedTitles(a, a)).toBe(0);
+      }),
+    );
+  });
+
+  it('is transitive, so sorting gives one stable order', () => {
+    fc.assert(
+      fc.property(rankedTitle(), rankedTitle(), rankedTitle(), (a, b, c) => {
+        fc.pre(compareRankedTitles(a, b) <= 0 && compareRankedTitles(b, c) <= 0);
+        expect(compareRankedTitles(a, c)).toBeLessThanOrEqual(0);
+      }),
+    );
+  });
+
+  it('never ranks a title lower for having more votes', () => {
+    fc.assert(
+      fc.property(rankedTitle(), fc.nat({ max: 100_000 }), (title, extraVotes) => {
+        const better = { ...title, voteCount: title.voteCount + extraVotes };
+        expect(compareRankedTitles(better, title)).toBeLessThanOrEqual(0);
+      }),
+    );
+  });
+
+  it('puts the stronger match first when everything else is equal', () => {
+    fc.assert(
+      fc.property(
+        rankedTitle(),
+        fc.constantFrom(...strongTiers),
+        fc.constantFrom(...strongTiers),
+        (title, first, second) => {
+          fc.pre(first < second);
+          const a = { ...title, match: { ...title.match, tier: first } };
+          const b = { ...title, match: { ...title.match, tier: second } };
+          expect(compareRankedTitles(a, b)).toBeLessThan(0);
+        },
+      ),
+    );
+  });
+
+  it('lifts the title from the year the viewer typed', () => {
+    fc.assert(
+      fc.property(rankedTitle(), (title) => {
+        const other = {
+          ...title,
+          match: { ...title.match, yearMatches: false, matchedWholeQuery: false },
+        };
+        const sameYear = { ...title, match: { ...title.match, yearMatches: true } };
+        expect(relevanceScore(sameYear) - relevanceScore(other)).toBeCloseTo(
+          TITLE_RANKING_WEIGHTS.YEAR_MATCH_BONUS + TITLE_RANKING_WEIGHTS.OTHER_YEAR_PENALTY,
+        );
+      }),
+    );
+  });
+
+  it('never shows a fuzzy match below a strong one and keeps fuzzy matches when nothing is strong', () => {
+    fc.assert(
+      fc.property(fc.array(rankedTitle(), { maxLength: 30 }), (items) => {
+        const ranked = rankTitles(items);
+        const firstStrong = ranked.findIndex((item) => isStrongMatch(item.match));
+        const afterFirstStrong = firstStrong === -1 ? [] : ranked.slice(firstStrong);
+        const keptCount = firstStrong === -1 ? items.length : ranked.length;
+
+        expect(ranked).toHaveLength(keptCount);
+        expect(afterFirstStrong.filter((item) => item.match.tier === TitleMatchTier.FUZZY)).toEqual(
+          [],
+        );
+        ranked.slice(1).forEach((item, index) => {
+          expect(compareRankedTitles(ranked[index], item)).toBeLessThanOrEqual(0);
+        });
+      }),
+    );
+  });
+
+  it('keeps titles found only by the metadata provider next to strong matches', () => {
+    fc.assert(
+      fc.property(
+        fc.array(rankedTitle(fc.constantFrom(...strongTiers)), { minLength: 1, maxLength: 5 }),
+        rankedTitle(fc.constant(TitleMatchTier.PROVIDER)),
+        (strong, provider) => {
+          expect(rankTitles([provider, ...strong])).toContain(provider);
+        },
+      ),
+    );
+  });
+});
+
+describe('title ranking', () => {
+  const title = (
+    tier: TitleMatchTier,
+    voteCount: number,
+    overrides: Partial<RankedTitle['match']> = {},
+  ): RankedTitle => ({
+    match: {
+      tier,
+      yearMatches: false,
+      matchedWholeQuery: true,
+      articleStripped: false,
+      nameKind: TitleNameKind.PRIMARY,
+      hasExtraWords: false,
+      similarity: 0,
+      matchedName: null,
+      ...overrides,
+    },
+    isInCatalog: true,
+    voteCount,
+    popularity: 0,
+  });
+
+  it('puts a famous film ahead of an obscure title with the same exact name', () => {
+    const theMatrix = title(TitleMatchTier.EXACT, 27_240, { articleStripped: true });
+    const obscureMatrix = title(TitleMatchTier.EXACT, 40);
+
+    expect(rankTitles([obscureMatrix, theMatrix])).toEqual([theMatrix, obscureMatrix]);
+  });
+
+  it('keeps an exact series name ahead of a better known film that only starts with it', () => {
+    const sherlockSeries = title(TitleMatchTier.EXACT, 6_335);
+    const sherlockHolmes = title(TitleMatchTier.PREFIX, 14_701, { hasExtraWords: true });
+
+    expect(rankTitles([sherlockHolmes, sherlockSeries])).toEqual([sherlockSeries, sherlockHolmes]);
+  });
+
+  it('shows a famous near spelling over an obscure exact name', () => {
+    const interstellar = title(TitleMatchTier.FUZZY, 38_664, { similarity: 0.79 });
+    const obscureExact = title(TitleMatchTier.EXACT, 3);
+
+    expect(rankTitles([obscureExact, interstellar])).toEqual([interstellar, obscureExact]);
+  });
+
+  it('puts a title found by its own name above a better known one found inside an alternative name', () => {
+    const gravityFalls = title(TitleMatchTier.WORD_PREFIX, 3_330, { hasExtraWords: true });
+    const bumblebee = title(TitleMatchTier.WORD_PREFIX, 7_500, {
+      hasExtraWords: true,
+      nameKind: TitleNameKind.ALTERNATIVE,
+    });
+
+    expect(rankTitles([bumblebee, gravityFalls])).toEqual([gravityFalls, bumblebee]);
+  });
+
+  it('keeps the small penalty for an exact alternative name such as an English title', () => {
+    const amelie = title(TitleMatchTier.EXACT, 12_127, { nameKind: TitleNameKind.ALTERNATIVE });
+    const obscureAmelie = title(TitleMatchTier.EXACT, 30);
+
+    expect(rankTitles([obscureAmelie, amelie])).toEqual([amelie, obscureAmelie]);
+  });
+
+  it('drops a fuzzy neighbour of a strong match', () => {
+    const joker = title(TitleMatchTier.EXACT, 27_417);
+    const joe = title(TitleMatchTier.FUZZY, 1_010, { similarity: 0.38 });
+
+    expect(rankTitles([joe, joker])).toEqual([joker]);
+  });
+});

@@ -6,6 +6,7 @@
         "src/main.ts",
         "src/worker.ts",
         "src/scripts/*.ts",
+        "src/scripts/search-relevance/evaluate-search.ts",
         "src/database/seed*.ts",
         "test/**/*.e2e-spec.ts"
       ],

@@ -14,8 +14,7 @@ const RESULTS_STALE_MS = 5 * 60 * 1000;
 export type SearchFilter = 'all' | SearchTitle['type'];
 
 export interface SearchResults {
-  catalog: SearchTitle[];
-  more: SearchTitle[];
+  titles: SearchTitle[];
 }
 
 function matchesFilter(filter: SearchFilter) {
@@ -35,13 +34,12 @@ export function useCatalogSearch(query: string, filter: SearchFilter) {
 
   const keep = matchesFilter(filter);
   const results: SearchResults = {
-    catalog: (data?.local ?? []).map(fromSearchItem).filter(keep),
-    more: (data?.tmdb ?? []).map(fromSearchItem).filter(keep),
+    titles: (data?.results ?? []).map(fromSearchItem).filter(keep),
   };
 
   const lastTracked = useRef('');
   const isSettled = isActive && !isFetching && !isError && data !== undefined;
-  const resultsCount = results.catalog.length + results.more.length;
+  const resultsCount = results.titles.length;
 
   useEffect(() => {
     if (!isSettled) return;

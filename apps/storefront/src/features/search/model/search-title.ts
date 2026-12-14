@@ -4,6 +4,7 @@ import { positiveNumber, scoreFromPercent, yearFromDate } from '@/shared/lib';
 export interface SearchTitle {
   key: string;
   isInCatalog: boolean;
+  isMissingFromCatalog?: boolean;
   type: MediaType;
   tmdbId?: number;
   mediaItemId?: string;
@@ -19,6 +20,7 @@ export function fromSearchItem(item: SearchItem): SearchTitle {
   return {
     key: `${item.source}-${item.type}-${item.tmdbId}`,
     isInCatalog: item.source === 'local',
+    isMissingFromCatalog: !item.isImported,
     type: item.type,
     tmdbId: item.tmdbId,
     mediaItemId: item.mediaItemId,

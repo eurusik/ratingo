@@ -11,12 +11,14 @@ import { EmptyState, ListSearch, SegmentedFilter, ShowMore } from '@/shared/ui';
 import type { LibraryActions } from '../model/library-actions';
 import { useIsMovedOut } from '../model/library-moves';
 import { useShelfLists, useWatchingLists } from '../model/library-queries';
+import { byRelevance } from '../model/library-search';
 import { titleOf } from '../model/library-title';
 import {
   WATCHING_FILTERS,
   filterCounts,
   firstFilledFilter,
   groupByKind,
+  groupByKindInOrder,
   visibleWatchingItems,
   watchingItems,
   type ShelfRow,
@@ -26,7 +28,13 @@ import {
   type WatchingKind,
 } from '../model/watching-filters';
 import { splitWatching } from '../model/watching-sections';
-import { EmptyList, LibraryListSkeleton, ListFailure, SectionTitle } from './list-states';
+import {
+  EmptyList,
+  LibraryListSkeleton,
+  ListFailure,
+  MatchCount,
+  SectionTitle,
+} from './list-states';
 import { ShelfRowItem } from './shelf-list';
 import { FreshEpisodeRow, NextEpisodeRow, WaitingRowItem } from './watching-rows';
 
@@ -157,7 +165,8 @@ export function WatchingList({ actions, initialFilter }: WatchingListProps) {
   const counts = filterCounts(items);
   const filter = chosenFilter ?? firstFilledFilter(counts);
   const resetKey = `${filter}:${term ?? ''}`;
-  const visible = visibleWatchingItems(items, { filter, isSearching });
+  const filtered = visibleWatchingItems(items, { filter, isSearching });
+  const visible = isSearching ? byRelevance(filtered, (item) => item.title) : filtered;
   const reveal = useRevealedRows(visible, resetKey);
 
   if (isPending) return <LibraryListSkeleton list="watching" />;
@@ -167,7 +176,7 @@ export function WatchingList({ actions, initialFilter }: WatchingListProps) {
   }
 
   const freshCount = visible.filter((item) => item.kind === 'fresh').length;
-  const groups = groupByKind(reveal.shown);
+  const groups = isSearching ? groupByKindInOrder(reveal.shown) : groupByKind(reveal.shown);
   const hasTitles = isSearching || filter !== 'waiting';
 
   return (
@@ -192,6 +201,7 @@ export function WatchingList({ actions, initialFilter }: WatchingListProps) {
         isDisabled={isSearching}
         isScrollable
       />
+      {isSearching ? <MatchCount count={visible.length} isUpdating={isUpdating} /> : null}
       {isError ? (
         <ListFailure onRetry={retry} />
       ) : groups.length === 0 ? (

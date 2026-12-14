@@ -43,9 +43,9 @@ export class CatalogSearchController {
   @ApiOperation({ summary: 'Search movies and shows' })
   @ApiQuery({ name: 'query', type: String, required: true })
   @ApiResponse({ status: 200, type: SearchResponseDto })
-  async search(@Query('query') query: string | string[]): Promise<SearchResponseDto> {
+  async search(@Query('query') query?: string | string[]): Promise<SearchResponseDto> {
     // Repeated `?query=a&query=b` is parsed into an array; use the first value.
-    const normalized = Array.isArray(query) ? (query[0] ?? '') : query;
+    const normalized = (Array.isArray(query) ? query[0] : query) ?? '';
     const result = await this.catalogSearchService.search(normalized);
     return SearchMapper.toResponseDto(result);
   }
