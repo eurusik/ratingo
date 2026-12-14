@@ -25,8 +25,7 @@ export {
   type ScrollSafePressHandlers,
 } from './browser';
 export { useClientNow } from './client-now';
-export { useDebouncedValue } from './debounced-value';
-export { SEARCH_DEBOUNCE_MS, useSearchTerm } from './search-term';
+export { useDebouncedValue, useSearchTerm } from './debounce';
 export { interleave } from './interleave';
 export {
   motionScrollBehavior,
