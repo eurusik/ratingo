@@ -1,5 +1,7 @@
 import { type SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
+import { Logger } from '@nestjs/common';
+import { DatabaseException } from '@/common/exceptions/database.exception';
 import { MediaSearchQuery } from './media-search.query';
 
 const dialect = new PgDialect();
@@ -124,7 +126,7 @@ describe('MediaSearchQuery', () => {
     const text = normalizedSearchText();
     const candidateBlock = text.slice(
       text.indexOf('"media_items"."title" ILIKE'),
-      text.indexOf('AND (name_match.tier'),
+      text.indexOf('AND name_match.matches'),
     );
     expect(candidateBlock).toContain('"media_items"."title" %');
     expect(candidateBlock).toContain('"media_items"."original_title" ILIKE');
@@ -151,20 +153,47 @@ describe('MediaSearchQuery', () => {
     expect(params).toEqual(expect.arrayContaining(['ready', 'eligible', 'catalog']));
   });
 
-  it('ranks exact, prefix, word prefix and substring matches above fuzzy ones', async () => {
+  const paramAt = (text: string, pattern: RegExp) => {
+    const match = pattern.exec(text);
+    expect(match).not.toBeNull();
+    return searchSql().params[Number(match![1]) - 1];
+  };
+
+  it.each([
+    ['exact', 0, /WHEN lower\(name\) = lower\(\$(\d+)\) THEN 0/, 'breaking bad'],
+    ['prefix', 1, /WHEN name ILIKE \$(\d+) THEN 1/, 'breaking bad%'],
+    ['word prefix', 2, /WHEN name ILIKE \$(\d+) THEN 2/, '% breaking bad%'],
+    ['substring', 3, /WHEN name ILIKE \$(\d+) THEN 3/, '%breaking bad%'],
+  ])('ranks %s matches as tier %i', async (_label, _tier, pattern, expectedParam) => {
+    const query = createQuery();
+
+    await query.execute('breaking bad', 10);
+
+    expect(paramAt(normalizedSearchText(), pattern)).toBe(expectedParam);
+  });
+
+  it('ranks every other match as fuzzy, last tier, ordered by similarity', async () => {
     const query = createQuery();
 
     await query.execute('breaking bad', 10);
 
     const text = normalizedSearchText();
-    expect(text).toMatch(/WHEN lower\(name\) = lower\(\$\d+\) THEN 0/);
-    expect(text).toMatch(/WHEN name ILIKE \$\d+ THEN 1/);
-    expect(text).toMatch(/WHEN name ILIKE \$\d+ THEN 2/);
-    expect(text).toMatch(/WHEN name ILIKE \$\d+ THEN 3/);
     expect(text).toContain('ELSE 4 END');
     expect(text).toContain(
       'ORDER BY name_match.tier, CASE WHEN name_match.tier = 4 THEN name_match.best_similarity ELSE 0 END DESC, "media_items"."popularity" DESC NULLS LAST, "media_items"."id"',
     );
+  });
+
+  it('uses the same substring pattern for the substring tier and the candidate filter', async () => {
+    const query = createQuery();
+
+    await query.execute('dune', 10);
+
+    const text = normalizedSearchText();
+    const substringTier = paramAt(text, /WHEN name ILIKE \$(\d+) THEN 3/);
+    const titleFilter = paramAt(text, /\("media_items"\."title" ILIKE \$(\d+)/);
+    expect(substringTier).toBe('%dune%');
+    expect(titleFilter).toBe(substringTier);
   });
 
   it('checks every name of the title: title, original title and alternative titles', async () => {
@@ -175,9 +204,7 @@ describe('MediaSearchQuery', () => {
     expect(normalizedSearchText()).toContain(
       `unnest(ARRAY["media_items"."title", "media_items"."original_title"] || COALESCE("media_items"."alternative_titles", '{}')) AS name`,
     );
-    expect(normalizedSearchText()).toContain(
-      'AND (name_match.tier < 4 OR name_match.is_fuzzy_match)',
-    );
+    expect(normalizedSearchText()).toContain('AND name_match.matches');
   });
 
   it('passes the limit to the database', async () => {
@@ -191,10 +218,23 @@ describe('MediaSearchQuery', () => {
     expect(params[Number(limitParam![1]) - 1]).toBe(5);
   });
 
-  it('returns an empty list instead of throwing when the database fails', async () => {
+  it('throws a DatabaseException when the database fails', async () => {
     const query = createQuery({ reject: new Error('DB Error') });
 
-    await expect(query.execute('bad', 5)).resolves.toEqual([]);
+    await expect(query.execute('bad', 5)).rejects.toBeInstanceOf(DatabaseException);
+  });
+
+  it('logs the query length and limit, never the query text', async () => {
+    const errorSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    const query = createQuery({ reject: new Error('DB Error') });
+
+    await expect(query.execute('приватний запит', 5)).rejects.toThrow();
+
+    const logged = errorSpy.mock.calls.map((call) => call.join(' ')).join('\n');
+    expect(logged).toContain('"queryLength":15');
+    expect(logged).toContain('"limit":5');
+    expect(logged).not.toContain('приватний запит');
+    errorSpy.mockRestore();
   });
 
   it('returns an empty list when nothing matches', async () => {

@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 
 import { MediaType } from '@/common/enums/media-type.enum';
+import { DatabaseException } from '@/common/exceptions/database.exception';
 
 import {
   type IMediaMetadataPort,
@@ -204,6 +205,26 @@ describe('CatalogSearchService', () => {
     const result = await service.search('movie');
 
     // Promise.all fails if any promise fails, so both are empty
+    expect(result.local).toEqual([]);
+    expect(result.tmdb).toEqual([]);
+  });
+
+  it('keeps TMDB results when the local search fails in the database', async () => {
+    mediaRepository.search.mockRejectedValue(new DatabaseException('Failed to search media'));
+    metadataPort.searchMulti.mockResolvedValue([mockTmdbMovie]);
+
+    const result = await service.search('movie');
+
+    expect(result.local).toEqual([]);
+    expect(result.tmdb).toHaveLength(1);
+  });
+
+  it('returns empty results when the local search fails with an unexpected error', async () => {
+    mediaRepository.search.mockRejectedValue(new Error('unexpected'));
+    metadataPort.searchMulti.mockResolvedValue([mockTmdbMovie]);
+
+    const result = await service.search('movie');
+
     expect(result.local).toEqual([]);
     expect(result.tmdb).toEqual([]);
   });
