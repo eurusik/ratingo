@@ -30,22 +30,10 @@ function extractRealIp(req: FastifyRequest): string {
 
 const ONE_MINUTE_MS = 60_000;
 
-/**
- * Header the storefront server sends on its server-side API calls.
- *
- * Those calls reach the API over the private network from one address, so without it every
- * visitor (and every crawler) the storefront renders for shares a single per-IP bucket.
- */
 export const INTERNAL_API_HEADER = 'x-ratingo-internal';
 
 const sha256 = (value: string): Buffer => createHash('sha256').update(value).digest();
 
-/**
- * Builds a check for whether a request carries the internal API secret.
- *
- * @param {string | undefined} secret - Shared secret; when unset no request is trusted
- * @returns {(req: FastifyRequest) => boolean} Constant-time header check
- */
 function buildInternalRequestCheck(secret: string | undefined): (req: FastifyRequest) => boolean {
   if (!secret) return () => false;
   const expected = sha256(secret);
@@ -95,9 +83,6 @@ export function skipUnlessRouteOptsIn(tier: string): (context: ExecutionContext)
  * - `default`: reads (GET/HEAD/OPTIONS), shared per IP
  * - `strict`: mutations (POST/PUT/PATCH/DELETE), shared per IP
  * - `auth` / `refresh`: only on routes that opt in with `@Throttle()`, counted per route
- *
- * Requests carrying the internal API secret skip the shared per-IP tiers; the route-scoped
- * `auth` / `refresh` tiers still apply to them.
  *
  * @param {number} defaultLimit - Requests per minute for the `default` tier
  * @param {string} [internalSecret] - Secret the storefront server sends in {@link INTERNAL_API_HEADER}
