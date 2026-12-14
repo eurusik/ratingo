@@ -1,3 +1,5 @@
+import { toUkrainianLayout, typedInLatinLayout } from './keyboard-layout';
+
 export interface TitleSearchQuery {
   text: string;
   yearlessText: string | null;
@@ -7,8 +9,6 @@ export interface TitleSearchQuery {
   hasSearchableText: boolean;
   layoutText: string | null;
 }
-
-import { toUkrainianLayout, typedInLatinLayout } from './keyboard-layout';
 
 export const TITLE_SEARCH_LIMITS = {
   SHORT_QUERY_LENGTH: 3,

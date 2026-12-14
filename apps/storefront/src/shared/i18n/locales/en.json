@@ -176,6 +176,7 @@
     "searching": "Searching…",
     "noResults": "Nothing found for “{query}”",
     "searchedAs": "Showing results for “{query}”",
+    "retypedResults": "Showing results for “{query}”. {results}",
     "failed": "Search failed.",
     "hints": {
       "label": "Keys",

@@ -134,7 +134,7 @@ function searchAnnouncement(search: ReturnType<typeof useCatalogSearch>, dict: D
   const found = interpolate(dict.search.resultsCount, { count });
   const { searchedAs } = search.results;
   return searchedAs
-    ? `${interpolate(dict.search.searchedAs, { query: searchedAs })}. ${found}`
+    ? interpolate(dict.search.retypedResults, { query: searchedAs, results: found })
     : found;
 }
 
@@ -253,7 +253,9 @@ export function SearchPanel({ renderActions, onClose }: SearchPanelProps) {
             </Button>
           </div>
         ) : null}
-        {search.isActive && search.results.searchedAs ? (
+        {search.showsResultsFor(query) &&
+        search.results.searchedAs &&
+        search.results.titles.length > 0 ? (
           <p className="-mb-1 px-2 text-sm text-muted">
             {interpolate(dict.search.searchedAs, { query: search.results.searchedAs })}
           </p>
