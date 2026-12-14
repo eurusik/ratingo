@@ -14,6 +14,7 @@ import {
   resolveTitleSearchFilter,
   titleSearchMatchedName,
   titleSearchOrder,
+  titleSearchRelevance,
 } from '@/modules/shared/title-search';
 import { SPECIALS_SEASON_NUMBER } from '@/modules/user-media/domain/constants/episode-progress.constants';
 import {
@@ -402,6 +403,7 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
               ? continuePointSql(userId)
               : noContinuePointSql(),
             matchedAlternativeTitle: titleSearchMatchedName(options?.search),
+            searchRelevance: titleSearchRelevance(options?.search),
           })
           .from(schema.userMediaState)
           .innerJoin(schema.mediaItems, eq(schema.mediaItems.id, schema.userMediaState.mediaItemId))
@@ -415,7 +417,12 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
           ...this.mapRow(r.state),
           mediaSummary: {
             ...this.mapMediaSummary(r.media),
-            ...(options?.search ? { matchedAlternativeTitle: r.matchedAlternativeTitle } : {}),
+            ...(options?.search
+              ? {
+                  matchedAlternativeTitle: r.matchedAlternativeTitle,
+                  searchRelevance: r.searchRelevance === null ? null : Number(r.searchRelevance),
+                }
+              : {}),
           },
           progressSummary:
             r.progressTotal !== null && r.progressWatched !== null

@@ -12,6 +12,7 @@ export interface UserMediaSummary {
   releaseDate?: Date | null;
   qualityScore?: number | null;
   matchedAlternativeTitle?: string | null;
+  searchRelevance?: number | null;
 }
 
 export interface ProgressSummary {

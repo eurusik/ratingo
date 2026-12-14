@@ -18973,6 +18973,11 @@
             "nullable": true,
             "description": "Alternative title that matched the search query"
           },
+          "searchRelevance": {
+            "type": "number",
+            "nullable": true,
+            "description": "How well the title matches the search query, comparable across lists; higher is better"
+          },
           "card": {
             "$ref": "#/components/schemas/CardMetaDto"
           }
@@ -19915,6 +19920,11 @@
             "type": "string",
             "nullable": true,
             "description": "Alternative title that matched the search query"
+          },
+          "searchRelevance": {
+            "type": "number",
+            "nullable": true,
+            "description": "How well the title matches the search query, comparable across lists; higher is better"
           }
         },
         "required": [

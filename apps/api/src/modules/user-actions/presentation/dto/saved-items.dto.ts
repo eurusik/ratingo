@@ -124,6 +124,14 @@ export class SavedItemMediaSummaryDto {
     description: 'Alternative title that matched the search query',
   })
   matchedAlternativeTitle?: string | null;
+
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    description:
+      'How well the title matches the search query, comparable across lists; higher is better',
+  })
+  searchRelevance?: number | null;
 }
 
 /**

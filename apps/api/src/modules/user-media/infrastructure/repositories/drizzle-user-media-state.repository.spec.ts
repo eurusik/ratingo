@@ -313,6 +313,29 @@ describe('DrizzleUserMediaStateRepository', () => {
       expect(rendered.at(-1)).toBe('"user_media_state"."id" desc');
     });
 
+    it('listWithMedia returns the matched alternative name and relevance only when searching', async () => {
+      const searchedRow = {
+        ...rows[0],
+        matchedAlternativeTitle: 'Brighton Falls',
+        searchRelevance: '4.25',
+      };
+      const repo = new DrizzleUserMediaStateRepository(makeDbMock([searchedRow]) as any, mockQuery);
+      (repo as any).mapRow = jest.fn((state) => state);
+
+      const [searched] = await repo.listWithMedia('u1', 20, 0, { search: 'falls' });
+      const [plain] = await new DrizzleUserMediaStateRepository(
+        makeDbMock([searchedRow]) as any,
+        mockQuery,
+      ).listWithMedia('u1', 20, 0);
+
+      expect(searched.mediaSummary).toMatchObject({
+        matchedAlternativeTitle: 'Brighton Falls',
+        searchRelevance: 4.25,
+      });
+      expect(plain.mediaSummary).not.toHaveProperty('matchedAlternativeTitle');
+      expect(plain.mediaSummary).not.toHaveProperty('searchRelevance');
+    });
+
     it('countWithMedia applies the same title search', async () => {
       const chain: any = {
         from: jest.fn().mockReturnThis(),

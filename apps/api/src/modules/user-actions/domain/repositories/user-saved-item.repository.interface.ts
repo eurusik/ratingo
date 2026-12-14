@@ -36,6 +36,7 @@ export interface SavedItemWithMedia extends UserSavedItem {
     releaseDate?: Date | null;
     qualityScore: number | null;
     matchedAlternativeTitle?: string | null;
+    searchRelevance?: number | null;
   };
   /**
    * Active subscription triggers for this media item.

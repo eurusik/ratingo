@@ -14,6 +14,7 @@ import {
   resolveTitleSearchFilter,
   titleSearchMatchedName,
   titleSearchOrder,
+  titleSearchRelevance,
 } from '@/modules/shared/title-search';
 import {
   type UserSavedItem,
@@ -250,6 +251,7 @@ export class DrizzleUserSavedItemRepository implements IUserSavedItemRepository 
             },
             triggers: subscriptionTriggersSubquery.triggers,
             matchedAlternativeTitle: titleSearchMatchedName(filters.search),
+            searchRelevance: titleSearchRelevance(filters.search),
           })
           .from(schema.userSavedItems)
           .innerJoin(schema.mediaItems, eq(schema.mediaItems.id, schema.userSavedItems.mediaItemId))
@@ -277,7 +279,12 @@ export class DrizzleUserSavedItemRepository implements IUserSavedItemRepository 
             poster: ImageMapper.toPoster(r.media.posterPath),
             releaseDate: r.media.releaseDate,
             qualityScore: r.media.qualityScore,
-            ...(filters.search ? { matchedAlternativeTitle: r.matchedAlternativeTitle } : {}),
+            ...(filters.search
+              ? {
+                  matchedAlternativeTitle: r.matchedAlternativeTitle,
+                  searchRelevance: r.searchRelevance === null ? null : Number(r.searchRelevance),
+                }
+              : {}),
           },
           activeSubscriptionTriggers: r.triggers ?? [],
         }));

@@ -137,6 +137,14 @@ export class MeUserMediaSummaryDto {
   })
   matchedAlternativeTitle?: string | null;
 
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    description:
+      'How well the title matches the search query, comparable across lists; higher is better',
+  })
+  searchRelevance?: number | null;
+
   @ApiPropertyOptional({ type: CardMetaDto, required: false })
   card?: CardMetaDto;
 }

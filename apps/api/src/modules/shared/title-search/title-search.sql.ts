@@ -272,12 +272,17 @@ function bestListMatch(search: string): SQL {
   return sql`SELECT * FROM (${namedMatchSelect(mediaItemNames, mediaItemReleaseYear, query, TitleSearchMode.ANY)}) AS candidate ORDER BY ${bestMatchOrder} LIMIT 1`;
 }
 
-export function titleSearchOrder(search: string): SQL[] {
+function listRelevance(search: string): SQL<number> {
   const relevance = titleMatchRelevance('best', mediaItems.voteCount, mediaItems.popularity);
-  return [
-    sql`(SELECT ${relevance} FROM (${bestListMatch(search)}) AS best) DESC`,
-    sql`${mediaItems.voteCount} DESC NULLS LAST`,
-  ];
+  return sql<number>`(SELECT ${relevance} FROM (${bestListMatch(search)}) AS best)`;
+}
+
+export function titleSearchOrder(search: string): SQL[] {
+  return [sql`${listRelevance(search)} DESC`, sql`${mediaItems.voteCount} DESC NULLS LAST`];
+}
+
+export function titleSearchRelevance(search: string | undefined): SQL<number | null> {
+  return search ? sql<number>`${listRelevance(search)}::float8` : sql<null>`NULL::float8`;
 }
 
 export function titleSearchMatchedName(search: string | undefined): SQL<string | null> {

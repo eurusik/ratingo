@@ -4332,6 +4332,8 @@ export interface components {
             qualityScore?: number | null;
             /** @description Alternative title that matched the search query */
             matchedAlternativeTitle?: string | null;
+            /** @description How well the title matches the search query, comparable across lists; higher is better */
+            searchRelevance?: number | null;
             card?: components["schemas"]["CardMetaDto"];
         };
         ProgressSummaryDto: {
@@ -4753,6 +4755,8 @@ export interface components {
             qualityScore?: number | null;
             /** @description Alternative title that matched the search query */
             matchedAlternativeTitle?: string | null;
+            /** @description How well the title matches the search query, comparable across lists; higher is better */
+            searchRelevance?: number | null;
         };
         SavedItemWithMediaResponseDto: {
             /** @example 123e4567-e89b-12d3-a456-426614174000 */
