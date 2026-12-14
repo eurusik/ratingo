@@ -379,6 +379,13 @@
       "when": 1797155840096,
       "tag": "0053_episode_texts_synced_at",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797232224562,
+      "tag": "0054_media_title_trigram_indexes",
+      "breakpoints": true
     }
   ]
 }
