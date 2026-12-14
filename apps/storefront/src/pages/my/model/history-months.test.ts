@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import type { UserMediaState } from '@/shared/api';
-import { groupByDay, groupByMonth, matchesQuery, toHistoryRows } from './history-months';
+import { groupByDay, groupByMonth, toHistoryRows } from './history-months';
 
 function watched(
   id: string,
@@ -100,12 +100,5 @@ describe('history months', () => {
         },
       ),
     );
-  });
-
-  it('finds titles regardless of case', () => {
-    const [row] = toHistoryRows([watched('a', 'Ведмідь', '2026-11-01T00:00:00Z')]);
-    expect(matchesQuery(row, 'ведм')).toBe(true);
-    expect(matchesQuery(row, '  ')).toBe(true);
-    expect(matchesQuery(row, 'дюна')).toBe(false);
   });
 });

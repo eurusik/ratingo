@@ -25,7 +25,7 @@ export {
   type ScrollSafePressHandlers,
 } from './browser';
 export { useClientNow } from './client-now';
-export { useDebouncedValue } from './debounced-value';
+export { useDebouncedValue, useSearchTerm } from './debounce';
 export { interleave } from './interleave';
 export {
   motionScrollBehavior,
@@ -44,13 +44,10 @@ export {
   formatCompactCount,
   formatScore,
   initialOf,
-  isSearchQuery,
-  matchesSearch,
   percentFromScore,
   positiveNumber,
   scoreFromPercent,
   scoreFromRating,
-  searchableText,
   toSearchQuery,
   toSearchableText,
   yearFromDate,

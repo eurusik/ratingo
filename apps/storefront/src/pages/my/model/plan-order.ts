@@ -32,7 +32,7 @@ export function mergeSaved(...lists: ReadonlyArray<readonly SavedItem[]>): PlanR
   return [...byMedia.values()].sort(newestFirst);
 }
 
-export function matchesType(type: MediaType, filter: TypeFilter): boolean {
+function matchesType(type: MediaType, filter: TypeFilter): boolean {
   return filter === 'all' || filter === type;
 }
 

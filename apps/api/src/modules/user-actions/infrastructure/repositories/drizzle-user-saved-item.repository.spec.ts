@@ -246,6 +246,34 @@ describe('DrizzleUserSavedItemRepository', () => {
     });
   });
 
+  describe('title search', () => {
+    const whereTexts = (): string[] =>
+      db.select.mock.results[0].value.where.mock.calls.map(
+        (c: any[]) => new PgDialect().sqlToQuery(c[0]).sql,
+      );
+
+    it('narrows list and count by every title of the media', async () => {
+      const module = await setup({ resolveSelect: [] });
+      repository = module.get(DrizzleUserSavedItemRepository);
+      const filters = { search: 'interstellar' };
+
+      await repository.listWithMedia('user-id-1', SAVED_ITEM_LIST.FOR_LATER, 100, 0, filters);
+      await repository.count('user-id-1', SAVED_ITEM_LIST.FOR_LATER, filters);
+
+      const searched = whereTexts().filter((w) => w.includes('AS name WHERE (name ILIKE'));
+      expect(searched).toHaveLength(2);
+    });
+
+    it('leaves the list unfiltered without a search', async () => {
+      const module = await setup({ resolveSelect: [] });
+      repository = module.get(DrizzleUserSavedItemRepository);
+
+      await repository.listWithMedia('user-id-1', SAVED_ITEM_LIST.FOR_LATER);
+
+      expect(whereTexts().join(' ')).not.toContain('ILIKE');
+    });
+  });
+
   describe('count', () => {
     it('should return count of saved items', async () => {
       const module = await setup({ resolveSelect: [{ count: 5 }] });

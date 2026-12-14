@@ -9694,6 +9694,8 @@ export interface operations {
                 type?: "movie" | "show";
                 /** @description Narrow history to a single state (must be one of HISTORY_STATES). */
                 state?: "watching" | "completed" | "paused" | "caught_up";
+                /** @description Finds titles by their Ukrainian, original or alternative names, tolerating typos from three characters */
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -9806,6 +9808,8 @@ export interface operations {
                 sort?: "recent" | "rating" | "releaseDate";
                 /** @description Filter by media type */
                 type?: "movie" | "show";
+                /** @description Finds titles by their Ukrainian, original or alternative names, tolerating typos from three characters */
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -9862,6 +9866,8 @@ export interface operations {
                 sort?: "recent" | "rating" | "releaseDate";
                 /** @description Filter by media type */
                 type?: "movie" | "show";
+                /** @description Finds titles by their Ukrainian, original or alternative names, tolerating typos from three characters */
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -9918,6 +9924,8 @@ export interface operations {
                 sort?: "recent" | "rating" | "releaseDate";
                 /** @description Filter by media type */
                 type?: "movie" | "show";
+                /** @description Finds titles by their Ukrainian, original or alternative names, tolerating typos from three characters */
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -10825,6 +10833,8 @@ export interface operations {
                 offset?: number;
                 /** @description Filter by media type */
                 type?: "movie" | "show";
+                /** @description Finds titles by their Ukrainian, original or alternative names, tolerating typos from three characters */
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -10880,6 +10890,8 @@ export interface operations {
                 offset?: number;
                 /** @description Filter by media type */
                 type?: "movie" | "show";
+                /** @description Finds titles by their Ukrainian, original or alternative names, tolerating typos from three characters */
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -11129,6 +11141,8 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                /** @description Finds titles by their Ukrainian, original or alternative names, tolerating typos from three characters */
+                q?: string;
             };
             header?: never;
             path?: never;

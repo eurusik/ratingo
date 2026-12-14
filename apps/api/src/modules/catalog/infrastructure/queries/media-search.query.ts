@@ -10,10 +10,15 @@ import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
 import { type LocalSearchResult } from '@/modules/catalog/domain/models/search-result.model';
 import { EligibilityStatus, EvaluationContext } from '@/modules/catalog-policy/public';
-
-import { escapeLikePattern } from '../utils/like-escape.utils';
-
-const ALT_TITLES_WORD_SIMILARITY_THRESHOLD = 0.3;
+import {
+  allTitleNames,
+  applyTitleSearchSettings,
+  buildTitleSearchPatterns,
+  containsTerm,
+  nameMatches,
+  titleCandidateFilter,
+  type TitleSearchPatterns,
+} from '@/modules/shared/title-search';
 
 const SEARCH_MATCH_TIER = {
   EXACT: 0,
@@ -37,24 +42,6 @@ type MediaSearchRow = {
   ingestion_status: string;
 };
 
-interface SearchPatterns {
-  term: string;
-  prefix: string;
-  wordPrefix: string;
-  substring: string;
-}
-
-function buildSearchPatterns(query: string): SearchPatterns {
-  const term = query.trim();
-  const escaped = escapeLikePattern(term);
-  return {
-    term,
-    prefix: `${escaped}%`,
-    wordPrefix: `% ${escaped}%`,
-    substring: `%${escaped}%`,
-  };
-}
-
 function toLocalSearchResult(row: MediaSearchRow): LocalSearchResult {
   return {
     id: row.id,
@@ -75,33 +62,7 @@ const FUZZY_TIER = sql.raw(String(SEARCH_MATCH_TIER.FUZZY));
 
 const { mediaItems, mediaCatalogEvaluations } = schema;
 
-const joinedAlternativeTitles = sql`COALESCE(immutable_array_to_string(${mediaItems.alternativeTitles}, ' '), '')`;
-
-function containsTerm(text: SQLWrapper, { substring }: SearchPatterns): SQL {
-  return sql`${text} ILIKE ${substring}`;
-}
-
-function resemblesTerm(text: SQLWrapper, { term }: SearchPatterns): SQL {
-  return sql`${text} % ${term}`;
-}
-
-function nameMatches(name: SQLWrapper, patterns: SearchPatterns): SQL {
-  return sql`(${containsTerm(name, patterns)} OR ${resemblesTerm(name, patterns)})`;
-}
-
-function alternativeTitlesMayMatch(patterns: SearchPatterns): SQL {
-  return sql`(${containsTerm(joinedAlternativeTitles, patterns)} OR ${patterns.term} <% ${joinedAlternativeTitles})`;
-}
-
-function candidateFilter(patterns: SearchPatterns): SQL {
-  return sql`(
-    ${nameMatches(mediaItems.title, patterns)}
-    OR ${nameMatches(mediaItems.originalTitle, patterns)}
-    OR ${alternativeTitlesMayMatch(patterns)}
-  )`;
-}
-
-function matchTier(name: SQLWrapper, patterns: SearchPatterns): SQL {
+function matchTier(name: SQLWrapper, patterns: TitleSearchPatterns): SQL {
   const { term, prefix, wordPrefix } = patterns;
   const tiers: Array<[number, SQL]> = [
     [SEARCH_MATCH_TIER.EXACT, sql`lower(${name}) = lower(${term})`],
@@ -115,14 +76,14 @@ function matchTier(name: SQLWrapper, patterns: SearchPatterns): SQL {
   return sql`CASE ${sql.join(whens, sql` `)} ELSE ${FUZZY_TIER} END`;
 }
 
-function nameMatchLateral(patterns: SearchPatterns): SQL {
+function nameMatchLateral(patterns: TitleSearchPatterns): SQL {
   const name = sql.raw('name');
   return sql`
     SELECT
       MIN(${matchTier(name, patterns)}) AS tier,
       MAX(similarity(${name}, ${patterns.term})) AS best_similarity,
       bool_or(${nameMatches(name, patterns)}) AS matches
-    FROM unnest(ARRAY[${mediaItems.title}, ${mediaItems.originalTitle}] || COALESCE(${mediaItems.alternativeTitles}, '{}')) AS ${name}
+    FROM ${allTitleNames} AS ${name}
     WHERE ${name} IS NOT NULL
   `;
 }
@@ -145,7 +106,7 @@ function rankingOrder(): SQL {
   `;
 }
 
-function searchSql(patterns: SearchPatterns, limit: number): SQL {
+function searchSql(patterns: TitleSearchPatterns, limit: number): SQL {
   return sql`
     SELECT
       ${mediaItems.id} AS id,
@@ -163,7 +124,7 @@ function searchSql(patterns: SearchPatterns, limit: number): SQL {
     CROSS JOIN LATERAL (${nameMatchLateral(patterns)}) AS name_match
     WHERE ${mediaItems.deletedAt} IS NULL
       AND ${mediaItems.ingestionStatus} = ${IngestionStatus.READY}
-      AND ${candidateFilter(patterns)}
+      AND ${titleCandidateFilter(patterns)}
       AND name_match.matches
       AND ${eligibleEvaluationExists()}
     ORDER BY ${rankingOrder()}
@@ -181,15 +142,13 @@ export class MediaSearchQuery {
   ) {}
 
   async execute(query: string, limit: number): Promise<LocalSearchResult[]> {
-    const patterns = buildSearchPatterns(query);
+    const patterns = buildTitleSearchPatterns(query);
     return withDbError(
       'search media',
       this.logger,
       () =>
         this.db.transaction(async (tx) => {
-          await tx.execute(
-            sql`SELECT set_config('pg_trgm.word_similarity_threshold', ${String(ALT_TITLES_WORD_SIMILARITY_THRESHOLD)}, true)`,
-          );
+          await applyTitleSearchSettings(tx);
           const rows = await tx.execute<MediaSearchRow>(searchSql(patterns, limit));
           return Array.from(rows).map(toLocalSearchResult);
         }),

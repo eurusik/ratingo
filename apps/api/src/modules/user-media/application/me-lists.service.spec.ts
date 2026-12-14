@@ -302,7 +302,7 @@ describe('MeListsService', () => {
       userMediaService.countWithMedia.mockResolvedValue(mockTotal);
       userMediaService.listWithMedia.mockResolvedValue(mockData);
 
-      const result = await service.getHistory(userId, limit, offset, sort);
+      const result = await service.getHistory(userId, limit, offset, { sort });
 
       expect(result).toEqual({ total: mockTotal, data: mockData });
       expect(userMediaService.countWithMedia).toHaveBeenCalledWith(userId, {
@@ -342,7 +342,7 @@ describe('MeListsService', () => {
       userMediaService.countWithMedia.mockResolvedValue(100);
       userMediaService.listWithMedia.mockResolvedValue([]);
 
-      await service.getHistory(userId, limit, offset, sort);
+      await service.getHistory(userId, limit, offset, { sort });
 
       expect(userMediaService.listWithMedia).toHaveBeenCalledWith(userId, limit, offset, {
         states: USER_MEDIA_HISTORY_STATES,
@@ -372,7 +372,7 @@ describe('MeListsService', () => {
       userMediaService.countWithMedia.mockResolvedValue(5);
       userMediaService.listWithMedia.mockResolvedValue([]);
 
-      await service.getHistory(userId, limit, offset, undefined, MediaType.SHOW);
+      await service.getHistory(userId, limit, offset, { type: MediaType.SHOW });
 
       expect(userMediaService.countWithMedia).toHaveBeenCalledWith(userId, {
         states: USER_MEDIA_HISTORY_STATES,
@@ -414,14 +414,7 @@ describe('MeListsService', () => {
       userMediaService.countWithMedia.mockResolvedValue(0);
       userMediaService.listWithMedia.mockResolvedValue([]);
 
-      await service.getHistory(
-        userId,
-        limit,
-        offset,
-        undefined,
-        undefined,
-        USER_MEDIA_STATE.COMPLETED,
-      );
+      await service.getHistory(userId, limit, offset, { state: USER_MEDIA_STATE.COMPLETED });
 
       expect(userMediaService.countWithMedia).toHaveBeenCalledWith(userId, {
         states: [USER_MEDIA_STATE.COMPLETED],
@@ -432,6 +425,69 @@ describe('MeListsService', () => {
         limit,
         offset,
         expect.objectContaining({ states: [USER_MEDIA_STATE.COMPLETED] }),
+      );
+    });
+  });
+
+  describe('title search', () => {
+    beforeEach(() => {
+      userMediaService.countWithMedia.mockResolvedValue(0);
+      userMediaService.listWithMedia.mockResolvedValue([]);
+    });
+
+    it('narrows history count and page by the same title search', async () => {
+      await service.getHistory('user-1', 20, 0, {
+        state: USER_MEDIA_STATE.COMPLETED,
+        search: 'interstellar',
+      });
+
+      expect(userMediaService.countWithMedia).toHaveBeenCalledWith('user-1', {
+        states: [USER_MEDIA_STATE.COMPLETED],
+        type: undefined,
+        search: 'interstellar',
+      });
+      expect(userMediaService.listWithMedia).toHaveBeenCalledWith(
+        'user-1',
+        20,
+        0,
+        expect.objectContaining({ search: 'interstellar' }),
+      );
+    });
+
+    it.each([
+      ['paused', USER_MEDIA_STATE.PAUSED],
+      ['dropped', USER_MEDIA_STATE.DROPPED],
+    ] as const)('narrows %s count and page by the same title search', async (list, state) => {
+      const load = list === 'paused' ? service.getPaused : service.getDropped;
+
+      await load.call(service, 'user-1', 100, 0, { search: 'dune' });
+
+      expect(userMediaService.countWithMedia).toHaveBeenCalledWith('user-1', {
+        states: [state],
+        type: undefined,
+        search: 'dune',
+      });
+      expect(userMediaService.listWithMedia).toHaveBeenCalledWith(
+        'user-1',
+        100,
+        0,
+        expect.objectContaining({ states: [state], search: 'dune' }),
+      );
+    });
+
+    it('narrows caught-up count and page by the same title search', async () => {
+      await service.getCaughtUp('user-1', 100, 0, { search: 'дюна' });
+
+      expect(userMediaService.countWithMedia).toHaveBeenCalledWith('user-1', {
+        states: [USER_MEDIA_STATE.CAUGHT_UP],
+        type: undefined,
+        search: 'дюна',
+      });
+      expect(userMediaService.listWithMedia).toHaveBeenCalledWith(
+        'user-1',
+        100,
+        0,
+        expect.objectContaining({ search: 'дюна', withContinuePoint: true }),
       );
     });
   });
@@ -595,7 +651,7 @@ describe('MeListsService', () => {
       userMediaService.countWithMedia.mockResolvedValue(mockTotal);
       userMediaService.listWithMedia.mockResolvedValue(mockData);
 
-      const result = await service.getPaused(userId, limit, offset, sort);
+      const result = await service.getPaused(userId, limit, offset, { sort });
 
       expect(result).toEqual({ total: mockTotal, data: mockData });
       expect(userMediaService.countWithMedia).toHaveBeenCalledWith(userId, {
@@ -675,7 +731,7 @@ describe('MeListsService', () => {
       userMediaService.countWithMedia.mockResolvedValue(mockTotal);
       userMediaService.listWithMedia.mockResolvedValue(mockData);
 
-      const result = await service.getDropped(userId, limit, offset, sort);
+      const result = await service.getDropped(userId, limit, offset, { sort });
 
       expect(result).toEqual({ total: mockTotal, data: mockData });
       expect(userMediaService.countWithMedia).toHaveBeenCalledWith(userId, {

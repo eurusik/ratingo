@@ -284,6 +284,22 @@ describe('DrizzleUserSubscriptionRepository', () => {
       expect(db.select.mock.results[0].value.innerJoin).toHaveBeenCalledTimes(2);
     });
 
+    it('narrows list and count by every title of the media', async () => {
+      const module = await setup({ resolveSelect: [] });
+      repository = module.get(DrizzleUserSubscriptionRepository);
+
+      await repository.listActiveWithMedia('user-id-1', 20, 0, 'dune');
+      await repository.countActive('user-id-1', 'dune');
+
+      const wheres: string[] = db.select.mock.results[0].value.where.mock.calls.map(
+        (c: any[]) => new PgDialect().sqlToQuery(c[0]).sql,
+      );
+      expect(wheres).toHaveLength(2);
+      for (const w of wheres) {
+        expect(w).toContain('AS name WHERE (name ILIKE');
+      }
+    });
+
     it('should throw DatabaseException on error', async () => {
       const module = await setup({ reject: new Error('DB error') });
       repository = module.get(DrizzleUserSubscriptionRepository);

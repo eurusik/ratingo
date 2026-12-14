@@ -295,8 +295,25 @@ describe('SubscriptionsService', () => {
       expect(result.total).toBe(1);
       expect(result.data).toHaveLength(1);
       expect(result.data[0].mediaSummary.title).toBe('Inception');
-      expect(subscriptionRepo.countActive).toHaveBeenCalledWith('user-id-1');
-      expect(subscriptionRepo.listActiveWithMedia).toHaveBeenCalledWith('user-id-1', 20, 0);
+      expect(subscriptionRepo.countActive).toHaveBeenCalledWith('user-id-1', undefined);
+      expect(subscriptionRepo.listActiveWithMedia).toHaveBeenCalledWith(
+        'user-id-1',
+        20,
+        0,
+        undefined,
+      );
+    });
+
+    it('narrows count and page by the same title search', async () => {
+      await service.listActiveWithMedia('user-id-1', 20, 0, 'интерстеллар');
+
+      expect(subscriptionRepo.countActive).toHaveBeenCalledWith('user-id-1', 'интерстеллар');
+      expect(subscriptionRepo.listActiveWithMedia).toHaveBeenCalledWith(
+        'user-id-1',
+        20,
+        0,
+        'интерстеллар',
+      );
     });
   });
 

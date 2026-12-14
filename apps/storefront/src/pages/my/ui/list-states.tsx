@@ -32,7 +32,7 @@ interface RowsSkeletonProps {
   hasMenu?: boolean;
 }
 
-export function RowsSkeleton({
+function RowsSkeleton({
   rows = SKELETON_ROWS,
   action = 'none',
   hasMenu = true,

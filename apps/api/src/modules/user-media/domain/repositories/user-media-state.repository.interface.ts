@@ -40,6 +40,7 @@ export interface ListWithMediaOptions {
   sort?: UserMediaListSort;
   type?: MediaType;
   withContinuePoint?: boolean;
+  search?: string;
 }
 
 /**
