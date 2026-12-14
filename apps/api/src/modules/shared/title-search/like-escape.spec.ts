@@ -1,4 +1,4 @@
-import { escapeLikePattern } from './like-escape.utils';
+import { escapeLikePattern } from './like-escape';
 
 describe('escapeLikePattern', () => {
   it('leaves plain text untouched', () => {
