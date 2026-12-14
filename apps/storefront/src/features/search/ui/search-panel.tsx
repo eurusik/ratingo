@@ -72,26 +72,17 @@ function ResultSections({
 }) {
   const { dict } = useTranslation();
 
+  if (results.titles.length === 0) return null;
   return (
-    <>
-      {results.catalog.length > 0 ? (
-        <GridListSection aria-label={dict.search.results}>
-          {results.catalog.map((title) => (
-            <TitleRow key={title.key} title={title} trailing={renderActions?.(title)} />
-          ))}
-        </GridListSection>
-      ) : null}
-      {results.more.length > 0 ? (
-        <GridListSection>
-          <GridListHeader className={SECTION_HEADER_CLASS}>
-            {dict.search.otherResults}
-          </GridListHeader>
-          {results.more.map((title) => (
-            <TitleRow key={title.key} title={title} />
-          ))}
-        </GridListSection>
-      ) : null}
-    </>
+    <GridListSection aria-label={dict.search.results}>
+      {results.titles.map((title) => (
+        <TitleRow
+          key={title.key}
+          title={title}
+          trailing={title.isInCatalog ? renderActions?.(title) : undefined}
+        />
+      ))}
+    </GridListSection>
   );
 }
 
@@ -138,7 +129,7 @@ function searchAnnouncement(search: ReturnType<typeof useCatalogSearch>, dict: D
   if (!search.isActive) return '';
   if (search.isError) return dict.search.failed;
   if (search.isSearching) return dict.search.searching;
-  const count = search.results.catalog.length + search.results.more.length;
+  const count = search.results.titles.length;
   return count === 0
     ? interpolate(dict.search.noResults, { query: search.term })
     : interpolate(dict.search.resultsCount, { count });
@@ -152,7 +143,7 @@ export function SearchPanel({ renderActions, onClose }: SearchPanelProps) {
   const recentTitles = useRecentTitles();
   const popularTitles = usePopularTitles();
   const { open, titleImport, cancelImport } = useOpenTitle(onClose);
-  const resultTitles = [...search.results.catalog, ...search.results.more];
+  const resultTitles = search.results.titles;
   const shownSections: Array<[SearchPlacement['list'], readonly SearchTitle[]]> = search.isActive
     ? [['results', resultTitles]]
     : [

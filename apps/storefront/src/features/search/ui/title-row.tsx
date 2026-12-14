@@ -23,10 +23,12 @@ export function TitleRow({ title, rank, trailing }: TitleRowProps) {
   const alsoKnownAs = title.alsoKnownAs
     ? interpolate(dict.search.alsoKnownAs, { title: title.alsoKnownAs })
     : undefined;
+  const missing = title.isMissingFromCatalog ? dict.search.notInCatalog : undefined;
   const label = [
     rank === undefined ? title.title : `${rank}. ${title.title}`,
     alsoKnownAs,
     details,
+    missing,
     title.score === undefined ? undefined : scoreLabel(title.score),
   ]
     .filter(Boolean)
@@ -46,7 +48,10 @@ export function TitleRow({ title, rank, trailing }: TitleRowProps) {
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate font-semibold text-foreground">{title.title}</span>
         {alsoKnownAs ? <span className="truncate text-xs text-muted">{alsoKnownAs}</span> : null}
-        <span className="text-xs text-muted tabular-nums">{details}</span>
+        <span className="flex flex-wrap gap-x-2 text-xs text-muted tabular-nums">
+          <span>{details}</span>
+          {missing ? <span className="text-accent">{missing}</span> : null}
+        </span>
       </span>
       {title.score === undefined ? null : <ScoreChip score={title.score} />}
       {trailing}

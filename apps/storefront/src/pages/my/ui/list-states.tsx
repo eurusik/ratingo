@@ -3,8 +3,8 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { Skeleton, buttonVariants } from '@heroui/react';
-import { cn } from '@ratingo/web-core/lib';
-import { useTranslation } from '@/shared/i18n';
+import { cn, pluralize } from '@ratingo/web-core/lib';
+import { interpolate, useTranslation } from '@/shared/i18n';
 import type { MainLibraryList } from '@/entities/library';
 import {
   ChipRowSkeleton,
@@ -192,6 +192,15 @@ export function EmptyList({ title, text, action, href }: EmptyListProps) {
         </Link>
       }
     />
+  );
+}
+
+export function MatchCount({ count, isUpdating }: { count: number; isUpdating: boolean }) {
+  const { dict, locale } = useTranslation();
+  return (
+    <p role="status" className="min-h-5 text-sm text-muted tabular-nums">
+      {isUpdating ? null : interpolate(pluralize(count, dict.my.search.matches, locale), { count })}
+    </p>
   );
 }
 

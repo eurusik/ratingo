@@ -70,13 +70,12 @@ describe('NotFoundContent', () => {
   it('searches the title from a dead movie link and lists at most three matches', async () => {
     jest.mocked(catalogApi.search).mockResolvedValue({
       query: 'дюна',
-      local: [
+      results: [
         localTitle('dyuna-chastyna-druha', 'Дюна: Частина друга'),
         localTitle('dyuna', 'Дюна'),
         localTitle('dyuna-proroctvo', 'Дюна: Пророцтво'),
         localTitle('dyuna-1984', 'Дюна (1984)'),
       ],
-      tmdb: [],
     } as unknown as Awaited<ReturnType<typeof catalogApi.search>>);
 
     renderAt('/movies/dyuna-chastyna-druha-2');
@@ -97,8 +96,7 @@ describe('NotFoundContent', () => {
   it('falls back to what people watch when the search finds nothing', async () => {
     jest.mocked(catalogApi.search).mockResolvedValue({
       query: 'пінгвін',
-      local: [],
-      tmdb: [],
+      results: [],
     } as unknown as Awaited<ReturnType<typeof catalogApi.search>>);
 
     renderAt('/shows/pinhvin');

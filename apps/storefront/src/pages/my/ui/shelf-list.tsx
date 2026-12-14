@@ -5,6 +5,7 @@ import { mediaIdentity } from '@/entities/media';
 import { mediaRoute } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { MediaRow, RowTextButton, type RowMenuItem } from '@/shared/ui';
+import { alsoKnownAsNote } from '../model/library-search';
 import type { LibraryActions } from '../model/library-actions';
 import type { ShelfRow } from '../model/watching-filters';
 
@@ -33,6 +34,7 @@ export function ShelfRowItem({ row, actions }: { row: ShelfRow; actions: Library
     <MediaRow
       href={mediaRoute(title.type, title.slug)}
       title={title.title}
+      note={alsoKnownAsNote(title, dict)}
       imageUrl={title.imageUrl}
       identity={mediaIdentity(title, dict)}
       action={

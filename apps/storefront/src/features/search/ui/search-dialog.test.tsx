@@ -90,9 +90,12 @@ describe('SearchDialog', () => {
     act(() => clearRecentTitles());
     jest.mocked(catalogApi.getTrendingMovies).mockResolvedValue([]);
     jest.mocked(catalogApi.getTrendingShows).mockResolvedValue([]);
-    jest
-      .mocked(catalogApi.search)
-      .mockResolvedValue({ query: 'дюна', local: [LOCAL_DUNE, PROPHECY], tmdb: [TMDB_DUNE] });
+    jest.mocked(catalogApi.search).mockResolvedValue({
+      query: 'дюна',
+      results: [LOCAL_DUNE, TMDB_DUNE, PROPHECY],
+      local: [LOCAL_DUNE, PROPHECY],
+      tmdb: [TMDB_DUNE],
+    });
   });
 
   afterEach(() => {
@@ -130,7 +133,6 @@ describe('SearchDialog', () => {
     expect(dune).toHaveAccessibleName('Дюна, Фільм · 2021, Оцінка 8,0: Варто');
     fireEvent.click(within(dune).getByRole('button', { name: 'Зберегти Дюна' }));
     expect(push).not.toHaveBeenCalled();
-    expect(within(results).getByText(uk.search.otherResults)).toBeInTheDocument();
     expect(within(results).queryByRole('button', { name: /Додати/ })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('radio', { name: uk.search.filters.show }));
@@ -138,6 +140,20 @@ describe('SearchDialog', () => {
       expect(within(results).queryByRole('row', { name: /2021/ })).not.toBeInTheDocument(),
     );
     expect(within(results).getByRole('row', { name: /Пророцтво/ })).toBeInTheDocument();
+  });
+
+  it('shows one ranked list and marks a title that is not in the catalog yet', async () => {
+    renderSearch((title) => <Button>{`Зберегти ${title.title}`}</Button>);
+    await typeQuery('дюна');
+
+    const results = await screen.findByRole('grid', { name: uk.search.results });
+    await within(results).findByRole('row', { name: /^Дюна, Фільм · 2021/ });
+    const rows = within(results).getAllByRole('row');
+
+    expect(rows.map((row) => row.getAttribute('aria-label') ?? row.textContent)).toHaveLength(3);
+    expect(rows[1]).toHaveAccessibleName(`Дюна, Фільм · 1984, ${uk.search.notInCatalog}`);
+    expect(within(rows[1]).queryByRole('button', { name: /Зберегти/ })).not.toBeInTheDocument();
+    expect(within(results).queryByRole('rowheader')).not.toBeInTheDocument();
   });
 
   it('opens prefilled with a query and starts searching for it', async () => {
@@ -180,7 +196,7 @@ describe('SearchDialog', () => {
       origin: 'search',
       media_type: 'show',
       in_catalog: 'true',
-      position: 2,
+      position: 3,
       list: 'results',
     });
     delete window.gtag;
@@ -244,7 +260,9 @@ describe('SearchDialog', () => {
     renderSearch();
     await typeQuery('дюна');
 
-    fireEvent.click(await screen.findByRole('row', { name: 'Дюна, Фільм · 1984' }));
+    fireEvent.click(
+      await screen.findByRole('row', { name: `Дюна, Фільм · 1984, ${uk.search.notInCatalog}` }),
+    );
 
     await waitFor(() => expect(push).toHaveBeenCalledWith('/movies/dune-1984'));
     expect(catalogApi.importMedia).toHaveBeenCalledWith('movie', 841);
@@ -255,7 +273,9 @@ describe('SearchDialog', () => {
     renderSearch();
     await typeQuery('дюна');
 
-    fireEvent.click(await screen.findByRole('row', { name: 'Дюна, Фільм · 1984' }));
+    fireEvent.click(
+      await screen.findByRole('row', { name: `Дюна, Фільм · 1984, ${uk.search.notInCatalog}` }),
+    );
 
     expect(await screen.findByRole('status')).toHaveTextContent(uk.titleImport.preparing);
   });

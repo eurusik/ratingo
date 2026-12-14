@@ -126,6 +126,7 @@ const HISTORY_PAGE_SIZE = 20;
 interface HistoryPage {
   rows: HistoryRow[];
   hasMore: boolean;
+  total?: number;
 }
 
 export function useHistoryPages(type: MediaType | undefined, term: string | undefined) {
@@ -141,7 +142,11 @@ export function useHistoryPages(type: MediaType | undefined, term: string | unde
         type,
         q: term,
       });
-      return { rows: toHistoryRows(page.data), hasMore: page.meta.hasMore ?? false };
+      return {
+        rows: toHistoryRows(page.data),
+        hasMore: page.meta.hasMore ?? false,
+        total: page.meta.total,
+      };
     },
     initialPageParam: 0,
     getNextPageParam: (last, pages) =>

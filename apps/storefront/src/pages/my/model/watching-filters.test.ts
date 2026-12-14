@@ -5,6 +5,7 @@ import {
   filterCounts,
   firstFilledFilter,
   groupByKind,
+  groupByKindInOrder,
   visibleWatchingItems,
   type WatchingItem,
   type WatchingKind,
@@ -84,6 +85,23 @@ describe('watching filters', () => {
         expect(groups.flatMap((group) => group.rows)).toEqual(items);
         groups.forEach((group, index) => {
           expect(group.kind).not.toBe(groups[index + 1]?.kind);
+        });
+      }),
+    );
+  });
+});
+
+describe('groupByKindInOrder', () => {
+  it('keeps every item and orders the groups by their first item', () => {
+    fc.assert(
+      fc.property(itemsArbitrary, (items) => {
+        const groups = groupByKindInOrder(items);
+        const firstKinds = [...new Set(items.map((entry) => entry.kind))];
+
+        expect(groups.map((group) => group.kind)).toEqual(firstKinds);
+        expect(groups.flatMap((group) => group.rows)).toHaveLength(items.length);
+        groups.forEach((group) => {
+          expect(group.rows).toEqual(items.filter((entry) => entry.kind === group.kind));
         });
       }),
     );
