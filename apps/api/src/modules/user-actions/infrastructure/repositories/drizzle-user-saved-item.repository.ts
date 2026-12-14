@@ -10,7 +10,7 @@ import { firstOrUndefined } from '@/common/utils/array.utils';
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
-import { titleSearchFilter, withTitleSearch } from '@/modules/shared/title-search';
+import { titleSearchFilter } from '@/modules/shared/title-search';
 import {
   type UserSavedItem,
   type SavedItemList,
@@ -216,36 +216,31 @@ export class DrizzleUserSavedItemRepository implements IUserSavedItemRepository 
           .groupBy(schema.userSubscriptions.mediaItemId)
           .as('sub_triggers');
 
-        const rows = await withTitleSearch(this.db, filters.search, (db) =>
-          db
-            .select({
-              item: schema.userSavedItems,
-              media: {
-                id: schema.mediaItems.id,
-                type: schema.mediaItems.type,
-                title: schema.mediaItems.title,
-                slug: schema.mediaItems.slug,
-                posterPath: schema.mediaItems.posterPath,
-                releaseDate: schema.mediaItems.releaseDate,
-                qualityScore: schema.mediaStats.qualityScore,
-              },
-              triggers: subscriptionTriggersSubquery.triggers,
-            })
-            .from(schema.userSavedItems)
-            .innerJoin(
-              schema.mediaItems,
-              eq(schema.mediaItems.id, schema.userSavedItems.mediaItemId),
-            )
-            .leftJoin(schema.mediaStats, eq(schema.mediaStats.mediaItemId, schema.mediaItems.id))
-            .leftJoin(
-              subscriptionTriggersSubquery,
-              eq(subscriptionTriggersSubquery.mediaItemId, schema.userSavedItems.mediaItemId),
-            )
-            .where(savedItemsWhere(userId, list, filters))
-            .orderBy(desc(schema.userSavedItems.createdAt), desc(schema.userSavedItems.id))
-            .limit(limit)
-            .offset(offset),
-        );
+        const rows = await this.db
+          .select({
+            item: schema.userSavedItems,
+            media: {
+              id: schema.mediaItems.id,
+              type: schema.mediaItems.type,
+              title: schema.mediaItems.title,
+              slug: schema.mediaItems.slug,
+              posterPath: schema.mediaItems.posterPath,
+              releaseDate: schema.mediaItems.releaseDate,
+              qualityScore: schema.mediaStats.qualityScore,
+            },
+            triggers: subscriptionTriggersSubquery.triggers,
+          })
+          .from(schema.userSavedItems)
+          .innerJoin(schema.mediaItems, eq(schema.mediaItems.id, schema.userSavedItems.mediaItemId))
+          .leftJoin(schema.mediaStats, eq(schema.mediaStats.mediaItemId, schema.mediaItems.id))
+          .leftJoin(
+            subscriptionTriggersSubquery,
+            eq(subscriptionTriggersSubquery.mediaItemId, schema.userSavedItems.mediaItemId),
+          )
+          .where(savedItemsWhere(userId, list, filters))
+          .orderBy(desc(schema.userSavedItems.createdAt), desc(schema.userSavedItems.id))
+          .limit(limit)
+          .offset(offset);
 
         return rows.map((r) => ({
           ...this.mapRow(r.item),
@@ -283,16 +278,14 @@ export class DrizzleUserSavedItemRepository implements IUserSavedItemRepository 
       this.logger,
       async () => {
         const row = firstOrUndefined(
-          await withTitleSearch(this.db, filters.search, (db) =>
-            db
-              .select({ count: sql<number>`count(*)` })
-              .from(schema.userSavedItems)
-              .innerJoin(
-                schema.mediaItems,
-                eq(schema.mediaItems.id, schema.userSavedItems.mediaItemId),
-              )
-              .where(savedItemsWhere(userId, list, filters)),
-          ),
+          await this.db
+            .select({ count: sql<number>`count(*)` })
+            .from(schema.userSavedItems)
+            .innerJoin(
+              schema.mediaItems,
+              eq(schema.mediaItems.id, schema.userSavedItems.mediaItemId),
+            )
+            .where(savedItemsWhere(userId, list, filters)),
         );
         return Number(row?.count ?? 0);
       },

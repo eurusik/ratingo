@@ -19,7 +19,7 @@ export interface TitleSearchPatterns {
 
 type Database = PostgresJsDatabase<typeof schema>;
 type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
-export type TitleSearchExecutor = Database | Transaction;
+type TitleSearchExecutor = Database | Transaction;
 
 export function buildTitleSearchPatterns(query: string): TitleSearchPatterns {
   const term = query.trim();
@@ -58,35 +58,20 @@ export function titleCandidateFilter(patterns: TitleSearchPatterns): SQL {
   )`;
 }
 
-function titleSubstringFilter(patterns: TitleSearchPatterns): SQL {
-  return sql`(
-    ${containsTerm(mediaItems.title, patterns)}
-    OR ${containsTerm(mediaItems.originalTitle, patterns)}
-    OR ${containsTerm(joinedAlternativeTitles, patterns)}
-  )`;
-}
+export const allTitleNames = sql`unnest(ARRAY[${mediaItems.title}, ${mediaItems.originalTitle}] || COALESCE(${mediaItems.alternativeTitles}, '{}'))`;
 
 export function titleSearchFilter(query: string): SQL {
   const patterns = buildTitleSearchPatterns(query);
-  return patterns.term.length >= TITLE_FUZZY_MIN_LENGTH
-    ? titleCandidateFilter(patterns)
-    : titleSubstringFilter(patterns);
+  const name = sql.raw('name');
+  const matches =
+    patterns.term.length >= TITLE_FUZZY_MIN_LENGTH
+      ? nameMatches(name, patterns)
+      : containsTerm(name, patterns);
+  return sql`EXISTS (SELECT 1 FROM ${allTitleNames} AS ${name} WHERE ${matches})`;
 }
 
 export async function applyTitleSearchSettings(executor: TitleSearchExecutor): Promise<void> {
   await executor.execute(
     sql`SELECT set_config('pg_trgm.word_similarity_threshold', ${String(ALT_TITLES_WORD_SIMILARITY_THRESHOLD)}, true)`,
   );
-}
-
-export function withTitleSearch<T>(
-  db: Database,
-  search: string | undefined,
-  run: (executor: TitleSearchExecutor) => Promise<T>,
-): Promise<T> {
-  if (!search) return run(db);
-  return db.transaction(async (tx) => {
-    await applyTitleSearchSettings(tx);
-    return run(tx);
-  });
 }

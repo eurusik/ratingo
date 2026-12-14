@@ -10,7 +10,7 @@ import { firstOrUndefined } from '@/common/utils/array.utils';
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
-import { titleSearchFilter, withTitleSearch } from '@/modules/shared/title-search';
+import { titleSearchFilter } from '@/modules/shared/title-search';
 import { SPECIALS_SEASON_NUMBER } from '@/modules/user-media/domain/constants/episode-progress.constants';
 import {
   type UserMediaState,
@@ -383,28 +383,23 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
       async () => {
         const orderBy = this.buildListOrderBy(options?.sort);
 
-        const rows = await withTitleSearch(this.db, options?.search, (db) =>
-          db
-            .select({
-              state: schema.userMediaState,
-              media: mediaSummaryColumns,
-              progressTotal: progressTotalSql(),
-              progressWatched: progressWatchedSql(userId),
-              continuePoint: options?.withContinuePoint
-                ? continuePointSql(userId)
-                : noContinuePointSql(),
-            })
-            .from(schema.userMediaState)
-            .innerJoin(
-              schema.mediaItems,
-              eq(schema.mediaItems.id, schema.userMediaState.mediaItemId),
-            )
-            .leftJoin(schema.mediaStats, eq(schema.mediaStats.mediaItemId, schema.mediaItems.id))
-            .where(listWithMediaWhere(userId, options))
-            .orderBy(...orderBy)
-            .limit(limit)
-            .offset(offset),
-        );
+        const rows = await this.db
+          .select({
+            state: schema.userMediaState,
+            media: mediaSummaryColumns,
+            progressTotal: progressTotalSql(),
+            progressWatched: progressWatchedSql(userId),
+            continuePoint: options?.withContinuePoint
+              ? continuePointSql(userId)
+              : noContinuePointSql(),
+          })
+          .from(schema.userMediaState)
+          .innerJoin(schema.mediaItems, eq(schema.mediaItems.id, schema.userMediaState.mediaItemId))
+          .leftJoin(schema.mediaStats, eq(schema.mediaStats.mediaItemId, schema.mediaItems.id))
+          .where(listWithMediaWhere(userId, options))
+          .orderBy(...orderBy)
+          .limit(limit)
+          .offset(offset);
 
         return rows.map((r) => ({
           ...this.mapRow(r.state),
@@ -426,16 +421,14 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
       this.logger,
       async () => {
         const row = firstOrUndefined(
-          await withTitleSearch(this.db, options?.search, (db) =>
-            db
-              .select({ count: sql<number>`count(*)` })
-              .from(schema.userMediaState)
-              .innerJoin(
-                schema.mediaItems,
-                eq(schema.mediaItems.id, schema.userMediaState.mediaItemId),
-              )
-              .where(listWithMediaWhere(userId, options)),
-          ),
+          await this.db
+            .select({ count: sql<number>`count(*)` })
+            .from(schema.userMediaState)
+            .innerJoin(
+              schema.mediaItems,
+              eq(schema.mediaItems.id, schema.userMediaState.mediaItemId),
+            )
+            .where(listWithMediaWhere(userId, options)),
         );
 
         return Number(row?.count ?? 0);

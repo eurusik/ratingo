@@ -11,7 +11,7 @@ import { firstOrUndefined } from '@/common/utils/array.utils';
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
-import { titleSearchFilter, withTitleSearch } from '@/modules/shared/title-search';
+import { titleSearchFilter } from '@/modules/shared/title-search';
 import {
   type UserSubscription,
   type SubscriptionTrigger,
@@ -250,29 +250,27 @@ export class DrizzleUserSubscriptionRepository implements IUserSubscriptionRepos
       'list active subscriptions with media',
       this.logger,
       async () => {
-        const rows = await withTitleSearch(this.db, search, (db) =>
-          db
-            .select({
-              sub: schema.userSubscriptions,
-              media: {
-                id: schema.mediaItems.id,
-                type: schema.mediaItems.type,
-                title: schema.mediaItems.title,
-                slug: schema.mediaItems.slug,
-                posterPath: schema.mediaItems.posterPath,
-                releaseDate: schema.mediaItems.releaseDate,
-              },
-            })
-            .from(schema.userSubscriptions)
-            .innerJoin(
-              schema.mediaItems,
-              eq(schema.mediaItems.id, schema.userSubscriptions.mediaItemId),
-            )
-            .where(activeSubscriptionsWhere(userId, search))
-            .orderBy(desc(schema.userSubscriptions.createdAt), desc(schema.userSubscriptions.id))
-            .limit(limit)
-            .offset(offset),
-        );
+        const rows = await this.db
+          .select({
+            sub: schema.userSubscriptions,
+            media: {
+              id: schema.mediaItems.id,
+              type: schema.mediaItems.type,
+              title: schema.mediaItems.title,
+              slug: schema.mediaItems.slug,
+              posterPath: schema.mediaItems.posterPath,
+              releaseDate: schema.mediaItems.releaseDate,
+            },
+          })
+          .from(schema.userSubscriptions)
+          .innerJoin(
+            schema.mediaItems,
+            eq(schema.mediaItems.id, schema.userSubscriptions.mediaItemId),
+          )
+          .where(activeSubscriptionsWhere(userId, search))
+          .orderBy(desc(schema.userSubscriptions.createdAt), desc(schema.userSubscriptions.id))
+          .limit(limit)
+          .offset(offset);
 
         return rows.map((r) => ({
           ...this.mapRow(r.sub),
@@ -303,16 +301,14 @@ export class DrizzleUserSubscriptionRepository implements IUserSubscriptionRepos
       this.logger,
       async () => {
         const row = firstOrUndefined(
-          await withTitleSearch(this.db, search, (db) =>
-            db
-              .select({ count: sql<number>`count(*)` })
-              .from(schema.userSubscriptions)
-              .innerJoin(
-                schema.mediaItems,
-                eq(schema.mediaItems.id, schema.userSubscriptions.mediaItemId),
-              )
-              .where(activeSubscriptionsWhere(userId, search)),
-          ),
+          await this.db
+            .select({ count: sql<number>`count(*)` })
+            .from(schema.userSubscriptions)
+            .innerJoin(
+              schema.mediaItems,
+              eq(schema.mediaItems.id, schema.userSubscriptions.mediaItemId),
+            )
+            .where(activeSubscriptionsWhere(userId, search)),
         );
         return Number(row?.count ?? 0);
       },

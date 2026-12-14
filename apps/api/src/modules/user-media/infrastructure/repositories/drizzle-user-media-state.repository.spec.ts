@@ -276,27 +276,20 @@ describe('DrizzleUserMediaStateRepository', () => {
   });
 
   describe('title search', () => {
-    const withTransaction = <T extends { select: jest.Mock }>(db: T) => {
-      const tx = { ...db, execute: jest.fn().mockResolvedValue([]) };
-      return { ...db, tx, transaction: jest.fn((run: (t: typeof tx) => unknown) => run(tx)) };
-    };
-
     const whereOf = (db: { select: jest.Mock }) =>
       render(db.select.mock.results[0].value.where.mock.calls[0][0]);
 
     it('listWithMedia narrows the user list by every title of the media', async () => {
-      const db = withTransaction(makeDbMock());
+      const db = makeDbMock();
       const repo = new DrizzleUserMediaStateRepository(db as any, mockQuery);
       (repo as any).mapRow = jest.fn((state) => state);
 
       await repo.listWithMedia('u1', 20, 0, { states: ['completed'], search: 'interstellar' });
 
-      const where = whereOf(db.tx);
+      const where = whereOf(db);
       expect(where).toContain('"user_media_state"."user_id" = $1');
-      expect(where).toContain('"media_items"."title" ILIKE');
-      expect(where).toContain('"media_items"."original_title" %');
-      expect(where).toContain('<% COALESCE(immutable_array_to_string');
-      expect(db.tx.execute).toHaveBeenCalledTimes(1);
+      expect(where).toContain('EXISTS (SELECT 1 FROM unnest(ARRAY["media_items"."title"');
+      expect(where).toContain('name % $');
     });
 
     it('countWithMedia applies the same title search', async () => {
@@ -305,22 +298,21 @@ describe('DrizzleUserMediaStateRepository', () => {
         innerJoin: jest.fn().mockReturnThis(),
         where: jest.fn().mockResolvedValue([{ count: 2 }]),
       };
-      const db = withTransaction({ select: jest.fn().mockReturnValue(chain) });
+      const db = { select: jest.fn().mockReturnValue(chain) };
       const repo = new DrizzleUserMediaStateRepository(db as any, mockQuery);
 
       await expect(repo.countWithMedia('u1', { search: 'dune' })).resolves.toBe(2);
 
-      expect(whereOf(db.tx)).toContain('"media_items"."original_title" ILIKE');
+      expect(whereOf(db)).toContain('name ILIKE $');
     });
 
-    it('lists without a transaction when nothing is searched', async () => {
-      const db = withTransaction(makeDbMock());
+    it('leaves the list unfiltered when nothing is searched', async () => {
+      const db = makeDbMock();
       const repo = new DrizzleUserMediaStateRepository(db as any, mockQuery);
       (repo as any).mapRow = jest.fn((state) => state);
 
       await repo.listWithMedia('u1', 20, 0);
 
-      expect(db.transaction).not.toHaveBeenCalled();
       expect(whereOf(db)).not.toContain('ILIKE');
     });
   });

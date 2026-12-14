@@ -76,8 +76,6 @@ describe('DrizzleUserSavedItemRepository', () => {
 
     db = {
       select: jest.fn().mockReturnValue(selectChain),
-      execute: jest.fn().mockResolvedValue([]),
-      transaction: jest.fn((run: (tx: unknown) => unknown) => run(db)),
       insert: jest.fn().mockReturnValue(insertChain),
       delete: jest.fn().mockReturnValue(deleteChain),
     };
@@ -254,7 +252,7 @@ describe('DrizzleUserSavedItemRepository', () => {
         (c: any[]) => new PgDialect().sqlToQuery(c[0]).sql,
       );
 
-    it('narrows list and count by every title of the media in one transaction each', async () => {
+    it('narrows list and count by every title of the media', async () => {
       const module = await setup({ resolveSelect: [] });
       repository = module.get(DrizzleUserSavedItemRepository);
       const filters = { search: 'interstellar' };
@@ -262,19 +260,16 @@ describe('DrizzleUserSavedItemRepository', () => {
       await repository.listWithMedia('user-id-1', SAVED_ITEM_LIST.FOR_LATER, 100, 0, filters);
       await repository.count('user-id-1', SAVED_ITEM_LIST.FOR_LATER, filters);
 
-      const searched = whereTexts().filter((w) => w.includes('"media_items"."title" ILIKE'));
+      const searched = whereTexts().filter((w) => w.includes('AS name WHERE (name ILIKE'));
       expect(searched).toHaveLength(2);
-      expect(searched[0]).toContain('"media_items"."original_title" %');
-      expect(db.transaction).toHaveBeenCalledTimes(2);
     });
 
-    it('skips the transaction without a search', async () => {
+    it('leaves the list unfiltered without a search', async () => {
       const module = await setup({ resolveSelect: [] });
       repository = module.get(DrizzleUserSavedItemRepository);
 
       await repository.listWithMedia('user-id-1', SAVED_ITEM_LIST.FOR_LATER);
 
-      expect(db.transaction).not.toHaveBeenCalled();
       expect(whereTexts().join(' ')).not.toContain('ILIKE');
     });
   });

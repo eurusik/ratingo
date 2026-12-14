@@ -84,8 +84,6 @@ describe('DrizzleUserSubscriptionRepository', () => {
 
     db = {
       select: jest.fn().mockReturnValue(selectChain),
-      execute: jest.fn().mockResolvedValue([]),
-      transaction: jest.fn((run: (tx: unknown) => unknown) => run(db)),
       selectDistinct: jest.fn().mockReturnValue(selectChain),
       insert: jest.fn().mockReturnValue(insertChain),
       update: jest.fn().mockReturnValue(updateChain),
@@ -298,10 +296,8 @@ describe('DrizzleUserSubscriptionRepository', () => {
       );
       expect(wheres).toHaveLength(2);
       for (const w of wheres) {
-        expect(w).toContain('"media_items"."title" ILIKE');
-        expect(w).toContain('"media_items"."original_title" %');
+        expect(w).toContain('AS name WHERE (name ILIKE');
       }
-      expect(db.transaction).toHaveBeenCalledTimes(2);
     });
 
     it('should throw DatabaseException on error', async () => {

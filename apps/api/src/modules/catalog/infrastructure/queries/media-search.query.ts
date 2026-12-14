@@ -11,6 +11,7 @@ import * as schema from '@/database/schema';
 import { type LocalSearchResult } from '@/modules/catalog/domain/models/search-result.model';
 import { EligibilityStatus, EvaluationContext } from '@/modules/catalog-policy/public';
 import {
+  allTitleNames,
   applyTitleSearchSettings,
   buildTitleSearchPatterns,
   containsTerm,
@@ -82,7 +83,7 @@ function nameMatchLateral(patterns: TitleSearchPatterns): SQL {
       MIN(${matchTier(name, patterns)}) AS tier,
       MAX(similarity(${name}, ${patterns.term})) AS best_similarity,
       bool_or(${nameMatches(name, patterns)}) AS matches
-    FROM unnest(ARRAY[${mediaItems.title}, ${mediaItems.originalTitle}] || COALESCE(${mediaItems.alternativeTitles}, '{}')) AS ${name}
+    FROM ${allTitleNames} AS ${name}
     WHERE ${name} IS NOT NULL
   `;
 }
