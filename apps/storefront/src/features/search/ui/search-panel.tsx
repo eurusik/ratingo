@@ -142,7 +142,7 @@ export function SearchPanel({ renderActions, onClose }: SearchPanelProps) {
   const search = useCatalogSearch(query, filter);
   const recentTitles = useRecentTitles();
   const popularTitles = usePopularTitles();
-  const { open, titleImport, cancelImport } = useOpenTitle(onClose);
+  const { open, retryImport, titleImport, cancelImport } = useOpenTitle(onClose);
   const resultTitles = search.results.titles;
   const shownSections: Array<[SearchPlacement['list'], readonly SearchTitle[]]> = search.isActive
     ? [['results', resultTitles]]
@@ -169,7 +169,7 @@ export function SearchPanel({ renderActions, onClose }: SearchPanelProps) {
       <ImportProgress
         titleImport={titleImport}
         backLabel={dict.search.backToSearch}
-        onRetry={() => open(titleImport.title)}
+        onRetry={() => retryImport(titleImport.title)}
         onBack={cancelImport}
       />
     );

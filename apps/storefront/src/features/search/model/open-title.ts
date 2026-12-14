@@ -42,5 +42,9 @@ export function useOpenTitle(onOpened: () => void) {
     }
   };
 
-  return { open, titleImport, cancelImport: cancel };
+  const retryImport = (title: SearchTitle) => {
+    if (title.tmdbId !== undefined) start(title, title.tmdbId, (slug) => navigate(title, slug));
+  };
+
+  return { open, retryImport, titleImport, cancelImport: cancel };
 }

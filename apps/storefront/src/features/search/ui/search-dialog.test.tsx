@@ -86,6 +86,8 @@ async function typeQuery(query: string) {
 }
 
 describe('SearchDialog', () => {
+  let afterEachCleanup: () => void = () => undefined;
+
   beforeEach(() => {
     act(() => clearRecentTitles());
     jest.mocked(catalogApi.getTrendingMovies).mockResolvedValue([]);
@@ -99,6 +101,8 @@ describe('SearchDialog', () => {
   });
 
   afterEach(() => {
+    afterEachCleanup();
+    afterEachCleanup = () => undefined;
     act(() => setSearchOpen(false));
     jest.clearAllMocks();
   });
@@ -187,6 +191,7 @@ describe('SearchDialog', () => {
   it('reports which result was opened and where it stood', async () => {
     const gtag = jest.fn();
     window.gtag = gtag;
+    afterEachCleanup = () => delete window.gtag;
     renderSearch();
     await typeQuery('дюна');
 
@@ -199,7 +204,6 @@ describe('SearchDialog', () => {
       position: 3,
       list: 'results',
     });
-    delete window.gtag;
   });
 
   it('skips the section header when moving down from an empty field', async () => {
@@ -266,6 +270,28 @@ describe('SearchDialog', () => {
 
     await waitFor(() => expect(push).toHaveBeenCalledWith('/movies/dune-1984'));
     expect(catalogApi.importMedia).toHaveBeenCalledWith('movie', 841);
+  });
+
+  it('retries a failed import without reporting the open again', async () => {
+    const gtag = jest.fn();
+    window.gtag = gtag;
+    afterEachCleanup = () => delete window.gtag;
+    jest
+      .mocked(catalogApi.importMedia)
+      .mockRejectedValueOnce(new Error('import failed'))
+      .mockReturnValueOnce(new Promise(() => {}));
+    renderSearch();
+    await typeQuery('дюна');
+
+    fireEvent.click(
+      await screen.findByRole('row', { name: `Дюна, Фільм · 1984, ${uk.search.notInCatalog}` }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: uk.common.retry }));
+
+    await waitFor(() => expect(catalogApi.importMedia).toHaveBeenCalledTimes(2));
+    const opens = gtag.mock.calls.filter(([, name]) => name === 'open_title');
+    expect(opens).toHaveLength(1);
+    expect(opens[0][2]).toMatchObject({ position: 2, list: 'results', in_catalog: 'false' });
   });
 
   it('shows the preparing screen while an import runs', async () => {
