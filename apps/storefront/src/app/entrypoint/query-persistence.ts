@@ -11,7 +11,12 @@ import type {
 } from '@tanstack/react-query-persist-client';
 import { del, get, set } from 'idb-keyval';
 import { tokenStorage, userSnapshot } from '@ratingo/web-core/auth';
-import { LIBRARY_COUNTS_KEY, LIBRARY_LISTS_KEY, isEmptyLibrary } from '@/entities/library';
+import {
+  LIBRARY_COUNTS_KEY,
+  LIBRARY_LISTS_KEY,
+  isEmptyLibrary,
+  isLibrarySearchKey,
+} from '@/entities/library';
 import { UNREAD_COUNT_KEY } from '@/entities/notification';
 import type { LibraryCounts } from '@/shared/api';
 import { CLIENT_BUILD_REVISION } from '@/shared/config';
@@ -40,6 +45,7 @@ export function isPersistedQuery(query: Query): boolean {
   return (
     defaultShouldDehydrateQuery(query) &&
     PERSISTED_PREFIXES.some((prefix) => startsWith(query.queryKey, prefix)) &&
+    !isLibrarySearchKey(query.queryKey) &&
     !countsAnEmptyLibrary(query)
   );
 }

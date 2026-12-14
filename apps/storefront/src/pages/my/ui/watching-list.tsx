@@ -2,10 +2,11 @@
 
 import { useId, useState } from 'react';
 import { Chip } from '@heroui/react';
+import { cn } from '@ratingo/web-core/lib';
 import type { UserMediaState } from '@/shared/api';
 import { BROWSE_ROUTE } from '@/shared/config';
 import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
-import { isSearchQuery, useClientNow, useRevealedRows } from '@/shared/lib';
+import { useClientNow, useRevealedRows, useSearchTerm } from '@/shared/lib';
 import { EmptyState, ListSearch, SegmentedFilter, ShowMore } from '@/shared/ui';
 import type { LibraryActions } from '../model/library-actions';
 import { useIsMovedOut } from '../model/library-moves';
@@ -43,11 +44,11 @@ function shelfRows(kind: ShelfRow['kind'], items: readonly UserMediaState[]): Sh
   );
 }
 
-function useWatchingItems() {
+function useWatchingItems(term: string | undefined) {
   const now = useClientNow();
   const isMovedOut = useIsMovedOut();
-  const { watching, caughtUp, recent } = useWatchingLists();
-  const { paused, dropped } = useShelfLists();
+  const { watching, caughtUp, recent } = useWatchingLists(term);
+  const { paused, dropped } = useShelfLists(term);
   const required = [watching, caughtUp, paused, dropped];
   const isShownIn = (list: 'watching' | 'paused' | 'dropped') => (item: UserMediaState) =>
     !isMovedOut(item.mediaItemId, list);
@@ -67,6 +68,7 @@ function useWatchingItems() {
     now,
     items,
     isPending: required.some((query) => query.isPending),
+    isUpdating: required.some((query) => query.isPlaceholderData),
     isError: required.some((query) => query.isError),
     retry: () => required.forEach((query) => void query.refetch()),
   };
@@ -127,12 +129,12 @@ function Group({ group, hasTitle, listLabel, freshCount, actions, now }: GroupPr
   );
 }
 
-function NoRows({ filter, query }: { filter: WatchingFilter; query: string }) {
+function NoRows({ filter, term }: { filter: WatchingFilter; term: string | undefined }) {
   const { dict } = useTranslation();
-  if (isSearchQuery(query)) {
+  if (term !== undefined) {
     return (
       <EmptyState
-        title={interpolate(dict.my.search.noMatches, { query })}
+        title={interpolate(dict.my.search.noMatches, { query: term })}
         text={dict.my.search.noMatchesAnywhereText}
       />
     );
@@ -149,17 +151,20 @@ export function WatchingList({ actions, initialFilter }: WatchingListProps) {
   const { dict } = useTranslation();
   const [query, setQuery] = useState('');
   const [chosenFilter, setChosenFilter] = useState(initialFilter);
-  const { now, items, isPending, isError, retry } = useWatchingItems();
+  const term = useSearchTerm(query);
+  const isSearching = term !== undefined;
+  const { now, items, isPending, isUpdating, isError, retry } = useWatchingItems(term);
   const counts = filterCounts(items);
   const filter = chosenFilter ?? firstFilledFilter(counts);
-  const isSearching = isSearchQuery(query);
-  const resetKey = `${filter}:${query}`;
-  const visible = visibleWatchingItems(items, { filter, query });
+  const resetKey = `${filter}:${term ?? ''}`;
+  const visible = visibleWatchingItems(items, { filter, isSearching });
   const reveal = useRevealedRows(visible, resetKey);
 
   if (isPending) return <LibraryListSkeleton list="watching" />;
   if (isError) return <ListFailure onRetry={retry} />;
-  if (items.length === 0) return <EmptyList {...dict.my.watching.empty} href={BROWSE_ROUTE} />;
+  if (!isSearching && items.length === 0) {
+    return <EmptyList {...dict.my.watching.empty} href={BROWSE_ROUTE} />;
+  }
 
   const freshCount = visible.filter((item) => item.kind === 'fresh').length;
   const groups = groupByKind(reveal.shown);
@@ -186,9 +191,12 @@ export function WatchingList({ actions, initialFilter }: WatchingListProps) {
         isScrollable
       />
       {groups.length === 0 ? (
-        <NoRows filter={filter} query={query} />
+        <NoRows filter={filter} term={term} />
       ) : (
-        <div className="flex flex-col">
+        <div
+          aria-busy={isUpdating}
+          className={cn('flex flex-col transition-opacity', isUpdating && 'opacity-60')}
+        >
           {groups.map((group) => (
             <Group
               key={group.kind}

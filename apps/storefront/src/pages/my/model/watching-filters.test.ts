@@ -58,25 +58,23 @@ describe('watching filters', () => {
       item('dropped', 'd'),
     ];
 
-    expect(visibleWatchingItems(items, { filter: 'episodes', query: '' })).toEqual(
+    expect(visibleWatchingItems(items, { filter: 'episodes', isSearching: false })).toEqual(
       items.slice(0, 2),
     );
-    expect(visibleWatchingItems(items, { filter: 'postponed', query: '' })).toEqual(items.slice(2));
-    expect(visibleWatchingItems(items, { filter: 'waiting', query: '' })).toEqual([]);
+    expect(visibleWatchingItems(items, { filter: 'postponed', isSearching: false })).toEqual(
+      items.slice(2),
+    );
+    expect(visibleWatchingItems(items, { filter: 'waiting', isSearching: false })).toEqual([]);
   });
 
-  it('searches across every filter, ignoring case and diacritics', () => {
-    const items = [
-      item('fresh', 'a', 'Andor'),
-      item('dropped', 'b', 'Ánatomia'),
-      item('waiting', 'c'),
-    ];
+  it('shows every found title across filters while searching', () => {
+    const items = [item('fresh', 'a'), item('dropped', 'b'), item('waiting', 'c')];
 
     expect(
-      visibleWatchingItems(items, { filter: 'waiting', query: ' an ' }).map(
+      visibleWatchingItems(items, { filter: 'episodes', isSearching: true }).map(
         (row) => row.title.mediaItemId,
       ),
-    ).toEqual(['a', 'b']);
+    ).toEqual(['a', 'b', 'c']);
   });
 
   it('keeps every item when grouping consecutive kinds', () => {

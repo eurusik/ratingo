@@ -4,10 +4,11 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Dropdown, Label, type Key } from '@heroui/react';
 import { ArrowUpDown, CheckCheck, ExternalLink, ListPlus, Trash2 } from 'lucide-react';
+import { cn } from '@ratingo/web-core/lib';
 import { mediaIdentity, ScoreVerdict } from '@/entities/media';
 import { BROWSE_ROUTE, mediaRoute, showPickRoute } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
-import { isSearchQuery, matchesSearch, useClientNow, useRevealedRows } from '@/shared/lib';
+import { useClientNow, useRevealedRows, useSearchTerm } from '@/shared/lib';
 import {
   EmptyState,
   FadingScrollRow,
@@ -156,28 +157,30 @@ export function PlanList({ actions }: { actions: LibraryActions }) {
   const [filter, setFilter] = useState<TypeFilter>('all');
   const [sort, setSort] = useState<PlanSort>('recent');
   const [query, setQuery] = useState('');
-  const plan = usePlanList();
+  const term = useSearchTerm(query);
+  const plan = usePlanList(term);
   const rows = orderPlan(
-    (plan.data ?? []).filter(
-      (row) => !isMovedOut(row.title.mediaItemId, 'plan') && matchesSearch(row.title.title, query),
-    ),
+    (plan.data ?? []).filter((row) => !isMovedOut(row.title.mediaItemId, 'plan')),
     { sort, filter, now },
   );
-  const resetKey = `${filter}:${sort}:${query}`;
+  const resetKey = `${filter}:${sort}:${term ?? ''}`;
   const reveal = useRevealedRows(rows, resetKey);
 
   if (plan.isPending) return <LibraryListSkeleton list="plan" />;
   if (plan.isError)
     return <ListFailure onRetry={() => void plan.refetch()} isRetrying={plan.isFetching} />;
 
-  if (plan.data.length === 0) return <EmptyList {...dict.my.plan.empty} href={BROWSE_ROUTE} />;
+  if (term === undefined && plan.data.length === 0) {
+    return <EmptyList {...dict.my.plan.empty} href={BROWSE_ROUTE} />;
+  }
 
-  const noMatches = isSearchQuery(query)
-    ? {
-        title: interpolate(dict.my.search.noMatches, { query }),
-        text: dict.my.search.noMatchesText,
-      }
-    : { title: dict.my.plan.noMatches, text: dict.my.plan.noMatchesText };
+  const noMatches =
+    term !== undefined
+      ? {
+          title: interpolate(dict.my.search.noMatches, { query: term }),
+          text: dict.my.search.noMatchesText,
+        }
+      : { title: dict.my.plan.noMatches, text: dict.my.plan.noMatchesText };
 
   return (
     <div className="flex flex-1 flex-col gap-3">
@@ -200,7 +203,11 @@ export function PlanList({ actions }: { actions: LibraryActions }) {
         </div>
       </FadingScrollRow>
       {rows.length === 0 ? <EmptyState {...noMatches} /> : null}
-      <ul aria-label={dict.my.lists.plan} className="flex flex-col">
+      <ul
+        aria-label={dict.my.lists.plan}
+        aria-busy={plan.isPlaceholderData}
+        className={cn('flex flex-col transition-opacity', plan.isPlaceholderData && 'opacity-60')}
+      >
         {reveal.shown.map((row, index) => (
           <li key={row.title.mediaItemId}>
             <PlanRowItem row={row} actions={actions} isEager={index < EAGER_ROWS} />
