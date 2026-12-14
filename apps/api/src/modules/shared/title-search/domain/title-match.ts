@@ -47,6 +47,7 @@ export const TITLE_RANKING_WEIGHTS = {
   },
   ARTICLE_STRIPPED_PENALTY: 0.25,
   ALTERNATIVE_NAME_PENALTY: 0.25,
+  PARTIAL_ALTERNATIVE_NAME_PENALTY: 1,
   EXTRA_WORDS_PENALTY: 0.5,
   OTHER_YEAR_PENALTY: 1,
   YEAR_MATCH_BONUS: 3,
@@ -62,6 +63,13 @@ function notability(voteCount: number, popularity: number): number {
   return W.NOTABILITY * Math.log10(reach + 1);
 }
 
+function alternativeNamePenalty(match: TitleMatch): number {
+  if (match.nameKind !== TitleNameKind.ALTERNATIVE) return 0;
+  return match.tier === TitleMatchTier.EXACT
+    ? W.ALTERNATIVE_NAME_PENALTY
+    : W.PARTIAL_ALTERNATIVE_NAME_PENALTY;
+}
+
 function yearAdjustment(match: TitleMatch): number {
   if (match.yearMatches) return -W.YEAR_MATCH_BONUS;
   return match.matchedWholeQuery ? 0 : W.OTHER_YEAR_PENALTY;
@@ -73,7 +81,7 @@ function matchPenalty(match: TitleMatch): number {
   return (
     W.TIER_PENALTY[match.tier] +
     (match.articleStripped ? W.ARTICLE_STRIPPED_PENALTY : 0) +
-    (match.nameKind === TitleNameKind.ALTERNATIVE ? W.ALTERNATIVE_NAME_PENALTY : 0) +
+    alternativeNamePenalty(match) +
     (match.hasExtraWords ? W.EXTRA_WORDS_PENALTY : 0) +
     yearAdjustment(match) -
     fuzzyBonus

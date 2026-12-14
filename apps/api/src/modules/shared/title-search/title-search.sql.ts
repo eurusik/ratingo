@@ -161,7 +161,11 @@ function matchPenaltySql(column: (name: string) => SQL): SQL {
   return sql`(
     CASE ${column('match_tier')} ${sql.join(tierPenalty, sql` `)} ELSE 0 END
     + CASE WHEN ${column('article_stripped')} THEN ${number(W.ARTICLE_STRIPPED_PENALTY)} ELSE 0 END
-    + CASE WHEN ${column('name_kind')} = ${number(TitleNameKind.ALTERNATIVE)} THEN ${number(W.ALTERNATIVE_NAME_PENALTY)} ELSE 0 END
+    + CASE
+        WHEN ${column('name_kind')} <> ${number(TitleNameKind.ALTERNATIVE)} THEN 0
+        WHEN ${column('match_tier')} = ${TIER.exact} THEN ${number(W.ALTERNATIVE_NAME_PENALTY)}
+        ELSE ${number(W.PARTIAL_ALTERNATIVE_NAME_PENALTY)}
+      END
     + CASE WHEN ${column('has_extra_words')} THEN ${number(W.EXTRA_WORDS_PENALTY)} ELSE 0 END
     + CASE
         WHEN ${column('year_matches')} THEN ${number(-W.YEAR_MATCH_BONUS)}

@@ -171,6 +171,23 @@ describe('title ranking', () => {
     expect(rankTitles([obscureExact, interstellar])).toEqual([interstellar, obscureExact]);
   });
 
+  it('puts a title found by its own name above a better known one found inside an alternative name', () => {
+    const gravityFalls = title(TitleMatchTier.WORD_PREFIX, 3_330, { hasExtraWords: true });
+    const bumblebee = title(TitleMatchTier.WORD_PREFIX, 7_500, {
+      hasExtraWords: true,
+      nameKind: TitleNameKind.ALTERNATIVE,
+    });
+
+    expect(rankTitles([bumblebee, gravityFalls])).toEqual([gravityFalls, bumblebee]);
+  });
+
+  it('keeps the small penalty for an exact alternative name such as an English title', () => {
+    const amelie = title(TitleMatchTier.EXACT, 12_127, { nameKind: TitleNameKind.ALTERNATIVE });
+    const obscureAmelie = title(TitleMatchTier.EXACT, 30);
+
+    expect(rankTitles([obscureAmelie, amelie])).toEqual([amelie, obscureAmelie]);
+  });
+
   it('drops a fuzzy neighbour of a strong match', () => {
     const joker = title(TitleMatchTier.EXACT, 27_417);
     const joe = title(TitleMatchTier.FUZZY, 1_010, { similarity: 0.38 });
