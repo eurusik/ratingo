@@ -16,7 +16,7 @@ import { ImportProgress } from '@/entities/media';
 import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
 import { SegmentedFilter } from '@/shared/ui';
 import { useCatalogSearch, type SearchFilter, type SearchResults } from '../model/catalog-search';
-import { useOpenTitle } from '../model/open-title';
+import { useOpenTitle, type SearchPlacement } from '../model/open-title';
 import { useResultsKeyboard } from '../model/results-keyboard';
 import { readPendingQuery } from '../model/search-dialog-state';
 import { usePopularTitles } from '../model/popular-titles';
@@ -152,13 +152,24 @@ export function SearchPanel({ renderActions, onClose }: SearchPanelProps) {
   const recentTitles = useRecentTitles();
   const popularTitles = usePopularTitles();
   const { open, titleImport, cancelImport } = useOpenTitle(onClose);
-  const shownTitles = search.isActive
-    ? [...search.results.catalog, ...search.results.more]
-    : [...recentTitles, ...popularTitles];
+  const resultTitles = [...search.results.catalog, ...search.results.more];
+  const shownSections: Array<[SearchPlacement['list'], readonly SearchTitle[]]> = search.isActive
+    ? [['results', resultTitles]]
+    : [
+        ['recent', recentTitles],
+        ['popular', popularTitles],
+      ];
+  const shownByKey = new Map(
+    shownSections.flatMap(([list, titles]) =>
+      titles.map(
+        (title, index) => [title.key, { title, placement: { list, position: index + 1 } }] as const,
+      ),
+    ),
+  );
   const { inputRef, listRef, onInputKeyDown } = useResultsKeyboard(() => {
-    const [firstResult] = [...search.results.catalog, ...search.results.more];
+    const [firstResult] = resultTitles;
     if (!firstResult || !search.showsResultsFor(query)) return false;
-    open(firstResult);
+    open(firstResult, { list: 'results', position: 1 });
     return true;
   });
 
@@ -174,7 +185,6 @@ export function SearchPanel({ renderActions, onClose }: SearchPanelProps) {
   }
 
   const announcement = searchAnnouncement(search, dict);
-  const titlesByKey = new Map(shownTitles.map((title) => [title.key, title]));
 
   const renderEmptyState = () => {
     if (!search.isActive) return null;
@@ -254,8 +264,8 @@ export function SearchPanel({ renderActions, onClose }: SearchPanelProps) {
           aria-label={search.isActive ? dict.search.results : dict.search.title}
           className={LIST_CLASS}
           onAction={(key) => {
-            const title = titlesByKey.get(String(key));
-            if (title) open(title);
+            const shown = shownByKey.get(String(key));
+            if (shown) open(shown.title, shown.placement);
           }}
           renderEmptyState={renderEmptyState}
         >

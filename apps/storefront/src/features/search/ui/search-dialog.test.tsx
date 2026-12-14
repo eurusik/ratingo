@@ -168,6 +168,24 @@ describe('SearchDialog', () => {
     expect(window.localStorage.getItem('ratingo:recent-titles:v1')).toContain('dune-2021');
   });
 
+  it('reports which result was opened and where it stood', async () => {
+    const gtag = jest.fn();
+    window.gtag = gtag;
+    renderSearch();
+    await typeQuery('дюна');
+
+    fireEvent.click(await screen.findByRole('row', { name: /Пророцтво/ }));
+
+    expect(gtag).toHaveBeenCalledWith('event', 'open_title', {
+      origin: 'search',
+      media_type: 'show',
+      in_catalog: 'true',
+      position: 2,
+      list: 'results',
+    });
+    delete window.gtag;
+  });
+
   it('skips the section header when moving down from an empty field', async () => {
     jest.mocked(catalogApi.getTrendingShows).mockResolvedValue([TRENDING_SHOW]);
     renderSearch();
