@@ -167,8 +167,10 @@ export class CatalogSearchService {
       const key = mediaKey(result.type, result.externalIds.tmdbId);
       const year = yearOf(result.releaseDate);
       const isImported = importedKeys.has(key);
-      const match =
-        matches.get(key) ?? providerOnlyMatch(query.year !== null && year === query.year);
+      const classified = matches.get(key);
+      const match = classified
+        ? confirmedByProvider(classified)
+        : providerOnlyMatch(query.year !== null && year === query.year);
       const item: TmdbSearchResultItem = {
         source: SEARCH_SOURCE.TMDB,
         type: result.type,

@@ -55,6 +55,7 @@ export const TITLE_RANKING_WEIGHTS = {
   IN_CATALOG_BONUS: 0.1,
   CONFIDENT_MATCH_SCORE: 4.5,
   RETYPED_QUERY_PENALTY: 1,
+  WEAK_MATCH_MAX_GAP: 1.5,
 } as const;
 
 const W = TITLE_RANKING_WEIGHTS;
@@ -150,12 +151,16 @@ export function compareRankedTitles(a: RankedTitle, b: RankedTitle): number {
 }
 
 export function rankTitles<T extends RankedTitle>(items: readonly T[]): T[] {
-  const strongScores = items
-    .filter((item) => isStrongMatch(item.match))
-    .map((item) => relevanceScore(item));
-  const bestStrongScore = strongScores.length > 0 ? Math.max(...strongScores) : -Infinity;
+  const bestStrong = bestStrongScore(items);
   const meaningful = items.filter(
-    (item) => item.match.tier !== TitleMatchTier.FUZZY || relevanceScore(item) > bestStrongScore,
+    (item) => item.match.tier !== TitleMatchTier.FUZZY || relevanceScore(item) > bestStrong,
   );
-  return [...meaningful].sort(compareRankedTitles);
+  const best = meaningful.reduce(
+    (top, item) => Math.max(top, relevanceScore(item)),
+    Number.NEGATIVE_INFINITY,
+  );
+  const closeEnough = meaningful.filter(
+    (item) => isStrongMatch(item.match) || relevanceScore(item) >= best - W.WEAK_MATCH_MAX_GAP,
+  );
+  return closeEnough.sort(compareRankedTitles);
 }

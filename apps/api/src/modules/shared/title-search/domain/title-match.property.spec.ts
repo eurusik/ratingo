@@ -98,15 +98,13 @@ describe('title ranking (property-based)', () => {
     );
   });
 
-  it('never shows a fuzzy match below a strong one and keeps fuzzy matches when nothing is strong', () => {
+  it('never shows a fuzzy match below a strong one', () => {
     fc.assert(
       fc.property(fc.array(rankedTitle(), { maxLength: 30 }), (items) => {
         const ranked = rankTitles(items);
         const firstStrong = ranked.findIndex((item) => isStrongMatch(item.match));
         const afterFirstStrong = firstStrong === -1 ? [] : ranked.slice(firstStrong);
-        const keptCount = firstStrong === -1 ? items.length : ranked.length;
 
-        expect(ranked).toHaveLength(keptCount);
         expect(afterFirstStrong.filter((item) => item.match.tier === TitleMatchTier.FUZZY)).toEqual(
           [],
         );
@@ -117,12 +115,52 @@ describe('title ranking (property-based)', () => {
     );
   });
 
-  it('keeps titles found only by the metadata provider next to strong matches', () => {
+  it('keeps every strong match and drops only weak ones far below the best result', () => {
+    fc.assert(
+      fc.property(fc.array(rankedTitle(), { maxLength: 30 }), (items) => {
+        const ranked = rankTitles(items);
+        const best = Math.max(...ranked.map((item) => relevanceScore(item)));
+        const dropped = items.filter((item) => !ranked.includes(item));
+
+        expect(ranked.filter((item) => isStrongMatch(item.match))).toHaveLength(
+          items.filter((item) => isStrongMatch(item.match)).length,
+        );
+        expect(
+          dropped.filter(
+            (item) =>
+              isStrongMatch(item.match) ||
+              (item.match.tier === TitleMatchTier.PROVIDER &&
+                relevanceScore(item) >= best - TITLE_RANKING_WEIGHTS.WEAK_MATCH_MAX_GAP),
+          ),
+        ).toEqual([]);
+      }),
+    );
+  });
+
+  it('keeps the best weak match when nothing else was found', () => {
+    fc.assert(
+      fc.property(
+        fc.array(rankedTitle(fc.constantFrom(TitleMatchTier.FUZZY, TitleMatchTier.PROVIDER)), {
+          minLength: 1,
+          maxLength: 10,
+        }),
+        (items) => {
+          const ranked = rankTitles(items);
+          const best = Math.max(...items.map((item) => relevanceScore(item)));
+          expect(relevanceScore(ranked[0])).toBe(best);
+        },
+      ),
+    );
+  });
+
+  it('keeps a title found only by the metadata provider when it is about as relevant as the best one', () => {
     fc.assert(
       fc.property(
         fc.array(rankedTitle(fc.constantFrom(...strongTiers)), { minLength: 1, maxLength: 5 }),
         rankedTitle(fc.constant(TitleMatchTier.PROVIDER)),
         (strong, provider) => {
+          const best = Math.max(...[provider, ...strong].map((item) => relevanceScore(item)));
+          fc.pre(relevanceScore(provider) >= best - TITLE_RANKING_WEIGHTS.WEAK_MATCH_MAX_GAP);
           expect(rankTitles([provider, ...strong])).toContain(provider);
         },
       ),
@@ -231,6 +269,20 @@ describe('title ranking', () => {
 
     expect(hasConfidentMatch([obscureJascha])).toBe(false);
     expect(prefersRetypedQuery([obscureJascha], [theOffice])).toBe(true);
+  });
+
+  it('drops obscure titles that only the metadata provider tied to the query', () => {
+    const titanic = title(TitleMatchTier.EXACT, 26_674);
+    const nightToRemember = title(TitleMatchTier.PROVIDER, 472);
+
+    expect(rankTitles([nightToRemember, titanic])).toEqual([titanic]);
+  });
+
+  it('keeps a famous title that only the metadata provider found', () => {
+    const spiritedAway = title(TitleMatchTier.PROVIDER, 19_403);
+    const obscureSpirited = title(TitleMatchTier.WORD_PREFIX, 22, { hasExtraWords: true });
+
+    expect(rankTitles([obscureSpirited, spiritedAway])[0]).toBe(spiritedAway);
   });
 
   it('drops a fuzzy neighbour of a strong match', () => {

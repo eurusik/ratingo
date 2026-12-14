@@ -88,7 +88,10 @@ describe('CatalogSearchService', () => {
     metadataPort = module.get(MEDIA_METADATA_PORT);
     titleMatchPort = module.get(TITLE_MATCH_PORT);
     metadataPort.searchMulti.mockResolvedValue([]);
-    titleMatchPort.classify.mockResolvedValue(new Map());
+    titleMatchPort.classify.mockImplementation(
+      async (_query, candidates) =>
+        new Map(candidates.map((candidate) => [candidate.key, titleMatchFixture()])),
+    );
   });
 
   it('returns nothing for a query shorter than the minimum', async () => {
@@ -188,6 +191,7 @@ describe('CatalogSearchService', () => {
   it('keeps a TMDB title found by a name we do not store, next to strong catalog matches', async () => {
     mediaRepository.search.mockResolvedValue([localTitle({ tmdbId: 48311, voteCount: 300 })]);
     metadataPort.searchMulti.mockResolvedValue([providerTitle(496243, { voteCount: 19946 })]);
+    classifyAs({});
 
     const { results } = await service.search('parasite');
 
@@ -203,6 +207,19 @@ describe('CatalogSearchService', () => {
 
     const { results } = await service.search('interstelar');
 
+    expect(results[0].match.tier).toBe(TitleMatchTier.PROVIDER);
+  });
+
+  it('treats a TMDB title that only resembles the query as found by TMDB', async () => {
+    metadataPort.searchMulti.mockResolvedValue([
+      providerTitle(603, { voteCount: 27240 }),
+      providerTitle(604, { voteCount: 12670 }),
+    ]);
+    classifyAs({ 'movie:603': titleMatchFixture({ tier: TitleMatchTier.FUZZY, similarity: 0.6 }) });
+
+    const { results } = await service.search('матрица');
+
+    expect(results.map((item) => item.tmdbId)).toEqual([603, 604]);
     expect(results[0].match.tier).toBe(TitleMatchTier.PROVIDER);
   });
 
