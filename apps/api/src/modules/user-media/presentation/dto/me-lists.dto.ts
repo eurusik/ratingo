@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 import { IsEnum, IsIn, IsOptional } from 'class-validator';
 
-import { OffsetPaginationMetaDto, OffsetPaginationQueryDto } from '@/common/dtos';
+import { OffsetPaginationMetaDto, OffsetPaginationQueryDto, TitleSearchQuery } from '@/common/dtos';
 import { ImageDto } from '@/common/dtos/image.dto';
 import { MediaType } from '@/common/enums/media-type.enum';
 import { CardMetaDto } from '@/modules/shared/cards';
@@ -95,6 +95,14 @@ export class MeHistoryListQueryDto extends MeUserMediaListQueryDto {
   @IsOptional()
   @IsIn(USER_MEDIA_HISTORY_STATES)
   state?: UserMediaHistoryState;
+
+  @TitleSearchQuery()
+  q?: string;
+}
+
+export class MeSearchableListQueryDto extends MeUserMediaListQueryDto {
+  @TitleSearchQuery()
+  q?: string;
 }
 
 /**

@@ -1,11 +1,6 @@
 import fc from 'fast-check';
 import type { Subscription, SubscriptionTrigger } from '@/shared/api';
-import {
-  groupFollowedTitles,
-  leadingTrigger,
-  matchingFollowedTitles,
-  type FollowedTitle,
-} from './followed-titles';
+import { groupFollowedTitles, leadingTrigger } from './followed-titles';
 
 function subscription(mediaItemId: string, trigger: SubscriptionTrigger, title = mediaItemId) {
   return {
@@ -28,16 +23,6 @@ function subscription(mediaItemId: string, trigger: SubscriptionTrigger, title =
       },
     },
   } satisfies Subscription;
-}
-
-function followed(count: number): FollowedTitle[] {
-  return Array.from({ length: count }, (_, index) => ({
-    mediaItemId: `m${index}`,
-    type: 'movie',
-    slug: `m${index}`,
-    title: `Title ${index}`,
-    triggers: ['release'],
-  }));
 }
 
 describe('groupFollowedTitles', () => {
@@ -68,18 +53,6 @@ describe('groupFollowedTitles', () => {
         },
       ),
     );
-  });
-});
-
-describe('matchingFollowedTitles', () => {
-  it('keeps every title while the search is empty', () => {
-    expect(matchingFollowedTitles(followed(30), '  ')).toHaveLength(30);
-  });
-
-  it('searches across the whole list', () => {
-    expect(matchingFollowedTitles(followed(30), 'title 27').map((row) => row.title)).toEqual([
-      'Title 27',
-    ]);
   });
 });
 

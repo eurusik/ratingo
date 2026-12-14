@@ -1,10 +1,8 @@
 import type { UserMediaState } from '@/shared/api';
 import { titleOf, type LibraryTitle } from './library-title';
-import { searchableText } from '@/shared/lib';
 
 export interface HistoryRow {
   title: LibraryTitle;
-  searchText: string;
   rating: number | null;
   watchedAt: string;
 }
@@ -28,18 +26,12 @@ export function toHistoryRows(items: readonly UserMediaState[]): HistoryRow[] {
       ? [
           {
             title: titleOf(item.mediaItemId, item.mediaSummary),
-            searchText: searchableText(item.mediaSummary.title),
             rating: item.rating,
             watchedAt: item.updatedAt,
           },
         ]
       : [],
   );
-}
-
-export function matchesQuery(row: HistoryRow, query: string): boolean {
-  const needle = searchableText(query.trim());
-  return needle === '' || row.searchText.includes(needle);
 }
 
 function twoDigits(value: number): string {

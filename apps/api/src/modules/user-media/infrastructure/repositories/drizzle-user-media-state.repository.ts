@@ -10,6 +10,7 @@ import { firstOrUndefined } from '@/common/utils/array.utils';
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
+import { titleSearchFilter } from '@/modules/shared/title-search';
 import { SPECIALS_SEASON_NUMBER } from '@/modules/user-media/domain/constants/episode-progress.constants';
 import {
   type UserMediaState,
@@ -37,6 +38,19 @@ import {
   progressTotalSql,
   progressWatchedSql,
 } from '../queries/user-media-summary.sql';
+
+function listWithMediaWhere(userId: string, options?: ListWithMediaOptions): SQL | undefined {
+  const whereParts = [
+    eq(schema.userMediaState.userId, userId),
+    isNull(schema.mediaItems.deletedAt),
+  ];
+  if (options?.ratedOnly) whereParts.push(isNotNull(schema.userMediaState.rating));
+  if (options?.states?.length)
+    whereParts.push(inArray(schema.userMediaState.state, options.states));
+  if (options?.type) whereParts.push(eq(schema.mediaItems.type, options.type));
+  if (options?.search) whereParts.push(titleSearchFilter(options.search));
+  return and(...whereParts);
+}
 
 @Injectable()
 export class DrizzleUserMediaStateRepository implements IUserMediaStateRepository {
@@ -367,23 +381,6 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
       'list user media state with media',
       this.logger,
       async () => {
-        const whereParts = [
-          eq(schema.userMediaState.userId, userId),
-          isNull(schema.mediaItems.deletedAt),
-        ];
-
-        if (options?.ratedOnly) {
-          whereParts.push(isNotNull(schema.userMediaState.rating));
-        }
-
-        if (options?.states?.length) {
-          whereParts.push(inArray(schema.userMediaState.state, options.states));
-        }
-
-        if (options?.type) {
-          whereParts.push(eq(schema.mediaItems.type, options.type));
-        }
-
         const orderBy = this.buildListOrderBy(options?.sort);
 
         const rows = await this.db
@@ -399,7 +396,7 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
           .from(schema.userMediaState)
           .innerJoin(schema.mediaItems, eq(schema.mediaItems.id, schema.userMediaState.mediaItemId))
           .leftJoin(schema.mediaStats, eq(schema.mediaStats.mediaItemId, schema.mediaItems.id))
-          .where(and(...whereParts))
+          .where(listWithMediaWhere(userId, options))
           .orderBy(...orderBy)
           .limit(limit)
           .offset(offset);
@@ -418,29 +415,11 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
     );
   }
 
-  /** Counts with identical filters to {@link listWithMedia} — keep WHERE clauses in sync. */
   async countWithMedia(userId: string, options?: ListWithMediaOptions): Promise<number> {
     return withDbError(
       'count user media state with media',
       this.logger,
       async () => {
-        const whereParts = [
-          eq(schema.userMediaState.userId, userId),
-          isNull(schema.mediaItems.deletedAt),
-        ];
-
-        if (options?.ratedOnly) {
-          whereParts.push(isNotNull(schema.userMediaState.rating));
-        }
-
-        if (options?.states?.length) {
-          whereParts.push(inArray(schema.userMediaState.state, options.states));
-        }
-
-        if (options?.type) {
-          whereParts.push(eq(schema.mediaItems.type, options.type));
-        }
-
         const row = firstOrUndefined(
           await this.db
             .select({ count: sql<number>`count(*)` })
@@ -449,7 +428,7 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
               schema.mediaItems,
               eq(schema.mediaItems.id, schema.userMediaState.mediaItemId),
             )
-            .where(and(...whereParts)),
+            .where(listWithMediaWhere(userId, options)),
         );
 
         return Number(row?.count ?? 0);

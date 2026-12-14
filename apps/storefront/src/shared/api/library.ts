@@ -32,6 +32,7 @@ export interface LibraryPageQuery {
   offset: number;
   type?: MediaType;
   sort?: LibrarySort;
+  q?: string;
 }
 
 type HistoryState = NonNullable<

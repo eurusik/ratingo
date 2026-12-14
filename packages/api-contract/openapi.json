@@ -4102,6 +4102,16 @@
                 "caught_up"
               ]
             }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Finds titles by their Ukrainian, original or alternative names, tolerating typos from three characters",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -4338,6 +4348,16 @@
                 "show"
               ]
             }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Finds titles by their Ukrainian, original or alternative names, tolerating typos from three characters",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -4456,6 +4476,16 @@
                 "show"
               ]
             }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Finds titles by their Ukrainian, original or alternative names, tolerating typos from three characters",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -4573,6 +4603,16 @@
                 "movie",
                 "show"
               ]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Finds titles by their Ukrainian, original or alternative names, tolerating typos from three characters",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
             }
           }
         ],
@@ -5873,6 +5913,16 @@
                 "show"
               ]
             }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Finds titles by their Ukrainian, original or alternative names, tolerating typos from three characters",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -5976,6 +6026,16 @@
                 "movie",
                 "show"
               ]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Finds titles by their Ukrainian, original or alternative names, tolerating typos from three characters",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
             }
           }
         ],
@@ -6361,6 +6421,16 @@
             "schema": {
               "default": 0,
               "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Finds titles by their Ukrainian, original or alternative names, tolerating typos from three characters",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
             }
           }
         ],

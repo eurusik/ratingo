@@ -11,7 +11,6 @@ export {
   scoreFromRating,
   yearFromDate,
 } from './numbers';
-export { isSearchQuery, matchesSearch, searchableText } from './search';
 export {
   findSearchMatch,
   toSearchQuery,

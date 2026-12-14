@@ -16,6 +16,16 @@ export function mediaStateKey(mediaItemId: string) {
 
 export const LIBRARY_LISTS_KEY = [...LIBRARY_QUERY_KEY, 'lists'] as const;
 
+const LIBRARY_SEARCH_PART = 'search';
+
+export function librarySearchKeyPart(term: string | undefined): readonly string[] {
+  return term === undefined ? [] : [LIBRARY_SEARCH_PART, term];
+}
+
+export function isLibrarySearchKey(queryKey: readonly unknown[]): boolean {
+  return queryKey.includes(LIBRARY_SEARCH_PART);
+}
+
 export const LIBRARY_COUNTS_KEY = [...LIBRARY_QUERY_KEY, 'counts'] as const;
 
 export const KNOWN_PEOPLE_KEY = [...LIBRARY_QUERY_KEY, 'known-people'] as const;

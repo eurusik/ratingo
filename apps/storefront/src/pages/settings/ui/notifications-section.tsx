@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { interpolate, useTranslation } from '@/shared/i18n';
-import { useRevealedRows } from '@/shared/lib';
+import { cn } from '@ratingo/web-core/lib';
+import { useRevealedRows, useSearchTerm } from '@/shared/lib';
 import {
   CARD_LIST,
   EmptyState,
@@ -14,7 +15,6 @@ import {
 } from '@/shared/ui';
 import { useAccountToggles } from '../model/account-toggles';
 import { useFollowedSummary, useFollowedTitles, useUnfollowTitle } from '../model/followed-queries';
-import { matchingFollowedTitles } from '../model/followed-titles';
 import { SettingsGroup } from './settings-card';
 import { FollowedRow } from './followed-row';
 import { FollowedSkeleton } from './followed-skeleton';
@@ -22,26 +22,54 @@ import { FollowedSkeleton } from './followed-skeleton';
 function FollowedTitles() {
   const { dict } = useTranslation();
   const copy = dict.settings.notifications;
-  const followed = useFollowedTitles();
   const unfollow = useUnfollowTitle();
   const [query, setQuery] = useState('');
-  const matching = matchingFollowedTitles(followed.data ?? [], query);
-  const reveal = useRevealedRows(matching, query);
+  const term = useSearchTerm(query);
+  const followed = useFollowedTitles(term);
+  const matching = followed.data ?? [];
+  const reveal = useRevealedRows(matching, term ?? '');
+
+  const failure = (
+    <SectionError
+      title={copy.failed}
+      onRetry={() => void followed.refetch()}
+      isRetrying={followed.isFetching}
+      className="min-h-60"
+    />
+  );
 
   if (followed.isPending) return <FollowedSkeleton />;
-  if (!followed.data) {
-    return (
-      <SectionError
-        title={copy.failed}
-        onRetry={() => void followed.refetch()}
-        isRetrying={followed.isFetching}
-        className="min-h-60"
-      />
-    );
+  if (term === undefined && !followed.data) return failure;
+  if (term === undefined && matching.length === 0) {
+    return <EmptyState title={copy.empty.title} text={copy.empty.text} />;
   }
 
-  const titles = followed.data;
-  if (titles.length === 0) return <EmptyState title={copy.empty.title} text={copy.empty.text} />;
+  const renderMatches = () => {
+    if (!followed.data) return failure;
+    if (matching.length === 0) {
+      return (
+        <p className="mx-1 my-2 text-[15px] text-muted">
+          {interpolate(copy.noMatch, { query: term ?? '' })}
+        </p>
+      );
+    }
+    return (
+      <ul
+        aria-busy={followed.isPlaceholderData}
+        className={cn(
+          PHONE_CARD_LIST,
+          'transition-opacity',
+          followed.isPlaceholderData && 'opacity-60',
+        )}
+      >
+        {reveal.shown.map((title) => (
+          <li key={title.mediaItemId}>
+            <FollowedRow title={title} onUnfollow={() => unfollow(title)} />
+          </li>
+        ))}
+      </ul>
+    );
+  };
 
   return (
     <>
@@ -51,26 +79,9 @@ function FollowedTitles() {
         value={query}
         onChange={setQuery}
       />
-      {matching.length === 0 ? (
-        <p className="mx-1 my-2 text-[15px] text-muted">
-          {interpolate(copy.noMatch, { query: query.trim() })}
-        </p>
-      ) : (
-        <ul className={PHONE_CARD_LIST}>
-          {reveal.shown.map((title) => (
-            <li key={title.mediaItemId}>
-              <FollowedRow
-                title={title}
-                onUnfollow={() =>
-                  unfollow({ title, index: titles.findIndex((known) => known === title) })
-                }
-              />
-            </li>
-          ))}
-        </ul>
-      )}
+      {renderMatches()}
       <ShowMore
-        key={query}
+        key={term ?? ''}
         hasMore={reveal.hasMore}
         label={copy.showMore}
         loadingLabel={dict.common.loading}

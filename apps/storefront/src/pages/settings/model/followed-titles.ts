@@ -1,5 +1,5 @@
 import type { MediaType, Subscription, SubscriptionTrigger } from '@/shared/api';
-import { matchesSearch, yearFromDate } from '@/shared/lib';
+import { yearFromDate } from '@/shared/lib';
 
 export interface FollowedTitle {
   mediaItemId: string;
@@ -30,13 +30,6 @@ export function groupFollowedTitles(subscriptions: readonly Subscription[]): Fol
     });
   }
   return [...titles.values()];
-}
-
-export function matchingFollowedTitles(
-  titles: readonly FollowedTitle[],
-  query: string,
-): FollowedTitle[] {
-  return titles.filter((title) => matchesSearch(title.title, query));
 }
 
 const TRIGGER_RANK: Record<SubscriptionTrigger, number> = {

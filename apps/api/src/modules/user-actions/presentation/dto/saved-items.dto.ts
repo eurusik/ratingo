@@ -14,7 +14,7 @@ import {
 } from 'class-validator';
 
 import { MAX_PAGE_SIZE } from '@/common/constants';
-import { OffsetPaginationMetaDto, OffsetPaginationQueryDto } from '@/common/dtos';
+import { OffsetPaginationMetaDto, OffsetPaginationQueryDto, TitleSearchQuery } from '@/common/dtos';
 import { ImageDto } from '@/common/dtos/image.dto';
 import { MediaType } from '@/common/enums/media-type.enum';
 import {
@@ -234,4 +234,7 @@ export class SavedItemsListQueryDto extends OffsetPaginationQueryDto {
   @IsOptional()
   @IsEnum(MediaType)
   type?: MediaType;
+
+  @TitleSearchQuery()
+  q?: string;
 }

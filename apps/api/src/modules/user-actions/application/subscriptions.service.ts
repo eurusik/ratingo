@@ -137,10 +137,11 @@ export class SubscriptionsService {
     userId: string,
     limit = DEFAULT_PAGE_SIZE,
     offset = 0,
+    search?: string,
   ): Promise<{ total: number; data: SubscriptionWithMedia[] }> {
     const [total, data] = await Promise.all([
-      this.subscriptionRepo.countActive(userId),
-      this.subscriptionRepo.listActiveWithMedia(userId, limit, offset),
+      this.subscriptionRepo.countActive(userId, search),
+      this.subscriptionRepo.listActiveWithMedia(userId, limit, offset, search),
     ]);
     return { total, data };
   }

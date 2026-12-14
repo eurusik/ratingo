@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 import { IsIn, IsNotIn, IsOptional, IsString } from 'class-validator';
 
+import { OffsetPaginationQueryDto, TitleSearchQuery } from '@/common/dtos';
 import { ImageDto } from '@/common/dtos/image.dto';
 import { MediaType } from '@/common/enums/media-type.enum';
 import { SUBSCRIPTION_CONTEXT } from '@/modules/user-actions/domain/constants/subscription.constants';
@@ -156,4 +157,9 @@ export class UnsubscribeActionResultDto {
 
   @ApiProperty({ description: 'Current subscription status after action' })
   status: MediaSubscriptionStatusDto;
+}
+
+export class SubscriptionsListQueryDto extends OffsetPaginationQueryDto {
+  @TitleSearchQuery()
+  q?: string;
 }
