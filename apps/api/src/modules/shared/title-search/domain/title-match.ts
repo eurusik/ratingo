@@ -119,27 +119,38 @@ export function isStrongMatch(match: TitleMatch): boolean {
   return match.tier <= TitleMatchTier.SUBSTRING;
 }
 
-export function hasConfidentMatch(items: readonly RankedTitle[]): boolean {
-  return items.some(
-    (item) => isStrongMatch(item.match) && relevanceScore(item) >= W.CONFIDENT_MATCH_SCORE,
-  );
+function bestScore(
+  items: readonly RankedTitle[],
+  counts: (item: RankedTitle) => boolean = () => true,
+): number {
+  return items
+    .filter(counts)
+    .reduce((best, item) => Math.max(best, relevanceScore(item)), Number.NEGATIVE_INFINITY);
 }
 
-function bestStrongScore(items: readonly RankedTitle[]): number {
-  return items
-    .filter((item) => isStrongMatch(item.match))
-    .reduce((best, item) => Math.max(best, relevanceScore(item)), Number.NEGATIVE_INFINITY);
+const isStrongItem = (item: RankedTitle): boolean => isStrongMatch(item.match);
+
+export function isConfidentScore(score: number): boolean {
+  return score >= W.CONFIDENT_MATCH_SCORE;
+}
+
+export function prefersRetypedScore(typedBest: number, retypedBestStrong: number): boolean {
+  return retypedBestStrong - W.RETYPED_QUERY_PENALTY > typedBest;
+}
+
+export function weakMatchFloor(bestScoreFound: number): number {
+  return bestScoreFound - W.WEAK_MATCH_MAX_GAP;
+}
+
+export function hasConfidentMatch(items: readonly RankedTitle[]): boolean {
+  return isConfidentScore(bestScore(items, isStrongItem));
 }
 
 export function prefersRetypedQuery(
   typed: readonly RankedTitle[],
   retyped: readonly RankedTitle[],
 ): boolean {
-  const typedBest = typed.reduce(
-    (best, item) => Math.max(best, relevanceScore(item)),
-    Number.NEGATIVE_INFINITY,
-  );
-  return bestStrongScore(retyped) - W.RETYPED_QUERY_PENALTY > typedBest;
+  return prefersRetypedScore(bestScore(typed), bestScore(retyped, isStrongItem));
 }
 
 export function compareRankedTitles(a: RankedTitle, b: RankedTitle): number {
@@ -151,16 +162,13 @@ export function compareRankedTitles(a: RankedTitle, b: RankedTitle): number {
 }
 
 export function rankTitles<T extends RankedTitle>(items: readonly T[]): T[] {
-  const bestStrong = bestStrongScore(items);
+  const bestStrong = bestScore(items, isStrongItem);
   const meaningful = items.filter(
     (item) => item.match.tier !== TitleMatchTier.FUZZY || relevanceScore(item) > bestStrong,
   );
-  const best = meaningful.reduce(
-    (top, item) => Math.max(top, relevanceScore(item)),
-    Number.NEGATIVE_INFINITY,
-  );
+  const floor = weakMatchFloor(bestScore(meaningful));
   const closeEnough = meaningful.filter(
-    (item) => isStrongMatch(item.match) || relevanceScore(item) >= best - W.WEAK_MATCH_MAX_GAP,
+    (item) => isStrongMatch(item.match) || relevanceScore(item) >= floor,
   );
   return closeEnough.sort(compareRankedTitles);
 }

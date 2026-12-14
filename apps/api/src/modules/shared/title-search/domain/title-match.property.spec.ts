@@ -192,6 +192,10 @@ describe('retyped query (property-based)', () => {
     );
   });
 
+  it('keeps the typed query when neither text found anything', () => {
+    expect(prefersRetypedQuery([], [])).toBe(false);
+  });
+
   it('keeps the typed query once it has a confident match that the retyped one does not beat', () => {
     fc.assert(
       fc.property(rankedTitle(fc.constant(TitleMatchTier.EXACT)), (title) => {

@@ -11,7 +11,8 @@ import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
 import {
-  resolveTitleSearch,
+  type ScopedTitleSearch,
+  scopedTitleSearch,
   titleSearchMatchedName,
   titleSearchOrder,
   titleSearchRelevance,
@@ -47,11 +48,12 @@ async function savedItemsWhere(
   userId: string,
   list: SavedItemList,
   { type, search }: SavedItemListFilters,
-): Promise<{ where: SQL | undefined; search?: string }> {
-  const scope = savedItemsScope(userId, list, type);
-  if (!search) return { where: scope };
-  const resolved = await resolveTitleSearch(db, search, { from: savedItemsFrom, where: scope });
-  return { where: and(scope, resolved.filter), search: resolved.search };
+): Promise<ScopedTitleSearch> {
+  return scopedTitleSearch(
+    db,
+    { from: savedItemsFrom, where: savedItemsScope(userId, list, type) },
+    search,
+  );
 }
 
 /**
@@ -216,7 +218,7 @@ export class DrizzleUserSavedItemRepository implements IUserSavedItemRepository 
       'list saved items with media',
       this.logger,
       async () => {
-        const { where, search } = await savedItemsWhere(this.db, userId, list, filters);
+        const { where, effectiveSearch } = await savedItemsWhere(this.db, userId, list, filters);
         // Subquery to aggregate active subscription triggers per media item
         const subscriptionTriggersSubquery = this.db
           .select({
@@ -248,8 +250,8 @@ export class DrizzleUserSavedItemRepository implements IUserSavedItemRepository 
               qualityScore: schema.mediaStats.qualityScore,
             },
             triggers: subscriptionTriggersSubquery.triggers,
-            matchedAlternativeTitle: titleSearchMatchedName(search),
-            searchRelevance: titleSearchRelevance(search),
+            matchedAlternativeTitle: titleSearchMatchedName(effectiveSearch),
+            searchRelevance: titleSearchRelevance(effectiveSearch),
           })
           .from(schema.userSavedItems)
           .innerJoin(schema.mediaItems, eq(schema.mediaItems.id, schema.userSavedItems.mediaItemId))
@@ -260,7 +262,7 @@ export class DrizzleUserSavedItemRepository implements IUserSavedItemRepository 
           )
           .where(where)
           .orderBy(
-            ...(search ? titleSearchOrder() : []),
+            ...(effectiveSearch ? titleSearchOrder() : []),
             desc(schema.userSavedItems.createdAt),
             desc(schema.userSavedItems.id),
           )
@@ -277,7 +279,7 @@ export class DrizzleUserSavedItemRepository implements IUserSavedItemRepository 
             poster: ImageMapper.toPoster(r.media.posterPath),
             releaseDate: r.media.releaseDate,
             qualityScore: r.media.qualityScore,
-            ...(search
+            ...(effectiveSearch
               ? {
                   matchedAlternativeTitle: r.matchedAlternativeTitle,
                   searchRelevance: r.searchRelevance === null ? null : Number(r.searchRelevance),

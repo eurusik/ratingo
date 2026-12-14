@@ -11,7 +11,8 @@ import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
 import {
-  resolveTitleSearch,
+  type ScopedTitleSearch,
+  scopedTitleSearch,
   titleSearchMatchedName,
   titleSearchOrder,
   titleSearchRelevance,
@@ -387,9 +388,9 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
       'list user media state with media',
       this.logger,
       async () => {
-        const { where, search } = await this.listWithMediaWhere(userId, options);
+        const { where, effectiveSearch } = await this.listWithMediaWhere(userId, options);
         const orderBy = [
-          ...(search ? titleSearchOrder() : []),
+          ...(effectiveSearch ? titleSearchOrder() : []),
           ...this.buildListOrderBy(options?.sort),
         ];
 
@@ -402,8 +403,8 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
             continuePoint: options?.withContinuePoint
               ? continuePointSql(userId)
               : noContinuePointSql(),
-            matchedAlternativeTitle: titleSearchMatchedName(search),
-            searchRelevance: titleSearchRelevance(search),
+            matchedAlternativeTitle: titleSearchMatchedName(effectiveSearch),
+            searchRelevance: titleSearchRelevance(effectiveSearch),
           })
           .from(schema.userMediaState)
           .innerJoin(schema.mediaItems, eq(schema.mediaItems.id, schema.userMediaState.mediaItemId))
@@ -417,7 +418,7 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
           ...this.mapRow(r.state),
           mediaSummary: {
             ...this.mapMediaSummary(r.media),
-            ...(search
+            ...(effectiveSearch
               ? {
                   matchedAlternativeTitle: r.matchedAlternativeTitle,
                   searchRelevance: r.searchRelevance === null ? null : Number(r.searchRelevance),
@@ -569,14 +570,12 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
   private async listWithMediaWhere(
     userId: string,
     options?: ListWithMediaOptions,
-  ): Promise<{ where: SQL | undefined; search?: string }> {
-    const scope = listWithMediaScope(userId, options);
-    if (!options?.search) return { where: scope };
-    const resolved = await resolveTitleSearch(this.db, options.search, {
-      from: listWithMediaFrom,
-      where: scope,
-    });
-    return { where: and(scope, resolved.filter), search: resolved.search };
+  ): Promise<ScopedTitleSearch> {
+    return scopedTitleSearch(
+      this.db,
+      { from: listWithMediaFrom, where: listWithMediaScope(userId, options) },
+      options?.search,
+    );
   }
 
   private buildListOrderBy(sort?: ListWithMediaOptions['sort']): SQL[] {

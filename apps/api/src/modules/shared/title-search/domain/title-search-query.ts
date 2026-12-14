@@ -50,3 +50,7 @@ export function parseTitleSearchQuery(raw: string): TitleSearchQuery {
     layoutText: typedInLatinLayout(text) ? toUkrainianLayout(text) : null,
   };
 }
+
+export function retypedQuery(query: TitleSearchQuery): TitleSearchQuery | null {
+  return query.layoutText === null ? null : parseTitleSearchQuery(query.layoutText);
+}

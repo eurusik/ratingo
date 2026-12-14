@@ -83,7 +83,7 @@ describe('DrizzleUserMediaStateRepository', () => {
 
     return {
       select: jest.fn().mockReturnValue(chain),
-      execute: jest.fn().mockResolvedValue([{ found: true }]),
+      execute: jest.fn().mockResolvedValue([{ best: 6 }]),
     };
   };
 
@@ -295,7 +295,7 @@ describe('DrizzleUserMediaStateRepository', () => {
       expect(where).toContain('"user_media_state"."state" in ($');
       const strongCheck = render(db.execute.mock.calls[0][0]).replace(/\s+/g, ' ');
       expect(strongCheck).toContain(
-        'SELECT EXISTS (SELECT 1 FROM "user_media_state" INNER JOIN "media_items" ON "media_items"."id" = "user_media_state"."media_item_id" WHERE ("user_media_state"."user_id" = $',
+        'AS best FROM "user_media_state" INNER JOIN "media_items" ON "media_items"."id" = "user_media_state"."media_item_id" WHERE ("user_media_state"."user_id" = $',
       );
     });
 
@@ -344,7 +344,7 @@ describe('DrizzleUserMediaStateRepository', () => {
       };
       const db = {
         select: jest.fn().mockReturnValue(chain),
-        execute: jest.fn().mockResolvedValue([{ found: true }]),
+        execute: jest.fn().mockResolvedValue([{ best: 6 }]),
       };
       const repo = new DrizzleUserMediaStateRepository(db as any, mockQuery);
 

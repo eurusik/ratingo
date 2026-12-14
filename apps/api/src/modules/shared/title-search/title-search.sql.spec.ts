@@ -6,7 +6,7 @@ import {
   catalogTitleCandidates,
   mediaItemNames,
   titleMatchLateral,
-  resolveTitleSearch,
+  scopedTitleSearch,
   TitleSearchMode,
   titleSearchOrder,
   titleSearchRelevance,
@@ -19,9 +19,6 @@ const render = (fragment: SQL) => {
   const { sql: text, params } = dialect.sqlToQuery(fragment);
   return { text: text.replace(/\s+/g, ' '), params };
 };
-
-const resolveFilter = async (...args: Parameters<typeof resolveTitleSearch>) =>
-  (await resolveTitleSearch(...args)).filter;
 
 const scope = {
   from: sql`"user_media_state" INNER JOIN "media_items" ON true`,
@@ -114,82 +111,115 @@ describe('catalogTitleCandidates', () => {
   });
 });
 
-describe('resolveTitleSearch', () => {
-  const executorFinding = (found: boolean) => ({
-    execute: jest.fn().mockResolvedValue([{ found }]),
+describe('scopedTitleSearch', () => {
+  const executorReturning = (...bests: (number | null)[]) => {
+    const execute = jest.fn();
+    for (const best of bests) execute.mockResolvedValueOnce([{ best }]);
+    return { execute };
+  };
+  const search = (executor: { execute: jest.Mock }, text: string | undefined) =>
+    scopedTitleSearch(executor as never, scope, text);
+  const whereOf = (result: { where: SQL | undefined }) => render(result.where ?? sql``);
+
+  it('keeps the list scope untouched when nothing is searched', async () => {
+    const executor = executorReturning();
+
+    const result = await search(executor, undefined);
+
+    expect(result.where).toBe(scope.where);
+    expect(result.effectiveSearch).toBeUndefined();
+    expect(executor.execute).not.toHaveBeenCalled();
   });
 
-  it('checks for strong matches in the same list first', async () => {
-    const executor = executorFinding(true);
+  it('measures the best strong match inside the list and stops when it is confident', async () => {
+    const executor = executorReturning(TITLE_RANKING_WEIGHTS.CONFIDENT_MATCH_SCORE + 1);
 
-    const filter = render(await resolveFilter(executor as never, 'dune', scope));
-    const check = render(executor.execute.mock.calls[0][0] as SQL);
+    const result = await search(executor, 'dune');
+    const probe = render(executor.execute.mock.calls[0][0] as SQL);
 
-    expect(check.text).toContain(
-      'SELECT EXISTS (SELECT 1 FROM "user_media_state" INNER JOIN "media_items" ON true WHERE "user_media_state"."user_id" = $',
+    expect(executor.execute).toHaveBeenCalledTimes(1);
+    expect(probe.text).toContain('SELECT max((SELECT (');
+    expect(probe.text).toContain(
+      'FROM "user_media_state" INNER JOIN "media_items" ON true WHERE "user_media_state"."user_id" = $',
     );
-    expect(check.params).toContain('u1');
-    expect(filter.text).toContain(`title_norm("media_items"."title") LIKE '%' || title_norm($`);
-    expect(filter.text).not.toContain('n.bare % v.bare');
-  });
-
-  it('falls back to fuzzy matches when nothing in the list matches strongly', async () => {
-    const filter = render(
-      await resolveFilter(executorFinding(false) as never, 'interstelar', scope),
+    expect(probe.params).toContain('u1');
+    expect(result.effectiveSearch).toBe('dune');
+    expect(whereOf(result).text).toContain(
+      `title_norm("media_items"."title") LIKE '%' || title_norm($`,
     );
-
-    expect(filter.text).toContain('n.bare % v.bare');
-    expect(filter.text).toContain(`title_norm("media_items"."title") % title_bare($`);
+    expect(whereOf(result).text).not.toContain('n.bare % v.bare');
   });
 
-  it('retries a Latin query typed in the Ukrainian layout before falling back to fuzzy', async () => {
-    const executor = {
-      execute: jest
-        .fn()
-        .mockResolvedValueOnce([{ found: false }])
-        .mockResolvedValueOnce([{ found: true }]),
-    };
+  it('switches to the Ukrainian layout when the retyped text matches clearly better', async () => {
+    const executor = executorReturning(null, 5);
 
-    const resolved = await resolveTitleSearch(executor as never, 'Rhbr', scope);
+    const result = await search(executor, 'Rhbr');
 
-    expect(resolved.search).toBe('крик');
-    expect(render(resolved.filter).params).toContain('крик');
-    expect(render(resolved.filter).text).not.toContain('n.bare % v.bare');
+    expect(result.effectiveSearch).toBe('крик');
+    expect(whereOf(result).params).toContain('крик');
+    expect(whereOf(result).text).not.toContain('n.bare % v.bare');
   });
 
-  it('keeps the typed query and looks for fuzzy matches when the retyped one finds nothing', async () => {
-    const executor = { execute: jest.fn().mockResolvedValue([{ found: false }]) };
+  it('keeps a weak typed match when the retyped text is not clearly better', async () => {
+    const executor = executorReturning(3, 3.5);
 
-    const resolved = await resolveTitleSearch(executor as never, 'interstelar', scope);
+    const result = await search(executor, 'dune');
 
     expect(executor.execute).toHaveBeenCalledTimes(2);
-    expect(resolved.search).toBe('interstelar');
-    expect(render(resolved.filter).text).toContain('n.bare % v.bare');
+    expect(result.effectiveSearch).toBe('dune');
+    expect(whereOf(result).text).not.toContain('n.bare % v.bare');
+  });
+
+  it('falls back to fuzzy matches close to the best one when nothing matches strongly', async () => {
+    const executor = executorReturning(null, null, 4);
+
+    const result = await search(executor, 'interstelar');
+
+    expect(executor.execute).toHaveBeenCalledTimes(3);
+    expect(result.effectiveSearch).toBe('interstelar');
+    expect(whereOf(result).text).toContain('n.bare % v.bare');
+    expect(whereOf(result).text).toContain(`>= ${4 - TITLE_RANKING_WEIGHTS.WEAK_MATCH_MAX_GAP}`);
+  });
+
+  it('matches nothing when not even a fuzzy match exists in the list', async () => {
+    const result = await search(executorReturning(null, null, null), 'zzzqqq');
+
+    expect(whereOf(result).text).toContain('false');
+    expect(whereOf(result).text).not.toContain('Infinity');
   });
 
   it('never retypes a query that already has Cyrillic letters', async () => {
-    const executor = { execute: jest.fn().mockResolvedValue([{ found: false }]) };
+    const executor = executorReturning(null, 3);
 
-    await resolveTitleSearch(executor as never, 'інтерстелар', scope);
+    await search(executor, 'інтерстелар');
 
-    expect(executor.execute).toHaveBeenCalledTimes(1);
+    expect(executor.execute).toHaveBeenCalledTimes(2);
+    expect(render(executor.execute.mock.calls[1][0] as SQL).text).toContain('n.bare % v.bare');
   });
 
   it('matches nothing for a query made only of punctuation', async () => {
-    const executor = executorFinding(true);
+    const executor = executorReturning();
 
-    expect(render(await resolveFilter(executor as never, '?!', scope)).text).toBe('false');
+    expect(whereOf(await search(executor, '?!')).text).toContain('false');
     expect(executor.execute).not.toHaveBeenCalled();
   });
 
-  it('matches a short query by its start only, without asking for fuzzy matches', async () => {
-    const executor = executorFinding(false);
+  it('matches a short query by its start only, without measuring anything', async () => {
+    const executor = executorReturning();
 
-    const filter = render(await resolveFilter(executor as never, 'ти', scope));
+    const where = whereOf(await search(executor, 'ти'));
 
     expect(executor.execute).not.toHaveBeenCalled();
-    expect(filter.text).toContain(`n.norm LIKE v.norm || '%'`);
-    expect(filter.text).not.toContain('n.bare % v.bare');
+    expect(where.text).toContain(`n.norm LIKE v.norm || '%'`);
+    expect(where.text).not.toContain('n.bare % v.bare');
+  });
+
+  it('compares alternative titles in fuzzy matches with an explicit threshold', async () => {
+    const where = whereOf(await search(executorReturning(null, null, 2), 'interstelar'));
+
+    expect(where.text).toContain('word_similarity(title_bare($');
+    expect(where.text).toContain(') >= 0.3');
+    expect(where.text).not.toContain('<%');
   });
 });
 
@@ -208,18 +238,6 @@ describe('titleSearchRelevance and titleSearchOrder', () => {
 
   it('selects no relevance when nothing is searched', () => {
     expect(render(titleSearchRelevance(undefined).sql).text).toBe('NULL::float8');
-  });
-});
-
-describe('list fuzzy filter', () => {
-  it('compares alternative titles with an explicit threshold, not the session setting', async () => {
-    const executor = { execute: jest.fn().mockResolvedValue([{ found: false }]) };
-
-    const filter = render(await resolveFilter(executor as never, 'interstelar', scope));
-
-    expect(filter.text).toContain('word_similarity(title_bare($');
-    expect(filter.text).toContain(') >= 0.3');
-    expect(filter.text).not.toContain('<%');
   });
 });
 
