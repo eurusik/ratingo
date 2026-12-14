@@ -1,819 +1,168 @@
 [
-  {
-    "query": "матриця",
-    "first": "movie:603",
-    "group": "ua"
-  },
-  {
-    "query": "matrix",
-    "first": "movie:603",
-    "group": "article"
-  },
-  {
-    "query": "the matrix",
-    "first": "movie:603",
-    "group": "en"
-  },
-  {
-    "query": "матрица",
-    "first": "movie:603",
-    "group": "ru"
-  },
-  {
-    "query": "матрця",
-    "first": "movie:603",
-    "group": "typo"
-  },
-  {
-    "query": "аватар",
-    "first": "movie:19995",
-    "group": "same-name"
-  },
-  {
-    "query": "avatar",
-    "first": "movie:19995",
-    "group": "same-name"
-  },
-  {
-    "query": "веном",
-    "first": "movie:335983",
-    "group": "ua"
-  },
-  {
-    "query": "venom",
-    "first": "movie:335983",
-    "group": "en"
-  },
-  {
-    "query": "джокер",
-    "first": "movie:475557",
-    "top3": ["movie:889737"],
-    "group": "franchise"
-  },
-  {
-    "query": "joker",
-    "first": "movie:475557",
-    "group": "en"
-  },
-  {
-    "query": "джокр",
-    "first": "movie:475557",
-    "group": "typo"
-  },
-  {
-    "query": "титанік",
-    "first": "movie:597",
-    "group": "ua"
-  },
-  {
-    "query": "титаник",
-    "first": "movie:597",
-    "group": "ru"
-  },
-  {
-    "query": "titanic",
-    "first": "movie:597",
-    "group": "en"
-  },
-  {
-    "query": "the office",
-    "first": "show:2316",
-    "group": "article"
-  },
-  {
-    "query": "office",
-    "first": "show:2316",
-    "group": "article"
-  },
-  {
-    "query": "офіс",
-    "first": "show:2316",
-    "group": "ua"
-  },
-  {
-    "query": "dark",
-    "first": "show:70523",
-    "group": "short"
-  },
-  {
-    "query": "темний лицар",
-    "first": "movie:155",
-    "group": "ua"
-  },
-  {
-    "query": "dark knight",
-    "first": "movie:155",
-    "group": "article"
-  },
+  { "query": "матриця", "first": "movie:603", "group": "ua" },
+  { "query": "matrix", "first": "movie:603", "group": "article" },
+  { "query": "the matrix", "first": "movie:603", "group": "en" },
+  { "query": "матрица", "first": "movie:603", "group": "ru" },
+  { "query": "матрця", "first": "movie:603", "group": "typo" },
+  { "query": "аватар", "first": "movie:19995", "group": "same-name" },
+  { "query": "avatar", "first": "movie:19995", "group": "same-name" },
+  { "query": "веном", "first": "movie:335983", "group": "ua" },
+  { "query": "venom", "first": "movie:335983", "group": "en" },
+  { "query": "джокер", "first": "movie:475557", "top3": ["movie:889737"], "group": "franchise" },
+  { "query": "joker", "first": "movie:475557", "group": "en" },
+  { "query": "джокр", "first": "movie:475557", "group": "typo" },
+  { "query": "титанік", "first": "movie:597", "group": "ua" },
+  { "query": "титаник", "first": "movie:597", "group": "ru" },
+  { "query": "titanic", "first": "movie:597", "group": "en" },
+  { "query": "the office", "first": "show:2316", "group": "article" },
+  { "query": "office", "first": "show:2316", "group": "article" },
+  { "query": "офіс", "first": "show:2316", "group": "ua" },
+  { "query": "dark", "first": "show:70523", "group": "short" },
+  { "query": "темний лицар", "first": "movie:155", "group": "ua" },
+  { "query": "dark knight", "first": "movie:155", "group": "article" },
   {
     "query": "дюна",
     "first": "movie:438631",
     "top3": ["movie:693134", "movie:841"],
     "group": "same-name"
   },
-  {
-    "query": "dune",
-    "first": "movie:438631",
-    "group": "same-name"
-  },
-  {
-    "query": "дюна 1984",
-    "first": "movie:841",
-    "group": "year"
-  },
-  {
-    "query": "dune 2021",
-    "first": "movie:438631",
-    "group": "year"
-  },
-  {
-    "query": "дюна частина друга",
-    "first": "movie:693134",
-    "group": "sequel"
-  },
-  {
-    "query": "dune part two",
-    "first": "movie:693134",
-    "group": "sequel"
-  },
-  {
-    "query": "дюна 2",
-    "first": "movie:693134",
-    "group": "sequel"
-  },
-  {
-    "query": "гравіті фоллс",
-    "first": "show:40075",
-    "group": "ua"
-  },
-  {
-    "query": "ґравіті фолс",
-    "first": "show:40075",
-    "group": "typo"
-  },
-  {
-    "query": "gravity falls",
-    "first": "show:40075",
-    "group": "en"
-  },
-  {
-    "query": "falls",
-    "first": "show:40075",
-    "group": "en"
-  },
-  {
-    "query": "гра престолів",
-    "first": "show:1399",
-    "group": "ua"
-  },
-  {
-    "query": "игра престолов",
-    "first": "show:1399",
-    "group": "ru"
-  },
-  {
-    "query": "game of thrones",
-    "first": "show:1399",
-    "group": "en"
-  },
-  {
-    "query": "дім дракона",
-    "first": "show:94997",
-    "group": "ua"
-  },
-  {
-    "query": "house of the dragon",
-    "first": "show:94997",
-    "group": "en"
-  },
-  {
-    "query": "fargo",
-    "first": "movie:275",
-    "top3": ["show:60622"],
-    "group": "same-name"
-  },
-  {
-    "query": "фарго",
-    "first": "movie:275",
-    "top3": ["show:60622"],
-    "group": "typo"
-  },
-  {
-    "query": "воно",
-    "first": "movie:346364",
-    "top3": ["show:19614"],
-    "group": "short"
-  },
-  {
-    "query": "it",
-    "first": "movie:346364",
-    "group": "short"
-  },
-  {
-    "query": "us",
-    "first": "movie:458723",
-    "group": "short"
-  },
-  {
-    "query": "ми",
-    "first": "movie:458723",
-    "group": "short"
-  },
-  {
-    "query": "up",
-    "first": "movie:14160",
-    "group": "short"
-  },
-  {
-    "query": "her",
-    "first": "movie:152601",
-    "group": "short"
-  },
-  {
-    "query": "вона",
-    "first": "movie:152601",
-    "group": "short"
-  },
-  {
-    "query": "you",
-    "first": "show:78191",
-    "group": "short"
-  },
-  {
-    "query": "ти",
-    "first": "show:78191",
-    "group": "short"
-  },
-  {
-    "query": "lost",
-    "first": "show:4607",
-    "group": "same-name"
-  },
-  {
-    "query": "загублені",
-    "first": "show:4607",
-    "group": "ua"
-  },
-  {
-    "query": "friends",
-    "first": "show:1668",
-    "group": "same-name"
-  },
-  {
-    "query": "друзі",
-    "first": "show:1668",
-    "group": "ua"
-  },
-  {
-    "query": "alien",
-    "first": "movie:348",
-    "top3": ["movie:679"],
-    "group": "franchise"
-  },
-  {
-    "query": "aliens",
-    "first": "movie:679",
-    "group": "franchise"
-  },
-  {
-    "query": "чужий",
-    "first": "movie:348",
-    "group": "ua"
-  },
-  {
-    "query": "batman",
-    "first": "movie:268",
-    "top3": ["movie:414906"],
-    "group": "same-name"
-  },
-  {
-    "query": "the batman",
-    "first": "movie:414906",
-    "group": "article"
-  },
-  {
-    "query": "бетмен",
-    "first": "movie:414906",
-    "top3": ["movie:268"],
-    "group": "same-name"
-  },
-  {
-    "query": "spider-man",
-    "first": "movie:557",
-    "group": "punctuation"
-  },
-  {
-    "query": "spider man",
-    "first": "movie:557",
-    "group": "punctuation"
-  },
-  {
-    "query": "людина павук",
-    "first": "movie:557",
-    "group": "punctuation"
-  },
-  {
-    "query": "людина-павук додому шляху нема",
-    "first": "movie:634649",
-    "group": "sequel"
-  },
-  {
-    "query": "toy story",
-    "first": "movie:862",
-    "top3": ["movie:863"],
-    "group": "franchise"
-  },
-  {
-    "query": "toy story 2",
-    "first": "movie:863",
-    "group": "sequel"
-  },
-  {
-    "query": "історія іграшок 2",
-    "first": "movie:863",
-    "group": "sequel"
-  },
-  {
-    "query": "blade runner",
-    "first": "movie:78",
-    "top3": ["movie:335984"],
-    "group": "franchise"
-  },
-  {
-    "query": "blade runner 2049",
-    "first": "movie:335984",
-    "group": "sequel"
-  },
-  {
-    "query": "king kong",
-    "first": "movie:254",
-    "top3": ["movie:10730"],
-    "group": "same-name"
-  },
-  {
-    "query": "кінг конг",
-    "first": "movie:254",
-    "group": "typo"
-  },
-  {
-    "query": "king kong 1976",
-    "first": "movie:10730",
-    "group": "year"
-  },
-  {
-    "query": "ocean's eleven",
-    "first": "movie:161",
-    "top3": ["movie:299"],
-    "group": "apostrophe"
-  },
-  {
-    "query": "oceans eleven",
-    "first": "movie:161",
-    "group": "apostrophe"
-  },
-  {
-    "query": "ocean’s eleven",
-    "first": "movie:161",
-    "group": "apostrophe"
-  },
-  {
-    "query": "schindlers list",
-    "first": "movie:424",
-    "group": "apostrophe"
-  },
-  {
-    "query": "твоє ім'я",
-    "first": "movie:372058",
-    "group": "apostrophe"
-  },
-  {
-    "query": "твоє імʼя",
-    "first": "movie:372058",
-    "group": "apostrophe"
-  },
-  {
-    "query": "твоє імя",
-    "first": "movie:372058",
-    "group": "apostrophe"
-  },
-  {
-    "query": "harry potter",
-    "first": "movie:671",
-    "group": "franchise"
-  },
-  {
-    "query": "гаррі поттер",
-    "first": "movie:671",
-    "group": "franchise"
-  },
-  {
-    "query": "lord of the rings",
-    "first": "movie:120",
-    "group": "article"
-  },
-  {
-    "query": "володар перснів",
-    "first": "movie:120",
-    "group": "franchise"
-  },
-  {
-    "query": "amelie",
-    "first": "movie:194",
-    "group": "diacritics"
-  },
-  {
-    "query": "amélie",
-    "first": "movie:194",
-    "group": "diacritics"
-  },
-  {
-    "query": "амелі",
-    "first": "movie:194",
-    "group": "ua"
-  },
-  {
-    "query": "leon",
-    "first": "movie:101",
-    "group": "diacritics"
-  },
-  {
-    "query": "der untergang",
-    "first": "movie:613",
-    "group": "de"
-  },
-  {
-    "query": "untergang",
-    "first": "movie:613",
-    "group": "de"
-  },
-  {
-    "query": "intouchables",
-    "first": "movie:77338",
-    "group": "fr"
-  },
-  {
-    "query": "1+1",
-    "first": "movie:77338",
-    "group": "punctuation"
-  },
-  {
-    "query": "laberinto del fauno",
-    "first": "movie:1417",
-    "group": "es"
-  },
-  {
-    "query": "la vita e bella",
-    "first": "movie:637",
-    "group": "it"
-  },
-  {
-    "query": "vita è bella",
-    "first": "movie:637",
-    "group": "it"
-  },
-  {
-    "query": "shogun",
-    "first": "show:126308",
-    "group": "diacritics"
-  },
-  {
-    "query": "шьоґун",
-    "first": "show:126308",
-    "group": "ua"
-  },
-  {
-    "query": "joker folie a deux",
-    "first": "movie:889737",
-    "group": "diacritics"
-  },
-  {
-    "query": "wall-e",
-    "first": "movie:10681",
-    "group": "punctuation"
-  },
-  {
-    "query": "волл-і",
-    "first": "movie:10681",
-    "group": "punctuation"
-  },
-  {
-    "query": "기생충",
-    "first": "movie:496243",
-    "group": "cjk"
-  },
-  {
-    "query": "parasite",
-    "first": "movie:496243",
-    "group": "en"
-  },
-  {
-    "query": "паразити",
-    "first": "movie:496243",
-    "group": "ua"
-  },
-  {
-    "query": "오징어 게임",
-    "first": "show:93405",
-    "group": "cjk"
-  },
-  {
-    "query": "squid game",
-    "first": "show:93405",
-    "group": "en"
-  },
-  {
-    "query": "千と千尋の神隠し",
-    "first": "movie:129",
-    "group": "cjk"
-  },
-  {
-    "query": "千と千尋",
-    "first": "movie:129",
-    "group": "cjk"
-  },
-  {
-    "query": "君の名は",
-    "first": "movie:372058",
-    "group": "cjk"
-  },
-  {
-    "query": "spirited away",
-    "first": "movie:129",
-    "group": "en"
-  },
-  {
-    "query": "майстер і маргарита",
-    "first": "movie:586353",
-    "group": "ua"
-  },
-  {
-    "query": "мастер и маргарита",
-    "first": "movie:586353",
-    "group": "ru"
-  },
-  {
-    "query": "тіні забутих предків",
-    "first": "movie:26782",
-    "group": "ua"
-  },
-  {
-    "query": "кіборги",
-    "first": "movie:484936",
-    "group": "ua"
-  },
-  {
-    "query": "довбуш",
-    "first": "movie:815029",
-    "group": "ua"
-  },
-  {
-    "query": "chernobyl",
-    "first": "show:87108",
-    "group": "en"
-  },
-  {
-    "query": "чорнобиль",
-    "first": "show:87108",
-    "group": "ua"
-  },
-  {
-    "query": "чорне дзеркало",
-    "first": "show:42009",
-    "group": "ua"
-  },
-  {
-    "query": "black mirror",
-    "first": "show:42009",
-    "group": "en"
-  },
-  {
-    "query": "the boys",
-    "first": "show:76479",
-    "group": "article"
-  },
-  {
-    "query": "хлопаки",
-    "first": "show:76479",
-    "group": "ua"
-  },
-  {
-    "query": "the bear",
-    "first": "show:136315",
-    "group": "article"
-  },
-  {
-    "query": "severance",
-    "first": "show:95396",
-    "group": "en"
-  },
-  {
-    "query": "the last of us",
-    "first": "show:100088",
-    "group": "article"
-  },
-  {
-    "query": "last of us",
-    "first": "show:100088",
-    "group": "article"
-  },
-  {
-    "query": "stranger things",
-    "first": "show:66732",
-    "group": "en"
-  },
-  {
-    "query": "дивні дива",
-    "first": "show:66732",
-    "group": "ua"
-  },
-  {
-    "query": "inception",
-    "first": "movie:27205",
-    "group": "en"
-  },
-  {
-    "query": "interstelar",
-    "first": "movie:157336",
-    "group": "typo"
-  },
-  {
-    "query": "інтерстелар",
-    "first": "movie:157336",
-    "group": "typo"
-  },
-  {
-    "query": "godfather",
-    "first": "movie:238",
-    "group": "article"
-  },
-  {
-    "query": "хрещений батько",
-    "first": "movie:238",
-    "group": "ua"
-  },
-  {
-    "query": "pulp fiction",
-    "first": "movie:680",
-    "group": "en"
-  },
-  {
-    "query": "fight club",
-    "first": "movie:550",
-    "group": "en"
-  },
-  {
-    "query": "gladiator",
-    "first": "movie:98",
-    "group": "en"
-  },
-  {
-    "query": "shrek",
-    "first": "movie:808",
-    "group": "en"
-  },
-  {
-    "query": "cars",
-    "first": "movie:920",
-    "group": "short"
-  },
-  {
-    "query": "тачки",
-    "first": "movie:920",
-    "group": "ua"
-  },
-  {
-    "query": "barbie",
-    "first": "movie:346698",
-    "group": "en"
-  },
-  {
-    "query": "oppenheimer",
-    "first": "movie:872585",
-    "group": "en"
-  },
-  {
-    "query": "опенгеймер",
-    "first": "movie:872585",
-    "group": "typo"
-  },
-  {
-    "query": "dexter",
-    "first": "show:1405",
-    "group": "en"
-  },
-  {
-    "query": "the witcher",
-    "first": "show:71912",
-    "group": "article"
-  },
-  {
-    "query": "відьмак",
-    "first": "show:71912",
-    "group": "ua"
-  },
-  {
-    "query": "sherlock",
-    "first": "show:19885",
-    "group": "en"
-  },
-  {
-    "query": "arcane",
-    "first": "show:94605",
-    "group": "en"
-  },
-  {
-    "query": "аркейн",
-    "first": "show:94605",
-    "group": "ua"
-  },
-  {
-    "query": "ted lasso",
-    "first": "show:97546",
-    "group": "en"
-  },
-  {
-    "query": "succession",
-    "first": "show:76331",
-    "group": "en"
-  },
-  {
-    "query": "mad max fury road",
-    "first": "movie:76341",
-    "group": "punctuation"
-  },
-  {
-    "query": "taxi driver",
-    "first": "movie:103",
-    "group": "en"
-  },
-  {
-    "query": "the pianist",
-    "first": "movie:423",
-    "group": "article"
-  },
-  {
-    "query": "leave the world behind",
-    "first": "movie:726209",
-    "group": "en"
-  },
-  {
-    "query": "Rhbr",
-    "first": "movie:4232",
-    "group": "layout"
-  },
-  {
-    "query": "Vfnhbwz",
-    "first": "movie:603",
-    "group": "layout"
-  },
-  {
-    "query": "l.yf",
-    "first": "movie:438631",
-    "group": "layout"
-  },
-  {
-    "query": "Nbnfysr",
-    "first": "movie:597",
-    "group": "layout"
-  },
-  {
-    "query": "l;jrth",
-    "first": "movie:475557",
-    "group": "layout"
-  },
-  {
-    "query": "jasc",
-    "first": "show:2316",
-    "group": "layout"
-  },
-  {
-    "query": "ithkjr",
-    "first": "show:19885",
-    "group": "layout"
-  },
-  {
-    "query": "dslmvfr",
-    "first": "show:71912",
-    "group": "layout"
-  },
-  {
-    "query": "uhf ghtcnjksd",
-    "first": "show:1399",
-    "group": "layout"
-  },
-  {
-    "query": "dntxf p ijeityrf",
-    "first": "movie:278",
-    "group": "layout"
-  },
-  {
-    "query": "ptktyf vbkz",
-    "first": "movie:497",
-    "group": "layout"
-  },
-  {
-    "query": "Fdfnfh",
-    "first": "movie:19995",
-    "group": "layout"
-  }
+  { "query": "dune", "first": "movie:438631", "group": "same-name" },
+  { "query": "дюна 1984", "first": "movie:841", "group": "year" },
+  { "query": "dune 2021", "first": "movie:438631", "group": "year" },
+  { "query": "дюна частина друга", "first": "movie:693134", "group": "sequel" },
+  { "query": "dune part two", "first": "movie:693134", "group": "sequel" },
+  { "query": "дюна 2", "first": "movie:693134", "group": "sequel" },
+  { "query": "гравіті фоллс", "first": "show:40075", "group": "ua" },
+  { "query": "ґравіті фолс", "first": "show:40075", "group": "typo" },
+  { "query": "gravity falls", "first": "show:40075", "group": "en" },
+  { "query": "falls", "first": "show:40075", "group": "en" },
+  { "query": "гра престолів", "first": "show:1399", "group": "ua" },
+  { "query": "игра престолов", "first": "show:1399", "group": "ru" },
+  { "query": "game of thrones", "first": "show:1399", "group": "en" },
+  { "query": "дім дракона", "first": "show:94997", "group": "ua" },
+  { "query": "house of the dragon", "first": "show:94997", "group": "en" },
+  { "query": "fargo", "first": "movie:275", "top3": ["show:60622"], "group": "same-name" },
+  { "query": "фарго", "first": "movie:275", "top3": ["show:60622"], "group": "typo" },
+  { "query": "воно", "first": "movie:346364", "top3": ["show:19614"], "group": "short" },
+  { "query": "it", "first": "movie:346364", "group": "short" },
+  { "query": "us", "first": "movie:458723", "group": "short" },
+  { "query": "ми", "first": "movie:458723", "group": "short" },
+  { "query": "up", "first": "movie:14160", "group": "short" },
+  { "query": "her", "first": "movie:152601", "group": "short" },
+  { "query": "вона", "first": "movie:152601", "group": "short" },
+  { "query": "you", "first": "show:78191", "group": "short" },
+  { "query": "ти", "first": "show:78191", "group": "short" },
+  { "query": "lost", "first": "show:4607", "group": "same-name" },
+  { "query": "загублені", "first": "show:4607", "group": "ua" },
+  { "query": "friends", "first": "show:1668", "group": "same-name" },
+  { "query": "друзі", "first": "show:1668", "group": "ua" },
+  { "query": "alien", "first": "movie:348", "top3": ["movie:679"], "group": "franchise" },
+  { "query": "aliens", "first": "movie:679", "group": "franchise" },
+  { "query": "чужий", "first": "movie:348", "group": "ua" },
+  { "query": "batman", "first": "movie:268", "top3": ["movie:414906"], "group": "same-name" },
+  { "query": "the batman", "first": "movie:414906", "group": "article" },
+  { "query": "бетмен", "first": "movie:414906", "top3": ["movie:268"], "group": "same-name" },
+  { "query": "spider-man", "first": "movie:557", "group": "punctuation" },
+  { "query": "spider man", "first": "movie:557", "group": "punctuation" },
+  { "query": "людина павук", "first": "movie:557", "group": "punctuation" },
+  { "query": "людина-павук додому шляху нема", "first": "movie:634649", "group": "sequel" },
+  { "query": "toy story", "first": "movie:862", "top3": ["movie:863"], "group": "franchise" },
+  { "query": "toy story 2", "first": "movie:863", "group": "sequel" },
+  { "query": "історія іграшок 2", "first": "movie:863", "group": "sequel" },
+  { "query": "blade runner", "first": "movie:78", "top3": ["movie:335984"], "group": "franchise" },
+  { "query": "blade runner 2049", "first": "movie:335984", "group": "sequel" },
+  { "query": "king kong", "first": "movie:254", "top3": ["movie:10730"], "group": "same-name" },
+  { "query": "кінг конг", "first": "movie:254", "group": "typo" },
+  { "query": "king kong 1976", "first": "movie:10730", "group": "year" },
+  { "query": "ocean's eleven", "first": "movie:161", "top3": ["movie:299"], "group": "apostrophe" },
+  { "query": "oceans eleven", "first": "movie:161", "group": "apostrophe" },
+  { "query": "ocean’s eleven", "first": "movie:161", "group": "apostrophe" },
+  { "query": "schindlers list", "first": "movie:424", "group": "apostrophe" },
+  { "query": "твоє ім'я", "first": "movie:372058", "group": "apostrophe" },
+  { "query": "твоє імʼя", "first": "movie:372058", "group": "apostrophe" },
+  { "query": "твоє імя", "first": "movie:372058", "group": "apostrophe" },
+  { "query": "harry potter", "first": "movie:671", "group": "franchise" },
+  { "query": "гаррі поттер", "first": "movie:671", "group": "franchise" },
+  { "query": "lord of the rings", "first": "movie:120", "group": "article" },
+  { "query": "володар перснів", "first": "movie:120", "group": "franchise" },
+  { "query": "amelie", "first": "movie:194", "group": "diacritics" },
+  { "query": "amélie", "first": "movie:194", "group": "diacritics" },
+  { "query": "амелі", "first": "movie:194", "group": "ua" },
+  { "query": "leon", "first": "movie:101", "group": "diacritics" },
+  { "query": "der untergang", "first": "movie:613", "group": "de" },
+  { "query": "untergang", "first": "movie:613", "group": "de" },
+  { "query": "intouchables", "first": "movie:77338", "group": "fr" },
+  { "query": "1+1", "first": "movie:77338", "group": "punctuation" },
+  { "query": "laberinto del fauno", "first": "movie:1417", "group": "es" },
+  { "query": "la vita e bella", "first": "movie:637", "group": "it" },
+  { "query": "vita è bella", "first": "movie:637", "group": "it" },
+  { "query": "shogun", "first": "show:126308", "group": "diacritics" },
+  { "query": "шьоґун", "first": "show:126308", "group": "ua" },
+  { "query": "joker folie a deux", "first": "movie:889737", "group": "diacritics" },
+  { "query": "wall-e", "first": "movie:10681", "group": "punctuation" },
+  { "query": "волл-і", "first": "movie:10681", "group": "punctuation" },
+  { "query": "기생충", "first": "movie:496243", "group": "cjk" },
+  { "query": "parasite", "first": "movie:496243", "group": "en" },
+  { "query": "паразити", "first": "movie:496243", "group": "ua" },
+  { "query": "오징어 게임", "first": "show:93405", "group": "cjk" },
+  { "query": "squid game", "first": "show:93405", "group": "en" },
+  { "query": "千と千尋の神隠し", "first": "movie:129", "group": "cjk" },
+  { "query": "千と千尋", "first": "movie:129", "group": "cjk" },
+  { "query": "君の名は", "first": "movie:372058", "group": "cjk" },
+  { "query": "spirited away", "first": "movie:129", "group": "en" },
+  { "query": "майстер і маргарита", "first": "movie:586353", "group": "ua" },
+  { "query": "мастер и маргарита", "first": "movie:586353", "group": "ru" },
+  { "query": "тіні забутих предків", "first": "movie:26782", "group": "ua" },
+  { "query": "кіборги", "first": "movie:484936", "group": "ua" },
+  { "query": "довбуш", "first": "movie:815029", "group": "ua" },
+  { "query": "chernobyl", "first": "show:87108", "group": "en" },
+  { "query": "чорнобиль", "first": "show:87108", "group": "ua" },
+  { "query": "чорне дзеркало", "first": "show:42009", "group": "ua" },
+  { "query": "black mirror", "first": "show:42009", "group": "en" },
+  { "query": "the boys", "first": "show:76479", "group": "article" },
+  { "query": "хлопаки", "first": "show:76479", "group": "ua" },
+  { "query": "the bear", "first": "show:136315", "group": "article" },
+  { "query": "severance", "first": "show:95396", "group": "en" },
+  { "query": "the last of us", "first": "show:100088", "group": "article" },
+  { "query": "last of us", "first": "show:100088", "group": "article" },
+  { "query": "stranger things", "first": "show:66732", "group": "en" },
+  { "query": "дивні дива", "first": "show:66732", "group": "ua" },
+  { "query": "inception", "first": "movie:27205", "group": "en" },
+  { "query": "interstelar", "first": "movie:157336", "group": "typo" },
+  { "query": "інтерстелар", "first": "movie:157336", "group": "typo" },
+  { "query": "godfather", "first": "movie:238", "group": "article" },
+  { "query": "хрещений батько", "first": "movie:238", "group": "ua" },
+  { "query": "pulp fiction", "first": "movie:680", "group": "en" },
+  { "query": "fight club", "first": "movie:550", "group": "en" },
+  { "query": "gladiator", "first": "movie:98", "group": "en" },
+  { "query": "shrek", "first": "movie:808", "group": "en" },
+  { "query": "cars", "first": "movie:920", "group": "short" },
+  { "query": "тачки", "first": "movie:920", "group": "ua" },
+  { "query": "barbie", "first": "movie:346698", "group": "en" },
+  { "query": "oppenheimer", "first": "movie:872585", "group": "en" },
+  { "query": "опенгеймер", "first": "movie:872585", "group": "typo" },
+  { "query": "dexter", "first": "show:1405", "group": "en" },
+  { "query": "the witcher", "first": "show:71912", "group": "article" },
+  { "query": "відьмак", "first": "show:71912", "group": "ua" },
+  { "query": "sherlock", "first": "show:19885", "group": "en" },
+  { "query": "arcane", "first": "show:94605", "group": "en" },
+  { "query": "аркейн", "first": "show:94605", "group": "ua" },
+  { "query": "ted lasso", "first": "show:97546", "group": "en" },
+  { "query": "succession", "first": "show:76331", "group": "en" },
+  { "query": "mad max fury road", "first": "movie:76341", "group": "punctuation" },
+  { "query": "taxi driver", "first": "movie:103", "group": "en" },
+  { "query": "the pianist", "first": "movie:423", "group": "article" },
+  { "query": "leave the world behind", "first": "movie:726209", "group": "en" },
+  { "query": "Rhbr", "first": "movie:4232", "group": "layout" },
+  { "query": "Vfnhbwz", "first": "movie:603", "group": "layout" },
+  { "query": "l.yf", "first": "movie:438631", "group": "layout" },
+  { "query": "Nbnfysr", "first": "movie:597", "group": "layout" },
+  { "query": "l;jrth", "first": "movie:475557", "group": "layout" },
+  { "query": "jasc", "first": "show:2316", "group": "layout" },
+  { "query": "ithkjr", "first": "show:19885", "group": "layout" },
+  { "query": "dslmvfr", "first": "show:71912", "group": "layout" },
+  { "query": "uhf ghtcnjksd", "first": "show:1399", "group": "layout" },
+  { "query": "dntxf p ijeityrf", "first": "movie:278", "group": "layout" },
+  { "query": "ptktyf vbkz", "first": "movie:497", "group": "layout" },
+  { "query": "Fdfnfh", "first": "movie:19995", "group": "layout" }
 ]

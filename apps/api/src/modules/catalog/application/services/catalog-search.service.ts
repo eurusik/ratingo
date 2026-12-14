@@ -32,6 +32,7 @@ import {
   parseTitleSearchQuery,
   providerOnlyMatch,
   rankTitles,
+  retypedQuery,
   type TitleMatch,
   type TitleSearchQuery,
 } from '@/modules/shared/title-search/domain';
@@ -73,7 +74,7 @@ export class CatalogSearchService {
 
     try {
       const ranked = await this.rankedResults(query);
-      const retyped = await this.betterRetypedResults(query, ranked);
+      const retyped = await this.retypedResultsIfBetter(query, ranked);
       const chosen = retyped ?? ranked;
       return {
         query: rawQuery,
@@ -94,13 +95,25 @@ export class CatalogSearchService {
     }
   }
 
-  private async betterRetypedResults(
+  private async retypedResultsIfBetter(
     query: TitleSearchQuery,
     ranked: RankedEntry[],
   ): Promise<RankedEntry[] | null> {
-    if (query.layoutText === null || hasConfidentMatch(ranked)) return null;
-    const retyped = await this.rankedResults(parseTitleSearchQuery(query.layoutText));
-    return prefersRetypedQuery(ranked, retyped) ? retyped : null;
+    const retypedSearch = retypedQuery(query);
+    if (retypedSearch === null || hasConfidentMatch(ranked)) return null;
+    try {
+      const retyped = await this.rankedResults(retypedSearch);
+      return prefersRetypedQuery(ranked, retyped) ? retyped : null;
+    } catch (error) {
+      const err = toError(error);
+      this.logger.warn({
+        message: 'catalog.search.retyped_failed',
+        reason: 'retyped query search threw, keeping the typed results',
+        queryLength: query.text.length,
+        error_message: err.message,
+      });
+      return null;
+    }
   }
 
   private async rankedResults(query: TitleSearchQuery): Promise<RankedEntry[]> {

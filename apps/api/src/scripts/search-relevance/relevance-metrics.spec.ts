@@ -7,6 +7,7 @@ describe('relevance metrics', () => {
     const outcome = scoreQuery(
       { query: 'дюна', first: 'movie:1', top3: ['movie:2', 'movie:3'], group: 'same-name' },
       titles('movie:9', 'movie:1', 'movie:3', 'movie:2'),
+      'дюна',
     );
 
     expect(outcome.rankOfFirst).toBe(2);
@@ -15,9 +16,9 @@ describe('relevance metrics', () => {
 
   it('treats a missing title as rank zero for MRR and five rows above', () => {
     const summary = summarize([
-      scoreQuery({ query: 'a', first: 'movie:1', group: 'g' }, titles('movie:1')),
-      scoreQuery({ query: 'b', first: 'movie:2', group: 'g' }, titles('movie:5', 'movie:2')),
-      scoreQuery({ query: 'c', first: 'movie:3', group: 'g' }, titles('movie:5')),
+      scoreQuery({ query: 'a', first: 'movie:1', group: 'g' }, titles('movie:1'), 'a'),
+      scoreQuery({ query: 'b', first: 'movie:2', group: 'g' }, titles('movie:5', 'movie:2'), 'b'),
+      scoreQuery({ query: 'c', first: 'movie:3', group: 'g' }, titles('movie:5'), 'c'),
     ]);
 
     expect(summary).toEqual({

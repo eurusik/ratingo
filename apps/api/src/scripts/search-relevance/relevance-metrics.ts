@@ -68,7 +68,7 @@ export function unrelatedRows(query: string, shown: ShownTitle[]): string[] {
 export function scoreQuery(
   golden: GoldenQuery,
   shownTitles: ShownTitle[],
-  searchedAs: string = golden.query,
+  searchedAs: string,
 ): QueryOutcome {
   const shown = shownTitles.map((title) => title.key);
   const index = shown.indexOf(golden.first);

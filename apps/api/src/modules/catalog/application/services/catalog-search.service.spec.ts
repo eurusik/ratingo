@@ -158,6 +158,18 @@ describe('CatalogSearchService', () => {
     expect(result.results.map((item) => item.tmdbId)).toEqual([200]);
   });
 
+  it('keeps the typed results when the retyped search fails', async () => {
+    metadataPort.searchMulti.mockResolvedValue([providerTitle(200)]);
+    mediaRepository.search
+      .mockResolvedValueOnce([])
+      .mockRejectedValueOnce(new Error('connection reset'));
+
+    const result = await service.search('qwerty');
+
+    expect(result.searchedAs).toBeNull();
+    expect(result.results.map((item) => item.tmdbId)).toEqual([200]);
+  });
+
   it('does not retype a Latin query that already matches strongly', async () => {
     mediaRepository.search.mockResolvedValue([localTitle()]);
 

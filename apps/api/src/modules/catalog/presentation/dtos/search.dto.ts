@@ -59,7 +59,7 @@ export class SearchResponseDto {
     type: String,
     nullable: true,
     description:
-      'The text the results were found by when it differs from the query, such as a query typed in the Latin keyboard layout',
+      'Set only when the results were found by this text instead of the query; show it to the user. Null when they match the query itself',
   })
   searchedAs: string | null;
 
