@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useTitleImport } from '@/entities/media';
 import { mediaRoute } from '@/shared/config';
-import { navigateForward, track } from '@/shared/lib';
+import { navigateForward, rememberArrivingTitle, track } from '@/shared/lib';
 import { rememberTitle } from './recent-titles';
 import type { SearchTitle } from './search-title';
 
@@ -18,8 +18,10 @@ export function useOpenTitle(onOpened: () => void) {
 
   const navigate = (title: SearchTitle, slug: string) => {
     rememberTitle({ ...title, slug });
+    const route = mediaRoute(title.type, slug);
+    rememberArrivingTitle(route, { title: title.title, originalTitle: title.originalTitle });
     onOpened();
-    void navigateForward(() => router.push(mediaRoute(title.type, slug)));
+    void navigateForward(() => router.push(route));
   };
 
   const trackOpen = (title: SearchTitle, inCatalog: boolean, placement?: SearchPlacement) => {

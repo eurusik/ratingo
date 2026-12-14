@@ -106,6 +106,32 @@ describe('fromMovieDetails', () => {
   });
 });
 
+describe('original title', () => {
+  it('carries a different Latin original for a movie', () => {
+    const view = fromMovieDetails({ ...MOVIE, originalTitle: 'The Odyssey' });
+    expect(view.originalTitle).toBe('The Odyssey');
+  });
+
+  it('carries a different Latin original for a show', () => {
+    const show = fromShowDetails(
+      {
+        ...MOVIE,
+        title: 'Король Талси',
+        originalTitle: 'Tulsa King',
+        showId: 'show-1',
+        seasons: [],
+      } as unknown as ShowDetails,
+      new Date('2026-11-20T12:00:00.000Z'),
+    );
+    expect(show.originalTitle).toBe('Tulsa King');
+  });
+
+  it('leaves the original out when it matches the title', () => {
+    const view = fromMovieDetails({ ...MOVIE, originalTitle: 'одіссея ' });
+    expect(view.originalTitle).toBeUndefined();
+  });
+});
+
 describe('fromShowDetails', () => {
   const NOW = new Date('2026-11-20T12:00:00.000Z');
   const SHOW = {

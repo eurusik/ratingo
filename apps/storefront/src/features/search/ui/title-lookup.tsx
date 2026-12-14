@@ -35,6 +35,7 @@ function FoundTitle({ title }: { title: LinkableTitle }) {
     <li>
       <ForwardLink
         href={mediaRoute(title.type, title.slug)}
+        arrivingTitle={title.title}
         className={`${ROW_CLASS} text-foreground no-underline outline-none focus-visible:outline-2 focus-visible:outline-focus`}
       >
         <MediaPoster type={title.type} posterUrl={title.posterUrl} />

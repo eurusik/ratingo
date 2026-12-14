@@ -163,6 +163,7 @@ function RowBody({
       {href ? (
         <ForwardLink
           href={href}
+          arrivingTitle={typeof title === 'string' ? title : undefined}
           rel={rel}
           prefetch={prefetch}
           onClick={onOpen}

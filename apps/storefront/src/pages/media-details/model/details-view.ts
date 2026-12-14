@@ -3,6 +3,7 @@ import { ratingVerdict, type RatingSource, type RatingVerdict } from '@/entities
 import type { MediaType, MovieDetails, ReleaseKind, ShowDetails } from '@/shared/api';
 import { percentFromScore, positiveNumber, scoreFromPercent, yearFromDate } from '@/shared/lib';
 import { toCredits, type Credits } from './credits';
+import { shownOriginalTitle } from './original-title';
 import { toTrailers, type Trailer } from './trailers';
 import type { UpcomingKind } from './action-media';
 
@@ -25,6 +26,7 @@ interface DetailsBase {
   mediaItemId: string;
   slug: string;
   title: string;
+  originalTitle?: string;
   overview?: string;
   posterUrl?: string;
   posterPlaceholderUrl?: string;
@@ -94,6 +96,7 @@ function toBase(media: MovieDetails | ShowDetails): DetailsBase {
     mediaItemId: media.id,
     slug: media.slug,
     title: media.title,
+    originalTitle: shownOriginalTitle(media.title, media.originalTitle),
     overview: media.overview?.trim() || undefined,
     posterUrl: media.poster?.medium,
     posterPlaceholderUrl: media.poster?.small,

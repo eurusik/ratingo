@@ -466,6 +466,16 @@
   );
 }
 
+@utility hero-fade-down {
+  background-image: linear-gradient(
+    to bottom,
+    transparent 100px,
+    color-mix(in oklab, var(--background) 60%, transparent) 220px,
+    color-mix(in oklab, var(--background) 82%, transparent) 380px,
+    var(--background) 540px
+  );
+}
+
 @utility hero-fade-side {
   background-image: linear-gradient(
     to right,

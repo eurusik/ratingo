@@ -5,8 +5,19 @@ const SCOPE_SELECTOR = `[${Object.keys(SHARED_ART_SCOPE)[0]}]`;
 const SOURCE_SELECTOR = `[${Object.keys(SHARED_ART_SOURCE)[0]}]`;
 const ACTIVE_ATTRIBUTE = 'data-shared-art-active';
 
+export interface ArrivingTitle {
+  title: string;
+  originalTitle?: string | null;
+}
+
+interface PendingArrival {
+  path: string;
+  imageUrl: string | null;
+  title: ArrivingTitle | null;
+}
+
 let currentlyActiveArt: HTMLElement | null = null;
-let pendingArt: { path: string; imageUrl: string } | null = null;
+let pendingArrival: PendingArrival | null = null;
 
 function artInside(link: Element): HTMLElement | null {
   const scope = link.closest(SCOPE_SELECTOR) ?? link;
@@ -37,12 +48,14 @@ export function releaseSharedArt(art: HTMLElement | null): void {
   activate(null);
 }
 
-export function nameArtOfLink(link: Element): HTMLElement | null {
+export function nameArtOfLink(link: Element, title?: string): HTMLElement | null {
   const art = activate(artInside(link));
   const href = link.getAttribute('href');
   const path = href ? new URL(href, window.location.origin).pathname : null;
-  const imageUrl = art?.querySelector('img')?.currentSrc;
-  pendingArt = path && imageUrl ? { path, imageUrl } : null;
+  const imageUrl = art?.querySelector('img')?.currentSrc || null;
+  const arrivingTitle = title?.trim() ? { title: title.trim() } : null;
+  pendingArrival =
+    path && (imageUrl || arrivingTitle) ? { path, imageUrl, title: arrivingTitle } : null;
   reportNavigationStep('shared-art-forward', {
     path,
     hasArt: art !== null,
@@ -52,7 +65,16 @@ export function nameArtOfLink(link: Element): HTMLElement | null {
 }
 
 export function pendingArtImageFor(path: string): string | null {
-  return pendingArt?.path === path ? pendingArt.imageUrl : null;
+  return pendingArrival?.path === path ? pendingArrival.imageUrl : null;
+}
+
+export function rememberArrivingTitle(path: string, arriving: ArrivingTitle): void {
+  const title = arriving.title.trim();
+  pendingArrival = title ? { path, imageUrl: null, title: { ...arriving, title } } : null;
+}
+
+export function pendingTitleFor(path: string): ArrivingTitle | null {
+  return pendingArrival?.path === path ? pendingArrival.title : null;
 }
 
 export function nameArtLinkingTo(pathname: string): HTMLElement | null {

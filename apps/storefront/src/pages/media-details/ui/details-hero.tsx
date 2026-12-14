@@ -8,7 +8,7 @@ import {
   BackdropPicture,
   DETAILS_HERO_ART,
   DETAILS_HERO_BLEED,
-  DETAILS_HERO_TITLE,
+  detailsHeroTitleClass,
   DownscaledBlur,
   ReturningImage,
 } from '@/shared/ui';
@@ -17,7 +17,14 @@ import { browseHrefFor } from '../model/details-routes';
 import { DETAILS_REVEAL } from '../model/details-reveal';
 import type { MediaDetailsView } from '../model/details-view';
 import { DetailsBreadcrumbs } from './details-breadcrumbs';
+import {
+  DETAILS_HERO_BLUR_MASK,
+  DETAILS_HERO_FADE,
+  DETAILS_HERO_GRID,
+  DETAILS_HERO_TEXT,
+} from './details-hero-grid';
 import { IdentityLine } from './identity-line';
+import { OriginalTitleLine } from './original-title-line';
 import { WatchingNowBadge } from './watching-now-badge';
 
 const HERO_POSTER_WIDTHS = ['w185', 'w342', 'w500'] as const;
@@ -37,7 +44,9 @@ function HeroBackdrop({ url, largeUrl }: { url?: string; largeUrl?: string }) {
               isPriority
             />
           </div>
-          <div className="absolute inset-x-0 top-0 bottom-2 overflow-hidden [mask-image:linear-gradient(to_top,black_40%,transparent_75%)] md:[mask-image:linear-gradient(to_top,black_15%,transparent_65%),linear-gradient(to_right,black_25%,transparent_60%)]">
+          <div
+            className={`absolute inset-x-0 top-0 bottom-2 overflow-hidden ${DETAILS_HERO_BLUR_MASK}`}
+          >
             <DownscaledBlur>
               <BackdropPicture
                 url={url}
@@ -48,7 +57,7 @@ function HeroBackdrop({ url, largeUrl }: { url?: string; largeUrl?: string }) {
           </div>
         </>
       ) : null}
-      <div className="hero-fade absolute inset-0" />
+      <div className={`absolute inset-0 ${DETAILS_HERO_FADE}`} />
       <div className="md:hero-fade-side absolute inset-0" />
     </div>
   );
@@ -75,7 +84,7 @@ function Poster({ view }: { view: MediaDetailsView }) {
             fill
             unoptimized
             loading="eager"
-            sizes={`${DESKTOP_MEDIA_QUERY} 240px, 120px`}
+            sizes={`${DESKTOP_MEDIA_QUERY} 240px, 80px`}
             className="object-cover"
           />
         </>
@@ -107,7 +116,7 @@ export function DetailsHero({ view, locale, actions }: DetailsHeroProps) {
       <HeroBackdrop url={view.backdropUrl} largeUrl={view.backdropLargeUrl} />
       <div className="relative flex flex-col gap-7 px-4 pt-55 md:gap-16 md:px-(--page-gutter) md:pt-[calc(var(--page-top)+1.5rem)]">
         <DetailsBreadcrumbs label={dict.details.breadcrumb.label} crumbs={crumbs} />
-        <div className="grid grid-cols-[120px_minmax(0,1fr)] items-end gap-x-4 gap-y-7 [grid-template-areas:'poster_title'_'actions_actions'] md:grid-cols-[240px_minmax(0,1fr)] md:gap-x-10 md:gap-y-5 md:[grid-template-areas:'poster_badge'_'poster_title'_'poster_actions']">
+        <div className={DETAILS_HERO_GRID}>
           <div className="[grid-area:poster] md:self-end">
             <Poster view={view} />
           </div>
@@ -118,12 +127,17 @@ export function DetailsHero({ view, locale, actions }: DetailsHeroProps) {
               />
             </div>
           )}
-          <div
-            {...DETAILS_REVEAL}
-            className="flex min-w-0 flex-col gap-2 pb-0.5 [grid-area:title] md:max-w-180 md:gap-2.5 md:pb-0"
-          >
-            <h1 className={DETAILS_HERO_TITLE}>{view.title}</h1>
-            <IdentityLine view={view} locale={locale} />
+          <div className={DETAILS_HERO_TEXT}>
+            <div
+              {...DETAILS_REVEAL}
+              className="flex min-w-0 flex-col gap-2 [grid-area:title] md:gap-2.5"
+            >
+              <h1 className={detailsHeroTitleClass(view.title)}>{view.title}</h1>
+              <OriginalTitleLine title={view.originalTitle} />
+            </div>
+            <div {...DETAILS_REVEAL} className="min-w-0 [grid-area:meta]">
+              <IdentityLine view={view} locale={locale} />
+            </div>
           </div>
           <div {...DETAILS_REVEAL} className="min-w-0 [grid-area:actions] md:max-w-180 md:pb-2">
             {actions}

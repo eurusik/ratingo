@@ -18,6 +18,7 @@ export {
   DETAILS_HERO_ART,
   DETAILS_HERO_BLEED,
   DETAILS_HERO_TITLE,
+  detailsHeroTitleClass,
 } from './details-hero/details-hero-layout';
 export { DownscaledBlur } from './downscaled-blur/downscaled-blur';
 export { EMPTY_STATE_ACTION, EmptyState } from './empty-state/empty-state';
