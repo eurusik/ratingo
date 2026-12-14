@@ -12,6 +12,7 @@ import {
   listboxVariants,
 } from '@heroui/react';
 import { X } from 'lucide-react';
+import { cn } from '@ratingo/web-core/lib';
 import { ImportProgress } from '@/entities/media';
 import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
 import { SegmentedFilter } from '@/shared/ui';
@@ -253,10 +254,13 @@ export function SearchPanel({ renderActions, onClose }: SearchPanelProps) {
             </Button>
           </div>
         ) : null}
-        {search.showsResultsFor(query) &&
-        search.results.searchedAs &&
-        search.results.titles.length > 0 ? (
-          <p className="-mb-1 px-2 text-sm text-muted">
+        {search.isActive && search.results.searchedAs ? (
+          <p
+            className={cn(
+              'px-2 text-sm break-words text-muted',
+              !search.retypedQueryFor(query) && 'invisible',
+            )}
+          >
             {interpolate(dict.search.searchedAs, { query: search.results.searchedAs })}
           </p>
         ) : null}

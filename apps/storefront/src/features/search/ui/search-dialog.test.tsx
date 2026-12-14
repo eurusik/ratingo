@@ -173,8 +173,40 @@ describe('SearchDialog', () => {
     await typeQuery('Lf.yf');
 
     const hint = interpolate(uk.search.searchedAs, { query: 'дюна' });
-    expect(await screen.findByText(hint)).toBeVisible();
+    expect(await screen.findByText(hint)).not.toHaveClass('invisible');
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(hint));
+  });
+
+  it('says nothing about retyping when the results match the typed text', async () => {
+    renderSearch();
+    await typeQuery('дюна');
+
+    await screen.findByRole('row', { name: /^Дюна, Фільм · 2021/ });
+    expect(screen.queryByText(/Показано результати для/)).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).not.toHaveTextContent(/Показано результати для/);
+  });
+
+  it('hides the retyping hint while the next query loads and when the filter leaves nothing', async () => {
+    jest.mocked(catalogApi.search).mockResolvedValue({
+      query: 'Lf.yf',
+      searchedAs: 'дюна',
+      results: [LOCAL_DUNE],
+      local: [LOCAL_DUNE],
+      tmdb: [],
+    });
+    renderSearch();
+    await typeQuery('Lf.yf');
+    const hint = await screen.findByText(interpolate(uk.search.searchedAs, { query: 'дюна' }));
+
+    fireEvent.click(screen.getByRole('radio', { name: uk.search.filters.show }));
+    await waitFor(() => expect(hint).toHaveClass('invisible'));
+    fireEvent.click(screen.getByRole('radio', { name: uk.search.filters.all }));
+    await waitFor(() => expect(hint).not.toHaveClass('invisible'));
+
+    jest.mocked(catalogApi.search).mockReturnValue(new Promise(() => {}));
+    await typeQuery('Lf.yf ');
+    await typeQuery('Lf.yfx');
+    await waitFor(() => expect(hint).toHaveClass('invisible'));
   });
 
   it('opens prefilled with a query and starts searching for it', async () => {
