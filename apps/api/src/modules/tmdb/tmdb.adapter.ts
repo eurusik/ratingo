@@ -37,6 +37,11 @@ import {
   type NormalizedEpisode,
 } from '../ingestion/public';
 
+import {
+  isTitleSearchItem,
+  type TmdbSearchResult,
+  toTmdbSearchResult,
+} from './mappers/tmdb-search-result.mapper';
 import { TmdbMapper } from './mappers/tmdb.mapper';
 import { TmdbChangesFetcher } from './tmdb-changes.fetcher';
 import { TmdbFullCreditsFetcher } from './tmdb-full-credits.fetcher';
@@ -112,19 +117,6 @@ interface TmdbResultItem {
   poster_path?: string | null;
   vote_average?: number;
   popularity?: number;
-}
-
-/**
- * Search result item returned by searchMulti.
- */
-export interface TmdbSearchResult {
-  externalIds: { tmdbId: number };
-  type: MediaType;
-  title: string;
-  originalTitle: string | null;
-  releaseDate: string | null;
-  posterPath: string | null;
-  rating: number;
 }
 
 /**
@@ -583,17 +575,7 @@ export class TmdbAdapter implements MetadataProviderPort {
       include_adult: 'false',
     });
 
-    return (data.results ?? [])
-      .filter((item) => item.media_type === 'movie' || item.media_type === 'tv')
-      .map((item) => ({
-        externalIds: { tmdbId: item.id },
-        type: item.media_type === 'movie' ? MediaType.MOVIE : MediaType.SHOW,
-        title: item.title || item.name || '',
-        originalTitle: item.original_title || item.original_name || null,
-        releaseDate: item.release_date || item.first_air_date || null,
-        posterPath: item.poster_path || null,
-        rating: item.vote_average ?? 0,
-      }));
+    return (data.results ?? []).filter(isTitleSearchItem).map(toTmdbSearchResult);
   }
 
   /**

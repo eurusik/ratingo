@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { type SQL, type SQLWrapper, sql } from 'drizzle-orm';
+import { type SQL, sql } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { IngestionStatus } from '@/common/enums/ingestion-status.enum';
@@ -11,24 +11,20 @@ import * as schema from '@/database/schema';
 import { type LocalSearchResult } from '@/modules/catalog/domain/models/search-result.model';
 import { EligibilityStatus, EvaluationContext } from '@/modules/catalog-policy/public';
 import {
-  allTitleNames,
   applyTitleSearchSettings,
-  buildTitleSearchPatterns,
-  containsTerm,
-  nameMatches,
-  titleCandidateFilter,
-  type TitleSearchPatterns,
+  catalogTitleCandidates,
+  mediaItemNames,
+  needsFuzzyLookup,
+  type RankedTitle,
+  type TitleMatchColumns,
+  titleMatchLateral,
+  titleMatchRelevance,
+  TitleSearchMode,
+  type TitleSearchQuery,
+  toTitleMatch,
 } from '@/modules/shared/title-search';
 
-const SEARCH_MATCH_TIER = {
-  EXACT: 0,
-  PREFIX: 1,
-  WORD_PREFIX: 2,
-  SUBSTRING: 3,
-  FUZZY: 4,
-} as const;
-
-type MediaSearchRow = {
+type MediaSearchRow = TitleMatchColumns & {
   id: string;
   tmdb_id: number;
   type: MediaType;
@@ -40,6 +36,8 @@ type MediaSearchRow = {
   rating: number | null;
   release_date: string | null;
   ingestion_status: string;
+  vote_count: number | null;
+  popularity: number | null;
 };
 
 function toLocalSearchResult(row: MediaSearchRow): LocalSearchResult {
@@ -55,38 +53,19 @@ function toLocalSearchResult(row: MediaSearchRow): LocalSearchResult {
     rating: row.rating,
     releaseDate: row.release_date ? new Date(row.release_date) : null,
     ingestionStatus: row.ingestion_status,
+    voteCount: row.vote_count ?? 0,
+    popularity: row.popularity ?? 0,
+    match: toTitleMatch(row),
   };
 }
 
-const FUZZY_TIER = sql.raw(String(SEARCH_MATCH_TIER.FUZZY));
+function asCatalogTitle(result: LocalSearchResult): RankedTitle {
+  return { ...result, isInCatalog: true };
+}
 
 const { mediaItems, mediaCatalogEvaluations } = schema;
 
-function matchTier(name: SQLWrapper, patterns: TitleSearchPatterns): SQL {
-  const { term, prefix, wordPrefix } = patterns;
-  const tiers: Array<[number, SQL]> = [
-    [SEARCH_MATCH_TIER.EXACT, sql`lower(${name}) = lower(${term})`],
-    [SEARCH_MATCH_TIER.PREFIX, sql`${name} ILIKE ${prefix}`],
-    [SEARCH_MATCH_TIER.WORD_PREFIX, sql`${name} ILIKE ${wordPrefix}`],
-    [SEARCH_MATCH_TIER.SUBSTRING, containsTerm(name, patterns)],
-  ];
-  const whens = tiers.map(
-    ([tier, condition]) => sql`WHEN ${condition} THEN ${sql.raw(String(tier))}`,
-  );
-  return sql`CASE ${sql.join(whens, sql` `)} ELSE ${FUZZY_TIER} END`;
-}
-
-function nameMatchLateral(patterns: TitleSearchPatterns): SQL {
-  const name = sql.raw('name');
-  return sql`
-    SELECT
-      MIN(${matchTier(name, patterns)}) AS tier,
-      MAX(similarity(${name}, ${patterns.term})) AS best_similarity,
-      bool_or(${nameMatches(name, patterns)}) AS matches
-    FROM ${allTitleNames} AS ${name}
-    WHERE ${name} IS NOT NULL
-  `;
-}
+const MATCH_ALIAS = 'name_match';
 
 function eligibleEvaluationExists(): SQL {
   return sql`EXISTS (
@@ -97,16 +76,10 @@ function eligibleEvaluationExists(): SQL {
   )`;
 }
 
-function rankingOrder(): SQL {
-  return sql`
-    name_match.tier,
-    CASE WHEN name_match.tier = ${FUZZY_TIER} THEN name_match.best_similarity ELSE 0 END DESC,
-    ${mediaItems.popularity} DESC NULLS LAST,
-    ${mediaItems.id}
-  `;
-}
+const releaseYear = sql`extract(year from ${mediaItems.releaseDate})::int`;
 
-function searchSql(patterns: TitleSearchPatterns, limit: number): SQL {
+function searchSql(query: TitleSearchQuery, mode: TitleSearchMode, limit: number): SQL {
+  const match = sql.raw(MATCH_ALIAS);
   return sql`
     SELECT
       ${mediaItems.id} AS id,
@@ -119,15 +92,21 @@ function searchSql(patterns: TitleSearchPatterns, limit: number): SQL {
       ${mediaItems.posterPath} AS poster_path,
       ${mediaItems.rating} AS rating,
       ${mediaItems.releaseDate} AT TIME ZONE 'UTC' AS release_date,
-      ${mediaItems.ingestionStatus} AS ingestion_status
+      ${mediaItems.ingestionStatus} AS ingestion_status,
+      ${mediaItems.voteCount} AS vote_count,
+      ${mediaItems.popularity} AS popularity,
+      ${match}.*
     FROM ${mediaItems}
-    CROSS JOIN LATERAL (${nameMatchLateral(patterns)}) AS name_match
+    CROSS JOIN LATERAL ${titleMatchLateral(mediaItemNames, releaseYear, query, mode)} AS ${match}
     WHERE ${mediaItems.deletedAt} IS NULL
       AND ${mediaItems.ingestionStatus} = ${IngestionStatus.READY}
-      AND ${titleCandidateFilter(patterns)}
-      AND name_match.matches
+      AND ${catalogTitleCandidates(query, mode)}
       AND ${eligibleEvaluationExists()}
-    ORDER BY ${rankingOrder()}
+    ORDER BY
+      ${titleMatchRelevance(MATCH_ALIAS, mediaItems.voteCount, mediaItems.popularity)} DESC,
+      ${mediaItems.voteCount} DESC NULLS LAST,
+      ${mediaItems.popularity} DESC NULLS LAST,
+      ${mediaItems.id}
     LIMIT ${limit}
   `;
 }
@@ -141,18 +120,30 @@ export class MediaSearchQuery {
     private readonly db: PostgresJsDatabase<typeof schema>,
   ) {}
 
-  async execute(query: string, limit: number): Promise<LocalSearchResult[]> {
-    const patterns = buildTitleSearchPatterns(query);
+  async execute(query: TitleSearchQuery, limit: number): Promise<LocalSearchResult[]> {
     return withDbError(
       'search media',
       this.logger,
       () =>
         this.db.transaction(async (tx) => {
+          const strong = await tx.execute<MediaSearchRow>(
+            searchSql(query, TitleSearchMode.STRONG, limit),
+          );
+          const strongResults = Array.from(strong).map(toLocalSearchResult);
+          if (query.isShort || !needsFuzzyLookup(strongResults.map(asCatalogTitle))) {
+            return strongResults;
+          }
           await applyTitleSearchSettings(tx);
-          const rows = await tx.execute<MediaSearchRow>(searchSql(patterns, limit));
-          return Array.from(rows).map(toLocalSearchResult);
+          const fuzzy = await tx.execute<MediaSearchRow>(
+            searchSql(query, TitleSearchMode.FUZZY, limit),
+          );
+          const strongIds = new Set(strongResults.map((result) => result.id));
+          const fuzzyResults = Array.from(fuzzy)
+            .map(toLocalSearchResult)
+            .filter((result) => !strongIds.has(result.id));
+          return [...strongResults, ...fuzzyResults];
         }),
-      { queryLength: patterns.term.length, limit },
+      { queryLength: query.text.length, limit },
     );
   }
 }

@@ -35,6 +35,7 @@ export interface SavedItemWithMedia extends UserSavedItem {
     poster: ImageData | null;
     releaseDate?: Date | null;
     qualityScore: number | null;
+    matchedAlternativeTitle?: string | null;
   };
   /**
    * Active subscription triggers for this media item.

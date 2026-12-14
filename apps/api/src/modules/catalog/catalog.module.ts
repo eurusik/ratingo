@@ -29,6 +29,7 @@ import { UpcomingMoviesService } from './application/services/upcoming-movies.se
 import { COOLDOWN_GATE_PORT } from './domain/ports/cooldown-gate.port';
 import { IMPORT_JOB_PORT } from './domain/ports/import-job.port';
 import { MEDIA_METADATA_PORT } from './domain/ports/media-metadata.port';
+import { TITLE_MATCH_PORT } from './domain/ports/title-match.port';
 import { USER_STATE_PROVIDER } from './domain/ports/user-state-provider.port';
 import { WATCHING_SHOWS_COUNT_PORT } from './domain/ports/watching-shows-count.port';
 import { GENRE_REPOSITORY } from './domain/repositories/genre.repository.interface';
@@ -67,6 +68,7 @@ import { RecentRatersQuery } from './infrastructure/queries/shared/recent-raters
 import { TitleCreditsSummaryQuery } from './infrastructure/queries/shared/title-credits-summary.query';
 import { WatchOffersQuery } from './infrastructure/queries/shared/watch-offers.query';
 import { ShowDetailsQuery } from './infrastructure/queries/show-details.query';
+import { TitleMatchQuery } from './infrastructure/queries/title-match.query';
 import { TrendingMoviesQuery } from './infrastructure/queries/trending-movies.query';
 import { TrendingShowsQuery } from './infrastructure/queries/trending-shows.query';
 import { UpcomingMoviesQuery } from './infrastructure/queries/upcoming-movies.query';
@@ -205,6 +207,10 @@ import { CatalogSitemapController } from './presentation/controllers/catalog.sit
     {
       provide: MEDIA_METADATA_PORT,
       useClass: TmdbMetadataAdapter,
+    },
+    {
+      provide: TITLE_MATCH_PORT,
+      useClass: TitleMatchQuery,
     },
     {
       provide: USER_STATE_PROVIDER,

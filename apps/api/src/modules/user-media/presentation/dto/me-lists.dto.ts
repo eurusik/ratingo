@@ -130,6 +130,13 @@ export class MeUserMediaSummaryDto {
   @ApiPropertyOptional({ type: Number, nullable: true, minimum: 0, maximum: 100 })
   qualityScore?: number | null;
 
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'Alternative title that matched the search query',
+  })
+  matchedAlternativeTitle?: string | null;
+
   @ApiPropertyOptional({ type: CardMetaDto, required: false })
   card?: CardMetaDto;
 }

@@ -1,4 +1,5 @@
 import { type MediaType } from '@/common/enums/media-type.enum';
+import { type TitleMatch } from '@/modules/shared/title-search/domain';
 
 /**
  * Search result item from local database.
@@ -15,4 +16,7 @@ export interface LocalSearchResult {
   rating: number | null;
   releaseDate: Date | null;
   ingestionStatus: string;
+  voteCount: number;
+  popularity: number;
+  match: TitleMatch;
 }

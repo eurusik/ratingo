@@ -7,7 +7,12 @@ import { type LocalSearchResult } from '@/modules/catalog/domain/models/search-r
 import {
   type IMediaMetadataPort,
   MEDIA_METADATA_PORT,
+  type MetadataSearchResult,
 } from '@/modules/catalog/domain/ports/media-metadata.port';
+import {
+  type ITitleMatchPort,
+  TITLE_MATCH_PORT,
+} from '@/modules/catalog/domain/ports/title-match.port';
 import {
   type IMediaRepository,
   MEDIA_REPOSITORY,
@@ -16,13 +21,34 @@ import {
   type HybridSearchResult,
   type LocalSearchResultItem,
   SEARCH_SOURCE,
+  type SearchResultItem,
   type TmdbSearchResultItem,
 } from '@/modules/catalog/domain/types/search.types';
+import {
+  confirmedByProvider,
+  parseTitleSearchQuery,
+  providerOnlyMatch,
+  rankTitles,
+  type TitleMatch,
+  type TitleSearchQuery,
+} from '@/modules/shared/title-search/domain';
 
-/**
- * Orchestrates search across local database and TMDB.
- * Returns combined results with duplicates removed (local takes precedence).
- */
+const mediaKey = (type: string, tmdbId: number) => `${type}:${tmdbId}`;
+
+function yearOf(date: Date | string | null): number | null {
+  if (!date) return null;
+  const year = new Date(date).getUTCFullYear();
+  return Number.isNaN(year) ? null : year;
+}
+
+interface RankedEntry {
+  item: SearchResultItem;
+  match: TitleMatch;
+  isInCatalog: boolean;
+  voteCount: number;
+  popularity: number;
+}
+
 @Injectable()
 export class CatalogSearchService {
   private readonly logger = new Logger(CatalogSearchService.name);
@@ -32,84 +58,156 @@ export class CatalogSearchService {
     private readonly mediaRepository: IMediaRepository,
     @Inject(MEDIA_METADATA_PORT)
     private readonly metadataPort: IMediaMetadataPort,
+    @Inject(TITLE_MATCH_PORT)
+    private readonly titleMatchPort: ITitleMatchPort,
   ) {}
 
-  /**
-   * Performs hybrid search across local DB and TMDB.
-   */
-  async search(query: string): Promise<HybridSearchResult> {
-    if (!query || query.trim().length < SEARCH_CONFIG.MIN_QUERY_LENGTH) {
-      return { query, local: [], tmdb: [] };
+  async search(rawQuery: string): Promise<HybridSearchResult> {
+    const query = parseTitleSearchQuery(rawQuery);
+    if (!query.hasSearchableText || query.text.length < SEARCH_CONFIG.MIN_QUERY_LENGTH) {
+      return { query: rawQuery, results: [] };
     }
 
     try {
-      const [localResults, tmdbResults] = await Promise.all([
+      const [localResults, providerResults] = await Promise.all([
         this.searchLocalOrEmpty(query),
-        this.metadataPort.searchMulti(query, 1),
+        this.searchProviderOrEmpty(query),
       ]);
-
-      // TMDB movie and TV id spaces overlap — always key by `${type}:${tmdbId}`
-      const mediaKey = (type: string, tmdbId: number) => `${type}:${tmdbId}`;
-      const localKeys = new Set(localResults.map((r) => mediaKey(r.type, r.tmdbId)));
-
-      const local: LocalSearchResultItem[] = localResults.map((r) => ({
-        source: SEARCH_SOURCE.LOCAL,
-        type: r.type,
-        id: r.id,
-        slug: r.slug,
-        tmdbId: r.tmdbId,
-        title: r.title,
-        originalTitle: r.originalTitle,
-        alternativeTitles: r.alternativeTitles,
-        year: r.releaseDate ? new Date(r.releaseDate).getFullYear() || null : null,
-        posterPath: r.posterPath,
-        rating: r.rating ?? 0,
-      }));
-
-      const filteredTmdb = tmdbResults
-        .filter((r) => !localKeys.has(mediaKey(r.type, r.externalIds.tmdbId)))
-        .slice(0, SEARCH_CONFIG.RESULTS_LIMIT);
-
-      // Batch-check which TMDB results are already imported in our DB
-      const tmdbIdsToCheck = filteredTmdb.map((r) => r.externalIds.tmdbId);
-      const importedItems = tmdbIdsToCheck.length
-        ? await this.mediaRepository.findManyByTmdbIds(tmdbIdsToCheck)
-        : [];
-      const importedKeys = new Set(importedItems.map((item) => mediaKey(item.type, item.tmdbId)));
-      const altTitlesByKey = new Map(
-        importedItems
-          .filter((item) => item.alternativeTitles?.length)
-          .map((item) => [mediaKey(item.type, item.tmdbId), item.alternativeTitles!]),
+      const providerKeys = new Set(
+        providerResults.map((result) => mediaKey(result.type, result.externalIds.tmdbId)),
       );
+      const local = localResults.map((result) =>
+        this.toLocalEntry(result, providerKeys.has(mediaKey(result.type, result.tmdbId))),
+      );
+      const localKeys = new Set(localResults.map((result) => mediaKey(result.type, result.tmdbId)));
+      const providerOnly = providerResults
+        .filter((result) => !localKeys.has(mediaKey(result.type, result.externalIds.tmdbId)))
+        .slice(0, SEARCH_CONFIG.RESULTS_LIMIT);
+      const tmdb = await this.toProviderEntries(query, providerOnly);
 
-      const tmdb: TmdbSearchResultItem[] = filteredTmdb
-        .map((r) => ({
-          source: SEARCH_SOURCE.TMDB,
-          type: r.type,
-          tmdbId: r.externalIds.tmdbId,
-          title: r.title,
-          originalTitle: r.originalTitle,
-          year: r.releaseDate ? new Date(r.releaseDate).getFullYear() || null : null,
-          posterPath: r.posterPath,
-          rating: r.rating || 0,
-          isImported: importedKeys.has(mediaKey(r.type, r.externalIds.tmdbId)),
-          alternativeTitles: altTitlesByKey.get(mediaKey(r.type, r.externalIds.tmdbId)) ?? null,
-        }))
-        // Boost items enriched with our alt titles to the top
-        .sort((a, b) => (b.alternativeTitles ? 1 : 0) - (a.alternativeTitles ? 1 : 0));
-
-      return { query, local, tmdb };
+      const results = rankTitles([...local, ...tmdb])
+        .slice(0, SEARCH_CONFIG.MERGED_RESULTS_LIMIT)
+        .map((entry) => entry.item);
+      return { query: rawQuery, results };
     } catch (error) {
       const err = toError(error);
       this.logger.error(
-        { message: 'catalog.search.failed', queryLength: query.length, error_message: err.message },
+        {
+          message: 'catalog.search.failed',
+          queryLength: rawQuery.length,
+          error_message: err.message,
+        },
         err.stack,
       );
-      return { query, local: [], tmdb: [] };
+      return { query: rawQuery, results: [] };
     }
   }
 
-  private async searchLocalOrEmpty(query: string): Promise<LocalSearchResult[]> {
+  private toLocalEntry(result: LocalSearchResult, foundByProvider: boolean): RankedEntry {
+    const match = foundByProvider ? confirmedByProvider(result.match) : result.match;
+    const item: LocalSearchResultItem = {
+      source: SEARCH_SOURCE.LOCAL,
+      type: result.type,
+      id: result.id,
+      slug: result.slug,
+      tmdbId: result.tmdbId,
+      title: result.title,
+      originalTitle: result.originalTitle,
+      alternativeTitles: result.alternativeTitles,
+      year: yearOf(result.releaseDate),
+      posterPath: result.posterPath,
+      rating: result.rating ?? 0,
+      match,
+    };
+    return {
+      item,
+      match,
+      isInCatalog: true,
+      voteCount: result.voteCount,
+      popularity: result.popularity,
+    };
+  }
+
+  private async toProviderEntries(
+    query: TitleSearchQuery,
+    results: MetadataSearchResult[],
+  ): Promise<RankedEntry[]> {
+    if (results.length === 0) return [];
+    const [imported, matches] = await Promise.all([
+      this.mediaRepository.findManyByTmdbIds(results.map((result) => result.externalIds.tmdbId)),
+      this.classifyOrEmpty(query, results),
+    ]);
+    const importedKeys = new Set(imported.map((item) => mediaKey(item.type, item.tmdbId)));
+    const altTitlesByKey = new Map(
+      imported
+        .filter((item) => item.alternativeTitles?.length)
+        .map((item) => [mediaKey(item.type, item.tmdbId), item.alternativeTitles!]),
+    );
+
+    return results.map((result) => {
+      const key = mediaKey(result.type, result.externalIds.tmdbId);
+      const year = yearOf(result.releaseDate);
+      const isImported = importedKeys.has(key);
+      const match =
+        matches.get(key) ?? providerOnlyMatch(query.year !== null && year === query.year);
+      const item: TmdbSearchResultItem = {
+        source: SEARCH_SOURCE.TMDB,
+        type: result.type,
+        tmdbId: result.externalIds.tmdbId,
+        title: result.title,
+        originalTitle: result.originalTitle,
+        year,
+        posterPath: result.posterPath,
+        rating: result.rating || 0,
+        isImported,
+        alternativeTitles: altTitlesByKey.get(key) ?? null,
+        match,
+      };
+      return {
+        item,
+        match,
+        isInCatalog: isImported,
+        voteCount: result.voteCount,
+        popularity: result.popularity,
+      };
+    });
+  }
+
+  private async classifyOrEmpty(
+    query: TitleSearchQuery,
+    results: MetadataSearchResult[],
+  ): Promise<Map<string, TitleMatch>> {
+    try {
+      return await this.titleMatchPort.classify(
+        query,
+        results.map((result) => ({
+          key: mediaKey(result.type, result.externalIds.tmdbId),
+          title: result.title,
+          originalTitle: result.originalTitle,
+          releaseYear: yearOf(result.releaseDate),
+        })),
+      );
+    } catch (error) {
+      if (error instanceof DatabaseException) return new Map();
+      throw error;
+    }
+  }
+
+  private async searchProviderOrEmpty(query: TitleSearchQuery): Promise<MetadataSearchResult[]> {
+    try {
+      return await this.metadataPort.searchMulti(query.yearlessText ?? query.text, 1);
+    } catch (error) {
+      const err = toError(error);
+      this.logger.warn({
+        message: 'catalog.search.provider_failed',
+        queryLength: query.text.length,
+        error_message: err.message,
+      });
+      return [];
+    }
+  }
+
+  private async searchLocalOrEmpty(query: TitleSearchQuery): Promise<LocalSearchResult[]> {
     try {
       return await this.mediaRepository.search(query, SEARCH_CONFIG.RESULTS_LIMIT);
     } catch (error) {

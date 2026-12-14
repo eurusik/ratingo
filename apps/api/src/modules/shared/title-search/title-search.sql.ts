@@ -4,70 +4,287 @@ import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/database/schema';
 import { mediaItems } from '@/database/schema';
 
-import { escapeLikePattern } from './like-escape';
+import {
+  parseTitleSearchQuery,
+  TITLE_RANKING_WEIGHTS as W,
+  type TitleMatch,
+  TitleMatchTier,
+  TitleNameKind,
+  type TitleSearchQuery,
+} from './domain';
 
 const ALT_TITLES_WORD_SIMILARITY_THRESHOLD = 0.3;
 
-const TITLE_FUZZY_MIN_LENGTH = 3;
+export const TitleSearchMode = {
+  STRONG: 'strong',
+  FUZZY: 'fuzzy',
+  ANY: 'any',
+} as const;
 
-export interface TitleSearchPatterns {
-  term: string;
-  prefix: string;
-  wordPrefix: string;
-  substring: string;
-}
+export type TitleSearchMode = (typeof TitleSearchMode)[keyof typeof TitleSearchMode];
+
+export type TitleMatchColumns = {
+  match_tier: number;
+  year_matches: boolean;
+  matched_whole_query: boolean;
+  article_stripped: boolean;
+  name_kind: number;
+  has_extra_words: boolean;
+  similarity: number;
+  matched_name: string | null;
+};
 
 type Database = PostgresJsDatabase<typeof schema>;
 type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
 type TitleSearchExecutor = Database | Transaction;
 
-export function buildTitleSearchPatterns(query: string): TitleSearchPatterns {
-  const term = query.trim();
-  const escaped = escapeLikePattern(term);
+const PRIMARY_NAME_COUNT = 2;
+const TIER = {
+  exact: sql.raw(String(TitleMatchTier.EXACT)),
+  prefix: sql.raw(String(TitleMatchTier.PREFIX)),
+  wordPrefix: sql.raw(String(TitleMatchTier.WORD_PREFIX)),
+  substring: sql.raw(String(TitleMatchTier.SUBSTRING)),
+  fuzzy: sql.raw(String(TitleMatchTier.FUZZY)),
+  none: sql.raw(String(TitleMatchTier.FUZZY + 1)),
+};
+
+export function toTitleMatch(columns: TitleMatchColumns): TitleMatch {
   return {
-    term,
-    prefix: `${escaped}%`,
-    wordPrefix: `% ${escaped}%`,
-    substring: `%${escaped}%`,
+    tier: Number(columns.match_tier) as TitleMatch['tier'],
+    yearMatches: columns.year_matches,
+    matchedWholeQuery: columns.matched_whole_query,
+    articleStripped: columns.article_stripped,
+    nameKind: Number(columns.name_kind) as TitleMatch['nameKind'],
+    hasExtraWords: columns.has_extra_words,
+    similarity: Number(columns.similarity),
+    matchedName: columns.matched_name,
   };
 }
 
-const joinedAlternativeTitles = sql`COALESCE(immutable_array_to_string(${mediaItems.alternativeTitles}, ' '), '')`;
+const norm = (value: SQLWrapper | string): SQL => sql`title_norm(${value})`;
+const bare = (value: SQLWrapper | string): SQL => sql`title_bare(${value})`;
 
-export function containsTerm(text: SQLWrapper, { substring }: TitleSearchPatterns): SQL {
-  return sql`${text} ILIKE ${substring}`;
+const joinedAlternativeTitles = sql`immutable_array_to_string(${mediaItems.alternativeTitles}, ' ')`;
+
+function queryVariants(query: TitleSearchQuery): SQL {
+  const rows = [sql`(true, ${norm(query.text)}, ${bare(query.text)})`];
+  if (query.yearlessText !== null) {
+    rows.push(sql`(false, ${norm(query.yearlessText)}, ${bare(query.yearlessText)})`);
+  }
+  return sql`(VALUES ${sql.join(rows, sql`, `)}) AS v(whole, norm, bare)`;
 }
 
-function resemblesTerm(text: SQLWrapper, { term }: TitleSearchPatterns): SQL {
-  return sql`${text} % ${term}`;
+function strongNameCondition(query: TitleSearchQuery): SQL {
+  if (query.isShort) {
+    return sql`(n.norm LIKE v.norm || '%' OR n.norm LIKE '% ' || v.norm || '%' OR n.bare LIKE v.bare || '%')`;
+  }
+  return sql`(n.norm LIKE '%' || v.norm || '%' OR n.bare LIKE '%' || v.bare || '%')`;
 }
 
-export function nameMatches(name: SQLWrapper, patterns: TitleSearchPatterns): SQL {
-  return sql`(${containsTerm(name, patterns)} OR ${resemblesTerm(name, patterns)})`;
+function fuzzyNameCondition(query: TitleSearchQuery): SQL {
+  return query.isShort ? sql`false` : sql`(v.whole AND n.bare % v.bare)`;
 }
 
-function alternativeTitlesMayMatch(patterns: TitleSearchPatterns): SQL {
-  return sql`(${containsTerm(joinedAlternativeTitles, patterns)} OR ${patterns.term} <% ${joinedAlternativeTitles})`;
+function nameCondition(query: TitleSearchQuery, mode: TitleSearchMode): SQL {
+  if (mode === TitleSearchMode.STRONG) return strongNameCondition(query);
+  if (mode === TitleSearchMode.FUZZY) return fuzzyNameCondition(query);
+  return sql`(${strongNameCondition(query)} OR ${fuzzyNameCondition(query)})`;
 }
 
-export function titleCandidateFilter(patterns: TitleSearchPatterns): SQL {
+function wordPrefixCondition(query: TitleSearchQuery, text: SQL, term: SQL): SQL {
+  const wordStart = sql`${text} LIKE '% ' || ${term} || '%'`;
+  return query.usesUnspacedScript
+    ? sql`(${wordStart} OR ${text} LIKE '%' || ${term} || '%')`
+    : wordStart;
+}
+
+function tierOf(query: TitleSearchQuery, text: SQL, term: SQL, exactOnly: boolean): SQL {
+  const exact = sql`WHEN ${text} = ${term} THEN ${TIER.exact}`;
+  const prefix = sql`WHEN ${text} LIKE ${term} || '%' THEN ${TIER.prefix}`;
+  if (exactOnly) return sql`CASE ${exact} ${prefix} ELSE ${TIER.none} END`;
+  return sql`CASE ${exact} ${prefix}
+    WHEN ${wordPrefixCondition(query, text, term)} THEN ${TIER.wordPrefix}
+    WHEN ${text} LIKE '%' || ${term} || '%' THEN ${TIER.substring}
+    ELSE ${TIER.none} END`;
+}
+
+function namedMatchSelect(
+  names: SQLWrapper,
+  releaseYear: SQLWrapper,
+  query: TitleSearchQuery,
+  mode: TitleSearchMode,
+): SQL {
+  const normTier = tierOf(query, sql`n.norm`, sql`v.norm`, false);
+  const bareTier = tierOf(query, sql`n.bare`, sql`v.bare`, true);
+  const strongTier = sql`LEAST(${normTier}, ${bareTier})`;
+  const tier =
+    mode === TitleSearchMode.FUZZY
+      ? TIER.fuzzy
+      : sql`CASE WHEN ${strongTier} <= ${TIER.substring} THEN ${strongTier} ELSE ${TIER.fuzzy} END`;
+  const yearCheck =
+    query.year === null
+      ? sql`false`
+      : sql`COALESCE(NOT v.whole AND ${releaseYear} = ${query.year}, false)`;
+
+  return sql`
+    SELECT
+      ${tier} AS match_tier,
+      ${yearCheck} AS year_matches,
+      v.whole AS matched_whole_query,
+      (${normTier} > ${bareTier}) AS article_stripped,
+      n.kind AS name_kind,
+      (cardinality(string_to_array(n.bare, ' ')) > cardinality(string_to_array(v.bare, ' '))) AS has_extra_words,
+      similarity(n.bare, v.bare) AS similarity,
+      n.name AS matched_name
+    FROM (
+      SELECT normalized.*, title_strip_article(normalized.norm) AS bare
+      FROM (
+        SELECT
+          CASE WHEN u.ord <= ${PRIMARY_NAME_COUNT} THEN 0 ELSE 1 END AS kind,
+          u.name,
+          ${norm(sql`u.name`)} AS norm
+        FROM unnest(${names}) WITH ORDINALITY AS u(name, ord)
+        WHERE u.name IS NOT NULL
+      ) AS normalized
+    ) AS n
+    CROSS JOIN ${queryVariants(query)}
+    WHERE v.norm <> '' AND ${nameCondition(query, mode)}
+  `;
+}
+
+const number = (value: number): SQL => sql.raw(String(value));
+
+function matchPenaltySql(column: (name: string) => SQL): SQL {
+  const tierPenalty = Object.entries(W.TIER_PENALTY).map(
+    ([tier, penalty]) => sql`WHEN ${number(Number(tier))} THEN ${number(penalty)}`,
+  );
   return sql`(
-    ${nameMatches(mediaItems.title, patterns)}
-    OR ${nameMatches(mediaItems.originalTitle, patterns)}
-    OR ${alternativeTitlesMayMatch(patterns)}
+    CASE ${column('match_tier')} ${sql.join(tierPenalty, sql` `)} ELSE 0 END
+    + CASE WHEN ${column('article_stripped')} THEN ${number(W.ARTICLE_STRIPPED_PENALTY)} ELSE 0 END
+    + CASE WHEN ${column('name_kind')} = ${number(TitleNameKind.ALTERNATIVE)} THEN ${number(W.ALTERNATIVE_NAME_PENALTY)} ELSE 0 END
+    + CASE WHEN ${column('has_extra_words')} THEN ${number(W.EXTRA_WORDS_PENALTY)} ELSE 0 END
+    + CASE
+        WHEN ${column('year_matches')} THEN ${number(-W.YEAR_MATCH_BONUS)}
+        WHEN ${column('matched_whole_query')} THEN 0
+        ELSE ${number(W.OTHER_YEAR_PENALTY)}
+      END
+    - CASE WHEN ${column('match_tier')} = ${TIER.fuzzy} THEN ${column('similarity')} * ${number(W.FUZZY_SIMILARITY_BONUS)} ELSE 0 END
   )`;
 }
 
-export const allTitleNames = sql`unnest(ARRAY[${mediaItems.title}, ${mediaItems.originalTitle}] || COALESCE(${mediaItems.alternativeTitles}, '{}'))`;
+function notabilitySql(voteCount: SQLWrapper, popularity: SQLWrapper): SQL {
+  return sql`${number(W.NOTABILITY)} * log(GREATEST(COALESCE(${voteCount}, 0), 0) + GREATEST(COALESCE(${popularity}, 0), 0) * ${number(W.POPULARITY_AS_VOTES)} + 1)`;
+}
 
-export function titleSearchFilter(query: string): SQL {
-  const patterns = buildTitleSearchPatterns(query);
-  const name = sql.raw('name');
-  const matches =
-    patterns.term.length >= TITLE_FUZZY_MIN_LENGTH
-      ? nameMatches(name, patterns)
-      : containsTerm(name, patterns);
-  return sql`EXISTS (SELECT 1 FROM ${allTitleNames} AS ${name} WHERE ${matches})`;
+const bareColumn = (name: string): SQL => sql.raw(name);
+
+const bestMatchOrder = sql`${matchPenaltySql(bareColumn)}, similarity DESC, matched_name`;
+
+export function titleNames(
+  title: SQLWrapper,
+  originalTitle: SQLWrapper,
+  alternativeTitles?: SQLWrapper,
+): SQL {
+  const primary = sql`ARRAY[${title}, ${originalTitle}]::text[]`;
+  return alternativeTitles
+    ? sql`(${primary} || COALESCE(${alternativeTitles}, '{}'::text[]))`
+    : primary;
+}
+
+export const mediaItemNames = titleNames(
+  mediaItems.title,
+  mediaItems.originalTitle,
+  mediaItems.alternativeTitles,
+);
+
+export function titleMatchLateral(
+  names: SQLWrapper,
+  releaseYear: SQLWrapper,
+  query: TitleSearchQuery,
+  mode: TitleSearchMode,
+): SQL {
+  return sql`(SELECT * FROM (${namedMatchSelect(names, releaseYear, query, mode)}) AS candidate ORDER BY ${bestMatchOrder} LIMIT 1)`;
+}
+
+export function titleMatchRelevance(
+  alias: string,
+  voteCount: SQLWrapper,
+  popularity: SQLWrapper,
+): SQL {
+  const column = (name: string) => sql.raw(`${alias}.${name}`);
+  return sql`(${notabilitySql(voteCount, popularity)} - ${matchPenaltySql(column)} + ${number(W.IN_CATALOG_BONUS)})`;
+}
+
+function containsAny(columns: SQL[], terms: SQL[]): SQL[] {
+  return columns.flatMap((column) =>
+    terms.map((term) => sql`${column} LIKE '%' || ${term} || '%'`),
+  );
+}
+
+export function catalogTitleCandidates(query: TitleSearchQuery, mode: TitleSearchMode): SQL {
+  const title = norm(mediaItems.title);
+  const originalTitle = norm(mediaItems.originalTitle);
+  const alternativeTitles = norm(joinedAlternativeTitles);
+  const whole = norm(query.text);
+  const wholeBare = bare(query.text);
+
+  if (mode === TitleSearchMode.FUZZY) {
+    return sql`(${title} % ${wholeBare} OR ${originalTitle} % ${wholeBare} OR ${wholeBare} <% ${alternativeTitles})`;
+  }
+  if (query.isShort) {
+    return sql`(${title} LIKE ${whole} || '%' OR ${originalTitle} LIKE ${whole} || '%')`;
+  }
+  const texts = [query.text, ...(query.yearlessText === null ? [] : [query.yearlessText])];
+  const terms = texts.flatMap((text) => [norm(text), bare(text)]);
+  return sql`(${sql.join(containsAny([title, originalTitle, alternativeTitles], terms), sql` OR `)})`;
+}
+
+export interface TitleSearchScope {
+  from: SQL;
+  where: SQL | undefined;
+}
+
+const mediaItemReleaseYear = sql`extract(year from ${mediaItems.releaseDate})::int`;
+
+function matchesInMode(query: TitleSearchQuery, mode: TitleSearchMode): SQL {
+  return sql`(${catalogTitleCandidates(query, mode)} AND EXISTS (${namedMatchSelect(mediaItemNames, mediaItemReleaseYear, query, mode)}))`;
+}
+
+export async function resolveTitleSearchFilter(
+  executor: TitleSearchExecutor,
+  search: string,
+  scope: TitleSearchScope,
+): Promise<SQL> {
+  const query = parseTitleSearchQuery(search);
+  if (!query.hasSearchableText) return sql`false`;
+  const strong = matchesInMode(query, TitleSearchMode.STRONG);
+  if (query.isShort) return strong;
+  const scopeWhere = scope.where ? sql`${scope.where} AND ` : sql``;
+  const rows = await executor.execute<{ found: boolean }>(
+    sql`SELECT EXISTS (SELECT 1 FROM ${scope.from} WHERE ${scopeWhere}${strong}) AS found`,
+  );
+  const hasStrongMatch = Array.from(rows).some((row) => row.found);
+  return hasStrongMatch ? strong : matchesInMode(query, TitleSearchMode.FUZZY);
+}
+
+function bestListMatch(search: string): SQL {
+  const query = parseTitleSearchQuery(search);
+  return sql`SELECT * FROM (${namedMatchSelect(mediaItemNames, mediaItemReleaseYear, query, TitleSearchMode.ANY)}) AS candidate ORDER BY ${bestMatchOrder} LIMIT 1`;
+}
+
+export function titleSearchOrder(search: string): SQL[] {
+  const relevance = titleMatchRelevance('best', mediaItems.voteCount, mediaItems.popularity);
+  return [
+    sql`(SELECT ${relevance} FROM (${bestListMatch(search)}) AS best) DESC`,
+    sql`${mediaItems.voteCount} DESC NULLS LAST`,
+  ];
+}
+
+export function titleSearchMatchedName(search: string | undefined): SQL<string | null> {
+  if (!search) return sql<null>`NULL::text`;
+  return sql<
+    string | null
+  >`(SELECT CASE WHEN name_kind = 1 THEN matched_name END FROM (${bestListMatch(search)}) AS best)`;
 }
 
 export async function applyTitleSearchSettings(executor: TitleSearchExecutor): Promise<void> {

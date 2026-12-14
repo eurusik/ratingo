@@ -882,6 +882,8 @@ describe('TmdbAdapter', () => {
             release_date: '2024-01-15',
             poster_path: '/poster.jpg',
             vote_average: 8.5,
+            vote_count: 1200,
+            popularity: 42.5,
           },
         ],
       };
@@ -901,6 +903,8 @@ describe('TmdbAdapter', () => {
         releaseDate: '2024-01-15',
         posterPath: '/poster.jpg',
         rating: 8.5,
+        voteCount: 1200,
+        popularity: 42.5,
       });
     });
   });

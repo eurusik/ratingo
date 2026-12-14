@@ -1,423 +1,116 @@
 import { MediaType } from '@/common/enums/media-type.enum';
-
 import {
-  HybridSearchResult,
-  LocalSearchResultItem,
+  type LocalSearchResultItem,
   SEARCH_SOURCE,
-  TmdbSearchResultItem,
+  type TmdbSearchResultItem,
 } from '@/modules/catalog/domain/types/search.types';
+import { TitleNameKind } from '@/modules/shared/title-search';
+import { titleMatchFixture } from '@/modules/shared/title-search/testing';
 
 import { SearchMapper } from './search.mapper';
 
+const localItem = (overrides: Partial<LocalSearchResultItem> = {}): LocalSearchResultItem => ({
+  source: SEARCH_SOURCE.LOCAL,
+  type: MediaType.MOVIE,
+  id: 'uuid-1',
+  slug: 'the-matrix',
+  tmdbId: 603,
+  title: 'Матриця',
+  originalTitle: 'The Matrix',
+  year: 1999,
+  posterPath: '/poster.jpg',
+  rating: 8.7,
+  alternativeTitles: null,
+  match: titleMatchFixture(),
+  ...overrides,
+});
+
+const tmdbItem = (overrides: Partial<TmdbSearchResultItem> = {}): TmdbSearchResultItem => ({
+  source: SEARCH_SOURCE.TMDB,
+  type: MediaType.MOVIE,
+  tmdbId: 335983,
+  title: 'Веном',
+  originalTitle: 'Venom',
+  year: 2018,
+  posterPath: null,
+  rating: 6.8,
+  isImported: false,
+  alternativeTitles: null,
+  match: titleMatchFixture(),
+  ...overrides,
+});
+
+const viaAlternative = (name: string) =>
+  titleMatchFixture({ nameKind: TitleNameKind.ALTERNATIVE, matchedName: name });
+
 describe('SearchMapper', () => {
-  describe('toResponseDto', () => {
-    it('should map empty results', () => {
-      const input: HybridSearchResult = {
-        query: 'test',
-        local: [],
-        tmdb: [],
-      };
+  it('keeps the ranked order in results and splits the same order into local and tmdb', () => {
+    const venom = tmdbItem();
+    const lastDance = localItem({ id: 'uuid-2', tmdbId: 912649, title: 'Веном: Останній танець' });
 
-      const result = SearchMapper.toResponseDto(input);
+    const dto = SearchMapper.toResponseDto({ query: 'веном', results: [venom, lastDance] });
 
-      expect(result.query).toBe('test');
-      expect(result.local).toEqual([]);
-      expect(result.tmdb).toEqual([]);
+    expect(dto.results.map((item) => item.tmdbId)).toEqual([335983, 912649]);
+    expect(dto.local.map((item) => item.tmdbId)).toEqual([912649]);
+    expect(dto.tmdb.map((item) => item.tmdbId)).toEqual([335983]);
+  });
+
+  it('maps a catalog title with poster URLs and marks it imported', () => {
+    const [dto] = SearchMapper.toResponseDto({ query: 'matrix', results: [localItem()] }).results;
+
+    expect(dto).toMatchObject({
+      source: 'local',
+      id: 'uuid-1',
+      mediaItemId: 'uuid-1',
+      slug: 'the-matrix',
+      isImported: true,
+      poster: { thumb: 'https://image.tmdb.org/t/p/w154/poster.jpg' },
+      matchedAlternativeTitle: null,
     });
+  });
 
-    it('should map local results with poster URLs and isImported=true', () => {
-      const localItem: LocalSearchResultItem = {
-        source: SEARCH_SOURCE.LOCAL,
-        type: MediaType.MOVIE,
-        id: 'uuid-123',
-        slug: 'the-matrix',
-        tmdbId: 603,
-        title: 'The Matrix',
-        originalTitle: 'The Matrix',
-        alternativeTitles: null,
-        year: 1999,
-        posterPath: '/poster.jpg',
-        rating: 8.7,
-      };
+  it('keeps the import flag and a null poster of a TMDB title', () => {
+    const [dto] = SearchMapper.toResponseDto({
+      query: 'venom',
+      results: [tmdbItem({ isImported: true })],
+    }).results;
 
-      const input: HybridSearchResult = {
-        query: 'matrix',
-        local: [localItem],
-        tmdb: [],
-      };
+    expect(dto).toMatchObject({ source: 'tmdb', isImported: true, poster: null });
+  });
 
-      const result = SearchMapper.toResponseDto(input);
+  it('shows the alternative name the title was found by', () => {
+    const [dto] = SearchMapper.toResponseDto({
+      query: 'brighton falls',
+      results: [localItem({ title: 'Бамблбі', match: viaAlternative('Brighton Falls') })],
+    }).results;
 
-      expect(result.local).toHaveLength(1);
-      expect(result.local[0]).toEqual({
-        source: 'local',
-        type: MediaType.MOVIE,
-        id: 'uuid-123',
-        mediaItemId: 'uuid-123',
-        slug: 'the-matrix',
-        tmdbId: 603,
-        title: 'The Matrix',
-        originalTitle: 'The Matrix',
-        year: 1999,
-        poster: {
-          thumb: 'https://image.tmdb.org/t/p/w154/poster.jpg',
-          small: 'https://image.tmdb.org/t/p/w342/poster.jpg',
-          medium: 'https://image.tmdb.org/t/p/w500/poster.jpg',
-          large: 'https://image.tmdb.org/t/p/w780/poster.jpg',
-          original: 'https://image.tmdb.org/t/p/original/poster.jpg',
-        },
-        rating: 8.7,
-        isImported: true,
-        matchedAlternativeTitle: null,
-      });
-    });
+    expect(dto.matchedAlternativeTitle).toBe('Brighton Falls');
+  });
 
-    it('should map TMDB results with poster URLs and isImported=false', () => {
-      const tmdbItem: TmdbSearchResultItem = {
-        source: SEARCH_SOURCE.TMDB,
-        type: MediaType.SHOW,
-        tmdbId: 1399,
-        title: 'Game of Thrones',
-        originalTitle: 'Game of Thrones',
-        year: 2011,
-        posterPath: '/got.jpg',
-        rating: 9.3,
-        isImported: false,
-        alternativeTitles: null,
-      };
+  it('skips an alternative name that only repeats the shown title', () => {
+    const [dto] = SearchMapper.toResponseDto({
+      query: 'the matrix',
+      results: [localItem({ match: viaAlternative('the matrix') })],
+    }).results;
 
-      const input: HybridSearchResult = {
-        query: 'game',
-        local: [],
-        tmdb: [tmdbItem],
-      };
+    expect(dto.matchedAlternativeTitle).toBeNull();
+  });
 
-      const result = SearchMapper.toResponseDto(input);
+  it('offers a Latin alternative name for a TMDB title matched by its own name', () => {
+    const [dto] = SearchMapper.toResponseDto({
+      query: 'веном',
+      results: [tmdbItem({ alternativeTitles: ['Веном', 'Веном 1', 'Venom 1'] })],
+    }).results;
 
-      expect(result.tmdb).toHaveLength(1);
-      expect(result.tmdb[0]).toEqual({
-        source: 'tmdb',
-        type: MediaType.SHOW,
-        tmdbId: 1399,
-        title: 'Game of Thrones',
-        originalTitle: 'Game of Thrones',
-        year: 2011,
-        poster: {
-          thumb: 'https://image.tmdb.org/t/p/w154/got.jpg',
-          small: 'https://image.tmdb.org/t/p/w342/got.jpg',
-          medium: 'https://image.tmdb.org/t/p/w500/got.jpg',
-          large: 'https://image.tmdb.org/t/p/w780/got.jpg',
-          original: 'https://image.tmdb.org/t/p/original/got.jpg',
-        },
-        rating: 9.3,
-        isImported: false,
-        matchedAlternativeTitle: null,
-      });
-    });
+    expect(dto.matchedAlternativeTitle).toBe('Venom 1');
+  });
 
-    it('should handle null posterPath', () => {
-      const localItem: LocalSearchResultItem = {
-        source: SEARCH_SOURCE.LOCAL,
-        type: MediaType.MOVIE,
-        id: 'uuid-123',
-        slug: 'no-poster',
-        tmdbId: 999,
-        title: 'No Poster Movie',
-        originalTitle: null,
-        alternativeTitles: null,
-        year: null,
-        posterPath: null,
-        rating: 0,
-      };
+  it('falls back to the first other alternative name when none is Latin', () => {
+    const [dto] = SearchMapper.toResponseDto({
+      query: 'веном',
+      results: [tmdbItem({ alternativeTitles: ['Веном', 'Веном 1'] })],
+    }).results;
 
-      const input: HybridSearchResult = {
-        query: 'no poster',
-        local: [localItem],
-        tmdb: [],
-      };
-
-      const result = SearchMapper.toResponseDto(input);
-
-      expect(result.local[0].poster).toBeNull();
-      expect(result.local[0].originalTitle).toBeNull();
-      expect(result.local[0].year).toBeNull();
-    });
-
-    it('should map both local and TMDB results together', () => {
-      const input: HybridSearchResult = {
-        query: 'batman',
-        local: [
-          {
-            source: SEARCH_SOURCE.LOCAL,
-            type: MediaType.MOVIE,
-            id: 'local-1',
-            slug: 'batman-begins',
-            tmdbId: 272,
-            title: 'Batman Begins',
-            originalTitle: 'Batman Begins',
-            alternativeTitles: null,
-            year: 2005,
-            posterPath: '/batman1.jpg',
-            rating: 8.2,
-          },
-        ],
-        tmdb: [
-          {
-            source: SEARCH_SOURCE.TMDB,
-            type: MediaType.MOVIE,
-            tmdbId: 155,
-            title: 'The Dark Knight',
-            originalTitle: 'The Dark Knight',
-            year: 2008,
-            posterPath: '/batman2.jpg',
-            rating: 9.0,
-            isImported: false,
-            alternativeTitles: null,
-          },
-        ],
-      };
-
-      const result = SearchMapper.toResponseDto(input);
-
-      expect(result.query).toBe('batman');
-      expect(result.local).toHaveLength(1);
-      expect(result.tmdb).toHaveLength(1);
-      expect(result.local[0].isImported).toBe(true);
-      expect(result.tmdb[0].isImported).toBe(false);
-    });
-
-    it('should set matchedAlternativeTitle when alt title matches query', () => {
-      const localItem: LocalSearchResultItem = {
-        source: SEARCH_SOURCE.LOCAL,
-        type: MediaType.SHOW,
-        id: 'uuid-456',
-        slug: 'invincible',
-        tmdbId: 95557,
-        title: 'НЕПЕРЕМОЖНИЙ',
-        originalTitle: 'Invincible',
-        alternativeTitles: ['Невразливий', 'Невколупний'],
-        year: 2021,
-        posterPath: '/invincible.jpg',
-        rating: 8.5,
-      };
-
-      const input: HybridSearchResult = {
-        query: 'Невразливий',
-        local: [localItem],
-        tmdb: [],
-      };
-
-      const result = SearchMapper.toResponseDto(input);
-
-      expect(result.local[0].matchedAlternativeTitle).toBe('Невразливий');
-    });
-
-    it('should match via reverse containment (query contains alt title)', () => {
-      const localItem: LocalSearchResultItem = {
-        source: SEARCH_SOURCE.LOCAL,
-        type: MediaType.SHOW,
-        id: 'uuid-456',
-        slug: 'invincible',
-        tmdbId: 95557,
-        title: 'НЕПЕРЕМОЖНИЙ',
-        originalTitle: 'Invincible',
-        alternativeTitles: ['Невразливий', 'Невколупний'],
-        year: 2021,
-        posterPath: '/invincible.jpg',
-        rating: 8.5,
-      };
-
-      const input: HybridSearchResult = {
-        query: 'Невразливий серіал',
-        local: [localItem],
-        tmdb: [],
-      };
-
-      const result = SearchMapper.toResponseDto(input);
-
-      expect(result.local[0].matchedAlternativeTitle).toBe('Невразливий');
-    });
-
-    it('should set matchedAlternativeTitle to null for TMDB results without alt titles', () => {
-      const input: HybridSearchResult = {
-        query: 'test',
-        local: [],
-        tmdb: [
-          {
-            source: SEARCH_SOURCE.TMDB,
-            type: MediaType.MOVIE,
-            tmdbId: 123,
-            title: 'Test Movie',
-            originalTitle: 'Test Movie',
-            year: 2024,
-            posterPath: null,
-            rating: 7,
-            isImported: false,
-            alternativeTitles: null,
-          },
-        ],
-      };
-
-      const result = SearchMapper.toResponseDto(input);
-
-      expect(result.tmdb[0].matchedAlternativeTitle).toBeNull();
-    });
-
-    it('should compute matchedAlternativeTitle for TMDB results with alt titles', () => {
-      const input: HybridSearchResult = {
-        query: 'In the Mud',
-        local: [],
-        tmdb: [
-          {
-            source: SEARCH_SOURCE.TMDB,
-            type: MediaType.MOVIE,
-            tmdbId: 258462,
-            title: 'У багні',
-            originalTitle: 'У багні',
-            year: 2024,
-            posterPath: '/mud.jpg',
-            rating: 6.5,
-            isImported: false,
-            alternativeTitles: ['In the Mud', 'В грязи'],
-          },
-        ],
-      };
-
-      const result = SearchMapper.toResponseDto(input);
-
-      expect(result.tmdb[0].matchedAlternativeTitle).toBe('In the Mud');
-    });
-
-    it('should not show complementary alt title for local results', () => {
-      const localItem: LocalSearchResultItem = {
-        source: SEARCH_SOURCE.LOCAL,
-        type: MediaType.SHOW,
-        id: 'uuid-456',
-        slug: 'invincible',
-        tmdbId: 95557,
-        title: 'НЕПЕРЕМОЖНИЙ',
-        originalTitle: 'Invincible',
-        alternativeTitles: ['Невразливий', 'Невколупний'],
-        year: 2021,
-        posterPath: '/invincible.jpg',
-        rating: 8.5,
-      };
-
-      const input: HybridSearchResult = {
-        query: 'НЕПЕРЕМОЖНИЙ',
-        local: [localItem],
-        tmdb: [],
-      };
-
-      const result = SearchMapper.toResponseDto(input);
-
-      // Local: title matched directly → no complementary fallback (avoids noise)
-      expect(result.local[0].matchedAlternativeTitle).toBeNull();
-    });
-
-    it('should show complementary alt title for TMDB item when query matches title', () => {
-      const input: HybridSearchResult = {
-        query: 'У багні',
-        local: [],
-        tmdb: [
-          {
-            source: SEARCH_SOURCE.TMDB,
-            type: MediaType.MOVIE,
-            tmdbId: 258462,
-            title: 'У багні',
-            originalTitle: 'У багні',
-            year: 2024,
-            posterPath: '/mud.jpg',
-            rating: 6.5,
-            isImported: false,
-            alternativeTitles: ['In the Mud', 'В грязи'],
-          },
-        ],
-      };
-
-      const result = SearchMapper.toResponseDto(input);
-
-      // Query matches title directly → complementary picks Latin-script alt
-      expect(result.tmdb[0].matchedAlternativeTitle).toBe('In the Mud');
-    });
-
-    it('should NOT show complementary title when query does not match title or originalTitle', () => {
-      const input: HybridSearchResult = {
-        query: 'Batman',
-        local: [],
-        tmdb: [
-          {
-            source: SEARCH_SOURCE.TMDB,
-            type: MediaType.MOVIE,
-            tmdbId: 49026,
-            title: 'The Dark Knight Rises',
-            originalTitle: 'The Dark Knight Rises',
-            year: 2012,
-            posterPath: '/tdkr.jpg',
-            rating: 8.4,
-            isImported: false,
-            alternativeTitles: ['El Caballero Oscuro'],
-          },
-        ],
-      };
-
-      const result = SearchMapper.toResponseDto(input);
-
-      // Query "Batman" doesn't match title/originalTitle "The Dark Knight Rises",
-      // and alt title "El Caballero Oscuro" doesn't match query either → null
-      expect(result.tmdb[0].matchedAlternativeTitle).toBeNull();
-    });
-
-    it('should prefer Latin-script complementary title over Cyrillic', () => {
-      const input: HybridSearchResult = {
-        query: 'テスト映画',
-        local: [],
-        tmdb: [
-          {
-            source: SEARCH_SOURCE.TMDB,
-            type: MediaType.MOVIE,
-            tmdbId: 999,
-            title: 'テスト映画',
-            originalTitle: 'テスト映画',
-            year: 2024,
-            posterPath: null,
-            rating: 7,
-            isImported: false,
-            alternativeTitles: ['Тестовий фільм', 'Test Movie', 'Película de prueba'],
-          },
-        ],
-      };
-
-      const result = SearchMapper.toResponseDto(input);
-
-      // Skips Cyrillic "Тестовий фільм", picks first Latin "Test Movie"
-      expect(result.tmdb[0].matchedAlternativeTitle).toBe('Test Movie');
-    });
-
-    it('should fall back to first non-title alt when no Latin available', () => {
-      const input: HybridSearchResult = {
-        query: 'テスト映画',
-        local: [],
-        tmdb: [
-          {
-            source: SEARCH_SOURCE.TMDB,
-            type: MediaType.MOVIE,
-            tmdbId: 999,
-            title: 'テスト映画',
-            originalTitle: 'テスト映画',
-            year: 2024,
-            posterPath: null,
-            rating: 7,
-            isImported: false,
-            alternativeTitles: ['Тестовий фільм', 'Тестовый фильм'],
-          },
-        ],
-      };
-
-      const result = SearchMapper.toResponseDto(input);
-
-      // No Latin alt → falls back to first candidate
-      expect(result.tmdb[0].matchedAlternativeTitle).toBe('Тестовий фільм');
-    });
+    expect(dto.matchedAlternativeTitle).toBe('Веном 1');
   });
 });

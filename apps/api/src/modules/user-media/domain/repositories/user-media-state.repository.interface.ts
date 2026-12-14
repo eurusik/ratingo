@@ -11,6 +11,7 @@ export interface UserMediaSummary {
   poster: ImageDto | null;
   releaseDate?: Date | null;
   qualityScore?: number | null;
+  matchedAlternativeTitle?: string | null;
 }
 
 export interface ProgressSummary {

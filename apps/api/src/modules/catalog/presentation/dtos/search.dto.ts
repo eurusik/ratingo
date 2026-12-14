@@ -55,9 +55,23 @@ export class SearchResponseDto {
   @ApiProperty()
   query: string;
 
-  @ApiProperty({ type: [SearchItemDto] })
+  @ApiProperty({
+    type: [SearchItemDto],
+    description: 'Catalog and TMDB titles ranked as one list, the best match first',
+  })
+  results: SearchItemDto[];
+
+  @ApiProperty({
+    type: [SearchItemDto],
+    deprecated: true,
+    description: 'Catalog titles from results, in the same order. Use results',
+  })
   local: SearchItemDto[];
 
-  @ApiProperty({ type: [SearchItemDto] })
+  @ApiProperty({
+    type: [SearchItemDto],
+    deprecated: true,
+    description: 'TMDB titles from results, in the same order. Use results',
+  })
   tmdb: SearchItemDto[];
 }
