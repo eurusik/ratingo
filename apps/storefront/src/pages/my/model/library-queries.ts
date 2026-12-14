@@ -1,6 +1,6 @@
 'use client';
 
-import { keepPreviousData, useInfiniteQuery, useQuery, type QueryKey } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, type QueryKey } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
 import { LIBRARY_LISTS_KEY, librarySearchKeyPart } from '@/entities/library';
 import {
@@ -130,13 +130,9 @@ interface HistoryPage {
 
 export function useHistoryPages(type: MediaType | undefined, term: string | undefined) {
   const { user, isAuthenticated } = useAuth();
+  const listKey = libraryListKey(user?.id ?? null, 'history');
   return useInfiniteQuery({
-    queryKey: [
-      ...libraryListKey(user?.id ?? null, 'history'),
-      'pages',
-      type ?? 'all',
-      ...librarySearchKeyPart(term),
-    ],
+    queryKey: [...listKey, 'pages', type ?? 'all', ...librarySearchKeyPart(term)],
     queryFn: async ({ pageParam }): Promise<HistoryPage> => {
       const page = await libraryApi.getHistory({
         limit: HISTORY_PAGE_SIZE,
@@ -150,7 +146,8 @@ export function useHistoryPages(type: MediaType | undefined, term: string | unde
     initialPageParam: 0,
     getNextPageParam: (last, pages) =>
       last.hasMore ? pages.length * HISTORY_PAGE_SIZE : undefined,
-    placeholderData: keepPreviousData,
+    placeholderData: (previous, previousQuery) =>
+      previousQuery && isSameList(previousQuery.queryKey, listKey) ? previous : undefined,
     enabled: isAuthenticated,
     staleTime: LIST_STALE_MS,
   });

@@ -167,10 +167,10 @@ export function PlanList({ actions }: { actions: LibraryActions }) {
   const reveal = useRevealedRows(rows, resetKey);
 
   if (plan.isPending) return <LibraryListSkeleton list="plan" />;
-  if (plan.isError)
-    return <ListFailure onRetry={() => void plan.refetch()} isRetrying={plan.isFetching} />;
+  const failure = <ListFailure onRetry={() => void plan.refetch()} isRetrying={plan.isFetching} />;
+  if (plan.isError && term === undefined) return failure;
 
-  if (term === undefined && plan.data.length === 0) {
+  if (term === undefined && plan.data?.length === 0) {
     return <EmptyList {...dict.my.plan.empty} href={BROWSE_ROUTE} />;
   }
 
@@ -202,7 +202,8 @@ export function PlanList({ actions }: { actions: LibraryActions }) {
           <SortMenu sort={sort} onSort={setSort} />
         </div>
       </FadingScrollRow>
-      {rows.length === 0 ? <EmptyState {...noMatches} /> : null}
+      {plan.isError ? failure : null}
+      {!plan.isError && rows.length === 0 ? <EmptyState {...noMatches} /> : null}
       <ul
         aria-label={dict.my.lists.plan}
         aria-busy={plan.isPlaceholderData}

@@ -29,22 +29,47 @@ function FollowedTitles() {
   const matching = followed.data ?? [];
   const reveal = useRevealedRows(matching, term ?? '');
 
-  if (followed.isPending) return <FollowedSkeleton />;
-  if (!followed.data) {
-    return (
-      <SectionError
-        title={copy.failed}
-        onRetry={() => void followed.refetch()}
-        isRetrying={followed.isFetching}
-        className="min-h-60"
-      />
-    );
-  }
+  const failure = (
+    <SectionError
+      title={copy.failed}
+      onRetry={() => void followed.refetch()}
+      isRetrying={followed.isFetching}
+      className="min-h-60"
+    />
+  );
 
-  const titles = followed.data;
-  if (term === undefined && titles.length === 0) {
+  if (followed.isPending) return <FollowedSkeleton />;
+  if (term === undefined && !followed.data) return failure;
+  if (term === undefined && matching.length === 0) {
     return <EmptyState title={copy.empty.title} text={copy.empty.text} />;
   }
+
+  const renderMatches = () => {
+    if (!followed.data) return failure;
+    if (matching.length === 0) {
+      return (
+        <p className="mx-1 my-2 text-[15px] text-muted">
+          {interpolate(copy.noMatch, { query: term ?? '' })}
+        </p>
+      );
+    }
+    return (
+      <ul
+        aria-busy={followed.isPlaceholderData}
+        className={cn(
+          PHONE_CARD_LIST,
+          'transition-opacity',
+          followed.isPlaceholderData && 'opacity-60',
+        )}
+      >
+        {reveal.shown.map((title) => (
+          <li key={title.mediaItemId}>
+            <FollowedRow title={title} onUnfollow={() => unfollow(title)} />
+          </li>
+        ))}
+      </ul>
+    );
+  };
 
   return (
     <>
@@ -54,31 +79,7 @@ function FollowedTitles() {
         value={query}
         onChange={setQuery}
       />
-      {matching.length === 0 ? (
-        <p className="mx-1 my-2 text-[15px] text-muted">
-          {interpolate(copy.noMatch, { query: term ?? '' })}
-        </p>
-      ) : (
-        <ul
-          aria-busy={followed.isPlaceholderData}
-          className={cn(
-            PHONE_CARD_LIST,
-            'transition-opacity',
-            followed.isPlaceholderData && 'opacity-60',
-          )}
-        >
-          {reveal.shown.map((title) => (
-            <li key={title.mediaItemId}>
-              <FollowedRow
-                title={title}
-                onUnfollow={() =>
-                  unfollow({ title, index: titles.findIndex((known) => known === title) })
-                }
-              />
-            </li>
-          ))}
-        </ul>
-      )}
+      {renderMatches()}
       <ShowMore
         key={term ?? ''}
         hasMore={reveal.hasMore}

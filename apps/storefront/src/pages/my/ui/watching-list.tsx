@@ -161,7 +161,7 @@ export function WatchingList({ actions, initialFilter }: WatchingListProps) {
   const reveal = useRevealedRows(visible, resetKey);
 
   if (isPending) return <LibraryListSkeleton list="watching" />;
-  if (isError) return <ListFailure onRetry={retry} />;
+  if (isError && !isSearching) return <ListFailure onRetry={retry} />;
   if (!isSearching && items.length === 0) {
     return <EmptyList {...dict.my.watching.empty} href={BROWSE_ROUTE} />;
   }
@@ -180,17 +180,21 @@ export function WatchingList({ actions, initialFilter }: WatchingListProps) {
       />
       <SegmentedFilter
         label={dict.my.watching.filterLabel}
-        options={WATCHING_FILTERS.filter((id) => counts[id] > 0 || id === filter).map((id) => ({
+        options={WATCHING_FILTERS.filter(
+          (id) => isSearching || counts[id] > 0 || id === filter,
+        ).map((id) => ({
           id,
           label: dict.my.watching.filter[id],
-          count: counts[id],
+          count: isSearching ? undefined : counts[id],
         }))}
         value={filter}
         onChange={setChosenFilter}
         isDisabled={isSearching}
         isScrollable
       />
-      {groups.length === 0 ? (
+      {isError ? (
+        <ListFailure onRetry={retry} />
+      ) : groups.length === 0 ? (
         <NoRows filter={filter} term={term} />
       ) : (
         <div

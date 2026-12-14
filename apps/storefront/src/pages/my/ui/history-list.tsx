@@ -154,8 +154,10 @@ export function HistoryList({ actions }: { actions: LibraryActions }) {
   const { pages, term } = history;
 
   if (pages.isPending) return <LibraryListSkeleton list="history" />;
-  if (pages.isError)
-    return <ListFailure onRetry={() => void pages.refetch()} isRetrying={pages.isFetching} />;
+  const failure = (
+    <ListFailure onRetry={() => void pages.refetch()} isRetrying={pages.isFetching} />
+  );
+  if (pages.isError && term === undefined) return failure;
   if (filter === 'all' && term === undefined && history.rows.length === 0) {
     return <EmptyList {...dict.my.history.empty} href={IMPORT_ROUTE} />;
   }
@@ -166,6 +168,7 @@ export function HistoryList({ actions }: { actions: LibraryActions }) {
   const lastDay = months.at(-1)?.days.at(-1)?.key;
   const hasMorePages = history.more.hasMore;
   const renderResults = () => {
+    if (pages.isError) return failure;
     if (history.rows.length === 0) {
       return (
         <EmptyState

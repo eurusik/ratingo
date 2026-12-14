@@ -67,16 +67,25 @@ function useFollowedCache() {
   const { user } = useAuth();
   const queryKey = followedTitlesKey(user?.id ?? null);
   return {
-    queryKey,
     cancel: () => queryClient.cancelQueries({ queryKey }),
     settle: () => {
       const isLastChange = queryClient.isMutating({ mutationKey: FOLLOWING_MUTATION_KEY }) <= 1;
       if (isLastChange) void queryClient.invalidateQueries({ queryKey: SUBSCRIPTIONS_KEY });
     },
-    update: (change: (titles: FollowedTitle[]) => FollowedTitle[]) =>
+    placeOf: (title: FollowedTitle): PlacedTitle => {
+      const titles = queryClient.getQueryData<FollowedTitle[]>(queryKey) ?? [];
+      const index = titles.findIndex((known) => known.mediaItemId === title.mediaItemId);
+      return { title, index: Math.max(index, 0) };
+    },
+    restore: (placed: PlacedTitle) =>
+      queryClient.setQueryData<FollowedTitle[]>(
+        queryKey,
+        (titles) => titles && withTitle(titles, placed),
+      ),
+    removeEverywhere: (mediaItemId: string) =>
       queryClient.setQueriesData<FollowedTitle[]>(
         { queryKey },
-        (titles) => titles && change(titles),
+        (titles) => titles && withoutTitle(titles, mediaItemId),
       ),
   };
 }
@@ -97,13 +106,13 @@ async function stopFollowing({ mediaItemId, triggers }: FollowedTitle): Promise<
   );
 }
 
-export function useUnfollowTitle(): (placed: PlacedTitle) => void {
+export function useUnfollowTitle(): (title: FollowedTitle) => void {
   const { dict } = useTranslation();
   const copy = dict.settings.notifications;
   const cache = useFollowedCache();
 
-  const fail = (error: Error, placed: PlacedTitle) => {
-    console.error('Changing a followed title failed', { title: placed.title.mediaItemId, error });
+  const fail = (error: Error, title: FollowedTitle) => {
+    console.error('Changing a followed title failed', { title: title.mediaItemId, error });
     toast.danger(copy.unfollowFailed);
   };
 
@@ -112,32 +121,34 @@ export function useUnfollowTitle(): (placed: PlacedTitle) => void {
     mutationFn: (placed: PlacedTitle) => followAgain(placed.title),
     onMutate: async (placed) => {
       await cache.cancel();
-      cache.update((titles) => withTitle(titles, placed));
+      cache.restore(placed);
     },
     onError: (error, placed) => {
-      cache.update((titles) => withoutTitle(titles, placed.title.mediaItemId));
-      fail(error, placed);
+      cache.removeEverywhere(placed.title.mediaItemId);
+      fail(error, placed.title);
     },
     onSettled: cache.settle,
   });
 
   const unfollow = useMutation({
     mutationKey: FOLLOWING_MUTATION_KEY,
-    mutationFn: (placed: PlacedTitle) => stopFollowing(placed.title),
-    onMutate: async (placed) => {
+    mutationFn: (title: FollowedTitle) => stopFollowing(title),
+    onMutate: async (title) => {
       await cache.cancel();
-      cache.update((titles) => withoutTitle(titles, placed.title.mediaItemId));
+      const placed = cache.placeOf(title);
+      cache.removeEverywhere(title.mediaItemId);
+      return placed;
     },
-    onSuccess: (_result, placed) =>
+    onSuccess: (_result, title, placed) =>
       showUndoToast({
-        key: `settings-unfollow-${placed.title.mediaItemId}`,
-        message: interpolate(copy.unfollowed, { title: placed.title.title }),
+        key: `settings-unfollow-${title.mediaItemId}`,
+        message: interpolate(copy.unfollowed, { title: title.title }),
         undoLabel: copy.undo,
         onUndo: () => follow.mutate(placed),
       }),
-    onError: (error, placed) => {
-      cache.update((titles) => withTitle(titles, placed));
-      fail(error, placed);
+    onError: (error, title, placed) => {
+      if (placed) cache.restore(placed);
+      fail(error, title);
     },
     onSettled: cache.settle,
   });
