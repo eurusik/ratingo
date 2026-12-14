@@ -34,7 +34,8 @@
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "lint:migrations": "ts-node --transpile-only src/scripts/lint-migrations.ts",
-    "lint:dead-code": "cd ../.. && knip --workspace apps/api"
+    "lint:dead-code": "cd ../.. && knip --workspace apps/api",
+    "search:eval": "ts-node --transpile-only src/scripts/search-relevance/evaluate-search.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.888.0",
