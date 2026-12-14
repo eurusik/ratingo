@@ -147,6 +147,11 @@ export const mediaItems = pgTable(
     searchIdx: index('media_search_idx').on(t.searchVector),
     // Index for content class filtering
     contentClassIdx: index('media_content_class_idx').on(t.contentClass),
+    titleTrgmIdx: index('media_title_trgm_idx').using('gin', t.title.op('gin_trgm_ops')),
+    originalTitleTrgmIdx: index('media_original_title_trgm_idx').using(
+      'gin',
+      t.originalTitle.op('gin_trgm_ops'),
+    ),
     // Partial index for MDBList RT backfill dispatcher. Targets the initial
     // drain phase (rt_fetched_at IS NULL) — the hot path covering ~50k rows.
     // Predicate cannot reference NOW(), so post-90-day refresh falls back
