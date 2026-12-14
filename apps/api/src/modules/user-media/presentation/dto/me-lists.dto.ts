@@ -100,7 +100,7 @@ export class MeHistoryListQueryDto extends MeUserMediaListQueryDto {
   q?: string;
 }
 
-export class MeCaughtUpListQueryDto extends MeUserMediaListQueryDto {
+export class MeSearchableListQueryDto extends MeUserMediaListQueryDto {
   @TitleSearchQuery()
   q?: string;
 }

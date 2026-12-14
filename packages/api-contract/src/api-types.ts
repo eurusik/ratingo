@@ -9808,6 +9808,8 @@ export interface operations {
                 sort?: "recent" | "rating" | "releaseDate";
                 /** @description Filter by media type */
                 type?: "movie" | "show";
+                /** @description Finds titles by their Ukrainian, original or alternative names, tolerating typos from three characters */
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -9922,6 +9924,8 @@ export interface operations {
                 sort?: "recent" | "rating" | "releaseDate";
                 /** @description Filter by media type */
                 type?: "movie" | "show";
+                /** @description Finds titles by their Ukrainian, original or alternative names, tolerating typos from three characters */
+                q?: string;
             };
             header?: never;
             path?: never;

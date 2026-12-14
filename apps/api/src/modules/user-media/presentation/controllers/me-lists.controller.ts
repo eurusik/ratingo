@@ -20,7 +20,7 @@ import {
 
 import { FavoriteUpdatesResponseDto } from '../dto/favorite-updates.dto';
 import {
-  MeCaughtUpListQueryDto,
+  MeSearchableListQueryDto,
   MeHistoryListQueryDto,
   MeListCountsResponseDto,
   MeUserMediaListQueryDto,
@@ -234,17 +234,15 @@ export class MeListsController {
   @ApiOkResponse({ type: PaginatedMeUserMediaResponseDto })
   async paused(
     @CurrentUser() user: { id: string },
-    @Query() query: MeUserMediaListQueryDto,
+    @Query() query: MeSearchableListQueryDto,
   ): Promise<PaginatedMeUserMediaResponseDto> {
     const limit = query.limit ?? DEFAULT_PAGE_SIZE;
     const offset = query.offset ?? 0;
-    const { total, data } = await this.meListsService.getPaused(
-      user.id,
-      limit,
-      offset,
-      query.sort,
-      query.type,
-    );
+    const { total, data } = await this.meListsService.getPaused(user.id, limit, offset, {
+      sort: query.sort,
+      type: query.type,
+      search: query.q,
+    });
 
     const items = (data as UserMediaWithSummary[]).map((i) => this.mapItem(i));
 
@@ -268,7 +266,7 @@ export class MeListsController {
   @ApiOkResponse({ type: PaginatedMeUserMediaResponseDto })
   async caughtUp(
     @CurrentUser() user: { id: string },
-    @Query() query: MeCaughtUpListQueryDto,
+    @Query() query: MeSearchableListQueryDto,
   ): Promise<PaginatedMeUserMediaResponseDto> {
     const limit = query.limit ?? DEFAULT_PAGE_SIZE;
     const offset = query.offset ?? 0;
@@ -304,17 +302,15 @@ export class MeListsController {
   @ApiOkResponse({ type: PaginatedMeUserMediaResponseDto })
   async dropped(
     @CurrentUser() user: { id: string },
-    @Query() query: MeUserMediaListQueryDto,
+    @Query() query: MeSearchableListQueryDto,
   ): Promise<PaginatedMeUserMediaResponseDto> {
     const limit = query.limit ?? DEFAULT_PAGE_SIZE;
     const offset = query.offset ?? 0;
-    const { total, data } = await this.meListsService.getDropped(
-      user.id,
-      limit,
-      offset,
-      query.sort,
-      query.type,
-    );
+    const { total, data } = await this.meListsService.getDropped(user.id, limit, offset, {
+      sort: query.sort,
+      type: query.type,
+      search: query.q,
+    });
 
     const items = (data as UserMediaWithSummary[]).map((i) => this.mapItem(i));
 

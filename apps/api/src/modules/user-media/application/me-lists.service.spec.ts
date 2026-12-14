@@ -454,6 +454,27 @@ describe('MeListsService', () => {
       );
     });
 
+    it.each([
+      ['paused', USER_MEDIA_STATE.PAUSED],
+      ['dropped', USER_MEDIA_STATE.DROPPED],
+    ] as const)('narrows %s count and page by the same title search', async (list, state) => {
+      const load = list === 'paused' ? service.getPaused : service.getDropped;
+
+      await load.call(service, 'user-1', 100, 0, { search: 'dune' });
+
+      expect(userMediaService.countWithMedia).toHaveBeenCalledWith('user-1', {
+        states: [state],
+        type: undefined,
+        search: 'dune',
+      });
+      expect(userMediaService.listWithMedia).toHaveBeenCalledWith(
+        'user-1',
+        100,
+        0,
+        expect.objectContaining({ states: [state], search: 'dune' }),
+      );
+    });
+
     it('narrows caught-up count and page by the same title search', async () => {
       await service.getCaughtUp('user-1', 100, 0, { search: 'дюна' });
 
@@ -630,7 +651,7 @@ describe('MeListsService', () => {
       userMediaService.countWithMedia.mockResolvedValue(mockTotal);
       userMediaService.listWithMedia.mockResolvedValue(mockData);
 
-      const result = await service.getPaused(userId, limit, offset, sort);
+      const result = await service.getPaused(userId, limit, offset, { sort });
 
       expect(result).toEqual({ total: mockTotal, data: mockData });
       expect(userMediaService.countWithMedia).toHaveBeenCalledWith(userId, {
@@ -710,7 +731,7 @@ describe('MeListsService', () => {
       userMediaService.countWithMedia.mockResolvedValue(mockTotal);
       userMediaService.listWithMedia.mockResolvedValue(mockData);
 
-      const result = await service.getDropped(userId, limit, offset, sort);
+      const result = await service.getDropped(userId, limit, offset, { sort });
 
       expect(result).toEqual({ total: mockTotal, data: mockData });
       expect(userMediaService.countWithMedia).toHaveBeenCalledWith(userId, {
