@@ -7,3 +7,4 @@ export * from './ratingo-stats.dto';
 export * from './pagination.dto';
 export * from './error-response.dto';
 export * from './recent-rater.dto';
+export * from './title-search.query';

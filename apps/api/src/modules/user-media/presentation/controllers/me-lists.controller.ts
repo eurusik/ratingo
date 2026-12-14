@@ -20,6 +20,7 @@ import {
 
 import { FavoriteUpdatesResponseDto } from '../dto/favorite-updates.dto';
 import {
+  MeCaughtUpListQueryDto,
   MeHistoryListQueryDto,
   MeListCountsResponseDto,
   MeUserMediaListQueryDto,
@@ -163,14 +164,12 @@ export class MeListsController {
   ): Promise<PaginatedMeUserMediaResponseDto> {
     const limit = query.limit ?? DEFAULT_PAGE_SIZE;
     const offset = query.offset ?? 0;
-    const { total, data } = await this.meListsService.getHistory(
-      user.id,
-      limit,
-      offset,
-      query.sort,
-      query.type,
-      query.state,
-    );
+    const { total, data } = await this.meListsService.getHistory(user.id, limit, offset, {
+      sort: query.sort,
+      type: query.type,
+      state: query.state,
+      search: query.q,
+    });
 
     const items = (data as UserMediaWithSummary[]).map((i) => this.mapItem(i));
 
@@ -269,17 +268,15 @@ export class MeListsController {
   @ApiOkResponse({ type: PaginatedMeUserMediaResponseDto })
   async caughtUp(
     @CurrentUser() user: { id: string },
-    @Query() query: MeUserMediaListQueryDto,
+    @Query() query: MeCaughtUpListQueryDto,
   ): Promise<PaginatedMeUserMediaResponseDto> {
     const limit = query.limit ?? DEFAULT_PAGE_SIZE;
     const offset = query.offset ?? 0;
-    const { total, data } = await this.meListsService.getCaughtUp(
-      user.id,
-      limit,
-      offset,
-      query.sort,
-      query.type,
-    );
+    const { total, data } = await this.meListsService.getCaughtUp(user.id, limit, offset, {
+      sort: query.sort,
+      type: query.type,
+      search: query.q,
+    });
 
     const items = (data as UserMediaWithSummary[]).map((i) => this.mapItem(i));
 

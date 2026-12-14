@@ -249,14 +249,12 @@ describe('MeListsController', () => {
         hasMore: true,
       });
 
-      expect(meListsService.getHistory).toHaveBeenCalledWith(
-        'user-1',
-        5,
-        10,
-        USER_MEDIA_LIST_SORT.RATING,
-        undefined,
-        undefined,
-      );
+      expect(meListsService.getHistory).toHaveBeenCalledWith('user-1', 5, 10, {
+        sort: USER_MEDIA_LIST_SORT.RATING,
+        type: undefined,
+        state: undefined,
+        search: undefined,
+      });
     });
 
     it('should use default values for history', async () => {
@@ -267,14 +265,12 @@ describe('MeListsController', () => {
 
       await controller.history(mockUser, query);
 
-      expect(meListsService.getHistory).toHaveBeenCalledWith(
-        'user-1',
-        20,
-        0,
-        undefined,
-        undefined,
-        undefined,
-      );
+      expect(meListsService.getHistory).toHaveBeenCalledWith('user-1', 20, 0, {
+        sort: undefined,
+        type: undefined,
+        state: undefined,
+        search: undefined,
+      });
     });
 
     it('should handle large history dataset', async () => {
