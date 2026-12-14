@@ -171,7 +171,7 @@
       "show": "Shows"
     },
     "results": "Results",
-    "otherResults": "More results",
+    "notInCatalog": "Not in the catalog yet",
     "alsoKnownAs": "also: {title}",
     "searching": "Searching…",
     "noResults": "Nothing found for “{query}”",
@@ -309,7 +309,8 @@
         "one": "{count} movie",
         "few": "{count} movies",
         "many": "{count} movies"
-      }
+      },
+      "watchedOn": "Watched {date}"
     },
     "actions": {
       "more": "More actions: {title}",
@@ -358,7 +359,12 @@
     "search": {
       "noMatches": "Nothing found for “{query}”.",
       "noMatchesText": "Try another title or change the filter.",
-      "noMatchesAnywhereText": "Try another title."
+      "noMatchesAnywhereText": "Try another title.",
+      "matches": {
+        "one": "{count} match",
+        "few": "{count} matches",
+        "many": "{count} matches"
+      }
     }
   },
   "myPeople": {

@@ -386,6 +386,13 @@
       "when": 1797232224562,
       "tag": "0054_media_title_trigram_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1797243771914,
+      "tag": "0055_title_search_normalization",
+      "breakpoints": true
     }
   ]
 }

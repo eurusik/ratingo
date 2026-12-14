@@ -140,7 +140,7 @@ export function TitleLookup({ placeholder, initialQuery = '', limit, fallback }:
   const { dict } = useTranslation();
   const [query, setQuery] = useState(initialQuery);
   const search = useCatalogSearch(query, ANY_TYPE);
-  const found = search.results.catalog.filter(hasSlug).slice(0, limit);
+  const found = search.results.titles.filter(hasSlug).slice(0, limit);
   const state = lookupState(search, found);
   const announcement = useLookupAnnouncement(state, found.length, search.term);
 

@@ -86,6 +86,7 @@ interface RowContent {
   onOpen?: () => void;
   title: ReactNode;
   identity: ReactNode;
+  note?: ReactNode;
   imageUrl?: string;
   art?: ReactNode;
   status?: ReactNode;
@@ -110,6 +111,7 @@ function RowBody({
   onOpen,
   title,
   identity,
+  note,
   imageUrl,
   art,
   status,
@@ -134,6 +136,9 @@ function RowBody({
         </span>
         {identity == null ? null : (
           <span className="text-[13px] text-muted tabular-nums md:text-sm">{identity}</span>
+        )}
+        {note == null ? null : (
+          <span className="truncate text-[13px] text-muted md:text-sm">{note}</span>
         )}
         {status}
         {progress ? (

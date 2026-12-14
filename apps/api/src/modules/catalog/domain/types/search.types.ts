@@ -1,4 +1,5 @@
 import { type MediaType } from '@/common/enums/media-type.enum';
+import { type TitleMatch } from '@/modules/shared/title-search/domain';
 
 /**
  * Source of the search result.
@@ -23,6 +24,7 @@ interface BaseSearchResultItem {
   posterPath: string | null;
   rating: number;
   alternativeTitles: string[] | null;
+  match: TitleMatch;
 }
 
 /**
@@ -43,11 +45,9 @@ export interface TmdbSearchResultItem extends BaseSearchResultItem {
   isImported: boolean;
 }
 
-/**
- * Combined search results from multiple sources.
- */
+export type SearchResultItem = LocalSearchResultItem | TmdbSearchResultItem;
+
 export interface HybridSearchResult {
   query: string;
-  local: LocalSearchResultItem[];
-  tmdb: TmdbSearchResultItem[];
+  results: SearchResultItem[];
 }

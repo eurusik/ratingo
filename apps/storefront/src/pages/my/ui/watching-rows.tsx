@@ -10,6 +10,7 @@ import { mediaRoute } from '@/shared/config';
 import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
 import { daysFromToday } from '@/shared/lib';
 import { MediaRow, RowCheckButton, RowStatus, type RowMenu } from '@/shared/ui';
+import { alsoKnownAsNote } from '../model/library-search';
 import type { LibraryActions } from '../model/library-actions';
 import { type LibraryTitle } from '../model/library-title';
 import {
@@ -104,6 +105,7 @@ export function FreshEpisodeRow({ row, actions, now }: RowProps<FreshRow>) {
     <MediaRow
       href={mediaRoute(title.type, title.slug)}
       title={title.title}
+      note={alsoKnownAsNote(title, dict)}
       imageUrl={title.imageUrl}
       identity={code}
       status={
@@ -131,6 +133,7 @@ export function NextEpisodeRow({ row, actions }: Omit<RowProps<NextRow>, 'now'>)
     <MediaRow
       href={mediaRoute(title.type, title.slug)}
       title={title.title}
+      note={alsoKnownAsNote(title, dict)}
       imageUrl={title.imageUrl}
       identity={code ?? mediaIdentity(title, dict)}
       status={
@@ -174,6 +177,7 @@ export function WaitingRowItem({ row, actions, now }: RowProps<WaitingRow>) {
     <MediaRow
       href={mediaRoute(title.type, title.slug)}
       title={title.title}
+      note={alsoKnownAsNote(title, dict)}
       imageUrl={title.imageUrl}
       identity={episode ? codeOf(episode, dict) : mediaIdentity(title, dict)}
       status={date ? <RowStatus>{interpolate(dict.my.watching.nextOn, { date })}</RowStatus> : null}

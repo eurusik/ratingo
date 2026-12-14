@@ -10,6 +10,8 @@ export interface LibraryTitle {
   year?: number;
   releaseDate?: string;
   score?: number;
+  alsoKnownAs?: string;
+  searchRelevance?: number;
 }
 
 type Summary = NonNullable<UserMediaState['mediaSummary']> | SavedItem['mediaSummary'];
@@ -24,5 +26,7 @@ export function titleOf(mediaItemId: string, summary: Summary): LibraryTitle {
     year: yearFromDate(summary.releaseDate),
     releaseDate: summary.releaseDate ?? undefined,
     score: scoreFromPercent(summary.qualityScore),
+    alsoKnownAs: summary.matchedAlternativeTitle ?? undefined,
+    searchRelevance: summary.searchRelevance ?? undefined,
   };
 }

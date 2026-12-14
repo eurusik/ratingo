@@ -117,6 +117,21 @@ export class SavedItemMediaSummaryDto {
 
   @ApiPropertyOptional({ type: Number, nullable: true, minimum: 0, maximum: 100 })
   qualityScore?: number | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'Alternative title that matched the search query',
+  })
+  matchedAlternativeTitle?: string | null;
+
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    description:
+      'How well the title matches the search query, comparable across lists; higher is better',
+  })
+  searchRelevance?: number | null;
 }
 
 /**

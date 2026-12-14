@@ -83,6 +83,7 @@ describe('DrizzleUserSubscriptionRepository', () => {
     );
 
     db = {
+      execute: jest.fn().mockResolvedValue([{ found: true }]),
       select: jest.fn().mockReturnValue(selectChain),
       selectDistinct: jest.fn().mockReturnValue(selectChain),
       insert: jest.fn().mockReturnValue(insertChain),
@@ -273,8 +274,8 @@ describe('DrizzleUserSubscriptionRepository', () => {
       await repository.listActiveWithMedia('user-id-1');
       await repository.countActive('user-id-1');
 
-      const wheres = db.select.mock.results[0].value.where.mock.calls.map(
-        (c: any[]) => new PgDialect().sqlToQuery(c[0]).sql,
+      const wheres = db.select.mock.results[0].value.where.mock.calls.map((c: any[]) =>
+        new PgDialect().sqlToQuery(c[0]).sql.replace(/\s+/g, ' '),
       );
       expect(wheres).toHaveLength(2);
       for (const w of wheres) {
@@ -291,12 +292,13 @@ describe('DrizzleUserSubscriptionRepository', () => {
       await repository.listActiveWithMedia('user-id-1', 20, 0, 'dune');
       await repository.countActive('user-id-1', 'dune');
 
-      const wheres: string[] = db.select.mock.results[0].value.where.mock.calls.map(
-        (c: any[]) => new PgDialect().sqlToQuery(c[0]).sql,
+      const wheres: string[] = db.select.mock.results[0].value.where.mock.calls.map((c: any[]) =>
+        new PgDialect().sqlToQuery(c[0]).sql.replace(/\s+/g, ' '),
       );
       expect(wheres).toHaveLength(2);
       for (const w of wheres) {
-        expect(w).toContain('AS name WHERE (name ILIKE');
+        expect(w).toContain('title_norm(u.name)');
+        expect(w).toContain('"user_subscriptions"."is_active" = $');
       }
     });
 

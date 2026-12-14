@@ -20,6 +20,7 @@ import {
   type SnapshotCandidate,
 } from '@/modules/catalog/domain/repositories/media.repository.interface';
 import type { NormalizedMedia } from '@/modules/shared/contracts';
+import { type TitleSearchQuery } from '@/modules/shared/title-search';
 
 import { HeroMediaQuery } from '../queries/hero-media.query';
 import { MediaSearchQuery } from '../queries/media-search.query';
@@ -279,7 +280,7 @@ export class DrizzleMediaRepository implements IMediaRepository {
     return this.heroMediaQuery.execute({ limit, type });
   }
 
-  async search(query: string, limit: number): Promise<LocalSearchResult[]> {
+  async search(query: TitleSearchQuery, limit: number): Promise<LocalSearchResult[]> {
     return this.searchQuery.execute(query, limit);
   }
 

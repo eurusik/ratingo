@@ -171,7 +171,7 @@
       "show": "Серіали"
     },
     "results": "Результати",
-    "otherResults": "Інші результати",
+    "notInCatalog": "Ще не в каталозі",
     "alsoKnownAs": "також: {title}",
     "searching": "Шукаємо…",
     "noResults": "Нічого не знайшли за запитом «{query}»",
@@ -309,7 +309,8 @@
         "one": "{count} фільм",
         "few": "{count} фільми",
         "many": "{count} фільмів"
-      }
+      },
+      "watchedOn": "Переглянуто {date}"
     },
     "actions": {
       "more": "Ще дії: {title}",
@@ -358,7 +359,12 @@
     "search": {
       "noMatches": "Нічого не знайдено за «{query}».",
       "noMatchesText": "Спробуй іншу назву або зміни фільтр.",
-      "noMatchesAnywhereText": "Спробуй іншу назву."
+      "noMatchesAnywhereText": "Спробуй іншу назву.",
+      "matches": {
+        "one": "{count} збіг",
+        "few": "{count} збіги",
+        "many": "{count} збігів"
+      }
     }
   },
   "myPeople": {

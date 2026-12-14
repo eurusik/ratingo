@@ -19,6 +19,8 @@ export interface MetadataSearchResult {
   releaseDate: string | null;
   posterPath: string | null;
   rating: number;
+  voteCount: number;
+  popularity: number;
 }
 
 /**

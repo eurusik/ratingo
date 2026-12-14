@@ -10,7 +10,12 @@ import { firstOrUndefined } from '@/common/utils/array.utils';
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
-import { titleSearchFilter } from '@/modules/shared/title-search';
+import {
+  resolveTitleSearchFilter,
+  titleSearchMatchedName,
+  titleSearchOrder,
+  titleSearchRelevance,
+} from '@/modules/shared/title-search';
 import {
   type UserSavedItem,
   type SavedItemList,
@@ -22,17 +27,32 @@ import {
   type SavedItemWithMedia,
 } from '@/modules/user-actions/domain/repositories/user-saved-item.repository.interface';
 
-function savedItemsWhere(
+const savedItemsFrom = sql`${schema.userSavedItems} INNER JOIN ${schema.mediaItems} ON ${schema.mediaItems.id} = ${schema.userSavedItems.mediaItemId}`;
+
+function savedItemsScope(
   userId: string,
   list: SavedItemList,
-  { type, search }: SavedItemListFilters,
+  type: SavedItemListFilters['type'],
 ): SQL | undefined {
   return and(
     eq(schema.userSavedItems.userId, userId),
     eq(schema.userSavedItems.list, list),
     isNull(schema.mediaItems.deletedAt),
     ...(type ? [eq(schema.mediaItems.type, type)] : []),
-    ...(search ? [titleSearchFilter(search)] : []),
+  );
+}
+
+async function savedItemsWhere(
+  db: PostgresJsDatabase<typeof schema>,
+  userId: string,
+  list: SavedItemList,
+  { type, search }: SavedItemListFilters,
+): Promise<SQL | undefined> {
+  const scope = savedItemsScope(userId, list, type);
+  if (!search) return scope;
+  return and(
+    scope,
+    await resolveTitleSearchFilter(db, search, { from: savedItemsFrom, where: scope }),
   );
 }
 
@@ -198,6 +218,7 @@ export class DrizzleUserSavedItemRepository implements IUserSavedItemRepository 
       'list saved items with media',
       this.logger,
       async () => {
+        const where = await savedItemsWhere(this.db, userId, list, filters);
         // Subquery to aggregate active subscription triggers per media item
         const subscriptionTriggersSubquery = this.db
           .select({
@@ -229,6 +250,8 @@ export class DrizzleUserSavedItemRepository implements IUserSavedItemRepository 
               qualityScore: schema.mediaStats.qualityScore,
             },
             triggers: subscriptionTriggersSubquery.triggers,
+            matchedAlternativeTitle: titleSearchMatchedName(filters.search),
+            searchRelevance: titleSearchRelevance(filters.search),
           })
           .from(schema.userSavedItems)
           .innerJoin(schema.mediaItems, eq(schema.mediaItems.id, schema.userSavedItems.mediaItemId))
@@ -237,8 +260,12 @@ export class DrizzleUserSavedItemRepository implements IUserSavedItemRepository 
             subscriptionTriggersSubquery,
             eq(subscriptionTriggersSubquery.mediaItemId, schema.userSavedItems.mediaItemId),
           )
-          .where(savedItemsWhere(userId, list, filters))
-          .orderBy(desc(schema.userSavedItems.createdAt), desc(schema.userSavedItems.id))
+          .where(where)
+          .orderBy(
+            ...(filters.search ? titleSearchOrder() : []),
+            desc(schema.userSavedItems.createdAt),
+            desc(schema.userSavedItems.id),
+          )
           .limit(limit)
           .offset(offset);
 
@@ -252,6 +279,12 @@ export class DrizzleUserSavedItemRepository implements IUserSavedItemRepository 
             poster: ImageMapper.toPoster(r.media.posterPath),
             releaseDate: r.media.releaseDate,
             qualityScore: r.media.qualityScore,
+            ...(filters.search
+              ? {
+                  matchedAlternativeTitle: r.matchedAlternativeTitle,
+                  searchRelevance: r.searchRelevance === null ? null : Number(r.searchRelevance),
+                }
+              : {}),
           },
           activeSubscriptionTriggers: r.triggers ?? [],
         }));
@@ -277,6 +310,7 @@ export class DrizzleUserSavedItemRepository implements IUserSavedItemRepository 
       'count saved items',
       this.logger,
       async () => {
+        const where = await savedItemsWhere(this.db, userId, list, filters);
         const row = firstOrUndefined(
           await this.db
             .select({ count: sql<number>`count(*)` })
@@ -285,7 +319,7 @@ export class DrizzleUserSavedItemRepository implements IUserSavedItemRepository 
               schema.mediaItems,
               eq(schema.mediaItems.id, schema.userSavedItems.mediaItemId),
             )
-            .where(savedItemsWhere(userId, list, filters)),
+            .where(where),
         );
         return Number(row?.count ?? 0);
       },
