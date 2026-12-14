@@ -15,7 +15,7 @@
  * const shows = await apiGet<ShowListItemDto[]>('catalog/shows/trending');
  */
 
-import ky, { type Options, type KyInstance } from 'ky';
+import ky, { HTTPError, TimeoutError, type Options, type KyInstance } from 'ky';
 import { ApiError, type ApiErrorDetail } from './error';
 import { refreshTokens, isRefreshEndpoint } from '../auth/refresh';
 import { tokenStorage } from '../auth/token-storage';
@@ -24,6 +24,8 @@ import { tokenStorage } from '../auth/token-storage';
 type TokenGetter = () => string | null;
 
 let tokenGetter: TokenGetter = () => null;
+
+export const INTERNAL_API_HEADER = 'x-ratingo-internal';
 
 export interface ApiClientConfig {
   baseUrl: string;
@@ -193,6 +195,26 @@ function getClient(): KyInstance {
   return client;
 }
 
+function redactConfiguredHeaders(error: unknown): void {
+  const names = Object.keys(clientConfig?.headers ?? {});
+  if (names.length === 0) return;
+  if (!(error instanceof HTTPError) && !(error instanceof TimeoutError)) return;
+  const optionHeaders = error instanceof HTTPError ? error.options.headers : undefined;
+  for (const name of names) {
+    error.request.headers.delete(name);
+    if (optionHeaders instanceof Headers) optionHeaders.delete(name);
+  }
+}
+
+async function withRedactedErrors<T>(run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    redactConfiguredHeaders(error);
+    throw error;
+  }
+}
+
 /**
  * Handles API response and extracts data or throws error.
  *
@@ -226,13 +248,17 @@ async function handleResponse<T>(promise: Promise<ApiResponse<T>>): Promise<T> {
  * });
  */
 export async function apiGet<T>(path: string, options?: Options): Promise<T> {
-  return handleResponse(getClient().get(path, options).json<ApiResponse<T>>());
+  return withRedactedErrors(() =>
+    handleResponse(getClient().get(path, options).json<ApiResponse<T>>()),
+  );
 }
 
 export async function apiGetOrNull<T>(path: string, options?: Options): Promise<T | null> {
-  const response = await getClient().get(path, options).json<ApiResponse<T | null>>();
-  if (response.success && response.data === null) return null;
-  return handleResponse(Promise.resolve(response as ApiResponse<T>));
+  return withRedactedErrors(async () => {
+    const response = await getClient().get(path, options).json<ApiResponse<T | null>>();
+    if (response.success && response.data === null) return null;
+    return handleResponse(Promise.resolve(response as ApiResponse<T>));
+  });
 }
 
 /**
@@ -245,14 +271,16 @@ export async function apiGetOrNull<T>(path: string, options?: Options): Promise<
  * @throws {ApiError} When API returns error response
  */
 export async function apiPost<T>(path: string, json?: unknown, options?: Options): Promise<T> {
-  const response = await getClient().post(path, { json, ...options });
+  return withRedactedErrors(async () => {
+    const response = await getClient().post(path, { json, ...options });
 
-  // Handle 204 No Content - return void
-  if (response.status === 204) {
-    return undefined as T;
-  }
+    // Handle 204 No Content - return void
+    if (response.status === 204) {
+      return undefined as T;
+    }
 
-  return handleResponse(response.json<ApiResponse<T>>());
+    return handleResponse(response.json<ApiResponse<T>>());
+  });
 }
 
 /**
@@ -265,13 +293,15 @@ export async function apiPost<T>(path: string, json?: unknown, options?: Options
  * @throws {ApiError} When API returns error response
  */
 export async function apiPatch<T>(path: string, json?: unknown, options?: Options): Promise<T> {
-  const response = await getClient().patch(path, { json, ...options });
+  return withRedactedErrors(async () => {
+    const response = await getClient().patch(path, { json, ...options });
 
-  if (response.status === 204) {
-    return undefined as T;
-  }
+    if (response.status === 204) {
+      return undefined as T;
+    }
 
-  return handleResponse(response.json<ApiResponse<T>>());
+    return handleResponse(response.json<ApiResponse<T>>());
+  });
 }
 
 export async function apiPatchOrNull<T>(
@@ -279,11 +309,13 @@ export async function apiPatchOrNull<T>(
   json?: unknown,
   options?: Options,
 ): Promise<T | null> {
-  const response = await getClient()
-    .patch(path, { json, ...options })
-    .json<ApiResponse<T | null>>();
-  if (response.success && response.data === null) return null;
-  return handleResponse(Promise.resolve(response as ApiResponse<T>));
+  return withRedactedErrors(async () => {
+    const response = await getClient()
+      .patch(path, { json, ...options })
+      .json<ApiResponse<T | null>>();
+    if (response.success && response.data === null) return null;
+    return handleResponse(Promise.resolve(response as ApiResponse<T>));
+  });
 }
 
 /**
@@ -296,10 +328,12 @@ export async function apiPatchOrNull<T>(
  * @throws {ApiError} When API returns error response
  */
 export async function apiPut<T>(path: string, json?: unknown, options?: Options): Promise<T> {
-  return handleResponse(
-    getClient()
-      .put(path, { json, ...options })
-      .json<ApiResponse<T>>(),
+  return withRedactedErrors(() =>
+    handleResponse(
+      getClient()
+        .put(path, { json, ...options })
+        .json<ApiResponse<T>>(),
+    ),
   );
 }
 
@@ -312,12 +346,14 @@ export async function apiPut<T>(path: string, json?: unknown, options?: Options)
  * @throws {ApiError} When API returns error response
  */
 export async function apiDelete<T = void>(path: string, options?: Options): Promise<T> {
-  const response = await getClient().delete(path, options);
+  return withRedactedErrors(async () => {
+    const response = await getClient().delete(path, options);
 
-  // Handle 204 No Content - return void
-  if (response.status === 204) {
-    return undefined as T;
-  }
+    // Handle 204 No Content - return void
+    if (response.status === 204) {
+      return undefined as T;
+    }
 
-  return handleResponse(response.json<ApiResponse<T>>());
+    return handleResponse(response.json<ApiResponse<T>>());
+  });
 }

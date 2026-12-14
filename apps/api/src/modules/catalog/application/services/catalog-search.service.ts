@@ -1,7 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
+import { DatabaseException } from '@/common/exceptions/database.exception';
 import { toError } from '@/common/utils/error.utils';
 import { SEARCH_CONFIG } from '@/modules/catalog/domain/constants/catalog.constants';
+import { type LocalSearchResult } from '@/modules/catalog/domain/models/search-result.model';
 import {
   type IMediaMetadataPort,
   MEDIA_METADATA_PORT,
@@ -42,7 +44,7 @@ export class CatalogSearchService {
 
     try {
       const [localResults, tmdbResults] = await Promise.all([
-        this.mediaRepository.search(query, SEARCH_CONFIG.RESULTS_LIMIT),
+        this.searchLocalOrEmpty(query),
         this.metadataPort.searchMulti(query, 1),
       ]);
 
@@ -99,8 +101,20 @@ export class CatalogSearchService {
       return { query, local, tmdb };
     } catch (error) {
       const err = toError(error);
-      this.logger.error(`Search failed for "${query}": ${err.message}`, err.stack);
+      this.logger.error(
+        { message: 'catalog.search.failed', queryLength: query.length, error_message: err.message },
+        err.stack,
+      );
       return { query, local: [], tmdb: [] };
+    }
+  }
+
+  private async searchLocalOrEmpty(query: string): Promise<LocalSearchResult[]> {
+    try {
+      return await this.mediaRepository.search(query, SEARCH_CONFIG.RESULTS_LIMIT);
+    } catch (error) {
+      if (error instanceof DatabaseException) return [];
+      throw error;
     }
   }
 }

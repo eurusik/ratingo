@@ -287,6 +287,8 @@ GET /catalog/search?query=matrix
 5. Return { query, local: [...], tmdb: [...] }
 ```
 
+`MediaSearchQuery` matches a title, original title or alternative title by substring (ILIKE) or by trigram similarity (`%`, threshold 0.3). Each condition in its `WHERE` has its own GIN trigram index (`media_title_trgm_idx`, `media_original_title_trgm_idx`, `media_alt_titles_trgm_idx`), so Postgres combines them with a BitmapOr and never scans the whole table. Alternative titles are indexed as one joined string, so their fuzzy branch uses word similarity (`<%`) with the threshold set to 0.3 for the query's transaction, then the exact per-title check runs on the few candidates. Results are ranked by the best match over all names: exact, then prefix, then word prefix, then substring, then fuzzy by similarity; popularity breaks ties.
+
 ### Movie Details
 
 ```
