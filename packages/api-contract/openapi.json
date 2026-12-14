@@ -18312,6 +18312,11 @@
           "query": {
             "type": "string"
           },
+          "searchedAs": {
+            "type": "string",
+            "nullable": true,
+            "description": "Set only when the results were found by this text instead of the query; show it to the user. Null when they match the query itself"
+          },
           "results": {
             "description": "Catalog and TMDB titles ranked as one list, the best match first",
             "type": "array",
@@ -18338,6 +18343,7 @@
         },
         "required": [
           "query",
+          "searchedAs",
           "results",
           "local",
           "tmdb"

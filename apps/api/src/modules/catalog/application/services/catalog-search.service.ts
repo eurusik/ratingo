@@ -27,9 +27,12 @@ import {
 } from '@/modules/catalog/domain/types/search.types';
 import {
   confirmedByProvider,
+  hasConfidentMatch,
+  prefersRetypedQuery,
   parseTitleSearchQuery,
   providerOnlyMatch,
   rankTitles,
+  retypedQuery,
   type TitleMatch,
   type TitleSearchQuery,
 } from '@/modules/shared/title-search/domain';
@@ -66,30 +69,18 @@ export class CatalogSearchService {
   async search(rawQuery: string): Promise<HybridSearchResult> {
     const query = parseTitleSearchQuery(rawQuery);
     if (!query.hasSearchableText || query.text.length < SEARCH_CONFIG.MIN_QUERY_LENGTH) {
-      return { query: rawQuery, results: [] };
+      return { query: rawQuery, searchedAs: null, results: [] };
     }
 
     try {
-      const [localResults, providerResults] = await Promise.all([
-        this.searchLocalOrEmpty(query),
-        this.searchProviderOrEmpty(query),
-      ]);
-      const providerKeys = new Set(
-        providerResults.map((result) => mediaKey(result.type, result.externalIds.tmdbId)),
-      );
-      const local = localResults.map((result) =>
-        this.toLocalEntry(result, providerKeys.has(mediaKey(result.type, result.tmdbId))),
-      );
-      const localKeys = new Set(localResults.map((result) => mediaKey(result.type, result.tmdbId)));
-      const providerOnly = providerResults.filter(
-        (result) => !localKeys.has(mediaKey(result.type, result.externalIds.tmdbId)),
-      );
-      const tmdb = await this.toProviderEntries(query, providerOnly);
-
-      const results = rankTitles([...local, ...tmdb])
-        .slice(0, SEARCH_CONFIG.MERGED_RESULTS_LIMIT)
-        .map((entry) => entry.item);
-      return { query: rawQuery, results };
+      const ranked = await this.rankedResults(query);
+      const retyped = await this.retypedResultsIfBetter(query, ranked);
+      const chosen = retyped ?? ranked;
+      return {
+        query: rawQuery,
+        searchedAs: retyped ? query.layoutText : null,
+        results: chosen.slice(0, SEARCH_CONFIG.MERGED_RESULTS_LIMIT).map((entry) => entry.item),
+      };
     } catch (error) {
       const err = toError(error);
       this.logger.error(
@@ -100,8 +91,48 @@ export class CatalogSearchService {
         },
         err.stack,
       );
-      return { query: rawQuery, results: [] };
+      return { query: rawQuery, searchedAs: null, results: [] };
     }
+  }
+
+  private async retypedResultsIfBetter(
+    query: TitleSearchQuery,
+    ranked: RankedEntry[],
+  ): Promise<RankedEntry[] | null> {
+    const retypedSearch = retypedQuery(query);
+    if (retypedSearch === null || hasConfidentMatch(ranked)) return null;
+    try {
+      const retyped = await this.rankedResults(retypedSearch);
+      return prefersRetypedQuery(ranked, retyped) ? retyped : null;
+    } catch (error) {
+      const err = toError(error);
+      this.logger.warn({
+        message: 'catalog.search.retyped_failed',
+        reason: 'retyped query search threw, keeping the typed results',
+        queryLength: query.text.length,
+        error_message: err.message,
+      });
+      return null;
+    }
+  }
+
+  private async rankedResults(query: TitleSearchQuery): Promise<RankedEntry[]> {
+    const [localResults, providerResults] = await Promise.all([
+      this.searchLocalOrEmpty(query),
+      this.searchProviderOrEmpty(query),
+    ]);
+    const providerKeys = new Set(
+      providerResults.map((result) => mediaKey(result.type, result.externalIds.tmdbId)),
+    );
+    const local = localResults.map((result) =>
+      this.toLocalEntry(result, providerKeys.has(mediaKey(result.type, result.tmdbId))),
+    );
+    const localKeys = new Set(localResults.map((result) => mediaKey(result.type, result.tmdbId)));
+    const providerOnly = providerResults.filter(
+      (result) => !localKeys.has(mediaKey(result.type, result.externalIds.tmdbId)),
+    );
+    const tmdb = await this.toProviderEntries(query, providerOnly);
+    return rankTitles([...local, ...tmdb]);
   }
 
   private toLocalEntry(result: LocalSearchResult, foundByProvider: boolean): RankedEntry {
@@ -149,8 +180,10 @@ export class CatalogSearchService {
       const key = mediaKey(result.type, result.externalIds.tmdbId);
       const year = yearOf(result.releaseDate);
       const isImported = importedKeys.has(key);
-      const match =
-        matches.get(key) ?? providerOnlyMatch(query.year !== null && year === query.year);
+      const classified = matches.get(key);
+      const match = classified
+        ? confirmedByProvider(classified)
+        : providerOnlyMatch(query.year !== null && year === query.year);
       const item: TmdbSearchResultItem = {
         source: SEARCH_SOURCE.TMDB,
         type: result.type,

@@ -1,3 +1,5 @@
+import { toUkrainianLayout, typedInLatinLayout } from './keyboard-layout';
+
 export interface TitleSearchQuery {
   text: string;
   yearlessText: string | null;
@@ -5,6 +7,7 @@ export interface TitleSearchQuery {
   isShort: boolean;
   usesUnspacedScript: boolean;
   hasSearchableText: boolean;
+  layoutText: string | null;
 }
 
 export const TITLE_SEARCH_LIMITS = {
@@ -44,5 +47,10 @@ export function parseTitleSearchQuery(raw: string): TitleSearchQuery {
     isShort: significantLength(text) < TITLE_SEARCH_LIMITS.SHORT_QUERY_LENGTH,
     hasSearchableText: significantLength(text) > 0,
     usesUnspacedScript: UNSPACED_SCRIPT.test(text),
+    layoutText: typedInLatinLayout(text) ? toUkrainianLayout(text) : null,
   };
+}
+
+export function retypedQuery(query: TitleSearchQuery): TitleSearchQuery | null {
+  return query.layoutText === null ? null : parseTitleSearchQuery(query.layoutText);
 }

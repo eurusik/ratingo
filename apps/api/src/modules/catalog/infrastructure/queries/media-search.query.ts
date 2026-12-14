@@ -14,7 +14,7 @@ import {
   applyTitleSearchSettings,
   catalogTitleCandidates,
   mediaItemNames,
-  needsFuzzyLookup,
+  hasConfidentMatch,
   type RankedTitle,
   type TitleMatchColumns,
   titleMatchLateral,
@@ -130,7 +130,7 @@ export class MediaSearchQuery {
             searchSql(query, TitleSearchMode.STRONG, limit),
           );
           const strongResults = Array.from(strong).map(toLocalSearchResult);
-          if (query.isShort || !needsFuzzyLookup(strongResults.map(asCatalogTitle))) {
+          if (query.isShort || hasConfidentMatch(strongResults.map(asCatalogTitle))) {
             return strongResults;
           }
           await applyTitleSearchSettings(tx);

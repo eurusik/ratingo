@@ -83,7 +83,7 @@ describe('DrizzleUserSubscriptionRepository', () => {
     );
 
     db = {
-      execute: jest.fn().mockResolvedValue([{ found: true }]),
+      execute: jest.fn().mockResolvedValue([{ best: 6 }]),
       select: jest.fn().mockReturnValue(selectChain),
       selectDistinct: jest.fn().mockReturnValue(selectChain),
       insert: jest.fn().mockReturnValue(insertChain),

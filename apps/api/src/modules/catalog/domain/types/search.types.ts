@@ -49,5 +49,6 @@ export type SearchResultItem = LocalSearchResultItem | TmdbSearchResultItem;
 
 export interface HybridSearchResult {
   query: string;
+  searchedAs: string | null;
   results: SearchResultItem[];
 }
