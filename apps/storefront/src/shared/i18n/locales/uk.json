@@ -175,6 +175,7 @@
     "alsoKnownAs": "також: {title}",
     "searching": "Шукаємо…",
     "noResults": "Нічого не знайшли за запитом «{query}»",
+    "searchedAs": "Показано результати для «{query}»",
     "failed": "Не вдалося виконати пошук.",
     "hints": {
       "label": "Клавіші",

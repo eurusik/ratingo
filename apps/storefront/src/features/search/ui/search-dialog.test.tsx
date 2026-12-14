@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Button } from '@heroui/react';
 import { catalogApi, type SearchItem, type TrendingShow } from '@/shared/api';
-import { I18nProvider, getDictionary } from '@/shared/i18n';
+import { I18nProvider, getDictionary, interpolate } from '@/shared/i18n';
 import { openSearch, openSearchFor, setSearchOpen } from '../model/search-dialog-state';
 import { clearRecentTitles, rememberTitle } from '../model/recent-titles';
 import { SearchDialog } from './search-dialog';
@@ -94,6 +94,7 @@ describe('SearchDialog', () => {
     jest.mocked(catalogApi.getTrendingShows).mockResolvedValue([]);
     jest.mocked(catalogApi.search).mockResolvedValue({
       query: 'дюна',
+      searchedAs: null,
       results: [LOCAL_DUNE, TMDB_DUNE, PROPHECY],
       local: [LOCAL_DUNE, PROPHECY],
       tmdb: [TMDB_DUNE],
@@ -158,6 +159,22 @@ describe('SearchDialog', () => {
     expect(rows[1]).toHaveAccessibleName(`Дюна, Фільм · 1984, ${uk.search.notInCatalog}`);
     expect(within(rows[1]).queryByRole('button', { name: /Зберегти/ })).not.toBeInTheDocument();
     expect(within(results).queryByRole('rowheader')).not.toBeInTheDocument();
+  });
+
+  it('says which text the results were found by when the query was retyped', async () => {
+    jest.mocked(catalogApi.search).mockResolvedValue({
+      query: 'Lf.yf',
+      searchedAs: 'дюна',
+      results: [LOCAL_DUNE],
+      local: [LOCAL_DUNE],
+      tmdb: [],
+    });
+    renderSearch();
+    await typeQuery('Lf.yf');
+
+    const hint = interpolate(uk.search.searchedAs, { query: 'дюна' });
+    expect(await screen.findByText(hint)).toBeVisible();
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(hint));
   });
 
   it('opens prefilled with a query and starts searching for it', async () => {

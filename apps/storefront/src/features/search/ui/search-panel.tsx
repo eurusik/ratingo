@@ -130,9 +130,12 @@ function searchAnnouncement(search: ReturnType<typeof useCatalogSearch>, dict: D
   if (search.isError) return dict.search.failed;
   if (search.isSearching) return dict.search.searching;
   const count = search.results.titles.length;
-  return count === 0
-    ? interpolate(dict.search.noResults, { query: search.term })
-    : interpolate(dict.search.resultsCount, { count });
+  if (count === 0) return interpolate(dict.search.noResults, { query: search.term });
+  const found = interpolate(dict.search.resultsCount, { count });
+  const { searchedAs } = search.results;
+  return searchedAs
+    ? `${interpolate(dict.search.searchedAs, { query: searchedAs })}. ${found}`
+    : found;
 }
 
 export function SearchPanel({ renderActions, onClose }: SearchPanelProps) {
@@ -249,6 +252,11 @@ export function SearchPanel({ renderActions, onClose }: SearchPanelProps) {
               {dict.search.clearRecent}
             </Button>
           </div>
+        ) : null}
+        {search.isActive && search.results.searchedAs ? (
+          <p className="-mb-1 px-2 text-sm text-muted">
+            {interpolate(dict.search.searchedAs, { query: search.results.searchedAs })}
+          </p>
         ) : null}
         <GridList
           ref={listRef}
