@@ -1,5 +1,6 @@
 export {
   configureApiClient,
+  INTERNAL_API_HEADER,
   apiGet,
   apiGetOrNull,
   apiPost,
