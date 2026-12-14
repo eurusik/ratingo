@@ -52,6 +52,7 @@ describe('MeListsController', () => {
       getActivity: jest.fn(),
       getPaused: jest.fn(),
       getDropped: jest.fn(),
+      getCaughtUp: jest.fn(),
       getFavoriteUpdates: jest.fn(),
     };
 
@@ -255,6 +256,34 @@ describe('MeListsController', () => {
         state: undefined,
         search: undefined,
       });
+    });
+
+    it('forwards the title search of every searchable list', async () => {
+      const empty = { total: 0, data: [] };
+      meListsService.getHistory.mockResolvedValue(empty);
+      meListsService.getCaughtUp.mockResolvedValue(empty);
+      meListsService.getPaused.mockResolvedValue(empty);
+      meListsService.getDropped.mockResolvedValue(empty);
+      const query = { limit: 100, offset: 0, q: 'interstellar' };
+
+      await controller.history(mockUser, query);
+      await controller.caughtUp(mockUser, query);
+      await controller.paused(mockUser, query);
+      await controller.dropped(mockUser, query);
+
+      for (const load of [
+        meListsService.getHistory,
+        meListsService.getCaughtUp,
+        meListsService.getPaused,
+        meListsService.getDropped,
+      ]) {
+        expect(load).toHaveBeenCalledWith(
+          'user-1',
+          100,
+          0,
+          expect.objectContaining({ search: 'interstellar' }),
+        );
+      }
     });
 
     it('should use default values for history', async () => {

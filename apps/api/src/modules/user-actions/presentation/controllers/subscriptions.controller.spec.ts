@@ -132,6 +132,12 @@ describe('SubscriptionsController', () => {
       expect(service.listActiveWithMedia).toHaveBeenCalledWith('user-id-1', 20, 0, undefined);
     });
 
+    it('forwards q to the service', async () => {
+      await controller.listActive(mockUser, { limit: 100, offset: 0, q: 'Интерстеллар' });
+
+      expect(service.listActiveWithMedia).toHaveBeenCalledWith('user-id-1', 100, 0, 'Интерстеллар');
+    });
+
     it('should use default pagination values', async () => {
       await controller.listActive(mockUser, {});
 

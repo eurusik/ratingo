@@ -154,6 +154,22 @@ describe('SavedItemsController', () => {
     });
   });
 
+  describe('title search', () => {
+    it('forwards q to both plan lists', async () => {
+      service.listWithMedia.mockResolvedValue({ total: 0, data: [] });
+
+      await controller.listForLater(mockUser, { limit: 100, offset: 0, q: 'dune' });
+      await controller.listConsidering(mockUser, { limit: 100, offset: 0, q: 'dune' });
+
+      for (const list of [SAVED_ITEM_LIST.FOR_LATER, SAVED_ITEM_LIST.CONSIDERING]) {
+        expect(service.listWithMedia).toHaveBeenCalledWith('user-id-1', list, 100, 0, {
+          type: undefined,
+          search: 'dune',
+        });
+      }
+    });
+  });
+
   describe('listConsidering', () => {
     it('should return paginated considering items', async () => {
       service.listWithMedia.mockResolvedValue({ total: 0, data: [] });
