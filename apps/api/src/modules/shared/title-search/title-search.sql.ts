@@ -1,11 +1,15 @@
-import { type SQL, type SQLWrapper, sql } from 'drizzle-orm';
+import { and, type SQL, type SQLWrapper, sql } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import type * as schema from '@/database/schema';
 import { mediaItems } from '@/database/schema';
 
 import {
+  isConfidentScore,
   parseTitleSearchQuery,
+  prefersRetypedScore,
+  retypedQuery,
+  weakMatchFloor,
   TITLE_RANKING_WEIGHTS as W,
   type TitleMatch,
   TitleMatchTier,
@@ -274,23 +278,6 @@ function matchesInMode(query: TitleSearchQuery, mode: TitleSearchMode): SQL {
   return sql`(${titleCandidates(query, mode, AlternativeFuzzy.EXPLICIT)} AND EXISTS (${namedMatchSelect(mediaItemNames, mediaItemReleaseYear, query, mode)}))`;
 }
 
-export async function resolveTitleSearchFilter(
-  executor: TitleSearchExecutor,
-  search: string,
-  scope: TitleSearchScope,
-): Promise<SQL> {
-  const query = parseTitleSearchQuery(search);
-  if (!query.hasSearchableText) return sql`false`;
-  const strong = matchesInMode(query, TitleSearchMode.STRONG);
-  if (query.isShort) return strong;
-  const scopeWhere = scope.where ? sql`${scope.where} AND ` : sql``;
-  const rows = await executor.execute<{ found: boolean }>(
-    sql`SELECT EXISTS (SELECT 1 FROM ${scope.from} WHERE ${scopeWhere}${strong}) AS found`,
-  );
-  const hasStrongMatch = Array.from(rows).some((row) => row.found);
-  return hasStrongMatch ? strong : matchesInMode(query, TitleSearchMode.FUZZY);
-}
-
 function bestListMatch(search: string): SQL {
   const query = parseTitleSearchQuery(search);
   return sql`SELECT * FROM (${namedMatchSelect(mediaItemNames, mediaItemReleaseYear, query, TitleSearchMode.ANY)}) AS candidate ORDER BY ${bestMatchOrder} LIMIT 1`;
@@ -319,6 +306,81 @@ export function titleSearchMatchedName(search: string | undefined): SQL<string |
   return sql<
     string | null
   >`(SELECT CASE WHEN name_kind = 1 THEN matched_name END FROM (${bestListMatch(search)}) AS best)`;
+}
+
+export interface ScopedTitleSearch {
+  where: SQL | undefined;
+  effectiveSearch?: string;
+}
+
+async function bestRelevanceInScope(
+  executor: TitleSearchExecutor,
+  scope: TitleSearchScope,
+  match: SQL,
+  search: string,
+): Promise<number> {
+  const scopeWhere = scope.where ? sql`${scope.where} AND ` : sql``;
+  const rows = await executor.execute<{ best: number | null }>(
+    sql`SELECT max(${listRelevance(search)})::float8 AS best FROM ${scope.from} WHERE ${scopeWhere}${match}`,
+  );
+  const best = Array.from(rows)
+    .map((row) => row.best)
+    .find((value) => value !== null);
+  return best === undefined ? Number.NEGATIVE_INFINITY : Number(best);
+}
+
+interface ChosenTitleSearch {
+  filter: SQL;
+  effectiveSearch: string;
+}
+
+async function chooseTitleSearch(
+  executor: TitleSearchExecutor,
+  search: string,
+  scope: TitleSearchScope,
+): Promise<ChosenTitleSearch> {
+  const query = parseTitleSearchQuery(search);
+  if (!query.hasSearchableText) return { filter: sql`false`, effectiveSearch: search };
+  const typedStrong = matchesInMode(query, TitleSearchMode.STRONG);
+  if (query.isShort) return { filter: typedStrong, effectiveSearch: search };
+
+  const typedBest = await bestRelevanceInScope(executor, scope, typedStrong, search);
+  if (isConfidentScore(typedBest)) return { filter: typedStrong, effectiveSearch: search };
+
+  const retyped = retypedQuery(query);
+  if (retyped !== null) {
+    const retypedStrong = matchesInMode(retyped, TitleSearchMode.STRONG);
+    const retypedBest = await bestRelevanceInScope(executor, scope, retypedStrong, retyped.text);
+    if (prefersRetypedScore(typedBest, retypedBest)) {
+      return { filter: retypedStrong, effectiveSearch: retyped.text };
+    }
+  }
+  if (typedBest > Number.NEGATIVE_INFINITY) return { filter: typedStrong, effectiveSearch: search };
+  return { filter: await fuzzyNearBest(executor, scope, search), effectiveSearch: search };
+}
+
+async function fuzzyNearBest(
+  executor: TitleSearchExecutor,
+  scope: TitleSearchScope,
+  search: string,
+): Promise<SQL> {
+  const fuzzy = matchesInMode(parseTitleSearchQuery(search), TitleSearchMode.FUZZY);
+  const best = await bestRelevanceInScope(executor, scope, fuzzy, search);
+  if (best === Number.NEGATIVE_INFINITY) return sql`false`;
+  return sql`(${fuzzy} AND ${listRelevance(search)} >= ${numericLiteral(weakMatchFloor(best))})`;
+}
+
+export async function scopedTitleSearch(
+  executor: TitleSearchExecutor,
+  scope: TitleSearchScope,
+  search: string | undefined,
+): Promise<ScopedTitleSearch> {
+  if (!search) return { where: scope.where };
+  const chosen = await chooseTitleSearch(executor, search, scope);
+  return {
+    where: scope.where ? and(scope.where, chosen.filter) : chosen.filter,
+    effectiveSearch: chosen.effectiveSearch,
+  };
 }
 
 export async function applyTitleSearchSettings(executor: TitleSearchExecutor): Promise<void> {

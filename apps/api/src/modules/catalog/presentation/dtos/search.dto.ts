@@ -56,6 +56,14 @@ export class SearchResponseDto {
   query: string;
 
   @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      'Set only when the results were found by this text instead of the query; show it to the user. Null when they match the query itself',
+  })
+  searchedAs: string | null;
+
+  @ApiProperty({
     type: [SearchItemDto],
     description: 'Catalog and TMDB titles ranked as one list, the best match first',
   })

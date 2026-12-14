@@ -88,17 +88,28 @@ describe('CatalogSearchService', () => {
     metadataPort = module.get(MEDIA_METADATA_PORT);
     titleMatchPort = module.get(TITLE_MATCH_PORT);
     metadataPort.searchMulti.mockResolvedValue([]);
-    titleMatchPort.classify.mockResolvedValue(new Map());
+    titleMatchPort.classify.mockImplementation(
+      async (_query, candidates) =>
+        new Map(candidates.map((candidate) => [candidate.key, titleMatchFixture()])),
+    );
   });
 
   it('returns nothing for a query shorter than the minimum', async () => {
-    await expect(service.search('a')).resolves.toEqual({ query: 'a', results: [] });
+    await expect(service.search('a')).resolves.toEqual({
+      query: 'a',
+      searchedAs: null,
+      results: [],
+    });
     expect(mediaRepository.search).not.toHaveBeenCalled();
     expect(metadataPort.searchMulti).not.toHaveBeenCalled();
   });
 
   it('skips a query made only of punctuation', async () => {
-    await expect(service.search('?!.')).resolves.toEqual({ query: '?!.', results: [] });
+    await expect(service.search('?!.')).resolves.toEqual({
+      query: '?!.',
+      searchedAs: null,
+      results: [],
+    });
     expect(mediaRepository.search).not.toHaveBeenCalled();
   });
 
@@ -126,6 +137,48 @@ describe('CatalogSearchService', () => {
     await expect(shownKeys('веном')).resolves.toEqual(['tmdb:335983', 'local:912649']);
   });
 
+  it('searches again in the Ukrainian layout when a Latin query finds nothing strong', async () => {
+    mediaRepository.search.mockImplementation(async (query: { text: string }) =>
+      query.text === 'крик' ? [localTitle({ tmdbId: 4232, title: 'Крик' })] : [],
+    );
+
+    const result = await service.search('Rhbr');
+
+    expect(result.searchedAs).toBe('крик');
+    expect(result.results.map((item) => item.tmdbId)).toEqual([4232]);
+    expect(metadataPort.searchMulti).toHaveBeenLastCalledWith('крик', 1);
+  });
+
+  it('keeps the typed query when the retyped one finds nothing strong either', async () => {
+    metadataPort.searchMulti.mockResolvedValue([providerTitle(200)]);
+
+    const result = await service.search('qwerty');
+
+    expect(result.searchedAs).toBeNull();
+    expect(result.results.map((item) => item.tmdbId)).toEqual([200]);
+  });
+
+  it('keeps the typed results when the retyped search fails', async () => {
+    metadataPort.searchMulti.mockResolvedValue([providerTitle(200)]);
+    mediaRepository.search
+      .mockResolvedValueOnce([])
+      .mockRejectedValueOnce(new Error('connection reset'));
+
+    const result = await service.search('qwerty');
+
+    expect(result.searchedAs).toBeNull();
+    expect(result.results.map((item) => item.tmdbId)).toEqual([200]);
+  });
+
+  it('does not retype a Latin query that already matches strongly', async () => {
+    mediaRepository.search.mockResolvedValue([localTitle()]);
+
+    const result = await service.search('dune');
+
+    expect(result.searchedAs).toBeNull();
+    expect(mediaRepository.search).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps one entry per title and prefers the catalog one', async () => {
     mediaRepository.search.mockResolvedValue([localTitle({ tmdbId: 100 })]);
     metadataPort.searchMulti.mockResolvedValue([providerTitle(100), providerTitle(200)]);
@@ -150,6 +203,7 @@ describe('CatalogSearchService', () => {
   it('keeps a TMDB title found by a name we do not store, next to strong catalog matches', async () => {
     mediaRepository.search.mockResolvedValue([localTitle({ tmdbId: 48311, voteCount: 300 })]);
     metadataPort.searchMulti.mockResolvedValue([providerTitle(496243, { voteCount: 19946 })]);
+    classifyAs({});
 
     const { results } = await service.search('parasite');
 
@@ -165,6 +219,19 @@ describe('CatalogSearchService', () => {
 
     const { results } = await service.search('interstelar');
 
+    expect(results[0].match.tier).toBe(TitleMatchTier.PROVIDER);
+  });
+
+  it('treats a TMDB title that only resembles the query as found by TMDB', async () => {
+    metadataPort.searchMulti.mockResolvedValue([
+      providerTitle(603, { voteCount: 27240 }),
+      providerTitle(604, { voteCount: 12670 }),
+    ]);
+    classifyAs({ 'movie:603': titleMatchFixture({ tier: TitleMatchTier.FUZZY, similarity: 0.6 }) });
+
+    const { results } = await service.search('матрица');
+
+    expect(results.map((item) => item.tmdbId)).toEqual([603, 604]);
     expect(results[0].match.tier).toBe(TitleMatchTier.PROVIDER);
   });
 
@@ -266,7 +333,11 @@ describe('CatalogSearchService', () => {
     mediaRepository.search.mockRejectedValue(new Error('boom'));
     metadataPort.searchMulti.mockResolvedValue([providerTitle(200)]);
 
-    await expect(service.search('movie')).resolves.toEqual({ query: 'movie', results: [] });
+    await expect(service.search('movie')).resolves.toEqual({
+      query: 'movie',
+      searchedAs: null,
+      results: [],
+    });
   });
 
   it('marks every result with its source', async () => {

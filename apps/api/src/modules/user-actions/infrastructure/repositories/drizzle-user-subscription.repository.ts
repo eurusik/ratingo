@@ -12,7 +12,8 @@ import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
 import {
-  resolveTitleSearchFilter,
+  type ScopedTitleSearch,
+  scopedTitleSearch,
   titleSearchOrder,
   titleSearchRelevance,
 } from '@/modules/shared/title-search';
@@ -48,12 +49,11 @@ async function activeSubscriptionsWhere(
   db: PostgresJsDatabase<typeof schema>,
   userId: string,
   search?: string,
-): Promise<SQL | undefined> {
-  const scope = activeSubscriptionsScope(userId);
-  if (!search) return scope;
-  return and(
-    scope,
-    await resolveTitleSearchFilter(db, search, { from: activeSubscriptionsFrom, where: scope }),
+): Promise<ScopedTitleSearch> {
+  return scopedTitleSearch(
+    db,
+    { from: activeSubscriptionsFrom, where: activeSubscriptionsScope(userId) },
+    search,
   );
 }
 
@@ -268,7 +268,7 @@ export class DrizzleUserSubscriptionRepository implements IUserSubscriptionRepos
       'list active subscriptions with media',
       this.logger,
       async () => {
-        const where = await activeSubscriptionsWhere(this.db, userId, search);
+        const { where, effectiveSearch } = await activeSubscriptionsWhere(this.db, userId, search);
         const rows = await this.db
           .select({
             sub: schema.userSubscriptions,
@@ -280,7 +280,7 @@ export class DrizzleUserSubscriptionRepository implements IUserSubscriptionRepos
               posterPath: schema.mediaItems.posterPath,
               releaseDate: schema.mediaItems.releaseDate,
             },
-            searchRelevance: titleSearchRelevance(search),
+            searchRelevance: titleSearchRelevance(effectiveSearch),
           })
           .from(schema.userSubscriptions)
           .innerJoin(
@@ -289,7 +289,7 @@ export class DrizzleUserSubscriptionRepository implements IUserSubscriptionRepos
           )
           .where(where)
           .orderBy(
-            ...(search ? titleSearchOrder() : []),
+            ...(effectiveSearch ? titleSearchOrder() : []),
             desc(schema.userSubscriptions.createdAt),
             desc(schema.userSubscriptions.id),
           )
@@ -324,7 +324,7 @@ export class DrizzleUserSubscriptionRepository implements IUserSubscriptionRepos
       'count active subscriptions',
       this.logger,
       async () => {
-        const where = await activeSubscriptionsWhere(this.db, userId, search);
+        const { where } = await activeSubscriptionsWhere(this.db, userId, search);
         const row = firstOrUndefined(
           await this.db
             .select({ count: sql<number>`count(*)` })

@@ -48,7 +48,11 @@ describe('SearchMapper', () => {
     const venom = tmdbItem();
     const lastDance = localItem({ id: 'uuid-2', tmdbId: 912649, title: 'Веном: Останній танець' });
 
-    const dto = SearchMapper.toResponseDto({ query: 'веном', results: [venom, lastDance] });
+    const dto = SearchMapper.toResponseDto({
+      query: 'веном',
+      searchedAs: null,
+      results: [venom, lastDance],
+    });
 
     expect(dto.results.map((item) => item.tmdbId)).toEqual([335983, 912649]);
     expect(dto.local.map((item) => item.tmdbId)).toEqual([912649]);
@@ -56,7 +60,11 @@ describe('SearchMapper', () => {
   });
 
   it('maps a catalog title with poster URLs and marks it imported', () => {
-    const [dto] = SearchMapper.toResponseDto({ query: 'matrix', results: [localItem()] }).results;
+    const [dto] = SearchMapper.toResponseDto({
+      query: 'matrix',
+      searchedAs: null,
+      results: [localItem()],
+    }).results;
 
     expect(dto).toMatchObject({
       source: 'local',
@@ -72,6 +80,7 @@ describe('SearchMapper', () => {
   it('keeps the import flag and a null poster of a TMDB title', () => {
     const [dto] = SearchMapper.toResponseDto({
       query: 'venom',
+      searchedAs: null,
       results: [tmdbItem({ isImported: true })],
     }).results;
 
@@ -81,6 +90,7 @@ describe('SearchMapper', () => {
   it('shows the alternative name the title was found by', () => {
     const [dto] = SearchMapper.toResponseDto({
       query: 'brighton falls',
+      searchedAs: null,
       results: [localItem({ title: 'Бамблбі', match: viaAlternative('Brighton Falls') })],
     }).results;
 
@@ -90,6 +100,7 @@ describe('SearchMapper', () => {
   it('skips an alternative name that only repeats the shown title', () => {
     const [dto] = SearchMapper.toResponseDto({
       query: 'the matrix',
+      searchedAs: null,
       results: [localItem({ match: viaAlternative('the matrix') })],
     }).results;
 
@@ -99,6 +110,7 @@ describe('SearchMapper', () => {
   it('offers a Latin alternative name for a TMDB title matched by its own name', () => {
     const [dto] = SearchMapper.toResponseDto({
       query: 'веном',
+      searchedAs: null,
       results: [tmdbItem({ alternativeTitles: ['Веном', 'Веном 1', 'Venom 1'] })],
     }).results;
 
@@ -108,6 +120,7 @@ describe('SearchMapper', () => {
   it('falls back to the first other alternative name when none is Latin', () => {
     const [dto] = SearchMapper.toResponseDto({
       query: 'веном',
+      searchedAs: null,
       results: [tmdbItem({ alternativeTitles: ['Веном', 'Веном 1'] })],
     }).results;
 

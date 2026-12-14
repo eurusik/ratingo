@@ -243,9 +243,10 @@ class FakeMediaRepository {
 
 class FakeCatalogSearchService {
   async search(query: string): Promise<HybridSearchResult> {
-    if (!query || query.length < 2) return { query, results: [] };
+    if (!query || query.length < 2) return { query, searchedAs: null, results: [] };
     return {
       query,
+      searchedAs: null,
       results: [
         {
           source: SEARCH_SOURCE.LOCAL,

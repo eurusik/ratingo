@@ -12,6 +12,7 @@ import {
   listboxVariants,
 } from '@heroui/react';
 import { X } from 'lucide-react';
+import { cn } from '@ratingo/web-core/lib';
 import { ImportProgress } from '@/entities/media';
 import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
 import { SegmentedFilter } from '@/shared/ui';
@@ -130,9 +131,12 @@ function searchAnnouncement(search: ReturnType<typeof useCatalogSearch>, dict: D
   if (search.isError) return dict.search.failed;
   if (search.isSearching) return dict.search.searching;
   const count = search.results.titles.length;
-  return count === 0
-    ? interpolate(dict.search.noResults, { query: search.term })
-    : interpolate(dict.search.resultsCount, { count });
+  if (count === 0) return interpolate(dict.search.noResults, { query: search.term });
+  const found = interpolate(dict.search.resultsCount, { count });
+  const { searchedAs } = search.results;
+  return searchedAs
+    ? interpolate(dict.search.retypedResults, { query: searchedAs, results: found })
+    : found;
 }
 
 export function SearchPanel({ renderActions, onClose }: SearchPanelProps) {
@@ -249,6 +253,16 @@ export function SearchPanel({ renderActions, onClose }: SearchPanelProps) {
               {dict.search.clearRecent}
             </Button>
           </div>
+        ) : null}
+        {search.isActive && search.results.searchedAs ? (
+          <p
+            className={cn(
+              'px-2 text-sm break-words text-muted',
+              !search.retypedQueryFor(query) && 'invisible',
+            )}
+          >
+            {interpolate(dict.search.searchedAs, { query: search.results.searchedAs })}
+          </p>
         ) : null}
         <GridList
           ref={listRef}
