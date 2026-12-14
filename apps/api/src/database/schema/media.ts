@@ -152,6 +152,18 @@ export const mediaItems = pgTable(
       'gin',
       t.originalTitle.op('gin_trgm_ops'),
     ),
+    titleNormTrgmIdx: index('media_title_norm_trgm_idx').using(
+      'gin',
+      sql`title_norm(${t.title}) gin_trgm_ops`,
+    ),
+    originalTitleNormTrgmIdx: index('media_original_title_norm_trgm_idx').using(
+      'gin',
+      sql`title_norm(${t.originalTitle}) gin_trgm_ops`,
+    ),
+    alternativeTitlesNormTrgmIdx: index('media_alt_titles_norm_trgm_idx').using(
+      'gin',
+      sql`title_norm(immutable_array_to_string(${t.alternativeTitles}, ' ')) gin_trgm_ops`,
+    ),
     // Partial index for MDBList RT backfill dispatcher. Targets the initial
     // drain phase (rt_fetched_at IS NULL) — the hot path covering ~50k rows.
     // Predicate cannot reference NOW(), so post-90-day refresh falls back
