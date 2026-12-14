@@ -16,6 +16,7 @@ import {
 import {
   type IMediaRepository,
   MEDIA_REPOSITORY,
+  type MediaWithTmdbId,
 } from '@/modules/catalog/domain/repositories/media.repository.interface';
 import {
   type HybridSearchResult,
@@ -80,9 +81,9 @@ export class CatalogSearchService {
         this.toLocalEntry(result, providerKeys.has(mediaKey(result.type, result.tmdbId))),
       );
       const localKeys = new Set(localResults.map((result) => mediaKey(result.type, result.tmdbId)));
-      const providerOnly = providerResults
-        .filter((result) => !localKeys.has(mediaKey(result.type, result.externalIds.tmdbId)))
-        .slice(0, SEARCH_CONFIG.RESULTS_LIMIT);
+      const providerOnly = providerResults.filter(
+        (result) => !localKeys.has(mediaKey(result.type, result.externalIds.tmdbId)),
+      );
       const tmdb = await this.toProviderEntries(query, providerOnly);
 
       const results = rankTitles([...local, ...tmdb])
@@ -134,7 +135,7 @@ export class CatalogSearchService {
   ): Promise<RankedEntry[]> {
     if (results.length === 0) return [];
     const [imported, matches] = await Promise.all([
-      this.mediaRepository.findManyByTmdbIds(results.map((result) => result.externalIds.tmdbId)),
+      this.findImportedOrEmpty(results),
       this.classifyOrEmpty(query, results),
     ]);
     const importedKeys = new Set(imported.map((item) => mediaKey(item.type, item.tmdbId)));
@@ -171,6 +172,22 @@ export class CatalogSearchService {
         popularity: result.popularity,
       };
     });
+  }
+
+  private async findImportedOrEmpty(results: MetadataSearchResult[]): Promise<MediaWithTmdbId[]> {
+    try {
+      return await this.mediaRepository.findManyByTmdbIds(
+        results.map((result) => result.externalIds.tmdbId),
+      );
+    } catch (error) {
+      if (!(error instanceof DatabaseException)) throw error;
+      this.logger.warn({
+        message: 'catalog.search.imported_lookup_failed',
+        candidates: results.length,
+        error_message: error.message,
+      });
+      return [];
+    }
   }
 
   private async classifyOrEmpty(

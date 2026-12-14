@@ -231,6 +231,28 @@ describe('CatalogSearchService', () => {
     await expect(shownKeys('movie')).resolves.toEqual(['tmdb:200']);
   });
 
+  it('keeps every result when looking up imported TMDB titles fails in the database', async () => {
+    mediaRepository.search.mockResolvedValue([localTitle()]);
+    metadataPort.searchMulti.mockResolvedValue([providerTitle(200)]);
+    mediaRepository.findManyByTmdbIds.mockRejectedValue(new DatabaseException('db down'));
+
+    const { results } = await service.search('movie');
+
+    expect(results.map((item) => item.tmdbId)).toEqual(expect.arrayContaining([100, 200]));
+    expect(results.find((item) => item.tmdbId === 200)).toMatchObject({ isImported: false });
+  });
+
+  it('ranks every TMDB result before cutting the list, not only the first ten', async () => {
+    metadataPort.searchMulti.mockResolvedValue(
+      Array.from({ length: 20 }, (_, index) => providerTitle(1000 + index, { voteCount: 10 })),
+    );
+    classifyAs({ 'movie:1015': titleMatchFixture() });
+
+    const { results } = await service.search('movie');
+
+    expect(results[0].tmdbId).toBe(1015);
+  });
+
   it('ranks TMDB titles as provider matches when classifying them fails in the database', async () => {
     metadataPort.searchMulti.mockResolvedValue([providerTitle(200)]);
     titleMatchPort.classify.mockRejectedValue(new DatabaseException('db down'));
