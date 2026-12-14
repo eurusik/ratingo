@@ -26,6 +26,7 @@ export {
 } from './browser';
 export { useClientNow } from './client-now';
 export { useDebouncedValue } from './debounced-value';
+export { SEARCH_DEBOUNCE_MS, useSearchTerm } from './search-term';
 export { interleave } from './interleave';
 export {
   motionScrollBehavior,

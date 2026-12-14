@@ -81,13 +81,6 @@ async function loadPlan() {
   return mergeSaved(forLater, considering);
 }
 
-async function loadHistory() {
-  const items = await fetchAll<UserMediaState>((query) =>
-    libraryApi.getHistory({ ...query, state: 'completed' }),
-  );
-  return toHistoryRows(items);
-}
-
 export function useWatchingLists() {
   const watching = useLibraryQuery('watching', loadWatching);
   const caughtUp = useLibraryQuery('caught-up', loadCaughtUp);
@@ -112,16 +105,17 @@ interface HistoryPage {
   hasMore: boolean;
 }
 
-export function useHistoryPages(type: MediaType | undefined) {
+export function useHistoryPages(type: MediaType | undefined, term: string | undefined) {
   const { user, isAuthenticated } = useAuth();
   return useInfiniteQuery({
-    queryKey: [...libraryListKey(user?.id ?? null, 'history'), 'pages', type ?? 'all'],
+    queryKey: [...libraryListKey(user?.id ?? null, 'history'), 'pages', type ?? 'all', term ?? ''],
     queryFn: async ({ pageParam }): Promise<HistoryPage> => {
       const page = await libraryApi.getHistory({
         limit: HISTORY_PAGE_SIZE,
         offset: pageParam,
         state: 'completed',
         type,
+        q: term,
       });
       return { rows: toHistoryRows(page.data), hasMore: page.meta.hasMore ?? false };
     },
@@ -130,16 +124,6 @@ export function useHistoryPages(type: MediaType | undefined) {
       last.hasMore ? pages.length * HISTORY_PAGE_SIZE : undefined,
     placeholderData: keepPreviousData,
     enabled: isAuthenticated,
-    staleTime: LIST_STALE_MS,
-  });
-}
-
-export function useHistorySearch(isSearching: boolean) {
-  const { user, isAuthenticated } = useAuth();
-  return useQuery({
-    queryKey: [...libraryListKey(user?.id ?? null, 'history'), 'all'],
-    queryFn: loadHistory,
-    enabled: isAuthenticated && isSearching,
     staleTime: LIST_STALE_MS,
   });
 }
