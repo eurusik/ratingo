@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { toast } from '@heroui/react';
 import { useAuth } from '@ratingo/web-core/auth';
 import { SUBSCRIPTIONS_KEY, followedTitlesKey } from '@/entities/subscription';
@@ -14,18 +14,28 @@ const PAGE_SIZE = 100;
 const FOLLOWED_STALE_MS = 60 * 1000;
 const SUBSCRIPTION_CONTEXT = 'settings';
 
-async function fetchFollowedTitles(): Promise<FollowedTitle[]> {
-  return groupFollowedTitles(await fetchAllPages(PAGE_SIZE, subscriptionsApi.list));
+async function fetchFollowedTitles(q?: string): Promise<FollowedTitle[]> {
+  const subscriptions = await fetchAllPages(PAGE_SIZE, (page) =>
+    subscriptionsApi.list({ ...page, q }),
+  );
+  return groupFollowedTitles(subscriptions);
 }
 
-export function useFollowedTitles() {
+function isSameUser(queryKey: QueryKey, userKey: QueryKey): boolean {
+  return userKey.every((part, index) => queryKey[index] === part);
+}
+
+export function useFollowedTitles(term?: string) {
   const { user } = useAuth();
+  const userKey = followedTitlesKey(user?.id ?? null);
 
   return useQuery({
-    queryKey: followedTitlesKey(user?.id ?? null),
-    queryFn: fetchFollowedTitles,
+    queryKey: term === undefined ? userKey : [...userKey, 'search', term],
+    queryFn: () => fetchFollowedTitles(term),
     enabled: user !== null,
     staleTime: FOLLOWED_STALE_MS,
+    placeholderData: (previous, previousQuery) =>
+      previousQuery && isSameUser(previousQuery.queryKey, userKey) ? previous : undefined,
   });
 }
 
@@ -64,7 +74,10 @@ function useFollowedCache() {
       if (isLastChange) void queryClient.invalidateQueries({ queryKey: SUBSCRIPTIONS_KEY });
     },
     update: (change: (titles: FollowedTitle[]) => FollowedTitle[]) =>
-      queryClient.setQueryData<FollowedTitle[]>(queryKey, (titles) => titles && change(titles)),
+      queryClient.setQueriesData<FollowedTitle[]>(
+        { queryKey },
+        (titles) => titles && change(titles),
+      ),
   };
 }
 
