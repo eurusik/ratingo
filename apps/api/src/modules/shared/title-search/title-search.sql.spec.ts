@@ -6,7 +6,7 @@ import {
   catalogTitleCandidates,
   mediaItemNames,
   titleMatchLateral,
-  resolveTitleSearchFilter,
+  resolveTitleSearch,
   TitleSearchMode,
   titleSearchOrder,
   titleSearchRelevance,
@@ -19,6 +19,9 @@ const render = (fragment: SQL) => {
   const { sql: text, params } = dialect.sqlToQuery(fragment);
   return { text: text.replace(/\s+/g, ' '), params };
 };
+
+const resolveFilter = async (...args: Parameters<typeof resolveTitleSearch>) =>
+  (await resolveTitleSearch(...args)).filter;
 
 const scope = {
   from: sql`"user_media_state" INNER JOIN "media_items" ON true`,
@@ -111,7 +114,7 @@ describe('catalogTitleCandidates', () => {
   });
 });
 
-describe('resolveTitleSearchFilter', () => {
+describe('resolveTitleSearch', () => {
   const executorFinding = (found: boolean) => ({
     execute: jest.fn().mockResolvedValue([{ found }]),
   });
@@ -119,7 +122,7 @@ describe('resolveTitleSearchFilter', () => {
   it('checks for strong matches in the same list first', async () => {
     const executor = executorFinding(true);
 
-    const filter = render(await resolveTitleSearchFilter(executor as never, 'dune', scope));
+    const filter = render(await resolveFilter(executor as never, 'dune', scope));
     const check = render(executor.execute.mock.calls[0][0] as SQL);
 
     expect(check.text).toContain(
@@ -132,26 +135,57 @@ describe('resolveTitleSearchFilter', () => {
 
   it('falls back to fuzzy matches when nothing in the list matches strongly', async () => {
     const filter = render(
-      await resolveTitleSearchFilter(executorFinding(false) as never, 'interstelar', scope),
+      await resolveFilter(executorFinding(false) as never, 'interstelar', scope),
     );
 
     expect(filter.text).toContain('n.bare % v.bare');
     expect(filter.text).toContain(`title_norm("media_items"."title") % title_bare($`);
   });
 
+  it('retries a Latin query typed in the Ukrainian layout before falling back to fuzzy', async () => {
+    const executor = {
+      execute: jest
+        .fn()
+        .mockResolvedValueOnce([{ found: false }])
+        .mockResolvedValueOnce([{ found: true }]),
+    };
+
+    const resolved = await resolveTitleSearch(executor as never, 'Rhbr', scope);
+
+    expect(resolved.search).toBe('крик');
+    expect(render(resolved.filter).params).toContain('крик');
+    expect(render(resolved.filter).text).not.toContain('n.bare % v.bare');
+  });
+
+  it('keeps the typed query and looks for fuzzy matches when the retyped one finds nothing', async () => {
+    const executor = { execute: jest.fn().mockResolvedValue([{ found: false }]) };
+
+    const resolved = await resolveTitleSearch(executor as never, 'interstelar', scope);
+
+    expect(executor.execute).toHaveBeenCalledTimes(2);
+    expect(resolved.search).toBe('interstelar');
+    expect(render(resolved.filter).text).toContain('n.bare % v.bare');
+  });
+
+  it('never retypes a query that already has Cyrillic letters', async () => {
+    const executor = { execute: jest.fn().mockResolvedValue([{ found: false }]) };
+
+    await resolveTitleSearch(executor as never, 'інтерстелар', scope);
+
+    expect(executor.execute).toHaveBeenCalledTimes(1);
+  });
+
   it('matches nothing for a query made only of punctuation', async () => {
     const executor = executorFinding(true);
 
-    expect(render(await resolveTitleSearchFilter(executor as never, '?!', scope)).text).toBe(
-      'false',
-    );
+    expect(render(await resolveFilter(executor as never, '?!', scope)).text).toBe('false');
     expect(executor.execute).not.toHaveBeenCalled();
   });
 
   it('matches a short query by its start only, without asking for fuzzy matches', async () => {
     const executor = executorFinding(false);
 
-    const filter = render(await resolveTitleSearchFilter(executor as never, 'ти', scope));
+    const filter = render(await resolveFilter(executor as never, 'ти', scope));
 
     expect(executor.execute).not.toHaveBeenCalled();
     expect(filter.text).toContain(`n.norm LIKE v.norm || '%'`);
@@ -181,7 +215,7 @@ describe('list fuzzy filter', () => {
   it('compares alternative titles with an explicit threshold, not the session setting', async () => {
     const executor = { execute: jest.fn().mockResolvedValue([{ found: false }]) };
 
-    const filter = render(await resolveTitleSearchFilter(executor as never, 'interstelar', scope));
+    const filter = render(await resolveFilter(executor as never, 'interstelar', scope));
 
     expect(filter.text).toContain('word_similarity(title_bare($');
     expect(filter.text).toContain(') >= 0.3');

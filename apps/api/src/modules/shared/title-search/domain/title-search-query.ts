@@ -5,7 +5,10 @@ export interface TitleSearchQuery {
   isShort: boolean;
   usesUnspacedScript: boolean;
   hasSearchableText: boolean;
+  layoutText: string | null;
 }
+
+import { toUkrainianLayout, typedInLatinLayout } from './keyboard-layout';
 
 export const TITLE_SEARCH_LIMITS = {
   SHORT_QUERY_LENGTH: 3,
@@ -44,5 +47,6 @@ export function parseTitleSearchQuery(raw: string): TitleSearchQuery {
     isShort: significantLength(text) < TITLE_SEARCH_LIMITS.SHORT_QUERY_LENGTH,
     hasSearchableText: significantLength(text) > 0,
     usesUnspacedScript: UNSPACED_SCRIPT.test(text),
+    layoutText: typedInLatinLayout(text) ? toUkrainianLayout(text) : null,
   };
 }

@@ -20,6 +20,7 @@ export class SearchMapper {
     const results = result.results.map((item) => SearchMapper.toItemDto(item));
     return {
       query: result.query,
+      searchedAs: result.searchedAs,
       results,
       local: results.filter((item) => item.source === SEARCH_SOURCE.LOCAL),
       tmdb: results.filter((item) => item.source === SEARCH_SOURCE.TMDB),

@@ -53,7 +53,8 @@ export const TITLE_RANKING_WEIGHTS = {
   YEAR_MATCH_BONUS: 3,
   FUZZY_SIMILARITY_BONUS: 2,
   IN_CATALOG_BONUS: 0.1,
-  FUZZY_LOOKUP_BELOW_SCORE: 4.5,
+  CONFIDENT_MATCH_SCORE: 4.5,
+  RETYPED_QUERY_PENALTY: 1,
 } as const;
 
 const W = TITLE_RANKING_WEIGHTS;
@@ -117,8 +118,27 @@ export function isStrongMatch(match: TitleMatch): boolean {
   return match.tier <= TitleMatchTier.SUBSTRING;
 }
 
-export function needsFuzzyLookup(strongMatches: readonly RankedTitle[]): boolean {
-  return strongMatches.every((item) => relevanceScore(item) < W.FUZZY_LOOKUP_BELOW_SCORE);
+export function hasConfidentMatch(items: readonly RankedTitle[]): boolean {
+  return items.some(
+    (item) => isStrongMatch(item.match) && relevanceScore(item) >= W.CONFIDENT_MATCH_SCORE,
+  );
+}
+
+function bestStrongScore(items: readonly RankedTitle[]): number {
+  return items
+    .filter((item) => isStrongMatch(item.match))
+    .reduce((best, item) => Math.max(best, relevanceScore(item)), Number.NEGATIVE_INFINITY);
+}
+
+export function prefersRetypedQuery(
+  typed: readonly RankedTitle[],
+  retyped: readonly RankedTitle[],
+): boolean {
+  const typedBest = typed.reduce(
+    (best, item) => Math.max(best, relevanceScore(item)),
+    Number.NEGATIVE_INFINITY,
+  );
+  return bestStrongScore(retyped) - W.RETYPED_QUERY_PENALTY > typedBest;
 }
 
 export function compareRankedTitles(a: RankedTitle, b: RankedTitle): number {

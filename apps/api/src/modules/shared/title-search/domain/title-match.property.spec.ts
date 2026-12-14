@@ -2,6 +2,8 @@ import * as fc from 'fast-check';
 
 import {
   compareRankedTitles,
+  hasConfidentMatch,
+  prefersRetypedQuery,
   isStrongMatch,
   rankTitles,
   type RankedTitle,
@@ -128,6 +130,41 @@ describe('title ranking (property-based)', () => {
   });
 });
 
+describe('retyped query (property-based)', () => {
+  it('never prefers a retyped query without a strong match', () => {
+    fc.assert(
+      fc.property(
+        fc.array(rankedTitle()),
+        fc.array(rankedTitle(fc.constant(TitleMatchTier.FUZZY))),
+        (typed, retyped) => {
+          expect(prefersRetypedQuery(typed, retyped)).toBe(false);
+        },
+      ),
+    );
+  });
+
+  it('prefers any strong retyped match when the typed query found nothing', () => {
+    fc.assert(
+      fc.property(
+        fc.array(rankedTitle(fc.constantFrom(...strongTiers)), { minLength: 1 }),
+        (retyped) => {
+          expect(prefersRetypedQuery([], retyped)).toBe(true);
+        },
+      ),
+    );
+  });
+
+  it('keeps the typed query once it has a confident match that the retyped one does not beat', () => {
+    fc.assert(
+      fc.property(rankedTitle(fc.constant(TitleMatchTier.EXACT)), (title) => {
+        const famous = { ...title, voteCount: 50_000, popularity: 100 };
+        expect(hasConfidentMatch([famous])).toBe(true);
+        expect(prefersRetypedQuery([famous], [famous])).toBe(false);
+      }),
+    );
+  });
+});
+
 describe('title ranking', () => {
   const title = (
     tier: TitleMatchTier,
@@ -186,6 +223,14 @@ describe('title ranking', () => {
     const obscureAmelie = title(TitleMatchTier.EXACT, 30);
 
     expect(rankTitles([obscureAmelie, amelie])).toEqual([amelie, obscureAmelie]);
+  });
+
+  it('retypes "jasc" as "офіс" when only obscure titles start with jasc', () => {
+    const obscureJascha = title(TitleMatchTier.PREFIX, 2, { hasExtraWords: true });
+    const theOffice = title(TitleMatchTier.EXACT, 4_893);
+
+    expect(hasConfidentMatch([obscureJascha])).toBe(false);
+    expect(prefersRetypedQuery([obscureJascha], [theOffice])).toBe(true);
   });
 
   it('drops a fuzzy neighbour of a strong match', () => {

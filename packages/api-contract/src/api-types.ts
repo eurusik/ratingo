@@ -4039,6 +4039,8 @@ export interface components {
         };
         SearchResponseDto: {
             query: string;
+            /** @description The text the results were found by when it differs from the query, such as a query typed in the Latin keyboard layout */
+            searchedAs: string | null;
             /** @description Catalog and TMDB titles ranked as one list, the best match first */
             results: components["schemas"]["SearchItemDto"][];
             /**

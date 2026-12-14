@@ -274,21 +274,41 @@ function matchesInMode(query: TitleSearchQuery, mode: TitleSearchMode): SQL {
   return sql`(${titleCandidates(query, mode, AlternativeFuzzy.EXPLICIT)} AND EXISTS (${namedMatchSelect(mediaItemNames, mediaItemReleaseYear, query, mode)}))`;
 }
 
-export async function resolveTitleSearchFilter(
+export interface ResolvedTitleSearch {
+  filter: SQL;
+  search: string;
+}
+
+async function hasMatchInScope(
+  executor: TitleSearchExecutor,
+  scope: TitleSearchScope,
+  match: SQL,
+): Promise<boolean> {
+  const scopeWhere = scope.where ? sql`${scope.where} AND ` : sql``;
+  const rows = await executor.execute<{ found: boolean }>(
+    sql`SELECT EXISTS (SELECT 1 FROM ${scope.from} WHERE ${scopeWhere}${match}) AS found`,
+  );
+  return Array.from(rows).some((row) => row.found);
+}
+
+export async function resolveTitleSearch(
   executor: TitleSearchExecutor,
   search: string,
   scope: TitleSearchScope,
-): Promise<SQL> {
+): Promise<ResolvedTitleSearch> {
   const query = parseTitleSearchQuery(search);
-  if (!query.hasSearchableText) return sql`false`;
+  if (!query.hasSearchableText) return { filter: sql`false`, search };
   const strong = matchesInMode(query, TitleSearchMode.STRONG);
-  if (query.isShort) return strong;
-  const scopeWhere = scope.where ? sql`${scope.where} AND ` : sql``;
-  const rows = await executor.execute<{ found: boolean }>(
-    sql`SELECT EXISTS (SELECT 1 FROM ${scope.from} WHERE ${scopeWhere}${strong}) AS found`,
-  );
-  const hasStrongMatch = Array.from(rows).some((row) => row.found);
-  return hasStrongMatch ? strong : matchesInMode(query, TitleSearchMode.FUZZY);
+  if (query.isShort || (await hasMatchInScope(executor, scope, strong))) {
+    return { filter: strong, search };
+  }
+  if (query.layoutText !== null) {
+    const retyped = matchesInMode(parseTitleSearchQuery(query.layoutText), TitleSearchMode.STRONG);
+    if (await hasMatchInScope(executor, scope, retyped)) {
+      return { filter: retyped, search: query.layoutText };
+    }
+  }
+  return { filter: matchesInMode(query, TitleSearchMode.FUZZY), search };
 }
 
 function bestListMatch(search: string): SQL {

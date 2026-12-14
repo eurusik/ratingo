@@ -27,6 +27,8 @@ import {
 } from '@/modules/catalog/domain/types/search.types';
 import {
   confirmedByProvider,
+  hasConfidentMatch,
+  prefersRetypedQuery,
   parseTitleSearchQuery,
   providerOnlyMatch,
   rankTitles,
@@ -66,30 +68,18 @@ export class CatalogSearchService {
   async search(rawQuery: string): Promise<HybridSearchResult> {
     const query = parseTitleSearchQuery(rawQuery);
     if (!query.hasSearchableText || query.text.length < SEARCH_CONFIG.MIN_QUERY_LENGTH) {
-      return { query: rawQuery, results: [] };
+      return { query: rawQuery, searchedAs: null, results: [] };
     }
 
     try {
-      const [localResults, providerResults] = await Promise.all([
-        this.searchLocalOrEmpty(query),
-        this.searchProviderOrEmpty(query),
-      ]);
-      const providerKeys = new Set(
-        providerResults.map((result) => mediaKey(result.type, result.externalIds.tmdbId)),
-      );
-      const local = localResults.map((result) =>
-        this.toLocalEntry(result, providerKeys.has(mediaKey(result.type, result.tmdbId))),
-      );
-      const localKeys = new Set(localResults.map((result) => mediaKey(result.type, result.tmdbId)));
-      const providerOnly = providerResults.filter(
-        (result) => !localKeys.has(mediaKey(result.type, result.externalIds.tmdbId)),
-      );
-      const tmdb = await this.toProviderEntries(query, providerOnly);
-
-      const results = rankTitles([...local, ...tmdb])
-        .slice(0, SEARCH_CONFIG.MERGED_RESULTS_LIMIT)
-        .map((entry) => entry.item);
-      return { query: rawQuery, results };
+      const ranked = await this.rankedResults(query);
+      const retyped = await this.betterRetypedResults(query, ranked);
+      const chosen = retyped ?? ranked;
+      return {
+        query: rawQuery,
+        searchedAs: retyped ? query.layoutText : null,
+        results: chosen.slice(0, SEARCH_CONFIG.MERGED_RESULTS_LIMIT).map((entry) => entry.item),
+      };
     } catch (error) {
       const err = toError(error);
       this.logger.error(
@@ -100,8 +90,36 @@ export class CatalogSearchService {
         },
         err.stack,
       );
-      return { query: rawQuery, results: [] };
+      return { query: rawQuery, searchedAs: null, results: [] };
     }
+  }
+
+  private async betterRetypedResults(
+    query: TitleSearchQuery,
+    ranked: RankedEntry[],
+  ): Promise<RankedEntry[] | null> {
+    if (query.layoutText === null || hasConfidentMatch(ranked)) return null;
+    const retyped = await this.rankedResults(parseTitleSearchQuery(query.layoutText));
+    return prefersRetypedQuery(ranked, retyped) ? retyped : null;
+  }
+
+  private async rankedResults(query: TitleSearchQuery): Promise<RankedEntry[]> {
+    const [localResults, providerResults] = await Promise.all([
+      this.searchLocalOrEmpty(query),
+      this.searchProviderOrEmpty(query),
+    ]);
+    const providerKeys = new Set(
+      providerResults.map((result) => mediaKey(result.type, result.externalIds.tmdbId)),
+    );
+    const local = localResults.map((result) =>
+      this.toLocalEntry(result, providerKeys.has(mediaKey(result.type, result.tmdbId))),
+    );
+    const localKeys = new Set(localResults.map((result) => mediaKey(result.type, result.tmdbId)));
+    const providerOnly = providerResults.filter(
+      (result) => !localKeys.has(mediaKey(result.type, result.externalIds.tmdbId)),
+    );
+    const tmdb = await this.toProviderEntries(query, providerOnly);
+    return rankTitles([...local, ...tmdb]);
   }
 
   private toLocalEntry(result: LocalSearchResult, foundByProvider: boolean): RankedEntry {

@@ -92,13 +92,21 @@ describe('CatalogSearchService', () => {
   });
 
   it('returns nothing for a query shorter than the minimum', async () => {
-    await expect(service.search('a')).resolves.toEqual({ query: 'a', results: [] });
+    await expect(service.search('a')).resolves.toEqual({
+      query: 'a',
+      searchedAs: null,
+      results: [],
+    });
     expect(mediaRepository.search).not.toHaveBeenCalled();
     expect(metadataPort.searchMulti).not.toHaveBeenCalled();
   });
 
   it('skips a query made only of punctuation', async () => {
-    await expect(service.search('?!.')).resolves.toEqual({ query: '?!.', results: [] });
+    await expect(service.search('?!.')).resolves.toEqual({
+      query: '?!.',
+      searchedAs: null,
+      results: [],
+    });
     expect(mediaRepository.search).not.toHaveBeenCalled();
   });
 
@@ -124,6 +132,36 @@ describe('CatalogSearchService', () => {
     classifyAs({ 'movie:335983': titleMatchFixture() });
 
     await expect(shownKeys('веном')).resolves.toEqual(['tmdb:335983', 'local:912649']);
+  });
+
+  it('searches again in the Ukrainian layout when a Latin query finds nothing strong', async () => {
+    mediaRepository.search.mockImplementation(async (query: { text: string }) =>
+      query.text === 'крик' ? [localTitle({ tmdbId: 4232, title: 'Крик' })] : [],
+    );
+
+    const result = await service.search('Rhbr');
+
+    expect(result.searchedAs).toBe('крик');
+    expect(result.results.map((item) => item.tmdbId)).toEqual([4232]);
+    expect(metadataPort.searchMulti).toHaveBeenLastCalledWith('крик', 1);
+  });
+
+  it('keeps the typed query when the retyped one finds nothing strong either', async () => {
+    metadataPort.searchMulti.mockResolvedValue([providerTitle(200)]);
+
+    const result = await service.search('qwerty');
+
+    expect(result.searchedAs).toBeNull();
+    expect(result.results.map((item) => item.tmdbId)).toEqual([200]);
+  });
+
+  it('does not retype a Latin query that already matches strongly', async () => {
+    mediaRepository.search.mockResolvedValue([localTitle()]);
+
+    const result = await service.search('dune');
+
+    expect(result.searchedAs).toBeNull();
+    expect(mediaRepository.search).toHaveBeenCalledTimes(1);
   });
 
   it('keeps one entry per title and prefers the catalog one', async () => {
@@ -266,7 +304,11 @@ describe('CatalogSearchService', () => {
     mediaRepository.search.mockRejectedValue(new Error('boom'));
     metadataPort.searchMulti.mockResolvedValue([providerTitle(200)]);
 
-    await expect(service.search('movie')).resolves.toEqual({ query: 'movie', results: [] });
+    await expect(service.search('movie')).resolves.toEqual({
+      query: 'movie',
+      searchedAs: null,
+      results: [],
+    });
   });
 
   it('marks every result with its source', async () => {
