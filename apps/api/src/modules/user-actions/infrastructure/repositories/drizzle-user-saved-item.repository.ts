@@ -262,7 +262,7 @@ export class DrizzleUserSavedItemRepository implements IUserSavedItemRepository 
           )
           .where(where)
           .orderBy(
-            ...(filters.search ? titleSearchOrder(filters.search) : []),
+            ...(filters.search ? titleSearchOrder() : []),
             desc(schema.userSavedItems.createdAt),
             desc(schema.userSavedItems.id),
           )

@@ -389,7 +389,7 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
       async () => {
         const where = await this.listWithMediaWhere(userId, options);
         const orderBy = [
-          ...(options?.search ? titleSearchOrder(options.search) : []),
+          ...(options?.search ? titleSearchOrder() : []),
           ...this.buildListOrderBy(options?.sort),
         ];
 

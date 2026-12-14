@@ -11,7 +11,11 @@ import { firstOrUndefined } from '@/common/utils/array.utils';
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
-import { resolveTitleSearchFilter, titleSearchOrder } from '@/modules/shared/title-search';
+import {
+  resolveTitleSearchFilter,
+  titleSearchOrder,
+  titleSearchRelevance,
+} from '@/modules/shared/title-search';
 import {
   type UserSubscription,
   type SubscriptionTrigger,
@@ -276,6 +280,7 @@ export class DrizzleUserSubscriptionRepository implements IUserSubscriptionRepos
               posterPath: schema.mediaItems.posterPath,
               releaseDate: schema.mediaItems.releaseDate,
             },
+            searchRelevance: titleSearchRelevance(search),
           })
           .from(schema.userSubscriptions)
           .innerJoin(
@@ -284,7 +289,7 @@ export class DrizzleUserSubscriptionRepository implements IUserSubscriptionRepos
           )
           .where(where)
           .orderBy(
-            ...(search ? titleSearchOrder(search) : []),
+            ...(search ? titleSearchOrder() : []),
             desc(schema.userSubscriptions.createdAt),
             desc(schema.userSubscriptions.id),
           )

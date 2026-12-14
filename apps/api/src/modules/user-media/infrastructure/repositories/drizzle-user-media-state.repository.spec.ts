@@ -308,7 +308,7 @@ describe('DrizzleUserMediaStateRepository', () => {
 
       const orderBy: unknown[] = db.select.mock.results[0].value.orderBy.mock.calls[0];
       const rendered = orderBy.map((part) => render(part).replace(/\s+/g, ' '));
-      expect(rendered[0]).toContain('AS best) DESC');
+      expect(rendered[0]).toBe('"search_relevance" DESC');
       expect(rendered[1]).toBe('"media_items"."vote_count" DESC NULLS LAST');
       expect(rendered.at(-1)).toBe('"user_media_state"."id" desc');
     });

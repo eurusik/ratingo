@@ -9,6 +9,7 @@ import {
   resolveTitleSearchFilter,
   TitleSearchMode,
   titleSearchOrder,
+  titleSearchRelevance,
   toTitleMatch,
 } from './title-search.sql';
 
@@ -158,13 +159,33 @@ describe('resolveTitleSearchFilter', () => {
   });
 });
 
-describe('titleSearchOrder', () => {
-  it('orders a list by relevance of its best name, then by votes', () => {
-    const [relevance, votes] = titleSearchOrder('dune').map((part) => render(part).text);
+describe('titleSearchRelevance and titleSearchOrder', () => {
+  it('computes the relevance of the best name once and orders by that column, then by votes', () => {
+    const aliased = titleSearchRelevance('dune');
+    const relevance = render(aliased.sql).text;
+    const [byRelevance, votes] = titleSearchOrder().map((part) => render(part).text);
 
     expect(relevance).toContain(`${TITLE_RANKING_WEIGHTS.NOTABILITY} * log(`);
-    expect(relevance).toMatch(/AS best\) DESC$/);
+    expect(relevance).toMatch(/::float8$/);
+    expect(aliased.fieldAlias).toBe('search_relevance');
+    expect(byRelevance).toBe('"search_relevance" DESC');
     expect(votes).toBe('"media_items"."vote_count" DESC NULLS LAST');
+  });
+
+  it('selects no relevance when nothing is searched', () => {
+    expect(render(titleSearchRelevance(undefined).sql).text).toBe('NULL::float8');
+  });
+});
+
+describe('list fuzzy filter', () => {
+  it('compares alternative titles with an explicit threshold, not the session setting', async () => {
+    const executor = { execute: jest.fn().mockResolvedValue([{ found: false }]) };
+
+    const filter = render(await resolveTitleSearchFilter(executor as never, 'interstelar', scope));
+
+    expect(filter.text).toContain('word_similarity(title_bare($');
+    expect(filter.text).toContain(') >= 0.3');
+    expect(filter.text).not.toContain('<%');
   });
 });
 

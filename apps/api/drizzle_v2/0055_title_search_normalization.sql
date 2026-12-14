@@ -9,7 +9,7 @@ RETURN btrim(regexp_replace(regexp_replace(regexp_replace(
   '[][!"#$%&()*+,./:;<=>?@\\^_{|}~¡¿«»“”„‚‹›–—―‐‑‒−…·•、。・「」『』！？，．：；（）【】〈〉《》～\s-]+', ' ', 'g'));--> statement-breakpoint
 CREATE OR REPLACE FUNCTION title_strip_article(normalized text) RETURNS text
 LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
-RETURN regexp_replace(normalized, '^(the|an|a|der|die|das|le|la|les|el|los|las|il|lo|gli|o|os|as|het|een) ', '');--> statement-breakpoint
+RETURN regexp_replace(normalized, '^(the|an|a|der|das|le|la|les|el|los|il|lo|gli|het|een) ', '');--> statement-breakpoint
 CREATE OR REPLACE FUNCTION title_bare(value text) RETURNS text
 LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
 RETURN title_strip_article(title_norm(value));--> statement-breakpoint

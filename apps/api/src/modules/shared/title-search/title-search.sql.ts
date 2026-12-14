@@ -98,10 +98,9 @@ function wordPrefixCondition(query: TitleSearchQuery, text: SQL, term: SQL): SQL
     : wordStart;
 }
 
-function tierOf(query: TitleSearchQuery, text: SQL, term: SQL, exactOnly: boolean): SQL {
+function tierOf(query: TitleSearchQuery, text: SQL, term: SQL): SQL {
   const exact = sql`WHEN ${text} = ${term} THEN ${TIER.exact}`;
   const prefix = sql`WHEN ${text} LIKE ${term} || '%' THEN ${TIER.prefix}`;
-  if (exactOnly) return sql`CASE ${exact} ${prefix} ELSE ${TIER.none} END`;
   return sql`CASE ${exact} ${prefix}
     WHEN ${wordPrefixCondition(query, text, term)} THEN ${TIER.wordPrefix}
     WHEN ${text} LIKE '%' || ${term} || '%' THEN ${TIER.substring}
@@ -114,8 +113,8 @@ function namedMatchSelect(
   query: TitleSearchQuery,
   mode: TitleSearchMode,
 ): SQL {
-  const normTier = tierOf(query, sql`n.norm`, sql`v.norm`, false);
-  const bareTier = tierOf(query, sql`n.bare`, sql`v.bare`, true);
+  const normTier = tierOf(query, sql`n.norm`, sql`v.norm`);
+  const bareTier = tierOf(query, sql`n.bare`, sql`v.bare`);
   const strongTier = sql`LEAST(${normTier}, ${bareTier})`;
   const tier =
     mode === TitleSearchMode.FUZZY
@@ -152,32 +151,32 @@ function namedMatchSelect(
   `;
 }
 
-const number = (value: number): SQL => sql.raw(String(value));
+const numericLiteral = (value: number): SQL => sql.raw(String(value));
 
 function matchPenaltySql(column: (name: string) => SQL): SQL {
   const tierPenalty = Object.entries(W.TIER_PENALTY).map(
-    ([tier, penalty]) => sql`WHEN ${number(Number(tier))} THEN ${number(penalty)}`,
+    ([tier, penalty]) => sql`WHEN ${numericLiteral(Number(tier))} THEN ${numericLiteral(penalty)}`,
   );
   return sql`(
     CASE ${column('match_tier')} ${sql.join(tierPenalty, sql` `)} ELSE 0 END
-    + CASE WHEN ${column('article_stripped')} THEN ${number(W.ARTICLE_STRIPPED_PENALTY)} ELSE 0 END
+    + CASE WHEN ${column('article_stripped')} THEN ${numericLiteral(W.ARTICLE_STRIPPED_PENALTY)} ELSE 0 END
     + CASE
-        WHEN ${column('name_kind')} <> ${number(TitleNameKind.ALTERNATIVE)} THEN 0
-        WHEN ${column('match_tier')} = ${TIER.exact} THEN ${number(W.ALTERNATIVE_NAME_PENALTY)}
-        ELSE ${number(W.PARTIAL_ALTERNATIVE_NAME_PENALTY)}
+        WHEN ${column('name_kind')} <> ${numericLiteral(TitleNameKind.ALTERNATIVE)} THEN 0
+        WHEN ${column('match_tier')} = ${TIER.exact} THEN ${numericLiteral(W.ALTERNATIVE_NAME_PENALTY)}
+        ELSE ${numericLiteral(W.PARTIAL_ALTERNATIVE_NAME_PENALTY)}
       END
-    + CASE WHEN ${column('has_extra_words')} THEN ${number(W.EXTRA_WORDS_PENALTY)} ELSE 0 END
+    + CASE WHEN ${column('has_extra_words')} THEN ${numericLiteral(W.EXTRA_WORDS_PENALTY)} ELSE 0 END
     + CASE
-        WHEN ${column('year_matches')} THEN ${number(-W.YEAR_MATCH_BONUS)}
+        WHEN ${column('year_matches')} THEN ${numericLiteral(-W.YEAR_MATCH_BONUS)}
         WHEN ${column('matched_whole_query')} THEN 0
-        ELSE ${number(W.OTHER_YEAR_PENALTY)}
+        ELSE ${numericLiteral(W.OTHER_YEAR_PENALTY)}
       END
-    - CASE WHEN ${column('match_tier')} = ${TIER.fuzzy} THEN ${column('similarity')} * ${number(W.FUZZY_SIMILARITY_BONUS)} ELSE 0 END
+    - CASE WHEN ${column('match_tier')} = ${TIER.fuzzy} THEN ${column('similarity')} * ${numericLiteral(W.FUZZY_SIMILARITY_BONUS)} ELSE 0 END
   )`;
 }
 
 function notabilitySql(voteCount: SQLWrapper, popularity: SQLWrapper): SQL {
-  return sql`${number(W.NOTABILITY)} * log(GREATEST(COALESCE(${voteCount}, 0), 0) + GREATEST(COALESCE(${popularity}, 0), 0) * ${number(W.POPULARITY_AS_VOTES)} + 1)`;
+  return sql`${numericLiteral(W.NOTABILITY)} * log(GREATEST(COALESCE(${voteCount}, 0), 0) + GREATEST(COALESCE(${popularity}, 0), 0) * ${numericLiteral(W.POPULARITY_AS_VOTES)} + 1)`;
 }
 
 const bareColumn = (name: string): SQL => sql.raw(name);
@@ -216,7 +215,7 @@ export function titleMatchRelevance(
   popularity: SQLWrapper,
 ): SQL {
   const column = (name: string) => sql.raw(`${alias}.${name}`);
-  return sql`(${notabilitySql(voteCount, popularity)} - ${matchPenaltySql(column)} + ${number(W.IN_CATALOG_BONUS)})`;
+  return sql`(${notabilitySql(voteCount, popularity)} - ${matchPenaltySql(column)} + ${numericLiteral(W.IN_CATALOG_BONUS)})`;
 }
 
 function containsAny(columns: SQL[], terms: SQL[]): SQL[] {
@@ -225,7 +224,24 @@ function containsAny(columns: SQL[], terms: SQL[]): SQL[] {
   );
 }
 
-export function catalogTitleCandidates(query: TitleSearchQuery, mode: TitleSearchMode): SQL {
+const AlternativeFuzzy = {
+  INDEXED: 'indexed',
+  EXPLICIT: 'explicit',
+} as const;
+
+type AlternativeFuzzy = (typeof AlternativeFuzzy)[keyof typeof AlternativeFuzzy];
+
+function alternativeTitlesResemble(term: SQL, alternativeTitles: SQL, how: AlternativeFuzzy): SQL {
+  return how === AlternativeFuzzy.INDEXED
+    ? sql`${term} <% ${alternativeTitles}`
+    : sql`word_similarity(${term}, ${alternativeTitles}) >= ${numericLiteral(ALT_TITLES_WORD_SIMILARITY_THRESHOLD)}`;
+}
+
+function titleCandidates(
+  query: TitleSearchQuery,
+  mode: TitleSearchMode,
+  alternativeFuzzy: AlternativeFuzzy,
+): SQL {
   const title = norm(mediaItems.title);
   const originalTitle = norm(mediaItems.originalTitle);
   const alternativeTitles = norm(joinedAlternativeTitles);
@@ -233,7 +249,7 @@ export function catalogTitleCandidates(query: TitleSearchQuery, mode: TitleSearc
   const wholeBare = bare(query.text);
 
   if (mode === TitleSearchMode.FUZZY) {
-    return sql`(${title} % ${wholeBare} OR ${originalTitle} % ${wholeBare} OR ${wholeBare} <% ${alternativeTitles})`;
+    return sql`(${title} % ${wholeBare} OR ${originalTitle} % ${wholeBare} OR ${alternativeTitlesResemble(wholeBare, alternativeTitles, alternativeFuzzy)})`;
   }
   if (query.isShort) {
     return sql`(${title} LIKE ${whole} || '%' OR ${originalTitle} LIKE ${whole} || '%')`;
@@ -241,6 +257,10 @@ export function catalogTitleCandidates(query: TitleSearchQuery, mode: TitleSearc
   const texts = [query.text, ...(query.yearlessText === null ? [] : [query.yearlessText])];
   const terms = texts.flatMap((text) => [norm(text), bare(text)]);
   return sql`(${sql.join(containsAny([title, originalTitle, alternativeTitles], terms), sql` OR `)})`;
+}
+
+export function catalogTitleCandidates(query: TitleSearchQuery, mode: TitleSearchMode): SQL {
+  return titleCandidates(query, mode, AlternativeFuzzy.INDEXED);
 }
 
 export interface TitleSearchScope {
@@ -251,7 +271,7 @@ export interface TitleSearchScope {
 const mediaItemReleaseYear = sql`extract(year from ${mediaItems.releaseDate})::int`;
 
 function matchesInMode(query: TitleSearchQuery, mode: TitleSearchMode): SQL {
-  return sql`(${catalogTitleCandidates(query, mode)} AND EXISTS (${namedMatchSelect(mediaItemNames, mediaItemReleaseYear, query, mode)}))`;
+  return sql`(${titleCandidates(query, mode, AlternativeFuzzy.EXPLICIT)} AND EXISTS (${namedMatchSelect(mediaItemNames, mediaItemReleaseYear, query, mode)}))`;
 }
 
 export async function resolveTitleSearchFilter(
@@ -281,12 +301,17 @@ function listRelevance(search: string): SQL<number> {
   return sql<number>`(SELECT ${relevance} FROM (${bestListMatch(search)}) AS best)`;
 }
 
-export function titleSearchOrder(search: string): SQL[] {
-  return [sql`${listRelevance(search)} DESC`, sql`${mediaItems.voteCount} DESC NULLS LAST`];
+const RELEVANCE_COLUMN = 'search_relevance';
+
+export function titleSearchOrder(): SQL[] {
+  return [sql.raw(`"${RELEVANCE_COLUMN}" DESC`), sql`${mediaItems.voteCount} DESC NULLS LAST`];
 }
 
-export function titleSearchRelevance(search: string | undefined): SQL<number | null> {
-  return search ? sql<number>`${listRelevance(search)}::float8` : sql<null>`NULL::float8`;
+export function titleSearchRelevance(search: string | undefined): SQL.Aliased<number | null> {
+  const relevance = search
+    ? sql<number | null>`${listRelevance(search)}::float8`
+    : sql<number | null>`NULL::float8`;
+  return relevance.as(RELEVANCE_COLUMN);
 }
 
 export function titleSearchMatchedName(search: string | undefined): SQL<string | null> {
