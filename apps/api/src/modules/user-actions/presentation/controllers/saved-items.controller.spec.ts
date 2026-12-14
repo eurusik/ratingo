@@ -123,7 +123,7 @@ describe('SavedItemsController', () => {
         SAVED_ITEM_LIST.FOR_LATER,
         20,
         0,
-        undefined,
+        { type: undefined, search: undefined },
       );
     });
 
@@ -135,7 +135,7 @@ describe('SavedItemsController', () => {
         SAVED_ITEM_LIST.FOR_LATER,
         20,
         0,
-        undefined,
+        { type: undefined, search: undefined },
       );
     });
 
@@ -149,7 +149,7 @@ describe('SavedItemsController', () => {
         SAVED_ITEM_LIST.FOR_LATER,
         10,
         0,
-        MediaType.MOVIE,
+        { type: MediaType.MOVIE, search: undefined },
       );
     });
   });
@@ -167,7 +167,7 @@ describe('SavedItemsController', () => {
         SAVED_ITEM_LIST.CONSIDERING,
         10,
         5,
-        undefined,
+        { type: undefined, search: undefined },
       );
     });
 
@@ -181,7 +181,7 @@ describe('SavedItemsController', () => {
         SAVED_ITEM_LIST.CONSIDERING,
         10,
         0,
-        MediaType.SHOW,
+        { type: MediaType.SHOW, search: undefined },
       );
     });
   });

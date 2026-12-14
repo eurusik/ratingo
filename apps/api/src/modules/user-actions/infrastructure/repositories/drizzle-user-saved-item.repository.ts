@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, sql, type SQL } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { DEFAULT_PAGE_SIZE } from '@/common/constants';
@@ -10,6 +10,7 @@ import { firstOrUndefined } from '@/common/utils/array.utils';
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
+import { titleSearchFilter, withTitleSearch } from '@/modules/shared/title-search';
 import {
   type UserSavedItem,
   type SavedItemList,
@@ -17,8 +18,23 @@ import {
 import {
   type IUserSavedItemRepository,
   type UpsertSavedItemData,
+  type SavedItemListFilters,
   type SavedItemWithMedia,
 } from '@/modules/user-actions/domain/repositories/user-saved-item.repository.interface';
+
+function savedItemsWhere(
+  userId: string,
+  list: SavedItemList,
+  { type, search }: SavedItemListFilters,
+): SQL | undefined {
+  return and(
+    eq(schema.userSavedItems.userId, userId),
+    eq(schema.userSavedItems.list, list),
+    isNull(schema.mediaItems.deletedAt),
+    ...(type ? [eq(schema.mediaItems.type, type)] : []),
+    ...(search ? [titleSearchFilter(search)] : []),
+  );
+}
 
 /**
  * Drizzle implementation of user saved item repository.
@@ -168,6 +184,7 @@ export class DrizzleUserSavedItemRepository implements IUserSavedItemRepository 
    * @param {SavedItemList} list - List type
    * @param {number} limit - Page size
    * @param {number} offset - Offset
+   * @param {SavedItemListFilters} filters - Media type and title search
    * @returns {Promise<SavedItemWithMedia[]>} Items with media and subscription triggers
    */
   async listWithMedia(
@@ -175,7 +192,7 @@ export class DrizzleUserSavedItemRepository implements IUserSavedItemRepository 
     list: SavedItemList,
     limit = DEFAULT_PAGE_SIZE,
     offset = 0,
-    type?: MediaType,
+    filters: SavedItemListFilters = {},
   ): Promise<SavedItemWithMedia[]> {
     return withDbError(
       'list saved items with media',
@@ -199,38 +216,36 @@ export class DrizzleUserSavedItemRepository implements IUserSavedItemRepository 
           .groupBy(schema.userSubscriptions.mediaItemId)
           .as('sub_triggers');
 
-        const rows = await this.db
-          .select({
-            item: schema.userSavedItems,
-            media: {
-              id: schema.mediaItems.id,
-              type: schema.mediaItems.type,
-              title: schema.mediaItems.title,
-              slug: schema.mediaItems.slug,
-              posterPath: schema.mediaItems.posterPath,
-              releaseDate: schema.mediaItems.releaseDate,
-              qualityScore: schema.mediaStats.qualityScore,
-            },
-            triggers: subscriptionTriggersSubquery.triggers,
-          })
-          .from(schema.userSavedItems)
-          .innerJoin(schema.mediaItems, eq(schema.mediaItems.id, schema.userSavedItems.mediaItemId))
-          .leftJoin(schema.mediaStats, eq(schema.mediaStats.mediaItemId, schema.mediaItems.id))
-          .leftJoin(
-            subscriptionTriggersSubquery,
-            eq(subscriptionTriggersSubquery.mediaItemId, schema.userSavedItems.mediaItemId),
-          )
-          .where(
-            and(
-              eq(schema.userSavedItems.userId, userId),
-              eq(schema.userSavedItems.list, list),
-              isNull(schema.mediaItems.deletedAt),
-              ...(type ? [eq(schema.mediaItems.type, type)] : []),
-            ),
-          )
-          .orderBy(desc(schema.userSavedItems.createdAt), desc(schema.userSavedItems.id))
-          .limit(limit)
-          .offset(offset);
+        const rows = await withTitleSearch(this.db, filters.search, (db) =>
+          db
+            .select({
+              item: schema.userSavedItems,
+              media: {
+                id: schema.mediaItems.id,
+                type: schema.mediaItems.type,
+                title: schema.mediaItems.title,
+                slug: schema.mediaItems.slug,
+                posterPath: schema.mediaItems.posterPath,
+                releaseDate: schema.mediaItems.releaseDate,
+                qualityScore: schema.mediaStats.qualityScore,
+              },
+              triggers: subscriptionTriggersSubquery.triggers,
+            })
+            .from(schema.userSavedItems)
+            .innerJoin(
+              schema.mediaItems,
+              eq(schema.mediaItems.id, schema.userSavedItems.mediaItemId),
+            )
+            .leftJoin(schema.mediaStats, eq(schema.mediaStats.mediaItemId, schema.mediaItems.id))
+            .leftJoin(
+              subscriptionTriggersSubquery,
+              eq(subscriptionTriggersSubquery.mediaItemId, schema.userSavedItems.mediaItemId),
+            )
+            .where(savedItemsWhere(userId, list, filters))
+            .orderBy(desc(schema.userSavedItems.createdAt), desc(schema.userSavedItems.id))
+            .limit(limit)
+            .offset(offset),
+        );
 
         return rows.map((r) => ({
           ...this.mapRow(r.item),
@@ -255,32 +270,29 @@ export class DrizzleUserSavedItemRepository implements IUserSavedItemRepository 
    *
    * @param {string} userId - User identifier
    * @param {SavedItemList} list - List type
+   * @param {SavedItemListFilters} filters - Media type and title search
    * @returns {Promise<number>} Count
    */
-  async count(userId: string, list: SavedItemList, type?: MediaType): Promise<number> {
+  async count(
+    userId: string,
+    list: SavedItemList,
+    filters: SavedItemListFilters = {},
+  ): Promise<number> {
     return withDbError(
       'count saved items',
       this.logger,
       async () => {
-        const whereParts = [
-          eq(schema.userSavedItems.userId, userId),
-          eq(schema.userSavedItems.list, list),
-          isNull(schema.mediaItems.deletedAt),
-        ];
-
-        if (type) {
-          whereParts.push(eq(schema.mediaItems.type, type));
-        }
-
         const row = firstOrUndefined(
-          await this.db
-            .select({ count: sql<number>`count(*)` })
-            .from(schema.userSavedItems)
-            .innerJoin(
-              schema.mediaItems,
-              eq(schema.mediaItems.id, schema.userSavedItems.mediaItemId),
-            )
-            .where(and(...whereParts)),
+          await withTitleSearch(this.db, filters.search, (db) =>
+            db
+              .select({ count: sql<number>`count(*)` })
+              .from(schema.userSavedItems)
+              .innerJoin(
+                schema.mediaItems,
+                eq(schema.mediaItems.id, schema.userSavedItems.mediaItemId),
+              )
+              .where(savedItemsWhere(userId, list, filters)),
+          ),
         );
         return Number(row?.count ?? 0);
       },

@@ -21,7 +21,6 @@ import {
 } from '@nestjs/swagger';
 
 import { DEFAULT_PAGE_SIZE } from '@/common/constants';
-import { OffsetPaginationQueryDto } from '@/common/dtos/pagination.dto';
 import { CurrentUser } from '@/modules/auth/public';
 import { JwtAuthGuard } from '@/modules/auth/public';
 import { SubscriptionsService } from '@/modules/user-actions/application/subscriptions.service';
@@ -34,6 +33,7 @@ import {
   MediaSubscriptionStatusDto,
   SubscribeActionResultDto,
   UnsubscribeActionResultDto,
+  SubscriptionsListQueryDto,
 } from '../dto/subscriptions.dto';
 
 @ApiTags('Me: Subscriptions')
@@ -154,16 +154,14 @@ export class SubscriptionsController {
   @Get()
   @ApiOperation({ summary: 'List active subscriptions (auth: Bearer)' })
   @ApiOkResponse({ type: [SubscriptionWithMediaResponseDto] })
-  async listActive(
-    @CurrentUser() user: { id: string },
-    @Query() pagination: OffsetPaginationQueryDto,
-  ) {
-    const limit = pagination.limit ?? DEFAULT_PAGE_SIZE;
-    const offset = pagination.offset ?? 0;
+  async listActive(@CurrentUser() user: { id: string }, @Query() query: SubscriptionsListQueryDto) {
+    const limit = query.limit ?? DEFAULT_PAGE_SIZE;
+    const offset = query.offset ?? 0;
     const { total, data } = await this.subscriptionsService.listActiveWithMedia(
       user.id,
       limit,
       offset,
+      query.q,
     );
 
     return {

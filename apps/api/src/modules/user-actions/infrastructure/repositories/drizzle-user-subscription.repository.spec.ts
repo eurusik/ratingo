@@ -84,6 +84,8 @@ describe('DrizzleUserSubscriptionRepository', () => {
 
     db = {
       select: jest.fn().mockReturnValue(selectChain),
+      execute: jest.fn().mockResolvedValue([]),
+      transaction: jest.fn((run: (tx: unknown) => unknown) => run(db)),
       selectDistinct: jest.fn().mockReturnValue(selectChain),
       insert: jest.fn().mockReturnValue(insertChain),
       update: jest.fn().mockReturnValue(updateChain),
@@ -282,6 +284,24 @@ describe('DrizzleUserSubscriptionRepository', () => {
       }
       // countActive must join media_items like the list does
       expect(db.select.mock.results[0].value.innerJoin).toHaveBeenCalledTimes(2);
+    });
+
+    it('narrows list and count by every title of the media', async () => {
+      const module = await setup({ resolveSelect: [] });
+      repository = module.get(DrizzleUserSubscriptionRepository);
+
+      await repository.listActiveWithMedia('user-id-1', 20, 0, 'dune');
+      await repository.countActive('user-id-1', 'dune');
+
+      const wheres: string[] = db.select.mock.results[0].value.where.mock.calls.map(
+        (c: any[]) => new PgDialect().sqlToQuery(c[0]).sql,
+      );
+      expect(wheres).toHaveLength(2);
+      for (const w of wheres) {
+        expect(w).toContain('"media_items"."title" ILIKE');
+        expect(w).toContain('"media_items"."original_title" %');
+      }
+      expect(db.transaction).toHaveBeenCalledTimes(2);
     });
 
     it('should throw DatabaseException on error', async () => {

@@ -129,13 +129,13 @@ describe('SubscriptionsController', () => {
       expect(result.data).toHaveLength(1);
       expect(result.meta.total).toBe(1);
       expect(result.meta.hasMore).toBe(false);
-      expect(service.listActiveWithMedia).toHaveBeenCalledWith('user-id-1', 20, 0);
+      expect(service.listActiveWithMedia).toHaveBeenCalledWith('user-id-1', 20, 0, undefined);
     });
 
     it('should use default pagination values', async () => {
       await controller.listActive(mockUser, {});
 
-      expect(service.listActiveWithMedia).toHaveBeenCalledWith('user-id-1', 20, 0);
+      expect(service.listActiveWithMedia).toHaveBeenCalledWith('user-id-1', 20, 0, undefined);
     });
 
     it('should calculate hasMore correctly', async () => {

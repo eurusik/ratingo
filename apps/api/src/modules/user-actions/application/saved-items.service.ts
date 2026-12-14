@@ -2,7 +2,6 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 
 import { DEFAULT_PAGE_SIZE } from '@/common/constants';
-import { type MediaType } from '@/common/enums/media-type.enum';
 
 import { type UserSavedItem, type SavedItemList, SAVED_ITEM_LIST } from '../domain/entities';
 import { USER_MEDIA_ACTION } from '../domain/entities/user-media-action.entity';
@@ -15,6 +14,7 @@ import {
 import {
   type IUserSavedItemRepository,
   USER_SAVED_ITEM_REPOSITORY,
+  type SavedItemListFilters,
   type SavedItemWithMedia,
 } from '../domain/repositories/user-saved-item.repository.interface';
 
@@ -153,6 +153,7 @@ export class SavedItemsService {
    * @param {SavedItemList} list - List type
    * @param {number} limit - Page size
    * @param {number} offset - Offset
+   * @param {SavedItemListFilters} filters - Media type and title search
    * @returns {Promise<{ total: number; data: SavedItemWithMedia[] }>} Paginated result
    */
   async listWithMedia(
@@ -160,11 +161,11 @@ export class SavedItemsService {
     list: SavedItemList,
     limit = DEFAULT_PAGE_SIZE,
     offset = 0,
-    type?: MediaType,
+    filters: SavedItemListFilters = {},
   ): Promise<{ total: number; data: SavedItemWithMedia[] }> {
     const [total, data] = await Promise.all([
-      this.savedItemRepo.count(userId, list, type),
-      this.savedItemRepo.listWithMedia(userId, list, limit, offset, type),
+      this.savedItemRepo.count(userId, list, filters),
+      this.savedItemRepo.listWithMedia(userId, list, limit, offset, filters),
     ]);
     return { total, data };
   }
