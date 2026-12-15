@@ -15,6 +15,18 @@ export const BackupResult = {
 } as const;
 export type BackupResult = (typeof BackupResult)[keyof typeof BackupResult];
 
+export interface AlignedShow {
+  title: string;
+  aired: number;
+  paired: number;
+  followers: number;
+}
+
+export interface EpisodeAlignmentStats {
+  aligned: number;
+  incomplete: AlignedShow[];
+}
+
 export interface ProductStats {
   newUsers: Measured;
   actions: Measured;
@@ -86,6 +98,7 @@ export interface Snapshot {
   date: string;
   generatedAtMs: number;
   product: SourceReading<ProductStats>;
+  episodes: SourceReading<EpisodeAlignmentStats>;
   site: SourceReading<SiteStats>;
   queues: SourceReading<QueueStats[]>;
   apiKeys: SourceReading<ApiKeyStat[]>;

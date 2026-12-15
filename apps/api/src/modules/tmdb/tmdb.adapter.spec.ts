@@ -1106,7 +1106,11 @@ describe('TmdbAdapter', () => {
 
       const result = await adapter.getSeasonsEpisodes(1399, [1]);
 
-      expect(result).toEqual({ episodesBySeason: new Map(), failedSeasons: [] });
+      expect(result).toEqual({
+        episodesBySeason: new Map(),
+        failedSeasons: [],
+        listedSeasons: [],
+      });
     });
   });
 

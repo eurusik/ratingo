@@ -9,12 +9,14 @@ export const DigestSource = {
   BACKUP: 'backup',
   INFRA: 'infra',
   SCHEDULER: 'scheduler',
+  EPISODES: 'episodes',
 } as const;
 export type DigestSource = (typeof DigestSource)[keyof typeof DigestSource];
 
 export const OPTIONAL_SOURCES: readonly DigestSource[] = [
   DigestSource.PRODUCT,
   DigestSource.SCHEDULER,
+  DigestSource.EPISODES,
 ];
 
 export const SOURCE_BLOCK: Readonly<Record<DigestSource, DigestBlock>> = {
@@ -22,6 +24,7 @@ export const SOURCE_BLOCK: Readonly<Record<DigestSource, DigestBlock>> = {
   [DigestSource.SITE]: DigestBlock.SITE,
   [DigestSource.QUEUES]: DigestBlock.JOBS,
   [DigestSource.SCHEDULER]: DigestBlock.JOBS,
+  [DigestSource.EPISODES]: DigestBlock.JOBS,
   [DigestSource.API_KEYS]: DigestBlock.SERVICES,
   [DigestSource.HTTP_ERRORS]: DigestBlock.SERVICES,
   [DigestSource.BACKUP]: DigestBlock.STORAGE,
@@ -37,4 +40,5 @@ export const SOURCE_LABEL: Readonly<Record<DigestSource, string>> = {
   [DigestSource.BACKUP]: 'бекап',
   [DigestSource.INFRA]: 'база і Redis',
   [DigestSource.SCHEDULER]: 'нічні завдання',
+  [DigestSource.EPISODES]: 'серії з TMDB',
 };

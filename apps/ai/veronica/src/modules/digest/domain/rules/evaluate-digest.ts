@@ -19,6 +19,7 @@ import type { Snapshot } from '../entities/snapshot';
 import type { SourceReading } from '../entities/source-reading';
 import { SourceState } from '../entities/source-reading';
 import { evaluateBackup } from './backup.rule';
+import { evaluateEpisodeAlignment } from './episode-alignment.rule';
 import { evaluateApiKeys, evaluateHttpErrors } from './external-apis.rule';
 import { evaluateInfra } from './infra.rule';
 import { evaluateProduct } from './product.rule';
@@ -45,6 +46,9 @@ const evaluateSource = <T>(
 
 const evaluateSources = (snapshot: Snapshot, thresholds: DigestThresholds): SourceEvaluation[] => [
   evaluateSource(Sources.PRODUCT, snapshot.product, (data) => evaluateProduct(data, thresholds)),
+  evaluateSource(Sources.EPISODES, snapshot.episodes, (data) =>
+    evaluateEpisodeAlignment(data, thresholds),
+  ),
   evaluateSource(Sources.SITE, snapshot.site, (data) => evaluateSite(data, thresholds)),
   evaluateSource(Sources.QUEUES, snapshot.queues, (data) => evaluateQueues(data, thresholds)),
   evaluateSource(Sources.SCHEDULER, snapshot.scheduler, (data) =>

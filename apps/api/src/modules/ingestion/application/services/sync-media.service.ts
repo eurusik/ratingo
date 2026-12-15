@@ -169,15 +169,14 @@ export class SyncMediaService {
       if (!baseMedia) return;
 
       // Step 2: Enrich with TVMaze (shows only)
-      let enrichedMedia = await this.enrichWithTvMaze(baseMedia, type);
+      const withTvMaze = await this.enrichWithTvMaze(baseMedia, type);
 
       // Step 2b: TMDB episode fallback (when TVMaze has no data)
-      enrichedMedia = await this.enrichWithTmdbEpisodes(enrichedMedia, type, logPrefix);
-
-      enrichedMedia = await this.episodeMerge.merge(enrichedMedia, type);
+      const enrichedMedia = await this.enrichWithTmdbEpisodes(withTvMaze, type, logPrefix);
+      const merged = await this.episodeMerge.merge(enrichedMedia, type);
 
       // Step 3: Attach external ratings
-      const withRatings = await this.attachExternalRatings(enrichedMedia, tmdbId, type);
+      const withRatings = await this.attachExternalRatings(merged.media, tmdbId, type);
 
       // Step 3b: Fill score inputs missing from failed/empty external sources with stored values
       const withStoredRatings = await this.fillMissingScoreInputsFromStored(
@@ -197,7 +196,8 @@ export class SyncMediaService {
       const classified = this.classifyMedia(scored);
 
       // Step 7: Persist
-      await this.persist(classified);
+      await this.mediaRepository.upsert(classified);
+      if (merged.alignment) await this.episodeMerge.saveAlignment(tmdbId, merged.alignment);
 
       // Fetch the persisted media item once — shared across steps 8–11 to avoid redundant DB calls
       const mediaItem = await this.mediaRepository.findByTmdbId(tmdbId, type);
@@ -516,11 +516,6 @@ export class SyncMediaService {
         genreIds,
       }),
     };
-  }
-
-  /** Persists media to database. */
-  private async persist(media: NormalizedMedia): Promise<void> {
-    await this.mediaRepository.upsert(media);
   }
 
   /** Normalizes watch providers and stores in media_watch_offers table. */

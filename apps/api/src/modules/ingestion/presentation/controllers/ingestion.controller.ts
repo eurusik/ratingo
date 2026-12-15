@@ -537,15 +537,15 @@ export class IngestionController {
       force: isForce,
     };
   }
-  @Post('backfill/episode-titles-repair')
+  @Post('backfill/episode-alignment')
   @ApiOperation({
-    summary: 'Repair Ukrainian episode titles in renumbered seasons',
+    summary: 'Align TVMaze episodes with TMDB for shows without a current alignment',
     description:
-      'One-off repair for seasons where TVMaze and TMDB count episodes differently, so titles ' +
-      'once copied by episode number may belong to another episode. Re-pairs each stored ' +
-      'episode with TMDB by its English TVMaze title and overwrites title and overview, ' +
-      'including Ukrainian ones the pairing does not confirm. Runs on the ingestion queue ' +
-      '(TVMaze calls). Rerunning changes nothing.',
+      'Queues every show with TVMaze episodes whose stored TVMaze-to-TMDB episode pairs are ' +
+      'missing or come from an older algorithm. Each job aligns the show by its TVMaze titles, ' +
+      'stores the pairs, and rewrites title, overview and TMDB still from the new pairs, ' +
+      'falling back to the TVMaze text where no pair is confident. Runs on the ingestion queue ' +
+      '(TVMaze and TMDB calls). Rerunning only picks up shows still without a current alignment.',
   })
   @ApiQuery({
     name: 'force',
@@ -553,21 +553,21 @@ export class IngestionController {
     type: String,
     description: 'Bypass daily deduplication (allows re-running within the same UTC day)',
   })
-  @ApiAcceptedResponse({ type: IngestionJobResponseDto, description: 'Repair job queued' })
+  @ApiAcceptedResponse({ type: IngestionJobResponseDto, description: 'Alignment job queued' })
   @HttpCode(HttpStatus.ACCEPTED)
-  async repairEpisodeTitles(@Query('force') force?: string) {
+  async alignEpisodes(@Query('force') force?: string) {
     const isForce = force === 'true';
     const window = isForce ? Date.now().toString() : formatUtcDayId();
     const job = await this.ingestionQueue.add(
-      IngestionJob.REPAIR_EPISODE_TITLES_DISPATCHER,
+      IngestionJob.ALIGN_SHOW_EPISODES_DISPATCHER,
       {},
-      { jobId: `repair_episode_titles_${window}` },
+      { jobId: `align_show_episodes_${window}` },
     );
 
     return {
       status: 'queued',
       jobId: job.id,
-      jobType: IngestionJob.REPAIR_EPISODE_TITLES_DISPATCHER,
+      jobType: IngestionJob.ALIGN_SHOW_EPISODES_DISPATCHER,
       force: isForce,
     };
   }

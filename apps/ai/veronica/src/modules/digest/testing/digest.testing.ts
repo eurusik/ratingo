@@ -31,6 +31,7 @@ export const greenSnapshot = (): Snapshot => ({
   date: '2026-11-22',
   generatedAtMs: NOW_MS,
   product: available({ newUsers: measured(14, 12), actions: measured(820, 790) }),
+  episodes: available({ aligned: 40, incomplete: [] }),
   site: available(healthySite()),
   queues: available([healthyQueue('ingestion'), healthyQueue('stats-queue')]),
   apiKeys: available([
@@ -75,6 +76,10 @@ export const redSnapshot = (): Snapshot => ({
     },
   ]),
   product: available({ newUsers: measured(0, 14), actions: measured(300, 800) }),
+  episodes: available({
+    aligned: 12,
+    incomplete: [{ title: 'Bolek i Lolek', aired: 23, paired: 7, followers: 2 }],
+  }),
 });
 
 export const unavailableSnapshot = (): Snapshot => ({
@@ -82,5 +87,6 @@ export const unavailableSnapshot = (): Snapshot => ({
   queues: unavailable('Grafana недоступна'),
   scheduler: unavailable('метрики планувальника ще немає'),
   product: unavailable('звіти про людей ще не підключені'),
+  episodes: unavailable('звіти про людей ще не підключені'),
   site: unavailable('метрик запитів сайту немає'),
 });
