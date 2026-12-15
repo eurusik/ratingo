@@ -31,7 +31,7 @@ export class ImportCompletionService {
     private readonly clock: IClockPort,
   ) {}
 
-  async refreshBatch(batchId: string): Promise<ImportBatch | null> {
+  async refreshBatchAndSettle(batchId: string): Promise<ImportBatch | null> {
     const batch = await this.pendingRepo.updateBatchCountersAtomic(batchId);
     if (batch?.status !== IMPORT_BATCH_STATUS.COMPLETED) return batch;
     try {
@@ -48,12 +48,7 @@ export class ImportCompletionService {
   }
 
   async settleFinishedImports(limit: number): Promise<number> {
-    const finishedBefore = new Date(this.clock.now().getTime() - IMPORT_SWEEP_MIN_AGE_MS);
-    const users = await this.completionRepo.findUsersWithFinishedBatches(
-      this.activeSince(),
-      finishedBefore,
-      limit,
-    );
+    const users = await this.findUsersToSettle(limit);
     let notified = 0;
     let failed = 0;
     for (const userId of users) {
@@ -77,6 +72,20 @@ export class ImportCompletionService {
       });
     }
     return notified;
+  }
+
+  private async findUsersToSettle(limit: number): Promise<string[]> {
+    const finishedBefore = new Date(this.clock.now().getTime() - IMPORT_SWEEP_MIN_AGE_MS);
+    try {
+      return await this.completionRepo.findUsersWithFinishedBatches(
+        this.activeSince(),
+        finishedBefore,
+        limit,
+      );
+    } catch (error) {
+      this.logger.warn({ message: 'import.completion.sweep_failed', error: errorMessage(error) });
+      return [];
+    }
   }
 
   private async settleUser(userId: string): Promise<boolean> {

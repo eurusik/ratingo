@@ -45,13 +45,13 @@ describe('ImportCompletionService', () => {
     );
   });
 
-  describe('refreshBatch', () => {
+  describe('refreshBatchAndSettle', () => {
     it('leaves a batch that is still running alone', async () => {
       pendingRepo.updateBatchCountersAtomic.mockResolvedValue(
         batch(IMPORT_BATCH_STATUS.PROCESSING),
       );
 
-      await service.refreshBatch('batch-1');
+      await service.refreshBatchAndSettle('batch-1');
 
       expect(completionRepo.claimFinishedBatches).not.toHaveBeenCalled();
       expect(notifier.notify).not.toHaveBeenCalled();
@@ -60,7 +60,7 @@ describe('ImportCompletionService', () => {
     it('claims the finished batches of the user before it notifies once', async () => {
       pendingRepo.updateBatchCountersAtomic.mockResolvedValue(batch(IMPORT_BATCH_STATUS.COMPLETED));
 
-      await service.refreshBatch('batch-1');
+      await service.refreshBatchAndSettle('batch-1');
 
       expect(completionRepo.claimFinishedBatches).toHaveBeenCalledWith('user-1', ACTIVE_SINCE, NOW);
       expect(completionRepo.findLeftovers).toHaveBeenCalledWith(['batch-1', 'batch-2']);
@@ -80,7 +80,7 @@ describe('ImportCompletionService', () => {
       pendingRepo.updateBatchCountersAtomic.mockResolvedValue(batch(IMPORT_BATCH_STATUS.COMPLETED));
       completionRepo.claimFinishedBatches.mockResolvedValue([]);
 
-      await service.refreshBatch('batch-1');
+      await service.refreshBatchAndSettle('batch-1');
 
       expect(completionRepo.findLeftovers).not.toHaveBeenCalled();
       expect(notifier.notify).not.toHaveBeenCalled();
@@ -94,7 +94,7 @@ describe('ImportCompletionService', () => {
         showsWithoutProgress: 3,
       });
 
-      await service.refreshBatch('batch-1');
+      await service.refreshBatchAndSettle('batch-1');
 
       expect(notifier.notify).toHaveBeenCalledWith({
         userId: 'user-1',
@@ -108,7 +108,7 @@ describe('ImportCompletionService', () => {
       pendingRepo.updateBatchCountersAtomic.mockResolvedValue(batch(IMPORT_BATCH_STATUS.COMPLETED));
       completionRepo.findLeftovers.mockResolvedValue(null);
 
-      await service.refreshBatch('batch-1');
+      await service.refreshBatchAndSettle('batch-1');
 
       expect(notifier.notify).not.toHaveBeenCalled();
       expect(completionRepo.releaseClaim).not.toHaveBeenCalled();
@@ -118,7 +118,7 @@ describe('ImportCompletionService', () => {
       pendingRepo.updateBatchCountersAtomic.mockResolvedValue(batch(IMPORT_BATCH_STATUS.COMPLETED));
       notifier.notify.mockRejectedValue(new Error('db down'));
 
-      const refreshed = await service.refreshBatch('batch-1');
+      const refreshed = await service.refreshBatchAndSettle('batch-1');
 
       expect(refreshed?.status).toBe(IMPORT_BATCH_STATUS.COMPLETED);
       expect(completionRepo.releaseClaim).toHaveBeenCalledWith(['batch-1', 'batch-2']);
@@ -128,7 +128,9 @@ describe('ImportCompletionService', () => {
       pendingRepo.updateBatchCountersAtomic.mockResolvedValue(batch(IMPORT_BATCH_STATUS.COMPLETED));
       completionRepo.claimFinishedBatches.mockRejectedValue(new Error('db down'));
 
-      await expect(service.refreshBatch('batch-1')).resolves.toMatchObject({ id: 'batch-1' });
+      await expect(service.refreshBatchAndSettle('batch-1')).resolves.toMatchObject({
+        id: 'batch-1',
+      });
     });
   });
 
@@ -141,6 +143,13 @@ describe('ImportCompletionService', () => {
 
       await expect(service.settleFinishedImports(50)).resolves.toBe(1);
       expect(notifier.notify).toHaveBeenCalledWith(expect.objectContaining({ userId: 'user-2' }));
+    });
+
+    it('ends the sweep quietly when it cannot look up the users', async () => {
+      completionRepo.findUsersWithFinishedBatches.mockRejectedValue(new Error('db down'));
+
+      await expect(service.settleFinishedImports(50)).resolves.toBe(0);
+      expect(completionRepo.claimFinishedBatches).not.toHaveBeenCalled();
     });
 
     it('does not throw when releasing the claim fails too', async () => {

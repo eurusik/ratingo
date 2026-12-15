@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { type SQL, and, eq, gte, inArray, isNull, lt, notExists } from 'drizzle-orm';
+import { type SQL, and, eq, gte, inArray, isNull, lt, notExists, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
@@ -80,7 +80,7 @@ export class DrizzleImportCompletionRepository implements IImportCompletionRepos
       this.logger,
       async () => {
         const rows = await this.db
-          .selectDistinct({ userId: schema.importBatches.userId })
+          .select({ userId: schema.importBatches.userId })
           .from(schema.importBatches)
           .where(
             and(
@@ -89,7 +89,8 @@ export class DrizzleImportCompletionRepository implements IImportCompletionRepos
               this.noRunningBatch(activeSince),
             ),
           )
-          .orderBy(schema.importBatches.userId)
+          .groupBy(schema.importBatches.userId)
+          .orderBy(sql`random()`)
           .limit(limit);
         return rows.map((row) => row.userId);
       },

@@ -154,7 +154,7 @@ export class ResolveImportItemPipeline {
       );
       return;
     }
-    await this.importCompletion.refreshBatch(batchId);
+    await this.importCompletion.refreshBatchAndSettle(batchId);
   }
 
   private async enqueueSync(

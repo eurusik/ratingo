@@ -105,7 +105,9 @@ describe('ResolveImportItemPipeline', () => {
       ingestionQueue as any,
       mediaLookup as any,
       linkPendingImports as any,
-      { refreshBatch: (batchId: string) => pendingRepo.updateBatchCountersAtomic(batchId) } as any,
+      {
+        refreshBatchAndSettle: (batchId: string) => pendingRepo.updateBatchCountersAtomic(batchId),
+      } as any,
     );
   });
 

@@ -81,7 +81,7 @@ describe('ImportReviewService', () => {
       episodeProgress as unknown as EpisodeProgressService,
       clock,
       {
-        refreshBatch: (batchId: string) => pendingRepo.updateBatchCountersAtomic(batchId),
+        refreshBatchAndSettle: (batchId: string) => pendingRepo.updateBatchCountersAtomic(batchId),
       } as unknown as ImportCompletionService,
     );
   });

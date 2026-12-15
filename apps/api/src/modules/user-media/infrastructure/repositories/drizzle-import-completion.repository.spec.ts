@@ -41,7 +41,8 @@ describe('DrizzleImportCompletionRepository', () => {
     ]);
 
     const text = normalized(queries[0].sql);
-    expect(text).toMatch(/^select distinct "user_id" from "import_batches"/);
+    expect(text).toMatch(/^select "user_id" from "import_batches"/);
+    expect(text).toContain('group by "import_batches"."user_id" order by random()');
     expect(text).toContain('"import_batches"."updated_at" <');
     expect(text).toContain('not exists');
     expect(text).toContain('limit');

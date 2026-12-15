@@ -20,7 +20,7 @@ export class ImportReviewNotifier {
     const notification = toImportReviewNotification(notice);
     if (!notification) return false;
     const created = await this.notificationRepo.create(notification);
-    this.logger.log({
+    this.logger.debug({
       message: 'import.review.notified',
       userId: notice.userId,
       source: notice.source,

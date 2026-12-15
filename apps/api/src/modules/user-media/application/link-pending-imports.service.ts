@@ -271,7 +271,7 @@ export class LinkPendingImportsService {
   private async refreshBatchCounters(batchIds: Set<string>): Promise<void> {
     for (const batchId of batchIds) {
       try {
-        await this.importCompletion.refreshBatch(batchId);
+        await this.importCompletion.refreshBatchAndSettle(batchId);
       } catch (counterError) {
         this.logger.error(
           `[link] Failed to update batch counters for batchId=${batchId}: ${(counterError as Error).message}`,

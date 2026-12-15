@@ -101,7 +101,7 @@ export class ImportReviewService {
       throw error;
     }
 
-    await this.importCompletion.refreshBatch(item.batchId);
+    await this.importCompletion.refreshBatchAndSettle(item.batchId);
     this.logger.log({
       message: 'import.review.matched',
       itemId,

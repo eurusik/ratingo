@@ -153,12 +153,10 @@ export class ImportReviewQuery {
     const scope = ofBatches(batchIds);
     return sql`
       WITH leftover AS (
-        SELECT 'missing' AS kind, ${missingTitleKey('p')} AS item_key,
-          b.source, b.created_at, b.id AS batch_id
+        SELECT 'missing' AS kind, ${missingTitleKey('p')} AS item_key, b.source
         ${missingTitleItems(scope)}
         UNION ALL
-        SELECT 'show' AS kind, mi.id::text AS item_key,
-          b.source, b.created_at, b.id AS batch_id
+        SELECT 'show' AS kind, mi.id::text AS item_key, b.source
         ${showWithoutProgressItems(scope)}
       )
       SELECT
