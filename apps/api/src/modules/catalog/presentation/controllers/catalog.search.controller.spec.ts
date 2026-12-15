@@ -4,6 +4,7 @@ import { MediaType } from '@/common/enums/media-type.enum';
 
 import { CatalogImportService } from '@/modules/catalog/application/services/catalog-import.service';
 import { CatalogSearchService } from '@/modules/catalog/application/services/catalog-search.service';
+import { TitleResolutionService } from '@/modules/catalog/application/services/title-resolution.service';
 import { SEARCH_SOURCE } from '@/modules/catalog/domain/types/search.types';
 import { TitleMatchTier } from '@/modules/shared/title-search';
 import { titleMatchFixture } from '@/modules/shared/title-search/testing';
@@ -22,12 +23,17 @@ describe('CatalogSearchController', () => {
     getImportJobStatus: jest.fn(),
   };
 
+  const titleResolutionService = {
+    resolve: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [CatalogSearchController],
       providers: [
         { provide: CatalogSearchService, useValue: catalogSearchService },
         { provide: CatalogImportService, useValue: catalogImportService },
+        { provide: TitleResolutionService, useValue: titleResolutionService },
       ],
     }).compile();
 
@@ -103,6 +109,17 @@ describe('CatalogSearchController', () => {
       const result = await controller.search('');
 
       expect(result).toEqual({ query: '', results: [], local: [], tmdb: [] });
+    });
+  });
+
+  describe('resolveTitle', () => {
+    it('passes the type and slug to the resolver', async () => {
+      titleResolutionService.resolve.mockResolvedValue({ status: 'ready', slug: 'pochatok' });
+
+      await expect(
+        controller.resolveTitle({ type: MediaType.MOVIE, slug: 'inception' }),
+      ).resolves.toEqual({ status: 'ready', slug: 'pochatok' });
+      expect(titleResolutionService.resolve).toHaveBeenCalledWith(MediaType.MOVIE, 'inception');
     });
   });
 });

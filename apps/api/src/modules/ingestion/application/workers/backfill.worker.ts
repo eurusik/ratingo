@@ -7,6 +7,7 @@ import { type MediaType } from '@/common/enums/media-type.enum';
 import { WithJobLogContext } from '@/common/logging/with-job-log-context.decorator';
 import { toError } from '@/common/utils/error.utils';
 import { WORKER_CONFIG } from '@/config/queue.config';
+import { type IStuckImportsSweep, STUCK_IMPORTS_SWEEP } from '@/modules/catalog/public';
 import { BACKFILL_QUEUE, IngestionJob } from '@/modules/ingestion/ingestion.constants';
 import { PersonStubService, PersonSyncService } from '@/modules/people/public';
 import { PERSON_FETCH_MODE } from '@/modules/shared/contracts';
@@ -49,6 +50,8 @@ export class BackfillWorker extends WorkerHost {
     private readonly resolveImportItemPipeline: ResolveImportItemPipeline,
     @Inject(LINK_PENDING_IMPORTS_SWEEP)
     private readonly linkPendingImportsSweep: ILinkPendingImportsSweep,
+    @Inject(STUCK_IMPORTS_SWEEP)
+    private readonly stuckImportsSweep: IStuckImportsSweep,
     private readonly personSync: PersonSyncService,
     private readonly personStubs: PersonStubService,
   ) {
@@ -115,6 +118,9 @@ export class BackfillWorker extends WorkerHost {
         case IngestionJob.LINK_PENDING_IMPORTS:
           await this.linkPendingImportsSweep.execute();
           break;
+
+        case IngestionJob.RECOVER_STUCK_IMPORTS:
+          return await this.stuckImportsSweep.execute();
 
         case IngestionJob.SYNC_PERSON:
           await this.personSync.syncPerson(job.data.tmdbId!, PERSON_FETCH_MODE.BACKGROUND);

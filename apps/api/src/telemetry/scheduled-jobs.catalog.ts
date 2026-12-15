@@ -1,4 +1,9 @@
 import { INGESTION_SCHEDULED_JOBS } from '../config/scheduler.config';
+import {
+  RECOVER_STUCK_IMPORTS_DESCRIPTION,
+  RECOVER_STUCK_IMPORTS_INTERVAL_MS,
+  RECOVER_STUCK_IMPORTS_SCHEDULER_ID,
+} from '../modules/catalog/public';
 import { INGESTION_QUEUE, BACKFILL_QUEUE } from '../modules/ingestion/public';
 import {
   KEY_HEALTH_CHECK_PATTERN,
@@ -60,5 +65,11 @@ export const SCHEDULED_JOBS: readonly ScheduledJobEntry[] = [
     queue: BACKFILL_QUEUE,
     schedule: { everyMs: LINK_PENDING_IMPORTS_INTERVAL_MS },
     description: LINK_PENDING_IMPORTS_DESCRIPTION,
+  },
+  {
+    jobId: RECOVER_STUCK_IMPORTS_SCHEDULER_ID,
+    queue: BACKFILL_QUEUE,
+    schedule: { everyMs: RECOVER_STUCK_IMPORTS_INTERVAL_MS },
+    description: RECOVER_STUCK_IMPORTS_DESCRIPTION,
   },
 ];

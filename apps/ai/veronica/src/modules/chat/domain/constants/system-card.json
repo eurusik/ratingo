@@ -25,6 +25,14 @@
       "description": "Notifies followers of new projects by people they follow."
     },
     {
+      "job": "recover-stuck-imports",
+      "queue": "backfill",
+      "schedule": {
+        "everyMs": 900000
+      },
+      "description": "Re-queues titles stuck in the importing state with no live import job, and marks them failed when their last import job failed."
+    },
+    {
       "job": "scheduled-anticipated-shows",
       "queue": "ingestion",
       "schedule": {

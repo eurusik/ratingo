@@ -393,6 +393,13 @@
       "when": 1797243771914,
       "tag": "0055_title_search_normalization",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1797320473696,
+      "tag": "0056_shorten_long_title_slugs",
+      "breakpoints": true
     }
   ]
 }

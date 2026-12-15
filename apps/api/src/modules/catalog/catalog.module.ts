@@ -1,15 +1,20 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 
 import IORedis from 'ioredis';
 
 import { buildRedisConnectionOptions } from '@/common/infrastructure/redis/redis-connection';
-import { apiOnly } from '@/common/runtime/app-role';
+import { apiOnly, workerOnly } from '@/common/runtime/app-role';
+import schedulerConfig from '@/config/scheduler.config';
 
 import { HERO_REPOSITORY } from '../home/public';
 import { CardsModule } from '../shared/cards/cards.module';
-import { DEFAULT_INGESTION_JOB_OPTIONS, INGESTION_QUEUE } from '../shared/contracts';
+import {
+  BACKFILL_QUEUE,
+  DEFAULT_INGESTION_JOB_OPTIONS,
+  INGESTION_QUEUE,
+} from '../shared/contracts';
 import { VerdictModule } from '../shared/verdict/verdict.module';
 import { TmdbModule } from '../tmdb/tmdb.module';
 import { UserMediaModule } from '../user-media/user-media.module';
@@ -24,11 +29,15 @@ import { MovieDetailsService } from './application/services/movie-details.servic
 import { ShowDetailsService } from './application/services/show-details.service';
 import { ShowSyncService } from './application/services/show-sync.service';
 import { ShowsCalendarService } from './application/services/shows-calendar.service';
+import { StuckImportsSweep } from './application/services/stuck-imports-sweep.service';
 import { TitleCreditsService } from './application/services/title-credits.service';
+import { TitleResolutionService } from './application/services/title-resolution.service';
 import { UpcomingMoviesService } from './application/services/upcoming-movies.service';
+import { StuckImportsScheduler } from './application/stuck-imports.scheduler';
 import { COOLDOWN_GATE_PORT } from './domain/ports/cooldown-gate.port';
 import { IMPORT_JOB_PORT } from './domain/ports/import-job.port';
 import { MEDIA_METADATA_PORT } from './domain/ports/media-metadata.port';
+import { STUCK_IMPORTS_SWEEP } from './domain/ports/stuck-imports-sweep.port';
 import { TITLE_MATCH_PORT } from './domain/ports/title-match.port';
 import { USER_STATE_PROVIDER } from './domain/ports/user-state-provider.port';
 import { WATCHING_SHOWS_COUNT_PORT } from './domain/ports/watching-shows-count.port';
@@ -39,6 +48,7 @@ import { MOVIE_REPOSITORY } from './domain/repositories/movie.repository.interfa
 import { PROVIDERS_REPOSITORY } from './domain/repositories/providers.repository.interface';
 import { SHOW_REPOSITORY } from './domain/repositories/show.repository.interface';
 import { SITEMAP_REPOSITORY } from './domain/repositories/sitemap.repository.interface';
+import { TITLE_LOOKUP_REPOSITORY } from './domain/repositories/title-lookup.repository.interface';
 import { BullMQImportJobAdapter } from './infrastructure/adapters/bullmq-import-job.adapter';
 import { HeroRepositoryAdapter } from './infrastructure/adapters/hero.repository.adapter';
 import {
@@ -80,6 +90,7 @@ import { DrizzleMediaRepository } from './infrastructure/repositories/drizzle-me
 import { DrizzleMovieRepository } from './infrastructure/repositories/drizzle-movie.repository';
 import { DrizzleShowRepository } from './infrastructure/repositories/drizzle-show.repository';
 import { DrizzleSitemapRepository } from './infrastructure/repositories/drizzle-sitemap.repository';
+import { DrizzleTitleLookupRepository } from './infrastructure/repositories/drizzle-title-lookup.repository';
 import { DrizzleProvidersRepository } from './infrastructure/repositories/providers.repository';
 import { CatalogCalendarController } from './presentation/controllers/catalog.calendar.controller';
 import { CatalogMoviesController } from './presentation/controllers/catalog.movies.controller';
@@ -97,9 +108,17 @@ import { CatalogSitemapController } from './presentation/controllers/catalog.sit
     UserMediaModule,
     CardsModule,
     VerdictModule,
+    ConfigModule.forFeature(schedulerConfig),
     BullModule.registerQueue({
       name: INGESTION_QUEUE,
       defaultJobOptions: DEFAULT_INGESTION_JOB_OPTIONS,
+    }),
+    BullModule.registerQueue({
+      name: BACKFILL_QUEUE,
+      defaultJobOptions: {
+        ...DEFAULT_INGESTION_JOB_OPTIONS,
+        removeOnComplete: { age: 3600, count: 1000 },
+      },
     }),
   ],
   controllers: apiOnly(
@@ -113,6 +132,10 @@ import { CatalogSitemapController } from './presentation/controllers/catalog.sit
   providers: [
     CatalogSearchService,
     CatalogImportService,
+    { provide: STUCK_IMPORTS_SWEEP, useClass: StuckImportsSweep },
+    TitleResolutionService,
+    { provide: TITLE_LOOKUP_REPOSITORY, useClass: DrizzleTitleLookupRepository },
+    ...workerOnly(StuckImportsScheduler),
     CatalogSitemapService,
     CatalogUserStateEnricher,
     MovieDetailsService,
@@ -222,6 +245,7 @@ import { CatalogSitemapController } from './presentation/controllers/catalog.sit
     },
   ],
   exports: [
+    STUCK_IMPORTS_SWEEP,
     MEDIA_REPOSITORY,
     MEDIA_CREDITS_REPOSITORY,
     SHOW_REPOSITORY,

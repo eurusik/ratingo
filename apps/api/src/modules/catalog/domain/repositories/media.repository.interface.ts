@@ -37,6 +37,7 @@ export interface MediaWithTmdbId {
   /** TMDB id spaces overlap between movies and shows — always pair tmdbId with type */
   type: MediaType;
   alternativeTitles: string[] | null;
+  ingestionStatus: IngestionStatus;
 }
 
 /**
@@ -117,6 +118,8 @@ export interface IMediaRepository {
     status: IngestionStatus,
     options?: { preserveReady?: boolean },
   ): Promise<void>;
+
+  findStuckImports(options: { untouchedSince: Date; limit: number }): Promise<MediaSyncItem[]>;
 
   /**
    * Updates only the alternative_titles column for a media item.

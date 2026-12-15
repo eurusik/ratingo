@@ -131,12 +131,16 @@ The UI can display a fallback or loading state instead of empty results.
 
 Media slugs must be unique per type. The module handles collisions at multiple levels:
 
-| Level         | Strategy                                                            |
-| ------------- | ------------------------------------------------------------------- |
-| Generation    | `generateSlug(title, tmdbId)` via slugify (Ukrainian locale)        |
-| DB Constraint | `UNIQUE(type, slug)` — catches race conditions                      |
-| Retry         | On conflict, appends tmdbId suffix: `fight-club` → `fight-club-550` |
-| Fallback      | Empty/null title → `tmdb-{tmdbId}`                                  |
+| Level         | Strategy                                                                 |
+| ------------- | ------------------------------------------------------------------------ |
+| Generation    | `generateSlug(title, tmdbId)` via slugify (Ukrainian locale)             |
+| DB Constraint | `UNIQUE(type, slug)` — catches race conditions                           |
+| Retry         | On conflict, appends tmdbId suffix: `fight-club` → `fight-club-550`      |
+| Fallback      | Empty/null title → `tmdb-{tmdbId}`                                       |
+| Length        | Title part capped at 80 chars on a word boundary (Fastify param ≤ 100)   |
+| Stability     | A re-sync never changes a stored slug, except a `tmdb-{tmdbId}` fallback |
+
+Old links keep working through `GET /catalog/titles/resolve` (see [Title Resolution](#title-resolution)).
 
 ### Stats Preservation
 
@@ -196,15 +200,16 @@ catalog/
 │   └── validators/              # @IsYearRange custom validator
 │
 ├── application/                 # Business logic orchestration
-│   └── services/                # 5 services (import, search, enricher, movie/show details)
+│   ├── services/                # import, search, title resolution, stuck import sweep, details, …
+│   └── stuck-imports.scheduler.ts  # worker-only: registers the 15-min recover-stuck-imports job
 │
 ├── domain/                      # Pure business logic (zero Nest/Drizzle deps)
 │   ├── constants/               # Thresholds, weights, sort/filter enums
 │   ├── errors/                  # MovieNotFoundError, ShowNotFoundError
-│   ├── ports/                   # IImportJobPort, IMediaMetadataPort, IUserStateProvider
+│   ├── ports/                   # IImportJobPort, IMediaMetadataPort, IUserStateProvider, IStuckImportsSweep
 │   ├── repositories/            # 5 repository interfaces
 │   ├── types/                   # Query, enrichment, import, search, details types
-│   └── utils/                   # Slug generation, release status computation
+│   └── utils/                   # Slug generation, legacy slug parsing, release status computation
 │
 ├── infrastructure/              # External integrations
 │   ├── adapters/                # BullMQ, TMDB, UserState, Hero bridges
@@ -271,7 +276,38 @@ POST /catalog/import/movie/550           (Fight Club)
 
 Client polls: GET /catalog/import/status/SYNC_MOVIE_550
 → { status: 'processing' | 'ready' | 'failed', slug?, errorMessage? }
+   ('ready' only when the title is READY; a finished job that left it unready reports 'failed')
 ```
+
+### Stuck Import Recovery
+
+A title stays `importing` forever when its sync job dies mid-run (a worker killed on deploy, a stalled job).
+Its detail page answers 404 until someone imports it again, so the worker heals these on its own:
+
+```
+StuckImportsScheduler (worker only) → every 15 min → backfill job `recover-stuck-imports`
+StuckImportsSweep (STUCK_IMPORTS_SWEEP), up to 100 titles per run:
+  IMediaRepository.findStuckImports()            ingestion_status = 'importing', not deleted
+  IImportJobPort.getImportJobState(tmdbId, type)
+   ├─ active → leave it
+   ├─ failed → mark FAILED (a retained failed job means the last attempt failed)
+   └─ none   → queueImport() again (deduplicated by job id)
+One `catalog.stuck_imports.recovered` warn line when anything was re-queued or failed.
+```
+
+### Title Resolution
+
+When a detail page misses, the storefront asks `GET /catalog/titles/resolve?type&slug`
+(`TitleResolutionService` over `ITitleLookupRepository`):
+
+1. Exact slug, any ingestion status: READY → `{ status: 'ready', slug }`; otherwise
+   `{ status: 'pending', slug, tmdbId, title }` and the page imports the title in place.
+2. A fallback slug `tmdb-|show-|movie-{id}` → the title with that TMDB id.
+3. A legacy English slug → the most popular READY title whose `title_norm(original_title)`
+   equals the slug words (uses the `title_norm` trigram index).
+4. Otherwise `MOVIE_NOT_FOUND` / `SHOW_NOT_FOUND` (404).
+
+A `ready` answer with another slug becomes a 308 redirect in the storefront.
 
 ### Hybrid Search
 
@@ -336,6 +372,11 @@ import {
   type MediaScoreDataWithTmdbId,
   type SnapshotCandidate,
 
+  // Stuck import recovery (run by the ingestion BackfillWorker)
+  STUCK_IMPORTS_SWEEP,
+  type IStuckImportsSweep,
+  RECOVER_STUCK_IMPORTS_SCHEDULER_ID,
+
   // Utilities
   generateSlug,
 } from '@modules/catalog/public';
@@ -392,12 +433,13 @@ Both episode calendars list shows that are eligible under the active policy in t
 
 ### Search & Import
 
-| Method | Path                            | Description                           |
-| ------ | ------------------------------- | ------------------------------------- |
-| `GET`  | `/catalog/search`               | Hybrid search (`query` param)         |
-| `POST` | `/catalog/import/movie/:tmdbId` | Import movie from TMDB (202 Accepted) |
-| `POST` | `/catalog/import/show/:tmdbId`  | Import show from TMDB (202 Accepted)  |
-| `GET`  | `/catalog/import/status/:jobId` | Poll import job status                |
+| Method | Path                            | Description                             |
+| ------ | ------------------------------- | --------------------------------------- |
+| `GET`  | `/catalog/search`               | Hybrid search (`query` param)           |
+| `POST` | `/catalog/import/movie/:tmdbId` | Import movie from TMDB (202 Accepted)   |
+| `POST` | `/catalog/import/show/:tmdbId`  | Import show from TMDB (202 Accepted)    |
+| `GET`  | `/catalog/import/status/:jobId` | Poll import job status                  |
+| `GET`  | `/catalog/titles/resolve`       | Resolve a missing slug (`type`, `slug`) |
 
 ### Providers
 
