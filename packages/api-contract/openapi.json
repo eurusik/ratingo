@@ -20227,6 +20227,18 @@
             "enum": [
               "announced"
             ]
+          },
+          "importSource": {
+            "type": "string",
+            "example": "kinorium"
+          },
+          "missingTitles": {
+            "type": "number",
+            "example": 37
+          },
+          "showsWithoutProgress": {
+            "type": "number",
+            "example": 12
           }
         }
       },
@@ -20341,7 +20353,8 @@
               "on_streaming",
               "status_changed",
               "premiere",
-              "person_new_work"
+              "person_new_work",
+              "import_review"
             ]
           },
           "payload": {
@@ -20362,7 +20375,14 @@
             "example": "2025-01-15T10:30:00.000Z"
           },
           "mediaSummary": {
-            "$ref": "#/components/schemas/NotificationMediaSummaryDto"
+            "nullable": true,
+            "description": "Null for import_review, which is about an import, not a title",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NotificationMediaSummaryDto"
+              }
+            ]
           },
           "people": {
             "description": "Only for person_new_work: up to 3 followed people in this title",

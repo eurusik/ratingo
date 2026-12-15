@@ -10,6 +10,7 @@ import { type IImportReviewRepository } from '../domain/repositories/import-revi
 import { type EpisodeProgressService } from './episode-progress.service';
 import { ImportReviewService } from './import-review.service';
 import { type ResolveImportItemPipeline } from './pipelines/resolve-import-item.pipeline';
+import { ImportCompletionService } from './import-completion.service';
 
 const NOW = new Date('2026-12-15T12:00:00Z');
 
@@ -75,11 +76,13 @@ describe('ImportReviewService', () => {
     const clock: IClockPort = { now: () => NOW };
     service = new ImportReviewService(
       reviewRepo,
-      pendingRepo as unknown as IImportPendingRepository,
       tmdbResolver as unknown as ITmdbResolverPort,
       resolveImportItem as unknown as ResolveImportItemPipeline,
       episodeProgress as unknown as EpisodeProgressService,
       clock,
+      {
+        refreshBatch: (batchId: string) => pendingRepo.updateBatchCountersAtomic(batchId),
+      } as unknown as ImportCompletionService,
     );
   });
 

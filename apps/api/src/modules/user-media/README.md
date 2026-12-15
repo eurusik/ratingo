@@ -64,6 +64,17 @@ An import from another tracker leaves two kinds of items the user has to decide 
 - A not-found entry that has a title but no IMDb or TMDB id, year or type cannot be searched in the background, so the import stores it straight as `failed` with reason `not_searchable` and the batch counters are refreshed at once. Only an entry with no title and no id is left out, because there is nothing to show for it.
 - "Later" in the storefront is client state only: a postponed item stays on the list.
 
+### Notification when an import leaves something behind
+
+The review page is easy to miss: the background search takes minutes and people close the import page before it ends. So once an import is finished and something waits for review, the user gets one `import_review` notification in the bell, which opens the review. It is the only channel and it never repeats. Cloud and self-host behave the same.
+
+- `ImportCompletionService.refreshBatch` replaces direct calls to `updateBatchCountersAtomic` in the resolve, link and review paths. When the batch comes back `completed`, it settles the user's finished imports.
+- Settling starts with one `UPDATE` that sets `import_batches.review_notified_at` on every `completed` batch of the user that has none, but only while the user has no `processing` batch updated in the last 24 hours (`IMPORT_STALLED_AFTER_MS`). An import of more than 500 entries is several batches, so the last one to finish claims them all and the user gets one notification per import, not per batch. A batch stuck in `processing` for a day stops blocking.
+- Only after the claim does it count what the claimed batches left, with the same conditions and duplicate rules as the review page: unreviewed `failed` items, and done shows still `completed` with no episode in the file and none watched. The title of the notification is the source of the newest claimed batch with something left. Nothing left means no notification; the claim stays.
+- If storing the notification fails, the claim is cleared, so the next sweep tries again. A batch that reopens when the user matches a title keeps its `review_notified_at` and never notifies again.
+- The `link-pending-imports` sweep (every 2 minutes) settles up to 50 users with unclaimed finished batches per run (`IMPORT_COMPLETION_USERS_PER_SWEEP`). That catches a batch that finished while creating it or when a process died between the counters and the claim, and it is the one-time catch-up after release: batches finished before `review_notified_at` existed are unclaimed, so each user with something still waiting gets one notification for all of them. Batches created by `createPendingBatches` with only `not_searchable` entries complete at once and are settled by this sweep, so the import request never claims batches of an import it is still creating.
+- `import_batches_unsettled_idx` (partial, on `user_id` where the batch is `completed` and unclaimed) keeps the sweep cheap once everything is settled.
+
 ### Watch times from the file
 
 Kinorium writes when each episode was marked. The import sends it as `episodes[].watchedAt`, and `user_episode_progress.watched_at` gets that time instead of the import time, moved up to the air date when it is earlier and capped at now (`domain/policies/imported-watch-time.policy.ts`). Without it, imported history would all share one `watched_at` and up next would treat a show dropped years ago as watched today.

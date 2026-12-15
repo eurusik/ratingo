@@ -1,5 +1,6 @@
 import { type IClockPort } from '@/modules/shared/clock';
 import {
+  IMPORT_COMPLETION_USERS_PER_SWEEP,
   IMPORT_PENDING_STATUS,
   LINK_PENDING_IMPORTS_BATCH_SIZE,
   LINK_PENDING_IMPORTS_INGEST_TIMEOUT_MS,
@@ -14,6 +15,7 @@ import {
 
 import { type LinkPendingImportsService } from './link-pending-imports.service';
 import { LinkPendingImportsSweeper } from './link-pending-imports.sweeper';
+import { ImportCompletionService } from './import-completion.service';
 
 const NOW = new Date('2026-10-29T12:00:00.000Z');
 
@@ -34,6 +36,7 @@ describe('LinkPendingImportsSweeper', () => {
     Pick<LinkPendingImportsService, 'linkItems' | 'failTimedOutIngests'>
   >;
   let metrics: { recordSweep: jest.Mock };
+  let importCompletion: { settleFinishedImports: jest.Mock };
   let sweeper: LinkPendingImportsSweeper;
 
   const ago = (ms: number) => new Date(NOW.getTime() - ms);
@@ -45,12 +48,22 @@ describe('LinkPendingImportsSweeper', () => {
       failTimedOutIngests: jest.fn().mockResolvedValue(0),
     };
     metrics = { recordSweep: jest.fn() };
+    importCompletion = { settleFinishedImports: jest.fn().mockResolvedValue(0) };
     const clock: IClockPort = { now: () => NOW };
     sweeper = new LinkPendingImportsSweeper(
       pendingRepo as unknown as IImportPendingRepository,
       clock,
       linkPendingImports as unknown as LinkPendingImportsService,
       metrics,
+      importCompletion as unknown as ImportCompletionService,
+    );
+  });
+
+  it('settles finished imports on every sweep, which also notifies about imports made before the release', async () => {
+    await sweeper.execute();
+
+    expect(importCompletion.settleFinishedImports).toHaveBeenCalledWith(
+      IMPORT_COMPLETION_USERS_PER_SWEEP,
     );
   });
 

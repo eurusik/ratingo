@@ -16,6 +16,7 @@ import { CardsModule } from '../shared/cards/cards.module';
 import { UserActionsModule } from '../user-actions/user-actions.module';
 
 import { EpisodeProgressService } from './application/episode-progress.service';
+import { ImportCompletionService } from './application/import-completion.service';
 import { ImportMediaService } from './application/import-media.service';
 import { ImportPendingService } from './application/import-pending.service';
 import { ImportReviewService } from './application/import-review.service';
@@ -38,6 +39,7 @@ import { SHOW_STATUS_PORT } from './domain/ports/show-status.port';
 import { TMDB_RESOLVER } from './domain/ports/tmdb-resolver.port';
 import { UP_NEXT_READER_PORT } from './domain/ports/up-next-reader.port';
 import { EPISODE_PROGRESS_REPOSITORY } from './domain/repositories/episode-progress.repository.interface';
+import { IMPORT_COMPLETION_REPOSITORY } from './domain/repositories/import-completion.repository.interface';
 import { IMPORT_REVIEW_REPOSITORY } from './domain/repositories/import-review.repository.interface';
 import { USER_MEDIA_STATE_REPOSITORY } from './domain/repositories/user-media-state.repository.interface';
 import { DrizzleMediaLookupAdapter } from './infrastructure/adapters/drizzle-media-lookup.adapter';
@@ -49,6 +51,7 @@ import { FavoriteUpdatesQuery } from './infrastructure/queries/favorite-updates.
 import { ImportReviewQuery } from './infrastructure/queries/import-review.query';
 import { UpNextQuery } from './infrastructure/queries/up-next.query';
 import { DrizzleEpisodeProgressRepository } from './infrastructure/repositories/drizzle-episode-progress.repository';
+import { DrizzleImportCompletionRepository } from './infrastructure/repositories/drizzle-import-completion.repository';
 import { DrizzleImportReviewRepository } from './infrastructure/repositories/drizzle-import-review.repository';
 import { DrizzleUserMediaStateRepository } from './infrastructure/repositories/drizzle-user-media-state.repository';
 import { EpisodeProgressController } from './presentation/controllers/episode-progress.controller';
@@ -83,6 +86,7 @@ import { UserMediaController } from './presentation/controllers/user-media.contr
     ImportMediaService,
     ImportPendingService,
     ImportReviewService,
+    ImportCompletionService,
     FavoriteUpdatesQuery,
     ImportReviewQuery,
     CaughtUpTransitionListener,
@@ -123,6 +127,10 @@ import { UserMediaController } from './presentation/controllers/user-media.contr
     {
       provide: IMPORT_REVIEW_REPOSITORY,
       useClass: DrizzleImportReviewRepository,
+    },
+    {
+      provide: IMPORT_COMPLETION_REPOSITORY,
+      useClass: DrizzleImportCompletionRepository,
     },
     {
       provide: TMDB_RESOLVER,

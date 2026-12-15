@@ -4788,6 +4788,12 @@ export interface components {
              * @enum {string}
              */
             workKind?: "announced";
+            /** @example kinorium */
+            importSource?: string;
+            /** @example 37 */
+            missingTitles?: number;
+            /** @example 12 */
+            showsWithoutProgress?: number;
         };
         NotificationMediaSummaryDto: {
             /** @example uuid-123 */
@@ -4831,13 +4837,14 @@ export interface components {
              * @example new_season
              * @enum {string}
              */
-            trigger: "release" | "new_season" | "new_episode" | "on_streaming" | "status_changed" | "premiere" | "person_new_work";
+            trigger: "release" | "new_season" | "new_episode" | "on_streaming" | "status_changed" | "premiere" | "person_new_work" | "import_review";
             payload: components["schemas"]["NotificationPayloadDto"] | null;
             /** @example false */
             isRead: boolean;
             /** @example 2025-01-15T10:30:00.000Z */
             createdAt: string;
-            mediaSummary: components["schemas"]["NotificationMediaSummaryDto"];
+            /** @description Null for import_review, which is about an import, not a title */
+            mediaSummary: components["schemas"]["NotificationMediaSummaryDto"] | null;
             /** @description Only for person_new_work: up to 3 followed people in this title */
             people?: components["schemas"]["NotificationPersonDto"][];
             /**

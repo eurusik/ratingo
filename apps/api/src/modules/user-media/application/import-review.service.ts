@@ -5,23 +5,20 @@ import { AppException, NotFoundException } from '@/common/exceptions';
 import { firstOrUndefined } from '@/common/utils/array.utils';
 import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
 
-import {
-  IMPORT_PENDING_REPOSITORY,
-  IMPORT_PENDING_STATUS,
-} from '../domain/constants/import-pending.constants';
+import { IMPORT_PENDING_STATUS } from '../domain/constants/import-pending.constants';
 import { IMPORT_REVIEW_LIMITS } from '../domain/constants/import-review.constants';
 import { type ImportPendingItem } from '../domain/entities/import-pending-item';
 import { type ImportReview, type ImportTitleCandidate } from '../domain/entities/import-review';
 import { type CatalogMediaRef } from '../domain/entities/ready-media';
 import { yearMatchesFirst } from '../domain/policies/candidate-order.policy';
 import { type ITmdbResolverPort, TMDB_RESOLVER } from '../domain/ports/tmdb-resolver.port';
-import { type IImportPendingRepository } from '../domain/repositories/import-pending.repository.interface';
 import {
   IMPORT_REVIEW_REPOSITORY,
   type IImportReviewRepository,
 } from '../domain/repositories/import-review.repository.interface';
 
 import { EpisodeProgressService } from './episode-progress.service';
+import { ImportCompletionService } from './import-completion.service';
 import { ResolveImportItemPipeline } from './pipelines/resolve-import-item.pipeline';
 
 type ShowWithoutProgress = ImportPendingItem & { mediaItemId: string };
@@ -51,14 +48,13 @@ export class ImportReviewService {
   constructor(
     @Inject(IMPORT_REVIEW_REPOSITORY)
     private readonly reviewRepo: IImportReviewRepository,
-    @Inject(IMPORT_PENDING_REPOSITORY)
-    private readonly pendingRepo: IImportPendingRepository,
     @Inject(TMDB_RESOLVER)
     private readonly tmdbResolver: ITmdbResolverPort,
     private readonly resolveImportItem: ResolveImportItemPipeline,
     private readonly episodeProgress: EpisodeProgressService,
     @Inject(CLOCK_PORT)
     private readonly clock: IClockPort,
+    private readonly importCompletion: ImportCompletionService,
   ) {}
 
   getReview(userId: string): Promise<ImportReview> {
@@ -105,7 +101,7 @@ export class ImportReviewService {
       throw error;
     }
 
-    await this.pendingRepo.updateBatchCountersAtomic(item.batchId);
+    await this.importCompletion.refreshBatch(item.batchId);
     this.logger.log({
       message: 'import.review.matched',
       itemId,

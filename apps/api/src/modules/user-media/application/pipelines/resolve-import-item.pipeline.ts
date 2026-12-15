@@ -20,6 +20,7 @@ import {
 } from '@/modules/user-media/domain/ports/tmdb-resolver.port';
 import { type IImportPendingRepository } from '@/modules/user-media/domain/repositories/import-pending.repository.interface';
 
+import { ImportCompletionService } from '../import-completion.service';
 import { LinkPendingImportsService } from '../link-pending-imports.service';
 
 /**
@@ -49,6 +50,7 @@ export class ResolveImportItemPipeline {
     @Inject(MEDIA_LOOKUP_PORT)
     private readonly mediaLookup: IMediaLookupPort,
     private readonly linkPendingImports: LinkPendingImportsService,
+    private readonly importCompletion: ImportCompletionService,
   ) {}
 
   /**
@@ -152,7 +154,7 @@ export class ResolveImportItemPipeline {
       );
       return;
     }
-    await this.pendingRepo.updateBatchCountersAtomic(batchId);
+    await this.importCompletion.refreshBatch(batchId);
   }
 
   private async enqueueSync(

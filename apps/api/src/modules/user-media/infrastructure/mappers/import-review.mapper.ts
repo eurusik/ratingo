@@ -1,4 +1,5 @@
 import { type ImportState } from '@/modules/user-media/domain/constants/import.constants';
+import { type ImportLeftovers } from '@/modules/user-media/domain/entities/import-leftovers';
 import {
   type ImportMediaType,
   type ImportReviewMissingTitle,
@@ -60,5 +61,20 @@ export function toShowWithoutProgress(row: ShowWithoutProgressRow): ImportReview
     posterPath: row.poster_path,
     releaseDate: row.release_date === null ? null : toDate(row.release_date),
     rating: row.rating,
+  };
+}
+
+export interface ImportLeftoversRow extends Record<string, unknown> {
+  source: string | null;
+  missing_titles: number;
+  shows_without_progress: number;
+}
+
+export function toImportLeftovers(row: ImportLeftoversRow): ImportLeftovers | null {
+  if (row.source === null) return null;
+  return {
+    source: row.source,
+    missingTitles: Number(row.missing_titles),
+    showsWithoutProgress: Number(row.shows_without_progress),
   };
 }

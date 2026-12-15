@@ -105,6 +105,7 @@ describe('LinkPendingImportsService', () => {
       savedItemsService as any,
       episodeProgress as any,
       { now: () => NOW },
+      { refreshBatch: (batchId: string) => pendingRepo.updateBatchCountersAtomic(batchId) } as any,
     );
   });
 
