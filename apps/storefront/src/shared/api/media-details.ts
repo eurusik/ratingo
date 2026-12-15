@@ -8,6 +8,7 @@ import {
   type ShowCast,
   type ShowDetails,
   type TitleCrew,
+  type TitleResolution,
 } from './catalog';
 import { orNullWhenNotFound } from './not-found';
 
@@ -19,6 +20,13 @@ export const loadMovieBySlug = cache((slug: string): Promise<MovieDetails | null
 
 export const loadShowBySlug = cache((slug: string): Promise<ShowDetails | null> =>
   orNullWhenNotFound(() => catalogApi.getShowBySlug(slug, DETAILS_CACHE)),
+);
+
+const RESOLUTION_CACHE: CatalogCache = { revalidateSeconds: 60 };
+
+export const resolveTitleSlug = cache(
+  (type: MediaType, slug: string): Promise<TitleResolution | null> =>
+    orNullWhenNotFound(() => catalogApi.resolveTitle(type, slug, RESOLUTION_CACHE)),
 );
 
 const CREDITS_CACHE: CatalogCache = { revalidateSeconds: 600 };

@@ -30,6 +30,7 @@ export {
   type ShowDetails,
   type ShowSeason,
   type TitleCrew,
+  type TitleResolution,
   type TrendingMovie,
   type TrendingShow,
   type UpcomingMovie,
@@ -49,6 +50,7 @@ export {
   loadMovieCast,
   loadShowBySlug,
   loadShowCast,
+  resolveTitleSlug,
 } from './media-details';
 export { loadPerson } from './person-details';
 export { SKIP_BROWSER_CACHE } from './request-cache';
