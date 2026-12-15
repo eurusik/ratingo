@@ -13,6 +13,7 @@ import { IMPORT_REVIEW_LIMITS } from '../domain/constants/import-review.constant
 import { type ImportPendingItem } from '../domain/entities/import-pending-item';
 import { type ImportReview, type ImportTitleCandidate } from '../domain/entities/import-review';
 import { type CatalogMediaRef } from '../domain/entities/ready-media';
+import { yearMatchesFirst } from '../domain/policies/candidate-order.policy';
 import { type ITmdbResolverPort, TMDB_RESOLVER } from '../domain/ports/tmdb-resolver.port';
 import { type IImportPendingRepository } from '../domain/repositories/import-pending.repository.interface';
 import {
@@ -73,11 +74,12 @@ export class ImportReviewService {
     const typed = query?.trim();
     const title = typed || item.searchTitle || item.title;
     if (!title) return [];
-    return this.tmdbResolver.searchCandidates({
+    const candidates = await this.tmdbResolver.searchCandidates({
       title,
       type: typed ? null : (item.typeHint ?? item.mediaType),
       limit: IMPORT_REVIEW_LIMITS.CANDIDATES,
     });
+    return yearMatchesFirst(candidates, item.year);
   }
 
   async match(userId: string, itemId: string, media: CatalogMediaRef): Promise<void> {

@@ -93,6 +93,26 @@ describe('ImportReviewService', () => {
       });
     });
 
+    it('puts titles from the year in the file first', async () => {
+      const candidate = (tmdbId: number, year: number | null) => ({
+        tmdbId,
+        type: 'show' as const,
+        title: 't',
+        originalTitle: null,
+        year,
+        posterPath: null,
+      });
+      tmdbResolver.searchCandidates.mockResolvedValue([
+        candidate(1, 2026),
+        candidate(2, null),
+        candidate(3, 2024),
+      ]);
+
+      const result = await service.findCandidates('user-1', 'item-1');
+
+      expect(result.map((c) => c.tmdbId)).toEqual([3, 1, 2]);
+    });
+
     it('searches what the user typed across movies and shows', async () => {
       await service.findCandidates('user-1', 'item-1', '  Королева сліз  ');
       expect(tmdbResolver.searchCandidates).toHaveBeenCalledWith({
