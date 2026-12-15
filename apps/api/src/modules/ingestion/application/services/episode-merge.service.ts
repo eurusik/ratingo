@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { MediaType } from '@/common/enums/media-type.enum';
 import { errorMessage } from '@/common/utils/error.utils';
-import { tvMazeEpisodeCounts } from '@/modules/ingestion/domain/episode-pairing';
+import { tvMazeSeasonEpisodes } from '@/modules/ingestion/domain/episode-pairing';
 import {
   appendTmdbTails,
   fillSeasonAirDates,
@@ -56,13 +56,13 @@ export class EpisodeMergeService {
     seasons: NormalizedSeason[],
     nowMs: number,
   ): Promise<TailedSeasons> {
-    const episodeCounts = tvMazeEpisodeCounts(seasons);
-    if (episodeCounts.size === 0) return { seasons, appended: 0 };
+    const episodesBySeason = tvMazeSeasonEpisodes(seasons);
+    if (episodesBySeason.size === 0) return { seasons, appended: 0 };
 
     try {
       const { episodes, failedSeasons } = await this.tmdbEpisodeSources.fetch(
         tmdbId,
-        episodeCounts,
+        episodesBySeason,
       );
       if (failedSeasons.length > 0) {
         this.logger.warn({

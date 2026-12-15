@@ -24,6 +24,8 @@ export interface MergeableEpisode<Title extends string | null> {
 
 export type PairableEpisode = Pick<MergeableEpisode<string | null>, 'number' | 'title' | 'airDate'>;
 
+export type PairableEpisodesBySeason = ReadonlyMap<number, readonly PairableEpisode[]>;
+
 export interface TvMazeEpisodeText {
   seasonNumber: number;
   number: number;

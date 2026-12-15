@@ -12,7 +12,7 @@ import {
   TMDB_CHANGES_RUN_CAP,
 } from '@/modules/ingestion/domain/constants/episode-texts-refresh.constants';
 import { episodeDetailsUpdates } from '@/modules/ingestion/domain/episode-backfill-plan';
-import { storedEpisodeCounts } from '@/modules/ingestion/domain/episode-pairing';
+import { storedSeasonEpisodes } from '@/modules/ingestion/domain/episode-pairing';
 import {
   changesLookbackStart,
   episodeTextsChangedSince,
@@ -155,7 +155,7 @@ export class RefreshEpisodeTextsPipeline {
 
     const { episodes, failedSeasons } = await this.tmdbEpisodeSources.fetch(
       tmdbId,
-      storedEpisodeCounts(stored, seasons),
+      storedSeasonEpisodes(stored, seasons),
     );
     const updates = episodeDetailsUpdates(stored, episodes, now.getTime());
     const applied = await this.repository.updateEpisodeDetails(updates);

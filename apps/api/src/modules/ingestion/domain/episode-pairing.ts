@@ -1,4 +1,5 @@
 import { MS_PER_DAY } from '@/common/constants';
+import { pickUkrainianEpisodeTitle, pickUkrainianText } from '@/modules/shared/episode-text';
 
 import {
   MAX_PAIRED_AIR_DATE_GAP_DAYS,
@@ -8,6 +9,7 @@ import { type StoredEpisode } from './models/episode-details.model';
 import {
   type EpisodesBySeason,
   type PairableEpisode,
+  type PairableEpisodesBySeason,
   type TmdbSeasonEpisodes,
 } from './models/episode-sources.model';
 import { type NormalizedEpisode, type NormalizedSeason } from './models/normalized-media.model';
@@ -16,15 +18,22 @@ const PARENTHESES = /\([^)]*\)/g;
 const LEADING_ARTICLE = /^\s*the\s+/;
 const NON_ALPHANUMERIC = /[^\p{L}\p{N}]/gu;
 const NUMBERED_EPISODE_KEY = /^episode\d+$/;
+const SEGMENT_SEPARATOR = ' / ';
+const JOINED_OVERVIEW_SEPARATOR = '\n\n';
 const MAX_PAIRED_AIR_DATE_GAP_MS = MAX_PAIRED_AIR_DATE_GAP_DAYS * MS_PER_DAY;
 
-function titleKey(title: string | null): string | null {
+function titleKey(title: string | null | undefined): string | null {
   const key = (title ?? '')
     .toLowerCase()
     .replace(PARENTHESES, '')
     .replace(LEADING_ARTICLE, '')
     .replace(NON_ALPHANUMERIC, '');
   return key && !NUMBERED_EPISODE_KEY.test(key) ? key : null;
+}
+
+export function segmentTitles(title: string | null | undefined): string[] {
+  const segments = (title ?? '').split(SEGMENT_SEPARATOR).map((segment) => segment.trim());
+  return segments.length > 1 && segments.every(Boolean) ? segments : [];
 }
 
 function byUniqueTitle<T extends PairableEpisode>(episodes: readonly T[]): Map<string, T> {
@@ -44,68 +53,168 @@ function airDatesConflict(ours?: Date | null, tmdb?: Date | null): boolean {
   return Math.abs(ours.getTime() - tmdb.getTime()) > MAX_PAIRED_AIR_DATE_GAP_MS;
 }
 
+function joinedIfAll(texts: readonly (string | null)[], separator: string): string | null {
+  return texts.every((text) => text !== null) ? texts.join(separator) : null;
+}
+
+function sumIfAll(values: readonly (number | null | undefined)[]): number | null {
+  return values.every((value) => typeof value === 'number')
+    ? (values as number[]).reduce((sum, value) => sum + value, 0)
+    : null;
+}
+
+function combinedSegments(segments: readonly NormalizedEpisode[]): NormalizedEpisode {
+  const [first] = segments;
+  return {
+    ...first,
+    title:
+      joinedIfAll(
+        segments.map(({ title }) => pickUkrainianEpisodeTitle(title)),
+        SEGMENT_SEPARATOR,
+      ) ?? '',
+    overview: joinedIfAll(
+      segments.map(({ overview }) => pickUkrainianText(overview)),
+      JOINED_OVERVIEW_SEPARATOR,
+    ),
+    runtime: sumIfAll(segments.map(({ runtime }) => runtime)),
+    stillPath: segments.find(({ stillPath }) => stillPath)?.stillPath ?? null,
+  };
+}
+
+class SeasonPairing {
+  private readonly localizedByNumber: Map<number, NormalizedEpisode>;
+  private readonly englishByTitle: Map<string, NormalizedEpisode>;
+  private readonly used = new Set<number>();
+  readonly pairs = new Map<number, NormalizedEpisode>();
+
+  constructor(
+    private readonly localized: readonly NormalizedEpisode[],
+    english: readonly NormalizedEpisode[],
+  ) {
+    this.localizedByNumber = new Map(localized.map((episode) => [episode.number, episode]));
+    this.englishByTitle = byUniqueTitle(english);
+  }
+
+  pairByNumber(episodes: readonly PairableEpisode[]): void {
+    if (episodes.length !== this.localized.length) return;
+    for (const episode of episodes) {
+      const match = this.localizedByNumber.get(episode.number);
+      if (match && !airDatesConflict(episode.airDate, match.airDate)) {
+        this.pair(episode.number, [match]);
+      }
+    }
+  }
+
+  pairByTitle(episodes: readonly PairableEpisode[]): void {
+    for (const [key, episode] of byUniqueTitle(episodes)) {
+      if (this.pairs.has(episode.number)) continue;
+      const whole = this.localizedByTitle(key);
+      const matches = whole ? [whole] : this.segmentMatches(episode.title);
+      if (matches.length > 0) this.pair(episode.number, matches);
+    }
+  }
+
+  private segmentMatches(title: string | null): NormalizedEpisode[] {
+    const matches: NormalizedEpisode[] = [];
+    for (const segment of segmentTitles(title)) {
+      const key = titleKey(segment);
+      const match = key ? this.localizedByTitle(key) : undefined;
+      if (!match || matches.includes(match)) return [];
+      matches.push(match);
+    }
+    return matches;
+  }
+
+  private localizedByTitle(key: string): NormalizedEpisode | undefined {
+    const english = this.englishByTitle.get(key);
+    const match = english && this.localizedByNumber.get(english.number);
+    return match && !this.used.has(match.number) ? match : undefined;
+  }
+
+  private pair(number: number, matches: readonly NormalizedEpisode[]): void {
+    matches.forEach((match) => this.used.add(match.number));
+    this.pairs.set(number, matches.length === 1 ? matches[0] : combinedSegments(matches));
+  }
+}
+
 export function pairTmdbEpisodes(
   seasonNumber: number,
   episodes: readonly PairableEpisode[],
   tmdb: TmdbSeasonEpisodes,
 ): Map<number, NormalizedEpisode> {
-  const localized = tmdb.localized.get(seasonNumber) ?? [];
+  const pairing = new SeasonPairing(
+    tmdb.localized.get(seasonNumber) ?? [],
+    tmdb.english.get(seasonNumber) ?? [],
+  );
+  pairing.pairByNumber(episodes);
+  pairing.pairByTitle(episodes);
+  return pairing.pairs;
+}
+
+function hasNumberDateConflict(
+  episodes: readonly PairableEpisode[],
+  localized: readonly NormalizedEpisode[],
+): boolean {
   const localizedByNumber = new Map(localized.map((episode) => [episode.number, episode]));
-  const pairs = new Map<number, NormalizedEpisode>();
+  return episodes.some((episode) =>
+    airDatesConflict(episode.airDate, localizedByNumber.get(episode.number)?.airDate),
+  );
+}
 
-  if (episodes.length === localized.length) {
-    for (const episode of episodes) {
-      const match = localizedByNumber.get(episode.number);
-      if (match && !airDatesConflict(episode.airDate, match.airDate)) {
-        pairs.set(episode.number, match);
-      }
-    }
-    return pairs;
-  }
+export function hasSegmentTitles(episodes: readonly Pick<PairableEpisode, 'title'>[]): boolean {
+  return episodes.some(({ title }) => segmentTitles(title).length > 0);
+}
 
-  const englishByTitle = byUniqueTitle(tmdb.english.get(seasonNumber) ?? []);
-  for (const [key, episode] of byUniqueTitle(episodes)) {
-    const english = englishByTitle.get(key);
-    const match = english && localizedByNumber.get(english.number);
-    if (match) pairs.set(episode.number, match);
-  }
-  return pairs;
+export function seasonsNeedingEnglishTitles(
+  episodesBySeason: PairableEpisodesBySeason,
+  localized: EpisodesBySeason,
+): number[] {
+  return [...episodesBySeason]
+    .filter(([season, episodes]) => {
+      const tmdbEpisodes = localized.get(season);
+      return (
+        tmdbEpisodes !== undefined &&
+        (tmdbEpisodes.length !== episodes.length ||
+          hasNumberDateConflict(episodes, tmdbEpisodes) ||
+          hasSegmentTitles(episodes))
+      );
+    })
+    .map(([season]) => season);
 }
 
 function isFromTvMaze(episode: NormalizedEpisode): boolean {
   return episode.tmdbId === undefined;
 }
 
-export function tvMazeEpisodeCounts(seasons: readonly NormalizedSeason[]): Map<number, number> {
+export function tvMazeSeasonEpisodes(
+  seasons: readonly NormalizedSeason[],
+): Map<number, NormalizedEpisode[]> {
   return new Map(
     seasons
       .filter(
         (season) => season.number > SPECIALS_SEASON_NUMBER && season.episodes.some(isFromTvMaze),
       )
-      .map((season) => [season.number, season.episodes.length]),
+      .map((season) => [season.number, season.episodes]),
   );
 }
 
-export function storedEpisodeCounts(
+export function storedSeasonEpisodes(
   stored: readonly StoredEpisode[],
   seasonNumbers: readonly number[],
-): Map<number, number> {
-  const counts = new Map(seasonNumbers.map((season) => [season, 0]));
-  for (const { seasonNumber } of stored) {
-    const count = counts.get(seasonNumber);
-    if (count !== undefined) counts.set(seasonNumber, count + 1);
-  }
-  return counts;
+): Map<number, StoredEpisode[]> {
+  const bySeason = new Map(seasonNumbers.map((season) => [season, [] as StoredEpisode[]]));
+  for (const episode of stored) bySeason.get(episode.seasonNumber)?.push(episode);
+  return bySeason;
 }
 
 export function renumberedSeasons(
-  episodeCounts: ReadonlyMap<number, number>,
+  episodesBySeason: PairableEpisodesBySeason,
   localized: EpisodesBySeason,
 ): number[] {
-  return [...episodeCounts]
-    .filter(([season, count]) => {
+  return [...episodesBySeason]
+    .filter(([season, episodes]) => {
       const tmdbCount = localized.get(season)?.length;
-      return tmdbCount !== undefined && tmdbCount !== count;
+      return tmdbCount !== undefined && tmdbCount !== episodes.length;
     })
     .map(([season]) => season);
 }

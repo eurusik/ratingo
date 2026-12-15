@@ -12,7 +12,7 @@ import {
   episodeDetailsUpdates,
   seasonsMissingDetails,
 } from '@/modules/ingestion/domain/episode-backfill-plan';
-import { storedEpisodeCounts } from '@/modules/ingestion/domain/episode-pairing';
+import { storedSeasonEpisodes } from '@/modules/ingestion/domain/episode-pairing';
 import { buildEpisodeDetailsBackfillJobId } from '@/modules/ingestion/domain/job-ids';
 import {
   EPISODE_DETAILS_BACKFILL_REPOSITORY,
@@ -108,7 +108,7 @@ export class BackfillEpisodeDetailsPipeline {
 
     const { episodes, failedSeasons } = await this.tmdbEpisodeSources.fetch(
       tmdbId,
-      storedEpisodeCounts(stored, seasons),
+      storedSeasonEpisodes(stored, seasons),
     );
     const updates = episodeDetailsUpdates(
       stored.filter((episode) => seasons.includes(episode.seasonNumber)),
