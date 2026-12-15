@@ -25,6 +25,7 @@ export type CastPerson = components['schemas']['CastPersonDto'];
 export type CrewPerson = components['schemas']['CrewPersonDto'];
 export type ShowSeason = components['schemas']['SeasonDto'];
 export type EpisodeOverview = components['schemas']['EpisodeOverviewDto'];
+export type TitleResolution = components['schemas']['TitleResolutionDto'];
 export type MediaBadge = NonNullable<components['schemas']['CardMetaDto']['badgeKey']>;
 type PageMeta = components['schemas']['OffsetPaginationMetaDto'];
 
@@ -162,6 +163,13 @@ export const catalogApi = {
 
   getShowBySlug(slug: string, cache?: CatalogCache): Promise<ShowDetails> {
     return apiGet<ShowDetails>(`catalog/shows/${encodeURIComponent(slug)}`, cacheOptions(cache));
+  },
+
+  resolveTitle(type: MediaType, slug: string, cache?: CatalogCache): Promise<TitleResolution> {
+    return apiGet<TitleResolution>('catalog/titles/resolve', {
+      searchParams: { type, slug },
+      ...cacheOptions(cache),
+    });
   },
 
   getMovieCast(slug: string, cache?: CatalogCache): Promise<MovieCast> {

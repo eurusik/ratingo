@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, eq } from 'drizzle-orm';
+import { and, eq, type SQL, sql } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { DB_CONSTRAINT } from '@/common/constants/database.constants';
@@ -25,6 +25,7 @@ import {
   type IShowRepository,
   SHOW_REPOSITORY,
 } from '@/modules/catalog/domain/repositories/show.repository.interface';
+import { fallbackSlugsOf } from '@/modules/catalog/domain/utils/legacy-slug.utils';
 import { createRetrySlug, generateUniqueSlug } from '@/modules/catalog/domain/utils/slug.utils';
 import {
   EligibilityStatus,
@@ -157,11 +158,10 @@ export class MediaUpsertQuery {
       insertValues.slug = slug;
     }
 
-    const updateValues = MediaItemPersistenceMapper.toMediaItemUpdate(media);
-    // Also update slug on conflict if we're using a unique slug
-    if (slug && slug !== media.slug) {
-      updateValues.slug = slug;
-    }
+    const updateValues = {
+      ...MediaItemPersistenceMapper.toMediaItemUpdate(media),
+      slug: this.replaceOnlyFallbackSlug(media.externalIds.tmdbId),
+    };
 
     const [mediaItem] = await tx
       .insert(schema.mediaItems)
@@ -173,6 +173,14 @@ export class MediaUpsertQuery {
       .returning({ id: schema.mediaItems.id });
 
     return mediaItem.id;
+  }
+
+  private replaceOnlyFallbackSlug(tmdbId: number): SQL {
+    const fallbackSlugs = fallbackSlugsOf(tmdbId);
+    return sql`CASE WHEN ${schema.mediaItems.slug} IN (${sql.join(
+      fallbackSlugs.map((slug) => sql`${slug}`),
+      sql`, `,
+    )}) THEN excluded.slug ELSE ${schema.mediaItems.slug} END`;
   }
 
   /**

@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 
+import { IngestionStatus } from '@/common/enums/ingestion-status.enum';
 import { MediaType } from '@/common/enums/media-type.enum';
 import { DatabaseException } from '@/common/exceptions/database.exception';
 
@@ -251,7 +252,13 @@ describe('CatalogSearchService', () => {
   it('marks TMDB titles that are already imported and adds their stored alternative names', async () => {
     metadataPort.searchMulti.mockResolvedValue([providerTitle(200), providerTitle(300)]);
     mediaRepository.findManyByTmdbIds.mockResolvedValue([
-      { id: 'm', tmdbId: 200, type: MediaType.MOVIE, alternativeTitles: ['Venom 1'] },
+      {
+        id: 'm',
+        tmdbId: 200,
+        type: MediaType.MOVIE,
+        alternativeTitles: ['Venom 1'],
+        ingestionStatus: IngestionStatus.READY,
+      },
     ]);
 
     const { results } = await service.search('venom');
@@ -259,6 +266,23 @@ describe('CatalogSearchService', () => {
 
     expect(byId.get(200)).toMatchObject({ isImported: true, alternativeTitles: ['Venom 1'] });
     expect(byId.get(300)).toMatchObject({ isImported: false, alternativeTitles: null });
+  });
+
+  it('keeps the not-in-catalog mark on a title whose import never finished', async () => {
+    metadataPort.searchMulti.mockResolvedValue([providerTitle(240)]);
+    mediaRepository.findManyByTmdbIds.mockResolvedValue([
+      {
+        id: 'stub',
+        tmdbId: 240,
+        type: MediaType.MOVIE,
+        alternativeTitles: null,
+        ingestionStatus: IngestionStatus.IMPORTING,
+      },
+    ]);
+
+    const { results } = await service.search('jackie chan');
+
+    expect(results.find((item) => item.tmdbId === 240)).toMatchObject({ isImported: false });
   });
 
   it('caps the merged list', async () => {

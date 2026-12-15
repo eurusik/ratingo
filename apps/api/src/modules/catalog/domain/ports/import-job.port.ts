@@ -21,6 +21,14 @@ export interface JobStatusResult {
   type: MediaType;
 }
 
+export const IMPORT_JOB_STATE = {
+  ACTIVE: 'active',
+  FAILED: 'failed',
+  NONE: 'none',
+} as const;
+
+export type ImportJobState = (typeof IMPORT_JOB_STATE)[keyof typeof IMPORT_JOB_STATE];
+
 /**
  * Port for import job queue operations.
  * Decouples application layer from BullMQ infrastructure.
@@ -36,6 +44,8 @@ export interface IImportJobPort {
    * Returns job ID if active job exists, null otherwise.
    */
   hasActiveJob(tmdbId: number, type: MediaType): Promise<string | null>;
+
+  getImportJobState(tmdbId: number, type: MediaType): Promise<ImportJobState>;
 
   /**
    * Gets job status by job ID.

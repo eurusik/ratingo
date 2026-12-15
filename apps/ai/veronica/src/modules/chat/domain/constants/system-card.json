@@ -25,6 +25,14 @@
       "description": "Notifies followers of new projects by people they follow."
     },
     {
+      "job": "recover-stuck-imports",
+      "queue": "backfill",
+      "schedule": {
+        "everyMs": 900000
+      },
+      "description": "Retries titles stuck importing."
+    },
+    {
       "job": "scheduled-anticipated-shows",
       "queue": "ingestion",
       "schedule": {
@@ -158,7 +166,7 @@
       "schedule": {
         "cron": "0 7 * * 0,2-6"
       },
-      "description": "Refreshes release dates of upcoming movies premiering soon; skips Monday, when the full refresh runs."
+      "description": "Refreshes release dates of movies premiering soon; skips Monday."
     }
   ],
   "queues": [

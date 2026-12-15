@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
+import { IngestionStatus } from '@/common/enums/ingestion-status.enum';
 import { DatabaseException } from '@/common/exceptions/database.exception';
 import { toError } from '@/common/utils/error.utils';
 import { SEARCH_CONFIG } from '@/modules/catalog/domain/constants/catalog.constants';
@@ -169,7 +170,11 @@ export class CatalogSearchService {
       this.findImportedOrEmpty(results),
       this.classifyOrEmpty(query, results),
     ]);
-    const importedKeys = new Set(imported.map((item) => mediaKey(item.type, item.tmdbId)));
+    const importedKeys = new Set(
+      imported
+        .filter((item) => item.ingestionStatus === IngestionStatus.READY)
+        .map((item) => mediaKey(item.type, item.tmdbId)),
+    );
     const altTitlesByKey = new Map(
       imported
         .filter((item) => item.alternativeTitles?.length)
