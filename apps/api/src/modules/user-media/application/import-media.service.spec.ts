@@ -390,14 +390,38 @@ describe('ImportMediaService', () => {
       expect(result.details.notFound.map((item) => item.title)).toEqual(['No IDs']);
     });
 
-    it('does NOT call createPendingBatches when not-found items have no identifiers', async () => {
+    it('stores not-found items with only a title so they reach the review', async () => {
+      mediaLookup.findManyByImdbIds.mockResolvedValue([]);
+      mediaLookup.findManyByTmdbIds.mockResolvedValue([]);
+      importPendingService.createPendingBatches.mockResolvedValue([
+        { id: 'batch-1', totalItems: 1 },
+      ] as any);
+      const titleOnly = { state: 'completed' as const, title: 'No IDs At All' };
+
+      const result = await service.import({
+        userId: 'user-1',
+        source: 'kinobaza',
+        items: [titleOnly],
+        overwriteExisting: false,
+      });
+
+      expect(importPendingService.createPendingBatches).toHaveBeenCalledWith(
+        'user-1',
+        'kinobaza',
+        [titleOnly],
+        false,
+      );
+      expect(result.details.notFound).toEqual([]);
+    });
+
+    it('does NOT call createPendingBatches when not-found items have neither identifiers nor a title', async () => {
       mediaLookup.findManyByImdbIds.mockResolvedValue([]);
       mediaLookup.findManyByTmdbIds.mockResolvedValue([]);
 
       const result = await service.import({
         userId: 'user-1',
         source: 'kinobaza',
-        items: [{ state: 'completed', title: 'No IDs At All' }],
+        items: [{ state: 'completed', title: '  ' }],
         overwriteExisting: false,
       });
 
@@ -405,7 +429,7 @@ describe('ImportMediaService', () => {
       expect(result.pendingBatch).toBeUndefined();
     });
 
-    it('queues not-found items that carry a title, year and type for a TMDB title search', async () => {
+    it('passes titled not-found items with and without a TMDB title search to the pending batches', async () => {
       const titleOnly = {
         state: 'completed' as const,
         title: 'Король Талси',
@@ -425,7 +449,7 @@ describe('ImportMediaService', () => {
       expect(importPendingService.createPendingBatches).toHaveBeenCalledWith(
         'user-1',
         'kinorium',
-        [titleOnly],
+        [titleOnly, { state: 'completed', title: 'No year', mediaType: 'movie' }],
         false,
       );
     });

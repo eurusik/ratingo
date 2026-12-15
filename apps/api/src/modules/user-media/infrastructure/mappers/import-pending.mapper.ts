@@ -90,5 +90,7 @@ export function toPendingItemValues(
     episodes: item.episodes ?? null,
     rating: item.rating ?? null,
     state: item.state,
+    ...(item.status ? { status: item.status } : {}),
+    failureReason: item.failureReason ?? null,
   };
 }

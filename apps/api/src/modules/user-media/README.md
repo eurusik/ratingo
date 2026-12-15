@@ -61,6 +61,7 @@ An import from another tracker leaves two kinds of items the user has to decide 
 
 - `reviewed_at` on `import_pending_items` marks an item as dealt with. Match, dismiss and the shows action set it on the item and on its duplicates from re-imports of the same file: a failed item with the same IMDb id or title and year, or a done item with the same media item, whatever the status of the item itself by then.
 - Items of cancelled batches never show up and answer 404.
+- A not-found entry that has a title but no IMDb or TMDB id, year or type cannot be searched in the background, so the import stores it straight as `failed` with reason `not_searchable` and the batch counters are refreshed at once. Only an entry with no title and no id is left out, because there is nothing to show for it.
 - "Later" in the storefront is client state only: a postponed item stays on the list.
 
 ### Watch times from the file

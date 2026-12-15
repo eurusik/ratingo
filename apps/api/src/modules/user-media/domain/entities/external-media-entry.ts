@@ -51,6 +51,14 @@ export function titleSearchFor(
   };
 }
 
+export function canResolveInBackground(entry: ExternalMediaEntry): boolean {
+  return Boolean(entry.imdbId || entry.tmdbId || titleSearchFor(entry));
+}
+
+export function canBeReviewed(entry: ExternalMediaEntry): boolean {
+  return canResolveInBackground(entry) || Boolean(entry.title?.trim());
+}
+
 export function importedEpisodeKey({
   season,
   episode,

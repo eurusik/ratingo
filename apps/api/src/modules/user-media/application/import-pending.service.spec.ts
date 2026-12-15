@@ -97,6 +97,34 @@ describe('ImportPendingService', () => {
       );
     });
 
+    it('stores an item it cannot search for as not found, ready for the review', async () => {
+      pendingRepo.createBatchWithItems.mockResolvedValue(makeBatch());
+
+      await service.createPendingBatches('user-1', 'kinobaza', [
+        { state: 'completed', title: 'Без року', rating: 70 },
+      ]);
+
+      expect(pendingRepo.createBatchWithItems).toHaveBeenCalledWith(expect.anything(), [
+        expect.objectContaining({
+          title: 'Без року',
+          status: 'failed',
+          failureReason: 'not_searchable',
+          year: null,
+        }),
+      ]);
+      expect(pendingRepo.updateBatchCountersAtomic).toHaveBeenCalledWith(makeBatch().id);
+    });
+
+    it('leaves the batch counters to the worker when every item can be searched', async () => {
+      pendingRepo.createBatchWithItems.mockResolvedValue(makeBatch());
+
+      await service.createPendingBatches('user-1', 'imdb', [
+        { imdbId: 'tt0000001', state: 'completed', title: 'Film' },
+      ]);
+
+      expect(pendingRepo.updateBatchCountersAtomic).not.toHaveBeenCalled();
+    });
+
     it('stores the title search fields only for items without identifiers', async () => {
       pendingRepo.createBatchWithItems.mockResolvedValue(makeBatch());
 
