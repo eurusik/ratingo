@@ -47,8 +47,8 @@ export function ShowStep({ item, flow, isDesktop }: ShowStepProps) {
     setBusy(null);
     toast.danger(copy.failed);
   };
-  const finish = () =>
-    dismiss.mutate(item.itemId, { onSuccess: () => flow.resolve([item.itemId]), onError: failed });
+  const resolved = () => flow.resolve([item.itemId]);
+  const finish = () => dismiss.mutateAsync(item.itemId).then(resolved, failed);
 
   const choose = (choice: Choice) => {
     if (busy) return;
@@ -58,13 +58,10 @@ export function ShowStep({ item, flow, isDesktop }: ShowStepProps) {
     }
     setBusy(choice);
     if (choice === 'watchedAll') {
-      markWatched.mutate([item.itemId], {
-        onSuccess: () => flow.resolve([item.itemId]),
-        onError: failed,
-      });
+      void markWatched.mutateAsync([item.itemId]).then(resolved, failed);
       return;
     }
-    libraryApi.setState(item.mediaItemId, 'planned', 'show').then(finish, failed);
+    void libraryApi.setState(item.mediaItemId, 'planned', 'show').then(finish, failed);
   };
 
   const note =
@@ -111,6 +108,11 @@ export function ShowStep({ item, flow, isDesktop }: ShowStepProps) {
           key={watching.openShow.mediaItemId}
           show={watching.openShow}
           onMark={(marked, mark) => {
+            if (mark.kind === 'notStarted') {
+              watching.close();
+              choose('notStarted');
+              return;
+            }
             void watching.markWatching(marked, mark).then(finish);
           }}
           onClose={watching.close}

@@ -27,7 +27,7 @@ export function ReviewProgress({ label, reviewed, total, onShowAll }: ReviewProg
           <ProgressBar.Fill />
         </ProgressBar.Track>
       </ProgressBar>
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-3 md:justify-end">
         <p id={labelId} className="text-[13px] font-semibold text-muted tabular-nums md:sr-only">
           {label}
         </p>

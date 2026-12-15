@@ -24,15 +24,14 @@ import { ShowsIntroStep } from './shows-intro-step';
 
 type View = 'flow' | 'all';
 
-function useStepLabel(step: ReviewStep | undefined): string | undefined {
+function useStepLabel(step: ReviewStep | undefined, showsLeft: number): string | undefined {
   const { dict } = useTranslation();
   const copy = dict.settings.import.review;
   if (!step) return undefined;
   if (step.kind === 'missing') {
     return interpolate(copy.missingProgress, { position: step.position, total: step.total });
   }
-  const count = step.kind === 'showsIntro' ? step.shows.length : 1;
-  return interpolate(copy.showsProgress, { count });
+  return interpolate(copy.showsProgress, { count: showsLeft });
 }
 
 function CurrentStep({ flow, isDesktop }: { flow: ReviewFlow; isDesktop: boolean }) {
@@ -61,7 +60,7 @@ export function ImportReviewPage() {
   const [view, setView] = useState<View>('flow');
   const review = useImportReview();
   const flow = useReviewFlow(review.data);
-  const label = useStepLabel(flow.step);
+  const label = useStepLabel(flow.step, flow.pendingShowIds().length);
   const back = () => (view === 'all' ? setView('flow') : router.push(IMPORT_ROUTE));
 
   return (

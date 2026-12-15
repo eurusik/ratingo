@@ -24,10 +24,10 @@ export function ShowsIntroStep({ shows, flow, isDesktop }: ShowsIntroStepProps) 
   const ids = shows.map((show) => show.itemId);
 
   const watchAll = () =>
-    markWatched.mutate(ids, {
-      onSuccess: () => flow.resolve(ids),
-      onError: () => toast.danger(copy.show.failed),
-    });
+    void markWatched.mutateAsync(ids).then(
+      () => flow.resolve(ids),
+      () => toast.danger(copy.show.failed),
+    );
 
   return (
     <>

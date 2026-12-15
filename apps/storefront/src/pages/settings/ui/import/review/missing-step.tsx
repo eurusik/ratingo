@@ -22,6 +22,7 @@ import { StepText } from './step-text';
 const NONE = 'none';
 const TILE = cn(CHOICE_TILE, 'px-3.5 py-2.5');
 const CANDIDATE_ROWS = 3;
+const TILE_SLOT = 'mt-0 min-w-0';
 
 const candidateKey = (candidate: ImportTitleCandidate) => `${candidate.type}:${candidate.tmdbId}`;
 
@@ -49,7 +50,11 @@ function CandidateTile({ candidate }: { candidate: ImportTitleCandidate }) {
     .join(', ');
 
   return (
-    <Radio value={candidateKey(candidate)} className="min-w-0">
+    <Radio
+      value={candidateKey(candidate)}
+      aria-label={`${candidate.title}, ${identity}`}
+      className={TILE_SLOT}
+    >
       <Radio.Content className={TILE}>
         <MediaPoster type={candidate.type} posterUrl={candidate.poster?.thumb} />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -65,7 +70,7 @@ function NoneTile() {
   const { dict } = useTranslation();
   const copy = dict.settings.import.review.missing;
   return (
-    <Radio value={NONE} className="min-w-0">
+    <Radio value={NONE} aria-label={`${copy.none}, ${copy.noneHint}`} className={TILE_SLOT}>
       <Radio.Content className={TILE}>
         <span
           aria-hidden
@@ -121,13 +126,16 @@ export function MissingStep({ item, flow, isDesktop }: MissingStepProps) {
   const chosen = found.find((candidate) => candidateKey(candidate) === picked);
   const isPending = match.isPending || dismiss.isPending;
 
-  const done = {
-    onSuccess: () => flow.resolve([item.itemId]),
-    onError: () => toast.danger(copy.failed),
-  };
   const confirm = () => {
-    if (picked === NONE) dismiss.mutate(item.itemId, done);
-    else if (chosen) match.mutate({ itemId: item.itemId, candidate: chosen }, done);
+    const request =
+      picked === NONE
+        ? dismiss.mutateAsync(item.itemId)
+        : chosen && match.mutateAsync({ itemId: item.itemId, candidate: chosen });
+    if (!request) return;
+    request.then(
+      () => flow.resolve([item.itemId]),
+      () => toast.danger(copy.failed),
+    );
   };
 
   return (
@@ -144,6 +152,9 @@ export function MissingStep({ item, flow, isDesktop }: MissingStepProps) {
       <span id={listLabelId} className="sr-only">
         {copy.candidates}
       </span>
+      {!candidates.isLoading && found.length === 0 ? (
+        <p className="text-sm text-muted">{copy.empty}</p>
+      ) : null}
       {candidates.isLoading ? (
         <CandidatesSkeleton />
       ) : (
@@ -159,9 +170,6 @@ export function MissingStep({ item, flow, isDesktop }: MissingStepProps) {
           <NoneTile />
         </RadioGroup>
       )}
-      {!candidates.isLoading && found.length === 0 ? (
-        <p className="text-sm text-muted">{copy.empty}</p>
-      ) : null}
       <WizardActions
         primary={{
           label: picked === NONE ? copy.dismiss : copy.confirm,

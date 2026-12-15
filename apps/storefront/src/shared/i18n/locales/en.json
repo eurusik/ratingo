@@ -2239,7 +2239,7 @@
           "title": "All reviewed",
           "text": "Nothing got lost",
           "partialTitle": "Reviewed {done} of {total}",
-          "partialText": "{later} for later, they wait in the All list",
+          "partialText": "What you saved for later ({later}) waits in the All list",
           "open": "Open Watched"
         },
         "overview": {
@@ -2264,9 +2264,9 @@
           "many": "{count} shows"
         },
         "laterCount": {
-          "one": "{count} title saved",
-          "few": "{count} titles saved",
-          "many": "{count} titles saved"
+          "one": "{count} title",
+          "few": "{count} titles",
+          "many": "{count} titles"
         }
       }
     }

@@ -45,7 +45,9 @@ function useReviewMutation<TVariables, TResult>(
   return useMutation<TResult, Error, TVariables>({
     mutationFn,
     onSuccess: refreshImportedLibrary,
-    onSettled: () => queryClient.invalidateQueries({ queryKey: IMPORT_QUERIES }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: IMPORT_QUERIES });
+    },
   });
 }
 
