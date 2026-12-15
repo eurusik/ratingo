@@ -2141,6 +2141,7 @@
         "existing": "Already there",
         "existingDesk": "Already in My",
         "notFound": "Not found",
+        "episodesDated": "Episodes with dates",
         "notFoundList": "{count} not found",
         "untitled": "Untitled",
         "openHistory": "Open Watched",
@@ -2187,6 +2188,86 @@
         "text": "The chosen files aren’t kept — you’ll need to pick them again.",
         "keep": "Stay",
         "confirm": "Leave"
+      },
+      "review": {
+        "title": "Import review",
+        "back": "Import",
+        "loadFailed": "Couldn’t load the list. Reload the page.",
+        "card": {
+          "title": "Waiting for you",
+          "both": "We couldn’t recognise {missing}, and in {shows} we don’t know where you stopped",
+          "missing": "We couldn’t recognise {missing}",
+          "shows": "In {shows} we don’t know where you stopped",
+          "open": "Review {count}"
+        },
+        "missingProgress": "Not found, {position} of {total}",
+        "showsProgress": "Shows, {count}",
+        "all": "All {count}",
+        "missing": {
+          "title": "Is this it?",
+          "file": "In the file: {details}",
+          "rated": "rated {score}",
+          "search": "Search for the title",
+          "candidates": "Titles that may be this one",
+          "none": "None of these",
+          "noneHint": "Don’t bring this title over",
+          "confirm": "Yes, this one",
+          "dismiss": "Don’t bring over",
+          "later": "Later",
+          "empty": "Nothing found. Try another title",
+          "failed": "Couldn’t bring it over. Try again."
+        },
+        "showsIntro": {
+          "title": "Now the shows",
+          "text": "{shows} have your rating but no episode. Usually that means you finished them",
+          "all": "Watched all {count}",
+          "oneByOne": "One by one"
+        },
+        "show": {
+          "title": "Where did you stop?",
+          "rated": "You rated it {score}. The file had no episodes",
+          "unrated": "The file had no episodes",
+          "watchedAll": "Watched it all",
+          "watchedAllHint": "We’ll mark every episode that has aired",
+          "stoppedAt": "Stopped at an episode",
+          "stoppedAtHint": "We’ll open the episodes, mark the last one",
+          "notStarted": "Haven’t started",
+          "notStartedHint": "We’ll move it to Want to watch",
+          "failed": "Couldn’t save that. Try again."
+        },
+        "done": {
+          "title": "All reviewed",
+          "text": "Nothing got lost",
+          "partialTitle": "Reviewed {done} of {total}",
+          "partialText": "{later} for later, they wait in the All list",
+          "open": "Open Watched"
+        },
+        "overview": {
+          "missing": "Not found",
+          "shows": "Where you stopped",
+          "oneByOne": "Review one by one",
+          "empty": "Nothing to review, everything is in place"
+        },
+        "titlesIn": {
+          "one": "{count} title",
+          "few": "{count} titles",
+          "many": "{count} titles"
+        },
+        "showsCount": {
+          "one": "{count} show",
+          "few": "{count} shows",
+          "many": "{count} shows"
+        },
+        "inShows": {
+          "one": "{count} show",
+          "few": "{count} shows",
+          "many": "{count} shows"
+        },
+        "laterCount": {
+          "one": "{count} title saved",
+          "few": "{count} titles saved",
+          "many": "{count} titles saved"
+        }
       }
     }
   },

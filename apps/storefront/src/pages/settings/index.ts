@@ -8,3 +8,4 @@ export {
 } from './ui/settings-pages';
 export { SettingsPageSkeleton } from './ui/settings-skeletons';
 export { ImportSettingsPage } from './ui/import/import-page';
+export { ImportReviewPage } from './ui/import/review/review-page';
