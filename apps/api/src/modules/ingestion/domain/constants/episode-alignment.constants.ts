@@ -1,6 +1,6 @@
 export { PairMethod, type PairMethodType } from '@/modules/shared/contracts';
 
-export const EPISODE_ALIGNMENT_VERSION = 1;
+export const EPISODE_ALIGNMENT_VERSION = 2;
 
 export const PAIR_MIN_CONFIDENCE = 0.7;
 export const MAX_PAIR_CONFIDENCE = 0.99;
