@@ -7,13 +7,9 @@ import {
   TMDB_AIR_DATE_SETTLE_DAYS,
   TRUSTED_TMDB_TAIL_EPISODES,
 } from './constants/episode-details.constants';
-import { hasSegmentTitles, pairTmdbEpisodes } from './episode-pairing';
+import { episodeKey } from './episode-pair-records';
 import { type EpisodeDetails } from './models/episode-details.model';
-import {
-  type EpisodesBySeason,
-  type MergeableEpisode,
-  type TmdbSeasonEpisodes,
-} from './models/episode-sources.model';
+import { type EpisodesBySeason, type MergeableEpisode } from './models/episode-sources.model';
 import { type NormalizedEpisode, type NormalizedSeason } from './models/normalized-media.model';
 
 const TMDB_AIR_DATE_SETTLE_MS = TMDB_AIR_DATE_SETTLE_DAYS * MS_PER_DAY;
@@ -52,21 +48,16 @@ function withTmdbTwin(
 
 export function mergeTmdbEpisodeDetails(
   seasons: readonly NormalizedSeason[],
-  tmdb: TmdbSeasonEpisodes,
+  twins: ReadonlyMap<string, NormalizedEpisode>,
   nowMs: number,
 ): NormalizedSeason[] {
-  return seasons.map((season) => {
-    const pairs = pairTmdbEpisodes(season.number, season.episodes, tmdb);
-    if (pairs.size === 0) return season;
-
-    return {
-      ...season,
-      episodes: season.episodes.map((episode) => {
-        const twin = pairs.get(episode.number);
-        return twin ? withTmdbTwin(episode, twin, nowMs) : episode;
-      }),
-    };
-  });
+  return seasons.map((season) => ({
+    ...season,
+    episodes: season.episodes.map((episode) => {
+      const twin = twins.get(episodeKey({ seasonNumber: season.number, number: episode.number }));
+      return twin ? withTmdbTwin(episode, twin, nowMs) : episode;
+    }),
+  }));
 }
 
 function earliestAirDate(episodes: readonly NormalizedEpisode[]): Date | null {
@@ -101,16 +92,15 @@ function airTimes(episodes: readonly NormalizedEpisode[]): number[] {
 
 function tmdbTail(
   season: NormalizedSeason,
-  tmdbEpisodes: readonly NormalizedEpisode[],
+  candidates: readonly NormalizedEpisode[],
   otherSeasonsAirTimes: readonly number[],
 ): NormalizedEpisode[] {
-  if (tmdbEpisodes.length <= season.episodes.length) return [];
   const lastNumber = Math.max(...season.episodes.map(({ number }) => number));
   const listedAirTimes = airTimes(season.episodes);
   if (listedAirTimes.length === 0) return [];
   const lastListedAirTime = Math.max(...listedAirTimes);
 
-  const tail = tmdbEpisodes.filter(({ number, airDate }) => {
+  const tail = candidates.filter(({ number, airDate }) => {
     if (number <= lastNumber || !airDate) return false;
     const airTime = airDate.getTime();
     return (
@@ -129,14 +119,15 @@ export interface TailedSeasons {
 
 export function appendTmdbTails(
   seasons: readonly NormalizedSeason[],
-  localized: EpisodesBySeason,
+  tails: EpisodesBySeason,
 ): TailedSeasons {
   let appended = 0;
   const tailed = seasons.map((season) => {
+    const candidates = tails.get(season.number) ?? [];
     if (
       season.number <= SPECIALS_SEASON_NUMBER ||
       season.episodes.length === 0 ||
-      hasSegmentTitles(season.episodes)
+      candidates.length === 0
     ) {
       return season;
     }
@@ -145,7 +136,7 @@ export function appendTmdbTails(
         .filter(({ number }) => number > SPECIALS_SEASON_NUMBER && number !== season.number)
         .flatMap(({ episodes }) => episodes),
     );
-    const tail = tmdbTail(season, localized.get(season.number) ?? [], otherSeasonsAirTimes);
+    const tail = tmdbTail(season, candidates, otherSeasonsAirTimes);
     if (tail.length === 0) return season;
 
     appended += tail.length;

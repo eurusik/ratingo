@@ -11,8 +11,12 @@ import {
   TMDB_CHANGES_MAX_PAGES,
   TMDB_CHANGES_RUN_CAP,
 } from '@/modules/ingestion/domain/constants/episode-texts-refresh.constants';
+import { twinsForStoredEpisodes } from '@/modules/ingestion/domain/episode-alignment-plan';
 import { episodeDetailsUpdates } from '@/modules/ingestion/domain/episode-backfill-plan';
-import { storedSeasonEpisodes } from '@/modules/ingestion/domain/episode-pairing';
+import {
+  alignableStoredEpisodes,
+  storedSeasonNumbers,
+} from '@/modules/ingestion/domain/episode-pair-records';
 import {
   changesLookbackStart,
   episodeTextsChangedSince,
@@ -34,7 +38,7 @@ import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
 import { type RefreshEpisodeTextsJobData } from '@/modules/shared/contracts';
 import { TmdbAdapter } from '@/modules/tmdb/public';
 
-import { TmdbEpisodeSourcesService } from '../services/tmdb-episode-sources.service';
+import { EpisodeAlignmentService } from '../services/episode-alignment.service';
 
 const PENDING_STATES = ['waiting', 'active', 'delayed', 'prioritized'] as const;
 const TRACKED_BATCH_STATES = ['active', 'waiting', 'prioritized'] as const;
@@ -59,7 +63,7 @@ export class RefreshEpisodeTextsPipeline {
     @InjectQueue(INGESTION_QUEUE)
     private readonly ingestionQueue: Queue,
     private readonly tmdbAdapter: TmdbAdapter,
-    private readonly tmdbEpisodeSources: TmdbEpisodeSourcesService,
+    private readonly episodeAlignment: EpisodeAlignmentService,
     @Inject(CLOCK_PORT)
     private readonly clock: IClockPort,
   ) {}
@@ -144,21 +148,26 @@ export class RefreshEpisodeTextsPipeline {
       return;
     }
 
-    const stored = (await this.repository.findEpisodes(showId)).filter((episode) =>
-      changedSeasons.includes(episode.seasonNumber),
-    );
-    const seasons = [...new Set(stored.map((episode) => episode.seasonNumber))];
-    if (seasons.length === 0) {
+    const stored = await this.repository.findEpisodes(showId);
+    if (stored.length === 0) {
       await this.repository.markEpisodeTextsSynced(showId, now);
       return;
     }
 
-    const { episodes, failedSeasons } = await this.tmdbEpisodeSources.fetch(
+    const resolved = await this.episodeAlignment.resolve({
+      showId,
       tmdbId,
-      storedSeasonEpisodes(stored, seasons),
+      seasons: storedSeasonNumbers(stored),
+      ours: alignableStoredEpisodes(stored),
+    });
+    const updates = episodeDetailsUpdates(
+      stored,
+      twinsForStoredEpisodes(stored, resolved.records, resolved.localized),
+      now.getTime(),
     );
-    const updates = episodeDetailsUpdates(stored, episodes, now.getTime());
     const applied = await this.repository.updateEpisodeDetails(updates);
+    if (resolved.pending) await this.episodeAlignment.save(showId, resolved.pending);
+    const { failedSeasons } = resolved;
 
     if (failedSeasons.length > 0) {
       throw new ExternalApiException(
@@ -172,7 +181,7 @@ export class RefreshEpisodeTextsPipeline {
     this.logger.debug({
       message: 'Episode texts refreshed',
       showId,
-      seasons,
+      changedSeasons,
       planned: updates.length,
       applied,
     });

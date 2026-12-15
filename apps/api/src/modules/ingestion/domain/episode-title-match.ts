@@ -1,6 +1,6 @@
 const PARENTHESES = /\([^)]*\)|\[[^\]]*\]/g;
 const PART_MARKER =
-  /(?<![\p{L}\p{N}])(part|pt|teil|часть|частина)\.?\s*(\d+|one|two|three|i{1,3})(?![\p{L}\p{N}])/giu;
+  /(?<![\p{L}\p{N}])(?:(?:part|pt|teil|часть|частина)\.?\s*(?:\d+|one|two|three|i{1,3})|\d+\s*(?:part|часть|частина))(?![\p{L}\p{N}])/giu;
 const AMPERSAND = /&/g;
 const LEADING_ARTICLE = /^\s*the\s+/;
 const NON_ALPHANUMERIC = /[^\p{L}\p{N}]/gu;

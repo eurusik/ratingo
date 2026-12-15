@@ -5,6 +5,7 @@ export const MAX_PAIRED_AIR_DATE_GAP_DAYS = SAME_AIRING_MAX_GAP_DAYS;
 export const TMDB_AIR_DATE_SETTLE_DAYS = 2;
 export const TRUSTED_TMDB_TAIL_EPISODES = 13;
 export const EPISODE_DETAILS_CHECK_COOLDOWN_DAYS = 28;
+export const TMDB_STILL_PATH_PREFIX = '/';
 export const FILLED_ONCE_AIRED = ['runtime', 'stillPath', 'rating'] as const;
 
 export type FilledOnceAiredField = (typeof FILLED_ONCE_AIRED)[number];

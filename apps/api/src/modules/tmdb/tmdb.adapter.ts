@@ -50,8 +50,8 @@ import type {
   TmdbAlternativeTitle,
   TmdbMediaResponse,
   TmdbMovieResponse,
-  TmdbSeasonDetailResponse,
   SeasonsEpisodesResult,
+  TmdbSeasonsBatchResponse,
 } from './types/tmdb-api.types';
 import { buildTmdbUrl } from './utils/tmdb-url.util';
 
@@ -514,13 +514,18 @@ export class TmdbAdapter implements MetadataProviderPort {
     seasonNumbers: readonly number[],
     language: string = this.DEFAULT_LANG,
   ): Promise<SeasonsEpisodesResult> {
-    const result: SeasonsEpisodesResult = { episodesBySeason: new Map(), failedSeasons: [] };
+    const result: SeasonsEpisodesResult = {
+      episodesBySeason: new Map(),
+      failedSeasons: [],
+      listedSeasons: [],
+    };
 
     for (let start = 0; start < seasonNumbers.length; start += TMDB_MAX_APPENDED_RESPONSES) {
       const batch = seasonNumbers.slice(start, start + TMDB_MAX_APPENDED_RESPONSES);
       try {
-        const seasons = await this.fetchSeasonsBatch(tmdbId, batch, language);
+        const { seasons, listedSeasons } = await this.fetchSeasonsBatch(tmdbId, batch, language);
         seasons.forEach((episodes, season) => result.episodesBySeason.set(season, episodes));
+        result.listedSeasons = listedSeasons;
       } catch (error) {
         result.failedSeasons.push(...batch);
         const { message } = error as Error;
@@ -540,15 +545,16 @@ export class TmdbAdapter implements MetadataProviderPort {
     tmdbId: number,
     batch: readonly number[],
     language: string,
-  ): Promise<Map<number, NormalizedEpisode[]>> {
+  ): Promise<{ seasons: Map<number, NormalizedEpisode[]>; listedSeasons: number[] }> {
     const seasons = new Map<number, NormalizedEpisode[]>();
-    const data = await this.fetch<Record<string, TmdbSeasonDetailResponse | undefined>>(
+    const notFound: TmdbSeasonsBatchResponse = {};
+    const data = await this.fetch<TmdbSeasonsBatchResponse>(
       `/tv/${tmdbId}`,
       { language, append_to_response: batch.map((season) => `season/${season}`).join(',') },
       { skipLanguage: true },
     ).catch((error: unknown) => {
       if (error instanceof TmdbApiException && error.details?.statusCode === HttpStatus.NOT_FOUND) {
-        return {} as Record<string, TmdbSeasonDetailResponse | undefined>;
+        return notFound;
       }
       throw error;
     });
@@ -556,7 +562,8 @@ export class TmdbAdapter implements MetadataProviderPort {
       const seasonData = data[`season/${season}`];
       if (seasonData) seasons.set(season, TmdbMapper.toSeasonEpisodes(seasonData));
     }
-    return seasons;
+    const listedSeasons = (data.seasons ?? []).map(({ season_number }) => season_number);
+    return { seasons, listedSeasons };
   }
 
   /**

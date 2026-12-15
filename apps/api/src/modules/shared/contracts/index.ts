@@ -22,8 +22,8 @@ export {
   type BackfillEpisodeDetailsJobData,
   type RefreshEpisodeTextsJobData,
   type RefreshTitleCreditsJobData,
-  type RepairEpisodeTitlesJobData,
   type SyncMediaJobData,
+  type AlignShowEpisodesJobData,
   UpcomingMoviesRefreshScope,
   type UpcomingMoviesRefreshScopeType,
 } from './ingestion-jobs';

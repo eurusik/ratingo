@@ -1,6 +1,7 @@
 import { getQueueToken } from '@nestjs/bullmq';
 import { Test, type TestingModule } from '@nestjs/testing';
 
+import { PairMethod } from '@/modules/ingestion/domain/constants/episode-alignment.constants';
 import { type StoredEpisode } from '@/modules/ingestion/domain/models/episode-details.model';
 import { EPISODE_DETAILS_BACKFILL_REPOSITORY } from '@/modules/ingestion/domain/repositories/episode-details-backfill.repository.interface';
 import {
@@ -11,7 +12,7 @@ import {
 import { CLOCK_PORT } from '@/modules/shared/clock';
 import { TmdbAdapter } from '@/modules/tmdb/public';
 
-import { TmdbEpisodeSourcesService } from '../services/tmdb-episode-sources.service';
+import { EpisodeAlignmentService } from '../services/episode-alignment.service';
 
 import { RefreshEpisodeTextsPipeline } from './refresh-episode-texts.pipeline';
 
@@ -25,10 +26,9 @@ describe('RefreshEpisodeTextsPipeline', () => {
     markEpisodeTextsSynced: jest.Mock;
   };
   let changesFetcher: { getChangedShowIds: jest.Mock; getShowSeasonChanges: jest.Mock };
-  let tmdbAdapter: {
-    changesFetcher: typeof changesFetcher;
-    getSeasonsEpisodes: jest.Mock;
-  };
+  let tmdbAdapter: { changesFetcher: typeof changesFetcher };
+  let resolve: jest.Mock;
+  let save: jest.Mock;
   let backfillQueue: { addBulk: jest.Mock; getJobCounts: jest.Mock };
   let ingestionQueue: { getJobs: jest.Mock };
 
@@ -43,12 +43,11 @@ describe('RefreshEpisodeTextsPipeline', () => {
       getChangedShowIds: jest.fn().mockResolvedValue({ tmdbIds: [], totalPages: 1 }),
       getShowSeasonChanges: jest.fn().mockResolvedValue([]),
     };
-    tmdbAdapter = {
-      changesFetcher,
-      getSeasonsEpisodes: jest
-        .fn()
-        .mockResolvedValue({ episodesBySeason: new Map(), failedSeasons: [] }),
-    };
+    tmdbAdapter = { changesFetcher };
+    resolve = jest
+      .fn()
+      .mockResolvedValue({ records: [], localized: new Map(), failedSeasons: [], pending: null });
+    save = jest.fn().mockResolvedValue(undefined);
     backfillQueue = {
       addBulk: jest.fn().mockResolvedValue([]),
       getJobCounts: jest.fn().mockResolvedValue({ waiting: 0, active: 0, delayed: 0 }),
@@ -58,11 +57,11 @@ describe('RefreshEpisodeTextsPipeline', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         RefreshEpisodeTextsPipeline,
-        TmdbEpisodeSourcesService,
         { provide: EPISODE_DETAILS_BACKFILL_REPOSITORY, useValue: repository },
         { provide: getQueueToken(BACKFILL_QUEUE), useValue: backfillQueue },
         { provide: getQueueToken(INGESTION_QUEUE), useValue: ingestionQueue },
         { provide: TmdbAdapter, useValue: tmdbAdapter },
+        { provide: EpisodeAlignmentService, useValue: { resolve, save } },
         { provide: CLOCK_PORT, useValue: { now: () => now } },
       ],
     }).compile();
@@ -137,6 +136,7 @@ describe('RefreshEpisodeTextsPipeline', () => {
       id: `s${seasonNumber}e${number}`,
       seasonNumber,
       number,
+      tmdbId: null,
       title,
       overview: null,
       airDate: new Date('2014-06-06T00:00:00Z'),
@@ -146,7 +146,7 @@ describe('RefreshEpisodeTextsPipeline', () => {
     });
     const job = { showId: 'jojo', tmdbId: 45790, changedSince: '2026-12-13T07:50:00.000Z' };
 
-    it('refetches only seasons changed after the last refresh and writes the new Ukrainian title', async () => {
+    it('resolves the alignment once changed seasons are found and writes the new Ukrainian title', async () => {
       changesFetcher.getShowSeasonChanges.mockResolvedValue([
         { seasonNumber: 6, changedAt: new Date('2026-12-13T06:00:00.000Z') },
         { seasonNumber: 2, changedAt: new Date('2026-12-13T09:12:00.000Z') },
@@ -156,11 +156,27 @@ describe('RefreshEpisodeTextsPipeline', () => {
         episode(2, 10, 'The Emperor and the Hanged Man, Part 1'),
         episode(6, 1, 'Залізна куля'),
       ]);
-      tmdbAdapter.getSeasonsEpisodes.mockResolvedValue({
-        episodesBySeason: new Map([
-          [2, [{ number: 10, title: 'Emperor і Hanged Man (частина 1)', overview: '' }]],
+      resolve.mockResolvedValue({
+        records: [
+          {
+            seasonNumber: 2,
+            number: 10,
+            tmdbEpisodeId: 210,
+            tmdbSeason: 2,
+            tmdbNumber: 10,
+            part: 0,
+            method: PairMethod.DATE,
+            confidence: 1,
+          },
+        ],
+        localized: new Map([
+          [
+            2,
+            [{ tmdbId: 210, number: 10, title: 'Emperor і Hanged Man (частина 1)', overview: '' }],
+          ],
         ]),
         failedSeasons: [],
+        pending: null,
       });
 
       await pipeline.processItem(job);
@@ -170,7 +186,9 @@ describe('RefreshEpisodeTextsPipeline', () => {
         '2026-12-13',
         '2026-12-13',
       );
-      expect(tmdbAdapter.getSeasonsEpisodes).toHaveBeenCalledWith(45790, [2]);
+      expect(resolve).toHaveBeenCalledWith(
+        expect.objectContaining({ showId: 'jojo', tmdbId: 45790, seasons: [2, 6] }),
+      );
       expect(repository.updateEpisodeDetails).toHaveBeenCalledWith([
         expect.objectContaining({
           id: 's2e10',
@@ -187,7 +205,7 @@ describe('RefreshEpisodeTextsPipeline', () => {
 
       await pipeline.processItem(job);
 
-      expect(tmdbAdapter.getSeasonsEpisodes).not.toHaveBeenCalled();
+      expect(resolve).not.toHaveBeenCalled();
       expect(repository.markEpisodeTextsSynced).toHaveBeenCalledWith('jojo', now);
     });
 
@@ -196,13 +214,33 @@ describe('RefreshEpisodeTextsPipeline', () => {
         { seasonNumber: 2, changedAt: new Date('2026-12-13T09:12:00.000Z') },
       ]);
       repository.findEpisodes.mockResolvedValue([episode(2, 10, 'The Emperor')]);
-      tmdbAdapter.getSeasonsEpisodes.mockResolvedValue({
-        episodesBySeason: new Map(),
+      resolve.mockResolvedValue({
+        records: [],
+        localized: new Map(),
         failedSeasons: [2],
+        pending: null,
       });
 
       await expect(pipeline.processItem(job)).rejects.toThrow('TMDB seasons request failed');
       expect(repository.markEpisodeTextsSynced).not.toHaveBeenCalled();
+    });
+
+    it('saves the pending alignment after writing episodes', async () => {
+      const pending = { alignment: { aired: 1, paired: 1 }, records: [] };
+      changesFetcher.getShowSeasonChanges.mockResolvedValue([
+        { seasonNumber: 2, changedAt: new Date('2026-12-13T09:12:00.000Z') },
+      ]);
+      repository.findEpisodes.mockResolvedValue([episode(2, 10, 'The Emperor')]);
+      resolve.mockResolvedValue({
+        records: [],
+        localized: new Map(),
+        failedSeasons: [],
+        pending,
+      });
+
+      await pipeline.processItem(job);
+
+      expect(save).toHaveBeenCalledWith('jojo', pending);
     });
   });
 });

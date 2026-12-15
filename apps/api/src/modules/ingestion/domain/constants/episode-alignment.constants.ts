@@ -26,7 +26,7 @@ export const Evidence = {
   DISTANT_DATE: -2,
   STRONG_TITLE: 1,
   WEAK_TITLE: 0.6,
-  CONTRADICTING_TITLE: -0.8,
+  CONTRADICTING_TITLE: -0.4,
   SAME_SEASON_NUMBER: 0.3,
   RUNTIME_FIT: 0.2,
   RUNTIME_MISFIT: -0.2,
@@ -44,3 +44,5 @@ export const ALIGNMENT_GAP_CELL_LIMIT = 1_000_000;
 export const STRONG_TITLE_SIMILARITY = 0.85;
 export const WEAK_TITLE_SIMILARITY = 0.6;
 export const CONTRADICTING_TITLE_SIMILARITY = 0.3;
+
+export const PAIR_METHODS = Object.values(PairMethod);

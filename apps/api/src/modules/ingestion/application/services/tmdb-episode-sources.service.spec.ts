@@ -1,6 +1,5 @@
 import { Test } from '@nestjs/testing';
 
-import { utcDateFromDayId } from '@/common/utils/date.util';
 import { TmdbAdapter } from '@/modules/tmdb/public';
 
 import { TmdbEpisodeSourcesService } from './tmdb-episode-sources.service';
@@ -23,80 +22,81 @@ describe('TmdbEpisodeSourcesService', () => {
     service = module.get(TmdbEpisodeSourcesService);
   });
 
-  it('asks for English titles for seasons TMDB counts differently', async () => {
-    const english = new Map([[3, episodes(40)]]);
-    getSeasonsEpisodes
-      .mockResolvedValueOnce({
-        episodesBySeason: new Map([
-          [1, episodes(41)],
-          [3, episodes(40)],
-        ]),
-        failedSeasons: [5],
-      })
-      .mockResolvedValueOnce({ episodesBySeason: english, failedSeasons: [] });
+  describe('fetchLocalized', () => {
+    it('requests only our regular seasons', async () => {
+      getSeasonsEpisodes.mockResolvedValue({
+        episodesBySeason: new Map([[1, episodes(2)]]),
+        failedSeasons: [],
+        listedSeasons: [0, 1],
+      });
 
-    const sources = await service.fetch(
-      387,
-      new Map([
-        [1, episodes(41)],
-        [3, episodes(37)],
-        [5, episodes(39)],
-      ]),
-    );
+      const fetched = await service.fetchLocalized(1399, [0, 1]);
 
-    expect(getSeasonsEpisodes).toHaveBeenNthCalledWith(1, 387, [1, 3, 5]);
-    expect(getSeasonsEpisodes).toHaveBeenNthCalledWith(2, 387, [3], 'en-US');
-    expect(sources.episodes.english).toBe(english);
-    expect(sources.failedSeasons).toEqual([5]);
-  });
-
-  it('makes one request when every season is numbered the same', async () => {
-    getSeasonsEpisodes.mockResolvedValue({
-      episodesBySeason: new Map([[1, episodes(2)]]),
-      failedSeasons: [],
+      expect(getSeasonsEpisodes).toHaveBeenCalledTimes(1);
+      expect(getSeasonsEpisodes).toHaveBeenCalledWith(1399, [1]);
+      expect(fetched.episodes.get(1)).toHaveLength(2);
+      expect(fetched.failedSeasons).toEqual([]);
     });
 
-    const sources = await service.fetch(1399, new Map([[1, episodes(2)]]));
+    it('fetches seasons TMDB lists that we did not request in a second call', async () => {
+      const first = new Map([[1, episodes(2)]]);
+      const rest = new Map([[2, episodes(3)]]);
+      getSeasonsEpisodes
+        .mockResolvedValueOnce({
+          episodesBySeason: first,
+          failedSeasons: [],
+          listedSeasons: [0, 1, 2],
+        })
+        .mockResolvedValueOnce({ episodesBySeason: rest, failedSeasons: [], listedSeasons: [] });
 
-    expect(getSeasonsEpisodes).toHaveBeenCalledTimes(1);
-    expect(sources.episodes.english.size).toBe(0);
+      const fetched = await service.fetchLocalized(387, [1]);
+
+      expect(getSeasonsEpisodes).toHaveBeenNthCalledWith(1, 387, [1]);
+      expect(getSeasonsEpisodes).toHaveBeenNthCalledWith(2, 387, [2]);
+      expect([...fetched.episodes.keys()]).toEqual([1, 2]);
+    });
+
+    it('merges failed seasons of both calls', async () => {
+      getSeasonsEpisodes
+        .mockResolvedValueOnce({
+          episodesBySeason: new Map(),
+          failedSeasons: [1],
+          listedSeasons: [1, 2],
+        })
+        .mockResolvedValueOnce({
+          episodesBySeason: new Map(),
+          failedSeasons: [2],
+          listedSeasons: [],
+        });
+
+      const fetched = await service.fetchLocalized(387, [1]);
+
+      expect(fetched.failedSeasons).toEqual([1, 2]);
+    });
   });
 
-  it('reports failed English seasons so the backfill retries', async () => {
-    getSeasonsEpisodes
-      .mockResolvedValueOnce({ episodesBySeason: new Map([[3, episodes(40)]]), failedSeasons: [] })
-      .mockResolvedValueOnce({ episodesBySeason: new Map(), failedSeasons: [3] });
+  describe('fetchEnglish', () => {
+    it('requests regular seasons in English', async () => {
+      const english = new Map([[3, episodes(40)]]);
+      getSeasonsEpisodes.mockResolvedValue({
+        episodesBySeason: english,
+        failedSeasons: [5],
+        listedSeasons: [],
+      });
 
-    const sources = await service.fetch(387, new Map([[3, episodes(37)]]));
+      const fetched = await service.fetchEnglish(387, [0, 3, 5]);
 
-    expect(sources.failedSeasons).toEqual([3]);
-  });
+      expect(getSeasonsEpisodes).toHaveBeenCalledWith(387, [3, 5], 'en-US');
+      expect(fetched.episodes).toBe(english);
+      expect(fetched.failedSeasons).toEqual([5]);
+    });
 
-  it('asks for English titles when a number pair airs on another date', async () => {
-    getSeasonsEpisodes
-      .mockResolvedValueOnce({
-        episodesBySeason: new Map([
-          [1, [{ number: 1, title: 'Пілот', airDate: utcDateFromDayId('19970511') }]],
-        ]),
-        failedSeasons: [],
-      })
-      .mockResolvedValueOnce({ episodesBySeason: new Map(), failedSeasons: [] });
+    it('skips the request when there are no regular seasons', async () => {
+      const fetched = await service.fetchEnglish(387, [0]);
 
-    await service.fetch(
-      3579,
-      new Map([[1, [{ number: 1, title: 'Pilot', airDate: utcDateFromDayId('19970913') }]]]),
-    );
-
-    expect(getSeasonsEpisodes).toHaveBeenNthCalledWith(2, 3579, [1], 'en-US');
-  });
-
-  it('asks for English titles when a season lists segments as one episode', async () => {
-    getSeasonsEpisodes
-      .mockResolvedValueOnce({ episodesBySeason: new Map([[1, episodes(1)]]), failedSeasons: [] })
-      .mockResolvedValueOnce({ episodesBySeason: new Map(), failedSeasons: [] });
-
-    await service.fetch(537, new Map([[1, [{ number: 1, title: 'Heat / Snow' }]]]));
-
-    expect(getSeasonsEpisodes).toHaveBeenNthCalledWith(2, 537, [1], 'en-US');
+      expect(getSeasonsEpisodes).not.toHaveBeenCalled();
+      expect(fetched.episodes.size).toBe(0);
+      expect(fetched.failedSeasons).toEqual([]);
+    });
   });
 });

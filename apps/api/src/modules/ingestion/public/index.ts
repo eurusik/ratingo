@@ -22,6 +22,9 @@ export type {
   WatchProvidersMap,
 } from '@/modules/shared/contracts';
 
+// Episode alignment
+export { PAIR_METHODS, type PairMethodType } from '../domain/constants/episode-alignment.constants';
+
 // Interfaces
 export type { ShowSyncDiff } from '../domain/interfaces/show-sync-diff.interface';
 

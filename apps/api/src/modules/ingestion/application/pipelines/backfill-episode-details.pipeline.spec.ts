@@ -3,12 +3,13 @@ import { Test, type TestingModule } from '@nestjs/testing';
 
 import { formatUtcDayId } from '@/common/utils/date.util';
 import { CLOCK_PORT } from '@/modules/shared/clock';
+import { PairMethod } from '@/modules/ingestion/domain/constants/episode-alignment.constants';
+import { type EpisodePairRecord } from '@/modules/ingestion/domain/models/episode-alignment.model';
 import { type StoredEpisode } from '@/modules/ingestion/domain/models/episode-details.model';
 import { EPISODE_DETAILS_BACKFILL_REPOSITORY } from '@/modules/ingestion/domain/repositories/episode-details-backfill.repository.interface';
 import { BACKFILL_QUEUE, IngestionJob } from '@/modules/ingestion/ingestion.constants';
-import { TmdbAdapter } from '@/modules/tmdb/public';
 
-import { TmdbEpisodeSourcesService } from '../services/tmdb-episode-sources.service';
+import { EpisodeAlignmentService } from '../services/episode-alignment.service';
 
 import { BackfillEpisodeDetailsPipeline } from './backfill-episode-details.pipeline';
 
@@ -22,7 +23,8 @@ describe('BackfillEpisodeDetailsPipeline', () => {
     fillSeasonAirDatesFromEpisodes: jest.Mock;
   };
   const now = new Date('2026-11-29T01:00:00.000Z');
-  let tmdbAdapter: { getSeasonsEpisodes: jest.Mock };
+  let resolve: jest.Mock;
+  let save: jest.Mock;
   let addBulk: jest.Mock;
 
   beforeEach(async () => {
@@ -33,20 +35,18 @@ describe('BackfillEpisodeDetailsPipeline', () => {
       markChecked: jest.fn().mockResolvedValue(undefined),
       fillSeasonAirDatesFromEpisodes: jest.fn().mockResolvedValue(0),
     };
-    tmdbAdapter = {
-      getSeasonsEpisodes: jest
-        .fn()
-        .mockResolvedValue({ episodesBySeason: new Map(), failedSeasons: [] }),
-    };
+    resolve = jest
+      .fn()
+      .mockResolvedValue({ records: [], localized: new Map(), failedSeasons: [], pending: null });
+    save = jest.fn().mockResolvedValue(undefined);
     addBulk = jest.fn().mockResolvedValue([]);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         BackfillEpisodeDetailsPipeline,
-        TmdbEpisodeSourcesService,
         { provide: EPISODE_DETAILS_BACKFILL_REPOSITORY, useValue: repository },
         { provide: getQueueToken(BACKFILL_QUEUE), useValue: { addBulk } },
-        { provide: TmdbAdapter, useValue: tmdbAdapter },
+        { provide: EpisodeAlignmentService, useValue: { resolve, save } },
         { provide: CLOCK_PORT, useValue: { now: () => now } },
       ],
     }).compile();
@@ -135,8 +135,24 @@ describe('BackfillEpisodeDetailsPipeline', () => {
       id: `s${seasonNumber}e${number}`,
       seasonNumber,
       number,
+      tmdbId: null,
       ...complete,
       ...details,
+    });
+
+    const record = (
+      seasonNumber: number,
+      number: number,
+      tmdbEpisodeId: number,
+    ): EpisodePairRecord => ({
+      seasonNumber,
+      number,
+      tmdbEpisodeId,
+      tmdbSeason: seasonNumber,
+      tmdbNumber: number,
+      part: 0,
+      method: PairMethod.DATE,
+      confidence: 1,
     });
 
     it('asks TMDB only for seasons with gaps and writes only changed episodes', async () => {
@@ -145,28 +161,33 @@ describe('BackfillEpisodeDetailsPipeline', () => {
         episode(2, 1, { title: 'The North Remembers', overview: 'English', stillPath: null }),
         episode(2, 2, { title: 'The Night Lands', overview: 'English' }),
       ]);
-      tmdbAdapter.getSeasonsEpisodes.mockResolvedValue({
-        episodesBySeason: new Map([
+      resolve.mockResolvedValue({
+        records: [record(2, 1, 201), record(2, 2, 202)],
+        localized: new Map([
           [
             2,
             [
               {
+                tmdbId: 201,
                 number: 1,
                 title: 'Північ пам’ятає',
                 overview: 'Український опис',
                 stillPath: '/s2e1.jpg',
               },
-              { number: 2, title: 'Серія 2', overview: '' },
+              { tmdbId: 202, number: 2, title: 'Серія 2', overview: '' },
             ],
           ],
         ]),
         failedSeasons: [],
+        pending: null,
       });
 
       await pipeline.processItem({ showId: 'show-1', tmdbId: 1399 });
 
       expect(repository.markChecked).toHaveBeenCalledWith('show-1', now);
-      expect(tmdbAdapter.getSeasonsEpisodes).toHaveBeenCalledWith(1399, [2]);
+      expect(resolve).toHaveBeenCalledWith(
+        expect.objectContaining({ showId: 'show-1', tmdbId: 1399, seasons: [1, 2] }),
+      );
       expect(repository.updateEpisodeDetails).toHaveBeenCalledWith([
         {
           id: 's2e1',
@@ -191,9 +212,13 @@ describe('BackfillEpisodeDetailsPipeline', () => {
         episode(1, 1, { stillPath: null }),
         episode(21, 1, { stillPath: null }),
       ]);
-      tmdbAdapter.getSeasonsEpisodes.mockResolvedValue({
-        episodesBySeason: new Map([[1, [{ number: 1, title: 'Серія 1', stillPath: '/s1e1.jpg' }]]]),
+      resolve.mockResolvedValue({
+        records: [record(1, 1, 101)],
+        localized: new Map([
+          [1, [{ tmdbId: 101, number: 1, title: 'Серія 1', stillPath: '/s1e1.jpg' }]],
+        ]),
         failedSeasons: [21],
+        pending: null,
       });
 
       await expect(pipeline.processItem({ showId: 'show-1', tmdbId: 1399 })).rejects.toThrow(
@@ -210,9 +235,24 @@ describe('BackfillEpisodeDetailsPipeline', () => {
 
       await pipeline.processItem({ showId: 'show-1', tmdbId: 1399 });
 
-      expect(tmdbAdapter.getSeasonsEpisodes).not.toHaveBeenCalled();
+      expect(resolve).not.toHaveBeenCalled();
       expect(repository.updateEpisodeDetails).not.toHaveBeenCalled();
       expect(repository.markChecked).toHaveBeenCalledWith('show-1', now);
+    });
+
+    it('saves the pending alignment after writing episodes', async () => {
+      const pending = { alignment: { aired: 1, paired: 1 }, records: [] };
+      repository.findEpisodes.mockResolvedValue([episode(1, 1, { stillPath: null })]);
+      resolve.mockResolvedValue({
+        records: [],
+        localized: new Map(),
+        failedSeasons: [],
+        pending,
+      });
+
+      await pipeline.processItem({ showId: 'show-1', tmdbId: 1399 });
+
+      expect(save).toHaveBeenCalledWith('show-1', pending);
     });
   });
 });

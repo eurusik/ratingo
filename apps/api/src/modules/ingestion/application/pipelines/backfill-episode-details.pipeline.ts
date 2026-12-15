@@ -8,11 +8,15 @@ import { ExternalApiException } from '@/common/exceptions/external-api.exception
 import { addUtcDays, formatUtcDayId } from '@/common/utils/date.util';
 import { errorMessage } from '@/common/utils/error.utils';
 import { EPISODE_DETAILS_CHECK_COOLDOWN_DAYS } from '@/modules/ingestion/domain/constants/episode-details.constants';
+import { twinsForStoredEpisodes } from '@/modules/ingestion/domain/episode-alignment-plan';
 import {
   episodeDetailsUpdates,
   seasonsMissingDetails,
 } from '@/modules/ingestion/domain/episode-backfill-plan';
-import { storedSeasonEpisodes } from '@/modules/ingestion/domain/episode-pairing';
+import {
+  alignableStoredEpisodes,
+  storedSeasonNumbers,
+} from '@/modules/ingestion/domain/episode-pair-records';
 import { buildEpisodeDetailsBackfillJobId } from '@/modules/ingestion/domain/job-ids';
 import {
   EPISODE_DETAILS_BACKFILL_REPOSITORY,
@@ -27,7 +31,7 @@ import {
 import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
 import { type BackfillEpisodeDetailsJobData } from '@/modules/shared/contracts';
 
-import { TmdbEpisodeSourcesService } from '../services/tmdb-episode-sources.service';
+import { EpisodeAlignmentService } from '../services/episode-alignment.service';
 
 @Injectable()
 export class BackfillEpisodeDetailsPipeline {
@@ -38,7 +42,7 @@ export class BackfillEpisodeDetailsPipeline {
     private readonly repository: IEpisodeDetailsBackfillRepository,
     @InjectQueue(BACKFILL_QUEUE)
     private readonly queue: Queue,
-    private readonly tmdbEpisodeSources: TmdbEpisodeSourcesService,
+    private readonly episodeAlignment: EpisodeAlignmentService,
     @Inject(CLOCK_PORT)
     private readonly clock: IClockPort,
   ) {}
@@ -106,16 +110,20 @@ export class BackfillEpisodeDetailsPipeline {
       return;
     }
 
-    const { episodes, failedSeasons } = await this.tmdbEpisodeSources.fetch(
+    const resolved = await this.episodeAlignment.resolve({
+      showId,
       tmdbId,
-      storedSeasonEpisodes(stored, seasons),
-    );
+      seasons: storedSeasonNumbers(stored),
+      ours: alignableStoredEpisodes(stored),
+    });
     const updates = episodeDetailsUpdates(
       stored.filter((episode) => seasons.includes(episode.seasonNumber)),
-      episodes,
+      twinsForStoredEpisodes(stored, resolved.records, resolved.localized),
       nowMs,
     );
     const applied = await this.repository.updateEpisodeDetails(updates);
+    if (resolved.pending) await this.episodeAlignment.save(showId, resolved.pending);
+    const { failedSeasons } = resolved;
 
     if (failedSeasons.length > 0) {
       throw new ExternalApiException(

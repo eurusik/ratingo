@@ -26,3 +26,32 @@ export interface EpisodeAlignment<
   pairs: AlignedPair<Ours, Tmdb>[];
   unpairedTmdb: Tmdb[];
 }
+
+export interface EpisodeKey {
+  seasonNumber: number;
+  number: number;
+}
+
+export interface EpisodePairRecord extends EpisodeKey {
+  tmdbEpisodeId: number;
+  tmdbSeason: number;
+  tmdbNumber: number;
+  part: number;
+  method: PairMethodType;
+  confidence: number;
+}
+
+export type TmdbSeasonFingerprints = Record<string, string>;
+
+export interface ShowEpisodeAlignment {
+  oursFingerprint: string;
+  tmdbFingerprints: TmdbSeasonFingerprints;
+  version: number;
+  aired: number;
+  paired: number;
+}
+
+export interface StoredShowAlignment {
+  alignment: ShowEpisodeAlignment;
+  pairs: EpisodePairRecord[];
+}

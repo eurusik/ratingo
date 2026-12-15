@@ -26,6 +26,7 @@ describe('episode title match', () => {
 
   it('ignores punctuation, articles, part markers and ampersands', () => {
     expect(normalizedTitle('The Storm, Part 2')).toBe(normalizedTitle('Storm (2)'));
+    expect(normalizedTitle('Динозавр. 2 часть')).toBe(normalizedTitle('Динозавр. Часть 1'));
     expect(normalizedTitle('Dagski & Norb')).toBe(normalizedTitle('Dagski and Norb'));
     expect(normalizedTitle('H²-Whoa!')).toBe(normalizedTitle('H-2 Whoa'));
   });

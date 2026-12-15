@@ -1,7 +1,12 @@
 import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { getQueueToken } from '@nestjs/bullmq';
 import { CLOCK_PORT } from '@/modules/shared/clock';
+import { EpisodeAlignmentService } from './episode-alignment.service';
+import { EPISODE_ALIGNMENT_REPOSITORY } from '@/modules/ingestion/domain/repositories/episode-alignment.repository.interface';
+import { EPISODE_ALIGNMENT_METRICS_PORT } from '@/modules/ingestion/domain/ports/episode-alignment-metrics.port';
+import { INGESTION_QUEUE } from '@/modules/ingestion/ingestion.constants';
 import { SyncMediaService } from './sync-media.service';
 import { EpisodeMergeService } from './episode-merge.service';
 import { TmdbEpisodeSourcesService } from './tmdb-episode-sources.service';
@@ -71,7 +76,7 @@ describe('SyncMediaService', () => {
       getSeasonEpisodes: jest.fn().mockResolvedValue([]),
       getSeasonsEpisodes: jest
         .fn()
-        .mockResolvedValue({ episodesBySeason: new Map(), failedSeasons: [] }),
+        .mockResolvedValue({ episodesBySeason: new Map(), failedSeasons: [], listedSeasons: [] }),
     };
 
     const mockTraktAdapter = {
@@ -120,7 +125,18 @@ describe('SyncMediaService', () => {
         { provide: TvMazeEnrichmentService, useValue: mockTvMazeEnrichment },
         TvMazeScheduleService,
         EpisodeMergeService,
+        EpisodeAlignmentService,
         TmdbEpisodeSourcesService,
+        {
+          provide: EPISODE_ALIGNMENT_REPOSITORY,
+          useValue: {
+            find: jest.fn().mockResolvedValue(null),
+            findShowId: jest.fn().mockResolvedValue(null),
+            save: jest.fn().mockResolvedValue(undefined),
+          },
+        },
+        { provide: EPISODE_ALIGNMENT_METRICS_PORT, useValue: { recordCoverage: jest.fn() } },
+        { provide: getQueueToken(INGESTION_QUEUE), useValue: { add: jest.fn() } },
         { provide: ScoreCalculatorService, useValue: mockScoreCalculator },
         { provide: NormalizationService, useValue: mockNormalizationService },
         { provide: EventEmitter2, useValue: mockEventEmitter },
@@ -868,12 +884,19 @@ describe('SyncMediaService', () => {
           [
             1,
             [
-              { number: 1, title: 'Зима близько', overview: 'Український опис' },
-              { number: 2, title: 'Серія 2', overview: null },
+              {
+                tmdbId: 101,
+                number: 1,
+                title: 'Зима близько',
+                overview: 'Український опис',
+                airDate,
+              },
+              { tmdbId: 102, number: 2, title: 'Серія 2', overview: null, airDate },
             ],
           ],
         ]),
         failedSeasons: [],
+        listedSeasons: [1],
       });
 
       await service.syncShow(1399);
@@ -905,9 +928,23 @@ describe('SyncMediaService', () => {
       tvMazeEnrichment.enrich.mockResolvedValue(show);
       tmdbAdapter.getSeasonsEpisodes.mockResolvedValue({
         episodesBySeason: new Map([
-          [3, [{ number: 1, title: 'Серія 1', stillPath: '/still.jpg', runtime: 11, rating: 7 }]],
+          [
+            3,
+            [
+              {
+                tmdbId: 301,
+                number: 1,
+                title: 'Серія 1',
+                airDate,
+                stillPath: '/still.jpg',
+                runtime: 11,
+                rating: 7,
+              },
+            ],
+          ],
         ]),
         failedSeasons: [],
+        listedSeasons: [3],
       });
 
       await service.syncShow(387);
@@ -936,8 +973,8 @@ describe('SyncMediaService', () => {
             episodeCount: 3,
             episodes: [
               { number: 1, title: 'Pilot', airDate: tvMazeAired },
-              { number: 2, title: 'Second', airDate: null },
-              { number: 3, title: 'Finale', airDate: null },
+              { number: 2, title: 'Друга серія', airDate: null },
+              { number: 3, title: 'Фінал сезону', airDate: null },
             ],
           },
         ]),
@@ -950,13 +987,24 @@ describe('SyncMediaService', () => {
           [
             1,
             [
-              { number: 1, title: 'Серія 1', airDate: new Date('2026-10-31T00:00:00Z') },
-              { number: 2, title: 'Серія 2', airDate: new Date('2026-11-08T00:00:00Z') },
-              { number: 3, title: 'Серія 3', airDate: new Date('2026-11-28T00:00:00Z') },
+              { tmdbId: 1, number: 1, title: 'Серія 1', airDate: new Date('2026-10-31T00:00:00Z') },
+              {
+                tmdbId: 2,
+                number: 2,
+                title: 'Друга серія',
+                airDate: new Date('2026-11-08T00:00:00Z'),
+              },
+              {
+                tmdbId: 3,
+                number: 3,
+                title: 'Фінал сезону',
+                airDate: new Date('2026-11-28T00:00:00Z'),
+              },
             ],
           ],
         ]),
         failedSeasons: [],
+        listedSeasons: [1],
       });
 
       await service.syncShow(1399);
@@ -971,7 +1019,7 @@ describe('SyncMediaService', () => {
       expect(details.nextAirDate).toBeNull();
     });
 
-    it('skips specials and seasons already filled from TMDB', async () => {
+    it('skips specials and seasons already filled from TMDB when asking for episodes', async () => {
       const show = tvMazeShow([
         { number: 0, episodeCount: 1, episodes: [{ number: 1, title: 'Special' }] },
         { number: 1, episodeCount: 1, episodes: [{ tmdbId: 9, number: 1, title: 'Пілот' }] },
@@ -982,7 +1030,7 @@ describe('SyncMediaService', () => {
 
       await service.syncShow(1399);
 
-      expect(tmdbAdapter.getSeasonsEpisodes).toHaveBeenCalledWith(550, [2]);
+      expect(tmdbAdapter.getSeasonsEpisodes).toHaveBeenCalledWith(550, [1, 2]);
     });
 
     it('keeps TVMaze texts when TMDB fails', async () => {

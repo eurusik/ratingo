@@ -3,12 +3,11 @@ import { addUtcDays, utcDateFromDayId } from '@/common/utils/date.util';
 import {
   episodeDetailsUpdates,
   needsTmdbDetails,
-  renumberedTitleRepairs,
+  realignedDetailsUpdates,
   seasonsMissingDetails,
-  seasonsWithUkrainianTitles,
 } from './episode-backfill-plan';
 import { type StoredEpisode } from './models/episode-details.model';
-import { type TmdbSeasonEpisodes, type TvMazeEpisodeText } from './models/episode-sources.model';
+import { type TvMazeEpisodeText } from './models/episode-sources.model';
 import { type NormalizedEpisode } from './models/normalized-media.model';
 
 const day = utcDateFromDayId;
@@ -27,6 +26,7 @@ const stored = (
   details: Partial<StoredEpisode> = {},
 ): StoredEpisode => ({
   id: `s${seasonNumber}e${number}`,
+  tmdbId: null,
   seasonNumber,
   number,
   ...complete,
@@ -37,10 +37,8 @@ const tmdb = (number: number, details: Partial<NormalizedEpisode> = {}): Normali
   title: `Серія ${number}`,
   ...details,
 });
-const sources = (
-  localized: [number, NormalizedEpisode[]][],
-  english: [number, NormalizedEpisode[]][] = [],
-): TmdbSeasonEpisodes => ({ localized: new Map(localized), english: new Map(english) });
+const twins = (entries: [string, NormalizedEpisode][]): Map<string, NormalizedEpisode> =>
+  new Map(entries);
 
 describe('needsTmdbDetails', () => {
   it.each([
@@ -92,16 +90,12 @@ describe('episodeDetailsUpdates', () => {
         stored(1, 1, { title: 'Pilot', overview: 'English', stillPath: null }),
         stored(1, 2, { title: 'Second' }),
         stored(1, 3, { title: 'Third', runtime: null }),
+        stored(1, 4, { title: 'Unpaired', stillPath: null }),
       ],
-      sources([
-        [
-          1,
-          [
-            tmdb(1, { title: 'Пілот', overview: 'Опис', stillPath: '/1.jpg' }),
-            tmdb(2, { overview: 'Інший опис', stillPath: '/other.jpg' }),
-            tmdb(3, { runtime: null }),
-          ],
-        ],
+      twins([
+        ['1:1', tmdb(1, { title: 'Пілот', overview: 'Опис', stillPath: '/1.jpg' })],
+        ['1:2', tmdb(2, { overview: 'Інший опис', stillPath: '/other.jpg' })],
+        ['1:3', tmdb(3, { runtime: null })],
       ]),
       NOW_MS,
     );
@@ -120,131 +114,73 @@ describe('episodeDetailsUpdates', () => {
     ]);
   });
 
-  it('fills a drifting TVMaze episode from the TMDB twin with the same English title', () => {
+  it('keeps our air date over a drifting TMDB one', () => {
     const updates = episodeDetailsUpdates(
-      [
-        stored(1, 7, {
-          title: 'Go Beavers',
-          overview: null,
-          airDate: day('19970913'),
-          stillPath: null,
-        }),
-      ],
-      sources(
-        [
-          [
-            1,
-            [tmdb(7, { title: 'Вперед, бобри!', airDate: day('19970511'), stillPath: '/7.jpg' })],
-          ],
-        ],
-        [[1, [tmdb(7, { title: 'Go Beavers!' })]]],
-      ),
+      [stored(1, 7, { title: 'Go Beavers', airDate: day('19970913'), stillPath: null })],
+      twins([['1:7', tmdb(7, { title: 'Вперед, бобри!', airDate: day('19970511') })]]),
       NOW_MS,
     );
 
-    expect(updates.map(({ next }) => [next.title, next.stillPath, next.airDate])).toEqual([
-      ['Вперед, бобри!', '/7.jpg', day('19970913')],
+    expect(updates.map(({ next }) => [next.title, next.airDate])).toEqual([
+      ['Вперед, бобри!', day('19970913')],
     ]);
   });
+});
 
-  it('matches stored episodes of a renumbered season by English title only', () => {
-    const updates = episodeDetailsUpdates(
+describe('realignedDetailsUpdates', () => {
+  const tvMaze = (
+    number: number,
+    title: string,
+    overview: string | null = null,
+  ): TvMazeEpisodeText => ({ seasonNumber: 5, number, title, overview });
+
+  it('replaces text and still taken from the wrong TMDB episode', () => {
+    const updates = realignedDetailsUpdates(
       [
-        stored(5, 1, { title: 'Rise and Shine', stillPath: null }),
-        stored(5, 2, { title: 'Waiting', stillPath: null }),
+        stored(5, 1, { title: 'Чекання', overview: 'Опис чекання', stillPath: '/wrong.jpg' }),
+        stored(5, 2, { title: 'Чекання', stillPath: null }),
       ],
-      sources(
-        [
-          [
-            5,
-            [
-              tmdb(1, { stillPath: '/waiting.jpg' }),
-              tmdb(2, { stillPath: '/other.jpg' }),
-              tmdb(3, { stillPath: '/third.jpg' }),
-            ],
-          ],
-        ],
-        [[5, [tmdb(1, { title: 'Waiting' }), tmdb(2, { title: 'Other' }), tmdb(3)]]],
-      ),
+      [tvMaze(1, 'Rise and Shine', 'English summary'), tvMaze(2, 'Waiting')],
+      twins([['5:2', tmdb(1, { title: 'Чекання', overview: null, stillPath: '/waiting.jpg' })]]),
       NOW_MS,
     );
 
     expect(updates).toEqual([
       {
+        id: 's5e1',
+        next: {
+          ...complete,
+          title: 'Rise and Shine',
+          overview: 'English summary',
+          stillPath: null,
+        },
+        previous: {
+          ...complete,
+          title: 'Чекання',
+          overview: 'Опис чекання',
+          stillPath: '/wrong.jpg',
+        },
+      },
+      {
         id: 's5e2',
-        next: { ...complete, title: 'Waiting', stillPath: '/waiting.jpg' },
-        previous: { ...complete, title: 'Waiting', stillPath: null },
+        next: { ...complete, title: 'Чекання', overview: null, stillPath: '/waiting.jpg' },
+        previous: { ...complete, title: 'Чекання', stillPath: null },
       },
     ]);
   });
-});
 
-describe('renumberedTitleRepairs', () => {
-  const tvMaze = (
-    number: number,
-    title: string,
-    overview: string | null = null,
-  ): TvMazeEpisodeText => ({
-    seasonNumber: 5,
-    number,
-    title,
-    overview,
-  });
-
-  it('lists only seasons that hold a real Ukrainian title', () => {
-    expect(
-      seasonsWithUkrainianTitles([
-        stored(1, 1),
-        stored(2, 1, { title: 'Серія 1' }),
-        stored(3, 1, { title: 'English' }),
-      ]),
-    ).toEqual([1]);
-  });
-
-  it('replaces a Ukrainian title copied from the wrong TMDB episode', () => {
-    const repairs = renumberedTitleRepairs(
+  it('keeps a TVMaze still and leaves TMDB-sourced episodes alone', () => {
+    const tvMazeStill = 'https://static.tvmaze.com/1.jpg';
+    const updates = realignedDetailsUpdates(
       [
-        stored(5, 1, { title: 'Чекання', overview: 'Опис чекання' }),
-        stored(5, 2, { title: 'Чекання' }),
+        stored(5, 1, { title: 'Rise and Shine', overview: null, stillPath: tvMazeStill }),
+        stored(5, 2, { tmdbId: 99, title: 'Хвіст' }),
       ],
-      [tvMaze(1, 'Rise and Shine', 'English summary'), tvMaze(2, 'Waiting')],
-      sources(
-        [[5, [tmdb(1, { title: 'Чекання' }), tmdb(2), tmdb(3)]]],
-        [[5, [tmdb(1, { title: 'Waiting' }), tmdb(2, { title: 'Other' }), tmdb(3)]]],
-      ),
-      [5],
+      [tvMaze(1, 'Rise and Shine'), tvMaze(2, 'Tail')],
+      twins([]),
+      NOW_MS,
     );
 
-    expect(repairs).toEqual([
-      {
-        id: 's5e1',
-        next: { ...complete, title: 'Rise and Shine', overview: 'English summary' },
-        previous: { ...complete, title: 'Чекання', overview: 'Опис чекання' },
-      },
-      {
-        id: 's5e2',
-        next: { ...complete, title: 'Чекання', overview: null },
-        previous: { ...complete, title: 'Чекання' },
-      },
-    ]);
-  });
-
-  it('changes nothing on a second run', () => {
-    const repaired = [
-      stored(5, 1, { title: 'Rise and Shine', overview: null }),
-      stored(5, 2, { title: 'Чекання', overview: null }),
-    ];
-
-    expect(
-      renumberedTitleRepairs(
-        repaired,
-        [tvMaze(1, 'Rise and Shine'), tvMaze(2, 'Waiting')],
-        sources(
-          [[5, [tmdb(1, { title: 'Чекання' }), tmdb(2), tmdb(3)]]],
-          [[5, [tmdb(1, { title: 'Waiting' }), tmdb(2, { title: 'Other' }), tmdb(3)]]],
-        ),
-        [5],
-      ),
-    ).toEqual([]);
+    expect(updates).toEqual([]);
   });
 });
