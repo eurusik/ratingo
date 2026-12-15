@@ -8,6 +8,7 @@ import {
   IMPORT_BATCH_STATUS,
   IMPORT_PENDING_REPOSITORY,
   IMPORT_STALLED_AFTER_MS,
+  IMPORT_SWEEP_MIN_AGE_MS,
 } from '../domain/constants/import-pending.constants';
 import { type ImportBatch } from '../domain/entities/import-batch';
 import {
@@ -47,13 +48,33 @@ export class ImportCompletionService {
   }
 
   async settleFinishedImports(limit: number): Promise<number> {
-    const users = await this.completionRepo.findUsersWithFinishedBatches(this.activeSince(), limit);
+    const finishedBefore = new Date(this.clock.now().getTime() - IMPORT_SWEEP_MIN_AGE_MS);
+    const users = await this.completionRepo.findUsersWithFinishedBatches(
+      this.activeSince(),
+      finishedBefore,
+      limit,
+    );
     let notified = 0;
+    let failed = 0;
     for (const userId of users) {
-      if (await this.settleUser(userId)) notified++;
+      try {
+        if (await this.settleUser(userId)) notified++;
+      } catch (error) {
+        failed++;
+        this.logger.warn({
+          message: 'import.completion.settle_failed',
+          userId,
+          error: errorMessage(error),
+        });
+      }
     }
     if (users.length > 0) {
-      this.logger.log({ message: 'import.completion.swept', users: users.length, notified });
+      this.logger.log({
+        message: 'import.completion.swept',
+        users: users.length,
+        notified,
+        failed,
+      });
     }
     return notified;
   }
@@ -71,14 +92,27 @@ export class ImportCompletionService {
       if (!leftovers) return false;
       return await this.notifier.notify({ userId, ...leftovers });
     } catch (error) {
-      await this.completionRepo.releaseClaim(batchIds);
       this.logger.warn({
         message: 'import.completion.notify_failed',
         userId,
         batches: batchIds.length,
         error: errorMessage(error),
       });
+      await this.releaseClaim(userId, batchIds);
       return false;
+    }
+  }
+
+  private async releaseClaim(userId: string, batchIds: string[]): Promise<void> {
+    try {
+      await this.completionRepo.releaseClaim(batchIds);
+    } catch (error) {
+      this.logger.error({
+        message: 'import.completion.release_failed',
+        userId,
+        batchIds,
+        error: errorMessage(error),
+      });
     }
   }
 

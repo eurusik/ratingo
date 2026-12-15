@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { type SQL, and, eq, gte, inArray, isNull, notExists } from 'drizzle-orm';
+import { type SQL, and, eq, gte, inArray, isNull, lt, notExists } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
@@ -70,7 +70,11 @@ export class DrizzleImportCompletionRepository implements IImportCompletionRepos
     return this.reviewQuery.findLeftovers(batchIds);
   }
 
-  async findUsersWithFinishedBatches(activeSince: Date, limit: number): Promise<string[]> {
+  async findUsersWithFinishedBatches(
+    activeSince: Date,
+    finishedBefore: Date,
+    limit: number,
+  ): Promise<string[]> {
     return withDbError(
       'find users with finished import batches',
       this.logger,
@@ -78,7 +82,13 @@ export class DrizzleImportCompletionRepository implements IImportCompletionRepos
         const rows = await this.db
           .selectDistinct({ userId: schema.importBatches.userId })
           .from(schema.importBatches)
-          .where(and(this.finishedAndUnclaimed(), this.noRunningBatch(activeSince)))
+          .where(
+            and(
+              this.finishedAndUnclaimed(),
+              lt(schema.importBatches.updatedAt, finishedBefore),
+              this.noRunningBatch(activeSince),
+            ),
+          )
           .orderBy(schema.importBatches.userId)
           .limit(limit);
         return rows.map((row) => row.userId);

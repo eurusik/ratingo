@@ -36,10 +36,13 @@ describe('DrizzleImportCompletionRepository', () => {
     const { db, queries } = recordingDatabase([[['user-1']]]);
     const repo = new DrizzleImportCompletionRepository(db, {} as ImportReviewQuery);
 
-    await expect(repo.findUsersWithFinishedBatches(ACTIVE_SINCE, 50)).resolves.toEqual(['user-1']);
+    await expect(repo.findUsersWithFinishedBatches(ACTIVE_SINCE, CLAIMED_AT, 50)).resolves.toEqual([
+      'user-1',
+    ]);
 
     const text = normalized(queries[0].sql);
     expect(text).toMatch(/^select distinct "user_id" from "import_batches"/);
+    expect(text).toContain('"import_batches"."updated_at" <');
     expect(text).toContain('not exists');
     expect(text).toContain('limit');
   });

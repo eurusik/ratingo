@@ -6,5 +6,9 @@ export interface IImportCompletionRepository {
   claimFinishedBatches(userId: string, activeSince: Date, claimedAt: Date): Promise<string[]>;
   releaseClaim(batchIds: readonly string[]): Promise<void>;
   findLeftovers(batchIds: readonly string[]): Promise<ImportLeftovers | null>;
-  findUsersWithFinishedBatches(activeSince: Date, limit: number): Promise<string[]>;
+  findUsersWithFinishedBatches(
+    activeSince: Date,
+    finishedBefore: Date,
+    limit: number,
+  ): Promise<string[]>;
 }
