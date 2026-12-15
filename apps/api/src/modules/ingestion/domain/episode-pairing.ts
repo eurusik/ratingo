@@ -58,8 +58,8 @@ function joinedIfAll(texts: readonly (string | null)[], separator: string): stri
 }
 
 function sumIfAll(values: readonly (number | null | undefined)[]): number | null {
-  return values.every((value) => typeof value === 'number')
-    ? (values as number[]).reduce((sum, value) => sum + value, 0)
+  return values.every((value): value is number => typeof value === 'number')
+    ? values.reduce((sum, value) => sum + value, 0)
     : null;
 }
 
@@ -108,8 +108,8 @@ class SeasonPairing {
   pairByTitle(episodes: readonly PairableEpisode[]): void {
     for (const [key, episode] of byUniqueTitle(episodes)) {
       if (this.pairs.has(episode.number)) continue;
-      const whole = this.localizedByTitle(key);
-      const matches = whole ? [whole] : this.segmentMatches(episode.title);
+      const wholeTitleTwin = this.unusedTwinByTitle(key);
+      const matches = wholeTitleTwin ? [wholeTitleTwin] : this.segmentMatches(episode.title);
       if (matches.length > 0) this.pair(episode.number, matches);
     }
   }
@@ -118,14 +118,14 @@ class SeasonPairing {
     const matches: NormalizedEpisode[] = [];
     for (const segment of segmentTitles(title)) {
       const key = titleKey(segment);
-      const match = key ? this.localizedByTitle(key) : undefined;
+      const match = key ? this.unusedTwinByTitle(key) : undefined;
       if (!match || matches.includes(match)) return [];
       matches.push(match);
     }
     return matches;
   }
 
-  private localizedByTitle(key: string): NormalizedEpisode | undefined {
+  private unusedTwinByTitle(key: string): NormalizedEpisode | undefined {
     const english = this.englishByTitle.get(key);
     const match = english && this.localizedByNumber.get(english.number);
     return match && !this.used.has(match.number) ? match : undefined;
