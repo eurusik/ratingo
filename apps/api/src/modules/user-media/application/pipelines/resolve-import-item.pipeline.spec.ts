@@ -15,6 +15,7 @@ import { ResolveImportItemPipeline } from './resolve-import-item.pipeline';
 
 function makePendingItem(overrides: Partial<ImportPendingItem> = {}): ImportPendingItem {
   return {
+    reviewedAt: null,
     id: 'item-1',
     batchId: 'batch-1',
     imdbId: null,
@@ -80,6 +81,7 @@ describe('ResolveImportItemPipeline', () => {
       findByImdbId: jest.fn(),
       checkExists: jest.fn(),
       searchByTitle: jest.fn(),
+      searchCandidates: jest.fn(),
     };
 
     ingestionQueue = {

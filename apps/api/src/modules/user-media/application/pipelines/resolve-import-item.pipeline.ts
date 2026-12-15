@@ -109,6 +109,10 @@ export class ResolveImportItemPipeline {
       return;
     }
 
+    await this.ingestResolved(pendingItemId, resolved);
+  }
+
+  async ingestResolved(pendingItemId: string, resolved: CatalogMediaRef): Promise<void> {
     // Queue catalog ingestion BEFORE marking as INGESTING.
     // If queue.add() fails, the item stays in RESOLVING and can be retried.
     const jobName = await this.enqueueSync(pendingItemId, resolved);

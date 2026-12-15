@@ -68,6 +68,7 @@ export function toImportPendingItem(
     status: row.status as ImportPendingItemStatus,
     failureReason: row.failureReason as ImportPendingItem['failureReason'],
     mediaItemId: row.mediaItemId,
+    reviewedAt: row.reviewedAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };

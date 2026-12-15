@@ -45,6 +45,7 @@ export interface ImportPendingItem {
   failureReason: ImportPendingFailure | null;
   /** Catalog media_item_id once the item has been ingested and linked. */
   mediaItemId: string | null;
+  reviewedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
