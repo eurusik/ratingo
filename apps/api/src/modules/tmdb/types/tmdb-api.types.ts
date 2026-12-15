@@ -254,7 +254,12 @@ export type TmdbMediaResponse = TmdbMovieResponse | TmdbShowResponse;
 export interface SeasonsEpisodesResult {
   episodesBySeason: Map<number, NormalizedEpisode[]>;
   failedSeasons: number[];
+  listedSeasons: number[];
 }
+
+export type TmdbSeasonsBatchResponse = {
+  seasons?: { season_number: number }[];
+} & Record<`season/${number}`, TmdbSeasonDetailResponse | undefined>;
 
 export interface TmdbChangedIdsResponse {
   results?: { id: number }[];

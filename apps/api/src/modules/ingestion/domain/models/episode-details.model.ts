@@ -29,6 +29,7 @@ export interface EpisodeDetails {
 
 export interface StoredEpisode extends EpisodeDetails {
   id: string;
+  tmdbId: number | null;
   seasonNumber: number;
   number: number;
 }

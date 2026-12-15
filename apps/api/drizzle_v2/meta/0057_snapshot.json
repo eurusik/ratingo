@@ -1,5 +1,5 @@
 {
-  "id": "bfe8fa27-eaf3-47a1-a595-a48c30d3e810",
+  "id": "c3ca9e5b-6c18-42b5-aecb-df87ed2642d8",
   "prevId": "67dd7359-b95a-4d00-905f-7b14152c8e3a",
   "version": "7",
   "dialect": "postgresql",
@@ -3500,12 +3500,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "reviewed_at": {
-          "name": "reviewed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -6490,6 +6484,202 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.episode_tmdb_pairs": {
+      "name": "episode_tmdb_pairs",
+      "schema": "",
+      "columns": {
+        "episode_id": {
+          "name": "episode_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "show_id": {
+          "name": "show_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tmdb_episode_id": {
+          "name": "tmdb_episode_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tmdb_season": {
+          "name": "tmdb_season",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tmdb_number": {
+          "name": "tmdb_number",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "part": {
+          "name": "part",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "method": {
+          "name": "method",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "confidence": {
+          "name": "confidence",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "episode_tmdb_pairs_show_idx": {
+          "name": "episode_tmdb_pairs_show_idx",
+          "columns": [
+            {
+              "expression": "show_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "episode_tmdb_pairs_episode_id_episodes_id_fk": {
+          "name": "episode_tmdb_pairs_episode_id_episodes_id_fk",
+          "tableFrom": "episode_tmdb_pairs",
+          "tableTo": "episodes",
+          "columnsFrom": [
+            "episode_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "episode_tmdb_pairs_show_id_shows_id_fk": {
+          "name": "episode_tmdb_pairs_show_id_shows_id_fk",
+          "tableFrom": "episode_tmdb_pairs",
+          "tableTo": "shows",
+          "columnsFrom": [
+            "show_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "episode_tmdb_pairs_episode_id_tmdb_episode_id_pk": {
+          "name": "episode_tmdb_pairs_episode_id_tmdb_episode_id_pk",
+          "columns": [
+            "episode_id",
+            "tmdb_episode_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "episode_tmdb_pairs_method_check": {
+          "name": "episode_tmdb_pairs_method_check",
+          "value": "\"episode_tmdb_pairs\".\"method\" IN ('date_title', 'date', 'title', 'order', 'segments', 'two_part')"
+        },
+        "episode_tmdb_pairs_confidence_check": {
+          "name": "episode_tmdb_pairs_confidence_check",
+          "value": "\"episode_tmdb_pairs\".\"confidence\" >= 0 AND \"episode_tmdb_pairs\".\"confidence\" <= 1"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.show_episode_alignments": {
+      "name": "show_episode_alignments",
+      "schema": "",
+      "columns": {
+        "show_id": {
+          "name": "show_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "ours_fingerprint": {
+          "name": "ours_fingerprint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tmdb_fingerprints": {
+          "name": "tmdb_fingerprints",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "algorithm_version": {
+          "name": "algorithm_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aired": {
+          "name": "aired",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "paired": {
+          "name": "paired",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aligned_at": {
+          "name": "aligned_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "show_episode_alignments_show_id_shows_id_fk": {
+          "name": "show_episode_alignments_show_id_shows_id_fk",
+          "tableFrom": "show_episode_alignments",
+          "tableTo": "shows",
+          "columnsFrom": [
+            "show_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "show_episode_alignments_counts_check": {
+          "name": "show_episode_alignments_counts_check",
+          "value": "\"show_episode_alignments\".\"paired\" >= 0 AND \"show_episode_alignments\".\"paired\" <= \"show_episode_alignments\".\"aired\""
+        }
+      },
       "isRLSEnabled": false
     }
   },

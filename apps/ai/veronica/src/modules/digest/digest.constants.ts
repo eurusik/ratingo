@@ -7,8 +7,9 @@ export const DIGEST_JOB_TYPES = {
 } as const;
 
 const ONE_MINUTE_MS = 60_000;
+export const MS_PER_SECOND = 1000;
 const SECONDS_PER_DAY = 24 * 60 * 60;
-export const MS_PER_DAY = SECONDS_PER_DAY * 1000;
+export const MS_PER_DAY = SECONDS_PER_DAY * MS_PER_SECOND;
 export const CLAIM_STALE_MS = 15 * ONE_MINUTE_MS;
 
 export const DIGEST_JOB_OPTIONS = {

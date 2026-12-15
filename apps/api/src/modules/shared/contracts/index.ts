@@ -22,8 +22,8 @@ export {
   type BackfillEpisodeDetailsJobData,
   type RefreshEpisodeTextsJobData,
   type RefreshTitleCreditsJobData,
-  type RepairEpisodeTitlesJobData,
   type SyncMediaJobData,
+  type AlignShowEpisodesJobData,
   UpcomingMoviesRefreshScope,
   type UpcomingMoviesRefreshScopeType,
 } from './ingestion-jobs';
@@ -62,3 +62,5 @@ export {
   PERSON_WORK_NOTIFY_WINDOW_DAYS,
   type NotifyPersonWorkJobData,
 } from './person-work-jobs';
+
+export { PAIR_METHODS, PairMethod, type PairMethodType } from './episode-pair-method';

@@ -15,7 +15,7 @@ import { UpcomingMoviesPipeline } from '../pipelines/upcoming-movies.pipeline';
 import { BackfillAltTitlesPipeline } from '../pipelines/backfill-alt-titles.pipeline';
 import { BackfillEpisodeDetailsPipeline } from '../pipelines/backfill-episode-details.pipeline';
 import { RefreshEpisodeTextsPipeline } from '../pipelines/refresh-episode-texts.pipeline';
-import { RepairEpisodeTitlesPipeline } from '../pipelines/repair-episode-titles.pipeline';
+import { AlignShowEpisodesPipeline } from '../pipelines/align-show-episodes.pipeline';
 import { BackfillImdbPipeline } from '../pipelines/backfill-imdb.pipeline';
 import { BackfillMdblistRatingsPipeline } from '../pipelines/backfill-mdblist-ratings.pipeline';
 import { TitleCreditsBackfillPipeline } from '../pipelines/title-credits-backfill.pipeline';
@@ -40,7 +40,7 @@ describe('SyncWorker', () => {
   let backfillAltTitlesPipeline: any;
   let backfillEpisodeDetailsPipeline: any;
   let refreshEpisodeTextsPipeline: { dispatch: jest.Mock };
-  let repairEpisodeTitlesPipeline: any;
+  let alignShowEpisodesPipeline: any;
   let backfillMdblistRatingsPipeline: any;
   let titleCreditsBackfillPipeline: { dispatch: jest.Mock };
   let mediaPageCache: any;
@@ -112,7 +112,7 @@ describe('SyncWorker', () => {
       dispatch: jest.fn().mockResolvedValue(undefined),
     };
 
-    repairEpisodeTitlesPipeline = {
+    alignShowEpisodesPipeline = {
       dispatch: jest.fn().mockResolvedValue(undefined),
       processItem: jest.fn().mockResolvedValue(undefined),
     };
@@ -138,7 +138,7 @@ describe('SyncWorker', () => {
         { provide: BackfillAltTitlesPipeline, useValue: backfillAltTitlesPipeline },
         { provide: BackfillEpisodeDetailsPipeline, useValue: backfillEpisodeDetailsPipeline },
         { provide: RefreshEpisodeTextsPipeline, useValue: refreshEpisodeTextsPipeline },
-        { provide: RepairEpisodeTitlesPipeline, useValue: repairEpisodeTitlesPipeline },
+        { provide: AlignShowEpisodesPipeline, useValue: alignShowEpisodesPipeline },
         { provide: BackfillMdblistRatingsPipeline, useValue: backfillMdblistRatingsPipeline },
         { provide: TitleCreditsBackfillPipeline, useValue: titleCreditsBackfillPipeline },
         { provide: MediaPageCacheService, useValue: mediaPageCache },
@@ -270,24 +270,23 @@ describe('SyncWorker', () => {
     });
   });
 
-  describe('process - episode titles repair', () => {
-    it('should delegate the repair dispatcher and items to the repair pipeline', async () => {
+  describe('process - episode alignment', () => {
+    it('should delegate the align dispatcher and items to the align pipeline', async () => {
       await worker.process({
-        name: IngestionJob.REPAIR_EPISODE_TITLES_DISPATCHER,
+        name: IngestionJob.ALIGN_SHOW_EPISODES_DISPATCHER,
         data: {},
-        id: 'repair',
+        id: 'align',
       } as Job);
       await worker.process({
-        name: IngestionJob.REPAIR_EPISODE_TITLES_ITEM,
-        data: { showId: 'show-a', tmdbId: 387, imdbId: 'tt0206512' },
-        id: 'repair-item',
+        name: IngestionJob.ALIGN_SHOW_EPISODES_ITEM,
+        data: { showId: 'show-a', tmdbId: 387 },
+        id: 'align-item',
       } as Job);
 
-      expect(repairEpisodeTitlesPipeline.dispatch).toHaveBeenCalled();
-      expect(repairEpisodeTitlesPipeline.processItem).toHaveBeenCalledWith({
+      expect(alignShowEpisodesPipeline.dispatch).toHaveBeenCalled();
+      expect(alignShowEpisodesPipeline.processItem).toHaveBeenCalledWith({
         showId: 'show-a',
         tmdbId: 387,
-        imdbId: 'tt0206512',
       });
     });
   });
