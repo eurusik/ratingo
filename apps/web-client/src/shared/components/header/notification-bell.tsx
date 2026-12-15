@@ -20,6 +20,7 @@ import {
   useMarkAllNotificationsAsRead,
 } from '@/core/query';
 import { useAuth } from '@/core/auth';
+import { isTitleNotification } from '@/shared/utils';
 import { thumbnailUrl } from '@/shared/utils/image';
 
 export function NotificationBell() {
@@ -99,7 +100,7 @@ export function NotificationBell() {
             <div className="p-4 text-center text-cinema-text-muted text-sm">{dict.notifications.empty}</div>
           ) : (
             <div className="divide-y divide-zinc-800">
-              {notifications.slice(0, 5).map((item) => {
+              {notifications.filter(isTitleNotification).slice(0, 5).map((item) => {
                 const media = item.mediaSummary;
                 const posterUrl = thumbnailUrl(media.poster);
                 const href =

@@ -20,7 +20,7 @@ import {
 import { queryKeys } from '@/core/query/keys';
 import { NotificationCard } from './notification-card';
 import { NotificationsEmptyState } from './notifications-empty-state';
-import { createPlaceholderKeys } from '@/shared/utils';
+import { createPlaceholderKeys, isTitleNotification } from '@/shared/utils';
 
 interface NotificationPage {
   data: Array<{ id: string; isRead: boolean; trigger: unknown; payload: unknown; createdAt: string; mediaSummary: unknown }>;
@@ -202,7 +202,7 @@ export function NotificationsList() {
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {notifications.map((item) => (
+            {notifications.filter(isTitleNotification).map((item) => (
               <NotificationCard
                 key={item.id}
                 trigger={item.trigger}

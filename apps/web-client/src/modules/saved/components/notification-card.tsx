@@ -8,13 +8,11 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import type { Route } from 'next';
-import type { components } from '@ratingo/api-contract';
 import { useTranslation } from '@/shared/i18n';
-import { cn, thumbnailUrl } from '@/shared/utils';
+import { cn, thumbnailUrl, type TitleNotification } from '@/shared/utils';
 
-type NotificationItem = components['schemas']['NotificationItemDto'];
 
-type NotificationCardProps = Omit<NotificationItem, 'id'>;
+type NotificationCardProps = Omit<TitleNotification, 'id'>;
 
 const TRIGGER_DOT: Record<string, string> = {
   new_season: 'bg-green-400',

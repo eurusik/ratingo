@@ -3,10 +3,9 @@
  */
 
 import { render, screen } from '@testing-library/react';
-import type { components } from '@ratingo/api-contract';
+import type { TitleNotification } from '@/shared/utils';
 import { NotificationCard } from '../notification-card';
 
-type NotificationItem = components['schemas']['NotificationItemDto'];
 
 /* ------------------------------------------------------------------ */
 /*  Mocks                                                             */
@@ -45,8 +44,8 @@ jest.mock('next/link', () => ({
 /* ------------------------------------------------------------------ */
 
 function makeProps(
-  overrides: Partial<Omit<NotificationItem, 'id'>> = {},
-): Omit<NotificationItem, 'id'> {
+  overrides: Partial<Omit<TitleNotification, 'id'>> = {},
+): Omit<TitleNotification, 'id'> {
   return {
     trigger: 'new_season',
     payload: null,
