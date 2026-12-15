@@ -46,6 +46,7 @@ export interface IEpisodeProgressRepository {
     episodes: readonly ImportedEpisode[],
   ): Promise<NumberedEpisode[]>;
   markManyUnwatched(userId: string, episodeIds: string[]): Promise<void>;
+  findAiredRegularEpisodeIds(mediaItemId: string, asOf: Date): Promise<string[]>;
   validateEpisodeBatch(episodeIds: string[], asOf: Date): Promise<EpisodeBatchValidation>;
   getEpisodeMediaInfo(episodeId: string): Promise<EpisodeMediaInfo | null>;
   countWatchedForMedia(userId: string, mediaItemId: string): Promise<number>;

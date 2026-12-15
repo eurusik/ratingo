@@ -5268,6 +5268,351 @@
         ]
       }
     },
+    "/api/user-media/import/review": {
+      "get": {
+        "operationId": "ImportReviewController_getReview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ImportReviewDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Imported titles that need the user: not found, or shows with unknown progress (auth: Bearer)",
+        "tags": [
+          "Me: Library"
+        ]
+      }
+    },
+    "/api/user-media/import/review/{itemId}/candidates": {
+      "get": {
+        "operationId": "ImportReviewController_getCandidates",
+        "parameters": [
+          {
+            "name": "itemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "query",
+            "required": false,
+            "in": "query",
+            "description": "Search text; the title from the file when omitted",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ImportTitleCandidateDto"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "No such import item for this user"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "TMDB titles that may be the one from the file (auth: Bearer)",
+        "tags": [
+          "Me: Library"
+        ]
+      }
+    },
+    "/api/user-media/import/review/{itemId}/match": {
+      "post": {
+        "operationId": "ImportReviewController_match",
+        "parameters": [
+          {
+            "name": "itemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatchImportItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Linked; the title shows up in the library once it is in the catalog"
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "No such import item, or no such title in TMDB"
+          },
+          "409": {
+            "description": "The item was already reviewed"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Link a title that was not found to the chosen one and import it (auth: Bearer)",
+        "tags": [
+          "Me: Library"
+        ]
+      }
+    },
+    "/api/user-media/import/review/shows/watched": {
+      "post": {
+        "operationId": "ImportReviewController_markShowsWatched",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkShowsWatchedDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ShowsWatchedDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "One of the items is not this user’s"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark every aired episode of these imported shows watched and take them off the list (auth: Bearer)",
+        "tags": [
+          "Me: Library"
+        ]
+      }
+    },
+    "/api/user-media/import/review/{itemId}/dismiss": {
+      "post": {
+        "operationId": "ImportReviewController_dismiss",
+        "parameters": [
+          {
+            "name": "itemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done; repeating it does nothing"
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "No such import item for this user"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Take an item off the review list, together with its duplicates (auth: Bearer)",
+        "tags": [
+          "Me: Library"
+        ]
+      }
+    },
     "/api/me/notifications": {
       "get": {
         "operationId": "NotificationsController_list",
@@ -19597,6 +19942,251 @@
           "watchedCount",
           "totalCount",
           "watchedEpisodeIds"
+        ]
+      },
+      "ImportReviewMissingTitleDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source": {
+            "type": "string",
+            "example": "kinorium"
+          },
+          "title": {
+            "type": "string",
+            "nullable": true,
+            "example": "Королева сліз"
+          },
+          "searchTitle": {
+            "type": "string",
+            "nullable": true,
+            "example": "Queen of Tears"
+          },
+          "year": {
+            "type": "number",
+            "nullable": true,
+            "example": 2024
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "movie",
+              "show"
+            ],
+            "nullable": true
+          },
+          "rating": {
+            "type": "number",
+            "nullable": true,
+            "description": "Rating on the 0-100 scale"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "planned",
+              "watching",
+              "dropped"
+            ]
+          },
+          "episodeCount": {
+            "type": "number",
+            "example": 16,
+            "description": "Watched episodes the file had for this title"
+          },
+          "importedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "itemId",
+          "source",
+          "title",
+          "searchTitle",
+          "year",
+          "type",
+          "rating",
+          "state",
+          "episodeCount",
+          "importedAt"
+        ]
+      },
+      "ImportReviewShowDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mediaItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "example": "Король Талси"
+          },
+          "slug": {
+            "type": "string",
+            "example": "korol-talsi"
+          },
+          "poster": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImageDto"
+              }
+            ]
+          },
+          "year": {
+            "type": "number",
+            "nullable": true,
+            "example": 2022
+          },
+          "rating": {
+            "type": "number",
+            "nullable": true,
+            "description": "Rating on the 0-100 scale"
+          }
+        },
+        "required": [
+          "itemId",
+          "mediaItemId",
+          "title",
+          "slug",
+          "poster",
+          "year",
+          "rating"
+        ]
+      },
+      "ImportReviewDto": {
+        "type": "object",
+        "properties": {
+          "missingTitles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportReviewMissingTitleDto"
+            }
+          },
+          "showsWithoutProgress": {
+            "description": "Imported shows marked watched with no episode marked, so their progress is unknown",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportReviewShowDto"
+            }
+          }
+        },
+        "required": [
+          "missingTitles",
+          "showsWithoutProgress"
+        ]
+      },
+      "ImportTitleCandidateDto": {
+        "type": "object",
+        "properties": {
+          "tmdbId": {
+            "type": "number",
+            "example": 1399
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "movie",
+              "show"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "example": "Гра престолів"
+          },
+          "originalTitle": {
+            "type": "string",
+            "nullable": true,
+            "example": "Game of Thrones"
+          },
+          "year": {
+            "type": "number",
+            "nullable": true,
+            "example": 2011
+          },
+          "poster": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImageDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "tmdbId",
+          "type",
+          "title",
+          "originalTitle",
+          "year",
+          "poster"
+        ]
+      },
+      "MatchImportItemDto": {
+        "type": "object",
+        "properties": {
+          "tmdbId": {
+            "type": "number",
+            "example": 1399,
+            "minimum": 1
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "movie",
+              "show"
+            ]
+          }
+        },
+        "required": [
+          "tmdbId",
+          "type"
+        ]
+      },
+      "MarkShowsWatchedDto": {
+        "type": "object",
+        "properties": {
+          "itemIds": {
+            "description": "Review items of shows to mark fully watched",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "itemIds"
+        ]
+      },
+      "ShowsWatchedDto": {
+        "type": "object",
+        "properties": {
+          "shows": {
+            "type": "number",
+            "example": 18,
+            "description": "Shows marked watched and taken off the review list"
+          },
+          "episodes": {
+            "type": "number",
+            "example": 412,
+            "description": "Aired episodes marked watched across those shows"
+          }
+        },
+        "required": [
+          "shows",
+          "episodes"
         ]
       },
       "NotificationPayloadDto": {

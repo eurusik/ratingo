@@ -20,7 +20,13 @@ import {
   type IImportReviewRepository,
 } from '../domain/repositories/import-review.repository.interface';
 
+import { EpisodeProgressService } from './episode-progress.service';
 import { ResolveImportItemPipeline } from './pipelines/resolve-import-item.pipeline';
+
+export interface ShowsWatchedOutcome {
+  shows: number;
+  episodes: number;
+}
 
 @Injectable()
 export class ImportReviewService {
@@ -34,6 +40,7 @@ export class ImportReviewService {
     @Inject(TMDB_RESOLVER)
     private readonly tmdbResolver: ITmdbResolverPort,
     private readonly resolveImportItem: ResolveImportItemPipeline,
+    private readonly episodeProgress: EpisodeProgressService,
     @Inject(CLOCK_PORT)
     private readonly clock: IClockPort,
   ) {}
@@ -98,6 +105,28 @@ export class ImportReviewService {
       this.clock.now(),
     );
     this.logger.log({ message: 'import.review.dismissed', itemId, reviewed });
+  }
+
+  async markShowsWatched(userId: string, itemIds: readonly string[]): Promise<ShowsWatchedOutcome> {
+    const outcome: ShowsWatchedOutcome = { shows: 0, episodes: 0 };
+    for (const itemId of new Set(itemIds)) {
+      const item = await this.ownedItem(userId, itemId);
+      if (!this.isShowWithoutProgress(item)) continue;
+      outcome.episodes += await this.episodeProgress.markAllAiredWatched(userId, item.mediaItemId!);
+      await this.reviewRepo.markReviewedWithDuplicates(userId, itemId, this.clock.now());
+      outcome.shows += 1;
+    }
+    this.logger.log({ message: 'import.review.shows_watched', ...outcome });
+    return outcome;
+  }
+
+  private isShowWithoutProgress(item: ImportPendingItem): boolean {
+    return (
+      item.status === IMPORT_PENDING_STATUS.DONE &&
+      item.mediaType === 'show' &&
+      item.mediaItemId !== null &&
+      item.reviewedAt === null
+    );
   }
 
   private async ownedItem(userId: string, itemId: string): Promise<ImportPendingItem> {

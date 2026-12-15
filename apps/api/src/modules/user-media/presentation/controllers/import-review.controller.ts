@@ -38,7 +38,9 @@ import {
   type ImportReviewMissingTitleDto,
   type ImportReviewShowDto,
   ImportTitleCandidateDto,
+  MarkShowsWatchedDto,
   MatchImportItemDto,
+  ShowsWatchedDto,
 } from '../dto/import-review.dto';
 
 const toMissingTitleDto = (item: ImportReviewMissingTitle): ImportReviewMissingTitleDto => ({
@@ -118,6 +120,22 @@ export class ImportReviewController {
     @Body() body: MatchImportItemDto,
   ): Promise<void> {
     await this.importReviewService.match(user.id, itemId, { tmdbId: body.tmdbId, type: body.type });
+  }
+
+  @ApiOperation({
+    summary:
+      'Mark every aired episode of these imported shows watched and take them off the list (auth: Bearer)',
+  })
+  @ApiBody({ type: MarkShowsWatchedDto })
+  @ApiOkResponse({ type: ShowsWatchedDto })
+  @ApiNotFoundResponse({ description: 'One of the items is not this user’s' })
+  @Post('shows/watched')
+  @HttpCode(HttpStatus.OK)
+  async markShowsWatched(
+    @CurrentUser() user: { id: string },
+    @Body() body: MarkShowsWatchedDto,
+  ): Promise<ShowsWatchedDto> {
+    return this.importReviewService.markShowsWatched(user.id, body.itemIds);
   }
 
   @ApiOperation({

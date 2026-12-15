@@ -8,6 +8,7 @@ import { type ITmdbResolverPort } from '../domain/ports/tmdb-resolver.port';
 import { type IImportPendingRepository } from '../domain/repositories/import-pending.repository.interface';
 import { type IImportReviewRepository } from '../domain/repositories/import-review.repository.interface';
 
+import { type EpisodeProgressService } from './episode-progress.service';
 import { ImportReviewService } from './import-review.service';
 import { type ResolveImportItemPipeline } from './pipelines/resolve-import-item.pipeline';
 
@@ -52,6 +53,7 @@ describe('ImportReviewService', () => {
   >;
   let tmdbResolver: jest.Mocked<Pick<ITmdbResolverPort, 'checkExists' | 'searchCandidates'>>;
   let resolveImportItem: jest.Mocked<Pick<ResolveImportItemPipeline, 'ingestResolved'>>;
+  let episodeProgress: jest.Mocked<Pick<EpisodeProgressService, 'markAllAiredWatched'>>;
   let service: ImportReviewService;
 
   beforeEach(() => {
@@ -71,12 +73,14 @@ describe('ImportReviewService', () => {
       searchCandidates: jest.fn().mockResolvedValue([]),
     };
     resolveImportItem = { ingestResolved: jest.fn().mockResolvedValue(undefined) };
+    episodeProgress = { markAllAiredWatched: jest.fn().mockResolvedValue(10) };
     const clock: IClockPort = { now: () => NOW };
     service = new ImportReviewService(
       reviewRepo,
       pendingRepo as unknown as IImportPendingRepository,
       tmdbResolver as unknown as ITmdbResolverPort,
       resolveImportItem as unknown as ResolveImportItemPipeline,
+      episodeProgress as unknown as EpisodeProgressService,
       clock,
     );
   });
@@ -173,6 +177,48 @@ describe('ImportReviewService', () => {
         status: HttpStatus.NOT_FOUND,
       });
       expect(reviewRepo.markReviewedWithDuplicates).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('markShowsWatched', () => {
+    const show = (id: string, overrides: Partial<ImportPendingItem> = {}) =>
+      makeItem({
+        id,
+        status: 'done',
+        failureReason: null,
+        mediaType: 'show',
+        mediaItemId: `media-${id}`,
+        ...overrides,
+      });
+
+    it('marks every aired episode of each show and takes it off the list', async () => {
+      pendingRepo.findById.mockImplementation(async (id: string) => show(id));
+
+      const outcome = await service.markShowsWatched('user-1', ['s1', 's2', 's1']);
+
+      expect(outcome).toEqual({ shows: 2, episodes: 20 });
+      expect(episodeProgress.markAllAiredWatched).toHaveBeenCalledWith('user-1', 'media-s1');
+      expect(episodeProgress.markAllAiredWatched).toHaveBeenCalledWith('user-1', 'media-s2');
+      expect(reviewRepo.markReviewedWithDuplicates).toHaveBeenCalledTimes(2);
+    });
+
+    it('skips items that are not shows waiting for progress', async () => {
+      pendingRepo.findById.mockImplementation(async (id: string) =>
+        id === 'reviewed' ? show(id, { reviewedAt: NOW }) : show(id, { mediaType: 'movie' }),
+      );
+
+      await expect(service.markShowsWatched('user-1', ['reviewed', 'movie'])).resolves.toEqual({
+        shows: 0,
+        episodes: 0,
+      });
+      expect(episodeProgress.markAllAiredWatched).not.toHaveBeenCalled();
+    });
+
+    it('refuses items of another user', async () => {
+      pendingRepo.findBatchById.mockResolvedValue({ ...batch, userId: 'user-2' });
+      await expect(service.markShowsWatched('user-1', ['s1'])).rejects.toMatchObject({
+        status: HttpStatus.NOT_FOUND,
+      });
     });
   });
 });

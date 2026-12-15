@@ -943,6 +943,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/user-media/import/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Imported titles that need the user: not found, or shows with unknown progress (auth: Bearer) */
+        get: operations["ImportReviewController_getReview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/user-media/import/review/{itemId}/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** TMDB titles that may be the one from the file (auth: Bearer) */
+        get: operations["ImportReviewController_getCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/user-media/import/review/{itemId}/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Link a title that was not found to the chosen one and import it (auth: Bearer) */
+        post: operations["ImportReviewController_match"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/user-media/import/review/shows/watched": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark every aired episode of these imported shows watched and take them off the list (auth: Bearer) */
+        post: operations["ImportReviewController_markShowsWatched"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/user-media/import/review/{itemId}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take an item off the review list, together with its duplicates (auth: Bearer) */
+        post: operations["ImportReviewController_dismiss"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/notifications": {
         parameters: {
             query?: never;
@@ -4603,6 +4688,86 @@ export interface components {
              *     ]
              */
             watchedEpisodeIds: string[];
+        };
+        ImportReviewMissingTitleDto: {
+            /** Format: uuid */
+            itemId: string;
+            /** @example kinorium */
+            source: string;
+            /** @example Королева сліз */
+            title: string | null;
+            /** @example Queen of Tears */
+            searchTitle: string | null;
+            /** @example 2024 */
+            year: number | null;
+            /** @enum {string|null} */
+            type: "movie" | "show" | null;
+            /** @description Rating on the 0-100 scale */
+            rating: number | null;
+            /** @enum {string} */
+            state: "completed" | "planned" | "watching" | "dropped";
+            /**
+             * @description Watched episodes the file had for this title
+             * @example 16
+             */
+            episodeCount: number;
+            /** Format: date-time */
+            importedAt: string;
+        };
+        ImportReviewShowDto: {
+            /** Format: uuid */
+            itemId: string;
+            /** Format: uuid */
+            mediaItemId: string;
+            /** @example Король Талси */
+            title: string;
+            /** @example korol-talsi */
+            slug: string;
+            poster: components["schemas"]["ImageDto"] | null;
+            /** @example 2022 */
+            year: number | null;
+            /** @description Rating on the 0-100 scale */
+            rating: number | null;
+        };
+        ImportReviewDto: {
+            missingTitles: components["schemas"]["ImportReviewMissingTitleDto"][];
+            /** @description Imported shows marked watched with no episode marked, so their progress is unknown */
+            showsWithoutProgress: components["schemas"]["ImportReviewShowDto"][];
+        };
+        ImportTitleCandidateDto: {
+            /** @example 1399 */
+            tmdbId: number;
+            /** @enum {string} */
+            type: "movie" | "show";
+            /** @example Гра престолів */
+            title: string;
+            /** @example Game of Thrones */
+            originalTitle: string | null;
+            /** @example 2011 */
+            year: number | null;
+            poster: components["schemas"]["ImageDto"] | null;
+        };
+        MatchImportItemDto: {
+            /** @example 1399 */
+            tmdbId: number;
+            /** @enum {string} */
+            type: "movie" | "show";
+        };
+        MarkShowsWatchedDto: {
+            /** @description Review items of shows to mark fully watched */
+            itemIds: string[];
+        };
+        ShowsWatchedDto: {
+            /**
+             * @description Shows marked watched and taken off the review list
+             * @example 18
+             */
+            shows: number;
+            /**
+             * @description Aired episodes marked watched across those shows
+             * @example 412
+             */
+            episodes: number;
         };
         NotificationPayloadDto: {
             /** @example 3 */
@@ -10473,6 +10638,279 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ImportReviewController_getReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ImportReviewDto"];
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ImportReviewController_getCandidates: {
+        parameters: {
+            query?: {
+                /** @description Search text; the title from the file when omitted */
+                query?: string;
+            };
+            header?: never;
+            path: {
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ImportTitleCandidateDto"][];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such import item for this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ImportReviewController_match: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchImportItemDto"];
+            };
+        };
+        responses: {
+            /** @description Linked; the title shows up in the library once it is in the catalog */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such import item, or no such title in TMDB */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The item was already reviewed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ImportReviewController_markShowsWatched: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkShowsWatchedDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ShowsWatchedDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description One of the items is not this user’s */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ImportReviewController_dismiss: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done; repeating it does nothing */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such import item for this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Internal server error */
             500: {

@@ -1,12 +1,13 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, eq, inArray, lte, type SQL, sql } from 'drizzle-orm';
+import { and, eq, inArray, lte, ne, type SQL, sql } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { firstOrUndefined } from '@/common/utils/array.utils';
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
+import { SPECIALS_SEASON_NUMBER } from '@/modules/user-media/domain/constants/episode-progress.constants';
 import { type ImportedEpisode } from '@/modules/user-media/domain/constants/import.constants';
 import {
   type EpisodeBatchValidation,
@@ -126,6 +127,29 @@ export class DrizzleEpisodeProgressRepository implements IEpisodeProgressReposit
         return found;
       },
       { mediaItemId, count: episodes.length },
+    );
+  }
+
+  async findAiredRegularEpisodeIds(mediaItemId: string, asOf: Date): Promise<string[]> {
+    return withDbError(
+      'find aired regular episodes of a show',
+      this.logger,
+      async () => {
+        const rows = await this.db
+          .select({ episodeId: schema.episodes.id })
+          .from(schema.episodes)
+          .innerJoin(schema.seasons, eq(schema.episodes.seasonId, schema.seasons.id))
+          .innerJoin(schema.shows, eq(schema.episodes.showId, schema.shows.id))
+          .where(
+            and(
+              eq(schema.shows.mediaItemId, mediaItemId),
+              ne(schema.seasons.number, SPECIALS_SEASON_NUMBER),
+              this.airedAsOf(asOf),
+            ),
+          );
+        return rows.map((row) => row.episodeId);
+      },
+      { mediaItemId },
     );
   }
 

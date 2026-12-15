@@ -1,6 +1,17 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
-import { IsIn, IsInt, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+  Min,
+} from 'class-validator';
 
 import { ImageDto } from '@/common/dtos/image.dto';
 import { IMPORT_REVIEW_LIMITS } from '@/modules/user-media/domain/constants/import-review.constants';
@@ -116,4 +127,25 @@ export class MatchImportItemDto {
   @ApiProperty({ enum: MEDIA_TYPES })
   @IsIn(MEDIA_TYPES)
   type!: ImportMediaType;
+}
+
+export class MarkShowsWatchedDto {
+  @ApiProperty({
+    type: [String],
+    format: 'uuid',
+    description: 'Review items of shows to mark fully watched',
+  })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(IMPORT_REVIEW_LIMITS.LIST)
+  @IsUUID('4', { each: true })
+  itemIds!: string[];
+}
+
+export class ShowsWatchedDto {
+  @ApiProperty({ example: 18, description: 'Shows marked watched and taken off the review list' })
+  shows!: number;
+
+  @ApiProperty({ example: 412, description: 'Aired episodes marked watched across those shows' })
+  episodes!: number;
 }

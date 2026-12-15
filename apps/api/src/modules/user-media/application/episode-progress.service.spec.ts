@@ -30,6 +30,7 @@ describe('EpisodeProgressService', () => {
     markUnwatched: jest.fn(),
     markManyWatched: jest.fn(),
     findEpisodesByNumbers: jest.fn(),
+    findAiredRegularEpisodeIds: jest.fn(),
     markManyUnwatched: jest.fn(),
     getWatchedEpisodeIds: jest.fn(),
     getShowProgress: jest.fn(),
@@ -604,6 +605,39 @@ describe('EpisodeProgressService', () => {
       await expect(
         service.markImportedEpisodes('user-1', 'media-1', [{ season: 9, episode: 9 }]),
       ).resolves.toBe(0);
+      expect(mockEpisodeProgressRepo.markManyWatched).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('markAllAiredWatched', () => {
+    it('marks every aired regular episode as of the clock, without subscribing', async () => {
+      mockEpisodeProgressRepo.findAiredRegularEpisodeIds.mockResolvedValue(['ep-1', 'ep-2']);
+      mockEpisodeProgressRepo.validateEpisodeBatch.mockResolvedValue({
+        existingCount: 2,
+        distinctShowCount: 1,
+        unairedCount: 0,
+      });
+      mockEpisodeProgressRepo.getEpisodeMediaInfo.mockResolvedValue(episodeInfo);
+      mockEpisodeProgressRepo.getShowProgress.mockResolvedValue([]);
+      mockUserMediaService.getState.mockResolvedValue(null);
+
+      await expect(service.markAllAiredWatched('user-1', 'media-1')).resolves.toBe(2);
+
+      expect(mockEpisodeProgressRepo.findAiredRegularEpisodeIds).toHaveBeenCalledWith(
+        'media-1',
+        NOW,
+      );
+      expect(mockEpisodeProgressRepo.markManyWatched).toHaveBeenCalledWith(
+        'user-1',
+        ['ep-1', 'ep-2'],
+        undefined,
+      );
+      expect(mockSubscriptionsService.autoSubscribeForShow).not.toHaveBeenCalled();
+    });
+
+    it('does nothing for a show with no aired episodes', async () => {
+      mockEpisodeProgressRepo.findAiredRegularEpisodeIds.mockResolvedValue([]);
+      await expect(service.markAllAiredWatched('user-1', 'media-1')).resolves.toBe(0);
       expect(mockEpisodeProgressRepo.markManyWatched).not.toHaveBeenCalled();
     });
   });

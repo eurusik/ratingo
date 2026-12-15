@@ -124,6 +124,16 @@ export class EpisodeProgressService {
     return aired.length;
   }
 
+  async markAllAiredWatched(userId: string, mediaItemId: string): Promise<number> {
+    const episodeIds = await this.episodeProgressRepo.findAiredRegularEpisodeIds(
+      mediaItemId,
+      this.clock.now(),
+    );
+    if (episodeIds.length === 0) return 0;
+    await this.markBatchWatched(userId, episodeIds, { autoSubscribe: false });
+    return episodeIds.length;
+  }
+
   private importedWatchTimes(
     aired: readonly NumberedEpisode[],
     imported: readonly ImportedEpisode[],
