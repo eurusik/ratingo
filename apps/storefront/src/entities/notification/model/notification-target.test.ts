@@ -26,6 +26,7 @@ describe('notificationTarget', () => {
       href: '/shows/vedmid',
       title: 'Ведмідь',
       kind: 'Серіал',
+      isImportReview: false,
       posterUrl: '/s.jpg',
     });
   });
@@ -42,6 +43,7 @@ describe('notificationTarget', () => {
       href: IMPORT_REVIEW_ROUTE,
       title: 'Імпорт з Кіноріуму',
       kind: 'Імпорт',
+      isImportReview: true,
     });
   });
 });
