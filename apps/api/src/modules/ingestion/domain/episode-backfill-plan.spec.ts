@@ -120,6 +120,33 @@ describe('episodeDetailsUpdates', () => {
     ]);
   });
 
+  it('fills a drifting TVMaze episode from the TMDB twin with the same English title', () => {
+    const updates = episodeDetailsUpdates(
+      [
+        stored(1, 7, {
+          title: 'Go Beavers',
+          overview: null,
+          airDate: day('19970913'),
+          stillPath: null,
+        }),
+      ],
+      sources(
+        [
+          [
+            1,
+            [tmdb(7, { title: 'Вперед, бобри!', airDate: day('19970511'), stillPath: '/7.jpg' })],
+          ],
+        ],
+        [[1, [tmdb(7, { title: 'Go Beavers!' })]]],
+      ),
+      NOW_MS,
+    );
+
+    expect(updates.map(({ next }) => [next.title, next.stillPath, next.airDate])).toEqual([
+      ['Вперед, бобри!', '/7.jpg', day('19970913')],
+    ]);
+  });
+
   it('matches stored episodes of a renumbered season by English title only', () => {
     const updates = episodeDetailsUpdates(
       [

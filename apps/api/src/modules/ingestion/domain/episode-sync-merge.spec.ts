@@ -284,6 +284,25 @@ describe('appendTmdbTails', () => {
     expect(regularEpisodeTotal(seasons)).toBe(64);
   });
 
+  it('adds no tail to a season whose TVMaze episodes merge TMDB segments', () => {
+    const season1 = {
+      number: 1,
+      episodeCount: 2,
+      episodes: [
+        { number: 1, title: "Downtown as Fruits / Eugene's Bike", airDate: day('19961007') },
+        { number: 2, title: "Arnold's Valentine", airDate: day('19970210') },
+      ],
+    };
+
+    const { seasons, appended } = appendTmdbTails(
+      [season1],
+      new Map([[1, tmdb([1, 2, 3, 4], ['19961007', '19961007', '19970210', '19970214'])]]),
+    );
+
+    expect(appended).toBe(0);
+    expect(seasons[0]).toBe(season1);
+  });
+
   it('keeps a daily tail that airs the day after the last TVMaze episode', () => {
     const season = { number: 1, episodeCount: 3, episodes: tvMaze(3, '20261201', 1) };
 
