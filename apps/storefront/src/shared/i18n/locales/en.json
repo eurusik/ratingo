@@ -2100,8 +2100,8 @@
       },
       "preview": {
         "fromSource": "{titles} from {source}",
-        "ratedShows": "Rated shows ({count}) go to Watched. If you’re still watching one, move it to Watching right after the import.",
-        "ratedShowsUntyped": "Rated shows go to Watched. If you’re still watching one, move it to Watching right after the import.",
+        "ratedShows": "Rated shows ({count}) go to Watched. After the import we’ll ask where you stopped.",
+        "ratedShowsUntyped": "Rated shows go to Watched. After the import we’ll ask where you stopped.",
         "episodesMarked": "We’ll mark {episodes} as watched.",
         "skipped": "{rows} will be skipped: no IMDb or TMDB id, or they rate single episodes and seasons.",
         "filterLabel": "What to show",
@@ -2171,17 +2171,8 @@
         "summary": "Summary"
       },
       "shows": {
-        "title": "Rated shows are in Watched. Still watching?",
-        "deskTitle": "Rated shows are in Watched",
-        "deskHint": "still watching? Watching opens the episodes panel — mark where you stopped",
         "rated": "Your rating {score}",
-        "stoppedAt": "Stopped at {code}",
-        "notStarted": "Not started yet",
-        "watching": "Watching",
-        "watchingLabel": "Watching: {title}",
-        "showAll": "Show all {count}",
-        "failed": "Couldn’t move it to Watching. Try again.",
-        "caughtUp": "Watched every aired episode"
+        "failed": "Couldn’t move it to Watching. Try again."
       },
       "leave": {
         "title": "Leave the import?",

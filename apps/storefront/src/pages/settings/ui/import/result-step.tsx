@@ -13,7 +13,6 @@ import { reviewCount, useImportReview } from '@/pages/settings/model/import/revi
 import type { ImportWizard } from '@/pages/settings/model/import/use-import-wizard';
 import { NotFoundList } from './not-found-list';
 import { PendingBatch } from './pending-batch';
-import { RatedShows } from './rated-shows';
 import { ReviewCard } from './review/review-card';
 import { STEP_TITLE, StepHeading } from './step-heading';
 import { WizardActions } from './wizard-actions';
@@ -133,7 +132,6 @@ function ImportResult({ wizard, result, importedAt, isDesktop, origin }: ImportR
       {result.pendingBatch ? (
         <PendingBatch pending={result.pendingBatch} progress={progress} />
       ) : null}
-      <RatedShows result={result} isDesktop={isDesktop} />
       <NotFoundList items={result.details.notFound} isDesktop={isDesktop} />
       {review.data && toReview > 0 ? <ReviewCard review={review.data} count={toReview} /> : null}
       <WizardActions

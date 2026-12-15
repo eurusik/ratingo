@@ -19,16 +19,8 @@ export function useImportedShowWatching() {
   const lists = useLibraryListsStore();
   const queryClient = useQueryClient();
   const refreshWatchProgress = useRefreshWatchProgress();
-  const [marks, setMarks] = useState<Readonly<Record<string, WatchMark>>>({});
   const [openShow, setOpenShow] = useState<RatedShow>();
-  const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(new Set());
   const inFlight = useRef(new Set<string>());
-
-  const setBusy = (mediaItemId: string, isBusy: boolean) => {
-    if (isBusy) inFlight.current.add(mediaItemId);
-    else inFlight.current.delete(mediaItemId);
-    setBusyIds(new Set(inFlight.current));
-  };
 
   const moveTo = async (
     mediaItemId: string,
@@ -36,7 +28,7 @@ export function useImportedShowWatching() {
     failedText = dict.settings.import.shows.failed,
   ) => {
     if (inFlight.current.has(mediaItemId)) return false;
-    setBusy(mediaItemId, true);
+    inFlight.current.add(mediaItemId);
     try {
       mediaStates.write(mediaItemId, await libraryApi.setState(mediaItemId, state, 'show'));
       void lists.refresh();
@@ -48,44 +40,24 @@ export function useImportedShowWatching() {
       toast.danger(failedText);
       return false;
     } finally {
-      setBusy(mediaItemId, false);
+      inFlight.current.delete(mediaItemId);
     }
   };
 
-  const remember = (show: RatedShow, mark: WatchMark) =>
-    setMarks((current) => ({ ...current, [show.mediaItemId]: mark }));
-
   const markWatching = async (show: RatedShow, mark: WatchMark): Promise<boolean> => {
     setOpenShow(undefined);
-    if (mark.kind === 'caughtUp') {
-      remember(show, mark);
-      return true;
-    }
-    const isMoved = await moveTo(show.mediaItemId, 'watching');
-    if (isMoved) remember(show, mark);
-    return isMoved;
+    if (mark.kind === 'caughtUp') return true;
+    return moveTo(show.mediaItemId, 'watching');
   };
 
   const markPlanned = (show: RatedShow) =>
     moveTo(show.mediaItemId, 'planned', dict.settings.import.review.show.failed);
 
-  const unmark = async (show: RatedShow) => {
-    if (!(await moveTo(show.mediaItemId, 'completed'))) return;
-    setMarks((current) => {
-      const { [show.mediaItemId]: _removed, ...rest } = current;
-      return rest;
-    });
-  };
-
   return {
-    marks,
     openShow,
-    isBusy: (mediaItemId: string) =>
-      busyIds.has(mediaItemId) || openShow?.mediaItemId === mediaItemId,
     open: setOpenShow,
     close: () => setOpenShow(undefined),
     markWatching,
     markPlanned,
-    unmark,
   };
 }
