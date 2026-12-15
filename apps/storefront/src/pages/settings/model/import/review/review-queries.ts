@@ -18,6 +18,7 @@ export function useImportReview() {
     queryKey: importReviewKey(user?.id ?? null),
     queryFn: () => mediaImportApi.getReview(),
     enabled: Boolean(user),
+    refetchOnMount: 'always',
   });
 }
 

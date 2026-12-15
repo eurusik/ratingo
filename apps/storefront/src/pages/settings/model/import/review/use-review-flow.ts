@@ -23,6 +23,7 @@ export interface ReviewFlow {
   resolve: (itemIds: readonly string[]) => void;
   postpone: (itemId: string) => void;
   startShows: () => void;
+  revisitLater: () => void;
 }
 
 const withAll = (set: ReadonlySet<string>, ids: readonly string[]) => new Set([...set, ...ids]);
@@ -49,5 +50,9 @@ export function useReviewFlow(review: ImportReview | undefined): ReviewFlow {
       setHandled((current) => withAll(current, [itemId]));
     },
     startShows: () => setHandled((current) => withAll(current, [SHOWS_INTRO])),
+    revisitLater: () => {
+      setHandled((current) => new Set([...current].filter((id) => !later.has(id))));
+      setLater(new Set());
+    },
   };
 }

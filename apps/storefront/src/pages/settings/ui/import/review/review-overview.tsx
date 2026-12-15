@@ -5,7 +5,7 @@ import { mediaIdentity } from '@/entities/media';
 import type { ImportReview, ImportReviewMissingTitle } from '@/shared/api';
 import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
 import { scoreFromPercent } from '@/shared/lib';
-import { CARD_LIST, MediaRow, RowStatus, SECTION_COUNT, SectionHeader } from '@/shared/ui';
+import { CARD_LIST, MediaRow, RowStatus, SECTION_COUNT } from '@/shared/ui';
 import { formatOwnRating } from '@/pages/settings/lib/import/rating-label';
 import { WizardActions } from '../wizard-actions';
 
@@ -23,15 +23,13 @@ function OverviewSection({ title, rows }: { title: string; rows: readonly Overvi
   if (rows.length === 0) return null;
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
-      <SectionHeader
+      <h2
         id={headingId}
-        title={
-          <>
-            {title}
-            <span className={SECTION_COUNT}>{rows.length}</span>
-          </>
-        }
-      />
+        className="flex min-h-tap items-center text-xl font-extrabold tracking-tight"
+      >
+        {title}
+        <span className={SECTION_COUNT}>{rows.length}</span>
+      </h2>
       <ul className={CARD_LIST}>
         {rows.map((row) => (
           <li key={row.key}>

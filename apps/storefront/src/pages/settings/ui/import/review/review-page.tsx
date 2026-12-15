@@ -117,7 +117,13 @@ export function ImportReviewPage() {
         ) : null}
         {!freshReview && !review.isError ? <ReviewSkeleton /> : null}
         {freshReview && view === 'all' ? (
-          <ReviewOverview review={freshReview} onOneByOne={() => setView('flow')} />
+          <ReviewOverview
+            review={freshReview}
+            onOneByOne={() => {
+              flow.revisitLater();
+              setView('flow');
+            }}
+          />
         ) : null}
         {freshReview && view === 'flow' ? (
           <>
