@@ -30,7 +30,7 @@
       "schedule": {
         "everyMs": 900000
       },
-      "description": "Re-queues titles stuck in the importing state with no live import job, and marks them failed when their last import job failed."
+      "description": "Retries titles stuck importing."
     },
     {
       "job": "scheduled-anticipated-shows",
@@ -166,7 +166,7 @@
       "schedule": {
         "cron": "0 7 * * 0,2-6"
       },
-      "description": "Refreshes release dates of upcoming movies premiering soon; skips Monday, when the full refresh runs."
+      "description": "Refreshes release dates of movies premiering soon; skips Monday."
     }
   ],
   "queues": [

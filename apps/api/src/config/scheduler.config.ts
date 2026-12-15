@@ -116,8 +116,7 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     jobType: 'refresh-upcoming-movies',
     pattern: '0 7 * * 0,2-6',
     jobId: 'scheduled-upcoming-movies-refresh-soon',
-    description:
-      'Refreshes release dates of upcoming movies premiering soon; skips Monday, when the full refresh runs.',
+    description: 'Refreshes release dates of movies premiering soon; skips Monday.',
     data: { scope: 'soon' },
   },
   {
