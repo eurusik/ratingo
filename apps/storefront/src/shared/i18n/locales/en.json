@@ -501,6 +501,33 @@
       "person_new_work_more": "{status} · and {count} more",
       "person_new_work_unknown": "New project from someone you follow"
     },
+    "importReview": {
+      "identity": "Import",
+      "title": "Import from {source}",
+      "titleUnknown": "Your import",
+      "sources": {
+        "kinorium": "Kinorium",
+        "kinobaza": "Kinobaza",
+        "imdb": "IMDb",
+        "tmdb": "TMDB",
+        "letterboxd": "Letterboxd"
+      },
+      "waiting": {
+        "one": "{count} title waits for review",
+        "few": "{count} titles wait for review",
+        "many": "{count} titles wait for review"
+      },
+      "missing": {
+        "one": "Couldn't find {count} title",
+        "few": "Couldn't find {count} titles",
+        "many": "Couldn't find {count} titles"
+      },
+      "shows": {
+        "one": "In {count} show we don't know where you stopped",
+        "few": "In {count} shows we don't know where you stopped",
+        "many": "In {count} shows we don't know where you stopped"
+      }
+    },
     "footnote": "New episodes of what you watch live in My. You can turn on notifications for them in settings.",
     "settings": "Choose what to notify in settings",
     "settingsShort": "What to notify",

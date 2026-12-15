@@ -501,6 +501,33 @@
       "person_new_work_more": "{status} · і ще {count}",
       "person_new_work_unknown": "Новий проєкт людини, за якою ти стежиш"
     },
+    "importReview": {
+      "identity": "Імпорт",
+      "title": "Імпорт з {source}",
+      "titleUnknown": "Твій імпорт",
+      "sources": {
+        "kinorium": "Кіноріуму",
+        "kinobaza": "Кінобази",
+        "imdb": "IMDb",
+        "tmdb": "TMDB",
+        "letterboxd": "Letterboxd"
+      },
+      "waiting": {
+        "one": "{count} тайтл чекає розбору",
+        "few": "{count} тайтли чекають розбору",
+        "many": "{count} тайтлів чекають розбору"
+      },
+      "missing": {
+        "one": "Не знайшли {count} тайтл",
+        "few": "Не знайшли {count} тайтли",
+        "many": "Не знайшли {count} тайтлів"
+      },
+      "shows": {
+        "one": "У {count} серіалі не знаємо, де ти зупинився",
+        "few": "У {count} серіалах не знаємо, де ти зупинився",
+        "many": "У {count} серіалах не знаємо, де ти зупинився"
+      }
+    },
     "footnote": "Нові серії того, що дивишся, — у «Моє». Сповіщення про них можна ввімкнути в налаштуваннях.",
     "settings": "Що сповіщати — у налаштуваннях",
     "settingsShort": "Що сповіщати",

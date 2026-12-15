@@ -69,6 +69,32 @@ describe('NotificationPanel', () => {
     );
   });
 
+  it('opens the import review from an import notification and marks it read', async () => {
+    const importReview: NotificationItem = {
+      id: 'n-import',
+      trigger: 'import_review',
+      payload: { importSource: 'kinorium', missingTitles: 37, showsWithoutProgress: 12 },
+      isRead: false,
+      createdAt: '2026-11-12T08:00:00.000Z',
+      mediaSummary: null,
+    };
+    jest
+      .mocked(notificationsApi.list)
+      .mockResolvedValue({ data: [importReview], unreadCount: 1, total: 1, hasMore: false });
+    jest.mocked(notificationsApi.markAsRead).mockResolvedValue({ success: true });
+    renderPanel();
+
+    const list = await screen.findByRole('list', { name: uk.notifications.title });
+    const link = within(list).getByRole('link', {
+      name: /Імпорт з Кіноріуму Імпорт · .* 49 тайтлів чекають розбору/,
+    });
+    expect(link).toHaveAttribute('href', '/settings/import/review');
+    expect(within(link).queryByRole('img')).toBeNull();
+
+    fireEvent.click(link);
+    await waitFor(() => expect(notificationsApi.markAsRead).toHaveBeenCalledWith('n-import'));
+  });
+
   it('says when there is nothing new', async () => {
     jest
       .mocked(notificationsApi.list)
