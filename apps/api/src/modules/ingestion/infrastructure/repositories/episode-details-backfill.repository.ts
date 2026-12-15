@@ -120,6 +120,7 @@ export class EpisodeDetailsBackfillRepository implements IEpisodeDetailsBackfill
       this.db
         .select({
           id: schema.episodes.id,
+          tmdbId: schema.episodes.tmdbId,
           seasonNumber: schema.seasons.number,
           number: schema.episodes.number,
           title: schema.episodes.title,

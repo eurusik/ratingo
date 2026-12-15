@@ -38,6 +38,19 @@ INSERT INTO user_media_actions (user_id, media_item_id, action, created_at) VALU
 INSERT INTO import_batches (user_id, source, total_items, created_at) VALUES
   ('00000000-0000-0000-0000-000000000003', 'kinobaza', 5, '2026-01-12 00:00:00+00');
 
+INSERT INTO media_items (id, type, tmdb_id, title, slug, created_at) VALUES
+  ('10000000-0000-0000-0000-000000000005', 'show', 3579, 'Злюки бобри', 'zliuky-bobry', '2026-01-02 10:00:00');
+
+INSERT INTO shows (id, media_item_id) VALUES
+  ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000005');
+
+INSERT INTO show_episode_alignments
+  (show_id, ours_fingerprint, tmdb_fingerprints, algorithm_version, aired, paired, aligned_at) VALUES
+  ('20000000-0000-0000-0000-000000000001', 'ours', '{}', 1, 123, 112, '2026-01-12 08:00:00+00');
+
+INSERT INTO user_media_state (user_id, media_item_id, state, state_implied, created_at, updated_at) VALUES
+  ('00000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000005', 'watching', true, '2026-01-12 09:00:00', '2026-01-12 09:00:00');
+
 CREATE TEMP TABLE expected (name text, ok boolean);
 
 INSERT INTO expected
@@ -66,7 +79,12 @@ UNION ALL SELECT 'active users on 2026-01-11 are all three users',
   (SELECT active_users FROM reporting.daily_active_users WHERE day = '2026-01-11') = 3
 UNION ALL SELECT 'catalog freshness ignores deleted items',
   (SELECT (items_total, newest_item_at, last_synced_at) FROM reporting.catalog_freshness)
-    = ROW(3, '2026-01-03 10:00:00+00'::timestamptz, '2026-01-07 10:00:00+00'::timestamptz);
+    = ROW(4, '2026-01-03 10:00:00+00'::timestamptz, '2026-01-07 10:00:00+00'::timestamptz);
+
+INSERT INTO expected
+SELECT 'episode alignment coverage shows title, counts and followers',
+  (SELECT (title, aired, paired, followers) FROM reporting.episode_alignment_coverage WHERE tmdb_id = 3579)
+    = ROW('Злюки бобри'::text, 123, 112, 1);
 
 SELECT name, ok FROM expected WHERE NOT ok OR ok IS NULL;
 SELECT count(*) FILTER (WHERE ok) AS passed, count(*) AS total FROM expected;
@@ -85,7 +103,7 @@ DO $$
 DECLARE
   view_name text;
 BEGIN
-  FOREACH view_name IN ARRAY ARRAY['daily_new_users', 'daily_user_actions', 'daily_active_users', 'catalog_freshness'] LOOP
+  FOREACH view_name IN ARRAY ARRAY['daily_new_users', 'daily_user_actions', 'daily_active_users', 'catalog_freshness', 'episode_alignment_coverage'] LOOP
     EXECUTE format('SELECT count(*) FROM reporting.%I', view_name);
   END LOOP;
 END

@@ -1363,7 +1363,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/ingestion/backfill/episode-titles-repair": {
+    "/api/ingestion/backfill/episode-alignment": {
         parameters: {
             query?: never;
             header?: never;
@@ -1373,10 +1373,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Repair Ukrainian episode titles in renumbered seasons
-         * @description One-off repair for seasons where TVMaze and TMDB count episodes differently, so titles once copied by episode number may belong to another episode. Re-pairs each stored episode with TMDB by its English TVMaze title and overwrites title and overview, including Ukrainian ones the pairing does not confirm. Runs on the ingestion queue (TVMaze calls). Rerunning changes nothing.
+         * Align TVMaze episodes with TMDB for shows without a current alignment
+         * @description Queues every show with TVMaze episodes whose stored TVMaze-to-TMDB episode pairs are missing or come from an older algorithm. Each job aligns the show by its TVMaze titles, stores the pairs, and rewrites title, overview and TMDB still from the new pairs, falling back to the TVMaze text where no pair is confident. Runs on the ingestion queue (TVMaze and TMDB calls). Rerunning only picks up shows still without a current alignment.
          */
-        post: operations["IngestionController_repairEpisodeTitles"];
+        post: operations["IngestionController_alignEpisodes"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11971,7 +11971,7 @@ export interface operations {
             };
         };
     };
-    IngestionController_repairEpisodeTitles: {
+    IngestionController_alignEpisodes: {
         parameters: {
             query?: {
                 /** @description Bypass daily deduplication (allows re-running within the same UTC day) */
@@ -11983,7 +11983,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Repair job queued */
+            /** @description Alignment job queued */
             202: {
                 headers: {
                     [name: string]: unknown;

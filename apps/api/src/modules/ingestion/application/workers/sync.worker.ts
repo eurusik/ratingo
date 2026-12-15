@@ -10,11 +10,12 @@ import { WORKER_CONFIG } from '@/config/queue.config';
 import { INGESTION_QUEUE, IngestionJob } from '@/modules/ingestion/ingestion.constants';
 import { FollowedPeopleSyncService, PersonCreditsCleanupService } from '@/modules/people/public';
 import {
-  type RepairEpisodeTitlesJobData,
+  type AlignShowEpisodesJobData,
   type SyncMediaJobData,
   type UpcomingMoviesRefreshScopeType,
 } from '@/modules/shared/contracts';
 
+import { AlignShowEpisodesPipeline } from '../pipelines/align-show-episodes.pipeline';
 import { AnticipatedShowsPipeline } from '../pipelines/anticipated-shows.pipeline';
 import { BackfillAltTitlesPipeline } from '../pipelines/backfill-alt-titles.pipeline';
 import { BackfillEpisodeDetailsPipeline } from '../pipelines/backfill-episode-details.pipeline';
@@ -23,7 +24,6 @@ import { BackfillMdblistRatingsPipeline } from '../pipelines/backfill-mdblist-ra
 import { NewReleasesPipeline } from '../pipelines/new-releases.pipeline';
 import { NowPlayingPipeline } from '../pipelines/now-playing.pipeline';
 import { RefreshEpisodeTextsPipeline } from '../pipelines/refresh-episode-texts.pipeline';
-import { RepairEpisodeTitlesPipeline } from '../pipelines/repair-episode-titles.pipeline';
 import { SnapshotsPipeline } from '../pipelines/snapshots.pipeline';
 import { TitleCreditsBackfillPipeline } from '../pipelines/title-credits-backfill.pipeline';
 import { TrackedShowsPipeline } from '../pipelines/tracked-shows.pipeline';
@@ -65,7 +65,7 @@ export class SyncWorker extends WorkerHost {
     private readonly backfillAltTitlesPipeline: BackfillAltTitlesPipeline,
     private readonly backfillEpisodeDetailsPipeline: BackfillEpisodeDetailsPipeline,
     private readonly refreshEpisodeTextsPipeline: RefreshEpisodeTextsPipeline,
-    private readonly repairEpisodeTitlesPipeline: RepairEpisodeTitlesPipeline,
+    private readonly alignShowEpisodesPipeline: AlignShowEpisodesPipeline,
     private readonly backfillMdblistRatingsPipeline: BackfillMdblistRatingsPipeline,
     private readonly titleCreditsBackfillPipeline: TitleCreditsBackfillPipeline,
     private readonly mediaPageCache: MediaPageCacheService,
@@ -99,7 +99,7 @@ export class SyncWorker extends WorkerHost {
   async process(
     job: Job<
       Partial<SyncMediaJobData> &
-        Partial<RepairEpisodeTitlesJobData> & {
+        Partial<AlignShowEpisodesJobData> & {
           tmdbIds?: number[];
           trending?: { score: number; rank: number };
           region?: string;
@@ -212,15 +212,14 @@ export class SyncWorker extends WorkerHost {
           await this.titleCreditsBackfillPipeline.dispatch();
           break;
 
-        case IngestionJob.REPAIR_EPISODE_TITLES_DISPATCHER:
-          await this.repairEpisodeTitlesPipeline.dispatch();
+        case IngestionJob.ALIGN_SHOW_EPISODES_DISPATCHER:
+          await this.alignShowEpisodesPipeline.dispatch();
           break;
 
-        case IngestionJob.REPAIR_EPISODE_TITLES_ITEM:
-          await this.repairEpisodeTitlesPipeline.processItem({
+        case IngestionJob.ALIGN_SHOW_EPISODES_ITEM:
+          await this.alignShowEpisodesPipeline.processItem({
             showId: job.data.showId!,
             tmdbId: job.data.tmdbId!,
-            imdbId: job.data.imdbId!,
           });
           break;
 

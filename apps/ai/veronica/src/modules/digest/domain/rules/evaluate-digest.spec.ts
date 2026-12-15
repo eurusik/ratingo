@@ -136,6 +136,21 @@ describe('evaluateDigest', () => {
     expect(digest.blocks.find((block) => block.block === 'people')?.facts).toEqual([]);
   });
 
+  it('does not raise a missing-sources action for an unavailable episodes source', () => {
+    const snapshot = {
+      ...greenSnapshot(),
+      episodes: unavailable<never>('звіт про вирівнювання серій ще не підключений'),
+    };
+    const digest = evaluateDigest(snapshot, THRESHOLDS);
+    const items = digest.blocks.flatMap((block) => block.items);
+    expect(items.filter((item) => item.id === 'sources-missing')).toEqual([]);
+    expect(digest.level).toBe(DigestLevel.OK);
+    expect(digest.sources.find((s) => s.source === DigestSource.EPISODES)?.state).toBe(
+      'unavailable',
+    );
+    expect(digest.blocks.length).toBeGreaterThan(0);
+  });
+
   it('flags a stopped backup, a failed backup and a down database', () => {
     const snapshot = {
       ...greenSnapshot(),

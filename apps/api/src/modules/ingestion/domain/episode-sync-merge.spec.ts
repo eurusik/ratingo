@@ -9,17 +9,18 @@ import {
   mergeTmdbEpisodeDetails,
   regularEpisodeTotal,
 } from './episode-sync-merge';
-import { type TmdbSeasonEpisodes } from './models/episode-sources.model';
 import { type NormalizedEpisode } from './models/normalized-media.model';
 
 const day = utcDateFromDayId;
 const at = (dayId: string, hour: number): Date => addUtcDays(day(dayId), hour / 24);
 const NOW = at('20261127', 12);
 const NOW_MS = NOW.getTime();
-const sources = (localized: [number, NormalizedEpisode[]][]): TmdbSeasonEpisodes => ({
-  localized: new Map(localized),
-  english: new Map(),
-});
+const sources = (localized: [number, NormalizedEpisode[]][]): Map<string, NormalizedEpisode> =>
+  new Map(
+    localized.flatMap(([season, episodes]) =>
+      episodes.map((episode) => [`${season}:${episode.number}`, episode] as const),
+    ),
+  );
 
 describe('mergeTmdbEpisodeDetails', () => {
   it('takes each Ukrainian text separately and fills what TVMaze lacks from TMDB', () => {
@@ -282,25 +283,6 @@ describe('appendTmdbTails', () => {
     expect(seasons[0].episodes[26]).toMatchObject({ number: 27, tmdbId: 6_070_027 });
     expect(seasons[1]).toBe(season5);
     expect(regularEpisodeTotal(seasons)).toBe(64);
-  });
-
-  it('adds no tail to a season whose TVMaze episodes merge TMDB segments', () => {
-    const season1 = {
-      number: 1,
-      episodeCount: 2,
-      episodes: [
-        { number: 1, title: "Downtown as Fruits / Eugene's Bike", airDate: day('19961007') },
-        { number: 2, title: "Arnold's Valentine", airDate: day('19970210') },
-      ],
-    };
-
-    const { seasons, appended } = appendTmdbTails(
-      [season1],
-      new Map([[1, tmdb([1, 2, 3, 4], ['19961007', '19961007', '19970210', '19970214'])]]),
-    );
-
-    expect(appended).toBe(0);
-    expect(seasons[0]).toBe(season1);
   });
 
   it('keeps a daily tail that airs the day after the last TVMaze episode', () => {
