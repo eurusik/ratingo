@@ -96,6 +96,7 @@ export const importPendingItems = pgTable(
     failureReason: text('failure_reason'),
     /** Catalog media_item UUID once the item has been ingested and linked. */
     mediaItemId: uuid('media_item_id'),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },

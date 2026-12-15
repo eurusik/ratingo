@@ -21,6 +21,7 @@ export const IMPORT_PENDING_FAILURE = {
   TMDB_NOT_FOUND: 'tmdb_not_found',
   INGEST_FAILED: 'ingest_failed',
   LINK_FAILED: 'link_failed',
+  NOT_SEARCHABLE: 'not_searchable',
 } as const;
 export type ImportPendingFailure =
   (typeof IMPORT_PENDING_FAILURE)[keyof typeof IMPORT_PENDING_FAILURE];

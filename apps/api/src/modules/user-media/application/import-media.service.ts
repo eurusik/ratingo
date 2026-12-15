@@ -6,11 +6,11 @@ import { SAVED_ITEM_LIST } from '@/modules/user-actions/public';
 
 import { MEDIA_LOOKUP_PORT } from '../domain/constants/import.constants';
 import {
+  canBeReviewed,
   type ExternalMediaEntry,
   type ImportCommand,
   type ImportOutcome,
   mergeDuplicateEntries,
-  titleSearchFor,
 } from '../domain/entities/external-media-entry';
 import { USER_MEDIA_STATE } from '../domain/entities/user-media-state.entity';
 import { type IMediaLookupPort } from '../domain/ports/media-lookup.port';
@@ -123,7 +123,7 @@ export class ImportMediaService {
     // Queue background auto-ingestion for not-found items that have an identifier
     let pendingBatch: ImportOutcome['pendingBatch'];
     let queuedCount = 0;
-    const pendingItems = notFound.filter((e) => e.imdbId || e.tmdbId || titleSearchFor(e));
+    const pendingItems = notFound.filter(canBeReviewed);
     if (pendingItems.length > 0) {
       try {
         const batches = await this.importPendingService.createPendingBatches(

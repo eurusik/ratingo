@@ -29,6 +29,7 @@ export type YearSource = (typeof YEAR_SOURCE)[keyof typeof YEAR_SOURCE];
 export interface ImportedEpisode {
   season: number;
   episode: number;
+  watchedAt?: string;
 }
 
 export const MEDIA_LOOKUP_PORT = Symbol('MEDIA_LOOKUP_PORT');

@@ -366,6 +366,36 @@ describe('Kinorium files', () => {
     });
   });
 
+  it('keeps the watch time of each episode row as an ISO instant', () => {
+    const episodes = tsv([
+      ['My rating', 'backup_id', 'Date', 'Title', 'Original Title', 'Type', 'Year'],
+      [
+        '',
+        '1',
+        '2026-01-20 22:49:18',
+        'Фолаут (S01E01 - Кінець)',
+        'Fallout (S01E01 - The End)',
+        'Епізод',
+        '2024',
+      ],
+      [
+        '',
+        '2',
+        'вчора',
+        'Фолаут (S01E02 - Ціль)',
+        'Fallout (S01E02 - The Target)',
+        'Епізод',
+        '2024',
+      ],
+    ]);
+    const verdict = inspectCsv(episodes, 'kinorium');
+    const watchTimes = 'items' in verdict ? verdict.items.map((item) => item.episodes) : [];
+    expect(watchTimes).toEqual([
+      [{ season: 1, episode: 1, watchedAt: new Date(2026, 0, 20, 22, 49, 18).toISOString() }],
+      [{ season: 1, episode: 2, watchedAt: undefined }],
+    ]);
+  });
+
   it('reads the season and episode from either title and skips unparseable episode rows', () => {
     const episodes = tsv([
       ['My rating', 'backup_id', 'Date', 'Title', 'Original Title', 'Type', 'Year'],

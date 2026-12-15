@@ -10,10 +10,15 @@ import {
 import tmdbConfig from '@/config/tmdb.config';
 import { YEAR_SOURCE } from '@/modules/user-media/domain/constants/import.constants';
 import {
+  type ImportMediaType,
+  type ImportTitleCandidate,
+} from '@/modules/user-media/domain/entities/import-review';
+import {
   pickTitleMatch,
   type TitleCandidate,
 } from '@/modules/user-media/domain/policies/title-match.policy';
 import {
+  type CandidateSearchQuery,
   type ITmdbResolverPort,
   type TitleSearchQuery,
 } from '@/modules/user-media/domain/ports/tmdb-resolver.port';
@@ -35,6 +40,8 @@ interface TmdbTitleSearchResponse {
     original_name?: string;
     release_date?: string;
     first_air_date?: string;
+    poster_path?: string | null;
+    popularity?: number;
   }>;
 }
 
@@ -64,6 +71,33 @@ const YEAR_LENGTH = 4;
 function yearOf(date: string | undefined): number | null {
   const year = Number.parseInt(date?.slice(0, YEAR_LENGTH) ?? '', 10);
   return Number.isNaN(year) ? null : year;
+}
+
+const SEARCH_ENDPOINTS: Record<ImportMediaType, string> = {
+  movie: '/search/movie',
+  show: '/search/tv',
+};
+
+function toImportCandidates(
+  data: TmdbTitleSearchResponse,
+  type: ImportMediaType,
+): Array<ImportTitleCandidate & { popularity: number }> {
+  return (data.results ?? []).flatMap((result) => {
+    const originalTitle = result.original_title || result.original_name || null;
+    const title = result.title || result.name || originalTitle;
+    if (!title) return [];
+    return [
+      {
+        tmdbId: result.id,
+        type,
+        title,
+        originalTitle: originalTitle === title ? null : originalTitle,
+        year: yearOf(result.release_date ?? result.first_air_date),
+        posterPath: result.poster_path ?? null,
+        popularity: result.popularity ?? 0,
+      },
+    ];
+  });
 }
 
 function toTitleCandidates(data: TmdbTitleSearchResponse): TitleCandidate[] {
@@ -190,6 +224,38 @@ export class TmdbResolverAdapter implements ITmdbResolverPort {
       year: query.year,
     });
     return null;
+  }
+
+  async searchCandidates({
+    title,
+    type,
+    limit,
+  }: CandidateSearchQuery): Promise<ImportTitleCandidate[]> {
+    const types: ImportMediaType[] = type ? [type] : ['movie', 'show'];
+    const searches = await Promise.allSettled(
+      types.map(async (searchType) =>
+        toImportCandidates(
+          await this.fetch<TmdbTitleSearchResponse>(SEARCH_ENDPOINTS[searchType], {
+            query: title,
+            include_adult: 'false',
+            language: UKRAINIAN,
+          }),
+          searchType,
+        ),
+      ),
+    );
+    const found = searches.flatMap((search) =>
+      search.status === 'fulfilled' ? [search.value] : [],
+    );
+    if (found.length === 0) {
+      throw (searches.find((search) => search.status === 'rejected') as PromiseRejectedResult)
+        .reason;
+    }
+    return found
+      .flat()
+      .sort((a, b) => b.popularity - a.popularity)
+      .slice(0, limit)
+      .map(({ popularity: _popularity, ...candidate }) => candidate);
   }
 
   private async fetch<T = unknown>(endpoint: string, params: Record<string, string>): Promise<T> {

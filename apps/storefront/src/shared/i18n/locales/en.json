@@ -2100,8 +2100,8 @@
       },
       "preview": {
         "fromSource": "{titles} from {source}",
-        "ratedShows": "Rated shows ({count}) go to Watched. If you’re still watching one, move it to Watching right after the import.",
-        "ratedShowsUntyped": "Rated shows go to Watched. If you’re still watching one, move it to Watching right after the import.",
+        "ratedShows": "Rated shows ({count}) go to Watched. After the import we’ll ask where you stopped.",
+        "ratedShowsUntyped": "Rated shows go to Watched. After the import we’ll ask where you stopped.",
         "episodesMarked": "We’ll mark {episodes} as watched.",
         "skipped": "{rows} will be skipped: no IMDb or TMDB id, or they rate single episodes and seasons.",
         "filterLabel": "What to show",
@@ -2141,7 +2141,7 @@
         "existing": "Already there",
         "existingDesk": "Already in My",
         "notFound": "Not found",
-        "notFoundList": "{count} not found",
+        "episodesDated": "Episodes with dates",
         "untitled": "Untitled",
         "openHistory": "Open Watched",
         "again": "Import more",
@@ -2170,23 +2170,91 @@
         "summary": "Summary"
       },
       "shows": {
-        "title": "Rated shows are in Watched. Still watching?",
-        "deskTitle": "Rated shows are in Watched",
-        "deskHint": "still watching? Watching opens the episodes panel — mark where you stopped",
         "rated": "Your rating {score}",
-        "stoppedAt": "Stopped at {code}",
-        "notStarted": "Not started yet",
-        "watching": "Watching",
-        "watchingLabel": "Watching: {title}",
-        "showAll": "Show all {count}",
-        "failed": "Couldn’t move it to Watching. Try again.",
-        "caughtUp": "Watched every aired episode"
+        "failed": "Couldn’t move it to Watching. Try again."
       },
       "leave": {
         "title": "Leave the import?",
         "text": "The chosen files aren’t kept — you’ll need to pick them again.",
         "keep": "Stay",
         "confirm": "Leave"
+      },
+      "review": {
+        "title": "Import review",
+        "loadFailed": "Couldn’t load the list. Reload the page.",
+        "card": {
+          "title": "Waiting for you",
+          "both": "We couldn’t find {missing}, and in {shows} we don’t know where you stopped",
+          "missing": "We couldn’t find {missing}",
+          "shows": "In {shows} we don’t know where you stopped",
+          "open": "Review {count}"
+        },
+        "missingProgress": "Not found, {position} of {total}",
+        "showsProgress": "Shows, {count} more",
+        "all": "All {count}",
+        "missing": {
+          "title": "Is this it?",
+          "file": "In the file: {details}",
+          "rated": "rated {score}",
+          "search": "Search for the title",
+          "candidates": "Titles that may be this one",
+          "none": "None of these",
+          "noneHint": "Don’t bring this title over",
+          "confirm": "Yes, this one",
+          "dismiss": "Don’t bring over",
+          "later": "Later",
+          "empty": "Nothing found. Try another title",
+          "searchFailed": "Search failed. Try again",
+          "failed": "Couldn’t bring it over. Try again."
+        },
+        "showsIntro": {
+          "title": "Now the shows",
+          "text": "You rated {shows} but marked no episode in them. You probably finished them",
+          "all": "Watched all {count}",
+          "oneByOne": "One by one"
+        },
+        "show": {
+          "title": "Where did you stop?",
+          "rated": "You rated it {score}. The file had no episodes",
+          "unrated": "The file had no episodes",
+          "watchedAll": "Watched it all",
+          "watchedAllHint": "We’ll mark every episode that has aired",
+          "stoppedAt": "Stopped at an episode",
+          "stoppedAtHint": "Mark the last episode you watched",
+          "notStarted": "Haven’t started",
+          "notStartedHint": "We’ll move it to Want to watch",
+          "failed": "Couldn’t save that. Try again."
+        },
+        "done": {
+          "title": "All reviewed",
+          "text": "Nothing got lost",
+          "partialTitle": "Reviewed {done} of {total}",
+          "partialText": "The rest waits in the All list. Come back when you have time",
+          "postponedTitle": "Everything is left for later",
+          "postponedText": "The titles wait in the All list. Come back when you have time",
+          "open": "Open Watched"
+        },
+        "overview": {
+          "missing": "Not found",
+          "shows": "Where you stopped",
+          "oneByOne": "Review one by one",
+          "empty": "Nothing to review, everything is in place"
+        },
+        "titlesIn": {
+          "one": "{count} title",
+          "few": "{count} titles",
+          "many": "{count} titles"
+        },
+        "showsCount": {
+          "one": "{count} show",
+          "few": "{count} shows",
+          "many": "{count} shows"
+        },
+        "inShows": {
+          "one": "{count} show",
+          "few": "{count} shows",
+          "many": "{count} shows"
+        }
       }
     }
   },

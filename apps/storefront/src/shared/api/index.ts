@@ -43,7 +43,16 @@ export {
   type CalendarRange,
   type CalendarRangeQuery,
 } from './calendar';
-export { mediaImportApi, type ImportBatch, type MediaImportResult } from './media-import';
+export {
+  mediaImportApi,
+  type ImportBatch,
+  type ImportReview,
+  type ImportReviewMissingTitle,
+  type ImportReviewShow,
+  type ImportTitleCandidate,
+  type MediaImportResult,
+  type ShowsWatched,
+} from './media-import';
 export {
   loadCrew,
   loadMovieBySlug,

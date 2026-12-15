@@ -46,3 +46,24 @@ The home-page carousel "next episode". It lists the shows the signed-in user is 
 ## Title search in lists: `q` on `/me/history`, `/me/caught-up`, `/me/paused`, `/me/dropped`
 
 With `q`, the list keeps only the viewer's titles that match it and orders them by relevance first, then by the list's own order. Saved items (`/saved-items/*`) and subscriptions use the same rules. Matching and relevance come from `modules/shared/title-search`, the same as the catalog search (see the catalog README, «Hybrid Search»), with one difference: a fuzzy match is kept only when nothing in the same list matches strongly. The filter checks that with a `NOT EXISTS` over the same list (same user, states and type), which Postgres runs once per query, so a page and its count always agree.
+
+## Import review: `/user-media/import/review`
+
+An import from another tracker leaves two kinds of items the user has to decide on. A title the background search could not find on TMDB stays in `import_pending_items` as `failed`, with the rating, notes and episodes from the file. A show that was linked as watched but came with no episode has unknown progress. The review lists both until the user deals with each, so nothing from the file is dropped without the user seeing it. Cloud and self-host behave the same; candidate search uses the instance's TMDB key.
+
+| Endpoint                                 | What it does                                                                                                                                                                                                                                                                         |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /`                                  | `missingTitles` (failed items) and `showsWithoutProgress` (done show items still `completed`, with no episode in the file and none watched since), each up to 200, newest import first                                                                                               |
+| `GET /:itemId/candidates?query=`         | TMDB titles in Ukrainian, most popular first, up to 6. Without `query` it searches the title from the file within its type; a typed `query` searches movies and shows. If one of the two searches fails, the other's results still come back                                         |
+| `POST /:itemId/match` `{ tmdbId, type }` | Marks the item and its duplicates reviewed first, as the claim, then queues the chosen title down the same ingest and link path as the background import, so rating, notes and episodes land on it. If queueing fails, the marks are cleared and the item stays on the list          |
+| `POST /:itemId/dismiss`                  | Takes a missing title or a show without progress off the list without importing it; anything else answers 409                                                                                                                                                                        |
+| `POST /shows/watched` `{ itemIds }`      | Checks that every id is the user's before writing anything, then marks every aired regular episode of the eligible shows in chunks of 1000; the usual state sync makes them completed or caught up. Items that are not shows waiting for progress are skipped and counted in the log |
+
+- `reviewed_at` on `import_pending_items` marks an item as dealt with. Match, dismiss and the shows action set it on the item and on its duplicates from re-imports of the same file: a failed item with the same IMDb id or title and year, or a done item with the same media item, whatever the status of the item itself by then.
+- Items of cancelled batches never show up and answer 404.
+- A not-found entry that has a title but no IMDb or TMDB id, year or type cannot be searched in the background, so the import stores it straight as `failed` with reason `not_searchable` and the batch counters are refreshed at once. Only an entry with no title and no id is left out, because there is nothing to show for it.
+- "Later" in the storefront is client state only: a postponed item stays on the list.
+
+### Watch times from the file
+
+Kinorium writes when each episode was marked. The import sends it as `episodes[].watchedAt`, and `user_episode_progress.watched_at` gets that time instead of the import time, moved up to the air date when it is earlier and capped at now (`domain/policies/imported-watch-time.policy.ts`). Without it, imported history would all share one `watched_at` and up next would treat a show dropped years ago as watched today.
