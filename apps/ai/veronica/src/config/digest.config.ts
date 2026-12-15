@@ -13,6 +13,11 @@ export const DIGEST_THRESHOLDS: DigestThresholds = {
     minBaseline: 10,
     dropRatioForNote: 0.5,
   },
+  episodeAlignment: {
+    lowCoverageRatio: 0.6,
+    minAiredEpisodes: 5,
+    listedShows: 3,
+  },
   site: {
     minRequests: 500,
     serverErrorMinCount: 20,

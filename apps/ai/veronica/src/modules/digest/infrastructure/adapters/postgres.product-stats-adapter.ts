@@ -5,7 +5,11 @@ import type postgres from 'postgres';
 import { connectReportingDatabase, kyivDateOf } from '@ratingo/ai-ops-tools';
 import { BASELINE_OFFSET_DAYS, MS_PER_DAY } from '../../digest.constants';
 import { measured } from '../../domain/entities/measured';
-import type { ProductStats } from '../../domain/entities/snapshot';
+import type {
+  AlignedShow,
+  EpisodeAlignmentStats,
+  ProductStats,
+} from '../../domain/entities/snapshot';
 import type { SourceReading } from '../../domain/entities/source-reading';
 import { available } from '../../domain/entities/source-reading';
 import {
@@ -13,6 +17,7 @@ import {
   type DailyValue,
   type ProductSeriesPort,
 } from '../../domain/ports/product-series.port';
+import type { EpisodeAlignmentStatsPort } from '../../domain/ports/episode-alignment-stats.port';
 import type { ProductStatsPort } from '../../domain/ports/product-stats.port';
 
 interface DayTotal {
@@ -21,12 +26,13 @@ interface DayTotal {
 }
 
 const READER_CONNECTIONS = 2;
+const MS_PER_SECOND = 1000;
 
 const totalOn = (rows: readonly DayTotal[], day: string): number =>
   rows.find((row) => row.day === day)?.total ?? 0;
 
 export class PostgresProductStatsAdapter
-  implements ProductStatsPort, ProductSeriesPort, OnApplicationShutdown
+  implements ProductStatsPort, ProductSeriesPort, EpisodeAlignmentStatsPort, OnApplicationShutdown
 {
   static connect(readerDatabaseUrl: string): PostgresProductStatsAdapter {
     return new PostgresProductStatsAdapter(
@@ -59,6 +65,23 @@ export class PostgresProductStatsAdapter
       newUsers: measured(totalOn(signups, day), hasBaseline ? totalOn(signups, baselineDay) : null),
       actions: measured(totalOn(actions, day), hasBaseline ? totalOn(actions, baselineDay) : null),
     });
+  }
+
+  async readEpisodeAlignment(windowEndMs: number): Promise<SourceReading<EpisodeAlignmentStats>> {
+    const windowStart = (windowEndMs - MS_PER_DAY) / MS_PER_SECOND;
+    const windowEnd = windowEndMs / MS_PER_SECOND;
+    const [aligned, incomplete] = await Promise.all([
+      this.sql<{ total: number }[]>`
+        SELECT count(*)::integer AS total
+        FROM reporting.episode_alignment_coverage
+        WHERE aligned_at >= to_timestamp(${windowStart}) AND aligned_at < to_timestamp(${windowEnd})`,
+      this.sql<AlignedShow[]>`
+        SELECT title, aired, paired, followers
+        FROM reporting.episode_alignment_coverage
+        WHERE aligned_at >= to_timestamp(${windowStart}) AND aligned_at < to_timestamp(${windowEnd})
+          AND paired < aired`,
+    ]);
+    return available({ aligned: aligned[0]?.total ?? 0, incomplete: [...incomplete] });
   }
 
   async series(
