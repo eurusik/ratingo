@@ -30,6 +30,7 @@ function makeBatch(overrides: Partial<ImportBatch> = {}): ImportBatch {
 
 function makePendingItem(id: string, batchId: string): ImportPendingItem {
   return {
+    reviewedAt: null,
     id,
     batchId,
     imdbId: null,

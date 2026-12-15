@@ -1,0 +1,2 @@
+export const CHOICE_TILE =
+  'flex w-full min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-[18px] border border-border bg-surface outline-none transition-colors data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-focus data-[selected=true]:border-2 data-[selected=true]:border-accent data-[selected=true]:bg-accent/8 data-[disabled=true]:cursor-default data-[disabled=true]:opacity-55 [@media(hover:hover)]:data-[hovered=true]:bg-default';

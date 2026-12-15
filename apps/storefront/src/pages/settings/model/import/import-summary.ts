@@ -53,7 +53,15 @@ function unionEpisodes(
 ): ImportEpisode[] | undefined {
   const all = [...(first ?? []), ...(second ?? [])];
   if (all.length === 0) return undefined;
-  return [...new Map(all.map((episode) => [episodeKey(episode), episode])).values()];
+  const byKey = new Map<string, ImportEpisode>();
+  for (const episode of all) {
+    const known = byKey.get(episodeKey(episode));
+    byKey.set(episodeKey(episode), {
+      ...episode,
+      watchedAt: episode.watchedAt ?? known?.watchedAt,
+    });
+  }
+  return [...byKey.values()];
 }
 
 function mergeItems(current: ImportItem, next: ImportItem): ImportItem {

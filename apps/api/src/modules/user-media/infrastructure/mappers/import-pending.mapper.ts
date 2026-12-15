@@ -68,6 +68,7 @@ export function toImportPendingItem(
     status: row.status as ImportPendingItemStatus,
     failureReason: row.failureReason as ImportPendingItem['failureReason'],
     mediaItemId: row.mediaItemId,
+    reviewedAt: row.reviewedAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -89,5 +90,7 @@ export function toPendingItemValues(
     episodes: item.episodes ?? null,
     rating: item.rating ?? null,
     state: item.state,
+    ...(item.status ? { status: item.status } : {}),
+    failureReason: item.failureReason ?? null,
   };
 }

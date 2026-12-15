@@ -109,6 +109,10 @@ export class ResolveImportItemPipeline {
       return;
     }
 
+    await this.ingestResolved(pendingItemId, resolved);
+  }
+
+  async ingestResolved(pendingItemId: string, resolved: CatalogMediaRef): Promise<boolean> {
     // Queue catalog ingestion BEFORE marking as INGESTING.
     // If queue.add() fails, the item stays in RESOLVING and can be retried.
     const jobName = await this.enqueueSync(pendingItemId, resolved);
@@ -119,12 +123,13 @@ export class ResolveImportItemPipeline {
       status: IMPORT_PENDING_STATUS.INGESTING,
       resolvedTmdbId: resolved.tmdbId,
       mediaType: resolved.type,
+      failureReason: null,
     });
     if (!markedIngesting) {
       this.logger.log(
         `[item] pendingItemId=${pendingItemId} was cancelled while queueing ${jobName}, skipping`,
       );
-      return;
+      return false;
     }
 
     this.logger.log(
@@ -132,6 +137,7 @@ export class ResolveImportItemPipeline {
     );
 
     await this.linkIfMediaReady(pendingItemId, resolved);
+    return true;
   }
 
   private async markNotFoundInTmdb(pendingItemId: string, batchId: string): Promise<void> {

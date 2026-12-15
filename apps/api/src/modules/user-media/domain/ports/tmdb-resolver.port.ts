@@ -1,4 +1,5 @@
 import { type YearSource } from '../constants/import.constants';
+import { type ImportMediaType, type ImportTitleCandidate } from '../entities/import-review';
 
 /**
  * Port for resolving TMDB identifiers from external source identifiers.
@@ -36,6 +37,14 @@ export interface ITmdbResolverPort {
   searchByTitle(
     query: TitleSearchQuery,
   ): Promise<{ tmdbId: number; type: 'movie' | 'show' } | null>;
+
+  searchCandidates(query: CandidateSearchQuery): Promise<ImportTitleCandidate[]>;
+}
+
+export interface CandidateSearchQuery {
+  title: string;
+  type: ImportMediaType | null;
+  limit: number;
 }
 
 export const TMDB_RESOLVER = Symbol('TMDB_RESOLVER');

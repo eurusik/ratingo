@@ -1,3 +1,4 @@
+import { EPISODE_ALIGNMENT_VERSION } from './constants/episode-alignment.constants';
 import fc from 'fast-check';
 
 import { utcDateFromDayId } from '@/common/utils/date.util';
@@ -64,14 +65,20 @@ describe('alignment fingerprints', () => {
     const stored = {
       oursFingerprint: 'ours',
       tmdbFingerprints,
-      version: 1,
+      version: EPISODE_ALIGNMENT_VERSION,
       aired: 1,
       paired: 1,
     };
 
     expect(isAlignmentCurrent(stored, 'ours', tmdbFingerprints)).toBe(true);
     expect(isAlignmentCurrent(stored, 'other', tmdbFingerprints)).toBe(false);
-    expect(isAlignmentCurrent({ ...stored, version: 0 }, 'ours', tmdbFingerprints)).toBe(false);
+    expect(
+      isAlignmentCurrent(
+        { ...stored, version: EPISODE_ALIGNMENT_VERSION - 1 },
+        'ours',
+        tmdbFingerprints,
+      ),
+    ).toBe(false);
     expect(
       isAlignmentCurrent(
         stored,

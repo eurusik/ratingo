@@ -1,3 +1,5 @@
+import { MS_PER_DAY } from '@/common/constants';
+
 import {
   ALIGNMENT_GAP_CELL_LIMIT,
   Evidence,
@@ -220,24 +222,31 @@ function uniqueIndexByKey(
   return unique;
 }
 
-function candidateAnchors(
+type AnchorCandidates = Map<number, Set<number>>;
+
+function addCandidate(candidates: AnchorCandidates, i: number, j: number): void {
+  const set = candidates.get(i) ?? new Set<number>();
+  set.add(j);
+  candidates.set(i, set);
+}
+
+function addTitleCandidates(
+  candidates: AnchorCandidates,
   ours: readonly EpisodeFeatures[],
   tmdb: readonly EpisodeFeatures[],
-  scorer: StepScorer,
-): [number, number][] {
-  const candidates = new Map<number, Set<number>>();
-  const add = (i: number, j: number): void => {
-    const set = candidates.get(i) ?? new Set<number>();
-    set.add(j);
-    candidates.set(i, set);
-  };
-
+): void {
   const tmdbByKey = uniqueIndexByKey(tmdb);
   for (const [key, i] of uniqueIndexByKey(ours)) {
     const j = tmdbByKey.get(key);
-    if (j !== undefined) add(i, j);
+    if (j !== undefined) addCandidate(candidates, i, j);
   }
+}
 
+function addSeasonNumberCandidates(
+  candidates: AnchorCandidates,
+  ours: readonly EpisodeFeatures[],
+  tmdb: readonly EpisodeFeatures[],
+): void {
   const tmdbBySeasonNumber = new Map(
     tmdb.map(({ season, number }, j) => [`${season}:${number}`, j]),
   );
@@ -248,9 +257,45 @@ function candidateAnchors(
       episode.segments.length === 0 &&
       dateEvidence(episode, tmdb[j]) === Evidence.SAME_DAY
     ) {
-      add(i, j);
+      addCandidate(candidates, i, j);
     }
   });
+}
+
+function uniqueIndexByAirDay(features: readonly EpisodeFeatures[]): Map<number, number> {
+  const unique = new Map<number, number>();
+  const repeated = new Set<number>();
+  features.forEach(({ airMs, airYearOnly, segments }, index) => {
+    if (airMs === null || airYearOnly || segments.length > 0) return;
+    const day = Math.floor(airMs / MS_PER_DAY);
+    if (repeated.has(day)) return;
+    if (unique.delete(day)) repeated.add(day);
+    else unique.set(day, index);
+  });
+  return unique;
+}
+
+function addAirDayCandidates(
+  candidates: AnchorCandidates,
+  ours: readonly EpisodeFeatures[],
+  tmdb: readonly EpisodeFeatures[],
+): void {
+  const tmdbByDay = uniqueIndexByAirDay(tmdb);
+  for (const [day, i] of uniqueIndexByAirDay(ours)) {
+    const j = tmdbByDay.get(day);
+    if (j !== undefined) addCandidate(candidates, i, j);
+  }
+}
+
+function candidateAnchors(
+  ours: readonly EpisodeFeatures[],
+  tmdb: readonly EpisodeFeatures[],
+  scorer: StepScorer,
+): [number, number][] {
+  const candidates: AnchorCandidates = new Map();
+  addTitleCandidates(candidates, ours, tmdb);
+  addSeasonNumberCandidates(candidates, ours, tmdb);
+  addAirDayCandidates(candidates, ours, tmdb);
 
   const usedTmdb = new Map<number, number>();
   const anchors: [number, number][] = [];

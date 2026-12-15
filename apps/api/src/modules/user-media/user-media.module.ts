@@ -18,6 +18,7 @@ import { UserActionsModule } from '../user-actions/user-actions.module';
 import { EpisodeProgressService } from './application/episode-progress.service';
 import { ImportMediaService } from './application/import-media.service';
 import { ImportPendingService } from './application/import-pending.service';
+import { ImportReviewService } from './application/import-review.service';
 import { LinkPendingImportsScheduler } from './application/link-pending-imports.scheduler';
 import { LinkPendingImportsService } from './application/link-pending-imports.service';
 import { LinkPendingImportsSweeper } from './application/link-pending-imports.sweeper';
@@ -37,6 +38,7 @@ import { SHOW_STATUS_PORT } from './domain/ports/show-status.port';
 import { TMDB_RESOLVER } from './domain/ports/tmdb-resolver.port';
 import { UP_NEXT_READER_PORT } from './domain/ports/up-next-reader.port';
 import { EPISODE_PROGRESS_REPOSITORY } from './domain/repositories/episode-progress.repository.interface';
+import { IMPORT_REVIEW_REPOSITORY } from './domain/repositories/import-review.repository.interface';
 import { USER_MEDIA_STATE_REPOSITORY } from './domain/repositories/user-media-state.repository.interface';
 import { DrizzleMediaLookupAdapter } from './infrastructure/adapters/drizzle-media-lookup.adapter';
 import { DrizzleShowStatusAdapter } from './infrastructure/adapters/drizzle-show-status.adapter';
@@ -44,10 +46,13 @@ import { OtelImportLinkMetricsAdapter } from './infrastructure/adapters/otel-imp
 import { TmdbResolverAdapter } from './infrastructure/adapters/tmdb-resolver.adapter';
 import { DrizzleImportPendingRepository } from './infrastructure/drizzle-import-pending.repository';
 import { FavoriteUpdatesQuery } from './infrastructure/queries/favorite-updates.query';
+import { ImportReviewQuery } from './infrastructure/queries/import-review.query';
 import { UpNextQuery } from './infrastructure/queries/up-next.query';
 import { DrizzleEpisodeProgressRepository } from './infrastructure/repositories/drizzle-episode-progress.repository';
+import { DrizzleImportReviewRepository } from './infrastructure/repositories/drizzle-import-review.repository';
 import { DrizzleUserMediaStateRepository } from './infrastructure/repositories/drizzle-user-media-state.repository';
 import { EpisodeProgressController } from './presentation/controllers/episode-progress.controller';
+import { ImportReviewController } from './presentation/controllers/import-review.controller';
 import { MeListsController } from './presentation/controllers/me-lists.controller';
 import { UserMediaController } from './presentation/controllers/user-media.controller';
 
@@ -77,7 +82,9 @@ import { UserMediaController } from './presentation/controllers/user-media.contr
     EpisodeProgressService,
     ImportMediaService,
     ImportPendingService,
+    ImportReviewService,
     FavoriteUpdatesQuery,
+    ImportReviewQuery,
     CaughtUpTransitionListener,
     LinkImportListener,
     LinkPendingImportsService,
@@ -114,6 +121,10 @@ import { UserMediaController } from './presentation/controllers/user-media.contr
       useClass: DrizzleImportPendingRepository,
     },
     {
+      provide: IMPORT_REVIEW_REPOSITORY,
+      useClass: DrizzleImportReviewRepository,
+    },
+    {
       provide: TMDB_RESOLVER,
       useClass: TmdbResolverAdapter,
     },
@@ -126,7 +137,12 @@ import { UserMediaController } from './presentation/controllers/user-media.contr
       useClass: UpNextQuery,
     },
   ],
-  controllers: apiOnly(UserMediaController, MeListsController, EpisodeProgressController),
+  controllers: apiOnly(
+    UserMediaController,
+    MeListsController,
+    EpisodeProgressController,
+    ImportReviewController,
+  ),
   exports: [
     UserMediaService,
     RATING_SYNC_PORT,

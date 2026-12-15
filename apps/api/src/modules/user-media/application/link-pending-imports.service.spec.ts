@@ -33,6 +33,7 @@ function makeBatch(overrides: Partial<ImportBatch> = {}): ImportBatch {
 
 function makePendingItem(overrides: Partial<ImportPendingItem> = {}): ImportPendingItem {
   return {
+    reviewedAt: null,
     id: 'item-1',
     batchId: 'batch-1',
     imdbId: 'tt0000001',
