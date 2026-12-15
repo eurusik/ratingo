@@ -518,7 +518,6 @@ export class SyncMediaService {
     };
   }
 
-  /** Persists media to database. */
   /** Normalizes watch providers and stores in media_watch_offers table. */
   private async normalizeWatchProviders(
     media: NormalizedMedia,

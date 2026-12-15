@@ -11,12 +11,7 @@ import {
   TMDB_CHANGES_MAX_PAGES,
   TMDB_CHANGES_RUN_CAP,
 } from '@/modules/ingestion/domain/constants/episode-texts-refresh.constants';
-import { twinsForStoredEpisodes } from '@/modules/ingestion/domain/episode-alignment-plan';
 import { episodeDetailsUpdates } from '@/modules/ingestion/domain/episode-backfill-plan';
-import {
-  alignableStoredEpisodes,
-  storedSeasonNumbers,
-} from '@/modules/ingestion/domain/episode-pair-records';
 import {
   changesLookbackStart,
   episodeTextsChangedSince,
@@ -154,20 +149,13 @@ export class RefreshEpisodeTextsPipeline {
       return;
     }
 
-    const resolved = await this.episodeAlignment.resolve({
+    const { twins, failedSeasons } = await this.episodeAlignment.twinsForStored(
       showId,
       tmdbId,
-      seasons: storedSeasonNumbers(stored),
-      ours: alignableStoredEpisodes(stored),
-    });
-    const updates = episodeDetailsUpdates(
       stored,
-      twinsForStoredEpisodes(stored, resolved.records, resolved.localized),
-      now.getTime(),
     );
+    const updates = episodeDetailsUpdates(stored, twins, now.getTime());
     const applied = await this.repository.updateEpisodeDetails(updates);
-    if (resolved.pending) await this.episodeAlignment.save(showId, resolved.pending);
-    const { failedSeasons } = resolved;
 
     if (failedSeasons.length > 0) {
       throw new ExternalApiException(

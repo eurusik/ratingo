@@ -42,6 +42,7 @@ const Move = {
   SEGMENTS: 5,
   SWAP: 6,
 } as const;
+type MoveType = (typeof Move)[keyof typeof Move];
 
 const SWAPPED_EPISODES = 2;
 
@@ -78,7 +79,7 @@ class WindowAligner {
     return i * this.width + j;
   }
 
-  private offer(at: number, total: number, move: number, segmentCount = 0): void {
+  private offer(at: number, total: number, move: MoveType, segmentCount = 0): void {
     if (total <= this.totals[at]) return;
     this.totals[at] = total;
     this.moves[at] = move;
@@ -98,7 +99,7 @@ class WindowAligner {
     at: number,
     from: number,
     step: number | undefined,
-    move: number,
+    move: MoveType,
     count = 0,
   ): void {
     if (step !== undefined) this.offer(at, this.totals[from] + step, move, count);
@@ -270,7 +271,7 @@ function longestIncreasingChain(anchors: readonly [number, number][]): [number, 
     let low = 0;
     let high = tails.length;
     while (low < high) {
-      const middle = (low + high) >> 1;
+      const middle = Math.floor((low + high) / 2);
       if (anchors[tails[middle]][1] < j) low = middle + 1;
       else high = middle;
     }
@@ -284,39 +285,53 @@ function longestIncreasingChain(anchors: readonly [number, number][]): [number, 
   return chain.reverse();
 }
 
-function windowSteps(
-  scorer: StepScorer,
-  oursStart: number,
-  oursEnd: number,
-  tmdbStart: number,
-  tmdbEnd: number,
-): Step[] {
-  const cells = (oursEnd - oursStart + 1) * (tmdbEnd - tmdbStart + 1);
-  if (oursEnd === oursStart || tmdbEnd === tmdbStart || cells > ALIGNMENT_GAP_CELL_LIMIT) {
-    return [];
+interface AlignedSteps {
+  steps: Step[];
+  oversizedWindows: number;
+}
+
+class SequenceAligner {
+  readonly steps: Step[] = [];
+  oversizedWindows = 0;
+
+  constructor(private readonly scorer: StepScorer) {}
+
+  addWindow(oursStart: number, oursEnd: number, tmdbStart: number, tmdbEnd: number): void {
+    if (oursEnd === oursStart || tmdbEnd === tmdbStart) return;
+    if ((oursEnd - oursStart + 1) * (tmdbEnd - tmdbStart + 1) > ALIGNMENT_GAP_CELL_LIMIT) {
+      this.oversizedWindows++;
+      return;
+    }
+    this.steps.push(
+      ...new WindowAligner(this.scorer, oursStart, oursEnd, tmdbStart, tmdbEnd).align(),
+    );
   }
-  return new WindowAligner(scorer, oursStart, oursEnd, tmdbStart, tmdbEnd).align();
+
+  addAnchor(i: number, j: number): void {
+    this.steps.push({ ours: [i], tmdb: [j], score: this.scorer.single(i, j) });
+  }
 }
 
 function alignedSteps(
   scorer: StepScorer,
   ours: readonly EpisodeFeatures[],
   tmdb: readonly EpisodeFeatures[],
-): Step[] {
+): AlignedSteps {
+  const aligner = new SequenceAligner(scorer);
   if ((ours.length + 1) * (tmdb.length + 1) <= ALIGNMENT_GAP_CELL_LIMIT) {
-    return windowSteps(scorer, 0, ours.length, 0, tmdb.length);
+    aligner.addWindow(0, ours.length, 0, tmdb.length);
+    return aligner;
   }
-  const steps: Step[] = [];
   let oursFrom = 0;
   let tmdbFrom = 0;
   for (const [i, j] of longestIncreasingChain(candidateAnchors(ours, tmdb, scorer))) {
-    steps.push(...windowSteps(scorer, oursFrom, i, tmdbFrom, j));
-    steps.push({ ours: [i], tmdb: [j], score: scorer.single(i, j) });
+    aligner.addWindow(oursFrom, i, tmdbFrom, j);
+    aligner.addAnchor(i, j);
     oursFrom = i + 1;
     tmdbFrom = j + 1;
   }
-  steps.push(...windowSteps(scorer, oursFrom, ours.length, tmdbFrom, tmdb.length));
-  return steps;
+  aligner.addWindow(oursFrom, ours.length, tmdbFrom, tmdb.length);
+  return aligner;
 }
 
 function methodOf(step: MatchStep): PairMethodType {
@@ -400,7 +415,8 @@ export function alignEpisodes<Ours extends AlignableEpisode, Tmdb extends Aligna
   const oursFeatures = ours.map(featuresOf);
   const tmdbFeatures = tmdb.map(featuresOf);
   const scorer = new StepScorer(oursFeatures, tmdbFeatures);
-  const kept = keptSteps(alignedSteps(scorer, oursFeatures, tmdbFeatures));
+  const { steps, oversizedWindows } = alignedSteps(scorer, oursFeatures, tmdbFeatures);
+  const kept = keptSteps(steps);
   const all = [...kept, ...movedSteps(scorer, oursFeatures, tmdbFeatures, kept)].sort(
     (a, b) => a.step.ours[0] - b.step.ours[0],
   );
@@ -414,5 +430,6 @@ export function alignEpisodes<Ours extends AlignableEpisode, Tmdb extends Aligna
       confidence,
     })),
     unpairedTmdb: tmdb.filter((_, j) => !pairedTmdb.has(j)),
+    oversizedWindows,
   };
 }

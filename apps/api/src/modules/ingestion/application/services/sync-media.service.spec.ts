@@ -46,6 +46,7 @@ describe('SyncMediaService', () => {
   let normalizationService: jest.Mocked<NormalizationService>;
   let mediaRepository: any;
   let catalogEvaluator: any;
+  let alignmentRepository: { find: jest.Mock; findShowId: jest.Mock; save: jest.Mock };
 
   const mockMedia: any = {
     type: MediaType.MOVIE,
@@ -116,6 +117,12 @@ describe('SyncMediaService', () => {
       emit: jest.fn(),
     };
 
+    alignmentRepository = {
+      find: jest.fn().mockResolvedValue(null),
+      findShowId: jest.fn().mockResolvedValue(null),
+      save: jest.fn().mockResolvedValue(0),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SyncMediaService,
@@ -127,14 +134,7 @@ describe('SyncMediaService', () => {
         EpisodeMergeService,
         EpisodeAlignmentService,
         TmdbEpisodeSourcesService,
-        {
-          provide: EPISODE_ALIGNMENT_REPOSITORY,
-          useValue: {
-            find: jest.fn().mockResolvedValue(null),
-            findShowId: jest.fn().mockResolvedValue(null),
-            save: jest.fn().mockResolvedValue(undefined),
-          },
-        },
+        { provide: EPISODE_ALIGNMENT_REPOSITORY, useValue: alignmentRepository },
         { provide: EPISODE_ALIGNMENT_METRICS_PORT, useValue: { recordCoverage: jest.fn() } },
         { provide: getQueueToken(INGESTION_QUEUE), useValue: { add: jest.fn() } },
         { provide: ScoreCalculatorService, useValue: mockScoreCalculator },
@@ -913,6 +913,56 @@ describe('SyncMediaService', () => {
         },
         { number: 2, title: 'The Kingsroad', overview: 'English 2', airDate, ...fromTvMazeOnly },
       ]);
+    });
+
+    describe('episode alignment', () => {
+      const alignedShow = (): void => {
+        const airDate = new Date('2026-01-15T02:00:00Z');
+        const show = tvMazeShow([
+          {
+            number: 1,
+            episodeCount: 1,
+            episodes: [{ number: 1, title: 'Winter Is Coming', overview: 'English', airDate }],
+          },
+        ]);
+        tmdbAdapter.getShow.mockResolvedValue(show);
+        tvMazeEnrichment.enrich.mockResolvedValue(show);
+        tmdbAdapter.getSeasonsEpisodes.mockResolvedValue({
+          episodesBySeason: new Map([
+            [1, [{ tmdbId: 101, number: 1, title: 'Зима близько', overview: 'Опис', airDate }]],
+          ]),
+          failedSeasons: [],
+          listedSeasons: [1],
+        });
+        alignmentRepository.findShowId.mockResolvedValue('show-1');
+      };
+
+      it('saves the alignment after the show is persisted', async () => {
+        alignedShow();
+
+        await service.syncShow(1399);
+
+        expect(alignmentRepository.save).toHaveBeenCalledTimes(1);
+        expect(alignmentRepository.save).toHaveBeenCalledWith(
+          'show-1',
+          expect.objectContaining({ aired: expect.any(Number), paired: expect.any(Number) }),
+          [expect.objectContaining({ number: 1, tmdbEpisodeId: 101 })],
+          expect.any(Date),
+        );
+        expect(mediaRepository.upsert.mock.invocationCallOrder[0]).toBeLessThan(
+          alignmentRepository.save.mock.invocationCallOrder[0],
+        );
+      });
+
+      it('does not fail the sync when saving the alignment fails', async () => {
+        alignedShow();
+        alignmentRepository.save.mockRejectedValue(new Error('db down'));
+
+        await expect(service.syncShow(1399)).resolves.not.toThrow();
+
+        expect(alignmentRepository.save).toHaveBeenCalledTimes(1);
+        expect(mediaRepository.updateLastSyncedAt).toHaveBeenCalled();
+      });
     });
 
     it('fills a missing still, runtime and rating from TMDB and dates the season', async () => {

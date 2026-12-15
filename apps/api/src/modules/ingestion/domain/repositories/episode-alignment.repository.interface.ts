@@ -20,7 +20,7 @@ export interface IEpisodeAlignmentRepository {
     alignment: ShowEpisodeAlignment,
     pairs: readonly EpisodePairRecord[],
     alignedAt: Date,
-  ): Promise<void>;
+  ): Promise<number>;
   findOutdated(page: BackfillPage, version: number): Promise<EpisodeAlignmentCandidate[]>;
 }
 

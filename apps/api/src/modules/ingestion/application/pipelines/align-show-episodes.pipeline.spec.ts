@@ -31,8 +31,9 @@ describe('AlignShowEpisodesPipeline', () => {
   let episodes: { findEpisodes: jest.Mock; updateEpisodeDetails: jest.Mock };
   let alignments: { findOutdated: jest.Mock; findImdbId: jest.Mock };
   let episodeSchedule: { getEpisodesByImdbId: jest.Mock };
-  let resolve: jest.Mock;
+  let align: jest.Mock;
   let save: jest.Mock;
+  let markUnaligned: jest.Mock;
   let addBulk: jest.Mock;
 
   beforeEach(async () => {
@@ -45,10 +46,11 @@ describe('AlignShowEpisodesPipeline', () => {
       findImdbId: jest.fn().mockResolvedValue('tt0206512'),
     };
     episodeSchedule = { getEpisodesByImdbId: jest.fn().mockResolvedValue([]) };
-    resolve = jest
+    align = jest
       .fn()
       .mockResolvedValue({ records: [], localized: new Map(), failedSeasons: [], pending: null });
     save = jest.fn().mockResolvedValue(undefined);
+    markUnaligned = jest.fn().mockResolvedValue(undefined);
     addBulk = jest.fn().mockResolvedValue([]);
 
     const module: TestingModule = await Test.createTestingModule({
@@ -57,7 +59,7 @@ describe('AlignShowEpisodesPipeline', () => {
         { provide: EPISODE_DETAILS_BACKFILL_REPOSITORY, useValue: episodes },
         { provide: EPISODE_ALIGNMENT_REPOSITORY, useValue: alignments },
         { provide: getQueueToken(INGESTION_QUEUE), useValue: { addBulk } },
-        { provide: EpisodeAlignmentService, useValue: { resolve, save } },
+        { provide: EpisodeAlignmentService, useValue: { align, save, markUnaligned } },
         { provide: EPISODE_SCHEDULE_PORT, useValue: episodeSchedule },
         { provide: CLOCK_PORT, useValue: { now: () => now } },
       ],
@@ -152,22 +154,24 @@ describe('AlignShowEpisodesPipeline', () => {
       await pipeline.processItem(job);
 
       expect(episodeSchedule.getEpisodesByImdbId).not.toHaveBeenCalled();
-      expect(resolve).not.toHaveBeenCalled();
+      expect(align).not.toHaveBeenCalled();
       expect(episodes.updateEpisodeDetails).not.toHaveBeenCalled();
+      expect(markUnaligned).toHaveBeenCalledWith('show-1');
     });
 
     it('skips a show without TVMaze episodes', async () => {
       await pipeline.processItem(job);
 
-      expect(resolve).not.toHaveBeenCalled();
+      expect(align).not.toHaveBeenCalled();
       expect(episodes.updateEpisodeDetails).not.toHaveBeenCalled();
       expect(save).not.toHaveBeenCalled();
+      expect(markUnaligned).toHaveBeenCalledWith('show-1');
     });
 
     it('fails before writing when a TMDB season failed', async () => {
       episodeSchedule.getEpisodesByImdbId.mockResolvedValue([tvMazeEpisode]);
       episodes.findEpisodes.mockResolvedValue([storedEpisode]);
-      resolve.mockResolvedValue({
+      align.mockResolvedValue({
         records: [],
         localized: new Map(),
         failedSeasons: [2],
@@ -183,7 +187,7 @@ describe('AlignShowEpisodesPipeline', () => {
       const pending = { alignment: { aired: 1, paired: 1 }, records: [record] };
       episodeSchedule.getEpisodesByImdbId.mockResolvedValue([tvMazeEpisode]);
       episodes.findEpisodes.mockResolvedValue([storedEpisode]);
-      resolve.mockResolvedValue({
+      align.mockResolvedValue({
         records: [record],
         localized: new Map([
           [1, [{ tmdbId: 101, number: 1, title: 'Пілот', overview: 'Український опис' }]],
@@ -194,7 +198,7 @@ describe('AlignShowEpisodesPipeline', () => {
 
       await pipeline.processItem(job);
 
-      expect(resolve).toHaveBeenCalledWith(
+      expect(align).toHaveBeenCalledWith(
         expect.objectContaining({ showId: 'show-1', tmdbId: 387, seasons: [1], realign: true }),
       );
       expect(episodes.updateEpisodeDetails).toHaveBeenCalledWith([
@@ -216,6 +220,7 @@ describe('AlignShowEpisodesPipeline', () => {
       await pipeline.processItem(job);
 
       expect(save).not.toHaveBeenCalled();
+      expect(markUnaligned).not.toHaveBeenCalled();
     });
   });
 });

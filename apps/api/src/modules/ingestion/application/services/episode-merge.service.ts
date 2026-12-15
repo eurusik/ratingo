@@ -2,11 +2,8 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { MediaType } from '@/common/enums/media-type.enum';
 import { errorMessage } from '@/common/utils/error.utils';
-import { alignedTmdbTails } from '@/modules/ingestion/domain/episode-alignment-plan';
-import {
-  alignableTvMazeEpisodes,
-  twinsByEpisode,
-} from '@/modules/ingestion/domain/episode-pair-records';
+import { alignableTvMazeEpisodes } from '@/modules/ingestion/domain/alignable-episodes';
+import { tmdbEpisodesAfterLastPair } from '@/modules/ingestion/domain/episode-alignment-plan';
 import {
   appendTmdbTails,
   fillSeasonAirDates,
@@ -15,6 +12,7 @@ import {
   regularEpisodeTotal,
   type TailedSeasons,
 } from '@/modules/ingestion/domain/episode-sync-merge';
+import { twinsByEpisode } from '@/modules/ingestion/domain/episode-twins';
 import {
   type NormalizedMedia,
   type NormalizedSeason,
@@ -88,7 +86,7 @@ export class EpisodeMergeService {
     if (ours.length === 0) return { seasons, appended: 0, alignment: null };
 
     try {
-      const resolved = await this.episodeAlignment.resolve({
+      const resolved = await this.episodeAlignment.align({
         showId: await this.episodeAlignment.findShowId(tmdbId),
         tmdbId,
         seasons: seasons.map(({ number }) => number),
@@ -104,7 +102,7 @@ export class EpisodeMergeService {
       const twins = twinsByEpisode(resolved.records, resolved.localized);
       const tailed = appendTmdbTails(
         mergeTmdbEpisodeDetails(seasons, twins, nowMs),
-        alignedTmdbTails(resolved.records, resolved.localized),
+        tmdbEpisodesAfterLastPair(resolved.records, resolved.localized),
       );
       return { ...tailed, alignment: resolved.pending };
     } catch (err) {

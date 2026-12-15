@@ -25,6 +25,7 @@ export interface EpisodeAlignment<
 > {
   pairs: AlignedPair<Ours, Tmdb>[];
   unpairedTmdb: Tmdb[];
+  oversizedWindows: number;
 }
 
 export interface EpisodeKey {

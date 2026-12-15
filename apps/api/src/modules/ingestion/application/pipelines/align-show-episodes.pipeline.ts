@@ -6,14 +6,13 @@ import { Queue } from 'bullmq';
 import { ErrorCode } from '@/common/enums/error-code.enum';
 import { ExternalApiException } from '@/common/exceptions/external-api.exception';
 import { formatUtcDayId } from '@/common/utils/date.util';
-import { EPISODE_ALIGNMENT_VERSION } from '@/modules/ingestion/domain/constants/episode-alignment.constants';
-import { twinsForStoredEpisodes } from '@/modules/ingestion/domain/episode-alignment-plan';
-import { realignedDetailsUpdates } from '@/modules/ingestion/domain/episode-backfill-plan';
 import {
-  alignableTvMazeTexts,
+  alignableTvMazeSchedule,
   storedSeasonNumbers,
-} from '@/modules/ingestion/domain/episode-pair-records';
-import { buildEpisodeAlignmentJobId } from '@/modules/ingestion/domain/job-ids';
+} from '@/modules/ingestion/domain/alignable-episodes';
+import { EPISODE_ALIGNMENT_VERSION } from '@/modules/ingestion/domain/constants/episode-alignment.constants';
+import { realignedDetailsUpdates } from '@/modules/ingestion/domain/episode-backfill-plan';
+import { twinsForStoredEpisodes } from '@/modules/ingestion/domain/episode-twins';
 import {
   EPISODE_SCHEDULE_PORT,
   type EpisodeSchedulePort,
@@ -27,14 +26,13 @@ import {
   type IEpisodeDetailsBackfillRepository,
 } from '@/modules/ingestion/domain/repositories/episode-details-backfill.repository.interface';
 import {
-  ALIGN_SHOW_EPISODES_JOB_PRIORITY,
   BACKFILL_EPISODE_DETAILS_BATCH_SIZE,
   INGESTION_QUEUE,
-  IngestionJob,
 } from '@/modules/ingestion/ingestion.constants';
 import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
 import { type AlignShowEpisodesJobData } from '@/modules/shared/contracts';
 
+import { alignShowEpisodesJob } from '../helpers/align-show-episodes-job';
 import { EpisodeAlignmentService } from '../services/episode-alignment.service';
 
 @Injectable()
@@ -68,17 +66,10 @@ export class AlignShowEpisodesPipeline {
       if (rows.length === 0) break;
 
       await this.queue.addBulk(
-        rows.map(({ showId, tmdbId }) => ({
-          name: IngestionJob.ALIGN_SHOW_EPISODES_ITEM,
-          data: { showId, tmdbId } satisfies AlignShowEpisodesJobData,
-          opts: {
-            jobId: buildEpisodeAlignmentJobId(showId, day),
-            priority: ALIGN_SHOW_EPISODES_JOB_PRIORITY,
-          },
-        })),
+        rows.map(({ showId, tmdbId }) => alignShowEpisodesJob(showId, tmdbId, day)),
       );
       queued += rows.length;
-      cursor = rows[rows.length - 1].showId;
+      cursor = rows.at(-1)?.showId;
     }
 
     this.logger.log({ message: 'Episode alignment dispatched', queued });
@@ -88,16 +79,17 @@ export class AlignShowEpisodesPipeline {
     const imdbId = await this.alignments.findImdbId(showId);
     const tvMazeEpisodes = imdbId ? await this.episodeSchedule.getEpisodesByImdbId(imdbId) : [];
     if (tvMazeEpisodes.length === 0) {
-      this.logger.log({ message: 'Episode alignment skipped without TVMaze', showId });
+      await this.episodeAlignment.markUnaligned(showId);
+      this.logger.debug({ message: 'Episode alignment skipped without TVMaze', showId });
       return;
     }
 
     const stored = await this.episodes.findEpisodes(showId);
-    const resolved = await this.episodeAlignment.resolve({
+    const resolved = await this.episodeAlignment.align({
       showId,
       tmdbId,
       seasons: storedSeasonNumbers(stored),
-      ours: alignableTvMazeTexts(stored, tvMazeEpisodes),
+      ours: alignableTvMazeSchedule(tvMazeEpisodes, stored),
       realign: true,
     });
     if (resolved.failedSeasons.length > 0) {

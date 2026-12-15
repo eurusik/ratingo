@@ -1,14 +1,6 @@
-export const EPISODE_ALIGNMENT_VERSION = 1;
+export { PairMethod, type PairMethodType } from '@/modules/shared/contracts';
 
-export const PairMethod = {
-  DATE_TITLE: 'date_title',
-  DATE: 'date',
-  TITLE: 'title',
-  ORDER: 'order',
-  SEGMENTS: 'segments',
-  TWO_PART: 'two_part',
-} as const;
-export type PairMethodType = (typeof PairMethod)[keyof typeof PairMethod];
+export const EPISODE_ALIGNMENT_VERSION = 1;
 
 export const PAIR_MIN_CONFIDENCE = 0.7;
 export const MAX_PAIR_CONFIDENCE = 0.99;
@@ -37,6 +29,7 @@ export const SKIP_EPISODE_COST = 0.5;
 export const RUNTIME_FIT_RATIO = 0.8;
 export const RUNTIME_MISFIT_RATIO = 0.5;
 export const MAX_SEGMENTS_PER_EPISODE = 3;
+export const SEGMENT_SEPARATOR = ' / ';
 export const TWO_PART_EPISODES = 2;
 export const MIN_ANCHOR_TITLE_LENGTH = 4;
 export const ALIGNMENT_GAP_CELL_LIMIT = 1_000_000;
@@ -44,5 +37,3 @@ export const ALIGNMENT_GAP_CELL_LIMIT = 1_000_000;
 export const STRONG_TITLE_SIMILARITY = 0.85;
 export const WEAK_TITLE_SIMILARITY = 0.6;
 export const CONTRADICTING_TITLE_SIMILARITY = 0.3;
-
-export const PAIR_METHODS = Object.values(PairMethod);

@@ -8,15 +8,10 @@ import { ExternalApiException } from '@/common/exceptions/external-api.exception
 import { addUtcDays, formatUtcDayId } from '@/common/utils/date.util';
 import { errorMessage } from '@/common/utils/error.utils';
 import { EPISODE_DETAILS_CHECK_COOLDOWN_DAYS } from '@/modules/ingestion/domain/constants/episode-details.constants';
-import { twinsForStoredEpisodes } from '@/modules/ingestion/domain/episode-alignment-plan';
 import {
   episodeDetailsUpdates,
   seasonsMissingDetails,
 } from '@/modules/ingestion/domain/episode-backfill-plan';
-import {
-  alignableStoredEpisodes,
-  storedSeasonNumbers,
-} from '@/modules/ingestion/domain/episode-pair-records';
 import { buildEpisodeDetailsBackfillJobId } from '@/modules/ingestion/domain/job-ids';
 import {
   EPISODE_DETAILS_BACKFILL_REPOSITORY,
@@ -110,20 +105,17 @@ export class BackfillEpisodeDetailsPipeline {
       return;
     }
 
-    const resolved = await this.episodeAlignment.resolve({
+    const { twins, failedSeasons } = await this.episodeAlignment.twinsForStored(
       showId,
       tmdbId,
-      seasons: storedSeasonNumbers(stored),
-      ours: alignableStoredEpisodes(stored),
-    });
+      stored,
+    );
     const updates = episodeDetailsUpdates(
       stored.filter((episode) => seasons.includes(episode.seasonNumber)),
-      twinsForStoredEpisodes(stored, resolved.records, resolved.localized),
+      twins,
       nowMs,
     );
     const applied = await this.repository.updateEpisodeDetails(updates);
-    if (resolved.pending) await this.episodeAlignment.save(showId, resolved.pending);
-    const { failedSeasons } = resolved;
 
     if (failedSeasons.length > 0) {
       throw new ExternalApiException(

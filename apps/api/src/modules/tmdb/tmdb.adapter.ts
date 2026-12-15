@@ -525,7 +525,7 @@ export class TmdbAdapter implements MetadataProviderPort {
       try {
         const { seasons, listedSeasons } = await this.fetchSeasonsBatch(tmdbId, batch, language);
         seasons.forEach((episodes, season) => result.episodesBySeason.set(season, episodes));
-        result.listedSeasons = listedSeasons;
+        if (result.listedSeasons.length === 0) result.listedSeasons = listedSeasons;
       } catch (error) {
         result.failedSeasons.push(...batch);
         const { message } = error as Error;

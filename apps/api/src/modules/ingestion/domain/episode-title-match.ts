@@ -1,3 +1,5 @@
+import { SEGMENT_SEPARATOR } from './constants/episode-alignment.constants';
+
 const PARENTHESES = /\([^)]*\)|\[[^\]]*\]/g;
 const PART_MARKER =
   /(?<![\p{L}\p{N}])(?:(?:part|pt|teil|часть|частина)\.?\s*(?:\d+|one|two|three|i{1,3})|\d+\s*(?:part|часть|частина))(?![\p{L}\p{N}])/giu;
@@ -5,7 +7,6 @@ const AMPERSAND = /&/g;
 const LEADING_ARTICLE = /^\s*the\s+/;
 const NON_ALPHANUMERIC = /[^\p{L}\p{N}]/gu;
 const LATIN_LETTER = /[a-z]/;
-const SEGMENT_SEPARATOR = ' / ';
 const PLACEHOLDER_KEY =
   /^(?:episode|episodio|episódio|épisode|ep|chapter|capitulo|capítulo|folge|odcinek|aflevering|afsnit|avsnitt|jakso|puntata|bölüm|bolum|tập|tap|day|день|серія|серия|епізод|эпизод|випуск|выпуск|part|часть|частина)?\d+$|^第\d+[話话集回]$/u;
 const MIN_COMPARABLE_KEY_LENGTH = 2;

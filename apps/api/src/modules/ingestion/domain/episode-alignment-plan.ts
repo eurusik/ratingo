@@ -1,6 +1,11 @@
-import { changedEpisodeKeys, episodeKey, twinsByEpisode } from './episode-pair-records';
-import { type EpisodePairRecord } from './models/episode-alignment.model';
-import { type StoredEpisode } from './models/episode-details.model';
+import { EPISODE_ALIGNMENT_VERSION } from './constants/episode-alignment.constants';
+import { episodeKey } from './episode-key';
+import { type AlignmentCoverage, changedEpisodeKeys } from './episode-pair-records';
+import {
+  type EpisodePairRecord,
+  type ShowEpisodeAlignment,
+  type TmdbSeasonFingerprints,
+} from './models/episode-alignment.model';
 import { type EpisodesBySeason } from './models/episode-sources.model';
 import { type NormalizedEpisode } from './models/normalized-media.model';
 
@@ -12,53 +17,51 @@ export interface NextPairsInput {
 
 export interface NextPairs {
   records: EpisodePairRecord[];
-  changed: Set<string>;
-  save: boolean;
+  changedEpisodes: Set<string>;
+  persistable: boolean;
 }
 
 export function nextPairs({ stored, aligned, realign }: NextPairsInput): NextPairs {
-  const changed = realign || !stored ? new Set<string>() : changedEpisodeKeys(stored, aligned);
-  if (changed.size === 0) return { records: [...aligned], changed, save: true };
+  const changedEpisodes =
+    realign || !stored ? new Set<string>() : changedEpisodeKeys(stored, aligned);
+  if (changedEpisodes.size === 0) {
+    return { records: [...aligned], changedEpisodes, persistable: true };
+  }
   return {
-    records: aligned.filter((record) => !changed.has(episodeKey(record))),
-    changed,
-    save: false,
+    records: aligned.filter((record) => !changedEpisodes.has(episodeKey(record))),
+    changedEpisodes,
+    persistable: false,
   };
 }
 
-export function alignedTmdbTails(
+export interface AlignmentFingerprints {
+  oursFingerprint: string;
+  tmdbFingerprints: TmdbSeasonFingerprints;
+}
+
+export function showEpisodeAlignment(
+  fingerprints: AlignmentFingerprints,
+  coverage: AlignmentCoverage,
+): ShowEpisodeAlignment {
+  return { ...fingerprints, version: EPISODE_ALIGNMENT_VERSION, ...coverage };
+}
+
+function numberedInStep(record: EpisodePairRecord): boolean {
+  return record.tmdbSeason === record.seasonNumber && record.tmdbNumber === record.number;
+}
+
+export function tmdbEpisodesAfterLastPair(
   records: readonly EpisodePairRecord[],
   localized: EpisodesBySeason,
 ): Map<number, NormalizedEpisode[]> {
   const last = [...records]
     .sort((a, b) => a.tmdbSeason - b.tmdbSeason || a.tmdbNumber - b.tmdbNumber)
     .at(-1);
-  if (!last || last.tmdbSeason !== last.seasonNumber || last.tmdbNumber !== last.number) {
-    return new Map<number, NormalizedEpisode[]>();
-  }
+  if (!last || !numberedInStep(last)) return new Map<number, NormalizedEpisode[]>();
+
   const paired = new Set(records.map(({ tmdbEpisodeId }) => tmdbEpisodeId));
-  const tail = (localized.get(last.tmdbSeason) ?? []).filter(
+  const after = (localized.get(last.tmdbSeason) ?? []).filter(
     ({ tmdbId, number }) => tmdbId !== undefined && !paired.has(tmdbId) && number > last.tmdbNumber,
   );
-  return new Map(tail.length > 0 ? [[last.tmdbSeason, tail]] : []);
-}
-
-export function twinsForStoredEpisodes(
-  stored: readonly StoredEpisode[],
-  records: readonly EpisodePairRecord[],
-  localized: EpisodesBySeason,
-): Map<string, NormalizedEpisode> {
-  const twins = twinsByEpisode(records, localized);
-  const tmdbById = new Map(
-    [...localized.values()]
-      .flat()
-      .flatMap((episode) =>
-        episode.tmdbId === undefined ? [] : [[episode.tmdbId, episode] as const],
-      ),
-  );
-  for (const episode of stored) {
-    const twin = episode.tmdbId === null ? undefined : tmdbById.get(episode.tmdbId);
-    if (twin) twins.set(episodeKey(episode), twin);
-  }
-  return twins;
+  return new Map(after.length > 0 ? [[last.tmdbSeason, after]] : []);
 }

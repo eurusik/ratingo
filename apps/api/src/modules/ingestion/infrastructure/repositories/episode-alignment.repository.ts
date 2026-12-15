@@ -56,46 +56,47 @@ export class EpisodeAlignmentRepository implements IEpisodeAlignmentRepository {
     return rows.at(0)?.imdbId ?? null;
   }
 
-  async find(showId: string): Promise<StoredShowAlignment | null> {
-    const alignments = await withDbError('find show episode alignment', this.logger, () =>
-      this.db
-        .select()
-        .from(schema.showEpisodeAlignments)
-        .where(eq(schema.showEpisodeAlignments.showId, showId))
-        .limit(1),
-    );
-    const alignment = alignments.at(0);
-    if (!alignment) return null;
+  find(showId: string): Promise<StoredShowAlignment | null> {
+    return withDbError('find show episode alignment', this.logger, () =>
+      this.db.transaction(async (tx) => {
+        const alignment = (
+          await tx
+            .select()
+            .from(schema.showEpisodeAlignments)
+            .where(eq(schema.showEpisodeAlignments.showId, showId))
+            .limit(1)
+        ).at(0);
+        if (!alignment) return null;
 
-    const pairs = await withDbError('find episode tmdb pairs', this.logger, () =>
-      this.db
-        .select({
-          seasonNumber: schema.seasons.number,
-          number: schema.episodes.number,
-          tmdbEpisodeId: schema.episodeTmdbPairs.tmdbEpisodeId,
-          tmdbSeason: schema.episodeTmdbPairs.tmdbSeason,
-          tmdbNumber: schema.episodeTmdbPairs.tmdbNumber,
-          part: schema.episodeTmdbPairs.part,
-          method: schema.episodeTmdbPairs.method,
-          confidence: schema.episodeTmdbPairs.confidence,
-        })
-        .from(schema.episodeTmdbPairs)
-        .innerJoin(schema.episodes, eq(schema.episodes.id, schema.episodeTmdbPairs.episodeId))
-        .innerJoin(schema.seasons, eq(schema.seasons.id, schema.episodes.seasonId))
-        .where(eq(schema.episodeTmdbPairs.showId, showId))
-        .orderBy(asc(schema.seasons.number), asc(schema.episodes.number)),
-    );
+        const pairs = await tx
+          .select({
+            seasonNumber: schema.seasons.number,
+            number: schema.episodes.number,
+            tmdbEpisodeId: schema.episodeTmdbPairs.tmdbEpisodeId,
+            tmdbSeason: schema.episodeTmdbPairs.tmdbSeason,
+            tmdbNumber: schema.episodeTmdbPairs.tmdbNumber,
+            part: schema.episodeTmdbPairs.part,
+            method: schema.episodeTmdbPairs.method,
+            confidence: schema.episodeTmdbPairs.confidence,
+          })
+          .from(schema.episodeTmdbPairs)
+          .innerJoin(schema.episodes, eq(schema.episodes.id, schema.episodeTmdbPairs.episodeId))
+          .innerJoin(schema.seasons, eq(schema.seasons.id, schema.episodes.seasonId))
+          .where(eq(schema.episodeTmdbPairs.showId, showId))
+          .orderBy(asc(schema.seasons.number), asc(schema.episodes.number));
 
-    return {
-      alignment: {
-        oursFingerprint: alignment.oursFingerprint,
-        tmdbFingerprints: alignment.tmdbFingerprints,
-        version: alignment.algorithmVersion,
-        aired: alignment.aired,
-        paired: alignment.paired,
-      },
-      pairs,
-    };
+        return {
+          alignment: {
+            oursFingerprint: alignment.oursFingerprint,
+            tmdbFingerprints: alignment.tmdbFingerprints,
+            version: alignment.algorithmVersion,
+            aired: alignment.aired,
+            paired: alignment.paired,
+          },
+          pairs,
+        };
+      }),
+    );
   }
 
   async save(
@@ -103,13 +104,14 @@ export class EpisodeAlignmentRepository implements IEpisodeAlignmentRepository {
     alignment: ShowEpisodeAlignment,
     pairs: readonly EpisodePairRecord[],
     alignedAt: Date,
-  ): Promise<void> {
-    await withDbError('save show episode alignment', this.logger, () =>
+  ): Promise<number> {
+    return withDbError('save show episode alignment', this.logger, () =>
       this.db.transaction(async (tx) => {
+        let stored = 0;
         await tx.delete(schema.episodeTmdbPairs).where(eq(schema.episodeTmdbPairs.showId, showId));
         for (let start = 0; start < pairs.length; start += INSERT_CHUNK_SIZE) {
           const chunk = pairs.slice(start, start + INSERT_CHUNK_SIZE);
-          await tx.execute(sql`
+          const inserted = await tx.execute(sql`
             INSERT INTO ${schema.episodeTmdbPairs}
               (episode_id, show_id, tmdb_episode_id, tmdb_season, tmdb_number, part, method, confidence)
             SELECT e.id, ${showId}::uuid, v.tmdb_episode_id, v.tmdb_season, v.tmdb_number,
@@ -118,7 +120,7 @@ export class EpisodeAlignmentRepository implements IEpisodeAlignmentRepository {
               chunk.map(
                 (pair) =>
                   sql`(${pair.seasonNumber}::int, ${pair.number}::int, ${pair.tmdbEpisodeId}::int,
-                    ${pair.tmdbSeason}::int, ${pair.tmdbNumber}::int, ${pair.part}::smallint,
+                    ${pair.tmdbSeason}::int, ${pair.tmdbNumber}::int, ${pair.part}::int,
                     ${pair.method}::text, ${pair.confidence}::real)`,
               ),
               sql`, `,
@@ -127,7 +129,9 @@ export class EpisodeAlignmentRepository implements IEpisodeAlignmentRepository {
             JOIN ${schema.seasons} s ON s.show_id = ${showId}::uuid AND s.number = v.season_number
             JOIN ${schema.episodes} e ON e.season_id = s.id AND e.number = v.number
             ON CONFLICT DO NOTHING
+            RETURNING 1
           `);
+          stored += inserted.length;
         }
         const values = {
           oursFingerprint: alignment.oursFingerprint,
@@ -141,6 +145,7 @@ export class EpisodeAlignmentRepository implements IEpisodeAlignmentRepository {
           .insert(schema.showEpisodeAlignments)
           .values({ showId, ...values })
           .onConflictDoUpdate({ target: schema.showEpisodeAlignments.showId, set: values });
+        return stored;
       }),
     );
   }

@@ -224,6 +224,17 @@ describe('alignEpisodes', () => {
     expect(result.size).toBe(0);
   });
 
+  it('gives January 1 no date evidence, since TVMaze dates year-only episodes that way', () => {
+    const placeholder = {
+      ...ours(6, 1, 'Uncle Carl', null),
+      airDate: at(day('1980-01-01').getTime() + 11 * 3600 * 1000),
+    };
+
+    expect(pairsOf([placeholder], [tmdb(6, 63, 'Baptism on the Equator', '1980-01-01')]).size).toBe(
+      0,
+    );
+  });
+
   it('pairs an adjacent swap in TMDB order by title', () => {
     const result = pairsOf(
       [

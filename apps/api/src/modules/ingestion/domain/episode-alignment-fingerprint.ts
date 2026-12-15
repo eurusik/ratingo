@@ -66,15 +66,27 @@ function sameFingerprints(a: TmdbSeasonFingerprints, b: TmdbSeasonFingerprints):
   );
 }
 
-export function isAlignmentCurrent(
+export const UNALIGNED_FINGERPRINT = '';
+
+export function isUnalignedMarker(stored: ShowEpisodeAlignment | null): boolean {
+  return stored?.oursFingerprint === UNALIGNED_FINGERPRINT;
+}
+
+export function isTmdbAlignmentCurrent(
   stored: ShowEpisodeAlignment | null,
-  ours: string,
   tmdb: TmdbSeasonFingerprints,
 ): boolean {
   return (
     stored !== null &&
     stored.version === EPISODE_ALIGNMENT_VERSION &&
-    stored.oursFingerprint === ours &&
     sameFingerprints(stored.tmdbFingerprints, tmdb)
   );
+}
+
+export function isAlignmentCurrent(
+  stored: ShowEpisodeAlignment | null,
+  ours: string,
+  tmdb: TmdbSeasonFingerprints,
+): boolean {
+  return isTmdbAlignmentCurrent(stored, tmdb) && stored?.oursFingerprint === ours;
 }

@@ -20,7 +20,7 @@ const listed = (count: number, firstDayId: string) =>
 
 describe('EpisodeMergeService', () => {
   let service: EpisodeMergeService;
-  let resolve: jest.Mock;
+  let align: jest.Mock;
   let findShowId: jest.Mock;
   let saveForShow: jest.Mock;
 
@@ -57,13 +57,13 @@ describe('EpisodeMergeService', () => {
     }));
 
   beforeEach(async () => {
-    resolve = jest.fn();
+    align = jest.fn();
     findShowId = jest.fn().mockResolvedValue('show-1');
     saveForShow = jest.fn().mockResolvedValue(undefined);
     const module = await Test.createTestingModule({
       providers: [
         EpisodeMergeService,
-        { provide: EpisodeAlignmentService, useValue: { resolve, findShowId, saveForShow } },
+        { provide: EpisodeAlignmentService, useValue: { align, findShowId, saveForShow } },
         { provide: CLOCK_PORT, useValue: { now: () => day('20261213') } },
       ],
     }).compile();
@@ -71,7 +71,7 @@ describe('EpisodeMergeService', () => {
   });
 
   it('applies paired TMDB twins to our episodes', async () => {
-    resolve.mockResolvedValue({
+    align.mockResolvedValue({
       records: [record(1, 7001), record(2, 7002), record(3, 7003)],
       localized: new Map([[4, tmdb(3)]]),
       failedSeasons: [],
@@ -82,13 +82,13 @@ describe('EpisodeMergeService', () => {
 
     const episodes = media.details?.seasons?.[0].episodes ?? [];
     expect(episodes.map(({ overview }) => overview)).toEqual(['Опис 1', 'Опис 2', 'Опис 3']);
-    expect(resolve).toHaveBeenCalledWith(
+    expect(align).toHaveBeenCalledWith(
       expect.objectContaining({ showId: 'show-1', tmdbId: 195229, seasons: [4] }),
     );
   });
 
   it('counts the TMDB tail into the season and the show total', async () => {
-    resolve.mockResolvedValue({
+    align.mockResolvedValue({
       records: [record(1, 7001), record(2, 7002), record(3, 7003)],
       localized: new Map([[4, tmdb(4)]]),
       failedSeasons: [],
@@ -103,7 +103,7 @@ describe('EpisodeMergeService', () => {
   });
 
   it('keeps the show total from the earlier steps when nothing was appended', async () => {
-    resolve.mockResolvedValue({
+    align.mockResolvedValue({
       records: [record(1, 7001), record(2, 7002), record(3, 7003)],
       localized: new Map([[4, tmdb(3)]]),
       failedSeasons: [],
@@ -117,7 +117,7 @@ describe('EpisodeMergeService', () => {
 
   it('returns the pending alignment to be saved after the show is persisted', async () => {
     const pending = { alignment: { aired: 3, paired: 3 }, records: [] };
-    resolve.mockResolvedValue({
+    align.mockResolvedValue({
       records: [],
       localized: new Map(),
       failedSeasons: [],
@@ -130,7 +130,7 @@ describe('EpisodeMergeService', () => {
   });
 
   it('returns the media unchanged with no alignment when the alignment fails', async () => {
-    resolve.mockRejectedValue(new Error('TMDB is down'));
+    align.mockRejectedValue(new Error('TMDB is down'));
     const input = show(3);
 
     const merged = await service.merge(input, MediaType.SHOW);
@@ -147,7 +147,7 @@ describe('EpisodeMergeService', () => {
     const merged = await service.merge(input, MediaType.MOVIE);
 
     expect(merged).toEqual({ media: input, alignment: null });
-    expect(resolve).not.toHaveBeenCalled();
+    expect(align).not.toHaveBeenCalled();
   });
 
   it('does not throw when saving the alignment fails', async () => {

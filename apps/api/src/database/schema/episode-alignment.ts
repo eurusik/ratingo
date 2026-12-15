@@ -12,7 +12,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
-import { PAIR_METHODS, type PairMethodType } from '@/modules/ingestion/public';
+import { PAIR_METHODS, type PairMethodType } from '@/modules/shared/contracts';
 
 import { episodes, shows } from './media';
 

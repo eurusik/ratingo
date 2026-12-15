@@ -7,7 +7,7 @@ import {
   TMDB_AIR_DATE_SETTLE_DAYS,
   TRUSTED_TMDB_TAIL_EPISODES,
 } from './constants/episode-details.constants';
-import { episodeKey } from './episode-pair-records';
+import { episodeKey } from './episode-key';
 import { type EpisodeDetails } from './models/episode-details.model';
 import { type EpisodesBySeason, type MergeableEpisode } from './models/episode-sources.model';
 import { type NormalizedEpisode, type NormalizedSeason } from './models/normalized-media.model';

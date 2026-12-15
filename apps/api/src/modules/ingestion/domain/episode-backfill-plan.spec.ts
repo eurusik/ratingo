@@ -137,11 +137,13 @@ describe('realignedDetailsUpdates', () => {
   it('replaces text and still taken from the wrong TMDB episode', () => {
     const updates = realignedDetailsUpdates(
       [
-        stored(5, 1, { title: 'Чекання', overview: 'Опис чекання', stillPath: '/wrong.jpg' }),
+        stored(5, 1, { title: 'Чекання', overview: 'Опис чекання', stillPath: '/waiting.jpg' }),
         stored(5, 2, { title: 'Чекання', stillPath: null }),
       ],
       [tvMaze(1, 'Rise and Shine', 'English summary'), tvMaze(2, 'Waiting')],
-      twins([['5:2', tmdb(1, { title: 'Чекання', overview: null, stillPath: '/waiting.jpg' })]]),
+      twins([
+        ['5:2', tmdb(1, { title: 'Чекання', overview: 'Опис чекання', stillPath: '/waiting.jpg' })],
+      ]),
       NOW_MS,
     );
 
@@ -158,18 +160,36 @@ describe('realignedDetailsUpdates', () => {
           ...complete,
           title: 'Чекання',
           overview: 'Опис чекання',
-          stillPath: '/wrong.jpg',
+          stillPath: '/waiting.jpg',
         },
       },
       {
         id: 's5e2',
-        next: { ...complete, title: 'Чекання', overview: null, stillPath: '/waiting.jpg' },
+        next: {
+          ...complete,
+          title: 'Чекання',
+          overview: 'Опис чекання',
+          stillPath: '/waiting.jpg',
+        },
         previous: { ...complete, title: 'Чекання', stillPath: null },
       },
     ]);
   });
 
-  it('keeps a TVMaze still and leaves TMDB-sourced episodes alone', () => {
+  it('keeps the Ukrainian text and still of an unpaired episode that no other twin owns', () => {
+    const updates = realignedDetailsUpdates(
+      [stored(5, 1, { title: 'Свій заголовок', overview: 'Свій опис', stillPath: '/own.jpg' })],
+      [tvMaze(1, 'Own title', 'Own summary')],
+      twins([
+        ['5:2', tmdb(2, { title: 'Інший', overview: 'Інший опис', stillPath: '/other.jpg' })],
+      ]),
+      NOW_MS,
+    );
+
+    expect(updates).toEqual([]);
+  });
+
+  it('keeps a TVMaze still and a Ukrainian title nobody else owns', () => {
     const tvMazeStill = 'https://static.tvmaze.com/1.jpg';
     const updates = realignedDetailsUpdates(
       [

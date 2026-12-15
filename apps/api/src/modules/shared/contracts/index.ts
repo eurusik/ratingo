@@ -62,3 +62,5 @@ export {
   PERSON_WORK_NOTIFY_WINDOW_DAYS,
   type NotifyPersonWorkJobData,
 } from './person-work-jobs';
+
+export { PAIR_METHODS, PairMethod, type PairMethodType } from './episode-pair-method';

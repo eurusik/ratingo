@@ -20,7 +20,7 @@ import {
 import { segmentTitles, type TitleKey, titleKeyOf, titleSimilarity } from './episode-title-match';
 import { type AlignableEpisode } from './models/episode-alignment.model';
 
-const CACHED_SCORE_ROWS = 3;
+const SCORE_ROWS_THE_ALIGNER_REACHES_BACK = 3;
 
 export const NO_EVIDENCE: StepScore = { value: 0, date: 0, title: 0 };
 
@@ -163,7 +163,7 @@ export class StepScorer {
   private cachedRow(i: number): (StepScore | undefined)[] {
     const cached = this.cachedRows.get(i);
     if (cached) return cached;
-    if (this.cachedRows.size >= CACHED_SCORE_ROWS) {
+    if (this.cachedRows.size >= SCORE_ROWS_THE_ALIGNER_REACHES_BACK) {
       const [oldest] = this.cachedRows.keys();
       this.cachedRows.delete(oldest);
     }

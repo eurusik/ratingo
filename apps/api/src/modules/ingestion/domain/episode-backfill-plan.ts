@@ -1,7 +1,7 @@
 import { pickUkrainianEpisodeTitle, pickUkrainianText } from '@/modules/shared/episode-text';
 
 import { FILLED_ONCE_AIRED, TMDB_STILL_PATH_PREFIX } from './constants/episode-details.constants';
-import { episodeKey } from './episode-pair-records';
+import { episodeKey } from './episode-key';
 import { withTmdbDetails } from './episode-sync-merge';
 import {
   type EpisodeDetails,
@@ -63,8 +63,42 @@ export function episodeDetailsUpdates(
   });
 }
 
-function withoutTmdbStill(stillPath: string | null): string | null {
-  return stillPath?.startsWith(TMDB_STILL_PATH_PREFIX) ? null : stillPath;
+function isTmdbStill(stillPath: string | null): boolean {
+  return stillPath?.startsWith(TMDB_STILL_PATH_PREFIX) ?? false;
+}
+
+interface TwinTexts {
+  titles: Set<string>;
+  overviews: Set<string>;
+  stills: Set<string>;
+}
+
+function textsOfTwins(twins: ReadonlyMap<string, NormalizedEpisode>): TwinTexts {
+  const texts: TwinTexts = { titles: new Set(), overviews: new Set(), stills: new Set() };
+  for (const twin of twins.values()) {
+    const title = pickUkrainianEpisodeTitle(twin.title);
+    const overview = pickUkrainianText(twin.overview);
+    if (title) texts.titles.add(title);
+    if (overview) texts.overviews.add(overview);
+    if (twin.stillPath) texts.stills.add(twin.stillPath);
+  }
+  return texts;
+}
+
+function unpairedDetails(
+  episode: StoredEpisode,
+  source: TvMazeEpisodeText,
+  taken: TwinTexts,
+): EpisodeDetails {
+  const ownTitle = pickUkrainianEpisodeTitle(episode.title);
+  const ownOverview = pickUkrainianText(episode.overview);
+  return {
+    ...detailsOf(episode),
+    title: ownTitle && !taken.titles.has(ownTitle) ? ownTitle : source.title,
+    overview:
+      ownOverview && !taken.overviews.has(ownOverview) ? ownOverview : (source.overview ?? null),
+    stillPath: episode.stillPath && taken.stills.has(episode.stillPath) ? null : episode.stillPath,
+  };
 }
 
 export function realignedDetailsUpdates(
@@ -74,17 +108,19 @@ export function realignedDetailsUpdates(
   nowMs: number,
 ): EpisodeDetailsUpdate[] {
   const tvMazeByKey = new Map(tvMazeEpisodes.map((episode) => [episodeKey(episode), episode]));
+  const taken = textsOfTwins(twins);
   return stored.flatMap((episode) => {
     const key = episodeKey(episode);
     const source = tvMazeByKey.get(key);
-    if (episode.tmdbId !== null || !source) return [];
+    if (!source) return [];
+    const twin = twins.get(key);
+    if (!twin) return changeOf(episode, unpairedDetails(episode, source, taken));
     const base: StoredEpisode = {
       ...episode,
       title: source.title,
       overview: source.overview ?? null,
-      stillPath: withoutTmdbStill(episode.stillPath),
+      stillPath: isTmdbStill(episode.stillPath) ? null : episode.stillPath,
     };
-    const twin = twins.get(key);
-    return changeOf(episode, twin ? withTmdbDetails(base, twin, nowMs) : detailsOf(base));
+    return changeOf(episode, withTmdbDetails(base, twin, nowMs));
   });
 }
