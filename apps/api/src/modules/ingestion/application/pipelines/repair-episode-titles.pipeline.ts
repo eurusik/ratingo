@@ -10,7 +10,10 @@ import {
   renumberedTitleRepairs,
   seasonsWithUkrainianTitles,
 } from '@/modules/ingestion/domain/episode-backfill-plan';
-import { renumberedSeasons, storedEpisodeCounts } from '@/modules/ingestion/domain/episode-pairing';
+import {
+  renumberedSeasons,
+  storedSeasonEpisodes,
+} from '@/modules/ingestion/domain/episode-pairing';
 import { buildEpisodeTitlesRepairJobId } from '@/modules/ingestion/domain/job-ids';
 import {
   EPISODE_SCHEDULE_PORT,
@@ -79,10 +82,13 @@ export class RepairEpisodeTitlesPipeline {
 
   async processItem({ showId, tmdbId, imdbId }: RepairEpisodeTitlesJobData): Promise<void> {
     const stored = await this.repository.findEpisodes(showId);
-    const episodeCounts = storedEpisodeCounts(stored, seasonsWithUkrainianTitles(stored));
-    if (episodeCounts.size === 0) return;
+    const episodesBySeason = storedSeasonEpisodes(stored, seasonsWithUkrainianTitles(stored));
+    if (episodesBySeason.size === 0) return;
 
-    const { episodes, failedSeasons } = await this.tmdbEpisodeSources.fetch(tmdbId, episodeCounts);
+    const { episodes, failedSeasons } = await this.tmdbEpisodeSources.fetch(
+      tmdbId,
+      episodesBySeason,
+    );
     if (failedSeasons.length > 0) {
       throw new ExternalApiException(
         ErrorCode.TMDB_API_ERROR,
@@ -91,7 +97,7 @@ export class RepairEpisodeTitlesPipeline {
       );
     }
 
-    const renumbered = renumberedSeasons(episodeCounts, episodes.localized);
+    const renumbered = renumberedSeasons(episodesBySeason, episodes.localized);
     if (renumbered.length === 0) return;
 
     const tvMazeEpisodes = await this.episodeSchedule.getEpisodesByImdbId(imdbId);

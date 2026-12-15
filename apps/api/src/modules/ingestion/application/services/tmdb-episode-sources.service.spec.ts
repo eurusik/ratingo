@@ -1,5 +1,6 @@
 import { Test } from '@nestjs/testing';
 
+import { utcDateFromDayId } from '@/common/utils/date.util';
 import { TmdbAdapter } from '@/modules/tmdb/public';
 
 import { TmdbEpisodeSourcesService } from './tmdb-episode-sources.service';
@@ -22,7 +23,7 @@ describe('TmdbEpisodeSourcesService', () => {
     service = module.get(TmdbEpisodeSourcesService);
   });
 
-  it('asks for English titles only for seasons TMDB counts differently', async () => {
+  it('asks for English titles for seasons TMDB counts differently', async () => {
     const english = new Map([[3, episodes(40)]]);
     getSeasonsEpisodes
       .mockResolvedValueOnce({
@@ -37,9 +38,9 @@ describe('TmdbEpisodeSourcesService', () => {
     const sources = await service.fetch(
       387,
       new Map([
-        [1, 41],
-        [3, 37],
-        [5, 39],
+        [1, episodes(41)],
+        [3, episodes(37)],
+        [5, episodes(39)],
       ]),
     );
 
@@ -55,7 +56,7 @@ describe('TmdbEpisodeSourcesService', () => {
       failedSeasons: [],
     });
 
-    const sources = await service.fetch(1399, new Map([[1, 2]]));
+    const sources = await service.fetch(1399, new Map([[1, episodes(2)]]));
 
     expect(getSeasonsEpisodes).toHaveBeenCalledTimes(1);
     expect(sources.episodes.english.size).toBe(0);
@@ -66,8 +67,36 @@ describe('TmdbEpisodeSourcesService', () => {
       .mockResolvedValueOnce({ episodesBySeason: new Map([[3, episodes(40)]]), failedSeasons: [] })
       .mockResolvedValueOnce({ episodesBySeason: new Map(), failedSeasons: [3] });
 
-    const sources = await service.fetch(387, new Map([[3, 37]]));
+    const sources = await service.fetch(387, new Map([[3, episodes(37)]]));
 
     expect(sources.failedSeasons).toEqual([3]);
+  });
+
+  it('asks for English titles when a number pair airs on another date', async () => {
+    getSeasonsEpisodes
+      .mockResolvedValueOnce({
+        episodesBySeason: new Map([
+          [1, [{ number: 1, title: 'Пілот', airDate: utcDateFromDayId('19970511') }]],
+        ]),
+        failedSeasons: [],
+      })
+      .mockResolvedValueOnce({ episodesBySeason: new Map(), failedSeasons: [] });
+
+    await service.fetch(
+      3579,
+      new Map([[1, [{ number: 1, title: 'Pilot', airDate: utcDateFromDayId('19970913') }]]]),
+    );
+
+    expect(getSeasonsEpisodes).toHaveBeenNthCalledWith(2, 3579, [1], 'en-US');
+  });
+
+  it('asks for English titles when a season lists segments as one episode', async () => {
+    getSeasonsEpisodes
+      .mockResolvedValueOnce({ episodesBySeason: new Map([[1, episodes(1)]]), failedSeasons: [] })
+      .mockResolvedValueOnce({ episodesBySeason: new Map(), failedSeasons: [] });
+
+    await service.fetch(537, new Map([[1, [{ number: 1, title: 'Heat / Snow' }]]]));
+
+    expect(getSeasonsEpisodes).toHaveBeenNthCalledWith(2, 537, [1], 'en-US');
   });
 });

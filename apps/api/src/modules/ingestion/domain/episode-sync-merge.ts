@@ -7,7 +7,7 @@ import {
   TMDB_AIR_DATE_SETTLE_DAYS,
   TRUSTED_TMDB_TAIL_EPISODES,
 } from './constants/episode-details.constants';
-import { pairTmdbEpisodes } from './episode-pairing';
+import { hasSegmentTitles, pairTmdbEpisodes } from './episode-pairing';
 import { type EpisodeDetails } from './models/episode-details.model';
 import {
   type EpisodesBySeason,
@@ -133,7 +133,13 @@ export function appendTmdbTails(
 ): TailedSeasons {
   let appended = 0;
   const tailed = seasons.map((season) => {
-    if (season.number <= SPECIALS_SEASON_NUMBER || season.episodes.length === 0) return season;
+    if (
+      season.number <= SPECIALS_SEASON_NUMBER ||
+      season.episodes.length === 0 ||
+      hasSegmentTitles(season.episodes)
+    ) {
+      return season;
+    }
     const otherSeasonsAirTimes = airTimes(
       seasons
         .filter(({ number }) => number > SPECIALS_SEASON_NUMBER && number !== season.number)
