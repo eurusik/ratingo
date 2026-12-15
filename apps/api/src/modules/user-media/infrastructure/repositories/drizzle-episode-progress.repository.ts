@@ -12,6 +12,7 @@ import {
   type EpisodeBatchValidation,
   type EpisodeMediaInfo,
   type IEpisodeProgressRepository,
+  type NumberedEpisode,
   type SeasonProgressInfo,
 } from '@/modules/user-media/domain/repositories/episode-progress.repository.interface';
 
@@ -62,8 +63,13 @@ export class DrizzleEpisodeProgressRepository implements IEpisodeProgressReposit
     );
   }
 
-  async markManyWatched(userId: string, episodeIds: string[]): Promise<void> {
+  async markManyWatched(
+    userId: string,
+    episodeIds: string[],
+    watchedAt?: ReadonlyMap<string, Date>,
+  ): Promise<void> {
     if (episodeIds.length === 0) return;
+    const now = new Date();
     return withDbError(
       'mark episodes as watched',
       this.logger,
@@ -74,7 +80,7 @@ export class DrizzleEpisodeProgressRepository implements IEpisodeProgressReposit
             episodeIds.map((episodeId) => ({
               userId,
               episodeId,
-              watchedAt: new Date(),
+              watchedAt: watchedAt?.get(episodeId) ?? now,
             })),
           )
           .onConflictDoNothing()
@@ -86,13 +92,13 @@ export class DrizzleEpisodeProgressRepository implements IEpisodeProgressReposit
   async findEpisodesByNumbers(
     mediaItemId: string,
     episodes: readonly ImportedEpisode[],
-  ): Promise<Array<Pick<EpisodeMediaInfo, 'episodeId' | 'airDate'>>> {
+  ): Promise<NumberedEpisode[]> {
     if (episodes.length === 0) return [];
     return withDbError(
       'find episodes by season and episode number',
       this.logger,
       async () => {
-        const found: Array<Pick<EpisodeMediaInfo, 'episodeId' | 'airDate'>> = [];
+        const found: NumberedEpisode[] = [];
         for (let i = 0; i < episodes.length; i += EPISODE_LOOKUP_CHUNK) {
           const chunk = episodes.slice(i, i + EPISODE_LOOKUP_CHUNK);
           const numbers = sql.join(
@@ -100,7 +106,12 @@ export class DrizzleEpisodeProgressRepository implements IEpisodeProgressReposit
             sql`, `,
           );
           const rows = await this.db
-            .select({ episodeId: schema.episodes.id, airDate: schema.episodes.airDate })
+            .select({
+              episodeId: schema.episodes.id,
+              airDate: schema.episodes.airDate,
+              seasonNumber: schema.seasons.number,
+              episodeNumber: schema.episodes.number,
+            })
             .from(schema.episodes)
             .innerJoin(schema.seasons, eq(schema.episodes.seasonId, schema.seasons.id))
             .innerJoin(schema.shows, eq(schema.episodes.showId, schema.shows.id))

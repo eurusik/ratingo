@@ -18756,6 +18756,11 @@
             "type": "number",
             "example": 3,
             "minimum": 1
+          },
+          "watchedAt": {
+            "type": "string",
+            "example": "2026-01-20T20:49:18.000Z",
+            "description": "When the source says the episode was watched; clamped to its air date and now"
           }
         },
         "required": [

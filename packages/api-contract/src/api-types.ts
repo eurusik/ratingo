@@ -4232,6 +4232,11 @@ export interface components {
             season: number;
             /** @example 3 */
             episode: number;
+            /**
+             * @description When the source says the episode was watched; clamped to its air date and now
+             * @example 2026-01-20T20:49:18.000Z
+             */
+            watchedAt?: string;
         };
         ImportItemDto: {
             /** @example tt1234567 */

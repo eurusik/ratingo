@@ -20,14 +20,17 @@ import {
   type UnsaveContext,
 } from '../domain/constants/episode-progress.constants';
 import { type ImportedEpisode } from '../domain/constants/import.constants';
+import { importedEpisodeKey } from '../domain/entities/external-media-entry';
 import { USER_MEDIA_STATE, type UserMediaState } from '../domain/entities/user-media-state.entity';
 import { hasEpisodeAired } from '../domain/policies/episode-airing.policy';
 import { isDisposableImpliedEntry } from '../domain/policies/implied-entry.policy';
+import { importedWatchTimeMs } from '../domain/policies/imported-watch-time.policy';
 import { SHOW_STATUS_PORT, type IShowStatusPort } from '../domain/ports/show-status.port';
 import {
   EPISODE_PROGRESS_REPOSITORY,
   type IEpisodeProgressRepository,
   type EpisodeMediaInfo,
+  type NumberedEpisode,
   type SeasonProgressInfo,
 } from '../domain/repositories/episode-progress.repository.interface';
 
@@ -35,6 +38,15 @@ import { UserMediaService } from './user-media.service';
 
 interface WatchSyncOptions {
   autoSubscribe: boolean;
+}
+
+interface BatchWatchOptions extends WatchSyncOptions {
+  watchedAt?: ReadonlyMap<string, Date>;
+}
+
+function parsedTimeMs(iso: string | undefined): number | null {
+  const ms = iso ? Date.parse(iso) : Number.NaN;
+  return Number.isNaN(ms) ? null : ms;
 }
 
 const PLAN_LISTS = [SAVED_ITEM_LIST.FOR_LATER, SAVED_ITEM_LIST.CONSIDERING] as const;
@@ -79,14 +91,14 @@ export class EpisodeProgressService {
   async markBatchWatched(
     userId: string,
     episodeIds: string[],
-    { autoSubscribe }: WatchSyncOptions = { autoSubscribe: true },
+    { autoSubscribe, watchedAt }: BatchWatchOptions = { autoSubscribe: true },
   ): Promise<void> {
     const uniqueIds = [...new Set(episodeIds)];
     const { showId, mediaItemId, unairedCount } = await this.validateBatchAndGetInfo(uniqueIds);
     if (unairedCount > 0) {
       throw this.notAiredError(EPISODE_PROGRESS_ERRORS.BATCH_NOT_AIRED(unairedCount));
     }
-    await this.episodeProgressRepo.markManyWatched(userId, uniqueIds);
+    await this.episodeProgressRepo.markManyWatched(userId, uniqueIds, watchedAt);
     await this.trySyncState(
       () => this.syncStateAfterWatch(userId, showId, mediaItemId, { autoSubscribe }),
       `sync state after batch watch: user=${userId}, media=${mediaItemId}`,
@@ -99,13 +111,40 @@ export class EpisodeProgressService {
     episodes: readonly ImportedEpisode[],
   ): Promise<number> {
     const found = await this.episodeProgressRepo.findEpisodesByNumbers(mediaItemId, episodes);
-    const now = this.clock.now();
-    const aired = found
-      .filter((episode) => hasEpisodeAired(episode.airDate?.getTime() ?? null, now.getTime()))
-      .map((episode) => episode.episodeId);
+    const nowMs = this.clock.now().getTime();
+    const aired = found.filter((episode) =>
+      hasEpisodeAired(episode.airDate?.getTime() ?? null, nowMs),
+    );
     if (aired.length === 0) return 0;
-    await this.markBatchWatched(userId, aired, { autoSubscribe: false });
+    await this.markBatchWatched(
+      userId,
+      aired.map((episode) => episode.episodeId),
+      { autoSubscribe: false, watchedAt: this.importedWatchTimes(aired, episodes, nowMs) },
+    );
     return aired.length;
+  }
+
+  private importedWatchTimes(
+    aired: readonly NumberedEpisode[],
+    imported: readonly ImportedEpisode[],
+    nowMs: number,
+  ): Map<string, Date> {
+    const sourceTimes = new Map(
+      imported.map((episode) => [importedEpisodeKey(episode), episode.watchedAt]),
+    );
+    const times = new Map<string, Date>();
+    for (const episode of aired) {
+      const sourceTime = sourceTimes.get(
+        importedEpisodeKey({ season: episode.seasonNumber, episode: episode.episodeNumber }),
+      );
+      const watchedMs = importedWatchTimeMs(
+        parsedTimeMs(sourceTime),
+        episode.airDate?.getTime() ?? null,
+        nowMs,
+      );
+      if (watchedMs !== null) times.set(episode.episodeId, new Date(watchedMs));
+    }
+    return times;
   }
 
   async markUnwatched(userId: string, episodeId: string): Promise<void> {

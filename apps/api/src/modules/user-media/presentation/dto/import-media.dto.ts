@@ -8,6 +8,7 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
+  IsISO8601,
   IsNumber,
   IsOptional,
   IsString,
@@ -38,6 +39,14 @@ export class ImportEpisodeDto {
   @IsInt()
   @Min(1)
   episode!: number;
+
+  @ApiPropertyOptional({
+    example: '2026-01-20T20:49:18.000Z',
+    description: 'When the source says the episode was watched; clamped to its air date and now',
+  })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  watchedAt?: string;
 }
 
 /**

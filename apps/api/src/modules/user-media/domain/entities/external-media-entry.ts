@@ -51,7 +51,10 @@ export function titleSearchFor(
   };
 }
 
-function episodeKey({ season, episode }: ImportedEpisode): string {
+export function importedEpisodeKey({
+  season,
+  episode,
+}: Pick<ImportedEpisode, 'season' | 'episode'>): string {
   return `${season}x${episode}`;
 }
 
@@ -59,15 +62,22 @@ export function mergeDuplicateEntries(
   earlier: ExternalMediaEntry,
   later: ExternalMediaEntry,
 ): ExternalMediaEntry {
-  const episodes = [...(earlier.episodes ?? []), ...(later.episodes ?? [])];
+  const episodes = unionEpisodes([...(earlier.episodes ?? []), ...(later.episodes ?? [])]);
   return {
     ...later,
     notes: later.notes ?? earlier.notes,
-    episodes:
-      episodes.length > 0
-        ? [...new Map(episodes.map((episode) => [episodeKey(episode), episode])).values()]
-        : undefined,
+    episodes: episodes.length > 0 ? episodes : undefined,
   };
+}
+
+function unionEpisodes(episodes: readonly ImportedEpisode[]): ImportedEpisode[] {
+  const byKey = new Map<string, ImportedEpisode>();
+  for (const episode of episodes) {
+    const key = importedEpisodeKey(episode);
+    const watchedAt = episode.watchedAt ?? byKey.get(key)?.watchedAt;
+    byKey.set(key, watchedAt ? { ...episode, watchedAt } : episode);
+  }
+  return [...byKey.values()];
 }
 
 export interface ImportCommand {
