@@ -80,7 +80,7 @@ export function NotificationsList() {
     };
   }, []);
 
-  const notifications = data?.pages.flatMap((p) => p.data) ?? [];
+  const notifications = (data?.pages.flatMap((p) => p.data) ?? []).filter(isTitleNotification);
   const unreadCount = data?.pages[0]?.unreadCount ?? 0;
 
   const handleMarkAllAsRead = () => {
@@ -202,7 +202,7 @@ export function NotificationsList() {
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {notifications.filter(isTitleNotification).map((item) => (
+            {notifications.map((item) => (
               <NotificationCard
                 key={item.id}
                 trigger={item.trigger}

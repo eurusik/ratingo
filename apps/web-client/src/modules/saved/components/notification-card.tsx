@@ -11,7 +11,6 @@ import type { Route } from 'next';
 import { useTranslation } from '@/shared/i18n';
 import { cn, thumbnailUrl, type TitleNotification } from '@/shared/utils';
 
-
 type NotificationCardProps = Omit<TitleNotification, 'id'>;
 
 const TRIGGER_DOT: Record<string, string> = {
