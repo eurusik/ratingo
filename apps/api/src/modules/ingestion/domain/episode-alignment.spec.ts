@@ -277,6 +277,26 @@ describe('alignEpisodes', () => {
     ]);
   });
 
+  it('pairs a long daily show whose TVMaze seasons are years (The Young and the Restless, TMDB 1054)', () => {
+    const start = day('2012-01-02').getTime();
+    const dated = (index: number): string =>
+      at(start + (index + Math.floor(index / 5) * 2) * MS_PER_DAY)
+        .toISOString()
+        .slice(0, 10);
+    const count = 1100;
+    const oursEpisodes = Array.from({ length: count }, (_, index) =>
+      ours(2012 + Math.floor(index / 260), (index % 260) + 1, `Episode ${index + 1}`, dated(index)),
+    );
+    const tmdbEpisodes = Array.from({ length: count }, (_, index) =>
+      tmdb(40, index + 1, null, dated(index)),
+    );
+
+    const result = pairsOf(oursEpisodes, tmdbEpisodes);
+
+    expect(result.size).toBe(count);
+    expect(result.get('2015x1')).toEqual([40000 + 781]);
+  });
+
   it('leaves TMDB episodes not listed by TVMaze unpaired', () => {
     const { unpairedTmdb } = alignEpisodes(
       [ours(1, 1, 'Opening', '2020-03-01')],
