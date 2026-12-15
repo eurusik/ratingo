@@ -10,7 +10,7 @@ import { factOf, itemOf, share } from './rule-helpers';
 const byAttention = (a: AlignedShow, b: AlignedShow): number =>
   b.followers - a.followers || b.aired - b.paired - (a.aired - a.paired);
 
-const describe = ({ title, paired, aired }: AlignedShow): string =>
+const describeShow = ({ title, paired, aired }: AlignedShow): string =>
   `«${title}» (${paired} з ${aired} серій)`;
 
 export const evaluateEpisodeAlignment = (
@@ -25,13 +25,14 @@ export const evaluateEpisodeAlignment = (
         share(show.paired, show.aired) < limits.lowCoverageRatio,
     )
     .sort(byAttention);
-  const facts = [
-    factOf('серіалів вирівняно з TMDB', FactUnit.COUNT, measured(stats.aligned)),
-    factOf('з них мало пар серій', FactUnit.COUNT, measured(lowCoverage.length)),
-  ];
   if (lowCoverage.length === 0) return { items: [], facts: [] };
 
-  const listed = lowCoverage.slice(0, limits.listedShows).map(describe).join(', ');
+  const lowCoverageFact = factOf('з них мало пар серій', FactUnit.COUNT, measured(lowCoverage.length));
+  const facts = [
+    factOf('серіалів вирівняно з TMDB', FactUnit.COUNT, measured(stats.aligned)),
+    lowCoverageFact,
+  ];
+  const listed = lowCoverage.slice(0, limits.listedShows).map(describeShow).join(', ');
   return {
     items: [
       itemOf(
@@ -40,7 +41,7 @@ export const evaluateEpisodeAlignment = (
         DigestLevel.NOTE,
         `Після вирівнювання серій з TMDB у ${lowCoverage.length} серіалів пар мало: ${listed}. ` +
           'Перевір, чи TMDB не нумерує серії інакше.',
-        [facts[1]],
+        [lowCoverageFact],
       ),
     ],
     facts,
