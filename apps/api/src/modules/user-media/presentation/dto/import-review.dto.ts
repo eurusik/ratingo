@@ -9,6 +9,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -22,6 +23,7 @@ import {
 import { type ImportMediaType } from '@/modules/user-media/domain/entities/import-review';
 
 const MEDIA_TYPES: ImportMediaType[] = ['movie', 'show'];
+const MAX_TMDB_ID = 2_147_483_647;
 
 export class ImportReviewMissingTitleDto {
   @ApiProperty({ format: 'uuid' })
@@ -119,9 +121,10 @@ export class ImportCandidatesQueryDto {
 }
 
 export class MatchImportItemDto {
-  @ApiProperty({ example: 1399, minimum: 1 })
+  @ApiProperty({ example: 1399, minimum: 1, maximum: MAX_TMDB_ID })
   @IsInt()
   @Min(1)
+  @Max(MAX_TMDB_ID)
   tmdbId!: number;
 
   @ApiProperty({ enum: MEDIA_TYPES })
@@ -138,7 +141,7 @@ export class MarkShowsWatchedDto {
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(IMPORT_REVIEW_LIMITS.LIST)
-  @IsUUID('4', { each: true })
+  @IsUUID('all', { each: true })
   itemIds!: string[];
 }
 

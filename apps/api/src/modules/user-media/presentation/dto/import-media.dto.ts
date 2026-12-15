@@ -29,6 +29,8 @@ import {
   type YearSource,
 } from '@/modules/user-media/domain/constants/import.constants';
 
+const ZONED_TIME = /T.+(Z|[+-]\d{2}:?\d{2})$/;
+
 export class ImportEpisodeDto {
   @ApiProperty({ example: 1, minimum: 0 })
   @IsInt()
@@ -46,6 +48,7 @@ export class ImportEpisodeDto {
   })
   @IsOptional()
   @IsISO8601({ strict: true })
+  @Matches(ZONED_TIME, { message: 'watchedAt must carry a time zone' })
   watchedAt?: string;
 }
 

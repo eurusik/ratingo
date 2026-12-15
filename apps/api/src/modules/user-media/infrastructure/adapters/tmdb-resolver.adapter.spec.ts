@@ -346,6 +346,37 @@ describe('TmdbResolverAdapter', () => {
     });
   });
 
+  describe('searchCandidates when one search fails', () => {
+    it('returns the results of the search that worked', async () => {
+      mockGet
+        .mockResolvedValueOnce({ success: false, error: new Error('boom'), isRetryable: false })
+        .mockResolvedValueOnce({
+          success: true,
+          data: { results: [{ id: 20, name: '', original_name: 'Original Only' }] },
+        });
+
+      const result = await adapter.searchCandidates({ title: 'x', type: null, limit: 6 });
+
+      expect(result).toEqual([
+        {
+          tmdbId: 20,
+          type: 'show',
+          title: 'Original Only',
+          originalTitle: null,
+          year: null,
+          posterPath: null,
+        },
+      ]);
+    });
+
+    it('fails when every search fails', async () => {
+      mockGet.mockResolvedValue({ success: false, error: new Error('boom'), isRetryable: false });
+      await expect(
+        adapter.searchCandidates({ title: 'x', type: null, limit: 6 }),
+      ).rejects.toThrow();
+    });
+  });
+
   describe('searchByTitle', () => {
     it('searches /search/tv with first_air_date_year and returns the title match', async () => {
       mockGet.mockResolvedValue({

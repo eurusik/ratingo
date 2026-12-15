@@ -46,6 +46,7 @@ import { OtelImportLinkMetricsAdapter } from './infrastructure/adapters/otel-imp
 import { TmdbResolverAdapter } from './infrastructure/adapters/tmdb-resolver.adapter';
 import { DrizzleImportPendingRepository } from './infrastructure/drizzle-import-pending.repository';
 import { FavoriteUpdatesQuery } from './infrastructure/queries/favorite-updates.query';
+import { ImportReviewQuery } from './infrastructure/queries/import-review.query';
 import { UpNextQuery } from './infrastructure/queries/up-next.query';
 import { DrizzleEpisodeProgressRepository } from './infrastructure/repositories/drizzle-episode-progress.repository';
 import { DrizzleImportReviewRepository } from './infrastructure/repositories/drizzle-import-review.repository';
@@ -83,6 +84,7 @@ import { UserMediaController } from './presentation/controllers/user-media.contr
     ImportPendingService,
     ImportReviewService,
     FavoriteUpdatesQuery,
+    ImportReviewQuery,
     CaughtUpTransitionListener,
     LinkImportListener,
     LinkPendingImportsService,

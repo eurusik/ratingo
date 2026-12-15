@@ -1,6 +1,8 @@
 import { type ImportState } from '../constants/import.constants';
 
-export type ImportMediaType = 'movie' | 'show';
+import { type CatalogMediaRef } from './ready-media';
+
+export type ImportMediaType = CatalogMediaRef['type'];
 
 export interface ImportReviewMissingTitle {
   itemId: string;

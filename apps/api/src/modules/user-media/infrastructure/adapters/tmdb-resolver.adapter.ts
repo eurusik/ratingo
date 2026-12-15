@@ -83,9 +83,9 @@ function toImportCandidates(
   type: ImportMediaType,
 ): Array<ImportTitleCandidate & { popularity: number }> {
   return (data.results ?? []).flatMap((result) => {
-    const title = result.title ?? result.name;
+    const originalTitle = result.original_title || result.original_name || null;
+    const title = result.title || result.name || originalTitle;
     if (!title) return [];
-    const originalTitle = result.original_title ?? result.original_name ?? null;
     return [
       {
         tmdbId: result.id,
@@ -232,7 +232,7 @@ export class TmdbResolverAdapter implements ITmdbResolverPort {
     limit,
   }: CandidateSearchQuery): Promise<ImportTitleCandidate[]> {
     const types: ImportMediaType[] = type ? [type] : ['movie', 'show'];
-    const found = await Promise.all(
+    const searches = await Promise.allSettled(
       types.map(async (searchType) =>
         toImportCandidates(
           await this.fetch<TmdbTitleSearchResponse>(SEARCH_ENDPOINTS[searchType], {
@@ -244,6 +244,13 @@ export class TmdbResolverAdapter implements ITmdbResolverPort {
         ),
       ),
     );
+    const found = searches.flatMap((search) =>
+      search.status === 'fulfilled' ? [search.value] : [],
+    );
+    if (found.length === 0) {
+      throw (searches.find((search) => search.status === 'rejected') as PromiseRejectedResult)
+        .reason;
+    }
     return found
       .flat()
       .sort((a, b) => b.popularity - a.popularity)

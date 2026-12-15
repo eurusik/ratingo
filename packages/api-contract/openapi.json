@@ -5456,7 +5456,7 @@
             "description": "No such import item, or no such title in TMDB"
           },
           "409": {
-            "description": "The item was already reviewed"
+            "description": "The item is not waiting for review"
           },
           "500": {
             "description": "Internal server error",
@@ -5590,6 +5590,9 @@
           },
           "404": {
             "description": "No such import item for this user"
+          },
+          "409": {
+            "description": "The item is not waiting for review"
           },
           "500": {
             "description": "Internal server error",
@@ -20139,7 +20142,8 @@
           "tmdbId": {
             "type": "number",
             "example": 1399,
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 2147483647
           },
           "type": {
             "type": "string",

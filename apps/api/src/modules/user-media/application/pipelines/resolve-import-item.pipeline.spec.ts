@@ -221,6 +221,7 @@ describe('ResolveImportItemPipeline', () => {
         status: IMPORT_PENDING_STATUS.INGESTING,
         resolvedTmdbId: 550,
         mediaType: 'movie',
+        failureReason: null,
       });
 
       // Queues SYNC_MOVIE with oneshot jobId

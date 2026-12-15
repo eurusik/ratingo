@@ -110,7 +110,7 @@ export class ImportReviewController {
     description: 'Linked; the title shows up in the library once it is in the catalog',
   })
   @ApiNotFoundResponse({ description: 'No such import item, or no such title in TMDB' })
-  @ApiConflictResponse({ description: 'The item was already reviewed' })
+  @ApiConflictResponse({ description: 'The item is not waiting for review' })
   @Throttle({ strict: { limit: 30, ttl: 60000 } })
   @Post(':itemId/match')
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -129,6 +129,7 @@ export class ImportReviewController {
   @ApiBody({ type: MarkShowsWatchedDto })
   @ApiOkResponse({ type: ShowsWatchedDto })
   @ApiNotFoundResponse({ description: 'One of the items is not this user’s' })
+  @Throttle({ strict: { limit: 10, ttl: 60000 } })
   @Post('shows/watched')
   @HttpCode(HttpStatus.OK)
   async markShowsWatched(
@@ -143,6 +144,7 @@ export class ImportReviewController {
   })
   @ApiNoContentResponse({ description: 'Done; repeating it does nothing' })
   @ApiNotFoundResponse({ description: 'No such import item for this user' })
+  @ApiConflictResponse({ description: 'The item is not waiting for review' })
   @Post(':itemId/dismiss')
   @HttpCode(HttpStatus.NO_CONTENT)
   async dismiss(

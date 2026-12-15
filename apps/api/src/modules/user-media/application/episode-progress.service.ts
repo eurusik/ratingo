@@ -49,6 +49,8 @@ function parsedTimeMs(iso: string | undefined): number | null {
   return Number.isNaN(ms) ? null : ms;
 }
 
+const MARK_ALL_CHUNK = 1000;
+
 const PLAN_LISTS = [SAVED_ITEM_LIST.FOR_LATER, SAVED_ITEM_LIST.CONSIDERING] as const;
 
 @Injectable()
@@ -129,8 +131,11 @@ export class EpisodeProgressService {
       mediaItemId,
       this.clock.now(),
     );
-    if (episodeIds.length === 0) return 0;
-    await this.markBatchWatched(userId, episodeIds, { autoSubscribe: false });
+    for (let i = 0; i < episodeIds.length; i += MARK_ALL_CHUNK) {
+      await this.markBatchWatched(userId, episodeIds.slice(i, i + MARK_ALL_CHUNK), {
+        autoSubscribe: false,
+      });
+    }
     return episodeIds.length;
   }
 

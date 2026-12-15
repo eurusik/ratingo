@@ -10794,7 +10794,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The item was already reviewed */
+            /** @description The item is not waiting for review */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -10907,6 +10907,13 @@ export interface operations {
             };
             /** @description No such import item for this user */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The item is not waiting for review */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
