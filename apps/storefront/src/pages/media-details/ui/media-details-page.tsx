@@ -1,10 +1,10 @@
 import { preload } from 'react-dom';
-import { notFound } from 'next/navigation';
 import { trackingStateFor, type TrackingHints, type TrackingState } from '@/entities/episode';
 import { loadMovieBySlug, loadShowBySlug } from '@/shared/api';
 import { DESKTOP_MEDIA_QUERY, PHONE_MEDIA_QUERY } from '@/shared/config';
 import type { Locale } from '@/shared/i18n';
 import { JsonLd } from '@/shared/lib';
+import { pendingTitleOrRedirect } from '../api/resolve-missing-title';
 import { warnAboutUnlinkedPeople } from '../model/credits';
 import { movieJsonLd, showJsonLd, type JsonLdData } from '../model/details-seo';
 import {
@@ -14,6 +14,7 @@ import {
 } from '../model/details-view';
 import { AfterNavigationTransition } from './after-navigation-transition';
 import { MediaDetailsView } from './media-details-view';
+import { PendingTitle } from './pending-title';
 
 function preloadBackdrop(view: View): void {
   if (!view.backdropUrl) return;
@@ -60,7 +61,7 @@ function DetailsDocument({
 
 export async function MovieDetailsPage({ slug, locale }: DetailsPageProps) {
   const movie = await loadMovieBySlug(slug);
-  if (!movie) notFound();
+  if (!movie) return <PendingTitle title={await pendingTitleOrRedirect('movie', slug)} />;
   return (
     <DetailsDocument view={fromMovieDetails(movie)} jsonLd={movieJsonLd(movie)} locale={locale} />
   );
@@ -68,7 +69,7 @@ export async function MovieDetailsPage({ slug, locale }: DetailsPageProps) {
 
 export async function ShowDetailsPage({ slug, locale, trackingHints }: ShowDetailsPageProps) {
   const show = await loadShowBySlug(slug);
-  if (!show) notFound();
+  if (!show) return <PendingTitle title={await pendingTitleOrRedirect('show', slug)} />;
   return (
     <DetailsDocument
       view={fromShowDetails(show, new Date())}

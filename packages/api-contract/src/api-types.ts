@@ -472,6 +472,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/catalog/titles/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resolve a title slug that no longer opens: a renamed slug or a title still importing */
+        get: operations["CatalogSearchController_resolveTitle"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/catalog/providers": {
         parameters: {
             query?: never;
@@ -4066,6 +4083,19 @@ export interface components {
             ingestionStatus?: "importing" | "ready" | "failed";
             /** @description Job ID for polling ingestion status */
             jobId?: string;
+        };
+        TitleResolutionDto: {
+            /**
+             * @description ready: open the title at `slug`; pending: the title exists but is still importing
+             * @enum {string}
+             */
+            status: "ready" | "pending";
+            /** @description Current slug of the title */
+            slug: string;
+            /** @description TMDB id to import a pending title */
+            tmdbId?: number;
+            /** @description Title of a pending title */
+            title?: string;
         };
         ProviderDto: {
             /**
@@ -8889,6 +8919,57 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    CatalogSearchController_resolveTitle: {
+        parameters: {
+            query: {
+                type: "movie" | "show";
+                slug: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["TitleResolutionDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No title matches the slug */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Internal server error */
             500: {

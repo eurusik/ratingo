@@ -180,18 +180,22 @@ export class CatalogImportService {
       throw new NotFoundException('Job not found');
     }
 
-    // Get slug from DB if job is completed
-    let slug: string | null = null;
-    if (jobStatus.status === JOB_STATUS.READY && jobStatus.tmdbId) {
-      // Type is encoded in the job id (SYNC_MOVIE_/SYNC_SHOW_); TMDB movie/TV id spaces overlap
-      const media = await this.mediaRepository.findByTmdbId(jobStatus.tmdbId, jobStatus.type);
-      slug = media?.slug ?? null;
+    if (jobStatus.status !== JOB_STATUS.READY || !jobStatus.tmdbId) {
+      return { status: jobStatus.status, slug: null, errorMessage: jobStatus.errorMessage };
     }
 
-    return {
-      status: jobStatus.status,
-      slug,
-      errorMessage: jobStatus.errorMessage,
-    };
+    // Type is encoded in the job id (SYNC_MOVIE_/SYNC_SHOW_); TMDB movie/TV id spaces overlap
+    const media = await this.mediaRepository.findByTmdbId(jobStatus.tmdbId, jobStatus.type);
+    if (media?.ingestionStatus !== IngestionStatus.READY) {
+      return {
+        status: JOB_STATUS.FAILED,
+        slug: null,
+        errorMessage:
+          jobStatus.errorMessage ??
+          `Import finished without a ready title (${media?.ingestionStatus ?? 'missing'})`,
+      };
+    }
+
+    return { status: JOB_STATUS.READY, slug: media.slug, errorMessage: jobStatus.errorMessage };
   }
 }

@@ -2827,6 +2827,89 @@
         ]
       }
     },
+    "/api/catalog/titles/resolve": {
+      "get": {
+        "operationId": "CatalogSearchController_resolveTitle",
+        "parameters": [
+          {
+            "name": "type",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "movie",
+                "show"
+              ]
+            }
+          },
+          {
+            "name": "slug",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "maxLength": 255,
+              "example": "breaking-bad",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TitleResolutionDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No title matches the slug"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Resolve a title slug that no longer opens: a renamed slug or a title still importing",
+        "tags": [
+          "Public: Catalog"
+        ]
+      }
+    },
     "/api/catalog/providers": {
       "get": {
         "description": "Returns streaming providers (Netflix, Max, etc.) sorted by available titles count.",
@@ -18395,6 +18478,35 @@
           "status",
           "type",
           "tmdbId"
+        ]
+      },
+      "TitleResolutionDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "pending"
+            ],
+            "description": "ready: open the title at `slug`; pending: the title exists but is still importing"
+          },
+          "slug": {
+            "type": "string",
+            "description": "Current slug of the title"
+          },
+          "tmdbId": {
+            "type": "number",
+            "description": "TMDB id to import a pending title"
+          },
+          "title": {
+            "type": "string",
+            "description": "Title of a pending title"
+          }
+        },
+        "required": [
+          "status",
+          "slug"
         ]
       },
       "ProviderDto": {

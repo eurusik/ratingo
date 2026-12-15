@@ -7,6 +7,7 @@ import { LINK_PENDING_IMPORTS_SWEEP } from '@/modules/user-media/public';
 import { ResolveImportDispatcherPipeline } from '@/modules/user-media/application/pipelines/resolve-import-dispatcher.pipeline';
 import { ResolveImportItemPipeline } from '@/modules/user-media/application/pipelines/resolve-import-item.pipeline';
 import { IngestionJob } from '@/modules/ingestion/ingestion.constants';
+import { STUCK_IMPORTS_SWEEP } from '@/modules/catalog/public';
 import { PersonStubService, PersonSyncService } from '@/modules/people/public';
 import { PERSON_FETCH_MODE } from '@/modules/shared/contracts';
 import { destroyTraktRateLimiter } from '@/modules/trakt/infrastructure/adapters/base-trakt-http';
@@ -30,6 +31,7 @@ describe('BackfillWorker', () => {
   let resolveImportDispatcherPipeline: any;
   let resolveImportItemPipeline: any;
   let linkPendingImportsSweeper: any;
+  let stuckImportsSweep: { execute: jest.Mock };
   let personSync: { syncPerson: jest.Mock };
   let personStubs: { backfillFromCatalog: jest.Mock };
 
@@ -62,6 +64,10 @@ describe('BackfillWorker', () => {
       execute: jest.fn().mockResolvedValue({ linked: 0, timedOut: 0 }),
     };
 
+    stuckImportsSweep = {
+      execute: jest.fn().mockResolvedValue({ checked: 2, requeued: 1, failed: 1 }),
+    };
+
     personSync = { syncPerson: jest.fn().mockResolvedValue(undefined) };
     personStubs = { backfillFromCatalog: jest.fn().mockResolvedValue(undefined) };
 
@@ -81,6 +87,7 @@ describe('BackfillWorker', () => {
           useValue: resolveImportItemPipeline,
         },
         { provide: LINK_PENDING_IMPORTS_SWEEP, useValue: linkPendingImportsSweeper },
+        { provide: STUCK_IMPORTS_SWEEP, useValue: stuckImportsSweep },
         { provide: PersonSyncService, useValue: personSync },
         { provide: PersonStubService, useValue: personStubs },
       ],
@@ -171,6 +178,14 @@ describe('BackfillWorker', () => {
       await worker.process(job);
 
       expect(linkPendingImportsSweeper.execute).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('process - RECOVER_STUCK_IMPORTS', () => {
+    it('runs the stuck import sweep and keeps its counts as the job result', async () => {
+      const job = { name: IngestionJob.RECOVER_STUCK_IMPORTS, data: {}, id: 'sweep-2' } as Job;
+
+      await expect(worker.process(job)).resolves.toEqual({ checked: 2, requeued: 1, failed: 1 });
     });
   });
 
