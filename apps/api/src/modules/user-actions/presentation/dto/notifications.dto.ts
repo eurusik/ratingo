@@ -62,6 +62,15 @@ export class NotificationPayloadDto {
 
   @ApiProperty({ example: 'announced', enum: ['announced'], required: false })
   workKind?: 'announced';
+
+  @ApiProperty({ example: 'kinorium', required: false })
+  importSource?: string;
+
+  @ApiProperty({ example: 37, required: false })
+  missingTitles?: number;
+
+  @ApiProperty({ example: 12, required: false })
+  showsWithoutProgress?: number;
 }
 
 export class NotificationPersonDto {
@@ -105,6 +114,7 @@ export class NotificationItemDto {
       'status_changed',
       'premiere',
       'person_new_work',
+      'import_review',
     ],
   })
   trigger: string;
@@ -118,8 +128,12 @@ export class NotificationItemDto {
   @ApiProperty({ example: '2025-01-15T10:30:00.000Z' })
   createdAt: string;
 
-  @ApiProperty({ type: NotificationMediaSummaryDto })
-  mediaSummary: NotificationMediaSummaryDto;
+  @ApiProperty({
+    type: NotificationMediaSummaryDto,
+    nullable: true,
+    description: 'Null for import_review, which is about an import, not a title',
+  })
+  mediaSummary: NotificationMediaSummaryDto | null;
 
   @ApiPropertyOptional({
     type: [NotificationPersonDto],

@@ -6,6 +6,7 @@ import { apiOnly, workerOnly } from '@/common/runtime/app-role';
 import schedulerConfig from '@/config/scheduler.config';
 import { DatabaseModule } from '@/database/database.module';
 
+import { ImportReviewNotifier } from './application/import-review-notifier.service';
 import { AutoResubscribeOnRestoreListener } from './application/listeners/auto-resubscribe-on-restore.listener';
 import { AutoSubscribeOnPlanListener } from './application/listeners/auto-subscribe-on-plan.listener';
 import { AutoUnsubscribeFromShowListener } from './application/listeners/auto-unsubscribe-from-show.listener';
@@ -67,6 +68,7 @@ import { USER_NOTIFICATIONS_JOB_OPTIONS, USER_NOTIFICATIONS_QUEUE } from './user
   ],
   providers: [
     NotificationsService,
+    ImportReviewNotifier,
     SavedItemsService,
     SubscriptionsService,
     SubscriptionTriggerService,
@@ -126,6 +128,7 @@ import { USER_NOTIFICATIONS_JOB_OPTIONS, USER_NOTIFICATIONS_QUEUE } from './user
   controllers: apiOnly(NotificationsController, SavedItemsController, SubscriptionsController),
   exports: [
     NotificationsService,
+    ImportReviewNotifier,
     SavedItemsService,
     SubscriptionsService,
     SubscriptionTriggerService,

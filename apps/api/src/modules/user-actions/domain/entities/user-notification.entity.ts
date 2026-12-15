@@ -11,6 +11,7 @@ import { SUBSCRIPTION_TRIGGER } from './user-subscription.entity';
 export const NOTIFICATION_TRIGGER = {
   ...SUBSCRIPTION_TRIGGER,
   PERSON_NEW_WORK: 'person_new_work',
+  IMPORT_REVIEW: 'import_review',
 } as const;
 
 export type NotificationTrigger = (typeof NOTIFICATION_TRIGGER)[keyof typeof NOTIFICATION_TRIGGER];
@@ -35,6 +36,16 @@ export interface NotificationPayload {
   releaseKind?: NotificationReleaseKind;
   releaseCountry?: string | null;
   workKind?: PersonWorkKind;
+  importSource?: string;
+  missingTitles?: number;
+  showsWithoutProgress?: number;
+}
+
+export interface ImportReviewNotice {
+  userId: string;
+  source: string;
+  missingTitles: number;
+  showsWithoutProgress: number;
 }
 
 export interface PersonWorkTitle {
@@ -62,7 +73,7 @@ export interface NotificationPeople {
 export interface UserNotification {
   id: string;
   userId: string;
-  mediaItemId: string;
+  mediaItemId: string | null;
   subscriptionId: string | null;
   trigger: NotificationTrigger;
   payload: NotificationPayload | null;

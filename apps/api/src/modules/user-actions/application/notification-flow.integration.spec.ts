@@ -388,7 +388,7 @@ describe('Notification Flow Integration', () => {
       expect(data).toHaveLength(1);
       expect(unreadCount).toBe(1);
       expect(data[0].trigger).toBe('new_season');
-      expect(data[0].mediaSummary.title).toBe('Test Show');
+      expect(data[0].mediaSummary?.title).toBe('Test Show');
 
       // Step 4: Same sync runs again (idempotency check)
       const events2 = await triggerService.handleShowDiff(diff);
