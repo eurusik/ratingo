@@ -230,6 +230,17 @@ describe('notification status', () => {
       ).toBe('Імпорт з IMDb');
     });
 
+    it('uses a neutral title when the import mixed several sources', () => {
+      const item = notification({
+        trigger: 'import_review',
+        payload: { missingTitles: 40, showsWithoutProgress: 3 },
+        mediaSummary: null,
+      });
+      expect(importReviewTitle(item, uk)).toBe('Твій імпорт');
+      expect(importReviewTitle(item, getDictionary('en'))).toBe('Your import');
+      expect(notificationStatus(item, uk, 'uk')).toBe('43 тайтли чекають розбору');
+    });
+
     it('falls back to a plain title for a source it does not know', () => {
       const item = notification({
         trigger: 'import_review',

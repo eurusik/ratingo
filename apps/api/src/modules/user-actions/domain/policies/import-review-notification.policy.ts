@@ -18,7 +18,7 @@ export function toImportReviewNotification(
     subscriptionId: null,
     trigger: NOTIFICATION_TRIGGER.IMPORT_REVIEW,
     payload: {
-      importSource: notice.source,
+      ...(notice.source === null ? {} : { importSource: notice.source }),
       missingTitles: notice.missingTitles,
       showsWithoutProgress: notice.showsWithoutProgress,
     },

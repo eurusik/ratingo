@@ -86,6 +86,24 @@ describe('ImportCompletionService', () => {
       expect(notifier.notify).not.toHaveBeenCalled();
     });
 
+    it('passes no source on when the finished batches came from several sources', async () => {
+      pendingRepo.updateBatchCountersAtomic.mockResolvedValue(batch(IMPORT_BATCH_STATUS.COMPLETED));
+      completionRepo.findLeftovers.mockResolvedValue({
+        source: null,
+        missingTitles: 40,
+        showsWithoutProgress: 3,
+      });
+
+      await service.refreshBatch('batch-1');
+
+      expect(notifier.notify).toHaveBeenCalledWith({
+        userId: 'user-1',
+        source: null,
+        missingTitles: 40,
+        showsWithoutProgress: 3,
+      });
+    });
+
     it('keeps the claim and stays quiet when the import left nothing to review', async () => {
       pendingRepo.updateBatchCountersAtomic.mockResolvedValue(batch(IMPORT_BATCH_STATUS.COMPLETED));
       completionRepo.findLeftovers.mockResolvedValue(null);

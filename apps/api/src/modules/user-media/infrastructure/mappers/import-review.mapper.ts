@@ -71,10 +71,8 @@ export interface ImportLeftoversRow extends Record<string, unknown> {
 }
 
 export function toImportLeftovers(row: ImportLeftoversRow): ImportLeftovers | null {
-  if (row.source === null) return null;
-  return {
-    source: row.source,
-    missingTitles: Number(row.missing_titles),
-    showsWithoutProgress: Number(row.shows_without_progress),
-  };
+  const missingTitles = Number(row.missing_titles);
+  const showsWithoutProgress = Number(row.shows_without_progress);
+  if (missingTitles === 0 && showsWithoutProgress === 0) return null;
+  return { source: row.source, missingTitles, showsWithoutProgress };
 }

@@ -7,7 +7,9 @@ import { hasItemsToReview, toImportReviewNotification } from './import-review-no
 const countArb = fc.nat({ max: 5000 });
 const noticeArb = fc.record({
   userId: fc.uuid(),
-  source: fc.constantFrom('kinorium', 'kinobaza', 'imdb', 'letterboxd', 'tmdb'),
+  source: fc.option(fc.constantFrom('kinorium', 'kinobaza', 'imdb', 'letterboxd', 'tmdb'), {
+    nil: null,
+  }),
   missingTitles: countArb,
   showsWithoutProgress: countArb,
 });
@@ -33,11 +35,26 @@ describe('toImportReviewNotification', () => {
             subscriptionId: null,
             trigger: NOTIFICATION_TRIGGER.IMPORT_REVIEW,
             payload: {
-              importSource: notice.source,
+              ...(notice.source === null ? {} : { importSource: notice.source }),
               missingTitles: notice.missingTitles,
               showsWithoutProgress: notice.showsWithoutProgress,
             },
           });
+        },
+      ),
+    );
+  });
+
+  it('names the source only when the whole import came from one', () => {
+    fc.assert(
+      fc.property(
+        noticeArb.filter((notice) => hasItemsToReview(notice)),
+        (notice) => {
+          const payload = toImportReviewNotification(notice)?.payload;
+          expect(payload?.importSource).toBe(notice.source ?? undefined);
+          expect(payload !== null && payload !== undefined && 'importSource' in payload).toBe(
+            notice.source !== null,
+          );
         },
       ),
     );

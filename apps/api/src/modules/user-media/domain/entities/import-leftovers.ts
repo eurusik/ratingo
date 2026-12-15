@@ -1,5 +1,5 @@
 export interface ImportLeftovers {
-  source: string;
+  source: string | null;
   missingTitles: number;
   showsWithoutProgress: number;
 }

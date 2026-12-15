@@ -43,7 +43,7 @@ export interface NotificationPayload {
 
 export interface ImportReviewNotice {
   userId: string;
-  source: string;
+  source: string | null;
   missingTitles: number;
   showsWithoutProgress: number;
 }

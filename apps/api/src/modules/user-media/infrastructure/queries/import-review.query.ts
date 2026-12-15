@@ -164,7 +164,7 @@ export class ImportReviewQuery {
       SELECT
         count(DISTINCT item_key) FILTER (WHERE kind = 'missing')::int AS missing_titles,
         count(DISTINCT item_key) FILTER (WHERE kind = 'show')::int AS shows_without_progress,
-        (SELECT source FROM leftover ORDER BY created_at DESC, batch_id DESC LIMIT 1) AS source
+        CASE WHEN count(DISTINCT source) = 1 THEN min(source) END AS source
       FROM leftover
     `;
   }
