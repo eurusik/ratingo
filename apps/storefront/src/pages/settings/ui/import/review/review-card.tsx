@@ -4,7 +4,7 @@ import { useId, type ReactNode } from 'react';
 import type { ImportReview } from '@/shared/api';
 import { formatCount, interpolate, useTranslation } from '@/shared/i18n';
 
-export function useReviewSummary(review: ImportReview): string {
+function useReviewSummary(review: ImportReview): string {
   const { dict, locale } = useTranslation();
   const copy = dict.settings.import.review;
   const missing = formatCount(review.missingTitles.length, copy.titlesIn, locale);
