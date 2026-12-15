@@ -35,7 +35,7 @@ export function ReviewProgress({ label, reviewed, total, onShowAll }: ReviewProg
           variant="ghost"
           size="sm"
           onPress={onShowAll}
-          className="h-8 rounded-full px-2 text-[13px] font-semibold text-accent md:text-sm"
+          className="h-11 rounded-full px-2 text-[13px] font-semibold text-accent md:h-9 md:text-sm"
         >
           {interpolate(dict.settings.import.review.all, { count: total })}
         </Button>

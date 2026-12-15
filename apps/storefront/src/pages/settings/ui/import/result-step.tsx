@@ -30,7 +30,7 @@ function ResultStats({ progress, episodes, isDesktop }: ResultStatsProps) {
   const stats = [
     { label: copy.added, value: progress.added },
     { label: isDesktop ? copy.existingDesk : copy.existing, value: progress.existing },
-    episodes > 0
+    episodes > 0 && progress.notFound === 0
       ? { label: copy.episodesDated, value: episodes }
       : { label: copy.notFound, value: progress.notFound },
   ];
@@ -112,7 +112,7 @@ function ImportResult({ wizard, result, importedAt, isDesktop, origin }: ImportR
   const toReview = progress.outcome === 'running' ? 0 : reviewCount(review.data);
   const { refetch } = review;
   useEffect(() => {
-    if (progress.outcome === 'completed') void refetch();
+    if (progress.outcome === 'completed') void refetch({ cancelRefetch: false });
   }, [progress.outcome, refetch]);
 
   return (

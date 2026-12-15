@@ -124,11 +124,13 @@ export function MissingStep({ item, flow, isDesktop }: MissingStepProps) {
   const details = useFileDetails(item);
   const found = candidates.data ?? [];
   const chosen = found.find((candidate) => candidateKey(candidate) === picked);
+  const selected = picked === NONE || chosen ? picked : null;
   const isPending = match.isPending || dismiss.isPending;
 
   const confirm = () => {
+    if (isPending) return;
     const request =
-      picked === NONE
+      selected === NONE
         ? dismiss.mutateAsync(item.itemId)
         : chosen && match.mutateAsync({ itemId: item.itemId, candidate: chosen });
     if (!request) return;
@@ -152,15 +154,22 @@ export function MissingStep({ item, flow, isDesktop }: MissingStepProps) {
       <span id={listLabelId} className="sr-only">
         {copy.candidates}
       </span>
-      {!candidates.isLoading && found.length === 0 ? (
-        <p className="text-sm text-muted">{copy.empty}</p>
+      {candidates.isError ? (
+        <p role="status" className="text-sm text-danger">
+          {copy.searchFailed}
+        </p>
+      ) : null}
+      {!candidates.isLoading && !candidates.isError && found.length === 0 ? (
+        <p role="status" className="text-sm text-muted">
+          {copy.empty}
+        </p>
       ) : null}
       {candidates.isLoading ? (
         <CandidatesSkeleton />
       ) : (
         <RadioGroup
           aria-labelledby={listLabelId}
-          value={picked}
+          value={selected}
           onChange={setPicked}
           className="flex flex-col gap-2.5 md:grid md:grid-cols-2"
         >
@@ -172,12 +181,16 @@ export function MissingStep({ item, flow, isDesktop }: MissingStepProps) {
       )}
       <WizardActions
         primary={{
-          label: picked === NONE ? copy.dismiss : copy.confirm,
+          label: selected === NONE ? copy.dismiss : copy.confirm,
           onPress: confirm,
-          isDisabled: picked === null || (picked !== NONE && !chosen),
+          isDisabled: selected === null,
           isPending,
         }}
-        secondary={{ label: copy.later, onPress: () => flow.postpone(item.itemId) }}
+        secondary={{
+          label: copy.later,
+          onPress: () => flow.postpone(item.itemId),
+          isDisabled: isPending,
+        }}
         isPinned={false}
       />
     </>

@@ -2191,17 +2191,16 @@
       },
       "review": {
         "title": "Import review",
-        "back": "Import",
         "loadFailed": "Couldn’t load the list. Reload the page.",
         "card": {
           "title": "Waiting for you",
-          "both": "We couldn’t recognise {missing}, and in {shows} we don’t know where you stopped",
-          "missing": "We couldn’t recognise {missing}",
+          "both": "We couldn’t recognize {missing}, and in {shows} we don’t know where you stopped",
+          "missing": "We couldn’t recognize {missing}",
           "shows": "In {shows} we don’t know where you stopped",
           "open": "Review {count}"
         },
         "missingProgress": "Not found, {position} of {total}",
-        "showsProgress": "Shows, {count}",
+        "showsProgress": "Shows, {count} left",
         "all": "All {count}",
         "missing": {
           "title": "Is this it?",
@@ -2215,11 +2214,12 @@
           "dismiss": "Don’t bring over",
           "later": "Later",
           "empty": "Nothing found. Try another title",
+          "searchFailed": "Search failed. Try again",
           "failed": "Couldn’t bring it over. Try again."
         },
         "showsIntro": {
           "title": "Now the shows",
-          "text": "{shows} have your rating but no episode. Usually that means you finished them",
+          "text": "Shows with your rating but no episode: {shows}. Usually that means you finished them",
           "all": "Watched all {count}",
           "oneByOne": "One by one"
         },

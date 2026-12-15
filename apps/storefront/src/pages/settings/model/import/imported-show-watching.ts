@@ -30,7 +30,11 @@ export function useImportedShowWatching() {
     setBusyIds(new Set(inFlight.current));
   };
 
-  const moveTo = async (mediaItemId: string, state: WatchState) => {
+  const moveTo = async (
+    mediaItemId: string,
+    state: WatchState,
+    failedText = dict.settings.import.shows.failed,
+  ) => {
     if (inFlight.current.has(mediaItemId)) return false;
     setBusy(mediaItemId, true);
     try {
@@ -41,7 +45,7 @@ export function useImportedShowWatching() {
       return true;
     } catch (error) {
       console.error('Moving an imported show failed', { mediaItemId, state, error });
-      toast.danger(dict.settings.import.shows.failed);
+      toast.danger(failedText);
       return false;
     } finally {
       setBusy(mediaItemId, false);
@@ -51,14 +55,19 @@ export function useImportedShowWatching() {
   const remember = (show: RatedShow, mark: WatchMark) =>
     setMarks((current) => ({ ...current, [show.mediaItemId]: mark }));
 
-  const markWatching = async (show: RatedShow, mark: WatchMark) => {
+  const markWatching = async (show: RatedShow, mark: WatchMark): Promise<boolean> => {
     setOpenShow(undefined);
     if (mark.kind === 'caughtUp') {
       remember(show, mark);
-      return;
+      return true;
     }
-    if (await moveTo(show.mediaItemId, 'watching')) remember(show, mark);
+    const isMoved = await moveTo(show.mediaItemId, 'watching');
+    if (isMoved) remember(show, mark);
+    return isMoved;
   };
+
+  const markPlanned = (show: RatedShow) =>
+    moveTo(show.mediaItemId, 'planned', dict.settings.import.review.show.failed);
 
   const unmark = async (show: RatedShow) => {
     if (!(await moveTo(show.mediaItemId, 'completed'))) return;
@@ -76,6 +85,7 @@ export function useImportedShowWatching() {
     open: setOpenShow,
     close: () => setOpenShow(undefined),
     markWatching,
+    markPlanned,
     unmark,
   };
 }

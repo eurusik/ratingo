@@ -3,19 +3,38 @@
 import { Button } from '@heroui/react';
 import { useTranslation } from '@/shared/i18n';
 
-export function LaterButton({ onPress, isDesktop }: { onPress: () => void; isDesktop: boolean }) {
+interface LaterButtonProps {
+  onPress: () => void;
+  isDisabled?: boolean;
+  isDesktop: boolean;
+}
+
+export function LaterButton({ onPress, isDisabled = false, isDesktop }: LaterButtonProps) {
   const { dict } = useTranslation();
+  const label = dict.settings.import.review.missing.later;
+
+  if (!isDesktop) {
+    return (
+      <Button
+        variant="ghost"
+        onPress={onPress}
+        isDisabled={isDisabled}
+        className="h-11 w-full rounded-full text-[15px] font-semibold text-accent"
+      >
+        {label}
+      </Button>
+    );
+  }
   return (
-    <Button
-      variant={isDesktop ? 'outline' : 'ghost'}
-      onPress={onPress}
-      className={
-        isDesktop
-          ? 'h-11 self-end rounded-full px-4.5 font-semibold'
-          : 'h-11 w-full rounded-full text-[15px] font-semibold text-accent'
-      }
-    >
-      {dict.settings.import.review.missing.later}
-    </Button>
+    <div className="flex items-center justify-end border-t border-separator pt-4">
+      <Button
+        variant="outline"
+        onPress={onPress}
+        isDisabled={isDisabled}
+        className="h-11 rounded-full px-4.5 font-semibold"
+      >
+        {label}
+      </Button>
+    </div>
   );
 }

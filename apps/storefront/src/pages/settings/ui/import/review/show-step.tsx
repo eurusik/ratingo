@@ -5,11 +5,15 @@ import { Spinner, toast } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 import { ChevronRight } from 'lucide-react';
 import { mediaIdentity } from '@/entities/media';
-import { libraryApi, type ImportReviewShow } from '@/shared/api';
+import type { ImportReviewShow } from '@/shared/api';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { MediaRow, SWITCH_LIST } from '@/shared/ui';
 import { formatOwnRating } from '@/pages/settings/lib/import/rating-label';
-import { useImportedShowWatching } from '@/pages/settings/model/import/imported-show-watching';
+import {
+  useImportedShowWatching,
+  type WatchMark,
+} from '@/pages/settings/model/import/imported-show-watching';
+import type { RatedShow } from '@/pages/settings/model/import/rated-shows';
 import {
   useDismissReviewItem,
   useMarkShowsWatched,
@@ -43,12 +47,18 @@ export function ShowStep({ item, flow, isDesktop }: ShowStepProps) {
   const markWatched = useMarkShowsWatched();
   const dismiss = useDismissReviewItem();
   const [busy, setBusy] = useState<Choice | null>(null);
-  const failed = () => {
+  const resolved = () => flow.resolve([item.itemId]);
+  const fail = () => {
     setBusy(null);
     toast.danger(copy.failed);
   };
-  const resolved = () => flow.resolve([item.itemId]);
-  const finish = () => dismiss.mutateAsync(item.itemId).then(resolved, failed);
+  const finishIf = (isDone: boolean) => {
+    if (!isDone) {
+      setBusy(null);
+      return;
+    }
+    void dismiss.mutateAsync(item.itemId).then(resolved, fail);
+  };
 
   const choose = (choice: Choice) => {
     if (busy) return;
@@ -58,10 +68,20 @@ export function ShowStep({ item, flow, isDesktop }: ShowStepProps) {
     }
     setBusy(choice);
     if (choice === 'watchedAll') {
-      void markWatched.mutateAsync([item.itemId]).then(resolved, failed);
+      void markWatched.mutateAsync([item.itemId]).then(resolved, fail);
       return;
     }
-    void libraryApi.setState(item.mediaItemId, 'planned', 'show').then(finish, failed);
+    void watching.markPlanned(show).then(finishIf);
+  };
+
+  const onMark = (marked: RatedShow, mark: WatchMark) => {
+    if (mark.kind === 'notStarted') {
+      watching.close();
+      choose('notStarted');
+      return;
+    }
+    setBusy('stoppedAt');
+    void watching.markWatching(marked, mark).then(finishIf);
   };
 
   const note =
@@ -83,10 +103,11 @@ export function ShowStep({ item, flow, isDesktop }: ShowStepProps) {
             <button
               type="button"
               onClick={() => choose(choice)}
-              disabled={busy !== null}
+              aria-disabled={busy !== null}
+              aria-busy={busy === choice}
               className={cn(
                 LIST_ROW,
-                'min-h-15 py-2.5 text-start outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60',
+                'min-h-15 py-2.5 text-start outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-60',
               )}
             >
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -102,19 +123,16 @@ export function ShowStep({ item, flow, isDesktop }: ShowStepProps) {
           </li>
         ))}
       </ul>
-      <LaterButton onPress={() => flow.postpone(item.itemId)} isDesktop={isDesktop} />
+      <LaterButton
+        onPress={() => flow.postpone(item.itemId)}
+        isDisabled={busy !== null}
+        isDesktop={isDesktop}
+      />
       {watching.openShow ? (
         <WatchSheet
           key={watching.openShow.mediaItemId}
           show={watching.openShow}
-          onMark={(marked, mark) => {
-            if (mark.kind === 'notStarted') {
-              watching.close();
-              choose('notStarted');
-              return;
-            }
-            void watching.markWatching(marked, mark).then(finish);
-          }}
+          onMark={onMark}
           onClose={watching.close}
         />
       ) : null}

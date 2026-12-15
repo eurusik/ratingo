@@ -144,7 +144,8 @@ function useResume(wizard: ImportWizard): Resume {
   const lastImport = useLastImport(user?.id);
   const review = useImportReview();
   const progress = runningProgress(batches.data);
-  const isChecking = batches.isLoading && batches.failureCount === 0;
+  const isChecking =
+    (batches.isLoading && batches.failureCount === 0) || (review.isLoading && !review.isError);
   if (!progress) {
     const card =
       review.data && reviewCount(review.data) > 0 ? <WaitingReview review={review.data} /> : null;

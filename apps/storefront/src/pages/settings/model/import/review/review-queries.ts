@@ -3,10 +3,9 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
 import { mediaImportApi, type ImportReview, type ImportTitleCandidate } from '@/shared/api';
-import { useDebouncedValue } from '@/shared/lib';
+import { useSearchTerm } from '@/shared/lib';
 import { useRefreshImportedLibrary } from '../import-queries';
 
-const SEARCH_DELAY_MS = 350;
 const IMPORT_QUERIES = ['media-import'] as const;
 
 function importReviewKey(userId: string | null) {
@@ -28,10 +27,10 @@ export function reviewCount(review: ImportReview | undefined): number {
 }
 
 export function useReviewCandidates(itemId: string, query: string) {
-  const term = useDebouncedValue(query.trim(), SEARCH_DELAY_MS);
+  const term = useSearchTerm(query);
   return useQuery<ImportTitleCandidate[]>({
-    queryKey: [...IMPORT_QUERIES, 'candidates', itemId, term || null],
-    queryFn: ({ signal }) => mediaImportApi.getCandidates(itemId, term || undefined, signal),
+    queryKey: [...IMPORT_QUERIES, 'candidates', itemId, term ?? null],
+    queryFn: ({ signal }) => mediaImportApi.getCandidates(itemId, term, signal),
     placeholderData: keepPreviousData,
     staleTime: Infinity,
   });
@@ -46,7 +45,8 @@ function useReviewMutation<TVariables, TResult>(
     mutationFn,
     onSuccess: refreshImportedLibrary,
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: IMPORT_QUERIES });
+      void queryClient.invalidateQueries({ queryKey: [...IMPORT_QUERIES, 'review'] });
+      void queryClient.invalidateQueries({ queryKey: [...IMPORT_QUERIES, 'batches'] });
     },
   });
 }

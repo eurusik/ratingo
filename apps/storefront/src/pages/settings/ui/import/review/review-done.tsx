@@ -7,7 +7,13 @@ import type { ReviewFlow } from '@/pages/settings/model/import/review/use-review
 import { StepHeading, STEP_TITLE } from '../step-heading';
 import { WizardActions } from '../wizard-actions';
 
-export function ReviewDone({ flow, isDesktop }: { flow: ReviewFlow; isDesktop: boolean }) {
+interface ReviewDoneProps {
+  flow: ReviewFlow;
+  isDesktop: boolean;
+  onShowAll: () => void;
+}
+
+export function ReviewDone({ flow, isDesktop, onShowAll }: ReviewDoneProps) {
   const { dict, locale } = useTranslation();
   const copy = dict.settings.import.review.done;
   const isPartial = flow.later > 0;
@@ -38,6 +44,14 @@ export function ReviewDone({ flow, isDesktop }: { flow: ReviewFlow; isDesktop: b
       </div>
       <WizardActions
         primary={{ label: copy.open, href: libraryListRoute('history') }}
+        secondary={
+          isPartial
+            ? {
+                label: interpolate(dict.settings.import.review.all, { count: flow.later }),
+                onPress: onShowAll,
+              }
+            : undefined
+        }
         isPinned={false}
       />
     </>

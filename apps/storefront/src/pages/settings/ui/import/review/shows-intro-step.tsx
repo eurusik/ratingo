@@ -51,7 +51,11 @@ export function ShowsIntroStep({ shows, flow, isDesktop }: ShowsIntroStepProps) 
           onPress: watchAll,
           isPending: markWatched.isPending,
         }}
-        secondary={{ label: copy.showsIntro.oneByOne, onPress: flow.startShows }}
+        secondary={{
+          label: copy.showsIntro.oneByOne,
+          onPress: flow.startShows,
+          isDisabled: markWatched.isPending,
+        }}
         isPinned={false}
       />
     </>

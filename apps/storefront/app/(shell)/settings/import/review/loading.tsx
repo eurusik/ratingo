@@ -1,5 +1,5 @@
-import { SettingsPageSkeleton } from '@/pages/settings';
+import { ImportReviewSkeleton } from '@/pages/settings';
 
-export default function SettingsImportLoading() {
-  return <SettingsPageSkeleton page="import" />;
+export default function SettingsImportReviewLoading() {
+  return <ImportReviewSkeleton />;
 }

@@ -19,7 +19,7 @@ export interface ReviewFlow {
   total: number;
   reviewed: number;
   later: number;
-  pendingShowIds: () => string[];
+  pendingShowCount: number;
   resolve: (itemIds: readonly string[]) => void;
   postpone: (itemId: string) => void;
   startShows: () => void;
@@ -42,8 +42,7 @@ export function useReviewFlow(review: ImportReview | undefined): ReviewFlow {
     total: queue ? queueSize(queue) : 0,
     reviewed: queue ? reviewedCount(queue, progress) : 0,
     later: later.size,
-    pendingShowIds: () =>
-      queue && review ? pendingShows(queue, review, progress).map((show) => show.itemId) : [],
+    pendingShowCount: queue && review ? pendingShows(queue, review, progress).length : 0,
     resolve: (itemIds) => setHandled((current) => withAll(current, itemIds)),
     postpone: (itemId) => {
       setLater((current) => withAll(current, [itemId]));
