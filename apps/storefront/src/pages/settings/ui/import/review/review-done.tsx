@@ -2,7 +2,7 @@
 
 import { Check } from 'lucide-react';
 import { libraryListRoute } from '@/entities/library';
-import { formatCount, interpolate, useTranslation } from '@/shared/i18n';
+import { interpolate, useTranslation } from '@/shared/i18n';
 import type { ReviewFlow } from '@/pages/settings/model/import/review/use-review-flow';
 import { StepHeading, STEP_TITLE } from '../step-heading';
 import { WizardActions } from '../wizard-actions';
@@ -14,17 +14,13 @@ interface ReviewDoneProps {
 }
 
 export function ReviewDone({ flow, isDesktop, onShowAll }: ReviewDoneProps) {
-  const { dict, locale } = useTranslation();
+  const { dict } = useTranslation();
   const copy = dict.settings.import.review.done;
   const isPartial = flow.later > 0;
   const title = isPartial
     ? interpolate(copy.partialTitle, { done: flow.reviewed, total: flow.total })
     : copy.title;
-  const text = isPartial
-    ? interpolate(copy.partialText, {
-        later: formatCount(flow.later, dict.settings.import.review.laterCount, locale),
-      })
-    : copy.text;
+  const text = isPartial ? copy.partialText : copy.text;
 
   return (
     <>

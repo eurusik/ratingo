@@ -2194,13 +2194,13 @@
         "loadFailed": "Couldn’t load the list. Reload the page.",
         "card": {
           "title": "Waiting for you",
-          "both": "We couldn’t recognize {missing}, and in {shows} we don’t know where you stopped",
-          "missing": "We couldn’t recognize {missing}",
+          "both": "We couldn’t find {missing}, and in {shows} we don’t know where you stopped",
+          "missing": "We couldn’t find {missing}",
           "shows": "In {shows} we don’t know where you stopped",
           "open": "Review {count}"
         },
         "missingProgress": "Not found, {position} of {total}",
-        "showsProgress": "Shows, {count} left",
+        "showsProgress": "Shows, {count} more",
         "all": "All {count}",
         "missing": {
           "title": "Is this it?",
@@ -2219,7 +2219,7 @@
         },
         "showsIntro": {
           "title": "Now the shows",
-          "text": "Shows with your rating but no episode: {shows}. Usually that means you finished them",
+          "text": "You rated {shows} but marked no episode in them. You probably finished them",
           "all": "Watched all {count}",
           "oneByOne": "One by one"
         },
@@ -2230,7 +2230,7 @@
           "watchedAll": "Watched it all",
           "watchedAllHint": "We’ll mark every episode that has aired",
           "stoppedAt": "Stopped at an episode",
-          "stoppedAtHint": "We’ll open the episodes, mark the last one",
+          "stoppedAtHint": "We’ll open the episode list, mark the last one you watched",
           "notStarted": "Haven’t started",
           "notStartedHint": "We’ll move it to Want to watch",
           "failed": "Couldn’t save that. Try again."
@@ -2239,7 +2239,7 @@
           "title": "All reviewed",
           "text": "Nothing got lost",
           "partialTitle": "Reviewed {done} of {total}",
-          "partialText": "What you saved for later ({later}) waits in the All list",
+          "partialText": "The rest waits in the All list. Come back when you have time",
           "open": "Open Watched"
         },
         "overview": {
@@ -2262,11 +2262,6 @@
           "one": "{count} show",
           "few": "{count} shows",
           "many": "{count} shows"
-        },
-        "laterCount": {
-          "one": "{count} title",
-          "few": "{count} titles",
-          "many": "{count} titles"
         }
       }
     }

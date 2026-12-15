@@ -30,12 +30,10 @@ export function ReviewCard({ review, count, action }: ReviewCardProps) {
       aria-labelledby={titleId}
       className="flex flex-col gap-1.5 rounded-[20px] bg-surface p-4 md:px-5 md:py-4.5"
     >
-      <div className="flex items-baseline gap-2">
-        <h2 id={titleId} className="min-w-0 flex-1 text-base font-bold">
-          {dict.settings.import.review.card.title}
-        </h2>
-        <span className="text-[13px] text-muted tabular-nums md:text-sm">{count}</span>
-      </div>
+      <h2 id={titleId} className="text-base font-bold">
+        {dict.settings.import.review.card.title}
+        <span className="ms-2 font-normal text-muted tabular-nums">{count}</span>
+      </h2>
       <p className="text-[13px] leading-snug text-muted md:text-sm">{summary}</p>
       {action ? <div className="mt-1 flex gap-2">{action}</div> : null}
     </section>
