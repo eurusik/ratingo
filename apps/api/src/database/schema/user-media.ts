@@ -52,6 +52,7 @@ export const importBatches = pgTable(
     existingCount: integer('existing_count').notNull().default(0),
     overwriteExisting: boolean('overwrite_existing').notNull().default(false),
     status: importBatchStatusEnum('status').notNull().default('processing'),
+    reviewNotifiedAt: timestamp('review_notified_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -62,6 +63,9 @@ export const importBatches = pgTable(
       t.status,
       t.createdAt,
     ),
+    unsettledIdx: index('import_batches_unsettled_idx')
+      .on(t.userId)
+      .where(sql`${t.reviewNotifiedAt} IS NULL AND ${t.status} = 'completed'`),
   }),
 );
 

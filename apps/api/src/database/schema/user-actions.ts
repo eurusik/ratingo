@@ -60,7 +60,9 @@ export const userMediaState = pgTable(
 export const savedItemListEnum = pgEnum('saved_item_list', ['for_later', 'considering']);
 
 const PERSON_NEW_WORK_TRIGGER = 'person_new_work';
+const IMPORT_REVIEW_TRIGGER = 'import_review';
 const personNewWorkTriggerSql = sql.raw(`'${PERSON_NEW_WORK_TRIGGER}'`);
+const importReviewTriggerSql = sql.raw(`'${IMPORT_REVIEW_TRIGGER}'`);
 
 /**
  * Subscription trigger types.
@@ -78,6 +80,7 @@ export const subscriptionTriggerEnum = pgEnum('subscription_trigger', [
   'status_changed',
   'premiere',
   PERSON_NEW_WORK_TRIGGER,
+  IMPORT_REVIEW_TRIGGER,
 ]);
 
 /**
@@ -198,7 +201,7 @@ export const userSubscriptions = pgTable(
       .where(sql`${t.isActive} = true`),
     subscribableTriggerCheck: check(
       'user_subscriptions_subscribable_trigger_check',
-      sql`${t.trigger}::text <> ${personNewWorkTriggerSql}`,
+      sql`${t.trigger}::text NOT IN (${personNewWorkTriggerSql}, ${importReviewTriggerSql})`,
     ),
   }),
 );
@@ -250,9 +253,7 @@ export const userNotifications = pgTable(
     userId: uuid('user_id')
       .references(() => users.id, { onDelete: 'cascade' })
       .notNull(),
-    mediaItemId: uuid('media_item_id')
-      .references(() => mediaItems.id, { onDelete: 'cascade' })
-      .notNull(),
+    mediaItemId: uuid('media_item_id').references(() => mediaItems.id, { onDelete: 'cascade' }),
     subscriptionId: uuid('subscription_id').references(() => userSubscriptions.id, {
       onDelete: 'cascade',
     }),
@@ -270,6 +271,9 @@ export const userNotifications = pgTable(
       releaseKind?: 'theatrical' | 'digital';
       releaseCountry?: string | null;
       workKind?: 'announced';
+      importSource?: string;
+      missingTitles?: number;
+      showsWithoutProgress?: number;
     }>(),
 
     // Read status
@@ -291,7 +295,11 @@ export const userNotifications = pgTable(
     ),
     subscriptionRequiredCheck: check(
       'user_notifications_subscription_required_check',
-      sql`${t.subscriptionId} IS NOT NULL OR ${t.trigger}::text = ${personNewWorkTriggerSql}`,
+      sql`${t.subscriptionId} IS NOT NULL OR ${t.trigger}::text IN (${personNewWorkTriggerSql}, ${importReviewTriggerSql})`,
+    ),
+    mediaRequiredCheck: check(
+      'user_notifications_media_required_check',
+      sql`${t.mediaItemId} IS NOT NULL OR ${t.trigger}::text = ${importReviewTriggerSql}`,
     ),
   }),
 );
