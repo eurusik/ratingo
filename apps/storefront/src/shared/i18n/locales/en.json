@@ -2230,7 +2230,7 @@
           "watchedAll": "Watched it all",
           "watchedAllHint": "We’ll mark every episode that has aired",
           "stoppedAt": "Stopped at an episode",
-          "stoppedAtHint": "We’ll open the episode list, mark the last one you watched",
+          "stoppedAtHint": "Mark the last episode you watched",
           "notStarted": "Haven’t started",
           "notStartedHint": "We’ll move it to Want to watch",
           "failed": "Couldn’t save that. Try again."
@@ -2240,6 +2240,8 @@
           "text": "Nothing got lost",
           "partialTitle": "Reviewed {done} of {total}",
           "partialText": "The rest waits in the All list. Come back when you have time",
+          "postponedTitle": "Everything is left for later",
+          "postponedText": "The titles wait in the All list. Come back when you have time",
           "open": "Open Watched"
         },
         "overview": {
