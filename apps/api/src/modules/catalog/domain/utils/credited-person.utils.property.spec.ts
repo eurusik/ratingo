@@ -3,11 +3,12 @@ import * as fc from 'fast-check';
 import {
   CREDITED_PERSON_FIELD,
   firstCreditedPersonMismatch,
-  idsNeedingCreditPhoto,
+  idsWithoutRow,
   resolveCreditedPerson,
-  rowlessPeople,
   type StoredCreditedPerson,
-  withoutStubRows,
+  stubIdsOf,
+  withIdentities,
+  withoutStubsDescribedBy,
 } from './credited-person.utils';
 
 const photoArb = fc.option(fc.constantFrom('/a.jpg', '/b.jpg'), { nil: null });
@@ -59,75 +60,67 @@ describe('resolveCreditedPerson', () => {
   });
 });
 
-describe('empty values in short credits', () => {
-  it('treats an empty photo as no photo, so another credit can lend one', () => {
-    const members = [{ tmdbId: 9, name: 'Ann', profilePath: '' }];
+const identitiesArb = fc
+  .array(
+    fc.tuple(
+      fc.integer({ min: 1, max: 20 }),
+      fc.record({
+        name: fc.option(fc.constantFrom('Ann', 'Bob', 'Cid'), { nil: null }),
+        profilePath: photoArb,
+      }),
+    ),
+    { maxLength: 20 },
+  )
+  .map((entries) => new Map(entries));
 
-    expect(idsNeedingCreditPhoto(members, new Map())).toEqual([9]);
-    expect(resolveCreditedPerson(members[0], undefined).profilePath).toBeNull();
-  });
-
-  it('never names a person with a blank short credit name', () => {
-    const people = rowlessPeople(
-      [{ tmdbId: 9, name: '  ', profilePath: null }],
-      new Map(),
-      new Map(),
-    );
-
-    expect(resolveCreditedPerson({ name: 'Row Name', profilePath: null }, people.get(9)).name).toBe(
-      'Row Name',
-    );
+describe('empty photos in short credits', () => {
+  it('treats an empty photo as no photo', () => {
+    expect(
+      resolveCreditedPerson({ name: 'Ann', profilePath: '' }, undefined).profilePath,
+    ).toBeNull();
   });
 });
 
-describe('idsNeedingCreditPhoto', () => {
-  it('asks only for people without a row whose credits here all lack a photo', () => {
+describe('idsWithoutRow', () => {
+  it('lists each member without a stored row once', () => {
     fc.assert(
       fc.property(fc.array(memberArb, { maxLength: 30 }), storedPeopleArb, (members, stored) => {
-        const ids = idsNeedingCreditPhoto(members, stored);
+        const ids = idsWithoutRow(members, stored);
         expect(new Set(ids).size).toBe(ids.length);
-        for (const id of ids) {
-          expect(stored.has(id)).toBe(false);
-          expect(members.filter((m) => m.tmdbId === id).every((m) => m.profilePath === null)).toBe(
-            true,
-          );
-        }
+        expect(new Set(ids)).toEqual(
+          new Set(members.map((member) => member.tmdbId).filter((id) => !stored.has(id))),
+        );
       }),
     );
   });
 });
 
-describe('rowlessPeople', () => {
-  it("names a person without a row as this title's short credit does, as the stub did", () => {
-    const people = rowlessPeople(
-      [{ tmdbId: 7, name: 'Kriti Sanon', profilePath: null }],
+describe('withIdentities', () => {
+  it('describes a person without a row as their stub would, not as this credit does', () => {
+    const people = withIdentities(
       new Map(),
-      new Map(),
+      new Map([[1065, { name: 'Томас Ф. Вілсон', profilePath: '/row.jpg' }]]),
     );
 
     expect(
-      resolveCreditedPerson({ name: 'कृति सैनॉन', profilePath: '/row.jpg' }, people.get(7)),
-    ).toEqual({ name: 'Kriti Sanon', profilePath: '/row.jpg', isStub: true });
+      resolveCreditedPerson({ name: 'Thomas F. Wilson', profilePath: null }, people.get(1065)),
+    ).toEqual({ name: 'Томас Ф. Вілсон', profilePath: '/row.jpg', isStub: true });
   });
 
-  it('borrows a photo only for people without a row and without any photo here', () => {
-    const people = rowlessPeople(
-      [{ tmdbId: 8, name: 'Short', profilePath: null }],
-      new Map([[9, { name: 'Synced', profilePath: null, isStub: false }]]),
-      new Map([
-        [8, '/borrowed.jpg'],
-        [9, '/ignored.jpg'],
-      ]),
-    );
+  it('falls back to this credit when the identity has no name or photo', () => {
+    const people = withIdentities(new Map(), new Map([[9, { name: null, profilePath: null }]]));
 
-    expect(people.get(8)).toEqual({ name: 'Short', profilePath: '/borrowed.jpg', isStub: true });
-    expect(people.get(9)).toEqual({ name: 'Synced', profilePath: null, isStub: false });
+    expect(resolveCreditedPerson({ name: 'Ann', profilePath: '/a.jpg' }, people.get(9))).toEqual({
+      name: 'Ann',
+      profilePath: '/a.jpg',
+      isStub: true,
+    });
   });
 
   it('never changes a stored person', () => {
     fc.assert(
-      fc.property(fc.array(memberArb, { maxLength: 20 }), storedPeopleArb, (preferred, stored) => {
-        const people = rowlessPeople(preferred, stored, new Map());
+      fc.property(storedPeopleArb, identitiesArb, (stored, identities) => {
+        const people = withIdentities(stored, identities);
         for (const [tmdbId, person] of stored) {
           expect(people.get(tmdbId)).toBe(person);
         }
@@ -136,13 +129,49 @@ describe('rowlessPeople', () => {
   });
 });
 
-describe('withoutStubRows', () => {
-  it('keeps exactly the synced people', () => {
+describe('withoutStubsDescribedBy', () => {
+  it('drops only stubs whose name and photo equal their identity, as the cleanup does', () => {
+    fc.assert(
+      fc.property(storedPeopleArb, identitiesArb, (stored, identities) => {
+        const kept = withoutStubsDescribedBy(stored, identities);
+        for (const [tmdbId, person] of stored) {
+          const identity = identities.get(tmdbId);
+          const deletable =
+            person.isStub &&
+            identity?.name === person.name &&
+            identity.profilePath === person.profilePath;
+          expect(kept.has(tmdbId)).toBe(!deletable);
+        }
+      }),
+    );
+  });
+
+  it('serves every member the same once those stubs are replaced by their identities', () => {
+    fc.assert(
+      fc.property(
+        fc.array(memberArb, { maxLength: 30 }),
+        storedPeopleArb,
+        identitiesArb,
+        (members, stored, identities) => {
+          const served = withIdentities(stored, identities);
+          const afterCleanup = withIdentities(
+            withoutStubsDescribedBy(stored, identities),
+            identities,
+          );
+          expect(firstCreditedPersonMismatch(members, served, afterCleanup)).toBeNull();
+        },
+      ),
+    );
+  });
+});
+
+describe('stubIdsOf', () => {
+  it('lists exactly the stub rows', () => {
     fc.assert(
       fc.property(storedPeopleArb, (stored) => {
-        const kept = withoutStubRows(stored);
-        expect([...kept.values()].every((person) => !person.isStub)).toBe(true);
-        expect(kept.size).toBe([...stored.values()].filter((person) => !person.isStub).length);
+        expect(new Set(stubIdsOf(stored))).toEqual(
+          new Set([...stored].filter(([, person]) => person.isStub).map(([id]) => id)),
+        );
       }),
     );
   });

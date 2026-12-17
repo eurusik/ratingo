@@ -1,7 +1,8 @@
 import { sql, type SQL } from 'drizzle-orm';
 
-import * as schema from '@/database/schema';
 import { MEDIA_CREDIT_KIND, type MediaCreditKind } from '@/modules/shared/contracts';
+
+import * as schema from './schema';
 
 const { mediaItemCredits, mediaItems } = schema;
 
