@@ -5,11 +5,10 @@ import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { firstOrUndefined } from '@/common/utils/array.utils';
 import { withDbError } from '@/common/utils/db-error.utils';
+import { creditedIdentityOf } from '@/database/credited-identity';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
 import { type PersonStub } from '@/modules/people/domain/entities/person';
-
-import { creditedIdentityOf } from './credited-identity.sql';
 
 type CreditedIdentityRow = {
   name: string | null;

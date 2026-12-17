@@ -46,45 +46,55 @@ function photoOf(credited: Pick<CreditedIdentity, 'profilePath'>): string | null
   return credited.profilePath || null;
 }
 
-export function idsNeedingCreditPhoto(
+export interface CreditedPersonIdentity {
+  name: string | null;
+  profilePath: string | null;
+}
+
+export type CreditedPersonIdentities = ReadonlyMap<number, CreditedPersonIdentity>;
+
+export function idsWithoutRow(
   members: readonly CreditedIdentity[],
   stored: StoredPeople,
 ): number[] {
-  const withPhoto = new Set(
-    members.filter((member) => photoOf(member) !== null).map((member) => member.tmdbId),
-  );
   return [...new Set(members.map((member) => member.tmdbId))].filter(
-    (tmdbId) => !stored.has(tmdbId) && !withPhoto.has(tmdbId),
+    (tmdbId) => !stored.has(tmdbId),
   );
 }
 
-export function rowlessPeople(
-  namesFrom: readonly CreditedIdentity[],
+export function stubIdsOf(stored: StoredPeople): number[] {
+  return [...stored].filter(([, person]) => person.isStub).map(([tmdbId]) => tmdbId);
+}
+
+export function withIdentities(
   stored: StoredPeople,
-  borrowedPhotos: ReadonlyMap<number, string>,
+  identities: CreditedPersonIdentities,
 ): Map<number, StoredCreditedPerson> {
   const people = new Map(stored);
-  for (const [tmdbId, profilePath] of borrowedPhotos) {
+  for (const [tmdbId, identity] of identities) {
     if (!people.has(tmdbId)) {
-      people.set(tmdbId, { name: null, profilePath, isStub: true });
-    }
-  }
-  for (const credit of namesFrom) {
-    const borrowed = people.get(credit.tmdbId);
-    const alreadyNamed = stored.has(credit.tmdbId) || (borrowed?.name ?? null) !== null;
-    if (!alreadyNamed) {
-      people.set(credit.tmdbId, {
-        name: credit.name.trim() || null,
-        profilePath: photoOf(credit) ?? borrowed?.profilePath ?? null,
-        isStub: true,
-      });
+      people.set(tmdbId, { ...identity, isStub: true });
     }
   }
   return people;
 }
 
-export function withoutStubRows(stored: StoredPeople): Map<number, StoredCreditedPerson> {
-  return new Map([...stored].filter(([, person]) => !person.isStub));
+export function withoutStubsDescribedBy(
+  stored: StoredPeople,
+  identities: CreditedPersonIdentities,
+): Map<number, StoredCreditedPerson> {
+  return new Map(
+    [...stored].filter(([tmdbId, person]) => !isDescribedBy(person, identities.get(tmdbId))),
+  );
+}
+
+function isDescribedBy(
+  person: StoredCreditedPerson,
+  identity: CreditedPersonIdentity | undefined,
+): boolean {
+  return (
+    person.isStub && person.name === identity?.name && person.profilePath === identity.profilePath
+  );
 }
 
 export function firstCreditedPersonMismatch(
