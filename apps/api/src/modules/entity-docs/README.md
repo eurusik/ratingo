@@ -17,35 +17,35 @@ Almost all of that data is a cache of TMDB: we show it, we never join it to user
 
 ### Two classes of data
 
-| Class | Examples | Where it lives |
-| --- | --- | --- |
-| Ours | follows, user states, work events, the baseline of a followed person, sync state | Postgres tables and rows, joined freely |
-| TMDB cache (display data) | a person's biography and dates, the full filmography | one document per entity in `entity_docs` |
+| Class                     | Examples                                                                         | Where it lives                           |
+| ------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------- |
+| Ours                      | follows, user states, work events, the baseline of a followed person, sync state | Postgres tables and rows, joined freely  |
+| TMDB cache (display data) | a person's biography and dates, the full filmography                             | one document per entity in `entity_docs` |
 
 A row is kept only where Postgres has to join or index it against our data. `person_credits` stays, but only for followed people: their rows are the baseline that new-work notifications diff against, and `GET me/people` and "coming up from people you follow" join them to the viewer's library in SQL.
 
 ### `entity_docs`
 
-| Column | Type | Meaning |
-| --- | --- | --- |
-| `kind` | text | `person` today (`EntityDocKind`) |
-| `tmdb_id` | int | TMDB id of the entity |
-| `schema_version` | smallint | version of the document shape, owned by the module that writes the kind |
-| `body` | bytea | gzip of the JSON document, compressed in the app |
-| `fetched_at` | timestamp | when the data in the document came from TMDB |
-| `last_seen_at` | timestamp, null | last view by a person or a search engine, at most one update a day |
+| Column           | Type            | Meaning                                                                 |
+| ---------------- | --------------- | ----------------------------------------------------------------------- |
+| `kind`           | text            | `person` today (`EntityDocKind`)                                        |
+| `tmdb_id`        | int             | TMDB id of the entity                                                   |
+| `schema_version` | integer         | version of the document shape, owned by the module that writes the kind |
+| `body`           | bytea           | gzip of the JSON document, compressed in the app                        |
+| `fetched_at`     | timestamp       | when the data in the document came from TMDB                            |
+| `last_seen_at`   | timestamp, null | last view by a person or a search engine, at most one update a day      |
 
 Primary key `(kind, tmdb_id)`; index `(last_seen_at)` for the self-host eviction. No foreign keys: a document can exist without a `people` row and the other way round.
 
 ### `DocumentStore` port
 
-`DOCUMENT_STORE` (`domain/ports/document-store.port.ts`) is the only way to the table: `get`, `getMany`, `put`, `putMany`, `delete`, `markSeen`, `evictToBudget`. The store is opaque: it takes a JSON-serialisable `body` and a `schemaVersion` and gives them back; it never looks inside. The module that owns a kind parses the body and treats a `schemaVersion` it does not know as a miss, so a rollback to an older build that cannot read a newer document simply re-fetches.
+`DOCUMENT_STORE` (`domain/ports/document-store.port.ts`) is the only way to the table: `get`, `getMany`, `put`, `putMany`, `delete`, `markSeen`, `evictToBudget`. The store is opaque: it takes a JSON-serialisable `body` and a `schemaVersion` and gives them back; it never looks inside. The module that owns a kind parses the body and treats a `schemaVersion` it does not know as a miss, so a rollback to an older build that cannot read a newer document simply re-fetches. `put` answers `written`, `not_changed` (the same content, or an older writer) or `too_large`; `putMany` keeps the newest document per key, writes in chunks of 500 and returns how many rows it wrote and which keys were too large. Neither throws for a large document: the caller decides what to do with it. A stored row of a kind this build does not know, or a body that does not unzip, is a miss (one `warn` per read).
 
 `PostgresDocumentStore` (`infrastructure/`):
 
 - **Compression in the app.** JSON → `gzip` (level 6) → `bytea`. Postgres would compress large values with its own TOAST compression, but only above about 2 KB, and most documents are smaller; compressing in the app keeps the stored size predictable and the same on every Postgres.
-- **Size guard.** A body over `ENTITY_DOC_MAX_COMPRESSED_BYTES` (512 KB, seven times the largest person on prod) is rejected with `EntityDocTooLargeError`; nothing is chunked.
-- **No rewrite of unchanged data.** `put` is an upsert that writes only when `fetched_at` is not older than the stored one **and** the compressed body or the schema version differs. gzip of the same JSON by the same Node is the same bytes, so a daily re-sync of a person whose data did not change writes nothing (a self-host on an SD card should not rewrite its data every day). An older writer (the backfill) can never replace what a newer sync wrote.
+- **Size guard.** A body over `ENTITY_DOC_MAX_COMPRESSED_BYTES` (512 KB, seven times the largest person on prod) is not stored (`too_large`); nothing is chunked.
+- **No rewrite of unchanged data.** `put` is an upsert that writes only when `fetched_at` is not older than the stored one **and** the compressed body or the schema version differs. gzip of the same JSON by the same Node is the same bytes, so a daily re-sync of a person whose data did not change writes nothing (a self-host on an SD card should not rewrite its data every day). An older writer (the backfill) can never replace what a newer sync wrote. So that `fetched_at` still says when TMDB last gave this data (the 180-day rule), an unchanged document is rewritten once its stored `fetched_at` is more than 7 days older than the incoming one (`ENTITY_DOC_FETCHED_AT_REFRESH_DAYS`): one small write a week per document at most. The comparison is on compressed bytes, so a Node or zlib upgrade that changes the gzip output rewrites each document once, at its next sync.
 - **Seen marker.** `markSeen` sets `last_seen_at` only where it is null or older than one day, in the `WHERE`, so a busy page costs one write a day and no read.
 
 ### Freshness and the TMDB terms
@@ -63,10 +63,10 @@ Documents are a cache that TMDB can always give again, so they are not backed up
 
 `RATINGO_PROFILE` (`cloud` by default, `selfhost` in the self-host image) picks defaults that differ between the two (`config/entity-docs.config.ts`):
 
-| | Cloud | Self-host |
-| --- | --- | --- |
-| Document budget | none | 200 MB |
-| Eviction | none | daily `evict-entity-docs`: oldest `last_seen_at` first (never seen first), until the sum of `octet_length(body)` is under the budget |
+|                 | Cloud | Self-host                                                                                                                                                      |
+| --------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Document budget | none  | 200 MB                                                                                                                                                         |
+| Eviction        | none  | daily `evict-entity-docs`: oldest `last_seen_at` first (never seen first), until the sum of `octet_length(body)` is under the budget; one budget for all kinds |
 
 A self-host that a family uses holds a few thousand people at most, well under 200 MB; the budget is a guard for an instance that a crawler walks. An evicted document is rebuilt on the next view, like after a restore. Cloud has no budget yet: 134 MB for every person ever viewed is cheaper than the rows it replaces.
 

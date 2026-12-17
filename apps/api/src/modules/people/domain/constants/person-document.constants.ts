@@ -1,0 +1,1 @@
+export const PERSON_DOCUMENT_SCHEMA_VERSION = 1;
