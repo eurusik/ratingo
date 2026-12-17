@@ -24,6 +24,8 @@ export class UnreadableBackupError extends Error {
   }
 }
 
+export const CACHE_TABLES = ['entity_docs'] as const;
+
 export class PostgresBackupDatabase implements BackupDatabase, MigrationState {
   constructor(
     private readonly layout: ImageLayout,
@@ -39,6 +41,7 @@ export class PostgresBackupDatabase implements BackupDatabase, MigrationState {
         args: [
           ...connectionArgs(this.layout, POSTGRES_DATABASE),
           '--format=custom',
+          ...CACHE_TABLES.map((table) => `--exclude-table-data=${table}`),
           `--file=${path}`,
         ],
         ...this.account,

@@ -56,4 +56,24 @@ describe('loadBackupConfig', () => {
       environmentName: 'production',
     });
   });
+
+  it('leaves the entity documents cache out of the dump by default', () => {
+    expect(loadBackupConfig(requiredEnv).excludeTableData).toEqual(['entity_docs']);
+  });
+
+  it('reads the tables to dump without data, and an empty value dumps everything', () => {
+    expect(
+      loadBackupConfig({ ...requiredEnv, BACKUP_EXCLUDE_TABLE_DATA: 'entity_docs, public.cache' })
+        .excludeTableData,
+    ).toEqual(['entity_docs', 'public.cache']);
+    expect(
+      loadBackupConfig({ ...requiredEnv, BACKUP_EXCLUDE_TABLE_DATA: '' }).excludeTableData,
+    ).toEqual([]);
+  });
+
+  it('rejects a table name that is not a plain identifier', () => {
+    expect(() =>
+      loadBackupConfig({ ...requiredEnv, BACKUP_EXCLUDE_TABLE_DATA: 'entity_docs; drop' }),
+    ).toThrow('BACKUP_EXCLUDE_TABLE_DATA');
+  });
 });

@@ -4,6 +4,7 @@ import { BackupConfigError } from './backup-config.error';
 export interface BackupConfig {
   databaseUrl: string;
   filePrefix: string;
+  excludeTableData: string[];
   uploadRetryDelaysMs: number[];
   s3: {
     bucket: string;
@@ -30,6 +31,10 @@ const REQUIRED_VARIABLES = [
 
 const DEFAULT_UPLOAD_RETRY_DELAYS_SECONDS = [30, 60, 120, 240, 480];
 
+const DEFAULT_EXCLUDED_TABLE_DATA = ['entity_docs'];
+
+const TABLE_NAME_PATTERN = /^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?$/;
+
 export function loadBackupConfig(env: NodeJS.ProcessEnv = process.env): BackupConfig {
   const missing = REQUIRED_VARIABLES.filter((name) => !env[name]);
   if (missing.length > 0) {
@@ -39,6 +44,7 @@ export function loadBackupConfig(env: NodeJS.ProcessEnv = process.env): BackupCo
   return {
     databaseUrl: env.BACKUP_DATABASE_URL!,
     filePrefix: env.BACKUP_FILE_PREFIX || 'backup',
+    excludeTableData: parseExcludedTableData(env.BACKUP_EXCLUDE_TABLE_DATA),
     uploadRetryDelaysMs: parseRetryDelaysSeconds(env.UPLOAD_RETRY_DELAYS_SECONDS).map(
       (seconds) => seconds * MS_PER_SECOND,
     ),
@@ -67,4 +73,19 @@ function parseRetryDelaysSeconds(raw: string | undefined): number[] {
     );
   }
   return delays;
+}
+
+function parseExcludedTableData(raw: string | undefined): string[] {
+  if (raw === undefined) return DEFAULT_EXCLUDED_TABLE_DATA;
+  const tables = raw
+    .split(',')
+    .map((table) => table.trim())
+    .filter((table) => table.length > 0);
+  const invalid = tables.filter((table) => !TABLE_NAME_PATTERN.test(table));
+  if (invalid.length > 0) {
+    throw new BackupConfigError(
+      `BACKUP_EXCLUDE_TABLE_DATA must be comma-separated table names, got "${invalid.join(', ')}"`,
+    );
+  }
+  return tables;
 }
