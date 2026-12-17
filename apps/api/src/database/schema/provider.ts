@@ -139,8 +139,6 @@ export const mediaWatchOffers = pgTable(
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
   },
   (t) => ({
-    mediaIdx: index('media_watch_offers_media_idx').on(t.mediaItemId),
-    providerIdx: index('media_watch_offers_provider_idx').on(t.providerId),
     offerTypeIdx: index('media_watch_offers_offer_type_idx').on(t.offerType),
     regionIdx: index('media_watch_offers_region_idx').on(t.region),
     providerOfferIdx: index('media_watch_offers_provider_offer_idx').on(t.providerId, t.offerType),
