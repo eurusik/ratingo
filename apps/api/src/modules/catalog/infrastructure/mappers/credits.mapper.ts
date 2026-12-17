@@ -4,13 +4,15 @@ import type {
   CastMember,
   CrewMember,
 } from '@/modules/catalog/domain/types/common.types';
+import {
+  resolveCreditedPerson,
+  type StoredPeople,
+} from '@/modules/catalog/domain/utils/credited-person.utils';
 import type {
   Credits,
   CastMember as TmdbCastMember,
   CrewMember as TmdbCrewMember,
 } from '@/modules/shared/contracts';
-
-import { type StoredPeople } from '../queries/shared/credited-people.query';
 
 export class CreditsMapper {
   static toDto(credits: Partial<Credits> | null, people: StoredPeople): CreditsData | null {
@@ -23,23 +25,21 @@ export class CreditsMapper {
   }
 
   private static mapCastMember(member: TmdbCastMember, people: StoredPeople): CastMember {
-    const stored = people.get(member.tmdbId);
-    const name = stored?.name ?? member.name;
+    const { name, profilePath, isStub } = resolveCreditedPerson(member, people.get(member.tmdbId));
     return {
       tmdbId: member.tmdbId,
       personId: `tmdb:${member.tmdbId}`,
       slug: CreditsMapper.generateSlug(name),
       name,
       character: member.character,
-      profilePath: stored?.profilePath ?? member.profilePath,
+      profilePath,
       order: member.order,
-      isStub: stored?.isStub ?? true,
+      isStub,
     };
   }
 
   private static mapCrewMember(member: TmdbCrewMember, people: StoredPeople): CrewMember {
-    const stored = people.get(member.tmdbId);
-    const name = stored?.name ?? member.name;
+    const { name, profilePath, isStub } = resolveCreditedPerson(member, people.get(member.tmdbId));
     return {
       tmdbId: member.tmdbId,
       personId: `tmdb:${member.tmdbId}`,
@@ -47,8 +47,8 @@ export class CreditsMapper {
       name,
       job: member.job,
       department: member.department,
-      profilePath: stored?.profilePath ?? member.profilePath,
-      isStub: stored?.isStub ?? true,
+      profilePath,
+      isStub,
     };
   }
 

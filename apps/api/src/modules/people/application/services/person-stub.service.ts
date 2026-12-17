@@ -23,12 +23,13 @@ export class PersonStubService {
     private readonly people: IPersonRepository,
   ) {}
 
-  async upsertFromTitle(mediaItemId: string): Promise<void> {
+  async upsertShortCreditPeopleWithoutRows(mediaItemId: string): Promise<void> {
     const [credits, fullCreditPeople] = await Promise.all([
       this.titleCredits.findByMediaItemId(mediaItemId),
       this.titleCredits.findFullCreditPeople(mediaItemId),
     ]);
-    const stubs = personStubsOf([credits], fullCreditPeople);
+    const withRows = new Set(fullCreditPeople.map((person) => person.tmdbId));
+    const stubs = personStubsOf([credits], []).filter((stub) => !withRows.has(stub.tmdbId));
     if (stubs.length > 0) {
       await this.people.upsertStubs(stubs);
     }

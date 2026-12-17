@@ -29,6 +29,7 @@ import {
 import {
   type FollowedPeopleDueQuery,
   type IPersonRepository,
+  type StubCleanupBatch,
   type PersonDetails,
 } from '../domain/repositories/person.repository.interface';
 import { personCreditKeyOf, type PersonCreditKey } from '../domain/utils/person-credit-key';
@@ -88,6 +89,10 @@ export class InMemoryPersonRepository implements IPersonRepository {
   findByTmdbId(tmdbId: number): Promise<Person | null> {
     const stored = this.people.get(tmdbId);
     return Promise.resolve(stored === undefined ? null : { ...stored });
+  }
+
+  deleteStubsCoveredByCredits(): Promise<StubCleanupBatch> {
+    return Promise.resolve({ scanned: 0, deleted: 0, lastPersonId: null });
   }
 
   upsertStubs(stubs: PersonStub[]): Promise<void> {

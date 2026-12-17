@@ -65,7 +65,7 @@ const details = {
 
 describe('DrizzlePersonRepository', () => {
   const repositoryWith = (db: Record<string, jest.Mock>) =>
-    new DrizzlePersonRepository(db as never);
+    new DrizzlePersonRepository(db as never, {} as never);
 
   it('maps a stored person and fills empty lists', async () => {
     const chain = drizzleChain([personRow]);
@@ -199,5 +199,18 @@ describe('DrizzlePersonRepository', () => {
     await expect(repositoryWith({ select: chain.select }).findByTmdbId(1)).rejects.toBeInstanceOf(
       DatabaseException,
     );
+  });
+
+  it('hands the stub cleanup window to its query', async () => {
+    const batch = { scanned: 1000, deleted: 37, lastPersonId: 'id-1000' };
+    const stubCleanup = { execute: jest.fn().mockResolvedValue(batch) };
+    const window = { afterPersonId: null, limit: 1000, now: new Date('2026-12-17T00:00:00Z') };
+
+    await expect(
+      new DrizzlePersonRepository({} as never, stubCleanup as never).deleteStubsCoveredByCredits(
+        window,
+      ),
+    ).resolves.toBe(batch);
+    expect(stubCleanup.execute).toHaveBeenCalledWith(window);
   });
 });

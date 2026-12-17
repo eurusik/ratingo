@@ -21,23 +21,46 @@ describe('PersonStubService', () => {
     return { people, service: new PersonStubService(titleCredits as never, people as never) };
   };
 
-  it('upserts the short and full cast and crew of a synced title as stubs', async () => {
-    const findFullCreditPeople = jest
-      .fn()
-      .mockResolvedValue([{ tmdbId: 3, name: 'Guest 3', profilePath: '/g.jpg' }]);
+  it('upserts the short credits of a title that has no full credit rows yet', async () => {
     const { people, service } = build({
       findByMediaItemId: jest.fn().mockResolvedValue(creditsWith(2, 1)),
-      findFullCreditPeople,
+      findFullCreditPeople: jest.fn().mockResolvedValue([]),
     });
 
-    await service.upsertFromTitle('media-1');
+    await service.upsertShortCreditPeopleWithoutRows('media-1');
 
-    expect(findFullCreditPeople).toHaveBeenCalledWith('media-1');
     expect(people.upsertStubs).toHaveBeenCalledWith([
       { tmdbId: 1, name: 'Actor 1', profilePath: null },
       { tmdbId: 2, name: 'Actor 2', profilePath: null },
-      { tmdbId: 3, name: 'Guest 3', profilePath: '/g.jpg' },
     ]);
+  });
+
+  it('stubs only the short-credit people the full credit rows of the title do not hold', async () => {
+    const { people, service } = build({
+      findByMediaItemId: jest.fn().mockResolvedValue(creditsWith(1, 4)),
+      findFullCreditPeople: jest
+        .fn()
+        .mockResolvedValue([{ tmdbId: 1, name: 'Actor 1', profilePath: '/a.jpg' }]),
+    });
+
+    await service.upsertShortCreditPeopleWithoutRows('media-1');
+
+    expect(people.upsertStubs).toHaveBeenCalledWith([
+      { tmdbId: 4, name: 'Actor 4', profilePath: null },
+    ]);
+  });
+
+  it('writes no stubs when the full credit rows hold everyone', async () => {
+    const { people, service } = build({
+      findByMediaItemId: jest.fn().mockResolvedValue(creditsWith(3)),
+      findFullCreditPeople: jest
+        .fn()
+        .mockResolvedValue([{ tmdbId: 3, name: 'Guest 3', profilePath: '/g.jpg' }]),
+    });
+
+    await service.upsertShortCreditPeopleWithoutRows('media-1');
+
+    expect(people.upsertStubs).not.toHaveBeenCalled();
   });
 
   it('writes nothing for a title without credits', async () => {
@@ -46,7 +69,7 @@ describe('PersonStubService', () => {
       findFullCreditPeople: jest.fn().mockResolvedValue([]),
     });
 
-    await service.upsertFromTitle('media-1');
+    await service.upsertShortCreditPeopleWithoutRows('media-1');
 
     expect(people.upsertStubs).not.toHaveBeenCalled();
   });

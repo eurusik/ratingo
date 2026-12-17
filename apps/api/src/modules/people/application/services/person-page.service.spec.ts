@@ -8,7 +8,7 @@ import { NotFoundException } from '@/common/exceptions';
 
 import { CREDIT_GROUP } from '@/modules/people/domain/constants/credit-group';
 import { PERSON_CREDITS_SORT } from '@/modules/people/domain/constants/person-page.constants';
-import { type Person } from '@/modules/people/domain/entities/person';
+import { type Person, type PersonStub } from '@/modules/people/domain/entities/person';
 import { type PersonDocumentProfile } from '@/modules/people/domain/entities/person-document';
 import { type PersonCreditView } from '@/modules/people/domain/types/person-read.types';
 
@@ -22,6 +22,7 @@ import {
 import { PersonDocShadowService } from './person-doc-shadow.service';
 import { PersonFilmographyReader } from './person-filmography.reader';
 import { PersonPageService } from './person-page.service';
+import { type PersonStubShadowService } from './person-stub-shadow.service';
 
 const NOW = new Date('2026-12-09T22:30:00.000Z');
 const TODAY = '2026-12-09';
@@ -89,7 +90,11 @@ const visitorOf = (kind: VisitorKind, clientIp: string | null = null): Visitor =
 });
 
 describe('PersonPageService', () => {
-  const setup = (stored: Person | null = person(), readMode: PeopleDocsReadMode = 'off') => {
+  const setup = (
+    stored: Person | null = person(),
+    readMode: PeopleDocsReadMode = 'off',
+    identity: PersonStub | null = null,
+  ) => {
     const repository = {
       findByTmdbId: jest.fn().mockResolvedValue(stored),
       listGroupSummaries: jest.fn().mockResolvedValue(groups),
@@ -107,6 +112,13 @@ describe('PersonPageService', () => {
     const metrics = new RecordingPersonDocumentMetrics();
     const settings = peopleDocsSettingsOf({ readMode, shadowSample: 1 });
     const shadow = new PersonDocShadowService(settings, metrics, () => 0);
+    const titleCredits = {
+      findByMediaItemId: jest.fn(),
+      findFullCreditPeople: jest.fn(),
+      findPage: jest.fn(),
+      findCreditedIdentity: jest.fn().mockResolvedValue(identity),
+    };
+    const stubShadow = { compareInBackground: jest.fn() };
     const service = new PersonPageService(
       repository,
       enrichment,
@@ -115,11 +127,126 @@ describe('PersonPageService', () => {
       new PersonFilmographyReader(repository, catalog),
       shadow,
       settings,
+      { findIdentity: titleCredits.findCreditedIdentity } as never,
+      stubShadow as unknown as PersonStubShadowService,
     );
-    return { service, repository, enrichment, documents, metrics, catalog };
+    return {
+      service,
+      repository,
+      enrichment,
+      documents,
+      metrics,
+      catalog,
+      titleCredits,
+      stubShadow,
+    };
   };
 
+  describe('a credited person without a people row', () => {
+    const identity: PersonStub = { tmdbId: 9001, name: 'Never Opened', profilePath: '/n.jpg' };
+
+    it('serves the filling page from the credit when the first sync is not possible', async () => {
+      const { service, enrichment, repository } = setup(null, 'off', identity);
+
+      const page = await service.getPage(9001, visitorOf(VISITOR_KIND.HUMAN));
+
+      expect(enrichment.refreshForView).toHaveBeenCalledWith(
+        expect.objectContaining({ tmdbId: 9001, name: 'Never Opened', detailsSyncedAt: null }),
+        visitorOf(VISITOR_KIND.HUMAN),
+      );
+      expect(page.person).toMatchObject({ name: 'Never Opened', profilePath: '/n.jpg' });
+      expect(page.person.detailsSyncedAt).toBeNull();
+      expect(page).toMatchObject({
+        groups: [],
+        comingUp: [],
+        knownFor: [],
+        defaultGroup: null,
+        credits: { items: [], hasMore: false },
+      });
+      expect(repository.listGroupSummaries).not.toHaveBeenCalled();
+    });
+
+    it('serves the synced person when the first view syncs', async () => {
+      const { service, enrichment, repository } = setup(null, 'off', identity);
+      const synced = person({
+        id: 'p9',
+        tmdbId: 9001,
+        name: 'Never Opened',
+        detailsSyncedAt: NOW,
+        creditsSyncedAt: NOW,
+        baselineAt: NOW,
+      });
+      enrichment.refreshForView.mockResolvedValueOnce(synced);
+
+      const page = await service.getPage(9001, visitorOf(VISITOR_KIND.HUMAN));
+
+      expect(page.person).toBe(synced);
+      expect(repository.listGroupSummaries).toHaveBeenCalledWith('p9', TODAY);
+    });
+
+    it('answers 404 when TMDB reports an adult person on the first sync', async () => {
+      const { service, enrichment } = setup(null, 'off', identity);
+      enrichment.refreshForView.mockResolvedValueOnce(
+        person({ id: 'p9', tmdbId: 9001, isAdult: true, detailsSyncedAt: NOW }),
+      );
+
+      await expect(service.getPage(9001, visitorOf(VISITOR_KIND.HUMAN))).rejects.toMatchObject({
+        code: ErrorCode.PERSON_NOT_FOUND,
+      });
+    });
+
+    it('serves the credits endpoint empty and marked as a stub', async () => {
+      const { service, repository } = setup(null, 'off', identity);
+
+      const result = await service.getCredits(9001, {
+        group: CREDIT_GROUP.ACTING,
+        upcoming: false,
+        sort: PERSON_CREDITS_SORT.NEWEST,
+        limit: 24,
+        offset: 0,
+      });
+
+      expect(result).toEqual({
+        group: CREDIT_GROUP.ACTING,
+        isStub: true,
+        items: [],
+        hasMore: false,
+      });
+      expect(repository.listCredits).not.toHaveBeenCalled();
+    });
+
+    it.each(['off', 'shadow', 'on'] as const)(
+      'serves the page from the credit with documents %p',
+      async (readMode) => {
+        const { service } = setup(null, readMode, identity);
+
+        const page = await service.getPage(9001, visitorOf(VISITOR_KIND.OTHER_BOT));
+
+        expect(page.person.name).toBe('Never Opened');
+        expect(page.groups).toEqual([]);
+      },
+    );
+
+    it('still answers 404 for a person nobody is credited as', async () => {
+      const { service, titleCredits } = setup(null, 'off', null);
+
+      await expect(service.getPage(1, visitorOf(VISITOR_KIND.HUMAN))).rejects.toMatchObject({
+        code: ErrorCode.PERSON_NOT_FOUND,
+      });
+      expect(titleCredits.findCreditedIdentity).toHaveBeenCalledWith(1);
+    });
+  });
+
   describe('getPage', () => {
+    it('hands the stored person to the stub shadow before refreshing it', async () => {
+      const stored = person();
+      const { service, stubShadow } = setup(stored);
+
+      await service.getPage(287, visitorOf(VISITOR_KIND.HUMAN));
+
+      expect(stubShadow.compareInBackground).toHaveBeenCalledWith(stored);
+    });
+
     it('throws a PERSON_NOT_FOUND 404 for an unknown person without refreshing', async () => {
       const { service, enrichment, repository } = setup(null);
 

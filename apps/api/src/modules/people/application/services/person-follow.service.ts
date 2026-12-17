@@ -47,6 +47,8 @@ import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
 
 import { PersonNotFoundException } from '../exceptions/person-not-found.exception';
 
+import { CreditedPersonResolver } from './credited-person.resolver';
+
 const EMPTY_TOTALS = { seen: 0, total: 0, inCatalog: 0 } as const;
 
 @Injectable()
@@ -62,6 +64,7 @@ export class PersonFollowService {
     @Inject(PERSON_CREDIT_REPOSITORY) private readonly credits: IPersonCreditRepository,
     @Inject(peopleDocsConfig.KEY)
     private readonly docsConfig: ConfigType<typeof peopleDocsConfig>,
+    private readonly creditedPeople: CreditedPersonResolver,
   ) {}
 
   async follow(
@@ -69,7 +72,7 @@ export class PersonFollowService {
     personTmdbId: number,
     notifyGroups?: CreditGroup[] | null,
   ): Promise<PersonFollow> {
-    const person = await this.requirePerson(personTmdbId);
+    const person = await this.requireFollowablePerson(personTmdbId);
     if (this.docsConfig.readMode === PEOPLE_DOCS_READ_MODE.ON) {
       return this.followFromDocument(userId, person, notifyGroups);
     }
@@ -208,6 +211,17 @@ export class PersonFollowService {
       throw new PersonNotFoundException(tmdbId);
     }
     return person;
+  }
+
+  private async requireFollowablePerson(tmdbId: number): Promise<PersonRef> {
+    const stored = await this.follows.findPersonRef(tmdbId);
+    if (stored !== null) {
+      return stored;
+    }
+    if (!(await this.creditedPeople.storeIdentityRow(tmdbId))) {
+      throw new PersonNotFoundException(tmdbId);
+    }
+    return this.requirePerson(tmdbId);
   }
 
   private async requestFirstSync(tmdbId: number): Promise<void> {

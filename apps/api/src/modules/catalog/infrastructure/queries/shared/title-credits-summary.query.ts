@@ -8,9 +8,10 @@ import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
 import { distinctPeopleCount } from '@/modules/catalog/domain/utils/credit-counts.utils';
 import { castCountWithFallback } from '@/modules/catalog/domain/utils/credit-fallback.utils';
+import { type StoredPeople } from '@/modules/catalog/domain/utils/credited-person.utils';
 import { type Credits, MEDIA_CREDIT_KIND } from '@/modules/shared/contracts';
 
-import { CreditedPeopleQuery, type StoredPeople } from './credited-people.query';
+import { CreditedPeopleQuery } from './credited-people.query';
 
 export interface TitleCreditsSummary {
   people: StoredPeople;
@@ -32,7 +33,7 @@ export class TitleCreditsSummaryQuery {
     const shortCrew = shortCredits?.crew ?? [];
     const [storedCastCount, people] = await Promise.all([
       this.countStoredCast(mediaItemId),
-      this.creditedPeople.fetch([...shortCast, ...shortCrew].map((member) => member.tmdbId)),
+      this.creditedPeople.fetch([...shortCast, ...shortCrew]),
     ]);
     return {
       people,
