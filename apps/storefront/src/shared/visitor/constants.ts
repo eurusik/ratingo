@@ -29,6 +29,7 @@ export const AI_TRAINING_USER_AGENT_MARKERS: readonly string[] = [
   'cohere-ai',
   'diffbot',
   'youbot',
+  'elevenlabscrawler',
 ];
 
 export const SEARCH_ENGINE_USER_AGENT_MARKERS: readonly string[] = [
@@ -38,6 +39,7 @@ export const SEARCH_ENGINE_USER_AGENT_MARKERS: readonly string[] = [
   'storebot-google',
   'mediapartners-google',
   'bingbot',
+  'amzn-searchbot',
   'bingpreview',
   'msnbot',
   'yandex.com/bots',
@@ -80,5 +82,5 @@ export const GENERIC_BOT_USER_AGENT_PATTERN = /(?<!cu)bot|crawler|spider/;
 
 export const CACHE_CONTROL_HEADER = 'cache-control';
 export const EDGE_CACHED_PAGE_CACHE_CONTROL =
-  'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400';
+  'public, max-age=0, s-maxage=300, stale-while-revalidate=60';
 export const UNCACHED_PAGE_CACHE_CONTROL = 'private, no-store';

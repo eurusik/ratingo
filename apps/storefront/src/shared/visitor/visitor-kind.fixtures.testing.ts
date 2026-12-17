@@ -24,7 +24,10 @@ export const USER_AGENT_SAMPLES: Readonly<Record<VisitorKind, readonly UserAgent
       'Googlebot smartphone',
       'Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.6778.139 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
     ],
-    ['Googlebot desktop', 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'],
+    [
+      'Googlebot desktop',
+      'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+    ],
     ['Google-InspectionTool', 'Mozilla/5.0 (compatible; Google-InspectionTool/1.0;)'],
     ['AdsBot-Google', 'AdsBot-Google (+http://www.google.com/adsbot.html)'],
     [
@@ -32,6 +35,10 @@ export const USER_AGENT_SAMPLES: Readonly<Record<VisitorKind, readonly UserAgent
       'Mozilla/5.0 (X11; Linux x86_64; Storebot-Google/1.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/79.0.3945.88 Safari/537.36',
     ],
     ['bingbot', 'Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)'],
+    [
+      'Amzn-SearchBot',
+      'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Amzn-SearchBot/0.1) Chrome/119.0.6045.214 Safari/537.36',
+    ],
     [
       'BingPreview',
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Safari/537.36 BingPreview/1.0b',
@@ -51,9 +58,15 @@ export const USER_AGENT_SAMPLES: Readonly<Record<VisitorKind, readonly UserAgent
       'PetalBot',
       'Mozilla/5.0 (Linux; Android 7.0;) AppleWebKit/537.36 (KHTML, like Gecko) Mobile Safari/537.36 (compatible; PetalBot;+https://webmaster.petalsearch.com/site/petalbot)',
     ],
-    ['SeznamBot', 'Mozilla/5.0 (compatible; SeznamBot/4.0; +https://o-seznam.cz/napoveda/vyhledavani/en/seznambot-crawler/)'],
+    [
+      'SeznamBot',
+      'Mozilla/5.0 (compatible; SeznamBot/4.0; +https://o-seznam.cz/napoveda/vyhledavani/en/seznambot-crawler/)',
+    ],
     ['Naver Yeti', 'Mozilla/5.0 (compatible; Yeti/1.1; +https://naver.me/spd)'],
-    ['Yahoo Slurp', 'Mozilla/5.0 (compatible; Yahoo! Slurp; http://help.yahoo.com/help/us/ysearch/slurp)'],
+    [
+      'Yahoo Slurp',
+      'Mozilla/5.0 (compatible; Yahoo! Slurp; http://help.yahoo.com/help/us/ysearch/slurp)',
+    ],
     [
       'facebookexternalhit',
       'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
@@ -63,7 +76,10 @@ export const USER_AGENT_SAMPLES: Readonly<Record<VisitorKind, readonly UserAgent
     ['Slackbot', 'Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)'],
     ['WhatsApp', 'WhatsApp/2.23.20 A'],
     ['Discordbot', 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)'],
-    ['LinkedInBot', 'LinkedInBot/1.0 (compatible; Mozilla/5.0; Apache-HttpClient +http://www.linkedin.com)'],
+    [
+      'LinkedInBot',
+      'LinkedInBot/1.0 (compatible; Mozilla/5.0; Apache-HttpClient +http://www.linkedin.com)',
+    ],
     ['Pinterest', 'Pinterest/0.2 (+https://www.pinterest.com/bot.html)'],
     ['redditbot', 'Mozilla/5.0 (compatible; redditbot/1.0; +http://www.reddit.com/feedback)'],
     ['Mastodon', 'http.rb/5.1.1 (Mastodon/4.2.1; +https://mastodon.social/)'],
@@ -144,6 +160,10 @@ export const USER_AGENT_SAMPLES: Readonly<Record<VisitorKind, readonly UserAgent
       'Mozilla/5.0 (X11; U; Linux i686; en-US; rv:1.9.1.2) Gecko/20090729 Firefox/3.5.2 (.NET CLR 3.5.30729; Diffbot/0.1; +http://www.diffbot.com)',
     ],
     ['YouBot', 'Mozilla/5.0 (compatible; YouBot (+http://www.you.com))'],
+    [
+      'ElevenlabsCrawler',
+      'Mozilla/5.0 (compatible; ElevenlabsCrawler/1.0; +https://elevenlabs.io)',
+    ],
   ],
   [VISITOR_KIND.OTHER_BOT]: [
     ['AhrefsBot', 'Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)'],

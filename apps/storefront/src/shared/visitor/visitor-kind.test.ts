@@ -55,9 +55,7 @@ describe('classifyVisitor', () => {
   it('keeps an AI training crawler that also names a search engine', () => {
     fc.assert(
       fc.property(fc.string({ maxLength: 100 }), fc.string({ maxLength: 100 }), (head, tail) => {
-        expect(classifyVisitor(`GPTBot ${head} ${tail} Googlebot`)).toBe(
-          VISITOR_KIND.AI_TRAINING,
-        );
+        expect(classifyVisitor(`GPTBot ${head} ${tail} Googlebot`)).toBe(VISITOR_KIND.AI_TRAINING);
       }),
     );
   });

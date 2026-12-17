@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { USER_AGENT_SAMPLES } from './visitor-kind.fixtures.testing';
 import { documentCacheControl } from './page-cache-control';
 
-const EDGE_CACHED = 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400';
+const EDGE_CACHED = 'public, max-age=0, s-maxage=300, stale-while-revalidate=60';
 const UNCACHED = 'private, no-store';
 
 const samplesOf = (...kinds: Array<keyof typeof USER_AGENT_SAMPLES>) =>
