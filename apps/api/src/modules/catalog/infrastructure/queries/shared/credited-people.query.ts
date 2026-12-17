@@ -1,21 +1,30 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import { inArray, sql } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { withDbError } from '@/common/utils/db-error.utils';
+import { creditedIdentityOf } from '@/database/credited-identity';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
 import {
   type CreditedIdentity,
-  idsNeedingCreditPhoto,
-  rowlessPeople,
+  type CreditedPersonIdentity,
+  idsWithoutRow,
   type StoredCreditedPerson,
   type StoredPeople,
-  withoutStubRows,
+  stubIdsOf,
+  withIdentities,
+  withoutStubsDescribedBy,
 } from '@/modules/catalog/domain/utils/credited-person.utils';
 
 import { CreditedPeopleStubShadow } from './credited-people-stub.shadow';
+
+interface CreditedIdentityRow extends Record<string, unknown> {
+  tmdb_id: number;
+  name: string | null;
+  profile_path: string | null;
+}
 
 @Injectable()
 export class CreditedPeopleQuery {
@@ -27,20 +36,29 @@ export class CreditedPeopleQuery {
     private readonly shadow: CreditedPeopleStubShadow,
   ) {}
 
-  async fetch(
-    members: readonly CreditedIdentity[],
-    { namesFrom = [] }: { namesFrom?: readonly CreditedIdentity[] } = {},
-  ): Promise<StoredPeople> {
+  async fetch(members: readonly CreditedIdentity[]): Promise<StoredPeople> {
     const distinctIds = [...new Set(members.map((member) => member.tmdbId))];
     if (distinctIds.length === 0) {
       return new Map();
     }
     const rows = await this.findPeople(distinctIds);
-    const people = await this.withRowlessPeople(members, namesFrom, rows);
+    const identities = await this.findIdentities(idsWithoutRow(members, rows));
+    const people = withIdentities(rows, identities);
     this.shadow.compareInBackground(members, people, () =>
-      this.withRowlessPeople(members, namesFrom, withoutStubRows(rows)),
+      this.withoutStubsCleanupWouldDelete(rows, identities),
     );
     return people;
+  }
+
+  private async withoutStubsCleanupWouldDelete(
+    rows: StoredPeople,
+    identities: ReadonlyMap<number, CreditedPersonIdentity>,
+  ): Promise<StoredPeople> {
+    const stubIdentities = await this.findIdentities(stubIdsOf(rows));
+    return withIdentities(
+      withoutStubsDescribedBy(rows, stubIdentities),
+      new Map([...identities, ...stubIdentities]),
+    );
   }
 
   private async findPeople(tmdbIds: readonly number[]): Promise<Map<number, StoredCreditedPerson>> {
@@ -62,47 +80,29 @@ export class CreditedPeopleQuery {
     return new Map(rows.map(({ tmdbId, ...person }) => [tmdbId, person]));
   }
 
-  private async withRowlessPeople(
-    members: readonly CreditedIdentity[],
-    namesFrom: readonly CreditedIdentity[],
-    stored: ReadonlyMap<number, StoredCreditedPerson>,
-  ): Promise<StoredPeople> {
-    const tmdbIds = idsNeedingCreditPhoto(members, stored);
-    const borrowedPhotos = tmdbIds.length === 0 ? new Map() : await this.findCreditPhotos(tmdbIds);
-    return rowlessPeople(namesFrom, stored, borrowedPhotos);
-  }
-
-  private async findCreditPhotos(tmdbIds: readonly number[]): Promise<Map<number, string>> {
-    const { mediaItemCredits, mediaItems } = schema;
+  private async findIdentities(
+    tmdbIds: readonly number[],
+  ): Promise<Map<number, CreditedPersonIdentity>> {
+    if (tmdbIds.length === 0) {
+      return new Map();
+    }
+    const ids = sql.join(
+      tmdbIds.map((tmdbId) => sql`${tmdbId}`),
+      sql`, `,
+    );
     const rows = await withDbError(
-      'fetch credit photos of people without a row',
+      'fetch identities of credited people without a row',
       this.logger,
       () =>
-        this.db
-          .selectDistinctOn([mediaItemCredits.personTmdbId], {
-            tmdbId: mediaItemCredits.personTmdbId,
-            profilePath: mediaItemCredits.profilePath,
-          })
-          .from(mediaItemCredits)
-          .innerJoin(mediaItems, eq(mediaItems.id, mediaItemCredits.mediaItemId))
-          .where(
-            and(
-              inArray(mediaItemCredits.personTmdbId, [...tmdbIds]),
-              isNotNull(mediaItemCredits.profilePath),
-              isNull(mediaItems.deletedAt),
-            ),
-          )
-          .orderBy(
-            asc(mediaItemCredits.personTmdbId),
-            desc(mediaItems.updatedAt),
-            asc(mediaItemCredits.mediaItemId),
-          ),
+        this.db.execute<CreditedIdentityRow>(
+          sql`SELECT person.tmdb_id, identity.name, identity.profile_path
+            FROM unnest(ARRAY[${ids}]::int[]) AS person(tmdb_id),
+              LATERAL ${creditedIdentityOf(sql`person.tmdb_id`)} AS identity`,
+        ),
       { people: tmdbIds.length },
     );
     return new Map(
-      rows.flatMap(({ tmdbId, profilePath }) =>
-        profilePath === null ? [] : [[tmdbId, profilePath] as const],
-      ),
+      [...rows].map((row) => [row.tmdb_id, { name: row.name, profilePath: row.profile_path }]),
     );
   }
 }
