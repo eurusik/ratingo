@@ -7,7 +7,10 @@
 
 import { Injectable, NotFoundException, BadRequestException, Inject } from '@nestjs/common';
 
+import { ValidationException } from '@/common/exceptions';
+import { EVALUATION_RETENTION } from '@/modules/catalog-policy/domain/constants/evaluation-retention.constants';
 import { DIFFABLE_RUN_STATUSES } from '@/modules/catalog-policy/domain/constants/evaluation.constants';
+import { arePromotedRunEvaluationsPruned } from '@/modules/catalog-policy/domain/policies/evaluation-retention.policy';
 import {
   DIFF_REPOSITORY,
   type IDiffRepository,
@@ -20,6 +23,7 @@ import {
   DEFAULT_DIFF_SAMPLE_SIZE,
   type DiffReport,
 } from '@/modules/catalog-policy/domain/types/diff.types';
+import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
 
 // Re-export types and utils for backward compatibility
 export {
@@ -37,6 +41,8 @@ export class DiffService {
     private readonly runRepository: ICatalogEvaluationRunRepository,
     @Inject(CATALOG_POLICY_REPOSITORY)
     private readonly policyRepository: ICatalogPolicyRepository,
+    @Inject(CLOCK_PORT)
+    private readonly clock: IClockPort,
   ) {}
 
   /**
@@ -55,6 +61,19 @@ export class DiffService {
     if (!DIFFABLE_RUN_STATUSES.includes(run.status as (typeof DIFFABLE_RUN_STATUSES)[number])) {
       throw new BadRequestException(
         `Run status is ${run.status}, diff only available for ${DIFFABLE_RUN_STATUSES.join(' or ')} runs`,
+      );
+    }
+
+    if (
+      arePromotedRunEvaluationsPruned(
+        run,
+        this.clock.now(),
+        EVALUATION_RETENTION.PROMOTION_GRACE_DAYS,
+      )
+    ) {
+      throw new ValidationException(
+        `Run ${runId} was promoted more than ${EVALUATION_RETENTION.PROMOTION_GRACE_DAYS} days ago and its baseline evaluations are pruned`,
+        { runId, promotedAt: run.promotedAt },
       );
     }
 

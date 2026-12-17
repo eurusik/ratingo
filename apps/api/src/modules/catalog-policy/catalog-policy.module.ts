@@ -18,6 +18,9 @@ import { CatalogEvaluationService } from './application/services/catalog-evaluat
 import { CatalogPolicyService } from './application/services/catalog-policy.service';
 import { DiffService } from './application/services/diff.service';
 import { DryRunService } from './application/services/dry-run.service';
+import { EvaluationRetentionJobs } from './application/services/evaluation-retention.jobs';
+import { EvaluationRetentionService } from './application/services/evaluation-retention.service';
+import { EvaluationRetentionStarter } from './application/services/evaluation-retention.starter';
 import { PolicyActivationService } from './application/services/policy-activation.service';
 import { RunAggregationService } from './application/services/run-aggregation.service';
 import { RunFinalizeService } from './application/services/run-finalize.service';
@@ -29,6 +32,7 @@ import {
 } from './application/workers/handlers';
 import { CATALOG_POLICY_QUEUE } from './catalog-policy.constants';
 import { CATALOG_POLICY_EVALUATOR } from './domain/ports/catalog-policy-evaluator.port';
+import { EVALUATION_RETENTION_METRICS_PORT } from './domain/ports/evaluation-retention-metrics.port';
 import {
   POLICY_INPUT_REPOSITORY,
   MEDIA_CATALOG_EVALUATION_REPOSITORY,
@@ -38,6 +42,7 @@ import {
   CATALOG_POLICY_REPOSITORY,
   CATALOG_EVALUATION_RUN_REPOSITORY,
 } from './domain/repositories';
+import { OtelEvaluationRetentionMetricsAdapter } from './infrastructure/metrics/otel-evaluation-retention-metrics.adapter';
 import {
   AdminCatalogRepository,
   ADMIN_CATALOG_REPOSITORY,
@@ -119,10 +124,16 @@ import { PolicyController, RunController, DryRunController } from './presentatio
     DryRunService,
     RunAggregationService,
     RunFinalizeService,
+    EvaluationRetentionJobs,
+    EvaluationRetentionService,
+    {
+      provide: EVALUATION_RETENTION_METRICS_PORT,
+      useClass: OtelEvaluationRetentionMetricsAdapter,
+    },
     // Worker handlers (SRP: one handler per job type)
     ReEvaluateAllHandler,
     EvaluateItemHandler,
-    ...workerOnly(WatchdogHandler, CatalogPolicyWorker),
+    ...workerOnly(WatchdogHandler, CatalogPolicyWorker, EvaluationRetentionStarter),
   ],
   exports: [
     // Export port token for other modules (preferred way)

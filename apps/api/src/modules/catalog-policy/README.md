@@ -325,8 +325,34 @@ Queue: `catalog-policy-queue` (single-threaded to avoid race conditions)
 | `RE_EVALUATE_ALL`     | ReEvaluateAllHandler   | Re-evaluate entire catalog           |
 | `EVALUATE_CATALOG_ITEM` | EvaluateItemHandler  | Evaluate single media item           |
 | `WATCHDOG`            | WatchdogHandler        | Monitor and finalize stale runs      |
+| `PRUNE_EVALUATIONS`   | EvaluationRetentionService | Delete evaluations of versions nothing reads |
 
 All jobs are **idempotent** and can be safely retried.
+
+### Evaluation retention
+
+Every policy version writes a full set of `media_catalog_evaluations` rows, and nothing used to delete them. Readers only use the active version (search, listings, admin counts), the `0` placeholder that `upsertDefaultEvaluation` writes once for every title, and the two sides of a diff that is still being looked at.
+
+`prune-evaluations` (`EvaluationRetentionService`, rules in `planEvaluationRetention`) keeps:
+
+- version `0` (`DEFAULT_POLICY_VERSION`), so a title's next sync does not insert its placeholder again;
+- the active version;
+- the target and baseline versions of every `running` run, and of every `prepared` run it does not cancel (below), so a diff in progress or under review keeps both sides. A legacy run without `target_policy_version` keeps its `policy_version`;
+- the target and baseline versions of runs promoted in the last 7 days (`EVALUATION_RETENTION.PROMOTION_GRACE_DAYS`), so the diff of a fresh promotion still works and the previous policy can be prepared again without a gap.
+
+Every other version present in the table is deleted one version at a time, 5 000 rows per statement (`DELETE ... WHERE ctid IN (SELECT ctid ... WHERE policy_version = $v LIMIT 5000)`, which uses the `policy_version` index), until a statement deletes nothing. Three things keep a version safe while that happens:
+
+1. the keep set is read again before every batch, so a run prepared meanwhile stops the deletion of its versions;
+2. the statement itself skips the version if it is active or is the target or baseline of a `running` or `prepared` run at the moment it runs, so a promotion committed between the read and the delete cannot lose rows;
+3. the job runs on `catalog-policy-queue`, which has concurrency 1, so no `re-evaluate-all` or `evaluate-catalog-item` job writes evaluations while it runs (with one worker replica). Item syncs only write the active version.
+
+A large first prune holds the queue for its duration (prod 2026-12-17: about 22 000 rows in 10 versions, a few seconds).
+
+**Superseded prepared runs.** A `prepared` run whose target version is older than the active one and that started before the active policy was promoted can no longer be promoted safely: once its rows are deleted, promoting it would activate a version without evaluations and empty the catalog. Retention first moves such runs to `cancelled` (guarded on `status = 'prepared'`) and appends `{ type: 'CANCELLED_SUPERSEDED_BY_ACTIVE_POLICY', activePolicyVersion, timestamp }` to their `error_sample`; the summary log `catalog_policy.evaluations_pruned` lists their ids, and `app.catalog_policy.runs_superseded` counts them. The activation time is the latest promotion of a run targeting the active version whose baseline is another version, so promoting a backfill run does not move it. A prepared run of a newer version, and an older version prepared after the active one was promoted (a rollback under review), are never cancelled. Without a known activation time nothing is cancelled.
+
+**Diffs.** The diff of a run promoted more than 7 days ago would compare pruned versions, so `GET .../runs/:id/diff` answers it with `VALIDATION_ERROR` instead of an empty or one-sided report.
+
+**When it runs.** The worker queues it on every start (job id `prune-evaluations_on-start`, removed when it completes or fails, so the next deploy can queue it again), and every successful promotion queues it 7 days and 1 hour later (`prune-evaluations_after-promotion_{runId}`), when the grace period is over. It does nothing without an active policy. It logs `catalog_policy.evaluations_pruned` with the deleted rows and cancelled runs, `catalog_policy.evaluations_prune.failed` (`warn`, with the rows deleted so far) before a failed attempt is retried, and adds the rows to `app.catalog_policy.evaluations_pruned`. After the first prune on a large history, `VACUUM (FULL) media_catalog_evaluations` gives the space back (seconds at this size).
 
 ## Testing
 
