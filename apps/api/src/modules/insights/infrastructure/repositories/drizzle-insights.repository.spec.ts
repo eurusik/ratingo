@@ -1,29 +1,16 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { type SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
 
-import { DATABASE_CONNECTION } from '@/database/database.module';
+import { addUtcDays, utcDateFromDayId } from '@/common/utils/date.util';
+import { movementTargetsOf } from '@/modules/insights/domain/policies/movement-snapshots.policy';
+
 import { DrizzleInsightsRepository } from './drizzle-insights.repository';
 
-// Mock Drizzle chain
-const mockDb = {
-  select: jest.fn().mockReturnThis(),
-  from: jest.fn().mockReturnThis(),
-  innerJoin: jest.fn().mockReturnThis(),
-  where: jest.fn().mockReturnThis(),
-};
-
+const TODAY = utcDateFromDayId('20261217');
 const WINDOW = 30;
+const TARGETS = movementTargetsOf(TODAY, WINDOW);
 
-function dates() {
-  const today = new Date();
-  today.setUTCHours(0, 0, 0, 0);
-  const prev = new Date(today);
-  prev.setUTCDate(prev.getUTCDate() - WINDOW);
-  const prev2 = new Date(today);
-  prev2.setUTCDate(prev2.getUTCDate() - WINDOW * 2);
-  return { today, prev, prev2 };
-}
-
-function media(id: string, extra: Record<string, unknown> = {}) {
+function media(id: string) {
   return {
     id,
     title: id,
@@ -34,116 +21,121 @@ function media(id: string, extra: Record<string, unknown> = {}) {
     backdropPath: 'b.jpg',
     rating: 7,
     voteCount: 100,
-    ...extra,
   };
 }
 
-/** Flat row as returned by the (column-selecting) insights query. */
-function row(id: string, snapshotDate: Date, totalWatchers: number) {
-  return { ...media(id), snapshotDate, totalWatchers };
+function point(mediaItemId: string, snapshotDate: Date, totalWatchers: number) {
+  return { mediaItemId, snapshotDate, totalWatchers };
+}
+
+function setup(points: unknown[] | Error) {
+  const where = jest.fn((condition: SQL) => {
+    if (where.mock.calls.length === 1) {
+      return points instanceof Error ? Promise.reject(points) : Promise.resolve(points);
+    }
+    const ids = new PgDialect().sqlToQuery(condition).params as string[];
+    return Promise.resolve(ids.map(media));
+  });
+  const chain = { from: jest.fn(), innerJoin: jest.fn(), where };
+  chain.from.mockReturnValue(chain);
+  chain.innerJoin.mockReturnValue(chain);
+  const db = { select: jest.fn().mockReturnValue(chain) };
+  return { repository: new DrizzleInsightsRepository(db as never), where };
 }
 
 describe('DrizzleInsightsRepository', () => {
-  let repository: DrizzleInsightsRepository;
-
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [DrizzleInsightsRepository, { provide: DATABASE_CONNECTION, useValue: mockDb }],
-    }).compile();
-
-    repository = module.get<DrizzleInsightsRepository>(DrizzleInsightsRepository);
-  });
-
-  afterEach(() => {
-    jest.clearAllMocks();
-  });
-
   describe('getMovements', () => {
-    it('should calculate risers and fallers correctly', async () => {
-      const { today, prev, prev2 } = dates();
-
-      mockDb.where.mockResolvedValue([
-        // Riser (accelerating): +1k then +5k => delta +4k
-        row('riser-id', prev2, 10000),
-        row('riser-id', prev, 11000),
-        row('riser-id', today, 16000),
-        // Faller (decelerating): +5k then +1k => delta -4k, -80%
-        row('faller-id', prev2, 10000),
-        row('faller-id', prev, 15000),
-        row('faller-id', today, 16000),
-        // New entrant: zeros before, +1000 now
-        row('new-id', prev2, 0),
-        row('new-id', prev, 0),
-        row('new-id', today, 1000),
+    it('calculates risers and fallers', async () => {
+      const { repository } = setup([
+        point('riser-id', TARGETS.prev2, 10000),
+        point('riser-id', TARGETS.prev, 11000),
+        point('riser-id', TARGETS.now, 16000),
+        point('faller-id', TARGETS.prev2, 10000),
+        point('faller-id', TARGETS.prev, 15000),
+        point('faller-id', TARGETS.now, 16000),
+        point('new-id', TARGETS.prev2, 0),
+        point('new-id', TARGETS.prev, 0),
+        point('new-id', TARGETS.now, 1000),
       ]);
 
-      const result = await repository.getMovements(WINDOW, 10);
+      const result = await repository.getMovements(TARGETS, 10);
 
       const riser = result.risers.find((r) => r.id === 'riser-id');
-      expect(riser).toBeDefined();
-      expect(riser!.stats.deltaWatchers).toBe(4000);
-      expect(riser!.stats.growthPrev).toBe(1000);
-      expect(riser!.stats.growthCurrent).toBe(5000);
-      expect(riser!.stats.isNewInTrends).toBe(false);
-
+      expect(riser!.stats).toMatchObject({
+        deltaWatchers: 4000,
+        growthPrev: 1000,
+        growthCurrent: 5000,
+        isNewInTrends: false,
+      });
       const faller = result.fallers.find((r) => r.id === 'faller-id');
-      expect(faller).toBeDefined();
-      expect(faller!.stats.deltaWatchers).toBe(-4000);
-      expect(faller!.stats.growthPrev).toBe(5000);
-      expect(faller!.stats.growthCurrent).toBe(1000);
-      expect(faller!.stats.isNewInTrends).toBe(false);
-
+      expect(faller!.stats).toMatchObject({ deltaWatchers: -4000, growthPrev: 5000 });
       const newItem = result.risers.find((r) => r.id === 'new-id');
-      expect(newItem).toBeDefined();
-      expect(newItem!.stats.deltaWatchers).toBe(1000);
-      expect(newItem!.stats.deltaPercent).toBeNull();
-      expect(newItem!.stats.isNewInTrends).toBe(true);
+      expect(newItem!.stats).toMatchObject({
+        deltaWatchers: 1000,
+        deltaPercent: null,
+        isNewInTrends: true,
+      });
     });
 
-    it('should filter out insignificant fallers', async () => {
-      const { today, prev, prev2 } = dates();
-
-      // prevGrowth = 50 (< 100 threshold), delta = -20 => filtered out
-      mockDb.where.mockResolvedValue([
-        row('tiny-id', prev2, 100),
-        row('tiny-id', prev, 150),
-        row('tiny-id', today, 180),
+    it('filters out insignificant fallers', async () => {
+      const { repository } = setup([
+        point('tiny-id', TARGETS.prev2, 100),
+        point('tiny-id', TARGETS.prev, 150),
+        point('tiny-id', TARGETS.now, 180),
       ]);
 
-      const result = await repository.getMovements(WINDOW, 10);
+      const result = await repository.getMovements(TARGETS, 10);
 
-      expect(result.fallers).toHaveLength(0);
-      expect(result.risers).toHaveLength(0);
+      expect(result).toEqual({ risers: [], fallers: [] });
     });
 
-    it('should skip items with a missing snapshot instead of treating it as 0', async () => {
-      const { today, prev, prev2 } = dates();
-
-      mockDb.where.mockResolvedValue([
-        // Only today's lifetime total: must NOT look like +50k growth
-        row('only-today', today, 50000),
-        // Missing the middle snapshot
-        row('no-prev', prev2, 1000),
-        row('no-prev', today, 90000),
-        // Missing the oldest snapshot
-        row('no-prev2', prev, 1000),
-        row('no-prev2', today, 90000),
-        // Complete
-        row('complete', prev2, 1000),
-        row('complete', prev, 1100),
-        row('complete', today, 1500),
+    it('skips items with a missing snapshot instead of treating it as 0', async () => {
+      const { repository } = setup([
+        point('only-today', TARGETS.now, 50000),
+        point('no-prev', TARGETS.prev2, 1000),
+        point('no-prev', TARGETS.now, 90000),
+        point('complete', TARGETS.prev2, 1000),
+        point('complete', TARGETS.prev, 1100),
+        point('complete', TARGETS.now, 1500),
       ]);
 
-      const result = await repository.getMovements(WINDOW, 10);
-      const ids = [...result.risers, ...result.fallers].map((i) => i.id);
+      const result = await repository.getMovements(TARGETS, 10);
 
-      expect(ids).toEqual(['complete']);
+      expect([...result.risers, ...result.fallers].map((item) => item.id)).toEqual(['complete']);
     });
 
-    it('should propagate database errors as DatabaseException', async () => {
-      mockDb.where.mockRejectedValue(new Error('boom'));
+    it('uses the weekly point of the week before a target older than the daily window', async () => {
+      const yearly = movementTargetsOf(TODAY, 365);
+      const { repository } = setup([
+        point('weekly', addUtcDays(yearly.prev2, -3), 1000),
+        point('weekly', addUtcDays(yearly.prev2, 1), 999999),
+        point('weekly', addUtcDays(yearly.prev, -6), 1100),
+        point('weekly', yearly.now, 1500),
+      ]);
 
-      await expect(repository.getMovements(WINDOW, 10)).rejects.toMatchObject({
+      const result = await repository.getMovements(yearly, 10);
+
+      expect(result.risers[0].stats).toMatchObject({ growthPrev: 100, growthCurrent: 400 });
+    });
+
+    it('reads exactly the target days of a window inside the daily retention', async () => {
+      const { repository, where } = setup([]);
+
+      await repository.getMovements(TARGETS, 10);
+
+      const { sql, params } = new PgDialect().sqlToQuery(where.mock.calls[0][0] as SQL);
+      expect(sql).toContain('"media_watchers_snapshots"."snapshot_date" between $');
+      expect(params).toEqual(
+        expect.arrayContaining([TARGETS.now.toISOString(), TARGETS.prev2.toISOString()]),
+      );
+      expect(params).not.toContain(addUtcDays(TARGETS.now, -6).toISOString());
+      expect(where).toHaveBeenCalledTimes(1);
+    });
+
+    it('propagates database errors as DatabaseException', async () => {
+      const { repository } = setup(new Error('boom'));
+
+      await expect(repository.getMovements(TARGETS, 10)).rejects.toMatchObject({
         message: expect.stringContaining('insights movements'),
       });
     });

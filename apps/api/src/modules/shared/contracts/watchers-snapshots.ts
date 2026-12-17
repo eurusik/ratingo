@@ -1,0 +1,4 @@
+export const WATCHERS_SNAPSHOT_RETENTION = {
+  DAILY_RETENTION_DAYS: 181,
+  OLDER_KEPT_PER: 'week',
+} as const;

@@ -21,6 +21,7 @@ export const PEOPLE_DOC_SHADOW_METRIC = 'app.people.doc_shadow';
 export const PEOPLE_STUB_SHADOW_METRIC = 'app.people.stub_shadow';
 export const PEOPLE_STUB_CLEANUP_METRIC = 'app.people.stub_cleanup';
 export const CATALOG_CREDITS_STUB_SHADOW_METRIC = 'app.catalog.credits_stub_shadow';
+export const SNAPSHOTS_RETENTION_METRIC = 'app.snapshots.retention';
 export const CATALOG_POLICY_EVALUATIONS_PRUNED_METRIC = 'app.catalog_policy.evaluations_pruned';
 export const CATALOG_POLICY_RUNS_SUPERSEDED_METRIC = 'app.catalog_policy.runs_superseded';
 export const EPISODE_ALIGNMENT_COVERAGE_METRIC = 'app.episode_alignment.coverage';
