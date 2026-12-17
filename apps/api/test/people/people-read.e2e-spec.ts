@@ -3,6 +3,9 @@ import { type NestFastifyApplication } from '@nestjs/platform-fastify';
 import * as request from 'supertest';
 
 import { MediaType } from '../../src/common/enums/media-type.enum';
+import { VISITOR_KIND } from '../../src/common/enums/visitor-kind.enum';
+import { INTERNAL_API_HEADER } from '../../src/common/request/internal-request';
+import { VISITOR_KIND_HEADER } from '../../src/common/request/request-visitor-kind.resolver';
 import { DATABASE_CONNECTION } from '../../src/database/database.module';
 import { CLOCK_PORT } from '../../src/modules/shared/clock';
 import { PERSON_ENRICHMENT_PORT } from '../../src/modules/people/domain/ports/person-enrichment.port';
@@ -13,6 +16,7 @@ import { createE2eApp, createE2eTestingModule } from '../support/e2e-testing-mod
 import { buildCredit, buildPerson, InMemoryPersonReadRepository } from './_fakes';
 
 const NOW = new Date('2026-12-09T12:00:00.000Z');
+const INTERNAL_SECRET = 'people-read-e2e-internal-secret';
 const PEOPLE_BASE = '/api/people';
 const BRAD = 287;
 const BROSNAN = 517;
@@ -48,9 +52,10 @@ describe('People read API (E2E)', () => {
 
   beforeAll(async () => {
     repository = new InMemoryPersonReadRepository();
-    const moduleFixture = await createE2eTestingModule({
-      imports: [FakePeopleDependenciesModule, PeopleModule],
-    })
+    const moduleFixture = await createE2eTestingModule(
+      { imports: [FakePeopleDependenciesModule, PeopleModule] },
+      [() => ({ INTERNAL_API_SECRET: INTERNAL_SECRET })],
+    )
       .overrideProvider(PERSON_ENRICHMENT_PORT)
       .useValue({ refreshForView })
       .overrideProvider(PERSON_READ_REPOSITORY)
@@ -352,7 +357,43 @@ describe('People read API (E2E)', () => {
       await get(`/${BRAD}`).expect(200);
 
       expect(refreshForView).toHaveBeenCalledTimes(1);
-      expect(refreshForView).toHaveBeenCalledWith(expect.objectContaining({ id: 'brad' }));
+      expect(refreshForView).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'brad' }),
+        VISITOR_KIND.HUMAN,
+      );
+    });
+
+    it('passes the visitor kind the storefront server vouches for', async () => {
+      await get(`/${BRAD}`)
+        .set(INTERNAL_API_HEADER, INTERNAL_SECRET)
+        .set(VISITOR_KIND_HEADER, VISITOR_KIND.AI_TRAINING)
+        .expect(200);
+
+      expect(refreshForView).toHaveBeenCalledWith(expect.anything(), VISITOR_KIND.AI_TRAINING);
+    });
+
+    it('keeps the page of a visitor that gets the stored page only out of shared caches', async () => {
+      const res = await get(`/${BRAD}`)
+        .set(INTERNAL_API_HEADER, INTERNAL_SECRET)
+        .set(VISITOR_KIND_HEADER, VISITOR_KIND.OTHER_BOT)
+        .expect(200);
+
+      expect(res.headers['cache-control']).toBe('private, no-store');
+    });
+
+    it('treats a visitor kind without the internal secret as a person', async () => {
+      await get(`/${BRAD}`).set(VISITOR_KIND_HEADER, VISITOR_KIND.AI_TRAINING).expect(200);
+
+      expect(refreshForView).toHaveBeenCalledWith(expect.anything(), VISITOR_KIND.HUMAN);
+    });
+
+    it('treats a visitor kind with a wrong secret as a person', async () => {
+      await get(`/${BRAD}`)
+        .set(INTERNAL_API_HEADER, 'not-the-secret')
+        .set(VISITOR_KIND_HEADER, VISITOR_KIND.OTHER_BOT)
+        .expect(200);
+
+      expect(refreshForView).toHaveBeenCalledWith(expect.anything(), VISITOR_KIND.HUMAN);
     });
 
     it('is public and cacheable', async () => {

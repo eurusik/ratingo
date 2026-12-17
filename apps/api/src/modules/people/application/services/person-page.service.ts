@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { ErrorCode } from '@/common/enums/error-code.enum';
+import { type VisitorKind } from '@/common/enums/visitor-kind.enum';
 import { NotFoundException } from '@/common/exceptions';
 import { errorMessage } from '@/common/utils/error.utils';
 import { type CreditGroup } from '@/modules/people/domain/constants/credit-group';
@@ -58,9 +59,9 @@ export class PersonPageService {
     private readonly clock: IClockPort,
   ) {}
 
-  async getPage(tmdbId: number): Promise<PersonPage> {
+  async getPage(tmdbId: number, visitor: VisitorKind): Promise<PersonPage> {
     const stored = await this.requirePerson(tmdbId);
-    const person = this.requireServable(await this.refreshOrKeep(stored));
+    const person = this.requireServable(await this.refreshOrKeep(stored, visitor));
     const today = this.today();
 
     const [groups, comingUp, knownFor] = await Promise.all([
@@ -107,9 +108,9 @@ export class PersonPageService {
     );
   }
 
-  private async refreshOrKeep(stored: Person): Promise<Person> {
+  private async refreshOrKeep(stored: Person, visitor: VisitorKind): Promise<Person> {
     try {
-      return await this.enrichment.refreshForView(stored);
+      return await this.enrichment.refreshForView(stored, visitor);
     } catch (error) {
       this.logger.warn({
         message: 'people.page.refresh_failed',

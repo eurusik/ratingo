@@ -1,13 +1,14 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
+import { type VisitorKind } from '@/common/enums/visitor-kind.enum';
 import { errorMessage } from '@/common/utils/error.utils';
 import { PERSON_SYNC_OUTCOME } from '@/modules/people/domain/constants/person-sync-outcome';
 import { PERSON_ENRICHMENT_OUTCOME } from '@/modules/people/domain/constants/person-tmdb-budget.constants';
 import { type Person } from '@/modules/people/domain/entities/person';
 import { PersonSourceRateLimitedError } from '@/modules/people/domain/errors/person-source-rate-limited.error';
 import {
-  isRefreshDue,
-  needsInteractiveSync,
+  planViewRefresh,
+  VIEW_REFRESH,
 } from '@/modules/people/domain/policies/person-refresh.policy';
 import { pauseSecondsFor } from '@/modules/people/domain/policies/person-tmdb-budget.policy';
 import {
@@ -51,14 +52,19 @@ export class PersonEnrichmentService implements IPersonEnrichmentPort {
     private readonly clock: IClockPort,
   ) {}
 
-  async refreshForView(person: Person): Promise<Person> {
-    if (needsInteractiveSync(person, this.clock.now())) {
-      return this.enrichOnce(person);
+  async refreshForView(person: Person, visitor: VisitorKind): Promise<Person> {
+    switch (planViewRefresh(person, this.clock.now(), visitor)) {
+      case VIEW_REFRESH.INTERACTIVE:
+        return this.enrichOnce(person);
+      case VIEW_REFRESH.BACKGROUND:
+        void this.enqueueBackgroundSync(person.tmdbId);
+        return person;
+      case VIEW_REFRESH.SKIPPED_FOR_BOT:
+        this.metrics.record(PERSON_ENRICHMENT_OUTCOME.BOT_SKIPPED);
+        return person;
+      case VIEW_REFRESH.NONE:
+        return person;
     }
-    if (isRefreshDue(person, this.clock.now())) {
-      void this.enqueueBackgroundSync(person.tmdbId);
-    }
-    return person;
   }
 
   private enrichOnce(stub: Person): Promise<Person> {

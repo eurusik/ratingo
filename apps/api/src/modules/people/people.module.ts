@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import IORedis from 'ioredis';
 
 import { buildRedisConnectionOptions } from '@/common/infrastructure/redis/redis-connection';
+import { RequestVisitorKindResolver } from '@/common/request/request-visitor-kind.resolver';
 import { apiOnly, workerOnly } from '@/common/runtime/app-role';
 import { DatabaseModule } from '@/database/database.module';
 import {
@@ -119,6 +120,7 @@ import { PeopleController } from './presentation/controllers/people.controller';
     { provide: PERSON_SYNC_QUEUE_PORT, useExisting: BullMqPersonJobsAdapter },
     { provide: PERSON_JOB_QUEUE_PORT, useExisting: BullMqPersonJobsAdapter },
     PersonSyncService,
+    ...apiOnly(RequestVisitorKindResolver),
     {
       provide: PERSON_TMDB_BUDGET_REDIS_CLIENT,
       useFactory: (config: ConfigService) =>

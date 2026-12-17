@@ -24,6 +24,7 @@ describe('OtelPersonEnrichmentMetricsAdapter', () => {
     const points = await collect(PEOPLE_ENRICHMENT_METRIC);
 
     expect(points.map((point) => point.attributes.outcome).sort()).toEqual([
+      'bot_skipped',
       'budget_unavailable',
       'failed',
       'gone',

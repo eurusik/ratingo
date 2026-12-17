@@ -1,3 +1,4 @@
+import { VISITOR_KIND } from '@/common/enums/visitor-kind.enum';
 import { addUtcDays, utcDateFromDayId } from '@/common/utils/date.util';
 import { type IClockPort } from '@/modules/shared/clock';
 import { PERSON_FETCH_MODE } from '@/modules/shared/contracts';
@@ -6,6 +7,8 @@ import {
   PERSON_INTERACTIVE_SYNC_BUDGET_MS,
   PERSON_REFRESH_AFTER_DAYS,
 } from '@/modules/people/domain/constants/person-sync.constants';
+import { PERSON_ENRICHMENT_OUTCOME } from '@/modules/people/domain/constants/person-tmdb-budget.constants';
+import { type Person } from '@/modules/people/domain/entities/person';
 import { PersonSourceRateLimitedError } from '@/modules/people/domain/errors/person-source-rate-limited.error';
 import { WikiLookupDeadlineError } from '@/modules/people/domain/errors/wiki-lookup-deadline.error';
 import { PERSON_SYNC_REASON } from '@/modules/people/domain/ports/person-sync-queue.port';
@@ -61,6 +64,7 @@ describe('PersonEnrichmentService', () => {
     });
   };
   const stub = storedPersonOf({ tmdbId: TMDB_ID, name: 'Brad Pitt' });
+  const viewAsPerson = (person: Person) => service.refreshForView(person, VISITOR_KIND.HUMAN);
 
   beforeEach(() => {
     now = NOW;
@@ -94,7 +98,7 @@ describe('PersonEnrichmentService', () => {
   it('enriches a stub synchronously in interactive mode', async () => {
     metadata.answer(TMDB_ID, tmdbPersonOf(TMDB_ID, [tmdbCreditOf({ titleTmdbId: 1 })]));
 
-    const person = await service.refreshForView(stub);
+    const person = await viewAsPerson(stub);
 
     expect(metadata.calls).toEqual([{ tmdbId: TMDB_ID, mode: PERSON_FETCH_MODE.INTERACTIVE }]);
     expect(person).toMatchObject({ name: 'Real Name', detailsSyncedAt: NOW, creditsSyncedAt: NOW });
@@ -107,7 +111,7 @@ describe('PersonEnrichmentService', () => {
     metadata.holdUntil(new Promise<void>((resolve) => (release = resolve)));
     metadata.answer(TMDB_ID, tmdbPersonOf(TMDB_ID, []));
 
-    const views = [service.refreshForView(stub), service.refreshForView(stub)];
+    const views = [viewAsPerson(stub), viewAsPerson(stub)];
     release();
     const [first, second] = await Promise.all(views);
 
@@ -118,9 +122,9 @@ describe('PersonEnrichmentService', () => {
 
   it('calls TMDB again for a later view once the first enrichment has finished', async () => {
     metadata.answer(TMDB_ID, new Error('TMDB 503'));
-    await service.refreshForView(stub);
+    await viewAsPerson(stub);
 
-    await service.refreshForView(stub);
+    await viewAsPerson(stub);
 
     expect(metadata.calls).toHaveLength(2);
   });
@@ -128,7 +132,7 @@ describe('PersonEnrichmentService', () => {
   it('serves the stub and queues a background sync when TMDB fails', async () => {
     metadata.answer(TMDB_ID, new Error('TMDB 503'));
 
-    const person = await service.refreshForView(stub);
+    const person = await viewAsPerson(stub);
 
     expect(person).toBe(stub);
     expect(syncQueue.enqueueSync).toHaveBeenCalledWith(TMDB_ID, PERSON_SYNC_REASON.VIEWED);
@@ -147,7 +151,7 @@ describe('PersonEnrichmentService', () => {
           storedPersonOf({ tmdbId: 1000 + index, name: `Person ${index}` }),
         );
 
-        const served = await Promise.all(stubs.map((person) => service.refreshForView(person)));
+        const served = await Promise.all(stubs.map((person) => viewAsPerson(person)));
 
         expect(served).toEqual(stubs);
         expect(metadata.calls).toEqual([]);
@@ -160,7 +164,7 @@ describe('PersonEnrichmentService', () => {
     it('serves the stub with no TMDB call when Redis cannot answer', async () => {
       budget.tryTake.mockRejectedValue(new Error('Connection is closed.'));
 
-      await expect(service.refreshForView(stub)).resolves.toBe(stub);
+      await expect(viewAsPerson(stub)).resolves.toBe(stub);
       expect(metadata.calls).toEqual([]);
       expect(syncQueue.enqueueSync).not.toHaveBeenCalled();
       expect(metrics.record).toHaveBeenCalledWith('budget_unavailable');
@@ -169,7 +173,7 @@ describe('PersonEnrichmentService', () => {
     it('pauses every process for the Retry-After of a 429 and queues no job', async () => {
       metadata.answer(TMDB_ID, new PersonSourceRateLimitedError(30_000));
 
-      await expect(service.refreshForView(stub)).resolves.toBe(stub);
+      await expect(viewAsPerson(stub)).resolves.toBe(stub);
       expect(budget.pause).toHaveBeenCalledWith(30);
       expect(syncQueue.enqueueSync).not.toHaveBeenCalled();
       expect(metrics.record).toHaveBeenCalledWith('failed');
@@ -178,7 +182,7 @@ describe('PersonEnrichmentService', () => {
     it('keeps the backoff of the person on a 429', async () => {
       metadata.answer(TMDB_ID, new PersonSourceRateLimitedError(null));
 
-      await service.refreshForView(stub);
+      await viewAsPerson(stub);
 
       expect(budget.pause).toHaveBeenCalledWith(10);
       expect(people.people.get(TMDB_ID)?.syncRetryAt).not.toBeNull();
@@ -188,14 +192,14 @@ describe('PersonEnrichmentService', () => {
       metadata.answer(TMDB_ID, new PersonSourceRateLimitedError(5_000));
       budget.pause.mockRejectedValue(new Error('Connection is closed.'));
 
-      await expect(service.refreshForView(stub)).resolves.toBe(stub);
+      await expect(viewAsPerson(stub)).resolves.toBe(stub);
       expect(syncQueue.enqueueSync).not.toHaveBeenCalled();
     });
 
     it('counts a person TMDB no longer has as gone', async () => {
       metadata.answer(TMDB_ID, null);
 
-      await service.refreshForView(stub);
+      await viewAsPerson(stub);
 
       expect(metrics.record).toHaveBeenCalledWith('gone');
     });
@@ -203,7 +207,7 @@ describe('PersonEnrichmentService', () => {
     it('takes no budget for a person who needs no TMDB call', async () => {
       const fresh = { ...stub, detailsSyncedAt: NOW, creditsSyncedAt: NOW };
 
-      await service.refreshForView(fresh);
+      await viewAsPerson(fresh);
 
       expect(budget.tryTake).not.toHaveBeenCalled();
       expect(metrics.record).not.toHaveBeenCalled();
@@ -214,13 +218,13 @@ describe('PersonEnrichmentService', () => {
     metadata.answer(TMDB_ID, new Error('timeout'));
     syncQueue.enqueueSync.mockRejectedValue(new Error('redis down'));
 
-    await expect(service.refreshForView(stub)).resolves.toBe(stub);
+    await expect(viewAsPerson(stub)).resolves.toBe(stub);
   });
 
   it('serves a failing stub without calling TMDB or queueing while its retry time is in the future', async () => {
     const backingOff = { ...stub, syncRetryAt: addUtcDays(NOW, 1) };
 
-    await expect(service.refreshForView(backingOff)).resolves.toBe(backingOff);
+    await expect(viewAsPerson(backingOff)).resolves.toBe(backingOff);
     expect(metadata.calls).toEqual([]);
     expect(syncQueue.enqueueSync).not.toHaveBeenCalled();
   });
@@ -229,7 +233,7 @@ describe('PersonEnrichmentService', () => {
     metadata.answer(TMDB_ID, tmdbPersonOf(TMDB_ID, [tmdbCreditOf({ titleTmdbId: 1 })]));
     const due = { ...stub, syncRetryAt: addUtcDays(NOW, -1) };
 
-    await service.refreshForView(due);
+    await viewAsPerson(due);
 
     expect(metadata.calls).toEqual([{ tmdbId: TMDB_ID, mode: PERSON_FETCH_MODE.INTERACTIVE }]);
   });
@@ -237,7 +241,7 @@ describe('PersonEnrichmentService', () => {
   it('returns a fresh person as it is, without TMDB or the queue', async () => {
     const fresh = { ...stub, detailsSyncedAt: NOW, creditsSyncedAt: NOW };
 
-    await expect(service.refreshForView(fresh)).resolves.toBe(fresh);
+    await expect(viewAsPerson(fresh)).resolves.toBe(fresh);
     expect(metadata.calls).toEqual([]);
     expect(syncQueue.enqueueSync).not.toHaveBeenCalled();
   });
@@ -246,9 +250,54 @@ describe('PersonEnrichmentService', () => {
     const weekAgo = addUtcDays(NOW, -PERSON_REFRESH_AFTER_DAYS);
     const stale = { ...stub, detailsSyncedAt: weekAgo, creditsSyncedAt: weekAgo };
 
-    await expect(service.refreshForView(stale)).resolves.toBe(stale);
+    await expect(viewAsPerson(stale)).resolves.toBe(stale);
     expect(metadata.calls).toEqual([]);
     expect(syncQueue.enqueueSync).toHaveBeenCalledWith(TMDB_ID, PERSON_SYNC_REASON.VIEWED);
+  });
+
+  describe('visitors that get the stored page only', () => {
+    it.each([VISITOR_KIND.AI_TRAINING, VISITOR_KIND.OTHER_BOT])(
+      'serves a %s the stub with no TMDB call, no budget and no queued job',
+      async (visitor) => {
+        metadata.answer(TMDB_ID, tmdbPersonOf(TMDB_ID, [tmdbCreditOf({ titleTmdbId: 1 })]));
+
+        await expect(service.refreshForView(stub, visitor)).resolves.toBe(stub);
+
+        expect(metadata.calls).toEqual([]);
+        expect(budget.tryTake).not.toHaveBeenCalled();
+        expect(syncQueue.enqueueSync).not.toHaveBeenCalled();
+        expect(metrics.record).toHaveBeenCalledWith(PERSON_ENRICHMENT_OUTCOME.BOT_SKIPPED);
+        expect(people.people.get(TMDB_ID)).toEqual(stub);
+      },
+    );
+
+    it.each([VISITOR_KIND.AI_TRAINING, VISITOR_KIND.OTHER_BOT])(
+      'queues no refresh for a %s on a person older than a week',
+      async (visitor) => {
+        const weekAgo = addUtcDays(NOW, -PERSON_REFRESH_AFTER_DAYS);
+        const stale = { ...stub, detailsSyncedAt: weekAgo, creditsSyncedAt: weekAgo };
+
+        await expect(service.refreshForView(stale, visitor)).resolves.toBe(stale);
+
+        expect(syncQueue.enqueueSync).not.toHaveBeenCalled();
+        expect(metrics.record).not.toHaveBeenCalled();
+      },
+    );
+  });
+
+  describe('search engines and AI search agents', () => {
+    it.each([VISITOR_KIND.SEARCH, VISITOR_KIND.AI_SEARCH])(
+      'enriches a stub for %s like for a person',
+      async (visitor) => {
+        metadata.answer(TMDB_ID, tmdbPersonOf(TMDB_ID, [tmdbCreditOf({ titleTmdbId: 1 })]));
+
+        const person = await service.refreshForView(stub, visitor);
+
+        expect(metadata.calls).toEqual([{ tmdbId: TMDB_ID, mode: PERSON_FETCH_MODE.INTERACTIVE }]);
+        expect(person.creditsSyncedAt).not.toBeNull();
+        expect(metrics.record).toHaveBeenCalledWith(PERSON_ENRICHMENT_OUTCOME.SYNCED);
+      },
+    );
   });
 
   describe('Ukrainian bio on a first view', () => {
@@ -256,7 +305,7 @@ describe('PersonEnrichmentService', () => {
       metadata.answer(TMDB_ID, englishOnly);
       tmdbTakes(3_500);
 
-      const person = await service.refreshForView(stub);
+      const person = await viewAsPerson(stub);
 
       expect(wikipedia.calls).toEqual([]);
       expect(person).toMatchObject({ biography: 'Irish actor.', biographyLanguage: 'en' });
@@ -272,7 +321,7 @@ describe('PersonEnrichmentService', () => {
       });
       tmdbTakes(500);
 
-      const person = await service.refreshForView(stub);
+      const person = await viewAsPerson(stub);
 
       expect(person).toMatchObject({ biographyLanguage: 'uk', biographySource: 'wikipedia' });
       expect(syncQueue.enqueueSync).not.toHaveBeenCalled();
@@ -282,7 +331,7 @@ describe('PersonEnrichmentService', () => {
       metadata.answer(TMDB_ID, englishOnly);
       wikipedia.answer(WIKIDATA_ID, new WikiLookupDeadlineError(WIKIDATA_ID));
 
-      const person = await service.refreshForView(stub);
+      const person = await viewAsPerson(stub);
 
       expect(person.biographyLanguage).toBe('en');
       expect(syncQueue.enqueueSync).toHaveBeenCalledWith(TMDB_ID, PERSON_SYNC_REASON.VIEWED);
@@ -292,7 +341,7 @@ describe('PersonEnrichmentService', () => {
       metadata.answer(TMDB_ID, englishOnly);
       tmdbTakes(1_000);
 
-      await service.refreshForView(stub);
+      await viewAsPerson(stub);
 
       const [call] = wikipedia.calls;
       expect(call.deadline).not.toBeNull();

@@ -13,6 +13,7 @@ export const PERSON_ENRICHMENT_OUTCOME = {
   OVER_BUDGET: 'over_budget',
   PAUSED: 'paused',
   BUDGET_UNAVAILABLE: 'budget_unavailable',
+  BOT_SKIPPED: 'bot_skipped',
 } as const;
 
 export type PersonEnrichmentOutcome =

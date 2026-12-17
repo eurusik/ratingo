@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Query, Res } from '@nestjs/common';
+import { Controller, Get, Param, Query, Req, Res } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiNotFoundResponse,
@@ -7,9 +7,12 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 
-import { type FastifyReply } from 'fastify';
+import { type FastifyReply, type FastifyRequest } from 'fastify';
 
+import { type VisitorKind } from '@/common/enums/visitor-kind.enum';
+import { RequestVisitorKindResolver } from '@/common/request/request-visitor-kind.resolver';
 import { PersonPageService } from '@/modules/people/application/services/person-page.service';
+import { isStoredPageOnlyVisitor } from '@/modules/people/domain/policies/person-refresh.policy';
 
 import { PersonCreditsQueryDto } from '../dto/person-credits-query.dto';
 import { PersonParamsDto } from '../dto/person-params.dto';
@@ -22,11 +25,22 @@ import {
 
 const PERSON_CACHE_CONTROL = 'public, max-age=60, stale-while-revalidate=300';
 const STUB_CACHE_CONTROL = 'public, max-age=10';
+const STORED_PAGE_ONLY_CACHE_CONTROL = 'private, no-store';
+
+function personPageCacheControl(isStub: boolean, visitor: VisitorKind): string {
+  if (isStoredPageOnlyVisitor(visitor)) {
+    return STORED_PAGE_ONLY_CACHE_CONTROL;
+  }
+  return isStub ? STUB_CACHE_CONTROL : PERSON_CACHE_CONTROL;
+}
 
 @ApiTags('Public: People')
 @Controller('people')
 export class PeopleController {
-  constructor(private readonly personPage: PersonPageService) {}
+  constructor(
+    private readonly personPage: PersonPageService,
+    private readonly visitors: RequestVisitorKindResolver,
+  ) {}
 
   @Get(':tmdbId')
   @ApiOperation({
@@ -39,10 +53,12 @@ export class PeopleController {
   @ApiNotFoundResponse({ description: 'Person is not known to Ratingo' })
   async getPerson(
     @Param() params: PersonParamsDto,
+    @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<PersonPageResponseDto> {
-    const page = toPersonPageResponseDto(await this.personPage.getPage(params.tmdbId));
-    reply.header('Cache-Control', page.isStub ? STUB_CACHE_CONTROL : PERSON_CACHE_CONTROL);
+    const visitor = this.visitors.resolve(request);
+    const page = toPersonPageResponseDto(await this.personPage.getPage(params.tmdbId, visitor));
+    reply.header('Cache-Control', personPageCacheControl(page.isStub, visitor));
     return page;
   }
 
