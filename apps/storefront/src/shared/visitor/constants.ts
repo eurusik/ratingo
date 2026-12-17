@@ -80,7 +80,9 @@ export const OTHER_BOT_USER_AGENT_MARKERS: readonly string[] = [
   'headlesschrome',
 ];
 
-export const GENERIC_BOT_USER_AGENT_PATTERN = /(?<!cu)bot|crawler|spider/;
+export const GENERIC_BOT_USER_AGENT_PATTERN = /bot|crawler|spider/;
+
+export const PHONE_BRANDS_ENDING_IN_BOT: readonly string[] = ['cubot'];
 
 export const CACHE_CONTROL_HEADER = 'cache-control';
 export const EDGE_CACHED_PAGE_CACHE_CONTROL =

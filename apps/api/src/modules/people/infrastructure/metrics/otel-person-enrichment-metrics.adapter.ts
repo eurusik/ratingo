@@ -15,7 +15,7 @@ export class OtelPersonEnrichmentMetricsAdapter implements IPersonEnrichmentMetr
     .getMeter(METER_NAME)
     .createCounter(PEOPLE_ENRICHMENT_METRIC, {
       description:
-        'Views of person pages that needed TMDB data, by outcome: synced, gone, failed, not tried because of the TMDB budget (over_budget, paused, budget_unavailable), or not tried because the visitor was an AI training crawler or another non-search bot (bot_skipped)',
+        'Views of person pages that needed TMDB data, by outcome: synced, gone, failed, not tried because of the TMDB budget (over_budget, paused, budget_unavailable), not tried because the visitor was an AI training crawler or another non-search bot (bot_skipped), or not tried because the client address used its per-minute budget (ip_over_budget)',
     });
 
   constructor() {

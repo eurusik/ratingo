@@ -6,6 +6,7 @@ import {
   GENERIC_BOT_USER_AGENT_PATTERN,
   LINK_PREVIEW_USER_AGENT_MARKERS,
   OTHER_BOT_USER_AGENT_MARKERS,
+  PHONE_BRANDS_ENDING_IN_BOT,
   SEARCH_ENGINE_USER_AGENT_MARKERS,
   USER_AGENT_MAX_LENGTH,
 } from './constants';
@@ -30,9 +31,15 @@ function findMarkedKind(userAgent: string): VisitorKind | undefined {
   )?.[0];
 }
 
+const withoutPhoneBrands = (userAgent: string): string =>
+  PHONE_BRANDS_ENDING_IN_BOT.reduce((rest, brand) => rest.split(brand).join(''), userAgent);
+
+const namesItselfABot = (userAgent: string): boolean =>
+  GENERIC_BOT_USER_AGENT_PATTERN.test(withoutPhoneBrands(userAgent));
+
 const looksLikeBrowser = (userAgent: string): boolean =>
   BROWSER_USER_AGENT_PREFIXES.some((prefix) => userAgent.startsWith(prefix)) &&
-  !GENERIC_BOT_USER_AGENT_PATTERN.test(userAgent);
+  !namesItselfABot(userAgent);
 
 const normalize = (userAgent: string | null | undefined): string =>
   (userAgent ?? '').trim().slice(0, USER_AGENT_MAX_LENGTH).toLowerCase();
@@ -48,7 +55,7 @@ export function classifyVisitor(userAgent: string | null | undefined): VisitorKi
 export function hasCrawlerMarker(userAgent: string): boolean {
   const normalized = normalize(userAgent);
   return (
-    findMarkedKind(normalized) !== undefined || GENERIC_BOT_USER_AGENT_PATTERN.test(normalized)
+    findMarkedKind(normalized) !== undefined || namesItselfABot(normalized)
   );
 }
 
