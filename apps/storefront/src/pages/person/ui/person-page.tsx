@@ -1,11 +1,17 @@
+import type { VisitorKind } from '@ratingo/web-core/visitor';
 import { JsonLd } from '@/shared/lib';
 import { resolvePerson } from '../api/resolve-person';
 import { serviceToday } from '../model/person-dates';
 import { personJsonLd } from '../model/person-seo';
 import { PersonView } from './person-view';
 
-export async function PersonPage({ param }: { param: string }) {
-  const person = await resolvePerson(param);
+interface PersonPageProps {
+  param: string;
+  visitor: VisitorKind;
+}
+
+export async function PersonPage({ param, visitor }: PersonPageProps) {
+  const person = await resolvePerson(param, visitor);
   const renderedAt = new Date();
 
   return (

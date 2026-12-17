@@ -1,5 +1,6 @@
 import type { GetQuery, components } from '@ratingo/api-contract';
 import { apiDelete, apiGet, apiPut } from '@ratingo/web-core/api';
+import { VISITOR_KIND, VISITOR_KIND_HEADER, type VisitorKind } from '@ratingo/web-core/visitor';
 import { orNullWhenNotFound } from './not-found';
 import { cacheOptions, type RequestCachePolicy } from './request-cache';
 
@@ -25,6 +26,11 @@ type FollowedPersonIds = components['schemas']['FollowedPersonIdsResponseDto'];
 
 export type NotifyGroups = CreditGroup[] | null;
 
+interface PersonRequest {
+  cache?: RequestCachePolicy;
+  visitor?: VisitorKind;
+}
+
 interface PageQuery {
   limit: number;
   offset: number;
@@ -38,6 +44,10 @@ function definedParams(query: PersonCreditsQuery): Record<string, string | numbe
   return params;
 }
 
+function visitorHeaders(visitor: VisitorKind): { headers?: Record<string, string> } {
+  return visitor === VISITOR_KIND.HUMAN ? {} : { headers: { [VISITOR_KIND_HEADER]: visitor } };
+}
+
 function personPath(tmdbId: number): string {
   return `people/${tmdbId}`;
 }
@@ -47,8 +57,14 @@ function followPath(tmdbId: number): string {
 }
 
 export const peopleApi = {
-  getPerson(tmdbId: number, cache?: RequestCachePolicy): Promise<PersonPage> {
-    return apiGet<PersonPage>(personPath(tmdbId), cacheOptions(cache));
+  getPerson(
+    tmdbId: number,
+    { cache, visitor = VISITOR_KIND.HUMAN }: PersonRequest = {},
+  ): Promise<PersonPage> {
+    return apiGet<PersonPage>(personPath(tmdbId), {
+      ...cacheOptions(cache),
+      ...visitorHeaders(visitor),
+    });
   },
 
   getCredits(

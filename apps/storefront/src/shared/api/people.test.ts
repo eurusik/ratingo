@@ -1,4 +1,5 @@
 import { apiDelete, apiGet, apiPut } from '@ratingo/web-core/api';
+import { VISITOR_KIND, VISITOR_KIND_HEADER } from '@ratingo/web-core/visitor';
 import { peopleApi } from './people';
 
 jest.mock('@ratingo/web-core/api', () => ({
@@ -20,11 +21,41 @@ describe('peopleApi.getPerson', () => {
   it('lets the server revalidate the cached person', async () => {
     jest.mocked(apiGet).mockResolvedValue({ tmdbId: 137427 });
 
-    await peopleApi.getPerson(137427, { revalidateSeconds: 300 });
+    await peopleApi.getPerson(137427, { cache: { revalidateSeconds: 300 } });
 
     expect(apiGet).toHaveBeenCalledWith(
       'people/137427',
       expect.objectContaining({ next: { revalidate: 300 } }),
+    );
+  });
+
+  it('sends no visitor header for a human, so the cached human fetch keeps its key', async () => {
+    jest.mocked(apiGet).mockResolvedValue({ tmdbId: 137427 });
+
+    await peopleApi.getPerson(137427, {
+      cache: { revalidateSeconds: 300 },
+      visitor: VISITOR_KIND.HUMAN,
+    });
+
+    expect(jest.mocked(apiGet).mock.lastCall?.[1]).not.toHaveProperty('headers');
+  });
+
+  it.each([
+    VISITOR_KIND.SEARCH,
+    VISITOR_KIND.AI_SEARCH,
+    VISITOR_KIND.AI_TRAINING,
+    VISITOR_KIND.OTHER_BOT,
+  ])('tells the API the visitor is %s', async (visitor) => {
+    jest.mocked(apiGet).mockResolvedValue({ tmdbId: 137427 });
+
+    await peopleApi.getPerson(137427, { cache: { revalidateSeconds: 300 }, visitor });
+
+    expect(apiGet).toHaveBeenLastCalledWith(
+      'people/137427',
+      expect.objectContaining({
+        next: { revalidate: 300 },
+        headers: { [VISITOR_KIND_HEADER]: visitor },
+      }),
     );
   });
 });

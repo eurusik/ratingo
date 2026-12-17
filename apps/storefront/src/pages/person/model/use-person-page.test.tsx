@@ -117,6 +117,6 @@ describe('usePersonPage', () => {
 
     await act(() => refetchPeopleCatalog(client));
 
-    expect(getPerson).toHaveBeenCalledWith(FULL.tmdbId, 'skip-browser-cache');
+    expect(getPerson).toHaveBeenCalledWith(FULL.tmdbId, { cache: 'skip-browser-cache' });
   });
 });

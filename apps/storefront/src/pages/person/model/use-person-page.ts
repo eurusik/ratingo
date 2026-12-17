@@ -35,7 +35,7 @@ export function usePersonPage(initial: PersonPage, loadedAt: number) {
   const freshFor = initial.isStub ? STUB_RETRY_MS : PERSON_FRESH_MS;
   const { data, dataUpdatedAt, refetch } = useQuery({
     queryKey: personKey(initial.tmdbId),
-    queryFn: () => peopleApi.getPerson(initial.tmdbId, SKIP_BROWSER_CACHE),
+    queryFn: () => peopleApi.getPerson(initial.tmdbId, { cache: SKIP_BROWSER_CACHE }),
     initialData: initial,
     initialDataUpdatedAt: loadedAt,
     staleTime: freshFor,
