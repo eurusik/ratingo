@@ -12,9 +12,11 @@ import { EligibilityStatus, EvaluationContext } from '@/modules/catalog-policy/p
 import {
   type RiseFallItem,
   type RiseFallMediaType,
+  type RiseFallStats,
 } from '@/modules/insights/domain/models/rise-fall.model';
 import {
   type MovementTargets,
+  type MovementWatchers,
   movementWatchersOf,
   snapshotRangesOf,
   type TitleWatchersPoint,
@@ -47,73 +49,27 @@ export class DrizzleInsightsRepository implements InsightsRepository {
   ): Promise<{ risers: RiseFallItem[]; fallers: RiseFallItem[] }> {
     return withDbError('get insights movements', this.logger, async () => {
       const watchers = movementWatchersOf(await this.findPoints(targets), targets);
-      const titles = new Map(
-        (await this.findMedia([...watchers.keys()])).map((title) => [title.id, title]),
-      );
-
-      const items: RiseFallItem[] = [];
-
-      for (const [mediaItemId, { tNow, tPrev, tPrev2 }] of watchers) {
-        const media = titles.get(mediaItemId);
-        if (media === undefined) continue;
-
-        const growthCurrent = tNow - tPrev;
-        const growthPrev = tPrev - tPrev2;
-        const delta = growthCurrent - growthPrev;
-
-        let deltaPercent: number | null = null;
-        if (growthPrev !== 0) {
-          deltaPercent = (delta / Math.abs(growthPrev)) * PERCENT_MULTIPLIER;
-        }
-
-        // Identify new entrants (no growth in previous window, but growth now)
-        const isNewInTrends = growthPrev === 0 && growthCurrent > 0;
-
-        items.push({
-          id: media.id,
-          mediaItemId: media.id,
-          type: media.type as RiseFallMediaType,
-          slug: media.slug,
-          title: media.title,
-          originalTitle: media.originalTitle,
-          poster: ImageMapper.toPoster(media.posterPath),
-          backdrop: ImageMapper.toBackdrop(media.backdropPath),
-          stats: {
-            deltaWatchers: delta,
-            deltaPercent: deltaPercent !== null ? Number(deltaPercent.toFixed(1)) : null,
-            currentWatchers: tNow,
-            growthCurrent,
-            growthPrev,
-            isNewInTrends,
-          },
-          externalRatings: {
-            tmdb: {
-              rating: Number(media.rating),
-              voteCount: Number(media.voteCount),
-            },
-          } as ExternalRatings,
-        });
-      }
-
-      // Separate Risers & Fallers and Sort
-      const risers = items
-        .filter((i) => i.stats.deltaWatchers > 0)
+      const stats = [...watchers].map(([mediaItemId, values]) => ({
+        mediaItemId,
+        stats: movementStatsOf(values),
+      }));
+      const risers = stats
+        .filter(({ stats: s }) => s.deltaWatchers > 0)
         .sort((a, b) => b.stats.deltaWatchers - a.stats.deltaWatchers)
         .slice(0, limit);
-
-      const fallers = items
-        .filter((i) => {
-          if (i.stats.deltaWatchers >= 0) return false;
-
-          if (i.stats.growthPrev < MIN_PREV_GROWTH) return false;
-          if ((i.stats.deltaPercent ?? 0) > MAX_DROP_PERCENT) return false;
-
-          return true;
-        })
+      const fallers = stats
+        .filter(({ stats: s }) => isSignificantFall(s))
         .sort((a, b) => a.stats.deltaWatchers - b.stats.deltaWatchers)
         .slice(0, limit);
-
-      return { risers, fallers };
+      const titles = new Map(
+        (await this.findMedia([...risers, ...fallers].map(({ mediaItemId }) => mediaItemId))).map(
+          (title) => [title.id, title],
+        ),
+      );
+      return {
+        risers: risers.flatMap((entry) => riseFallItemOf(entry, titles)),
+        fallers: fallers.flatMap((entry) => riseFallItemOf(entry, titles)),
+      };
     });
   }
 
@@ -184,3 +140,53 @@ type MovementMedia = Pick<
   | 'rating'
   | 'voteCount'
 >;
+
+function movementStatsOf({ tNow, tPrev, tPrev2 }: MovementWatchers): RiseFallStats {
+  const growthCurrent = tNow - tPrev;
+  const growthPrev = tPrev - tPrev2;
+  const delta = growthCurrent - growthPrev;
+  const deltaPercent =
+    growthPrev === 0 ? null : (delta / Math.abs(growthPrev)) * PERCENT_MULTIPLIER;
+  return {
+    deltaWatchers: delta,
+    deltaPercent: deltaPercent === null ? null : Number(deltaPercent.toFixed(1)),
+    currentWatchers: tNow,
+    growthCurrent,
+    growthPrev,
+    isNewInTrends: growthPrev === 0 && growthCurrent > 0,
+  };
+}
+
+function isSignificantFall(stats: RiseFallStats): boolean {
+  return (
+    stats.deltaWatchers < 0 &&
+    stats.growthPrev >= MIN_PREV_GROWTH &&
+    (stats.deltaPercent ?? 0) <= MAX_DROP_PERCENT
+  );
+}
+
+function riseFallItemOf(
+  { mediaItemId, stats }: { mediaItemId: string; stats: RiseFallStats },
+  titles: ReadonlyMap<string, MovementMedia>,
+): RiseFallItem[] {
+  const media = titles.get(mediaItemId);
+  if (media === undefined) {
+    return [];
+  }
+  return [
+    {
+      id: media.id,
+      mediaItemId: media.id,
+      type: media.type as RiseFallMediaType,
+      slug: media.slug,
+      title: media.title,
+      originalTitle: media.originalTitle,
+      poster: ImageMapper.toPoster(media.posterPath),
+      backdrop: ImageMapper.toBackdrop(media.backdropPath),
+      stats,
+      externalRatings: {
+        tmdb: { rating: Number(media.rating), voteCount: Number(media.voteCount) },
+      } as ExternalRatings,
+    },
+  ];
+}

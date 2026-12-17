@@ -37,9 +37,13 @@ export function resolveCreditedPerson(
 ): ResolvedCreditedPerson {
   return {
     name: stored?.name ?? credited.name,
-    profilePath: stored?.profilePath ?? credited.profilePath,
+    profilePath: stored?.profilePath ?? photoOf(credited),
     isStub: stored?.isStub ?? true,
   };
+}
+
+function photoOf(credited: Pick<CreditedIdentity, 'profilePath'>): string | null {
+  return credited.profilePath || null;
 }
 
 export function idsNeedingCreditPhoto(
@@ -47,7 +51,7 @@ export function idsNeedingCreditPhoto(
   stored: StoredPeople,
 ): number[] {
   const withPhoto = new Set(
-    members.filter((member) => member.profilePath !== null).map((member) => member.tmdbId),
+    members.filter((member) => photoOf(member) !== null).map((member) => member.tmdbId),
   );
   return [...new Set(members.map((member) => member.tmdbId))].filter(
     (tmdbId) => !stored.has(tmdbId) && !withPhoto.has(tmdbId),
@@ -70,8 +74,8 @@ export function rowlessPeople(
     const alreadyNamed = stored.has(credit.tmdbId) || (borrowed?.name ?? null) !== null;
     if (!alreadyNamed) {
       people.set(credit.tmdbId, {
-        name: credit.name,
-        profilePath: credit.profilePath ?? borrowed?.profilePath ?? null,
+        name: credit.name.trim() || null,
+        profilePath: photoOf(credit) ?? borrowed?.profilePath ?? null,
         isStub: true,
       });
     }

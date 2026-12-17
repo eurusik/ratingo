@@ -340,7 +340,7 @@ Every policy version writes a full set of `media_catalog_evaluations` rows, and 
 - the target and baseline versions of every `running` run, and of every `prepared` run it does not cancel (below), so a diff in progress or under review keeps both sides. A legacy run without `target_policy_version` keeps its `policy_version`;
 - the target and baseline versions of runs promoted in the last 7 days (`EVALUATION_RETENTION.PROMOTION_GRACE_DAYS`), so the diff of a fresh promotion still works and the previous policy can be prepared again without a gap.
 
-Every other version present in the table is deleted one version at a time, 5 000 rows per statement (`DELETE ... WHERE ctid IN (SELECT ctid ... WHERE policy_version = $v LIMIT 5000)`, which uses the `policy_version` index), until a statement deletes nothing. Three things keep a version safe while that happens:
+Every other version present in the table is deleted one version at a time, 5 000 rows per statement (`DELETE ... WHERE ctid IN (SELECT ctid ... WHERE policy_version = $v LIMIT 5000)`, served by an index that leads with `policy_version`), until a statement deletes nothing. Three things keep a version safe while that happens:
 
 1. the keep set is read again before every batch, so a run prepared meanwhile stops the deletion of its versions;
 2. the statement itself skips the version if it is active or is the target or baseline of a `running` or `prepared` run at the moment it runs, so a promotion committed between the read and the delete cannot lose rows;

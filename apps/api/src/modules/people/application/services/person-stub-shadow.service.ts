@@ -76,7 +76,12 @@ export class PersonStubShadowService {
         return;
       }
       this.metrics.recordShadow(OUTCOME_BY_FIELD[field]);
-      this.logger.warn({ message: 'people.stub.shadow_mismatch', tmdbId: stub.tmdbId, field });
+      const record = { message: 'people.stub.shadow_mismatch', tmdbId: stub.tmdbId, field };
+      if (field === STUB_IDENTITY_FIELD.MISSING) {
+        this.logger.debug(record);
+        return;
+      }
+      this.logger.warn(record);
     } catch (error) {
       this.metrics.recordShadow(PERSON_STUB_SHADOW_OUTCOME.FAILED);
       this.logger.warn({

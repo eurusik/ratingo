@@ -48,7 +48,7 @@ export class PersonStubCleanupService {
         ...totals,
         reason: errorMessage(error),
       });
-      throw error;
+      return;
     }
     this.logger.log({ message: 'people.stub_cleanup.finished', ...totals });
   }

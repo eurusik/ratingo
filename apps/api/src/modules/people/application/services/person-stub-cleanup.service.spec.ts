@@ -59,7 +59,7 @@ describe('PersonStubCleanupService', () => {
     });
   });
 
-  it('logs what it had deleted before a failing window and rethrows', async () => {
+  it('logs what it had deleted before a failing window without failing the credits cleanup', async () => {
     const deleteStubsCoveredByCredits = jest
       .fn()
       .mockResolvedValueOnce({
@@ -70,7 +70,7 @@ describe('PersonStubCleanupService', () => {
       .mockRejectedValueOnce(new Error('db down'));
     const { service } = setup(true, deleteStubsCoveredByCredits);
 
-    await expect(service.deleteStubsCoveredByCredits()).rejects.toThrow('db down');
+    await expect(service.deleteStubsCoveredByCredits()).resolves.toBeUndefined();
     expect(Logger.prototype.warn).toHaveBeenCalledWith(
       expect.objectContaining({
         message: 'people.stub_cleanup.failed',

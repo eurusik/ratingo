@@ -59,6 +59,27 @@ describe('resolveCreditedPerson', () => {
   });
 });
 
+describe('empty values in short credits', () => {
+  it('treats an empty photo as no photo, so another credit can lend one', () => {
+    const members = [{ tmdbId: 9, name: 'Ann', profilePath: '' }];
+
+    expect(idsNeedingCreditPhoto(members, new Map())).toEqual([9]);
+    expect(resolveCreditedPerson(members[0], undefined).profilePath).toBeNull();
+  });
+
+  it('never names a person with a blank short credit name', () => {
+    const people = rowlessPeople(
+      [{ tmdbId: 9, name: '  ', profilePath: null }],
+      new Map(),
+      new Map(),
+    );
+
+    expect(resolveCreditedPerson({ name: 'Row Name', profilePath: null }, people.get(9)).name).toBe(
+      'Row Name',
+    );
+  });
+});
+
 describe('idsNeedingCreditPhoto', () => {
   it('asks only for people without a row whose credits here all lack a photo', () => {
     fc.assert(

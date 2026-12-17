@@ -55,8 +55,19 @@ describe('PersonStubShadowService', () => {
     expect(metrics.recordShadow).toHaveBeenCalledWith(PERSON_STUB_SHADOW_OUTCOME.MATCH);
   });
 
+  it('counts a stub with no credit row and logs it at debug, since the cleanup keeps it', async () => {
+    const debug = jest.spyOn(Logger.prototype, 'debug').mockImplementation();
+    const { service, metrics } = setup(1, null);
+
+    service.compareInBackground(stubRow());
+    await settle();
+
+    expect(metrics.recordShadow).toHaveBeenCalledWith(PERSON_STUB_SHADOW_OUTCOME.MISSING);
+    expect(debug).toHaveBeenCalledWith(expect.objectContaining({ field: 'missing' }));
+    expect(Logger.prototype.warn).not.toHaveBeenCalled();
+  });
+
   it.each([
-    [null, PERSON_STUB_SHADOW_OUTCOME.MISSING],
     [{ tmdbId: 7, name: 'Kate', profilePath: '/kate.jpg' }, PERSON_STUB_SHADOW_OUTCOME.NAME],
     [
       { tmdbId: 7, name: 'Kate Winslet', profilePath: null },

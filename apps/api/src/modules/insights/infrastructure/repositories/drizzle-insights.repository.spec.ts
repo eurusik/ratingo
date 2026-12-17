@@ -132,6 +132,22 @@ describe('DrizzleInsightsRepository', () => {
       expect(where).toHaveBeenCalledTimes(1);
     });
 
+    it('reads the media of the listed risers and fallers only', async () => {
+      const { repository, where } = setup(
+        ['a', 'b', 'c'].flatMap((id, index) => [
+          point(id, TARGETS.prev2, 1000),
+          point(id, TARGETS.prev, 1100),
+          point(id, TARGETS.now, 1300 + index * 100),
+        ]),
+      );
+
+      const result = await repository.getMovements(TARGETS, 1);
+
+      expect(result.risers.map((item) => item.id)).toEqual(['c']);
+      const mediaQuery = new PgDialect().sqlToQuery(where.mock.calls[1][0] as SQL);
+      expect(mediaQuery.params).toEqual(['c']);
+    });
+
     it('propagates database errors as DatabaseException', async () => {
       const { repository } = setup(new Error('boom'));
 
