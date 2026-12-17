@@ -1,6 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { ConfigType } from '@nestjs/config';
 
+import peopleDocsConfig from '@/config/people-docs.config';
 import {
+  PEOPLE_DOCS_READ_MODE,
   PERSON_DOC_BACKFILL_BATCH_SIZE,
   PERSON_DOC_BACKFILL_OUTCOME,
   PERSON_DOC_BACKFILL_PROGRESS_EVERY_BATCHES,
@@ -43,10 +46,16 @@ export class PersonDocumentBackfillService {
     private readonly documents: IPersonDocumentRepository,
     @Inject(PERSON_DOCUMENT_METRICS_PORT)
     private readonly metrics: IPersonDocumentMetrics,
+    @Inject(peopleDocsConfig.KEY)
+    private readonly docsConfig: ConfigType<typeof peopleDocsConfig>,
   ) {}
 
   async backfill(cursor: PersonDocBackfillCursor): Promise<PersonDocBackfillResult> {
     const result: PersonDocBackfillResult = { people: 0, written: 0, tooLarge: 0 };
+    if (this.docsConfig.readMode === PEOPLE_DOCS_READ_MODE.ON) {
+      this.logger.log({ message: 'people.doc_backfill.skipped_while_reading_documents' });
+      return result;
+    }
     let { afterPersonId } = cursor;
     let batches = 0;
     let batch: PersonDocumentSource[];

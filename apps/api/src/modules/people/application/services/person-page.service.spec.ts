@@ -446,9 +446,22 @@ describe('PersonPageService', () => {
       expect(repository.listCredits).not.toHaveBeenCalled();
     });
 
+    it('reads the document of a person left without rows by reads on, after a rollback', async () => {
+      const { service, repository, documents, enrichment } = setup(synced, 'off');
+      documents.documents.set(287, documentOf([view(4).credit]));
+
+      const page = await service.getPage(287, visitorOf(VISITOR_KIND.OTHER_BOT));
+
+      expect(enrichment.refreshForView.mock.calls[0][0].creditsSyncedAt).toBeNull();
+      expect(page.credits.items.map((item) => item.credit.titleTmdbId)).toEqual([4]);
+      expect(repository.listCredits).not.toHaveBeenCalled();
+    });
+
     describe('in shadow mode', () => {
+      const withRows = person({ ...synced, baselineAt: SYNCED });
+
       it('answers from rows and records a match for an identical document', async () => {
-        const { service, repository, documents, metrics } = setup(synced, 'shadow');
+        const { service, repository, documents, metrics } = setup(withRows, 'shadow');
         repository.listGroupSummaries.mockResolvedValue([]);
         repository.listComingUp.mockResolvedValue([]);
         repository.listKnownFor.mockResolvedValue([]);
@@ -471,7 +484,7 @@ describe('PersonPageService', () => {
 
       it('records a mismatch and logs the person and field', async () => {
         const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-        const { service, documents, metrics } = setup(synced, 'shadow');
+        const { service, documents, metrics } = setup(withRows, 'shadow');
         documents.documents.set(287, documentOf([view(1).credit]));
 
         await service.getPage(287, visitorOf(VISITOR_KIND.HUMAN));
@@ -489,7 +502,7 @@ describe('PersonPageService', () => {
       });
 
       it('counts a missing document and still answers from rows', async () => {
-        const { service, metrics } = setup(synced, 'shadow');
+        const { service, metrics } = setup(withRows, 'shadow');
 
         const result = await service.getCredits(287, {
           upcoming: false,

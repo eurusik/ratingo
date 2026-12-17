@@ -86,12 +86,21 @@ export class PersonFollowService {
     notifyGroups?: CreditGroup[] | null,
   ): Promise<PersonFollow> {
     const wasFollowed = await this.follows.isFollowed(person.personId);
+    if (!wasFollowed || person.baselineAt === null) {
+      await this.establishBaselineOrSync(person);
+    }
     const follow = await this.follows.upsert(userId, person.personId, notifyGroups);
-    const current = (await this.follows.findPersonRef(person.tmdbId)) ?? person;
-    if (!wasFollowed || current.baselineAt === null) {
-      await this.establishBaselineOrSync(current);
+    if (wasFollowed) {
+      await this.repairMissingBaseline(person.tmdbId);
     }
     return follow;
+  }
+
+  private async repairMissingBaseline(tmdbId: number): Promise<void> {
+    const current = await this.follows.findPersonRef(tmdbId);
+    if (current !== null && current.baselineAt === null) {
+      await this.establishBaselineOrSync(current);
+    }
   }
 
   private async establishBaselineOrSync(person: PersonRef): Promise<void> {
@@ -103,7 +112,20 @@ export class PersonFollowService {
         tmdbId: person.tmdbId,
         reason: errorMessage(error),
       });
+      await this.resetBaselineQuietly(person);
       await this.requestFirstSync(person.tmdbId);
+    }
+  }
+
+  private async resetBaselineQuietly(person: PersonRef): Promise<void> {
+    try {
+      await this.credits.resetBaseline(person.personId);
+    } catch (error) {
+      this.logger.warn({
+        message: 'people.follow.baseline_reset_failed',
+        tmdbId: person.tmdbId,
+        reason: errorMessage(error),
+      });
     }
   }
 

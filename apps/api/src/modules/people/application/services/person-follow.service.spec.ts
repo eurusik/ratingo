@@ -90,6 +90,9 @@ describe('PersonFollowService', () => {
     it('builds the baseline rows from the document for the first follower, without TMDB', async () => {
       await service.follow(USER_ID, 10, null);
 
+      expect(credits.replaceWithBaseline.mock.invocationCallOrder[0]).toBeLessThan(
+        follows.upsert.mock.invocationCallOrder[0],
+      );
       expect(credits.replaceWithBaseline).toHaveBeenCalledWith('person-1', {
         credits: [credit],
         baselineAt: NOW,
@@ -130,6 +133,7 @@ describe('PersonFollowService', () => {
       await expect(service.follow(USER_ID, 10, null)).resolves.toMatchObject({
         personId: 'person-1',
       });
+      expect(credits.resetBaseline).toHaveBeenCalledWith('person-1');
       expect(syncQueue.enqueueSync).toHaveBeenCalledWith(10, PERSON_SYNC_REASON.FOLLOWED);
     });
 

@@ -51,7 +51,7 @@ export class PersonProgressService {
       throw new PersonNotFoundException(personTmdbId);
     }
     const today = utcDayOf(this.clock.now());
-    if (this.docsConfig.readMode === PEOPLE_DOCS_READ_MODE.ON) {
+    if (this.docsConfig.readMode === PEOPLE_DOCS_READ_MODE.ON || person.baselineAt === null) {
       const credits =
         (await this.documentCredits(userId, person)) ??
         (await this.library.findCredits(userId, person.personId));

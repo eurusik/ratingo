@@ -1,5 +1,6 @@
 import { utcDateFromDayId } from '@/common/utils/date.util';
 import {
+  PEOPLE_DOCS_READ_MODE,
   PERSON_DOC_BACKFILL_BATCH_SIZE,
   PERSON_DOC_BACKFILL_OUTCOME,
 } from '@/modules/people/domain/constants/person-document.constants';
@@ -13,6 +14,7 @@ import {
 } from '@/modules/people/testing/people-fakes.testing';
 import {
   InMemoryPersonDocumentRepository,
+  peopleDocsSettingsOf,
   RecordingPersonDocumentMetrics,
 } from '@/modules/people/testing/person-document-fakes.testing';
 import { MediaType } from '@/common/enums/media-type.enum';
@@ -91,7 +93,12 @@ describe('PersonDocumentBackfillService', () => {
     credits = new InMemoryPersonCreditRepository(people);
     documents = new InMemoryPersonDocumentRepository();
     metrics = new RecordingPersonDocumentMetrics();
-    service = new PersonDocumentBackfillService(credits, documents, metrics);
+    service = new PersonDocumentBackfillService(
+      credits,
+      documents,
+      metrics,
+      peopleDocsSettingsOf(),
+    );
     cursors = [];
   });
 
@@ -113,8 +120,9 @@ describe('PersonDocumentBackfillService', () => {
     expect(metrics.backfill.get(PERSON_DOC_BACKFILL_OUTCOME.WRITTEN)).toBe(1);
   });
 
-  it('skips people whose credits were never synced or were evicted', async () => {
+  it('skips people whose credits were never synced, were evicted or live only in a document', async () => {
     addPerson(1, [], null);
+    addPerson(2, []);
 
     await expect(service.backfill(cursorFrom(null))).resolves.toEqual({
       people: 0,
@@ -168,5 +176,22 @@ describe('PersonDocumentBackfillService', () => {
 
     expect(result).toEqual({ people: 2, written: 1, tooLarge: 1 });
     expect(metrics.backfill.get(PERSON_DOC_BACKFILL_OUTCOME.TOO_LARGE)).toBe(1);
+  });
+
+  it('does nothing while pages are read from documents, so stale rows never become documents', async () => {
+    addPerson(1, [creditOf(10, true)]);
+    const reading = new PersonDocumentBackfillService(
+      credits,
+      documents,
+      metrics,
+      peopleDocsSettingsOf({ readMode: PEOPLE_DOCS_READ_MODE.ON }),
+    );
+
+    await expect(reading.backfill(cursorFrom(null))).resolves.toEqual({
+      people: 0,
+      written: 0,
+      tooLarge: 0,
+    });
+    expect(documents.documents.size).toBe(0);
   });
 });

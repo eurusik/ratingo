@@ -1,5 +1,5 @@
 {
-  "id": "bd1b8901-731d-46d9-9b3d-d895eec6eef6",
+  "id": "5191568d-c80d-43dd-89bc-8424fa9bec3b",
   "prevId": "d2d6ec90-cdee-4fcd-bf51-1a3a4e41740b",
   "version": "7",
   "dialect": "postgresql",
@@ -6729,23 +6729,7 @@
           "notNull": false
         }
       },
-      "indexes": {
-        "entity_docs_last_seen_at_idx": {
-          "name": "entity_docs_last_seen_at_idx",
-          "columns": [
-            {
-              "expression": "last_seen_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "entity_docs_pkey": {

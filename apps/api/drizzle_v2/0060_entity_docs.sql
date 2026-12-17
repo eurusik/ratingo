@@ -7,6 +7,3 @@ CREATE TABLE IF NOT EXISTS "entity_docs" (
 	"last_seen_at" timestamp,
 	CONSTRAINT "entity_docs_pkey" PRIMARY KEY("kind","tmdb_id")
 );
---> statement-breakpoint
--- squawk-ignore require-concurrent-index-creation
-CREATE INDEX IF NOT EXISTS "entity_docs_last_seen_at_idx" ON "entity_docs" USING btree ("last_seen_at");

@@ -10,6 +10,7 @@ import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
 import { ENTITY_DOC_KIND } from '@/modules/entity-docs/public';
+import { PERSON_DOCUMENT_SCHEMA_VERSION } from '@/modules/people/domain/constants/person-document.constants';
 import { type PersonCredit } from '@/modules/people/domain/entities/person-credit';
 import { type PersonDocumentSource } from '@/modules/people/domain/entities/person-document';
 import { type PersonCreditDiff } from '@/modules/people/domain/policies/person-credit-diff.policy';
@@ -132,6 +133,7 @@ export class DrizzlePersonCreditRepository implements IPersonCreditRepository {
               AND EXISTS (
                 SELECT 1 FROM ${schema.entityDocs} AS d
                 WHERE d.kind = ${ENTITY_DOC_KIND.PERSON} AND d.tmdb_id = p.tmdb_id
+                  AND d.schema_version = ${PERSON_DOCUMENT_SCHEMA_VERSION}
               )
             ORDER BY p.id
             LIMIT ${limit}
@@ -214,6 +216,7 @@ export class DrizzlePersonCreditRepository implements IPersonCreditRepository {
             and(
               isNotNull(people.creditsSyncedAt),
               afterPersonId === null ? undefined : gt(people.id, afterPersonId),
+              sql`EXISTS (SELECT 1 FROM ${personCredits} WHERE ${personCredits.personId} = ${people.id})`,
             ),
           )
           .orderBy(asc(people.id))

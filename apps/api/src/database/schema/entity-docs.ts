@@ -1,4 +1,4 @@
-import { index, integer, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core';
+import { integer, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core';
 
 import { bytea } from './shared';
 
@@ -12,8 +12,5 @@ export const entityDocs = pgTable(
     fetchedAt: timestamp('fetched_at').notNull(),
     lastSeenAt: timestamp('last_seen_at'),
   },
-  (t) => [
-    primaryKey({ name: 'entity_docs_pkey', columns: [t.kind, t.tmdbId] }),
-    index('entity_docs_last_seen_at_idx').on(t.lastSeenAt),
-  ],
+  (t) => [primaryKey({ name: 'entity_docs_pkey', columns: [t.kind, t.tmdbId] })],
 );

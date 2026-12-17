@@ -239,6 +239,7 @@ export class InMemoryPersonCreditRepository implements IPersonCreditRepository {
   ): Promise<PersonDocumentSource[]> {
     const sources = [...this.people.people.values()]
       .filter((person) => person.creditsSyncedAt !== null)
+      .filter((person) => (this.credits.get(person.id) ?? []).length > 0)
       .filter((person) => afterPersonId === null || person.id > afterPersonId)
       .sort((a, b) => a.id.localeCompare(b.id))
       .slice(0, limit)

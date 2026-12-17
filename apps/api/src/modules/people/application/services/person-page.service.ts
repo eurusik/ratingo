@@ -96,6 +96,10 @@ export class PersonPageService {
     const person = this.requireServable(
       await this.refreshOrKeep(withRowFreshness(stored), visitor),
     );
+    const documentWithoutRows = await this.documentSourceWithoutRows(person, today);
+    if (documentWithoutRows !== null) {
+      return this.buildPage(documentWithoutRows.person, documentWithoutRows.filmography);
+    }
     const page = await this.buildPage(person, this.filmographies.fromRows(person.id, today));
     this.shadow.compareInBackground({
       surface: PERSON_DOC_SHADOW_SURFACE.PAGE,
@@ -117,6 +121,14 @@ export class PersonPageService {
     if (this.readsDocuments()) {
       const source = (await this.documentSource(person, today)) ?? this.rowSource(person, today);
       return this.buildCredits(source.person, source.filmography, request);
+    }
+    const documentWithoutRows = await this.documentSourceWithoutRows(person, today);
+    if (documentWithoutRows !== null) {
+      return this.buildCredits(
+        documentWithoutRows.person,
+        documentWithoutRows.filmography,
+        request,
+      );
     }
     const result = await this.buildCredits(
       person,
@@ -157,6 +169,13 @@ export class PersonPageService {
     }
     this.markSeen(document, visitor);
     return this.documentSourceOf(refreshed, document, today);
+  }
+
+  private documentSourceWithoutRows(
+    person: Person,
+    today: string,
+  ): Promise<PersonReadSource | null> {
+    return person.baselineAt === null ? this.documentSource(person, today) : Promise.resolve(null);
   }
 
   private async documentSource(person: Person, today: string): Promise<PersonReadSource | null> {
