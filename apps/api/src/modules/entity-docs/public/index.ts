@@ -11,5 +11,6 @@ export {
   type EntityDocToStore,
   type StoredEntityDoc,
 } from '../domain/entities/entity-doc';
+export { EntityDocsEvictionService } from '../application/services/entity-docs-eviction.service';
 export { DOCUMENT_STORE, type IDocumentStore } from '../domain/ports/document-store.port';
 export { EntityDocsModule } from '../entity-docs.module';

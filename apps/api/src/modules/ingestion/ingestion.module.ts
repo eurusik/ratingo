@@ -9,6 +9,7 @@ import omdbConfig from '@/config/omdb.config';
 import schedulerConfig from '@/config/scheduler.config';
 import tvmazeConfig from '@/config/tvmaze.config';
 import webRevalidationConfig from '@/config/web-revalidation.config';
+import { EntityDocsModule } from '@/modules/entity-docs/public';
 
 import { CatalogModule } from '../catalog/catalog.module';
 import { CatalogPolicyModule } from '../catalog-policy/catalog-policy.module';
@@ -104,6 +105,7 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
 @Module({
   imports: [
     CatalogModule,
+    EntityDocsModule,
     CatalogPolicyModule,
     PeopleModule,
     ProviderModule,

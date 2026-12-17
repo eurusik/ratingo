@@ -1,6 +1,8 @@
 import * as Joi from 'joi';
 
 import { type AppRole, runsHttp } from '../common/runtime/app-role';
+import { RATINGO_PROFILE_VALUES } from '../common/runtime/ratingo-profile';
+import { PEOPLE_DOCS_READ_MODE_VALUES } from '../modules/people/domain/constants/person-document.constants';
 
 /**
  * Duration format regex for TTL validation (e.g., 15m, 7d, 1h, 30s, 100ms).
@@ -67,12 +69,20 @@ const sharedEnvKeys = {
   MDBLIST_API_KEY: optionalString().optional(),
   MDBLIST_API_URL: optionalString().uri().optional(),
 
-  PEOPLE_DOCS_READ: optionalString().trim().lowercase().valid('off', 'shadow', 'on').optional(),
+  PEOPLE_DOCS_READ: optionalString()
+    .trim()
+    .lowercase()
+    .valid(...PEOPLE_DOCS_READ_MODE_VALUES)
+    .optional(),
   PEOPLE_DOCS_SHADOW_SAMPLE: optionalString()
     .pattern(/^(0(\.\d+)?|1(\.0+)?)$/)
     .optional(),
   PEOPLE_UNFOLLOWED_ROWS_CLEANUP: optionalString().valid('true', 'false').optional(),
-  RATINGO_PROFILE: optionalString().valid('cloud', 'selfhost').optional(),
+  RATINGO_PROFILE: optionalString()
+    .trim()
+    .lowercase()
+    .valid(...RATINGO_PROFILE_VALUES)
+    .optional(),
 
   WEB_REVALIDATE_ORIGIN: optionalString().uri().optional(),
   WEB_REVALIDATE_SECRET: secretString().optional(),

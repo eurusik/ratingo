@@ -190,6 +190,15 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     description: 'Drops filmographies of people not followed or viewed for forty-five days.',
     data: {},
   },
+  {
+    name: 'entityDocsEviction',
+    jobType: 'evict-entity-docs',
+    pattern: '20 3 * * *',
+    jobId: 'scheduled-entity-docs-eviction',
+    description:
+      'Keeps cached TMDB documents within the self-host budget, least recently viewed first; does nothing on Cloud.',
+    data: {},
+  },
 ];
 
 /**
