@@ -148,6 +148,12 @@ module/
 - Analytics: risers/fallers by period
 - Based on `media_watchers_snapshots` time-series data
 
+### EntityDocs
+
+- TMDB display data as one gzip-compressed JSON document per entity in `entity_docs` (ADR-003, `modules/entity-docs/README.md`), behind the `DOCUMENT_STORE` port; Postgres adapter today, S3 later past about 1 GB
+- Used by `people` for person pages (biography and the full filmography); rows of `person_credits` stay for followed people
+- Not backed up (a restore starts with an empty cache); `RATINGO_PROFILE=selfhost` caps documents at 200 MB with a daily eviction by last view
+
 ### Shared Services
 
 - **ScoreCalculator**: Ratingo Score (quality + popularity + freshness). Quality comes from IMDb, Trakt, Metacritic and Rotten Tomatoes; when none of them rated a title, the TMDB rating stands in once it has at least 100 votes. A title with no rating at all gets `qualityScore = null` (no score or verdict on the site) and is ranked as if its quality were neutral
@@ -188,6 +194,12 @@ module/
 | `catalog_policies`          | Versioned policy configurations       |
 | `media_catalog_evaluations` | Evaluation results per media item     |
 | `catalog_evaluation_runs`   | Run tracking for prepare/promote flow |
+
+### Cache Tables
+
+| Table         | Purpose                                                                                  |
+| ------------- | ---------------------------------------------------------------------------------------- |
+| `entity_docs` | TMDB display data, one gzip JSON document per `(kind, tmdb_id)`; excluded from backups |
 
 ### Analytics Tables
 

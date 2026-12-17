@@ -22,9 +22,10 @@ import {
   tmdbCreditOf,
   tmdbPersonOf,
 } from '@/modules/people/testing/people-fakes.testing';
+import { personSyncServiceOf } from '@/modules/people/testing/person-document-fakes.testing';
 import { workEventHarnessOf } from '@/modules/people/testing/work-event-fakes.testing';
 
-import { PersonSyncService } from './person-sync.service';
+import { type PersonSyncService } from './person-sync.service';
 
 const TMDB_ID = 17419;
 const FIRST_DAY = utcDateFromDayId('20261208');
@@ -47,14 +48,14 @@ describe('PersonSyncService', () => {
     wikipedia = new FakeWikiBiography();
     people = new InMemoryPersonRepository();
     credits = new InMemoryPersonCreditRepository(people);
-    service = new PersonSyncService(
+    service = personSyncServiceOf({
       metadata,
       people,
       credits,
       clock,
-      workEventHarnessOf(people, credits, clock).service,
-      personBiographiesOf(people, clock, wikipedia),
-    );
+      workEvents: workEventHarnessOf(people, credits, clock).service,
+      biographies: personBiographiesOf(people, clock, wikipedia),
+    });
     people.people.set(TMDB_ID, storedPersonOf({ tmdbId: TMDB_ID }));
   });
 

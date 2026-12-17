@@ -12,7 +12,7 @@ import { type PersonCreditView } from '@/modules/people/domain/types/person-read
 import { toPersonCreditView } from '../mappers/person-read.mapper';
 
 import { selectPersonCreditViews } from './shared/person-credit-view.select';
-import { UNDATED_CREDITS_LAST } from './shared/person-credits-order.builder';
+import { BY_CREDIT_KEY, UNDATED_CREDITS_LAST } from './shared/person-credits-order.builder';
 import { upcomingCreditCondition } from './shared/upcoming-credit.condition';
 
 @Injectable()
@@ -25,11 +25,7 @@ export class PersonHighlightsQuery {
   async comingUp(personId: string, today: string): Promise<PersonCreditView[]> {
     const rows = await selectPersonCreditViews(this.db)
       .where(and(eq(schema.personCredits.personId, personId), upcomingCreditCondition(today)))
-      .orderBy(
-        UNDATED_CREDITS_LAST,
-        asc(schema.personCredits.releaseDate),
-        asc(schema.personCredits.id),
-      )
+      .orderBy(UNDATED_CREDITS_LAST, asc(schema.personCredits.releaseDate), ...BY_CREDIT_KEY)
       .limit(PERSON_PAGE_LIMITS.COMING_UP);
     return rows.map((row) => toPersonCreditView(row, today));
   }
@@ -42,7 +38,7 @@ export class PersonHighlightsQuery {
           isNotNull(schema.personCredits.knownForRank),
         ),
       )
-      .orderBy(asc(schema.personCredits.knownForRank), asc(schema.personCredits.id))
+      .orderBy(asc(schema.personCredits.knownForRank), ...BY_CREDIT_KEY)
       .limit(KNOWN_FOR_LIMIT);
     return rows.map((row) => toPersonCreditView(row, today));
   }

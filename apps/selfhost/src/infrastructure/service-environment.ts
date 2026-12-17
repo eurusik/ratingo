@@ -47,6 +47,7 @@ export const buildApiEnvironment = (settings: SelfhostSettings): ProcessEnvironm
     ...QUIET_TELEMETRY,
     NODE_ENV: 'production',
     APP_ROLE: 'all',
+    RATINGO_PROFILE: 'selfhost',
     API_LISTEN_HOST: LOOPBACK,
     PORT: String(API_PORT),
     DATABASE_URL: databaseUrl(secrets.POSTGRES_PASSWORD),

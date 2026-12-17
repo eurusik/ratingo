@@ -8,8 +8,13 @@ import {
 
 export const UNDATED_CREDITS_LAST = sql`(${schema.personCredits.releaseDate} IS NULL)`;
 
+export const BY_CREDIT_KEY: SQL[] = [
+  asc(schema.personCredits.mediaType),
+  asc(schema.personCredits.titleTmdbId),
+];
+
 export function buildOrderForCreditViews(sort: PersonCreditsSort): SQL[] {
-  return [UNDATED_CREDITS_LAST, ...primaryOrder(sort), asc(schema.personCredits.id)];
+  return [UNDATED_CREDITS_LAST, ...primaryOrder(sort), ...BY_CREDIT_KEY];
 }
 
 function primaryOrder(sort: PersonCreditsSort): SQL[] {

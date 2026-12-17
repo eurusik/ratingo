@@ -8,7 +8,11 @@ import { ResolveImportDispatcherPipeline } from '@/modules/user-media/applicatio
 import { ResolveImportItemPipeline } from '@/modules/user-media/application/pipelines/resolve-import-item.pipeline';
 import { IngestionJob } from '@/modules/ingestion/ingestion.constants';
 import { STUCK_IMPORTS_SWEEP } from '@/modules/catalog/public';
-import { PersonStubService, PersonSyncService } from '@/modules/people/public';
+import {
+  PersonDocumentBackfillService,
+  PersonStubService,
+  PersonSyncService,
+} from '@/modules/people/public';
 import { PERSON_FETCH_MODE } from '@/modules/shared/contracts';
 import { destroyTraktRateLimiter } from '@/modules/trakt/infrastructure/adapters/base-trakt-http';
 import { BackfillAltTitlesPipeline } from '../pipelines/backfill-alt-titles.pipeline';
@@ -34,6 +38,7 @@ describe('BackfillWorker', () => {
   let stuckImportsSweep: { execute: jest.Mock };
   let personSync: { syncPerson: jest.Mock };
   let personStubs: { backfillFromCatalog: jest.Mock };
+  let personDocs: { backfill: jest.Mock };
 
   beforeEach(async () => {
     backfillAltTitlesPipeline = {
@@ -70,6 +75,7 @@ describe('BackfillWorker', () => {
 
     personSync = { syncPerson: jest.fn().mockResolvedValue(undefined) };
     personStubs = { backfillFromCatalog: jest.fn().mockResolvedValue(undefined) };
+    personDocs = { backfill: jest.fn() };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -90,6 +96,7 @@ describe('BackfillWorker', () => {
         { provide: STUCK_IMPORTS_SWEEP, useValue: stuckImportsSweep },
         { provide: PersonSyncService, useValue: personSync },
         { provide: PersonStubService, useValue: personStubs },
+        { provide: PersonDocumentBackfillService, useValue: personDocs },
       ],
     }).compile();
 
@@ -209,6 +216,27 @@ describe('BackfillWorker', () => {
       await expect(worker.process(job)).resolves.toEqual({ titles: 3, stubs: 12 });
 
       expect(personStubs.backfillFromCatalog).toHaveBeenCalledTimes(1);
+    });
+
+    it('backfills person documents from the saved cursor and saves the next one in the job', async () => {
+      const updateData = jest.fn().mockResolvedValue(undefined);
+      personDocs.backfill.mockImplementation(async (cursor) => {
+        await cursor.saveCursor('person-9');
+        return { people: 9, written: 8, tooLarge: 1 };
+      });
+      const job = {
+        name: IngestionJob.BACKFILL_PERSON_DOCS,
+        data: { afterPersonId: 'person-4' },
+        id: 'docs-1',
+        updateData,
+      } as unknown as Job;
+
+      await expect(worker.process(job)).resolves.toEqual({ people: 9, written: 8, tooLarge: 1 });
+
+      expect(personDocs.backfill).toHaveBeenCalledWith(
+        expect.objectContaining({ afterPersonId: 'person-4' }),
+      );
+      expect(updateData).toHaveBeenCalledWith({ afterPersonId: 'person-9' });
     });
   });
 
