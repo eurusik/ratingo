@@ -7,7 +7,6 @@ import { MediaType } from '@/common/enums/media-type.enum';
 import { WithJobLogContext } from '@/common/logging/with-job-log-context.decorator';
 import { toError } from '@/common/utils/error.utils';
 import { WORKER_CONFIG } from '@/config/queue.config';
-import { EntityDocsEvictionService } from '@/modules/entity-docs/public';
 import { INGESTION_QUEUE, IngestionJob } from '@/modules/ingestion/ingestion.constants';
 import { FollowedPeopleSyncService, PersonCreditsCleanupService } from '@/modules/people/public';
 import {
@@ -72,7 +71,6 @@ export class SyncWorker extends WorkerHost {
     private readonly mediaPageCache: MediaPageCacheService,
     private readonly followedPeopleSync: FollowedPeopleSyncService,
     private readonly personCreditsCleanup: PersonCreditsCleanupService,
-    private readonly entityDocsEviction: EntityDocsEvictionService,
   ) {
     super();
   }
@@ -236,10 +234,6 @@ export class SyncWorker extends WorkerHost {
 
         case IngestionJob.CLEANUP_PERSON_CREDITS:
           await this.personCreditsCleanup.evictUnfollowed();
-          break;
-
-        case IngestionJob.EVICT_ENTITY_DOCS:
-          await this.entityDocsEviction.evictToBudget();
           break;
 
         default:

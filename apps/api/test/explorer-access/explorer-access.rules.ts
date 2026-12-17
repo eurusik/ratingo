@@ -25,6 +25,12 @@ export const ALLOWED_SENSITIVE_TABLE_NAMES: readonly AllowedTable[] = [
 
 export const ALLOWED_SENSITIVE_COLUMNS: readonly AllowedColumn[] = [
   {
+    table: 'public.entity_docs',
+    column: 'body',
+    reason:
+      'gzip of TMDB display data for a person or title (biography, filmography), no user data',
+  },
+  {
     table: 'public.show_episode_alignments',
     column: 'ours_fingerprint',
     reason: 'hash of season, number and air day of TVMaze episodes, not a device fingerprint',

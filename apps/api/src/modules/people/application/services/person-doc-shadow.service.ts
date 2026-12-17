@@ -17,7 +17,7 @@ import {
 
 export const PERSON_DOC_SHADOW_RANDOM = Symbol('PERSON_DOC_SHADOW_RANDOM');
 
-export type ShadowComparison = Readonly<Record<string, unknown>>;
+type ShadowComparison = Readonly<Record<string, unknown>>;
 
 export interface ShadowRun {
   surface: PersonDocShadowSurface;

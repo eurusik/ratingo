@@ -27,7 +27,7 @@ import { isUpcomingCredit } from './upcoming-credit.policy';
 
 type ViewComparator = (a: PersonCreditView, b: PersonCreditView) => number;
 
-export function personCreditViewOf(
+function personCreditViewOf(
   credit: PersonCredit,
   facts: CatalogTitleFacts | undefined,
   today: string,

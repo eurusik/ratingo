@@ -20,7 +20,6 @@ import { BackfillImdbPipeline } from '../pipelines/backfill-imdb.pipeline';
 import { BackfillMdblistRatingsPipeline } from '../pipelines/backfill-mdblist-ratings.pipeline';
 import { TitleCreditsBackfillPipeline } from '../pipelines/title-credits-backfill.pipeline';
 import { destroyTraktRateLimiter } from '@/modules/trakt/infrastructure/adapters/base-trakt-http';
-import { EntityDocsEvictionService } from '@/modules/entity-docs/public';
 import { FollowedPeopleSyncService, PersonCreditsCleanupService } from '@/modules/people/public';
 
 afterAll(() => {
@@ -47,12 +46,10 @@ describe('SyncWorker', () => {
   let mediaPageCache: any;
   let followedPeopleSync: { dispatch: jest.Mock };
   let personCreditsCleanup: { evictUnfollowed: jest.Mock };
-  let entityDocsEviction: { evictToBudget: jest.Mock };
 
   beforeEach(async () => {
     followedPeopleSync = { dispatch: jest.fn().mockResolvedValue(undefined) };
     personCreditsCleanup = { evictUnfollowed: jest.fn().mockResolvedValue(undefined) };
-    entityDocsEviction = { evictToBudget: jest.fn().mockResolvedValue(null) };
     mediaPageCache = {
       invalidateAfterSync: jest.fn().mockResolvedValue(undefined),
     };
@@ -147,7 +144,6 @@ describe('SyncWorker', () => {
         { provide: MediaPageCacheService, useValue: mediaPageCache },
         { provide: FollowedPeopleSyncService, useValue: followedPeopleSync },
         { provide: PersonCreditsCleanupService, useValue: personCreditsCleanup },
-        { provide: EntityDocsEvictionService, useValue: entityDocsEviction },
       ],
     }).compile();
 
@@ -167,15 +163,6 @@ describe('SyncWorker', () => {
         id: 'p-2',
       } as Job);
       expect(personCreditsCleanup.evictUnfollowed).toHaveBeenCalledTimes(1);
-    });
-
-    it('keeps cached documents within the budget of the profile', async () => {
-      await worker.process({
-        name: IngestionJob.EVICT_ENTITY_DOCS,
-        data: {},
-        id: 'p-3',
-      } as Job);
-      expect(entityDocsEviction.evictToBudget).toHaveBeenCalledTimes(1);
     });
   });
 

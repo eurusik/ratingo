@@ -41,14 +41,6 @@
       "description": "Pulls the most anticipated new shows."
     },
     {
-      "job": "scheduled-entity-docs-eviction",
-      "queue": "ingestion",
-      "schedule": {
-        "cron": "20 3 * * *"
-      },
-      "description": "Keeps cached TMDB documents within the self-host budget, least recently viewed first; does nothing on Cloud."
-    },
-    {
       "job": "scheduled-episode-details",
       "queue": "ingestion",
       "schedule": {

@@ -7,9 +7,9 @@ import {
   type PeopleDocsReadMode,
 } from '@/modules/people/domain/constants/person-document.constants';
 
-export const PEOPLE_DOCS_READ_ENV = 'PEOPLE_DOCS_READ';
-export const PEOPLE_DOCS_SHADOW_SAMPLE_ENV = 'PEOPLE_DOCS_SHADOW_SAMPLE';
-export const PEOPLE_UNFOLLOWED_ROWS_CLEANUP_ENV = 'PEOPLE_UNFOLLOWED_ROWS_CLEANUP';
+const PEOPLE_DOCS_READ_ENV = 'PEOPLE_DOCS_READ';
+const PEOPLE_DOCS_SHADOW_SAMPLE_ENV = 'PEOPLE_DOCS_SHADOW_SAMPLE';
+const PEOPLE_UNFOLLOWED_ROWS_CLEANUP_ENV = 'PEOPLE_UNFOLLOWED_ROWS_CLEANUP';
 
 export interface PeopleDocsConfig {
   readMode: PeopleDocsReadMode;
@@ -17,14 +17,14 @@ export interface PeopleDocsConfig {
   unfollowedRowsCleanup: boolean;
 }
 
-export function resolvePeopleDocsReadMode(raw: string | undefined): PeopleDocsReadMode {
+function resolvePeopleDocsReadMode(raw: string | undefined): PeopleDocsReadMode {
   const mode = raw?.trim().toLowerCase() ?? '';
   return PEOPLE_DOCS_READ_MODE_VALUES.includes(mode)
     ? (mode as PeopleDocsReadMode)
     : PEOPLE_DOCS_READ_MODE.OFF;
 }
 
-export function resolvePeopleDocsShadowSample(raw: string | undefined): number {
+function resolvePeopleDocsShadowSample(raw: string | undefined): number {
   if (raw === undefined || raw.trim() === '') {
     return DEFAULT_PEOPLE_DOCS_SHADOW_SAMPLE;
   }
