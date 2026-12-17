@@ -156,6 +156,15 @@ describe('MediaSearchQuery', () => {
     expect(text).toContain('e.context = $');
   });
 
+  it('counts a title as eligible only under the active policy version', async () => {
+    const query = createQuery([[], [], []]);
+    await query.execute(parseTitleSearchQuery('dune'), 10);
+
+    expect(sqlOfCall(0)).toContain(
+      'JOIN "catalog_policies" p ON p.version = e.policy_version AND p.is_active = true',
+    );
+  });
+
   it('orders by relevance, then votes, popularity and id', async () => {
     const query = createQuery([[]]);
     createQuery([[], [], []]);

@@ -8,6 +8,7 @@ import { buildRedisConnectionOptions } from '@/common/infrastructure/redis/redis
 import { RequestVisitorResolver } from '@/common/request/request-visitor.resolver';
 import { apiOnly, workerOnly } from '@/common/runtime/app-role';
 import peopleDocsConfig from '@/config/people-docs.config';
+import peopleStubsConfig from '@/config/people-stubs.config';
 import { DatabaseModule } from '@/database/database.module';
 import { EntityDocsModule } from '@/modules/entity-docs/public';
 import {
@@ -21,6 +22,7 @@ import { TmdbModule } from '../tmdb/tmdb.module';
 
 import { TitleCreditsStubListener } from './application/listeners/title-credits-stub.listener';
 import { TitleWorkEventsListener } from './application/listeners/title-work-events.listener';
+import { CreditedPersonResolver } from './application/services/credited-person.resolver';
 import { FollowedPeopleSyncService } from './application/services/followed-people-sync.service';
 import { KnownPeopleService } from './application/services/known-people.service';
 import { PersonBiographyService } from './application/services/person-biography.service';
@@ -38,6 +40,8 @@ import { PersonFollowService } from './application/services/person-follow.servic
 import { PersonPageService } from './application/services/person-page.service';
 import { PersonProgressService } from './application/services/person-progress.service';
 import { PersonStubBackfillStarter } from './application/services/person-stub-backfill.starter';
+import { PersonStubCleanupService } from './application/services/person-stub-cleanup.service';
+import { PersonStubShadowService } from './application/services/person-stub-shadow.service';
 import { PersonStubService } from './application/services/person-stub.service';
 import { PersonSyncService } from './application/services/person-sync.service';
 import { PersonWorkEventService } from './application/services/person-work-event.service';
@@ -47,6 +51,7 @@ import { PERSON_ENRICHMENT_METRICS_PORT } from './domain/ports/person-enrichment
 import { PERSON_ENRICHMENT_PORT } from './domain/ports/person-enrichment.port';
 import { PERSON_JOB_QUEUE_PORT } from './domain/ports/person-job-queue.port';
 import { PERSON_METADATA_PORT } from './domain/ports/person-metadata.port';
+import { PERSON_STUB_METRICS_PORT } from './domain/ports/person-stub-metrics.port';
 import { PERSON_SYNC_QUEUE_PORT } from './domain/ports/person-sync-queue.port';
 import { PERSON_TMDB_BUDGET_PORT } from './domain/ports/person-tmdb-budget.port';
 import { PERSON_WORK_NOTIFIER_PORT } from './domain/ports/person-work-notifier.port';
@@ -79,12 +84,15 @@ import { TmdbPersonMetadataAdapter } from './infrastructure/adapters/tmdb-person
 import { WikipediaBiographyAdapter } from './infrastructure/adapters/wikipedia/wikipedia-biography.adapter';
 import { OtelPersonDocumentMetricsAdapter } from './infrastructure/metrics/otel-person-document-metrics.adapter';
 import { OtelPersonEnrichmentMetricsAdapter } from './infrastructure/metrics/otel-person-enrichment-metrics.adapter';
+import { OtelPersonStubMetricsAdapter } from './infrastructure/metrics/otel-person-stub-metrics.adapter';
+import { CreditedIdentityQuery } from './infrastructure/queries/credited-identity.query';
 import { KnownPeopleQuery } from './infrastructure/queries/known-people.query';
 import { PersonCatalogFactsQuery } from './infrastructure/queries/person-catalog-facts.query';
 import { PersonCreditsQuery } from './infrastructure/queries/person-credits.query';
 import { PersonGroupsQuery } from './infrastructure/queries/person-groups.query';
 import { PersonHighlightsQuery } from './infrastructure/queries/person-highlights.query';
 import { PersonProfileQuery } from './infrastructure/queries/person-profile.query';
+import { StubCleanupQuery } from './infrastructure/queries/stub-cleanup.query';
 import { DrizzleKnownPeopleRepository } from './infrastructure/repositories/drizzle-known-people.repository';
 import { DrizzlePersonCatalogFactsRepository } from './infrastructure/repositories/drizzle-person-catalog-facts.repository';
 import { DrizzlePersonCreditRepository } from './infrastructure/repositories/drizzle-person-credit.repository';
@@ -113,6 +121,7 @@ import { PeopleController } from './presentation/controllers/people.controller';
     TmdbModule,
     EntityDocsModule,
     ConfigModule.forFeature(peopleDocsConfig),
+    ConfigModule.forFeature(peopleStubsConfig),
     BullModule.registerQueue({
       name: BACKFILL_QUEUE,
       defaultJobOptions: {
@@ -135,6 +144,8 @@ import { PeopleController } from './presentation/controllers/people.controller';
     { provide: PERSON_DOCUMENT_REPOSITORY, useClass: EntityDocsPersonDocumentRepository },
     { provide: PERSON_DOCUMENT_METRICS_PORT, useClass: OtelPersonDocumentMetricsAdapter },
     PersonDocumentBackfillService,
+    CreditedIdentityQuery,
+    StubCleanupQuery,
     { provide: TITLE_CREDITS_REPOSITORY, useClass: DrizzleTitleCreditsRepository },
     { provide: PERSON_METADATA_PORT, useClass: TmdbPersonMetadataAdapter },
     { provide: WIKI_BIOGRAPHY_PORT, useClass: WikipediaBiographyAdapter },
@@ -166,6 +177,7 @@ import { PeopleController } from './presentation/controllers/people.controller';
     PersonStubService,
     FollowedPeopleSyncService,
     PersonCreditsCleanupService,
+    PersonStubCleanupService,
     TitleCreditsStubListener,
     { provide: PERSON_WORK_EVENT_REPOSITORY, useClass: DrizzlePersonWorkEventRepository },
     { provide: TITLE_IMPORT_PORT, useClass: BullMqTitleImportAdapter },
@@ -185,6 +197,9 @@ import { PeopleController } from './presentation/controllers/people.controller';
     PersonFilmographyReader,
     { provide: PERSON_DOC_SHADOW_RANDOM, useValue: Math.random },
     PersonDocShadowService,
+    { provide: PERSON_STUB_METRICS_PORT, useClass: OtelPersonStubMetricsAdapter },
+    PersonStubShadowService,
+    CreditedPersonResolver,
     PersonPageService,
     PersonFollowService,
     PersonProgressService,
@@ -203,6 +218,7 @@ import { PeopleController } from './presentation/controllers/people.controller';
     PersonStubService,
     FollowedPeopleSyncService,
     PersonCreditsCleanupService,
+    PersonStubCleanupService,
     PersonDocumentBackfillService,
     PersonFollowService,
     PersonProgressService,

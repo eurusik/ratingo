@@ -1,6 +1,7 @@
 import { type PeopleDocsConfig } from '@/config/people-docs.config';
 import { type IClockPort } from '@/modules/shared/clock';
 
+import { CreditedPersonResolver } from '../application/services/credited-person.resolver';
 import { type PersonBiographyService } from '../application/services/person-biography.service';
 import { PersonSyncService } from '../application/services/person-sync.service';
 import { type PersonWorkEventService } from '../application/services/person-work-event.service';
@@ -14,6 +15,7 @@ import {
   type PersonDocumentSave,
   type PersonDocumentWriteOutcome,
 } from '../domain/constants/person-document.constants';
+import { type PersonStub } from '../domain/entities/person';
 import {
   type PersonDocumentsSaved,
   type PersonDocumentToSave,
@@ -131,6 +133,7 @@ export interface PersonSyncParts {
   followedPeople?: InMemoryFollowedPeople;
   metrics?: IPersonDocumentMetrics;
   settings?: PeopleDocsConfig;
+  creditedIdentities?: ReadonlyMap<number, PersonStub>;
 }
 
 export function personSyncServiceOf(parts: PersonSyncParts): PersonSyncService {
@@ -146,5 +149,9 @@ export function personSyncServiceOf(parts: PersonSyncParts): PersonSyncService {
     followedPeople,
     parts.metrics ?? new RecordingPersonDocumentMetrics(),
     parts.settings ?? peopleDocsSettingsOf(),
+    new CreditedPersonResolver(parts.people, {
+      findCreditedIdentity: (tmdbId: number) =>
+        Promise.resolve(parts.creditedIdentities?.get(tmdbId) ?? null),
+    }),
   );
 }

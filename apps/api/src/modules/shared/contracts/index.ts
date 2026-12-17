@@ -64,3 +64,5 @@ export {
 } from './person-work-jobs';
 
 export { PAIR_METHODS, PairMethod, type PairMethodType } from './episode-pair-method';
+
+export { WATCHERS_SNAPSHOT_RETENTION } from './watchers-snapshots';

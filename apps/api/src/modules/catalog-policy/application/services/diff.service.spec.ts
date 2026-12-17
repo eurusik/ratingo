@@ -18,7 +18,12 @@ import {
   EligibilityStatus,
   DIFF_STATUS_NONE,
 } from '@/modules/catalog-policy/domain/constants/evaluation.constants';
+import { ValidationException } from '@/common/exceptions';
+import { CLOCK_PORT } from '@/modules/shared/clock';
+
 import { DiffService, isDiffRegression, isDiffImprovement } from './diff.service';
+
+const NOW = new Date('2026-12-17T12:00:00Z');
 
 describe('DiffService', () => {
   let service: DiffService;
@@ -47,6 +52,7 @@ describe('DiffService', () => {
         { provide: DIFF_REPOSITORY, useValue: mockDiffRepository },
         { provide: CATALOG_EVALUATION_RUN_REPOSITORY, useValue: mockRunRepository },
         { provide: CATALOG_POLICY_REPOSITORY, useValue: mockPolicyRepository },
+        { provide: CLOCK_PORT, useValue: { now: () => NOW } },
       ],
     }).compile();
 
@@ -177,6 +183,7 @@ describe('DiffService', () => {
         status: 'promoted',
         targetPolicyVersion: 2,
         baselinePolicyVersion: 1,
+        promotedAt: new Date('2026-12-15T00:00:00Z'),
       });
 
       mockDiffRepository.computeDiffCounts.mockResolvedValue({
@@ -195,6 +202,19 @@ describe('DiffService', () => {
 
       expect(result.runId).toBe('run-1');
       expect(result.currentPolicyVersion).toBe(1);
+    });
+
+    it('refuses the diff of a run promoted before the retention grace period', async () => {
+      mockRunRepository.findById.mockResolvedValue({
+        id: 'run-1',
+        status: 'promoted',
+        targetPolicyVersion: 2,
+        baselinePolicyVersion: 1,
+        promotedAt: new Date('2026-12-01T00:00:00Z'),
+      });
+
+      await expect(service.computeDiff('run-1')).rejects.toThrow(ValidationException);
+      expect(mockDiffRepository.computeDiffCounts).not.toHaveBeenCalled();
     });
 
     it('should handle no baseline policy (first policy)', async () => {

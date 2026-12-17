@@ -57,4 +57,31 @@ export class SnapshotsRepository implements ISnapshotsRepository {
       { count: data.length },
     );
   }
+
+  deleteSupersededWithinWeeksBefore(before: Date, limit: number): Promise<number> {
+    const snapshots = schema.mediaWatchersSnapshots;
+    return withDbError(
+      'delete watcher snapshots a later one of the same week replaces',
+      this.logger,
+      async () => {
+        const deleted = await this.db.execute(sql`
+          DELETE FROM ${snapshots}
+          WHERE id IN (
+            SELECT old.id FROM (
+              SELECT id, snapshot_date,
+                max(snapshot_date) OVER (
+                  PARTITION BY media_item_id, region, date_trunc('week', snapshot_date)
+                ) AS week_last
+              FROM ${snapshots}
+              WHERE snapshot_date < ${before.toISOString()}::timestamp
+            ) AS old
+            WHERE old.snapshot_date < old.week_last
+            LIMIT ${limit}
+          )
+        `);
+        return deleted.count;
+      },
+      { before: before.toISOString(), limit },
+    );
+  }
 }

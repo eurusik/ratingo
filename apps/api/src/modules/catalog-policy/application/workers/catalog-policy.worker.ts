@@ -18,6 +18,8 @@ import {
   CATALOG_POLICY_JOBS,
 } from '@/modules/catalog-policy/catalog-policy.constants';
 
+import { EvaluationRetentionService } from '../services/evaluation-retention.service';
+
 import { ReEvaluateAllHandler, EvaluateItemHandler, WatchdogHandler } from './handlers';
 import type { ReEvaluateAllPayload, EvaluateCatalogItemPayload } from './types/job-payloads';
 
@@ -32,6 +34,7 @@ export class CatalogPolicyWorker extends WorkerHost {
     private readonly reEvaluateAllHandler: ReEvaluateAllHandler,
     private readonly evaluateItemHandler: EvaluateItemHandler,
     private readonly watchdogHandler: WatchdogHandler,
+    private readonly evaluationRetention: EvaluationRetentionService,
   ) {
     super();
   }
@@ -57,6 +60,10 @@ export class CatalogPolicyWorker extends WorkerHost {
 
         case CATALOG_POLICY_JOBS.WATCHDOG:
           await this.watchdogHandler.handle();
+          break;
+
+        case CATALOG_POLICY_JOBS.PRUNE_EVALUATIONS:
+          await this.evaluationRetention.prune();
           break;
 
         default:

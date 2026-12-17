@@ -29,6 +29,7 @@ import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
 
 import { PersonNotFoundException } from '../exceptions/person-not-found.exception';
 
+import { CreditedPersonResolver } from './credited-person.resolver';
 import { PersonDocShadowService } from './person-doc-shadow.service';
 import { PersonFilmographyReader } from './person-filmography.reader';
 
@@ -43,14 +44,15 @@ export class PersonProgressService {
     private readonly shadow: PersonDocShadowService,
     @Inject(peopleDocsConfig.KEY)
     private readonly docsConfig: ConfigType<typeof peopleDocsConfig>,
+    private readonly creditedPeople: CreditedPersonResolver,
   ) {}
 
   async getProgress(userId: string, personTmdbId: number): Promise<PersonProgress> {
     const person = await this.follows.findPersonRef(personTmdbId);
-    if (person === null) {
-      throw new PersonNotFoundException(personTmdbId);
-    }
     const today = utcDayOf(this.clock.now());
+    if (person === null) {
+      return this.progressWithoutRow(personTmdbId, today);
+    }
     if (this.docsConfig.readMode === PEOPLE_DOCS_READ_MODE.ON || person.baselineAt === null) {
       const credits =
         (await this.documentCredits(userId, person)) ??
@@ -74,6 +76,13 @@ export class PersonProgressService {
       },
     });
     return progress;
+  }
+
+  private async progressWithoutRow(personTmdbId: number, today: string): Promise<PersonProgress> {
+    if ((await this.creditedPeople.findIdentityWithoutRow(personTmdbId)) === null) {
+      throw new PersonNotFoundException(personTmdbId);
+    }
+    return computePersonProgress([], null, today);
   }
 
   private async documentCredits(

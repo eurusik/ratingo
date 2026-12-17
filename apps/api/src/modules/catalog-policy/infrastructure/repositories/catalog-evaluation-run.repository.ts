@@ -13,6 +13,7 @@ import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { DEFAULT_PAGE_SIZE } from '@/common/constants';
 import { DatabaseException } from '@/common/exceptions';
 import { firstOrUndefined } from '@/common/utils/array.utils';
+import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
 import {
@@ -33,6 +34,7 @@ import {
 import {
   type AggregatedCounters,
   type RunAnomaly,
+  type RunCancellation,
   type RunProgressCounters,
 } from '@/modules/catalog-policy/domain/types';
 
@@ -152,6 +154,21 @@ export class CatalogEvaluationRunRepository implements ICatalogEvaluationRunRepo
       this.logger.error(`Failed to find runs with status ${status}`, error);
       throw new DatabaseException(`Failed to find runs with status ${status}`, error);
     }
+  }
+
+  async findByStatuses(statuses: readonly RunStatusType[]): Promise<CatalogEvaluationRun[]> {
+    return withDbError(
+      'find runs by statuses',
+      this.logger,
+      async () => {
+        const rows = await this.db
+          .select()
+          .from(schema.catalogEvaluationRuns)
+          .where(inArray(schema.catalogEvaluationRuns.status, [...statuses]));
+        return rows.map((row) => this.mapToEntity(row));
+      },
+      { statuses: statuses.join(',') },
+    );
   }
 
   async findAll(options?: { limit?: number; offset?: number }): Promise<CatalogEvaluationRun[]> {
@@ -491,6 +508,31 @@ export class CatalogEvaluationRunRepository implements ICatalogEvaluationRunRepo
       this.logger.error(`Failed to transition run ${runId} to CANCELLED`, error);
       throw new DatabaseException(`Failed to transition run ${runId} to CANCELLED`, error);
     }
+  }
+
+  async cancelSuperseded(runId: string, cancellation: RunCancellation): Promise<boolean> {
+    return withDbError(
+      'cancel superseded run',
+      this.logger,
+      async () => {
+        const result = await this.db
+          .update(schema.catalogEvaluationRuns)
+          .set({
+            status: RunStatus.CANCELLED,
+            finishedAt: new Date(cancellation.timestamp),
+            errorSample: sql`COALESCE(error_sample, '[]'::jsonb) || ${JSON.stringify([cancellation])}::jsonb`,
+          })
+          .where(
+            and(
+              eq(schema.catalogEvaluationRuns.id, runId),
+              eq(schema.catalogEvaluationRuns.status, RunStatus.PREPARED),
+            ),
+          )
+          .returning({ id: schema.catalogEvaluationRuns.id });
+        return result.length > 0;
+      },
+      { runId },
+    );
   }
 
   private mapToEntity(row: typeof schema.catalogEvaluationRuns.$inferSelect): CatalogEvaluationRun {

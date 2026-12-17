@@ -14,6 +14,8 @@ import {
 import { LIBRARY_STATE } from '../../src/modules/people/domain/constants/person-library.constants';
 import { PERSON_SYNC_QUEUE_PORT } from '../../src/modules/people/domain/ports/person-sync-queue.port';
 import { PERSON_DOCUMENT_REPOSITORY } from '../../src/modules/people/domain/repositories/person-document.repository.interface';
+import { PERSON_REPOSITORY } from '../../src/modules/people/domain/repositories/person.repository.interface';
+import { TITLE_CREDITS_REPOSITORY } from '../../src/modules/people/domain/repositories/title-credits.repository.interface';
 import { InMemoryPersonDocumentRepository } from '../../src/modules/people/testing/person-document-fakes.testing';
 import { PERSON_FOLLOW_REPOSITORY } from '../../src/modules/people/domain/repositories/person-follow.repository.interface';
 import { PERSON_LIBRARY_REPOSITORY } from '../../src/modules/people/domain/repositories/person-library.repository.interface';
@@ -96,6 +98,13 @@ describe('Me people e2e', () => {
       .useValue(new InMemoryPersonLibraryRepository(store))
       .overrideProvider(CLOCK_PORT)
       .useValue({ now: () => NOW })
+      .overrideProvider(TITLE_CREDITS_REPOSITORY)
+      .useValue({ findCreditedIdentity: () => Promise.resolve(null) })
+      .overrideProvider(PERSON_REPOSITORY)
+      .useValue({
+        findByTmdbId: (tmdbId: number) => Promise.resolve(store.people.get(tmdbId) ?? null),
+        upsertStubs: () => Promise.resolve(),
+      })
       .compile();
     app = await createE2eApp(moduleFixture);
     const config = app.get(ConfigService);

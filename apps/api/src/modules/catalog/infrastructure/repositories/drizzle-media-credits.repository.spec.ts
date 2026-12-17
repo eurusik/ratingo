@@ -9,7 +9,7 @@ import { type FullCastCredit, type FullCrewCredit } from '@/modules/shared/contr
 
 import { createDrizzleThenable } from '../__test__/drizzle-mock.utils';
 import { toCastInserts } from '../mappers/media-credit-rows.mapper';
-import { type StoredPeople } from '../queries/shared/credited-people.query';
+import { type StoredPeople } from '@/modules/catalog/domain/utils/credited-person.utils';
 
 import { DrizzleMediaCreditsRepository } from './drizzle-media-credits.repository';
 

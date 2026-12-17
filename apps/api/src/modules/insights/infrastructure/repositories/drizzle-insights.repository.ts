@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { and, between, eq, inArray, isNull, or } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { ImageMapper } from '@/common/mappers/image.mapper';
@@ -12,7 +12,15 @@ import { EligibilityStatus, EvaluationContext } from '@/modules/catalog-policy/p
 import {
   type RiseFallItem,
   type RiseFallMediaType,
+  type RiseFallStats,
 } from '@/modules/insights/domain/models/rise-fall.model';
+import {
+  type MovementTargets,
+  type MovementWatchers,
+  movementWatchersOf,
+  snapshotRangesOf,
+  type TitleWatchersPoint,
+} from '@/modules/insights/domain/policies/movement-snapshots.policy';
 import { type InsightsRepository } from '@/modules/insights/domain/repositories/insights.repository.interface';
 
 // Fallers filtering thresholds
@@ -35,154 +43,150 @@ export class DrizzleInsightsRepository implements InsightsRepository {
     private readonly db: PostgresJsDatabase<typeof schema>,
   ) {}
 
-  /**
-   * Gets media movements (risers and fallers) for the given time window.
-   *
-   * @param {number} windowDays - Size of the comparison window in days
-   * @param {number} limit - Maximum number of items per list
-   * @returns {Promise<{ risers: RiseFallItem[]; fallers: RiseFallItem[] }>}
-   *          Lists of biggest risers and fallers by watcher delta
-   */
   async getMovements(
-    windowDays: number,
+    targets: MovementTargets,
     limit: number,
   ): Promise<{ risers: RiseFallItem[]; fallers: RiseFallItem[] }> {
-    // Prepare target dates (Midnight UTC)
-    const now = new Date();
-    now.setUTCHours(0, 0, 0, 0);
-
-    const prev = new Date(now);
-    prev.setUTCDate(prev.getUTCDate() - windowDays);
-
-    const prev2 = new Date(now);
-    prev2.setUTCDate(prev2.getUTCDate() - windowDays * 2);
-
-    const targetDates = [now, prev, prev2];
-
-    const formatDateKey = (d: Date) => d.toISOString().split('T')[0];
-
     return withDbError('get insights movements', this.logger, async () => {
-      // Public endpoint: only live (not soft-deleted) items that are ELIGIBLE under the active
-      // catalog policy (same condition as the hero query). Select only the columns we map.
-      const rows = await this.db
-        .select({
-          snapshotDate: schema.mediaWatchersSnapshots.snapshotDate,
-          totalWatchers: schema.mediaWatchersSnapshots.totalWatchers,
-          id: schema.mediaItems.id,
-          type: schema.mediaItems.type,
-          slug: schema.mediaItems.slug,
-          title: schema.mediaItems.title,
-          originalTitle: schema.mediaItems.originalTitle,
-          posterPath: schema.mediaItems.posterPath,
-          backdropPath: schema.mediaItems.backdropPath,
-          rating: schema.mediaItems.rating,
-          voteCount: schema.mediaItems.voteCount,
-        })
-        .from(schema.mediaWatchersSnapshots)
-        .innerJoin(
-          schema.mediaItems,
-          eq(schema.mediaWatchersSnapshots.mediaItemId, schema.mediaItems.id),
-        )
-        .innerJoin(schema.catalogPolicies, eq(schema.catalogPolicies.isActive, true))
-        .innerJoin(
-          schema.mediaCatalogEvaluations,
-          and(
-            eq(schema.mediaItems.id, schema.mediaCatalogEvaluations.mediaItemId),
-            eq(schema.mediaCatalogEvaluations.policyVersion, schema.catalogPolicies.version),
-          ),
-        )
-        .where(
-          and(
-            eq(schema.mediaWatchersSnapshots.region, 'global'),
-            inArray(schema.mediaWatchersSnapshots.snapshotDate, targetDates),
-            isNull(schema.mediaItems.deletedAt),
-            eq(schema.mediaCatalogEvaluations.status, EligibilityStatus.ELIGIBLE),
-            eq(schema.mediaCatalogEvaluations.context, EvaluationContext.TRENDING),
-          ),
-        );
-
-      type MediaRow = Omit<(typeof rows)[0], 'snapshotDate' | 'totalWatchers'>;
-      const grouped = new Map<
-        string,
-        { media: MediaRow; snapshots: Partial<Record<string, number>> }
-      >();
-
-      for (const row of rows) {
-        const { snapshotDate, totalWatchers, ...media } = row;
-        if (!grouped.has(media.id)) {
-          grouped.set(media.id, { media, snapshots: {} });
-        }
-        grouped.get(media.id)!.snapshots[formatDateKey(snapshotDate)] = totalWatchers;
-      }
-
-      const items: RiseFallItem[] = [];
-
-      for (const { media, snapshots } of grouped.values()) {
-        const tNow = snapshots[formatDateKey(now)];
-        const tPrev = snapshots[formatDateKey(prev)];
-        const tPrev2 = snapshots[formatDateKey(prev2)];
-
-        // A missing snapshot is "unknown", not 0 (otherwise lifetime totals look like growth).
-        // Each window needs both of its endpoints; skip the item otherwise.
-        if (tNow === undefined || tPrev === undefined || tPrev2 === undefined) continue;
-
-        const growthCurrent = tNow - tPrev;
-        const growthPrev = tPrev - tPrev2;
-        const delta = growthCurrent - growthPrev;
-
-        let deltaPercent: number | null = null;
-        if (growthPrev !== 0) {
-          deltaPercent = (delta / Math.abs(growthPrev)) * PERCENT_MULTIPLIER;
-        }
-
-        // Identify new entrants (no growth in previous window, but growth now)
-        const isNewInTrends = growthPrev === 0 && growthCurrent > 0;
-
-        items.push({
-          id: media.id,
-          mediaItemId: media.id,
-          type: media.type as RiseFallMediaType,
-          slug: media.slug,
-          title: media.title,
-          originalTitle: media.originalTitle,
-          poster: ImageMapper.toPoster(media.posterPath),
-          backdrop: ImageMapper.toBackdrop(media.backdropPath),
-          stats: {
-            deltaWatchers: delta,
-            deltaPercent: deltaPercent !== null ? Number(deltaPercent.toFixed(1)) : null,
-            currentWatchers: tNow,
-            growthCurrent,
-            growthPrev,
-            isNewInTrends,
-          },
-          externalRatings: {
-            tmdb: {
-              rating: Number(media.rating),
-              voteCount: Number(media.voteCount),
-            },
-          } as ExternalRatings,
-        });
-      }
-
-      // Separate Risers & Fallers and Sort
-      const risers = items
-        .filter((i) => i.stats.deltaWatchers > 0)
+      const watchers = movementWatchersOf(await this.findPoints(targets), targets);
+      const stats = [...watchers].map(([mediaItemId, values]) => ({
+        mediaItemId,
+        stats: movementStatsOf(values),
+      }));
+      const risers = stats
+        .filter(({ stats: s }) => s.deltaWatchers > 0)
         .sort((a, b) => b.stats.deltaWatchers - a.stats.deltaWatchers)
         .slice(0, limit);
-
-      const fallers = items
-        .filter((i) => {
-          if (i.stats.deltaWatchers >= 0) return false;
-
-          if (i.stats.growthPrev < MIN_PREV_GROWTH) return false;
-          if ((i.stats.deltaPercent ?? 0) > MAX_DROP_PERCENT) return false;
-
-          return true;
-        })
+      const fallers = stats
+        .filter(({ stats: s }) => isSignificantFall(s))
         .sort((a, b) => a.stats.deltaWatchers - b.stats.deltaWatchers)
         .slice(0, limit);
-
-      return { risers, fallers };
+      const titles = new Map(
+        (await this.findMedia([...risers, ...fallers].map(({ mediaItemId }) => mediaItemId))).map(
+          (title) => [title.id, title],
+        ),
+      );
+      return {
+        risers: risers.flatMap((entry) => riseFallItemOf(entry, titles)),
+        fallers: fallers.flatMap((entry) => riseFallItemOf(entry, titles)),
+      };
     });
   }
+
+  private findPoints(targets: MovementTargets): Promise<TitleWatchersPoint[]> {
+    const { mediaWatchersSnapshots: snapshots } = schema;
+    return this.db
+      .select({
+        mediaItemId: snapshots.mediaItemId,
+        snapshotDate: snapshots.snapshotDate,
+        totalWatchers: snapshots.totalWatchers,
+      })
+      .from(snapshots)
+      .innerJoin(schema.mediaItems, eq(snapshots.mediaItemId, schema.mediaItems.id))
+      .innerJoin(schema.catalogPolicies, eq(schema.catalogPolicies.isActive, true))
+      .innerJoin(
+        schema.mediaCatalogEvaluations,
+        and(
+          eq(schema.mediaItems.id, schema.mediaCatalogEvaluations.mediaItemId),
+          eq(schema.mediaCatalogEvaluations.policyVersion, schema.catalogPolicies.version),
+        ),
+      )
+      .where(
+        and(
+          eq(snapshots.region, 'global'),
+          or(
+            ...snapshotRangesOf(targets).map((range) =>
+              between(snapshots.snapshotDate, range.from, range.to),
+            ),
+          ),
+          isNull(schema.mediaItems.deletedAt),
+          eq(schema.mediaCatalogEvaluations.status, EligibilityStatus.ELIGIBLE),
+          eq(schema.mediaCatalogEvaluations.context, EvaluationContext.TRENDING),
+        ),
+      );
+  }
+
+  private findMedia(ids: readonly string[]): Promise<MovementMedia[]> {
+    if (ids.length === 0) {
+      return Promise.resolve([]);
+    }
+    const { mediaItems } = schema;
+    return this.db
+      .select({
+        id: mediaItems.id,
+        type: mediaItems.type,
+        slug: mediaItems.slug,
+        title: mediaItems.title,
+        originalTitle: mediaItems.originalTitle,
+        posterPath: mediaItems.posterPath,
+        backdropPath: mediaItems.backdropPath,
+        rating: mediaItems.rating,
+        voteCount: mediaItems.voteCount,
+      })
+      .from(mediaItems)
+      .where(inArray(mediaItems.id, [...ids]));
+  }
+}
+
+type MovementMedia = Pick<
+  typeof schema.mediaItems.$inferSelect,
+  | 'id'
+  | 'type'
+  | 'slug'
+  | 'title'
+  | 'originalTitle'
+  | 'posterPath'
+  | 'backdropPath'
+  | 'rating'
+  | 'voteCount'
+>;
+
+function movementStatsOf({ tNow, tPrev, tPrev2 }: MovementWatchers): RiseFallStats {
+  const growthCurrent = tNow - tPrev;
+  const growthPrev = tPrev - tPrev2;
+  const delta = growthCurrent - growthPrev;
+  const deltaPercent =
+    growthPrev === 0 ? null : (delta / Math.abs(growthPrev)) * PERCENT_MULTIPLIER;
+  return {
+    deltaWatchers: delta,
+    deltaPercent: deltaPercent === null ? null : Number(deltaPercent.toFixed(1)),
+    currentWatchers: tNow,
+    growthCurrent,
+    growthPrev,
+    isNewInTrends: growthPrev === 0 && growthCurrent > 0,
+  };
+}
+
+function isSignificantFall(stats: RiseFallStats): boolean {
+  return (
+    stats.deltaWatchers < 0 &&
+    stats.growthPrev >= MIN_PREV_GROWTH &&
+    (stats.deltaPercent ?? 0) <= MAX_DROP_PERCENT
+  );
+}
+
+function riseFallItemOf(
+  { mediaItemId, stats }: { mediaItemId: string; stats: RiseFallStats },
+  titles: ReadonlyMap<string, MovementMedia>,
+): RiseFallItem[] {
+  const media = titles.get(mediaItemId);
+  if (media === undefined) {
+    return [];
+  }
+  return [
+    {
+      id: media.id,
+      mediaItemId: media.id,
+      type: media.type as RiseFallMediaType,
+      slug: media.slug,
+      title: media.title,
+      originalTitle: media.originalTitle,
+      poster: ImageMapper.toPoster(media.posterPath),
+      backdrop: ImageMapper.toBackdrop(media.backdropPath),
+      stats,
+      externalRatings: {
+        tmdb: { rating: Number(media.rating), voteCount: Number(media.voteCount) },
+      } as ExternalRatings,
+    },
+  ];
 }

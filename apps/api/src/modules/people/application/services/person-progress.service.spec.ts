@@ -18,6 +18,8 @@ import {
   RecordingPersonDocumentMetrics,
 } from '@/modules/people/testing/person-document-fakes.testing';
 
+import { computePersonProgress } from '@/modules/people/domain/policies/person-progress.policy';
+
 import { PersonDocShadowService } from './person-doc-shadow.service';
 import { PersonFilmographyReader } from './person-filmography.reader';
 import { PersonProgressService } from './person-progress.service';
@@ -31,6 +33,7 @@ describe('PersonProgressService', () => {
   let documents: InMemoryPersonDocumentRepository;
   let catalog: { findTitles: jest.Mock; findLibraryTitles: jest.Mock };
   let metrics: RecordingPersonDocumentMetrics;
+  let titleCredits: { findCreditedIdentity: jest.Mock };
 
   const serviceIn = (readMode: PeopleDocsReadMode) => {
     const settings = peopleDocsSettingsOf({ readMode, shadowSample: 1 });
@@ -42,6 +45,7 @@ describe('PersonProgressService', () => {
       new PersonFilmographyReader({} as never, catalog),
       new PersonDocShadowService(settings, metrics, () => 0),
       settings,
+      { findIdentityWithoutRow: titleCredits.findCreditedIdentity } as never,
     );
   };
 
@@ -68,6 +72,7 @@ describe('PersonProgressService', () => {
     documents = new InMemoryPersonDocumentRepository();
     catalog = { findTitles: jest.fn(), findLibraryTitles: jest.fn().mockResolvedValue(new Map()) };
     metrics = new RecordingPersonDocumentMetrics();
+    titleCredits = { findCreditedIdentity: jest.fn().mockResolvedValue(null) };
     service = serviceIn(PEOPLE_DOCS_READ_MODE.OFF);
   });
 
@@ -93,6 +98,20 @@ describe('PersonProgressService', () => {
     follows.findPersonRef.mockResolvedValue(null);
 
     await expect(service.getProgress('user-1', 99)).rejects.toBeInstanceOf(PersonNotFoundException);
+    expect(library.findCredits).not.toHaveBeenCalled();
+  });
+
+  it('gives a credited person without a people row the empty progress a stub had', async () => {
+    follows.findPersonRef.mockResolvedValue(null);
+    titleCredits.findCreditedIdentity.mockResolvedValue({
+      tmdbId: 99,
+      name: 'Never Opened',
+      profilePath: null,
+    });
+
+    const progress = await service.getProgress('user-1', 99);
+
+    expect(progress).toEqual(computePersonProgress([], null, '2026-12-09'));
     expect(library.findCredits).not.toHaveBeenCalled();
   });
 

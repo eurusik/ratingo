@@ -16,6 +16,7 @@ import { DATABASE_CONNECTION } from '../../src/database/database.module';
 import { CLOCK_PORT } from '../../src/modules/shared/clock';
 import { PERSON_ENRICHMENT_PORT } from '../../src/modules/people/domain/ports/person-enrichment.port';
 import { PERSON_READ_REPOSITORY } from '../../src/modules/people/domain/repositories/person-read.repository.interface';
+import { TITLE_CREDITS_REPOSITORY } from '../../src/modules/people/domain/repositories/title-credits.repository.interface';
 import { PeopleModule } from '../../src/modules/people/people.module';
 import { createE2eApp, createE2eTestingModule } from '../support/e2e-testing-module';
 
@@ -48,6 +49,8 @@ const refreshForView = jest.fn(async (person: unknown) => person);
 })
 class FakePeopleDependenciesModule {}
 
+const NEVER_OPENED = { tmdbId: 4242, name: 'Never Opened', profilePath: '/n.jpg' };
+
 describe('People read API (E2E)', () => {
   let app: NestFastifyApplication;
   let repository: InMemoryPersonReadRepository;
@@ -71,6 +74,11 @@ describe('People read API (E2E)', () => {
       .useValue(repository)
       .overrideProvider(CLOCK_PORT)
       .useValue({ now: () => NOW })
+      .overrideProvider(TITLE_CREDITS_REPOSITORY)
+      .useValue({
+        findCreditedIdentity: (tmdbId: number) =>
+          Promise.resolve(tmdbId === NEVER_OPENED.tmdbId ? NEVER_OPENED : null),
+      })
       .compile();
     app = await createE2eApp(moduleFixture);
 
@@ -493,6 +501,25 @@ describe('People read API (E2E)', () => {
         error: { code: 'PERSON_NOT_FOUND' },
       });
       expect(refreshForView).not.toHaveBeenCalled();
+    });
+
+    it('serves a credited person without a row as a filling page with the credit name and photo', async () => {
+      const res = await get(`/${NEVER_OPENED.tmdbId}`).expect(200);
+
+      expect(res.body.data).toMatchObject({
+        tmdbId: NEVER_OPENED.tmdbId,
+        name: 'Never Opened',
+        slug: 'never-opened',
+        isStub: true,
+        groups: [],
+        credits: [],
+        hasMore: false,
+      });
+      expect(res.headers['cache-control']).toBe('public, max-age=10');
+      expect(refreshForView).toHaveBeenCalledWith(
+        expect.objectContaining({ tmdbId: NEVER_OPENED.tmdbId, detailsSyncedAt: null }),
+        expect.anything(),
+      );
     });
 
     it('returns 404 PERSON_NOT_FOUND for an adult person without refreshing', async () => {

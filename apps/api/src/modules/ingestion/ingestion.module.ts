@@ -44,6 +44,7 @@ import { FirstRunSeedService } from './application/services/first-run-seed.servi
 import { IngestionJobStatusService } from './application/services/ingestion-job-status.service';
 import { IngestionSchedulerService } from './application/services/ingestion-scheduler.service';
 import { MediaPageCacheService } from './application/services/media-page-cache.service';
+import { SnapshotRetentionService } from './application/services/snapshot-retention.service';
 import { SnapshotsService } from './application/services/snapshots.service';
 import { SyncMediaService } from './application/services/sync-media.service';
 import { TmdbEpisodeSourcesService } from './application/services/tmdb-episode-sources.service';
@@ -59,6 +60,7 @@ import { EPISODE_ALIGNMENT_METRICS_PORT } from './domain/ports/episode-alignment
 import { EPISODE_SCHEDULE_PORT } from './domain/ports/episode-schedule.port';
 import { INGESTION_JOB_STATUS_PORT } from './domain/ports/ingestion-job-status.port';
 import { ROTTEN_TOMATOES_RATINGS_PORT } from './domain/ports/rotten-tomatoes-ratings.port';
+import { SNAPSHOT_RETENTION_METRICS_PORT } from './domain/ports/snapshot-retention-metrics.port';
 import { TITLE_CREDITS_JOB_QUEUE_PORT } from './domain/ports/title-credits-job-queue.port';
 import { TITLE_CREDITS_SOURCE_PORT } from './domain/ports/title-credits-source.port';
 import { WEB_PAGE_CACHE_PORT } from './domain/ports/web-page-cache.port';
@@ -79,6 +81,7 @@ import { TvMazeAdapter } from './infrastructure/adapters/tvmaze/tvmaze.adapter';
 import { NextRevalidateAdapter } from './infrastructure/adapters/web-page-cache/next-revalidate.adapter';
 import { AnticipatedShowsGaugeObserver } from './infrastructure/metrics/anticipated-shows-gauge.observer';
 import { OtelEpisodeAlignmentMetricsAdapter } from './infrastructure/metrics/otel-episode-alignment-metrics.adapter';
+import { OtelSnapshotRetentionMetricsAdapter } from './infrastructure/metrics/otel-snapshot-retention-metrics.adapter';
 import { AltTitlesBackfillRepository } from './infrastructure/repositories/alt-titles-backfill.repository';
 import { AnticipatedShowsRepository } from './infrastructure/repositories/anticipated-shows.repository';
 import { EpisodeAlignmentRepository } from './infrastructure/repositories/episode-alignment.repository';
@@ -225,6 +228,11 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
     IngestionJobStatusService,
     TrackedSyncService,
     SnapshotsService,
+    SnapshotRetentionService,
+    {
+      provide: SNAPSHOT_RETENTION_METRICS_PORT,
+      useClass: OtelSnapshotRetentionMetricsAdapter,
+    },
     ...workerOnly(
       SyncWorker,
       BackfillWorker,

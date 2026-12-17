@@ -6,6 +6,7 @@ import IORedis from 'ioredis';
 
 import { buildRedisConnectionOptions } from '@/common/infrastructure/redis/redis-connection';
 import { apiOnly, workerOnly } from '@/common/runtime/app-role';
+import peopleStubsConfig from '@/config/people-stubs.config';
 import schedulerConfig from '@/config/scheduler.config';
 
 import { HERO_REPOSITORY } from '../home/public';
@@ -35,6 +36,7 @@ import { TitleResolutionService } from './application/services/title-resolution.
 import { UpcomingMoviesService } from './application/services/upcoming-movies.service';
 import { StuckImportsScheduler } from './application/stuck-imports.scheduler';
 import { COOLDOWN_GATE_PORT } from './domain/ports/cooldown-gate.port';
+import { CREDITS_STUB_SHADOW_METRICS_PORT } from './domain/ports/credits-stub-shadow-metrics.port';
 import { IMPORT_JOB_PORT } from './domain/ports/import-job.port';
 import { MEDIA_METADATA_PORT } from './domain/ports/media-metadata.port';
 import { STUCK_IMPORTS_SWEEP } from './domain/ports/stuck-imports-sweep.port';
@@ -57,6 +59,7 @@ import {
 } from './infrastructure/adapters/redis-cooldown-gate.adapter';
 import { TmdbMetadataAdapter } from './infrastructure/adapters/tmdb-metadata.adapter';
 import { UserStateAdapter } from './infrastructure/adapters/user-state.adapter';
+import { OtelCreditsStubShadowMetricsAdapter } from './infrastructure/metrics/otel-credits-stub-shadow-metrics.adapter';
 import { AnticipatedShowsQuery } from './infrastructure/queries/anticipated-shows.query';
 import { CalendarEpisodesQuery } from './infrastructure/queries/calendar-episodes.query';
 import { CalendarMoviesQuery } from './infrastructure/queries/calendar-movies.query';
@@ -72,6 +75,10 @@ import { PopularMoviesQuery } from './infrastructure/queries/popular-movies.quer
 import { PopularShowsQuery } from './infrastructure/queries/popular-shows.query';
 import { ProvidersQuery } from './infrastructure/queries/providers.query';
 import { SeasonOverviewsQuery } from './infrastructure/queries/season-overviews.query';
+import {
+  CREDITED_PEOPLE_SHADOW_RANDOM,
+  CreditedPeopleStubShadow,
+} from './infrastructure/queries/shared/credited-people-stub.shadow';
 import { CreditedPeopleQuery } from './infrastructure/queries/shared/credited-people.query';
 import { GenreQuery } from './infrastructure/queries/shared/genre.query';
 import { RecentRatersQuery } from './infrastructure/queries/shared/recent-raters.query';
@@ -109,6 +116,7 @@ import { CatalogSitemapController } from './presentation/controllers/catalog.sit
     CardsModule,
     VerdictModule,
     ConfigModule.forFeature(schedulerConfig),
+    ConfigModule.forFeature(peopleStubsConfig),
     BullModule.registerQueue({
       name: INGESTION_QUEUE,
       defaultJobOptions: DEFAULT_INGESTION_JOB_OPTIONS,
@@ -189,6 +197,9 @@ import { CatalogSitemapController } from './presentation/controllers/catalog.sit
     GenreQuery,
     WatchOffersQuery,
     RecentRatersQuery,
+    { provide: CREDITS_STUB_SHADOW_METRICS_PORT, useClass: OtelCreditsStubShadowMetricsAdapter },
+    { provide: CREDITED_PEOPLE_SHADOW_RANDOM, useValue: Math.random },
+    CreditedPeopleStubShadow,
     CreditedPeopleQuery,
     TitleCreditsSummaryQuery,
     ProvidersQuery,

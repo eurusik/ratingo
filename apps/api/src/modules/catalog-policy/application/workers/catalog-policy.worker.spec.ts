@@ -6,6 +6,8 @@ import { type Job } from 'bullmq';
 import { CATALOG_POLICY_JOBS } from '@/modules/catalog-policy/catalog-policy.constants';
 import { EvaluationContext } from '@/modules/catalog-policy/domain/constants/evaluation.constants';
 
+import { EvaluationRetentionService } from '../services/evaluation-retention.service';
+
 import { CatalogPolicyWorker } from './catalog-policy.worker';
 import { ReEvaluateAllHandler, EvaluateItemHandler, WatchdogHandler } from './handlers';
 
@@ -14,11 +16,13 @@ describe('CatalogPolicyWorker', () => {
   let mockReEvaluateAllHandler: { handle: jest.Mock };
   let mockEvaluateItemHandler: { handle: jest.Mock };
   let mockWatchdogHandler: { handle: jest.Mock };
+  let mockEvaluationRetention: { prune: jest.Mock };
 
   beforeEach(async () => {
     mockReEvaluateAllHandler = { handle: jest.fn() };
     mockEvaluateItemHandler = { handle: jest.fn() };
     mockWatchdogHandler = { handle: jest.fn() };
+    mockEvaluationRetention = { prune: jest.fn() };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -34,6 +38,10 @@ describe('CatalogPolicyWorker', () => {
         {
           provide: WatchdogHandler,
           useValue: mockWatchdogHandler,
+        },
+        {
+          provide: EvaluationRetentionService,
+          useValue: mockEvaluationRetention,
         },
       ],
     }).compile();
@@ -51,6 +59,21 @@ describe('CatalogPolicyWorker', () => {
   });
 
   describe('process', () => {
+    describe('PRUNE_EVALUATIONS job', () => {
+      it('runs the evaluation retention', async () => {
+        await worker.process({
+          id: 'prune-evaluations_on-start',
+          name: CATALOG_POLICY_JOBS.PRUNE_EVALUATIONS,
+          data: {},
+          opts: {},
+          attemptsMade: 0,
+        } as unknown as Job);
+
+        expect(mockEvaluationRetention.prune).toHaveBeenCalledTimes(1);
+        expect(mockWatchdogHandler.handle).not.toHaveBeenCalled();
+      });
+    });
+
     describe('RE_EVALUATE_ALL job', () => {
       it('should delegate to ReEvaluateAllHandler', async () => {
         const payload = {

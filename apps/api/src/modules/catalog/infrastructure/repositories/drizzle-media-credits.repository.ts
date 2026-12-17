@@ -95,11 +95,18 @@ export class DrizzleMediaCreditsRepository implements IMediaCreditsRepository {
     }
     const rows = await this.findRows(title.id);
     const shortCredits = title.shortCredits ?? null;
-    const people = await this.creditedPeople.fetch([
-      ...rows.map((row) => row.personTmdbId),
-      ...(shortCredits?.cast ?? []).map((member) => member.tmdbId),
-      ...(shortCredits?.crew ?? []).map((member) => member.tmdbId),
-    ]);
+    const shortMembers = [...(shortCredits?.cast ?? []), ...(shortCredits?.crew ?? [])];
+    const people = await this.creditedPeople.fetch(
+      [
+        ...rows.map((row) => ({
+          tmdbId: row.personTmdbId,
+          name: row.name,
+          profilePath: row.profilePath,
+        })),
+        ...shortMembers,
+      ],
+      { namesFrom: shortMembers },
+    );
     return {
       totalEpisodes: title.totalEpisodes,
       credits: withShortCreditsFallback(toTitleCredits(rows, people), {

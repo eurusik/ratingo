@@ -17,6 +17,7 @@ import {
 } from '@/modules/people/domain/constants/person-page.constants';
 import { isPersonStub, type Person } from '@/modules/people/domain/entities/person';
 import { type StoredPersonDocument } from '@/modules/people/domain/entities/person-document';
+import { unsavedPersonOf } from '@/modules/people/domain/policies/credited-person.policy';
 import { pickDefaultCreditGroup } from '@/modules/people/domain/policies/default-credit-group.policy';
 import { isStoredPageOnlyVisitor } from '@/modules/people/domain/policies/person-refresh.policy';
 import {
@@ -41,8 +42,10 @@ import {
 import { utcDayOf } from '@/modules/people/domain/utils/utc-day';
 import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
 
+import { CreditedPersonResolver } from './credited-person.resolver';
 import { PersonDocShadowService } from './person-doc-shadow.service';
 import { PersonFilmographyReader } from './person-filmography.reader';
+import { PersonStubShadowService } from './person-stub-shadow.service';
 
 const EMPTY_SLICE: PersonCreditsSlice = { items: [], hasMore: false };
 
@@ -84,10 +87,13 @@ export class PersonPageService {
     private readonly shadow: PersonDocShadowService,
     @Inject(peopleDocsConfig.KEY)
     private readonly docsConfig: ConfigType<typeof peopleDocsConfig>,
+    private readonly creditedPeople: CreditedPersonResolver,
+    private readonly stubShadow: PersonStubShadowService,
   ) {}
 
   async getPage(tmdbId: number, visitor: Visitor): Promise<PersonPage> {
     const stored = await this.requirePerson(tmdbId);
+    this.stubShadow.compareInBackground(stored);
     const today = this.today();
     if (this.readsDocuments()) {
       const source = await this.documentSourceForView(stored, visitor, today);
@@ -100,7 +106,7 @@ export class PersonPageService {
     if (documentWithoutRows !== null) {
       return this.buildPage(documentWithoutRows.person, documentWithoutRows.filmography);
     }
-    const page = await this.buildPage(person, this.filmographies.fromRows(person.id, today));
+    const page = await this.buildPage(person, this.filmographies.fromRows(person, today));
     this.shadow.compareInBackground({
       surface: PERSON_DOC_SHADOW_SURFACE.PAGE,
       tmdbId,
@@ -132,7 +138,7 @@ export class PersonPageService {
     }
     const result = await this.buildCredits(
       person,
-      this.filmographies.fromRows(person.id, today),
+      this.filmographies.fromRows(person, today),
       request,
     );
     this.shadow.compareInBackground({
@@ -195,7 +201,7 @@ export class PersonPageService {
   }
 
   private rowSource(person: Person, today: string): PersonReadSource {
-    return { person, filmography: this.filmographies.fromRows(person.id, today) };
+    return { person, filmography: this.filmographies.fromRows(person, today) };
   }
 
   private async buildPage(person: Person, filmography: PersonFilmography): Promise<PersonPage> {
@@ -269,10 +275,14 @@ export class PersonPageService {
 
   private async requirePerson(tmdbId: number): Promise<Person> {
     const person = await this.people.findByTmdbId(tmdbId);
-    if (person === null) {
+    if (person !== null) {
+      return this.requireServable(person);
+    }
+    const identity = await this.creditedPeople.findIdentity(tmdbId);
+    if (identity === null) {
       throw this.personNotFound(tmdbId);
     }
-    return this.requireServable(person);
+    return unsavedPersonOf(identity);
   }
 
   private requireServable(person: Person): Person {

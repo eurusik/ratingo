@@ -6,7 +6,12 @@
  */
 
 import { type EvaluationContextType, type RunStatusType } from '../constants/evaluation.constants';
-import { type AggregatedCounters, type RunAnomaly, type RunProgressCounters } from '../types';
+import {
+  type AggregatedCounters,
+  type RunAnomaly,
+  type RunCancellation,
+  type RunProgressCounters,
+} from '../types';
 
 export const CATALOG_EVALUATION_RUN_REPOSITORY = Symbol('CATALOG_EVALUATION_RUN_REPOSITORY');
 
@@ -91,6 +96,8 @@ export interface ICatalogEvaluationRunRepository {
   /** Finds runs by status, ordered by startedAt desc. */
   findByStatus(status: string): Promise<CatalogEvaluationRun[]>;
 
+  findByStatuses(statuses: readonly RunStatusType[]): Promise<CatalogEvaluationRun[]>;
+
   /** Returns all runs with pagination, ordered by startedAt desc. */
   findAll(options?: { limit?: number; offset?: number }): Promise<CatalogEvaluationRun[]>;
 
@@ -139,4 +146,6 @@ export interface ICatalogEvaluationRunRepository {
    * @returns true if the run was cancelled, false if its status no longer allowed cancellation
    */
   transitionToCancelled(runId: string, fromStatuses: readonly RunStatusType[]): Promise<boolean>;
+
+  cancelSuperseded(runId: string, cancellation: RunCancellation): Promise<boolean>;
 }

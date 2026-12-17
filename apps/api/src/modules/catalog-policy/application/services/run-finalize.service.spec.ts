@@ -76,6 +76,8 @@ describe('RunFinalizeService', () => {
       recordAnomaly: jest.fn(),
       transitionToPrepared: jest.fn(),
       transitionToCancelled: jest.fn(),
+      cancelSuperseded: jest.fn(),
+      findByStatuses: jest.fn(),
     };
 
     mockAggregationService = {

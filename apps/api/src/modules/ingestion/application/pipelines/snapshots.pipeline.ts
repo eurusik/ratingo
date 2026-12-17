@@ -5,7 +5,10 @@ import { type IMediaRepository, MEDIA_REPOSITORY } from '@/modules/catalog/publi
 import { SNAPSHOTS_BATCH_SIZE, SNAPSHOTS_RUN_CAP } from '@/modules/ingestion/ingestion.constants';
 
 import { normalizeRegion } from '../helpers/queue.helpers';
+import { SnapshotRetentionService } from '../services/snapshot-retention.service';
 import { SnapshotsService } from '../services/snapshots.service';
+
+const GLOBAL_REGION = 'global';
 
 /**
  * Snapshots pipeline: daily snapshot sync for ELIGIBLE media items only.
@@ -21,6 +24,7 @@ export class SnapshotsPipeline {
 
   constructor(
     private readonly snapshotsService: SnapshotsService,
+    private readonly snapshotRetention: SnapshotRetentionService,
     @Inject(MEDIA_REPOSITORY)
     private readonly mediaRepository: IMediaRepository,
   ) {}
@@ -88,6 +92,9 @@ export class SnapshotsPipeline {
           `Remaining candidates (no snapshot for ${today} yet) will be picked up on the next run today.`,
       );
     } else {
+      if (normalizedRegion === GLOBAL_REGION) {
+        await this.snapshotRetention.keepWeeklyBeyondDailyWindow(snapshotDate);
+      }
       this.logger.log(
         `Snapshots dispatcher complete: batches=${batchCount}, ` +
           `synced=${totalSynced}, skipped=${totalSkipped}, errors=${totalErrors}`,
