@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigType } from '@nestjs/config';
 
 import entityDocsConfig from '@/config/entity-docs.config';
@@ -9,7 +9,7 @@ import {
 } from '@/modules/entity-docs/domain/ports/document-store.port';
 
 @Injectable()
-export class EntityDocsEvictionService {
+export class EntityDocsEvictionService implements OnApplicationBootstrap {
   private readonly logger = new Logger(EntityDocsEvictionService.name);
 
   constructor(
@@ -18,6 +18,11 @@ export class EntityDocsEvictionService {
     @Inject(entityDocsConfig.KEY)
     private readonly config: ConfigType<typeof entityDocsConfig>,
   ) {}
+
+  onApplicationBootstrap(): void {
+    const { profile, budgetBytes } = this.config;
+    this.logger.log({ message: 'entity_docs.profile', profile, budgetBytes });
+  }
 
   async evictToBudget(): Promise<EntityDocsEviction | null> {
     const { budgetBytes, profile } = this.config;

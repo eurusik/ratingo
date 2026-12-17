@@ -87,8 +87,9 @@ export class PersonFollowService {
   ): Promise<PersonFollow> {
     const wasFollowed = await this.follows.isFollowed(person.personId);
     const follow = await this.follows.upsert(userId, person.personId, notifyGroups);
-    if (!wasFollowed || person.baselineAt === null) {
-      await this.establishBaselineOrSync(person);
+    const current = (await this.follows.findPersonRef(person.tmdbId)) ?? person;
+    if (!wasFollowed || current.baselineAt === null) {
+      await this.establishBaselineOrSync(current);
     }
     return follow;
   }

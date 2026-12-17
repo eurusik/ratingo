@@ -148,20 +148,33 @@ describe('PostgresDocumentStore', () => {
     ]);
   });
 
-  it('evicts the least recently seen documents first, never seen before seen', async () => {
+  it('evicts the least recently used documents first, by last view or else last fetch', async () => {
     const execute = jest
       .fn()
-      .mockResolvedValue([{ evicted_docs: 2, evicted_bytes: '300', remaining_bytes: '700' }]);
+      .mockResolvedValueOnce([{ total_bytes: '1300' }])
+      .mockResolvedValueOnce([{ evicted_docs: 2, evicted_bytes: '300', remaining_bytes: '1000' }]);
     const store = new PostgresDocumentStore({ execute } as never);
 
     await expect(store.evictToBudget(1000)).resolves.toEqual({
       evictedDocs: 2,
       evictedBytes: 300,
-      remainingBytes: 700,
+      remainingBytes: 1000,
     });
-    const query = toSql(execute.mock.calls[0][0]);
-    expect(query.sql).toContain('ORDER BY last_seen_at ASC NULLS FIRST, fetched_at ASC');
+    const query = toSql(execute.mock.calls[1][0]);
+    expect(query.sql).toContain('ORDER BY coalesce(last_seen_at, fetched_at) ASC');
     expect(query.params).toContain(1000);
+  });
+
+  it('only measures the table when it is within the budget', async () => {
+    const execute = jest.fn().mockResolvedValueOnce([{ total_bytes: '900' }]);
+    const store = new PostgresDocumentStore({ execute } as never);
+
+    await expect(store.evictToBudget(1000)).resolves.toEqual({
+      evictedDocs: 0,
+      evictedBytes: 0,
+      remainingBytes: 900,
+    });
+    expect(execute).toHaveBeenCalledTimes(1);
   });
 
   it('decodes a stored document and treats an unreadable body or unknown kind as a miss', async () => {

@@ -76,7 +76,7 @@ function parseRetryDelaysSeconds(raw: string | undefined): number[] {
 }
 
 function parseExcludedTableData(raw: string | undefined): string[] {
-  if (raw === undefined) return DEFAULT_EXCLUDED_TABLE_DATA;
+  if (raw === undefined) return [...DEFAULT_EXCLUDED_TABLE_DATA];
   const tables = raw
     .split(',')
     .map((table) => table.trim())

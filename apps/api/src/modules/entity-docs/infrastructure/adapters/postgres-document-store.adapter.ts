@@ -65,7 +65,7 @@ function evictionStatement(budgetBytes: number): SQL {
     WITH sized AS (
       SELECT kind, tmdb_id, octet_length(body)::bigint AS bytes,
         sum(octet_length(body)::bigint) OVER (
-          ORDER BY last_seen_at ASC NULLS FIRST, fetched_at ASC, kind ASC, tmdb_id ASC
+          ORDER BY coalesce(last_seen_at, fetched_at) ASC, kind ASC, tmdb_id ASC
         ) AS running_bytes,
         sum(octet_length(body)::bigint) OVER () AS total_bytes
       FROM ${entityDocs}
@@ -179,6 +179,10 @@ export class PostgresDocumentStore implements IDocumentStore {
   }
 
   async evictToBudget(budgetBytes: number): Promise<EntityDocsEviction> {
+    const totalBytes = await this.totalBytes();
+    if (totalBytes <= budgetBytes) {
+      return { evictedDocs: 0, evictedBytes: 0, remainingBytes: totalBytes };
+    }
     const rows = await withDbError('evict entity docs to budget', this.logger, () =>
       this.db.execute<EvictionRow>(evictionStatement(budgetBytes)),
     );
@@ -221,6 +225,15 @@ export class PostgresDocumentStore implements IDocumentStore {
       { count: values.length },
     );
     return written.length;
+  }
+
+  private async totalBytes(): Promise<number> {
+    const rows = await withDbError('measure entity docs', this.logger, () =>
+      this.db.execute<{ total_bytes: number }>(
+        sql`SELECT coalesce(sum(octet_length(body)), 0)::bigint AS total_bytes FROM ${entityDocs}`,
+      ),
+    );
+    return Number(firstOrUndefined(rows)?.total_bytes ?? 0);
   }
 
   private valuesOf(doc: EntityDocToStore, body: Buffer): EntityDocValues {
