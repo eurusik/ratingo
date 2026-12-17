@@ -5,7 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import IORedis from 'ioredis';
 
 import { buildRedisConnectionOptions } from '@/common/infrastructure/redis/redis-connection';
-import { RequestVisitorKindResolver } from '@/common/request/request-visitor-kind.resolver';
+import { RequestVisitorResolver } from '@/common/request/request-visitor.resolver';
 import { apiOnly, workerOnly } from '@/common/runtime/app-role';
 import { DatabaseModule } from '@/database/database.module';
 import {
@@ -32,6 +32,7 @@ import { PersonStubBackfillStarter } from './application/services/person-stub-ba
 import { PersonStubService } from './application/services/person-stub.service';
 import { PersonSyncService } from './application/services/person-sync.service';
 import { PersonWorkEventService } from './application/services/person-work-event.service';
+import { PERSON_CLIENT_SYNC_BUDGET_PORT } from './domain/ports/person-client-sync-budget.port';
 import { PERSON_ENRICHMENT_METRICS_PORT } from './domain/ports/person-enrichment-metrics.port';
 import { PERSON_ENRICHMENT_PORT } from './domain/ports/person-enrichment.port';
 import { PERSON_JOB_QUEUE_PORT } from './domain/ports/person-job-queue.port';
@@ -56,6 +57,7 @@ import {
   NOTIFY_PERSON_WORK_JOB_OPTIONS,
 } from './infrastructure/adapters/bullmq-person-work-notifier.adapter';
 import { BullMqTitleImportAdapter } from './infrastructure/adapters/bullmq-title-import.adapter';
+import { RedisPersonClientSyncBudgetAdapter } from './infrastructure/adapters/redis-person-client-sync-budget.adapter';
 import {
   PERSON_TMDB_BUDGET_COMMAND_TIMEOUT_MS,
   PERSON_TMDB_BUDGET_REDIS_CLIENT,
@@ -120,7 +122,7 @@ import { PeopleController } from './presentation/controllers/people.controller';
     { provide: PERSON_SYNC_QUEUE_PORT, useExisting: BullMqPersonJobsAdapter },
     { provide: PERSON_JOB_QUEUE_PORT, useExisting: BullMqPersonJobsAdapter },
     PersonSyncService,
-    ...apiOnly(RequestVisitorKindResolver),
+    ...apiOnly(RequestVisitorResolver),
     {
       provide: PERSON_TMDB_BUDGET_REDIS_CLIENT,
       useFactory: (config: ConfigService) =>
@@ -133,6 +135,10 @@ import { PeopleController } from './presentation/controllers/people.controller';
       inject: [ConfigService],
     },
     { provide: PERSON_TMDB_BUDGET_PORT, useClass: RedisPersonTmdbBudgetAdapter },
+    {
+      provide: PERSON_CLIENT_SYNC_BUDGET_PORT,
+      useClass: RedisPersonClientSyncBudgetAdapter,
+    },
     { provide: PERSON_ENRICHMENT_METRICS_PORT, useClass: OtelPersonEnrichmentMetricsAdapter },
     PersonEnrichmentService,
     { provide: PERSON_ENRICHMENT_PORT, useExisting: PersonEnrichmentService },

@@ -9,8 +9,8 @@ import {
 
 import { type FastifyReply, type FastifyRequest } from 'fastify';
 
-import { type VisitorKind } from '@/common/enums/visitor-kind.enum';
-import { RequestVisitorKindResolver } from '@/common/request/request-visitor-kind.resolver';
+import { RequestVisitorResolver } from '@/common/request/request-visitor.resolver';
+import { type Visitor } from '@/common/types/visitor.types';
 import { PersonPageService } from '@/modules/people/application/services/person-page.service';
 import { isStoredPageOnlyVisitor } from '@/modules/people/domain/policies/person-refresh.policy';
 
@@ -27,8 +27,8 @@ const PERSON_CACHE_CONTROL = 'public, max-age=60, stale-while-revalidate=300';
 const STUB_CACHE_CONTROL = 'public, max-age=10';
 const STORED_PAGE_ONLY_CACHE_CONTROL = 'private, no-store';
 
-function personPageCacheControl(isStub: boolean, visitor: VisitorKind): string {
-  if (isStoredPageOnlyVisitor(visitor)) {
+function personPageCacheControl(isStub: boolean, visitor: Visitor): string {
+  if (isStoredPageOnlyVisitor(visitor.kind)) {
     return STORED_PAGE_ONLY_CACHE_CONTROL;
   }
   return isStub ? STUB_CACHE_CONTROL : PERSON_CACHE_CONTROL;
@@ -39,7 +39,7 @@ function personPageCacheControl(isStub: boolean, visitor: VisitorKind): string {
 export class PeopleController {
   constructor(
     private readonly personPage: PersonPageService,
-    private readonly visitors: RequestVisitorKindResolver,
+    private readonly visitors: RequestVisitorResolver,
   ) {}
 
   @Get(':tmdbId')

@@ -5,7 +5,11 @@ import * as request from 'supertest';
 import { MediaType } from '../../src/common/enums/media-type.enum';
 import { VISITOR_KIND } from '../../src/common/enums/visitor-kind.enum';
 import { INTERNAL_API_HEADER } from '../../src/common/request/internal-request';
-import { VISITOR_KIND_HEADER } from '../../src/common/request/request-visitor-kind.resolver';
+import {
+  CLIENT_IP_HEADER,
+  VISITOR_KIND_HEADER,
+} from '../../src/common/request/request-visitor.resolver';
+import { UNKNOWN_VISITOR } from '../../src/common/types/visitor.types';
 import { DATABASE_CONNECTION } from '../../src/database/database.module';
 import { CLOCK_PORT } from '../../src/modules/shared/clock';
 import { PERSON_ENRICHMENT_PORT } from '../../src/modules/people/domain/ports/person-enrichment.port';
@@ -17,6 +21,7 @@ import { buildCredit, buildPerson, InMemoryPersonReadRepository } from './_fakes
 
 const NOW = new Date('2026-12-09T12:00:00.000Z');
 const INTERNAL_SECRET = 'people-read-e2e-internal-secret';
+const CRAWLER_IP = '35.209.221.99';
 const PEOPLE_BASE = '/api/people';
 const BRAD = 287;
 const BROSNAN = 517;
@@ -359,7 +364,7 @@ describe('People read API (E2E)', () => {
       expect(refreshForView).toHaveBeenCalledTimes(1);
       expect(refreshForView).toHaveBeenCalledWith(
         expect.objectContaining({ id: 'brad' }),
-        VISITOR_KIND.HUMAN,
+        UNKNOWN_VISITOR,
       );
     });
 
@@ -367,9 +372,13 @@ describe('People read API (E2E)', () => {
       await get(`/${BRAD}`)
         .set(INTERNAL_API_HEADER, INTERNAL_SECRET)
         .set(VISITOR_KIND_HEADER, VISITOR_KIND.AI_TRAINING)
+        .set(CLIENT_IP_HEADER, CRAWLER_IP)
         .expect(200);
 
-      expect(refreshForView).toHaveBeenCalledWith(expect.anything(), VISITOR_KIND.AI_TRAINING);
+      expect(refreshForView).toHaveBeenCalledWith(expect.anything(), {
+        kind: VISITOR_KIND.AI_TRAINING,
+        clientIp: CRAWLER_IP,
+      });
     });
 
     it('keeps the page of a visitor that gets the stored page only out of shared caches', async () => {
@@ -384,7 +393,7 @@ describe('People read API (E2E)', () => {
     it('treats a visitor kind without the internal secret as a person', async () => {
       await get(`/${BRAD}`).set(VISITOR_KIND_HEADER, VISITOR_KIND.AI_TRAINING).expect(200);
 
-      expect(refreshForView).toHaveBeenCalledWith(expect.anything(), VISITOR_KIND.HUMAN);
+      expect(refreshForView).toHaveBeenCalledWith(expect.anything(), UNKNOWN_VISITOR);
     });
 
     it('treats a visitor kind with a wrong secret as a person', async () => {
@@ -393,7 +402,7 @@ describe('People read API (E2E)', () => {
         .set(VISITOR_KIND_HEADER, VISITOR_KIND.OTHER_BOT)
         .expect(200);
 
-      expect(refreshForView).toHaveBeenCalledWith(expect.anything(), VISITOR_KIND.HUMAN);
+      expect(refreshForView).toHaveBeenCalledWith(expect.anything(), UNKNOWN_VISITOR);
     });
 
     it('is public and cacheable', async () => {

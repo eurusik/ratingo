@@ -28,6 +28,7 @@ describe('OtelPersonEnrichmentMetricsAdapter', () => {
       'budget_unavailable',
       'failed',
       'gone',
+      'ip_over_budget',
       'over_budget',
       'paused',
       'synced',
