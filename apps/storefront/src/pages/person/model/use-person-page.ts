@@ -3,6 +3,7 @@
 import { useCallback, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { peopleApi, SKIP_BROWSER_CACHE, type PersonPage } from '@/shared/api';
+import { isAutomatedBrowser } from '@/shared/visitor';
 import { personKey } from './person-queries';
 
 export const STUB_RETRY_MS = 11 * 1000;
@@ -33,18 +34,22 @@ export function usePersonPage(initial: PersonPage, loadedAt: number) {
   const queryClient = useQueryClient();
   const [roundStart, setRoundStart] = useState(0);
   const freshFor = initial.isStub ? STUB_RETRY_MS : PERSON_FRESH_MS;
+  const [inAutomatedBrowser] = useState(isAutomatedBrowser);
+  const pollsStub = initial.isStub && !inAutomatedBrowser;
   const { data, dataUpdatedAt, refetch } = useQuery({
     queryKey: personKey(initial.tmdbId),
-    queryFn: () => peopleApi.getPerson(initial.tmdbId, SKIP_BROWSER_CACHE),
+    queryFn: () => peopleApi.getPerson(initial.tmdbId, { cache: SKIP_BROWSER_CACHE }),
     initialData: initial,
     initialDataUpdatedAt: loadedAt,
     staleTime: freshFor,
     gcTime: freshFor,
     retry: false,
     refetchInterval: ({ state }) =>
-      state.data?.isStub && attemptsOf(state) - roundStart < STUB_RETRIES ? STUB_RETRY_MS : false,
-    refetchOnMount: initial.isStub,
-    refetchOnReconnect: initial.isStub,
+      pollsStub && state.data?.isStub && attemptsOf(state) - roundStart < STUB_RETRIES
+        ? STUB_RETRY_MS
+        : false,
+    refetchOnMount: pollsStub,
+    refetchOnReconnect: pollsStub,
     refetchOnWindowFocus: false,
   });
 

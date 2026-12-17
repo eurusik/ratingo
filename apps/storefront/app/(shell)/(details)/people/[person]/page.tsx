@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { getRequestVisitor } from '@/app/entrypoint';
 import { PersonPage, personPageMetadata } from '@/pages/person';
 
 interface PersonRouteProps {
@@ -7,10 +8,11 @@ interface PersonRouteProps {
 
 export async function generateMetadata({ params }: PersonRouteProps): Promise<Metadata> {
   const { person } = await params;
-  return personPageMetadata(person);
+  return personPageMetadata(person, await getRequestVisitor());
 }
 
 export default async function PersonRoute({ params }: PersonRouteProps) {
   const { person } = await params;
-  return <PersonPage param={person} />;
+  const visitor = await getRequestVisitor();
+  return <PersonPage param={person} visitor={visitor} />;
 }

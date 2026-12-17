@@ -5,11 +5,8 @@ import { Throttle, ThrottlerModule } from '@nestjs/throttler';
 
 import * as request from 'supertest';
 
-import {
-  buildThrottlerTiers,
-  INTERNAL_API_HEADER,
-  ThrottlerRealIpGuard,
-} from './throttler-realip.guard';
+import { INTERNAL_API_HEADER } from '../request/internal-request';
+import { buildThrottlerTiers, ThrottlerRealIpGuard } from './throttler-realip.guard';
 
 /**
  * Exercises the production tiers + guard against real @nestjs/throttler semantics:
