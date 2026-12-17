@@ -1,4 +1,4 @@
-import { classifyVisitor, isAutomatedVisitor } from './visitor-kind';
+import { hasCrawlerMarker } from './visitor-kind';
 
 export const isAutomatedBrowser = (): boolean =>
-  typeof window !== 'undefined' && isAutomatedVisitor(classifyVisitor(window.navigator.userAgent));
+  typeof window !== 'undefined' && hasCrawlerMarker(window.navigator.userAgent);

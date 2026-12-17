@@ -1,6 +1,11 @@
 import type { GetQuery, components } from '@ratingo/api-contract';
 import { apiDelete, apiGet, apiPut } from '@ratingo/web-core/api';
-import { VISITOR_KIND, VISITOR_KIND_HEADER, type VisitorKind } from '@ratingo/web-core/visitor';
+import {
+  CLIENT_IP_HEADER,
+  VISITOR_KIND,
+  VISITOR_KIND_HEADER,
+  type Visitor,
+} from '@ratingo/web-core/visitor';
 import { orNullWhenNotFound } from './not-found';
 import { cacheOptions, type RequestCachePolicy } from './request-cache';
 
@@ -26,9 +31,11 @@ type FollowedPersonIds = components['schemas']['FollowedPersonIdsResponseDto'];
 
 export type NotifyGroups = CreditGroup[] | null;
 
+const UNKNOWN_VISITOR: Visitor = { kind: VISITOR_KIND.HUMAN, clientIp: null };
+
 interface PersonRequest {
   cache?: RequestCachePolicy;
-  visitor?: VisitorKind;
+  visitor?: Visitor;
 }
 
 interface PageQuery {
@@ -44,8 +51,11 @@ function definedParams(query: PersonCreditsQuery): Record<string, string | numbe
   return params;
 }
 
-function visitorHeaders(visitor: VisitorKind): { headers?: Record<string, string> } {
-  return visitor === VISITOR_KIND.HUMAN ? {} : { headers: { [VISITOR_KIND_HEADER]: visitor } };
+function visitorHeaders({ kind, clientIp }: Visitor): { headers?: Record<string, string> } {
+  const headers: Record<string, string> = {};
+  if (kind !== VISITOR_KIND.HUMAN) headers[VISITOR_KIND_HEADER] = kind;
+  if (clientIp) headers[CLIENT_IP_HEADER] = clientIp;
+  return Object.keys(headers).length > 0 ? { headers } : {};
 }
 
 function personPath(tmdbId: number): string {
@@ -59,7 +69,7 @@ function followPath(tmdbId: number): string {
 export const peopleApi = {
   getPerson(
     tmdbId: number,
-    { cache, visitor = VISITOR_KIND.HUMAN }: PersonRequest = {},
+    { cache, visitor = UNKNOWN_VISITOR }: PersonRequest = {},
   ): Promise<PersonPage> {
     return apiGet<PersonPage>(personPath(tmdbId), {
       ...cacheOptions(cache),

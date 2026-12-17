@@ -3,7 +3,7 @@ import { VISITOR_KIND, isVisitorKind, type VisitorKind } from '@ratingo/web-core
 
 import { USER_AGENT_MAX_LENGTH } from './constants';
 import { USER_AGENT_SAMPLES } from './visitor-kind.fixtures.testing';
-import { classifyVisitor, isAutomatedVisitor, servesStoredPageOnly } from './visitor-kind';
+import { classifyVisitor, hasCrawlerMarker, servesStoredPageOnly } from './visitor-kind';
 
 const SAMPLES = Object.entries(USER_AGENT_SAMPLES).flatMap(([kind, samples]) =>
   samples.map(([name, userAgent]) => [kind as VisitorKind, name, userAgent] as const),
@@ -72,15 +72,23 @@ describe('classifyVisitor', () => {
   });
 });
 
-describe('isAutomatedVisitor', () => {
+describe('hasCrawlerMarker', () => {
+  it.each(
+    (['search', 'ai_search', 'ai_training'] as const).flatMap((kind) => USER_AGENT_SAMPLES[kind]),
+  )('finds a crawler in %s', (_name, userAgent) => {
+    expect(hasCrawlerMarker(userAgent)).toBe(true);
+  });
+
+  it.each(USER_AGENT_SAMPLES.human)('finds none in %s', (_name, userAgent) => {
+    expect(hasCrawlerMarker(userAgent)).toBe(false);
+  });
+
   it.each([
-    [VISITOR_KIND.HUMAN, false],
-    [VISITOR_KIND.SEARCH, true],
-    [VISITOR_KIND.AI_SEARCH, true],
-    [VISITOR_KIND.AI_TRAINING, true],
-    [VISITOR_KIND.OTHER_BOT, true],
-  ])('%s is automated: %s', (kind, expected) => {
-    expect(isAutomatedVisitor(kind)).toBe(expected);
+    '',
+    'UCWEB/2.0 (MIDP-2.0; U; Adr 9) UCBrowser/U2',
+    'Dalvik/2.1.0 (Linux; U; Android 13)',
+  ])('keeps an unusual browser %p unmarked, so its page still fills', (userAgent) => {
+    expect(hasCrawlerMarker(userAgent)).toBe(false);
   });
 });
 

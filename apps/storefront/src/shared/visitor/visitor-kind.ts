@@ -34,15 +34,23 @@ const looksLikeBrowser = (userAgent: string): boolean =>
   BROWSER_USER_AGENT_PREFIXES.some((prefix) => userAgent.startsWith(prefix)) &&
   !GENERIC_BOT_USER_AGENT_PATTERN.test(userAgent);
 
+const normalize = (userAgent: string | null | undefined): string =>
+  (userAgent ?? '').trim().slice(0, USER_AGENT_MAX_LENGTH).toLowerCase();
+
 export function classifyVisitor(userAgent: string | null | undefined): VisitorKind {
-  const normalized = (userAgent ?? '').trim().slice(0, USER_AGENT_MAX_LENGTH).toLowerCase();
+  const normalized = normalize(userAgent);
   return (
     findMarkedKind(normalized) ??
     (looksLikeBrowser(normalized) ? VISITOR_KIND.HUMAN : VISITOR_KIND.OTHER_BOT)
   );
 }
 
-export const isAutomatedVisitor = (kind: VisitorKind): boolean => kind !== VISITOR_KIND.HUMAN;
+export function hasCrawlerMarker(userAgent: string): boolean {
+  const normalized = normalize(userAgent);
+  return (
+    findMarkedKind(normalized) !== undefined || GENERIC_BOT_USER_AGENT_PATTERN.test(normalized)
+  );
+}
 
 export const servesStoredPageOnly = (kind: VisitorKind): boolean =>
   STORED_PAGE_ONLY_KINDS.has(kind);

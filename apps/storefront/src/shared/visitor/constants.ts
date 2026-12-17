@@ -1,4 +1,6 @@
 export const USER_AGENT_HEADER = 'user-agent';
+export const CLIENT_IP_SOURCE_HEADER = 'cf-connecting-ip';
+export const CLIENT_IP_MAX_LENGTH = 45;
 export const USER_AGENT_MAX_LENGTH = 512;
 
 export const BROWSER_USER_AGENT_PREFIXES: readonly string[] = ['mozilla/', 'opera/'];

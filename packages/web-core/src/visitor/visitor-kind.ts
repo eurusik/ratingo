@@ -1,5 +1,7 @@
 export const VISITOR_KIND_HEADER = 'x-ratingo-visitor-kind';
 
+export const CLIENT_IP_HEADER = 'x-ratingo-client-ip';
+
 export const VISITOR_KIND = {
   HUMAN: 'human',
   SEARCH: 'search',
@@ -9,6 +11,11 @@ export const VISITOR_KIND = {
 } as const;
 
 export type VisitorKind = (typeof VISITOR_KIND)[keyof typeof VISITOR_KIND];
+
+export interface Visitor {
+  kind: VisitorKind;
+  clientIp: string | null;
+}
 
 const VISITOR_KINDS: ReadonlySet<string> = new Set(Object.values(VISITOR_KIND));
 

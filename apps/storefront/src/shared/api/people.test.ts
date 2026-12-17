@@ -1,5 +1,5 @@
 import { apiDelete, apiGet, apiPut } from '@ratingo/web-core/api';
-import { VISITOR_KIND, VISITOR_KIND_HEADER } from '@ratingo/web-core/visitor';
+import { CLIENT_IP_HEADER, VISITOR_KIND, VISITOR_KIND_HEADER } from '@ratingo/web-core/visitor';
 import { peopleApi } from './people';
 
 jest.mock('@ratingo/web-core/api', () => ({
@@ -29,15 +29,27 @@ describe('peopleApi.getPerson', () => {
     );
   });
 
-  it('sends no visitor header for a human, so the cached human fetch keeps its key', async () => {
+  it('sends no visitor headers when nothing is known about the visitor', async () => {
     jest.mocked(apiGet).mockResolvedValue({ tmdbId: 137427 });
 
     await peopleApi.getPerson(137427, {
-      cache: { revalidateSeconds: 300 },
-      visitor: VISITOR_KIND.HUMAN,
+      cache: { revalidateSeconds: 0 },
+      visitor: { kind: VISITOR_KIND.HUMAN, clientIp: null },
     });
 
     expect(jest.mocked(apiGet).mock.lastCall?.[1]).not.toHaveProperty('headers');
+  });
+
+  it('tells the API the address of a person', async () => {
+    jest.mocked(apiGet).mockResolvedValue({ tmdbId: 137427 });
+
+    await peopleApi.getPerson(137427, {
+      visitor: { kind: VISITOR_KIND.HUMAN, clientIp: '35.209.221.99' },
+    });
+
+    expect(apiGet).toHaveBeenLastCalledWith('people/137427', {
+      headers: { [CLIENT_IP_HEADER]: '35.209.221.99' },
+    });
   });
 
   it.each([
@@ -45,18 +57,14 @@ describe('peopleApi.getPerson', () => {
     VISITOR_KIND.AI_SEARCH,
     VISITOR_KIND.AI_TRAINING,
     VISITOR_KIND.OTHER_BOT,
-  ])('tells the API the visitor is %s', async (visitor) => {
+  ])('tells the API the visitor is %s and where it comes from', async (kind) => {
     jest.mocked(apiGet).mockResolvedValue({ tmdbId: 137427 });
 
-    await peopleApi.getPerson(137427, { cache: { revalidateSeconds: 300 }, visitor });
+    await peopleApi.getPerson(137427, { visitor: { kind, clientIp: '2001:db8::1' } });
 
-    expect(apiGet).toHaveBeenLastCalledWith(
-      'people/137427',
-      expect.objectContaining({
-        next: { revalidate: 300 },
-        headers: { [VISITOR_KIND_HEADER]: visitor },
-      }),
-    );
+    expect(apiGet).toHaveBeenLastCalledWith('people/137427', {
+      headers: { [VISITOR_KIND_HEADER]: kind, [CLIENT_IP_HEADER]: '2001:db8::1' },
+    });
   });
 });
 

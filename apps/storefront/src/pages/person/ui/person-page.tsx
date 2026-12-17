@@ -1,4 +1,4 @@
-import type { VisitorKind } from '@ratingo/web-core/visitor';
+import type { Visitor } from '@ratingo/web-core/visitor';
 import { JsonLd } from '@/shared/lib';
 import { resolvePerson } from '../api/resolve-person';
 import { serviceToday } from '../model/person-dates';
@@ -7,7 +7,7 @@ import { PersonView } from './person-view';
 
 interface PersonPageProps {
   param: string;
-  visitor: VisitorKind;
+  visitor: Visitor;
 }
 
 export async function PersonPage({ param, visitor }: PersonPageProps) {
