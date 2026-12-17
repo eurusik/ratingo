@@ -29,6 +29,7 @@ describe('PersonFollowService', () => {
   beforeEach(() => {
     follows = {
       findPersonRef: jest.fn().mockResolvedValue(syncedPerson),
+      isFollowed: jest.fn().mockResolvedValue(false),
       upsert: jest.fn().mockImplementation(async (userId, personId, notifyGroups) => ({
         userId,
         personId,

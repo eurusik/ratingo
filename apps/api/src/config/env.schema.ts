@@ -67,6 +67,13 @@ const sharedEnvKeys = {
   MDBLIST_API_KEY: optionalString().optional(),
   MDBLIST_API_URL: optionalString().uri().optional(),
 
+  PEOPLE_DOCS_READ: optionalString().trim().lowercase().valid('off', 'shadow', 'on').optional(),
+  PEOPLE_DOCS_SHADOW_SAMPLE: optionalString()
+    .pattern(/^(0(\.\d+)?|1(\.0+)?)$/)
+    .optional(),
+  PEOPLE_UNFOLLOWED_ROWS_CLEANUP: optionalString().valid('true', 'false').optional(),
+  RATINGO_PROFILE: optionalString().valid('cloud', 'selfhost').optional(),
+
   WEB_REVALIDATE_ORIGIN: optionalString().uri().optional(),
   WEB_REVALIDATE_SECRET: secretString().optional(),
 };

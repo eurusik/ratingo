@@ -152,19 +152,12 @@ export class PostgresDocumentStore implements IDocumentStore {
     return written > 0 ? ENTITY_DOC_WRITE_OUTCOME.WRITTEN : ENTITY_DOC_WRITE_OUTCOME.NOT_CHANGED;
   }
 
-  async putMany(docs: readonly EntityDocToStore[]): Promise<EntityDocsWrite> {
-    const encoded = await Promise.all(
-      newestPerKey(docs).map(async (doc) => ({ doc, body: await encodeEntityDocBody(doc.body) })),
-    );
-    const tooLarge = encoded.filter(({ body }) => body.length > ENTITY_DOC_MAX_COMPRESSED_BYTES);
-    const values = encoded
-      .filter(({ body }) => body.length <= ENTITY_DOC_MAX_COMPRESSED_BYTES)
-      .map(({ doc, body }) => this.valuesOf(doc, body));
-    let written = 0;
-    for (const chunk of chunksOf(values, ENTITY_DOC_WRITE_CHUNK_SIZE)) {
-      written += await this.upsert(chunk);
-    }
-    return { written, tooLarge: tooLarge.map(({ doc }) => doc.key) };
+  putMany(docs: readonly EntityDocToStore[]): Promise<EntityDocsWrite> {
+    return this.write(docs, (chunk) => this.upsert(chunk));
+  }
+
+  insertMissing(docs: readonly EntityDocToStore[]): Promise<EntityDocsWrite> {
+    return this.write(docs, (chunk) => this.insertIfAbsent(chunk));
   }
 
   async delete(key: EntityDocKey): Promise<void> {
@@ -203,6 +196,39 @@ export class PostgresDocumentStore implements IDocumentStore {
       evictedBytes: Number(row?.evicted_bytes ?? 0),
       remainingBytes: Number(row?.remaining_bytes ?? 0),
     };
+  }
+
+  private async write(
+    docs: readonly EntityDocToStore[],
+    writeChunk: (chunk: readonly EntityDocValues[]) => Promise<number>,
+  ): Promise<EntityDocsWrite> {
+    const encoded = await Promise.all(
+      newestPerKey(docs).map(async (doc) => ({ doc, body: await encodeEntityDocBody(doc.body) })),
+    );
+    const tooLarge = encoded.filter(({ body }) => body.length > ENTITY_DOC_MAX_COMPRESSED_BYTES);
+    const values = encoded
+      .filter(({ body }) => body.length <= ENTITY_DOC_MAX_COMPRESSED_BYTES)
+      .map(({ doc, body }) => this.valuesOf(doc, body));
+    let written = 0;
+    for (const chunk of chunksOf(values, ENTITY_DOC_WRITE_CHUNK_SIZE)) {
+      written += await writeChunk(chunk);
+    }
+    return { written, tooLarge: tooLarge.map(({ doc }) => doc.key) };
+  }
+
+  private async insertIfAbsent(values: readonly EntityDocValues[]): Promise<number> {
+    const written = await withDbError(
+      'insert missing entity docs',
+      this.logger,
+      () =>
+        this.db
+          .insert(entityDocs)
+          .values([...values])
+          .onConflictDoNothing({ target: [entityDocs.kind, entityDocs.tmdbId] })
+          .returning({ tmdbId: entityDocs.tmdbId }),
+      { count: values.length },
+    );
+    return written.length;
   }
 
   private valuesOf(doc: EntityDocToStore, body: Buffer): EntityDocValues {

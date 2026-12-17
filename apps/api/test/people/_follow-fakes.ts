@@ -145,6 +145,10 @@ export class InMemoryPeopleStore {
 export class InMemoryPersonFollowRepository implements IPersonFollowRepository {
   constructor(private readonly store: InMemoryPeopleStore) {}
 
+  async isFollowed(personId: string): Promise<boolean> {
+    return this.store.follows.some((follow) => follow.personId === personId);
+  }
+
   async findPersonRef(tmdbId: number): Promise<PersonRef | null> {
     const person = this.store.people.get(tmdbId);
     return person && !person.isAdult

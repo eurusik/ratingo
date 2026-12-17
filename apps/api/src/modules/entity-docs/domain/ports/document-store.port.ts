@@ -12,6 +12,7 @@ export interface IDocumentStore {
   getMany(keys: readonly EntityDocKey[]): Promise<StoredEntityDoc[]>;
   put(doc: EntityDocToStore): Promise<EntityDocWriteOutcome>;
   putMany(docs: readonly EntityDocToStore[]): Promise<EntityDocsWrite>;
+  insertMissing(docs: readonly EntityDocToStore[]): Promise<EntityDocsWrite>;
   delete(key: EntityDocKey): Promise<void>;
   markSeen(keys: readonly EntityDocKey[], seenAt: Date): Promise<void>;
   evictToBudget(budgetBytes: number): Promise<EntityDocsEviction>;

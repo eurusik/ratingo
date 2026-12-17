@@ -1,6 +1,6 @@
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, asc, eq, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { ErrorCode } from '@/common/enums/error-code.enum';
@@ -10,6 +10,7 @@ import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
 import { type PersonCredit } from '@/modules/people/domain/entities/person-credit';
+import { type PersonDocumentSource } from '@/modules/people/domain/entities/person-document';
 import { type PersonCreditDiff } from '@/modules/people/domain/policies/person-credit-diff.policy';
 import {
   type CreditDiffApplication,
@@ -18,7 +19,7 @@ import {
 } from '@/modules/people/domain/repositories/person-credit.repository.interface';
 import { type PersonCreditKey } from '@/modules/people/domain/utils/person-credit-key';
 
-import { toPersonCredit, toPersonCreditValues } from '../mappers/person-row.mapper';
+import { toPerson, toPersonCredit, toPersonCreditValues } from '../mappers/person-row.mapper';
 import { insertWorkEvents } from '../queries/work-event-insert';
 
 const CREDIT_WRITE_CHUNK_SIZE = 200;
@@ -109,6 +110,59 @@ export class DrizzlePersonCreditRepository implements IPersonCreditRepository {
       `),
     );
     return rows.length;
+  }
+
+  async findDocumentSources(
+    afterPersonId: string | null,
+    limit: number,
+  ): Promise<PersonDocumentSource[]> {
+    return withDbError(
+      'find people to build documents for',
+      this.logger,
+      async () => {
+        const syncedPeople = await this.db
+          .select()
+          .from(people)
+          .where(
+            and(
+              isNotNull(people.creditsSyncedAt),
+              afterPersonId === null ? undefined : gt(people.id, afterPersonId),
+            ),
+          )
+          .orderBy(asc(people.id))
+          .limit(limit);
+        if (syncedPeople.length === 0) {
+          return [];
+        }
+        const rows = await this.db
+          .select()
+          .from(personCredits)
+          .where(
+            inArray(
+              personCredits.personId,
+              syncedPeople.map(({ id }) => id),
+            ),
+          );
+        const creditsByPerson = new Map<string, PersonCredit[]>();
+        for (const row of rows) {
+          const credits = creditsByPerson.get(row.personId) ?? [];
+          credits.push(toPersonCredit(row));
+          creditsByPerson.set(row.personId, credits);
+        }
+        return syncedPeople.flatMap((row) =>
+          row.creditsSyncedAt === null
+            ? []
+            : [
+                {
+                  person: toPerson(row),
+                  credits: creditsByPerson.get(row.id) ?? [],
+                  creditsSyncedAt: row.creditsSyncedAt,
+                },
+              ],
+        );
+      },
+      { afterPersonId, limit },
+    );
   }
 
   private async claimCreditsSync(

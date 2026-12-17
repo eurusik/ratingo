@@ -21,6 +21,7 @@ const CHAIN_METHODS = [
   'insert',
   'values',
   'onConflictDoUpdate',
+  'onConflictDoNothing',
   'update',
   'set',
   'delete',
@@ -238,5 +239,18 @@ describe('PostgresDocumentStore', () => {
     expect(chain.select).not.toHaveBeenCalled();
     expect(chain.update).not.toHaveBeenCalled();
     expect(chain.insert).not.toHaveBeenCalled();
+  });
+
+  it('inserts only documents that do not exist yet, so a backfill never replaces a sync', async () => {
+    const chain = chainResolving([{ tmdbId: 1 }]);
+    const store = new PostgresDocumentStore({ insert: chain.insert } as never);
+
+    await expect(
+      store.insertMissing([
+        { key: { ...KEY, tmdbId: 1 }, schemaVersion: 1, body: {}, fetchedAt: FETCHED_AT },
+      ]),
+    ).resolves.toEqual({ written: 1, tooLarge: [] });
+    expect(chain.onConflictDoNothing).toHaveBeenCalled();
+    expect(chain.onConflictDoUpdate).not.toHaveBeenCalled();
   });
 });

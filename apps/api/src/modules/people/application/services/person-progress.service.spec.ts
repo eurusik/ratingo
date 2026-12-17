@@ -24,6 +24,7 @@ describe('PersonProgressService', () => {
         knownForDepartment: 'Acting',
         baselineAt: NOW,
       }),
+      isFollowed: jest.fn().mockResolvedValue(false),
       upsert: jest.fn(),
       remove: jest.fn(),
       findPage: jest.fn(),

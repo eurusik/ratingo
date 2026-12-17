@@ -11,6 +11,7 @@ import { PersonBiographyService } from '../application/services/person-biography
 import { type Person, type PersonStub } from '../domain/entities/person';
 import { type PersonBiography } from '../domain/entities/person-biography';
 import { type PersonCredit } from '../domain/entities/person-credit';
+import { type PersonDocumentSource } from '../domain/entities/person-document';
 import { type PersonCreditDiff } from '../domain/policies/person-credit-diff.policy';
 import { type IPersonMetadataPort } from '../domain/ports/person-metadata.port';
 import {
@@ -206,6 +207,23 @@ export class InMemoryPersonCreditRepository implements IPersonCreditRepository {
 
   evictUnfollowed(): Promise<number> {
     return Promise.resolve(0);
+  }
+
+  findDocumentSources(
+    afterPersonId: string | null,
+    limit: number,
+  ): Promise<PersonDocumentSource[]> {
+    const sources = [...this.people.people.values()]
+      .filter((person) => person.creditsSyncedAt !== null)
+      .filter((person) => afterPersonId === null || person.id > afterPersonId)
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .slice(0, limit)
+      .map((person) => ({
+        person,
+        credits: [...(this.credits.get(person.id) ?? [])],
+        creditsSyncedAt: person.creditsSyncedAt as Date,
+      }));
+    return Promise.resolve(sources);
   }
 
   firstSeenAt(personId: string, title: PersonCreditKey): Date {
