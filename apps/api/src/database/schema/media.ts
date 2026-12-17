@@ -257,53 +257,44 @@ export const movies = pgTable(
     theatricalIdx: index('movies_theatrical_idx').on(t.theatricalReleaseDate),
     // Index for NEW ON DIGITAL queries
     digitalIdx: index('movies_digital_idx').on(t.digitalReleaseDate),
-    // FK index for fast JOINs
-    mediaItemIdx: index('movies_media_item_idx').on(t.mediaItemId),
   }),
 );
 
 /**
  * SHOWS (Details)
  */
-export const shows = pgTable(
-  'shows',
-  {
-    id: uuid('id').defaultRandom().primaryKey(),
-    mediaItemId: uuid('media_item_id')
-      .references(() => mediaItems.id, { onDelete: 'cascade' })
-      .notNull()
-      .unique(),
+export const shows = pgTable('shows', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  mediaItemId: uuid('media_item_id')
+    .references(() => mediaItems.id, { onDelete: 'cascade' })
+    .notNull()
+    .unique(),
 
-    totalSeasons: integer('total_seasons'),
-    totalEpisodes: integer('total_episodes'),
-    status: text('status'),
-    lastAirDate: timestamp('last_air_date'),
-    nextAirDate: timestamp('next_air_date'),
-    episodeDetailsCheckedAt: timestamp('episode_details_checked_at'),
-    episodeTextsSyncedAt: timestamp('episode_texts_synced_at'),
+  totalSeasons: integer('total_seasons'),
+  totalEpisodes: integer('total_episodes'),
+  status: text('status'),
+  lastAirDate: timestamp('last_air_date'),
+  nextAirDate: timestamp('next_air_date'),
+  episodeDetailsCheckedAt: timestamp('episode_details_checked_at'),
+  episodeTextsSyncedAt: timestamp('episode_texts_synced_at'),
 
-    // Pre-calculated drop-off analysis (updated by background job)
-    dropOffAnalysis: jsonb('drop_off_analysis').$type<{
-      dropOffPoint: { season: number; episode: number; title: string } | null;
-      dropOffPercent: number;
-      overallRetention: number;
-      seasonEngagement: Array<{
-        season: number;
-        avgRating: number;
-        avgVotes: number;
-        engagementDrop: number;
-      }>;
-      insight: string;
-      insightType: 'strong_start' | 'steady' | 'drops_early' | 'drops_late';
-      analyzedAt: string;
-      episodesAnalyzed: number;
-    }>(),
-  },
-  (t) => ({
-    // Index for JOIN on media_item_id (used by new-episodes query)
-    mediaItemIdx: index('shows_media_item_idx').on(t.mediaItemId),
-  }),
-);
+  // Pre-calculated drop-off analysis (updated by background job)
+  dropOffAnalysis: jsonb('drop_off_analysis').$type<{
+    dropOffPoint: { season: number; episode: number; title: string } | null;
+    dropOffPercent: number;
+    overallRetention: number;
+    seasonEngagement: Array<{
+      season: number;
+      avgRating: number;
+      avgVotes: number;
+      engagementDrop: number;
+    }>;
+    insight: string;
+    insightType: 'strong_start' | 'steady' | 'drops_early' | 'drops_late';
+    analyzedAt: string;
+    episodesAnalyzed: number;
+  }>(),
+});
 
 // --- SEASONS & EPISODES (Normalized) ---
 
@@ -324,7 +315,6 @@ export const seasons = pgTable(
   },
   (t) => ({
     showSeasonIdx: uniqueIndex('seasons_show_number_uniq').on(t.showId, t.number),
-    showIdx: index('seasons_show_idx').on(t.showId),
   }),
 );
 
@@ -351,10 +341,7 @@ export const episodes = pgTable(
   },
   (t) => ({
     seasonEpisodeIdx: uniqueIndex('episodes_season_number_uniq').on(t.seasonId, t.number),
-    seasonIdx: index('episodes_season_idx').on(t.seasonId),
     airDateIdx: index('episodes_air_date_idx').on(t.airDate),
-    showIdx: index('episodes_show_idx').on(t.showId),
-    showAirDateIdx: index('episodes_show_air_date_idx').on(t.showId, t.airDate),
     // Optimized for DISTINCT ON (show_id) ORDER BY air_date DESC, number DESC
     // Used by new-episodes query for batch release handling
     showAirDateNumberIdx: index('episodes_show_air_date_number_idx').on(

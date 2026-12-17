@@ -8,7 +8,11 @@ import { WithJobLogContext } from '@/common/logging/with-job-log-context.decorat
 import { toError } from '@/common/utils/error.utils';
 import { WORKER_CONFIG } from '@/config/queue.config';
 import { INGESTION_QUEUE, IngestionJob } from '@/modules/ingestion/ingestion.constants';
-import { FollowedPeopleSyncService, PersonCreditsCleanupService } from '@/modules/people/public';
+import {
+  FollowedPeopleSyncService,
+  PersonCreditsCleanupService,
+  PersonStubCleanupService,
+} from '@/modules/people/public';
 import {
   type AlignShowEpisodesJobData,
   type SyncMediaJobData,
@@ -71,6 +75,7 @@ export class SyncWorker extends WorkerHost {
     private readonly mediaPageCache: MediaPageCacheService,
     private readonly followedPeopleSync: FollowedPeopleSyncService,
     private readonly personCreditsCleanup: PersonCreditsCleanupService,
+    private readonly personStubCleanup: PersonStubCleanupService,
   ) {
     super();
   }
@@ -234,6 +239,7 @@ export class SyncWorker extends WorkerHost {
 
         case IngestionJob.CLEANUP_PERSON_CREDITS:
           await this.personCreditsCleanup.evictUnfollowed();
+          await this.personStubCleanup.deleteStubsCoveredByCredits();
           break;
 
         default:

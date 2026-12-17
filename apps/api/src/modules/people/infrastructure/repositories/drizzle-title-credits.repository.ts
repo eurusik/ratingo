@@ -15,6 +15,8 @@ import {
 } from '@/modules/people/domain/repositories/title-credits.repository.interface';
 import { type Credits } from '@/modules/shared/contracts';
 
+import { CreditedIdentityQuery } from '../queries/credited-identity.query';
+
 const { mediaItemCredits, mediaItems } = schema;
 
 @Injectable()
@@ -24,6 +26,7 @@ export class DrizzleTitleCreditsRepository implements ITitleCreditsRepository {
   constructor(
     @Inject(DATABASE_CONNECTION)
     private readonly db: PostgresJsDatabase<typeof schema>,
+    private readonly creditedIdentity: CreditedIdentityQuery,
   ) {}
 
   async findByMediaItemId(mediaItemId: string): Promise<Credits | null> {
@@ -62,6 +65,10 @@ export class DrizzleTitleCreditsRepository implements ITitleCreditsRepository {
           ),
       { mediaItemId },
     );
+  }
+
+  findCreditedIdentity(personTmdbId: number): Promise<PersonStub | null> {
+    return this.creditedIdentity.execute(personTmdbId);
   }
 
   findPage({ afterMediaItemId, limit }: TitleCreditsPageQuery): Promise<TitleCredits[]> {

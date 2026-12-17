@@ -27,7 +27,7 @@ describe('TitleCreditsSummaryQuery', () => {
     const { creditedPeople, people, query } = build(87);
 
     await expect(query.fetch('media-1', shortCredits)).resolves.toEqual({ people, castCount: 87 });
-    expect(creditedPeople.fetch).toHaveBeenCalledWith([1, 1, 2, 3]);
+    expect(creditedPeople.fetch).toHaveBeenCalledWith([...shortCredits.cast, ...shortCredits.crew]);
   });
 
   it('counts the short cast of a title without stored credits', async () => {

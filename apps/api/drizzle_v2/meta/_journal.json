@@ -428,6 +428,13 @@
       "when": 1797517726872,
       "tag": "0060_entity_docs",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797528512323,
+      "tag": "0061_drop_prefix_redundant_indexes",
+      "breakpoints": true
     }
   ]
 }

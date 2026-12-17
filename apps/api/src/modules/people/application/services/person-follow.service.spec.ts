@@ -17,6 +17,7 @@ import {
   peopleDocsSettingsOf,
 } from '@/modules/people/testing/person-document-fakes.testing';
 
+import { CreditedPersonResolver } from './credited-person.resolver';
 import { PersonFollowService } from './person-follow.service';
 
 const NOW = new Date('2026-12-09T15:30:00.000Z');
@@ -36,6 +37,8 @@ describe('PersonFollowService', () => {
   let service: PersonFollowService;
   let documents: InMemoryPersonDocumentRepository;
   let credits: { replaceWithBaseline: jest.Mock; resetBaseline: jest.Mock };
+  let people: { findByTmdbId: jest.Mock; upsertStubs: jest.Mock };
+  let titleCredits: { findCreditedIdentity: jest.Mock };
 
   beforeEach(() => {
     follows = {
@@ -60,6 +63,11 @@ describe('PersonFollowService', () => {
     syncQueue = { enqueueSync: jest.fn().mockResolvedValue(undefined) };
     documents = new InMemoryPersonDocumentRepository();
     credits = { replaceWithBaseline: jest.fn(), resetBaseline: jest.fn() };
+    people = {
+      findByTmdbId: jest.fn().mockResolvedValue(null),
+      upsertStubs: jest.fn().mockResolvedValue(undefined),
+    };
+    titleCredits = { findCreditedIdentity: jest.fn().mockResolvedValue(null) };
     service = serviceIn(PEOPLE_DOCS_READ_MODE.OFF);
   });
 
@@ -72,6 +80,7 @@ describe('PersonFollowService', () => {
       documents,
       credits as never,
       peopleDocsSettingsOf({ readMode }),
+      new CreditedPersonResolver(people, titleCredits),
     );
 
   describe('follow with documents read', () => {
@@ -192,6 +201,41 @@ describe('PersonFollowService', () => {
       await expect(service.follow(USER_ID, 10, null)).resolves.toMatchObject({
         personId: 'person-1',
       });
+    });
+
+    it('creates the row of a credited person never opened before following and syncing them', async () => {
+      const identity = { tmdbId: 99, name: 'Never Opened', profilePath: '/n.jpg' };
+      const created = {
+        personId: 'person-99',
+        tmdbId: 99,
+        knownForDepartment: null,
+        baselineAt: null,
+      };
+      follows.findPersonRef.mockResolvedValueOnce(null).mockResolvedValueOnce(created);
+      titleCredits.findCreditedIdentity.mockResolvedValue(identity);
+
+      await expect(service.follow(USER_ID, 99, null)).resolves.toMatchObject({
+        personId: 'person-99',
+      });
+      expect(people.upsertStubs).toHaveBeenCalledWith([identity]);
+      expect(people.upsertStubs.mock.invocationCallOrder[0]).toBeLessThan(
+        follows.upsert.mock.invocationCallOrder[0],
+      );
+      expect(syncQueue.enqueueSync).toHaveBeenCalledWith(99, 'followed');
+    });
+
+    it('rejects a credited adult person whose row the stub upsert leaves adult', async () => {
+      follows.findPersonRef.mockResolvedValue(null);
+      titleCredits.findCreditedIdentity.mockResolvedValue({
+        tmdbId: 98,
+        name: 'Adult',
+        profilePath: null,
+      });
+
+      await expect(service.follow(USER_ID, 98, null)).rejects.toBeInstanceOf(
+        PersonNotFoundException,
+      );
+      expect(follows.upsert).not.toHaveBeenCalled();
     });
 
     it('rejects an unknown person without touching follows or the queue', async () => {

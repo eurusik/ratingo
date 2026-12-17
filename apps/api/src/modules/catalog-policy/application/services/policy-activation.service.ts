@@ -42,6 +42,7 @@ import {
 import { resolveRunContextScope } from '@/modules/catalog-policy/domain/utils/run-contexts';
 
 import { CatalogPolicyService } from './catalog-policy.service';
+import { EvaluationRetentionJobs } from './evaluation-retention.jobs';
 import { RunAggregationService } from './run-aggregation.service';
 
 // Constants
@@ -125,6 +126,7 @@ export class PolicyActivationService {
     private readonly catalogQueue: Queue,
     private readonly aggregationService: RunAggregationService,
     private readonly catalogPolicyService: CatalogPolicyService,
+    private readonly retentionJobs: EvaluationRetentionJobs,
   ) {}
 
   async preparePolicy(
@@ -283,6 +285,7 @@ export class PolicyActivationService {
       this.logger.log(`Promoted run ${run.id}: policy v${run.targetPolicyVersion} is now active`);
 
       await this.queuePostSnapshotEvaluations(run);
+      await this.retentionJobs.queueAfterPromotion(run.id);
 
       return { success: true };
     } catch (error) {

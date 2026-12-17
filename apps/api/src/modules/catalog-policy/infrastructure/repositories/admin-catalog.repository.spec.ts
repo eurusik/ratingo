@@ -10,11 +10,15 @@
  */
 
 import { Test, TestingModule } from '@nestjs/testing';
+import { PgDialect } from 'drizzle-orm/pg-core';
 
 import { MediaType } from '@/common/enums/media-type.enum';
 import { DatabaseException } from '@/common/exceptions';
 import { DATABASE_CONNECTION } from '@/database/database.module';
-import { EligibilityStatus } from '@/modules/catalog-policy/domain/constants/evaluation.constants';
+import {
+  DEFAULT_EVALUATION_CONTEXT,
+  EligibilityStatus,
+} from '@/modules/catalog-policy/domain/constants/evaluation.constants';
 
 import { AdminCatalogRepository } from './admin-catalog.repository';
 
@@ -193,6 +197,20 @@ describe('AdminCatalogRepository', () => {
         ineligible: 0,
         review: 0,
       });
+    });
+
+    it('counts only the catalog context of the active policy version', async () => {
+      mockDb.groupBy.mockResolvedValueOnce([]);
+
+      await repository.countByEligibilityStatus();
+
+      const dialect = new PgDialect();
+      const [, joinCondition] = mockDb.innerJoin.mock.calls[0];
+      const [whereCondition] = mockDb.where.mock.calls[0];
+      expect(dialect.sqlToQuery(joinCondition).sql).toBe(
+        '("catalog_policies"."version" = "media_catalog_evaluations"."policy_version" and "catalog_policies"."is_active" = $1)',
+      );
+      expect(dialect.sqlToQuery(whereCondition).params).toEqual([DEFAULT_EVALUATION_CONTEXT]);
     });
 
     it('should throw DatabaseException on query failure', async () => {

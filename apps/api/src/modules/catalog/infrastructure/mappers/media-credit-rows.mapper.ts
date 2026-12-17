@@ -8,13 +8,15 @@ import {
   type TitleCrewCredit,
 } from '@/modules/catalog/domain/types/title-credits.types';
 import {
+  resolveCreditedPerson,
+  type StoredPeople,
+} from '@/modules/catalog/domain/utils/credited-person.utils';
+import {
   type Credits,
   type FullCastCredit,
   type FullCrewCredit,
   MEDIA_CREDIT_KIND,
 } from '@/modules/shared/contracts';
-
-import { type StoredPeople } from '../queries/shared/credited-people.query';
 
 const UNKNOWN_SHORT_CHARACTER = 'Unknown';
 
@@ -145,13 +147,10 @@ function withStoredPerson(
   credited: Omit<CreditedPerson, 'isStub'>,
   people: StoredPeople,
 ): CreditedPerson {
-  const stored = people.get(credited.tmdbId);
   return {
     tmdbId: credited.tmdbId,
-    name: stored?.name ?? credited.name,
     originalName: credited.originalName,
-    profilePath: stored?.profilePath ?? credited.profilePath,
-    isStub: stored?.isStub ?? true,
+    ...resolveCreditedPerson(credited, people.get(credited.tmdbId)),
   };
 }
 

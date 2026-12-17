@@ -78,6 +78,11 @@ const sharedEnvKeys = {
     .pattern(/^(0(\.\d+)?|1(\.0+)?)$/)
     .optional(),
   PEOPLE_UNFOLLOWED_ROWS_CLEANUP: optionalString().valid('true', 'false').optional(),
+  PEOPLE_STUBS_SHADOW_SAMPLE: optionalString()
+    .pattern(/^(0(\.\d+)?|1(\.0+)?)$/)
+    .optional(),
+  PEOPLE_STUB_CLEANUP: optionalString().valid('true', 'false').optional(),
+  PEOPLE_STUB_BACKFILL_ON_START: optionalString().valid('true', 'false').optional(),
   RATINGO_PROFILE: optionalString()
     .trim()
     .lowercase()

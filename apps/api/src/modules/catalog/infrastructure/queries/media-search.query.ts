@@ -63,13 +63,14 @@ function asCatalogTitle(result: LocalSearchResult): RankedTitle {
   return { ...result, isInCatalog: true };
 }
 
-const { mediaItems, mediaCatalogEvaluations } = schema;
+const { mediaItems, mediaCatalogEvaluations, catalogPolicies } = schema;
 
 const MATCH_ALIAS = 'name_match';
 
 function eligibleEvaluationExists(): SQL {
   return sql`EXISTS (
     SELECT 1 FROM ${mediaCatalogEvaluations} e
+    JOIN ${catalogPolicies} p ON p.version = e.policy_version AND p.is_active = true
     WHERE e.media_item_id = ${mediaItems.id}
       AND e.status = ${EligibilityStatus.ELIGIBLE}
       AND e.context = ${EvaluationContext.CATALOG}

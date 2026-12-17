@@ -58,6 +58,7 @@ import {
   type PersonFetchMode,
 } from '@/modules/shared/contracts';
 
+import { CreditedPersonResolver } from './credited-person.resolver';
 import { type BiographySyncRequest, PersonBiographyService } from './person-biography.service';
 import { PersonWorkEventService } from './person-work-event.service';
 
@@ -110,6 +111,7 @@ export class PersonSyncService {
     private readonly documentMetrics: IPersonDocumentMetrics,
     @Inject(peopleDocsConfig.KEY)
     private readonly docsConfig: ConfigType<typeof peopleDocsConfig>,
+    private readonly creditedPeople: CreditedPersonResolver,
   ) {}
 
   async syncPerson(tmdbId: number, mode: PersonFetchMode): Promise<PersonSyncResult> {
@@ -132,7 +134,7 @@ export class PersonSyncService {
 
   private async scheduleRetry(tmdbId: number): Promise<void> {
     try {
-      const person = await this.people.findByTmdbId(tmdbId);
+      const person = await this.storedOrCreditedRow(tmdbId);
       if (person === null) {
         return;
       }
@@ -153,8 +155,16 @@ export class PersonSyncService {
     }
   }
 
+  private async storedOrCreditedRow(tmdbId: number): Promise<Person | null> {
+    const stored = await this.people.findByTmdbId(tmdbId);
+    if (stored !== null || !(await this.creditedPeople.storeIdentityRow(tmdbId))) {
+      return stored;
+    }
+    return this.people.findByTmdbId(tmdbId);
+  }
+
   private async markGone(tmdbId: number): Promise<PersonSyncResult> {
-    const person = await this.people.findByTmdbId(tmdbId);
+    const person = await this.storedOrCreditedRow(tmdbId);
     if (person === null) {
       return { outcome: PERSON_SYNC_OUTCOME.UNKNOWN, person: null };
     }

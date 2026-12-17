@@ -13,9 +13,10 @@ describe('DrizzleTitleCreditsRepository', () => {
     const credits = { cast: [], crew: [] };
     const chain = drizzleChain([{ credits }]);
 
-    const result = await new DrizzleTitleCreditsRepository({
-      select: chain.select,
-    } as never).findByMediaItemId('media-1');
+    const result = await new DrizzleTitleCreditsRepository(
+      { select: chain.select } as never,
+      {} as never,
+    ).findByMediaItemId('media-1');
 
     expect(result).toBe(credits);
     const { sql, params } = dialect.sqlToQuery(chain.where.mock.calls[0][0] as SQL);
@@ -27,7 +28,9 @@ describe('DrizzleTitleCreditsRepository', () => {
     const person = { tmdbId: 7, name: 'Bill Hader', profilePath: null };
     const { db, queries } = recordingDatabase([[[7, 'Bill Hader', null]]]);
 
-    const result = await new DrizzleTitleCreditsRepository(db).findFullCreditPeople('media-1');
+    const result = await new DrizzleTitleCreditsRepository(db, {} as never).findFullCreditPeople(
+      'media-1',
+    );
 
     expect(result).toEqual([person]);
     expect(queries[0].sql).toContain('select distinct on ("media_item_credits"."person_tmdb_id")');
@@ -35,18 +38,37 @@ describe('DrizzleTitleCreditsRepository', () => {
     expect(queries[0].params).toEqual(['media-1']);
   });
 
+  it('asks the credited identity query for a person', async () => {
+    const identity = { tmdbId: 7, name: 'Kriti Sanon', profilePath: null };
+    const creditedIdentity = { execute: jest.fn().mockResolvedValue(identity) };
+
+    const result = await new DrizzleTitleCreditsRepository(
+      {} as never,
+      creditedIdentity as never,
+    ).findCreditedIdentity(7);
+
+    expect(result).toBe(identity);
+    expect(creditedIdentity.execute).toHaveBeenCalledWith(7);
+  });
+
   it('returns null for an unknown title', async () => {
     const chain = drizzleChain([]);
 
     await expect(
-      new DrizzleTitleCreditsRepository({ select: chain.select } as never).findByMediaItemId('x'),
+      new DrizzleTitleCreditsRepository(
+        { select: chain.select } as never,
+        {} as never,
+      ).findByMediaItemId('x'),
     ).resolves.toBeNull();
   });
 
   it('pages titles in id order after the cursor', async () => {
     const chain = drizzleChain([]);
 
-    await new DrizzleTitleCreditsRepository({ select: chain.select } as never).findPage({
+    await new DrizzleTitleCreditsRepository(
+      { select: chain.select } as never,
+      {} as never,
+    ).findPage({
       afterMediaItemId: 'media-5',
       limit: 200,
     });
@@ -60,7 +82,10 @@ describe('DrizzleTitleCreditsRepository', () => {
   it('starts from the first title without a cursor', async () => {
     const chain = drizzleChain([]);
 
-    await new DrizzleTitleCreditsRepository({ select: chain.select } as never).findPage({
+    await new DrizzleTitleCreditsRepository(
+      { select: chain.select } as never,
+      {} as never,
+    ).findPage({
       afterMediaItemId: null,
       limit: 200,
     });

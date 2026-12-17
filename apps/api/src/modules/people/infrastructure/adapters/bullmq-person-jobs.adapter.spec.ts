@@ -118,7 +118,7 @@ describe('BullMqPersonJobsAdapter', () => {
     expect(queue.add).toHaveBeenCalledWith(
       IngestionJob.BACKFILL_PERSON_STUBS,
       {},
-      { jobId: 'backfill-person-stubs_v1', removeOnComplete: false, delay: 5 * 60 * 1000 },
+      { jobId: 'backfill-person-stubs_v2', removeOnComplete: false, delay: 5 * 60 * 1000 },
     );
   });
 
@@ -129,7 +129,7 @@ describe('BullMqPersonJobsAdapter', () => {
 
     await adapter.enqueueStubBackfill();
 
-    expect(queue.getJob).toHaveBeenCalledWith('backfill-person-stubs_v1');
+    expect(queue.getJob).toHaveBeenCalledWith('backfill-person-stubs_v2');
     expect(finished.remove).not.toHaveBeenCalled();
   });
 

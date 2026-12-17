@@ -8,28 +8,30 @@ describe('TitleCreditsStubListener', () => {
   afterEach(() => jest.restoreAllMocks());
 
   it('upserts stubs for the synced title', async () => {
-    const stubs = { upsertFromTitle: jest.fn().mockResolvedValue(undefined) };
+    const stubs = { upsertShortCreditPeopleWithoutRows: jest.fn().mockResolvedValue(undefined) };
 
     await new TitleCreditsStubListener(stubs as never).handleMediaSynced(
       new MediaSyncedEvent(550, 'movie', 'media-1'),
     );
 
-    expect(stubs.upsertFromTitle).toHaveBeenCalledWith('media-1');
+    expect(stubs.upsertShortCreditPeopleWithoutRows).toHaveBeenCalledWith('media-1');
   });
 
   it('upserts stubs for a title whose credits alone were refreshed', async () => {
-    const stubs = { upsertFromTitle: jest.fn().mockResolvedValue(undefined) };
+    const stubs = { upsertShortCreditPeopleWithoutRows: jest.fn().mockResolvedValue(undefined) };
 
     await new TitleCreditsStubListener(stubs as never).handleCreditsRefreshed(
       new TitleCreditsRefreshedEvent('media-2'),
     );
 
-    expect(stubs.upsertFromTitle).toHaveBeenCalledWith('media-2');
+    expect(stubs.upsertShortCreditPeopleWithoutRows).toHaveBeenCalledWith('media-2');
   });
 
   it('logs and swallows a failure so the title sync is not affected', async () => {
     const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-    const stubs = { upsertFromTitle: jest.fn().mockRejectedValue(new Error('db down')) };
+    const stubs = {
+      upsertShortCreditPeopleWithoutRows: jest.fn().mockRejectedValue(new Error('db down')),
+    };
 
     await expect(
       new TitleCreditsStubListener(stubs as never).handleMediaSynced(

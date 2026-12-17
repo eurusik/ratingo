@@ -20,7 +20,11 @@ import { BackfillImdbPipeline } from '../pipelines/backfill-imdb.pipeline';
 import { BackfillMdblistRatingsPipeline } from '../pipelines/backfill-mdblist-ratings.pipeline';
 import { TitleCreditsBackfillPipeline } from '../pipelines/title-credits-backfill.pipeline';
 import { destroyTraktRateLimiter } from '@/modules/trakt/infrastructure/adapters/base-trakt-http';
-import { FollowedPeopleSyncService, PersonCreditsCleanupService } from '@/modules/people/public';
+import {
+  FollowedPeopleSyncService,
+  PersonCreditsCleanupService,
+  PersonStubCleanupService,
+} from '@/modules/people/public';
 
 afterAll(() => {
   destroyTraktRateLimiter();
@@ -46,10 +50,12 @@ describe('SyncWorker', () => {
   let mediaPageCache: any;
   let followedPeopleSync: { dispatch: jest.Mock };
   let personCreditsCleanup: { evictUnfollowed: jest.Mock };
+  let personStubCleanup: { deleteStubsCoveredByCredits: jest.Mock };
 
   beforeEach(async () => {
     followedPeopleSync = { dispatch: jest.fn().mockResolvedValue(undefined) };
     personCreditsCleanup = { evictUnfollowed: jest.fn().mockResolvedValue(undefined) };
+    personStubCleanup = { deleteStubsCoveredByCredits: jest.fn().mockResolvedValue(undefined) };
     mediaPageCache = {
       invalidateAfterSync: jest.fn().mockResolvedValue(undefined),
     };
@@ -144,6 +150,7 @@ describe('SyncWorker', () => {
         { provide: MediaPageCacheService, useValue: mediaPageCache },
         { provide: FollowedPeopleSyncService, useValue: followedPeopleSync },
         { provide: PersonCreditsCleanupService, useValue: personCreditsCleanup },
+        { provide: PersonStubCleanupService, useValue: personStubCleanup },
       ],
     }).compile();
 
@@ -163,6 +170,7 @@ describe('SyncWorker', () => {
         id: 'p-2',
       } as Job);
       expect(personCreditsCleanup.evictUnfollowed).toHaveBeenCalledTimes(1);
+      expect(personStubCleanup.deleteStubsCoveredByCredits).toHaveBeenCalledTimes(1);
     });
   });
 
