@@ -77,3 +77,8 @@ export const OTHER_BOT_USER_AGENT_MARKERS: readonly string[] = [
 ];
 
 export const GENERIC_BOT_USER_AGENT_PATTERN = /(?<!cu)bot|crawler|spider/;
+
+export const CACHE_CONTROL_HEADER = 'cache-control';
+export const EDGE_CACHED_PAGE_CACHE_CONTROL =
+  'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400';
+export const UNCACHED_PAGE_CACHE_CONTROL = 'private, no-store';

@@ -2,9 +2,12 @@ import type { ReactNode } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { peopleApi } from '@/shared/api';
+import { isAutomatedBrowser } from '@/shared/visitor';
 import { creditFixture, personFixture } from './person-fixtures.testing';
 import { refetchPeopleCatalog } from './person-queries';
 import { STUB_RETRIES, STUB_RETRY_MS, usePersonPage } from './use-person-page';
+
+jest.mock('@/shared/visitor', () => ({ isAutomatedBrowser: jest.fn(() => false) }));
 
 jest.mock('@/shared/api', () => ({
   peopleApi: { getPerson: jest.fn() },
@@ -12,6 +15,7 @@ jest.mock('@/shared/api', () => ({
 }));
 
 const getPerson = jest.mocked(peopleApi.getPerson);
+const automatedBrowser = jest.mocked(isAutomatedBrowser);
 const STUB = personFixture({ isStub: true, biography: null, groups: [], credits: [] });
 const FULL = personFixture();
 
@@ -33,6 +37,7 @@ describe('usePersonPage', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     getPerson.mockReset();
+    automatedBrowser.mockReturnValue(false);
     loadedAt = Date.now();
     client = new QueryClient();
   });
@@ -47,6 +52,17 @@ describe('usePersonPage', () => {
     expect(result.current.stub).toBe('complete');
     expect(result.current.person).toBe(FULL);
     expect(getPerson).not.toHaveBeenCalled();
+  });
+
+  it('never asks again for a stub in a crawler that runs scripts', async () => {
+    automatedBrowser.mockReturnValue(true);
+    getPerson.mockResolvedValue(FULL);
+    const { result } = renderHook(() => usePersonPage(STUB, loadedAt), { wrapper });
+
+    for (let attempt = 0; attempt < STUB_RETRIES + 1; attempt += 1) await waitOneRetry();
+
+    expect(getPerson).not.toHaveBeenCalled();
+    expect(result.current.person).toBe(STUB);
   });
 
   it('asks again until the filmography arrives', async () => {
