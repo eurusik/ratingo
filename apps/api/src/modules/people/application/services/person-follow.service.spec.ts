@@ -8,6 +8,15 @@ import { type IPersonLibraryRepository } from '@/modules/people/domain/repositor
 import { upcomingCandidate } from '@/modules/people/domain/testing/person-library-fixtures.testing';
 import { PersonNotFoundException } from '../exceptions/person-not-found.exception';
 
+import {
+  PEOPLE_DOCS_READ_MODE,
+  type PeopleDocsReadMode,
+} from '@/modules/people/domain/constants/person-document.constants';
+import {
+  InMemoryPersonDocumentRepository,
+  peopleDocsSettingsOf,
+} from '@/modules/people/testing/person-document-fakes.testing';
+
 import { PersonFollowService } from './person-follow.service';
 
 const NOW = new Date('2026-12-09T15:30:00.000Z');
@@ -25,6 +34,8 @@ describe('PersonFollowService', () => {
   let library: jest.Mocked<IPersonLibraryRepository>;
   let syncQueue: { enqueueSync: jest.Mock };
   let service: PersonFollowService;
+  let documents: InMemoryPersonDocumentRepository;
+  let credits: { replaceWithBaseline: jest.Mock; resetBaseline: jest.Mock };
 
   beforeEach(() => {
     follows = {
@@ -47,7 +58,99 @@ describe('PersonFollowService', () => {
       findUpcomingCandidates: jest.fn().mockResolvedValue([]),
     };
     syncQueue = { enqueueSync: jest.fn().mockResolvedValue(undefined) };
-    service = new PersonFollowService(follows, library, syncQueue, { now: () => NOW });
+    documents = new InMemoryPersonDocumentRepository();
+    credits = { replaceWithBaseline: jest.fn(), resetBaseline: jest.fn() };
+    service = serviceIn(PEOPLE_DOCS_READ_MODE.OFF);
+  });
+
+  const serviceIn = (readMode: PeopleDocsReadMode) =>
+    new PersonFollowService(
+      follows,
+      library,
+      syncQueue,
+      { now: () => NOW },
+      documents,
+      credits as never,
+      peopleDocsSettingsOf({ readMode }),
+    );
+
+  describe('follow with documents read', () => {
+    const SYNCED = new Date('2026-11-01T00:00:00.000Z');
+    const credit = { titleTmdbId: 7, isBaseline: false } as never;
+
+    beforeEach(() => {
+      service = serviceIn(PEOPLE_DOCS_READ_MODE.ON);
+      documents.documents.set(10, {
+        tmdbId: 10,
+        fetchedAt: SYNCED,
+        document: { profile: {} as never, credits: [credit] },
+      });
+    });
+
+    it('builds the baseline rows from the document for the first follower, without TMDB', async () => {
+      await service.follow(USER_ID, 10, null);
+
+      expect(credits.replaceWithBaseline).toHaveBeenCalledWith('person-1', {
+        credits: [credit],
+        baselineAt: NOW,
+        fetchedAt: SYNCED,
+      });
+      expect(syncQueue.enqueueSync).not.toHaveBeenCalled();
+    });
+
+    it('replaces rows left from an earlier follow, so they never look like new work', async () => {
+      follows.findPersonRef.mockResolvedValue({ ...syncedPerson, baselineAt: SYNCED });
+
+      await service.follow(USER_ID, 10, null);
+
+      expect(credits.replaceWithBaseline).toHaveBeenCalled();
+    });
+
+    it('leaves the baseline of a person someone else already follows', async () => {
+      follows.isFollowed.mockResolvedValue(true);
+
+      await service.follow(USER_ID, 10, null);
+
+      expect(credits.replaceWithBaseline).not.toHaveBeenCalled();
+      expect(follows.upsert).toHaveBeenCalled();
+    });
+
+    it('builds the baseline again when an earlier follow left none', async () => {
+      follows.isFollowed.mockResolvedValue(true);
+      follows.findPersonRef.mockResolvedValue({ ...syncedPerson, baselineAt: null });
+
+      await service.follow(USER_ID, 10, null);
+
+      expect(credits.replaceWithBaseline).toHaveBeenCalled();
+    });
+
+    it('keeps the follow and queues a sync when the baseline cannot be written', async () => {
+      credits.replaceWithBaseline.mockRejectedValue(new Error('db down'));
+
+      await expect(service.follow(USER_ID, 10, null)).resolves.toMatchObject({
+        personId: 'person-1',
+      });
+      expect(syncQueue.enqueueSync).toHaveBeenCalledWith(10, PERSON_SYNC_REASON.FOLLOWED);
+    });
+
+    it('resets an old baseline and queues the first sync when there is no document', async () => {
+      documents.documents.clear();
+
+      await service.follow(USER_ID, 10, null);
+
+      expect(credits.resetBaseline).toHaveBeenCalledWith('person-1');
+      expect(syncQueue.enqueueSync).toHaveBeenCalledWith(10, PERSON_SYNC_REASON.FOLLOWED);
+    });
+
+    it('queues the first sync of a never viewed person', async () => {
+      documents.documents.clear();
+      follows.findPersonRef.mockResolvedValue({ ...syncedPerson, baselineAt: null });
+
+      await service.follow(USER_ID, 10, null);
+
+      expect(credits.resetBaseline).not.toHaveBeenCalled();
+      expect(syncQueue.enqueueSync).toHaveBeenCalledWith(10, PERSON_SYNC_REASON.FOLLOWED);
+    });
   });
 
   describe('follow', () => {

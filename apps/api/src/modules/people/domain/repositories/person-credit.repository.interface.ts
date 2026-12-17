@@ -15,6 +15,12 @@ export interface UnfollowedCreditsEviction {
   limit: number;
 }
 
+export interface FollowBaseline {
+  credits: readonly PersonCredit[];
+  baselineAt: Date;
+  fetchedAt: Date;
+}
+
 export interface IPersonCreditRepository {
   findByPerson(personId: string): Promise<PersonCredit[]>;
   applyDiff(
@@ -23,6 +29,9 @@ export interface IPersonCreditRepository {
     application: CreditDiffApplication,
   ): Promise<void>;
   evictUnfollowed(eviction: UnfollowedCreditsEviction): Promise<number>;
+  replaceWithBaseline(personId: string, baseline: FollowBaseline): Promise<void>;
+  resetBaseline(personId: string): Promise<void>;
+  dropRowsOfUnfollowedWithDocuments(limit: number): Promise<number>;
   findDocumentSources(afterPersonId: string | null, limit: number): Promise<PersonDocumentSource[]>;
 }
 

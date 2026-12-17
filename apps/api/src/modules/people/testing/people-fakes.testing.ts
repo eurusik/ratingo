@@ -23,6 +23,7 @@ import {
 } from '../domain/ports/wiki-biography.port';
 import {
   type CreditDiffApplication,
+  type FollowBaseline,
   type IPersonCreditRepository,
 } from '../domain/repositories/person-credit.repository.interface';
 import {
@@ -207,6 +208,29 @@ export class InMemoryPersonCreditRepository implements IPersonCreditRepository {
 
   evictUnfollowed(): Promise<number> {
     return Promise.resolve(0);
+  }
+
+  replaceWithBaseline(personId: string, baseline: FollowBaseline): Promise<void> {
+    this.credits.set(
+      personId,
+      baseline.credits.map((credit) => ({ ...credit, isBaseline: true })),
+    );
+    for (const credit of baseline.credits) {
+      this.firstSeen.set(firstSeenKeyOf(personId, credit), baseline.baselineAt);
+    }
+    const person = this.people.byId(personId);
+    person.baselineAt = baseline.baselineAt;
+    person.creditsSyncedAt = person.creditsSyncedAt ?? baseline.fetchedAt;
+    return Promise.resolve();
+  }
+
+  dropRowsOfUnfollowedWithDocuments(): Promise<number> {
+    return Promise.resolve(0);
+  }
+
+  resetBaseline(personId: string): Promise<void> {
+    this.people.byId(personId).baselineAt = null;
+    return Promise.resolve();
   }
 
   findDocumentSources(

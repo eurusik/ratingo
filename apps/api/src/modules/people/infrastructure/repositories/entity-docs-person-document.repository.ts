@@ -61,4 +61,8 @@ export class EntityDocsPersonDocumentRepository implements IPersonDocumentReposi
   markSeen(tmdbId: number, seenAt: Date): Promise<void> {
     return this.store.markSeen([keyOf(tmdbId)], seenAt);
   }
+
+  delete(tmdbId: number): Promise<void> {
+    return this.store.delete(keyOf(tmdbId));
+  }
 }

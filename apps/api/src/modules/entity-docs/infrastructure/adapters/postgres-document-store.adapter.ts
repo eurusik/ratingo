@@ -45,17 +45,9 @@ function keyOf(key: EntityDocKey): SQL | undefined {
   return and(eq(entityDocs.kind, key.kind), eq(entityDocs.tmdbId, key.tmdbId));
 }
 
-function arrayOf(values: readonly (string | number)[]): SQL {
-  return sql.join(
-    values.map((value) => sql`${value}`),
-    sql`, `,
-  );
-}
-
 function keysOf(keys: readonly EntityDocKey[]): SQL {
-  const kinds = arrayOf(keys.map((key) => key.kind));
-  const tmdbIds = arrayOf(keys.map((key) => key.tmdbId));
-  return sql`(${entityDocs.kind}, ${entityDocs.tmdbId}) IN (SELECT * FROM unnest(ARRAY[${kinds}]::text[], ARRAY[${tmdbIds}]::int[]))`;
+  const rows = JSON.stringify(keys.map(({ kind, tmdbId }) => ({ kind, tmdb_id: tmdbId })));
+  return sql`(${entityDocs.kind}, ${entityDocs.tmdbId}) IN (SELECT k.kind, k.tmdb_id FROM jsonb_to_recordset(${rows}::jsonb) AS k(kind text, tmdb_id int))`;
 }
 
 function seenBefore(staleBefore: Date): SQL {

@@ -10,6 +10,7 @@ export interface IPersonDocumentRepository {
   save(document: PersonDocumentToSave): Promise<PersonDocumentSave>;
   saveMissing(documents: readonly PersonDocumentToSave[]): Promise<PersonDocumentsSaved>;
   markSeen(tmdbId: number, seenAt: Date): Promise<void>;
+  delete(tmdbId: number): Promise<void>;
 }
 
 export const PERSON_DOCUMENT_REPOSITORY = Symbol('PERSON_DOCUMENT_REPOSITORY');

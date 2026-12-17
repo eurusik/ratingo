@@ -9,6 +9,8 @@ import {
   PEOPLE_DOCS_READ_MODE,
   PERSON_DOCUMENT_SAVE,
   type PersonDocBackfillOutcome,
+  type PersonDocShadowOutcome,
+  type PersonDocShadowSurface,
   type PersonDocumentSave,
   type PersonDocumentWriteOutcome,
 } from '../domain/constants/person-document.constants';
@@ -80,6 +82,11 @@ export class InMemoryPersonDocumentRepository implements IPersonDocumentReposito
     return Promise.resolve(result);
   }
 
+  delete(tmdbId: number): Promise<void> {
+    this.documents.delete(tmdbId);
+    return Promise.resolve();
+  }
+
   markSeen(tmdbId: number, seenAt: Date): Promise<void> {
     if (this.documents.has(tmdbId)) {
       this.seen.set(tmdbId, seenAt);
@@ -94,6 +101,12 @@ export class RecordingPersonDocumentMetrics implements IPersonDocumentMetrics {
 
   recordWrite(outcome: PersonDocumentWriteOutcome): void {
     this.writes.push(outcome);
+  }
+
+  readonly shadow: string[] = [];
+
+  recordShadow(surface: PersonDocShadowSurface, outcome: PersonDocShadowOutcome): void {
+    this.shadow.push(`${surface}:${outcome}`);
   }
 
   recordBackfill(outcome: PersonDocBackfillOutcome, documents: number): void {

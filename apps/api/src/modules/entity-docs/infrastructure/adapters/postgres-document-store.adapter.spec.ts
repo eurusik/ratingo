@@ -134,15 +134,18 @@ describe('PostgresDocumentStore', () => {
     expect(rows[0].fetchedAt).toBe(later);
   });
 
-  it('looks documents up by real arrays of kinds and ids', async () => {
+  it('looks documents up with one parameter, whatever the number of keys', async () => {
     const chain = chainResolving([]);
     const store = new PostgresDocumentStore({ select: chain.select } as never);
 
     await store.getMany([KEY, { ...KEY, tmdbId: 288 }]);
 
     const query = toSql(chain.where.mock.calls[0][0]);
-    expect(query.sql).toContain('unnest(ARRAY[$1, $2]::text[], ARRAY[$3, $4]::int[])');
-    expect(query.params).toEqual(['person', 'person', 287, 288]);
+    expect(query.sql).toContain('jsonb_to_recordset($1::jsonb) AS k(kind text, tmdb_id int)');
+    expect(JSON.parse(query.params[0] as string)).toEqual([
+      { kind: 'person', tmdb_id: 287 },
+      { kind: 'person', tmdb_id: 288 },
+    ]);
   });
 
   it('evicts the least recently seen documents first, never seen before seen', async () => {

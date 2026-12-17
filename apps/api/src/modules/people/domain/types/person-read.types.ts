@@ -49,3 +49,10 @@ export interface PersonCreditsSlice {
   items: PersonCreditView[];
   hasMore: boolean;
 }
+
+export interface PersonFilmography {
+  listGroupSummaries(): Promise<PersonGroupSummary[]>;
+  listCredits(filter: PersonCreditsFilter): Promise<PersonCreditsSlice>;
+  listComingUp(): Promise<PersonCreditView[]>;
+  listKnownFor(): Promise<PersonCreditView[]>;
+}

@@ -273,7 +273,7 @@ export class PersonSyncService {
   private async saveOnlyCopy(sync: CreditsSync): Promise<PersonDocumentSave> {
     try {
       const saved = await this.saveDocument(sync);
-      this.recordDocumentWrite(sync, saved);
+      await this.recordDocumentWrite(sync, saved);
       return saved;
     } catch (error) {
       this.documentMetrics.recordWrite(PERSON_DOCUMENT_WRITE_OUTCOME.FAILED);
@@ -284,7 +284,7 @@ export class PersonSyncService {
 
   private async saveDocumentBesideRows(sync: CreditsSync): Promise<void> {
     try {
-      this.recordDocumentWrite(sync, await this.saveDocument(sync));
+      await this.recordDocumentWrite(sync, await this.saveDocument(sync));
     } catch (error) {
       this.documentMetrics.recordWrite(PERSON_DOCUMENT_WRITE_OUTCOME.FAILED);
       this.logger.warn({
@@ -299,15 +299,20 @@ export class PersonSyncService {
     return this.documents.save({ tmdbId: person.tmdbId, document, fetchedAt: syncedAt });
   }
 
-  private recordDocumentWrite({ person, document }: CreditsSync, saved: PersonDocumentSave): void {
+  private async recordDocumentWrite(
+    { person, document }: CreditsSync,
+    saved: PersonDocumentSave,
+  ): Promise<void> {
     this.documentMetrics.recordWrite(saved);
-    if (saved === PERSON_DOCUMENT_SAVE.TOO_LARGE) {
-      this.logger.warn({
-        message: 'people.doc.too_large',
-        tmdbId: person.tmdbId,
-        credits: document.credits.length,
-      });
+    if (saved !== PERSON_DOCUMENT_SAVE.TOO_LARGE) {
+      return;
     }
+    this.logger.warn({
+      message: 'people.doc.too_large',
+      tmdbId: person.tmdbId,
+      credits: document.credits.length,
+    });
+    await this.documents.delete(person.tmdbId);
   }
 }
 

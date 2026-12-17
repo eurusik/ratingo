@@ -41,3 +41,24 @@ export const PERSON_DOC_BACKFILL_OUTCOME = {
 
 export type PersonDocBackfillOutcome =
   (typeof PERSON_DOC_BACKFILL_OUTCOME)[keyof typeof PERSON_DOC_BACKFILL_OUTCOME];
+
+export const PERSON_DOC_SHADOW_SURFACE = {
+  PAGE: 'page',
+  CREDITS: 'credits',
+  PROGRESS: 'progress',
+} as const;
+
+export type PersonDocShadowSurface =
+  (typeof PERSON_DOC_SHADOW_SURFACE)[keyof typeof PERSON_DOC_SHADOW_SURFACE];
+
+export const PERSON_DOC_SHADOW_OUTCOME = {
+  MATCH: 'match',
+  MISMATCH: 'mismatch',
+  DOC_MISSING: 'doc_missing',
+  FAILED: 'failed',
+} as const;
+
+export type PersonDocShadowOutcome =
+  (typeof PERSON_DOC_SHADOW_OUTCOME)[keyof typeof PERSON_DOC_SHADOW_OUTCOME];
+
+export const PERSON_DOC_SHADOW_MAX_RUNNING = 4;

@@ -212,6 +212,11 @@ describe('PersonSyncService with person documents', () => {
     });
 
     it('keeps rows, without new-work events, for a document over the size guard', async () => {
+      await documents.save({
+        tmdbId: TMDB_ID,
+        document: { profile: {} as never, credits: [] },
+        fetchedAt: FIRST_DAY,
+      });
       documents.tooLarge.add(TMDB_ID);
       const service = serviceIn(PEOPLE_DOCS_READ_MODE.ON);
 
@@ -223,6 +228,7 @@ describe('PersonSyncService with person documents', () => {
       ]);
       expect(first.person).toMatchObject({ baselineAt: FIRST_DAY });
       expect(credits.ledger.events).toEqual([]);
+      expect(await documents.find(TMDB_ID)).toBeNull();
       expect(metrics.writes).toEqual([
         PERSON_DOCUMENT_WRITE_OUTCOME.TOO_LARGE,
         PERSON_DOCUMENT_WRITE_OUTCOME.TOO_LARGE,

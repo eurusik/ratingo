@@ -25,10 +25,15 @@ import { FollowedPeopleSyncService } from './application/services/followed-peopl
 import { KnownPeopleService } from './application/services/known-people.service';
 import { PersonBiographyService } from './application/services/person-biography.service';
 import { PersonCreditsCleanupService } from './application/services/person-credits-cleanup.service';
+import {
+  PERSON_DOC_SHADOW_RANDOM,
+  PersonDocShadowService,
+} from './application/services/person-doc-shadow.service';
 import { PersonDocumentBackfillService } from './application/services/person-document-backfill.service';
 import { PersonDocumentBackfillStarter } from './application/services/person-document-backfill.starter';
 import { PersonEnrichmentService } from './application/services/person-enrichment.service';
 import { PersonEventFeedService } from './application/services/person-event-feed.service';
+import { PersonFilmographyReader } from './application/services/person-filmography.reader';
 import { PersonFollowService } from './application/services/person-follow.service';
 import { PersonPageService } from './application/services/person-page.service';
 import { PersonProgressService } from './application/services/person-progress.service';
@@ -48,6 +53,7 @@ import { PERSON_WORK_NOTIFIER_PORT } from './domain/ports/person-work-notifier.p
 import { TITLE_IMPORT_PORT } from './domain/ports/title-import.port';
 import { WIKI_BIOGRAPHY_PORT } from './domain/ports/wiki-biography.port';
 import { KNOWN_PEOPLE_REPOSITORY } from './domain/repositories/known-people.repository.interface';
+import { PERSON_CATALOG_FACTS_REPOSITORY } from './domain/repositories/person-catalog-facts.repository.interface';
 import { PERSON_CREDIT_REPOSITORY } from './domain/repositories/person-credit.repository.interface';
 import { PERSON_DOCUMENT_REPOSITORY } from './domain/repositories/person-document.repository.interface';
 import { PERSON_EVENT_FEED_REPOSITORY } from './domain/repositories/person-event-feed.repository.interface';
@@ -74,11 +80,13 @@ import { WikipediaBiographyAdapter } from './infrastructure/adapters/wikipedia/w
 import { OtelPersonDocumentMetricsAdapter } from './infrastructure/metrics/otel-person-document-metrics.adapter';
 import { OtelPersonEnrichmentMetricsAdapter } from './infrastructure/metrics/otel-person-enrichment-metrics.adapter';
 import { KnownPeopleQuery } from './infrastructure/queries/known-people.query';
+import { PersonCatalogFactsQuery } from './infrastructure/queries/person-catalog-facts.query';
 import { PersonCreditsQuery } from './infrastructure/queries/person-credits.query';
 import { PersonGroupsQuery } from './infrastructure/queries/person-groups.query';
 import { PersonHighlightsQuery } from './infrastructure/queries/person-highlights.query';
 import { PersonProfileQuery } from './infrastructure/queries/person-profile.query';
 import { DrizzleKnownPeopleRepository } from './infrastructure/repositories/drizzle-known-people.repository';
+import { DrizzlePersonCatalogFactsRepository } from './infrastructure/repositories/drizzle-person-catalog-facts.repository';
 import { DrizzlePersonCreditRepository } from './infrastructure/repositories/drizzle-person-credit.repository';
 import { DrizzlePersonEventFeedRepository } from './infrastructure/repositories/drizzle-person-event-feed.repository';
 import { DrizzlePersonFollowRepository } from './infrastructure/repositories/drizzle-person-follow.repository';
@@ -172,6 +180,11 @@ import { PeopleController } from './presentation/controllers/people.controller';
     PersonCreditsQuery,
     PersonHighlightsQuery,
     { provide: PERSON_READ_REPOSITORY, useClass: DrizzlePersonReadRepository },
+    PersonCatalogFactsQuery,
+    { provide: PERSON_CATALOG_FACTS_REPOSITORY, useClass: DrizzlePersonCatalogFactsRepository },
+    PersonFilmographyReader,
+    { provide: PERSON_DOC_SHADOW_RANDOM, useValue: Math.random },
+    PersonDocShadowService,
     PersonPageService,
     PersonFollowService,
     PersonProgressService,
