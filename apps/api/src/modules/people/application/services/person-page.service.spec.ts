@@ -1,3 +1,5 @@
+import { VISITOR_KIND, type VisitorKind } from '@/common/enums/visitor-kind.enum';
+import { type Visitor } from '@/common/types/visitor.types';
 import { Logger } from '@nestjs/common';
 
 import { ErrorCode } from '@/common/enums/error-code.enum';
@@ -71,6 +73,11 @@ const groups = [
   { group: CREDIT_GROUP.DIRECTING, total: 3, movies: 3, shows: 0, upcoming: 0 },
 ];
 
+const visitorOf = (kind: VisitorKind, clientIp: string | null = null): Visitor => ({
+  kind,
+  clientIp,
+});
+
 describe('PersonPageService', () => {
   const setup = (stored: Person | null = person()) => {
     const repository = {
@@ -90,7 +97,9 @@ describe('PersonPageService', () => {
     it('throws a PERSON_NOT_FOUND 404 for an unknown person without refreshing', async () => {
       const { service, enrichment, repository } = setup(null);
 
-      const error = await service.getPage(1).catch((caught: unknown) => caught);
+      const error = await service
+        .getPage(1, visitorOf(VISITOR_KIND.HUMAN))
+        .catch((caught: unknown) => caught);
 
       expect(error).toBeInstanceOf(NotFoundException);
       expect((error as NotFoundException).code).toBe(ErrorCode.PERSON_NOT_FOUND);
@@ -101,7 +110,7 @@ describe('PersonPageService', () => {
     it('throws PERSON_NOT_FOUND for an adult person without refreshing or reading credits', async () => {
       const { service, enrichment, repository } = setup(person({ isAdult: true }));
 
-      await expect(service.getPage(287)).rejects.toMatchObject({
+      await expect(service.getPage(287, visitorOf(VISITOR_KIND.HUMAN))).rejects.toMatchObject({
         code: ErrorCode.PERSON_NOT_FOUND,
       });
       expect(enrichment.refreshForView).not.toHaveBeenCalled();
@@ -112,7 +121,7 @@ describe('PersonPageService', () => {
       const { service, enrichment, repository } = setup();
       enrichment.refreshForView.mockResolvedValue(person({ isAdult: true }));
 
-      await expect(service.getPage(287)).rejects.toMatchObject({
+      await expect(service.getPage(287, visitorOf(VISITOR_KIND.HUMAN))).rejects.toMatchObject({
         code: ErrorCode.PERSON_NOT_FOUND,
       });
       expect(repository.listGroupSummaries).not.toHaveBeenCalled();
@@ -122,12 +131,26 @@ describe('PersonPageService', () => {
       const { service, enrichment, repository } = setup();
       enrichment.refreshForView.mockResolvedValue(person({ id: 'p1', name: 'Refreshed' }));
 
-      const page = await service.getPage(287);
+      const page = await service.getPage(287, visitorOf(VISITOR_KIND.HUMAN));
 
-      expect(enrichment.refreshForView).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }));
+      expect(enrichment.refreshForView).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'p1' }),
+        visitorOf(VISITOR_KIND.HUMAN),
+      );
       expect(page.person.name).toBe('Refreshed');
       expect(repository.listGroupSummaries.mock.invocationCallOrder[0]).toBeGreaterThan(
         enrichment.refreshForView.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('tells the refresh who is looking', async () => {
+      const { service, enrichment } = setup();
+
+      await service.getPage(287, visitorOf(VISITOR_KIND.AI_TRAINING));
+
+      expect(enrichment.refreshForView).toHaveBeenCalledWith(
+        expect.anything(),
+        visitorOf(VISITOR_KIND.AI_TRAINING),
       );
     });
 
@@ -136,7 +159,7 @@ describe('PersonPageService', () => {
       jest.spyOn(Logger.prototype, 'warn').mockImplementation();
       enrichment.refreshForView.mockRejectedValue(new Error('TMDB timeout'));
 
-      const page = await service.getPage(287);
+      const page = await service.getPage(287, visitorOf(VISITOR_KIND.HUMAN));
 
       expect(page.person.name).toBe('Brad Pitt');
       expect(page.groups).toBe(groups);
@@ -145,7 +168,7 @@ describe('PersonPageService', () => {
     it('assembles groups, highlights and the first 24 credits of the default group', async () => {
       const { service, repository } = setup();
 
-      const page = await service.getPage(287);
+      const page = await service.getPage(287, visitorOf(VISITOR_KIND.HUMAN));
 
       expect(page.groups).toBe(groups);
       expect(page.defaultGroup).toBe(CREDIT_GROUP.ACTING);
@@ -169,14 +192,16 @@ describe('PersonPageService', () => {
     it('uses the largest group when the known-for department has no credit group', async () => {
       const { service } = setup(person({ knownForDepartment: 'Sound' }));
 
-      expect((await service.getPage(287)).defaultGroup).toBe(CREDIT_GROUP.ACTING);
+      expect((await service.getPage(287, visitorOf(VISITOR_KIND.HUMAN))).defaultGroup).toBe(
+        CREDIT_GROUP.ACTING,
+      );
     });
 
     it('returns an empty page body for a person without credits', async () => {
       const { service, repository } = setup();
       repository.listGroupSummaries.mockResolvedValue([]);
 
-      const page = await service.getPage(287);
+      const page = await service.getPage(287, visitorOf(VISITOR_KIND.HUMAN));
 
       expect(page.defaultGroup).toBeNull();
       expect(page.credits).toEqual({ items: [], hasMore: false });

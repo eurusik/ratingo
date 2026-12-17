@@ -1,5 +1,3 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
-
 import { Injectable, Logger, type ExecutionContext } from '@nestjs/common';
 import {
   ThrottlerGuard,
@@ -8,6 +6,8 @@ import {
 } from '@nestjs/throttler';
 
 import type { FastifyRequest, FastifyReply } from 'fastify';
+
+import { buildInternalRequestCheck } from '../request/internal-request';
 
 /**
  * Extracts real client IP from request, handling Cloudflare and proxy chains.
@@ -29,20 +29,6 @@ function extractRealIp(req: FastifyRequest): string {
 }
 
 const ONE_MINUTE_MS = 60_000;
-
-export const INTERNAL_API_HEADER = 'x-ratingo-internal';
-
-const sha256 = (value: string): Buffer => createHash('sha256').update(value).digest();
-
-function buildInternalRequestCheck(secret: string | undefined): (req: FastifyRequest) => boolean {
-  if (!secret) return () => false;
-  const expected = sha256(secret);
-  return (req) => {
-    const header = req.headers[INTERNAL_API_HEADER];
-    if (typeof header !== 'string' || !header) return false;
-    return timingSafeEqual(sha256(header), expected);
-  };
-}
 
 /**
  * Names of route-scoped throttler tiers. They are skipped everywhere except on routes that
