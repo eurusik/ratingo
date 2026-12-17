@@ -1,7 +1,21 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { ConfigType } from '@nestjs/config';
 
-import { type PersonProgress } from '@/modules/people/domain/entities/person-library';
+import peopleDocsConfig from '@/config/people-docs.config';
+import {
+  PEOPLE_DOCS_READ_MODE,
+  PERSON_DOC_SHADOW_SURFACE,
+} from '@/modules/people/domain/constants/person-document.constants';
+import { type PersonRef } from '@/modules/people/domain/entities/followed-person';
+import {
+  type PersonLibraryCredit,
+  type PersonProgress,
+} from '@/modules/people/domain/entities/person-library';
 import { computePersonProgress } from '@/modules/people/domain/policies/person-progress.policy';
+import {
+  type IPersonDocumentRepository,
+  PERSON_DOCUMENT_REPOSITORY,
+} from '@/modules/people/domain/repositories/person-document.repository.interface';
 import {
   PERSON_FOLLOW_REPOSITORY,
   type IPersonFollowRepository,
@@ -15,12 +29,20 @@ import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
 
 import { PersonNotFoundException } from '../exceptions/person-not-found.exception';
 
+import { PersonDocShadowService } from './person-doc-shadow.service';
+import { PersonFilmographyReader } from './person-filmography.reader';
+
 @Injectable()
 export class PersonProgressService {
   constructor(
     @Inject(PERSON_FOLLOW_REPOSITORY) private readonly follows: IPersonFollowRepository,
     @Inject(PERSON_LIBRARY_REPOSITORY) private readonly library: IPersonLibraryRepository,
     @Inject(CLOCK_PORT) private readonly clock: IClockPort,
+    @Inject(PERSON_DOCUMENT_REPOSITORY) private readonly documents: IPersonDocumentRepository,
+    private readonly filmographies: PersonFilmographyReader,
+    private readonly shadow: PersonDocShadowService,
+    @Inject(peopleDocsConfig.KEY)
+    private readonly docsConfig: ConfigType<typeof peopleDocsConfig>,
   ) {}
 
   async getProgress(userId: string, personTmdbId: number): Promise<PersonProgress> {
@@ -28,7 +50,37 @@ export class PersonProgressService {
     if (person === null) {
       throw new PersonNotFoundException(personTmdbId);
     }
-    const credits = await this.library.findCredits(userId, person.personId);
-    return computePersonProgress(credits, person.knownForDepartment, utcDayOf(this.clock.now()));
+    const today = utcDayOf(this.clock.now());
+    if (this.docsConfig.readMode === PEOPLE_DOCS_READ_MODE.ON || person.baselineAt === null) {
+      const credits =
+        (await this.documentCredits(userId, person)) ??
+        (await this.library.findCredits(userId, person.personId));
+      return computePersonProgress(credits, person.knownForDepartment, today);
+    }
+    const progress = computePersonProgress(
+      await this.library.findCredits(userId, person.personId),
+      person.knownForDepartment,
+      today,
+    );
+    this.shadow.compareInBackground({
+      surface: PERSON_DOC_SHADOW_SURFACE.PROGRESS,
+      tmdbId: personTmdbId,
+      fromRows: { ...progress },
+      fromDocument: async () => {
+        const credits = await this.documentCredits(userId, person);
+        return credits === null
+          ? null
+          : { ...computePersonProgress(credits, person.knownForDepartment, today) };
+      },
+    });
+    return progress;
+  }
+
+  private async documentCredits(
+    userId: string,
+    person: PersonRef,
+  ): Promise<PersonLibraryCredit[] | null> {
+    const stored = await this.documents.find(person.tmdbId);
+    return stored === null ? null : this.filmographies.libraryCreditsOf(stored, userId);
   }
 }

@@ -37,6 +37,22 @@ export class DrizzlePersonFollowRepository implements IPersonFollowRepository {
     private readonly db: PostgresJsDatabase<typeof schema>,
   ) {}
 
+  async isFollowed(personId: string): Promise<boolean> {
+    return withDbError(
+      'check whether a person is followed',
+      this.logger,
+      async () => {
+        const rows = await this.db
+          .select({ one: sql<number>`1` })
+          .from(schema.userPersonFollows)
+          .where(eq(schema.userPersonFollows.personId, personId))
+          .limit(1);
+        return rows.length > 0;
+      },
+      { personId },
+    );
+  }
+
   async findPersonRef(tmdbId: number): Promise<PersonRef | null> {
     return withDbError(
       'find person for follow',

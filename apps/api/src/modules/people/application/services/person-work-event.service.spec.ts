@@ -26,7 +26,9 @@ import {
   type WorkEventHarness,
 } from '@/modules/people/testing/work-event-fakes.testing';
 
-import { PersonSyncService } from './person-sync.service';
+import { personSyncServiceOf } from '@/modules/people/testing/person-document-fakes.testing';
+
+import { type PersonSyncService } from './person-sync.service';
 
 const TMDB_ID = 17419;
 const PERSON_ID = `person-${TMDB_ID}`;
@@ -76,14 +78,14 @@ describe('PersonWorkEventService', () => {
     people = new InMemoryPersonRepository();
     credits = new InMemoryPersonCreditRepository(people);
     harness = workEventHarnessOf(people, credits, clock);
-    sync = new PersonSyncService(
+    sync = personSyncServiceOf({
       metadata,
       people,
       credits,
       clock,
-      harness.service,
-      personBiographiesOf(people, clock),
-    );
+      workEvents: harness.service,
+      biographies: personBiographiesOf(people, clock),
+    });
     people.people.set(TMDB_ID, storedPersonOf({ tmdbId: TMDB_ID }));
     harness.repository.follow(PERSON_ID, FOLLOWED_AT);
   });

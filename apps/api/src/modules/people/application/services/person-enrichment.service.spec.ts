@@ -31,10 +31,10 @@ import {
   tmdbCreditOf,
   tmdbPersonOf,
 } from '@/modules/people/testing/people-fakes.testing';
+import { personSyncServiceOf } from '@/modules/people/testing/person-document-fakes.testing';
 import { workEventHarnessOf } from '@/modules/people/testing/work-event-fakes.testing';
 
 import { PersonEnrichmentService } from './person-enrichment.service';
-import { PersonSyncService } from './person-sync.service';
 
 const TMDB_ID = 287;
 const NOW = utcDateFromDayId('20261209');
@@ -92,14 +92,14 @@ describe('PersonEnrichmentService', () => {
     metrics = { record: jest.fn() };
     clientBudget = { take: jest.fn().mockResolvedValue(1) };
     service = new PersonEnrichmentService(
-      new PersonSyncService(
+      personSyncServiceOf({
         metadata,
         people,
         credits,
         clock,
-        workEventHarnessOf(people, credits, clock).service,
-        personBiographiesOf(people, clock, wikipedia),
-      ),
+        workEvents: workEventHarnessOf(people, credits, clock).service,
+        biographies: personBiographiesOf(people, clock, wikipedia),
+      }),
       syncQueue,
       budget,
       metrics,

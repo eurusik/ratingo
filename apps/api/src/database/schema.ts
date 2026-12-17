@@ -17,3 +17,4 @@ export * from './schema/monitoring';
 export * from './schema/job-failures';
 export * from './schema/people';
 export * from './schema/episode-alignment';
+export * from './schema/entity-docs';

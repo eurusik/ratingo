@@ -9,8 +9,18 @@ import { NotFoundException } from '@/common/exceptions';
 import { CREDIT_GROUP } from '@/modules/people/domain/constants/credit-group';
 import { PERSON_CREDITS_SORT } from '@/modules/people/domain/constants/person-page.constants';
 import { type Person } from '@/modules/people/domain/entities/person';
+import { type PersonDocumentProfile } from '@/modules/people/domain/entities/person-document';
 import { type PersonCreditView } from '@/modules/people/domain/types/person-read.types';
 
+import { type PeopleDocsReadMode } from '@/modules/people/domain/constants/person-document.constants';
+import {
+  InMemoryPersonDocumentRepository,
+  peopleDocsSettingsOf,
+  RecordingPersonDocumentMetrics,
+} from '@/modules/people/testing/person-document-fakes.testing';
+
+import { PersonDocShadowService } from './person-doc-shadow.service';
+import { PersonFilmographyReader } from './person-filmography.reader';
 import { PersonPageService } from './person-page.service';
 
 const NOW = new Date('2026-12-09T22:30:00.000Z');
@@ -79,7 +89,7 @@ const visitorOf = (kind: VisitorKind, clientIp: string | null = null): Visitor =
 });
 
 describe('PersonPageService', () => {
-  const setup = (stored: Person | null = person()) => {
+  const setup = (stored: Person | null = person(), readMode: PeopleDocsReadMode = 'off') => {
     const repository = {
       findByTmdbId: jest.fn().mockResolvedValue(stored),
       listGroupSummaries: jest.fn().mockResolvedValue(groups),
@@ -89,8 +99,24 @@ describe('PersonPageService', () => {
     };
     const enrichment = { refreshForView: jest.fn(async (input: Person) => input) };
     const clock = { now: () => NOW };
-    const service = new PersonPageService(repository, enrichment, clock);
-    return { service, repository, enrichment };
+    const catalog = {
+      findTitles: jest.fn().mockResolvedValue(new Map()),
+      findLibraryTitles: jest.fn().mockResolvedValue(new Map()),
+    };
+    const documents = new InMemoryPersonDocumentRepository();
+    const metrics = new RecordingPersonDocumentMetrics();
+    const settings = peopleDocsSettingsOf({ readMode, shadowSample: 1 });
+    const shadow = new PersonDocShadowService(settings, metrics, () => 0);
+    const service = new PersonPageService(
+      repository,
+      enrichment,
+      clock,
+      documents,
+      new PersonFilmographyReader(repository, catalog),
+      shadow,
+      settings,
+    );
+    return { service, repository, enrichment, documents, metrics, catalog };
   };
 
   describe('getPage', () => {
@@ -290,6 +316,205 @@ describe('PersonPageService', () => {
       const { service } = setup(person({ detailsSyncedAt: new Date('2026-12-01T00:00:00Z') }));
 
       expect((await service.getCredits(287, request)).isStub).toBe(false);
+    });
+  });
+
+  describe('reading documents', () => {
+    const SYNCED = new Date('2026-12-01T00:00:00.000Z');
+    const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+    const documentOf = (
+      credits: PersonCreditView['credit'][],
+      profile: Partial<PersonDocumentProfile> = {},
+    ) => ({
+      tmdbId: 287,
+      fetchedAt: SYNCED,
+      document: {
+        profile: {
+          biography: 'Біографія з документа',
+          biographyLanguage: 'uk',
+          biographySource: null,
+          biographySourceUrl: null,
+          alsoKnownAs: [],
+          knownForDepartment: 'Acting',
+          birthday: '1963-12-18',
+          deathday: null,
+          placeOfBirth: 'Shawnee',
+          ...profile,
+        },
+        credits,
+      },
+    });
+
+    const synced = person({ detailsSyncedAt: SYNCED, creditsSyncedAt: SYNCED });
+
+    it('answers from the document and one catalog read when reads are on', async () => {
+      const { service, repository, documents, catalog } = setup(synced, 'on');
+      documents.documents.set(287, documentOf([view(1).credit, view(2).credit]));
+
+      const page = await service.getPage(287, visitorOf(VISITOR_KIND.HUMAN));
+
+      expect(page.person.biography).toBe('Біографія з документа');
+      expect(page.groups).toEqual([
+        { group: CREDIT_GROUP.ACTING, total: 2, movies: 2, shows: 0, upcoming: 2 },
+      ]);
+      expect(page.credits.items.map((item) => item.credit.titleTmdbId)).toEqual([1, 2]);
+      expect(catalog.findTitles).toHaveBeenCalledTimes(1);
+      expect(repository.listGroupSummaries).not.toHaveBeenCalled();
+      expect(repository.listCredits).not.toHaveBeenCalled();
+    });
+
+    it('marks the document seen for people and search engines, never for AI training bots', async () => {
+      const { service, documents } = setup(synced, 'on');
+      documents.documents.set(287, documentOf([]));
+
+      await service.getPage(287, visitorOf(VISITOR_KIND.AI_TRAINING));
+      await flush();
+      expect(documents.seen.size).toBe(0);
+
+      await service.getPage(287, visitorOf(VISITOR_KIND.SEARCH));
+      await flush();
+      expect(documents.seen.get(287)).toEqual(NOW);
+    });
+
+    it('treats a person without a document or rows as never synced, then reads the new document', async () => {
+      const { service, enrichment, documents } = setup(synced, 'on');
+      enrichment.refreshForView.mockImplementation(async (input: Person) => {
+        documents.documents.set(287, documentOf([view(5).credit]));
+        return { ...input, creditsSyncedAt: NOW };
+      });
+
+      const page = await service.getPage(287, visitorOf(VISITOR_KIND.HUMAN));
+
+      expect(enrichment.refreshForView.mock.calls[0][0].creditsSyncedAt).toBeNull();
+      expect(page.credits.items.map((item) => item.credit.titleTmdbId)).toEqual([5]);
+    });
+
+    it('reads a document another sync wrote while this view lost the race', async () => {
+      const { service, documents, enrichment } = setup(synced, 'on');
+      enrichment.refreshForView.mockImplementation(async (input: Person) => {
+        documents.documents.set(287, documentOf([view(8).credit]));
+        return input;
+      });
+
+      const page = await service.getPage(287, visitorOf(VISITOR_KIND.HUMAN));
+
+      expect(page.credits.items.map((item) => item.credit.titleTmdbId)).toEqual([8]);
+    });
+
+    it('syncs a person left without rows by documents once reads are back on rows', async () => {
+      const { service, enrichment } = setup(synced, 'off');
+
+      await service.getPage(287, visitorOf(VISITOR_KIND.HUMAN));
+
+      expect(enrichment.refreshForView.mock.calls[0][0].creditsSyncedAt).toBeNull();
+    });
+
+    it('reads rows for a followed person whose document is missing', async () => {
+      const { service, repository, enrichment } = setup(
+        person({ ...synced, baselineAt: SYNCED }),
+        'on',
+      );
+
+      await service.getPage(287, visitorOf(VISITOR_KIND.HUMAN));
+
+      expect(enrichment.refreshForView.mock.calls[0][0].creditsSyncedAt).toEqual(SYNCED);
+      expect(repository.listGroupSummaries).toHaveBeenCalled();
+    });
+
+    it('takes freshness from the document when the eviction cleared the sync time', async () => {
+      const { service, enrichment, documents } = setup(person({ detailsSyncedAt: SYNCED }), 'on');
+      documents.documents.set(287, documentOf([]));
+
+      await service.getPage(287, visitorOf(VISITOR_KIND.HUMAN));
+
+      expect(enrichment.refreshForView.mock.calls[0][0].creditsSyncedAt).toEqual(SYNCED);
+    });
+
+    it('answers the credits endpoint from the document', async () => {
+      const { service, repository, documents } = setup(synced, 'on');
+      documents.documents.set(287, documentOf([view(1).credit, view(2).credit]));
+
+      const result = await service.getCredits(287, {
+        upcoming: false,
+        sort: PERSON_CREDITS_SORT.NEWEST,
+        limit: 1,
+        offset: 0,
+      });
+
+      expect(result).toMatchObject({ group: CREDIT_GROUP.ACTING, hasMore: true });
+      expect(repository.listCredits).not.toHaveBeenCalled();
+    });
+
+    it('reads the document of a person left without rows by reads on, after a rollback', async () => {
+      const { service, repository, documents, enrichment } = setup(synced, 'off');
+      documents.documents.set(287, documentOf([view(4).credit]));
+
+      const page = await service.getPage(287, visitorOf(VISITOR_KIND.OTHER_BOT));
+
+      expect(enrichment.refreshForView.mock.calls[0][0].creditsSyncedAt).toBeNull();
+      expect(page.credits.items.map((item) => item.credit.titleTmdbId)).toEqual([4]);
+      expect(repository.listCredits).not.toHaveBeenCalled();
+    });
+
+    describe('in shadow mode', () => {
+      const withRows = person({ ...synced, baselineAt: SYNCED });
+
+      it('answers from rows and records a match for an identical document', async () => {
+        const { service, repository, documents, metrics } = setup(withRows, 'shadow');
+        repository.listGroupSummaries.mockResolvedValue([]);
+        repository.listComingUp.mockResolvedValue([]);
+        repository.listKnownFor.mockResolvedValue([]);
+        documents.documents.set(
+          287,
+          documentOf([], {
+            biography: null,
+            biographyLanguage: null,
+            birthday: null,
+            placeOfBirth: null,
+          }),
+        );
+
+        const page = await service.getPage(287, visitorOf(VISITOR_KIND.HUMAN));
+        await flush();
+
+        expect(page.person.biography).toBeNull();
+        expect(metrics.shadow).toEqual(['page:match']);
+      });
+
+      it('records a mismatch and logs the person and field', async () => {
+        const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+        const { service, documents, metrics } = setup(withRows, 'shadow');
+        documents.documents.set(287, documentOf([view(1).credit]));
+
+        await service.getPage(287, visitorOf(VISITOR_KIND.HUMAN));
+        await flush();
+
+        expect(metrics.shadow).toEqual(['page:mismatch']);
+        expect(warn).toHaveBeenCalledWith(
+          expect.objectContaining({
+            message: 'people.doc.shadow_mismatch',
+            tmdbId: 287,
+            field: 'profile',
+          }),
+        );
+        warn.mockRestore();
+      });
+
+      it('counts a missing document and still answers from rows', async () => {
+        const { service, metrics } = setup(withRows, 'shadow');
+
+        const result = await service.getCredits(287, {
+          upcoming: false,
+          sort: PERSON_CREDITS_SORT.NEWEST,
+          limit: 24,
+          offset: 0,
+        });
+        await flush();
+
+        expect(result.items).toHaveLength(1);
+        expect(metrics.shadow).toEqual(['credits:doc_missing']);
+      });
     });
   });
 });

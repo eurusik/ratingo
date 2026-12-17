@@ -10,6 +10,8 @@ import {
   VISITOR_KIND_HEADER,
 } from '../../src/common/request/request-visitor.resolver';
 import { UNKNOWN_VISITOR } from '../../src/common/types/visitor.types';
+import { PERSON_DOCUMENT_REPOSITORY } from '../../src/modules/people/domain/repositories/person-document.repository.interface';
+import { InMemoryPersonDocumentRepository } from '../../src/modules/people/testing/person-document-fakes.testing';
 import { DATABASE_CONNECTION } from '../../src/database/database.module';
 import { CLOCK_PORT } from '../../src/modules/shared/clock';
 import { PERSON_ENRICHMENT_PORT } from '../../src/modules/people/domain/ports/person-enrichment.port';
@@ -63,6 +65,8 @@ describe('People read API (E2E)', () => {
     )
       .overrideProvider(PERSON_ENRICHMENT_PORT)
       .useValue({ refreshForView })
+      .overrideProvider(PERSON_DOCUMENT_REPOSITORY)
+      .useValue(new InMemoryPersonDocumentRepository())
       .overrideProvider(PERSON_READ_REPOSITORY)
       .useValue(repository)
       .overrideProvider(CLOCK_PORT)

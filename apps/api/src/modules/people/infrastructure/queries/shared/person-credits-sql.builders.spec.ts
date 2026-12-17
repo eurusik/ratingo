@@ -89,11 +89,12 @@ describe('buildOrderForCreditViews', () => {
         '"person_credits"."vote_count" DESC NULLS LAST',
       ],
     ],
-  ])('puts undated last, then %s, and ends with the id', (sort, primary) => {
+  ])('puts undated last, then %s, and ends with the credit key', (sort, primary) => {
     expect(renderOrder(sort)).toEqual([
       '("person_credits"."release_date" IS NULL)',
       ...primary,
-      '"person_credits"."id" asc',
+      '"person_credits"."media_type" asc',
+      '"person_credits"."title_tmdb_id" asc',
     ]);
   });
 });

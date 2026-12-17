@@ -9,6 +9,7 @@ import { type PersonFollow, type PersonFollowSettings } from '../entities/person
 
 export interface IPersonFollowRepository {
   findPersonRef(tmdbId: number): Promise<PersonRef | null>;
+  isFollowed(personId: string): Promise<boolean>;
   upsert(
     userId: string,
     personId: string,
