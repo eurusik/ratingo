@@ -49,6 +49,7 @@ export {
   type ImportReview,
   type ImportReviewMissingTitle,
   type ImportReviewShow,
+  type ImportReviewSummary,
   type ImportTitleCandidate,
   type MediaImportResult,
   type ShowsWatched,

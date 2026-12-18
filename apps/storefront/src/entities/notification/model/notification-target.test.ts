@@ -1,0 +1,49 @@
+import type { NotificationItem } from '@/shared/api';
+import { IMPORT_REVIEW_ROUTE } from '@/shared/config';
+import { getDictionary } from '@/shared/i18n';
+import { notificationTarget } from './notification-target';
+
+const uk = getDictionary('uk');
+
+const base: NotificationItem = {
+  id: 'n',
+  trigger: 'new_season',
+  payload: { seasonNumber: 2 },
+  isRead: false,
+  createdAt: '2026-12-15T10:00:00Z',
+  mediaSummary: {
+    id: 'm',
+    type: 'show',
+    title: 'Ведмідь',
+    slug: 'vedmid',
+    poster: { thumb: '/t.jpg', small: '/s.jpg', medium: '/m.jpg', large: '/l.jpg', original: '/o.jpg' },
+  },
+};
+
+describe('notificationTarget', () => {
+  it('opens the title of a title notification, with its poster', () => {
+    expect(notificationTarget(base, uk)).toEqual({
+      href: '/shows/vedmid',
+      title: 'Ведмідь',
+      kind: 'Серіал',
+      isImportReview: false,
+      posterUrl: '/s.jpg',
+    });
+  });
+
+  it('opens the import review for an import notification, with no poster', () => {
+    const item: NotificationItem = {
+      ...base,
+      trigger: 'import_review',
+      payload: { importSource: 'kinorium', missingTitles: 37, showsWithoutProgress: 12 },
+      mediaSummary: null,
+    };
+
+    expect(notificationTarget(item, uk)).toEqual({
+      href: IMPORT_REVIEW_ROUTE,
+      title: 'Імпорт з Кіноріуму',
+      kind: 'Імпорт',
+      isImportReview: true,
+    });
+  });
+});

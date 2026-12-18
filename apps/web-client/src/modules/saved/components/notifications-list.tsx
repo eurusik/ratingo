@@ -20,7 +20,7 @@ import {
 import { queryKeys } from '@/core/query/keys';
 import { NotificationCard } from './notification-card';
 import { NotificationsEmptyState } from './notifications-empty-state';
-import { createPlaceholderKeys } from '@/shared/utils';
+import { createPlaceholderKeys, isTitleNotification } from '@/shared/utils';
 
 interface NotificationPage {
   data: Array<{ id: string; isRead: boolean; trigger: unknown; payload: unknown; createdAt: string; mediaSummary: unknown }>;
@@ -80,8 +80,10 @@ export function NotificationsList() {
     };
   }, []);
 
-  const notifications = data?.pages.flatMap((p) => p.data) ?? [];
-  const unreadCount = data?.pages[0]?.unreadCount ?? 0;
+  const notifications = (data?.pages.flatMap((p) => p.data) ?? []).filter(isTitleNotification);
+  const unreadCount = notifications.some((item) => !item.isRead)
+    ? (data?.pages[0]?.unreadCount ?? 0)
+    : 0;
 
   const handleMarkAllAsRead = () => {
     if (undoTimeoutRef.current) return;

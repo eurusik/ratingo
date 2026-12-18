@@ -18,8 +18,13 @@ import {
   type CreateNotificationData,
 } from '../domain/repositories/user-notification.repository.interface';
 
-function isPersonWork(notification: NotificationWithMedia): boolean {
-  return notification.trigger === NOTIFICATION_TRIGGER.PERSON_NEW_WORK;
+type PersonWorkNotification = NotificationWithMedia & { mediaItemId: string };
+
+function isPersonWork(notification: NotificationWithMedia): notification is PersonWorkNotification {
+  return (
+    notification.trigger === NOTIFICATION_TRIGGER.PERSON_NEW_WORK &&
+    notification.mediaItemId !== null
+  );
 }
 
 function noFollowedPeople(): NotificationPeople {

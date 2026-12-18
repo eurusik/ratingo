@@ -3,6 +3,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
 
 import {
+  IMPORT_COMPLETION_USERS_PER_SWEEP,
   IMPORT_PENDING_REPOSITORY,
   LINK_PENDING_IMPORTS_BATCH_SIZE,
 } from '../domain/constants/import-pending.constants';
@@ -17,6 +18,7 @@ import {
 } from '../domain/ports/link-pending-imports-sweep.port';
 import { type IImportPendingRepository } from '../domain/repositories/import-pending.repository.interface';
 
+import { ImportCompletionService } from './import-completion.service';
 import { LinkPendingImportsService } from './link-pending-imports.service';
 
 @Injectable()
@@ -31,6 +33,7 @@ export class LinkPendingImportsSweeper implements ILinkPendingImportsSweep {
     private readonly linkPendingImports: LinkPendingImportsService,
     @Inject(IMPORT_LINK_METRICS)
     private readonly metrics: IImportLinkMetrics,
+    private readonly importCompletion: ImportCompletionService,
   ) {}
 
   async execute(): Promise<LinkPendingImportsSweepResult> {
@@ -45,6 +48,7 @@ export class LinkPendingImportsSweeper implements ILinkPendingImportsSweep {
     );
     const result = { linked, timedOut };
     this.metrics.recordSweep(result);
+    await this.importCompletion.settleFinishedImports(IMPORT_COMPLETION_USERS_PER_SWEEP);
     return result;
   }
 

@@ -18,23 +18,25 @@ export const USER_NOTIFICATION_REPOSITORY = Symbol('USER_NOTIFICATION_REPOSITORY
  */
 export interface CreateNotificationData {
   userId: string;
-  mediaItemId: string;
+  mediaItemId: string | null;
   subscriptionId: string | null;
   trigger: NotificationTrigger;
   payload?: NotificationPayload | null;
+}
+
+interface NotificationMediaSummary {
+  id: string;
+  type: MediaType;
+  title: string;
+  slug: string;
+  poster: ImageData | null;
 }
 
 /**
  * Notification with media summary for list display.
  */
 export interface NotificationWithMedia extends UserNotification {
-  mediaSummary: {
-    id: string;
-    type: MediaType;
-    title: string;
-    slug: string;
-    poster: ImageData | null;
-  };
+  mediaSummary: NotificationMediaSummary | null;
   followedPeople?: NotificationPeople;
 }
 

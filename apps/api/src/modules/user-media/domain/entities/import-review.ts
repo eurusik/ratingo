@@ -32,6 +32,12 @@ export interface ImportReview {
   showsWithoutProgress: ImportReviewShow[];
 }
 
+export interface ImportReviewSummary {
+  missingTitles: number;
+  showsWithoutProgress: number;
+  hintDismissed: boolean;
+}
+
 export interface ImportTitleCandidate {
   tmdbId: number;
   type: ImportMediaType;

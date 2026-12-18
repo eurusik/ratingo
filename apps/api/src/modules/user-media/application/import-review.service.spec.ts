@@ -10,6 +10,7 @@ import { type IImportReviewRepository } from '../domain/repositories/import-revi
 import { type EpisodeProgressService } from './episode-progress.service';
 import { ImportReviewService } from './import-review.service';
 import { type ResolveImportItemPipeline } from './pipelines/resolve-import-item.pipeline';
+import { ImportCompletionService } from './import-completion.service';
 
 const NOW = new Date('2026-12-15T12:00:00Z');
 
@@ -61,6 +62,10 @@ describe('ImportReviewService', () => {
   beforeEach(() => {
     reviewRepo = {
       findForUser: jest.fn(),
+      findSummary: jest
+        .fn()
+        .mockResolvedValue({ missingTitles: 37, showsWithoutProgress: 0, hintDismissed: false }),
+      dismissHint: jest.fn().mockResolvedValue(undefined),
       findOwnedItems: jest.fn().mockResolvedValue([makeItem()]),
       markReviewedWithDuplicates: jest.fn().mockResolvedValue(['item-1', 'item-2']),
       clearReviewed: jest.fn().mockResolvedValue(undefined),
@@ -75,12 +80,30 @@ describe('ImportReviewService', () => {
     const clock: IClockPort = { now: () => NOW };
     service = new ImportReviewService(
       reviewRepo,
-      pendingRepo as unknown as IImportPendingRepository,
       tmdbResolver as unknown as ITmdbResolverPort,
       resolveImportItem as unknown as ResolveImportItemPipeline,
       episodeProgress as unknown as EpisodeProgressService,
       clock,
+      {
+        refreshBatchAndSettle: (batchId: string) => pendingRepo.updateBatchCountersAtomic(batchId),
+      } as unknown as ImportCompletionService,
     );
+  });
+
+  describe('hint on the watched list', () => {
+    it('returns how much still waits and whether the user closed the hint', async () => {
+      await expect(service.getSummary('user-1')).resolves.toEqual({
+        missingTitles: 37,
+        showsWithoutProgress: 0,
+        hintDismissed: false,
+      });
+      expect(reviewRepo.findSummary).toHaveBeenCalledWith('user-1');
+    });
+
+    it('remembers when the user closed the hint', async () => {
+      await service.dismissHint('user-1');
+      expect(reviewRepo.dismissHint).toHaveBeenCalledWith('user-1', NOW);
+    });
   });
 
   describe('findCandidates', () => {

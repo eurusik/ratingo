@@ -25,6 +25,7 @@ import {
 } from '../domain/repositories/user-media-state.repository.interface';
 
 import { EpisodeProgressService } from './episode-progress.service';
+import { ImportCompletionService } from './import-completion.service';
 
 type BatchLookup = (batchId: string) => Promise<ImportBatch | null>;
 type LinkOutcome = 'linked' | 'failed' | 'skipped';
@@ -42,6 +43,7 @@ export class LinkPendingImportsService {
     private readonly episodeProgress: EpisodeProgressService,
     @Inject(CLOCK_PORT)
     private readonly clock: IClockPort,
+    private readonly importCompletion: ImportCompletionService,
   ) {}
 
   async linkReadyMedia(media: ReadyMedia): Promise<number> {
@@ -269,7 +271,7 @@ export class LinkPendingImportsService {
   private async refreshBatchCounters(batchIds: Set<string>): Promise<void> {
     for (const batchId of batchIds) {
       try {
-        await this.pendingRepo.updateBatchCountersAtomic(batchId);
+        await this.importCompletion.refreshBatchAndSettle(batchId);
       } catch (counterError) {
         this.logger.error(
           `[link] Failed to update batch counters for batchId=${batchId}: ${(counterError as Error).message}`,

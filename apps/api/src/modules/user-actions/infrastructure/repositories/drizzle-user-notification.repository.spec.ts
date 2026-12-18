@@ -41,7 +41,7 @@ describe('DrizzleUserNotificationRepository', () => {
   const createSelectChain = (returnValue: any[] = [], shouldReject = false) => {
     const chain: any = {
       from: jest.fn().mockReturnThis(),
-      innerJoin: jest.fn().mockReturnThis(),
+      leftJoin: jest.fn().mockReturnThis(),
       where: jest.fn().mockReturnThis(),
       orderBy: jest.fn().mockReturnThis(),
       limit: jest.fn().mockReturnThis(),
@@ -226,7 +226,26 @@ describe('DrizzleUserNotificationRepository', () => {
 
       expect(result).toHaveLength(1);
       expect(result[0].id).toBe('notif-1');
-      expect(result[0].mediaSummary.title).toBe('Breaking Bad');
+      expect(result[0].mediaSummary?.title).toBe('Breaking Bad');
+    });
+
+    it('returns an import review notification without a media summary', async () => {
+      const importReviewRow = {
+        ...mockNotificationRow,
+        id: 'notif-import',
+        mediaItemId: null,
+        subscriptionId: null,
+        trigger: 'import_review',
+        payload: { importSource: 'kinorium', missingTitles: 37, showsWithoutProgress: 0 },
+      };
+      mockDb.select.mockReturnValue(
+        createSelectChain([{ notification: importReviewRow, media: null }]),
+      );
+
+      const [notification] = await repository.listWithMedia('user-1');
+
+      expect(notification.mediaSummary).toBeNull();
+      expect(notification.payload).toEqual(importReviewRow.payload);
     });
 
     it('should return empty array when no notifications', async () => {
@@ -262,7 +281,7 @@ describe('DrizzleUserNotificationRepository', () => {
 
       await repository.countUnread('user-1');
 
-      expect(selectChain.innerJoin).toHaveBeenCalled();
+      expect(selectChain.leftJoin).toHaveBeenCalled();
     });
 
     it('should return 0 when no unread', async () => {
@@ -298,7 +317,7 @@ describe('DrizzleUserNotificationRepository', () => {
 
       await repository.countTotal('user-1');
 
-      expect(selectChain.innerJoin).toHaveBeenCalled();
+      expect(selectChain.leftJoin).toHaveBeenCalled();
     });
 
     it('should return 0 when no notifications', async () => {
