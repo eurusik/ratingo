@@ -3,12 +3,11 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Alert } from '@heroui/react';
-import { cn } from '@ratingo/web-core/lib';
 import type { ImportReview } from '@/shared/api';
 import { DESKTOP_MEDIA_QUERY, IMPORT_ROUTE } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { changeStep, navigateBack, useMediaQuery } from '@/shared/lib';
-import { SPLIT_SHELL_FULL_BLEED, StepTransition } from '@/shared/ui';
+import { Reveal, SPLIT_SHELL_FULL_BLEED, StepTransition } from '@/shared/ui';
 import { useImportReview } from '@/pages/settings/model/import/review/review-queries';
 import type { ReviewStep } from '@/pages/settings/model/import/review/review-flow';
 import {
@@ -122,6 +121,7 @@ export function ImportReviewPage() {
         onPress: back,
       }}
       progress={progress}
+      revealsOwnContent
       skeleton={<ReviewSkeleton />}
     >
       <SectionHeader
@@ -143,23 +143,22 @@ export function ImportReviewPage() {
           <ReviewProgress label={label} total={flow.total} onShowAll={showAll} />
         ) : null}
         {freshReview ? (
-          <StepTransition
-            stepKey={shownKey}
-            className={cn('flex flex-col gap-5 md:gap-4', SPLIT_SHELL_FULL_BLEED)}
-          >
-            {view === 'all' ? (
-              <ReviewOverview
-                review={freshReview}
-                onOneByOne={() =>
-                  changeStep('forward', () => {
-                    flow.revisitLater();
-                    setView('flow');
-                  })
-                }
-              />
-            ) : (
-              <CurrentStep flow={flow} isDesktop={isDesktop} onShowAll={showAll} />
-            )}
+          <StepTransition stepKey={shownKey} className={SPLIT_SHELL_FULL_BLEED}>
+            <Reveal className="flex flex-col gap-5 md:gap-4">
+              {view === 'all' ? (
+                <ReviewOverview
+                  review={freshReview}
+                  onOneByOne={() =>
+                    changeStep('forward', () => {
+                      flow.revisitLater();
+                      setView('flow');
+                    })
+                  }
+                />
+              ) : (
+                <CurrentStep flow={flow} isDesktop={isDesktop} onShowAll={showAll} />
+              )}
+            </Reveal>
           </StepTransition>
         ) : null}
       </div>

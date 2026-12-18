@@ -4,6 +4,7 @@ export { navigateForward } from './forward-navigation';
 export { staysOnPage } from './link-destination';
 export { navigateToTab, rememberTabPlace, tabPlace } from './tab-navigation';
 export { useCloseOnHide } from './close-on-hide';
+export { useContentReveal } from './content-reveal';
 export { isPlainClick } from './plain-click';
 export { replaceDocumentLocation } from './document-location';
 export {

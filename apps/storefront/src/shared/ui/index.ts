@@ -75,6 +75,7 @@ export {
 export { ListSearch, ListSearchSkeleton } from './list-search/list-search';
 export { ProviderMark } from './provider-mark/provider-mark';
 export { PageTransition } from './page-transition/page-transition';
+export { Reveal } from './reveal/reveal';
 export { StepTransition } from './step-transition/step-transition';
 export { Rail, RailItem } from './rail/rail';
 export { RailPager } from './rail/rail-pager';
