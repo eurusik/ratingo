@@ -1,19 +1,23 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, eq, gt, isNotNull, isNull, lt } from 'drizzle-orm';
+import { and, eq, gt, gte, isNotNull, isNull, lt, lte, ne, type SQL } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
-import { firstOrUndefined } from '@/common/utils/array.utils';
+import { MediaType } from '@/common/enums/media-type.enum';
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
-import { excludeUnreleasedMovies } from '@/database/movie-release-conditions';
+import {
+  effectiveTitleReleaseDate,
+  excludeUnreleasedMovies,
+} from '@/database/movie-release-conditions';
 import * as schema from '@/database/schema';
-import { anyOf } from '@/database/sql-conditions';
+import { allOf, anyOf } from '@/database/sql-conditions';
 import { type BackfillPage } from '@/modules/ingestion/domain/repositories/backfill-page.interface';
 import {
   type IRottenTomatoesBackfillRepository,
   type RottenTomatoesBackfillCandidate,
   type RottenTomatoesFetchResult,
+  type RottenTomatoesFetchWindow,
 } from '@/modules/ingestion/domain/repositories/rotten-tomatoes-backfill.repository.interface';
 
 @Injectable()
@@ -28,25 +32,9 @@ export class RottenTomatoesBackfillRepository implements IRottenTomatoesBackfill
   findCandidates({
     cursor,
     limit,
-    fetchedBefore,
-    releasedBy,
-  }: BackfillPage & {
-    fetchedBefore: Date;
-    releasedBy: Date;
-  }): Promise<RottenTomatoesBackfillCandidate[]> {
-    const conditions = [
-      isNotNull(schema.mediaItems.tmdbId),
-      isNull(schema.mediaItems.deletedAt),
-      anyOf(
-        isNull(schema.mediaItems.ratingRottenTomatoes),
-        isNull(schema.mediaItems.ratingRottenTomatoesAudience),
-      ),
-      anyOf(
-        isNull(schema.mediaItems.rtFetchedAt),
-        lt(schema.mediaItems.rtFetchedAt, fetchedBefore),
-      ),
-      excludeUnreleasedMovies(releasedBy),
-    ];
+    ...window
+  }: BackfillPage & RottenTomatoesFetchWindow): Promise<RottenTomatoesBackfillCandidate[]> {
+    const conditions = [this.fetchDue(window)];
 
     if (cursor) {
       conditions.push(gt(schema.mediaItems.id, cursor));
@@ -66,22 +54,59 @@ export class RottenTomatoesBackfillRepository implements IRottenTomatoesBackfill
     );
   }
 
-  async findLastFetchedAt(mediaItemId: string): Promise<Date | null> {
-    const existing = firstOrUndefined(
-      await withDbError(
-        'read MDBList rtFetchedAt',
-        this.logger,
-        () =>
-          this.db
-            .select({ rtFetchedAt: schema.mediaItems.rtFetchedAt })
-            .from(schema.mediaItems)
-            .where(eq(schema.mediaItems.id, mediaItemId))
-            .limit(1),
-        { mediaItemId },
-      ),
+  async isFetchDue(mediaItemId: string, window: RottenTomatoesFetchWindow): Promise<boolean> {
+    const rows = await withDbError(
+      'check MDBList fetch is due',
+      this.logger,
+      () =>
+        this.db
+          .select({ id: schema.mediaItems.id })
+          .from(schema.mediaItems)
+          .where(and(eq(schema.mediaItems.id, mediaItemId), this.fetchDue(window)))
+          .limit(1),
+      { mediaItemId },
     );
 
-    return existing?.rtFetchedAt ?? null;
+    return rows.length > 0;
+  }
+
+  private fetchDue(window: RottenTomatoesFetchWindow): SQL {
+    return allOf(
+      isNotNull(schema.mediaItems.tmdbId),
+      isNull(schema.mediaItems.deletedAt),
+      this.missingRottenTomatoesScore(),
+      this.lastFetchExpired(window),
+      excludeUnreleasedMovies(window.releasedBy),
+      this.excludeUnreleasedShows(window.releasedBy),
+    );
+  }
+
+  private missingRottenTomatoesScore(): SQL {
+    return anyOf(
+      isNull(schema.mediaItems.ratingRottenTomatoes),
+      isNull(schema.mediaItems.ratingRottenTomatoesAudience),
+    );
+  }
+
+  private lastFetchExpired(window: RottenTomatoesFetchWindow): SQL {
+    const { rtFetchedAt } = schema.mediaItems;
+    const releaseDate = effectiveTitleReleaseDate();
+
+    return anyOf(
+      isNull(rtFetchedAt),
+      lt(rtFetchedAt, window.fetchedBefore),
+      allOf(
+        gte(releaseDate, window.recentReleaseFrom.toISOString()),
+        lte(releaseDate, window.releasedBy.toISOString()),
+        anyOf(lt(rtFetchedAt, releaseDate), lt(rtFetchedAt, window.recentReleaseFetchedBefore)),
+      ),
+    );
+  }
+
+  private excludeUnreleasedShows(releasedBy: Date): SQL {
+    const { type, releaseDate } = schema.mediaItems;
+
+    return anyOf(ne(type, MediaType.SHOW), isNull(releaseDate), lte(releaseDate, releasedBy));
   }
 
   async saveFetchResult(mediaItemId: string, result: RottenTomatoesFetchResult): Promise<void> {

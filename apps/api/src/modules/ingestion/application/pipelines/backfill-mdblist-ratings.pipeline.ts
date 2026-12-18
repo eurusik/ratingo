@@ -3,9 +3,8 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { type Job, type JobType, Queue } from 'bullmq';
 
-import { MS_PER_DAY } from '@/common/constants';
 import { type MediaType } from '@/common/enums/media-type.enum';
-import { formatUtcDayId } from '@/common/utils/date.util';
+import { addUtcDays, formatUtcDayId, startOfUtcDay } from '@/common/utils/date.util';
 import { buildMdblistRatingsJobId } from '@/modules/ingestion/domain/job-ids';
 import {
   hasRottenTomatoesRatings,
@@ -16,12 +15,15 @@ import {
   ROTTEN_TOMATOES_BACKFILL_REPOSITORY,
   type IRottenTomatoesBackfillRepository,
   type RottenTomatoesBackfillCandidate,
+  type RottenTomatoesFetchWindow,
 } from '@/modules/ingestion/domain/repositories/rotten-tomatoes-backfill.repository.interface';
 import {
   BACKFILL_MDBLIST_RATINGS_BATCH_SIZE,
   IngestionJob,
   MDBLIST_DAILY_BUDGET,
   MDBLIST_RATINGS_REFRESH_DAYS,
+  MDBLIST_RECENT_RELEASE_DAYS,
+  MDBLIST_RECENT_RELEASE_REFRESH_DAYS,
   RATINGS_BACKFILL_QUEUE,
 } from '@/modules/ingestion/ingestion.constants';
 
@@ -74,7 +76,10 @@ export class BackfillMdblistRatingsPipeline {
    * items that MDBList legitimately has no RT data for would be re-polled
    * on every dispatcher run and silently burn the 1000/day quota. After a
    * fetch attempt (success or empty) we stamp `rtFetchedAt` and skip the
-   * row for {@link MDBLIST_RATINGS_REFRESH_DAYS} days.
+   * row for {@link MDBLIST_RATINGS_REFRESH_DAYS} days. A title released in
+   * the last {@link MDBLIST_RECENT_RELEASE_DAYS} days is retried every
+   * {@link MDBLIST_RECENT_RELEASE_REFRESH_DAYS} days instead, because its
+   * scores appear only after the premiere.
    */
   async dispatch(): Promise<void> {
     if (!this.rottenTomatoesRatings.isConfigured()) {
@@ -86,9 +91,7 @@ export class BackfillMdblistRatingsPipeline {
 
     this.logger.log('Starting MDBList ratings backfill dispatcher...');
 
-    const now = Date.now();
-    const staleBefore = new Date(now - MDBLIST_RATINGS_REFRESH_DAYS * MS_PER_DAY);
-    const releasedBy = new Date(now);
+    const window = this.fetchWindow(new Date());
     const day = formatUtcDayId();
     const pending = await this.getPendingJobs();
     let remainingBudget = MDBLIST_DAILY_BUDGET - pending.jobCount;
@@ -97,8 +100,7 @@ export class BackfillMdblistRatingsPipeline {
 
     while (remainingBudget > 0) {
       const candidates = await this.backfillRepository.findCandidates({
-        fetchedBefore: staleBefore,
-        releasedBy,
+        ...window,
         cursor,
         limit: BACKFILL_MDBLIST_RATINGS_BATCH_SIZE,
       });
@@ -120,6 +122,15 @@ export class BackfillMdblistRatingsPipeline {
     }
 
     this.logDispatchSummary(pending.jobCount, newlyQueued, remainingBudget);
+  }
+
+  private fetchWindow(now: Date): RottenTomatoesFetchWindow {
+    return {
+      releasedBy: now,
+      fetchedBefore: addUtcDays(now, -MDBLIST_RATINGS_REFRESH_DAYS),
+      recentReleaseFrom: addUtcDays(startOfUtcDay(now), -MDBLIST_RECENT_RELEASE_DAYS),
+      recentReleaseFetchedBefore: addUtcDays(now, -MDBLIST_RECENT_RELEASE_REFRESH_DAYS),
+    };
   }
 
   private async getPendingJobs(): Promise<PendingJobsSnapshot> {
@@ -175,11 +186,9 @@ export class BackfillMdblistRatingsPipeline {
    * and the row stays eligible instead of being locked out for the refresh
    * window with zero data. If the API key is missing nothing is stamped.
    *
-   * Before fetching, re-reads `rtFetchedAt` from the DB and short-circuits
-   * if the row was already processed within the refresh window. This is
-   * belt-and-braces defence: the dispatcher's budget cap is the primary
-   * protection, but a duplicate job can still arrive (admin force=true,
-   * BullMQ retries, worker restarts) and would otherwise burn a quota unit.
+   * Before fetching, re-checks that the row is still due under the same
+   * window the dispatcher uses. A duplicate job (admin force=true, BullMQ
+   * retries, worker restarts) would otherwise burn a quota unit.
    */
   async processItem(data: { mediaItemId: string; tmdbId: number; type: MediaType }): Promise<void> {
     if (!this.rottenTomatoesRatings.isConfigured()) {
@@ -189,18 +198,12 @@ export class BackfillMdblistRatingsPipeline {
       return;
     }
 
-    // Pre-check: skip if this row was already processed within the refresh
-    // window. Saves an MDBList quota unit per redundant job.
-    const rtFetchedAt = await this.backfillRepository.findLastFetchedAt(data.mediaItemId);
-
-    if (rtFetchedAt) {
-      const staleBefore = new Date(Date.now() - MDBLIST_RATINGS_REFRESH_DAYS * MS_PER_DAY);
-      if (rtFetchedAt >= staleBefore) {
-        this.logger.debug(
-          `Skipping tmdbId=${data.tmdbId}: rtFetchedAt within refresh window (quota preserved)`,
-        );
-        return;
-      }
+    const window = this.fetchWindow(new Date());
+    if (!(await this.backfillRepository.isFetchDue(data.mediaItemId, window))) {
+      this.logger.debug(
+        `Skipping tmdbId=${data.tmdbId}: MDBList fetch is not due (quota preserved)`,
+      );
+      return;
     }
 
     const ratings = await this.rottenTomatoesRatings.getRottenTomatoesRatings(

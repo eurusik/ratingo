@@ -16,11 +16,18 @@ export interface RottenTomatoesFetchResult {
   ratingsChangedAt: Date | null;
 }
 
+export interface RottenTomatoesFetchWindow {
+  releasedBy: Date;
+  fetchedBefore: Date;
+  recentReleaseFrom: Date;
+  recentReleaseFetchedBefore: Date;
+}
+
 export interface IRottenTomatoesBackfillRepository {
   findCandidates(
-    page: BackfillPage & { fetchedBefore: Date; releasedBy: Date },
+    page: BackfillPage & RottenTomatoesFetchWindow,
   ): Promise<RottenTomatoesBackfillCandidate[]>;
-  findLastFetchedAt(mediaItemId: string): Promise<Date | null>;
+  isFetchDue(mediaItemId: string, window: RottenTomatoesFetchWindow): Promise<boolean>;
   saveFetchResult(mediaItemId: string, result: RottenTomatoesFetchResult): Promise<void>;
 }
 

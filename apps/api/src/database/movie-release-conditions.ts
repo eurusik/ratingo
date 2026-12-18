@@ -6,6 +6,13 @@ export function effectiveMovieReleaseDate(): SQL<Date | null> {
   return sql<Date | null>`coalesce(${schema.movies.theatricalReleaseDate}, ${schema.movies.digitalReleaseDate}, ${schema.mediaItems.releaseDate})`;
 }
 
+export function effectiveTitleReleaseDate(): SQL<Date | null> {
+  return sql<Date | null>`coalesce((select ${effectiveMovieReleaseDate()} from ${schema.movies} where ${eq(
+    schema.movies.mediaItemId,
+    schema.mediaItems.id,
+  )}), ${schema.mediaItems.releaseDate})`;
+}
+
 function movieRowReleasing(releaseCondition: SQL): SQL {
   return sql`(select 1 from ${schema.movies} where ${and(
     eq(schema.movies.mediaItemId, schema.mediaItems.id),
