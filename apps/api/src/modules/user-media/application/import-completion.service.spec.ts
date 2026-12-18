@@ -4,7 +4,7 @@ import { type ImportReviewNotifier } from '@/modules/user-actions/public';
 import {
   IMPORT_BATCH_STATUS,
   IMPORT_STALLED_AFTER_MS,
-  IMPORT_SWEEP_MIN_AGE_MS,
+  LINK_PENDING_IMPORTS_MIN_AGE_MS,
 } from '../domain/constants/import-pending.constants';
 import { type ImportBatch } from '../domain/entities/import-batch';
 import { type IImportCompletionRepository } from '../domain/repositories/import-completion.repository.interface';
@@ -178,7 +178,7 @@ describe('ImportCompletionService', () => {
 
       expect(completionRepo.findUsersWithFinishedBatches).toHaveBeenCalledWith(
         ACTIVE_SINCE,
-        new Date(NOW.getTime() - IMPORT_SWEEP_MIN_AGE_MS),
+        new Date(NOW.getTime() - LINK_PENDING_IMPORTS_MIN_AGE_MS),
         50,
       );
       expect(notifier.notify).toHaveBeenCalledTimes(1);
@@ -193,7 +193,7 @@ describe('ImportCompletionService', () => {
       expect(completionRepo.claimFinishedBatches).toHaveBeenCalledWith(
         expect.objectContaining({
           userId: 'user-1',
-          finishedBefore: new Date(NOW.getTime() - IMPORT_SWEEP_MIN_AGE_MS),
+          finishedBefore: new Date(NOW.getTime() - LINK_PENDING_IMPORTS_MIN_AGE_MS),
         }),
       );
     });

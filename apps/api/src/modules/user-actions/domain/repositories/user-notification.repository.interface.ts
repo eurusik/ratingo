@@ -24,7 +24,7 @@ export interface CreateNotificationData {
   payload?: NotificationPayload | null;
 }
 
-export interface NotificationMediaSummary {
+interface NotificationMediaSummary {
   id: string;
   type: MediaType;
   title: string;

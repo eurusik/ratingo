@@ -8,7 +8,7 @@ import {
   IMPORT_BATCH_STATUS,
   IMPORT_PENDING_REPOSITORY,
   IMPORT_STALLED_AFTER_MS,
-  IMPORT_SWEEP_MIN_AGE_MS,
+  LINK_PENDING_IMPORTS_MIN_AGE_MS,
 } from '../domain/constants/import-pending.constants';
 import { type ImportBatch } from '../domain/entities/import-batch';
 import {
@@ -76,7 +76,7 @@ export class ImportCompletionService {
   }
 
   private sweepCutoff(): Date {
-    return new Date(this.clock.now().getTime() - IMPORT_SWEEP_MIN_AGE_MS);
+    return new Date(this.clock.now().getTime() - LINK_PENDING_IMPORTS_MIN_AGE_MS);
   }
 
   private async findUsersToSettle(finishedBefore: Date, limit: number): Promise<string[]> {
