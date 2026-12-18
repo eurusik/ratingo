@@ -121,6 +121,7 @@ export function ImportReviewPage() {
         onPress: back,
       }}
       progress={progress}
+      revealsOwnContent
       skeleton={<ReviewSkeleton />}
     >
       <SectionHeader

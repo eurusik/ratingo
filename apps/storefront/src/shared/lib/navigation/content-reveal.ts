@@ -20,16 +20,16 @@ function isScreenMoving(root: HTMLElement): boolean {
   }
 }
 
-export function useContentReveal<T extends HTMLElement>() {
+export function useContentReveal<T extends HTMLElement>(isEnabled = true) {
   const ref = useRef<T>(null);
 
   useLayoutEffect(() => {
     const element = ref.current;
-    if (!element || !isHydrated) return;
+    if (!isEnabled || !element || !isHydrated) return;
     if (isScreenMoving(document.documentElement)) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     element.animate([{ opacity: 0 }, { opacity: 1 }], { duration: REVEAL_MS, easing: 'ease-out' });
-  }, []);
+  }, [isEnabled]);
 
   return ref;
 }

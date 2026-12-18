@@ -39,3 +39,17 @@ describe('useContentReveal', () => {
     expect(animate).not.toHaveBeenCalled();
   });
 });
+
+describe('useContentReveal when the content is a placeholder', () => {
+  function PlaceholderProbe() {
+    const ref = useContentReveal<HTMLDivElement>(false);
+    return <div ref={ref} />;
+  }
+
+  it('does not fade a placeholder in', () => {
+    markAppHydrated();
+    render(<PlaceholderProbe />);
+
+    expect(animate).not.toHaveBeenCalled();
+  });
+});

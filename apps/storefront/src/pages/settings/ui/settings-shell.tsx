@@ -20,6 +20,7 @@ interface SettingsShellHeader {
 interface SettingsShellProps extends SettingsShellHeader {
   stepBack?: StepBack;
   progress?: HeaderProgress;
+  revealsOwnContent?: boolean;
   skeleton: ReactNode;
   loadingSubtitle?: string;
   children: ReactNode;
@@ -47,6 +48,7 @@ export function SettingsShell({
   backTo,
   stepBack,
   progress,
+  revealsOwnContent = false,
   skeleton,
   loadingSubtitle,
   children,
@@ -72,7 +74,9 @@ export function SettingsShell({
     <LeaveGuardContext value={leaveGuard}>
       <SplitShell nav={<SettingsNav current={current} />} header={phoneBar}>
         {user ? (
-          <Reveal className="flex flex-1 flex-col gap-3">{children}</Reveal>
+          <Reveal isEnabled={!revealsOwnContent} className="flex flex-1 flex-col gap-3">
+            {children}
+          </Reveal>
         ) : (
           <>
             <SectionHeader title={desktopTitle} subtitle={loadingSubtitle} />

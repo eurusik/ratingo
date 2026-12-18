@@ -201,6 +201,7 @@ export function ImportSettingsPage() {
       phoneTitle={title}
       desktopTitle={title}
       stepBack={isDesktop ? undefined : position.back}
+      revealsOwnContent
       skeleton={<ImportSkeleton />}
       loadingSubtitle={desktopPosition.label}
     >
@@ -217,6 +218,7 @@ export function ImportSettingsPage() {
       >
         <Reveal
           key={isLoadingFirstScreen ? 'loading' : 'ready'}
+          isEnabled={!isLoadingFirstScreen}
           className="flex flex-col gap-5 md:gap-4"
         >
           {showsPhoneProgress ? (
