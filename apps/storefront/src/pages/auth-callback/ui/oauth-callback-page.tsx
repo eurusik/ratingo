@@ -1,7 +1,6 @@
 'use client';
 
 import { Suspense, type ReactNode } from 'react';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { buttonVariants } from '@heroui/react';
 import { buildOAuthStartUrl, openAuth, toSafeReturnPath, type OAuthProvider } from '@/shared/auth';
@@ -14,6 +13,7 @@ import {
   ERROR_STATE_TEXT,
   ERROR_STATE_TITLE,
   ErrorStateLink,
+  InPlaceLink,
   ProviderMark,
 } from '@/shared/ui';
 import { toOAuthErrorKey, type OAuthErrorKey } from '../model/oauth-error';
@@ -131,9 +131,9 @@ function CallbackActions({ errorKey, provider, returnTo }: CallbackActionsProps)
   let primary: ReactNode = null;
   if (errorKey === 'accountExistsPassword') {
     primary = (
-      <Link href={returnTo} onClick={() => openAuth({ mode: 'login' })} className={PRIMARY_ACTION}>
+      <InPlaceLink href={returnTo} onClick={() => openAuth({ mode: 'login' })} className={PRIMARY_ACTION}>
         {dict.oauth.signInWithPassword}
-      </Link>
+      </InPlaceLink>
     );
   } else if (origin) {
     primary = (

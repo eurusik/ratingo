@@ -3,20 +3,7 @@
 import type { MouseEvent, ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import {
-  NAV_BACK_TRANSITION,
-  markProgrammaticBack,
-  runNavigationTransition,
-} from '@ratingo/ui/motion';
-import {
-  hasPreviousRoute,
-  isPlainClick,
-  nameArtLinkingTo,
-  previousRoutePath,
-  releaseSharedArt,
-  restoreRememberedScroll,
-  waitForRouteCommit,
-} from '@/shared/lib';
+import { isPlainClick, navigateBack } from '@/shared/lib';
 
 interface BackLinkProps {
   fallbackHref: string;
@@ -39,23 +26,9 @@ export function BackLink({
 
   const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
     onNavigate?.(event);
-    const canReturn = returnsOnlyToFallback
-      ? previousRoutePath() === fallbackHref
-      : hasPreviousRoute();
-    if (event.defaultPrevented || !isPlainClick(event) || !canReturn) return;
+    if (event.defaultPrevented || !isPlainClick(event)) return;
     event.preventDefault();
-    const leavingPath = window.location.pathname;
-    let returningArt: HTMLElement | null = null;
-    markProgrammaticBack();
-    void runNavigationTransition(
-      [NAV_BACK_TRANSITION],
-      () => router.back(),
-      async () => {
-        await waitForRouteCommit();
-        restoreRememberedScroll();
-        returningArt = nameArtLinkingTo(leavingPath);
-      },
-    ).finally(() => releaseSharedArt(returningArt));
+    void navigateBack(router, fallbackHref, { returnsOnlyToFallback });
   };
 
   return (

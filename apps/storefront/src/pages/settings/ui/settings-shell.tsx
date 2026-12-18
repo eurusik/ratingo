@@ -7,7 +7,7 @@ import { useTranslation } from '@/shared/i18n';
 import { SignInPrompt, SplitShell } from '@/shared/ui';
 import { LeaveGuardContext, type LeaveGuard } from '../model/leave-guard';
 import type { SettingsPage, SettingsSection } from '../model/settings-sections';
-import { PhoneBar, SectionHeader, type StepBack } from './settings-headers';
+import { PhoneBar, SectionHeader, type HeaderProgress, type StepBack } from './settings-headers';
 import { SettingsNav } from './settings-nav';
 
 interface SettingsShellHeader {
@@ -19,6 +19,7 @@ interface SettingsShellHeader {
 
 interface SettingsShellProps extends SettingsShellHeader {
   stepBack?: StepBack;
+  progress?: HeaderProgress;
   skeleton: ReactNode;
   loadingSubtitle?: string;
   children: ReactNode;
@@ -45,6 +46,7 @@ export function SettingsShell({
   desktopTitle,
   backTo,
   stepBack,
+  progress,
   skeleton,
   loadingSubtitle,
   children,
@@ -52,7 +54,7 @@ export function SettingsShell({
   const { dict } = useTranslation();
   const { user, isLoading } = useAuth();
   const leaveGuard = useRef<LeaveGuard | null>(null);
-  const phoneBar = <PhoneBar title={phoneTitle} backTo={backTo} stepBack={stepBack} />;
+  const phoneBar = <PhoneBar title={phoneTitle} backTo={backTo} stepBack={stepBack} progress={progress} />;
 
   if (!isLoading && !user) {
     return (

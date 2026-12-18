@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { Button, Skeleton, buttonVariants } from '@heroui/react';
 import { ChevronLeft, Settings } from 'lucide-react';
 import { useAuth } from '@ratingo/web-core/auth';
@@ -21,13 +20,14 @@ import { useClientNow } from '@/shared/lib';
 import {
   BackLink,
   EmptyState,
+  ForwardLink,
   MEDIA_ROW_POSTER,
-  SectionError,
   PageHeader,
   SECTION_TITLE_DESKTOP,
-  STICKY_TOOLBAR,
+  SectionError,
   SegmentedFilter,
   ShowMore,
+  STICKY_TOOLBAR,
 } from '@/shared/ui';
 import { PullToRefresh } from '@/shared/ui/gestures';
 import { NotificationListRow } from './notification-list-row';
@@ -181,7 +181,7 @@ function NotificationsHeader() {
             <ReadAllButton className="hidden md:inline-flex" onReadAll={readAll} />
           ) : null}
           {user ? (
-            <Link
+            <ForwardLink
               href={NOTIFICATION_SETTINGS_ROUTE}
               className={cn(
                 buttonVariants({ variant: 'outline', size: 'sm' }),
@@ -189,7 +189,7 @@ function NotificationsHeader() {
               )}
             >
               {dict.notifications.settingsShort}
-            </Link>
+            </ForwardLink>
           ) : null}
         </>
       }
@@ -233,13 +233,13 @@ function Notifications() {
       <p className="pt-3 text-center text-[13px] text-muted md:text-start">
         {dict.notifications.footnote}
       </p>
-      <Link
+      <ForwardLink
         href={NOTIFICATION_SETTINGS_ROUTE}
         className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-surface text-sm font-semibold text-foreground/85 no-underline outline-none focus-visible:outline-2 focus-visible:outline-focus md:hidden"
       >
         <Settings aria-hidden className="size-4" />
         {dict.notifications.settings}
-      </Link>
+      </ForwardLink>
     </>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { ImportReview } from '@/shared/api';
+import { changeStep } from '@/shared/lib';
 import {
   currentStep,
   pendingShows,
@@ -44,12 +45,15 @@ export function useReviewFlow(review: ImportReview | undefined): ReviewFlow {
     reviewed: queue ? reviewedCount(queue, progress) : 0,
     later: later.size,
     pendingShowCount: queue && review ? pendingShows(queue, review, progress).length : 0,
-    resolve: (itemIds) => setHandled((current) => withAll(current, itemIds)),
-    postpone: (itemId) => {
-      setLater((current) => withAll(current, [itemId]));
-      setHandled((current) => withAll(current, [itemId]));
-    },
-    startShows: () => setHandled((current) => withAll(current, [SHOWS_INTRO])),
+    resolve: (itemIds) =>
+      changeStep('forward', () => setHandled((current) => withAll(current, itemIds))),
+    postpone: (itemId) =>
+      changeStep('forward', () => {
+        setLater((current) => withAll(current, [itemId]));
+        setHandled((current) => withAll(current, [itemId]));
+      }),
+    startShows: () =>
+      changeStep('forward', () => setHandled((current) => withAll(current, [SHOWS_INTRO]))),
     revisitLater: () => {
       setHandled((current) => new Set([...current].filter((id) => !later.has(id))));
       setLater(new Set());

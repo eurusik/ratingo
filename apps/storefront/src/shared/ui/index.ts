@@ -32,6 +32,7 @@ export { EdgeFade } from './edge-fade/edge-fade';
 export { FadingScrollRow } from './edge-fade/fading-scroll-row';
 export { useHorizontalScroller } from './edge-fade/horizontal-scroller';
 export { ForwardLink } from './forward-link/forward-link';
+export { InPlaceLink } from './in-place-link/in-place-link';
 export { FOLD_FRAME, FOLD_ROW, Fold } from './fold/fold';
 export { GhostSelectMenu } from './ghost-select-menu/ghost-select-menu';
 export { GlassTopBar } from './glass-top-bar/glass-top-bar';
@@ -74,6 +75,7 @@ export {
 export { ListSearch, ListSearchSkeleton } from './list-search/list-search';
 export { ProviderMark } from './provider-mark/provider-mark';
 export { PageTransition } from './page-transition/page-transition';
+export { StepTransition } from './step-transition/step-transition';
 export { Rail, RailItem } from './rail/rail';
 export { RailPager } from './rail/rail-pager';
 export { ImageAvatar } from './image-avatar/image-avatar';
@@ -88,7 +90,7 @@ export { SegmentedFilter } from './segmented-filter/segmented-filter';
 export { ShowMore } from './show-more/show-more';
 export { SideNavItem } from './split-shell/side-nav-item';
 export { SignInPrompt } from './split-shell/sign-in-prompt';
-export { SplitShell } from './split-shell/split-shell';
+export { SPLIT_SHELL_FULL_BLEED, SplitShell } from './split-shell/split-shell';
 export { SubPageBackLink, SubPageTopBar } from './sub-page-top-bar/sub-page-top-bar';
 export { BELOW_SUB_PAGE_TOP_BAR, SUB_PAGE_TITLE } from './sub-page-top-bar/sub-page-top-bar-frame';
 export {

@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState, type CSSProperties, type MouseEvent } from 'react';
-import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Button } from '@heroui/react';
 import { CalendarDays, Compass, Library, Search, Star, type LucideIcon } from 'lucide-react';
@@ -11,7 +10,7 @@ import { useWarmCalendar } from '@/pages/calendar';
 import { NAV_ROUTES, isNavRouteActive, type NavSection } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
 import { isPlainClick, navigateToTab, rememberTabPlace, tabPlace } from '@/shared/lib';
-import { scrollToTop } from '@/shared/ui';
+import { InPlaceLink, scrollToTop } from '@/shared/ui';
 
 const SECTION_ICONS: Record<NavSection, LucideIcon> = {
   today: Star,
@@ -147,7 +146,7 @@ export function MobileDock() {
           const showsUnread = hasUnread && route.section === 'my';
           const isActive = isNavRouteActive(route, pathname);
           return (
-            <Link
+            <InPlaceLink
               key={route.section}
               href={route.href}
               prefetch={
@@ -169,7 +168,7 @@ export function MobileDock() {
                 ) : null}
               </span>
               <span className="max-w-full truncate">{dict.nav[route.section]}</span>
-            </Link>
+            </InPlaceLink>
           );
         })}
       </nav>

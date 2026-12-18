@@ -1,11 +1,11 @@
 'use client';
 
-import Link from 'next/link';
 import { Button, buttonVariants } from '@heroui/react';
 import { ArrowDownToLine, X } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
 import { IMPORT_REVIEW_ROUTE } from '@/shared/config';
 import { formatCount, useTranslation } from '@/shared/i18n';
+import { ForwardLink } from '@/shared/ui';
 import { importReviewHint } from '../model/import-review-hint';
 import {
   useDismissImportReviewHint,
@@ -34,21 +34,21 @@ export function ImportReviewHint() {
       </span>
       <p className="min-w-0 flex-1 text-sm leading-snug text-foreground/85">
         {formatCount(hint.count, texts[hint.kind], locale)}{' '}
-        <Link
+        <ForwardLink
           href={IMPORT_REVIEW_ROUTE}
           aria-label={texts.reviewLabel}
           className="-my-2.5 inline-block py-2.5 font-bold text-accent md:hidden"
         >
           {texts.review}
-        </Link>
+        </ForwardLink>
       </p>
-      <Link
+      <ForwardLink
         href={IMPORT_REVIEW_ROUTE}
         aria-label={texts.reviewLabel}
         className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'shrink-0 max-md:hidden')}
       >
         {texts.review}
-      </Link>
+      </ForwardLink>
       <Button
         isIconOnly
         variant="ghost"

@@ -688,3 +688,38 @@
     animation: none;
   }
 }
+
+::view-transition-group(.step-push-enter),
+::view-transition-group(.step-pop-exit) {
+  z-index: 2;
+}
+
+@media (width < 48rem) {
+  ::view-transition-new(.step-push-enter) {
+    animation: var(--vt-push-duration) var(--vt-push-ease) both vt-from-right;
+  }
+
+  ::view-transition-old(.step-push-exit) {
+    animation: var(--vt-push-duration) var(--vt-push-ease) both vt-to-left-dim;
+  }
+
+  ::view-transition-new(.step-pop-enter) {
+    animation: var(--vt-push-duration) var(--vt-push-ease) both vt-from-left-dim;
+  }
+
+  ::view-transition-old(.step-pop-exit) {
+    animation: var(--vt-push-duration) var(--vt-push-ease) both vt-to-right;
+  }
+}
+
+@media (width >= 48rem) {
+  ::view-transition-old(.step-push-exit),
+  ::view-transition-old(.step-pop-exit) {
+    animation: var(--vt-fade-duration) ease-out both vt-fade-out;
+  }
+
+  ::view-transition-new(.step-push-enter),
+  ::view-transition-new(.step-pop-enter) {
+    animation: var(--vt-rise-duration) var(--vt-rise-ease) both vt-rise-in;
+  }
+}

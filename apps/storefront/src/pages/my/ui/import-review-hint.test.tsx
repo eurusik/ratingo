@@ -4,6 +4,8 @@ import { mediaImportApi, type ImportReviewSummary } from '@/shared/api';
 import { I18nProvider, getDictionary, type Locale } from '@/shared/i18n';
 import { ImportReviewHint } from './import-review-hint';
 
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+
 jest.mock('@ratingo/web-core/auth', () => ({
   useAuth: () => ({ isAuthenticated: true, isLoading: false, user: { id: 'user-1' } }),
 }));
