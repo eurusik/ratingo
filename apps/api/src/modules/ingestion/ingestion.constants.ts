@@ -120,6 +120,10 @@ export const BACKFILL_MDBLIST_RATINGS_BATCH_SIZE = 100;
  */
 export const MDBLIST_RATINGS_REFRESH_DAYS = 90;
 
+export const MDBLIST_RECENT_RELEASE_DAYS = 30;
+
+export const MDBLIST_RECENT_RELEASE_REFRESH_DAYS = 3;
+
 /**
  * Hard cap on jobs the MDBList dispatcher may enqueue per run.
  *

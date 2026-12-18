@@ -27,16 +27,20 @@ const buildDb = (rows: unknown[] | Error = []) => {
 
 const renderWhere = (where: jest.Mock) => new PgDialect().sqlToQuery(where.mock.calls[0][0] as SQL);
 
+const window = {
+  releasedBy: new Date('2026-12-18T15:00:00.000Z'),
+  fetchedBefore: new Date('2026-09-19T15:00:00.000Z'),
+  recentReleaseFrom: new Date('2026-11-18T00:00:00.000Z'),
+  recentReleaseFetchedBefore: new Date('2026-12-15T15:00:00.000Z'),
+};
+
 describe('RottenTomatoesBackfillRepository', () => {
   describe('findCandidates', () => {
     it('pages by id after the cursor with the requested limit', async () => {
       const rows = [{ id: 'media-1', tmdbId: 1, type: MediaType.MOVIE }];
       const { db, chain } = buildDb(rows);
-      const fetchedBefore = new Date('2026-01-01T00:00:00.000Z');
-
       const result = await new RottenTomatoesBackfillRepository(db as never).findCandidates({
-        fetchedBefore,
-        releasedBy: fetchedBefore,
+        ...window,
         cursor: 'cursor-1',
         limit: 250,
       });
@@ -46,23 +50,58 @@ describe('RottenTomatoesBackfillRepository', () => {
       const { sql, params } = renderWhere(chain.where);
       expect(sql).toContain('"rt_fetched_at" < $');
       expect(sql).toContain('"id" > $');
-      expect(params).toEqual(expect.arrayContaining([fetchedBefore.toISOString(), 'cursor-1']));
+      expect(params).toEqual(
+        expect.arrayContaining([window.fetchedBefore.toISOString(), 'cursor-1']),
+      );
     });
 
     it('skips movies that are not released yet', async () => {
       const { db, chain } = buildDb([]);
-      const releasedBy = new Date('2026-11-17T00:00:00.000Z');
-
       await new RottenTomatoesBackfillRepository(db as never).findCandidates({
-        fetchedBefore: new Date('2026-08-01T00:00:00.000Z'),
-        releasedBy,
+        ...window,
         limit: 10,
       });
 
       const { sql, params } = renderWhere(chain.where);
       expect(sql).toContain('not exists (select 1 from "movies"');
       expect(sql).toMatch(/coalesce\("movies"\."theatrical_release_date".*\) > \$/);
-      expect(params).toContain(releasedBy.toISOString());
+      expect(params).toContain(window.releasedBy.toISOString());
+    });
+
+    it('skips shows that have not premiered yet', async () => {
+      const { db, chain } = buildDb([]);
+
+      await new RottenTomatoesBackfillRepository(db as never).findCandidates({
+        ...window,
+        limit: 10,
+      });
+
+      const { sql, params } = renderWhere(chain.where);
+      expect(sql).toMatch(
+        /"media_items"\."type" <> \$\d+ or "media_items"\."release_date" is null or "media_items"\."release_date" <= \$/,
+      );
+      expect(params).toContain(MediaType.SHOW);
+    });
+
+    it('retries titles released recently, dating movies by their cinema or digital release', async () => {
+      const { db, chain } = buildDb([]);
+
+      await new RottenTomatoesBackfillRepository(db as never).findCandidates({
+        ...window,
+        limit: 10,
+      });
+
+      const { sql, params } = renderWhere(chain.where);
+      const releaseDate =
+        'coalesce((select coalesce("movies"."theatrical_release_date", "movies"."digital_release_date", "media_items"."release_date") from "movies" where "movies"."media_item_id" = "media_items"."id"), "media_items"."release_date")';
+      expect(sql).toContain(`${releaseDate} >= $`);
+      expect(sql).toContain(`"media_items"."rt_fetched_at" < ${releaseDate}`);
+      expect(params).toEqual(
+        expect.arrayContaining([
+          window.recentReleaseFrom.toISOString(),
+          window.recentReleaseFetchedBefore.toISOString(),
+        ]),
+      );
     });
 
     it('wraps database failures in DatabaseException', async () => {
@@ -70,30 +109,35 @@ describe('RottenTomatoesBackfillRepository', () => {
 
       await expect(
         new RottenTomatoesBackfillRepository(db as never).findCandidates({
-          fetchedBefore: new Date(),
-          releasedBy: new Date(),
+          ...window,
           limit: 10,
         }),
       ).rejects.toBeInstanceOf(DatabaseException);
     });
   });
 
-  describe('findLastFetchedAt', () => {
-    it('returns the stored rtFetchedAt', async () => {
-      const fetchedAt = new Date();
-      const { db } = buildDb([{ rtFetchedAt: fetchedAt }]);
+  describe('isFetchDue', () => {
+    it('is due when the row matches the candidate conditions', async () => {
+      const { db, chain } = buildDb([{ id: 'media-1' }]);
 
       await expect(
-        new RottenTomatoesBackfillRepository(db as never).findLastFetchedAt('media-1'),
-      ).resolves.toBe(fetchedAt);
+        new RottenTomatoesBackfillRepository(db as never).isFetchDue('media-1', window),
+      ).resolves.toBe(true);
+
+      const { sql, params } = renderWhere(chain.where);
+      expect(sql).toContain('"media_items"."id" = $');
+      expect(sql).toContain(
+        '"rt_fetched_at" < coalesce((select coalesce("movies"."theatrical_release_date"',
+      );
+      expect(params).toContain('media-1');
     });
 
-    it('returns null when the row is missing', async () => {
+    it('is not due when no row matches', async () => {
       const { db } = buildDb([]);
 
       await expect(
-        new RottenTomatoesBackfillRepository(db as never).findLastFetchedAt('media-1'),
-      ).resolves.toBeNull();
+        new RottenTomatoesBackfillRepository(db as never).isFetchDue('media-1', window),
+      ).resolves.toBe(false);
     });
   });
 

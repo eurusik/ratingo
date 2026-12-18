@@ -13,6 +13,8 @@ import {
   IngestionJob,
   MDBLIST_DAILY_BUDGET,
   MDBLIST_RATINGS_REFRESH_DAYS,
+  MDBLIST_RECENT_RELEASE_DAYS,
+  MDBLIST_RECENT_RELEASE_REFRESH_DAYS,
   RATINGS_BACKFILL_QUEUE,
 } from '@/modules/ingestion/ingestion.constants';
 
@@ -20,11 +22,11 @@ import { BackfillMdblistRatingsPipeline } from './backfill-mdblist-ratings.pipel
 
 interface RepositorySetup {
   candidateBatches?: Array<Array<Record<string, unknown>>>;
-  rtFetchedAt?: Date | null;
+  fetchDue?: boolean;
 }
 
 function buildRepositoryMock(options: RepositorySetup) {
-  const { candidateBatches = [[]], rtFetchedAt = null } = options;
+  const { candidateBatches = [[]], fetchDue = true } = options;
   let batchIndex = 0;
 
   return {
@@ -33,7 +35,7 @@ function buildRepositoryMock(options: RepositorySetup) {
       batchIndex += 1;
       return Promise.resolve(batch);
     }),
-    findLastFetchedAt: jest.fn().mockResolvedValue(rtFetchedAt),
+    isFetchDue: jest.fn().mockResolvedValue(fetchDue),
     saveFetchResult: jest.fn().mockResolvedValue(undefined),
   };
 }
@@ -307,8 +309,10 @@ describe('BackfillMdblistRatingsPipeline', () => {
       await pipeline.dispatch();
 
       expect(repository.findCandidates).toHaveBeenCalledWith({
-        fetchedBefore: expect.any(Date),
         releasedBy: expect.any(Date),
+        fetchedBefore: expect.any(Date),
+        recentReleaseFrom: expect.any(Date),
+        recentReleaseFetchedBefore: expect.any(Date),
         cursor: undefined,
         limit: BACKFILL_MDBLIST_RATINGS_BATCH_SIZE,
       });
@@ -450,8 +454,8 @@ describe('BackfillMdblistRatingsPipeline', () => {
       );
     });
 
-    it('skips MDBList call when rtFetchedAt is within refresh window (duplicate quota protection)', async () => {
-      await setupPipeline({ rtFetchedAt: new Date() });
+    it('skips the MDBList call when the row is no longer due (duplicate quota protection)', async () => {
+      await setupPipeline({ fetchDue: false });
 
       await pipeline.processItem(payload);
 
@@ -459,11 +463,8 @@ describe('BackfillMdblistRatingsPipeline', () => {
       expect(repository.saveFetchResult).not.toHaveBeenCalled();
     });
 
-    it('proceeds with MDBList call when rtFetchedAt is older than refresh window', async () => {
-      const staleDate = new Date(
-        Date.now() - (MDBLIST_RATINGS_REFRESH_DAYS + 1) * 24 * 60 * 60 * 1000,
-      );
-      await setupPipeline({ rtFetchedAt: staleDate });
+    it('calls MDBList when the row is due', async () => {
+      await setupPipeline({ fetchDue: true });
       rottenTomatoesRatings.getRottenTomatoesRatings.mockResolvedValue({
         rottenTomatoesCritics: 80,
         rottenTomatoesAudience: 75,
@@ -473,6 +474,48 @@ describe('BackfillMdblistRatingsPipeline', () => {
 
       expect(rottenTomatoesRatings.getRottenTomatoesRatings).toHaveBeenCalledTimes(1);
       expect(repository.saveFetchResult).toHaveBeenCalled();
+    });
+  });
+
+  describe('fetch window', () => {
+    const now = new Date('2026-12-18T15:30:00.000Z');
+    const daysBefore = (days: number) => new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+
+    beforeEach(() => {
+      jest.useFakeTimers({ now, doNotFake: ['nextTick', 'setImmediate'] });
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    const expectedWindow = {
+      releasedBy: now,
+      fetchedBefore: daysBefore(MDBLIST_RATINGS_REFRESH_DAYS),
+      recentReleaseFrom: new Date(
+        Date.UTC(2026, 11, 18) - MDBLIST_RECENT_RELEASE_DAYS * 24 * 60 * 60 * 1000,
+      ),
+      recentReleaseFetchedBefore: daysBefore(MDBLIST_RECENT_RELEASE_REFRESH_DAYS),
+    };
+
+    it('asks the dispatcher query for recent releases from the UTC day start', async () => {
+      await setupPipeline({ candidateBatches: [[]] });
+
+      await pipeline.dispatch();
+
+      expect(repository.findCandidates).toHaveBeenCalledWith({
+        ...expectedWindow,
+        cursor: undefined,
+        limit: BACKFILL_MDBLIST_RATINGS_BATCH_SIZE,
+      });
+    });
+
+    it('checks an item job against the same window', async () => {
+      await setupPipeline({ fetchDue: false });
+
+      await pipeline.processItem({ mediaItemId: 'media-1', tmdbId: 101, type: MediaType.MOVIE });
+
+      expect(repository.isFetchDue).toHaveBeenCalledWith('media-1', expectedWindow);
     });
   });
 });
