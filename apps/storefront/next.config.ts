@@ -56,7 +56,7 @@ const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_BUILD_REVISION: BUILD_REVISION },
   expireTime: 3600,
   cacheComponents: true,
-  partialPrefetching: false,
+  partialPrefetching: true,
   experimental: {
     staleTimes: { dynamic: DYNAMIC_PAGE_REUSE_SECONDS },
     isrFlushToDisk: false,

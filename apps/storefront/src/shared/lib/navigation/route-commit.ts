@@ -3,7 +3,6 @@
 import { useEffect, useLayoutEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { reportNavigationStep } from '@ratingo/ui/motion';
-import { markAppHydrated } from './content-reveal';
 
 const listeners = new Set<() => void>();
 const visitedPaths: string[] = [];
@@ -65,8 +64,6 @@ export function waitForRouteCommit(): Promise<void> {
 
 export function RouteCommitSignal(): null {
   const pathname = usePathname();
-
-  useEffect(() => markAppHydrated(), []);
 
   useLayoutEffect(() => {
     if (nextArrival === null) return;

@@ -9,6 +9,7 @@ import { CARD_LIST, ForwardLink, ImageAvatar } from '@/shared/ui';
 import { useAccount, visibilityOf } from '../model/account';
 import { runningProgress } from '../model/import/import-batches';
 import { useImportBatches } from '../model/import/import-queries';
+import { useWarmImportReview } from '../model/import/review/review-queries';
 import { useFollowedSummary } from '../model/followed-queries';
 import { useSignInSummary } from '../model/method-names';
 import { SECTION_ROUTES, type SettingsSection } from '../model/settings-sections';
@@ -95,7 +96,9 @@ export function SettingsList() {
   const followedSummary = useFollowedSummary();
   const signInSummary = useSignInSummary();
   const visibility = visibilityOf(user);
-  const importProgress = runningProgress(useImportBatches().data);
+  const importBatches = useImportBatches().data;
+  const importProgress = runningProgress(importBatches);
+  useWarmImportReview(Boolean(importBatches?.length));
 
   return (
     <div className="flex flex-col gap-5.5">
