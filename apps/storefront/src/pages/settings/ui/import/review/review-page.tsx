@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Alert } from '@heroui/react';
+import type { ImportReview } from '@/shared/api';
 import { DESKTOP_MEDIA_QUERY, IMPORT_ROUTE } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
-import { useMediaQuery } from '@/shared/lib';
+import { changeStep, navigateBack, useMediaQuery } from '@/shared/lib';
+import { StepTransition } from '@/shared/ui';
 import { useImportReview } from '@/pages/settings/model/import/review/review-queries';
 import type { ReviewStep } from '@/pages/settings/model/import/review/review-flow';
 import {
@@ -24,6 +26,8 @@ import { ShowsIntroStep } from './shows-intro-step';
 import { STEP_HEADING_ID } from '../step-heading';
 
 type View = 'flow' | 'all';
+
+const RECENT_REVIEW_MS = 30_000;
 
 function useStepLabel(step: ReviewStep | undefined, showsLeft: number): string | undefined {
   const { dict } = useTranslation();
@@ -48,7 +52,7 @@ function stepKey(step: ReviewStep | undefined): string {
 
 function useFocusOnStepChange(key: string) {
   const shownKey = useRef(key);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (shownKey.current === key) return;
     shownKey.current = key;
     window.scrollTo({ top: 0 });
@@ -74,6 +78,14 @@ function CurrentStep({ flow, isDesktop, onShowAll }: CurrentStepProps) {
   return <ShowStep key={step.item.itemId} item={step.item} flow={flow} isDesktop={isDesktop} />;
 }
 
+function useShownReview(): { review: ImportReview | undefined; isError: boolean } {
+  const query = useImportReview();
+  const [openedAt] = useState(Date.now);
+  const isRecent = query.data !== undefined && openedAt - query.dataUpdatedAt < RECENT_REVIEW_MS;
+  const review = query.isFetchedAfterMount || isRecent ? query.data : undefined;
+  return { review, isError: query.isError };
+}
+
 function useReviewHeader() {
   const { dict } = useTranslation();
   const header = useShellHeader('import');
@@ -87,13 +99,20 @@ export function ImportReviewPage() {
   const router = useRouter();
   const isDesktop = useMediaQuery(DESKTOP_MEDIA_QUERY);
   const [view, setView] = useState<View>('flow');
-  const review = useImportReview();
-  const freshReview = review.isFetchedAfterMount ? review.data : undefined;
+  const { review: freshReview, isError } = useShownReview();
   const flow = useReviewFlow(freshReview);
   const label = useStepLabel(flow.step, flow.pendingShowCount);
-  useFocusOnStepChange(`${view}:${stepKey(flow.step)}`);
-  const back = () => (view === 'all' ? setView('flow') : router.push(IMPORT_ROUTE));
-  const showAll = () => setView('all');
+  const shownKey = freshReview ? `${view}:${stepKey(flow.step)}` : 'loading';
+  useFocusOnStepChange(shownKey);
+  const back = () => {
+    if (view === 'all') changeStep('back', () => setView('flow'));
+    else void navigateBack(router, IMPORT_ROUTE, { returnsOnlyToFallback: true });
+  };
+  const showAll = () => changeStep('forward', () => setView('all'));
+  const showsProgress = freshReview !== undefined && view === 'flow' && flow.step !== undefined;
+  const progress = showsProgress
+    ? { value: flow.reviewed, max: flow.total, label }
+    : undefined;
 
   return (
     <SettingsShell
@@ -103,11 +122,16 @@ export function ImportReviewPage() {
         ariaLabel: dict.settings.import.back,
         onPress: back,
       }}
+      progress={progress}
       skeleton={<ReviewSkeleton />}
     >
-      <SectionHeader title={header.desktopTitle} subtitle={view === 'flow' ? label : undefined} />
+      <SectionHeader
+        title={header.desktopTitle}
+        subtitle={view === 'flow' ? label : undefined}
+        progress={progress}
+      />
       <div className="flex flex-col gap-5 md:gap-4">
-        {review.isError ? (
+        {isError ? (
           <Alert status="danger" className="rounded-2xl">
             <Alert.Indicator />
             <Alert.Content>
@@ -115,28 +139,26 @@ export function ImportReviewPage() {
             </Alert.Content>
           </Alert>
         ) : null}
-        {!freshReview && !review.isError ? <ReviewSkeleton /> : null}
-        {freshReview && view === 'all' ? (
-          <ReviewOverview
-            review={freshReview}
-            onOneByOne={() => {
-              flow.revisitLater();
-              setView('flow');
-            }}
-          />
+        {!freshReview && !isError ? <ReviewSkeleton /> : null}
+        {showsProgress ? (
+          <ReviewProgress label={label} total={flow.total} onShowAll={showAll} />
         ) : null}
-        {freshReview && view === 'flow' ? (
-          <>
-            {flow.step ? (
-              <ReviewProgress
-                label={label}
-                reviewed={flow.reviewed}
-                total={flow.total}
-                onShowAll={showAll}
+        {freshReview ? (
+          <StepTransition stepKey={shownKey} className="flex flex-col gap-5 md:gap-4">
+            {view === 'all' ? (
+              <ReviewOverview
+                review={freshReview}
+                onOneByOne={() =>
+                  changeStep('forward', () => {
+                    flow.revisitLater();
+                    setView('flow');
+                  })
+                }
               />
-            ) : null}
-            <CurrentStep flow={flow} isDesktop={isDesktop} onShowAll={showAll} />
-          </>
+            ) : (
+              <CurrentStep flow={flow} isDesktop={isDesktop} onShowAll={showAll} />
+            )}
+          </StepTransition>
         ) : null}
       </div>
     </SettingsShell>

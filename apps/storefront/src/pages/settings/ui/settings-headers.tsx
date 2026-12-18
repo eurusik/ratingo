@@ -15,16 +15,43 @@ export interface StepBack {
   onPress: () => void;
 }
 
+export interface HeaderProgress {
+  value: number;
+  max: number;
+  label?: string;
+}
+
 interface PhoneBarProps {
   title: string;
   backTo?: 'settings' | 'my';
   stepBack?: StepBack;
+  progress?: HeaderProgress;
 }
 
 const BACK_CONTROL =
   'flex h-11 max-w-[45%] shrink-0 items-center gap-0.5 rounded-full pe-1.5 text-base font-semibold text-accent no-underline outline-none focus-visible:outline-2 focus-visible:outline-focus';
 
-export function PhoneBar({ title, backTo = 'settings', stepBack }: PhoneBarProps) {
+function EdgeProgress({ value, max, label }: HeaderProgress) {
+  const total = Math.max(max, 1);
+  const share = Math.min(value, total) / total;
+  return (
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={total}
+      aria-valuenow={Math.min(value, total)}
+      className="absolute inset-x-0 bottom-0 h-0.5 bg-separator"
+    >
+      <div
+        className="h-full origin-left bg-accent transition-transform duration-300 ease-out motion-reduce:transition-none rtl:origin-right"
+        style={{ transform: `scaleX(${share})` }}
+      />
+    </div>
+  );
+}
+
+export function PhoneBar({ title, backTo = 'settings', stepBack, progress }: PhoneBarProps) {
   const { dict } = useTranslation();
   const copy = dict.settings;
   const isBackToMy = backTo === 'my';
@@ -32,7 +59,12 @@ export function PhoneBar({ title, backTo = 'settings', stepBack }: PhoneBarProps
   const guardedLink = useGuardedLink();
 
   return (
-    <div className="sticky top-0 z-20 flex min-h-14 items-center gap-1 border-b border-separator bg-background/90 px-1.5 pt-(--safe-top) backdrop-blur-xl md:hidden">
+    <div
+      className={cn(
+        'sticky top-0 z-20 flex min-h-14 items-center gap-1 bg-background/90 px-1.5 pt-(--safe-top) backdrop-blur-xl md:hidden',
+        !progress && 'border-b border-separator',
+      )}
+    >
       {stepBack ? (
         <Button
           variant="ghost"
@@ -56,6 +88,7 @@ export function PhoneBar({ title, backTo = 'settings', stepBack }: PhoneBarProps
         </BackLink>
       )}
       <h1 className="min-w-0 flex-1 truncate pe-16 text-center text-[17px] font-bold">{title}</h1>
+      {progress ? <EdgeProgress {...progress} /> : null}
     </div>
   );
 }
@@ -63,11 +96,17 @@ export function PhoneBar({ title, backTo = 'settings', stepBack }: PhoneBarProps
 interface SectionHeaderProps {
   title: string;
   subtitle?: ReactNode;
+  progress?: HeaderProgress;
 }
 
-export function SectionHeader({ title, subtitle }: SectionHeaderProps) {
+export function SectionHeader({ title, subtitle, progress }: SectionHeaderProps) {
   return (
-    <div className="sticky top-16 z-20 box-content flex min-h-11 items-center gap-3 border-b border-separator bg-background pb-4 max-md:hidden">
+    <div
+      className={cn(
+        'sticky top-16 z-20 box-content flex min-h-11 items-center gap-3 bg-background pb-4 max-md:hidden',
+        !progress && 'border-b border-separator',
+      )}
+    >
       <h1 className={cn('font-extrabold', SECTION_TITLE_DESKTOP)}>{title}</h1>
       {subtitle ? (
         <>
@@ -75,6 +114,7 @@ export function SectionHeader({ title, subtitle }: SectionHeaderProps) {
           <span className="min-w-0 truncate text-sm text-muted tabular-nums">{subtitle}</span>
         </>
       ) : null}
+      {progress ? <EdgeProgress {...progress} /> : null}
     </div>
   );
 }

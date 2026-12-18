@@ -1,7 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
-import Link from 'next/link';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { buttonVariants } from '@heroui/react';
 import { useAuth } from '@ratingo/web-core/auth';
 import { cn } from '@ratingo/web-core/lib';
@@ -9,6 +8,7 @@ import type { ImportReview } from '@/shared/api';
 import { DESKTOP_MEDIA_QUERY, IMPORT_REVIEW_ROUTE } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { useClientNow, useMediaQuery } from '@/shared/lib';
+import { ForwardLink, StepTransition } from '@/shared/ui';
 import { runningProgress } from '@/pages/settings/model/import/import-batches';
 import { clockTime, isJustNow } from '@/pages/settings/lib/import/import-moment';
 import { useImportBatches } from '@/pages/settings/model/import/import-queries';
@@ -124,7 +124,7 @@ function WaitingReview({ review }: { review: ImportReview }) {
       review={review}
       count={count}
       action={
-        <Link
+        <ForwardLink
           href={IMPORT_REVIEW_ROUTE}
           className={cn(
             buttonVariants({ variant: 'secondary', size: 'sm' }),
@@ -132,7 +132,7 @@ function WaitingReview({ review }: { review: ImportReview }) {
           )}
         >
           {interpolate(dict.settings.import.review.card.open, { count })}
-        </Link>
+        </ForwardLink>
       }
     />
   );
@@ -162,7 +162,7 @@ function useResume(wizard: ImportWizard): Resume {
 function useFocusOnStepChange(step: ImportStep) {
   const shownStep = useRef(step);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (shownStep.current === step) return;
     shownStep.current = step;
     window.scrollTo({ top: 0 });
@@ -219,16 +219,18 @@ export function ImportSettingsPage() {
             label={position.label}
           />
         ) : null}
-        {isLoadingFirstScreen ? (
-          <ImportSkeleton />
-        ) : (
-          <WizardBody
-            wizard={wizard}
-            isDesktop={isDesktop}
-            origin={interpolate(copy.result.from, { source: sourceName, when: moment })}
-            resume={resume.card}
-          />
-        )}
+        <StepTransition stepKey={isDesktop ? desktopStep(step) : step}>
+          {isLoadingFirstScreen ? (
+            <ImportSkeleton />
+          ) : (
+            <WizardBody
+              wizard={wizard}
+              isDesktop={isDesktop}
+              origin={interpolate(copy.result.from, { source: sourceName, when: moment })}
+              resume={resume.card}
+            />
+          )}
+        </StepTransition>
       </div>
     </SettingsShell>
   );
