@@ -81,7 +81,9 @@ export function NotificationsList() {
   }, []);
 
   const notifications = (data?.pages.flatMap((p) => p.data) ?? []).filter(isTitleNotification);
-  const unreadCount = data?.pages[0]?.unreadCount ?? 0;
+  const unreadCount = notifications.some((item) => !item.isRead)
+    ? (data?.pages[0]?.unreadCount ?? 0)
+    : 0;
 
   const handleMarkAllAsRead = () => {
     if (undoTimeoutRef.current) return;

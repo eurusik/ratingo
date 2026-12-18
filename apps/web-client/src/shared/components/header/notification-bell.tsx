@@ -58,7 +58,7 @@ export function NotificationBell() {
   }
 
   const notifications = (data?.data ?? []).filter(isTitleNotification);
-  const unreadCount = data?.unreadCount ?? 0;
+  const unreadCount = notifications.some((item) => !item.isRead) ? (data?.unreadCount ?? 0) : 0;
   const hasNotifications = notifications.length > 0;
 
   return (
