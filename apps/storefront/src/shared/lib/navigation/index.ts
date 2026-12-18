@@ -1,5 +1,7 @@
 export { BrowserBackScrollRestorer } from './browser-back-scroll';
+export { navigateBack } from './back-navigation';
 export { navigateForward } from './forward-navigation';
+export { staysOnPage } from './link-destination';
 export { navigateToTab, rememberTabPlace, tabPlace } from './tab-navigation';
 export { useCloseOnHide } from './close-on-hide';
 export { isPlainClick } from './plain-click';
@@ -32,3 +34,9 @@ export {
 } from './scroll-memory';
 export { finishReturning, markReturningHere, useRememberedState } from './view-memory';
 export { onNavigationTransitionEnd } from './next-paint';
+export {
+  STEP_BACK_TRANSITION,
+  STEP_FORWARD_TRANSITION,
+  changeStep,
+  type StepDirection,
+} from './step-transition';

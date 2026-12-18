@@ -1,10 +1,10 @@
 'use client';
 
 import type { MouseEvent } from 'react';
-import Link from 'next/link';
 import { cn } from '@ratingo/web-core/lib';
 import { isPlainClick } from '@/shared/lib';
 import { PAGE_TITLE } from '../page-header/page-header';
+import { InPlaceLink } from '../in-place-link/in-place-link';
 
 interface TitleSwitchOption<T extends string> {
   id: T;
@@ -41,7 +41,7 @@ export function TitleSwitch<T extends string>({
   return (
     <nav aria-label={label} className={cn('flex items-baseline gap-5', className)}>
       {options.map((option) => (
-        <Link
+        <InPlaceLink
           key={option.id}
           href={option.href}
           onClick={selectInPlace(option.id)}
@@ -49,7 +49,7 @@ export function TitleSwitch<T extends string>({
           className={TITLE_LINK}
         >
           {option.label}
-        </Link>
+        </InPlaceLink>
       ))}
     </nav>
   );

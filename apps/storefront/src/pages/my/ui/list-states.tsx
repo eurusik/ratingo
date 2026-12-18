@@ -1,7 +1,6 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import Link from 'next/link';
 import { Skeleton, buttonVariants } from '@heroui/react';
 import { cn, pluralize } from '@ratingo/web-core/lib';
 import { interpolate, useTranslation } from '@/shared/i18n';
@@ -10,10 +9,11 @@ import {
   ChipRowSkeleton,
   EMPTY_STATE_ACTION,
   EmptyState,
+  ForwardLink,
   ListSearchSkeleton,
   MEDIA_ROW_POSTER,
-  STICKY_TOOLBAR,
   SectionError,
+  STICKY_TOOLBAR,
 } from '@/shared/ui';
 import { PeopleListSkeleton } from './people-skeleton';
 
@@ -184,12 +184,12 @@ export function EmptyList({ title, text, action, href }: EmptyListProps) {
       title={title}
       text={text}
       action={
-        <Link
+        <ForwardLink
           href={href}
           className={cn(buttonVariants({ variant: 'primary' }), EMPTY_STATE_ACTION)}
         >
           {action}
-        </Link>
+        </ForwardLink>
       }
     />
   );

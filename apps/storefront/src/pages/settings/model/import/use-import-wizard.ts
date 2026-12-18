@@ -3,7 +3,7 @@
 import { useReducer } from 'react';
 import { toast } from '@heroui/react';
 import { useTranslation } from '@/shared/i18n';
-import { track } from '@/shared/lib';
+import { changeStep, track, type StepDirection } from '@/shared/lib';
 import { useImportMedia } from './import-queries';
 import { MAX_IMPORT_ITEMS, summarizeImport } from './import-summary';
 import type { ImportSource } from './import-sources';
@@ -11,6 +11,7 @@ import {
   INITIAL_IMPORT_STATE,
   hasImportableItems,
   importWizardReducer,
+  type ImportWizardAction,
   type ImportWizardState,
   type PreviewFilter,
 } from './import-wizard';
@@ -36,6 +37,8 @@ export interface ImportWizard {
 export function useImportWizard(): ImportWizard {
   const { dict } = useTranslation();
   const [state, dispatch] = useReducer(importWizardReducer, INITIAL_IMPORT_STATE);
+  const moveTo = (direction: StepDirection, action: ImportWizardAction) =>
+    changeStep(direction, () => dispatch(action));
   const reading = useFileReading();
   const importMedia = useImportMedia();
 
@@ -57,7 +60,7 @@ export function useImportWizard(): ImportWizard {
       {
         onSuccess: (result) => {
           track('library_import', { stage: 'success', origin: source, items: items.length });
-          dispatch({ type: 'importSucceeded', result, finishedAt: Date.now() });
+          moveTo('forward', { type: 'importSucceeded', result, finishedAt: Date.now() });
         },
         onError: (error) => {
           console.error('Import failed', { source, count: items.length, error });
@@ -73,16 +76,16 @@ export function useImportWizard(): ImportWizard {
     state,
     canReview: hasImportableItems(state.files) && !reading.isReading,
     isReading: reading.isReading,
-    pickSource: (source) => dispatch({ type: 'pickSource', source }),
+    pickSource: (source) => moveTo('forward', { type: 'pickSource', source }),
     addFiles,
     removeFile: (id) => dispatch({ type: 'removeFile', id }),
-    back: () => dispatch({ type: 'back' }),
-    review: () => dispatch({ type: 'review' }),
+    back: () => moveTo('back', { type: 'back' }),
+    review: () => moveTo('forward', { type: 'review' }),
     setFilter: (filter) => dispatch({ type: 'filter', filter }),
     setOverwrite: (overwrite) => dispatch({ type: 'setOverwrite', overwrite }),
     submit,
     showSummary: ({ source, result, finishedAt }) =>
-      dispatch({ type: 'showSummary', source, result, finishedAt }),
-    restart: () => dispatch({ type: 'restart' }),
+      moveTo('forward', { type: 'showSummary', source, result, finishedAt }),
+    restart: () => moveTo('back', { type: 'restart' }),
   };
 }

@@ -40,6 +40,12 @@ const storefrontSourceFiles = [`${storefrontDir}/{app,src}/**/*.{ts,tsx}`];
 const storefrontTestFiles = [`${storefrontDir}/{app,src}/**/*.test.{ts,tsx}`];
 const storefrontRouteFiles = [`${storefrontDir}/app/**/*.{ts,tsx}`];
 const storefrontEnvReaders = [`${storefrontDir}/src/shared/config/**`];
+const storefrontSrcFiles = [`${storefrontDir}/src/**/*.{ts,tsx}`];
+const storefrontLinkPrimitives = [
+  `${storefrontDir}/src/shared/ui/forward-link/forward-link.tsx`,
+  `${storefrontDir}/src/shared/ui/back-link/back-link.tsx`,
+  `${storefrontDir}/src/shared/ui/in-place-link/in-place-link.tsx`,
+];
 const webCoreSourceFiles = ['packages/web-core/src/**/*.{ts,tsx}'];
 const uiSourceFiles = ['packages/ui/src/**/*.{ts,tsx}'];
 const nodeTelemetrySourceFiles = ['packages/node-telemetry/src/**/*.ts'];
@@ -1021,6 +1027,24 @@ export default [
                 '^@/(pages|widgets|features|entities|shared)/[^/]+/(?!index\\.(server|client)$)',
               message:
                 'Route files import a slice or shared segment through its public API (@/pages/<slice>, @/shared/<segment>, or its index.server / index.client entry), not its internals.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: storefrontSrcFiles,
+    ignores: storefrontLinkPrimitives,
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'next/link',
+              message:
+                'Pick how the screen changes: ForwardLink pushes the next screen, BackLink returns, InPlaceLink changes the current screen in place (tabs, filters, switches).',
             },
           ],
         },

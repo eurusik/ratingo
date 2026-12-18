@@ -1,6 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react';
-import Link from 'next/link';
 import { cn } from '@ratingo/web-core/lib';
+import { InPlaceLink } from '../in-place-link/in-place-link';
 
 const SIDE_NAV_ITEM =
   'flex items-center gap-2 rounded-xl px-3.5 text-foreground/85 no-underline outline-none transition-colors hover:bg-default focus-visible:outline-2 focus-visible:outline-focus aria-[current=page]:bg-surface aria-[current=page]:font-bold aria-[current=page]:text-foreground';
@@ -23,7 +23,7 @@ export function SideNavItem({
   children,
 }: SideNavItemProps) {
   return (
-    <Link
+    <InPlaceLink
       href={href}
       aria-current={isCurrent ? 'page' : undefined}
       onClick={onNavigate}
@@ -31,6 +31,6 @@ export function SideNavItem({
     >
       <span className="flex-1 truncate">{label}</span>
       {children}
-    </Link>
+    </InPlaceLink>
   );
 }

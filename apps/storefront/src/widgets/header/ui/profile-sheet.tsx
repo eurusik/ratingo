@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import Link from 'next/link';
 import { Button } from '@heroui/react';
 import {
   ChevronRight,
@@ -16,7 +15,7 @@ import {
 import type { MeDto } from '@ratingo/web-core/auth';
 import { ADMIN_URL, SETTINGS_ROUTE } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
-import { SegmentedFilter, Sheet, SheetAction } from '@/shared/ui';
+import { ForwardLink, SegmentedFilter, Sheet, SheetAction } from '@/shared/ui';
 import { COLOR_THEMES, LOCALES, useProfileActions } from '../model/profile-actions';
 import { ProfileSummary } from './profile-summary';
 import { UserAvatar } from './user-avatar';
@@ -102,11 +101,11 @@ export function ProfileSheet({ user }: { user: MeDto }) {
             </SettingRow>
           </li>
           <li>
-            <Link href={SETTINGS_ROUTE} onClick={close} className={ROW_CLASS}>
+            <ForwardLink href={SETTINGS_ROUTE} onClick={close} className={ROW_CLASS}>
               <RowIcon icon={Settings} />
               <span className="flex-1">{dict.profile.settings}</span>
               <ChevronRight aria-hidden className="size-[18px] text-muted" />
-            </Link>
+            </ForwardLink>
           </li>
           {actions.installApp ? (
             <li>

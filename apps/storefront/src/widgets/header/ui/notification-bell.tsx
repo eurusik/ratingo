@@ -1,12 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { Badge, Button, Popover } from '@heroui/react';
 import { Bell } from 'lucide-react';
 import { useUnreadNotificationCount } from '@/entities/notification';
 import { NOTIFICATIONS_ROUTE } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
+import { ForwardLink } from '@/shared/ui';
 import { NotificationPanel } from './notification-panel';
 
 const MAX_SHOWN_COUNT = 99;
@@ -35,13 +35,13 @@ export function NotificationBell() {
 
   return (
     <>
-      <Link
+      <ForwardLink
         href={NOTIFICATIONS_ROUTE}
         aria-label={label}
         className="inline-flex size-11 items-center justify-center rounded-full text-foreground outline-none hover:bg-default focus-visible:outline-2 focus-visible:outline-focus md:hidden"
       >
         <BellIcon unreadCount={unreadCount} />
-      </Link>
+      </ForwardLink>
       <Popover isOpen={isOpen} onOpenChange={setIsOpen}>
         <Button
           isIconOnly

@@ -17,7 +17,8 @@ export function ForwardLink({ href, onClick, replace, scroll, ...props }: Forwar
 
   const navigate = (event: MouseEvent<HTMLAnchorElement>) => {
     onClick?.(event);
-    if (!isPlainClick(event) || opensElsewhere(event.currentTarget)) return;
+    if (event.defaultPrevented || !isPlainClick(event)) return;
+    if (opensElsewhere(event.currentTarget)) return;
     event.preventDefault();
     const art = nameArtOfLink(event.currentTarget);
     void navigateForward(

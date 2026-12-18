@@ -5,6 +5,8 @@ import { StatusBarBackdrop } from '../page-header/page-header';
 
 export const SPLIT_SHELL_SIDE_PADDING = 'px-4 md:px-0';
 
+export const SPLIT_SHELL_FULL_BLEED = '-mx-4 px-4 md:mx-0 md:px-0';
+
 interface SplitShellProps {
   nav: ReactNode;
   header: ReactNode;
