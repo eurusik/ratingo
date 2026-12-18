@@ -35,11 +35,11 @@
 }
 
 ::view-transition-old(.push-exit) {
-  animation: var(--vt-push-duration) var(--vt-push-ease) both vt-to-left-dim;
+  animation: var(--vt-push-duration) var(--vt-push-ease) both vt-to-left-behind;
 }
 
 ::view-transition-new(.pop-enter) {
-  animation: var(--vt-push-duration) var(--vt-push-ease) both vt-from-left-dim;
+  animation: var(--vt-push-duration) var(--vt-push-ease) both vt-from-left-behind;
 }
 
 ::view-transition-old(.pop-exit) {
@@ -64,25 +64,21 @@
   }
 }
 
-@keyframes vt-to-left-dim {
+@keyframes vt-to-left-behind {
   from {
     transform: translateX(0);
-    opacity: 1;
   }
   to {
     transform: translateX(-25%);
-    opacity: 0.7;
   }
 }
 
-@keyframes vt-from-left-dim {
+@keyframes vt-from-left-behind {
   from {
     transform: translateX(-25%);
-    opacity: 0.7;
   }
   to {
     transform: translateX(0);
-    opacity: 1;
   }
 }
 
@@ -115,11 +111,11 @@ html[data-nav-transition]::view-transition-group(root) {
   }
 
   html[data-nav-transition~='nav-back']::view-transition-new(root) {
-    animation: var(--vt-push-duration) var(--vt-push-ease) both vt-from-left-dim;
+    animation: var(--vt-push-duration) var(--vt-push-ease) both vt-from-left-behind;
   }
 
   html[data-nav-transition~='nav-forward']::view-transition-old(root) {
-    animation: var(--vt-push-duration) var(--vt-push-ease) both vt-to-left-dim;
+    animation: var(--vt-push-duration) var(--vt-push-ease) both vt-to-left-behind;
   }
 
   html[data-nav-transition~='nav-forward']::view-transition-new(root) {
@@ -129,7 +125,7 @@ html[data-nav-transition]::view-transition-group(root) {
 
 @media (width >= 48rem) {
   html[data-nav-transition]::view-transition-old(root) {
-    animation: var(--vt-fade-duration) ease-out both vt-fade-out;
+    animation: none;
   }
 
   html[data-nav-transition]::view-transition-new(root) {

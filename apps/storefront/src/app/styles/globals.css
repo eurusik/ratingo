@@ -700,11 +700,11 @@
   }
 
   ::view-transition-old(.step-push-exit) {
-    animation: var(--vt-push-duration) var(--vt-push-ease) both vt-to-left-dim;
+    animation: var(--vt-push-duration) var(--vt-push-ease) both vt-to-left-behind;
   }
 
   ::view-transition-new(.step-pop-enter) {
-    animation: var(--vt-push-duration) var(--vt-push-ease) both vt-from-left-dim;
+    animation: var(--vt-push-duration) var(--vt-push-ease) both vt-from-left-behind;
   }
 
   ::view-transition-old(.step-pop-exit) {
@@ -715,7 +715,7 @@
 @media (width >= 48rem) {
   ::view-transition-old(.step-push-exit),
   ::view-transition-old(.step-pop-exit) {
-    animation: var(--vt-fade-duration) ease-out both vt-fade-out;
+    animation: var(--vt-fade-duration) ease-out var(--vt-rise-duration) both vt-fade-out;
   }
 
   ::view-transition-new(.step-push-enter),
