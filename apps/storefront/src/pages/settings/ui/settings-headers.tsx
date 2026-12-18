@@ -29,7 +29,7 @@ interface PhoneBarProps {
 }
 
 const BACK_CONTROL =
-  'flex h-11 max-w-[45%] shrink-0 items-center gap-0.5 rounded-full pe-1.5 text-base font-semibold text-accent no-underline outline-none focus-visible:outline-2 focus-visible:outline-focus';
+  'flex h-11 max-w-full min-w-0 items-center gap-0.5 justify-self-start rounded-full pe-1.5 text-base font-semibold text-accent no-underline outline-none focus-visible:outline-2 focus-visible:outline-focus';
 
 function EdgeProgress({ value, max, label }: HeaderProgress) {
   const total = Math.max(max, 1);
@@ -61,7 +61,7 @@ export function PhoneBar({ title, backTo = 'settings', stepBack, progress }: Pho
   return (
     <div
       className={cn(
-        'sticky top-0 z-20 flex min-h-14 items-center gap-1 bg-background/90 px-1.5 pt-(--safe-top) backdrop-blur-xl md:hidden',
+        'sticky top-0 z-20 grid min-h-14 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 bg-background/90 px-1.5 pt-(--safe-top) backdrop-blur-xl md:hidden',
         !progress && 'border-b border-separator',
       )}
     >
@@ -70,7 +70,7 @@ export function PhoneBar({ title, backTo = 'settings', stepBack, progress }: Pho
           variant="ghost"
           aria-label={stepBack.ariaLabel}
           onPress={stepBack.onPress}
-          className={cn(BACK_CONTROL, 'min-w-0 bg-transparent px-0')}
+          className={cn(BACK_CONTROL, 'bg-transparent px-0')}
         >
           <ChevronLeft aria-hidden className="size-5.5 shrink-0" />
           <span className="truncate">{stepBack.label}</span>
@@ -87,7 +87,8 @@ export function PhoneBar({ title, backTo = 'settings', stepBack, progress }: Pho
           <span className="truncate">{isBackToMy ? copy.backToMy : copy.back}</span>
         </BackLink>
       )}
-      <h1 className="min-w-0 flex-1 truncate pe-16 text-center text-[17px] font-bold">{title}</h1>
+      <h1 className="max-w-[55vw] truncate text-center text-[17px] font-bold">{title}</h1>
+      <span aria-hidden />
       {progress ? <EdgeProgress {...progress} /> : null}
     </div>
   );
