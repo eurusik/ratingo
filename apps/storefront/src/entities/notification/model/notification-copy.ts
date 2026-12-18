@@ -1,6 +1,6 @@
 import type { NotificationItem } from '@/shared/api';
 import type { Dictionary } from '@/shared/i18n';
-import { interpolate } from '@/shared/i18n';
+import { formatCount, interpolate } from '@/shared/i18n';
 
 function seasonOf(item: NotificationItem): number | undefined {
   return item.payload?.seasonNumber ?? undefined;
@@ -52,7 +52,7 @@ function announcedDateText(
   text: NotificationTexts,
   locale: string,
 ): string {
-  const isShow = item.mediaSummary.type === 'show';
+  const isShow = item.mediaSummary?.type === 'show';
   const airDate = item.payload?.airDate;
   if (!airDate) return isShow ? text.status_changed_show : text.status_changed;
   return interpolate(isShow ? text.premiereDate : text.airDate, {
@@ -86,6 +86,33 @@ function personNewWorkText(item: NotificationItem, text: NotificationTexts): str
   return others > 0 ? interpolate(text.person_new_work_more, { status, count: others }) : status;
 }
 
+type ImportReviewTexts = Dictionary['notifications']['importReview'];
+type ImportReviewSource = keyof ImportReviewTexts['sources'];
+
+function isKnownSource(
+  source: string | undefined,
+  texts: ImportReviewTexts,
+): source is ImportReviewSource {
+  return source !== undefined && Object.hasOwn(texts.sources, source);
+}
+
+export function importReviewTitle(item: NotificationItem, dict: Dictionary): string {
+  const texts = dict.notifications.importReview;
+  const source = item.payload?.importSource;
+  return isKnownSource(source, texts)
+    ? interpolate(texts.title, { source: texts.sources[source] })
+    : texts.titleUnknown;
+}
+
+function importReviewText(item: NotificationItem, dict: Dictionary, locale: string): string {
+  const texts = dict.notifications.importReview;
+  const missing = item.payload?.missingTitles ?? 0;
+  const shows = item.payload?.showsWithoutProgress ?? 0;
+  if (missing > 0 && shows > 0) return formatCount(missing + shows, texts.waiting, locale);
+  if (shows > 0) return formatCount(shows, texts.shows, locale);
+  return formatCount(missing, texts.missing, locale);
+}
+
 export function notificationStatus(
   item: NotificationItem,
   dict: Dictionary,
@@ -112,5 +139,7 @@ export function notificationStatus(
       });
     case 'person_new_work':
       return personNewWorkText(item, text);
+    case 'import_review':
+      return importReviewText(item, dict, locale);
   }
 }

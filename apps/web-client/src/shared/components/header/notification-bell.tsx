@@ -20,6 +20,7 @@ import {
   useMarkAllNotificationsAsRead,
 } from '@/core/query';
 import { useAuth } from '@/core/auth';
+import { isTitleNotification } from '@/shared/utils';
 import { thumbnailUrl } from '@/shared/utils/image';
 
 export function NotificationBell() {
@@ -56,8 +57,8 @@ export function NotificationBell() {
     return null;
   }
 
-  const notifications = data?.data ?? [];
-  const unreadCount = data?.unreadCount ?? 0;
+  const notifications = (data?.data ?? []).filter(isTitleNotification);
+  const unreadCount = notifications.some((item) => !item.isRead) ? (data?.unreadCount ?? 0) : 0;
   const hasNotifications = notifications.length > 0;
 
   return (

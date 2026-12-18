@@ -1,7 +1,7 @@
 'use client';
 
 import { MailOpen } from 'lucide-react';
-import { NotificationRow } from '@/entities/notification';
+import { NotificationRow, notificationTarget } from '@/entities/notification';
 import type { NotificationItem } from '@/shared/api';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import type { RowMenu, RowMenuItem } from '@/shared/ui';
@@ -14,7 +14,7 @@ interface NotificationListRowProps {
 
 export function NotificationListRow({ item, now, onRead }: NotificationListRowProps) {
   const { dict } = useTranslation();
-  const title = item.mediaSummary.title;
+  const { title } = notificationTarget(item, dict);
   const markRead: RowMenuItem = {
     id: 'read',
     label: dict.notifications.markRead,

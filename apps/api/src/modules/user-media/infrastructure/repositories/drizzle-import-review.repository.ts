@@ -11,7 +11,10 @@ import {
   IMPORT_PENDING_STATUS,
 } from '@/modules/user-media/domain/constants/import-pending.constants';
 import { type ImportPendingItem } from '@/modules/user-media/domain/entities/import-pending-item';
-import { type ImportReview } from '@/modules/user-media/domain/entities/import-review';
+import {
+  type ImportReview,
+  type ImportReviewSummary,
+} from '@/modules/user-media/domain/entities/import-review';
 import { type IImportReviewRepository } from '@/modules/user-media/domain/repositories/import-review.repository.interface';
 
 import { toImportPendingItem } from '../mappers/import-pending.mapper';
@@ -29,6 +32,24 @@ export class DrizzleImportReviewRepository implements IImportReviewRepository {
 
   findForUser(userId: string, limit: number): Promise<ImportReview> {
     return this.reviewQuery.findForUser(userId, limit);
+  }
+
+  findSummary(userId: string): Promise<ImportReviewSummary> {
+    return this.reviewQuery.findSummary(userId);
+  }
+
+  async dismissHint(userId: string, dismissedAt: Date): Promise<void> {
+    await withDbError(
+      'dismiss the import review hint',
+      this.logger,
+      async () => {
+        await this.db
+          .insert(schema.importReviewHintDismissals)
+          .values({ userId, dismissedAt })
+          .onConflictDoNothing();
+      },
+      { userId },
+    );
   }
 
   async findOwnedItems(userId: string, itemIds: readonly string[]): Promise<ImportPendingItem[]> {

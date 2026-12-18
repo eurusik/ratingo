@@ -34,10 +34,13 @@ export const USER_BATCHES_LIMIT = 10;
 export const LINK_PENDING_IMPORTS_SCHEDULER_ID = 'link-pending-imports';
 export const LINK_PENDING_IMPORTS_INTERVAL_MS = 120_000;
 export const LINK_PENDING_IMPORTS_DESCRIPTION =
-  'Links imported watch history items to catalog titles once those titles are ingested.';
+  'Links imported items to titles once ingested and notifies users whose import left titles to review.';
 export const LINK_PENDING_IMPORTS_MIN_AGE_MS = 120_000;
 export const LINK_PENDING_IMPORTS_STALE_LINKING_MS = 600_000;
 export const LINK_PENDING_IMPORTS_INGEST_TIMEOUT_MS = 86_400_000;
 export const LINK_PENDING_IMPORTS_BATCH_SIZE = 200;
 
 export const IMPORT_PENDING_REPOSITORY = Symbol('IMPORT_PENDING_REPOSITORY');
+
+export const IMPORT_STALLED_AFTER_MS = 2 * LINK_PENDING_IMPORTS_INGEST_TIMEOUT_MS;
+export const IMPORT_COMPLETION_USERS_PER_SWEEP = 50;
