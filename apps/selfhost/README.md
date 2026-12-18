@@ -73,7 +73,7 @@ When the container starts as root, `/data` is handed to uid 1000 (`node`, overri
 
 ## Backups
 
-A backup is one file: a `pg_dump` of the database in custom format, in `/data/backups`, readable only by the service user. It holds accounts, libraries, progress and ratings, and no API keys: those stay in `/data/settings.json`.
+A backup is one file: a `pg_dump` of the database in custom format, in `/data/backups`, readable only by the service user. It holds accounts, libraries, progress and ratings, and no API keys: those stay in `/data/settings.json`. The cached TMDB documents (`entity_docs`: person biographies and filmographies) are left out, only their table is kept, so a restored install starts with an empty cache and fills it again as people open pages (each first view asks TMDB once) and at the daily check of followed people.
 
 | File                                      | Made                                                         | Kept   |
 | ----------------------------------------- | ------------------------------------------------------------ | ------ |

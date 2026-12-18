@@ -4,4 +4,5 @@ export { LAUNCH_SCREEN_SCRIPT } from './launch-screen-style';
 export { PINCH_ZOOM_GUARD_SCRIPT } from './pinch-zoom-guard-script';
 export { getRequestLocale } from './request-locale';
 export { getTrackingHints } from './request-tracking';
+export { getRequestVisitor } from './request-visitor';
 export { RouteTranslationScope } from './route-translation-scope';

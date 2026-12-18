@@ -13,12 +13,14 @@ import { eq, and, sql, desc } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { DatabaseException } from '@/common/exceptions';
+import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
 import {
   type EligibilityStatusType,
   DEFAULT_EVALUATION_CONTEXT,
   type EvaluationContextType,
+  RunStatus,
 } from '@/modules/catalog-policy/domain/constants/evaluation.constants';
 import {
   type IMediaCatalogEvaluationRepository,
@@ -244,6 +246,47 @@ export class MediaCatalogEvaluationRepository implements IMediaCatalogEvaluation
       this.logger.error(`Failed to count evaluations for policy v${policyVersion}`, error);
       throw new DatabaseException('Failed to count evaluations', error);
     }
+  }
+
+  async listPolicyVersions(): Promise<number[]> {
+    return withDbError('list evaluation policy versions', this.logger, async () => {
+      const rows = await this.db
+        .selectDistinct({ policyVersion: schema.mediaCatalogEvaluations.policyVersion })
+        .from(schema.mediaCatalogEvaluations)
+        .orderBy(schema.mediaCatalogEvaluations.policyVersion);
+      return rows.map((row) => row.policyVersion);
+    });
+  }
+
+  async deleteVersionBatch(policyVersion: number, limit: number): Promise<number> {
+    return withDbError(
+      'delete evaluation batch of a policy version',
+      this.logger,
+      async () => {
+        const deleted = await this.db.execute(sql`
+          DELETE FROM ${schema.mediaCatalogEvaluations}
+          WHERE ctid IN (
+            SELECT ctid FROM ${schema.mediaCatalogEvaluations}
+            WHERE ${schema.mediaCatalogEvaluations.policyVersion} = ${policyVersion}
+              AND NOT EXISTS (
+                SELECT 1 FROM ${schema.catalogPolicies}
+                WHERE ${schema.catalogPolicies.isActive} AND ${schema.catalogPolicies.version} = ${policyVersion}
+              )
+              AND NOT EXISTS (
+                SELECT 1 FROM ${schema.catalogEvaluationRuns} AS open_run
+                WHERE open_run.status IN (${RunStatus.RUNNING}, ${RunStatus.PREPARED})
+                  AND ${policyVersion} IN (
+                    COALESCE(open_run.target_policy_version, open_run.policy_version),
+                    open_run.baseline_policy_version
+                  )
+              )
+            LIMIT ${limit}
+          )
+        `);
+        return deleted.count;
+      },
+      { policyVersion, limit },
+    );
   }
 
   private mapToEntity(

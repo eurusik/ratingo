@@ -20,7 +20,11 @@ import {
   RunController,
   DryRunController,
 } from '../../src/modules/catalog-policy/presentation/controllers';
+import { EvaluationRetentionJobs } from '../../src/modules/catalog-policy/application/services/evaluation-retention.jobs';
+import { EvaluationRetentionService } from '../../src/modules/catalog-policy/application/services/evaluation-retention.service';
 import { PolicyActivationService } from '../../src/modules/catalog-policy/application/services/policy-activation.service';
+import { EVALUATION_RETENTION_METRICS_PORT } from '../../src/modules/catalog-policy/domain/ports/evaluation-retention-metrics.port';
+import { CLOCK_PORT } from '../../src/modules/shared/clock';
 import { DiffService } from '../../src/modules/catalog-policy/application/services/diff.service';
 import { DryRunService } from '../../src/modules/catalog-policy/application/services/dry-run.service';
 import dryRunConfig from '../../src/config/dry-run.config';
@@ -82,6 +86,7 @@ import {
 import type {
   AggregatedCounters,
   RunAnomaly,
+  RunCancellation,
   RunProgressCounters,
 } from '../../src/modules/catalog-policy/domain/types';
 
@@ -161,6 +166,8 @@ class InMemoryPolicyRepository implements ICatalogPolicyRepository {
 // In-Memory Run Repository
 // ============================================================================
 
+type ErrorSampleEntry = CatalogEvaluationRun['errorSample'][number];
+
 class InMemoryRunRepository implements ICatalogEvaluationRunRepository {
   private runs: CatalogEvaluationRun[] = [];
 
@@ -239,6 +246,12 @@ class InMemoryRunRepository implements ICatalogEvaluationRunRepository {
     return this.runs.filter((r) => r.status === status);
   }
 
+  async findByStatuses(
+    statuses: readonly CatalogEvaluationRun['status'][],
+  ): Promise<CatalogEvaluationRun[]> {
+    return this.runs.filter((r) => statuses.includes(r.status));
+  }
+
   async findAll(options?: { limit?: number; offset?: number }): Promise<CatalogEvaluationRun[]> {
     const limit = options?.limit ?? 20;
     const offset = options?.offset ?? 0;
@@ -291,6 +304,15 @@ class InMemoryRunRepository implements ICatalogEvaluationRunRepository {
     run.status = RunStatus.CANCELLED;
     run.finishedAt = new Date();
     return true;
+  }
+
+  async cancelSuperseded(runId: string, cancellation: RunCancellation): Promise<boolean> {
+    const cancelled = await this.transitionToCancelled(runId, [RunStatus.PREPARED]);
+    if (cancelled) {
+      const run = this.runs.find((r) => r.id === runId)!;
+      run.errorSample = [...run.errorSample, cancellation as unknown as ErrorSampleEntry];
+    }
+    return cancelled;
   }
 
   async transitionToPrepared(runId: string, counters: AggregatedCounters): Promise<boolean> {
@@ -382,6 +404,18 @@ class InMemoryEvaluationRepository implements IMediaCatalogEvaluationRepository 
       }
     }
     return counts;
+  }
+
+  async listPolicyVersions(): Promise<number[]> {
+    return [...new Set(this.evaluations.map((e) => e.policyVersion))].sort((a, b) => a - b);
+  }
+
+  async deleteVersionBatch(policyVersion: number, limit: number): Promise<number> {
+    const doomed = this.evaluations
+      .filter((e) => e.policyVersion === policyVersion)
+      .slice(0, limit);
+    this.evaluations = this.evaluations.filter((e) => !doomed.includes(e));
+    return doomed.length;
   }
 
   // Test helper
@@ -725,6 +759,8 @@ export interface CatalogPolicyE2eContext {
   evaluationRepo: InMemoryEvaluationRepository;
   dryRunRepo: MockDryRunRepository;
   queue: MockQueue;
+  evaluationRetention: EvaluationRetentionService;
+  retentionMetrics: { pruned: number; supersededRuns: number };
   mockDb: ReturnType<typeof createMockDb>;
   post: (path: string, body?: any) => request.Test;
   get: (path: string) => request.Test;
@@ -742,6 +778,7 @@ export async function createCatalogPolicyApp(): Promise<CatalogPolicyE2eContext>
   const mockDryRunRepo = new MockDryRunRepository();
   const mockPolicyActivationRepo = createMockPolicyActivationRepository(policyRepo, runRepo);
   const mockDiffRepo = new MockDiffRepository();
+  const retentionMetrics = { pruned: 0, supersededRuns: 0 };
 
   const moduleFixture: TestingModule = await Test.createTestingModule({
     controllers: [PolicyController, RunController, DryRunController],
@@ -760,6 +797,16 @@ export async function createCatalogPolicyApp(): Promise<CatalogPolicyE2eContext>
       { provide: DRY_RUN_REPOSITORY, useValue: mockDryRunRepo },
       { provide: dryRunConfig.KEY, useValue: dryRunConfig() },
       { provide: getQueueToken(CATALOG_POLICY_QUEUE), useValue: queue },
+      EvaluationRetentionJobs,
+      EvaluationRetentionService,
+      {
+        provide: EVALUATION_RETENTION_METRICS_PORT,
+        useValue: {
+          recordPruned: (evaluations: number) => (retentionMetrics.pruned += evaluations),
+          recordSupersededRuns: (runs: number) => (retentionMetrics.supersededRuns += runs),
+        },
+      },
+      { provide: CLOCK_PORT, useValue: { now: () => new Date() } },
     ],
   })
     .overrideGuard(AdminJwtGuard)
@@ -794,6 +841,8 @@ export async function createCatalogPolicyApp(): Promise<CatalogPolicyE2eContext>
     evaluationRepo,
     dryRunRepo: mockDryRunRepo,
     queue,
+    evaluationRetention: moduleFixture.get(EvaluationRetentionService),
+    retentionMetrics,
     mockDb,
     post: (path: string, body?: any) => {
       const req = request(app.getHttpServer()).post(`${baseUrl}${path}`);

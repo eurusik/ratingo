@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { MediaCatalogEvaluationRepository } from './media-catalog-evaluation.repository';
 import { MediaCatalogEvaluation } from '@/modules/catalog-policy/domain/types/policy.types';
 import { DatabaseException } from '@/common/exceptions';
@@ -28,6 +29,7 @@ describe('MediaCatalogEvaluationRepository', () => {
       limit: jest.fn().mockReturnThis(),
       offset: jest.fn().mockReturnThis(),
       groupBy: jest.fn().mockReturnThis(),
+      execute: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -198,6 +200,39 @@ describe('MediaCatalogEvaluationRepository', () => {
       mockDb.returning.mockRejectedValue(new Error('DB Error'));
 
       await expect(repository.upsert(evaluation)).rejects.toThrow(DatabaseException);
+    });
+  });
+
+  describe('deleteVersionBatch', () => {
+    it('deletes one bounded batch of a single policy version and returns the count', async () => {
+      mockDb.execute.mockResolvedValueOnce({ count: 42 });
+
+      const deleted = await repository.deleteVersionBatch(7, 5000);
+
+      const query = new PgDialect().sqlToQuery(mockDb.execute.mock.calls[0][0]);
+      expect(deleted).toBe(42);
+      const text = query.sql.replace(/\s+/g, ' ');
+      expect(text).toContain('WHERE "media_catalog_evaluations"."policy_version" = $1');
+      expect(text).toContain(
+        'WHERE "catalog_policies"."is_active" AND "catalog_policies"."version" = $2',
+      );
+      expect(text).toContain('open_run.status IN ($3, $4)');
+      expect(query.params).toEqual([7, 7, 'running', 'prepared', 7, 5000]);
+    });
+
+    it('wraps database failures', async () => {
+      mockDb.execute.mockRejectedValueOnce(new Error('DB Error'));
+
+      await expect(repository.deleteVersionBatch(7, 10)).rejects.toThrow(DatabaseException);
+    });
+  });
+
+  describe('listPolicyVersions', () => {
+    it('returns the distinct versions in order', async () => {
+      mockDb.selectDistinct = jest.fn().mockReturnThis();
+      mockDb.orderBy.mockResolvedValueOnce([{ policyVersion: 0 }, { policyVersion: 12 }]);
+
+      expect(await repository.listPolicyVersions()).toEqual([0, 12]);
     });
   });
 });

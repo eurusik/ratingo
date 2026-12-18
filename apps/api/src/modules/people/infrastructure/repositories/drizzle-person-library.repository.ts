@@ -133,7 +133,7 @@ export class DrizzlePersonLibraryRepository implements IPersonLibraryRepository 
             ),
           )
           .where(eq(schema.personCredits.personId, personId))
-          .orderBy(asc(schema.personCredits.id));
+          .orderBy(asc(schema.personCredits.mediaType), asc(schema.personCredits.titleTmdbId));
         return rows.map(toLibraryCredit);
       },
       { userId, personId },

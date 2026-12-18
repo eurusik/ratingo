@@ -1,10 +1,19 @@
 import * as fc from 'fast-check';
 
+import { VISITOR_KIND, type VisitorKind } from '@/common/enums/visitor-kind.enum';
 import { addUtcDays, utcDateFromDayId } from '@/common/utils/date.util';
 
 import { PERSON_REFRESH_AFTER_DAYS } from '../constants/person-sync.constants';
 
-import { isRefreshDue, needsInteractiveSync } from './person-refresh.policy';
+import {
+  isStoredPageOnlyVisitor,
+  isRefreshDue,
+  needsInteractiveSync,
+  planViewRefresh,
+  VIEW_REFRESH,
+  type PersonRetryMarkers,
+  type ViewRefresh,
+} from './person-refresh.policy';
 
 const NOW = utcDateFromDayId('20261209');
 const SYNCED = utcDateFromDayId('20261208');
@@ -94,5 +103,82 @@ describe('isRefreshDue', () => {
         expect(isRefreshDue(markers, NOW)).toBe(false);
       }),
     );
+  });
+});
+
+const visitorArb = fc.constantFrom<VisitorKind>(...Object.values(VISITOR_KIND));
+const viewersLikeHumansArb = fc.constantFrom<VisitorKind>(
+  VISITOR_KIND.HUMAN,
+  VISITOR_KIND.SEARCH,
+  VISITOR_KIND.AI_SEARCH,
+);
+const storedPageOnlyArb = fc.constantFrom<VisitorKind>(
+  VISITOR_KIND.AI_TRAINING,
+  VISITOR_KIND.OTHER_BOT,
+);
+
+function legacyViewRefresh(markers: PersonRetryMarkers, now: Date): ViewRefresh {
+  if (needsInteractiveSync(markers, now)) return VIEW_REFRESH.INTERACTIVE;
+  return isRefreshDue(markers, now) ? VIEW_REFRESH.BACKGROUND : VIEW_REFRESH.NONE;
+}
+
+describe('planViewRefresh', () => {
+  it('keeps the old human behaviour for people, search engines and AI search agents', () => {
+    fc.assert(
+      fc.property(markersArb, viewersLikeHumansArb, (markers, visitor) => {
+        expect(planViewRefresh(markers, NOW, visitor)).toBe(legacyViewRefresh(markers, NOW));
+      }),
+    );
+  });
+
+  it('never syncs or queues for AI training crawlers and other bots', () => {
+    fc.assert(
+      fc.property(markersArb, storedPageOnlyArb, (markers, visitor) => {
+        expect([VIEW_REFRESH.NONE, VIEW_REFRESH.SKIPPED_FOR_BOT]).toContain(
+          planViewRefresh(markers, NOW, visitor),
+        );
+      }),
+    );
+  });
+
+  it('marks a bot view as skipped exactly when a person would have synced', () => {
+    fc.assert(
+      fc.property(markersArb, storedPageOnlyArb, (markers, visitor) => {
+        expect(planViewRefresh(markers, NOW, visitor) === VIEW_REFRESH.SKIPPED_FOR_BOT).toBe(
+          needsInteractiveSync(markers, NOW),
+        );
+      }),
+    );
+  });
+
+  it('only syncs interactively when the person needs it, whoever looks', () => {
+    fc.assert(
+      fc.property(markersArb, visitorArb, (markers, visitor) => {
+        fc.pre(planViewRefresh(markers, NOW, visitor) === VIEW_REFRESH.INTERACTIVE);
+        expect(needsInteractiveSync(markers, NOW)).toBe(true);
+      }),
+    );
+  });
+
+  it('serves a stub to a GPTBot visit as it is', () => {
+    expect(planViewRefresh(never, NOW, VISITOR_KIND.AI_TRAINING)).toBe(
+      VIEW_REFRESH.SKIPPED_FOR_BOT,
+    );
+  });
+
+  it('syncs a stub for Googlebot', () => {
+    expect(planViewRefresh(never, NOW, VISITOR_KIND.SEARCH)).toBe(VIEW_REFRESH.INTERACTIVE);
+  });
+});
+
+describe('isStoredPageOnlyVisitor', () => {
+  it.each([
+    [VISITOR_KIND.HUMAN, false],
+    [VISITOR_KIND.SEARCH, false],
+    [VISITOR_KIND.AI_SEARCH, false],
+    [VISITOR_KIND.AI_TRAINING, true],
+    [VISITOR_KIND.OTHER_BOT, true],
+  ])('%s gets the stored page only: %s', (visitor, expected) => {
+    expect(isStoredPageOnlyVisitor(visitor)).toBe(expected);
   });
 });

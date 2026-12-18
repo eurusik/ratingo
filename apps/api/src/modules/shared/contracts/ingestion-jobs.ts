@@ -64,6 +64,7 @@ export enum IngestionJob {
   SYNC_PERSON = 'sync-person',
   CLEANUP_PERSON_CREDITS = 'cleanup-person-credits',
   BACKFILL_PERSON_STUBS = 'backfill-person-stubs',
+  BACKFILL_PERSON_DOCS = 'backfill-person-docs',
 
   REFRESH_TITLE_CREDITS = 'refresh-title-credits',
   BACKFILL_TITLE_CREDITS_DISPATCHER = 'backfill-title-credits-dispatcher',

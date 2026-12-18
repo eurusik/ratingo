@@ -7,7 +7,9 @@ import {
 } from '@opentelemetry/api';
 
 import { classifyClientKind } from './client-kind';
-import { CLIENT_KIND, type ClientKind, USER_AGENT_HEADER } from './constants';
+import { USER_AGENT_HEADER } from '@/shared/visitor';
+
+import { CLIENT_KIND, type ClientKind } from './constants';
 
 const CLIENT_KIND_CONTEXT_KEY = createContextKey('ratingo.client_kind');
 

@@ -8,6 +8,7 @@ import { getQueueToken } from '@nestjs/bullmq';
 import { PolicyActivationService } from './policy-activation.service';
 import { RunAggregationService } from './run-aggregation.service';
 import { CatalogPolicyService } from './catalog-policy.service';
+import { EvaluationRetentionJobs } from './evaluation-retention.jobs';
 import {
   CATALOG_POLICY_REPOSITORY,
   CATALOG_EVALUATION_RUN_REPOSITORY,
@@ -36,6 +37,7 @@ describe('PolicyActivationService', () => {
   let mockQueue: any;
   let mockAggregationService: any;
   let mockCatalogPolicyService: any;
+  let mockRetentionJobs: { queueAfterPromotion: jest.Mock };
 
   beforeEach(async () => {
     mockPolicyRepository = {
@@ -79,6 +81,8 @@ describe('PolicyActivationService', () => {
       }),
     };
 
+    mockRetentionJobs = { queueAfterPromotion: jest.fn().mockResolvedValue(undefined) };
+
     mockCatalogPolicyService = {
       listAll: jest.fn().mockResolvedValue([]),
       getById: jest.fn(),
@@ -94,6 +98,7 @@ describe('PolicyActivationService', () => {
         { provide: getQueueToken(CATALOG_POLICY_QUEUE), useValue: mockQueue },
         { provide: RunAggregationService, useValue: mockAggregationService },
         { provide: CatalogPolicyService, useValue: mockCatalogPolicyService },
+        { provide: EvaluationRetentionJobs, useValue: mockRetentionJobs },
       ],
     }).compile();
 
@@ -498,6 +503,7 @@ describe('PolicyActivationService', () => {
         newStatus: 'promoted',
         promotedBy: 'system',
       });
+      expect(mockRetentionJobs.queueAfterPromotion).toHaveBeenCalledWith('run-1');
     });
 
     it('should queue post-snapshot evaluations for every active context after promotion', async () => {

@@ -4,8 +4,12 @@ import * as request from 'supertest';
 import { InsightsController } from '../src/modules/insights/presentation/controllers/insights.controller';
 import { InsightsService } from '../src/modules/insights/application/services/insights.service';
 import { INSIGHTS_REPOSITORY } from '../src/modules/insights/domain/repositories/insights.repository.interface';
+import { movementTargetsOf } from '../src/modules/insights/domain/policies/movement-snapshots.policy';
+import { CLOCK_PORT } from '../src/modules/shared/clock';
 import { createE2eApp } from './support/e2e-testing-module';
 import { testUuid } from './support/test-uuid';
+
+const NOW = new Date('2026-12-17T10:00:00Z');
 
 describe('Insights e2e - Movements', () => {
   let app: INestApplication;
@@ -17,7 +21,11 @@ describe('Insights e2e - Movements', () => {
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       controllers: [InsightsController],
-      providers: [InsightsService, { provide: INSIGHTS_REPOSITORY, useValue: insightsRepository }],
+      providers: [
+        InsightsService,
+        { provide: INSIGHTS_REPOSITORY, useValue: insightsRepository },
+        { provide: CLOCK_PORT, useValue: { now: () => NOW } },
+      ],
     }).compile();
 
     app = await createE2eApp(moduleFixture);
@@ -57,6 +65,7 @@ describe('Insights e2e - Movements', () => {
       .expect(200);
 
     expect(res.body.success).toBe(true);
+    expect(insightsRepository.getMovements).toHaveBeenCalledWith(movementTargetsOf(NOW, 30), 5);
     expect(res.body.data).toBeDefined();
     expect(Array.isArray(res.body.data.risers)).toBe(true);
     expect(res.body.data.risers.every((i: any) => i.mediaItemId && i.mediaItemId === i.id)).toBe(

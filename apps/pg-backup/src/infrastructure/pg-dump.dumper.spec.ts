@@ -1,4 +1,4 @@
-import { connectionEnv } from './pg-dump.dumper';
+import { connectionEnv, pgDumpArgs } from './pg-dump.dumper';
 
 describe('connectionEnv', () => {
   it('passes the connection through libpq variables so the password stays out of argv', () => {
@@ -22,5 +22,18 @@ describe('connectionEnv', () => {
       PGDATABASE: 'app',
       PGSSLMODE: 'require',
     });
+  });
+});
+
+describe('pgDumpArgs', () => {
+  it('dumps a tar archive with the schema of excluded tables but none of their rows', () => {
+    expect(pgDumpArgs(['entity_docs'])).toEqual([
+      '--format=tar',
+      '--exclude-table-data=entity_docs',
+    ]);
+  });
+
+  it('dumps everything when nothing is excluded', () => {
+    expect(pgDumpArgs([])).toEqual(['--format=tar']);
   });
 });

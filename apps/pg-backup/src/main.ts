@@ -23,7 +23,7 @@ async function main(logger: StructuredConsole, config: BackupConfig): Promise<nu
 
   const useCase = new RunBackupUseCase(
     {
-      dumper: new PgDumpDumper(config.databaseUrl, tmpdir(), logger),
+      dumper: new PgDumpDumper(config.databaseUrl, tmpdir(), logger, config.excludeTableData),
       storage: S3BackupStorage.fromConfig(config.s3),
       metrics: otlpEndpoint
         ? new OtlpBackupMetrics({ endpoint: otlpEndpoint, serviceName, environmentName }, logger)

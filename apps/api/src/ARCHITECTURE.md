@@ -148,6 +148,14 @@ module/
 
 - Analytics: risers/fallers by period
 - Based on `media_watchers_snapshots` time-series data
+- Each of the three days compared (today, today − W, today − 2W) reads the snapshot of that day; a title without it is skipped (a missing day is unknown, never 0). A day older than the daily retention below reads the latest snapshot at most `MOVEMENT_SNAPSHOT_MAX_LAG_DAYS` (6) before it instead, which is the weekly point kept for its week (`movementWatchersOf`)
+- Snapshot retention (`SnapshotRetentionService`, after a `global` `sync-snapshots` dispatch that went through every candidate): every daily snapshot of the last `WATCHERS_SNAPSHOT_RETENTION.DAILY_RETENTION_DAYS` (181) days is kept, so the 30- and 90-day windows read exactly the days they always read; older snapshots keep only the last date of each ISO week (Monday to Sunday, UTC) per title and region, deleted by id in batches of 5 000. Log `ingestion.snapshots.retention_applied` or `ingestion.snapshots.retention_failed` (the snapshot run still succeeds), counter `app.snapshots.retention` (`outcome`: `deleted`, `failed`). The 365-day window reads the weekly points, up to 6 days before its targets; a title missing the Sunday of such a week is skipped
+
+### EntityDocs
+
+- TMDB display data as one gzip-compressed JSON document per entity in `entity_docs` (ADR-003, `modules/entity-docs/README.md`), behind the `DOCUMENT_STORE` port; Postgres adapter today, S3 later past about 1 GB
+- Used by `people` for person pages (biography and the full filmography); rows of `person_credits` stay for followed people
+- Not backed up (a restore starts with an empty cache); `RATINGO_PROFILE=selfhost` caps documents at 200 MB with a daily eviction by last view
 
 ### Shared Services
 
@@ -190,11 +198,17 @@ module/
 | `media_catalog_evaluations` | Evaluation results per media item     |
 | `catalog_evaluation_runs`   | Run tracking for prepare/promote flow |
 
+### Cache Tables
+
+| Table         | Purpose                                                                                |
+| ------------- | -------------------------------------------------------------------------------------- |
+| `entity_docs` | TMDB display data, one gzip JSON document per `(kind, tmdb_id)`; excluded from backups |
+
 ### Analytics Tables
 
-| Table                      | Purpose                    |
-| -------------------------- | -------------------------- |
-| `media_watchers_snapshots` | Daily watchers time-series |
+| Table                      | Purpose                                               |
+| -------------------------- | ----------------------------------------------------- |
+| `media_watchers_snapshots` | Watchers time-series: daily for 181 days, then weekly |
 
 ### Operations Tables
 

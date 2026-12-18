@@ -14,12 +14,13 @@ export class PgDumpDumper implements DatabaseDumper {
     private readonly databaseUrl: string,
     private readonly directory: string,
     private readonly logger: Pick<Console, 'warn'>,
+    private readonly excludeTableData: readonly string[] = [],
   ) {}
 
   async dump(baseName: string): Promise<DatabaseDump> {
     const fileName = `${baseName}${ARCHIVE_EXTENSION}`;
     const filePath = join(this.directory, fileName);
-    const pgDump = spawn('pg_dump', ['--format=tar'], {
+    const pgDump = spawn('pg_dump', pgDumpArgs(this.excludeTableData), {
       env: { ...process.env, ...connectionEnv(this.databaseUrl) },
     });
     const stderr = collectOutput(pgDump.stderr);
@@ -49,6 +50,10 @@ export class PgDumpDumper implements DatabaseDumper {
   private warnAbout(warnings: string): void {
     if (warnings) this.logger.warn(`pg_dump warnings: ${warnings}`);
   }
+}
+
+export function pgDumpArgs(excludeTableData: readonly string[]): string[] {
+  return ['--format=tar', ...excludeTableData.map((table) => `--exclude-table-data=${table}`)];
 }
 
 export function connectionEnv(databaseUrl: string): NodeJS.ProcessEnv {

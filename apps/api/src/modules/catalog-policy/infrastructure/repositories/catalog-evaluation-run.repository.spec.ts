@@ -396,6 +396,36 @@ describe('CatalogEvaluationRunRepository', () => {
     });
   });
 
+  describe('cancelSuperseded', () => {
+    const cancellation = {
+      type: 'CANCELLED_SUPERSEDED_BY_ACTIVE_POLICY' as const,
+      activePolicyVersion: 12,
+      timestamp: '2026-12-17T12:00:00.000Z',
+    };
+
+    it('cancels only a still prepared run and records why', async () => {
+      mockDb.returning.mockResolvedValueOnce([{ id: 'run-123' }]);
+
+      const result = await repository.cancelSuperseded('run-123', cancellation);
+
+      expect(result).toBe(true);
+      const [values] = mockDb.set.mock.calls[0];
+      expect(values.status).toBe('cancelled');
+      expect(values.finishedAt).toEqual(new Date(cancellation.timestamp));
+      expect(new PgDialect().sqlToQuery(values.errorSample).params).toEqual([
+        JSON.stringify([cancellation]),
+      ]);
+      const where = new PgDialect().sqlToQuery(mockDb.where.mock.calls[0][0]);
+      expect(where.params).toEqual(['run-123', 'prepared']);
+    });
+
+    it('returns false when the run is no longer prepared', async () => {
+      mockDb.returning.mockResolvedValueOnce([]);
+
+      expect(await repository.cancelSuperseded('run-123', cancellation)).toBe(false);
+    });
+  });
+
   describe('syncRunCounters', () => {
     it('should atomically update counters with subqueries and return results', async () => {
       // Atomic UPDATE with .returning()

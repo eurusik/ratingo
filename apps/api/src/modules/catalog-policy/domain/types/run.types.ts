@@ -4,6 +4,8 @@
  * Domain types for evaluation run aggregation and finalization.
  */
 
+import { type RUN_CANCELLATION_REASON } from '../constants/evaluation.constants';
+
 /**
  * Aggregated counters from evaluations table (item-level).
  *
@@ -53,5 +55,11 @@ export interface RunAnomaly {
   type: 'ANOMALY_PROCESSED_GT_TOTAL';
   processed: number;
   total: number;
+  timestamp: string;
+}
+
+export interface RunCancellation {
+  type: typeof RUN_CANCELLATION_REASON.SUPERSEDED_BY_ACTIVE_POLICY;
+  activePolicyVersion: number;
   timestamp: string;
 }

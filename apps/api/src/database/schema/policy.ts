@@ -135,7 +135,6 @@ export const mediaCatalogEvaluations = pgTable(
   (t) => ({
     // Composite primary key: (media_item_id, policy_version, context)
     pk: primaryKey({ columns: [t.mediaItemId, t.policyVersion, t.context] }),
-    statusIdx: index('media_catalog_eval_status_idx').on(t.status),
     statusRelevanceIdx: index('media_catalog_eval_status_relevance_idx').on(
       t.status,
       t.relevanceScore,
@@ -143,13 +142,12 @@ export const mediaCatalogEvaluations = pgTable(
     policyVersionIdx: index('media_catalog_eval_policy_version_idx').on(t.policyVersion),
     runIdIdx: index('media_catalog_eval_run_id_idx').on(t.runId),
     // Context-based indexes (added in migration 0029)
-    contextIdx: index('media_catalog_eval_context_idx').on(t.context),
     contextStatusIdx: index('media_catalog_eval_context_status_idx').on(
       t.context,
       t.status,
       t.relevanceScore,
     ),
-    // Additional indexes added via migration 0014:
+    // Built by hand on prod (no migration creates them); 0061 drops policy_version_idx only where the first exists:
     // - media_catalog_eval_policy_status_relevance_idx (policy_version, status, relevance_score DESC)
     // - media_catalog_eval_item_version_idx (media_item_id, policy_version DESC)
     // Unique constraint for idempotent upserts per run (added in migration 0019)
