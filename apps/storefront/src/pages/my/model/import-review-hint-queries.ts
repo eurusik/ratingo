@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
 import { mediaImportApi, type ImportReviewSummary } from '@/shared/api';
 
+const SUMMARY_STALE_MS = 5 * 60_000;
+
 function reviewSummaryKey(userId: string | null) {
   return ['media-import', 'review', 'summary', userId] as const;
 }
@@ -14,6 +16,7 @@ export function useImportReviewSummary() {
     queryKey: reviewSummaryKey(user?.id ?? null),
     queryFn: () => mediaImportApi.getReviewSummary(),
     enabled: Boolean(user),
+    staleTime: SUMMARY_STALE_MS,
   });
 }
 

@@ -24,6 +24,7 @@ import { useHistoryPages } from '../model/library-queries';
 import { dayHeading } from '../model/history-day-heading';
 import { watchedOnDate } from '../model/history-watched-on';
 import { groupByMonth, type HistoryDay, type HistoryRow } from '../model/history-months';
+import { useImportReviewSummary } from '../model/import-review-hint-queries';
 import { TYPE_FILTERS, type TypeFilter } from '../model/plan-order';
 import {
   EmptyList,
@@ -172,9 +173,10 @@ export function HistoryList({ actions }: { actions: LibraryActions }) {
   const [filter, setFilter] = useState<TypeFilter>('all');
   const counts = useLibraryCounts();
   const history = useHistoryRows(filter, query);
+  const reviewSummary = useImportReviewSummary();
   const { pages, term } = history;
 
-  if (pages.isPending) return <LibraryListSkeleton list="history" />;
+  if (pages.isPending || reviewSummary.isLoading) return <LibraryListSkeleton list="history" />;
   const failure = (
     <ListFailure onRetry={() => void pages.refetch()} isRetrying={pages.isFetching} />
   );

@@ -36,7 +36,7 @@ describe('ImportReviewHint', () => {
 
     const hint = await screen.findByRole('complementary', { name: 'Розбір імпорту' });
     expect(hint).toHaveTextContent('З імпорту не перенеслось 37 тайтлів.');
-    for (const link of screen.getAllByRole('link', { name: 'Розібрати' })) {
+    for (const link of screen.getAllByRole('link', { name: 'Розібрати імпорт' })) {
       expect(link).toHaveAttribute('href', '/settings/import/review');
     }
   });

@@ -34,12 +34,17 @@ export function ImportReviewHint() {
       </span>
       <p className="min-w-0 flex-1 text-sm leading-snug text-foreground/85">
         {formatCount(hint.count, texts[hint.kind], locale)}{' '}
-        <Link href={IMPORT_REVIEW_ROUTE} className="font-bold text-accent md:hidden">
+        <Link
+          href={IMPORT_REVIEW_ROUTE}
+          aria-label={texts.reviewLabel}
+          className="-my-2.5 inline-block py-2.5 font-bold text-accent md:hidden"
+        >
           {texts.review}
         </Link>
       </p>
       <Link
         href={IMPORT_REVIEW_ROUTE}
+        aria-label={texts.reviewLabel}
         className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'shrink-0 max-md:hidden')}
       >
         {texts.review}

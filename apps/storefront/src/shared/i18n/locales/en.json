@@ -299,6 +299,7 @@
       "importHint": {
         "label": "Import review",
         "review": "Review",
+        "reviewLabel": "Review the import",
         "close": "Don't show again",
         "missing": {
           "one": "{count} title from your import didn't come through.",
