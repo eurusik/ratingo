@@ -32,6 +32,7 @@ import {
   MatchCount,
   SectionTitle,
 } from './list-states';
+import { ImportReviewHint } from './import-review-hint';
 import { RatingPicker } from './rating-picker';
 
 function monthTitle(key: string, locale: Locale): string {
@@ -179,7 +180,12 @@ export function HistoryList({ actions }: { actions: LibraryActions }) {
   );
   if (pages.isError && term === undefined) return failure;
   if (filter === 'all' && term === undefined && history.rows.length === 0) {
-    return <EmptyList {...dict.my.history.empty} href={IMPORT_ROUTE} />;
+    return (
+      <div className="flex flex-1 flex-col gap-3">
+        <ImportReviewHint />
+        <EmptyList {...dict.my.history.empty} href={IMPORT_ROUTE} />
+      </div>
+    );
   }
 
   const total = counts?.completed ?? history.rows.length;
@@ -252,6 +258,7 @@ export function HistoryList({ actions }: { actions: LibraryActions }) {
 
   return (
     <div className="flex flex-1 flex-col gap-3">
+      <ImportReviewHint />
       <ListSearch
         label={dict.my.history.searchLabel}
         placeholder={dict.my.history.search}

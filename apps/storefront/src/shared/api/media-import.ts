@@ -8,6 +8,7 @@ export type ImportBatch = components['schemas']['ImportBatchStatusDto'];
 export type ImportReview = components['schemas']['ImportReviewDto'];
 export type ImportReviewMissingTitle = components['schemas']['ImportReviewMissingTitleDto'];
 export type ImportReviewShow = components['schemas']['ImportReviewShowDto'];
+export type ImportReviewSummary = components['schemas']['ImportReviewSummaryDto'];
 export type ImportTitleCandidate = components['schemas']['ImportTitleCandidateDto'];
 export type ShowsWatched = components['schemas']['ShowsWatchedDto'];
 type MatchImportItem = components['schemas']['MatchImportItemDto'];
@@ -44,6 +45,14 @@ export const mediaImportApi = {
 
   dismissItem(itemId: string): Promise<void> {
     return apiPost<void>(`${REVIEW_PATH}/${itemId}/dismiss`, {});
+  },
+
+  getReviewSummary(): Promise<ImportReviewSummary> {
+    return apiGet<ImportReviewSummary>(`${REVIEW_PATH}/summary`);
+  },
+
+  dismissReviewHint(): Promise<void> {
+    return apiPost<void>(`${REVIEW_PATH}/hint/dismiss`, {});
   },
 
   markShowsWatched(itemIds: readonly string[]): Promise<ShowsWatched> {

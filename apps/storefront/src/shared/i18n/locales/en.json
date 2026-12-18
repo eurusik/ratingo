@@ -296,6 +296,26 @@
         "few": "{count} movies and shows",
         "many": "{count} movies and shows"
       },
+      "importHint": {
+        "label": "Import review",
+        "review": "Review",
+        "close": "Don't show again",
+        "missing": {
+          "one": "{count} title from your import didn't come through.",
+          "few": "{count} titles from your import didn't come through.",
+          "many": "{count} titles from your import didn't come through."
+        },
+        "shows": {
+          "one": "In {count} show from your import we don't know where you stopped.",
+          "few": "In {count} shows from your import we don't know where you stopped.",
+          "many": "In {count} shows from your import we don't know where you stopped."
+        },
+        "waiting": {
+          "one": "{count} title from your import waits for review.",
+          "few": "{count} titles from your import wait for review.",
+          "many": "{count} titles from your import wait for review."
+        }
+      },
       "rate": "Rate",
       "rateLabel": "Rate: {title}",
       "yourRating": "Your rating {score}",
