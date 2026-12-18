@@ -16,10 +16,13 @@ describe('DrizzleImportCompletionRepository', () => {
     const { db, queries } = recordingDatabase([[['batch-1'], ['batch-2']]]);
     const repo = new DrizzleImportCompletionRepository(db, {} as ImportReviewQuery);
 
-    await expect(repo.claimFinishedBatches('user-1', ACTIVE_SINCE, CLAIMED_AT)).resolves.toEqual([
-      'batch-1',
-      'batch-2',
-    ]);
+    await expect(
+      repo.claimFinishedBatches({
+        userId: 'user-1',
+        activeSince: ACTIVE_SINCE,
+        claimedAt: CLAIMED_AT,
+      }),
+    ).resolves.toEqual(['batch-1', 'batch-2']);
 
     const [claim] = queries;
     const text = normalized(claim.sql);
@@ -30,6 +33,20 @@ describe('DrizzleImportCompletionRepository', () => {
     );
     expect(text).toContain('"running_batch"."updated_at" >=');
     expect(claim.params).toEqual(expect.arrayContaining(['user-1', 'completed', 'processing']));
+  });
+
+  it('leaves batches that finished after the cutoff when one is given', async () => {
+    const { db, queries } = recordingDatabase([[['batch-1']]]);
+    const repo = new DrizzleImportCompletionRepository(db, {} as ImportReviewQuery);
+
+    await repo.claimFinishedBatches({
+      userId: 'user-1',
+      activeSince: ACTIVE_SINCE,
+      claimedAt: CLAIMED_AT,
+      finishedBefore: CLAIMED_AT,
+    });
+
+    expect(normalized(queries[0].sql)).toContain('"import_batches"."updated_at" <');
   });
 
   it('skips users whose import is still running when it looks for finished imports', async () => {

@@ -48,12 +48,13 @@ export class ImportCompletionService {
   }
 
   async settleFinishedImports(limit: number): Promise<number> {
-    const users = await this.findUsersToSettle(limit);
+    const finishedBefore = this.sweepCutoff();
+    const users = await this.findUsersToSettle(finishedBefore, limit);
     let notified = 0;
     let failed = 0;
     for (const userId of users) {
       try {
-        if (await this.settleUser(userId)) notified++;
+        if (await this.settleUser(userId, finishedBefore)) notified++;
       } catch (error) {
         failed++;
         this.logger.warn({
@@ -74,8 +75,11 @@ export class ImportCompletionService {
     return notified;
   }
 
-  private async findUsersToSettle(limit: number): Promise<string[]> {
-    const finishedBefore = new Date(this.clock.now().getTime() - IMPORT_SWEEP_MIN_AGE_MS);
+  private sweepCutoff(): Date {
+    return new Date(this.clock.now().getTime() - IMPORT_SWEEP_MIN_AGE_MS);
+  }
+
+  private async findUsersToSettle(finishedBefore: Date, limit: number): Promise<string[]> {
     try {
       return await this.completionRepo.findUsersWithFinishedBatches(
         this.activeSince(),
@@ -88,12 +92,13 @@ export class ImportCompletionService {
     }
   }
 
-  private async settleUser(userId: string): Promise<boolean> {
-    const batchIds = await this.completionRepo.claimFinishedBatches(
+  private async settleUser(userId: string, finishedBefore?: Date): Promise<boolean> {
+    const batchIds = await this.completionRepo.claimFinishedBatches({
       userId,
-      this.activeSince(),
-      this.clock.now(),
-    );
+      activeSince: this.activeSince(),
+      claimedAt: this.clock.now(),
+      finishedBefore,
+    });
     if (batchIds.length === 0) return false;
 
     try {

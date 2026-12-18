@@ -9,7 +9,10 @@ import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
 import { IMPORT_BATCH_STATUS } from '@/modules/user-media/domain/constants/import-pending.constants';
 import { type ImportLeftovers } from '@/modules/user-media/domain/entities/import-leftovers';
-import { type IImportCompletionRepository } from '@/modules/user-media/domain/repositories/import-completion.repository.interface';
+import {
+  type ClaimFinishedBatchesInput,
+  type IImportCompletionRepository,
+} from '@/modules/user-media/domain/repositories/import-completion.repository.interface';
 
 import { ImportReviewQuery } from '../queries/import-review.query';
 
@@ -25,11 +28,12 @@ export class DrizzleImportCompletionRepository implements IImportCompletionRepos
     private readonly reviewQuery: ImportReviewQuery,
   ) {}
 
-  async claimFinishedBatches(
-    userId: string,
-    activeSince: Date,
-    claimedAt: Date,
-  ): Promise<string[]> {
+  async claimFinishedBatches({
+    userId,
+    activeSince,
+    claimedAt,
+    finishedBefore,
+  }: ClaimFinishedBatchesInput): Promise<string[]> {
     return withDbError(
       'claim finished import batches',
       this.logger,
@@ -41,6 +45,7 @@ export class DrizzleImportCompletionRepository implements IImportCompletionRepos
             and(
               eq(schema.importBatches.userId, userId),
               this.finishedAndUnclaimed(),
+              finishedBefore && lt(schema.importBatches.updatedAt, finishedBefore),
               this.noRunningBatch(activeSince),
             ),
           )

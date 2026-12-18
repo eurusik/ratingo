@@ -62,7 +62,12 @@ describe('ImportCompletionService', () => {
 
       await service.refreshBatchAndSettle('batch-1');
 
-      expect(completionRepo.claimFinishedBatches).toHaveBeenCalledWith('user-1', ACTIVE_SINCE, NOW);
+      expect(completionRepo.claimFinishedBatches).toHaveBeenCalledWith({
+        userId: 'user-1',
+        activeSince: ACTIVE_SINCE,
+        claimedAt: NOW,
+        finishedBefore: undefined,
+      });
       expect(completionRepo.findLeftovers).toHaveBeenCalledWith(['batch-1', 'batch-2']);
       expect(notifier.notify).toHaveBeenCalledTimes(1);
       expect(notifier.notify).toHaveBeenCalledWith({
@@ -178,6 +183,19 @@ describe('ImportCompletionService', () => {
       );
       expect(notifier.notify).toHaveBeenCalledTimes(1);
       expect(notifier.notify).toHaveBeenCalledWith(expect.objectContaining({ userId: 'user-1' }));
+    });
+
+    it('claims only batches that finished before the sweep cutoff', async () => {
+      completionRepo.findUsersWithFinishedBatches.mockResolvedValue(['user-1']);
+
+      await service.settleFinishedImports(50);
+
+      expect(completionRepo.claimFinishedBatches).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: 'user-1',
+          finishedBefore: new Date(NOW.getTime() - IMPORT_SWEEP_MIN_AGE_MS),
+        }),
+      );
     });
   });
 });
