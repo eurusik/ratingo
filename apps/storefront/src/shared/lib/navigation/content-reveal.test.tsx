@@ -1,9 +1,9 @@
 import { render } from '@testing-library/react';
-import { markAppHydrated, useContentReveal } from './content-reveal';
+import { useContentReveal } from './content-reveal';
 
-function Probe() {
-  const ref = useContentReveal<HTMLDivElement>();
-  return <div ref={ref} data-testid="probe" />;
+function Probe({ isEnabled = true }: { isEnabled?: boolean }) {
+  const ref = useContentReveal<HTMLDivElement>(isEnabled);
+  return <div ref={ref} />;
 }
 
 const animate = jest.fn();
@@ -18,37 +18,33 @@ afterEach(() => {
 });
 
 describe('useContentReveal', () => {
-  it('leaves content rendered during hydration as it is', () => {
-    render(<Probe />);
-
-    expect(animate).not.toHaveBeenCalled();
-  });
-
-  it('fades content in when it replaces a placeholder after the app is running', () => {
-    markAppHydrated();
+  it('fades content in when it mounts on the client', () => {
     render(<Probe />);
 
     expect(animate).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves server-rendered content as it is when it hydrates', () => {
+    const container = document.createElement('div');
+    container.innerHTML = '<div></div>';
+    document.body.appendChild(container);
+
+    const { unmount } = render(<Probe />, { container, hydrate: true });
+
+    expect(animate).not.toHaveBeenCalled();
+    unmount();
+    container.remove();
+  });
+
   it('does not fade content that arrives while the screen slides', () => {
-    markAppHydrated();
     document.documentElement.setAttribute('data-nav-transition', 'nav-forward');
     render(<Probe />);
 
     expect(animate).not.toHaveBeenCalled();
   });
-});
-
-describe('useContentReveal when the content is a placeholder', () => {
-  function PlaceholderProbe() {
-    const ref = useContentReveal<HTMLDivElement>(false);
-    return <div ref={ref} />;
-  }
 
   it('does not fade a placeholder in', () => {
-    markAppHydrated();
-    render(<PlaceholderProbe />);
+    render(<Probe isEnabled={false} />);
 
     expect(animate).not.toHaveBeenCalled();
   });
