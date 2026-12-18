@@ -124,6 +124,11 @@ html[data-nav-transition]::view-transition-group(root) {
 }
 
 @media (width >= 48rem) {
+  html[data-nav-transition]::view-transition-old(root),
+  html[data-nav-transition]::view-transition-new(root) {
+    mix-blend-mode: normal;
+  }
+
   html[data-nav-transition]::view-transition-old(root) {
     animation: none;
   }

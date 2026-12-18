@@ -713,9 +713,12 @@
 }
 
 @media (width >= 48rem) {
-  ::view-transition-old(.step-push-exit),
-  ::view-transition-old(.step-pop-exit) {
+  ::view-transition-old(.step-push-exit) {
     animation: var(--vt-fade-duration) ease-out var(--vt-rise-duration) both vt-fade-out;
+  }
+
+  ::view-transition-old(.step-pop-exit) {
+    animation: var(--vt-fade-duration) ease-out both vt-fade-out;
   }
 
   ::view-transition-new(.step-push-enter),
