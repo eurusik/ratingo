@@ -14,8 +14,6 @@ import { configureStorefrontApi } from '@/shared/api';
 import {
   NAVIGATION_DEBUG_ENABLED,
   SERVICE_WORKER_ENABLED,
-  isMediaDetailsPath,
-  isPersonPath,
 } from '@/shared/config';
 import {
   AnalyticsIdentity,
@@ -25,6 +23,7 @@ import {
   ServiceWorkerProvider,
   WebVitalsReporter,
   navigateForward,
+  staysOnPage,
 } from '@/shared/lib';
 import type { Locale } from '@/shared/i18n';
 import { DeferredToastRegion } from './deferred-toast-region';
@@ -73,9 +72,8 @@ export function AppProviders({ locale, children }: AppProvidersProps) {
         <AriaI18nProvider locale={locale}>
           <RouterProvider
             navigate={(href) => {
-              if (isMediaDetailsPath(href) || isPersonPath(href))
-                void navigateForward(() => router.push(href));
-              else router.push(href);
+              if (staysOnPage(href)) router.push(href);
+              else void navigateForward(() => router.push(href));
             }}
           >
             <PersistQueryClientProvider

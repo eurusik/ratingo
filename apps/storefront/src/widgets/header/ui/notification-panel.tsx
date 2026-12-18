@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { Button, Popover, Spinner, buttonVariants } from '@heroui/react';
 import {
   NotificationRow,
@@ -12,6 +11,7 @@ import type { NotificationItem } from '@/shared/api';
 import { NOTIFICATIONS_ROUTE } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
 import { useClientNow } from '@/shared/lib';
+import { ForwardLink } from '@/shared/ui';
 
 interface NotificationPanelProps {
   unreadCount: number;
@@ -72,13 +72,13 @@ export function NotificationPanel({ unreadCount, onNavigate }: NotificationPanel
         ) : null}
       </div>
       {renderBody()}
-      <Link
+      <ForwardLink
         href={NOTIFICATIONS_ROUTE}
         onClick={onNavigate}
         className={buttonVariants({ variant: 'secondary', fullWidth: true })}
       >
         {dict.notifications.viewAll}
-      </Link>
+      </ForwardLink>
     </div>
   );
 }

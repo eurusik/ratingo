@@ -32,6 +32,7 @@ export { EdgeFade } from './edge-fade/edge-fade';
 export { FadingScrollRow } from './edge-fade/fading-scroll-row';
 export { useHorizontalScroller } from './edge-fade/horizontal-scroller';
 export { ForwardLink } from './forward-link/forward-link';
+export { InPlaceLink } from './in-place-link/in-place-link';
 export { FOLD_FRAME, FOLD_ROW, Fold } from './fold/fold';
 export { GhostSelectMenu } from './ghost-select-menu/ghost-select-menu';
 export { GlassTopBar } from './glass-top-bar/glass-top-bar';
@@ -74,6 +75,7 @@ export {
 export { ListSearch, ListSearchSkeleton } from './list-search/list-search';
 export { ProviderMark } from './provider-mark/provider-mark';
 export { PageTransition } from './page-transition/page-transition';
+export { StepTransition } from './step-transition/step-transition';
 export { Rail, RailItem } from './rail/rail';
 export { RailPager } from './rail/rail-pager';
 export { ImageAvatar } from './image-avatar/image-avatar';

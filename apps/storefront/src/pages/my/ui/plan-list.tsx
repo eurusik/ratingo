@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { Dropdown, Label, type Key } from '@heroui/react';
 import { ArrowUpDown, CheckCheck, ExternalLink, ListPlus, Trash2 } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
@@ -12,13 +11,14 @@ import { useClientNow, useRevealedRows, useSearchTerm } from '@/shared/lib';
 import {
   EmptyState,
   FadingScrollRow,
+  ForwardLink,
   ListSearch,
   MediaRow,
   RowCheckButton,
+  type RowMenuItem,
   RowTextButton,
   SegmentedFilter,
   ShowMore,
-  type RowMenuItem,
 } from '@/shared/ui';
 import { alsoKnownAsNote, byRelevance } from '../model/library-search';
 import type { LibraryActions } from '../model/library-actions';
@@ -110,9 +110,9 @@ function PlanRowItem({
   };
 
   const rateLink = (
-    <Link href={href} className="text-sm font-semibold text-accent no-underline">
+    <ForwardLink href={href} className="text-sm font-semibold text-accent no-underline">
       {dict.my.toast.rate}
-    </Link>
+    </ForwardLink>
   );
 
   return (

@@ -1,12 +1,11 @@
 'use client';
 
 import type { MouseEvent } from 'react';
-import Link from 'next/link';
 import { buttonVariants } from '@heroui/react';
 import type { MediaType } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { isPlainClick } from '@/shared/lib';
-import { EdgeFade, TitleSwitch, useHorizontalScroller } from '@/shared/ui';
+import { EdgeFade, InPlaceLink, TitleSwitch, useHorizontalScroller } from '@/shared/ui';
 import {
   browseCategoriesOfType,
   counterpartCategory,
@@ -78,7 +77,7 @@ export function PoolNav({ category, state, onOpen }: BrowseNavProps) {
           const isCurrent = pool.slug === category.slug;
           const next = locationOf(pool, state);
           return (
-            <Link
+            <InPlaceLink
               key={pool.slug}
               href={browseHref(next.slug, next.state)}
               onClick={openInPlace(next, onOpen)}
@@ -91,7 +90,7 @@ export function PoolNav({ category, state, onOpen }: BrowseNavProps) {
               })}
             >
               {dict.browse.pools[pool.pool].label}
-            </Link>
+            </InPlaceLink>
           );
         })}
       </nav>
