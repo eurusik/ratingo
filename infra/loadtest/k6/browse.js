@@ -126,9 +126,14 @@ export const options = {
 const pageHeaders = {
   accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
   'accept-language': 'uk-UA,uk;q=0.9,en;q=0.8',
+  'accept-encoding': 'gzip, br',
 };
 
-const apiHeaders = { accept: 'application/json', 'accept-language': 'uk-UA,uk;q=0.9' };
+const apiHeaders = {
+  accept: 'application/json',
+  'accept-language': 'uk-UA,uk;q=0.9',
+  'accept-encoding': 'gzip, br',
+};
 
 const pick = (items) => items[Math.floor(Math.random() * items.length)];
 
