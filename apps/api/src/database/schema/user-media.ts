@@ -69,6 +69,13 @@ export const importBatches = pgTable(
   }),
 );
 
+export const importReviewHintDismissals = pgTable('import_review_hint_dismissals', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  dismissedAt: timestamp('dismissed_at', { withTimezone: true }).notNull(),
+});
+
 /**
  * Individual items within an import batch awaiting TMDB resolution and catalog ingestion.
  * Each item tracks its own lifecycle from pending → resolving → ingesting → done/failed.

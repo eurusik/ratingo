@@ -56,6 +56,8 @@ An import from another tracker leaves two kinds of items the user has to decide 
 | `GET /`                                  | `missingTitles` (failed items) and `showsWithoutProgress` (done show items still `completed`, with no episode in the file and none watched since), each up to 200, newest import first                                                                                               |
 | `GET /:itemId/candidates?query=`         | TMDB titles in Ukrainian, most popular first, up to 6. Without `query` it searches the title from the file within its type; a typed `query` searches movies and shows. If one of the two searches fails, the other's results still come back                                         |
 | `POST /:itemId/match` `{ tmdbId, type }` | Marks the item and its duplicates reviewed first, as the claim, then queues the chosen title down the same ingest and link path as the background import, so rating, notes and episodes land on it. If queueing fails, the marks are cleared and the item stays on the list          |
+| `GET /summary`                           | Exact counts of what waits (`missingTitles`, `showsWithoutProgress`, same rules and duplicates as `GET /`, no 200 cap) and `hintDismissed`, for the hint on the watched list                                                                                                         |
+| `POST /hint/dismiss`                     | Closes that hint for good: one row in `import_review_hint_dismissals` per user, repeating it does nothing                                                                                                                                                                            |
 | `POST /:itemId/dismiss`                  | Takes a missing title or a show without progress off the list without importing it; anything else answers 409                                                                                                                                                                        |
 | `POST /shows/watched` `{ itemIds }`      | Checks that every id is the user's before writing anything, then marks every aired regular episode of the eligible shows in chunks of 1000; the usual state sync makes them completed or caught up. Items that are not shows waiting for progress are skipped and counted in the log |
 
@@ -63,6 +65,10 @@ An import from another tracker leaves two kinds of items the user has to decide 
 - Items of cancelled batches never show up and answer 404.
 - A not-found entry that has a title but no IMDb or TMDB id, year or type cannot be searched in the background, so the import stores it straight as `failed` with reason `not_searchable` and the batch counters are refreshed at once. Only an entry with no title and no id is left out, because there is nothing to show for it.
 - "Later" in the storefront is client state only: a postponed item stays on the list.
+
+### Hint on the watched list
+
+While something waits for review, «Моє › Переглянуті» shows one line above the search with the count and a link to the review. It disappears by itself once the review is empty. The cross closes it for good, on every device: `import_review_hint_dismissals` keeps one row per user (deleted with the user), and a new import does not bring it back. The bell notification below is the only other reminder.
 
 ### Notification when an import leaves something behind
 

@@ -5323,6 +5323,94 @@
         ]
       }
     },
+    "/api/user-media/import/review/summary": {
+      "get": {
+        "operationId": "ImportReviewController_getSummary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ImportReviewSummaryDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "How many imported items still wait for review, for the hint (auth: Bearer)",
+        "tags": [
+          "Me: Library"
+        ]
+      }
+    },
+    "/api/user-media/import/review/hint/dismiss": {
+      "post": {
+        "operationId": "ImportReviewController_dismissHint",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Done; repeating it does nothing"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Never show the review hint on the watched list again (auth: Bearer)",
+        "tags": [
+          "Me: Library"
+        ]
+      }
+    },
     "/api/user-media/import/review/{itemId}/candidates": {
       "get": {
         "operationId": "ImportReviewController_getCandidates",
@@ -20087,6 +20175,31 @@
         "required": [
           "missingTitles",
           "showsWithoutProgress"
+        ]
+      },
+      "ImportReviewSummaryDto": {
+        "type": "object",
+        "properties": {
+          "missingTitles": {
+            "type": "number",
+            "example": 37,
+            "description": "Titles the import could not find, duplicates counted once"
+          },
+          "showsWithoutProgress": {
+            "type": "number",
+            "example": 12,
+            "description": "Imported shows with unknown progress"
+          },
+          "hintDismissed": {
+            "type": "boolean",
+            "example": false,
+            "description": "The user closed the hint on the watched list; it never comes back"
+          }
+        },
+        "required": [
+          "missingTitles",
+          "showsWithoutProgress",
+          "hintDismissed"
         ]
       },
       "ImportTitleCandidateDto": {

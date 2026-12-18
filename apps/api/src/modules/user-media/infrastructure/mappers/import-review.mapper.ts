@@ -2,6 +2,7 @@ import { type ImportState } from '@/modules/user-media/domain/constants/import.c
 import { type ImportLeftovers } from '@/modules/user-media/domain/entities/import-leftovers';
 import {
   type ImportMediaType,
+  type ImportReviewSummary,
   type ImportReviewMissingTitle,
   type ImportReviewShow,
 } from '@/modules/user-media/domain/entities/import-review';
@@ -75,4 +76,20 @@ export function toImportLeftovers(row: ImportLeftoversRow): ImportLeftovers | nu
   const showsWithoutProgress = Number(row.shows_without_progress);
   if (missingTitles === 0 && showsWithoutProgress === 0) return null;
   return { source: row.source, missingTitles, showsWithoutProgress };
+}
+
+export interface ImportReviewSummaryRow extends Record<string, unknown> {
+  missing_titles: number;
+  shows_without_progress: number;
+  hint_dismissed: boolean;
+}
+
+export function toImportReviewSummary(
+  row: ImportReviewSummaryRow | undefined,
+): ImportReviewSummary {
+  return {
+    missingTitles: Number(row?.missing_titles ?? 0),
+    showsWithoutProgress: Number(row?.shows_without_progress ?? 0),
+    hintDismissed: row?.hint_dismissed === true,
+  };
 }

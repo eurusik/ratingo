@@ -36,6 +36,7 @@ import {
   ImportCandidatesQueryDto,
   ImportReviewDto,
   type ImportReviewMissingTitleDto,
+  ImportReviewSummaryDto,
   type ImportReviewShowDto,
   ImportTitleCandidateDto,
   MarkShowsWatchedDto,
@@ -86,6 +87,23 @@ export class ImportReviewController {
       missingTitles: review.missingTitles.map(toMissingTitleDto),
       showsWithoutProgress: review.showsWithoutProgress.map(toShowDto),
     };
+  }
+
+  @ApiOperation({
+    summary: 'How many imported items still wait for review, for the hint (auth: Bearer)',
+  })
+  @ApiOkResponse({ type: ImportReviewSummaryDto })
+  @Get('summary')
+  getSummary(@CurrentUser() user: { id: string }): Promise<ImportReviewSummaryDto> {
+    return this.importReviewService.getSummary(user.id);
+  }
+
+  @ApiOperation({ summary: 'Never show the review hint on the watched list again (auth: Bearer)' })
+  @ApiNoContentResponse({ description: 'Done; repeating it does nothing' })
+  @Post('hint/dismiss')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async dismissHint(@CurrentUser() user: { id: string }): Promise<void> {
+    await this.importReviewService.dismissHint(user.id);
   }
 
   @ApiOperation({ summary: 'TMDB titles that may be the one from the file (auth: Bearer)' })

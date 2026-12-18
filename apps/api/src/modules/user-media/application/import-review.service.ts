@@ -8,7 +8,11 @@ import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
 import { IMPORT_PENDING_STATUS } from '../domain/constants/import-pending.constants';
 import { IMPORT_REVIEW_LIMITS } from '../domain/constants/import-review.constants';
 import { type ImportPendingItem } from '../domain/entities/import-pending-item';
-import { type ImportReview, type ImportTitleCandidate } from '../domain/entities/import-review';
+import {
+  type ImportReview,
+  type ImportReviewSummary,
+  type ImportTitleCandidate,
+} from '../domain/entities/import-review';
 import { type CatalogMediaRef } from '../domain/entities/ready-media';
 import { yearMatchesFirst } from '../domain/policies/candidate-order.policy';
 import { type ITmdbResolverPort, TMDB_RESOLVER } from '../domain/ports/tmdb-resolver.port';
@@ -59,6 +63,15 @@ export class ImportReviewService {
 
   getReview(userId: string): Promise<ImportReview> {
     return this.reviewRepo.findForUser(userId, IMPORT_REVIEW_LIMITS.LIST);
+  }
+
+  getSummary(userId: string): Promise<ImportReviewSummary> {
+    return this.reviewRepo.findSummary(userId);
+  }
+
+  async dismissHint(userId: string): Promise<void> {
+    await this.reviewRepo.dismissHint(userId, this.clock.now());
+    this.logger.log({ message: 'import.review.hint_dismissed', userId });
   }
 
   async findCandidates(

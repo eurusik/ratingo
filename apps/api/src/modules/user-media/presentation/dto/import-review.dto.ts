@@ -92,6 +92,23 @@ export class ImportReviewDto {
   showsWithoutProgress!: ImportReviewShowDto[];
 }
 
+export class ImportReviewSummaryDto {
+  @ApiProperty({
+    example: 37,
+    description: 'Titles the import could not find, duplicates counted once',
+  })
+  missingTitles!: number;
+
+  @ApiProperty({ example: 12, description: 'Imported shows with unknown progress' })
+  showsWithoutProgress!: number;
+
+  @ApiProperty({
+    example: false,
+    description: 'The user closed the hint on the watched list; it never comes back',
+  })
+  hintDismissed!: boolean;
+}
+
 export class ImportTitleCandidateDto {
   @ApiProperty({ example: 1399 })
   tmdbId!: number;

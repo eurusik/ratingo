@@ -960,6 +960,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/user-media/import/review/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many imported items still wait for review, for the hint (auth: Bearer) */
+        get: operations["ImportReviewController_getSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/user-media/import/review/hint/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Never show the review hint on the watched list again (auth: Bearer) */
+        post: operations["ImportReviewController_dismissHint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/user-media/import/review/{itemId}/candidates": {
         parameters: {
             query?: never;
@@ -4733,6 +4767,23 @@ export interface components {
             missingTitles: components["schemas"]["ImportReviewMissingTitleDto"][];
             /** @description Imported shows marked watched with no episode marked, so their progress is unknown */
             showsWithoutProgress: components["schemas"]["ImportReviewShowDto"][];
+        };
+        ImportReviewSummaryDto: {
+            /**
+             * @description Titles the import could not find, duplicates counted once
+             * @example 37
+             */
+            missingTitles: number;
+            /**
+             * @description Imported shows with unknown progress
+             * @example 12
+             */
+            showsWithoutProgress: number;
+            /**
+             * @description The user closed the hint on the watched list; it never comes back
+             * @example false
+             */
+            hintDismissed: boolean;
         };
         ImportTitleCandidateDto: {
             /** @example 1399 */
@@ -10677,6 +10728,79 @@ export interface operations {
                         data: components["schemas"]["ImportReviewDto"];
                     };
                 };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ImportReviewController_getSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ImportReviewSummaryDto"];
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ImportReviewController_dismissHint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done; repeating it does nothing */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Unauthorized */
             401: {

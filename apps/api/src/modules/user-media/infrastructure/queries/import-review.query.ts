@@ -13,14 +13,19 @@ import {
   IMPORT_PENDING_STATUS,
 } from '@/modules/user-media/domain/constants/import-pending.constants';
 import { type ImportLeftovers } from '@/modules/user-media/domain/entities/import-leftovers';
-import { type ImportReview } from '@/modules/user-media/domain/entities/import-review';
+import {
+  type ImportReview,
+  type ImportReviewSummary,
+} from '@/modules/user-media/domain/entities/import-review';
 import { USER_MEDIA_STATE } from '@/modules/user-media/domain/entities/user-media-state.entity';
 
 import {
   type ImportLeftoversRow,
+  type ImportReviewSummaryRow,
   type MissingTitleRow,
   type ShowWithoutProgressRow,
   toImportLeftovers,
+  toImportReviewSummary,
   toMissingTitle,
   toShowWithoutProgress,
 } from '../mappers/import-review.mapper';
@@ -105,6 +110,18 @@ export class ImportReviewQuery {
     );
   }
 
+  async findSummary(userId: string): Promise<ImportReviewSummary> {
+    return withDbError(
+      'count import items to review',
+      this.logger,
+      async () => {
+        const rows = await this.db.execute<ImportReviewSummaryRow>(this.summary(userId));
+        return toImportReviewSummary(firstOrUndefined(Array.from(rows)));
+      },
+      { userId },
+    );
+  }
+
   async findLeftovers(batchIds: readonly string[]): Promise<ImportLeftovers | null> {
     if (batchIds.length === 0) return null;
     return withDbError(
@@ -146,6 +163,18 @@ export class ImportReviewQuery {
       ) latest
       ORDER BY latest.created_at DESC, latest.item_id
       LIMIT ${limit}
+    `;
+  }
+
+  private summary(userId: string) {
+    const scope = ofUser(userId);
+    return sql`
+      SELECT
+        (SELECT count(DISTINCT ${missingTitleKey('p')}) ${missingTitleItems(scope)})::int AS missing_titles,
+        (SELECT count(DISTINCT mi.id) ${showWithoutProgressItems(scope)})::int AS shows_without_progress,
+        EXISTS (
+          SELECT 1 FROM ${schema.importReviewHintDismissals} d WHERE d.user_id = ${userId}
+        ) AS hint_dismissed
     `;
   }
 

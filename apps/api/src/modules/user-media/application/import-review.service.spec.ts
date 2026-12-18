@@ -62,6 +62,10 @@ describe('ImportReviewService', () => {
   beforeEach(() => {
     reviewRepo = {
       findForUser: jest.fn(),
+      findSummary: jest
+        .fn()
+        .mockResolvedValue({ missingTitles: 37, showsWithoutProgress: 0, hintDismissed: false }),
+      dismissHint: jest.fn().mockResolvedValue(undefined),
       findOwnedItems: jest.fn().mockResolvedValue([makeItem()]),
       markReviewedWithDuplicates: jest.fn().mockResolvedValue(['item-1', 'item-2']),
       clearReviewed: jest.fn().mockResolvedValue(undefined),
@@ -84,6 +88,22 @@ describe('ImportReviewService', () => {
         refreshBatchAndSettle: (batchId: string) => pendingRepo.updateBatchCountersAtomic(batchId),
       } as unknown as ImportCompletionService,
     );
+  });
+
+  describe('hint on the watched list', () => {
+    it('returns how much still waits and whether the user closed the hint', async () => {
+      await expect(service.getSummary('user-1')).resolves.toEqual({
+        missingTitles: 37,
+        showsWithoutProgress: 0,
+        hintDismissed: false,
+      });
+      expect(reviewRepo.findSummary).toHaveBeenCalledWith('user-1');
+    });
+
+    it('remembers when the user closed the hint', async () => {
+      await service.dismissHint('user-1');
+      expect(reviewRepo.dismissHint).toHaveBeenCalledWith('user-1', NOW);
+    });
   });
 
   describe('findCandidates', () => {
