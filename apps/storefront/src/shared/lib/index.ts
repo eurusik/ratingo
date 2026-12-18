@@ -94,6 +94,7 @@ export {
   navigateToTab,
   staysOnPage,
   useCloseOnHide,
+  useContentReveal,
   rememberTabPlace,
   tabPlace,
   nameArtLinkingTo,

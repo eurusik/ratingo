@@ -4,7 +4,7 @@ import { useRef, type ReactNode } from 'react';
 import { useAuth } from '@ratingo/web-core/auth';
 import { openAuth } from '@/shared/auth';
 import { useTranslation } from '@/shared/i18n';
-import { SignInPrompt, SplitShell } from '@/shared/ui';
+import { Reveal, SignInPrompt, SplitShell } from '@/shared/ui';
 import { LeaveGuardContext, type LeaveGuard } from '../model/leave-guard';
 import type { SettingsPage, SettingsSection } from '../model/settings-sections';
 import { PhoneBar, SectionHeader, type HeaderProgress, type StepBack } from './settings-headers';
@@ -54,7 +54,9 @@ export function SettingsShell({
   const { dict } = useTranslation();
   const { user, isLoading } = useAuth();
   const leaveGuard = useRef<LeaveGuard | null>(null);
-  const phoneBar = <PhoneBar title={phoneTitle} backTo={backTo} stepBack={stepBack} progress={progress} />;
+  const phoneBar = (
+    <PhoneBar title={phoneTitle} backTo={backTo} stepBack={stepBack} progress={progress} />
+  );
 
   if (!isLoading && !user) {
     return (
@@ -70,7 +72,7 @@ export function SettingsShell({
     <LeaveGuardContext value={leaveGuard}>
       <SplitShell nav={<SettingsNav current={current} />} header={phoneBar}>
         {user ? (
-          children
+          <Reveal className="flex flex-1 flex-col gap-3">{children}</Reveal>
         ) : (
           <>
             <SectionHeader title={desktopTitle} subtitle={loadingSubtitle} />

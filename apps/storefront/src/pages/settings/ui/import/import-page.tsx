@@ -8,7 +8,7 @@ import type { ImportReview } from '@/shared/api';
 import { DESKTOP_MEDIA_QUERY, IMPORT_REVIEW_ROUTE } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { useClientNow, useMediaQuery } from '@/shared/lib';
-import { ForwardLink, SPLIT_SHELL_FULL_BLEED, StepTransition } from '@/shared/ui';
+import { ForwardLink, Reveal, SPLIT_SHELL_FULL_BLEED, StepTransition } from '@/shared/ui';
 import { runningProgress } from '@/pages/settings/model/import/import-batches';
 import { clockTime, isJustNow } from '@/pages/settings/lib/import/import-moment';
 import { useImportBatches } from '@/pages/settings/model/import/import-queries';
@@ -213,25 +213,30 @@ export function ImportSettingsPage() {
       />
       <StepTransition
         stepKey={isDesktop ? desktopStep(step) : step}
-        className={cn('flex flex-col gap-5 md:gap-4', SPLIT_SHELL_FULL_BLEED)}
+        className={SPLIT_SHELL_FULL_BLEED}
       >
-        {showsPhoneProgress ? (
-          <StepProgress
-            current={position.index + 1}
-            total={PHONE_STEPS.length}
-            label={position.label}
-          />
-        ) : null}
-        {isLoadingFirstScreen ? (
-          <ImportSkeleton />
-        ) : (
-          <WizardBody
-            wizard={wizard}
-            isDesktop={isDesktop}
-            origin={interpolate(copy.result.from, { source: sourceName, when: moment })}
-            resume={resume.card}
-          />
-        )}
+        <Reveal
+          key={isLoadingFirstScreen ? 'loading' : 'ready'}
+          className="flex flex-col gap-5 md:gap-4"
+        >
+          {showsPhoneProgress ? (
+            <StepProgress
+              current={position.index + 1}
+              total={PHONE_STEPS.length}
+              label={position.label}
+            />
+          ) : null}
+          {isLoadingFirstScreen ? (
+            <ImportSkeleton />
+          ) : (
+            <WizardBody
+              wizard={wizard}
+              isDesktop={isDesktop}
+              origin={interpolate(copy.result.from, { source: sourceName, when: moment })}
+              resume={resume.card}
+            />
+          )}
+        </Reveal>
       </StepTransition>
     </SettingsShell>
   );
