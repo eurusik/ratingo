@@ -221,7 +221,7 @@ export function ImportSettingsPage() {
         ) : null}
         <StepTransition
           stepKey={isDesktop ? desktopStep(step) : step}
-          className={SPLIT_SHELL_FULL_BLEED}
+          className={cn('flex flex-col gap-5 md:gap-4', SPLIT_SHELL_FULL_BLEED)}
         >
           {isLoadingFirstScreen ? (
             <ImportSkeleton />
