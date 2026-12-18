@@ -6,7 +6,7 @@
       "schedule": {
         "everyMs": 120000
       },
-      "description": "Links imported watch history items to catalog titles once those titles are ingested, and notifies users whose finished imports left titles to review."
+      "description": "Links imported items to titles once ingested and notifies users whose import left titles to review."
     },
     {
       "job": "movie-release-notifications",

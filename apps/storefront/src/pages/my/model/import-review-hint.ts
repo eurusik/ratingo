@@ -1,6 +1,6 @@
 import type { ImportReviewSummary } from '@/shared/api';
 
-export type ImportReviewHintKind = 'missing' | 'shows' | 'waiting';
+type ImportReviewHintKind = 'missing' | 'shows' | 'waiting';
 
 export interface ImportReviewHint {
   kind: ImportReviewHintKind;
