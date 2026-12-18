@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
 import { mediaImportApi, type ImportReview, type ImportTitleCandidate } from '@/shared/api';
@@ -12,14 +13,30 @@ function importReviewKey(userId: string | null) {
   return [...IMPORT_QUERIES, 'review', userId] as const;
 }
 
+function importReviewQuery(userId: string | null) {
+  return {
+    queryKey: importReviewKey(userId),
+    queryFn: () => mediaImportApi.getReview(),
+  };
+}
+
 export function useImportReview() {
   const { user } = useAuth();
   return useQuery<ImportReview>({
-    queryKey: importReviewKey(user?.id ?? null),
-    queryFn: () => mediaImportApi.getReview(),
+    ...importReviewQuery(user?.id ?? null),
     enabled: Boolean(user),
     refetchOnMount: 'always',
   });
+}
+
+export function useWarmImportReview(hasImported: boolean): void {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const userId = user?.id ?? null;
+
+  useEffect(() => {
+    if (userId && hasImported) void queryClient.prefetchQuery(importReviewQuery(userId));
+  }, [queryClient, userId, hasImported]);
 }
 
 export function reviewCount(review: ImportReview | undefined): number {
