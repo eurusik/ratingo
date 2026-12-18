@@ -421,13 +421,6 @@
       "when": 1797336366345,
       "tag": "0059_import_pending_reviewed_at",
       "breakpoints": true
-    },
-    {
-      "idx": 60,
-      "version": "7",
-      "when": 1797344468141,
-      "tag": "0060_import_review_notification",
-      "breakpoints": true
     }
   ]
 }
