@@ -211,7 +211,10 @@ export function ImportSettingsPage() {
         title={title}
         subtitle={step === 'result' ? `${sourceName} · ${moment}` : position.label}
       />
-      <div className="flex flex-col gap-5 md:gap-4">
+      <StepTransition
+        stepKey={isDesktop ? desktopStep(step) : step}
+        className={cn('flex flex-col gap-5 md:gap-4', SPLIT_SHELL_FULL_BLEED)}
+      >
         {showsPhoneProgress ? (
           <StepProgress
             current={position.index + 1}
@@ -219,22 +222,17 @@ export function ImportSettingsPage() {
             label={position.label}
           />
         ) : null}
-        <StepTransition
-          stepKey={isDesktop ? desktopStep(step) : step}
-          className={cn('flex flex-col gap-5 md:gap-4', SPLIT_SHELL_FULL_BLEED)}
-        >
-          {isLoadingFirstScreen ? (
-            <ImportSkeleton />
-          ) : (
-            <WizardBody
-              wizard={wizard}
-              isDesktop={isDesktop}
-              origin={interpolate(copy.result.from, { source: sourceName, when: moment })}
-              resume={resume.card}
-            />
-          )}
-        </StepTransition>
-      </div>
+        {isLoadingFirstScreen ? (
+          <ImportSkeleton />
+        ) : (
+          <WizardBody
+            wizard={wizard}
+            isDesktop={isDesktop}
+            origin={interpolate(copy.result.from, { source: sourceName, when: moment })}
+            resume={resume.card}
+          />
+        )}
+      </StepTransition>
     </SettingsShell>
   );
 }
