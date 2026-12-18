@@ -17,9 +17,8 @@ export function ReviewSkeleton() {
         <Skeleton className="h-3.5 w-14 rounded-full" />
       </div>
       <div className="flex flex-col gap-1.5 md:gap-1">
-        <Skeleton className="h-8 w-3/4 rounded-lg md:h-7 md:w-56" />
-        <Skeleton className="h-4 w-full rounded-full md:w-80" />
-        <Skeleton className="h-4 w-1/2 rounded-full md:hidden" />
+        <Skeleton className="h-8 w-36 rounded-lg md:h-7 md:w-32" />
+        <Skeleton className="h-4 w-4/5 rounded-full md:w-80" />
       </div>
       <Skeleton className="h-10 w-full rounded-xl" />
       <div className="flex flex-col gap-2.5 md:grid md:grid-cols-2">

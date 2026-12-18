@@ -8,7 +8,7 @@ import type { ImportReview } from '@/shared/api';
 import { DESKTOP_MEDIA_QUERY, IMPORT_REVIEW_ROUTE } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { useClientNow, useMediaQuery } from '@/shared/lib';
-import { ForwardLink, StepTransition } from '@/shared/ui';
+import { ForwardLink, SPLIT_SHELL_FULL_BLEED, StepTransition } from '@/shared/ui';
 import { runningProgress } from '@/pages/settings/model/import/import-batches';
 import { clockTime, isJustNow } from '@/pages/settings/lib/import/import-moment';
 import { useImportBatches } from '@/pages/settings/model/import/import-queries';
@@ -219,7 +219,10 @@ export function ImportSettingsPage() {
             label={position.label}
           />
         ) : null}
-        <StepTransition stepKey={isDesktop ? desktopStep(step) : step}>
+        <StepTransition
+          stepKey={isDesktop ? desktopStep(step) : step}
+          className={SPLIT_SHELL_FULL_BLEED}
+        >
           {isLoadingFirstScreen ? (
             <ImportSkeleton />
           ) : (

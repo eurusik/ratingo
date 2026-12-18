@@ -90,7 +90,7 @@ export { SegmentedFilter } from './segmented-filter/segmented-filter';
 export { ShowMore } from './show-more/show-more';
 export { SideNavItem } from './split-shell/side-nav-item';
 export { SignInPrompt } from './split-shell/sign-in-prompt';
-export { SplitShell } from './split-shell/split-shell';
+export { SPLIT_SHELL_FULL_BLEED, SplitShell } from './split-shell/split-shell';
 export { SubPageBackLink, SubPageTopBar } from './sub-page-top-bar/sub-page-top-bar';
 export { BELOW_SUB_PAGE_TOP_BAR, SUB_PAGE_TITLE } from './sub-page-top-bar/sub-page-top-bar-frame';
 export {

@@ -3,11 +3,12 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Alert } from '@heroui/react';
+import { cn } from '@ratingo/web-core/lib';
 import type { ImportReview } from '@/shared/api';
 import { DESKTOP_MEDIA_QUERY, IMPORT_ROUTE } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { changeStep, navigateBack, useMediaQuery } from '@/shared/lib';
-import { StepTransition } from '@/shared/ui';
+import { SPLIT_SHELL_FULL_BLEED, StepTransition } from '@/shared/ui';
 import { useImportReview } from '@/pages/settings/model/import/review/review-queries';
 import type { ReviewStep } from '@/pages/settings/model/import/review/review-flow';
 import {
@@ -110,9 +111,7 @@ export function ImportReviewPage() {
   };
   const showAll = () => changeStep('forward', () => setView('all'));
   const showsProgress = freshReview !== undefined && view === 'flow' && flow.step !== undefined;
-  const progress = showsProgress
-    ? { value: flow.reviewed, max: flow.total, label }
-    : undefined;
+  const progress = showsProgress ? { value: flow.reviewed, max: flow.total, label } : undefined;
 
   return (
     <SettingsShell
@@ -144,7 +143,10 @@ export function ImportReviewPage() {
           <ReviewProgress label={label} total={flow.total} onShowAll={showAll} />
         ) : null}
         {freshReview ? (
-          <StepTransition stepKey={shownKey} className="flex flex-col gap-5 md:gap-4">
+          <StepTransition
+            stepKey={shownKey}
+            className={cn('flex flex-col gap-5 md:gap-4', SPLIT_SHELL_FULL_BLEED)}
+          >
             {view === 'all' ? (
               <ReviewOverview
                 review={freshReview}
