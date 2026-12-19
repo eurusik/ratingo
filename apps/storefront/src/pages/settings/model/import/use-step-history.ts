@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react';
 import type { ImportStep } from './import-wizard';
 import { decidePop, isRunEntry, screenOf, type StepEntry } from './step-history';
 
@@ -22,12 +22,19 @@ function writeEntry(mode: 'push' | 'replace', entry: StepEntry): void {
   else window.history.replaceState(next, '');
 }
 
+function writeEntriesUpTo(run: string, screen: number): void {
+  writeEntry('replace', { importRun: run, importScreen: 0 });
+  for (let shownScreen = 1; shownScreen <= screen; shownScreen++) {
+    writeEntry('push', { importRun: run, importScreen: shownScreen });
+  }
+}
+
 export function useStepHistory({ step, isDesktop, isImporting, stepBack }: StepHistoryInput) {
   const run = useRef<string>(null);
   const shown = useRef<{ step: ImportStep; screen?: number }>(null);
   const screen = screenOf(step, isDesktop);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const previous = shown.current;
     shown.current = { step, screen };
     if (screen === undefined) return;
@@ -36,10 +43,11 @@ export function useStepHistory({ step, isDesktop, isImporting, stepBack }: StepH
       writeEntry('replace', { importRun: run.current, importScreen: screen });
       return;
     }
+    if (!isRunEntry(window.history.state, run.current)) {
+      writeEntriesUpTo(run.current, screen);
+      return;
+    }
     if (previous?.screen !== undefined && screen > previous.screen) {
-      if (!isRunEntry(window.history.state, run.current)) {
-        writeEntry('replace', { importRun: run.current, importScreen: previous.screen });
-      }
       writeEntry('push', { importRun: run.current, importScreen: screen });
     }
   }, [step, screen]);
