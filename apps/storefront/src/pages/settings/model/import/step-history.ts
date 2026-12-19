@@ -25,6 +25,10 @@ export function isStepEntry(value: unknown): value is StepEntry {
   return typeof entry.importRun === 'string' && typeof entry.importScreen === 'number';
 }
 
+export function isRunEntry(value: unknown, run: string | null): value is StepEntry {
+  return isStepEntry(value) && value.importRun === run;
+}
+
 interface PopContext {
   target: unknown;
   run: string;
