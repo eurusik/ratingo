@@ -3,6 +3,7 @@ import {
   type ShowEpisodeAlignment,
   type StoredShowAlignment,
 } from '../models/episode-alignment.model';
+import { type TvMazeShowLookup } from '../models/tvmaze-show-lookup.model';
 
 import { type BackfillPage } from './backfill-page.interface';
 
@@ -13,7 +14,7 @@ export interface EpisodeAlignmentCandidate {
 
 export interface IEpisodeAlignmentRepository {
   findShowId(tmdbId: number): Promise<string | null>;
-  findImdbId(showId: string): Promise<string | null>;
+  findTvMazeLookup(showId: string): Promise<TvMazeShowLookup | null>;
   find(showId: string): Promise<StoredShowAlignment | null>;
   save(
     showId: string,

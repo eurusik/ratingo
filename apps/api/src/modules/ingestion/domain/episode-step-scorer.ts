@@ -107,7 +107,7 @@ function titleEvidence(ours: EpisodeFeatures, tmdb: EpisodeFeatures): number {
   return contradicts(ours, tmdb) ? Evidence.CONTRADICTING_TITLE : 0;
 }
 
-function runtimeEvidence(ours: number | null, tmdb: number | null): number {
+export function runtimeEvidence(ours: number | null, tmdb: number | null): number {
   if (ours === null || tmdb === null) return 0;
   const ratio = Math.min(ours, tmdb) / Math.max(ours, tmdb);
   if (ratio >= RUNTIME_FIT_RATIO) return Evidence.RUNTIME_FIT;

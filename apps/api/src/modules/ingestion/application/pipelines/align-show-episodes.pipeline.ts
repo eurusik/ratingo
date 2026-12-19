@@ -14,10 +14,6 @@ import { EPISODE_ALIGNMENT_VERSION } from '@/modules/ingestion/domain/constants/
 import { realignedDetailsUpdates } from '@/modules/ingestion/domain/episode-backfill-plan';
 import { twinsForStoredEpisodes } from '@/modules/ingestion/domain/episode-twins';
 import {
-  EPISODE_SCHEDULE_PORT,
-  type EpisodeSchedulePort,
-} from '@/modules/ingestion/domain/ports/episode-schedule.port';
-import {
   EPISODE_ALIGNMENT_REPOSITORY,
   type IEpisodeAlignmentRepository,
 } from '@/modules/ingestion/domain/repositories/episode-alignment.repository.interface';
@@ -34,6 +30,7 @@ import { type AlignShowEpisodesJobData } from '@/modules/shared/contracts';
 
 import { alignShowEpisodesJob } from '../helpers/align-show-episodes-job';
 import { EpisodeAlignmentService } from '../services/episode-alignment.service';
+import { TvMazeEnrichmentService } from '../services/tvmaze-enrichment.service';
 
 @Injectable()
 export class AlignShowEpisodesPipeline {
@@ -47,8 +44,7 @@ export class AlignShowEpisodesPipeline {
     @InjectQueue(INGESTION_QUEUE)
     private readonly queue: Queue,
     private readonly episodeAlignment: EpisodeAlignmentService,
-    @Inject(EPISODE_SCHEDULE_PORT)
-    private readonly episodeSchedule: EpisodeSchedulePort,
+    private readonly tvMaze: TvMazeEnrichmentService,
     @Inject(CLOCK_PORT)
     private readonly clock: IClockPort,
   ) {}
@@ -76,8 +72,8 @@ export class AlignShowEpisodesPipeline {
   }
 
   async processItem({ showId, tmdbId }: AlignShowEpisodesJobData): Promise<void> {
-    const imdbId = await this.alignments.findImdbId(showId);
-    const tvMazeEpisodes = imdbId ? await this.episodeSchedule.getEpisodesByImdbId(imdbId) : [];
+    const show = await this.alignments.findTvMazeLookup(showId);
+    const tvMazeEpisodes = show ? await this.tvMaze.findEpisodes(show) : [];
     if (tvMazeEpisodes.length === 0) {
       await this.episodeAlignment.markUnaligned(showId);
       this.logger.debug({ message: 'Episode alignment skipped without TVMaze', showId });
