@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef } from 'react';
 import type { ImportStep } from './import-wizard';
-import { decidePop, isStepEntry, screenOf, type StepEntry } from './step-history';
+import { decidePop, isRunEntry, screenOf, type StepEntry } from './step-history';
 
 interface StepHistoryInput {
   step: ImportStep;
@@ -37,6 +37,9 @@ export function useStepHistory({ step, isDesktop, isImporting, stepBack }: StepH
       return;
     }
     if (previous?.screen !== undefined && screen > previous.screen) {
+      if (!isRunEntry(window.history.state, run.current)) {
+        writeEntry('replace', { importRun: run.current, importScreen: previous.screen });
+      }
       writeEntry('push', { importRun: run.current, importScreen: screen });
     }
   }, [step, screen]);
@@ -69,8 +72,7 @@ export function useStepHistory({ step, isDesktop, isImporting, stepBack }: StepH
 
   return () => {
     const current: unknown = window.history.state;
-    const isOwnEntry =
-      isStepEntry(current) && current.importRun === run.current && current.importScreen > 0;
+    const isOwnEntry = isRunEntry(current, run.current) && current.importScreen > 0;
     if (isOwnEntry) window.history.back();
     else stepBack();
   };

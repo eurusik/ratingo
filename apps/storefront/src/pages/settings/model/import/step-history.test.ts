@@ -1,4 +1,4 @@
-import { decidePop, isStepEntry, screenOf } from './step-history';
+import { decidePop, isRunEntry, isStepEntry, screenOf } from './step-history';
 
 const entry = (importScreen: number, importRun = 'run-1') => ({
   importRun,
@@ -56,5 +56,14 @@ describe('decidePop', () => {
   it('lets other pages’ entries through', () => {
     expect(decidePop({ ...base, target: { __NA: true }, screen: 1 })).toEqual({ kind: 'none' });
     expect(isStepEntry(null)).toBe(false);
+  });
+});
+
+describe('isRunEntry', () => {
+  it('accepts only entries stamped by the given run', () => {
+    expect(isRunEntry(entry(0), 'run-1')).toBe(true);
+    expect(isRunEntry(entry(0, 'run-2'), 'run-1')).toBe(false);
+    expect(isRunEntry({ __NA: true }, 'run-1')).toBe(false);
+    expect(isRunEntry(entry(0), null)).toBe(false);
   });
 });
