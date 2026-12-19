@@ -23,6 +23,7 @@ import {
   type TmdbMovieResponse,
   type TmdbShowResponse,
   type TmdbAlternativeTitle,
+  type TmdbTranslations,
   type TmdbCastMember,
   type TmdbCrewMember,
   type TmdbCreator,
@@ -557,4 +558,24 @@ export class TmdbMapper {
       displayPriority: p.display_priority,
     }));
   }
+}
+
+const ENGLISH = 'en';
+const PREFERRED_ENGLISH_REGION = 'US';
+
+export function englishTitleFromTranslations(
+  translations: TmdbTranslations | null | undefined,
+): string | null {
+  const english = (translations?.translations ?? []).filter(
+    ({ iso_639_1 }) => iso_639_1 === ENGLISH,
+  );
+  const ordered = [
+    ...english.filter(({ iso_3166_1 }) => iso_3166_1 === PREFERRED_ENGLISH_REGION),
+    ...english.filter(({ iso_3166_1 }) => iso_3166_1 !== PREFERRED_ENGLISH_REGION),
+  ];
+  for (const { data } of ordered) {
+    const name = (data?.title ?? data?.name)?.trim();
+    if (name) return name;
+  }
+  return null;
 }

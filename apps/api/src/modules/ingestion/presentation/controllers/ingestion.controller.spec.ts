@@ -63,6 +63,7 @@ describe('IngestionController', () => {
       | 'backfillEpisodeDetails'
       | 'alignEpisodes'
       | 'backfillEpisodeOriginalTitles'
+      | 'backfillEnglishTitles'
       | 'backfillMdblistRatings';
 
     afterEach(() => {
@@ -82,6 +83,11 @@ describe('IngestionController', () => {
         'backfillEpisodeOriginalTitles',
         IngestionJob.BACKFILL_EPISODE_ORIGINAL_TITLES_DISPATCHER,
         'backfill_episode_original_titles',
+      ],
+      [
+        'backfillEnglishTitles',
+        IngestionJob.BACKFILL_ENGLISH_TITLES_DISPATCHER,
+        'backfill_english_titles',
       ],
       [
         'backfillMdblistRatings',

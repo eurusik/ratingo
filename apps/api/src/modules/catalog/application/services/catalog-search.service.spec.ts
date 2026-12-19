@@ -28,6 +28,7 @@ const localTitle = (overrides: Partial<LocalSearchResult> = {}): LocalSearchResu
   type: MediaType.MOVIE,
   title: 'Local Movie',
   originalTitle: 'Original Local',
+  englishTitle: null,
   alternativeTitles: null,
   slug: 'local-movie',
   posterPath: '/local.jpg',

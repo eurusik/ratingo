@@ -1,14 +1,12 @@
 import { reportNavigationStep } from '@ratingo/ui/motion';
+import type { TitleNames } from '../format/original-title';
 import { SHARED_ART_SCOPE, SHARED_ART_SOURCE } from './shared-art-markers';
 
 const SCOPE_SELECTOR = `[${Object.keys(SHARED_ART_SCOPE)[0]}]`;
 const SOURCE_SELECTOR = `[${Object.keys(SHARED_ART_SOURCE)[0]}]`;
 const ACTIVE_ATTRIBUTE = 'data-shared-art-active';
 
-export interface ArrivingTitle {
-  title: string;
-  originalTitle?: string | null;
-}
+export type ArrivingTitle = Omit<TitleNames, 'originalLanguage'>;
 
 interface PendingArrival {
   path: string;

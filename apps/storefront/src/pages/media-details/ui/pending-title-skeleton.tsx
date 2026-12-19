@@ -4,10 +4,15 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Skeleton } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
-import { pendingTitleFor, shownOriginalTitle } from '@/shared/lib';
+import {
+  needsEnglishFallback,
+  pendingTitleFor,
+  secondaryTitle,
+  type ArrivingTitle,
+} from '@/shared/lib';
 import { useTranslation, type Locale } from '@/shared/i18n';
 import { DETAILS_HERO_TITLE, detailsHeroTitleClass } from '@/shared/ui';
-import { ORIGINAL_TITLE_LAYOUT, OriginalTitleLineSkeleton } from './original-title-line';
+import { SECONDARY_TITLE_LAYOUT, SecondaryTitleLineSkeleton } from './secondary-title-line';
 
 function lineCountOf(element: HTMLElement): number {
   const lineHeight = parseFloat(getComputedStyle(element).lineHeight);
@@ -58,20 +63,17 @@ function SkeletonLines({ text, className, barClassName }: SkeletonLinesProps) {
   );
 }
 
-interface OriginalTitleSkeletonProps {
-  title: string;
-  originalTitle?: string | null;
-  locale: Locale;
-}
-
-function OriginalTitleSkeleton({ title, originalTitle, locale }: OriginalTitleSkeletonProps) {
-  if (originalTitle === undefined) return <OriginalTitleLineSkeleton />;
-  const shown = shownOriginalTitle(title, originalTitle, locale);
+function SecondaryTitleSkeleton({ arriving, locale }: { arriving: ArrivingTitle; locale: Locale }) {
+  const isUnknown =
+    arriving.originalTitle === undefined ||
+    (arriving.englishTitle === undefined && needsEnglishFallback(arriving, locale));
+  if (isUnknown) return <SecondaryTitleLineSkeleton />;
+  const shown = secondaryTitle(arriving, locale);
   if (!shown) return null;
   return (
     <SkeletonLines
-      text={shown}
-      className={ORIGINAL_TITLE_LAYOUT}
+      text={shown.text}
+      className={SECONDARY_TITLE_LAYOUT}
       barClassName="h-[0.75em] rounded-full opacity-60"
     />
   );
@@ -86,7 +88,7 @@ export function PendingTitleSkeleton() {
     return (
       <>
         <Skeleton className={cn(DETAILS_HERO_TITLE, 'h-[1lh] w-4/5 rounded-lg md:w-2/3')} />
-        <OriginalTitleLineSkeleton />
+        <SecondaryTitleLineSkeleton />
       </>
     );
   }
@@ -98,11 +100,7 @@ export function PendingTitleSkeleton() {
         className={detailsHeroTitleClass(arriving.title)}
         barClassName="h-[0.86lh] rounded-lg"
       />
-      <OriginalTitleSkeleton
-        title={arriving.title}
-        originalTitle={arriving.originalTitle}
-        locale={locale}
-      />
+      <SecondaryTitleSkeleton arriving={arriving} locale={locale} />
     </>
   );
 }

@@ -33,6 +33,7 @@ import { isAwaitingPremiere, premiereFactsOf } from '@/modules/shared/show-premi
 import { TmdbAdapter } from '@/modules/tmdb/public';
 import { type TraktRatingsPort, TRAKT_RATINGS_PORT } from '@/modules/trakt/public';
 
+import { EnglishTitleService } from './english-title.service';
 import { EpisodeMergeService } from './episode-merge.service';
 import { TvMazeScheduleService } from './tvmaze-schedule.service';
 
@@ -87,6 +88,7 @@ export class SyncMediaService {
     private readonly aggregatedRatings: AggregatedRatingsPort,
     private readonly tvMazeSchedule: TvMazeScheduleService,
     private readonly episodeMerge: EpisodeMergeService,
+    private readonly englishTitles: EnglishTitleService,
     private readonly scoreCalculator: ScoreCalculatorService,
     private readonly normalizationService: NormalizationService,
     private readonly eventEmitter: EventEmitter2,
@@ -257,7 +259,7 @@ export class SyncMediaService {
       return null;
     }
 
-    return media;
+    return this.englishTitles.attach(media);
   }
 
   /** Enriches show with TVMaze episode data. No-op for movies. */

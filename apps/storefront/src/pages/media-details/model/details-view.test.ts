@@ -106,58 +106,6 @@ describe('fromMovieDetails', () => {
   });
 });
 
-describe('original title', () => {
-  it('carries a different Latin original for a movie', () => {
-    const view = fromMovieDetails({ ...MOVIE, originalTitle: 'The Odyssey' }, 'uk');
-    expect(view.originalTitle).toBe('The Odyssey');
-  });
-
-  it('carries a different Latin original for a show', () => {
-    const show = fromShowDetails(
-      {
-        ...MOVIE,
-        title: 'Король Талси',
-        originalTitle: 'Tulsa King',
-        showId: 'show-1',
-        seasons: [],
-      } as unknown as ShowDetails,
-      new Date('2026-11-20T12:00:00.000Z'),
-      'uk',
-    );
-    expect(show.originalTitle).toBe('Tulsa King');
-  });
-
-  it('carries the original language for the line', () => {
-    const view = fromMovieDetails(
-      {
-        ...MOVIE,
-        originalTitle: 'The Odyssey',
-        originalLanguage: 'en',
-      },
-      'uk',
-    );
-    expect(view.originalLanguage).toBe('en');
-    expect(
-      fromMovieDetails({ ...MOVIE, originalLanguage: null }, 'uk').originalLanguage,
-    ).toBeUndefined();
-  });
-
-  it('decides the line for the reader’s locale', () => {
-    const view = fromMovieDetails({ ...MOVIE, title: 'Amélie', originalTitle: 'Amélie' }, 'en');
-    expect(view.originalTitle).toBeUndefined();
-    const french = fromMovieDetails(
-      { ...MOVIE, title: 'Amélie', originalTitle: 'Le Fabuleux Destin d’Amélie Poulain' },
-      'en',
-    );
-    expect(french.originalTitle).toBe('Le Fabuleux Destin d’Amélie Poulain');
-  });
-
-  it('leaves the original out when it matches the title', () => {
-    const view = fromMovieDetails({ ...MOVIE, originalTitle: 'одіссея ' }, 'uk');
-    expect(view.originalTitle).toBeUndefined();
-  });
-});
-
 describe('fromShowDetails', () => {
   const NOW = new Date('2026-11-20T12:00:00.000Z');
   const SHOW = {
@@ -229,5 +177,73 @@ describe('fromShowDetails', () => {
     );
     expect(show.upcoming).toBe(isUnknown ? 'undated' : undefined);
     expect(show.premiereDate).toBeUndefined();
+  });
+});
+
+describe('secondary title', () => {
+  it('carries a different Latin original for a movie in its language', () => {
+    const view = fromMovieDetails(
+      { ...MOVIE, originalTitle: 'The Odyssey', originalLanguage: 'en' },
+      'uk',
+    );
+    expect(view.secondaryTitle).toEqual({ text: 'The Odyssey', lang: 'en' });
+  });
+
+  it('carries a different Latin original for a show', () => {
+    const show = fromShowDetails(
+      {
+        ...MOVIE,
+        title: 'Король Талси',
+        originalTitle: 'Tulsa King',
+        showId: 'show-1',
+        seasons: [],
+      } as unknown as ShowDetails,
+      new Date('2026-11-20T12:00:00.000Z'),
+      'uk',
+    );
+    expect(show.secondaryTitle?.text).toBe('Tulsa King');
+  });
+
+  it('falls back to the English title for an original the reader cannot read', () => {
+    const anime = {
+      ...MOVIE,
+      title: 'Магічна битва',
+      originalTitle: '呪術廻戦',
+      originalLanguage: 'ja',
+      englishTitle: 'JUJUTSU KAISEN',
+    } as MovieDetails;
+    expect(fromMovieDetails(anime, 'uk').secondaryTitle).toEqual({
+      text: 'JUJUTSU KAISEN',
+      lang: 'en',
+    });
+    expect(
+      fromMovieDetails({ ...anime, title: 'Jujutsu Kaisen' }, 'en').secondaryTitle,
+    ).toBeUndefined();
+  });
+
+  it('decides the line for the reader’s locale', () => {
+    const view = fromMovieDetails({ ...MOVIE, title: 'Amélie', originalTitle: 'Amélie' }, 'en');
+    expect(view.secondaryTitle).toBeUndefined();
+    const french = fromMovieDetails(
+      {
+        ...MOVIE,
+        title: 'Amélie',
+        originalTitle: 'Le Fabuleux Destin d’Amélie Poulain',
+        originalLanguage: 'fr',
+      },
+      'en',
+    );
+    expect(french.secondaryTitle).toEqual({
+      text: 'Le Fabuleux Destin d’Amélie Poulain',
+      lang: 'fr',
+    });
+  });
+
+  it('leaves the line out when the original matches the title', () => {
+    const view = fromMovieDetails(
+      { ...MOVIE, originalTitle: 'одіссея ', englishTitle: 'The Odyssey' } as MovieDetails,
+      'uk',
+    );
+    expect(view.secondaryTitle).toBeUndefined();
   });
 });

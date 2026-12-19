@@ -19,7 +19,11 @@ export function useOpenTitle(onOpened: () => void) {
   const navigate = (title: SearchTitle, slug: string) => {
     rememberTitle({ ...title, slug });
     const route = mediaRoute(title.type, slug);
-    rememberArrivingTitle(route, { title: title.title, originalTitle: title.originalTitle });
+    rememberArrivingTitle(route, {
+      title: title.title,
+      originalTitle: title.originalTitle,
+      englishTitle: title.englishTitle,
+    });
     onOpened();
     void navigateForward(() => router.push(route));
   };

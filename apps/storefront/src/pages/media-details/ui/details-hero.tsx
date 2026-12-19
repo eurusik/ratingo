@@ -24,7 +24,7 @@ import {
   DETAILS_HERO_TEXT,
 } from './details-hero-grid';
 import { IdentityLine } from './identity-line';
-import { OriginalTitleLine } from './original-title-line';
+import { SecondaryTitleLine } from './secondary-title-line';
 import { WatchingNowBadge } from './watching-now-badge';
 
 const HERO_POSTER_WIDTHS = ['w185', 'w342', 'w500'] as const;
@@ -133,7 +133,7 @@ export function DetailsHero({ view, locale, actions }: DetailsHeroProps) {
               className="flex min-w-0 flex-col gap-2 [grid-area:title] md:gap-2.5"
             >
               <h1 className={detailsHeroTitleClass(view.title)}>{view.title}</h1>
-              <OriginalTitleLine title={view.originalTitle} language={view.originalLanguage} />
+              <SecondaryTitleLine line={view.secondaryTitle} />
             </div>
             <div {...DETAILS_REVEAL} className="min-w-0 [grid-area:meta]">
               <IdentityLine view={view} locale={locale} />

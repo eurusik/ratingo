@@ -33,6 +33,15 @@ export class MediaBaseDto {
   })
   originalLanguage?: string | null;
 
+  @ApiProperty({
+    type: String,
+    example: 'Jujutsu Kaisen',
+    required: false,
+    nullable: true,
+    description: 'English TMDB title',
+  })
+  englishTitle?: string | null;
+
   @ApiProperty({ example: 'the-matrix' })
   slug: string;
 

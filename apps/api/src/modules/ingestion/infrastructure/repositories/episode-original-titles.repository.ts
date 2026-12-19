@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, asc, eq, exists, gt, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, exists, gt, inArray, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { MediaType } from '@/common/enums/media-type.enum';
@@ -18,6 +18,16 @@ import { type BackfillPage } from '@/modules/ingestion/domain/repositories/backf
 import { type IEpisodeOriginalTitlesRepository } from '@/modules/ingestion/domain/repositories/episode-original-titles.repository.interface';
 
 const UPDATE_CHUNK_SIZE = 500;
+
+function untranslatedTvMazeTitle(): SQL | undefined {
+  return and(
+    isNull(schema.episodes.originalTitle),
+    isNull(schema.episodes.tmdbId),
+    sql`NOT ${hasUkrainianEpisodeTitle(sql`${schema.episodes.title}`)}`,
+    isSourceEpisodeTitle(sql`${schema.episodes.title}`),
+  );
+}
+const COPY_CHUNK_SIZE = 5000;
 
 @Injectable()
 export class EpisodeOriginalTitlesRepository implements IEpisodeOriginalTitlesRepository {
@@ -106,21 +116,23 @@ export class EpisodeOriginalTitlesRepository implements IEpisodeOriginalTitlesRe
   }
 
   async copyUntranslatedTvMazeTitles(): Promise<number> {
-    const rows = await withDbError('copy untranslated TVMaze episode titles', this.logger, () =>
-      this.db
-        .update(schema.episodes)
-        .set({ originalTitle: sql`btrim(${schema.episodes.title})` })
-        .where(
-          and(
-            isNull(schema.episodes.originalTitle),
-            isNull(schema.episodes.tmdbId),
-            sql`NOT ${hasUkrainianEpisodeTitle(sql`${schema.episodes.title}`)}`,
-            isSourceEpisodeTitle(sql`${schema.episodes.title}`),
-          ),
-        )
-        .returning({ id: schema.episodes.id }),
-    );
-    return rows.length;
+    let copied = 0;
+    for (;;) {
+      const batch = this.db
+        .select({ id: schema.episodes.id })
+        .from(schema.episodes)
+        .where(untranslatedTvMazeTitle())
+        .limit(COPY_CHUNK_SIZE);
+      const rows = await withDbError('copy untranslated TVMaze episode titles', this.logger, () =>
+        this.db
+          .update(schema.episodes)
+          .set({ originalTitle: sql`btrim(${schema.episodes.title})` })
+          .where(and(inArray(schema.episodes.id, batch), untranslatedTvMazeTitle()))
+          .returning({ id: schema.episodes.id }),
+      );
+      copied += rows.length;
+      if (rows.length < COPY_CHUNK_SIZE) return copied;
+    }
   }
 
   async fillOriginalTitles(fills: readonly OriginalTitleFill[]): Promise<number> {

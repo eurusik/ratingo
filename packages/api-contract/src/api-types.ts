@@ -1522,6 +1522,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ingestion/backfill/english-titles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Backfill English titles
+         * @description One-off backfill for titles whose original title has non-Latin letters and no stored English title. Each item reads the English TMDB translation, keeps a stored value when TMDB has none, and marks the title checked so a rerun skips it. Runs on the ingestion queue at low priority (one TMDB call per title).
+         */
+        post: operations["IngestionController_backfillEnglishTitles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ingestion/backfill/mdblist-ratings": {
         parameters: {
             query?: never;
@@ -3577,6 +3597,11 @@ export interface components {
              * @example en
              */
             originalLanguage?: string | null;
+            /**
+             * @description English TMDB title
+             * @example Jujutsu Kaisen
+             */
+            englishTitle?: string | null;
             /** @example the-matrix */
             slug: string;
             /** @example Overview text... */
@@ -4068,6 +4093,11 @@ export interface components {
              * @example en
              */
             originalLanguage?: string | null;
+            /**
+             * @description English TMDB title
+             * @example Jujutsu Kaisen
+             */
+            englishTitle?: string | null;
             /** @example the-matrix */
             slug: string;
             /** @example Overview text... */
@@ -4201,6 +4231,8 @@ export interface components {
             tmdbId: number;
             title: string;
             originalTitle?: string | null;
+            /** @description English TMDB title, local results only */
+            englishTitle?: string | null;
             year?: number | null;
             poster?: components["schemas"]["ImageDto"] | null;
             /** @example 8.5 */
@@ -12656,6 +12688,69 @@ export interface operations {
         };
     };
     IngestionController_backfillEpisodeOriginalTitles: {
+        parameters: {
+            query?: {
+                /** @description Bypass daily deduplication (allows re-running within the same UTC day) */
+                force?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Backfill job queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["IngestionJobResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    IngestionController_backfillEnglishTitles: {
         parameters: {
             query?: {
                 /** @description Bypass daily deduplication (allows re-running within the same UTC day) */

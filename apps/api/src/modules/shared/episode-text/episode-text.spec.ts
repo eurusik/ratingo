@@ -1,3 +1,5 @@
+import fc from 'fast-check';
+
 import {
   pickSourceEpisodeTitle,
   pickUkrainianEpisodeTitle,
@@ -105,5 +107,29 @@ describe('pickSourceEpisodeTitle', () => {
     [undefined],
   ])('rejects a placeholder %p', (title) => {
     expect(pickSourceEpisodeTitle(title)).toBeNull();
+  });
+});
+
+describe('pickSourceEpisodeTitle properties', () => {
+  it('returns nothing or the trimmed input, never a placeholder', () => {
+    fc.assert(
+      fc.property(fc.option(fc.string({ maxLength: 30 }), { nil: null }), (title) => {
+        const picked = pickSourceEpisodeTitle(title);
+        expect(picked === null || picked === title?.trim()).toBe(true);
+        expect(picked === '' || picked === 'TBA').toBe(false);
+      }),
+    );
+  });
+
+  it('rejects every numbered English placeholder', () => {
+    fc.assert(
+      fc.property(
+        fc.nat({ max: 999 }),
+        fc.constantFrom('Episode ', 'episode', 'Ep. ', 'Episode #'),
+        (number, prefix) => {
+          expect(pickSourceEpisodeTitle(`${prefix}${number}`)).toBeNull();
+        },
+      ),
+    );
   });
 });

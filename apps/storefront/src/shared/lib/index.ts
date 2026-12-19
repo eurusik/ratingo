@@ -54,8 +54,12 @@ export {
   type SearchQuery,
   type SearchableText,
   type TextRange,
+  needsEnglishFallback,
   originalTitleLang,
+  secondaryTitle,
   shownOriginalTitle,
+  type SecondaryTitle,
+  type TitleNames,
 } from './format';
 export { errorDigest, useLoggedError, useRefreshRetry, useRetryTransition } from './recovery';
 export {

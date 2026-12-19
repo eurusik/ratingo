@@ -1,3 +1,4 @@
+import { type MediaType } from '@/common/enums/media-type.enum';
 import { formatUtcDayId, formatUtcHourId } from '@/common/utils/date.util';
 
 export type SyncMediaJobScope = 'daily' | 'window' | 'oneshot';
@@ -77,4 +78,12 @@ export function buildTitleCreditsRefreshJobId(mediaItemId: string, day: string):
 
 export function buildEpisodeTextsRefreshJobId(showId: string, window: string): string {
   return `refresh-episode-texts_${showId}_${window}`;
+}
+
+export function buildEnglishTitleBackfillJobId(
+  type: MediaType,
+  tmdbId: number,
+  day: string,
+): string {
+  return `backfill-english-title_${type}_${tmdbId}_${day}`;
 }

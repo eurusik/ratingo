@@ -37,6 +37,7 @@ describe('movie-details.mapper', () => {
     title: 'Test Movie',
     originalTitle: 'Original Title',
     originalLanguage: 'en',
+    englishTitle: null,
     slug: 'test-movie',
     overview: 'Test overview',
     posterPath: '/poster.jpg',

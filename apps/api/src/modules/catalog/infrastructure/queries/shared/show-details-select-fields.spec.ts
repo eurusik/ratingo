@@ -3,21 +3,21 @@ import { SHOW_DETAILS_SELECT_FIELDS } from './show-details-select-fields';
 
 describe('SHOW_DETAILS_SELECT_FIELDS', () => {
   describe('Field count validation', () => {
-    it('should have exactly 36 fields', () => {
+    it('should have exactly 38 fields', () => {
       const fieldCount = Object.keys(SHOW_DETAILS_SELECT_FIELDS).length;
-      // 16 core + 7 external ratings + 7 show-specific + 7 stats = 37
-      expect(fieldCount).toBe(37);
+      expect(fieldCount).toBe(38);
     });
   });
 
   describe('Field groupings', () => {
-    it('should include all core media item fields (16)', () => {
+    it('should include all core media item fields (17)', () => {
       const coreFields: (keyof typeof SHOW_DETAILS_SELECT_FIELDS)[] = [
         'id',
         'tmdbId',
         'title',
         'originalTitle',
         'originalLanguage',
+        'englishTitle',
         'slug',
         'overview',
         'posterPath',
@@ -31,7 +31,7 @@ describe('SHOW_DETAILS_SELECT_FIELDS', () => {
         'releaseDate',
       ];
 
-      expect(coreFields).toHaveLength(16);
+      expect(coreFields).toHaveLength(17);
       for (const field of coreFields) {
         expect(SHOW_DETAILS_SELECT_FIELDS).toHaveProperty(field);
       }
@@ -104,6 +104,7 @@ describe('SHOW_DETAILS_SELECT_FIELDS', () => {
         'title',
         'originalTitle',
         'originalLanguage',
+        'englishTitle',
         'slug',
         'overview',
         'posterPath',

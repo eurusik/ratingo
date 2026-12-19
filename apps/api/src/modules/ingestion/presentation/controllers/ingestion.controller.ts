@@ -47,6 +47,7 @@ import {
   TMDB_TRENDING_PAGE_SIZE,
 } from '@/modules/ingestion/ingestion.constants';
 
+import { ApiForceQuery } from '../decorators/api-force-query.decorator';
 import {
   IngestionJobResponseDto,
   SyncDto,
@@ -463,12 +464,7 @@ export class IngestionController {
       'Uses dedicated lightweight TMDB endpoints — no Trakt, OMDb, or TVMaze calls. ' +
       'One-time operation; future syncs populate alt titles automatically.',
   })
-  @ApiQuery({
-    name: 'force',
-    required: false,
-    type: String,
-    description: 'Bypass daily deduplication (allows re-running within the same UTC day)',
-  })
+  @ApiForceQuery()
   @ApiOkResponse({ type: IngestionJobResponseDto, description: 'Backfill job queued' })
   @HttpCode(HttpStatus.ACCEPTED)
   async backfillAltTitles(@Query('force') force?: string) {
@@ -489,12 +485,7 @@ export class IngestionController {
       'English ones; the other fields are filled only where empty. Also dates undated seasons ' +
       'by their first episode. No Trakt, OMDb or TVMaze calls.',
   })
-  @ApiQuery({
-    name: 'force',
-    required: false,
-    type: String,
-    description: 'Bypass daily deduplication (allows re-running within the same UTC day)',
-  })
+  @ApiForceQuery()
   @ApiAcceptedResponse({ type: IngestionJobResponseDto, description: 'Backfill job queued' })
   @HttpCode(HttpStatus.ACCEPTED)
   async backfillEpisodeDetails(@Query('force') force?: string) {
@@ -515,12 +506,7 @@ export class IngestionController {
       'falling back to the TVMaze text where no pair is confident. Runs on the ingestion queue ' +
       '(TVMaze and TMDB calls). Rerunning only picks up shows still without a current alignment.',
   })
-  @ApiQuery({
-    name: 'force',
-    required: false,
-    type: String,
-    description: 'Bypass daily deduplication (allows re-running within the same UTC day)',
-  })
+  @ApiForceQuery()
   @ApiAcceptedResponse({ type: IngestionJobResponseDto, description: 'Alignment job queued' })
   @HttpCode(HttpStatus.ACCEPTED)
   async alignEpisodes(@Query('force') force?: string) {
@@ -540,18 +526,33 @@ export class IngestionController {
       'English TMDB name by episode id. Fills only empty values, so rerunning changes nothing. ' +
       'Runs on the ingestion queue at low priority (TVMaze and TMDB calls).',
   })
-  @ApiQuery({
-    name: 'force',
-    required: false,
-    type: String,
-    description: 'Bypass daily deduplication (allows re-running within the same UTC day)',
-  })
+  @ApiForceQuery()
   @ApiAcceptedResponse({ type: IngestionJobResponseDto, description: 'Backfill job queued' })
   @HttpCode(HttpStatus.ACCEPTED)
   async backfillEpisodeOriginalTitles(@Query('force') force?: string) {
     return this.queueDailyDispatcher(
       IngestionJob.BACKFILL_EPISODE_ORIGINAL_TITLES_DISPATCHER,
       'backfill_episode_original_titles',
+      force,
+    );
+  }
+
+  @Post('backfill/english-titles')
+  @ApiOperation({
+    summary: 'Backfill English titles',
+    description:
+      'One-off backfill for titles whose original title has non-Latin letters and no stored ' +
+      'English title. Each item reads the English TMDB translation, keeps a stored value when ' +
+      'TMDB has none, and marks the title checked so a rerun skips it. Runs on the ingestion ' +
+      'queue at low priority (one TMDB call per title).',
+  })
+  @ApiForceQuery()
+  @ApiAcceptedResponse({ type: IngestionJobResponseDto, description: 'Backfill job queued' })
+  @HttpCode(HttpStatus.ACCEPTED)
+  async backfillEnglishTitles(@Query('force') force?: string) {
+    return this.queueDailyDispatcher(
+      IngestionJob.BACKFILL_ENGLISH_TITLES_DISPATCHER,
+      'backfill_english_titles',
       force,
     );
   }
@@ -573,12 +574,7 @@ export class IngestionController {
       'app-side daily cap of 900 items per run to fit the MDBList free-tier ' +
       'budget (1000 req/day; worker limiter ~40/hour).',
   })
-  @ApiQuery({
-    name: 'force',
-    required: false,
-    type: String,
-    description: 'Bypass daily deduplication (allows re-running within the same UTC day)',
-  })
+  @ApiForceQuery()
   @ApiOkResponse({ type: IngestionJobResponseDto, description: 'Backfill job queued' })
   @ApiUnauthorizedResponse({ description: 'Missing or invalid bearer token' })
   @ApiForbiddenResponse({ description: 'Authenticated user does not have admin role' })

@@ -71,6 +71,8 @@ export const mediaItems = pgTable(
     title: text('title').notNull(),
     originalTitle: text('original_title'),
     alternativeTitles: text('alternative_titles').array(),
+    englishTitle: text('english_title'),
+    englishTitleCheckedAt: timestamp('english_title_checked_at'),
     slug: text('slug').notNull(), // Unique per type, not globally
     overview: text('overview'),
 

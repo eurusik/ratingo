@@ -23,6 +23,7 @@ import {
 import { AlignShowEpisodesPipeline } from '../pipelines/align-show-episodes.pipeline';
 import { AnticipatedShowsPipeline } from '../pipelines/anticipated-shows.pipeline';
 import { BackfillAltTitlesPipeline } from '../pipelines/backfill-alt-titles.pipeline';
+import { BackfillEnglishTitlesPipeline } from '../pipelines/backfill-english-titles.pipeline';
 import { BackfillEpisodeDetailsPipeline } from '../pipelines/backfill-episode-details.pipeline';
 import { BackfillEpisodeOriginalTitlesPipeline } from '../pipelines/backfill-episode-original-titles.pipeline';
 import { BackfillImdbPipeline } from '../pipelines/backfill-imdb.pipeline';
@@ -73,6 +74,7 @@ export class SyncWorker extends WorkerHost {
     private readonly refreshEpisodeTextsPipeline: RefreshEpisodeTextsPipeline,
     private readonly alignShowEpisodesPipeline: AlignShowEpisodesPipeline,
     private readonly backfillEpisodeOriginalTitlesPipeline: BackfillEpisodeOriginalTitlesPipeline,
+    private readonly backfillEnglishTitlesPipeline: BackfillEnglishTitlesPipeline,
     private readonly backfillMdblistRatingsPipeline: BackfillMdblistRatingsPipeline,
     private readonly titleCreditsBackfillPipeline: TitleCreditsBackfillPipeline,
     private readonly mediaPageCache: MediaPageCacheService,
@@ -244,6 +246,18 @@ export class SyncWorker extends WorkerHost {
             imdbId: job.data.imdbId ?? null,
             titles: job.data.titles ?? [],
             firstAirYear: job.data.firstAirYear ?? null,
+          });
+          break;
+
+        case IngestionJob.BACKFILL_ENGLISH_TITLES_DISPATCHER:
+          await this.backfillEnglishTitlesPipeline.dispatch();
+          break;
+
+        case IngestionJob.BACKFILL_ENGLISH_TITLES_ITEM:
+          await this.backfillEnglishTitlesPipeline.processItem({
+            mediaItemId: job.data.mediaItemId!,
+            tmdbId: job.data.tmdbId!,
+            type: job.data.type!,
           });
           break;
 

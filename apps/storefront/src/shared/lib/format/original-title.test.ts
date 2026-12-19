@@ -1,6 +1,11 @@
 import fc from 'fast-check';
 import type { Locale } from '@/shared/i18n';
-import { originalTitleLang, readableScriptsFor, shownOriginalTitle } from './original-title';
+import {
+  originalTitleLang,
+  readableScriptsFor,
+  secondaryTitle,
+  shownOriginalTitle,
+} from './original-title';
 
 const LOCALES: Locale[] = ['uk', 'en'];
 
@@ -86,6 +91,132 @@ describe('shownOriginalTitle properties', () => {
         expect(shownOriginalTitle(title, ` ${title.toLowerCase()} `, locale)).toBeUndefined();
       }),
     );
+  });
+});
+
+describe('secondaryTitle', () => {
+  const anime = {
+    originalTitle: '呪術廻戦',
+    originalLanguage: 'ja',
+    englishTitle: 'JUJUTSU KAISEN',
+  };
+  const squidGame = {
+    originalTitle: '오징어 게임',
+    originalLanguage: 'ko',
+    englishTitle: 'Squid Game',
+  };
+
+  it('shows a readable original in its own language', () => {
+    expect(
+      secondaryTitle(
+        {
+          title: 'Амелі',
+          originalTitle: 'Le Fabuleux Destin d’Amélie Poulain',
+          originalLanguage: 'fr',
+          englishTitle: 'Amélie',
+        },
+        'uk',
+      ),
+    ).toEqual({ text: 'Le Fabuleux Destin d’Amélie Poulain', lang: 'fr' });
+  });
+
+  it('falls back to the English title, marked en, for an unreadable original', () => {
+    expect(secondaryTitle({ title: 'Магічна битва', ...anime }, 'uk')).toEqual({
+      text: 'JUJUTSU KAISEN',
+      lang: 'en',
+    });
+    expect(secondaryTitle({ title: 'Гра в кальмара', ...squidGame }, 'uk')).toEqual({
+      text: 'Squid Game',
+      lang: 'en',
+    });
+  });
+
+  it('shows nothing on an English page that already shows the English title', () => {
+    expect(secondaryTitle({ title: 'Squid Game', ...squidGame }, 'en')).toBeUndefined();
+    expect(secondaryTitle({ title: 'Jujutsu Kaisen', ...anime }, 'en')).toBeUndefined();
+  });
+
+  it('hides the line when the original matches the title, even with an English title', () => {
+    expect(
+      secondaryTitle(
+        { title: 'Зрадники', originalTitle: 'Зрадники', englishTitle: 'The Traitors' },
+        'uk',
+      ),
+    ).toBeUndefined();
+  });
+
+  it('hides the line when the English title matches the title or both are missing', () => {
+    expect(
+      secondaryTitle(
+        { title: 'Squid Game', originalTitle: '오징어 게임', englishTitle: 'squid game' },
+        'uk',
+      ),
+    ).toBeUndefined();
+    expect(
+      secondaryTitle({ title: 'Магічна битва', originalTitle: '呪術廻戦' }, 'uk'),
+    ).toBeUndefined();
+    expect(secondaryTitle({ title: 'Магічна битва' }, 'uk')).toBeUndefined();
+  });
+
+  it('never repeats the title, shows only Latin, and marks English fallbacks en', () => {
+    const anyText = fc.option(fc.string({ unit: 'grapheme', maxLength: 30 }), { nil: undefined });
+    fc.assert(
+      fc.property(
+        fc.string({ unit: 'grapheme', maxLength: 30 }),
+        anyText,
+        anyText,
+        fc.constantFrom<Locale>(...LOCALES),
+        (title, originalTitle, englishTitle, locale) => {
+          const line = secondaryTitle({ title, originalTitle, englishTitle }, locale);
+          if (!line) return;
+          expect(line.text.toLowerCase()).not.toBe(title.trim().toLowerCase());
+          expect(/(?=\p{L})\P{Script=Latin}/u.test(line.text)).toBe(false);
+          expect([originalTitle?.trim(), englishTitle?.trim()]).toContain(line.text);
+          expect(line.text === originalTitle?.trim() || line.lang === 'en').toBe(true);
+        },
+      ),
+    );
+  });
+});
+
+describe('secondaryTitle edge cases', () => {
+  it('shows English under a Ukrainian title when the original is Cyrillic and differs', () => {
+    expect(
+      secondaryTitle(
+        { title: 'Кухня', originalTitle: 'Кухня. Война за отель', englishTitle: 'The Kitchen' },
+        'uk',
+      ),
+    ).toEqual({ text: 'The Kitchen', lang: 'en' });
+  });
+
+  it('shows a different English title on an English page for an unreadable original', () => {
+    expect(
+      secondaryTitle(
+        { title: 'Sorcery Fight', originalTitle: '呪術廻戦', englishTitle: 'Jujutsu Kaisen' },
+        'en',
+      ),
+    ).toEqual({ text: 'Jujutsu Kaisen', lang: 'en' });
+  });
+
+  it('hides an English title the reader cannot read either', () => {
+    expect(
+      secondaryTitle(
+        { title: 'Магічна битва', originalTitle: '呪術廻戦', englishTitle: '呪術' },
+        'uk',
+      ),
+    ).toBeUndefined();
+  });
+
+  it('maps TMDB language codes on the original line', () => {
+    expect(
+      secondaryTitle({ title: 'Герой', originalTitle: 'Hero', originalLanguage: 'cn' }, 'uk'),
+    ).toEqual({ text: 'Hero', lang: 'en' });
+    expect(
+      secondaryTitle({ title: 'Невідомо', originalTitle: 'Unknown', originalLanguage: 'xx' }, 'uk'),
+    ).toEqual({ text: 'Unknown', lang: 'en' });
+    expect(
+      secondaryTitle({ title: 'Амелі', originalTitle: 'Amélie', originalLanguage: 'fr' }, 'uk'),
+    ).toEqual({ text: 'Amélie', lang: 'fr' });
   });
 });
 

@@ -1,3 +1,5 @@
+import { type MediaType } from '@/common/enums/media-type.enum';
+
 /**
  * Job names for ingestion queue.
  * Used by Producer (Controller) and Consumer (Worker).
@@ -49,6 +51,8 @@ export enum IngestionJob {
   ALIGN_SHOW_EPISODES_ITEM = 'align-show-episodes-item',
   BACKFILL_EPISODE_ORIGINAL_TITLES_DISPATCHER = 'backfill-episode-original-titles-dispatcher',
   BACKFILL_EPISODE_ORIGINAL_TITLES_ITEM = 'backfill-episode-original-titles-item',
+  BACKFILL_ENGLISH_TITLES_DISPATCHER = 'backfill-english-titles-dispatcher',
+  BACKFILL_ENGLISH_TITLES_ITEM = 'backfill-english-titles-item',
 
   /** Dispatcher job: loads pending import items for a batch and queues per-item jobs. @queue backfill */
   RESOLVE_IMPORT_DISPATCHER = 'resolve-import-dispatcher',
@@ -99,6 +103,12 @@ export interface RefreshEpisodeTextsJobData extends BackfillEpisodeDetailsJobDat
 }
 
 export type AlignShowEpisodesJobData = BackfillEpisodeDetailsJobData;
+
+export interface BackfillEnglishTitleJobData {
+  mediaItemId: string;
+  tmdbId: number;
+  type: MediaType;
+}
 
 export interface BackfillEpisodeOriginalTitlesJobData extends BackfillEpisodeDetailsJobData {
   imdbId: string | null;

@@ -6,7 +6,8 @@ import {
   percentFromScore,
   positiveNumber,
   scoreFromPercent,
-  shownOriginalTitle,
+  secondaryTitle,
+  type SecondaryTitle,
   yearFromDate,
 } from '@/shared/lib';
 import { toCredits, type Credits } from './credits';
@@ -32,8 +33,7 @@ interface DetailsBase {
   mediaItemId: string;
   slug: string;
   title: string;
-  originalTitle?: string;
-  originalLanguage?: string;
+  secondaryTitle?: SecondaryTitle;
   overview?: string;
   posterUrl?: string;
   posterPlaceholderUrl?: string;
@@ -103,8 +103,7 @@ function toBase(media: MovieDetails | ShowDetails, locale: Locale): DetailsBase 
     mediaItemId: media.id,
     slug: media.slug,
     title: media.title,
-    originalTitle: shownOriginalTitle(media.title, media.originalTitle, locale),
-    originalLanguage: media.originalLanguage ?? undefined,
+    secondaryTitle: secondaryTitle(media, locale),
     overview: media.overview?.trim() || undefined,
     posterUrl: media.poster?.medium,
     posterPlaceholderUrl: media.poster?.small,

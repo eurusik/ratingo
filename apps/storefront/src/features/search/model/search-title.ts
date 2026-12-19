@@ -11,6 +11,7 @@ export interface SearchTitle {
   slug?: string;
   title: string;
   originalTitle?: string | null;
+  englishTitle?: string | null;
   alsoKnownAs?: string;
   year?: number;
   posterUrl?: string;
@@ -28,6 +29,7 @@ export function fromSearchItem(item: SearchItem): SearchTitle {
     slug: item.slug,
     title: item.title,
     originalTitle: item.originalTitle ?? null,
+    englishTitle: item.source === 'local' ? (item.englishTitle ?? null) : undefined,
     alsoKnownAs: item.matchedAlternativeTitle ?? undefined,
     year: positiveNumber(item.year),
     posterUrl: item.poster?.thumb,

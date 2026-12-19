@@ -144,6 +144,7 @@ export interface MovieDetails {
   title: string;
   originalTitle: string | null;
   originalLanguage: string | null;
+  englishTitle: string | null;
   slug: string;
   overview: string | null;
   ingestionStatus: IngestionStatus;

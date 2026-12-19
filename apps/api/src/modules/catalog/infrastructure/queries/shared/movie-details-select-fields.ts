@@ -18,6 +18,7 @@ export const MOVIE_DETAILS_SELECT_FIELDS = {
   title: schema.mediaItems.title,
   originalTitle: schema.mediaItems.originalTitle,
   originalLanguage: schema.mediaItems.originalLanguage,
+  englishTitle: schema.mediaItems.englishTitle,
   slug: schema.mediaItems.slug,
   overview: schema.mediaItems.overview,
   posterPath: schema.mediaItems.posterPath,

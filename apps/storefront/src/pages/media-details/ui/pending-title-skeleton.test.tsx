@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
+import { secondaryTitle } from '@/shared/lib';
 import { pendingTitleFor } from '@/shared/lib';
 import { PendingTitleSkeleton } from './pending-title-skeleton';
 
@@ -60,5 +61,39 @@ describe('PendingTitleSkeleton', () => {
 
     expect(hiddenTexts(container)).toEqual(['Зрадники']);
     expect(container.querySelectorAll('.skeleton')).toHaveLength(1);
+  });
+
+  it('lays out the English title when the reader cannot read the original', () => {
+    pendingTitle.mockReturnValue({
+      title: 'Магічна битва',
+      originalTitle: '呪術廻戦',
+      englishTitle: 'JUJUTSU KAISEN',
+    });
+
+    const { container } = renderSkeleton();
+
+    expect(hiddenTexts(container)).toEqual(['Магічна битва', 'JUJUTSU KAISEN']);
+  });
+
+  it('keeps the generic bar when the original is unreadable and the English title is unknown', () => {
+    pendingTitle.mockReturnValue({ title: 'Магічна битва', originalTitle: '呪術廻戦' });
+
+    const { container } = renderSkeleton();
+
+    expect(hiddenTexts(container)).toEqual(['Магічна битва']);
+    expect(container.querySelectorAll('.skeleton')).toHaveLength(2);
+  });
+
+  it('reserves exactly the line the hero will show for the same names', () => {
+    const names = {
+      title: 'Гра в кальмара',
+      originalTitle: '오징어 게임',
+      englishTitle: 'Squid Game',
+    };
+    pendingTitle.mockReturnValue(names);
+
+    const { container } = renderSkeleton();
+
+    expect(hiddenTexts(container)[1]).toBe(secondaryTitle(names, 'uk')?.text);
   });
 });
