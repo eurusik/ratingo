@@ -13,6 +13,7 @@ describe('MOVIE_DETAILS_SELECT_FIELDS', () => {
         'tmdbId',
         'title',
         'originalTitle',
+        'originalLanguage',
         'slug',
         'overview',
         'posterPath',
@@ -52,9 +53,9 @@ describe('MOVIE_DETAILS_SELECT_FIELDS', () => {
       expect(selectFieldKeys).toEqual(expectedKeys.sort());
     });
 
-    it('should have exactly 35 fields', () => {
+    it('should have exactly 36 fields', () => {
       const fieldCount = Object.keys(MOVIE_DETAILS_SELECT_FIELDS).length;
-      expect(fieldCount).toBe(35);
+      expect(fieldCount).toBe(36);
     });
   });
 
@@ -65,6 +66,7 @@ describe('MOVIE_DETAILS_SELECT_FIELDS', () => {
         'tmdbId',
         'title',
         'originalTitle',
+        'originalLanguage',
         'slug',
         'overview',
         'posterPath',

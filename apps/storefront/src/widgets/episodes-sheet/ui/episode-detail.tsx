@@ -11,6 +11,7 @@ import {
   episodeCode,
   episodeFullMeta,
   episodeKey,
+  episodeOriginalTitle,
   episodeShortCode,
   episodeTitle,
   hasAired,
@@ -20,6 +21,7 @@ import {
   type Season,
 } from '@/entities/episode';
 import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
+import { originalTitleLang } from '@/shared/lib';
 import { episodeNeighbours } from '../model/episode-neighbours';
 import type { EpisodesTracker } from '../model/use-episodes-tracker';
 import { EpisodeOverviewBlock } from './episode-overview-block';
@@ -188,7 +190,7 @@ export function EpisodeDetail({
   onClose,
   layout = 'page',
 }: EpisodeDetailProps) {
-  const { dict } = useTranslation();
+  const { dict, locale } = useTranslation();
   const headingId = useId();
   const sectionRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -197,6 +199,7 @@ export function EpisodeDetail({
   const isWatched = episode.id !== undefined && tracker.watched.has(episode.id);
   const canMark = episode.id !== undefined && hasAired(episode, tracker.now);
   const isNextToWatch = episode.id !== undefined && tracker.summary.next?.id === episode.id;
+  const originalTitle = episodeOriginalTitle(episode, locale);
   const key = episodeKey(episode);
 
   useEffect(() => {
@@ -224,6 +227,15 @@ export function EpisodeDetail({
           </h2>
           {isNextToWatch ? <NextBadge /> : null}
         </div>
+        {originalTitle ? (
+          <p
+            lang={originalTitleLang(episode.originalTitleLanguage)}
+            translate="no"
+            className="mb-2 line-clamp-2 text-[15px] leading-snug font-medium text-balance wrap-anywhere text-foreground/72"
+          >
+            {originalTitle}
+          </p>
+        ) : null}
         <EpisodeFacts episode={episode} />
       </div>
       <EpisodeOverviewBlock

@@ -162,4 +162,13 @@ describe('EpisodeDetail', () => {
       screen.queryByRole('button', { name: 'Позначити переглянутою' }),
     ).not.toBeInTheDocument();
   });
+
+  it('shows the source name under the episode name', () => {
+    overviews();
+    renderDetail({ ...TRACKS, originalTitle: 'Footprints in the Sand' });
+
+    const original = screen.getByText('Footprints in the Sand');
+    expect(original).toHaveAttribute('lang', 'en');
+    expect(original).toHaveAttribute('translate', 'no');
+  });
 });

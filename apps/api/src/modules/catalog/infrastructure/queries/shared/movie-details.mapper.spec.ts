@@ -36,6 +36,7 @@ describe('movie-details.mapper', () => {
     tmdbId: 101,
     title: 'Test Movie',
     originalTitle: 'Original Title',
+    originalLanguage: 'en',
     slug: 'test-movie',
     overview: 'Test overview',
     posterPath: '/poster.jpg',
@@ -160,6 +161,7 @@ describe('movie-details.mapper', () => {
       expect(result.tmdbId).toBe(101);
       expect(result.title).toBe('Test Movie');
       expect(result.originalTitle).toBe('Original Title');
+      expect(result.originalLanguage).toBe('en');
       expect(result.slug).toBe('test-movie');
       expect(result.overview).toBe('Test overview');
       expect(result.ingestionStatus).toBe('ready');

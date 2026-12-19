@@ -9,3 +9,5 @@ export const TMDB_STILL_PATH_PREFIX = '/';
 export const FILLED_ONCE_AIRED = ['runtime', 'stillPath', 'rating'] as const;
 
 export type FilledOnceAiredField = (typeof FILLED_ONCE_AIRED)[number];
+export const ENGLISH_EPISODE_NAME_RETRY_DAYS = 30;
+export const TVMAZE_NAME_MATCH_YEAR_TOLERANCE = 1;

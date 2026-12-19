@@ -274,6 +274,7 @@ export class DrizzleShowRepository implements IShowRepository {
             THEN ${schema.episodes.title}
             ELSE COALESCE(excluded.title, ${schema.episodes.title})
           END`,
+          originalTitle: sql`COALESCE(excluded.original_title, ${schema.episodes.originalTitle})`,
           overview: sql`CASE
             WHEN ${hasUkrainianText(sql`${schema.episodes.overview}`)}
               AND NOT ${hasUkrainianText(sql`excluded.overview`)}

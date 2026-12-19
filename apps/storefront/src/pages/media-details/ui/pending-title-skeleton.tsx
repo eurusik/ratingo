@@ -4,9 +4,9 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Skeleton } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
-import { pendingTitleFor } from '@/shared/lib';
+import { pendingTitleFor, shownOriginalTitle } from '@/shared/lib';
+import { useTranslation, type Locale } from '@/shared/i18n';
 import { DETAILS_HERO_TITLE, detailsHeroTitleClass } from '@/shared/ui';
-import { shownOriginalTitle } from '../model/original-title';
 import { ORIGINAL_TITLE_LAYOUT, OriginalTitleLineSkeleton } from './original-title-line';
 
 function lineCountOf(element: HTMLElement): number {
@@ -58,15 +58,15 @@ function SkeletonLines({ text, className, barClassName }: SkeletonLinesProps) {
   );
 }
 
-function OriginalTitleSkeleton({
-  title,
-  originalTitle,
-}: {
+interface OriginalTitleSkeletonProps {
   title: string;
   originalTitle?: string | null;
-}) {
+  locale: Locale;
+}
+
+function OriginalTitleSkeleton({ title, originalTitle, locale }: OriginalTitleSkeletonProps) {
   if (originalTitle === undefined) return <OriginalTitleLineSkeleton />;
-  const shown = shownOriginalTitle(title, originalTitle);
+  const shown = shownOriginalTitle(title, originalTitle, locale);
   if (!shown) return null;
   return (
     <SkeletonLines
@@ -79,6 +79,7 @@ function OriginalTitleSkeleton({
 
 export function PendingTitleSkeleton() {
   const pathname = usePathname() ?? '';
+  const { locale } = useTranslation();
   const [arriving] = useState(() => pendingTitleFor(pathname));
 
   if (!arriving) {
@@ -97,7 +98,11 @@ export function PendingTitleSkeleton() {
         className={detailsHeroTitleClass(arriving.title)}
         barClassName="h-[0.86lh] rounded-lg"
       />
-      <OriginalTitleSkeleton title={arriving.title} originalTitle={arriving.originalTitle} />
+      <OriginalTitleSkeleton
+        title={arriving.title}
+        originalTitle={arriving.originalTitle}
+        locale={locale}
+      />
     </>
   );
 }

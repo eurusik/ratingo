@@ -22,6 +22,25 @@ export class EpisodeDto {
   @ApiProperty({ type: String, example: 'The Beginning', required: false, nullable: true })
   title: string | null;
 
+  @ApiProperty({
+    type: String,
+    example: 'The Adhesive Duck Deficiency',
+    required: false,
+    nullable: true,
+    description: 'Episode name from the source catalog (TVMaze or English TMDB)',
+  })
+  originalTitle: string | null;
+
+  @ApiProperty({
+    type: String,
+    example: 'en',
+    required: false,
+    nullable: true,
+    description:
+      'TMDB language code of originalTitle: the show language for TVMaze names, en for TMDB names',
+  })
+  originalTitleLanguage: string | null;
+
   @ApiProperty({ type: Date, required: false, nullable: true })
   airDate: Date | null;
 

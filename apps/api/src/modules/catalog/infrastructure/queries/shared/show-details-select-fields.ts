@@ -17,6 +17,7 @@ export const SHOW_DETAILS_SELECT_FIELDS = {
   tmdbId: schema.mediaItems.tmdbId,
   title: schema.mediaItems.title,
   originalTitle: schema.mediaItems.originalTitle,
+  originalLanguage: schema.mediaItems.originalLanguage,
   slug: schema.mediaItems.slug,
   overview: schema.mediaItems.overview,
   posterPath: schema.mediaItems.posterPath,

@@ -3,6 +3,7 @@ import { sql, type SQL } from 'drizzle-orm';
 import {
   PLACEHOLDER_EPISODE_TITLE_PATTERN,
   RUSSIAN_ONLY_LETTERS,
+  SOURCE_PLACEHOLDER_EPISODE_TITLE_PATTERN,
   UKRAINIAN_LETTERS,
 } from '@/modules/shared/episode-text';
 
@@ -23,4 +24,9 @@ export function hasUkrainianText(text: SQL): SQL {
 export function hasUkrainianEpisodeTitle(title: SQL): SQL {
   const value = sql`coalesce(${title}, '')`;
   return sql`(${value} !~ ${RUSSIAN_ONLY_LETTER} AND ${value} ~ ${UKRAINIAN_LETTER} AND ${value} !~ ${PLACEHOLDER_EPISODE_TITLE_PATTERN})`;
+}
+
+export function isSourceEpisodeTitle(title: SQL): SQL {
+  const value = sql`btrim(coalesce(${title}, ''))`;
+  return sql`(${value} <> '' AND ${value} !~* ${SOURCE_PLACEHOLDER_EPISODE_TITLE_PATTERN} AND ${value} !~ ${PLACEHOLDER_EPISODE_TITLE_PATTERN})`;
 }

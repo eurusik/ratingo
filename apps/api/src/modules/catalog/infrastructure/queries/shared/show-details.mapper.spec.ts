@@ -39,6 +39,7 @@ describe('show-details.mapper', () => {
     tmdbId: 12345,
     title: 'Test Show',
     originalTitle: 'Original Test Show',
+    originalLanguage: 'en',
     slug: 'test-show',
     overview: 'A test show overview',
     posterPath: '/poster.jpg',
@@ -104,6 +105,7 @@ describe('show-details.mapper', () => {
       expect(result.tmdbId).toBe(12345);
       expect(result.title).toBe('Test Show');
       expect(result.originalTitle).toBe('Original Test Show');
+      expect(result.originalLanguage).toBe('en');
       expect(result.slug).toBe('test-show');
       expect(result.overview).toBe('A test show overview');
       expect(result.ingestionStatus).toBe(IngestionStatus.READY);
@@ -516,6 +518,7 @@ describe('show-details.mapper', () => {
         tmdbId: 12345,
         title: 'Test Show',
         originalTitle: null,
+        originalLanguage: null,
         slug: 'test-show',
         overview: null,
         posterPath: null,

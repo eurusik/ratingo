@@ -1,5 +1,6 @@
 export { daysFromToday } from './days-from-today';
 export { initialOf } from './initial';
+export { originalTitleLang, shownOriginalTitle } from './original-title';
 export { capitalizeFirst } from './text';
 export {
   currentYear,

@@ -5,18 +5,19 @@ describe('SHOW_DETAILS_SELECT_FIELDS', () => {
   describe('Field count validation', () => {
     it('should have exactly 36 fields', () => {
       const fieldCount = Object.keys(SHOW_DETAILS_SELECT_FIELDS).length;
-      // 15 core + 7 external ratings + 7 show-specific + 7 stats = 36
-      expect(fieldCount).toBe(36);
+      // 16 core + 7 external ratings + 7 show-specific + 7 stats = 37
+      expect(fieldCount).toBe(37);
     });
   });
 
   describe('Field groupings', () => {
-    it('should include all core media item fields (15)', () => {
+    it('should include all core media item fields (16)', () => {
       const coreFields: (keyof typeof SHOW_DETAILS_SELECT_FIELDS)[] = [
         'id',
         'tmdbId',
         'title',
         'originalTitle',
+        'originalLanguage',
         'slug',
         'overview',
         'posterPath',
@@ -30,7 +31,7 @@ describe('SHOW_DETAILS_SELECT_FIELDS', () => {
         'releaseDate',
       ];
 
-      expect(coreFields).toHaveLength(15);
+      expect(coreFields).toHaveLength(16);
       for (const field of coreFields) {
         expect(SHOW_DETAILS_SELECT_FIELDS).toHaveProperty(field);
       }
@@ -102,6 +103,7 @@ describe('SHOW_DETAILS_SELECT_FIELDS', () => {
         'tmdbId',
         'title',
         'originalTitle',
+        'originalLanguage',
         'slug',
         'overview',
         'posterPath',

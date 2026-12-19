@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
+import { ROW_STILL_HEIGHT_PX } from '@/shared/ui';
 import type { Episode } from '../model/season';
 import { EpisodeRow } from './episode-row';
 
@@ -263,5 +264,68 @@ describe('EpisodeRow check animation', () => {
     rerender(rowWith({ isWatched: true, onWatchedChange }));
 
     expect(animationsIn(screen.getByRole('button', { name: MARK }))).toEqual([]);
+  });
+
+  it('shows the source name under the episode name, kept from translation', () => {
+    renderRow({
+      episode: {
+        ...EPISODE,
+        title: 'Недосконалість липких каченят',
+        originalTitle: 'The Adhesive Duck Deficiency',
+      },
+    });
+
+    const original = screen.getByText('The Adhesive Duck Deficiency');
+    expect(original).toHaveAttribute('lang', 'en');
+    expect(original).toHaveAttribute('translate', 'no');
+  });
+
+  it('adds no source line when the episode has none', () => {
+    const { container } = renderRow({});
+
+    expect(container.querySelector('[lang]')).toBeNull();
+  });
+
+  it('marks the source name with its language', () => {
+    renderRow({
+      episode: {
+        ...EPISODE,
+        title: 'Розплата',
+        originalTitle: 'Reckoning',
+        originalTitleLanguage: 'fr',
+      },
+    });
+
+    expect(screen.getByText('Reckoning')).toHaveAttribute('lang', 'fr');
+  });
+
+  it('keeps name, source name and meta inside the height of the still', () => {
+    const PX: Record<string, number> = { 'leading-5': 20, 'leading-4': 16, 'h-5': 20, 'gap-1': 4 };
+    const heightOf = (element: Element, tokens: string[]) => {
+      const token = tokens.find((candidate) => element.classList.contains(candidate));
+      if (!token) throw new Error(`no fixed height on ${element.className}`);
+      return PX[token];
+    };
+    renderRow({
+      episode: {
+        ...EPISODE,
+        title: 'Недосконалість липких каченят',
+        originalTitle: 'The Adhesive Duck Deficiency',
+      },
+    });
+
+    const original = screen.getByText('The Adhesive Duck Deficiency');
+    const titleBlock = original.parentElement!;
+    const column = titleBlock.parentElement!;
+    const name = screen.getByText('Недосконалість липких каченят');
+    const meta = column.lastElementChild!;
+
+    expect(column.children).toHaveLength(2);
+    const total =
+      heightOf(name, ['leading-5']) +
+      heightOf(original, ['leading-4']) +
+      heightOf(column, ['gap-1']) +
+      heightOf(meta, ['h-5']);
+    expect(total).toBeLessThanOrEqual(ROW_STILL_HEIGHT_PX);
   });
 });

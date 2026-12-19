@@ -5,6 +5,12 @@ import { errorMessage } from '@/common/utils/error.utils';
 import { alignableTvMazeEpisodes } from '@/modules/ingestion/domain/alignable-episodes';
 import { tmdbEpisodesAfterLastPair } from '@/modules/ingestion/domain/episode-alignment-plan';
 import {
+  hasTmdbEpisodesWithoutOriginal,
+  seasonsMissingOriginalTitles,
+  withEnglishOriginalTitles,
+  withStoredOriginalTitles,
+} from '@/modules/ingestion/domain/episode-original-title';
+import {
   appendTmdbTails,
   fillSeasonAirDates,
   latestAiredDate,
@@ -17,9 +23,14 @@ import {
   type NormalizedMedia,
   type NormalizedSeason,
 } from '@/modules/ingestion/domain/models/normalized-media.model';
+import {
+  EPISODE_ORIGINAL_TITLES_REPOSITORY,
+  type IEpisodeOriginalTitlesRepository,
+} from '@/modules/ingestion/domain/repositories/episode-original-titles.repository.interface';
 import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
 
 import { EpisodeAlignmentService, type PendingAlignment } from './episode-alignment.service';
+import { TmdbEpisodeSourcesService } from './tmdb-episode-sources.service';
 
 export interface MergedMedia {
   media: NormalizedMedia;
@@ -36,8 +47,11 @@ export class EpisodeMergeService {
 
   constructor(
     private readonly episodeAlignment: EpisodeAlignmentService,
+    private readonly tmdbEpisodeSources: TmdbEpisodeSourcesService,
     @Inject(CLOCK_PORT)
     private readonly clock: IClockPort,
+    @Inject(EPISODE_ORIGINAL_TITLES_REPOSITORY)
+    private readonly originalTitles: IEpisodeOriginalTitlesRepository,
   ) {}
 
   async merge(media: NormalizedMedia, type: MediaType): Promise<MergedMedia> {
@@ -50,7 +64,9 @@ export class EpisodeMergeService {
       appended,
       alignment,
     } = await this.withTmdbEpisodeDetails(media.externalIds.tmdbId, seasons, nowMs);
-    const merged = fillSeasonAirDates(withDetails);
+    const merged = fillSeasonAirDates(
+      await this.attachOriginalTitles(media.externalIds.tmdbId, withDetails, nowMs),
+    );
     return {
       media: {
         ...media,
@@ -74,6 +90,38 @@ export class EpisodeMergeService {
         tmdbId,
         error: errorMessage(err),
       });
+    }
+  }
+
+  private async attachOriginalTitles(
+    tmdbId: number,
+    seasons: NormalizedSeason[],
+    nowMs: number,
+  ): Promise<NormalizedSeason[]> {
+    if (!hasTmdbEpisodesWithoutOriginal(seasons)) return seasons;
+
+    try {
+      const stored = await this.originalTitles.findStoredOriginals(tmdbId);
+      const withStored = withStoredOriginalTitles(seasons, stored);
+      const missing = seasonsMissingOriginalTitles(withStored, stored, nowMs);
+      if (missing.length === 0) return withStored;
+
+      const english = await this.tmdbEpisodeSources.fetchEnglish(tmdbId, missing);
+      if (english.failedSeasons.length > 0) {
+        this.logger.warn({
+          message: 'TMDB English episode names missing for some seasons',
+          tmdbId,
+          failedSeasons: english.failedSeasons,
+        });
+      }
+      return withEnglishOriginalTitles(withStored, english.episodes);
+    } catch (err) {
+      this.logger.warn({
+        message: 'TMDB English episode names failed',
+        tmdbId,
+        error: errorMessage(err),
+      });
+      return seasons;
     }
   }
 

@@ -67,6 +67,10 @@ export function buildEpisodeAlignmentJobId(showId: string, day: string): string 
   return `align-show-episodes_${showId}_${day}`;
 }
 
+export function buildEpisodeOriginalTitlesBackfillJobId(showId: string, day: string): string {
+  return `backfill-episode-original-titles_${showId}_${day}`;
+}
+
 export function buildTitleCreditsRefreshJobId(mediaItemId: string, day: string): string {
   return `refresh-title-credits_${mediaItemId}_${day}`;
 }

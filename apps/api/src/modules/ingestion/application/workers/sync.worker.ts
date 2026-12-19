@@ -15,6 +15,7 @@ import {
 } from '@/modules/people/public';
 import {
   type AlignShowEpisodesJobData,
+  type BackfillEpisodeOriginalTitlesJobData,
   type SyncMediaJobData,
   type UpcomingMoviesRefreshScopeType,
 } from '@/modules/shared/contracts';
@@ -23,6 +24,7 @@ import { AlignShowEpisodesPipeline } from '../pipelines/align-show-episodes.pipe
 import { AnticipatedShowsPipeline } from '../pipelines/anticipated-shows.pipeline';
 import { BackfillAltTitlesPipeline } from '../pipelines/backfill-alt-titles.pipeline';
 import { BackfillEpisodeDetailsPipeline } from '../pipelines/backfill-episode-details.pipeline';
+import { BackfillEpisodeOriginalTitlesPipeline } from '../pipelines/backfill-episode-original-titles.pipeline';
 import { BackfillImdbPipeline } from '../pipelines/backfill-imdb.pipeline';
 import { BackfillMdblistRatingsPipeline } from '../pipelines/backfill-mdblist-ratings.pipeline';
 import { NewReleasesPipeline } from '../pipelines/new-releases.pipeline';
@@ -70,6 +72,7 @@ export class SyncWorker extends WorkerHost {
     private readonly backfillEpisodeDetailsPipeline: BackfillEpisodeDetailsPipeline,
     private readonly refreshEpisodeTextsPipeline: RefreshEpisodeTextsPipeline,
     private readonly alignShowEpisodesPipeline: AlignShowEpisodesPipeline,
+    private readonly backfillEpisodeOriginalTitlesPipeline: BackfillEpisodeOriginalTitlesPipeline,
     private readonly backfillMdblistRatingsPipeline: BackfillMdblistRatingsPipeline,
     private readonly titleCreditsBackfillPipeline: TitleCreditsBackfillPipeline,
     private readonly mediaPageCache: MediaPageCacheService,
@@ -104,7 +107,9 @@ export class SyncWorker extends WorkerHost {
   async process(
     job: Job<
       Partial<SyncMediaJobData> &
-        Partial<AlignShowEpisodesJobData> & {
+        Partial<AlignShowEpisodesJobData> &
+        Partial<Omit<BackfillEpisodeOriginalTitlesJobData, 'imdbId'>> & {
+          imdbId?: string | null;
           tmdbIds?: number[];
           trending?: { score: number; rank: number };
           region?: string;
@@ -225,6 +230,20 @@ export class SyncWorker extends WorkerHost {
           await this.alignShowEpisodesPipeline.processItem({
             showId: job.data.showId!,
             tmdbId: job.data.tmdbId!,
+          });
+          break;
+
+        case IngestionJob.BACKFILL_EPISODE_ORIGINAL_TITLES_DISPATCHER:
+          await this.backfillEpisodeOriginalTitlesPipeline.dispatch();
+          break;
+
+        case IngestionJob.BACKFILL_EPISODE_ORIGINAL_TITLES_ITEM:
+          await this.backfillEpisodeOriginalTitlesPipeline.processItem({
+            showId: job.data.showId!,
+            tmdbId: job.data.tmdbId!,
+            imdbId: job.data.imdbId ?? null,
+            titles: job.data.titles ?? [],
+            firstAirYear: job.data.firstAirYear ?? null,
           });
           break;
 

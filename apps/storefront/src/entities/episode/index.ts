@@ -3,6 +3,7 @@ export {
   countEpisodes,
   episodeFullMeta,
   episodeMeta,
+  episodeOriginalTitle,
   episodeTitle,
   formatAirDate,
   formatShortAirDate,

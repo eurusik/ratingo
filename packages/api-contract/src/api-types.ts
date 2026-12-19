@@ -1502,6 +1502,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ingestion/backfill/episode-original-titles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Backfill original episode names
+         * @description One-off backfill for stored episodes without an original name. Episodes that came from TVMaze take the TVMaze name by season and number; episodes that came from TMDB take the English TMDB name by episode id. Fills only empty values, so rerunning changes nothing. Runs on the ingestion queue at low priority (TVMaze and TMDB calls).
+         */
+        post: operations["IngestionController_backfillEpisodeOriginalTitles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ingestion/backfill/mdblist-ratings": {
         parameters: {
             query?: never;
@@ -3552,6 +3572,11 @@ export interface components {
             title: string;
             /** @example The Matrix */
             originalTitle?: string | null;
+            /**
+             * @description ISO 639-1 code of the original language
+             * @example en
+             */
+            originalLanguage?: string | null;
             /** @example the-matrix */
             slug: string;
             /** @example Overview text... */
@@ -3964,6 +3989,16 @@ export interface components {
             number: number;
             /** @example The Beginning */
             title?: string | null;
+            /**
+             * @description Episode name from the source catalog (TVMaze or English TMDB)
+             * @example The Adhesive Duck Deficiency
+             */
+            originalTitle?: string | null;
+            /**
+             * @description TMDB language code of originalTitle: the show language for TVMaze names, en for TMDB names
+             * @example en
+             */
+            originalTitleLanguage?: string | null;
             /** Format: date-time */
             airDate?: string | null;
             /** @example 52 */
@@ -4028,6 +4063,11 @@ export interface components {
             title: string;
             /** @example The Matrix */
             originalTitle?: string | null;
+            /**
+             * @description ISO 639-1 code of the original language
+             * @example en
+             */
+            originalLanguage?: string | null;
             /** @example the-matrix */
             slug: string;
             /** @example Overview text... */
@@ -12565,6 +12605,69 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Alignment job queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["IngestionJobResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    IngestionController_backfillEpisodeOriginalTitles: {
+        parameters: {
+            query?: {
+                /** @description Bypass daily deduplication (allows re-running within the same UTC day) */
+                force?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Backfill job queued */
             202: {
                 headers: {
                     [name: string]: unknown;

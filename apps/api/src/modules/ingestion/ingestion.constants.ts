@@ -100,6 +100,10 @@ export const BACKFILL_EPISODE_DETAILS_BATCH_SIZE = 100;
 
 export const ALIGN_SHOW_EPISODES_JOB_PRIORITY = 100;
 
+export const BACKFILL_EPISODE_ORIGINAL_TITLES_JOB_PRIORITY = 100;
+
+export const BACKFILL_EPISODE_ORIGINAL_TITLES_BATCH_SIZE = 100;
+
 /**
  * Batch size for MDBList ratings backfill dispatcher pagination.
  * Kept small because the MDBList free-tier budget is 1000 req/day —

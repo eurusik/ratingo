@@ -96,6 +96,7 @@ export interface NormalizedEpisode {
   tmdbId?: number;
   number: number;
   title: string;
+  originalTitle?: string | null;
   overview?: string | null;
   airDate?: Date | null;
   airDateDayOnly?: boolean;

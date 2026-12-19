@@ -26,6 +26,7 @@ import { AlignShowEpisodesPipeline } from './application/pipelines/align-show-ep
 import { AnticipatedShowsPipeline } from './application/pipelines/anticipated-shows.pipeline';
 import { BackfillAltTitlesPipeline } from './application/pipelines/backfill-alt-titles.pipeline';
 import { BackfillEpisodeDetailsPipeline } from './application/pipelines/backfill-episode-details.pipeline';
+import { BackfillEpisodeOriginalTitlesPipeline } from './application/pipelines/backfill-episode-original-titles.pipeline';
 import { BackfillImdbPipeline } from './application/pipelines/backfill-imdb.pipeline';
 import { BackfillMdblistRatingsPipeline } from './application/pipelines/backfill-mdblist-ratings.pipeline';
 import { NewReleasesPipeline } from './application/pipelines/new-releases.pipeline';
@@ -68,6 +69,7 @@ import { ALT_TITLES_BACKFILL_REPOSITORY } from './domain/repositories/alt-titles
 import { ANTICIPATED_SHOWS_REPOSITORY } from './domain/repositories/anticipated-shows.repository.interface';
 import { EPISODE_ALIGNMENT_REPOSITORY } from './domain/repositories/episode-alignment.repository.interface';
 import { EPISODE_DETAILS_BACKFILL_REPOSITORY } from './domain/repositories/episode-details-backfill.repository.interface';
+import { EPISODE_ORIGINAL_TITLES_REPOSITORY } from './domain/repositories/episode-original-titles.repository.interface';
 import { IMDB_BACKFILL_REPOSITORY } from './domain/repositories/imdb-backfill.repository.interface';
 import { ROTTEN_TOMATOES_BACKFILL_REPOSITORY } from './domain/repositories/rotten-tomatoes-backfill.repository.interface';
 import { SNAPSHOTS_REPOSITORY } from './domain/repositories/snapshots.repository.interface';
@@ -86,6 +88,7 @@ import { AltTitlesBackfillRepository } from './infrastructure/repositories/alt-t
 import { AnticipatedShowsRepository } from './infrastructure/repositories/anticipated-shows.repository';
 import { EpisodeAlignmentRepository } from './infrastructure/repositories/episode-alignment.repository';
 import { EpisodeDetailsBackfillRepository } from './infrastructure/repositories/episode-details-backfill.repository';
+import { EpisodeOriginalTitlesRepository } from './infrastructure/repositories/episode-original-titles.repository';
 import { ImdbBackfillRepository } from './infrastructure/repositories/imdb-backfill.repository';
 import { RottenTomatoesBackfillRepository } from './infrastructure/repositories/rotten-tomatoes-backfill.repository';
 import { SnapshotsRepository } from './infrastructure/repositories/snapshots.repository';
@@ -181,6 +184,10 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
       useClass: OtelEpisodeAlignmentMetricsAdapter,
     },
     {
+      provide: EPISODE_ORIGINAL_TITLES_REPOSITORY,
+      useClass: EpisodeOriginalTitlesRepository,
+    },
+    {
       provide: IMDB_BACKFILL_REPOSITORY,
       useClass: ImdbBackfillRepository,
     },
@@ -255,6 +262,7 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
     BackfillEpisodeDetailsPipeline,
     RefreshEpisodeTextsPipeline,
     AlignShowEpisodesPipeline,
+    BackfillEpisodeOriginalTitlesPipeline,
     BackfillMdblistRatingsPipeline,
     TitleCreditsRefreshPipeline,
     TitleCreditsBackfillPipeline,

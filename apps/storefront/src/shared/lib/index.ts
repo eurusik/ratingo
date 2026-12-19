@@ -54,6 +54,8 @@ export {
   type SearchQuery,
   type SearchableText,
   type TextRange,
+  originalTitleLang,
+  shownOriginalTitle,
 } from './format';
 export { errorDigest, useLoggedError, useRefreshRetry, useRetryTransition } from './recovery';
 export {

@@ -57,6 +57,32 @@ describe('toSeasons placeholders', () => {
   });
 });
 
+describe('toSeasons original names', () => {
+  it('keeps the source name as it came, without placeholders', () => {
+    const [season] = toSeasons([
+      {
+        number: 3,
+        episodes: [
+          {
+            id: 'a',
+            number: 8,
+            title: 'Недосконалість липких каченят',
+            originalTitle: ' The Adhesive Duck Deficiency ',
+          },
+          { id: 'b', number: 9, title: 'Пілот', originalTitle: 'TBA' },
+          { id: 'c', number: 10, title: 'Пілот' },
+        ],
+      },
+    ]);
+
+    expect(season.episodes.map((episode) => episode.originalTitle)).toEqual([
+      'The Adhesive Duck Deficiency',
+      undefined,
+      undefined,
+    ]);
+  });
+});
+
 describe('hasAired', () => {
   it('treats a past air date as aired and a future one as upcoming', () => {
     expect(hasAired({ seasonNumber: 1, number: 1, airDate: '2026-11-14' }, NOW)).toBe(true);

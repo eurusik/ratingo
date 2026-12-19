@@ -54,6 +54,7 @@ export class SeasonEpisodePersistenceMapper {
       tmdbId: episode.tmdbId,
       number: episode.number,
       title: episode.title,
+      originalTitle: episode.originalTitle,
       overview: episode.overview,
       airDate: episode.airDate,
       airDateDayOnly: episode.airDateDayOnly,
@@ -69,6 +70,7 @@ export class SeasonEpisodePersistenceMapper {
     const update = pickDefined({
       tmdbId: episode.tmdbId,
       title: episode.title,
+      originalTitle: episode.originalTitle,
       overview: episode.overview,
       airDate: episode.airDate,
       airDateDayOnly: episode.airDateDayOnly,

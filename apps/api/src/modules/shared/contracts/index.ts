@@ -22,6 +22,7 @@ export {
   type BackfillEpisodeDetailsJobData,
   type RefreshEpisodeTextsJobData,
   type RefreshTitleCreditsJobData,
+  type BackfillEpisodeOriginalTitlesJobData,
   type SyncMediaJobData,
   type AlignShowEpisodesJobData,
   UpcomingMoviesRefreshScope,

@@ -47,6 +47,8 @@ export enum IngestionJob {
   REFRESH_EPISODE_TEXTS_ITEM = 'refresh-episode-texts-item',
   ALIGN_SHOW_EPISODES_DISPATCHER = 'align-show-episodes-dispatcher',
   ALIGN_SHOW_EPISODES_ITEM = 'align-show-episodes-item',
+  BACKFILL_EPISODE_ORIGINAL_TITLES_DISPATCHER = 'backfill-episode-original-titles-dispatcher',
+  BACKFILL_EPISODE_ORIGINAL_TITLES_ITEM = 'backfill-episode-original-titles-item',
 
   /** Dispatcher job: loads pending import items for a batch and queues per-item jobs. @queue backfill */
   RESOLVE_IMPORT_DISPATCHER = 'resolve-import-dispatcher',
@@ -97,3 +99,9 @@ export interface RefreshEpisodeTextsJobData extends BackfillEpisodeDetailsJobDat
 }
 
 export type AlignShowEpisodesJobData = BackfillEpisodeDetailsJobData;
+
+export interface BackfillEpisodeOriginalTitlesJobData extends BackfillEpisodeDetailsJobData {
+  imdbId: string | null;
+  titles: string[];
+  firstAirYear: number | null;
+}

@@ -1,6 +1,7 @@
 import { pluralize } from '@ratingo/web-core/lib';
 import { SERVICE_TIME_ZONE } from '@/shared/config';
 import { interpolate, type Dictionary, type Locale } from '@/shared/i18n';
+import { shownOriginalTitle } from '@/shared/lib';
 import type { Episode, Season } from './season';
 
 const airDateFormats = new Map<Locale, Intl.DateTimeFormat>();
@@ -38,6 +39,10 @@ export function countEpisodes(count: number, dict: Dictionary, locale: Locale): 
 
 export function episodeTitle(episode: Episode, dict: Dictionary): string {
   return episode.title ?? interpolate(dict.episodes.untitled, { number: episode.number });
+}
+
+export function episodeOriginalTitle(episode: Episode, locale: Locale): string | undefined {
+  return shownOriginalTitle(episode.title ?? '', episode.originalTitle, locale);
 }
 
 export function seasonName(season: Season, dict: Dictionary): string {

@@ -143,6 +143,7 @@ export interface MovieDetails {
   tmdbId: number;
   title: string;
   originalTitle: string | null;
+  originalLanguage: string | null;
   slug: string;
   overview: string | null;
   ingestionStatus: IngestionStatus;

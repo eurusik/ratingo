@@ -11,6 +11,12 @@ describe('OriginalTitleLine', () => {
     expect(line.tagName).toBe('P');
   });
 
+  it('marks the line with the original language of the title', () => {
+    render(<OriginalTitleLine title="Le Fabuleux Destin d’Amélie Poulain" language="fr" />);
+
+    expect(screen.getByText('Le Fabuleux Destin d’Amélie Poulain')).toHaveAttribute('lang', 'fr');
+  });
+
   it('renders nothing without an original title', () => {
     const { container } = render(<OriginalTitleLine />);
 

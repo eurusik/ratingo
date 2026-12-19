@@ -145,6 +145,7 @@ describe('DrizzleShowRepository', () => {
         [
           'airDate',
           'airDateDayOnly',
+          'originalTitle',
           'overview',
           'runtime',
           'stillPath',
@@ -155,6 +156,9 @@ describe('DrizzleShowRepository', () => {
       );
       expect(rendered.tmdbId).toBe('COALESCE(excluded.tmdb_id, "episodes"."tmdb_id")');
       expect(rendered.stillPath).toBe('COALESCE(excluded.still_path, "episodes"."still_path")');
+      expect(rendered.originalTitle).toBe(
+        'COALESCE(excluded.original_title, "episodes"."original_title")',
+      );
       const { title, overview, airDate, airDateDayOnly, ...plainColumns } = rendered;
       for (const sqlText of Object.values(plainColumns)) {
         expect(sqlText).toMatch(/^COALESCE\(excluded\./);

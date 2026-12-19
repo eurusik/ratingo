@@ -277,6 +277,7 @@ export const shows = pgTable('shows', {
   nextAirDate: timestamp('next_air_date'),
   episodeDetailsCheckedAt: timestamp('episode_details_checked_at'),
   episodeTextsSyncedAt: timestamp('episode_texts_synced_at'),
+  episodeOriginalTitlesCheckedAt: timestamp('episode_original_titles_checked_at'),
 
   // Pre-calculated drop-off analysis (updated by background job)
   dropOffAnalysis: jsonb('drop_off_analysis').$type<{
@@ -332,6 +333,7 @@ export const episodes = pgTable(
     tmdbId: integer('tmdb_id'),
     number: integer('number').notNull(),
     title: text('title'),
+    originalTitle: text('original_title'),
     overview: text('overview'),
     airDate: timestamp('air_date'),
     airDateDayOnly: boolean('air_date_day_only'),
