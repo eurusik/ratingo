@@ -975,4 +975,45 @@ describe('TvMazeEnrichmentService', () => {
       expect(episodeSchedule.getEpisodesByShowName).toHaveBeenCalledWith('Test Show');
     });
   });
+
+  describe('findEpisodes', () => {
+    const polkanEpisode = {
+      seasonNumber: 1,
+      number: 1,
+      title: 'Серия 1',
+      airDate: new Date('2022-10-24'),
+      runtime: 30,
+      overview: null,
+      stillPath: null,
+      rating: null,
+    };
+
+    it('finds a show without an IMDb id by its title when the year matches', async () => {
+      episodeSchedule.getEpisodesByShowName.mockResolvedValue([polkanEpisode]);
+
+      const episodes = await service.findEpisodes({
+        imdbId: null,
+        title: 'Полкан',
+        originalTitle: 'Полкан',
+        releaseDate: new Date('2022-10-24'),
+      });
+
+      expect(episodeSchedule.getEpisodesByImdbId).not.toHaveBeenCalled();
+      expect(episodeSchedule.getEpisodesByShowName).toHaveBeenCalledTimes(1);
+      expect(episodes).toEqual([polkanEpisode]);
+    });
+
+    it('rejects a title match from another year', async () => {
+      episodeSchedule.getEpisodesByShowName.mockResolvedValue([polkanEpisode]);
+
+      const episodes = await service.findEpisodes({
+        imdbId: null,
+        title: 'Полкан',
+        originalTitle: null,
+        releaseDate: new Date('2010-01-01'),
+      });
+
+      expect(episodes).toEqual([]);
+    });
+  });
 });

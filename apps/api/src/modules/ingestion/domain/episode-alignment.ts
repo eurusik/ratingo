@@ -26,6 +26,7 @@ import {
   type AlignableTmdbEpisode,
   type EpisodeAlignment,
 } from './models/episode-alignment.model';
+import { type IndexPair, sameShapeSeasonPairs } from './same-shape-seasons';
 
 interface MatchStep {
   ours: number[];
@@ -451,6 +452,28 @@ function movedSteps(
   return moved;
 }
 
+function numberedStep(scorer: StepScorer, [i, j]: IndexPair): KeptStep {
+  const step: MatchStep = { ours: [i], tmdb: [j], score: scorer.single(i, j) };
+  return isConfident(step)
+    ? { step, confidence: confidenceOf(step.score.value), method: methodOf(step) }
+    : { step, confidence: PAIR_MIN_CONFIDENCE, method: PairMethod.ORDER };
+}
+
+function withNumberedSeasons(
+  scorer: StepScorer,
+  sequence: readonly KeptStep[],
+  numbered: readonly IndexPair[],
+): KeptStep[] {
+  if (numbered.length === 0) return [...sequence];
+  const numberedOurs = new Set(numbered.map(([i]) => i));
+  const numberedTmdb = new Set(numbered.map(([, j]) => j));
+  const untouched = sequence.filter(
+    ({ step }) =>
+      !step.ours.some((i) => numberedOurs.has(i)) && !step.tmdb.some((j) => numberedTmdb.has(j)),
+  );
+  return [...untouched, ...numbered.map((pair) => numberedStep(scorer, pair))];
+}
+
 export function alignEpisodes<Ours extends AlignableEpisode, Tmdb extends AlignableTmdbEpisode>(
   oursEpisodes: readonly Ours[],
   tmdbEpisodes: readonly Tmdb[],
@@ -462,9 +485,12 @@ export function alignEpisodes<Ours extends AlignableEpisode, Tmdb extends Aligna
   const scorer = new StepScorer(oursFeatures, tmdbFeatures);
   const { steps, oversizedWindows } = alignedSteps(scorer, oursFeatures, tmdbFeatures);
   const kept = keptSteps(steps);
-  const all = [...kept, ...movedSteps(scorer, oursFeatures, tmdbFeatures, kept)].sort(
-    (a, b) => a.step.ours[0] - b.step.ours[0],
-  );
+  const sequence = [...kept, ...movedSteps(scorer, oursFeatures, tmdbFeatures, kept)];
+  const all = withNumberedSeasons(
+    scorer,
+    sequence,
+    sameShapeSeasonPairs(scorer, oursFeatures, tmdbFeatures),
+  ).sort((a, b) => a.step.ours[0] - b.step.ours[0]);
 
   const pairedTmdb = new Set(all.flatMap(({ step }) => step.tmdb));
   return {

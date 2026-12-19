@@ -13,6 +13,7 @@ import {
   type ShowEpisodeAlignment,
   type StoredShowAlignment,
 } from '@/modules/ingestion/domain/models/episode-alignment.model';
+import { type TvMazeShowLookup } from '@/modules/ingestion/domain/models/tvmaze-show-lookup.model';
 import { type BackfillPage } from '@/modules/ingestion/domain/repositories/backfill-page.interface';
 import {
   type EpisodeAlignmentCandidate,
@@ -44,16 +45,21 @@ export class EpisodeAlignmentRepository implements IEpisodeAlignmentRepository {
     return rows.at(0)?.showId ?? null;
   }
 
-  async findImdbId(showId: string): Promise<string | null> {
-    const rows = await withDbError('find imdb id for episode alignment', this.logger, () =>
+  async findTvMazeLookup(showId: string): Promise<TvMazeShowLookup | null> {
+    const rows = await withDbError('find TVMaze lookup for episode alignment', this.logger, () =>
       this.db
-        .select({ imdbId: schema.mediaItems.imdbId })
+        .select({
+          imdbId: schema.mediaItems.imdbId,
+          title: schema.mediaItems.title,
+          originalTitle: schema.mediaItems.originalTitle,
+          releaseDate: schema.mediaItems.releaseDate,
+        })
         .from(schema.shows)
         .innerJoin(schema.mediaItems, eq(schema.mediaItems.id, schema.shows.mediaItemId))
         .where(eq(schema.shows.id, showId))
         .limit(1),
     );
-    return rows.at(0)?.imdbId ?? null;
+    return rows.at(0) ?? null;
   }
 
   find(showId: string): Promise<StoredShowAlignment | null> {

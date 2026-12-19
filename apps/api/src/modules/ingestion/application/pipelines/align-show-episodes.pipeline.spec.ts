@@ -10,7 +10,7 @@ import {
 import { buildEpisodeAlignmentJobId } from '@/modules/ingestion/domain/job-ids';
 import { type EpisodePairRecord } from '@/modules/ingestion/domain/models/episode-alignment.model';
 import { type StoredEpisode } from '@/modules/ingestion/domain/models/episode-details.model';
-import { EPISODE_SCHEDULE_PORT } from '@/modules/ingestion/domain/ports/episode-schedule.port';
+import { type TvMazeShowLookup } from '@/modules/ingestion/domain/models/tvmaze-show-lookup.model';
 import { EPISODE_ALIGNMENT_REPOSITORY } from '@/modules/ingestion/domain/repositories/episode-alignment.repository.interface';
 import { EPISODE_DETAILS_BACKFILL_REPOSITORY } from '@/modules/ingestion/domain/repositories/episode-details-backfill.repository.interface';
 import {
@@ -22,15 +22,23 @@ import {
 import { CLOCK_PORT } from '@/modules/shared/clock';
 
 import { EpisodeAlignmentService } from '../services/episode-alignment.service';
+import { TvMazeEnrichmentService } from '../services/tvmaze-enrichment.service';
 
 import { AlignShowEpisodesPipeline } from './align-show-episodes.pipeline';
+
+const lookup: TvMazeShowLookup = {
+  imdbId: 'tt0206512',
+  title: 'Губка Боб',
+  originalTitle: 'SpongeBob SquarePants',
+  releaseDate: new Date('1999-05-01T00:00:00.000Z'),
+};
 
 describe('AlignShowEpisodesPipeline', () => {
   const now = new Date('2026-12-15T01:00:00.000Z');
   let pipeline: AlignShowEpisodesPipeline;
   let episodes: { findEpisodes: jest.Mock; updateEpisodeDetails: jest.Mock };
-  let alignments: { findOutdated: jest.Mock; findImdbId: jest.Mock };
-  let episodeSchedule: { getEpisodesByImdbId: jest.Mock };
+  let alignments: { findOutdated: jest.Mock; findTvMazeLookup: jest.Mock };
+  let tvMaze: { findEpisodes: jest.Mock };
   let align: jest.Mock;
   let save: jest.Mock;
   let markUnaligned: jest.Mock;
@@ -43,9 +51,9 @@ describe('AlignShowEpisodesPipeline', () => {
     };
     alignments = {
       findOutdated: jest.fn().mockResolvedValue([]),
-      findImdbId: jest.fn().mockResolvedValue('tt0206512'),
+      findTvMazeLookup: jest.fn().mockResolvedValue(lookup),
     };
-    episodeSchedule = { getEpisodesByImdbId: jest.fn().mockResolvedValue([]) };
+    tvMaze = { findEpisodes: jest.fn().mockResolvedValue([]) };
     align = jest
       .fn()
       .mockResolvedValue({ records: [], localized: new Map(), failedSeasons: [], pending: null });
@@ -60,7 +68,7 @@ describe('AlignShowEpisodesPipeline', () => {
         { provide: EPISODE_ALIGNMENT_REPOSITORY, useValue: alignments },
         { provide: getQueueToken(INGESTION_QUEUE), useValue: { addBulk } },
         { provide: EpisodeAlignmentService, useValue: { align, save, markUnaligned } },
-        { provide: EPISODE_SCHEDULE_PORT, useValue: episodeSchedule },
+        { provide: TvMazeEnrichmentService, useValue: tvMaze },
         { provide: CLOCK_PORT, useValue: { now: () => now } },
       ],
     }).compile();
@@ -148,12 +156,18 @@ describe('AlignShowEpisodesPipeline', () => {
       confidence: 1,
     };
 
-    it('skips a show without an IMDb id', async () => {
-      alignments.findImdbId.mockResolvedValue(null);
+    it('looks a show up on TVMaze by its IMDb id and titles', async () => {
+      await pipeline.processItem(job);
+
+      expect(tvMaze.findEpisodes).toHaveBeenCalledWith(lookup);
+    });
+
+    it('skips a show that is gone', async () => {
+      alignments.findTvMazeLookup.mockResolvedValue(null);
 
       await pipeline.processItem(job);
 
-      expect(episodeSchedule.getEpisodesByImdbId).not.toHaveBeenCalled();
+      expect(tvMaze.findEpisodes).not.toHaveBeenCalled();
       expect(align).not.toHaveBeenCalled();
       expect(episodes.updateEpisodeDetails).not.toHaveBeenCalled();
       expect(markUnaligned).toHaveBeenCalledWith('show-1');
@@ -169,7 +183,7 @@ describe('AlignShowEpisodesPipeline', () => {
     });
 
     it('fails before writing when a TMDB season failed', async () => {
-      episodeSchedule.getEpisodesByImdbId.mockResolvedValue([tvMazeEpisode]);
+      tvMaze.findEpisodes.mockResolvedValue([tvMazeEpisode]);
       episodes.findEpisodes.mockResolvedValue([storedEpisode]);
       align.mockResolvedValue({
         records: [],
@@ -185,7 +199,7 @@ describe('AlignShowEpisodesPipeline', () => {
 
     it('realigns, writes the realigned details and saves the pending alignment', async () => {
       const pending = { alignment: { aired: 1, paired: 1 }, records: [record] };
-      episodeSchedule.getEpisodesByImdbId.mockResolvedValue([tvMazeEpisode]);
+      tvMaze.findEpisodes.mockResolvedValue([tvMazeEpisode]);
       episodes.findEpisodes.mockResolvedValue([storedEpisode]);
       align.mockResolvedValue({
         records: [record],
@@ -214,7 +228,7 @@ describe('AlignShowEpisodesPipeline', () => {
     });
 
     it('does not save when there is no pending alignment', async () => {
-      episodeSchedule.getEpisodesByImdbId.mockResolvedValue([tvMazeEpisode]);
+      tvMaze.findEpisodes.mockResolvedValue([tvMazeEpisode]);
       episodes.findEpisodes.mockResolvedValue([storedEpisode]);
 
       await pipeline.processItem(job);

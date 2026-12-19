@@ -1,6 +1,6 @@
 export { PairMethod, type PairMethodType } from '@/modules/shared/contracts';
 
-export const EPISODE_ALIGNMENT_VERSION = 2;
+export const EPISODE_ALIGNMENT_VERSION = 3;
 
 export const PAIR_MIN_CONFIDENCE = 0.7;
 export const MAX_PAIR_CONFIDENCE = 0.99;
@@ -33,6 +33,9 @@ export const SEGMENT_SEPARATOR = ' / ';
 export const TWO_PART_EPISODES = 2;
 export const MIN_ANCHOR_TITLE_LENGTH = 4;
 export const ALIGNMENT_GAP_CELL_LIMIT = 1_000_000;
+export const MIN_SAME_SHAPE_EPISODES = 2;
+export const MIN_SHIFTED_AIR_DAY_MATCHES = 2;
+export const NEIGHBOUR_AIR_DAY_OFFSETS = [-1, 0, 1] as const;
 
 export const STRONG_TITLE_SIMILARITY = 0.85;
 export const WEAK_TITLE_SIMILARITY = 0.6;

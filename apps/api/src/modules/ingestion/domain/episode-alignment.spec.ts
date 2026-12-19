@@ -266,6 +266,7 @@ describe('alignEpisodes', () => {
         tmdb(2, 3, 'Episode 3', null),
         tmdb(2, 4, 'Episode 4', '2012-01-29'),
         tmdb(2, 5, 'Episode 5', null),
+        tmdb(2, 6, 'Episode 6', null),
       ],
     );
 
@@ -295,6 +296,131 @@ describe('alignEpisodes', () => {
 
     expect(result.size).toBe(count);
     expect(result.get('2015x1')).toEqual([40000 + 781]);
+  });
+
+  describe('seasons of the same shape', () => {
+    const weekly = (index: number, from: string, everyDays: number): string =>
+      at(day(from).getTime() + index * everyDays * MS_PER_DAY)
+        .toISOString()
+        .slice(0, 10);
+    const fourADay = (index: number): string =>
+      at(day('2022-10-24').getTime() + (Math.floor(index / 4) * 7 + (index % 4)) * MS_PER_DAY)
+        .toISOString()
+        .slice(0, 10);
+
+    it('pairs by number when TMDB dates one of four weekly episodes (Полкан, TMDB 212772)', () => {
+      const result = pairsOf(
+        Array.from({ length: 16 }, (_, index) =>
+          ours(1, index + 1, `Серия ${index + 1}`, fourADay(index), 30),
+        ),
+        Array.from({ length: 16 }, (_, index) =>
+          tmdb(1, index + 1, `Episode ${index + 1}`, weekly(index, '2022-10-24', 7), null),
+        ),
+      );
+
+      expect(result.size).toBe(16);
+      for (let number = 1; number <= 16; number++) {
+        expect(result.get(`1x${number}`)).toEqual([1000 + number]);
+      }
+    });
+
+    it('pairs a season TVMaze lists on one day while TMDB airs it weekly (Mint, TMDB 247032)', () => {
+      const result = pairsOf(
+        Array.from({ length: 8 }, (_, index) =>
+          ours(1, index + 1, `Episode ${index + 1}`, '2026-04-20', 28),
+        ),
+        Array.from({ length: 8 }, (_, index) =>
+          tmdb(
+            1,
+            index + 1,
+            `Episode ${index + 1}`,
+            weekly(Math.floor(index / 2), '2026-04-20', 7),
+            28,
+          ),
+        ),
+      );
+
+      expect([...result.values()]).toEqual(Array.from({ length: 8 }, (_, index) => [1001 + index]));
+    });
+
+    it('pairs a season whose only dates are year-only (Kylmä kausi, TMDB 309745)', () => {
+      const result = pairsOf(
+        [ours(1, 1, 'Haastaja', '2026-01-01', 50), ours(1, 2, 'Nauti siitä', '2026-01-01', 50)],
+        [tmdb(1, 1, 'Episode 1', '2026-01-01', 50), tmdb(1, 2, 'Episode 2', '2026-01-01', 50)],
+      );
+
+      expect(result.get('1x1')).toEqual([1001]);
+      expect(result.get('1x2')).toEqual([1002]);
+    });
+
+    it('pairs by number an episode TMDB dates years off (Спрут, TMDB 12822)', () => {
+      const result = pairsOf(
+        [
+          ours(1, 1, 'Primera Puntata', '1984-03-11', 65),
+          ours(1, 2, 'Seconda Puntata', '1984-03-12', 65),
+          ours(1, 3, 'Terza Puntata', '1984-03-18', 65),
+        ],
+        [
+          tmdb(1, 1, 'Episode 1', '1984-03-11', 62),
+          tmdb(1, 2, 'Episode 2', '1989-03-06', 58),
+          tmdb(1, 3, 'Episode 3', '1984-03-19', 62),
+        ],
+      );
+
+      expect(result.get('1x2')).toEqual([1002]);
+      expect(result.get('1x3')).toEqual([1003]);
+    });
+
+    it('keeps a season apart when its dates match another TMDB season (Світ навиворіт, TMDB 69360)', () => {
+      const { pairs } = alignEpisodes(
+        [
+          ours(14, 1, 'Скарби Дніпра', '2023-12-01', 50),
+          ours(14, 2, 'Ціна хліба', '2023-12-08', 50),
+        ],
+        [
+          tmdb(14, 1, 'Episode 1', '2021-10-30', 45),
+          tmdb(14, 2, 'Episode 2', '2021-11-06', 45),
+          tmdb(15, 1, 'Episode 1', '2023-12-01', 50),
+          tmdb(15, 2, 'Episode 2', '2023-12-08', 50),
+        ],
+      );
+
+      expect(pairs.map(({ ours: [o], tmdb: [t] }) => [o.id, t.tmdbEpisodeId])).toEqual([
+        ['14x1', 15001],
+        ['14x2', 15002],
+      ]);
+    });
+
+    it('keeps title pairs when TMDB orders a season differently', () => {
+      const result = pairsOf(
+        [
+          ours(1, 1, 'Скарби Дніпра та його острови', '2023-09-17', 50),
+          ours(1, 2, 'Справжня ціна хліба', '2023-09-24', 50),
+        ],
+        [
+          tmdb(1, 1, null, '2021-10-30', 45, 'Справжня ціна хлібу'),
+          tmdb(1, 2, null, '2021-11-06', 45, 'Скарби Дніпра і його острови'),
+        ],
+      );
+
+      expect(result.get('1x1')).toEqual([1002]);
+      expect(result.get('1x2')).toEqual([1001]);
+    });
+
+    it('does not pair by number when titles disagree (Мушачий час, TMDB 285636)', () => {
+      const result = pairsOf(
+        [
+          ours(1, 1, 'Hoy empiezo de nuevo', '2026-01-01', 32),
+          ours(1, 2, 'Pena por envenenamientos', '2026-01-01', 34),
+        ],
+        [
+          tmdb(1, 1, "Today, I'm starting over", '2026-01-01', 32),
+          tmdb(1, 2, 'The Price of Poison', '2026-01-01', 34),
+        ],
+      );
+
+      expect(result.size).toBe(0);
+    });
   });
 
   it('leaves TMDB episodes not listed by TVMaze unpaired', () => {
