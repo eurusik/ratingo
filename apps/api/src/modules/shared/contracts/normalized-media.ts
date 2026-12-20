@@ -97,6 +97,7 @@ export interface NormalizedEpisode {
   number: number;
   title: string;
   originalTitle?: string | null;
+  originalTitleLanguage?: string | null;
   overview?: string | null;
   airDate?: Date | null;
   airDateDayOnly?: boolean;

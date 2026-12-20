@@ -8,6 +8,7 @@ import {
   hasTmdbEpisodesWithoutOriginal,
   seasonsMissingOriginalTitles,
   withEnglishOriginalTitles,
+  withSourceTitleLanguage,
   withStoredOriginalTitles,
 } from '@/modules/ingestion/domain/episode-original-title';
 import {
@@ -19,6 +20,7 @@ import {
   type TailedSeasons,
 } from '@/modules/ingestion/domain/episode-sync-merge';
 import { twinsByEpisode } from '@/modules/ingestion/domain/episode-twins';
+import { type EpisodesBySeason } from '@/modules/ingestion/domain/models/episode-sources.model';
 import {
   type NormalizedMedia,
   type NormalizedSeason,
@@ -39,7 +41,10 @@ export interface MergedMedia {
 
 interface MergedSeasons extends TailedSeasons {
   alignment: PendingAlignment | null;
+  english: EpisodesBySeason;
 }
+
+const NO_ENGLISH_NAMES: EpisodesBySeason = new Map();
 
 @Injectable()
 export class EpisodeMergeService {
@@ -63,9 +68,14 @@ export class EpisodeMergeService {
       seasons: withDetails,
       appended,
       alignment,
-    } = await this.withTmdbEpisodeDetails(media.externalIds.tmdbId, seasons, nowMs);
+      english,
+    } = await this.withTmdbEpisodeDetails(
+      media.externalIds.tmdbId,
+      withSourceTitleLanguage(seasons, media.originalLanguage ?? null),
+      nowMs,
+    );
     const merged = fillSeasonAirDates(
-      await this.attachOriginalTitles(media.externalIds.tmdbId, withDetails, nowMs),
+      await this.attachOriginalTitles(media.externalIds.tmdbId, withDetails, nowMs, english),
     );
     return {
       media: {
@@ -97,6 +107,7 @@ export class EpisodeMergeService {
     tmdbId: number,
     seasons: NormalizedSeason[],
     nowMs: number,
+    fetched: EpisodesBySeason,
   ): Promise<NormalizedSeason[]> {
     if (!hasTmdbEpisodesWithoutOriginal(seasons)) return seasons;
 
@@ -106,7 +117,9 @@ export class EpisodeMergeService {
       const missing = seasonsMissingOriginalTitles(withStored, stored, nowMs);
       if (missing.length === 0) return withStored;
 
-      const english = await this.tmdbEpisodeSources.fetchEnglish(tmdbId, missing);
+      const unfetched = missing.filter((season) => !fetched.has(season));
+      if (unfetched.length === 0) return withEnglishOriginalTitles(withStored, fetched);
+      const english = await this.tmdbEpisodeSources.fetchEnglish(tmdbId, unfetched);
       if (english.failedSeasons.length > 0) {
         this.logger.warn({
           message: 'TMDB English episode names missing for some seasons',
@@ -114,7 +127,7 @@ export class EpisodeMergeService {
           failedSeasons: english.failedSeasons,
         });
       }
-      return withEnglishOriginalTitles(withStored, english.episodes);
+      return withEnglishOriginalTitles(withStored, new Map([...fetched, ...english.episodes]));
     } catch (err) {
       this.logger.warn({
         message: 'TMDB English episode names failed',
@@ -131,7 +144,9 @@ export class EpisodeMergeService {
     nowMs: number,
   ): Promise<MergedSeasons> {
     const ours = alignableTvMazeEpisodes(seasons);
-    if (ours.length === 0) return { seasons, appended: 0, alignment: null };
+    if (ours.length === 0) {
+      return { seasons, appended: 0, alignment: null, english: NO_ENGLISH_NAMES };
+    }
 
     try {
       const resolved = await this.episodeAlignment.align({
@@ -152,14 +167,14 @@ export class EpisodeMergeService {
         mergeTmdbEpisodeDetails(seasons, twins, nowMs),
         tmdbEpisodesAfterLastPair(resolved.records, resolved.localized),
       );
-      return { ...tailed, alignment: resolved.pending };
+      return { ...tailed, alignment: resolved.pending, english: resolved.english };
     } catch (err) {
       this.logger.warn({
         message: 'TMDB episode details merge failed',
         tmdbId,
         error: errorMessage(err),
       });
-      return { seasons, appended: 0, alignment: null };
+      return { seasons, appended: 0, alignment: null, english: NO_ENGLISH_NAMES };
     }
   }
 }

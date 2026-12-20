@@ -63,7 +63,7 @@ export class BackfillEpisodeOriginalTitlesPipeline {
       if (rows.length === 0) break;
 
       await this.queue.addBulk(
-        rows.map(({ showId, tmdbId, imdbId, titles, firstAirYear }) => ({
+        rows.map(({ showId, tmdbId, imdbId, titles, firstAirYear, originalLanguage }) => ({
           name: IngestionJob.BACKFILL_EPISODE_ORIGINAL_TITLES_ITEM,
           data: {
             showId,
@@ -71,6 +71,7 @@ export class BackfillEpisodeOriginalTitlesPipeline {
             imdbId,
             titles,
             firstAirYear,
+            originalLanguage,
           } satisfies BackfillEpisodeOriginalTitlesJobData,
           opts: {
             jobId: buildEpisodeOriginalTitlesBackfillJobId(showId, day),
@@ -89,13 +90,13 @@ export class BackfillEpisodeOriginalTitlesPipeline {
     const { showId, tmdbId } = job;
     const episodes = await this.repository.findEpisodesMissingOriginalTitle(showId);
     if (episodes.length > 0) {
-      const tvMaze = hasTvMazeEpisodes(episodes) ? await this.tvMazeEpisodes(job) : [];
+      const tvMaze = await this.tvMazeEpisodes(job, hasTvMazeEpisodes(episodes));
       const english = await this.tmdbEpisodeSources.fetchEnglish(
         tmdbId,
         seasonsWithTmdbEpisodes(episodes),
       );
       const applied = await this.repository.fillOriginalTitles(
-        originalTitleFills(episodes, tvMaze, english.episodes),
+        originalTitleFills(episodes, tvMaze, english.episodes, job.originalLanguage),
       );
 
       if (english.failedSeasons.length > 0) {
@@ -116,15 +117,15 @@ export class BackfillEpisodeOriginalTitlesPipeline {
     await this.repository.markChecked(showId, this.clock.now());
   }
 
-  private async tvMazeEpisodes({
-    imdbId,
-    titles,
-    firstAirYear,
-  }: BackfillEpisodeOriginalTitlesJobData): Promise<ScheduledEpisode[]> {
+  private async tvMazeEpisodes(
+    { imdbId, titles, firstAirYear }: BackfillEpisodeOriginalTitlesJobData,
+    hasUnpairedEpisodes: boolean,
+  ): Promise<ScheduledEpisode[]> {
     if (imdbId) {
       const episodes = await this.episodeSchedule.getEpisodesByImdbId(imdbId);
       if (episodes.length > 0) return episodes;
     }
+    if (!hasUnpairedEpisodes) return [];
     for (const name of titles) {
       const episodes = await this.episodeSchedule.getEpisodesByShowName(name);
       if (episodes.length > 0 && isTvMazeNameMatch(firstAirYear, episodes)) return episodes;

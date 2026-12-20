@@ -142,7 +142,7 @@ export interface TmdbCreator {
   profile_path: string | null;
 }
 
-export interface TmdbTranslation {
+interface TmdbTranslation {
   iso_639_1: string;
   iso_3166_1: string;
   data?: { title?: string; name?: string };

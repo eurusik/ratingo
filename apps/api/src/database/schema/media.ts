@@ -336,6 +336,7 @@ export const episodes = pgTable(
     number: integer('number').notNull(),
     title: text('title'),
     originalTitle: text('original_title'),
+    originalTitleLanguage: text('original_title_language'),
     overview: text('overview'),
     airDate: timestamp('air_date'),
     airDateDayOnly: boolean('air_date_day_only'),

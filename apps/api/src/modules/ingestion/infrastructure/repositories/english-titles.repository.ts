@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, asc, eq, gt, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, isNull, sql } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { type MediaType } from '@/common/enums/media-type.enum';
@@ -12,6 +12,7 @@ import { type BackfillPage } from '@/modules/ingestion/domain/repositories/backf
 import {
   type EnglishTitleCandidate,
   type IEnglishTitlesRepository,
+  type StoredEnglishTitle,
 } from '@/modules/ingestion/domain/repositories/english-titles.repository.interface';
 
 @Injectable()
@@ -29,6 +30,7 @@ export class EnglishTitlesRepository implements IEnglishTitlesRepository {
       isNull(schema.mediaItems.englishTitle),
       isNull(schema.mediaItems.englishTitleCheckedAt),
       hasNonLatinLetter(sql`${schema.mediaItems.originalTitle}`),
+      sql`lower(btrim(${schema.mediaItems.originalTitle})) <> lower(btrim(${schema.mediaItems.title}))`,
     ];
     if (cursor) conditions.push(gt(schema.mediaItems.id, cursor));
 
@@ -47,21 +49,29 @@ export class EnglishTitlesRepository implements IEnglishTitlesRepository {
     return rows.map((row) => ({ ...row, type: row.type as MediaType }));
   }
 
-  async hasEnglishTitle(type: MediaType, tmdbId: number): Promise<boolean> {
+  async findStoredEnglishTitle(
+    type: MediaType,
+    tmdbId: number,
+  ): Promise<StoredEnglishTitle | null> {
     const rows = await withDbError('find stored English title', this.logger, () =>
       this.db
-        .select({ id: schema.mediaItems.id })
+        .select({
+          mediaItemId: schema.mediaItems.id,
+          englishTitle: schema.mediaItems.englishTitle,
+          originalTitle: schema.mediaItems.originalTitle,
+          checkedAt: schema.mediaItems.englishTitleCheckedAt,
+        })
         .from(schema.mediaItems)
         .where(
           and(
             eq(schema.mediaItems.type, type),
             eq(schema.mediaItems.tmdbId, tmdbId),
-            isNotNull(schema.mediaItems.englishTitle),
+            isNull(schema.mediaItems.deletedAt),
           ),
         )
         .limit(1),
     );
-    return rows.length > 0;
+    return rows.length > 0 ? rows[0] : null;
   }
 
   async saveEnglishTitle(

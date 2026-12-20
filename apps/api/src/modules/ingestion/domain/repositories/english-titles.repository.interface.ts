@@ -1,5 +1,7 @@
 import { type MediaType } from '@/common/enums/media-type.enum';
 
+import { type EnglishTitleCheck } from '../english-title-check';
+
 import { type BackfillPage } from './backfill-page.interface';
 
 export interface EnglishTitleCandidate {
@@ -8,9 +10,14 @@ export interface EnglishTitleCandidate {
   type: MediaType;
 }
 
+export interface StoredEnglishTitle extends EnglishTitleCheck {
+  mediaItemId: string;
+  englishTitle: string | null;
+}
+
 export interface IEnglishTitlesRepository {
   findCandidates(page: BackfillPage): Promise<EnglishTitleCandidate[]>;
-  hasEnglishTitle(type: MediaType, tmdbId: number): Promise<boolean>;
+  findStoredEnglishTitle(type: MediaType, tmdbId: number): Promise<StoredEnglishTitle | null>;
   saveEnglishTitle(
     mediaItemId: string,
     englishTitle: string | null,

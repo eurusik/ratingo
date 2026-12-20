@@ -114,4 +114,5 @@ export interface BackfillEpisodeOriginalTitlesJobData extends BackfillEpisodeDet
   imdbId: string | null;
   titles: string[];
   firstAirYear: number | null;
+  originalLanguage: string | null;
 }

@@ -39,6 +39,7 @@ describe('BackfillEpisodeOriginalTitlesPipeline', () => {
     imdbId: 'tt0898266',
     titles: ['The Big Bang Theory', 'Теорія великого вибуху'],
     firstAirYear: 2007,
+    originalLanguage: 'en',
   };
   const tvMazeEpisode: EpisodeMissingOriginalTitle = {
     id: 's3e8',
@@ -97,6 +98,7 @@ describe('BackfillEpisodeOriginalTitlesPipeline', () => {
           imdbId: 'tt0898266',
           titles: ['The Big Bang Theory'],
           firstAirYear: 2007,
+          originalLanguage: 'en',
         },
       ])
       .mockResolvedValueOnce([]);
@@ -116,13 +118,14 @@ describe('BackfillEpisodeOriginalTitlesPipeline', () => {
           imdbId: 'tt0898266',
           titles: ['The Big Bang Theory'],
           firstAirYear: 2007,
+          originalLanguage: 'en',
         },
         opts: expect.objectContaining({ priority: BACKFILL_EPISODE_ORIGINAL_TITLES_JOB_PRIORITY }),
       }),
     ]);
   });
 
-  it('fills TVMaze episodes from TVMaze and TMDB episodes from English TMDB, then marks the show', async () => {
+  it('fills from TVMaze first and English TMDB after it, then marks the show', async () => {
     repository.findEpisodesMissingOriginalTitle.mockResolvedValue([tvMazeEpisode, tmdbEpisode]);
     getEpisodesByImdbId.mockResolvedValue([duckEpisode]);
     fetchEnglish.mockResolvedValue({
@@ -134,8 +137,8 @@ describe('BackfillEpisodeOriginalTitlesPipeline', () => {
 
     expect(fetchEnglish).toHaveBeenCalledWith(1418, [4]);
     expect(repository.fillOriginalTitles).toHaveBeenCalledWith([
-      { id: 's3e8', originalTitle: 'The Adhesive Duck Deficiency' },
-      { id: 's4e1', originalTitle: 'The Robotic Manipulation' },
+      { id: 's3e8', originalTitle: 'The Adhesive Duck Deficiency', originalTitleLanguage: 'en' },
+      { id: 's4e1', originalTitle: 'The Robotic Manipulation', originalTitleLanguage: 'en' },
     ]);
     expect(repository.markChecked).toHaveBeenCalledWith('show-a', NOW);
   });
@@ -154,8 +157,44 @@ describe('BackfillEpisodeOriginalTitlesPipeline', () => {
     expect(getEpisodesByShowName).toHaveBeenNthCalledWith(1, 'The Big Bang Theory');
     expect(getEpisodesByShowName).toHaveBeenNthCalledWith(2, 'Теорія великого вибуху');
     expect(repository.fillOriginalTitles).toHaveBeenCalledWith([
-      { id: 's3e8', originalTitle: 'The Adhesive Duck Deficiency' },
+      { id: 's3e8', originalTitle: 'The Adhesive Duck Deficiency', originalTitleLanguage: 'en' },
     ]);
+  });
+
+  it('prefers the TVMaze name in the show language for a TMDB-paired episode, as sync does', async () => {
+    const pairedEpisode = { ...tvMazeEpisode, tmdbId: 9003 };
+    repository.findEpisodesMissingOriginalTitle.mockResolvedValue([pairedEpisode]);
+    getEpisodesByImdbId.mockResolvedValue([{ ...duckEpisode, title: 'Безупречная' }]);
+    fetchEnglish.mockResolvedValue({
+      episodes: new Map([[3, [{ tmdbId: 9003, number: 8, title: 'Flawless' }]]]),
+      failedSeasons: [],
+    });
+
+    await pipeline.processItem({ ...job, originalLanguage: 'ru' });
+
+    expect(getEpisodesByShowName).not.toHaveBeenCalled();
+    expect(repository.fillOriginalTitles).toHaveBeenCalledWith([
+      { id: 's3e8', originalTitle: 'Безупречная', originalTitleLanguage: 'ru' },
+    ]);
+  });
+
+  it('searches TVMaze by name only when some episodes have no TMDB pair', async () => {
+    repository.findEpisodesMissingOriginalTitle.mockResolvedValue([tmdbEpisode]);
+
+    await pipeline.processItem(job);
+
+    expect(getEpisodesByImdbId).toHaveBeenCalledWith('tt0898266');
+    expect(getEpisodesByShowName).not.toHaveBeenCalled();
+  });
+
+  it('fills nothing, leaves the show unmarked and fails when TVMaze is unavailable', async () => {
+    repository.findEpisodesMissingOriginalTitle.mockResolvedValue([tvMazeEpisode, tmdbEpisode]);
+    getEpisodesByImdbId.mockRejectedValue(new Error('TVMaze unavailable'));
+
+    await expect(pipeline.processItem(job)).rejects.toThrow('TVMaze unavailable');
+    expect(fetchEnglish).not.toHaveBeenCalled();
+    expect(repository.fillOriginalTitles).not.toHaveBeenCalled();
+    expect(repository.markChecked).not.toHaveBeenCalled();
   });
 
   it('marks a show it cannot fill so the next run does not queue it again', async () => {
@@ -182,7 +221,7 @@ describe('BackfillEpisodeOriginalTitlesPipeline', () => {
 
     await expect(pipeline.processItem(job)).rejects.toBeInstanceOf(ExternalApiException);
     expect(repository.fillOriginalTitles).toHaveBeenCalledWith([
-      { id: 's3e8', originalTitle: 'The Adhesive Duck Deficiency' },
+      { id: 's3e8', originalTitle: 'The Adhesive Duck Deficiency', originalTitleLanguage: 'en' },
     ]);
     expect(repository.markChecked).not.toHaveBeenCalled();
   });

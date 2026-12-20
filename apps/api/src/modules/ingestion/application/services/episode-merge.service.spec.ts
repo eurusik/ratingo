@@ -82,6 +82,7 @@ describe('EpisodeMergeService', () => {
     align.mockResolvedValue({
       records: [record(1, 7001), record(2, 7002), record(3, 7003)],
       localized: new Map([[4, tmdb(3)]]),
+      english: new Map(),
       failedSeasons: [],
       pending: null,
     });
@@ -99,6 +100,7 @@ describe('EpisodeMergeService', () => {
     align.mockResolvedValue({
       records: [record(1, 7001), record(2, 7002), record(3, 7003)],
       localized: new Map([[4, tmdb(4)]]),
+      english: new Map(),
       failedSeasons: [],
       pending: null,
     });
@@ -114,6 +116,7 @@ describe('EpisodeMergeService', () => {
     align.mockResolvedValue({
       records: [record(1, 7001), record(2, 7002), record(3, 7003)],
       localized: new Map([[4, tmdb(3)]]),
+      english: new Map(),
       failedSeasons: [],
       pending: null,
     });
@@ -205,8 +208,8 @@ describe('EpisodeMergeService', () => {
 
     it('reuses stored originals and asks TMDB nothing when they are complete', async () => {
       findStoredOriginals.mockResolvedValue([
-        { tmdbId: 63056, originalTitle: 'Winter Is Coming' },
-        { tmdbId: 63057, originalTitle: 'The Kingsroad' },
+        { tmdbId: 63056, originalTitle: 'Winter Is Coming', originalTitleLanguage: 'en' },
+        { tmdbId: 63057, originalTitle: 'The Kingsroad', originalTitleLanguage: 'en' },
       ]);
 
       const { media } = await service.merge(tmdbOnlyShow, MediaType.SHOW);
@@ -219,6 +222,7 @@ describe('EpisodeMergeService', () => {
       align.mockResolvedValue({
         records: [record(1, 7001), record(2, 7002), record(3, 7003)],
         localized: new Map([[4, tmdb(3)]]),
+        english: new Map(),
         failedSeasons: [],
         pending: null,
       });
@@ -227,6 +231,63 @@ describe('EpisodeMergeService', () => {
 
       expect(findStoredOriginals).not.toHaveBeenCalled();
       expect(fetchEnglish).not.toHaveBeenCalled();
+    });
+
+    it('reuses English names fetched during alignment instead of asking TMDB again', async () => {
+      align.mockResolvedValue({
+        records: [record(1, 7001), record(2, 7002), record(3, 7003)],
+        localized: new Map([[4, tmdb(4)]]),
+        english: new Map([[4, tmdb(4, { title: 'The Fourth' })]]),
+        failedSeasons: [],
+        pending: null,
+      });
+
+      const { media } = await service.merge(show(3), MediaType.SHOW);
+
+      expect(fetchEnglish).not.toHaveBeenCalled();
+      const tail = media.details?.seasons?.[0].episodes[3];
+      expect(tail).toMatchObject({ originalTitle: 'The Fourth', originalTitleLanguage: 'en' });
+    });
+
+    it('asks TMDB only for the seasons alignment did not fetch', async () => {
+      fetchEnglish.mockResolvedValue({
+        episodes: new Map([[1, [{ tmdbId: 63056, number: 1, title: 'Winter Is Coming' }]]]),
+        failedSeasons: [],
+      });
+
+      await service.merge(tmdbOnlyShow, MediaType.SHOW);
+
+      expect(fetchEnglish).toHaveBeenCalledWith(1399, [1]);
+    });
+
+    it('labels TVMaze names with the show language and English fills with en', async () => {
+      align.mockResolvedValue({
+        records: [record(1, 7001), record(2, 7002), record(3, 7003)],
+        localized: new Map([[4, tmdb(4)]]),
+        english: new Map([[4, tmdb(4, { title: 'The Fourth' })]]),
+        failedSeasons: [],
+        pending: null,
+      });
+      const tvMazeShow = show(3);
+      const [season] = tvMazeShow.details?.seasons ?? [];
+      season.episodes = season.episodes.map((episode) => ({
+        ...episode,
+        originalTitle: `오리지널 ${episode.number}`,
+      }));
+
+      const { media } = await service.merge(
+        { ...tvMazeShow, originalLanguage: 'ko' },
+        MediaType.SHOW,
+      );
+
+      expect(
+        media.details?.seasons?.[0].episodes.map((e) => [e.originalTitle, e.originalTitleLanguage]),
+      ).toEqual([
+        ['오리지널 1', 'ko'],
+        ['오리지널 2', 'ko'],
+        ['오리지널 3', 'ko'],
+        ['The Fourth', 'en'],
+      ]);
     });
 
     it('keeps the episodes as they are when the English request fails', async () => {

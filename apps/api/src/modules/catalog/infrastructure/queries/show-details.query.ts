@@ -8,8 +8,8 @@ import { DatabaseException } from '@/common/exceptions/database.exception';
 import { toError } from '@/common/utils/error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
-import { TMDB_EPISODE_NAME_LANGUAGE } from '@/modules/catalog/domain/constants/episode-original-title.constants';
 import { type ShowDetails } from '@/modules/catalog/domain/repositories/show.repository.interface';
+import { originalTitleLanguageOf } from '@/modules/catalog/domain/utils/episode-original-title.utils';
 
 import {
   GenreQuery,
@@ -116,7 +116,7 @@ export class ShowDetailsQuery {
           number: schema.episodes.number,
           title: schema.episodes.title,
           originalTitle: schema.episodes.originalTitle,
-          episodeTmdbId: schema.episodes.tmdbId,
+          storedTitleLanguage: schema.episodes.originalTitleLanguage,
           airDate: schema.episodes.airDate,
           runtime: schema.episodes.runtime,
           stillPath: schema.episodes.stillPath,
@@ -139,11 +139,11 @@ export class ShowDetailsQuery {
     // Attach episodes to seasons; override stored episodeCount with actual row count
     return seasonsData.map((season) => {
       const episodes = (episodesBySeason.get(season.number) ?? []).map(
-        ({ seasonNumber: _seasonNumber, episodeTmdbId, ...ep }) => ({
+        ({ seasonNumber: _seasonNumber, storedTitleLanguage, ...ep }) => ({
           ...ep,
           originalTitleLanguage: originalTitleLanguageOf(
             ep.originalTitle,
-            episodeTmdbId,
+            storedTitleLanguage,
             originalLanguage,
           ),
         }),
@@ -155,13 +155,4 @@ export class ShowDetailsQuery {
       };
     });
   }
-}
-
-function originalTitleLanguageOf(
-  originalTitle: string | null,
-  episodeTmdbId: number | null,
-  showLanguage: string | null,
-): string | null {
-  if (originalTitle === null) return null;
-  return episodeTmdbId === null ? showLanguage : TMDB_EPISODE_NAME_LANGUAGE;
 }

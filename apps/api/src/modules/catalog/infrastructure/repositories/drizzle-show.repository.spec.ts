@@ -146,6 +146,7 @@ describe('DrizzleShowRepository', () => {
           'airDate',
           'airDateDayOnly',
           'originalTitle',
+          'originalTitleLanguage',
           'overview',
           'runtime',
           'stillPath',
@@ -159,7 +160,18 @@ describe('DrizzleShowRepository', () => {
       expect(rendered.originalTitle).toBe(
         'COALESCE(excluded.original_title, "episodes"."original_title")',
       );
-      const { title, overview, airDate, airDateDayOnly, ...plainColumns } = rendered;
+      expect(rendered.originalTitleLanguage).toContain(
+        'WHEN excluded.original_title IS NOT NULL THEN excluded.original_title_language',
+      );
+      expect(rendered.originalTitleLanguage).toContain('ELSE "episodes"."original_title_language"');
+      const {
+        title,
+        overview,
+        airDate,
+        airDateDayOnly,
+        originalTitleLanguage: _originalTitleLanguage,
+        ...plainColumns
+      } = rendered;
       for (const sqlText of Object.values(plainColumns)) {
         expect(sqlText).toMatch(/^COALESCE\(excluded\./);
       }

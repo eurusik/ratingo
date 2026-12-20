@@ -44,6 +44,7 @@ export interface EpisodeOriginalTitleCandidate extends EpisodeDetailsBackfillCan
   imdbId: string | null;
   titles: string[];
   firstAirYear: number | null;
+  originalLanguage: string | null;
 }
 
 export interface EpisodeMissingOriginalTitle {
@@ -56,9 +57,11 @@ export interface EpisodeMissingOriginalTitle {
 export interface OriginalTitleFill {
   id: string;
   originalTitle: string;
+  originalTitleLanguage: string | null;
 }
 
 export interface StoredEpisodeOriginal {
   tmdbId: number;
   originalTitle: string | null;
+  originalTitleLanguage: string | null;
 }

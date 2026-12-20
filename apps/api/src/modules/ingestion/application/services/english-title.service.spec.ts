@@ -2,10 +2,17 @@ import { Test } from '@nestjs/testing';
 
 import { MediaType } from '@/common/enums/media-type.enum';
 import { type NormalizedMedia } from '@/modules/ingestion/domain/models/normalized-media.model';
-import { ENGLISH_TITLES_REPOSITORY } from '@/modules/ingestion/domain/repositories/english-titles.repository.interface';
+import {
+  ENGLISH_TITLES_REPOSITORY,
+  type StoredEnglishTitle,
+} from '@/modules/ingestion/domain/repositories/english-titles.repository.interface';
+import { CLOCK_PORT } from '@/modules/shared/clock';
 import { TmdbAdapter } from '@/modules/tmdb/public';
 
 import { EnglishTitleService } from './english-title.service';
+
+const NOW = new Date('2026-12-20T08:00:00.000Z');
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const media = (overrides: Partial<NormalizedMedia> = {}): NormalizedMedia =>
   ({
@@ -16,41 +23,71 @@ const media = (overrides: Partial<NormalizedMedia> = {}): NormalizedMedia =>
     ...overrides,
   }) as NormalizedMedia;
 
+const stored = (overrides: Partial<StoredEnglishTitle> = {}): StoredEnglishTitle => ({
+  mediaItemId: 'm1',
+  englishTitle: null,
+  originalTitle: '呪術廻戦',
+  checkedAt: null,
+  ...overrides,
+});
+
 describe('EnglishTitleService', () => {
   let service: EnglishTitleService;
-  let hasEnglishTitle: jest.Mock;
+  let findStoredEnglishTitle: jest.Mock;
+  let saveEnglishTitle: jest.Mock;
   let getEnglishTitle: jest.Mock;
 
   beforeEach(async () => {
-    hasEnglishTitle = jest.fn().mockResolvedValue(false);
+    findStoredEnglishTitle = jest.fn().mockResolvedValue(null);
+    saveEnglishTitle = jest.fn().mockResolvedValue(undefined);
     getEnglishTitle = jest.fn().mockResolvedValue('JUJUTSU KAISEN');
     const module = await Test.createTestingModule({
       providers: [
         EnglishTitleService,
-        { provide: ENGLISH_TITLES_REPOSITORY, useValue: { hasEnglishTitle } },
+        {
+          provide: ENGLISH_TITLES_REPOSITORY,
+          useValue: { findStoredEnglishTitle, saveEnglishTitle },
+        },
         { provide: TmdbAdapter, useValue: { translations: { getEnglishTitle } } },
+        { provide: CLOCK_PORT, useValue: { now: () => NOW } },
       ],
     }).compile();
     service = module.get(EnglishTitleService);
   });
 
-  it('asks TMDB once for a non-Latin original without a stored English title', async () => {
+  it('asks TMDB for a new title with a non-Latin original and saves no check yet', async () => {
     await expect(service.attach(media())).resolves.toMatchObject({
       englishTitle: 'JUJUTSU KAISEN',
     });
-    expect(hasEnglishTitle).toHaveBeenCalledWith(MediaType.SHOW, 95479);
+    expect(findStoredEnglishTitle).toHaveBeenCalledWith(MediaType.SHOW, 95479);
     expect(getEnglishTitle).toHaveBeenCalledWith(95479, MediaType.SHOW);
+    expect(saveEnglishTitle).not.toHaveBeenCalled();
   });
 
-  it('asks nothing for a Latin original', async () => {
-    await service.attach(media({ originalTitle: 'Tulsa King' }));
+  it('marks a stored title checked after asking, even when TMDB has no English title', async () => {
+    findStoredEnglishTitle.mockResolvedValue(stored());
+    getEnglishTitle.mockResolvedValue(null);
 
-    expect(hasEnglishTitle).not.toHaveBeenCalled();
+    const result = await service.attach(media());
+
+    expect(saveEnglishTitle).toHaveBeenCalledWith('m1', null, NOW);
+    expect(result.englishTitle).toBeUndefined();
+  });
+
+  it.each([
+    ['a Latin original', { originalTitle: 'Tulsa King' }],
+    ['an original equal to the title', { title: 'Слуга народу', originalTitle: ' слуга народу ' }],
+    ['no original', { originalTitle: null }],
+    ['an English title from the source', { englishTitle: 'Squid Game' }],
+  ])('asks nothing for %s', async (_, overrides) => {
+    await service.attach(media(overrides));
+
+    expect(findStoredEnglishTitle).not.toHaveBeenCalled();
     expect(getEnglishTitle).not.toHaveBeenCalled();
   });
 
   it('asks TMDB nothing when an English title is already stored', async () => {
-    hasEnglishTitle.mockResolvedValue(true);
+    findStoredEnglishTitle.mockResolvedValue(stored({ englishTitle: 'JUJUTSU KAISEN' }));
 
     const result = await service.attach(media());
 
@@ -58,9 +95,37 @@ describe('EnglishTitleService', () => {
     expect(result.englishTitle).toBeUndefined();
   });
 
-  it('keeps the sync going when the lookup fails', async () => {
+  it('asks TMDB nothing while the last check of the same original is fresh', async () => {
+    findStoredEnglishTitle.mockResolvedValue(
+      stored({ checkedAt: new Date(NOW.getTime() - 2 * DAY_MS) }),
+    );
+
+    await service.attach(media());
+
+    expect(getEnglishTitle).not.toHaveBeenCalled();
+    expect(saveEnglishTitle).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      'the check is older than the recheck period',
+      stored({ checkedAt: new Date(NOW.getTime() - 31 * DAY_MS) }),
+    ],
+    ['the original changed since the check', stored({ originalTitle: '呪術', checkedAt: NOW })],
+  ])('asks again when %s', async (_, row) => {
+    findStoredEnglishTitle.mockResolvedValue(row);
+
+    await service.attach(media());
+
+    expect(getEnglishTitle).toHaveBeenCalledTimes(1);
+    expect(saveEnglishTitle).toHaveBeenCalledWith('m1', 'JUJUTSU KAISEN', NOW);
+  });
+
+  it('keeps the sync going and marks nothing when the lookup fails', async () => {
+    findStoredEnglishTitle.mockResolvedValue(stored());
     getEnglishTitle.mockRejectedValue(new Error('TMDB down'));
 
     await expect(service.attach(media())).resolves.toEqual(media());
+    expect(saveEnglishTitle).not.toHaveBeenCalled();
   });
 });

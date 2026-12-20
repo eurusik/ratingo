@@ -1,6 +1,7 @@
 import { MS_PER_DAY } from '@/common/constants';
 import { pickSourceEpisodeTitle } from '@/modules/shared/episode-text';
 
+import { ENGLISH_LANGUAGE } from './constants/english-title.constants';
 import {
   ENGLISH_EPISODE_NAME_RETRY_DAYS,
   TVMAZE_NAME_MATCH_YEAR_TOLERANCE,
@@ -14,6 +15,11 @@ import { type EpisodesBySeason } from './models/episode-sources.model';
 import { type NormalizedEpisode, type NormalizedSeason } from './models/normalized-media.model';
 
 const ENGLISH_NAME_RETRY_MS = ENGLISH_EPISODE_NAME_RETRY_DAYS * MS_PER_DAY;
+
+interface NamedOriginal {
+  originalTitle: string;
+  originalTitleLanguage: string | null;
+}
 
 export interface SourceEpisodeName {
   seasonNumber: number;
@@ -53,6 +59,7 @@ export function originalTitleFills(
   episodes: readonly EpisodeMissingOriginalTitle[],
   tvMaze: readonly SourceEpisodeName[],
   english: EpisodesBySeason,
+  showLanguage: string | null,
 ): OriginalTitleFill[] {
   const tvMazeByKey = new Map<string, string>();
   for (const { seasonNumber, number, title } of tvMaze) {
@@ -62,10 +69,29 @@ export function originalTitleFills(
   const englishById = englishTitlesById(english);
 
   return episodes.flatMap(({ id, seasonNumber, number, tmdbId }) => {
-    const originalTitle =
-      tmdbId === null ? tvMazeByKey.get(episodeKey(seasonNumber, number)) : englishById.get(tmdbId);
-    return originalTitle ? [{ id, originalTitle }] : [];
+    const tvMazeName = tvMazeByKey.get(episodeKey(seasonNumber, number));
+    if (tvMazeName) {
+      return [{ id, originalTitle: tvMazeName, originalTitleLanguage: showLanguage }];
+    }
+    const englishName = tmdbId === null ? undefined : englishById.get(tmdbId);
+    return englishName
+      ? [{ id, originalTitle: englishName, originalTitleLanguage: ENGLISH_LANGUAGE }]
+      : [];
   });
+}
+
+export function withSourceTitleLanguage(
+  seasons: readonly NormalizedSeason[],
+  showLanguage: string | null,
+): NormalizedSeason[] {
+  return seasons.map((season) => ({
+    ...season,
+    episodes: season.episodes.map((episode) =>
+      episode.originalTitle && episode.originalTitleLanguage === undefined
+        ? { ...episode, originalTitleLanguage: showLanguage }
+        : episode,
+    ),
+  }));
 }
 
 function lacksOriginal(
@@ -80,15 +106,15 @@ export function hasTmdbEpisodesWithoutOriginal(seasons: readonly NormalizedSeaso
 
 function withOriginalTitles(
   seasons: readonly NormalizedSeason[],
-  titlesById: ReadonlyMap<number, string>,
+  originalsById: ReadonlyMap<number, NamedOriginal>,
 ): NormalizedSeason[] {
-  if (titlesById.size === 0) return [...seasons];
+  if (originalsById.size === 0) return [...seasons];
   return seasons.map((season) => ({
     ...season,
     episodes: season.episodes.map((episode) => {
       if (!lacksOriginal(episode)) return episode;
-      const originalTitle = titlesById.get(episode.tmdbId);
-      return originalTitle ? { ...episode, originalTitle } : episode;
+      const original = originalsById.get(episode.tmdbId);
+      return original ? { ...episode, ...original } : episode;
     }),
   }));
 }
@@ -97,11 +123,11 @@ export function withStoredOriginalTitles(
   seasons: readonly NormalizedSeason[],
   stored: readonly StoredEpisodeOriginal[],
 ): NormalizedSeason[] {
-  const titlesById = new Map<number, string>();
-  for (const { tmdbId, originalTitle } of stored) {
-    if (originalTitle) titlesById.set(tmdbId, originalTitle);
+  const originalsById = new Map<number, NamedOriginal>();
+  for (const { tmdbId, originalTitle, originalTitleLanguage } of stored) {
+    if (originalTitle) originalsById.set(tmdbId, { originalTitle, originalTitleLanguage });
   }
-  return withOriginalTitles(seasons, titlesById);
+  return withOriginalTitles(seasons, originalsById);
 }
 
 function needsEnglishName(
@@ -132,7 +158,11 @@ export function withEnglishOriginalTitles(
   seasons: readonly NormalizedSeason[],
   english: EpisodesBySeason,
 ): NormalizedSeason[] {
-  return withOriginalTitles(seasons, englishTitlesById(english));
+  const originalsById = new Map<number, NamedOriginal>();
+  for (const [tmdbId, originalTitle] of englishTitlesById(english)) {
+    originalsById.set(tmdbId, { originalTitle, originalTitleLanguage: ENGLISH_LANGUAGE });
+  }
+  return withOriginalTitles(seasons, originalsById);
 }
 
 function earliestAirYear(episodes: readonly { airDate?: Date | null }[]): number | null {

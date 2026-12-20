@@ -18,6 +18,7 @@ import { type BackfillPage } from '@/modules/ingestion/domain/repositories/backf
 import { type IEpisodeOriginalTitlesRepository } from '@/modules/ingestion/domain/repositories/episode-original-titles.repository.interface';
 
 const UPDATE_CHUNK_SIZE = 500;
+const COPY_CHUNK_SIZE = 5000;
 
 function untranslatedTvMazeTitle(): SQL | undefined {
   return and(
@@ -27,7 +28,15 @@ function untranslatedTvMazeTitle(): SQL | undefined {
     isSourceEpisodeTitle(sql`${schema.episodes.title}`),
   );
 }
-const COPY_CHUNK_SIZE = 5000;
+
+function showOriginalLanguage(): SQL {
+  return sql`(
+    SELECT ${schema.mediaItems.originalLanguage}
+    FROM ${schema.shows}
+    JOIN ${schema.mediaItems} ON ${schema.mediaItems.id} = ${schema.shows.mediaItemId}
+    WHERE ${schema.shows.id} = ${schema.episodes.showId}
+  )`;
+}
 
 @Injectable()
 export class EpisodeOriginalTitlesRepository implements IEpisodeOriginalTitlesRepository {
@@ -61,6 +70,7 @@ export class EpisodeOriginalTitlesRepository implements IEpisodeOriginalTitlesRe
           imdbId: schema.mediaItems.imdbId,
           title: schema.mediaItems.title,
           originalTitle: schema.mediaItems.originalTitle,
+          originalLanguage: schema.mediaItems.originalLanguage,
           releaseDate: schema.mediaItems.releaseDate,
         })
         .from(schema.shows)
@@ -98,6 +108,7 @@ export class EpisodeOriginalTitlesRepository implements IEpisodeOriginalTitlesRe
         .select({
           tmdbId: schema.episodes.tmdbId,
           originalTitle: schema.episodes.originalTitle,
+          originalTitleLanguage: schema.episodes.originalTitleLanguage,
         })
         .from(schema.episodes)
         .innerJoin(schema.shows, eq(schema.shows.id, schema.episodes.showId))
@@ -106,32 +117,43 @@ export class EpisodeOriginalTitlesRepository implements IEpisodeOriginalTitlesRe
           and(
             eq(schema.mediaItems.tmdbId, showTmdbId),
             eq(schema.mediaItems.type, MediaType.SHOW),
+            isNull(schema.mediaItems.deletedAt),
             isNotNull(schema.episodes.tmdbId),
           ),
         ),
     );
-    return rows.flatMap(({ tmdbId, originalTitle }) =>
-      tmdbId === null ? [] : [{ tmdbId, originalTitle }],
+    return rows.flatMap(({ tmdbId, ...original }) =>
+      tmdbId === null ? [] : [{ tmdbId, ...original }],
     );
   }
 
   async copyUntranslatedTvMazeTitles(): Promise<number> {
     let copied = 0;
+    let after: string | undefined;
     for (;;) {
-      const batch = this.db
-        .select({ id: schema.episodes.id })
-        .from(schema.episodes)
-        .where(untranslatedTvMazeTitle())
-        .limit(COPY_CHUNK_SIZE);
+      const batch = await withDbError('find untranslated TVMaze episode titles', this.logger, () =>
+        this.db
+          .select({ id: schema.episodes.id })
+          .from(schema.episodes)
+          .where(and(untranslatedTvMazeTitle(), after ? gt(schema.episodes.id, after) : undefined))
+          .orderBy(asc(schema.episodes.id))
+          .limit(COPY_CHUNK_SIZE),
+      );
+      if (batch.length === 0) return copied;
+      const ids = batch.map(({ id }) => id);
       const rows = await withDbError('copy untranslated TVMaze episode titles', this.logger, () =>
         this.db
           .update(schema.episodes)
-          .set({ originalTitle: sql`btrim(${schema.episodes.title})` })
-          .where(and(inArray(schema.episodes.id, batch), untranslatedTvMazeTitle()))
+          .set({
+            originalTitle: sql`btrim(${schema.episodes.title})`,
+            originalTitleLanguage: showOriginalLanguage(),
+          })
+          .where(and(inArray(schema.episodes.id, ids), untranslatedTvMazeTitle()))
           .returning({ id: schema.episodes.id }),
       );
       copied += rows.length;
-      if (rows.length < COPY_CHUNK_SIZE) return copied;
+      if (batch.length < COPY_CHUNK_SIZE) return copied;
+      after = ids[ids.length - 1];
     }
   }
 
@@ -142,11 +164,15 @@ export class EpisodeOriginalTitlesRepository implements IEpisodeOriginalTitlesRe
       const rows = await withDbError('fill episode original titles', this.logger, () =>
         this.db.execute(sql`
           UPDATE ${schema.episodes} AS e
-          SET original_title = v.original_title
+          SET original_title = v.original_title,
+            original_title_language = v.original_title_language
           FROM (VALUES ${sql.join(
-            chunk.map(({ id, originalTitle }) => sql`(${id}::uuid, ${originalTitle})`),
+            chunk.map(
+              ({ id, originalTitle, originalTitleLanguage }) =>
+                sql`(${id}::uuid, ${originalTitle}, ${originalTitleLanguage}::text)`,
+            ),
             sql`, `,
-          )}) AS v(id, original_title)
+          )}) AS v(id, original_title, original_title_language)
           WHERE e.id = v.id
             AND e.original_title IS NULL
           RETURNING e.id

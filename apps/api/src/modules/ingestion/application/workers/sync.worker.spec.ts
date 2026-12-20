@@ -365,6 +365,7 @@ describe('SyncWorker', () => {
         imdbId: null,
         titles: ['The Big Bang Theory'],
         firstAirYear: 2007,
+        originalLanguage: null,
       });
     });
   });

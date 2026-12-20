@@ -246,6 +246,7 @@ export class SyncWorker extends WorkerHost {
             imdbId: job.data.imdbId ?? null,
             titles: job.data.titles ?? [],
             firstAirYear: job.data.firstAirYear ?? null,
+            originalLanguage: job.data.originalLanguage ?? null,
           });
           break;
 

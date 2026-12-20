@@ -22,7 +22,7 @@ const selectDb = (rows: unknown[] | Error) => {
 
 describe('EnglishTitlesRepository', () => {
   describe('findCandidates', () => {
-    it('pages unchecked titles with a non-Latin original and no English title after the cursor', async () => {
+    it('pages unchecked live titles whose non-Latin original differs from the title', async () => {
       const rows = [{ mediaItemId: 'm2', tmdbId: 95479, type: MediaType.SHOW }];
       const { db, chain } = selectDb(rows);
 
@@ -37,6 +37,10 @@ describe('EnglishTitlesRepository', () => {
       expect(sql).toContain('"english_title" is null');
       expect(sql).toContain('"english_title_checked_at" is null');
       expect(sql).toContain('regexp_replace(coalesce("media_items"."original_title"');
+      expect(sql).toContain(
+        'lower(btrim("media_items"."original_title")) <> lower(btrim("media_items"."title"))',
+      );
+      expect(sql).toContain('"media_items"."deleted_at" is null');
       expect(params).toContain('m1');
     });
 
@@ -49,16 +53,30 @@ describe('EnglishTitlesRepository', () => {
     });
   });
 
-  describe('hasEnglishTitle', () => {
-    it('looks the title up by type and TMDB id', async () => {
-      const { db, chain } = selectDb([{ id: 'm1' }]);
+  describe('findStoredEnglishTitle', () => {
+    it('reads the live title by type and TMDB id with its last check', async () => {
+      const stored = {
+        mediaItemId: 'm1',
+        englishTitle: null,
+        originalTitle: '呪術廻戦',
+        checkedAt: new Date('2026-12-01T00:00:00.000Z'),
+      };
+      const { db, chain } = selectDb([stored]);
 
       await expect(
-        new EnglishTitlesRepository(db as never).hasEnglishTitle(MediaType.SHOW, 95479),
-      ).resolves.toBe(true);
+        new EnglishTitlesRepository(db as never).findStoredEnglishTitle(MediaType.SHOW, 95479),
+      ).resolves.toEqual(stored);
       const { sql, params } = render(chain.where.mock.calls[0][0]);
-      expect(sql).toContain('"english_title" is not null');
+      expect(sql).toContain('"media_items"."deleted_at" is null');
       expect(params).toEqual(expect.arrayContaining([MediaType.SHOW, 95479]));
+    });
+
+    it('returns null when the title is not stored yet', async () => {
+      const { db } = selectDb([]);
+
+      await expect(
+        new EnglishTitlesRepository(db as never).findStoredEnglishTitle(MediaType.MOVIE, 1),
+      ).resolves.toBeNull();
     });
   });
 

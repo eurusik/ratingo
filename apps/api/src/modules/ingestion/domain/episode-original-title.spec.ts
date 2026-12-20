@@ -12,6 +12,7 @@ import {
   seasonsMissingOriginalTitles,
   seasonsWithTmdbEpisodes,
   withEnglishOriginalTitles,
+  withSourceTitleLanguage,
   withStoredOriginalTitles,
 } from './episode-original-title';
 import {
@@ -64,6 +65,7 @@ const storedOriginals = fc.array(
   fc.record({
     tmdbId: fc.integer({ min: 1, max: 40 }),
     originalTitle: fc.option(fc.string({ maxLength: 12 }), { nil: null }),
+    originalTitleLanguage: fc.option(fc.constantFrom('en', 'ja'), { nil: null }),
   }),
   { maxLength: 20 },
 );
@@ -75,19 +77,50 @@ describe('originalTitleFills', () => {
     { id: 'unknown-ep', seasonNumber: 3, number: 9, tmdbId: null },
   ];
 
-  it('takes the TVMaze name by season and number, and the TMDB English name by episode id', () => {
+  it('takes the TVMaze name in the show language first, then the TMDB English name', () => {
     const fills = originalTitleFills(
       stored,
       [
         { seasonNumber: 3, number: 8, title: 'The Adhesive Duck Deficiency' },
-        { seasonNumber: 1, number: 2, title: 'Not this one' },
+        { seasonNumber: 1, number: 2, title: 'The Big Bran Hypothesis' },
       ],
       bySeason({ 1: [{ tmdbId: 501, number: 7, title: 'The Second' }] }),
+      'en',
     );
 
     expect(fills).toEqual([
-      { id: 'tvmaze-ep', originalTitle: 'The Adhesive Duck Deficiency' },
-      { id: 'tmdb-ep', originalTitle: 'The Second' },
+      {
+        id: 'tvmaze-ep',
+        originalTitle: 'The Adhesive Duck Deficiency',
+        originalTitleLanguage: 'en',
+      },
+      { id: 'tmdb-ep', originalTitle: 'The Big Bran Hypothesis', originalTitleLanguage: 'en' },
+    ]);
+  });
+
+  it('labels a TVMaze name with the show language even on an episode with a TMDB id', () => {
+    const fills = originalTitleFills(
+      [{ id: 'paired', seasonNumber: 1, number: 1, tmdbId: 77 }],
+      [{ seasonNumber: 1, number: 1, title: 'Безупречная' }],
+      bySeason({ 1: [{ tmdbId: 77, number: 1, title: 'Flawless' }] }),
+      'ru',
+    );
+
+    expect(fills).toEqual([
+      { id: 'paired', originalTitle: 'Безупречная', originalTitleLanguage: 'ru' },
+    ]);
+  });
+
+  it('falls back to the TMDB English name in English when TVMaze has none', () => {
+    const fills = originalTitleFills(
+      [{ id: 'paired', seasonNumber: 1, number: 1, tmdbId: 77 }],
+      [],
+      bySeason({ 1: [{ tmdbId: 77, number: 1, title: 'Flawless' }] }),
+      'ru',
+    );
+
+    expect(fills).toEqual([
+      { id: 'paired', originalTitle: 'Flawless', originalTitleLanguage: 'en' },
     ]);
   });
 
@@ -96,6 +129,7 @@ describe('originalTitleFills', () => {
       stored,
       [{ seasonNumber: 3, number: 8, title: 'To Be Announced' }],
       bySeason({ 1: [{ tmdbId: 501, number: 2, title: 'Episode #1.2' }] }),
+      'en',
     );
 
     expect(fills).toEqual([]);
@@ -120,7 +154,7 @@ describe('originalTitleFills', () => {
         fc.array(tvMazeName, { maxLength: 20 }),
         englishNames,
         (episodes, tvMaze, english) => {
-          const ids = originalTitleFills(episodes, tvMaze, english).map(({ id }) => id);
+          const ids = originalTitleFills(episodes, tvMaze, english, 'en').map(({ id }) => id);
 
           expect(new Set(ids).size).toBe(ids.length);
           expect(ids.every((id) => episodes.some((e) => e.id === id))).toBe(true);
@@ -170,17 +204,22 @@ describe('withStoredOriginalTitles', () => {
         ]),
       ],
       [
-        { tmdbId: 5, originalTitle: 'Pilot' },
-        { tmdbId: 6, originalTitle: null },
+        { tmdbId: 5, originalTitle: 'Pilot', originalTitleLanguage: 'en' },
+        { tmdbId: 6, originalTitle: null, originalTitleLanguage: null },
       ],
     );
 
-    expect(withStored.episodes.map((e) => e.originalTitle)).toEqual(['Pilot', undefined]);
+    expect(withStored.episodes.map((e) => [e.originalTitle, e.originalTitleLanguage])).toEqual([
+      ['Pilot', 'en'],
+      [undefined, undefined],
+    ]);
   });
 });
 
 describe('seasonsMissingOriginalTitles', () => {
-  const stored: StoredEpisodeOriginal[] = [{ tmdbId: 7, originalTitle: null }];
+  const stored: StoredEpisodeOriginal[] = [
+    { tmdbId: 7, originalTitle: null, originalTitleLanguage: null },
+  ];
 
   it('asks for English only for aired TMDB episodes that are new or recently aired', () => {
     const missing = seasonsMissingOriginalTitles(
@@ -243,6 +282,7 @@ describe('withEnglishOriginalTitles', () => {
     );
 
     expect(merged.episodes.map((e) => e.originalTitle)).toEqual(['Pilot', 'Kept', undefined]);
+    expect(merged.episodes[0].originalTitleLanguage).toBe('en');
   });
 
   it('never overwrites an existing original and never touches TVMaze episodes', () => {
@@ -260,6 +300,43 @@ describe('withEnglishOriginalTitles', () => {
           }),
         );
       }),
+    );
+  });
+});
+
+describe('withSourceTitleLanguage', () => {
+  it('labels source names with the show language and leaves labelled or empty ones alone', () => {
+    const [labelled] = withSourceTitleLanguage(
+      [
+        season(1, [
+          { number: 1, title: 'Пілот', originalTitle: 'Pilot' },
+          { number: 2, title: 'Друга', originalTitle: 'Second', originalTitleLanguage: 'en' },
+          { number: 3, title: 'Третя' },
+        ]),
+      ],
+      'fr',
+    );
+
+    expect(labelled.episodes.map((e) => e.originalTitleLanguage)).toEqual(['fr', 'en', undefined]);
+  });
+
+  it('gives every named episode a language and changes nothing else', () => {
+    fc.assert(
+      fc.property(
+        seasons,
+        fc.option(fc.constantFrom('en', 'ja', 'fr'), { nil: null }),
+        (input, language) => {
+          const labelled = withSourceTitleLanguage(input, language);
+          labelled.forEach((s, i) =>
+            s.episodes.forEach((episode, j) => {
+              const before = input[i].episodes[j];
+              expect(episode).toEqual(
+                before.originalTitle ? { ...before, originalTitleLanguage: language } : before,
+              );
+            }),
+          );
+        },
+      ),
     );
   });
 });
