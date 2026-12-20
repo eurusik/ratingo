@@ -42,9 +42,9 @@ There's also [Happy](apps/ai/happy), my own AI reviewer for pull requests. It re
 
 ## No AI art
 
-Nothing here is drawn by AI: no images, no video, no audio. The icon is a few simple shapes, and the pictures in the README and the app are real screenshots.
+I don't use AI for images, video or audio. The icon is a few simple shapes, the screenshots are real, and posters and photos come from TMDB.
 
-There were two exceptions. An early logo draft made in ChatGPT sat unused in `assets/`, and Happy's badge was AI-generated too. I deleted both in December 2026. They're still in the git history, so I'd rather tell you myself.
+I got this wrong twice: an early logo draft made in ChatGPT sat unused in `assets/`, and Happy's badge was AI-generated too. I deleted both in December 2026. They're still in the git history, so I'd rather tell you myself.
 
 ## If you want to contribute
 
