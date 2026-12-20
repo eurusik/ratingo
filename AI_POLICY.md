@@ -24,15 +24,13 @@ The people who use Ratingo every day help a lot here. Some things that really we
 
 ## How I know it works
 
-Ratingo runs on Railway, with a dev environment and production. Changes go to dev first, and a release pull request takes them to production. The exception is an urgent fix, which goes straight to production and then back into dev. Before that CI has to pass, and over time I've added a lot of gates there: lint and types, unit, property-based and end-to-end tests, a smoke test in a real browser, dead code checks, a check for migrations that would hurt production, a check that the API contract still matches the code, a dependency audit, Docker builds. The self-host image is built and actually started in CI, because I'd rather catch a broken home install there than in your issue. `ci` is required on `development` and `main`, and red CI doesn't deploy.
+The hosted version runs on Railway, with a dev environment and production. Changes go to dev first, and a release pull request takes them to production. Only an urgent fix goes straight to production, and then back into dev. Either way CI has to pass first, and over time I've added a lot of gates there: lint and types, unit, property-based and end-to-end tests, a smoke test in a real browser, dead code checks, a check for migrations that would hurt production, a check that the API contract still matches the code, a dependency audit, Docker builds. The self-host image is built and actually started in CI, because I'd rather catch a broken home install there than in your issue. `ci` is required on `development` and `main`, and red CI doesn't deploy.
 
 I also have a load test setup: a separate Railway project that is a full clone of the hosted version, with a copy of the production database and a fake TMDB. It has no public address and stays turned off when I'm not using it. I turn it on, hit it with [k6](https://k6.io) and watch what breaks first. The first run, in December 2026, had zero errors. One site process handles about 25 page views a second comfortably, and what runs out first is server rendering in that process. The API and the database barely noticed, under a fifth of a core each, so more traffic just means more site replicas. I run it again after each fix. [The bench and the results are here](https://github.com/eurusik/ratingo/tree/claude/loadtest-k6/infra/loadtest).
 
 Once something is live, I watch it. Metrics go to Grafana Cloud, logs go to Loki through [Alloy](infra/alloy), alerts come to my Telegram. Every morning [Veronica](apps/ai/veronica), a small bot I wrote, sends me one message about the whole system: the API, background jobs, the database, API keys, backups. The numbers come straight from the metrics, and the model only writes the sentences around them. I go through it looking for anything weird.
 
 When something is off, I try to fix the reason, not the symptom. In December a scraper opened about 50,000 person pages, and one table grew almost four times, to 636 MB in a 1.8 GB database. Instead of just deleting rows, I moved that data into one compressed document per entity ([ADR-003](apps/api/src/modules/entity-docs/README.md)) and put a shield in front of bots. Slow queries, growing queues and memory creeping up get the same treatment.
-
-And I use [ratingo.top](https://ratingo.top) myself every day, so I often hit bugs first.
 
 Home installs don't send me anything. Telemetry is switched off in the self-host image.
 
@@ -44,7 +42,7 @@ There's also [Happy](apps/ai/happy), my own AI reviewer for pull requests. It re
 
 ## No AI art
 
-Nothing here is drawn by AI: no images, no video, no audio. The icon is a few simple shapes, and the rest are real screenshots.
+Nothing here is drawn by AI: no images, no video, no audio. The icon is a few simple shapes, and the pictures in the README and the app are real screenshots.
 
 There were two exceptions. An early logo draft made in ChatGPT sat unused in `assets/`, and Happy's badge was AI-generated too. I deleted both in December 2026. They're still in the git history, so I'd rather tell you myself.
 
