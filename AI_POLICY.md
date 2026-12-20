@@ -24,13 +24,13 @@ The people who use Ratingo every day help a lot here. Some things that really we
 
 ## How I know it works
 
-The hosted version runs on Railway, with a dev environment and production. Changes go to dev first, and a release pull request takes them to production. Only an urgent fix goes straight to production, and then back into dev. Either way CI has to pass first, and over time I've added a lot of gates there: lint and types, unit, property-based and end-to-end tests, a smoke test in a real browser, dead code checks, a check for migrations that would hurt production, a check that the API contract still matches the code, a dependency audit, Docker builds. The self-host image is built and actually started in CI, because I'd rather catch a broken home install there than in your issue. `ci` is required on `development` and `main`, and red CI doesn't deploy.
+The hosted version runs on Railway, with a dev environment and production. Changes go to dev first, and a release pull request takes them to production. Only an urgent fix goes straight to production, and then back into dev. Either way CI has to pass first, and over time I've piled a lot of checks in there: tests at every level, a smoke test in a real browser, a check that catches migrations that would hurt production, and a bunch more. The self-host image is built and actually started in CI, because I'd rather catch a broken home install there than in your issue. `ci` is required on `development` and `main`, and red CI doesn't deploy.
 
 I also have a load test setup: a separate Railway project that is a full clone of the hosted version, with a copy of the production database and a fake TMDB. It has no public address and stays turned off when I'm not using it. I turn it on, hit it with [k6](https://k6.io) and watch what breaks first. The first run, in December 2026, had zero errors. One site process handles about 25 page views a second comfortably, and what runs out first is server rendering in that process. The API and the database barely noticed, under a fifth of a core each, so more traffic just means more site replicas. I run it again after each fix. [The bench and the results are here](https://github.com/eurusik/ratingo/tree/claude/loadtest-k6/infra/loadtest).
 
 Once something is live, I watch it. Metrics go to Grafana Cloud, logs go to Loki through [Alloy](infra/alloy), alerts come to my Telegram. Every morning [Veronica](apps/ai/veronica), a small bot I wrote, sends me one message about the whole system: the API, background jobs, the database, API keys, backups. The numbers come straight from the metrics, and the model only writes the sentences around them. I go through it looking for anything weird.
 
-When something is off, I try to fix the reason, not the symptom. In December a scraper opened about 50,000 person pages, and one table grew almost four times, to 636 MB in a 1.8 GB database. Instead of just deleting rows, I moved that data into one compressed document per entity ([ADR-003](apps/api/src/modules/entity-docs/README.md)) and put a shield in front of bots. Slow queries, growing queues and memory creeping up get the same treatment.
+When something is off, I try to fix the reason, not the symptom. In December a scraper opened about 50,000 person pages, and one table grew almost four times, to 636 MB in a 1.8 GB database. Instead of just deleting rows, I moved that data into one compressed document per entity ([ADR-003](apps/api/src/modules/entity-docs/README.md)) and put a shield in front of bots. Same with slow queries or memory that keeps creeping up.
 
 Home installs don't send me anything. Telemetry is switched off in the self-host image.
 
@@ -59,6 +59,6 @@ If a PR looks generated and nobody answers my questions, I'll close it with a sh
 
 ## Why I wrote this
 
-There are a lot of projects that someone generated over a weekend and dropped a month later. I get why people don't trust that. I can't ask you to trust me just because I said so, so here's how it's made. Look at the code, the tests and the history, and decide for yourself.
+There are a lot of projects that someone generated over a weekend and dropped a month later. I get why people don't trust that. I can't ask you to trust me just because I said so, so here's how it's made. Look at the code and the history, and decide for yourself.
 
 Questions? Ask in [Discussions](https://github.com/eurusik/ratingo/discussions).
