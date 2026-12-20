@@ -20,7 +20,7 @@ This is where I spend the most time. I've done frontend for most of my career, a
 
 So features get redone, often several times, sometimes more than five. I use Ratingo every day, and when something is awkward, I notice it myself: this takes one tap too many, that should be where my thumb already is. Then I change it and live with it again.
 
-The people who use Ratingo every day help a lot here. Some things that really weren't comfortable got reworked because of their feedback. If something feels off to you, tell me in [issues](https://github.com/eurusik/ratingo/issues) or [Discussions](https://github.com/eurusik/ratingo/discussions). I read all of it.
+The people who use Ratingo help a lot here too. Some things that really weren't comfortable got reworked because of their feedback. If something feels off to you, tell me in [issues](https://github.com/eurusik/ratingo/issues) or [Discussions](https://github.com/eurusik/ratingo/discussions). I read all of it.
 
 ## How I know it works
 
