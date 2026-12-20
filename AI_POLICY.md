@@ -14,6 +14,14 @@ Every change goes through a pull request, an AI review and CI. Then I decide whe
 
 Same with text. AI helps me draft interface text, release notes and replies in issues, but what they say is my call, and they should sound like me. If something reads like a robot wrote it, tell me.
 
+## The interface
+
+This is where I spend the most time. I've done frontend for most of my career, and for me the interface is the biggest part of how a product feels. A feature can work perfectly and still be annoying to use.
+
+So features get redone, often several times, sometimes more than five. I use Ratingo every day, and when something is awkward, I notice it myself: this takes one tap too many, that should be where my thumb already is. Then I change it and live with it again.
+
+The people who use Ratingo every day help a lot here. Some things that really weren't comfortable got reworked because of their feedback. If something feels off to you, tell me in [issues](https://github.com/eurusik/ratingo/issues) or [Discussions](https://github.com/eurusik/ratingo/discussions). I read all of it.
+
 ## How I know it works
 
 Ratingo runs on Railway, with a dev environment and production. Changes go to dev first, and a release pull request takes them to production. The exception is an urgent fix, which goes straight to production and then back into dev. Before that CI has to pass, and over time I've added a lot of gates there: lint and types, unit, property-based and end-to-end tests, a smoke test in a real browser, dead code checks, a check for migrations that would hurt production, a check that the API contract still matches the code, a dependency audit, Docker builds. The self-host image is built and actually started in CI, because I'd rather catch a broken home install there than in your issue. `ci` is required on `development` and `main`, and red CI doesn't deploy.
