@@ -1,6 +1,7 @@
 export const DEFAULT_REGION = 'UA';
 export const DEFAULT_LANGUAGE = 'uk-UA';
 export const ENGLISH_LANGUAGE = 'en-US';
+export const ENGLISH_LANGUAGE_CODE = 'en';
 
 // Time constants (milliseconds)
 export const MS_PER_SECOND = 1000;

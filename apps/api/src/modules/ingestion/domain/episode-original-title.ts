@@ -1,7 +1,6 @@
-import { MS_PER_DAY } from '@/common/constants';
+import { ENGLISH_LANGUAGE_CODE, MS_PER_DAY } from '@/common/constants';
 import { pickSourceEpisodeTitle } from '@/modules/shared/episode-text';
 
-import { ENGLISH_LANGUAGE } from './constants/english-title.constants';
 import {
   ENGLISH_EPISODE_NAME_RETRY_DAYS,
   TVMAZE_NAME_MATCH_YEAR_TOLERANCE,
@@ -13,6 +12,7 @@ import {
 } from './models/episode-details.model';
 import { type EpisodesBySeason } from './models/episode-sources.model';
 import { type NormalizedEpisode, type NormalizedSeason } from './models/normalized-media.model';
+import { sourceNameLanguage } from './source-name-language';
 
 const ENGLISH_NAME_RETRY_MS = ENGLISH_EPISODE_NAME_RETRY_DAYS * MS_PER_DAY;
 
@@ -71,11 +71,17 @@ export function originalTitleFills(
   return episodes.flatMap(({ id, seasonNumber, number, tmdbId }) => {
     const tvMazeName = tvMazeByKey.get(episodeKey(seasonNumber, number));
     if (tvMazeName) {
-      return [{ id, originalTitle: tvMazeName, originalTitleLanguage: showLanguage }];
+      return [
+        {
+          id,
+          originalTitle: tvMazeName,
+          originalTitleLanguage: sourceNameLanguage(tvMazeName, showLanguage),
+        },
+      ];
     }
     const englishName = tmdbId === null ? undefined : englishById.get(tmdbId);
     return englishName
-      ? [{ id, originalTitle: englishName, originalTitleLanguage: ENGLISH_LANGUAGE }]
+      ? [{ id, originalTitle: englishName, originalTitleLanguage: ENGLISH_LANGUAGE_CODE }]
       : [];
   });
 }
@@ -88,7 +94,10 @@ export function withSourceTitleLanguage(
     ...season,
     episodes: season.episodes.map((episode) =>
       episode.originalTitle && episode.originalTitleLanguage === undefined
-        ? { ...episode, originalTitleLanguage: showLanguage }
+        ? {
+            ...episode,
+            originalTitleLanguage: sourceNameLanguage(episode.originalTitle, showLanguage),
+          }
         : episode,
     ),
   }));
@@ -160,7 +169,7 @@ export function withEnglishOriginalTitles(
 ): NormalizedSeason[] {
   const originalsById = new Map<number, NamedOriginal>();
   for (const [tmdbId, originalTitle] of englishTitlesById(english)) {
-    originalsById.set(tmdbId, { originalTitle, originalTitleLanguage: ENGLISH_LANGUAGE });
+    originalsById.set(tmdbId, { originalTitle, originalTitleLanguage: ENGLISH_LANGUAGE_CODE });
   }
   return withOriginalTitles(seasons, originalsById);
 }

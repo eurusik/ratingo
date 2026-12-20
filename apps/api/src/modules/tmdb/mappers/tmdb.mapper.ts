@@ -1,6 +1,6 @@
 import slugify from 'slugify';
 
-import { DEFAULT_REGION } from '@/common/constants';
+import { DEFAULT_REGION, ENGLISH_LANGUAGE_CODE } from '@/common/constants';
 import { AVAILABILITY_REGIONS, FALLBACK_REGION } from '@/common/constants/region.constants';
 import { MediaType } from '@/common/enums/media-type.enum';
 import { VideoSiteEnum, VideoTypeEnum, VideoLanguageEnum } from '@/common/enums/video.enum';
@@ -560,14 +560,13 @@ export class TmdbMapper {
   }
 }
 
-const ENGLISH = 'en';
 const PREFERRED_ENGLISH_REGION = 'US';
 
 export function englishTitleFromTranslations(
   translations: TmdbTranslations | null | undefined,
 ): string | null {
   const english = (translations?.translations ?? []).filter(
-    ({ iso_639_1 }) => iso_639_1 === ENGLISH,
+    ({ iso_639_1 }) => iso_639_1 === ENGLISH_LANGUAGE_CODE,
   );
   const ordered = [
     ...english.filter(({ iso_3166_1 }) => iso_3166_1 === PREFERRED_ENGLISH_REGION),

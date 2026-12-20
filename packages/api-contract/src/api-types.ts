@@ -4020,7 +4020,7 @@ export interface components {
              */
             originalTitle?: string | null;
             /**
-             * @description TMDB language code of originalTitle: the show language for TVMaze names, en for TMDB names
+             * @description TMDB language code of originalTitle: en for TMDB names and for TVMaze names without non-Latin letters on a show in a non-Latin-script language, otherwise the show language
              * @example en
              */
             originalTitleLanguage?: string | null;

@@ -20,6 +20,7 @@ import {
   type StoredEpisodeOriginal,
 } from './models/episode-details.model';
 import { type NormalizedEpisode, type NormalizedSeason } from './models/normalized-media.model';
+import { sourceNameLanguage } from './source-name-language';
 
 const TODAY = utcDateFromDayId('20261214');
 const NOW = TODAY.getTime();
@@ -109,6 +110,23 @@ describe('originalTitleFills', () => {
     expect(fills).toEqual([
       { id: 'paired', originalTitle: 'Безупречная', originalTitleLanguage: 'ru' },
     ]);
+  });
+
+  it('labels a romanised TVMaze name of a Japanese show as English', () => {
+    const fills = originalTitleFills(
+      [
+        { id: 'latin', seasonNumber: 1, number: 1, tmdbId: null },
+        { id: 'kana', seasonNumber: 1, number: 2, tmdbId: null },
+      ],
+      [
+        { seasonNumber: 1, number: 1, title: 'Ryomen Sukuna' },
+        { seasonNumber: 1, number: 2, title: '両面宿儺' },
+      ],
+      bySeason({}),
+      'ja',
+    );
+
+    expect(fills.map(({ originalTitleLanguage }) => originalTitleLanguage)).toEqual(['en', 'ja']);
   });
 
   it('falls back to the TMDB English name in English when TVMaze has none', () => {
@@ -331,7 +349,12 @@ describe('withSourceTitleLanguage', () => {
             s.episodes.forEach((episode, j) => {
               const before = input[i].episodes[j];
               expect(episode).toEqual(
-                before.originalTitle ? { ...before, originalTitleLanguage: language } : before,
+                before.originalTitle
+                  ? {
+                      ...before,
+                      originalTitleLanguage: sourceNameLanguage(before.originalTitle, language),
+                    }
+                  : before,
               );
             }),
           );

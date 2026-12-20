@@ -37,7 +37,7 @@ export class EpisodeDto {
     required: false,
     nullable: true,
     description:
-      'TMDB language code of originalTitle: the show language for TVMaze names, en for TMDB names',
+      'TMDB language code of originalTitle: en for TMDB names and for TVMaze names without non-Latin letters on a show in a non-Latin-script language, otherwise the show language',
   })
   originalTitleLanguage: string | null;
 

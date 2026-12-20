@@ -82,9 +82,11 @@ describe('EpisodeOriginalTitlesRepository', () => {
       expect(sql).toContain('"episodes"."original_title" is null');
       expect(sql).toContain('"episodes"."tmdb_id" is null');
       expect(sql).toMatch(/NOT \(coalesce\("episodes"\."title", ''\) !~/);
-      expect(render(set.mock.calls[0][0].originalTitleLanguage).sql).toContain(
-        'SELECT "media_items"."original_language"',
-      );
+      expect(sql).toContain('"media_items"."deleted_at" IS NULL');
+      const language = render(set.mock.calls[0][0].originalTitleLanguage);
+      expect(language.sql).toContain('SELECT "media_items"."original_language"');
+      expect(language.sql).toContain('THEN $');
+      expect(language.params).toEqual(expect.arrayContaining(['ja', 'en']));
     });
   });
 
@@ -191,8 +193,28 @@ describe('EpisodeOriginalTitlesRepository', () => {
     });
   });
 
+  describe('findEpisodesMissingOriginalTitle', () => {
+    it('reads empty originals of a live show in season order', async () => {
+      const orderBy = jest.fn().mockResolvedValue([]);
+      const chain = {
+        from: jest.fn().mockReturnThis(),
+        innerJoin: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        orderBy,
+      };
+      const db = { select: jest.fn().mockReturnValue(chain) };
+
+      await new EpisodeOriginalTitlesRepository(db as never).findEpisodesMissingOriginalTitle('s1');
+
+      const { sql, params } = render(chain.where.mock.calls[0][0]);
+      expect(sql).toContain('"episodes"."original_title" is null');
+      expect(sql).toContain('"media_items"."deleted_at" IS NULL');
+      expect(params).toEqual(['s1', 's1']);
+    });
+  });
+
   describe('markChecked', () => {
-    it('stamps the show as checked', async () => {
+    it('stamps a live show as checked', async () => {
       const where = jest.fn().mockResolvedValue(undefined);
       const set = jest.fn().mockReturnValue({ where });
       const db = { update: jest.fn().mockReturnValue({ set }) };
@@ -201,7 +223,9 @@ describe('EpisodeOriginalTitlesRepository', () => {
       await new EpisodeOriginalTitlesRepository(db as never).markChecked('s1', checkedAt);
 
       expect(set).toHaveBeenCalledWith({ episodeOriginalTitlesCheckedAt: checkedAt });
-      expect(render(where.mock.calls[0][0]).params).toEqual(['s1']);
+      const { sql, params } = render(where.mock.calls[0][0]);
+      expect(sql).toContain('"media_items"."deleted_at" IS NULL');
+      expect(params).toEqual(['s1', 's1']);
     });
   });
 });

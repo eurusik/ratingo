@@ -8,6 +8,7 @@ import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import { hasUkrainianEpisodeTitle, isSourceEpisodeTitle } from '@/database/episode-text-conditions';
 import * as schema from '@/database/schema';
+import { sourceNameLanguage } from '@/database/script-conditions';
 import {
   type EpisodeMissingOriginalTitle,
   type EpisodeOriginalTitleCandidate,
@@ -20,8 +21,19 @@ import { type IEpisodeOriginalTitlesRepository } from '@/modules/ingestion/domai
 const UPDATE_CHUNK_SIZE = 500;
 const COPY_CHUNK_SIZE = 5000;
 
+function isLiveShow(showId: SQL | typeof schema.episodes.showId): SQL {
+  return sql`EXISTS (
+    SELECT 1
+    FROM ${schema.shows}
+    JOIN ${schema.mediaItems} ON ${schema.mediaItems.id} = ${schema.shows.mediaItemId}
+    WHERE ${schema.shows.id} = ${showId}
+      AND ${schema.mediaItems.deletedAt} IS NULL
+  )`;
+}
+
 function untranslatedTvMazeTitle(): SQL | undefined {
   return and(
+    isLiveShow(schema.episodes.showId),
     isNull(schema.episodes.originalTitle),
     isNull(schema.episodes.tmdbId),
     sql`NOT ${hasUkrainianEpisodeTitle(sql`${schema.episodes.title}`)}`,
@@ -97,7 +109,13 @@ export class EpisodeOriginalTitlesRepository implements IEpisodeOriginalTitlesRe
         })
         .from(schema.episodes)
         .innerJoin(schema.seasons, eq(schema.seasons.id, schema.episodes.seasonId))
-        .where(and(eq(schema.episodes.showId, showId), isNull(schema.episodes.originalTitle)))
+        .where(
+          and(
+            eq(schema.episodes.showId, showId),
+            isNull(schema.episodes.originalTitle),
+            isLiveShow(sql`${showId}::uuid`),
+          ),
+        )
         .orderBy(asc(schema.seasons.number), asc(schema.episodes.number)),
     );
   }
@@ -146,7 +164,10 @@ export class EpisodeOriginalTitlesRepository implements IEpisodeOriginalTitlesRe
           .update(schema.episodes)
           .set({
             originalTitle: sql`btrim(${schema.episodes.title})`,
-            originalTitleLanguage: showOriginalLanguage(),
+            originalTitleLanguage: sourceNameLanguage(
+              sql`btrim(${schema.episodes.title})`,
+              showOriginalLanguage(),
+            ),
           })
           .where(and(inArray(schema.episodes.id, ids), untranslatedTvMazeTitle()))
           .returning({ id: schema.episodes.id }),
@@ -188,7 +209,7 @@ export class EpisodeOriginalTitlesRepository implements IEpisodeOriginalTitlesRe
       this.db
         .update(schema.shows)
         .set({ episodeOriginalTitlesCheckedAt: checkedAt })
-        .where(eq(schema.shows.id, showId)),
+        .where(and(eq(schema.shows.id, showId), isLiveShow(sql`${showId}::uuid`))),
     );
   }
 }

@@ -3,7 +3,7 @@ import { PgDialect } from 'drizzle-orm/pg-core';
 
 import { hasNonLatinLetter as hasNonLatinLetterInText } from '@/modules/ingestion/domain/title-script';
 
-import { hasNonLatinLetter } from './script-conditions';
+import { hasNonLatinLetter, sourceNameLanguage } from './script-conditions';
 
 const render = (condition: Parameters<PgDialect['sqlToQuery']>[0]) =>
   new PgDialect().sqlToQuery(condition);
@@ -11,7 +11,7 @@ const render = (condition: Parameters<PgDialect['sqlToQuery']>[0]) =>
 const { sql: conditionSql, params } = render(hasNonLatinLetter(sql`m.original_title`));
 const [latinClass] = params as string[];
 
-function postgresVerdict(text: string): boolean {
+function sqlConditionMirroredInJs(text: string): boolean {
   return /\p{Alphabetic}/u.test(text.replace(new RegExp(latinClass, 'gu'), ''));
 }
 
@@ -44,8 +44,24 @@ describe('hasNonLatinLetter', () => {
     );
   });
 
-  it.each(SHARED_CASES)('%p has a non-Latin letter: %p, in SQL and in code', (text, expected) => {
-    expect(postgresVerdict(text)).toBe(expected);
-    expect(hasNonLatinLetterInText(text)).toBe(expected);
+  it.each(SHARED_CASES)(
+    '%p has a non-Latin letter: %p, in the code and in a JS mirror of the SQL condition',
+    (text, expected) => {
+      expect(sqlConditionMirroredInJs(text)).toBe(expected);
+      expect(hasNonLatinLetterInText(text)).toBe(expected);
+    },
+  );
+});
+
+describe('sourceNameLanguage', () => {
+  it('labels a Latin name of a non-Latin-script show as English, else keeps the show language', () => {
+    const { sql: text, params } = render(sourceNameLanguage(sql`e.name`, sql`m.lang`));
+
+    expect(text).toContain('WHEN lower(btrim(m.lang)) IN (');
+    expect(text).toContain("AND NOT (regexp_replace(coalesce(e.name, ''),");
+    expect(text).toContain('::text');
+    expect(text).toContain('ELSE m.lang');
+    expect(params).toEqual(expect.arrayContaining(['ja', 'ko', 'zh', 'cn', 'ru', 'en']));
+    expect(params).not.toContain('fr');
   });
 });
