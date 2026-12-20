@@ -42,7 +42,7 @@ There's also [Happy](apps/ai/happy), my own AI reviewer for pull requests. It re
 
 ## No AI art
 
-I don't use AI for images, video or audio. The icon is a few simple shapes, the screenshots are real, and posters and photos come from TMDB. I came up with the current logo myself. Claude turned it into SVG code, which is why its name is on that commit.
+I don't use AI for images, video or audio. The logo is a few simple shapes I came up with myself. Claude turned it into SVG code, which is why its name is on the commit that added it. The screenshots are real, and posters and photos come from TMDB.
 
 I got this wrong twice: my first logo was made in ChatGPT and stayed on the admin site's icons, and Happy's badge was AI-generated too. I replaced both in December 2026. They're still in the git history, so I'd rather tell you myself.
 
