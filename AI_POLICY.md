@@ -24,7 +24,7 @@ Once something is live, I watch it. Metrics go to Grafana Cloud, logs go to Loki
 
 When something is off, I try to fix the reason, not the symptom. In December a scraper opened about 50,000 person pages, and one table grew almost four times, to 636 MB in a 1.8 GB database. Instead of just deleting rows, I moved that data into one compressed document per entity ([ADR-003](apps/api/src/modules/entity-docs/README.md)) and put a shield in front of bots. Slow queries, growing queues and memory creeping up get the same treatment.
 
-And I use [ratingo.top](https://ratingo.top) myself every day, so I find most bugs before anyone else does.
+And I use [ratingo.top](https://ratingo.top) myself every day, so I often hit bugs first.
 
 Home installs don't send me anything. Telemetry is switched off in the self-host image.
 
@@ -38,7 +38,7 @@ There's also [Happy](apps/ai/happy), my own AI reviewer for pull requests. It re
 
 Nothing here is drawn by AI: no images, no video, no audio. The icon is a few simple shapes, and the rest are real screenshots.
 
-There was one exception. An early logo draft made in ChatGPT sat unused in `assets/` until December 2026, when I deleted it. It's still in the git history, so I'd rather tell you myself.
+There were two exceptions. An early logo draft made in ChatGPT sat unused in `assets/`, and Happy's badge was AI-generated too. I deleted both in December 2026. They're still in the git history, so I'd rather tell you myself.
 
 ## If you want to contribute
 

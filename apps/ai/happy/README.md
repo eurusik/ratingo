@@ -121,12 +121,14 @@ Permissions (nothing else): **Contents: read, Pull requests: read, Issues: read,
 
 Test: open a non-draft pull request with a few code changes, or comment `@happy-on-duty scan` on one. A check named `Happy` with a neutral result appears within a minute or two.
 
-## Profile and avatar
+## Profile
 
-`github-app/avatar.png` is the badge for Happy. Upload it in two places:
+Happy has a profile picture in two places:
 
 - the GitHub App `happy-for-ratingo`: Settings, Developer settings, GitHub Apps, Edit, Display information, Upload a logo;
 - the machine account `happy-on-duty`: Settings, Public profile, Profile picture.
+
+Don't use an AI-generated picture (see `AI_POLICY.md`).
 
 The machine account exists only so Happy can be tagged. It has no token in Railway and runs nothing; the App does the work.
 
