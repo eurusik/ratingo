@@ -6,6 +6,13 @@ Ratingo is built with a lot of help from AI, and I'd rather say so up front than
 
 I'm one person, and most of the code here is written with [Claude Code](https://claude.com/claude-code). You'll see `Co-Authored-By: Claude` on most commits. That's on purpose, and I won't remove it.
 
+Every bigger change starts with the design, not the code:
+
+1. I think the architecture through myself first: what the change is for, how it fits the system, what it shouldn't do.
+2. I check that design against Claude Fable, then against Claude Opus. Each one looks for holes and for a simpler way.
+3. I get the final design back and make my own corrections.
+4. Only then does it go into work.
+
 What stays with me:
 
 - **Deciding what Ratingo is.** What gets built, what doesn't, and why. Bigger decisions are written down as design docs: [AI agents (ADR-001)](apps/ai/ARCHITECTURE.md), [where to watch (ADR-002)](apps/api/src/modules/provider/README.md), [entity documents (ADR-003)](apps/api/src/modules/entity-docs/README.md) and the [API architecture](apps/api/src/ARCHITECTURE.md).
