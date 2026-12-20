@@ -4,9 +4,10 @@ import { memo, type Ref } from 'react';
 import { cn } from '@ratingo/web-core/lib';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { originalTitleLang } from '@/shared/lib';
-import { ForeignText, ROW_STILL_HEIGHT_PX } from '@/shared/ui';
+import { ForeignText } from '@/shared/ui';
 import { episodeCode, episodeKey, episodeShortCode } from '../model/episode-code';
 import { episodeMeta, episodeOriginalTitle, episodeTitle } from '../model/episode-format';
+import { ROW_PADDING_Y } from '../model/episode-row-layout';
 import type { Episode } from '../model/season';
 import { NextBadge, TvMazeRating } from './episode-badges';
 import { DescribeChip, MarkZone, OpenZone, PickToggle } from './episode-row-controls';
@@ -35,11 +36,7 @@ export interface ListPlacement {
 
 type EpisodeState = Required<Pick<EpisodeRowProps, 'episode' | 'isAired' | 'isNext' | 'isWatched'>>;
 
-const ROW_PADDING_Y_PX = 8;
-
-export const EPISODE_ROW_HEIGHT_PX = ROW_STILL_HEIGHT_PX + 2 * ROW_PADDING_Y_PX;
-
-const ROW = 'flex items-center gap-3 rounded-2xl px-2 py-2 text-start';
+const ROW = `flex items-center gap-3 rounded-2xl px-2 ${ROW_PADDING_Y.className} text-start`;
 
 function EpisodeText({ episode, isAired, isNext, isWatched }: EpisodeState) {
   const { dict, locale } = useTranslation();

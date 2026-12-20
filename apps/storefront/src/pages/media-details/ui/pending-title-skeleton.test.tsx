@@ -1,6 +1,5 @@
 import { render } from '@testing-library/react';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
-import { secondaryTitle } from '@/shared/lib';
 import { pendingTitleFor } from '@/shared/lib';
 import { PendingTitleSkeleton } from './pending-title-skeleton';
 
@@ -84,7 +83,7 @@ describe('PendingTitleSkeleton', () => {
     expect(container.querySelectorAll('.skeleton')).toHaveLength(2);
   });
 
-  it('reserves exactly the line the hero will show for the same names', () => {
+  it('reserves the English line for a Korean original', () => {
     const names = {
       title: 'Гра в кальмара',
       originalTitle: '오징어 게임',
@@ -94,7 +93,7 @@ describe('PendingTitleSkeleton', () => {
 
     const { container } = renderSkeleton();
 
-    expect(hiddenTexts(container)[1]).toBe(secondaryTitle(names, 'uk')?.text);
+    expect(hiddenTexts(container)).toEqual(['Гра в кальмара', 'Squid Game']);
   });
 
   describe('for an English reader', () => {
@@ -104,7 +103,7 @@ describe('PendingTitleSkeleton', () => {
 
       const { container } = renderSkeleton('en');
 
-      expect(hiddenTexts(container)).toEqual(['Amelie', secondaryTitle(names, 'en')?.text]);
+      expect(hiddenTexts(container)).toEqual(['Amelie', "Le Fabuleux Destin d'Amélie Poulain"]);
     });
 
     it('lays out the English title for a Cyrillic original', () => {

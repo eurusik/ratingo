@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { ROW_STILL_HEIGHT_PX } from '@/shared/ui';
 import type { Episode } from '../model/season';
-import { EPISODE_ROW_HEIGHT_PX, EpisodeRow } from './episode-row';
+import { EPISODE_ROW_HEIGHT_PX, ROW_PADDING_Y } from '../model/episode-row-layout';
+import { EpisodeRow } from './episode-row';
 
 const EPISODE: Episode = {
   id: 'e3',
@@ -12,6 +13,8 @@ const EPISODE: Episode = {
   airDate: '2022-09-21',
   runtimeMinutes: 40,
 };
+
+const TAILWIND_SPACING_PX = 4;
 
 const MARK = 'Переглянуто, С1 · Е3: Reckoning';
 const PICK = 'С1 · Е3: Reckoning';
@@ -336,11 +339,12 @@ describe('EpisodeRow check animation', () => {
     renderRow({ onOpen: jest.fn() });
 
     const row = screen.getByRole('button', { name: OPEN });
-    expect(row).toHaveClass('py-2');
-    expect(EPISODE_ROW_HEIGHT_PX).toBe(ROW_STILL_HEIGHT_PX + 2 * 8);
+    expect(row).toHaveClass(ROW_PADDING_Y.className);
+    expect(ROW_PADDING_Y.className).toBe(`py-${ROW_PADDING_Y.px / TAILWIND_SPACING_PX}`);
+    expect(EPISODE_ROW_HEIGHT_PX).toBe(ROW_STILL_HEIGHT_PX + 2 * ROW_PADDING_Y.px);
   });
 
-  it('keeps name, source name and meta inside the height of the still', () => {
+  it('guards by their fixed line-height classes that name, source name and meta fit the still', () => {
     const PX: Record<string, number> = { 'leading-5': 20, 'leading-4': 16, 'h-5': 20, 'gap-1': 4 };
     const heightOf = (element: Element, tokens: string[]) => {
       const token = tokens.find((candidate) => element.classList.contains(candidate));
