@@ -46,6 +46,8 @@ I don't use AI for images, video or audio. The icon is a few simple shapes, the 
 
 I got this wrong twice: an early logo draft made in ChatGPT sat unused in `assets/`, and Happy's badge was AI-generated too. I deleted both in December 2026. They're still in the git history, so I'd rather tell you myself.
 
+The avatars on the Happy and Veronica landing pages are just placeholders. I'll redo them when I have the time.
+
 ## If you want to contribute
 
 Use AI if it helps, I do too. Just:
