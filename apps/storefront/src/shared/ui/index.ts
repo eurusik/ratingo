@@ -83,6 +83,7 @@ export { RailPager } from './rail/rail-pager';
 export { ImageAvatar } from './image-avatar/image-avatar';
 export { ReturningImage } from './returning-image/returning-image';
 export { SpoilerCover } from './spoiler-cover/spoiler-cover';
+export { ForeignText } from './foreign-text/foreign-text';
 export { ROW_STILL_HEIGHT_PX, StillFrame, type StillSize } from './still-frame/still-frame';
 export { ResponsiveDialog } from './responsive-dialog/responsive-dialog';
 export { SECTION_COUNT, SectionHeader } from './section-header/section-header';

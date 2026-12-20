@@ -1,6 +1,7 @@
 export { daysFromToday } from './days-from-today';
 export { initialOf } from './initial';
 export {
+  ENGLISH_LANGUAGE,
   needsEnglishFallback,
   originalTitleLang,
   secondaryTitle,

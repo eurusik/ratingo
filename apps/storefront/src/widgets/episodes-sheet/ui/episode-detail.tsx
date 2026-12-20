@@ -22,6 +22,7 @@ import {
 } from '@/entities/episode';
 import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
 import { originalTitleLang } from '@/shared/lib';
+import { ForeignText } from '@/shared/ui';
 import { episodeNeighbours } from '../model/episode-neighbours';
 import type { EpisodesTracker } from '../model/use-episodes-tracker';
 import { EpisodeOverviewBlock } from './episode-overview-block';
@@ -228,13 +229,13 @@ export function EpisodeDetail({
           {isNextToWatch ? <NextBadge /> : null}
         </div>
         {originalTitle ? (
-          <p
+          <ForeignText
+            as="p"
             lang={originalTitleLang(episode.originalTitleLanguage)}
-            translate="no"
             className="mb-2 line-clamp-2 text-[15px] leading-snug font-medium text-balance wrap-anywhere text-foreground/72"
           >
             {originalTitle}
-          </p>
+          </ForeignText>
         ) : null}
         <EpisodeFacts episode={episode} />
       </div>

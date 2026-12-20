@@ -221,23 +221,35 @@ describe('secondary title', () => {
     ).toBeUndefined();
   });
 
-  it('decides the line for the reader’s locale', () => {
-    const view = fromMovieDetails({ ...MOVIE, title: 'Amélie', originalTitle: 'Amélie' }, 'en');
-    expect(view.secondaryTitle).toBeUndefined();
-    const french = fromMovieDetails(
-      {
-        ...MOVIE,
-        title: 'Amélie',
-        originalTitle: 'Le Fabuleux Destin d’Amélie Poulain',
-        originalLanguage: 'fr',
-      },
-      'en',
-    );
-    expect(french.secondaryTitle).toEqual({
-      text: 'Le Fabuleux Destin d’Amélie Poulain',
-      lang: 'fr',
-    });
-  });
+  it.each(['uk', 'en'] as const)(
+    'shows a %s reader the Latin original, and English for a Cyrillic one',
+    (locale) => {
+      const french = fromMovieDetails(
+        {
+          ...MOVIE,
+          title: 'Амелі',
+          originalTitle: 'Le Fabuleux Destin d’Amélie Poulain',
+          originalLanguage: 'fr',
+        },
+        locale,
+      );
+      expect(french.secondaryTitle).toEqual({
+        text: 'Le Fabuleux Destin d’Amélie Poulain',
+        lang: 'fr',
+      });
+      const cyrillic = fromMovieDetails(
+        {
+          ...MOVIE,
+          title: 'Brother',
+          originalTitle: 'Брат',
+          originalLanguage: 'ru',
+          englishTitle: 'Brother 1997',
+        } as MovieDetails,
+        locale,
+      );
+      expect(cyrillic.secondaryTitle).toEqual({ text: 'Brother 1997', lang: 'en' });
+    },
+  );
 
   it('leaves the line out when the original matches the title', () => {
     const view = fromMovieDetails(

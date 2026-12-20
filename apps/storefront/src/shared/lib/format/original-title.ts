@@ -11,7 +11,7 @@ const SHOWS_READER_SCRIPT_ORIGINALS = false;
 
 const WORLD_SCRIPT: Script = 'Latin';
 
-const ENGLISH_LANGUAGE = 'en';
+export const ENGLISH_LANGUAGE = 'en';
 
 const UNKNOWN_LANGUAGE = 'xx';
 

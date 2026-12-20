@@ -12,9 +12,9 @@ jest.mock('@/shared/lib', () => ({
 
 const pendingTitle = jest.mocked(pendingTitleFor);
 
-function renderSkeleton() {
+function renderSkeleton(locale: 'uk' | 'en' = 'uk') {
   return render(
-    <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
+    <I18nProvider locale={locale} dictionary={getDictionary(locale)}>
       <PendingTitleSkeleton />
     </I18nProvider>,
   );
@@ -95,5 +95,52 @@ describe('PendingTitleSkeleton', () => {
     const { container } = renderSkeleton();
 
     expect(hiddenTexts(container)[1]).toBe(secondaryTitle(names, 'uk')?.text);
+  });
+
+  describe('for an English reader', () => {
+    it('lays out a Latin original the same way the hero will show it', () => {
+      const names = { title: 'Amelie', originalTitle: "Le Fabuleux Destin d'Amélie Poulain" };
+      pendingTitle.mockReturnValue(names);
+
+      const { container } = renderSkeleton('en');
+
+      expect(hiddenTexts(container)).toEqual(['Amelie', secondaryTitle(names, 'en')?.text]);
+    });
+
+    it('lays out the English title for a Cyrillic original', () => {
+      pendingTitle.mockReturnValue({
+        title: 'Servant of the People',
+        originalTitle: 'Слуга народу',
+        englishTitle: 'The Servant',
+      });
+
+      const { container } = renderSkeleton('en');
+
+      expect(hiddenTexts(container)).toEqual(['Servant of the People', 'The Servant']);
+    });
+
+    it('keeps the generic bar for a Cyrillic original with an unknown English title', () => {
+      pendingTitle.mockReturnValue({
+        title: 'Servant of the People',
+        originalTitle: 'Слуга народу',
+      });
+
+      const { container } = renderSkeleton('en');
+
+      expect(hiddenTexts(container)).toEqual(['Servant of the People']);
+      expect(container.querySelectorAll('.skeleton')).toHaveLength(2);
+    });
+
+    it('leaves the line out when the English title is known to be missing', () => {
+      pendingTitle.mockReturnValue({
+        title: 'Servant of the People',
+        originalTitle: 'Слуга народу',
+        englishTitle: null,
+      });
+
+      const { container } = renderSkeleton('en');
+
+      expect(container.querySelectorAll('.skeleton')).toHaveLength(1);
+    });
   });
 });

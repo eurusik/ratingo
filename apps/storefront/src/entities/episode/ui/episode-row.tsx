@@ -4,6 +4,7 @@ import { memo, type Ref } from 'react';
 import { cn } from '@ratingo/web-core/lib';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { originalTitleLang } from '@/shared/lib';
+import { ForeignText, ROW_STILL_HEIGHT_PX } from '@/shared/ui';
 import { episodeCode, episodeKey, episodeShortCode } from '../model/episode-code';
 import { episodeMeta, episodeOriginalTitle, episodeTitle } from '../model/episode-format';
 import type { Episode } from '../model/season';
@@ -34,6 +35,10 @@ export interface ListPlacement {
 
 type EpisodeState = Required<Pick<EpisodeRowProps, 'episode' | 'isAired' | 'isNext' | 'isWatched'>>;
 
+const ROW_PADDING_Y_PX = 8;
+
+export const EPISODE_ROW_HEIGHT_PX = ROW_STILL_HEIGHT_PX + 2 * ROW_PADDING_Y_PX;
+
 const ROW = 'flex items-center gap-3 rounded-2xl px-2 py-2 text-start';
 
 function EpisodeText({ episode, isAired, isNext, isWatched }: EpisodeState) {
@@ -53,13 +58,12 @@ function EpisodeText({ episode, isAired, isNext, isWatched }: EpisodeState) {
           {isNext ? <NextBadge /> : null}
         </span>
         {originalTitle ? (
-          <span
+          <ForeignText
             lang={originalTitleLang(episode.originalTitleLanguage)}
-            translate="no"
             className="truncate text-[13px] leading-4 text-muted"
           >
             {originalTitle}
-          </span>
+          </ForeignText>
         ) : null}
       </span>
       <span className="flex h-5 min-w-0 items-center gap-1.5 text-[13px] text-muted tabular-nums">

@@ -54,6 +54,7 @@ export {
   type SearchQuery,
   type SearchableText,
   type TextRange,
+  ENGLISH_LANGUAGE,
   needsEnglishFallback,
   originalTitleLang,
   secondaryTitle,

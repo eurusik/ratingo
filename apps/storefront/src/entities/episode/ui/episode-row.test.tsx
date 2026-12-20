@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { ROW_STILL_HEIGHT_PX } from '@/shared/ui';
 import type { Episode } from '../model/season';
-import { EpisodeRow } from './episode-row';
+import { EPISODE_ROW_HEIGHT_PX, EpisodeRow } from './episode-row';
 
 const EPISODE: Episode = {
   id: 'e3',
@@ -17,9 +17,9 @@ const MARK = 'Переглянуто, С1 · Е3: Reckoning';
 const PICK = 'С1 · Е3: Reckoning';
 const OPEN = 'Опис серії С1 · Е3: Reckoning';
 
-function renderRow(props: Partial<Parameters<typeof EpisodeRow>[0]>) {
+function renderRow(props: Partial<Parameters<typeof EpisodeRow>[0]>, locale: 'uk' | 'en' = 'uk') {
   return render(
-    <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
+    <I18nProvider locale={locale} dictionary={getDictionary(locale)}>
       <ul>
         <EpisodeRow episode={EPISODE} isAired {...props} />
       </ul>
@@ -297,6 +297,47 @@ describe('EpisodeRow check animation', () => {
     });
 
     expect(screen.getByText('Reckoning')).toHaveAttribute('lang', 'fr');
+  });
+
+  it('shows a Latin source name to an English reader, marked with its language', () => {
+    renderRow(
+      {
+        episode: {
+          ...EPISODE,
+          title: 'Недосконалість липких каченят',
+          originalTitle: 'The Adhesive Duck Deficiency',
+          originalTitleLanguage: 'en',
+        },
+      },
+      'en',
+    );
+
+    expect(screen.getByText('The Adhesive Duck Deficiency')).toHaveAttribute('lang', 'en');
+  });
+
+  it('hides a source name an English reader cannot read', () => {
+    const { container } = renderRow(
+      {
+        episode: {
+          ...EPISODE,
+          title: 'Flawless',
+          originalTitle: 'Безупречная',
+          originalTitleLanguage: 'ru',
+        },
+      },
+      'en',
+    );
+
+    expect(screen.queryByText('Безупречная')).toBeNull();
+    expect(container.querySelector('[lang]')).toBeNull();
+  });
+
+  it('sizes the row as the still plus its vertical padding, which the list relies on', () => {
+    renderRow({ onOpen: jest.fn() });
+
+    const row = screen.getByRole('button', { name: OPEN });
+    expect(row).toHaveClass('py-2');
+    expect(EPISODE_ROW_HEIGHT_PX).toBe(ROW_STILL_HEIGHT_PX + 2 * 8);
   });
 
   it('keeps name, source name and meta inside the height of the still', () => {
