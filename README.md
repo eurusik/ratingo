@@ -131,7 +131,7 @@ Five data sources (TMDB, Trakt, TVMaze, OMDb, MDBList), a dozen schedules and a 
 
 ## How it's made
 
-I write Ratingo with Claude Code, and most commits say so. I decide what gets built, read every change before it goes in, and tests run on every pull request. There are no AI-generated images here. The details, and the rules for contributors who use AI, are in [AI_POLICY.md](AI_POLICY.md).
+I write Ratingo with Claude Code, and most commits say so. I decide what gets built and what gets merged, and tests run on every pull request that touches the code. There are no AI-generated images here. The details, and the rules for contributors who use AI, are in [AI_POLICY.md](AI_POLICY.md).
 
 ## Who I am
 

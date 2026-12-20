@@ -8,18 +8,18 @@ I'm one person, and most of the code here is written with [Claude Code](https://
 
 What stays with me:
 
-- **Deciding what Ratingo is.** What gets built, what doesn't, and why. Bigger decisions are written down before any code: [AI agents (ADR-001)](apps/ai/ARCHITECTURE.md), [where to watch (ADR-002)](apps/api/src/modules/provider/README.md), [entity documents (ADR-003)](apps/api/src/modules/entity-docs/README.md) and the [API architecture](apps/api/src/ARCHITECTURE.md).
-- **Reading every change.** Nothing is merged without me reading the diff and understanding it. If I can't explain a change, it doesn't go in.
-- **Checking it works.** Unit, property-based and end-to-end tests run in CI on every pull request, and a red build never deploys. I use [ratingo.top](https://ratingo.top) every day, so I'm usually the first to hit a bug.
-- **The words you read.** Interface text, release notes and replies in issues are mine. AI can help with a draft, but I rewrite it.
+- **Deciding what Ratingo is.** What gets built, what doesn't, and why. Bigger decisions are written down as design docs: [AI agents (ADR-001)](apps/ai/ARCHITECTURE.md), [where to watch (ADR-002)](apps/api/src/modules/provider/README.md), [entity documents (ADR-003)](apps/api/src/modules/entity-docs/README.md) and the [API architecture](apps/api/src/ARCHITECTURE.md).
+- **Deciding what gets merged.** Every change goes through a pull request and a review pass before it merges. If I can't explain a change, it doesn't go in.
+- **Checking it works.** Unit, property-based and end-to-end tests run in CI on every pull request that touches the code. The `ci` check is required on `development` and `main`, and a commit with red CI doesn't deploy. I use [ratingo.top](https://ratingo.top) every day, so I'm usually the first to hit a bug.
+- **The words you read.** AI helps me draft interface text, release notes and replies in issues. I decide what they say, and they say it in my voice.
 
-The rules the model follows are public: [CLAUDE.md](CLAUDE.md) and [.claude/rules](.claude/rules). They are the same rules a human contributor follows.
+The rules the model follows are public: [CLAUDE.md](CLAUDE.md) and [.claude/rules](.claude/rules). Anyone can read what the model is told.
 
-Ratingo also has its own AI reviewer, [Happy](apps/ai/happy), that leaves comments on pull requests. It can only comment. It can't approve or merge anything.
+Ratingo also has its own AI reviewer, [Happy](apps/ai/happy). It reads pull requests and publishes one neutral check with what it found. Its GitHub App can only read code and write checks, so it can't comment as a review, approve or merge anything.
 
 ## What AI doesn't make here
 
-No AI-generated images, illustrations, video or audio: not in the app, not in the README, not in the logo. The icon is a few plain shapes, and every other picture is a real screenshot. People who make art deserve better than to be replaced by a generator, and you can usually tell anyway.
+No AI-generated images, illustrations, video or audio: not in the app, not in the README, not in the logo. The icon is a few plain shapes, and every other picture is a real screenshot. An early logo draft made with ChatGPT sat unused in `assets/` until December 2026, when I removed it. It's still in the git history, and I'd rather tell you than have you find it. People who make art deserve better than to be replaced by a generator, and you can usually tell anyway.
 
 ## If you contribute
 
