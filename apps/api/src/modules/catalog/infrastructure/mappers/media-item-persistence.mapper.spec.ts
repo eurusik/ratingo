@@ -201,6 +201,25 @@ describe('MediaItemPersistenceMapper', () => {
       expect(result.originCountries).toEqual(['JP']);
     });
 
+    it('keeps a stored English title when the sync brings none', () => {
+      expect(
+        MediaItemPersistenceMapper.toMediaItemUpdate(
+          createBaseMedia({ englishTitle: null }) as any,
+        ),
+      ).not.toHaveProperty('englishTitle');
+      expect(
+        MediaItemPersistenceMapper.toMediaItemUpdate(createBaseMedia({ englishTitle: '' }) as any),
+      ).not.toHaveProperty('englishTitle');
+    });
+
+    it('writes a fresh English title', () => {
+      const result = MediaItemPersistenceMapper.toMediaItemUpdate(
+        createBaseMedia({ englishTitle: 'Jujutsu Kaisen' }) as any,
+      );
+
+      expect(result.englishTitle).toBe('Jujutsu Kaisen');
+    });
+
     it('should NOT include originalLanguage when undefined', () => {
       const media = createBaseMedia({ originalLanguage: undefined });
 

@@ -71,6 +71,8 @@ export const mediaItems = pgTable(
     title: text('title').notNull(),
     originalTitle: text('original_title'),
     alternativeTitles: text('alternative_titles').array(),
+    englishTitle: text('english_title'),
+    englishTitleCheckedAt: timestamp('english_title_checked_at'),
     slug: text('slug').notNull(), // Unique per type, not globally
     overview: text('overview'),
 
@@ -277,6 +279,7 @@ export const shows = pgTable('shows', {
   nextAirDate: timestamp('next_air_date'),
   episodeDetailsCheckedAt: timestamp('episode_details_checked_at'),
   episodeTextsSyncedAt: timestamp('episode_texts_synced_at'),
+  episodeOriginalTitlesCheckedAt: timestamp('episode_original_titles_checked_at'),
 
   // Pre-calculated drop-off analysis (updated by background job)
   dropOffAnalysis: jsonb('drop_off_analysis').$type<{
@@ -332,6 +335,8 @@ export const episodes = pgTable(
     tmdbId: integer('tmdb_id'),
     number: integer('number').notNull(),
     title: text('title'),
+    originalTitle: text('original_title'),
+    originalTitleLanguage: text('original_title_language'),
     overview: text('overview'),
     airDate: timestamp('air_date'),
     airDateDayOnly: boolean('air_date_day_only'),

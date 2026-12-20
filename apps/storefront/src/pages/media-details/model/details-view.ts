@@ -1,7 +1,15 @@
 import { hasAired, toSeasons, type Season } from '@/entities/episode';
 import { ratingVerdict, type RatingSource, type RatingVerdict } from '@/entities/media';
 import type { MediaType, MovieDetails, ReleaseKind, ShowDetails } from '@/shared/api';
-import { percentFromScore, positiveNumber, scoreFromPercent, yearFromDate } from '@/shared/lib';
+import type { Locale } from '@/shared/i18n';
+import {
+  percentFromScore,
+  positiveNumber,
+  scoreFromPercent,
+  secondaryTitle,
+  type SecondaryTitle,
+  yearFromDate,
+} from '@/shared/lib';
 import { toCredits, type Credits } from './credits';
 import { toTrailers, type Trailer } from './trailers';
 import type { UpcomingKind } from './action-media';
@@ -25,6 +33,7 @@ interface DetailsBase {
   mediaItemId: string;
   slug: string;
   title: string;
+  secondaryTitle?: SecondaryTitle;
   overview?: string;
   posterUrl?: string;
   posterPlaceholderUrl?: string;
@@ -87,13 +96,14 @@ function toExternalRatings(ratings: MovieDetails['externalRatings']): ExternalRa
   return candidates.flatMap(([source, value]) => (value === undefined ? [] : [{ source, value }]));
 }
 
-function toBase(media: MovieDetails | ShowDetails): DetailsBase {
+function toBase(media: MovieDetails | ShowDetails, locale: Locale): DetailsBase {
   const score = scoreFromPercent(media.stats?.qualityScore);
   const raters = media.stats?.recentRaters ?? [];
   return {
     mediaItemId: media.id,
     slug: media.slug,
     title: media.title,
+    secondaryTitle: secondaryTitle(media, locale),
     overview: media.overview?.trim() || undefined,
     posterUrl: media.poster?.medium,
     posterPlaceholderUrl: media.poster?.small,
@@ -151,10 +161,10 @@ function upcomingReleaseOf(
   return movie.releaseDate ? { date: movie.releaseDate, kind: 'theatrical' } : undefined;
 }
 
-export function fromMovieDetails(movie: MovieDetails): MovieDetailsView {
+export function fromMovieDetails(movie: MovieDetails, locale: Locale): MovieDetailsView {
   const upcomingRelease = upcomingReleaseOf(movie);
   return {
-    ...toBase(movie),
+    ...toBase(movie, locale),
     type: 'movie',
     runtimeMinutes: positiveNumber(movie.runtime),
     status: movie.status ?? undefined,
@@ -186,12 +196,12 @@ function hasAiredEpisode(seasons: readonly Season[], now: Date): boolean {
   );
 }
 
-export function fromShowDetails(show: ShowDetails, now: Date): ShowDetailsView {
+export function fromShowDetails(show: ShowDetails, now: Date, locale: Locale): ShowDetailsView {
   const seasons = toSeasons(show.seasons);
   const isAwaitingPremiere = !hasAiredEpisode(seasons, now);
   const premiereDate = isAwaitingPremiere ? premiereDateOf(show, now) : undefined;
   return {
-    ...toBase(show),
+    ...toBase(show, locale),
     type: 'show',
     showId: show.showId,
     seasons,

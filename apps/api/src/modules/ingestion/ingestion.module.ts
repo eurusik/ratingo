@@ -25,7 +25,9 @@ import { UserMediaModule } from '../user-media/user-media.module';
 import { AlignShowEpisodesPipeline } from './application/pipelines/align-show-episodes.pipeline';
 import { AnticipatedShowsPipeline } from './application/pipelines/anticipated-shows.pipeline';
 import { BackfillAltTitlesPipeline } from './application/pipelines/backfill-alt-titles.pipeline';
+import { BackfillEnglishTitlesPipeline } from './application/pipelines/backfill-english-titles.pipeline';
 import { BackfillEpisodeDetailsPipeline } from './application/pipelines/backfill-episode-details.pipeline';
+import { BackfillEpisodeOriginalTitlesPipeline } from './application/pipelines/backfill-episode-original-titles.pipeline';
 import { BackfillImdbPipeline } from './application/pipelines/backfill-imdb.pipeline';
 import { BackfillMdblistRatingsPipeline } from './application/pipelines/backfill-mdblist-ratings.pipeline';
 import { NewReleasesPipeline } from './application/pipelines/new-releases.pipeline';
@@ -38,6 +40,7 @@ import { TrackedShowsPipeline } from './application/pipelines/tracked-shows.pipe
 import { TrendingPipeline } from './application/pipelines/trending.pipeline';
 import { UpcomingMoviesPipeline } from './application/pipelines/upcoming-movies.pipeline';
 import { BulkJobService } from './application/services/bulk-job.service';
+import { EnglishTitleService } from './application/services/english-title.service';
 import { EpisodeAlignmentService } from './application/services/episode-alignment.service';
 import { EpisodeMergeService } from './application/services/episode-merge.service';
 import { FirstRunSeedService } from './application/services/first-run-seed.service';
@@ -66,8 +69,10 @@ import { TITLE_CREDITS_SOURCE_PORT } from './domain/ports/title-credits-source.p
 import { WEB_PAGE_CACHE_PORT } from './domain/ports/web-page-cache.port';
 import { ALT_TITLES_BACKFILL_REPOSITORY } from './domain/repositories/alt-titles-backfill.repository.interface';
 import { ANTICIPATED_SHOWS_REPOSITORY } from './domain/repositories/anticipated-shows.repository.interface';
+import { ENGLISH_TITLES_REPOSITORY } from './domain/repositories/english-titles.repository.interface';
 import { EPISODE_ALIGNMENT_REPOSITORY } from './domain/repositories/episode-alignment.repository.interface';
 import { EPISODE_DETAILS_BACKFILL_REPOSITORY } from './domain/repositories/episode-details-backfill.repository.interface';
+import { EPISODE_ORIGINAL_TITLES_REPOSITORY } from './domain/repositories/episode-original-titles.repository.interface';
 import { IMDB_BACKFILL_REPOSITORY } from './domain/repositories/imdb-backfill.repository.interface';
 import { ROTTEN_TOMATOES_BACKFILL_REPOSITORY } from './domain/repositories/rotten-tomatoes-backfill.repository.interface';
 import { SNAPSHOTS_REPOSITORY } from './domain/repositories/snapshots.repository.interface';
@@ -84,8 +89,10 @@ import { OtelEpisodeAlignmentMetricsAdapter } from './infrastructure/metrics/ote
 import { OtelSnapshotRetentionMetricsAdapter } from './infrastructure/metrics/otel-snapshot-retention-metrics.adapter';
 import { AltTitlesBackfillRepository } from './infrastructure/repositories/alt-titles-backfill.repository';
 import { AnticipatedShowsRepository } from './infrastructure/repositories/anticipated-shows.repository';
+import { EnglishTitlesRepository } from './infrastructure/repositories/english-titles.repository';
 import { EpisodeAlignmentRepository } from './infrastructure/repositories/episode-alignment.repository';
 import { EpisodeDetailsBackfillRepository } from './infrastructure/repositories/episode-details-backfill.repository';
+import { EpisodeOriginalTitlesRepository } from './infrastructure/repositories/episode-original-titles.repository';
 import { ImdbBackfillRepository } from './infrastructure/repositories/imdb-backfill.repository';
 import { RottenTomatoesBackfillRepository } from './infrastructure/repositories/rotten-tomatoes-backfill.repository';
 import { SnapshotsRepository } from './infrastructure/repositories/snapshots.repository';
@@ -181,6 +188,14 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
       useClass: OtelEpisodeAlignmentMetricsAdapter,
     },
     {
+      provide: EPISODE_ORIGINAL_TITLES_REPOSITORY,
+      useClass: EpisodeOriginalTitlesRepository,
+    },
+    {
+      provide: ENGLISH_TITLES_REPOSITORY,
+      useClass: EnglishTitlesRepository,
+    },
+    {
       provide: IMDB_BACKFILL_REPOSITORY,
       useClass: ImdbBackfillRepository,
     },
@@ -255,6 +270,9 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
     BackfillEpisodeDetailsPipeline,
     RefreshEpisodeTextsPipeline,
     AlignShowEpisodesPipeline,
+    BackfillEpisodeOriginalTitlesPipeline,
+    BackfillEnglishTitlesPipeline,
+    EnglishTitleService,
     BackfillMdblistRatingsPipeline,
     TitleCreditsRefreshPipeline,
     TitleCreditsBackfillPipeline,

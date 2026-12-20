@@ -143,8 +143,23 @@ describe('EpisodeAlignmentService', () => {
 
       expect(fetchEnglish).not.toHaveBeenCalled();
       expect(resolved.records).toEqual([pair(1, 1001), pair(2, 1002)]);
+      expect(resolved.english.size).toBe(0);
       expect(resolved.pending).toBeNull();
       expect(queue.add).not.toHaveBeenCalled();
+    });
+
+    it('hands back the English names it fetched, so sync does not fetch them again', async () => {
+      const english = new Map([[1, tmdbEpisodes(2)]]);
+      fetchEnglish.mockResolvedValue({ episodes: english, failedSeasons: [] });
+
+      const resolved = await service.align({
+        showId: 'show-1',
+        tmdbId: 1399,
+        seasons: [1],
+        ours: ours(2),
+      });
+
+      expect(resolved.english).toBe(english);
     });
 
     it('aligns on the first run and returns the alignment to save', async () => {

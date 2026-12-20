@@ -37,6 +37,8 @@ Thanks for stopping by. Any help counts: a bug report, an idea, a typo fix or a 
 4. Commit with a [conventional commit](https://www.conventionalcommits.org) message, like `fix: show the right season in the calendar`.
 5. Open a pull request against `development`.
 
+Using AI tools is fine. Say in the PR which tool you used and how much it did, and make sure you can explain the change yourself. The full rules are in [AI_POLICY.md](AI_POLICY.md).
+
 The PR template has a long checklist. Tick what applies and skip the rest, I won't mind.
 
 I read every PR and reply within a few days. If something needs changing, I'll explain why and help you get it over the line.

@@ -15,6 +15,7 @@ export function TopRankTile({ media, rank, onOpen }: TopRankTileProps) {
   return (
     <ForwardLink
       href={mediaRoute(media.type, media.slug)}
+      arrivingTitle={media.title}
       onClick={onOpen}
       className="flex w-24 flex-col gap-1.5 text-foreground no-underline md:w-full md:gap-2"
     >

@@ -39,6 +39,7 @@ export class MediaItemPersistenceMapper {
       title: media.title || media.originalTitle || `Untitled ${media.externalIds.tmdbId}`,
       originalTitle: media.originalTitle,
       alternativeTitles: media.alternativeTitles?.length ? media.alternativeTitles : null,
+      englishTitle: media.englishTitle || null,
       slug,
       overview: media.overview || null,
       ingestionStatus: media.ingestionStatus,
@@ -121,6 +122,7 @@ export class MediaItemPersistenceMapper {
       ...(media.alternativeTitles !== undefined && {
         alternativeTitles: media.alternativeTitles.length ? media.alternativeTitles : null,
       }),
+      ...(media.englishTitle && { englishTitle: media.englishTitle }),
     };
 
     // Filter out undefined values

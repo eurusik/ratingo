@@ -6,6 +6,8 @@ export interface Episode {
   seasonNumber: number;
   number: number;
   title?: string;
+  originalTitle?: string;
+  originalTitleLanguage?: string;
   airDate?: string;
   runtimeMinutes?: number;
   rating?: number;
@@ -34,11 +36,14 @@ function announcedTitle(title: string | null | undefined): string | undefined {
 }
 
 function toEpisode(episode: ShowEpisode, seasonNumber: number): Episode {
+  const title = announcedTitle(episode.title);
   return {
     id: episode.id ?? undefined,
     seasonNumber,
     number: episode.number,
-    title: announcedTitle(episode.title),
+    title,
+    originalTitle: announcedTitle(episode.originalTitle),
+    originalTitleLanguage: episode.originalTitleLanguage ?? undefined,
     airDate: episode.airDate ?? undefined,
     runtimeMinutes: positiveNumber(episode.runtime),
     rating: positiveNumber(episode.voteAverage),

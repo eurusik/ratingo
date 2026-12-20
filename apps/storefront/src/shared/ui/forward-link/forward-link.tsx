@@ -10,9 +10,19 @@ function opensElsewhere(link: HTMLAnchorElement): boolean {
   return (target !== '' && target !== '_self') || link.hasAttribute('download');
 }
 
-type ForwardLinkProps = Omit<ComponentProps<typeof Link>, 'href'> & { href: string };
+type ForwardLinkProps = Omit<ComponentProps<typeof Link>, 'href'> & {
+  href: string;
+  arrivingTitle?: string;
+};
 
-export function ForwardLink({ href, onClick, replace, scroll, ...props }: ForwardLinkProps) {
+export function ForwardLink({
+  href,
+  arrivingTitle,
+  onClick,
+  replace,
+  scroll,
+  ...props
+}: ForwardLinkProps) {
   const router = useRouter();
 
   const navigate = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -20,7 +30,7 @@ export function ForwardLink({ href, onClick, replace, scroll, ...props }: Forwar
     if (event.defaultPrevented || !isPlainClick(event)) return;
     if (opensElsewhere(event.currentTarget)) return;
     event.preventDefault();
-    const art = nameArtOfLink(event.currentTarget);
+    const art = nameArtOfLink(event.currentTarget, arrivingTitle);
     void navigateForward(
       () => {
         releaseSharedArt(art);

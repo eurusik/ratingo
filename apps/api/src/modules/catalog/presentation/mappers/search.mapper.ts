@@ -43,6 +43,7 @@ export class SearchMapper {
       tmdbId: item.tmdbId,
       title: item.title,
       originalTitle: item.originalTitle,
+      englishTitle: item.englishTitle,
       year: item.year,
       poster: ImageMapper.toPoster(item.posterPath),
       rating: item.rating,

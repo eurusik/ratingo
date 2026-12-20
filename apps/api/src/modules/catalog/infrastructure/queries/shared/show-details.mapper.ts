@@ -24,6 +24,8 @@ export interface ShowDetailsQueryRow {
   tmdbId: number;
   title: string;
   originalTitle: string | null;
+  originalLanguage: string | null;
+  englishTitle: string | null;
   slug: string;
   overview: string | null;
   posterPath: string | null;
@@ -121,6 +123,8 @@ export function mapShowDetails(
     tmdbId: row.tmdbId,
     title: row.title,
     originalTitle: row.originalTitle,
+    originalLanguage: row.originalLanguage,
+    englishTitle: row.englishTitle,
     slug: row.slug,
     overview: row.overview,
     ingestionStatus: row.ingestionStatus as IngestionStatus,

@@ -5,6 +5,7 @@ import { Skeleton } from '@heroui/react';
 import { Languages } from 'lucide-react';
 import type { EpisodeOverviewState } from '@/entities/episode';
 import { useTranslation } from '@/shared/i18n';
+import { ENGLISH_LANGUAGE } from '@/shared/lib';
 import { SpoilerCover } from '@/shared/ui';
 
 const OVERVIEW_TEXT = 'text-[15px] leading-normal break-words text-foreground/90 md:max-w-[72ch]';
@@ -54,7 +55,7 @@ export function EpisodeOverviewBlock({ state, spoilerHint }: EpisodeOverviewBloc
           {dict.episodes.detail.notUkrainian}
         </p>
       )}
-      <p lang={overview.isUkrainian ? undefined : 'en'} className={OVERVIEW_TEXT}>
+      <p lang={overview.isUkrainian ? undefined : ENGLISH_LANGUAGE} className={OVERVIEW_TEXT}>
         {overview.overview}
       </p>
     </div>

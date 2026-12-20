@@ -17,6 +17,7 @@ const localItem = (overrides: Partial<LocalSearchResultItem> = {}): LocalSearchR
   tmdbId: 603,
   title: 'Матриця',
   originalTitle: 'The Matrix',
+  englishTitle: null,
   year: 1999,
   posterPath: '/poster.jpg',
   rating: 8.7,

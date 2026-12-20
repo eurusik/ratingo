@@ -1,4 +1,10 @@
-import { pickUkrainianEpisodeTitle, pickUkrainianText } from './episode-text';
+import fc from 'fast-check';
+
+import {
+  pickSourceEpisodeTitle,
+  pickUkrainianEpisodeTitle,
+  pickUkrainianText,
+} from './episode-text';
 
 describe('pickUkrainianEpisodeTitle', () => {
   it.each([
@@ -69,5 +75,61 @@ describe('pickUkrainianText', () => {
 
   it('keeps the Ukrainian majority rule for overviews', () => {
     expect(pickUkrainianText('Emperor і Hanged Man (частина 1)')).toBeNull();
+  });
+});
+
+describe('pickSourceEpisodeTitle', () => {
+  it.each([
+    ['The Adhesive Duck Deficiency', 'The Adhesive Duck Deficiency'],
+    ['  Pilot ', 'Pilot'],
+    ['1984', '1984'],
+    ['Episodes', 'Episodes'],
+    ['Tbilisi', 'Tbilisi'],
+  ])('keeps a real name %p', (title, expected) => {
+    expect(pickSourceEpisodeTitle(title)).toBe(expected);
+  });
+
+  it.each([
+    ['Episode'],
+    ['Episode 5'],
+    ['episode5'],
+    ['Episode 1.5'],
+    ['Episode #1.5'],
+    ['Ep. 3'],
+    ['TBA'],
+    ['tbd'],
+    ['To Be Announced'],
+    ['Серія 4'],
+    ['Епізод 12'],
+    [''],
+    ['  '],
+    [null],
+    [undefined],
+  ])('rejects a placeholder %p', (title) => {
+    expect(pickSourceEpisodeTitle(title)).toBeNull();
+  });
+});
+
+describe('pickSourceEpisodeTitle properties', () => {
+  it('returns nothing or the trimmed input, never a placeholder', () => {
+    fc.assert(
+      fc.property(fc.option(fc.string({ maxLength: 30 }), { nil: null }), (title) => {
+        const picked = pickSourceEpisodeTitle(title);
+        expect(picked === null || picked === title?.trim()).toBe(true);
+        expect(picked === '' || picked === 'TBA').toBe(false);
+      }),
+    );
+  });
+
+  it('rejects every numbered English placeholder', () => {
+    fc.assert(
+      fc.property(
+        fc.nat({ max: 999 }),
+        fc.constantFrom('Episode ', 'episode', 'Ep. ', 'Episode #'),
+        (number, prefix) => {
+          expect(pickSourceEpisodeTitle(`${prefix}${number}`)).toBeNull();
+        },
+      ),
+    );
   });
 });

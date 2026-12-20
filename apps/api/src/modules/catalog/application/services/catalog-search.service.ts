@@ -146,6 +146,7 @@ export class CatalogSearchService {
       tmdbId: result.tmdbId,
       title: result.title,
       originalTitle: result.originalTitle,
+      englishTitle: result.englishTitle,
       alternativeTitles: result.alternativeTitles,
       year: yearOf(result.releaseDate),
       posterPath: result.posterPath,

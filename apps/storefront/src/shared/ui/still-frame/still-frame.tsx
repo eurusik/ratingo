@@ -10,6 +10,8 @@ const STILL_SIZES = {
 
 export type StillSize = keyof typeof STILL_SIZES;
 
+export const ROW_STILL_HEIGHT_PX = STILL_SIZES.row.height;
+
 function stillShape(size: StillSize): string {
   return cn('shrink-0 rounded-[10px]', STILL_SIZES[size].className);
 }

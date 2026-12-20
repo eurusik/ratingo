@@ -10,6 +10,7 @@ export interface LocalSearchResult {
   type: MediaType;
   title: string;
   originalTitle: string | null;
+  englishTitle: string | null;
   alternativeTitles: string[] | null;
   slug: string;
   posterPath: string | null;

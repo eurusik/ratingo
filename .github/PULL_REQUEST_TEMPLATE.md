@@ -12,6 +12,12 @@
 - [ ] 🔧 Configuration
 - [ ] 🧪 Tests
 
+## AI assistance
+
+<!-- Which tool, and how much it did. "None" is a fine answer. See AI_POLICY.md -->
+
+- [ ] I can explain every change in this PR without the AI's help
+
 ## Checklist
 
 ### Required
