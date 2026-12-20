@@ -4,7 +4,7 @@ Ratingo is built with a lot of help from AI, and I'd rather say so up front than
 
 ## How I build Ratingo
 
-I'm one person, and most of the code here is written with [Claude Code](https://claude.com/claude-code). You'll see `Co-Authored-By: Claude` on most commits. That's on purpose, and I won't remove it. I started Ratingo in November 2025. More than a year and 2,500 commits later, I still work on it every day.
+I'm one person, and most of the code here is written with [Claude Code](https://claude.com/claude-code). You'll see `Co-Authored-By: Claude` on most commits. That's on purpose, and I won't remove it. I started Ratingo in November 2025. More than a year later, I still work on it every day.
 
 Every bigger change starts with the design, and the design starts and ends with me:
 
@@ -18,7 +18,7 @@ What stays with me:
 - **Deciding what gets merged.** Every change goes through a pull request, an AI review pass and the required CI. After that it's my call. If I can't explain a change, it doesn't go in.
 - **Checking it works.** Unit, property-based and end-to-end tests run in CI on every pull request that touches the code. The `ci` check is required on `development` and `main`, and a commit with red CI doesn't deploy. I use [ratingo.top](https://ratingo.top) every day, so I'm usually the first to hit a bug.
 - **Watching it run.** The hosted version sends its metrics to Grafana Cloud and its logs to Loki through [Alloy](infra/alloy), and alerts go to my Telegram. Every morning [Veronica](apps/ai/veronica), a small bot of mine, sends me one digest of the whole system: the API, background jobs, the database, external API keys, backups. The numbers come straight from the metrics, and the model only writes the sentences around them. Home installs send me nothing: telemetry is off in the self-host image.
-- **Fixing the cause.** When something drifts, I change the design, not the symptom. In December a scraper opened about 50,000 people pages, and one table grew almost four times, to 636 MB of a 1.8 GB database. I moved that data into one compressed document per entity ([ADR-003](apps/api/src/modules/entity-docs/README.md)) and put a shield in front of bots. The same goes for slow queries, queues piling up and memory creeping up.
+- **Fixing the cause.** When something drifts, I change the design, not the symptom. In December a scraper opened about 50,000 person pages, and one table grew almost four times, to 636 MB of a 1.8 GB database. I moved that data into one compressed document per entity ([ADR-003](apps/api/src/modules/entity-docs/README.md)) and put a shield in front of bots. The same goes for slow queries, queues piling up and memory creeping up.
 - **The words you read.** AI helps me draft interface text, release notes and replies in issues. I decide what they say, and they say it in my voice.
 
 The rules the model follows are public: [CLAUDE.md](CLAUDE.md) and [.claude/rules](.claude/rules). Anyone can read what the model is told.
