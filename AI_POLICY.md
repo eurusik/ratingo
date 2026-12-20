@@ -1,0 +1,39 @@
+# AI policy
+
+Ratingo is built with a lot of help from AI, and I'd rather say so up front than have you find it in the commit log.
+
+## How I build Ratingo
+
+I'm one person, and most of the code here is written with [Claude Code](https://claude.com/claude-code). You'll see `Co-Authored-By: Claude` on most commits. That's on purpose, and I won't remove it.
+
+What stays with me:
+
+- **Deciding what Ratingo is.** What gets built, what doesn't, and why. Bigger decisions are written down before any code: [AI agents (ADR-001)](apps/ai/ARCHITECTURE.md), [where to watch (ADR-002)](apps/api/src/modules/provider/README.md), [entity documents (ADR-003)](apps/api/src/modules/entity-docs/README.md) and the [API architecture](apps/api/src/ARCHITECTURE.md).
+- **Reading every change.** Nothing is merged without me reading the diff and understanding it. If I can't explain a change, it doesn't go in.
+- **Checking it works.** Unit, property-based and end-to-end tests run in CI on every pull request, and a red build never deploys. I use [ratingo.top](https://ratingo.top) every day, so I'm usually the first to hit a bug.
+- **The words you read.** Interface text, release notes and replies in issues are mine. AI can help with a draft, but I rewrite it.
+
+The rules the model follows are public: [CLAUDE.md](CLAUDE.md) and [.claude/rules](.claude/rules). They are the same rules a human contributor follows.
+
+Ratingo also has its own AI reviewer, [Happy](apps/ai/happy), that leaves comments on pull requests. It can only comment. It can't approve or merge anything.
+
+## What AI doesn't make here
+
+No AI-generated images, illustrations, video or audio: not in the app, not in the README, not in the logo. The icon is a few plain shapes, and every other picture is a real screenshot. People who make art deserve better than to be replaced by a generator, and you can usually tell anyway.
+
+## If you contribute
+
+AI tools are welcome. A few rules, so that I can review your work properly:
+
+- **Say what you used.** In the pull request, name the tool and roughly how much it did ("Copilot autocomplete", "Claude Code wrote the first draft, I reworked the tests").
+- **Understand your change.** You should be able to explain what it does and how it fits the rest of the code without asking the AI. I'll ask questions, and "the model did it" isn't an answer.
+- **Keep issues and comments short and yours.** AI can help you write, but cut the filler before you post. Long generated text costs me time to read and usually hides the point.
+- **No AI-generated media**, same as above.
+
+Pull requests that look generated and unread, with no answers to review questions, get closed with a short note. No hard feelings: open a new one when it's ready.
+
+## Why this file exists
+
+There are a lot of projects that were generated over a weekend and abandoned a month later. I get why people are wary. I can't ask you to trust Ratingo blindly, so I'd rather show how it's made and let you judge the code, the tests and the history yourself.
+
+Questions or concerns? Ask in [Discussions](https://github.com/eurusik/ratingo/discussions).

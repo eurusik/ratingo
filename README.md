@@ -129,6 +129,10 @@ apps/storefront   Next.js 16, React 19, TanStack Query
 
 Five data sources (TMDB, Trakt, TVMaze, OMDb, MDBList), a dozen schedules and a separate queue for each source. When Trakt slows down, TMDB keeps syncing. Ratingo Score and the filter are right there in the code.
 
+## How it's made
+
+I write Ratingo with Claude Code, and most commits say so. I decide what gets built, read every change before it goes in, and tests run on every pull request. There are no AI-generated images here. The details, and the rules for contributors who use AI, are in [AI_POLICY.md](AI_POLICY.md).
+
 ## Who I am
 
 Hi, I'm Eugene Rusakov. I started out at Electronic Arts, building Battlelog for Battlefield 3: servers, friends, stats and launching the game right from the browser, back in 2011. I left after we shipped the last Battlelog update for Battlefield 4, which is still the best Battlefield if you ask me.
