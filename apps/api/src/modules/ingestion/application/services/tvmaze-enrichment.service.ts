@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
+import { TVMAZE_NAME_MATCH_YEAR_TOLERANCE } from '@/modules/ingestion/domain/constants/episode-details.constants';
 import {
   type NormalizedMedia,
   type NormalizedSeason,
@@ -14,9 +15,6 @@ import {
 } from '@/modules/ingestion/domain/ports/episode-schedule.port';
 import { seasonEpisodeCount } from '@/modules/ingestion/domain/season-episode-count';
 import { uniqueScheduledEpisodes } from '@/modules/ingestion/domain/unique-scheduled-episodes';
-
-/** Maximum year difference allowed when matching shows by name search. */
-const MAX_YEAR_TOLERANCE = 1;
 
 const SEASON_SKIP_REASON = {
   NOT_IN_TMDB: 'not_in_tmdb',
@@ -272,7 +270,7 @@ export class TvMazeEnrichmentService {
   }
 
   private isYearMismatch(tmdbYear: number, tvmazeYear: number): boolean {
-    return Math.abs(tmdbYear - tvmazeYear) > MAX_YEAR_TOLERANCE;
+    return Math.abs(tmdbYear - tvmazeYear) > TVMAZE_NAME_MATCH_YEAR_TOLERANCE;
   }
 
   private earliestAirDate(episodes: NormalizedEpisode[]): Date | null {

@@ -64,6 +64,7 @@ export function HeroBanner({ hero }: { hero: HeroMedia }) {
         >
           <ForwardLink
             href={mediaRoute(hero.type, hero.slug)}
+            arrivingTitle={hero.title}
             onClick={() =>
               trackHomeOpen({ origin: 'home_hero', mediaType: hero.type, position: 1 })
             }

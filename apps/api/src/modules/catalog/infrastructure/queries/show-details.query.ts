@@ -9,6 +9,7 @@ import { toError } from '@/common/utils/error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
 import { type ShowDetails } from '@/modules/catalog/domain/repositories/show.repository.interface';
+import { originalTitleLanguageOf } from '@/modules/catalog/domain/utils/episode-original-title.utils';
 
 import {
   GenreQuery,
@@ -73,7 +74,7 @@ export class ShowDetailsQuery {
 
       const [genres, seasons, watchOffers, recentRaters, creditsSummary] = await Promise.all([
         this.genreQuery.fetchForMediaItem(show.id),
-        show.showId ? this.fetchSeasons(show.showId) : Promise.resolve([]),
+        show.showId ? this.fetchSeasons(show.showId, show.originalLanguage) : Promise.resolve([]),
         this.watchOffersQuery.fetchForMediaItem(show.id),
         this.recentRatersQuery.fetchForMediaItem(show.id),
         this.titleCreditsSummaryQuery.fetch(
@@ -93,7 +94,7 @@ export class ShowDetailsQuery {
   /**
    * Fetches seasons with episodes for a show.
    */
-  private async fetchSeasons(showId: string) {
+  private async fetchSeasons(showId: string, originalLanguage: string | null) {
     // Fetch seasons and episodes in parallel
     const [seasonsData, episodesData] = await Promise.all([
       this.db
@@ -114,6 +115,8 @@ export class ShowDetailsQuery {
           id: schema.episodes.id,
           number: schema.episodes.number,
           title: schema.episodes.title,
+          originalTitle: schema.episodes.originalTitle,
+          storedTitleLanguage: schema.episodes.originalTitleLanguage,
           airDate: schema.episodes.airDate,
           runtime: schema.episodes.runtime,
           stillPath: schema.episodes.stillPath,
@@ -136,7 +139,14 @@ export class ShowDetailsQuery {
     // Attach episodes to seasons; override stored episodeCount with actual row count
     return seasonsData.map((season) => {
       const episodes = (episodesBySeason.get(season.number) ?? []).map(
-        ({ seasonNumber: _seasonNumber, ...ep }) => ep,
+        ({ seasonNumber: _seasonNumber, storedTitleLanguage, ...ep }) => ({
+          ...ep,
+          originalTitleLanguage: originalTitleLanguageOf(
+            ep.originalTitle,
+            storedTitleLanguage,
+            originalLanguage,
+          ),
+        }),
       );
       return {
         ...season,

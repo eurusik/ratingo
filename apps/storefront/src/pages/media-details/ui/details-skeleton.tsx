@@ -4,7 +4,9 @@ import type { TrackingHints } from '@/entities/episode';
 import type { MediaType } from '@/shared/api';
 import { DETAILS_HERO_BLEED, GlassTopBarSkeleton } from '@/shared/ui';
 import { ActionsSkeleton } from './actions-skeleton';
+import { DETAILS_HERO_FADE, DETAILS_HERO_GRID, DETAILS_HERO_TEXT } from './details-hero-grid';
 import { PendingPoster } from './pending-poster';
+import { PendingTitleSkeleton } from './pending-title-skeleton';
 import { RouteShowActionsSkeleton } from './route-show-actions-skeleton';
 
 const FACTS_HEIGHT: Record<MediaType, string> = {
@@ -26,18 +28,22 @@ export function DetailsSkeleton({ label, type, trackingHints = null }: DetailsSk
       <div className="relative -mt-(--page-top) pb-2 md:-mx-(--page-gutter) md:pb-14">
         <div className={DETAILS_HERO_BLEED}>
           <Skeleton className="absolute inset-0 rounded-none" />
-          <div className="hero-fade absolute inset-0" />
+          <div className={`absolute inset-0 ${DETAILS_HERO_FADE}`} />
         </div>
         <div className="relative flex flex-col gap-7 px-4 pt-55 md:gap-16 md:px-(--page-gutter) md:pt-[calc(var(--page-top)+1.5rem)]">
           <Skeleton className="hidden h-5 w-56 rounded-full md:block" />
-          <div className="grid grid-cols-[120px_minmax(0,1fr)] items-end gap-x-4 gap-y-7 [grid-template-areas:'poster_title'_'actions_actions'] md:grid-cols-[240px_minmax(0,1fr)] md:gap-x-10 md:gap-y-5 md:[grid-template-areas:'poster_badge'_'poster_title'_'poster_actions']">
+          <div className={DETAILS_HERO_GRID}>
             <PendingPoster />
             <Skeleton className="hidden h-8 w-72 rounded-full [grid-area:badge] md:block" />
-            <div className="flex flex-col gap-2.5 pb-0.5 [grid-area:title] md:pb-0">
-              <Skeleton className="h-8 w-4/5 rounded-lg md:h-13 md:w-2/3" />
-              <Skeleton className="h-4 w-1/2 rounded-full md:h-5 md:w-1/3" />
-              <Skeleton className="h-4 w-2/3 rounded-full md:hidden" />
-              {type === 'show' ? <Skeleton className="h-6 w-32 rounded-full md:hidden" /> : null}
+            <div className={DETAILS_HERO_TEXT}>
+              <div className="flex min-w-0 flex-col gap-2 [grid-area:title] md:gap-2.5">
+                <PendingTitleSkeleton />
+              </div>
+              <div className="flex min-w-0 flex-col gap-2 [grid-area:meta]">
+                <Skeleton className="h-4 w-1/2 rounded-full md:h-[1lh] md:w-1/3 md:text-lg md:leading-snug" />
+                <Skeleton className="h-4 w-4/5 rounded-full md:hidden" />
+                {type === 'show' ? <Skeleton className="h-6 w-28 rounded-full md:hidden" /> : null}
+              </div>
             </div>
             <div className="min-w-0 [grid-area:actions] md:max-w-180 md:pb-2">
               {type === 'show' ? (

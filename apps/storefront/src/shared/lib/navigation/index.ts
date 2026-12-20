@@ -22,10 +22,13 @@ export {
 } from './shared-art-markers';
 export { CONTENT_TRANSITION_ONLY } from './transition-markers';
 export {
+  type ArrivingTitle,
   nameArtLinkingTo,
   nameArtOfLink,
   pendingArtImageFor,
+  pendingTitleFor,
   releaseSharedArt,
+  rememberArrivingTitle,
 } from './shared-art';
 export {
   currentLocationKey,

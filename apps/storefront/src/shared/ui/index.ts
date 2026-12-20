@@ -18,6 +18,7 @@ export {
   DETAILS_HERO_ART,
   DETAILS_HERO_BLEED,
   DETAILS_HERO_TITLE,
+  detailsHeroTitleClass,
 } from './details-hero/details-hero-layout';
 export { DownscaledBlur } from './downscaled-blur/downscaled-blur';
 export { EMPTY_STATE_ACTION, EmptyState } from './empty-state/empty-state';
@@ -82,7 +83,8 @@ export { RailPager } from './rail/rail-pager';
 export { ImageAvatar } from './image-avatar/image-avatar';
 export { ReturningImage } from './returning-image/returning-image';
 export { SpoilerCover } from './spoiler-cover/spoiler-cover';
-export { StillFrame, type StillSize } from './still-frame/still-frame';
+export { ForeignText } from './foreign-text/foreign-text';
+export { ROW_STILL_HEIGHT_PX, StillFrame, type StillSize } from './still-frame/still-frame';
 export { ResponsiveDialog } from './responsive-dialog/responsive-dialog';
 export { SECTION_COUNT, SectionHeader } from './section-header/section-header';
 export { SectionFooterLink } from './section-links/section-links';

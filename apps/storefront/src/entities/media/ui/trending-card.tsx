@@ -55,6 +55,7 @@ export function TrendingCard({
           <Card.Title className="min-w-0 flex-1 truncate text-xl font-extrabold tracking-tight">
             <ForwardLink
               href={mediaRoute(media.type, media.slug)}
+              arrivingTitle={media.title}
               onClick={onOpen}
               className="text-foreground no-underline outline-none after:absolute after:inset-0 after:rounded-3xl after:content-[''] focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
             >

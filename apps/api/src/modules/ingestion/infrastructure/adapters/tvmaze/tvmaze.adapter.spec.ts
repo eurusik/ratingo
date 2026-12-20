@@ -61,6 +61,7 @@ describe('TvMazeAdapter', () => {
           seasonNumber: 1,
           number: 1,
           title: 'Pilot',
+          originalTitle: 'Pilot',
           overview: 'Intro',
           airDate: new Date('2023-01-01T20:00:00+00:00'),
           airDateDayOnly: false,

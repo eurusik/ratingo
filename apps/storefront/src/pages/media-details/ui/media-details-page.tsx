@@ -63,7 +63,11 @@ export async function MovieDetailsPage({ slug, locale }: DetailsPageProps) {
   const movie = await loadMovieBySlug(slug);
   if (!movie) return <PendingTitle title={await pendingTitleOrRedirect('movie', slug)} />;
   return (
-    <DetailsDocument view={fromMovieDetails(movie)} jsonLd={movieJsonLd(movie)} locale={locale} />
+    <DetailsDocument
+      view={fromMovieDetails(movie, locale)}
+      jsonLd={movieJsonLd(movie)}
+      locale={locale}
+    />
   );
 }
 
@@ -72,7 +76,7 @@ export async function ShowDetailsPage({ slug, locale, trackingHints }: ShowDetai
   if (!show) return <PendingTitle title={await pendingTitleOrRedirect('show', slug)} />;
   return (
     <DetailsDocument
-      view={fromShowDetails(show, new Date())}
+      view={fromShowDetails(show, new Date(), locale)}
       jsonLd={showJsonLd(show)}
       locale={locale}
       trackingState={trackingStateFor(trackingHints, show.slug)}

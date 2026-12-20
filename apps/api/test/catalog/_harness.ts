@@ -256,6 +256,7 @@ class FakeCatalogSearchService {
           tmdbId: 1,
           title: 'Movie One',
           originalTitle: null,
+          englishTitle: null,
           alternativeTitles: null,
           year: 2024,
           posterPath: null,

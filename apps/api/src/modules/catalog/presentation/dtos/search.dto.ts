@@ -28,6 +28,14 @@ export class SearchItemDto {
   @ApiProperty({ type: String, required: false, nullable: true })
   originalTitle?: string | null;
 
+  @ApiProperty({
+    type: String,
+    required: false,
+    nullable: true,
+    description: 'English TMDB title, local results only',
+  })
+  englishTitle?: string | null;
+
   @ApiProperty({ type: Number, required: false, nullable: true })
   year?: number | null;
 

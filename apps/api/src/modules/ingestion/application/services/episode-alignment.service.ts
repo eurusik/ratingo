@@ -73,6 +73,7 @@ export interface PendingAlignment {
 export interface ResolvedAlignment {
   records: EpisodePairRecord[];
   localized: EpisodesBySeason;
+  english: EpisodesBySeason;
   failedSeasons: number[];
   pending: PendingAlignment | null;
 }
@@ -137,6 +138,7 @@ export class EpisodeAlignmentService {
     return {
       records: next.records,
       localized: localized.episodes,
+      english: english.episodes,
       failedSeasons,
       pending: persistable
         ? { alignment: showEpisodeAlignment(fingerprints, coverage), records: next.records }
@@ -228,6 +230,7 @@ export class EpisodeAlignmentService {
     return {
       records: stored?.pairs ?? [],
       localized: localized.episodes,
+      english: new Map(),
       failedSeasons: localized.failedSeasons,
     };
   }

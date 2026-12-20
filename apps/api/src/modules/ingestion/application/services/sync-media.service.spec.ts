@@ -8,6 +8,8 @@ import { EPISODE_ALIGNMENT_REPOSITORY } from '@/modules/ingestion/domain/reposit
 import { EPISODE_ALIGNMENT_METRICS_PORT } from '@/modules/ingestion/domain/ports/episode-alignment-metrics.port';
 import { INGESTION_QUEUE } from '@/modules/ingestion/ingestion.constants';
 import { SyncMediaService } from './sync-media.service';
+import { EPISODE_ORIGINAL_TITLES_REPOSITORY } from '@/modules/ingestion/domain/repositories/episode-original-titles.repository.interface';
+import { EnglishTitleService } from './english-title.service';
 import { EpisodeMergeService } from './episode-merge.service';
 import { TmdbEpisodeSourcesService } from './tmdb-episode-sources.service';
 import { TvMazeEnrichmentService } from './tvmaze-enrichment.service';
@@ -132,6 +134,7 @@ describe('SyncMediaService', () => {
         { provide: TvMazeEnrichmentService, useValue: mockTvMazeEnrichment },
         TvMazeScheduleService,
         EpisodeMergeService,
+        { provide: EnglishTitleService, useValue: { attach: jest.fn((media) => media) } },
         EpisodeAlignmentService,
         TmdbEpisodeSourcesService,
         { provide: EPISODE_ALIGNMENT_REPOSITORY, useValue: alignmentRepository },
@@ -143,6 +146,10 @@ describe('SyncMediaService', () => {
         { provide: MEDIA_REPOSITORY, useValue: mockMediaRepository },
         { provide: CLOCK_PORT, useValue: { now: jest.fn().mockReturnValue(new Date()) } },
         { provide: CATALOG_POLICY_EVALUATOR, useValue: mockCatalogEvaluator },
+        {
+          provide: EPISODE_ORIGINAL_TITLES_REPOSITORY,
+          useValue: { findStoredOriginals: jest.fn().mockResolvedValue([]) },
+        },
       ],
     }).compile();
 

@@ -47,6 +47,7 @@ import {
   TMDB_TRENDING_PAGE_SIZE,
 } from '@/modules/ingestion/ingestion.constants';
 
+import { ApiForceQuery } from '../decorators/api-force-query.decorator';
 import {
   IngestionJobResponseDto,
   SyncDto,
@@ -448,19 +449,7 @@ export class IngestionController {
   @ApiOkResponse({ type: IngestionJobResponseDto, description: 'Backfill job queued' })
   @HttpCode(HttpStatus.ACCEPTED)
   async backfillImdb(@Query('force') force?: string) {
-    const isForce = force === 'true';
-    const today = formatUtcDayId();
-    const window = isForce ? Date.now().toString() : today;
-    const jobId = `backfill_imdb_${window}`;
-
-    const job = await this.ingestionQueue.add(IngestionJob.BACKFILL_IMDB_DISPATCHER, {}, { jobId });
-
-    return {
-      status: 'queued',
-      jobId: job.id,
-      jobType: IngestionJob.BACKFILL_IMDB_DISPATCHER,
-      force: isForce,
-    };
+    return this.queueDailyDispatcher(IngestionJob.BACKFILL_IMDB_DISPATCHER, 'backfill_imdb', force);
   }
 
   /**
@@ -475,32 +464,15 @@ export class IngestionController {
       'Uses dedicated lightweight TMDB endpoints — no Trakt, OMDb, or TVMaze calls. ' +
       'One-time operation; future syncs populate alt titles automatically.',
   })
-  @ApiQuery({
-    name: 'force',
-    required: false,
-    type: String,
-    description: 'Bypass daily deduplication (allows re-running within the same UTC day)',
-  })
+  @ApiForceQuery()
   @ApiOkResponse({ type: IngestionJobResponseDto, description: 'Backfill job queued' })
   @HttpCode(HttpStatus.ACCEPTED)
   async backfillAltTitles(@Query('force') force?: string) {
-    const isForce = force === 'true';
-    const today = formatUtcDayId();
-    const window = isForce ? Date.now().toString() : today;
-    const jobId = `backfill_alt_titles_${window}`;
-
-    const job = await this.ingestionQueue.add(
+    return this.queueDailyDispatcher(
       IngestionJob.BACKFILL_ALT_TITLES_DISPATCHER,
-      {},
-      { jobId },
+      'backfill_alt_titles',
+      force,
     );
-
-    return {
-      status: 'queued',
-      jobId: job.id,
-      jobType: IngestionJob.BACKFILL_ALT_TITLES_DISPATCHER,
-      force: isForce,
-    };
   }
 
   @Post('backfill/episode-details')
@@ -513,30 +485,17 @@ export class IngestionController {
       'English ones; the other fields are filled only where empty. Also dates undated seasons ' +
       'by their first episode. No Trakt, OMDb or TVMaze calls.',
   })
-  @ApiQuery({
-    name: 'force',
-    required: false,
-    type: String,
-    description: 'Bypass daily deduplication (allows re-running within the same UTC day)',
-  })
+  @ApiForceQuery()
   @ApiAcceptedResponse({ type: IngestionJobResponseDto, description: 'Backfill job queued' })
   @HttpCode(HttpStatus.ACCEPTED)
   async backfillEpisodeDetails(@Query('force') force?: string) {
-    const isForce = force === 'true';
-    const window = isForce ? Date.now().toString() : formatUtcDayId();
-    const job = await this.ingestionQueue.add(
+    return this.queueDailyDispatcher(
       IngestionJob.BACKFILL_EPISODE_DETAILS_DISPATCHER,
-      {},
-      { jobId: `backfill_episode_details_${window}` },
+      'backfill_episode_details',
+      force,
     );
-
-    return {
-      status: 'queued',
-      jobId: job.id,
-      jobType: IngestionJob.BACKFILL_EPISODE_DETAILS_DISPATCHER,
-      force: isForce,
-    };
   }
+
   @Post('backfill/episode-alignment')
   @ApiOperation({
     summary: 'Align TVMaze episodes with TMDB for shows without a current alignment',
@@ -547,29 +506,55 @@ export class IngestionController {
       'falling back to the TVMaze text where no pair is confident. Runs on the ingestion queue ' +
       '(TVMaze and TMDB calls). Rerunning only picks up shows still without a current alignment.',
   })
-  @ApiQuery({
-    name: 'force',
-    required: false,
-    type: String,
-    description: 'Bypass daily deduplication (allows re-running within the same UTC day)',
-  })
+  @ApiForceQuery()
   @ApiAcceptedResponse({ type: IngestionJobResponseDto, description: 'Alignment job queued' })
   @HttpCode(HttpStatus.ACCEPTED)
   async alignEpisodes(@Query('force') force?: string) {
-    const isForce = force === 'true';
-    const window = isForce ? Date.now().toString() : formatUtcDayId();
-    const job = await this.ingestionQueue.add(
+    return this.queueDailyDispatcher(
       IngestionJob.ALIGN_SHOW_EPISODES_DISPATCHER,
-      {},
-      { jobId: `align_show_episodes_${window}` },
+      'align_show_episodes',
+      force,
     );
+  }
 
-    return {
-      status: 'queued',
-      jobId: job.id,
-      jobType: IngestionJob.ALIGN_SHOW_EPISODES_DISPATCHER,
-      force: isForce,
-    };
+  @Post('backfill/episode-original-titles')
+  @ApiOperation({
+    summary: 'Backfill original episode names',
+    description:
+      'One-off backfill for stored episodes without an original name. Episodes that came from ' +
+      'TVMaze take the TVMaze name by season and number; episodes that came from TMDB take the ' +
+      'English TMDB name by episode id. Fills only empty values, so rerunning changes nothing. ' +
+      'Runs on the ingestion queue at low priority (TVMaze and TMDB calls).',
+  })
+  @ApiForceQuery()
+  @ApiAcceptedResponse({ type: IngestionJobResponseDto, description: 'Backfill job queued' })
+  @HttpCode(HttpStatus.ACCEPTED)
+  async backfillEpisodeOriginalTitles(@Query('force') force?: string) {
+    return this.queueDailyDispatcher(
+      IngestionJob.BACKFILL_EPISODE_ORIGINAL_TITLES_DISPATCHER,
+      'backfill_episode_original_titles',
+      force,
+    );
+  }
+
+  @Post('backfill/english-titles')
+  @ApiOperation({
+    summary: 'Backfill English titles',
+    description:
+      'One-off backfill for titles whose original title has non-Latin letters and no stored ' +
+      'English title. Each item reads the English TMDB translation, keeps a stored value when ' +
+      'TMDB has none, and marks the title checked so a rerun skips it. Runs on the ingestion ' +
+      'queue at low priority (one TMDB call per title).',
+  })
+  @ApiForceQuery()
+  @ApiAcceptedResponse({ type: IngestionJobResponseDto, description: 'Backfill job queued' })
+  @HttpCode(HttpStatus.ACCEPTED)
+  async backfillEnglishTitles(@Query('force') force?: string) {
+    return this.queueDailyDispatcher(
+      IngestionJob.BACKFILL_ENGLISH_TITLES_DISPATCHER,
+      'backfill_english_titles',
+      force,
+    );
   }
 
   /**
@@ -589,33 +574,23 @@ export class IngestionController {
       'app-side daily cap of 900 items per run to fit the MDBList free-tier ' +
       'budget (1000 req/day; worker limiter ~40/hour).',
   })
-  @ApiQuery({
-    name: 'force',
-    required: false,
-    type: String,
-    description: 'Bypass daily deduplication (allows re-running within the same UTC day)',
-  })
+  @ApiForceQuery()
   @ApiOkResponse({ type: IngestionJobResponseDto, description: 'Backfill job queued' })
   @ApiUnauthorizedResponse({ description: 'Missing or invalid bearer token' })
   @ApiForbiddenResponse({ description: 'Authenticated user does not have admin role' })
   @HttpCode(HttpStatus.ACCEPTED)
   async backfillMdblistRatings(@Query('force') force?: string) {
-    const isForce = force === 'true';
-    const today = formatUtcDayId();
-    const window = isForce ? Date.now().toString() : today;
-    const jobId = `backfill_mdblist_ratings_${window}`;
-
-    const job = await this.ingestionQueue.add(
+    return this.queueDailyDispatcher(
       IngestionJob.BACKFILL_MDBLIST_RATINGS_DISPATCHER,
-      {},
-      { jobId },
+      'backfill_mdblist_ratings',
+      force,
     );
+  }
 
-    return {
-      status: 'queued',
-      jobId: job.id,
-      jobType: IngestionJob.BACKFILL_MDBLIST_RATINGS_DISPATCHER,
-      force: isForce,
-    };
+  private async queueDailyDispatcher(jobType: IngestionJob, jobIdPrefix: string, force?: string) {
+    const isForce = force === 'true';
+    const window = isForce ? Date.now().toString() : formatUtcDayId();
+    const job = await this.ingestionQueue.add(jobType, {}, { jobId: `${jobIdPrefix}_${window}` });
+    return { status: 'queued', jobId: job.id, jobType, force: isForce };
   }
 }

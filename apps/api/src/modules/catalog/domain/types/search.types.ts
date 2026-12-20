@@ -34,6 +34,7 @@ export interface LocalSearchResultItem extends BaseSearchResultItem {
   source: typeof SEARCH_SOURCE.LOCAL;
   id: string;
   slug: string;
+  englishTitle: string | null;
   alternativeTitles: string[] | null;
 }
 

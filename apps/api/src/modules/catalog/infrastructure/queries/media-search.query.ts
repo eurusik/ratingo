@@ -30,6 +30,7 @@ type MediaSearchRow = TitleMatchColumns & {
   type: MediaType;
   title: string;
   original_title: string | null;
+  english_title: string | null;
   alternative_titles: string[] | null;
   slug: string;
   poster_path: string | null;
@@ -47,6 +48,7 @@ function toLocalSearchResult(row: MediaSearchRow): LocalSearchResult {
     type: row.type,
     title: row.title,
     originalTitle: row.original_title,
+    englishTitle: row.english_title,
     alternativeTitles: row.alternative_titles,
     slug: row.slug,
     posterPath: row.poster_path,
@@ -88,6 +90,7 @@ function searchSql(query: TitleSearchQuery, mode: TitleSearchMode, limit: number
       ${mediaItems.type} AS type,
       ${mediaItems.title} AS title,
       ${mediaItems.originalTitle} AS original_title,
+      ${mediaItems.englishTitle} AS english_title,
       ${mediaItems.alternativeTitles} AS alternative_titles,
       ${mediaItems.slug} AS slug,
       ${mediaItems.posterPath} AS poster_path,

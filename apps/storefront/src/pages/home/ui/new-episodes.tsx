@@ -35,6 +35,7 @@ function EpisodeTile({ release, position }: { release: EpisodeRelease; position:
   return (
     <ForwardLink
       href={mediaRoute('show', release.slug)}
+      arrivingTitle={release.showTitle}
       onClick={() => trackHomeOpen({ origin: 'home_episodes', mediaType: 'show', position })}
       className="flex w-24 flex-col gap-1.5 text-foreground no-underline md:w-full md:gap-2"
     >

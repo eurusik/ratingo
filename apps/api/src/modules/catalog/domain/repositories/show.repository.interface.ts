@@ -153,6 +153,8 @@ interface EpisodeInfo {
   id: string;
   number: number;
   title: string | null;
+  originalTitle: string | null;
+  originalTitleLanguage: string | null;
   airDate: Date | null;
   runtime: number | null;
   stillPath: string | null;
@@ -195,6 +197,8 @@ export interface ShowDetails {
   tmdbId: number;
   title: string;
   originalTitle: string | null;
+  originalLanguage: string | null;
+  englishTitle: string | null;
   slug: string;
   overview: string | null;
   ingestionStatus: IngestionStatus;

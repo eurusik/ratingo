@@ -16,6 +16,8 @@ import { BackfillAltTitlesPipeline } from '../pipelines/backfill-alt-titles.pipe
 import { BackfillEpisodeDetailsPipeline } from '../pipelines/backfill-episode-details.pipeline';
 import { RefreshEpisodeTextsPipeline } from '../pipelines/refresh-episode-texts.pipeline';
 import { AlignShowEpisodesPipeline } from '../pipelines/align-show-episodes.pipeline';
+import { BackfillEnglishTitlesPipeline } from '../pipelines/backfill-english-titles.pipeline';
+import { BackfillEpisodeOriginalTitlesPipeline } from '../pipelines/backfill-episode-original-titles.pipeline';
 import { BackfillImdbPipeline } from '../pipelines/backfill-imdb.pipeline';
 import { BackfillMdblistRatingsPipeline } from '../pipelines/backfill-mdblist-ratings.pipeline';
 import { TitleCreditsBackfillPipeline } from '../pipelines/title-credits-backfill.pipeline';
@@ -45,6 +47,8 @@ describe('SyncWorker', () => {
   let backfillEpisodeDetailsPipeline: any;
   let refreshEpisodeTextsPipeline: { dispatch: jest.Mock };
   let alignShowEpisodesPipeline: any;
+  let backfillEpisodeOriginalTitlesPipeline: any;
+  let backfillEnglishTitlesPipeline: any;
   let backfillMdblistRatingsPipeline: any;
   let titleCreditsBackfillPipeline: { dispatch: jest.Mock };
   let mediaPageCache: any;
@@ -123,6 +127,16 @@ describe('SyncWorker', () => {
       processItem: jest.fn().mockResolvedValue(undefined),
     };
 
+    backfillEpisodeOriginalTitlesPipeline = {
+      dispatch: jest.fn().mockResolvedValue(undefined),
+      processItem: jest.fn().mockResolvedValue(undefined),
+    };
+
+    backfillEnglishTitlesPipeline = {
+      dispatch: jest.fn().mockResolvedValue(undefined),
+      processItem: jest.fn().mockResolvedValue(undefined),
+    };
+
     titleCreditsBackfillPipeline = { dispatch: jest.fn().mockResolvedValue({ titlesQueued: 3 }) };
     backfillMdblistRatingsPipeline = {
       dispatch: jest.fn().mockResolvedValue(undefined),
@@ -145,6 +159,11 @@ describe('SyncWorker', () => {
         { provide: BackfillEpisodeDetailsPipeline, useValue: backfillEpisodeDetailsPipeline },
         { provide: RefreshEpisodeTextsPipeline, useValue: refreshEpisodeTextsPipeline },
         { provide: AlignShowEpisodesPipeline, useValue: alignShowEpisodesPipeline },
+        {
+          provide: BackfillEpisodeOriginalTitlesPipeline,
+          useValue: backfillEpisodeOriginalTitlesPipeline,
+        },
+        { provide: BackfillEnglishTitlesPipeline, useValue: backfillEnglishTitlesPipeline },
         { provide: BackfillMdblistRatingsPipeline, useValue: backfillMdblistRatingsPipeline },
         { provide: TitleCreditsBackfillPipeline, useValue: titleCreditsBackfillPipeline },
         { provide: MediaPageCacheService, useValue: mediaPageCache },
@@ -295,6 +314,58 @@ describe('SyncWorker', () => {
       expect(alignShowEpisodesPipeline.processItem).toHaveBeenCalledWith({
         showId: 'show-a',
         tmdbId: 387,
+      });
+    });
+  });
+
+  describe('process - English titles backfill', () => {
+    it('delegates the dispatcher and items', async () => {
+      await worker.process({
+        name: IngestionJob.BACKFILL_ENGLISH_TITLES_DISPATCHER,
+        data: {},
+        id: 'english',
+      } as Job);
+      await worker.process({
+        name: IngestionJob.BACKFILL_ENGLISH_TITLES_ITEM,
+        data: { mediaItemId: 'm1', tmdbId: 95479, type: MediaType.SHOW },
+        id: 'english-item',
+      } as Job);
+
+      expect(backfillEnglishTitlesPipeline.dispatch).toHaveBeenCalled();
+      expect(backfillEnglishTitlesPipeline.processItem).toHaveBeenCalledWith({
+        mediaItemId: 'm1',
+        tmdbId: 95479,
+        type: MediaType.SHOW,
+      });
+    });
+  });
+
+  describe('process - episode original titles backfill', () => {
+    it('delegates the dispatcher and items, passing a missing IMDb id as null', async () => {
+      await worker.process({
+        name: IngestionJob.BACKFILL_EPISODE_ORIGINAL_TITLES_DISPATCHER,
+        data: {},
+        id: 'originals',
+      } as Job);
+      await worker.process({
+        name: IngestionJob.BACKFILL_EPISODE_ORIGINAL_TITLES_ITEM,
+        data: {
+          showId: 'show-a',
+          tmdbId: 1418,
+          titles: ['The Big Bang Theory'],
+          firstAirYear: 2007,
+        },
+        id: 'originals-item',
+      } as Job);
+
+      expect(backfillEpisodeOriginalTitlesPipeline.dispatch).toHaveBeenCalled();
+      expect(backfillEpisodeOriginalTitlesPipeline.processItem).toHaveBeenCalledWith({
+        showId: 'show-a',
+        tmdbId: 1418,
+        imdbId: null,
+        titles: ['The Big Bang Theory'],
+        firstAirYear: 2007,
+        originalLanguage: null,
       });
     });
   });

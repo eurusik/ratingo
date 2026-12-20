@@ -3,8 +3,11 @@
 import { memo, type Ref } from 'react';
 import { cn } from '@ratingo/web-core/lib';
 import { interpolate, useTranslation } from '@/shared/i18n';
+import { originalTitleLang } from '@/shared/lib';
+import { ForeignText } from '@/shared/ui';
 import { episodeCode, episodeKey, episodeShortCode } from '../model/episode-code';
-import { episodeMeta, episodeTitle } from '../model/episode-format';
+import { episodeMeta, episodeOriginalTitle, episodeTitle } from '../model/episode-format';
+import { ROW_PADDING_Y } from '../model/episode-row-layout';
 import type { Episode } from '../model/season';
 import { NextBadge, TvMazeRating } from './episode-badges';
 import { DescribeChip, MarkZone, OpenZone, PickToggle } from './episode-row-controls';
@@ -33,23 +36,34 @@ export interface ListPlacement {
 
 type EpisodeState = Required<Pick<EpisodeRowProps, 'episode' | 'isAired' | 'isNext' | 'isWatched'>>;
 
-const ROW = 'flex items-center gap-3 rounded-2xl px-2 py-2 text-start';
+const ROW = `flex items-center gap-3 rounded-2xl px-2 ${ROW_PADDING_Y.className} text-start`;
 
 function EpisodeText({ episode, isAired, isNext, isWatched }: EpisodeState) {
   const { dict, locale } = useTranslation();
   const meta = episodeMeta(episode, isAired, dict, locale);
+  const originalTitle = episodeOriginalTitle(episode, locale);
 
   return (
     <span className="flex min-w-0 flex-1 flex-col gap-1">
-      <span className="flex min-w-0 items-center gap-1.5">
-        <span
-          className={cn('truncate text-[15px] leading-snug font-bold', isWatched && 'text-muted')}
-        >
-          {episodeTitle(episode, dict)}
+      <span className="flex min-w-0 flex-col">
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span
+            className={cn('truncate text-[15px] leading-5 font-bold', isWatched && 'text-muted')}
+          >
+            {episodeTitle(episode, dict)}
+          </span>
+          {isNext ? <NextBadge /> : null}
         </span>
-        {isNext ? <NextBadge /> : null}
+        {originalTitle ? (
+          <ForeignText
+            lang={originalTitleLang(episode.originalTitleLanguage)}
+            className="truncate text-[13px] leading-4 text-muted"
+          >
+            {originalTitle}
+          </ForeignText>
+        ) : null}
       </span>
-      <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted tabular-nums">
+      <span className="flex h-5 min-w-0 items-center gap-1.5 text-[13px] text-muted tabular-nums">
         {meta ? <span className="truncate">{meta}</span> : null}
         {isAired && episode.rating !== undefined ? <TvMazeRating rating={episode.rating} /> : null}
       </span>

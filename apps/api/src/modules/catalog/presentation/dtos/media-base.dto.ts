@@ -24,6 +24,24 @@ export class MediaBaseDto {
   @ApiProperty({ type: String, example: 'The Matrix', required: false, nullable: true })
   originalTitle?: string | null;
 
+  @ApiProperty({
+    type: String,
+    example: 'en',
+    required: false,
+    nullable: true,
+    description: 'ISO 639-1 code of the original language',
+  })
+  originalLanguage?: string | null;
+
+  @ApiProperty({
+    type: String,
+    example: 'Jujutsu Kaisen',
+    required: false,
+    nullable: true,
+    description: 'English TMDB title',
+  })
+  englishTitle?: string | null;
+
   @ApiProperty({ example: 'the-matrix' })
   slug: string;
 
