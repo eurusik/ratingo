@@ -65,6 +65,7 @@ function ReviewCardContent({ review }: { review: Review }) {
   const isOwn = review.author.id === actions.viewerId;
   const rating = isOwn ? (actions.ownRating ?? review.rating) : review.rating;
   const showsInlineThread = actions.isDesktop && isThreadOpen;
+  const hasThreadButton = !isOwn || review.repliesCount > 0 || showsInlineThread;
 
   const toggleReplies = () => {
     if (!actions.isDesktop) {
@@ -137,16 +138,18 @@ function ReviewCardContent({ review }: { review: Review }) {
             {dict.reviews.card.edit}
           </Button>
         ) : null}
-        <Button
-          variant="ghost"
-          aria-expanded={actions.isDesktop ? isThreadOpen : undefined}
-          aria-haspopup={actions.isDesktop ? undefined : 'dialog'}
-          onPress={toggleReplies}
-          className={CARD_ACTION}
-        >
-          <MessageCircle aria-hidden className="size-4.5" />
-          {repliesLabel(review, showsInlineThread, dict, locale)}
-        </Button>
+        {hasThreadButton ? (
+          <Button
+            variant="ghost"
+            aria-expanded={actions.isDesktop ? isThreadOpen : undefined}
+            aria-haspopup={actions.isDesktop ? undefined : 'dialog'}
+            onPress={toggleReplies}
+            className={CARD_ACTION}
+          >
+            <MessageCircle aria-hidden className="size-4.5" />
+            {repliesLabel(review, showsInlineThread, dict, locale)}
+          </Button>
+        ) : null}
         {review.reactorsCount === 0 && !isOwn ? reactionBar : null}
       </footer>
       {showsInlineThread ? <InlineThread review={review} /> : null}

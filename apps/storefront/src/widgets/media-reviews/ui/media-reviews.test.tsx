@@ -305,6 +305,18 @@ describe('MediaReviews', () => {
     expect(screen.getAllByRole('article')).toHaveLength(2);
   });
 
+  it('offers replies on the viewer’s own review only once somebody answered', async () => {
+    signIn('me-id');
+    listing([reviewBy('me', { repliesCount: 0 }), reviewBy('marta', { repliesCount: 0 })]);
+    renderReviews();
+
+    const own = await screen.findByRole('article', { name: 'Відгук me' });
+    const other = screen.getByRole('article', { name: 'Відгук marta' });
+
+    expect(within(own).queryByRole('button', { name: 'Відповісти' })).not.toBeInTheDocument();
+    expect(within(other).getByRole('button', { name: 'Відповісти' })).toBeVisible();
+  });
+
   it('keeps three cards and the link to all reviews once the author’s own review is known', async () => {
     signIn('mine-id');
     const mine = reviewBy('mine');
