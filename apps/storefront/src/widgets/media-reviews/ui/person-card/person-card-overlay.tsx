@@ -11,7 +11,7 @@ interface PersonCardOverlayProps {
   isOpen: boolean;
   person: Person;
   triggerRef: RefObject<HTMLButtonElement | null>;
-  isDesktop: boolean;
+  opensOnHover: boolean;
   onHoverChange: (isHovered: boolean) => void;
   onClose: () => void;
 }
@@ -21,7 +21,7 @@ export function PersonCardOverlay({
   isOpen,
   person,
   triggerRef,
-  isDesktop,
+  opensOnHover,
   onHoverChange,
   onClose,
 }: PersonCardOverlayProps) {
@@ -29,7 +29,7 @@ export function PersonCardOverlay({
     if (!next) onClose();
   };
 
-  if (!isDesktop) {
+  if (!opensOnHover) {
     return (
       <Sheet isOpen={isOpen} onOpenChange={changeOpen} title={person.username} isHeaderless>
         <div className="overflow-hidden rounded-3xl bg-overlay">

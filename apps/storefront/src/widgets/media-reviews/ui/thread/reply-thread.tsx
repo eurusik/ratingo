@@ -40,11 +40,20 @@ export function ReplyThread({ review, thread, inlineComposer = null }: ReplyThre
   const { target, pick, spotlight, outbox } = thread;
   const { unsent } = outbox;
 
+  const spotlightBranch = spotlight
+    ? branches.find(({ reply, answers }) =>
+        [reply, ...answers].some(({ id }) => id === spotlight.replyId),
+      )?.reply.id
+    : undefined;
+  if (spotlightBranch && !openBranches.has(spotlightBranch)) {
+    setOpenBranches(new Set(openBranches).add(spotlightBranch));
+  }
+
   const plan = useMemo(() => {
     const waitingBranches = unsent.flatMap(({ draft }) => draft.parentReplyId ?? []);
-    const pinned = new Set(spotlight ? [spotlight.replyId, ...waitingBranches] : waitingBranches);
+    const pinned = new Set([...openBranches, ...waitingBranches]);
     return planThread(branches, { budget, openBranches, pinned });
-  }, [branches, budget, openBranches, unsent, spotlight]);
+  }, [branches, budget, openBranches, unsent]);
 
   const openBranch = useCallback(
     (branchId: string) => setOpenBranches((opened) => new Set(opened).add(branchId)),

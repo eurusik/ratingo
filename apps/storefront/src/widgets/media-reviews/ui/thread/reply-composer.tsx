@@ -42,7 +42,7 @@ function ReplyTargetChip({ target, onCancel }: { target: ReplyTarget; onCancel: 
       <CloseButton
         aria-label={interpolate(dict.reviews.replies.cancelReplyTo, { name: target.username })}
         onPress={onCancel}
-        className="size-tap"
+        className="size-tap bg-transparent"
       />
     </div>
   );

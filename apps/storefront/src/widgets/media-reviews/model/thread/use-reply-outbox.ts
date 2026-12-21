@@ -38,10 +38,11 @@ export function useReplyOutbox(
     mutationKey,
     gcTime: FAILED_REPLY_KEPT_MS,
     mutationFn: (draft: ReplyDraft) => reviewsApi.createReply(reviewId, draft),
-    onSuccess: async () => {
+    onSuccess: async ({ id }) => {
       track('review_interaction', { action: 'reply' });
       refreshMediaReviews(queryClient, mediaItemId);
       await queryClient.invalidateQueries({ queryKey: reviewRepliesKey(reviewId) });
+      onArrived(id);
     },
     onError: (error) => {
       console.error('Sending a reply failed', { reviewId, error });
@@ -72,17 +73,13 @@ export function useReplyOutbox(
     },
     [queryClient, mutationKey],
   );
-  const send = useCallback(
-    (draft: ReplyDraft) => mutate(draft, { onSuccess: ({ id }) => onArrived(id) }),
-    [mutate, onArrived],
-  );
   const retry = useCallback(
     (reply: UnsentReply) => {
       discard(reply);
-      send(reply.draft);
+      mutate(reply.draft);
     },
-    [discard, send],
+    [discard, mutate],
   );
 
-  return { unsent, send, retry, discard };
+  return { unsent, send: mutate, retry, discard };
 }

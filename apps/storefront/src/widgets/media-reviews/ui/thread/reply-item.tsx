@@ -8,6 +8,7 @@ import { interpolate, useTranslation } from '@/shared/i18n';
 import { motionScrollBehavior } from '@/shared/lib';
 import { isSpoilerHidden, spoilerLabel } from '@/widgets/media-reviews/model/progress/progress';
 import type { LiveReply } from '@/widgets/media-reviews/model/thread/reply-thread';
+import { keepInViewAboveKeyboard } from '@/widgets/media-reviews/lib/keep-in-view-above-keyboard';
 import type { Spotlight } from '@/widgets/media-reviews/model/thread/use-thread';
 import { ProgressBadge } from '../progress/progress-badge';
 import { ReactionBar } from '../reactions/reaction-bar';
@@ -27,6 +28,7 @@ interface ReplyItemProps {
   reply: LiveReply;
   isAnswer: boolean;
   spotlight: Spotlight | null;
+  isAnswered: boolean;
   onReply?: () => void;
   onDelete: (replyId: string) => void;
   children?: ReactNode;
@@ -36,6 +38,7 @@ export function ReplyItem({
   reply,
   isAnswer,
   spotlight,
+  isAnswered,
   onReply,
   onDelete,
   children,
@@ -53,8 +56,14 @@ export function ReplyItem({
       block: spotlight.isJustSent ? 'nearest' : 'center',
       behavior: motionScrollBehavior(),
     });
-    rowRef.current?.focus({ preventScroll: true });
+    const isTyping = document.activeElement instanceof HTMLTextAreaElement;
+    if (!isTyping) rowRef.current?.focus({ preventScroll: true });
   }, [spotlight]);
+
+  useEffect(() => {
+    if (!isAnswered || isDesktop) return;
+    return keepInViewAboveKeyboard(rowRef);
+  }, [isAnswered, isDesktop]);
 
   return (
     <ReplyRow
@@ -90,7 +99,7 @@ export function ReplyItem({
           limit={isDesktop ? REPLY_CHIPS.desktop : REPLY_CHIPS.phone}
           pickerClassName="transition-opacity md:pointer-fine:opacity-0 md:pointer-fine:group-focus-within/reply:opacity-100 md:pointer-fine:group-hover/reply:opacity-100 aria-expanded:opacity-100"
         >
-          {onReply ? (
+          {onReply && !isOwn ? (
             <Button
               variant="ghost"
               size="sm"
@@ -98,8 +107,8 @@ export function ReplyItem({
               aria-label={interpolate(dict.reviews.card.replyTo, { name: author.username })}
               className={cn(TEXT_ACTION, 'min-w-tap')}
             >
-              <span className="@max-[17rem]:hidden">{dict.reviews.card.reply}</span>
-              <Reply aria-hidden className="hidden size-4 @max-[17rem]:inline" />
+              <span className="@max-[18rem]:hidden">{dict.reviews.card.reply}</span>
+              <Reply aria-hidden className="hidden size-4 @max-[18rem]:inline" />
             </Button>
           ) : null}
           {isOwn ? (

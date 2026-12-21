@@ -80,6 +80,7 @@ export function ReplyBranchItem({
       <ReplyItem
         reply={reply}
         isAnswer={isAnswer}
+        isAnswered={target?.replyId === reply.id}
         spotlight={spotlight?.replyId === reply.id ? spotlight : null}
         onReply={
           isOpenForReplies

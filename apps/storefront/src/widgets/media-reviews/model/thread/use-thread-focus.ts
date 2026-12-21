@@ -12,14 +12,22 @@ export function useThreadFocus() {
       const link = parseReviewThreadHash(hash);
       if (link) setFocus({ ...link, target: null });
     };
-    const onClick = ({ target }: MouseEvent) => {
+    const onHashChange = () => openFrom(window.location.hash);
+    const onClick = (event: MouseEvent) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const { target } = event;
+      const { origin, pathname } = window.location;
       const link = target instanceof Element ? target.closest('a') : null;
-      if (link?.pathname === window.location.pathname) openFrom(link.hash);
+      if (link?.origin === origin && link.pathname === pathname) openFrom(link.hash);
     };
 
-    openFrom(window.location.hash);
+    onHashChange();
+    window.addEventListener('hashchange', onHashChange);
     document.addEventListener('click', onClick);
-    return () => document.removeEventListener('click', onClick);
+    return () => {
+      window.removeEventListener('hashchange', onHashChange);
+      document.removeEventListener('click', onClick);
+    };
   }, []);
 
   return [focus, setFocus] as const;

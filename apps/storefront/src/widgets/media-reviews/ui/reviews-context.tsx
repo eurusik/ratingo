@@ -13,6 +13,7 @@ export interface ReviewsActions {
   viewerProgress: ViewerProgress;
   isDesktop: boolean;
   threadFocus: ThreadFocus | null;
+  forgetThreadFocus: () => void;
   compose: (editing?: Review) => void;
   report: (review: Review) => void;
   openThread: (review: Review) => void;

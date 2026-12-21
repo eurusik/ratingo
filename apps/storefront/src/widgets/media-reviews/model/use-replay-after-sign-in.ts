@@ -2,16 +2,19 @@
 
 import { useCallback, useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { toast } from '@heroui/react';
 import { useAuth } from '@ratingo/web-core/auth';
 import { isReaction, refreshMediaReviews, reviewRepliesKey } from '@/entities/review';
 import { reviewsApi, type Review } from '@/shared/api';
 import { takePendingIntent, type AuthIntentOf } from '@/shared/auth';
+import { useTranslation } from '@/shared/i18n';
 import type { ThreadFocus } from './thread/thread-focus';
 import type { useMyReview } from './use-review-lists';
 
 type ViewerReview = Pick<ReturnType<typeof useMyReview>, 'mine' | 'isResolving'>;
 
 function useReactionReplay(mediaItemId: string) {
+  const { dict } = useTranslation();
   const queryClient = useQueryClient();
   return useCallback(
     async ({ reviewId, replyId, reaction }: AuthIntentOf<'react'>) => {
@@ -25,9 +28,10 @@ function useReactionReplay(mediaItemId: string) {
         await queryClient.invalidateQueries({ queryKey: reviewRepliesKey(reviewId) });
       } catch (error) {
         console.error('Reacting after sign-in failed', { ...target, reaction, error });
+        toast.danger(dict.reviews.reactions.failed);
       }
     },
-    [queryClient, mediaItemId],
+    [queryClient, mediaItemId, dict],
   );
 }
 

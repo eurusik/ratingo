@@ -9,6 +9,8 @@ import { reviewsApi } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { track } from '@/shared/lib';
 
+const MUTE_SCOPE = { id: 'thread-mute' };
+
 export interface MutedThread {
   reviewId: string;
   mediaItemId: string;
@@ -31,6 +33,7 @@ export function useThreadMute(): (thread: MutedThread, isMuted: boolean) => void
   };
 
   const { mutate } = useMutation({
+    scope: MUTE_SCOPE,
     mutationFn: ({ reviewId, isMuted }: MuteChange) =>
       isMuted ? reviewsApi.mute(reviewId) : reviewsApi.unmute(reviewId),
     onMutate: show,

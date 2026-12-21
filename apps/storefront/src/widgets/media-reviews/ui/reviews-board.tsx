@@ -130,6 +130,11 @@ export function ReviewsBoard({
   });
   const threadReview = ordered.find((review) => review.id === threadId) ?? null;
 
+  const forgetThreadFocus = useCallback(() => setThreadFocus(null), [setThreadFocus]);
+  const closeThread = useCallback(() => {
+    setThreadId(null);
+    forgetThreadFocus();
+  }, [forgetThreadFocus]);
   const remove = useCallback(
     (review: Review) => {
       deleteReview(review);
@@ -150,12 +155,23 @@ export function ReviewsBoard({
       viewerProgress,
       isDesktop,
       threadFocus,
+      forgetThreadFocus,
       compose: compose.open,
       report: setReportTarget,
       openThread: (review) => setThreadId(review.id),
       remove,
     }),
-    [media, viewerId, ownRating, viewerProgress, isDesktop, threadFocus, compose.open, remove],
+    [
+      media,
+      viewerId,
+      ownRating,
+      viewerProgress,
+      isDesktop,
+      threadFocus,
+      forgetThreadFocus,
+      compose.open,
+      remove,
+    ],
   );
 
   const isListReady = status === 'success';
@@ -211,7 +227,7 @@ export function ReviewsBoard({
         canCompose={viewerId !== null}
         compose={compose}
         threadReview={threadReview}
-        onCloseThread={() => setThreadId(null)}
+        onCloseThread={closeThread}
         reportReview={reportTarget}
         onCloseReport={closeReport}
       />

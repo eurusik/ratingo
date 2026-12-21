@@ -2,18 +2,19 @@
 
 import { useId, useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
-import { useQueryClient } from '@tanstack/react-query';
 import { cn } from '@ratingo/web-core/lib';
 import { interpolate, useTranslation } from '@/shared/i18n';
+import { useMediaQuery } from '@/shared/lib';
 import { useHoverIntent } from '@/widgets/media-reviews/lib/use-hover-intent';
 import { useMountedOnceOpened } from '@/widgets/media-reviews/lib/use-mounted-once-opened';
-import { personCardQuery } from '@/widgets/media-reviews/model/person-card/person-card-query';
 import { useReviewsActions } from '../reviews-context';
 
 const PersonCardOverlay = dynamic(
   () => import('./person-card-overlay').then((module) => module.PersonCardOverlay),
   { ssr: false },
 );
+
+const HOVER_MEDIA_QUERY = '(hover: hover) and (pointer: fine)';
 
 export interface Person {
   id: string;
@@ -35,8 +36,8 @@ export function PersonTrigger({
   children,
 }: PersonTriggerProps) {
   const { dict } = useTranslation();
-  const { media, viewerId, isDesktop } = useReviewsActions();
-  const queryClient = useQueryClient();
+  const { viewerId } = useReviewsActions();
+  const opensOnHover = useMediaQuery(HOVER_MEDIA_QUERY);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const cardId = useId();
   const { isOpen, enter, leave, set } = useHoverIntent();
@@ -47,12 +48,10 @@ export function PersonTrigger({
   }
 
   const onPointerEnter = (event: PointerEvent) => {
-    if (event.pointerType !== 'mouse' || !isDesktop) return;
-    void queryClient.prefetchQuery(personCardQuery(person.id, media.mediaItemId, viewerId));
-    enter();
+    if (event.pointerType === 'mouse' && opensOnHover) enter();
   };
   const onPointerLeave = (event: PointerEvent) => {
-    if (event.pointerType === 'mouse' && isDesktop) leave();
+    if (event.pointerType === 'mouse' && opensOnHover) leave();
   };
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== 'Escape' || !isOpen) return;
@@ -69,11 +68,11 @@ export function PersonTrigger({
         aria-hidden={isDecorative || undefined}
         tabIndex={isDecorative ? -1 : undefined}
         aria-expanded={isDecorative ? undefined : isOpen}
-        aria-describedby={isOpen && isDesktop ? cardId : undefined}
+        aria-describedby={isOpen && opensOnHover ? cardId : undefined}
         onPointerEnter={onPointerEnter}
         onPointerLeave={onPointerLeave}
         onBlur={() => {
-          if (isDesktop) leave();
+          if (opensOnHover) leave();
         }}
         onKeyDown={onKeyDown}
         onClick={() => set(true)}
@@ -90,7 +89,7 @@ export function PersonTrigger({
           isOpen={isOpen}
           person={person}
           triggerRef={triggerRef}
-          isDesktop={isDesktop}
+          opensOnHover={opensOnHover}
           onHoverChange={(isHovered) => (isHovered ? set(true) : leave())}
           onClose={() => set(false)}
         />

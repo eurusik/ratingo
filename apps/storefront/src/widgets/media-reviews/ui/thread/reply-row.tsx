@@ -14,8 +14,19 @@ interface ReplyRowProps {
 
 export function ReplyRow({ ref, author, isAnswer, meta, className, children }: ReplyRowProps) {
   return (
-    <div ref={ref} tabIndex={-1} className={cn('group/reply flex gap-2.5 outline-none', className)}>
-      <PersonTrigger person={author} isDecorative className="shrink-0 self-start rounded-full">
+    <div
+      ref={ref}
+      tabIndex={-1}
+      className={cn(
+        'group/reply flex gap-2.5 rounded-xl outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus',
+        className,
+      )}
+    >
+      <PersonTrigger
+        person={author}
+        isDecorative
+        className="relative shrink-0 self-start rounded-full after:absolute after:-inset-1.5 after:content-['']"
+      >
         <ReviewAvatar
           username={author.username}
           avatarUrl={author.avatarUrl}

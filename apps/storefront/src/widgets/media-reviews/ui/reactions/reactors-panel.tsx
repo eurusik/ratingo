@@ -106,7 +106,7 @@ export function ReactorsPanel({ subject, state, initialTab }: ReactorsPanelProps
         options={tabs}
         value={tab}
         onChange={setTab}
-        className="flex-wrap px-0"
+        className="flex-wrap justify-start px-0"
       />
       {renderPeople()}
     </div>

@@ -109,6 +109,30 @@ describe('reactions and thread links', () => {
     jest.mocked(console.error).mockRestore();
   });
 
+  it('returns to what the server knew when both taps on one reaction fail', async () => {
+    signIn('me');
+    listing([reviewBy('olya')]);
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    let failFirst = () => {};
+    jest
+      .mocked(reviewsApi.react)
+      .mockReturnValue(
+        new Promise((_resolve, reject) => (failFirst = () => reject(new Error('offline')))),
+      );
+    jest.mocked(reviewsApi.unreact).mockRejectedValue(new Error('offline'));
+    renderReviews();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Подобається, 4' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Подобається, 5' }));
+    await screen.findByRole('button', { name: 'Подобається, 4' });
+    act(() => failFirst());
+
+    await waitFor(() => expect(reviewsApi.unreact).toHaveBeenCalled());
+    const chip = await screen.findByRole('button', { name: 'Подобається, 4' });
+    await waitFor(() => expect(chip).toHaveAttribute('aria-pressed', 'false'));
+    jest.mocked(console.error).mockRestore();
+  });
+
   it('asks a guest to sign in before reacting', async () => {
     signIn(null);
     listing([reviewBy('olya')]);

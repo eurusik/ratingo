@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 import { Users } from 'lucide-react';
@@ -46,23 +46,20 @@ export function ReactionBar({
   const { media, isDesktop } = useReviewsActions();
   const runSignedIn = useSignedInAction();
   const { type, id, reviewId } = subject;
-  const change = useToggleReaction(media.mediaItemId, subject);
+  const change = useToggleReaction(media.mediaItemId, subject, state);
   const [openTab, setOpenTab] = useState<ReactorsTab | null>(null);
   const { shown, hiddenCount } = visibleChips(state, limit);
   const copy = dict.reviews.reactions;
 
-  const toggle = useCallback(
-    (reaction: Reaction, isOn: boolean) =>
-      runSignedIn(() => change({ reaction, isOn }), {
-        kind: 'react',
-        title: REACTION_EMOJI[reaction],
-        mediaItemId: media.mediaItemId,
-        reviewId,
-        replyId: type === 'reply' ? id : null,
-        reaction,
-      }),
-    [runSignedIn, change, media.mediaItemId, reviewId, type, id],
-  );
+  const toggle = (reaction: Reaction, isOn: boolean) =>
+    runSignedIn(() => change({ reaction, isOn }), {
+      kind: 'react',
+      title: REACTION_EMOJI[reaction],
+      mediaItemId: media.mediaItemId,
+      reviewId,
+      replyId: type === 'reply' ? id : null,
+      reaction,
+    });
 
   const whoTrigger =
     hiddenCount > 0 ? (
@@ -80,14 +77,25 @@ export function ReactionBar({
         isIconOnly
         variant="ghost"
         aria-label={copy.who}
-        className="sr-only size-11 rounded-full text-muted focus-visible:not-sr-only"
+        className="sr-only size-11 rounded-full text-muted focus-visible:not-sr-only aria-expanded:opacity-100 md:pointer-fine:not-sr-only md:pointer-fine:opacity-0 md:pointer-fine:transition-opacity md:pointer-fine:group-hover/bar:opacity-100 md:pointer-fine:focus-visible:opacity-100"
       >
         <Users aria-hidden className="size-5" />
       </Button>
     );
 
+  const whoDialog = (
+    <ReactorsDialog
+      trigger={whoTrigger}
+      isDesktop={isDesktop}
+      subject={subject}
+      state={state}
+      tab={openTab}
+      onTabChange={setOpenTab}
+    />
+  );
+
   return (
-    <div className="relative flex flex-wrap items-center">
+    <div className="group/bar relative flex flex-wrap items-center">
       {shown.map((reaction) => (
         <ReactionChip
           key={reaction}
@@ -100,20 +108,12 @@ export function ReactionBar({
           onShowReactors={setOpenTab}
         />
       ))}
-      {shown.length > 0 ? (
-        <ReactorsDialog
-          trigger={whoTrigger}
-          isDesktop={isDesktop}
-          subject={subject}
-          state={state}
-          tab={openTab}
-          onTabChange={setOpenTab}
-        />
-      ) : null}
+      {hiddenCount > 0 ? whoDialog : null}
       {children}
       {isOwnContent ? null : (
         <ReactionPicker mine={state.myReactions} onToggle={toggle} className={pickerClassName} />
       )}
+      {hiddenCount === 0 && shown.length > 0 ? whoDialog : null}
     </div>
   );
 }

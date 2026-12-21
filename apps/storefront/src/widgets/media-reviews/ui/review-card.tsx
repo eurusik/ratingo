@@ -17,13 +17,21 @@ import { isSpoilerHidden, spoilerLabel } from '../model/progress/progress';
 import { PersonTrigger } from './person-card/person-trigger';
 import { ProgressBadge } from './progress/progress-badge';
 import { ReactionBar } from './reactions/reaction-bar';
+import { RepliesSkeleton } from './thread/replies-skeleton';
 import { useReviewsActions } from './reviews-context';
+
+function InlineThreadLoading() {
+  const { dict } = useTranslation();
+  return (
+    <div className="pt-3">
+      <RepliesSkeleton label={dict.common.loading} />
+    </div>
+  );
+}
 
 const InlineThread = dynamic(
   () => import('./thread/inline-thread').then((module) => module.InlineThread),
-  {
-    ssr: false,
-  },
+  { ssr: false, loading: InlineThreadLoading },
 );
 
 const MAX_REACTION_CHIPS = 4;
@@ -69,9 +77,23 @@ function ReviewCardContent({ review }: { review: Review }) {
   const showsInlineThread = actions.isDesktop && isThreadOpen;
 
   const toggleReplies = () => {
-    if (actions.isDesktop) setIsThreadOpen((open) => !open);
-    else actions.openThread(review);
+    if (!actions.isDesktop) {
+      actions.openThread(review);
+      return;
+    }
+    if (isThreadOpen) actions.forgetThreadFocus();
+    setIsThreadOpen(!isThreadOpen);
   };
+
+  const reactionBar = (
+    <ReactionBar
+      subject={{ type: 'review', id: review.id, reviewId: review.id }}
+      state={review}
+      isOwnContent={isOwn}
+      size="md"
+      limit={MAX_REACTION_CHIPS}
+    />
+  );
 
   return (
     <article
@@ -114,15 +136,7 @@ function ReviewCardContent({ review }: { review: Review }) {
             : null
         }
       />
-      <div className="-mx-0.5">
-        <ReactionBar
-          subject={{ type: 'review', id: review.id, reviewId: review.id }}
-          state={review}
-          isOwnContent={isOwn}
-          size="md"
-          limit={MAX_REACTION_CHIPS}
-        />
-      </div>
+      {review.reactorsCount > 0 ? <div className="-mx-0.5">{reactionBar}</div> : null}
       <footer className="-mx-1.5 -mb-1 flex items-center justify-between gap-1 border-t border-separator pt-2">
         {isOwn ? (
           <Button
@@ -143,6 +157,7 @@ function ReviewCardContent({ review }: { review: Review }) {
           <MessageCircle aria-hidden className="size-4.5" />
           {repliesLabel(review, showsInlineThread, dict, locale)}
         </Button>
+        {review.reactorsCount === 0 && !isOwn ? reactionBar : null}
       </footer>
       {showsInlineThread ? <InlineThread review={review} /> : null}
     </article>

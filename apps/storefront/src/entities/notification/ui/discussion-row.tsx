@@ -1,6 +1,6 @@
 'use client';
 
-import { BellOff, EyeOff } from 'lucide-react';
+import { BellOff, Clapperboard, EyeOff } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
 import type { NotificationItem } from '@/shared/api';
 import { interpolate, useTranslation } from '@/shared/i18n';
@@ -19,6 +19,7 @@ import { UnreadDot } from './unread-dot';
 
 type DiscussionReply = NonNullable<NotificationItem['reply']>;
 
+const SMALL_POSTER = 'h-11.25 w-7.5 self-center rounded-md';
 const AVATAR_PIXELS = 40;
 const ANONYMOUS_INITIAL = '?';
 
@@ -129,10 +130,19 @@ export function DiscussionRow({ item, reply, now, onOpen, menu }: DiscussionRowP
                 {item.isRead ? null : `, ${dict.notifications.unreadItem}`}
               </span>
             </span>
-            <MediaRowPoster
-              imageUrl={target.posterUrl}
-              className="h-11.25 w-7.5 self-center rounded-md"
-            />
+            {target.posterUrl ? (
+              <MediaRowPoster imageUrl={target.posterUrl} className={SMALL_POSTER} />
+            ) : (
+              <span
+                aria-hidden
+                className={cn(
+                  SMALL_POSTER,
+                  'flex shrink-0 items-center justify-center bg-default text-muted',
+                )}
+              >
+                <Clapperboard className="size-4" />
+              </span>
+            )}
           </ForwardLink>
           <span className="grid shrink-0 place-items-center *:col-start-1 *:row-start-1">
             {item.isRead ? null : (
