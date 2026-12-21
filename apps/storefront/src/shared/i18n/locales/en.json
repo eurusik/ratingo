@@ -1263,7 +1263,7 @@
       "spoiler": "Spoiler",
       "cancel": "Cancel",
       "delete": "Delete",
-      "replyingTo": "Replying to @{name}",
+      "replyingTo": "Replying to {name}",
       "cancelReplyTo": "Stop replying to {name}",
       "deleted": "Reply deleted",
       "deleteFailed": "Couldn’t delete the reply. Try again.",
@@ -1276,7 +1276,9 @@
       "from": "from {names}",
       "fromMany": "from {names} and others",
       "retry": "Retry",
-      "threadGone": "This discussion was deleted"
+      "threadGone": "This discussion was deleted",
+      "ownLabel": "Your reply",
+      "ownPlaceholder": "Write a reply…"
     },
     "report": {
       "title": "What’s wrong with this review?",

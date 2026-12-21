@@ -5,9 +5,9 @@ import { Button } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 import { Reply } from 'lucide-react';
 import { interpolate, useTranslation } from '@/shared/i18n';
-import { motionScrollBehavior } from '@/shared/lib';
 import { isSpoilerHidden, spoilerLabel } from '@/widgets/media-reviews/model/progress/progress';
 import type { LiveReply } from '@/widgets/media-reviews/model/thread/reply-thread';
+import { revealInScroller } from '@/widgets/media-reviews/lib/reveal-in-scroller';
 import { keepInViewAboveKeyboard } from '@/widgets/media-reviews/lib/keep-in-view-above-keyboard';
 import type { Spotlight } from '@/widgets/media-reviews/model/thread/use-thread';
 import { ProgressBadge } from '../progress/progress-badge';
@@ -51,13 +51,10 @@ export function ReplyItem({
   const isCovered = !isOwn && spoiler !== null && isSpoilerHidden(spoiler, viewerProgress);
 
   useEffect(() => {
-    if (!spotlight) return;
-    rowRef.current?.scrollIntoView({
-      block: spotlight.isJustSent ? 'nearest' : 'center',
-      behavior: motionScrollBehavior(),
-    });
+    if (!spotlight || !rowRef.current) return;
+    revealInScroller(rowRef.current, spotlight.isJustSent ? 'nearest' : 'center');
     const isTyping = document.activeElement instanceof HTMLTextAreaElement;
-    if (!isTyping) rowRef.current?.focus({ preventScroll: true });
+    if (!isTyping) rowRef.current.focus({ preventScroll: true });
   }, [spotlight]);
 
   useEffect(() => {

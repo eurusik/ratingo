@@ -57,7 +57,7 @@ export function ReplyComposer({
   onCancelTarget,
 }: ReplyComposerProps) {
   const { dict } = useTranslation();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const { media } = useReviewsActions();
   const formRef = useRef<HTMLFormElement>(null);
   const [content, setContent] = useState('');
@@ -94,7 +94,8 @@ export function ReplyComposer({
     }
   };
 
-  const name = target?.username ?? review.author.username;
+  const isOwnReview = review.author.id === user?.id;
+  const name = target?.username ?? (isOwnReview ? null : review.author.username);
 
   return (
     <Form ref={formRef} onSubmit={submit} className="flex flex-col gap-1.5">
@@ -108,14 +109,16 @@ export function ReplyComposer({
           autoFocus={isInline}
           className="min-w-0 flex-1"
         >
-          <Label className="sr-only">{interpolate(copy.label, { name })}</Label>
+          <Label className="sr-only">
+            {name ? interpolate(copy.label, { name }) : copy.ownLabel}
+          </Label>
           <TextArea
             ref={inputRef}
             variant="secondary"
             rows={1}
             autoComplete="off"
             onKeyDown={onKeyDown}
-            placeholder={interpolate(copy.placeholder, { name })}
+            placeholder={name ? interpolate(copy.placeholder, { name }) : copy.ownPlaceholder}
             className="max-h-42 min-h-tap w-full resize-none rounded-[22px] px-4 py-2.5 text-base leading-normal wrap-anywhere [field-sizing:content] sm:text-base"
           />
           <LengthCounter length={content.length} />

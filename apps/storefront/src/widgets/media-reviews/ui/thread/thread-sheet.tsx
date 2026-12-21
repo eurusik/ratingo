@@ -54,7 +54,7 @@ function OpenedThreadSheet({ review, isOpen, onClose }: OpenedThreadSheetProps) 
         </div>
       }
     >
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-5">
         <p className="line-clamp-2 text-sm wrap-anywhere text-muted">
           <b className="font-semibold text-foreground/85">{review.author.username}:</b>{' '}
           {review.hasSpoiler ? dict.reviews.card.spoilerHidden : review.content}
