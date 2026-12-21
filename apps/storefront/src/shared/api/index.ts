@@ -106,14 +106,24 @@ export {
 } from './library';
 export {
   reviewsApi,
+  type AuthorProgress,
+  type Reaction,
+  type ReactionCounts,
+  type ReactionState,
+  type ReactionTarget,
+  type Reactor,
+  type ReactorsPage,
   type ReplyDraft,
+  type ReplySort,
   type ReportReason,
   type Review,
   type ReviewDraft,
   type ReviewPage,
   type ReviewReply,
   type ReviewSort,
+  type SpoilerLevel,
   type VoteType,
 } from './reviews';
 export { fetchAllPages } from './pages';
 export { sitemapApi } from './sitemap';
+export { usersApi, type UserCard } from './users';

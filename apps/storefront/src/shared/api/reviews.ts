@@ -1,10 +1,20 @@
-import type { components } from '@ratingo/api-contract';
-import { apiDelete, apiGet, apiGetOrNull, apiPatch, apiPost } from '@ratingo/web-core/api';
+import type { GetQuery, components } from '@ratingo/api-contract';
+import { apiDelete, apiGet, apiGetOrNull, apiPatch, apiPost, apiPut } from '@ratingo/web-core/api';
 import type { MediaType } from './catalog';
 import { cacheOptions, type CatalogCache } from './request-cache';
 
 export type Review = components['schemas']['ReviewResponseDto'];
 export type ReviewReply = components['schemas']['ReplyResponseDto'];
+export type ReactionCounts = components['schemas']['ReactionCountsDto'];
+export type ReactionState = components['schemas']['ReactionStateResponseDto'];
+export type Reaction = components['schemas']['ReactionRequestDto']['reaction'];
+export type Reactor = components['schemas']['ReactorDto'];
+export type ReactorsPage = components['schemas']['ReactorsPageResponseDto'];
+export type AuthorProgress = components['schemas']['AuthorProgressDto'];
+export type SpoilerLevel = components['schemas']['SpoilerLevelDto'];
+export type ReplySort = NonNullable<
+  NonNullable<GetQuery<'/api/reviews/{reviewId}/replies'>>['sort']
+>;
 type ReviewList = components['schemas']['ReviewListResponseDto'];
 type ReviewMutation = components['schemas']['ReviewMutationResponseDto'];
 type CreateReview = components['schemas']['CreateReviewDto'];
@@ -13,6 +23,7 @@ type ReviewVote = components['schemas']['ReviewVoteDto'];
 type VoteResult = components['schemas']['VoteResultDto'];
 type CreateReply = components['schemas']['CreateReplyDto'];
 type CreateReport = components['schemas']['CreateReportDto'];
+type ReactionRequest = components['schemas']['ReactionRequestDto'];
 type ReplyMutation = components['schemas']['ReplyMutationResponseDto'];
 type ReportResult = components['schemas']['ReportResponseDto'];
 
@@ -37,8 +48,25 @@ export interface ReviewDraft {
 
 export interface ReplyDraft {
   content: string;
+  hasSpoiler?: boolean;
   parentReplyId?: string;
   replyToUsername?: string;
+}
+
+export interface ReactionTarget {
+  type: 'review' | 'reply';
+  id: string;
+}
+
+interface ReactorsQuery {
+  reaction?: Reaction | null;
+  cursor?: string | null;
+}
+
+const REACTORS_PAGE_SIZE = 30;
+
+function targetPath({ type, id }: ReactionTarget): string {
+  return type === 'review' ? `reviews/${id}` : `reviews/replies/${id}`;
 }
 
 interface ReviewPageQuery {
@@ -94,8 +122,45 @@ export const reviewsApi = {
     return apiDelete<VoteResult>(`me/reviews/${reviewId}/vote`);
   },
 
-  listReplies(reviewId: string): Promise<ReviewReply[]> {
-    return apiGet<ReviewReply[]>(`reviews/${reviewId}/replies`);
+  react(target: ReactionTarget, reaction: Reaction): Promise<ReactionState> {
+    return apiPut<ReactionState>(`me/${targetPath(target)}/reaction`, {
+      reaction,
+    } satisfies ReactionRequest);
+  },
+
+  unreact(target: ReactionTarget, reaction: Reaction): Promise<ReactionState> {
+    return apiDelete<ReactionState>(`me/${targetPath(target)}/reaction`, {
+      searchParams: { reaction },
+    });
+  },
+
+  listReactors(
+    target: ReactionTarget,
+    { reaction, cursor }: ReactorsQuery = {},
+  ): Promise<ReactorsPage> {
+    return apiGet<ReactorsPage>(`${targetPath(target)}/reactions`, {
+      searchParams: {
+        limit: REACTORS_PAGE_SIZE,
+        ...(reaction ? { reaction } : {}),
+        ...(cursor ? { cursor } : {}),
+      },
+    });
+  },
+
+  mute(reviewId: string): Promise<unknown> {
+    return apiPut(`me/reviews/${reviewId}/mute`);
+  },
+
+  unmute(reviewId: string): Promise<unknown> {
+    return apiDelete<unknown>(`me/reviews/${reviewId}/mute`);
+  },
+
+  listReplies(reviewId: string, sort: ReplySort): Promise<ReviewReply[]> {
+    return apiGet<ReviewReply[]>(`reviews/${reviewId}/replies`, { searchParams: { sort } });
+  },
+
+  deleteReply(replyId: string): Promise<void> {
+    return apiDelete(`me/reviews/replies/${replyId}`);
   },
 
   createReply(reviewId: string, draft: ReplyDraft): Promise<ReplyMutation> {

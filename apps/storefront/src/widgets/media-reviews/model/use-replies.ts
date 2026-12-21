@@ -11,7 +11,7 @@ import { toReplyThread } from './reply-thread';
 export function useReplyThread(reviewId: string) {
   const query = useQuery({
     queryKey: repliesKey(reviewId),
-    queryFn: () => reviewsApi.listReplies(reviewId),
+    queryFn: () => reviewsApi.listReplies(reviewId, 'oldest'),
   });
   const thread = useMemo(() => toReplyThread(query.data ?? []), [query.data]);
   return { query, thread };
