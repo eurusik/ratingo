@@ -5,6 +5,7 @@ import { type NotifyPersonWorkJobData } from '@/modules/shared/contracts';
 import { USER_NOTIFICATIONS_JOB } from '@/modules/user-actions/user-actions.constants';
 import { type MovieReleaseNotifier } from '../movie-release-notifier.service';
 import { type PersonWorkNotifier } from '../person-work-notifier.service';
+import { type ReviewReplyNotifier } from '../review-reply-notifier.service';
 
 import { UserNotificationsWorker } from './user-notifications.worker';
 
@@ -14,11 +15,16 @@ function setup() {
     notifyPersonWork: jest.fn().mockResolvedValue(0),
     sweepUnclaimedTitles: jest.fn().mockResolvedValue(0),
   };
+  const reviewReplyNotifier = {
+    notifyReply: jest.fn().mockResolvedValue(1),
+    backfill: jest.fn().mockResolvedValue({ replies: 0, created: 0 }),
+  };
   const worker = new UserNotificationsWorker(
     movieReleaseNotifier as unknown as MovieReleaseNotifier,
     personWorkNotifier as unknown as PersonWorkNotifier,
+    reviewReplyNotifier as unknown as ReviewReplyNotifier,
   );
-  return { worker, movieReleaseNotifier, personWorkNotifier };
+  return { worker, movieReleaseNotifier, personWorkNotifier, reviewReplyNotifier };
 }
 
 describe('UserNotificationsWorker', () => {
@@ -51,6 +57,28 @@ describe('UserNotificationsWorker', () => {
     await worker.process({ name: USER_NOTIFICATIONS_JOB.SWEEP_PERSON_WORK } as Job);
 
     expect(personWorkNotifier.sweepUnclaimedTitles).toHaveBeenCalledTimes(1);
+  });
+
+  it('notifies about the reply of its job', async () => {
+    const { worker, reviewReplyNotifier } = setup();
+
+    await worker.process({
+      name: USER_NOTIFICATIONS_JOB.NOTIFY_REVIEW_REPLY,
+      data: { replyId: 'reply-1' },
+    } as Job);
+
+    expect(reviewReplyNotifier.notifyReply).toHaveBeenCalledWith('reply-1');
+  });
+
+  it('runs the reply backfill with the window of its job', async () => {
+    const { worker, reviewReplyNotifier } = setup();
+
+    await worker.process({
+      name: USER_NOTIFICATIONS_JOB.BACKFILL_REVIEW_REPLY_NOTIFICATIONS,
+      data: { sinceDays: 30, unreadDays: 7 },
+    } as Job);
+
+    expect(reviewReplyNotifier.backfill).toHaveBeenCalledWith({ sinceDays: 30, unreadDays: 7 });
   });
 
   it('ignores unknown jobs', async () => {

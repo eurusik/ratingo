@@ -23,6 +23,7 @@ export const users = pgTable(
     showRatings: boolean('show_ratings').default(true),
     allowFollowers: boolean('allow_followers').default(true),
     autoSubscribeOnWatch: boolean('auto_subscribe_on_watch').default(true),
+    notifyDiscussions: boolean('notify_discussions').default(true).notNull(),
     role: userRoleEnum('role').default('user'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),

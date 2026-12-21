@@ -1,4 +1,8 @@
-import { NOTIFY_PERSON_WORK_JOB } from '@/modules/shared/contracts';
+import {
+  BACKFILL_REVIEW_REPLY_NOTIFICATIONS_JOB,
+  NOTIFY_PERSON_WORK_JOB,
+  NOTIFY_REVIEW_REPLY_JOB,
+} from '@/modules/shared/contracts';
 
 export { USER_NOTIFICATIONS_QUEUE } from '@/modules/shared/contracts';
 
@@ -6,6 +10,8 @@ export const USER_NOTIFICATIONS_JOB = {
   NOTIFY_MOVIE_RELEASES: 'notify-movie-releases',
   NOTIFY_PERSON_WORK: NOTIFY_PERSON_WORK_JOB,
   SWEEP_PERSON_WORK: 'sweep-person-work',
+  NOTIFY_REVIEW_REPLY: NOTIFY_REVIEW_REPLY_JOB,
+  BACKFILL_REVIEW_REPLY_NOTIFICATIONS: BACKFILL_REVIEW_REPLY_NOTIFICATIONS_JOB,
 } as const;
 
 export const PERSON_WORK_SWEEP_SCHEDULER_ID = 'person-work-notifications-sweep';

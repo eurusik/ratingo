@@ -2,10 +2,16 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { DrizzleUserNotificationRepository } from './drizzle-user-notification.repository';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import { DatabaseException } from '@/common/exceptions/database.exception';
+import { NotificationsFeedQuery } from '../queries/notifications-feed.query';
 
 describe('DrizzleUserNotificationRepository', () => {
   let repository: DrizzleUserNotificationRepository;
   let mockDb: any;
+  let feed: {
+    pageGroups: jest.Mock;
+    countGroups: jest.Mock;
+    replySources: jest.Mock;
+  };
 
   const mockNotificationRow = {
     id: 'notif-1',
@@ -72,11 +78,17 @@ describe('DrizzleUserNotificationRepository', () => {
       select: jest.fn(),
       update: jest.fn(),
     };
+    feed = {
+      pageGroups: jest.fn().mockResolvedValue([]),
+      countGroups: jest.fn().mockResolvedValue(0),
+      replySources: jest.fn().mockResolvedValue(new Map()),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         DrizzleUserNotificationRepository,
         { provide: DATABASE_CONNECTION, useValue: mockDb },
+        { provide: NotificationsFeedQuery, useValue: feed },
       ],
     }).compile();
 
@@ -216,17 +228,67 @@ describe('DrizzleUserNotificationRepository', () => {
   });
 
   describe('listWithMedia', () => {
-    it('should return notifications with media summary', async () => {
-      const selectChain = createSelectChain([
-        { notification: mockNotificationRow, media: mockMediaRow },
-      ]);
-      mockDb.select.mockReturnValue(selectChain);
+    const head = (id: string, unread = true, actorIds: string[] = []) => ({
+      id,
+      unread,
+      actorIds,
+      firstUnreadReplyId: unread ? 'reply-first' : null,
+      threadMuted: false,
+    });
 
-      const result = await repository.listWithMedia('user-1');
+    it('loads the group heads of the page in their order, with media', async () => {
+      feed.pageGroups.mockResolvedValue([head('notif-2'), head('notif-1')]);
+      mockDb.select.mockReturnValue(
+        createSelectChain([
+          { notification: mockNotificationRow, media: mockMediaRow },
+          { notification: { ...mockNotificationRow, id: 'notif-2' }, media: mockMediaRow },
+        ]),
+      );
 
-      expect(result).toHaveLength(1);
-      expect(result[0].id).toBe('notif-1');
+      const result = await repository.listWithMedia('user-1', 20, 40, true);
+
+      expect(feed.pageGroups).toHaveBeenCalledWith('user-1', true, 20, 40);
+      expect(result.map((item) => item.id)).toEqual(['notif-2', 'notif-1']);
       expect(result[0].mediaSummary?.title).toBe('Breaking Bad');
+      expect(result[0].replyGroup).toBeUndefined();
+    });
+
+    it('attaches the group of a review reply notification', async () => {
+      feed.pageGroups.mockResolvedValue([head('notif-reply', true, ['a', 'b', 'a'])]);
+      mockDb.select.mockReturnValue(
+        createSelectChain([
+          {
+            notification: {
+              ...mockNotificationRow,
+              id: 'notif-reply',
+              subscriptionId: null,
+              trigger: 'review_reply',
+              payload: { reviewId: 'review-1', replyId: 'reply-1' },
+            },
+            media: mockMediaRow,
+          },
+        ]),
+      );
+
+      const [item] = await repository.listWithMedia('user-1');
+
+      expect(item.replyGroup).toEqual({
+        actorIds: ['a', 'b', 'a'],
+        firstUnreadReplyId: 'reply-first',
+        threadMuted: false,
+      });
+      expect(item.isRead).toBe(false);
+    });
+
+    it('marks a group read only when none of its rows is unread', async () => {
+      feed.pageGroups.mockResolvedValue([head('notif-1', false)]);
+      mockDb.select.mockReturnValue(
+        createSelectChain([{ notification: mockNotificationRow, media: mockMediaRow }]),
+      );
+
+      const [item] = await repository.listWithMedia('user-1');
+
+      expect(item.isRead).toBe(true);
     });
 
     it('returns an import review notification without a media summary', async () => {
@@ -238,6 +300,7 @@ describe('DrizzleUserNotificationRepository', () => {
         trigger: 'import_review',
         payload: { importSource: 'kinorium', missingTitles: 37, showsWithoutProgress: 0 },
       };
+      feed.pageGroups.mockResolvedValue([head('notif-import')]);
       mockDb.select.mockReturnValue(
         createSelectChain([{ notification: importReviewRow, media: null }]),
       );
@@ -248,101 +311,31 @@ describe('DrizzleUserNotificationRepository', () => {
       expect(notification.payload).toEqual(importReviewRow.payload);
     });
 
-    it('should return empty array when no notifications', async () => {
-      const selectChain = createSelectChain([]);
-      mockDb.select.mockReturnValue(selectChain);
-
-      const result = await repository.listWithMedia('user-1');
-
-      expect(result).toEqual([]);
+    it('skips the row query for an empty page', async () => {
+      await expect(repository.listWithMedia('user-1')).resolves.toEqual([]);
+      expect(mockDb.select).not.toHaveBeenCalled();
     });
 
     it('should throw DatabaseException on error', async () => {
-      const selectChain = createSelectChain([], true);
-      mockDb.select.mockReturnValue(selectChain);
+      feed.pageGroups.mockRejectedValue(new Error('DB error'));
 
       await expect(repository.listWithMedia('user-1')).rejects.toThrow(DatabaseException);
     });
   });
 
-  describe('countUnread', () => {
-    it('should return count of unread notifications', async () => {
-      const selectChain = createSelectChain([{ count: 5 }]);
-      mockDb.select.mockReturnValue(selectChain);
+  describe('countGroups', () => {
+    it('answers total and unread groups from one query', async () => {
+      feed.countGroups.mockResolvedValue({ total: 10, unread: 3 });
 
-      const result = await repository.countUnread('user-1');
-
-      expect(result).toBe(5);
-    });
-
-    it('should call innerJoin to filter deleted media', async () => {
-      const selectChain = createSelectChain([{ count: 5 }]);
-      mockDb.select.mockReturnValue(selectChain);
-
-      await repository.countUnread('user-1');
-
-      expect(selectChain.leftJoin).toHaveBeenCalled();
-    });
-
-    it('should return 0 when no unread', async () => {
-      const selectChain = createSelectChain([{ count: 0 }]);
-      mockDb.select.mockReturnValue(selectChain);
-
-      const result = await repository.countUnread('user-1');
-
-      expect(result).toBe(0);
+      await expect(repository.countGroups('user-1')).resolves.toEqual({ total: 10, unread: 3 });
+      expect(feed.countGroups).toHaveBeenCalledTimes(1);
+      expect(feed.countGroups).toHaveBeenCalledWith('user-1');
     });
 
     it('should throw DatabaseException on error', async () => {
-      const selectChain = createSelectChain([], true);
-      mockDb.select.mockReturnValue(selectChain);
+      feed.countGroups.mockRejectedValue(new Error('DB error'));
 
-      await expect(repository.countUnread('user-1')).rejects.toThrow(DatabaseException);
-    });
-  });
-
-  describe('countTotal', () => {
-    it('should return count of total notifications', async () => {
-      const selectChain = createSelectChain([{ count: 10 }]);
-      mockDb.select.mockReturnValue(selectChain);
-
-      const result = await repository.countTotal('user-1');
-
-      expect(result).toBe(10);
-    });
-
-    it('should call innerJoin to filter deleted media', async () => {
-      const selectChain = createSelectChain([{ count: 10 }]);
-      mockDb.select.mockReturnValue(selectChain);
-
-      await repository.countTotal('user-1');
-
-      expect(selectChain.leftJoin).toHaveBeenCalled();
-    });
-
-    it('should return 0 when no notifications', async () => {
-      const selectChain = createSelectChain([{ count: 0 }]);
-      mockDb.select.mockReturnValue(selectChain);
-
-      const result = await repository.countTotal('user-1');
-
-      expect(result).toBe(0);
-    });
-
-    it('should throw DatabaseException on error', async () => {
-      const selectChain = createSelectChain([], true);
-      mockDb.select.mockReturnValue(selectChain);
-
-      await expect(repository.countTotal('user-1')).rejects.toThrow(DatabaseException);
-    });
-
-    it('should add unread filter when unread is true', async () => {
-      const selectChain = createSelectChain([{ count: 3 }]);
-      mockDb.select.mockReturnValue(selectChain);
-
-      const result = await repository.countTotal('user-1', true);
-
-      expect(result).toBe(3);
+      await expect(repository.countGroups('user-1')).rejects.toThrow(DatabaseException);
     });
   });
 

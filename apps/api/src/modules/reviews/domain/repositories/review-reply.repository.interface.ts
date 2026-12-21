@@ -10,16 +10,14 @@ export const REVIEW_REPLY_REPOSITORY = Symbol('REVIEW_REPLY_REPOSITORY');
  * Repository interface for review replies.
  */
 export interface IReviewReplyRepository {
-  /**
-   * Find replies for a review with author info.
-   * Ordered by createdAt ascending (oldest first).
-   */
   findByReview(reviewId: string): Promise<ReviewReplyWithAuthor[]>;
 
   /**
    * Find a single reply by ID.
    */
   findById(id: string): Promise<ReviewReply | null>;
+
+  findThreadParticipantUsername(reviewId: string, username: string): Promise<string | null>;
 
   /**
    * Create a new reply and increment the review's replies count atomically.

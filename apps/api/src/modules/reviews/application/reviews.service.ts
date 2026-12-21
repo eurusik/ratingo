@@ -5,9 +5,15 @@ import { ErrorCode } from '@/common/enums/error-code.enum';
 import { type MediaType } from '@/common/enums/media-type.enum';
 import { AppException } from '@/common/exceptions/app.exception';
 import { NotFoundException } from '@/common/exceptions/not-found.exception';
-import { RATING_SYNC_PORT, type IRatingSyncPort } from '@/modules/user-media/public';
+import {
+  MEDIA_PROGRESS_READER,
+  RATING_SYNC_PORT,
+  type IMediaProgressReader,
+  type IRatingSyncPort,
+} from '@/modules/user-media/public';
 
 import { REVIEW_LIMITS, REVIEW_SORT, type ReviewSort } from '../domain/constants/review.constants';
+import type { AuthorProgressSnapshot } from '../domain/entities/author-progress.entity';
 import type {
   Review,
   ReviewWithAuthor,
@@ -19,6 +25,8 @@ import {
   type IReviewRepository,
   type ReviewListOptions,
 } from '../domain/repositories/review.repository.interface';
+
+import { sameProgress, toAuthorProgressSnapshot } from './author-progress.mapper';
 
 /**
  * Payload for creating a review from controller.
@@ -65,6 +73,8 @@ export class ReviewsService {
     private readonly reviewRepo: IReviewRepository,
     @Inject(RATING_SYNC_PORT)
     private readonly ratingSync: IRatingSyncPort,
+    @Inject(MEDIA_PROGRESS_READER)
+    private readonly progressReader: IMediaProgressReader,
   ) {}
 
   /**
@@ -140,6 +150,7 @@ export class ReviewsService {
       content: content.trim(),
       rating,
       hasSpoiler: hasSpoiler ?? false,
+      authorProgress: await this.readAuthorProgress(userId, mediaItemId),
     };
 
     const review = await this.reviewRepo.create(input);
@@ -148,7 +159,7 @@ export class ReviewsService {
 
     await this.trySyncRating(userId, mediaItemId, rating, mediaType);
 
-    return review;
+    return this.refreshProgressAfterSync(review, input.authorProgress);
   }
 
   /**
@@ -180,6 +191,9 @@ export class ReviewsService {
     }
     if (payload.hasSpoiler !== undefined) {
       input.hasSpoiler = payload.hasSpoiler;
+    }
+    if (payload.hasSpoiler === true && !review.hasSpoiler) {
+      input.authorProgress = await this.readAuthorProgress(userId, review.mediaItemId);
     }
 
     const updated = await this.reviewRepo.update(reviewId, input);
@@ -278,6 +292,31 @@ export class ReviewsService {
     this.logger.log(
       `Synced rating ${rating} to review ${review.id} for user=${userId}, media=${mediaItemId}`,
     );
+  }
+
+  private async readAuthorProgress(
+    userId: string,
+    mediaItemId: string,
+  ): Promise<AuthorProgressSnapshot> {
+    return toAuthorProgressSnapshot(await this.progressReader.getProgress(userId, mediaItemId));
+  }
+
+  private async refreshProgressAfterSync(
+    review: Review,
+    before: AuthorProgressSnapshot,
+  ): Promise<Review> {
+    try {
+      const after = await this.readAuthorProgress(review.userId, review.mediaItemId);
+      if (sameProgress(after, before)) return review;
+      return await this.reviewRepo.update(review.id, { authorProgress: after });
+    } catch (error) {
+      this.logger.warn({
+        message: 'review.progress_refresh_failed',
+        reviewId: review.id,
+        error_message: error instanceof Error ? error.message : String(error),
+      });
+      return review;
+    }
   }
 
   private async trySyncRating(

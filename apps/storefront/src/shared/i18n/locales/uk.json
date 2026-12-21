@@ -520,7 +520,9 @@
       "person_new_work_writing": "Сценарій: {name}",
       "person_new_work_creator": "Новий серіал: {name}",
       "person_new_work_more": "{status} · і ще {count}",
-      "person_new_work_unknown": "Новий проєкт людини, за якою ти стежиш"
+      "person_new_work_unknown": "Новий проєкт людини, за якою ти стежиш",
+      "review_reply_review": "Нова відповідь на твій відгук",
+      "review_reply_thread": "Тобі відповіли в треді"
     },
     "importReview": {
       "identity": "Імпорт",
@@ -1237,7 +1239,8 @@
       "failed": "Не вдалося надіслати відповідь. Спробуй ще раз.",
       "signIn": "Увійди, щоб відповісти",
       "replyingTo": "Відповідь для @{name}",
-      "cancelReplyTo": "Не відповідати {name}"
+      "cancelReplyTo": "Не відповідати {name}",
+      "deleted": "Відповідь видалено"
     },
     "report": {
       "title": "Що не так з відгуком?",

@@ -72,14 +72,6 @@ export interface IReviewRepository {
   countUserReviewsToday(userId: string): Promise<number>;
 
   /**
-   * Update vote counts on a review.
-   */
-  updateVoteCounts(
-    reviewId: string,
-    counts: { likesCount: number; dislikesCount: number },
-  ): Promise<void>;
-
-  /**
    * Increment replies count on a review.
    */
   incrementRepliesCount(reviewId: string): Promise<void>;

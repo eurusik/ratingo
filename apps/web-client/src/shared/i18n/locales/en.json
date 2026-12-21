@@ -885,7 +885,8 @@
       "released": "Released",
       "statusChanged": "Release date announced",
       "premiere": "Series premiere",
-      "personNewWork": "New project from someone you follow"
+      "personNewWork": "New project from someone you follow",
+      "reviewReply": "New reply in a thread"
     }
   },
   "settings": {

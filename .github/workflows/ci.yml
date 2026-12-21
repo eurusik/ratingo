@@ -88,7 +88,7 @@ jobs:
             storefront=$(match '^(apps/storefront/|packages/(api-contract|web-core|ui|node-telemetry)/|knip\.json$)')
             contracts=$(match '^(apps/api/|packages/api-contract/)')
             backup=$(match '^apps/pg-backup/')
-            migrations=$(match '^apps/api/(drizzle_v2/.*\.sql$|\.squawk\.toml$|src/scripts/lint-migrations\.ts$|src/database/schema/|jest\.explorer-access\.config\.js$|test/(reporting|explorer-access)/)')
+            migrations=$(match '^apps/api/(drizzle_v2/.*\.sql$|\.squawk\.toml$|src/scripts/lint-migrations\.ts$|src/database/schema/|src/modules/(reviews|user-actions)/(application|infrastructure)/|jest\.(explorer-access|db)\.config\.js$|test/(reporting|explorer-access|reviews)/)')
             smoke=$(match '^(apps/web-client/|packages/(api-contract|web-core)/|e2e/smoke/|playwright\.smoke\.config\.ts$|\.dockerignore$)')
             storefront_image=$(match '^(apps/storefront/|packages/(api-contract|web-core|ui|node-telemetry)/|\.dockerignore$)')
             ai_core=$(match '^(packages/(ai-core|node-telemetry)/|knip\.json$)')
@@ -276,6 +276,18 @@ jobs:
         env:
           EXPLORER_ACCESS_DATABASE_URL: postgres://postgres:ci@localhost:5432/postgres
         run: npm run test:explorer-access
+
+      - name: Apply all migrations before the review reactions checks
+        working-directory: apps/api
+        env:
+          DATABASE_URL: postgres://postgres:ci@localhost:5432/postgres
+        run: npx drizzle-kit migrate
+
+      - name: Check review reactions SQL on the migrated Postgres
+        working-directory: apps/api
+        env:
+          REVIEWS_DATABASE_URL: postgres://postgres:ci@localhost:5432/postgres
+        run: npm run test:db
 
   api-prod-install:
     name: api-prod-install
