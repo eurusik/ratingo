@@ -84,3 +84,16 @@ The review page is easy to miss: the background search takes minutes and people 
 ### Watch times from the file
 
 Kinorium writes when each episode was marked. The import sends it as `episodes[].watchedAt`, and `user_episode_progress.watched_at` gets that time instead of the import time, moved up to the air date when it is earlier and capped at now (`domain/policies/imported-watch-time.policy.ts`). Without it, imported history would all share one `watched_at` and up next would treat a show dropped years ago as watched today.
+
+## Progress reader for other modules: `MEDIA_PROGRESS_READER`
+
+Other modules read where a user is in a title through this port from `user-media/public`, never through the tables. The adapter is `DrizzleMediaProgressReaderAdapter`.
+
+| Method                             | Answers                                                                                                                                                                                                                                                                                                                                                                         |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getProgress(userId, mediaItemId)` | For a show: the furthest watched regular episode by season and episode (specials, season 0, excluded) and `finished`, which is true only for `completed`. `caught_up` keeps the season and episode, because the show is still airing. For a movie: `watched`, true for `completed`. `null` when the user has neither a state nor a watched episode, or the title does not exist |
+| `countTracked(userId)`             | Shows and movies the user has in watch history (`watching`, `completed`, `paused`, `caught_up`)                                                                                                                                                                                                                                                                                 |
+
+"Furthest" means where the user is now, not how much they watched: someone who watched only S2E8 is at S2E8. A title the user only planned has a state, so `getProgress` answers with no episode (show) or `watched: false` (movie). Callers decide what to show for that.
+
+Users of the port: reviews stores the author's progress when a review or reply is written (badge and spoiler level), and users builds the person card (`GET /users/:id/card`). Privacy is checked by the caller: the card and the review views hide progress when the profile is private or the watch history is hidden.
