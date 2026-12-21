@@ -159,9 +159,7 @@ export class ReviewsService {
 
     await this.trySyncRating(userId, mediaItemId, rating, mediaType);
 
-    const progressAfterSync = await this.readAuthorProgress(userId, mediaItemId);
-    if (sameProgress(progressAfterSync, input.authorProgress)) return review;
-    return this.reviewRepo.update(review.id, { authorProgress: progressAfterSync });
+    return this.refreshProgressAfterSync(review, input.authorProgress);
   }
 
   /**
@@ -301,6 +299,24 @@ export class ReviewsService {
     mediaItemId: string,
   ): Promise<AuthorProgressSnapshot> {
     return toAuthorProgressSnapshot(await this.progressReader.getProgress(userId, mediaItemId));
+  }
+
+  private async refreshProgressAfterSync(
+    review: Review,
+    before: AuthorProgressSnapshot,
+  ): Promise<Review> {
+    try {
+      const after = await this.readAuthorProgress(review.userId, review.mediaItemId);
+      if (sameProgress(after, before)) return review;
+      return await this.reviewRepo.update(review.id, { authorProgress: after });
+    } catch (error) {
+      this.logger.warn({
+        message: 'review.progress_refresh_failed',
+        reviewId: review.id,
+        error_message: error instanceof Error ? error.message : String(error),
+      });
+      return review;
+    }
   }
 
   private async trySyncRating(

@@ -310,6 +310,22 @@ describe('ReviewsService', () => {
       });
     });
 
+    it('still returns the saved review when refreshing the progress fails', async () => {
+      progressReader.getProgress
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ kind: 'movie', watched: true });
+      reviewRepo.update.mockRejectedValue(new Error('db blip'));
+
+      await expect(
+        service.create({
+          userId: 'user-id-1',
+          mediaItemId: 'media-id-1',
+          content: 'Loved it',
+          rating: 90,
+        }),
+      ).resolves.toEqual(mockReview);
+    });
+
     it('skips the extra write when the sync does not change the progress', async () => {
       await service.create({
         userId: 'user-id-1',
