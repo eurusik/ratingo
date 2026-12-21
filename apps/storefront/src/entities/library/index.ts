@@ -2,7 +2,9 @@ export {
   LIBRARY_COUNTS_KEY,
   LIBRARY_LISTS_KEY,
   LIBRARY_QUERY_KEY,
+  isLibrarySearchKey,
   knownPeopleKey,
+  librarySearchKeyPart,
 } from './model/library-keys';
 export { useLibraryCounts, useLibraryListsStore } from './model/library-counts';
 export {

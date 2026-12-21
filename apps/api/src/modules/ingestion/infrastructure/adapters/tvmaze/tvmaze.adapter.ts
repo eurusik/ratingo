@@ -19,6 +19,7 @@ import {
   type EpisodeSchedulePort,
   type ScheduledEpisode,
 } from '@/modules/ingestion/domain/ports/episode-schedule.port';
+import { pickSourceEpisodeTitle } from '@/modules/shared/episode-text';
 
 const TVMAZE_RETRY_CONFIG: Partial<RetryConfig> = {
   maxRetries: 2,
@@ -86,6 +87,7 @@ export class TvMazeAdapter implements EpisodeSchedulePort {
       seasonNumber: ep.season,
       number: ep.number,
       title: ep.name,
+      originalTitle: pickSourceEpisodeTitle(ep.name),
       overview: ep.summary ? ep.summary.replace(/<[^>]*>/g, '').trim() : null,
       airDate: ep.airstamp ? new Date(ep.airstamp) : null,
       airDateDayOnly: false,

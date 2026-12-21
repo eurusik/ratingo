@@ -1,5 +1,5 @@
 {
-  "id": "be3d3986-f282-4e50-a2ff-864833424ef0",
+  "id": "34c329a4-8b0b-4be4-afa9-a4fe3942a0c1",
   "prevId": "184ed2ff-33a0-459d-9f59-3e67b04a9e19",
   "version": "7",
   "dialect": "postgresql",
@@ -1536,6 +1536,12 @@
         },
         "episode_details_checked_at": {
           "name": "episode_details_checked_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "episode_texts_synced_at": {
+          "name": "episode_texts_synced_at",
           "type": "timestamp",
           "primaryKey": false,
           "notNull": false
@@ -4670,130 +4676,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.review_reactions": {
-      "name": "review_reactions",
-      "schema": "",
-      "columns": {
-        "review_id": {
-          "name": "review_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "reaction": {
-          "name": "reaction",
-          "type": "review_reaction_type",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "review_reactions_reactors_idx": {
-          "name": "review_reactions_reactors_idx",
-          "columns": [
-            {
-              "expression": "review_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "reaction",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "review_reactions_user_idx": {
-          "name": "review_reactions_user_idx",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "review_reactions_review_id_reviews_id_fk": {
-          "name": "review_reactions_review_id_reviews_id_fk",
-          "tableFrom": "review_reactions",
-          "tableTo": "reviews",
-          "columnsFrom": [
-            "review_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "review_reactions_user_id_users_id_fk": {
-          "name": "review_reactions_user_id_users_id_fk",
-          "tableFrom": "review_reactions",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "review_reactions_pk": {
-          "name": "review_reactions_pk",
-          "columns": [
-            "review_id",
-            "user_id",
-            "reaction"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.review_replies": {
       "name": "review_replies",
       "schema": "",
@@ -4831,45 +4713,12 @@
         },
         "content": {
           "name": "content",
-          "type": "varchar(1000)",
+          "type": "varchar(280)",
           "primaryKey": false,
           "notNull": true
         },
-        "has_spoiler": {
-          "name": "has_spoiler",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "is_deleted": {
           "name": "is_deleted",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "reactors_count": {
-          "name": "reactors_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "author_season": {
-          "name": "author_season",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "author_episode": {
-          "name": "author_episode",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "author_finished": {
-          "name": "author_finished",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -4957,130 +4806,6 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.review_reply_reactions": {
-      "name": "review_reply_reactions",
-      "schema": "",
-      "columns": {
-        "reply_id": {
-          "name": "reply_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "reaction": {
-          "name": "reaction",
-          "type": "review_reaction_type",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "review_reply_reactions_reactors_idx": {
-          "name": "review_reply_reactions_reactors_idx",
-          "columns": [
-            {
-              "expression": "reply_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "reaction",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "review_reply_reactions_user_idx": {
-          "name": "review_reply_reactions_user_idx",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "review_reply_reactions_reply_id_review_replies_id_fk": {
-          "name": "review_reply_reactions_reply_id_review_replies_id_fk",
-          "tableFrom": "review_reply_reactions",
-          "tableTo": "review_replies",
-          "columnsFrom": [
-            "reply_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "review_reply_reactions_user_id_users_id_fk": {
-          "name": "review_reply_reactions_user_id_users_id_fk",
-          "tableFrom": "review_reply_reactions",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "review_reply_reactions_pk": {
-          "name": "review_reply_reactions_pk",
-          "columns": [
-            "reply_id",
-            "user_id",
-            "reaction"
-          ]
-        }
-      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -5426,32 +5151,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": 0
-        },
-        "reactors_count": {
-          "name": "reactors_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "author_season": {
-          "name": "author_season",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "author_episode": {
-          "name": "author_episode",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "author_finished": {
-          "name": "author_finished",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "created_at": {
           "name": "created_at",
@@ -6858,18 +6557,6 @@
         "pending",
         "completed",
         "success"
-      ]
-    },
-    "public.review_reaction_type": {
-      "name": "review_reaction_type",
-      "schema": "public",
-      "values": [
-        "heart",
-        "laugh",
-        "wow",
-        "sad",
-        "fire",
-        "think"
       ]
     },
     "public.review_report_reason": {

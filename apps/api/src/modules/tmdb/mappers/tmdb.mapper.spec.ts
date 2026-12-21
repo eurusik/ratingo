@@ -1,4 +1,5 @@
-import { TmdbMapper } from './tmdb.mapper';
+import fc from 'fast-check';
+import { englishTitleFromTranslations, TmdbMapper } from './tmdb.mapper';
 import { MediaType } from '@/common/enums/media-type.enum';
 import { VideoLanguageEnum } from '@/common/enums/video.enum';
 import { DEFAULT_REGION } from '@/common/constants';
@@ -1071,5 +1072,71 @@ describe('TmdbMapper', () => {
         [20, 'Executive Producer', 'Writing', 62],
       ]);
     });
+  });
+});
+
+describe('englishTitleFromTranslations', () => {
+  const translation = (iso_639_1: string, iso_3166_1: string, name?: string, title?: string) => ({
+    iso_639_1,
+    iso_3166_1,
+    data: { name, title },
+  });
+
+  it('prefers the US English show name', () => {
+    expect(
+      englishTitleFromTranslations({
+        translations: [
+          translation('uk', 'UA', 'Магічна битва'),
+          translation('en', 'GB', 'Sorcery Fight'),
+          translation('en', 'US', ' Jujutsu Kaisen '),
+        ],
+      }),
+    ).toBe('Jujutsu Kaisen');
+  });
+
+  it('falls back to another English region and reads movie titles', () => {
+    expect(
+      englishTitleFromTranslations({
+        translations: [
+          translation('en', 'US', undefined, ''),
+          translation('en', 'GB', undefined, 'Your Name.'),
+        ],
+      }),
+    ).toBe('Your Name.');
+  });
+
+  it('returns nothing without an English translation', () => {
+    expect(
+      englishTitleFromTranslations({ translations: [translation('ja', 'JP', '呪術廻戦')] }),
+    ).toBeNull();
+    expect(englishTitleFromTranslations(undefined)).toBeNull();
+  });
+});
+
+describe('englishTitleFromTranslations properties', () => {
+  const translation = fc.record({
+    iso_639_1: fc.constantFrom('en', 'uk', 'ja', 'ko'),
+    iso_3166_1: fc.constantFrom('US', 'GB', 'UA', 'JP'),
+    data: fc.record({
+      name: fc.option(fc.string({ maxLength: 12 }), { nil: undefined }),
+      title: fc.option(fc.string({ maxLength: 12 }), { nil: undefined }),
+    }),
+  });
+
+  it('returns a trimmed, non-empty English name, preferring US English', () => {
+    fc.assert(
+      fc.property(fc.array(translation, { maxLength: 8 }), (translations) => {
+        const result = englishTitleFromTranslations({ translations });
+        const names = (entries: typeof translations) =>
+          entries
+            .filter(({ iso_639_1 }) => iso_639_1 === 'en')
+            .map(({ data }) => (data.title ?? data.name)?.trim())
+            .filter((name): name is string => !!name);
+        const us = names(translations.filter(({ iso_3166_1 }) => iso_3166_1 === 'US'));
+        const expected = [...us, ...names(translations), null][0];
+
+        expect(result).toBe(expected);
+      }),
+    );
   });
 });

@@ -1,24 +1,26 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { Dropdown, Label, type Key } from '@heroui/react';
 import { ArrowUpDown, CheckCheck, ExternalLink, ListPlus, Trash2 } from 'lucide-react';
+import { cn } from '@ratingo/web-core/lib';
 import { mediaIdentity, ScoreVerdict } from '@/entities/media';
 import { BROWSE_ROUTE, mediaRoute, showPickRoute } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
-import { isSearchQuery, matchesSearch, useClientNow, useRevealedRows } from '@/shared/lib';
+import { useClientNow, useRevealedRows, useSearchTerm } from '@/shared/lib';
 import {
   EmptyState,
   FadingScrollRow,
+  ForwardLink,
   ListSearch,
   MediaRow,
   RowCheckButton,
+  type RowMenuItem,
   RowTextButton,
   SegmentedFilter,
   ShowMore,
-  type RowMenuItem,
 } from '@/shared/ui';
+import { alsoKnownAsNote, byRelevance } from '../model/library-search';
 import type { LibraryActions } from '../model/library-actions';
 import { useIsMovedOut } from '../model/library-moves';
 import { usePlanList } from '../model/library-queries';
@@ -30,7 +32,7 @@ import {
   type PlanSort,
   type TypeFilter,
 } from '../model/plan-order';
-import { EmptyList, LibraryListSkeleton, ListFailure } from './list-states';
+import { EmptyList, LibraryListSkeleton, ListFailure, MatchCount } from './list-states';
 
 const EAGER_ROWS = 3;
 
@@ -108,15 +110,16 @@ function PlanRowItem({
   };
 
   const rateLink = (
-    <Link href={href} className="text-sm font-semibold text-accent no-underline">
+    <ForwardLink href={href} className="text-sm font-semibold text-accent no-underline">
       {dict.my.toast.rate}
-    </Link>
+    </ForwardLink>
   );
 
   return (
     <MediaRow
       href={href}
       title={title.title}
+      note={alsoKnownAsNote(title, dict)}
       imageUrl={title.imageUrl}
       isEager={isEager}
       identity={mediaIdentity(title, dict)}
@@ -156,28 +159,31 @@ export function PlanList({ actions }: { actions: LibraryActions }) {
   const [filter, setFilter] = useState<TypeFilter>('all');
   const [sort, setSort] = useState<PlanSort>('recent');
   const [query, setQuery] = useState('');
-  const plan = usePlanList();
-  const rows = orderPlan(
-    (plan.data ?? []).filter(
-      (row) => !isMovedOut(row.title.mediaItemId, 'plan') && matchesSearch(row.title.title, query),
-    ),
-    { sort, filter, now },
-  );
-  const resetKey = `${filter}:${sort}:${query}`;
+  const term = useSearchTerm(query);
+  const plan = usePlanList(term);
+  const shownRows = (plan.data ?? []).filter((row) => !isMovedOut(row.title.mediaItemId, 'plan'));
+  const rows =
+    term === undefined
+      ? orderPlan(shownRows, { sort, filter, now })
+      : byRelevance(orderPlan(shownRows, { sort: 'recent', filter, now }), (row) => row.title);
+  const resetKey = `${filter}:${sort}:${term ?? ''}`;
   const reveal = useRevealedRows(rows, resetKey);
 
   if (plan.isPending) return <LibraryListSkeleton list="plan" />;
-  if (plan.isError)
-    return <ListFailure onRetry={() => void plan.refetch()} isRetrying={plan.isFetching} />;
+  const failure = <ListFailure onRetry={() => void plan.refetch()} isRetrying={plan.isFetching} />;
+  if (plan.isError && term === undefined) return failure;
 
-  if (plan.data.length === 0) return <EmptyList {...dict.my.plan.empty} href={BROWSE_ROUTE} />;
+  if (term === undefined && plan.data?.length === 0) {
+    return <EmptyList {...dict.my.plan.empty} href={BROWSE_ROUTE} />;
+  }
 
-  const noMatches = isSearchQuery(query)
-    ? {
-        title: interpolate(dict.my.search.noMatches, { query }),
-        text: dict.my.search.noMatchesText,
-      }
-    : { title: dict.my.plan.noMatches, text: dict.my.plan.noMatchesText };
+  const noMatches =
+    term !== undefined
+      ? {
+          title: interpolate(dict.my.search.noMatches, { query: term }),
+          text: dict.my.search.noMatchesText,
+        }
+      : { title: dict.my.plan.noMatches, text: dict.my.plan.noMatchesText };
 
   return (
     <div className="flex flex-1 flex-col gap-3">
@@ -196,11 +202,19 @@ export function PlanList({ actions }: { actions: LibraryActions }) {
             onChange={setFilter}
             className="shrink-0 px-0"
           />
-          <SortMenu sort={sort} onSort={setSort} />
+          {term === undefined ? <SortMenu sort={sort} onSort={setSort} /> : null}
         </div>
       </FadingScrollRow>
-      {rows.length === 0 ? <EmptyState {...noMatches} /> : null}
-      <ul aria-label={dict.my.lists.plan} className="flex flex-col">
+      {term === undefined ? null : (
+        <MatchCount count={rows.length} isUpdating={plan.isPlaceholderData} />
+      )}
+      {plan.isError ? failure : null}
+      {!plan.isError && rows.length === 0 ? <EmptyState {...noMatches} /> : null}
+      <ul
+        aria-label={dict.my.lists.plan}
+        aria-busy={plan.isPlaceholderData}
+        className={cn('flex flex-col transition-opacity', plan.isPlaceholderData && 'opacity-60')}
+      >
         {reveal.shown.map((row, index) => (
           <li key={row.title.mediaItemId}>
             <PlanRowItem row={row} actions={actions} isEager={index < EAGER_ROWS} />

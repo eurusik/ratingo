@@ -20,6 +20,7 @@ import {
   type SnapshotCandidate,
 } from '@/modules/catalog/domain/repositories/media.repository.interface';
 import type { NormalizedMedia } from '@/modules/shared/contracts';
+import { type TitleSearchQuery } from '@/modules/shared/title-search';
 
 import { HeroMediaQuery } from '../queries/hero-media.query';
 import { MediaSearchQuery } from '../queries/media-search.query';
@@ -129,6 +130,36 @@ export class DrizzleMediaRepository implements IMediaRepository {
     );
   }
 
+  async findStuckImports(options: {
+    untouchedSince: Date;
+    limit: number;
+  }): Promise<MediaSyncItem[]> {
+    return withDbError(
+      'find stuck imports',
+      this.logger,
+      async () =>
+        toMediaIdItems(
+          await this.db
+            .select({
+              id: schema.mediaItems.id,
+              tmdbId: schema.mediaItems.tmdbId,
+              type: schema.mediaItems.type,
+            })
+            .from(schema.mediaItems)
+            .where(
+              and(
+                eq(schema.mediaItems.ingestionStatus, IngestionStatus.IMPORTING),
+                isNull(schema.mediaItems.deletedAt),
+                lt(schema.mediaItems.updatedAt, options.untouchedSince),
+              ),
+            )
+            .orderBy(schema.mediaItems.updatedAt, schema.mediaItems.id)
+            .limit(options.limit),
+        ),
+      options,
+    );
+  }
+
   /**
    * Updates only the alternative_titles column for a media item.
    */
@@ -212,6 +243,7 @@ export class DrizzleMediaRepository implements IMediaRepository {
             tmdbId: schema.mediaItems.tmdbId,
             type: schema.mediaItems.type,
             alternativeTitles: schema.mediaItems.alternativeTitles,
+            ingestionStatus: schema.mediaItems.ingestionStatus,
           })
           .from(schema.mediaItems)
           .where(
@@ -279,7 +311,7 @@ export class DrizzleMediaRepository implements IMediaRepository {
     return this.heroMediaQuery.execute({ limit, type });
   }
 
-  async search(query: string, limit: number): Promise<LocalSearchResult[]> {
+  async search(query: TitleSearchQuery, limit: number): Promise<LocalSearchResult[]> {
     return this.searchQuery.execute(query, limit);
   }
 

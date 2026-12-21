@@ -30,6 +30,7 @@ export {
   type ShowDetails,
   type ShowSeason,
   type TitleCrew,
+  type TitleResolution,
   type TrendingMovie,
   type TrendingShow,
   type UpcomingMovie,
@@ -42,13 +43,24 @@ export {
   type CalendarRange,
   type CalendarRangeQuery,
 } from './calendar';
-export { mediaImportApi, type ImportBatch, type MediaImportResult } from './media-import';
+export {
+  mediaImportApi,
+  type ImportBatch,
+  type ImportReview,
+  type ImportReviewMissingTitle,
+  type ImportReviewShow,
+  type ImportReviewSummary,
+  type ImportTitleCandidate,
+  type MediaImportResult,
+  type ShowsWatched,
+} from './media-import';
 export {
   loadCrew,
   loadMovieBySlug,
   loadMovieCast,
   loadShowBySlug,
   loadShowCast,
+  resolveTitleSlug,
 } from './media-details';
 export { loadPerson } from './person-details';
 export { SKIP_BROWSER_CACHE } from './request-cache';

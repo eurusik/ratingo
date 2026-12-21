@@ -1,266 +1,378 @@
 import { Test, TestingModule } from '@nestjs/testing';
 
+import { IngestionStatus } from '@/common/enums/ingestion-status.enum';
 import { MediaType } from '@/common/enums/media-type.enum';
+import { DatabaseException } from '@/common/exceptions/database.exception';
 
+import { SEARCH_CONFIG } from '@/modules/catalog/domain/constants/catalog.constants';
+import { type LocalSearchResult } from '@/modules/catalog/domain/models/search-result.model';
 import {
   type IMediaMetadataPort,
   MEDIA_METADATA_PORT,
+  type MetadataSearchResult,
 } from '@/modules/catalog/domain/ports/media-metadata.port';
+import {
+  type ITitleMatchPort,
+  TITLE_MATCH_PORT,
+} from '@/modules/catalog/domain/ports/title-match.port';
 import { MEDIA_REPOSITORY } from '@/modules/catalog/domain/repositories/media.repository.interface';
 import { SEARCH_SOURCE } from '@/modules/catalog/domain/types/search.types';
+import { type TitleMatch, TitleMatchTier } from '@/modules/shared/title-search';
+import { titleMatchFixture } from '@/modules/shared/title-search/testing';
 
 import { CatalogSearchService } from './catalog-search.service';
 
+const localTitle = (overrides: Partial<LocalSearchResult> = {}): LocalSearchResult => ({
+  id: 'uuid-1',
+  tmdbId: 100,
+  type: MediaType.MOVIE,
+  title: 'Local Movie',
+  originalTitle: 'Original Local',
+  englishTitle: null,
+  alternativeTitles: null,
+  slug: 'local-movie',
+  posterPath: '/local.jpg',
+  rating: 8.5,
+  releaseDate: new Date('2023-01-01T00:00:00Z'),
+  ingestionStatus: 'ready',
+  voteCount: 1000,
+  popularity: 10,
+  match: titleMatchFixture(),
+  ...overrides,
+});
+
+const providerTitle = (
+  tmdbId: number,
+  overrides: Partial<MetadataSearchResult> = {},
+): MetadataSearchResult => ({
+  externalIds: { tmdbId },
+  type: MediaType.MOVIE,
+  title: `TMDB ${tmdbId}`,
+  originalTitle: null,
+  posterPath: null,
+  rating: 7,
+  releaseDate: '2024-01-01',
+  voteCount: 1000,
+  popularity: 10,
+  ...overrides,
+});
+
 describe('CatalogSearchService', () => {
   let service: CatalogSearchService;
-  let mediaRepository: any;
+  let mediaRepository: { search: jest.Mock; findManyByTmdbIds: jest.Mock };
   let metadataPort: jest.Mocked<IMediaMetadataPort>;
+  let titleMatchPort: jest.Mocked<ITitleMatchPort>;
 
-  const mockLocalMovie = {
-    id: 'uuid-1',
-    tmdbId: 100,
-    type: MediaType.MOVIE,
-    title: 'Local Movie',
-    originalTitle: 'Original Local',
-    slug: 'local-movie',
-    posterPath: '/local.jpg',
-    rating: 8.5,
-    releaseDate: new Date('2023-01-01'),
-  };
+  const classifyAs = (matches: Record<string, TitleMatch>) =>
+    titleMatchPort.classify.mockResolvedValue(new Map(Object.entries(matches)));
 
-  const mockTmdbMovie = {
-    externalIds: { tmdbId: 200, imdbId: 'tt200' },
-    type: MediaType.MOVIE,
-    title: 'TMDB Movie',
-    originalTitle: 'Original TMDB',
-    posterPath: '/tmdb.jpg',
-    rating: 7.0,
-    releaseDate: '2024-01-01',
-  };
-
-  const mockDuplicateTmdbMovie = {
-    externalIds: { tmdbId: 100, imdbId: 'tt100' },
-    type: MediaType.MOVIE,
-    title: 'Duplicate Movie',
-    originalTitle: null,
-    posterPath: '/duplicate.jpg',
-    rating: 0,
-    releaseDate: null,
-  };
+  const shownKeys = async (query: string) =>
+    (await service.search(query)).results.map((item) => `${item.source}:${item.tmdbId}`);
 
   beforeEach(async () => {
     mediaRepository = {
       search: jest.fn().mockResolvedValue([]),
       findManyByTmdbIds: jest.fn().mockResolvedValue([]),
     };
-
-    const mockMetadataPort: jest.Mocked<IMediaMetadataPort> = {
-      getMovie: jest.fn(),
-      getShow: jest.fn(),
-      searchMulti: jest.fn().mockResolvedValue([]),
-    };
-
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         CatalogSearchService,
         { provide: MEDIA_REPOSITORY, useValue: mediaRepository },
-        { provide: MEDIA_METADATA_PORT, useValue: mockMetadataPort },
+        {
+          provide: MEDIA_METADATA_PORT,
+          useValue: { getMovie: jest.fn(), getShow: jest.fn(), searchMulti: jest.fn() },
+        },
+        { provide: TITLE_MATCH_PORT, useValue: { classify: jest.fn() } },
       ],
     }).compile();
 
-    service = module.get<CatalogSearchService>(CatalogSearchService);
+    service = module.get(CatalogSearchService);
     metadataPort = module.get(MEDIA_METADATA_PORT);
+    titleMatchPort = module.get(TITLE_MATCH_PORT);
+    metadataPort.searchMulti.mockResolvedValue([]);
+    titleMatchPort.classify.mockImplementation(
+      async (_query, candidates) =>
+        new Map(candidates.map((candidate) => [candidate.key, titleMatchFixture()])),
+    );
   });
 
-  it('should return empty results for short query', async () => {
-    const result = await service.search('a');
-
-    expect(result.local).toEqual([]);
-    expect(result.tmdb).toEqual([]);
+  it('returns nothing for a query shorter than the minimum', async () => {
+    await expect(service.search('a')).resolves.toEqual({
+      query: 'a',
+      searchedAs: null,
+      results: [],
+    });
     expect(mediaRepository.search).not.toHaveBeenCalled();
     expect(metadataPort.searchMulti).not.toHaveBeenCalled();
   });
 
-  it('should combine local and tmdb results', async () => {
-    mediaRepository.search.mockResolvedValue([mockLocalMovie]);
-    metadataPort.searchMulti.mockResolvedValue([mockTmdbMovie]);
-
-    const result = await service.search('movie');
-
-    expect(result.query).toBe('movie');
-
-    // Check Local
-    expect(result.local).toHaveLength(1);
-    expect(result.local[0]).toEqual(
-      expect.objectContaining({
-        source: SEARCH_SOURCE.LOCAL,
-        id: 'uuid-1',
-        slug: 'local-movie',
-        tmdbId: 100,
-        title: 'Local Movie',
-        posterPath: '/local.jpg',
-        year: 2023,
-      }),
-    );
-
-    // Check TMDB
-    expect(result.tmdb).toHaveLength(1);
-    expect(result.tmdb[0]).toEqual(
-      expect.objectContaining({
-        source: SEARCH_SOURCE.TMDB,
-        tmdbId: 200,
-        title: 'TMDB Movie',
-        posterPath: '/tmdb.jpg',
-        year: 2024,
-        isImported: false,
-      }),
-    );
+  it('skips a query made only of punctuation', async () => {
+    await expect(service.search('?!.')).resolves.toEqual({
+      query: '?!.',
+      searchedAs: null,
+      results: [],
+    });
+    expect(mediaRepository.search).not.toHaveBeenCalled();
   });
 
-  it('should filter out TMDB results that exist locally (deduplication)', async () => {
-    mediaRepository.search.mockResolvedValue([mockLocalMovie]);
-    metadataPort.searchMulti.mockResolvedValue([mockTmdbMovie, mockDuplicateTmdbMovie]);
+  it('searches the catalog with the parsed query and TMDB without the typed year', async () => {
+    await service.search('  дюна   1984 ');
 
-    const result = await service.search('movie');
-
-    expect(result.local).toHaveLength(1);
-    expect(result.local[0].tmdbId).toBe(100);
-
-    expect(result.tmdb).toHaveLength(1);
-    expect(result.tmdb[0].tmdbId).toBe(200);
-
-    const duplicate = result.tmdb.find((m) => m.tmdbId === 100);
-    expect(duplicate).toBeUndefined();
+    expect(mediaRepository.search).toHaveBeenCalledWith(
+      expect.objectContaining({ text: 'дюна 1984', yearlessText: 'дюна', year: 1984 }),
+      SEARCH_CONFIG.RESULTS_LIMIT,
+    );
+    expect(metadataPort.searchMulti).toHaveBeenCalledWith('дюна', 1);
   });
 
-  it('should mark TMDB results as imported when they exist in DB', async () => {
-    metadataPort.searchMulti.mockResolvedValue([mockTmdbMovie]);
-    mediaRepository.findManyByTmdbIds.mockResolvedValue([
-      { id: 'uuid-2', tmdbId: 200, type: MediaType.MOVIE, alternativeTitles: null },
+  it('ranks a TMDB title that matches exactly above a catalog title that only starts with the query', async () => {
+    mediaRepository.search.mockResolvedValue([
+      localTitle({
+        tmdbId: 912649,
+        voteCount: 4390,
+        match: titleMatchFixture({ tier: TitleMatchTier.PREFIX, hasExtraWords: true }),
+      }),
     ]);
+    metadataPort.searchMulti.mockResolvedValue([providerTitle(335983, { voteCount: 17068 })]);
+    classifyAs({ 'movie:335983': titleMatchFixture() });
 
-    const result = await service.search('movie');
-
-    expect(result.tmdb).toHaveLength(1);
-    expect(result.tmdb[0].isImported).toBe(true);
-    expect(mediaRepository.findManyByTmdbIds).toHaveBeenCalledWith([200]);
+    await expect(shownKeys('веном')).resolves.toEqual(['tmdb:335983', 'local:912649']);
   });
 
-  it('should not treat a local movie as duplicate of a TMDB show with the same tmdbId', async () => {
-    mediaRepository.search.mockResolvedValue([mockLocalMovie]); // movie:100
+  it('searches again in the Ukrainian layout when a Latin query finds nothing strong', async () => {
+    mediaRepository.search.mockImplementation(async (query: { text: string }) =>
+      query.text === 'крик' ? [localTitle({ tmdbId: 4232, title: 'Крик' })] : [],
+    );
+
+    const result = await service.search('Rhbr');
+
+    expect(result.searchedAs).toBe('крик');
+    expect(result.results.map((item) => item.tmdbId)).toEqual([4232]);
+    expect(metadataPort.searchMulti).toHaveBeenLastCalledWith('крик', 1);
+  });
+
+  it('keeps the typed query when the retyped one finds nothing strong either', async () => {
+    metadataPort.searchMulti.mockResolvedValue([providerTitle(200)]);
+
+    const result = await service.search('qwerty');
+
+    expect(result.searchedAs).toBeNull();
+    expect(result.results.map((item) => item.tmdbId)).toEqual([200]);
+  });
+
+  it('keeps the typed results when the retyped search fails', async () => {
+    metadataPort.searchMulti.mockResolvedValue([providerTitle(200)]);
+    mediaRepository.search
+      .mockResolvedValueOnce([])
+      .mockRejectedValueOnce(new Error('connection reset'));
+
+    const result = await service.search('qwerty');
+
+    expect(result.searchedAs).toBeNull();
+    expect(result.results.map((item) => item.tmdbId)).toEqual([200]);
+  });
+
+  it('does not retype a Latin query that already matches strongly', async () => {
+    mediaRepository.search.mockResolvedValue([localTitle()]);
+
+    const result = await service.search('dune');
+
+    expect(result.searchedAs).toBeNull();
+    expect(mediaRepository.search).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps one entry per title and prefers the catalog one', async () => {
+    mediaRepository.search.mockResolvedValue([localTitle({ tmdbId: 100 })]);
+    metadataPort.searchMulti.mockResolvedValue([providerTitle(100), providerTitle(200)]);
+
+    await expect(shownKeys('local')).resolves.toEqual(['local:100', 'tmdb:200']);
+    expect(titleMatchPort.classify).toHaveBeenCalledWith(expect.anything(), [
+      expect.objectContaining({ key: 'movie:200' }),
+    ]);
+  });
+
+  it('does not treat a show and a movie with the same TMDB id as one title', async () => {
+    mediaRepository.search.mockResolvedValue([localTitle({ tmdbId: 100, type: MediaType.MOVIE })]);
+    metadataPort.searchMulti.mockResolvedValue([providerTitle(100, { type: MediaType.SHOW })]);
+
+    const keys = (await service.search('local')).results.map(
+      (item) => `${item.type}:${item.tmdbId}`,
+    );
+
+    expect(keys).toEqual(expect.arrayContaining(['movie:100', 'show:100']));
+  });
+
+  it('keeps a TMDB title found by a name we do not store, next to strong catalog matches', async () => {
+    mediaRepository.search.mockResolvedValue([localTitle({ tmdbId: 48311, voteCount: 300 })]);
+    metadataPort.searchMulti.mockResolvedValue([providerTitle(496243, { voteCount: 19946 })]);
+    classifyAs({});
+
+    const { results } = await service.search('parasite');
+
+    expect(results.map((item) => item.tmdbId)).toEqual([496243, 48311]);
+    expect(results[0].match.tier).toBe(TitleMatchTier.PROVIDER);
+  });
+
+  it('lifts a fuzzy catalog title to a provider match when TMDB found it too', async () => {
+    mediaRepository.search.mockResolvedValue([
+      localTitle({ tmdbId: 157336, match: titleMatchFixture({ tier: TitleMatchTier.FUZZY }) }),
+    ]);
+    metadataPort.searchMulti.mockResolvedValue([providerTitle(157336)]);
+
+    const { results } = await service.search('interstelar');
+
+    expect(results[0].match.tier).toBe(TitleMatchTier.PROVIDER);
+  });
+
+  it('treats a TMDB title that only resembles the query as found by TMDB', async () => {
     metadataPort.searchMulti.mockResolvedValue([
-      { ...mockDuplicateTmdbMovie, type: MediaType.SHOW }, // show:100
+      providerTitle(603, { voteCount: 27240 }),
+      providerTitle(604, { voteCount: 12670 }),
     ]);
+    classifyAs({ 'movie:603': titleMatchFixture({ tier: TitleMatchTier.FUZZY, similarity: 0.6 }) });
 
-    const result = await service.search('movie');
+    const { results } = await service.search('матрица');
 
-    expect(result.tmdb).toHaveLength(1);
-    expect(result.tmdb[0]).toMatchObject({ tmdbId: 100, type: MediaType.SHOW });
+    expect(results.map((item) => item.tmdbId)).toEqual([603, 604]);
+    expect(results[0].match.tier).toBe(TitleMatchTier.PROVIDER);
   });
 
-  it('should not mark a TMDB show as imported when only the movie with same tmdbId exists', async () => {
-    metadataPort.searchMulti.mockResolvedValue([{ ...mockTmdbMovie, type: MediaType.SHOW }]);
-    mediaRepository.findManyByTmdbIds.mockResolvedValue([
-      { id: 'uuid-2', tmdbId: 200, type: MediaType.MOVIE, alternativeTitles: ['Movie alt'] },
+  it('drops fuzzy neighbours once a strong match exists', async () => {
+    mediaRepository.search.mockResolvedValue([
+      localTitle({ tmdbId: 475557, voteCount: 27417 }),
+      localTitle({
+        tmdbId: 1,
+        voteCount: 1010,
+        match: titleMatchFixture({ tier: TitleMatchTier.FUZZY, similarity: 0.38 }),
+      }),
     ]);
 
-    const result = await service.search('movie');
-
-    expect(result.tmdb[0].isImported).toBe(false);
-    expect(result.tmdb[0].alternativeTitles).toBeNull();
+    await expect(shownKeys('джокер')).resolves.toEqual(['local:475557']);
   });
 
-  it('should enrich TMDB results with alternative titles from DB', async () => {
-    metadataPort.searchMulti.mockResolvedValue([mockTmdbMovie]);
+  it('marks TMDB titles that are already imported and adds their stored alternative names', async () => {
+    metadataPort.searchMulti.mockResolvedValue([providerTitle(200), providerTitle(300)]);
     mediaRepository.findManyByTmdbIds.mockResolvedValue([
       {
-        id: 'uuid-2',
+        id: 'm',
         tmdbId: 200,
         type: MediaType.MOVIE,
-        alternativeTitles: ['Alt Title 1', 'Alt Title 2'],
+        alternativeTitles: ['Venom 1'],
+        ingestionStatus: IngestionStatus.READY,
       },
     ]);
 
-    const result = await service.search('movie');
+    const { results } = await service.search('venom');
+    const byId = new Map(results.map((item) => [item.tmdbId, item]));
 
-    expect(result.tmdb).toHaveLength(1);
-    expect(result.tmdb[0].isImported).toBe(true);
-    expect(result.tmdb[0].alternativeTitles).toEqual(['Alt Title 1', 'Alt Title 2']);
+    expect(byId.get(200)).toMatchObject({ isImported: true, alternativeTitles: ['Venom 1'] });
+    expect(byId.get(300)).toMatchObject({ isImported: false, alternativeTitles: null });
   });
 
-  it('should set alternativeTitles to null for TMDB items not in DB', async () => {
-    metadataPort.searchMulti.mockResolvedValue([mockTmdbMovie]);
-
-    const result = await service.search('movie');
-
-    expect(result.tmdb).toHaveLength(1);
-    expect(result.tmdb[0].alternativeTitles).toBeNull();
-  });
-
-  it('should handle errors gracefully and return empty results', async () => {
-    mediaRepository.search.mockResolvedValue([mockLocalMovie]);
-    metadataPort.searchMulti.mockRejectedValue(new Error('TMDB Down'));
-
-    const result = await service.search('movie');
-
-    // Promise.all fails if any promise fails, so both are empty
-    expect(result.local).toEqual([]);
-    expect(result.tmdb).toEqual([]);
-  });
-
-  it('should limit TMDB results to configured limit', async () => {
-    const manyMovies = Array.from({ length: 15 }, (_, i) => ({
-      ...mockTmdbMovie,
-      externalIds: { tmdbId: 200 + i },
-    }));
-    metadataPort.searchMulti.mockResolvedValue(manyMovies);
-
-    const result = await service.search('movie');
-
-    expect(result.tmdb).toHaveLength(10);
-  });
-
-  it('should handle null releaseDate correctly', async () => {
-    const movieWithNoDate = {
-      ...mockLocalMovie,
-      releaseDate: null,
-    };
-    mediaRepository.search.mockResolvedValue([movieWithNoDate]);
-
-    const result = await service.search('movie');
-
-    expect(result.local[0].year).toBeNull();
-  });
-
-  it('should boost TMDB results with alt titles to the top', async () => {
-    const plainMovie = {
-      ...mockTmdbMovie,
-      externalIds: { tmdbId: 300, imdbId: 'tt300' },
-      title: 'Stick in the Mud',
-    };
-    const enrichedMovie = {
-      ...mockTmdbMovie,
-      externalIds: { tmdbId: 200, imdbId: 'tt200' },
-      title: 'У багні',
-    };
-    // TMDB returns plain first, enriched second
-    metadataPort.searchMulti.mockResolvedValue([plainMovie, enrichedMovie]);
+  it('keeps the not-in-catalog mark on a title whose import never finished', async () => {
+    metadataPort.searchMulti.mockResolvedValue([providerTitle(240)]);
     mediaRepository.findManyByTmdbIds.mockResolvedValue([
-      { id: 'uuid-2', tmdbId: 200, type: MediaType.MOVIE, alternativeTitles: ['In the Mud'] },
+      {
+        id: 'stub',
+        tmdbId: 240,
+        type: MediaType.MOVIE,
+        alternativeTitles: null,
+        ingestionStatus: IngestionStatus.IMPORTING,
+      },
     ]);
 
-    const result = await service.search('In the Mud');
+    const { results } = await service.search('jackie chan');
 
-    expect(result.tmdb[0].tmdbId).toBe(200);
-    expect(result.tmdb[0].alternativeTitles).toEqual(['In the Mud']);
-    expect(result.tmdb[1].tmdbId).toBe(300);
-    expect(result.tmdb[1].alternativeTitles).toBeNull();
+    expect(results.find((item) => item.tmdbId === 240)).toMatchObject({ isImported: false });
   });
 
-  it('should pass correct parameters to repository and adapter', async () => {
-    await service.search('test query');
+  it('caps the merged list', async () => {
+    mediaRepository.search.mockResolvedValue(
+      Array.from({ length: SEARCH_CONFIG.RESULTS_LIMIT }, (_, index) =>
+        localTitle({ id: `l${index}`, tmdbId: index + 1 }),
+      ),
+    );
+    metadataPort.searchMulti.mockResolvedValue(
+      Array.from({ length: 30 }, (_, index) => providerTitle(1000 + index)),
+    );
 
-    expect(mediaRepository.search).toHaveBeenCalledWith('test query', 10);
-    expect(metadataPort.searchMulti).toHaveBeenCalledWith('test query', 1);
+    const { results } = await service.search('movie');
+
+    expect(results).toHaveLength(SEARCH_CONFIG.MERGED_RESULTS_LIMIT);
+  });
+
+  it('reads the year from a missing release date as null', async () => {
+    metadataPort.searchMulti.mockResolvedValue([providerTitle(200, { releaseDate: null })]);
+
+    const { results } = await service.search('movie');
+
+    expect(results[0].year).toBeNull();
+  });
+
+  it('keeps catalog results when TMDB fails', async () => {
+    mediaRepository.search.mockResolvedValue([localTitle()]);
+    metadataPort.searchMulti.mockRejectedValue(new Error('TMDB unavailable'));
+
+    await expect(shownKeys('local')).resolves.toEqual(['local:100']);
+  });
+
+  it('keeps TMDB results when the catalog search fails in the database', async () => {
+    mediaRepository.search.mockRejectedValue(new DatabaseException('db down'));
+    metadataPort.searchMulti.mockResolvedValue([providerTitle(200)]);
+
+    await expect(shownKeys('movie')).resolves.toEqual(['tmdb:200']);
+  });
+
+  it('keeps every result when looking up imported TMDB titles fails in the database', async () => {
+    mediaRepository.search.mockResolvedValue([localTitle()]);
+    metadataPort.searchMulti.mockResolvedValue([providerTitle(200)]);
+    mediaRepository.findManyByTmdbIds.mockRejectedValue(new DatabaseException('db down'));
+
+    const { results } = await service.search('movie');
+
+    expect(results.map((item) => item.tmdbId)).toEqual(expect.arrayContaining([100, 200]));
+    expect(results.find((item) => item.tmdbId === 200)).toMatchObject({ isImported: false });
+  });
+
+  it('ranks every TMDB result before cutting the list, not only the first ten', async () => {
+    metadataPort.searchMulti.mockResolvedValue(
+      Array.from({ length: 20 }, (_, index) => providerTitle(1000 + index, { voteCount: 10 })),
+    );
+    classifyAs({ 'movie:1015': titleMatchFixture() });
+
+    const { results } = await service.search('movie');
+
+    expect(results[0].tmdbId).toBe(1015);
+  });
+
+  it('ranks TMDB titles as provider matches when classifying them fails in the database', async () => {
+    metadataPort.searchMulti.mockResolvedValue([providerTitle(200)]);
+    titleMatchPort.classify.mockRejectedValue(new DatabaseException('db down'));
+
+    const { results } = await service.search('movie');
+
+    expect(results[0].match.tier).toBe(TitleMatchTier.PROVIDER);
+  });
+
+  it('returns nothing when the catalog search fails unexpectedly', async () => {
+    mediaRepository.search.mockRejectedValue(new Error('boom'));
+    metadataPort.searchMulti.mockResolvedValue([providerTitle(200)]);
+
+    await expect(service.search('movie')).resolves.toEqual({
+      query: 'movie',
+      searchedAs: null,
+      results: [],
+    });
+  });
+
+  it('marks every result with its source', async () => {
+    mediaRepository.search.mockResolvedValue([localTitle()]);
+    metadataPort.searchMulti.mockResolvedValue([providerTitle(200)]);
+
+    const { results } = await service.search('movie');
+
+    expect(new Set(results.map((item) => item.source))).toEqual(
+      new Set([SEARCH_SOURCE.LOCAL, SEARCH_SOURCE.TMDB]),
+    );
   });
 });

@@ -376,8 +376,106 @@
     {
       "idx": 53,
       "version": "7",
-      "when": 1797153265517,
-      "tag": "0053_review_reactions",
+      "when": 1797155840096,
+      "tag": "0053_episode_texts_synced_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797232224562,
+      "tag": "0054_media_title_trigram_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1797243771914,
+      "tag": "0055_title_search_normalization",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1797320473696,
+      "tag": "0056_shorten_long_title_slugs",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1797327392664,
+      "tag": "0057_episode_alignment",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1797327393455,
+      "tag": "0058_episode_alignment_reporting",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797336366345,
+      "tag": "0059_import_pending_reviewed_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797517726872,
+      "tag": "0060_entity_docs",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797528512323,
+      "tag": "0061_drop_prefix_redundant_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1797594649295,
+      "tag": "0062_import_review_notification",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1797594705225,
+      "tag": "0063_import_review_hint_dismissals",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1797710867545,
+      "tag": "0064_episode_original_titles",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1797711157256,
+      "tag": "0065_media_item_english_title",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1797748884692,
+      "tag": "0066_episode_original_title_language",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1797858968043,
+      "tag": "0067_review_reactions",
       "breakpoints": true
     }
   ]

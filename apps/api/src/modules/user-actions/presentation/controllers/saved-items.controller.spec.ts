@@ -123,7 +123,7 @@ describe('SavedItemsController', () => {
         SAVED_ITEM_LIST.FOR_LATER,
         20,
         0,
-        undefined,
+        { type: undefined, search: undefined },
       );
     });
 
@@ -135,7 +135,7 @@ describe('SavedItemsController', () => {
         SAVED_ITEM_LIST.FOR_LATER,
         20,
         0,
-        undefined,
+        { type: undefined, search: undefined },
       );
     });
 
@@ -149,8 +149,24 @@ describe('SavedItemsController', () => {
         SAVED_ITEM_LIST.FOR_LATER,
         10,
         0,
-        MediaType.MOVIE,
+        { type: MediaType.MOVIE, search: undefined },
       );
+    });
+  });
+
+  describe('title search', () => {
+    it('forwards q to both plan lists', async () => {
+      service.listWithMedia.mockResolvedValue({ total: 0, data: [] });
+
+      await controller.listForLater(mockUser, { limit: 100, offset: 0, q: 'dune' });
+      await controller.listConsidering(mockUser, { limit: 100, offset: 0, q: 'dune' });
+
+      for (const list of [SAVED_ITEM_LIST.FOR_LATER, SAVED_ITEM_LIST.CONSIDERING]) {
+        expect(service.listWithMedia).toHaveBeenCalledWith('user-id-1', list, 100, 0, {
+          type: undefined,
+          search: 'dune',
+        });
+      }
     });
   });
 
@@ -167,7 +183,7 @@ describe('SavedItemsController', () => {
         SAVED_ITEM_LIST.CONSIDERING,
         10,
         5,
-        undefined,
+        { type: undefined, search: undefined },
       );
     });
 
@@ -181,7 +197,7 @@ describe('SavedItemsController', () => {
         SAVED_ITEM_LIST.CONSIDERING,
         10,
         0,
-        MediaType.SHOW,
+        { type: MediaType.SHOW, search: undefined },
       );
     });
   });

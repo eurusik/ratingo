@@ -1,4 +1,10 @@
-import { nameArtLinkingTo, nameArtOfLink, pendingArtImageFor } from './shared-art';
+import {
+  nameArtLinkingTo,
+  nameArtOfLink,
+  pendingArtImageFor,
+  pendingTitleFor,
+  rememberArrivingTitle,
+} from './shared-art';
 
 function renderCardLink(href: string, imageUrl: string): HTMLAnchorElement {
   document.body.innerHTML = `
@@ -33,6 +39,42 @@ describe('pendingArtImageFor', () => {
     nameArtOfLink(renderCardLink('/movies/a', 'https://img.test/a.jpg'));
 
     expect(pendingArtImageFor('/shows/b')).toBeNull();
+  });
+});
+
+describe('pendingTitleFor', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('hands the clicked title to the page the link opens', () => {
+    nameArtOfLink(renderCardLink('/movies/a', 'https://img.test/a.jpg'), '  Шрек ');
+
+    expect(pendingTitleFor('/movies/a')).toEqual({ title: 'Шрек' });
+    expect(pendingTitleFor('/shows/b')).toBeNull();
+  });
+
+  it('keeps the title when the card has no poster', () => {
+    document.body.innerHTML = '<a href="/shows/a">A</a>';
+
+    nameArtOfLink(document.querySelector('a') as HTMLAnchorElement, 'Король Талси');
+
+    expect(pendingTitleFor('/shows/a')).toEqual({ title: 'Король Талси' });
+    expect(pendingArtImageFor('/shows/a')).toBeNull();
+  });
+
+  it('takes a title opened without a card, such as from search', () => {
+    rememberArrivingTitle('/shows/a', { title: ' Зрадники ', originalTitle: null });
+
+    expect(pendingTitleFor('/shows/a')).toEqual({ title: 'Зрадники', originalTitle: null });
+    expect(pendingArtImageFor('/shows/a')).toBeNull();
+  });
+
+  it('forgets the previous title when a link without one is clicked', () => {
+    nameArtOfLink(renderCardLink('/movies/a', 'https://img.test/a.jpg'), 'Шрек');
+    nameArtOfLink(renderCardLink('/movies/a', 'https://img.test/a.jpg'));
+
+    expect(pendingTitleFor('/movies/a')).toBeNull();
   });
 });
 

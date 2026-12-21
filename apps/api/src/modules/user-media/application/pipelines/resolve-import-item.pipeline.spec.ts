@@ -15,6 +15,7 @@ import { ResolveImportItemPipeline } from './resolve-import-item.pipeline';
 
 function makePendingItem(overrides: Partial<ImportPendingItem> = {}): ImportPendingItem {
   return {
+    reviewedAt: null,
     id: 'item-1',
     batchId: 'batch-1',
     imdbId: null,
@@ -80,6 +81,7 @@ describe('ResolveImportItemPipeline', () => {
       findByImdbId: jest.fn(),
       checkExists: jest.fn(),
       searchByTitle: jest.fn(),
+      searchCandidates: jest.fn(),
     };
 
     ingestionQueue = {
@@ -103,6 +105,9 @@ describe('ResolveImportItemPipeline', () => {
       ingestionQueue as any,
       mediaLookup as any,
       linkPendingImports as any,
+      {
+        refreshBatchAndSettle: (batchId: string) => pendingRepo.updateBatchCountersAtomic(batchId),
+      } as any,
     );
   });
 
@@ -219,6 +224,7 @@ describe('ResolveImportItemPipeline', () => {
         status: IMPORT_PENDING_STATUS.INGESTING,
         resolvedTmdbId: 550,
         mediaType: 'movie',
+        failureReason: null,
       });
 
       // Queues SYNC_MOVIE with oneshot jobId

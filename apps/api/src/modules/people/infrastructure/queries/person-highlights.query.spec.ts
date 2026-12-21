@@ -17,12 +17,12 @@ describe('PersonHighlightsQuery', () => {
     expect(result[0].isUpcoming).toBe(true);
   });
 
-  it('orders coming up with dated credits first, soonest first, then by id', async () => {
+  it('orders coming up with dated credits first, soonest first, then by credit key', async () => {
     const { query, chain } = setup([]);
 
     await query.comingUp('p1', '2026-12-09');
 
-    expect(chain.orderBy.mock.calls[0]).toHaveLength(3);
+    expect(chain.orderBy.mock.calls[0]).toHaveLength(4);
   });
 
   it('limits known for to twelve credits', async () => {

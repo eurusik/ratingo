@@ -472,6 +472,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/catalog/titles/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resolve a title slug that no longer opens: a renamed slug or a title still importing */
+        get: operations["CatalogSearchController_resolveTitle"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/catalog/providers": {
         parameters: {
             query?: never;
@@ -926,6 +943,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/user-media/import/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Imported titles that need the user: not found, or shows with unknown progress (auth: Bearer) */
+        get: operations["ImportReviewController_getReview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/user-media/import/review/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many imported items still wait for review, for the hint (auth: Bearer) */
+        get: operations["ImportReviewController_getSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/user-media/import/review/hint/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Never show the review hint on the watched list again (auth: Bearer) */
+        post: operations["ImportReviewController_dismissHint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/user-media/import/review/{itemId}/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** TMDB titles that may be the one from the file (auth: Bearer) */
+        get: operations["ImportReviewController_getCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/user-media/import/review/{itemId}/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Link a title that was not found to the chosen one and import it (auth: Bearer) */
+        post: operations["ImportReviewController_match"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/user-media/import/review/shows/watched": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark every aired episode of these imported shows watched and take them off the list (auth: Bearer) */
+        post: operations["ImportReviewController_markShowsWatched"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/user-media/import/review/{itemId}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take an item off the review list, together with its duplicates (auth: Bearer) */
+        post: operations["ImportReviewController_dismiss"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/notifications": {
         parameters: {
             query?: never;
@@ -1346,7 +1482,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/ingestion/backfill/episode-titles-repair": {
+    "/api/ingestion/backfill/episode-alignment": {
         parameters: {
             query?: never;
             header?: never;
@@ -1356,10 +1492,50 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Repair Ukrainian episode titles in renumbered seasons
-         * @description One-off repair for seasons where TVMaze and TMDB count episodes differently, so titles once copied by episode number may belong to another episode. Re-pairs each stored episode with TMDB by its English TVMaze title and overwrites title and overview, including Ukrainian ones the pairing does not confirm. Runs on the ingestion queue (TVMaze calls). Rerunning changes nothing.
+         * Align TVMaze episodes with TMDB for shows without a current alignment
+         * @description Queues every show with TVMaze episodes whose stored TVMaze-to-TMDB episode pairs are missing or come from an older algorithm. Each job aligns the show by its TVMaze titles, stores the pairs, and rewrites title, overview and TMDB still from the new pairs, falling back to the TVMaze text where no pair is confident. Runs on the ingestion queue (TVMaze and TMDB calls). Rerunning only picks up shows still without a current alignment.
          */
-        post: operations["IngestionController_repairEpisodeTitles"];
+        post: operations["IngestionController_alignEpisodes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingestion/backfill/episode-original-titles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Backfill original episode names
+         * @description One-off backfill for stored episodes without an original name. Episodes that came from TVMaze take the TVMaze name by season and number; episodes that came from TMDB take the English TMDB name by episode id. Fills only empty values, so rerunning changes nothing. Runs on the ingestion queue at low priority (TVMaze and TMDB calls).
+         */
+        post: operations["IngestionController_backfillEpisodeOriginalTitles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingestion/backfill/english-titles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Backfill English titles
+         * @description One-off backfill for titles whose original title has non-Latin letters and no stored English title. Each item reads the English TMDB translation, keeps a stored value when TMDB has none, and marks the title checked so a rerun skips it. Runs on the ingestion queue at low priority (one TMDB call per title).
+         */
+        post: operations["IngestionController_backfillEnglishTitles"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3520,6 +3696,16 @@ export interface components {
             title: string;
             /** @example The Matrix */
             originalTitle?: string | null;
+            /**
+             * @description ISO 639-1 code of the original language
+             * @example en
+             */
+            originalLanguage?: string | null;
+            /**
+             * @description English TMDB title
+             * @example Jujutsu Kaisen
+             */
+            englishTitle?: string | null;
             /** @example the-matrix */
             slug: string;
             /** @example Overview text... */
@@ -3932,6 +4118,16 @@ export interface components {
             number: number;
             /** @example The Beginning */
             title?: string | null;
+            /**
+             * @description Episode name from the source catalog (TVMaze or English TMDB)
+             * @example The Adhesive Duck Deficiency
+             */
+            originalTitle?: string | null;
+            /**
+             * @description TMDB language code of originalTitle: en for TMDB names and for TVMaze names without non-Latin letters on a show in a non-Latin-script language, otherwise the show language
+             * @example en
+             */
+            originalTitleLanguage?: string | null;
             /** Format: date-time */
             airDate?: string | null;
             /** @example 52 */
@@ -3996,6 +4192,16 @@ export interface components {
             title: string;
             /** @example The Matrix */
             originalTitle?: string | null;
+            /**
+             * @description ISO 639-1 code of the original language
+             * @example en
+             */
+            originalLanguage?: string | null;
+            /**
+             * @description English TMDB title
+             * @example Jujutsu Kaisen
+             */
+            englishTitle?: string | null;
             /** @example the-matrix */
             slug: string;
             /** @example Overview text... */
@@ -4129,6 +4335,8 @@ export interface components {
             tmdbId: number;
             title: string;
             originalTitle?: string | null;
+            /** @description English TMDB title, local results only */
+            englishTitle?: string | null;
             year?: number | null;
             poster?: components["schemas"]["ImageDto"] | null;
             /** @example 8.5 */
@@ -4143,7 +4351,19 @@ export interface components {
         };
         SearchResponseDto: {
             query: string;
+            /** @description Set only when the results were found by this text instead of the query; show it to the user. Null when they match the query itself */
+            searchedAs: string | null;
+            /** @description Catalog and TMDB titles ranked as one list, the best match first */
+            results: components["schemas"]["SearchItemDto"][];
+            /**
+             * @deprecated
+             * @description Catalog titles from results, in the same order. Use results
+             */
             local: components["schemas"]["SearchItemDto"][];
+            /**
+             * @deprecated
+             * @description TMDB titles from results, in the same order. Use results
+             */
             tmdb: components["schemas"]["SearchItemDto"][];
         };
         ImportResultDto: {
@@ -4158,6 +4378,19 @@ export interface components {
             ingestionStatus?: "importing" | "ready" | "failed";
             /** @description Job ID for polling ingestion status */
             jobId?: string;
+        };
+        TitleResolutionDto: {
+            /**
+             * @description ready: open the title at `slug`; pending: the title exists but is still importing
+             * @enum {string}
+             */
+            status: "ready" | "pending";
+            /** @description Current slug of the title */
+            slug: string;
+            /** @description TMDB id to import a pending title */
+            tmdbId?: number;
+            /** @description Title of a pending title */
+            title?: string;
         };
         ProviderDto: {
             /**
@@ -4294,6 +4527,11 @@ export interface components {
             season: number;
             /** @example 3 */
             episode: number;
+            /**
+             * @description When the source says the episode was watched; clamped to its air date and now
+             * @example 2026-01-20T20:49:18.000Z
+             */
+            watchedAt?: string;
         };
         ImportItemDto: {
             /** @example tt1234567 */
@@ -4424,6 +4662,10 @@ export interface components {
             /** Format: date-time */
             releaseDate?: string | null;
             qualityScore?: number | null;
+            /** @description Alternative title that matched the search query */
+            matchedAlternativeTitle?: string | null;
+            /** @description How well the title matches the search query, comparable across lists; higher is better */
+            searchRelevance?: number | null;
             card?: components["schemas"]["CardMetaDto"];
         };
         ProgressSummaryDto: {
@@ -4657,6 +4899,103 @@ export interface components {
              */
             watchedEpisodeIds: string[];
         };
+        ImportReviewMissingTitleDto: {
+            /** Format: uuid */
+            itemId: string;
+            /** @example kinorium */
+            source: string;
+            /** @example Королева сліз */
+            title: string | null;
+            /** @example Queen of Tears */
+            searchTitle: string | null;
+            /** @example 2024 */
+            year: number | null;
+            /** @enum {string|null} */
+            type: "movie" | "show" | null;
+            /** @description Rating on the 0-100 scale */
+            rating: number | null;
+            /** @enum {string} */
+            state: "completed" | "planned" | "watching" | "dropped";
+            /**
+             * @description Watched episodes the file had for this title
+             * @example 16
+             */
+            episodeCount: number;
+            /** Format: date-time */
+            importedAt: string;
+        };
+        ImportReviewShowDto: {
+            /** Format: uuid */
+            itemId: string;
+            /** Format: uuid */
+            mediaItemId: string;
+            /** @example Король Талси */
+            title: string;
+            /** @example korol-talsi */
+            slug: string;
+            poster: components["schemas"]["ImageDto"] | null;
+            /** @example 2022 */
+            year: number | null;
+            /** @description Rating on the 0-100 scale */
+            rating: number | null;
+        };
+        ImportReviewDto: {
+            missingTitles: components["schemas"]["ImportReviewMissingTitleDto"][];
+            /** @description Imported shows marked watched with no episode marked, so their progress is unknown */
+            showsWithoutProgress: components["schemas"]["ImportReviewShowDto"][];
+        };
+        ImportReviewSummaryDto: {
+            /**
+             * @description Titles the import could not find, duplicates counted once
+             * @example 37
+             */
+            missingTitles: number;
+            /**
+             * @description Imported shows with unknown progress
+             * @example 12
+             */
+            showsWithoutProgress: number;
+            /**
+             * @description The user closed the hint on the watched list; it never comes back
+             * @example false
+             */
+            hintDismissed: boolean;
+        };
+        ImportTitleCandidateDto: {
+            /** @example 1399 */
+            tmdbId: number;
+            /** @enum {string} */
+            type: "movie" | "show";
+            /** @example Гра престолів */
+            title: string;
+            /** @example Game of Thrones */
+            originalTitle: string | null;
+            /** @example 2011 */
+            year: number | null;
+            poster: components["schemas"]["ImageDto"] | null;
+        };
+        MatchImportItemDto: {
+            /** @example 1399 */
+            tmdbId: number;
+            /** @enum {string} */
+            type: "movie" | "show";
+        };
+        MarkShowsWatchedDto: {
+            /** @description Review items of shows to mark fully watched */
+            itemIds: string[];
+        };
+        ShowsWatchedDto: {
+            /**
+             * @description Shows marked watched and taken off the review list
+             * @example 18
+             */
+            shows: number;
+            /**
+             * @description Aired episodes marked watched across those shows
+             * @example 412
+             */
+            episodes: number;
+        };
         NotificationPayloadDto: {
             /** @example 3 */
             seasonNumber?: number;
@@ -4676,6 +5015,12 @@ export interface components {
              * @enum {string}
              */
             workKind?: "announced";
+            /** @example kinorium */
+            importSource?: string;
+            /** @example 37 */
+            missingTitles?: number;
+            /** @example 12 */
+            showsWithoutProgress?: number;
         };
         NotificationMediaSummaryDto: {
             /** @example uuid-123 */
@@ -4719,13 +5064,14 @@ export interface components {
              * @example new_season
              * @enum {string}
              */
-            trigger: "release" | "new_season" | "new_episode" | "on_streaming" | "status_changed" | "premiere" | "person_new_work";
+            trigger: "release" | "new_season" | "new_episode" | "on_streaming" | "status_changed" | "premiere" | "person_new_work" | "import_review";
             payload: components["schemas"]["NotificationPayloadDto"] | null;
             /** @example false */
             isRead: boolean;
             /** @example 2025-01-15T10:30:00.000Z */
             createdAt: string;
-            mediaSummary: components["schemas"]["NotificationMediaSummaryDto"];
+            /** @description Null for import_review, which is about an import, not a title */
+            mediaSummary: components["schemas"]["NotificationMediaSummaryDto"] | null;
             /** @description Only for person_new_work: up to 3 followed people in this title */
             people?: components["schemas"]["NotificationPersonDto"][];
             /**
@@ -4843,6 +5189,10 @@ export interface components {
             /** Format: date-time */
             releaseDate?: string | null;
             qualityScore?: number | null;
+            /** @description Alternative title that matched the search query */
+            matchedAlternativeTitle?: string | null;
+            /** @description How well the title matches the search query, comparable across lists; higher is better */
+            searchRelevance?: number | null;
         };
         SavedItemWithMediaResponseDto: {
             /** @example 123e4567-e89b-12d3-a456-426614174000 */
@@ -9162,6 +9512,57 @@ export interface operations {
             };
         };
     };
+    CatalogSearchController_resolveTitle: {
+        parameters: {
+            query: {
+                type: "movie" | "show";
+                slug: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["TitleResolutionDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No title matches the slug */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     CatalogProvidersController_getProviders: {
         parameters: {
             query?: never;
@@ -9975,6 +10376,8 @@ export interface operations {
                 type?: "movie" | "show";
                 /** @description Narrow history to a single state (must be one of HISTORY_STATES). */
                 state?: "watching" | "completed" | "paused" | "caught_up";
+                /** @description Finds titles by their Ukrainian, original or alternative names, tolerating typos from three characters */
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -10087,6 +10490,8 @@ export interface operations {
                 sort?: "recent" | "rating" | "releaseDate";
                 /** @description Filter by media type */
                 type?: "movie" | "show";
+                /** @description Finds titles by their Ukrainian, original or alternative names, tolerating typos from three characters */
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -10143,6 +10548,8 @@ export interface operations {
                 sort?: "recent" | "rating" | "releaseDate";
                 /** @description Filter by media type */
                 type?: "movie" | "show";
+                /** @description Finds titles by their Ukrainian, original or alternative names, tolerating typos from three characters */
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -10199,6 +10606,8 @@ export interface operations {
                 sort?: "recent" | "rating" | "releaseDate";
                 /** @description Filter by media type */
                 type?: "movie" | "show";
+                /** @description Finds titles by their Ukrainian, original or alternative names, tolerating typos from three characters */
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -10640,6 +11049,359 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ImportReviewController_getReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ImportReviewDto"];
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ImportReviewController_getSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ImportReviewSummaryDto"];
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ImportReviewController_dismissHint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done; repeating it does nothing */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ImportReviewController_getCandidates: {
+        parameters: {
+            query?: {
+                /** @description Search text; the title from the file when omitted */
+                query?: string;
+            };
+            header?: never;
+            path: {
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ImportTitleCandidateDto"][];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such import item for this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ImportReviewController_match: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchImportItemDto"];
+            };
+        };
+        responses: {
+            /** @description Linked; the title shows up in the library once it is in the catalog */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such import item, or no such title in TMDB */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The item is not waiting for review */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ImportReviewController_markShowsWatched: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkShowsWatchedDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ShowsWatchedDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description One of the items is not this user’s */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ImportReviewController_dismiss: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done; repeating it does nothing */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such import item for this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The item is not waiting for review */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Internal server error */
             500: {
@@ -11106,6 +11868,8 @@ export interface operations {
                 offset?: number;
                 /** @description Filter by media type */
                 type?: "movie" | "show";
+                /** @description Finds titles by their Ukrainian, original or alternative names, tolerating typos from three characters */
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -11161,6 +11925,8 @@ export interface operations {
                 offset?: number;
                 /** @description Filter by media type */
                 type?: "movie" | "show";
+                /** @description Finds titles by their Ukrainian, original or alternative names, tolerating typos from three characters */
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -11410,6 +12176,8 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                /** @description Finds titles by their Ukrainian, original or alternative names, tolerating typos from three characters */
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -12137,7 +12905,7 @@ export interface operations {
             };
         };
     };
-    IngestionController_repairEpisodeTitles: {
+    IngestionController_alignEpisodes: {
         parameters: {
             query?: {
                 /** @description Bypass daily deduplication (allows re-running within the same UTC day) */
@@ -12149,7 +12917,133 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Repair job queued */
+            /** @description Alignment job queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["IngestionJobResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    IngestionController_backfillEpisodeOriginalTitles: {
+        parameters: {
+            query?: {
+                /** @description Bypass daily deduplication (allows re-running within the same UTC day) */
+                force?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Backfill job queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["IngestionJobResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    IngestionController_backfillEnglishTitles: {
+        parameters: {
+            query?: {
+                /** @description Bypass daily deduplication (allows re-running within the same UTC day) */
+                force?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Backfill job queued */
             202: {
                 headers: {
                     [name: string]: unknown;

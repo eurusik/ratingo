@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import Link from 'next/link';
 import { buttonVariants } from '@heroui/react';
+import { InPlaceLink } from '../in-place-link/in-place-link';
 
 type ErrorStateTone = 'warning' | 'neutral' | 'success';
 
@@ -19,7 +19,7 @@ export const ERROR_STATE_ACTION =
 
 export function ErrorStateLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link
+    <InPlaceLink
       href={href}
       className={buttonVariants({
         variant: 'secondary',
@@ -28,7 +28,7 @@ export function ErrorStateLink({ href, children }: { href: string; children: Rea
       })}
     >
       {children}
-    </Link>
+    </InPlaceLink>
   );
 }
 

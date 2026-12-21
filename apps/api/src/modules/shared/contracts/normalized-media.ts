@@ -96,6 +96,8 @@ export interface NormalizedEpisode {
   tmdbId?: number;
   number: number;
   title: string;
+  originalTitle?: string | null;
+  originalTitleLanguage?: string | null;
   overview?: string | null;
   airDate?: Date | null;
   airDateDayOnly?: boolean;
@@ -145,6 +147,7 @@ export interface NormalizedMedia {
   type: MediaType;
   title: string;
   originalTitle?: string | null;
+  englishTitle?: string | null;
   /** Alternative/alias titles for improved search (from TMDB alternative_titles) */
   alternativeTitles?: string[];
   overview?: string | null;

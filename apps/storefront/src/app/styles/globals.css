@@ -385,6 +385,10 @@
 }
 
 @layer base {
+  html {
+    touch-action: manipulation;
+  }
+
   body {
     background: var(--background);
     color: var(--foreground);
@@ -459,6 +463,16 @@
     var(--background),
     color-mix(in oklab, var(--background) 60%, transparent) 35%,
     transparent 70%
+  );
+}
+
+@utility hero-fade-down {
+  background-image: linear-gradient(
+    to bottom,
+    transparent 100px,
+    color-mix(in oklab, var(--background) 60%, transparent) 220px,
+    color-mix(in oklab, var(--background) 82%, transparent) 380px,
+    var(--background) 540px
   );
 }
 
@@ -682,5 +696,43 @@
 @media (prefers-reduced-motion: reduce) {
   :root[data-tab-arrival] [data-page-transition] {
     animation: none;
+  }
+}
+
+::view-transition-group(.step-push-enter),
+::view-transition-group(.step-pop-exit) {
+  z-index: 2;
+}
+
+@media (width < 48rem) {
+  ::view-transition-new(.step-push-enter) {
+    animation: var(--vt-push-duration) var(--vt-push-ease) both vt-from-right;
+  }
+
+  ::view-transition-old(.step-push-exit) {
+    animation: var(--vt-push-duration) var(--vt-push-ease) both vt-to-left-behind;
+  }
+
+  ::view-transition-new(.step-pop-enter) {
+    animation: var(--vt-push-duration) var(--vt-push-ease) both vt-from-left-behind;
+  }
+
+  ::view-transition-old(.step-pop-exit) {
+    animation: var(--vt-push-duration) var(--vt-push-ease) both vt-to-right;
+  }
+}
+
+@media (width >= 48rem) {
+  ::view-transition-old(.step-push-exit) {
+    animation: var(--vt-fade-duration) ease-out var(--vt-rise-duration) both vt-fade-out;
+  }
+
+  ::view-transition-old(.step-pop-exit) {
+    animation: var(--vt-fade-duration) ease-out both vt-fade-out;
+  }
+
+  ::view-transition-new(.step-push-enter),
+  ::view-transition-new(.step-pop-enter) {
+    animation: var(--vt-rise-duration) var(--vt-rise-ease) both vt-rise-in;
   }
 }

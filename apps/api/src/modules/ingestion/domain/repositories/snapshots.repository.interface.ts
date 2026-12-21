@@ -20,6 +20,8 @@ export interface ISnapshotsRepository {
    * @returns {Promise<void>} Nothing
    */
   bulkUpsertSnapshots(data: SnapshotUpsertData[]): Promise<void>;
+
+  deleteSupersededWithinWeeksBefore(before: Date, limit: number): Promise<number>;
 }
 
 /**

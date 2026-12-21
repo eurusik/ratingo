@@ -12,7 +12,6 @@ import {
   episodeDetailsUpdates,
   seasonsMissingDetails,
 } from '@/modules/ingestion/domain/episode-backfill-plan';
-import { storedEpisodeCounts } from '@/modules/ingestion/domain/episode-pairing';
 import { buildEpisodeDetailsBackfillJobId } from '@/modules/ingestion/domain/job-ids';
 import {
   EPISODE_DETAILS_BACKFILL_REPOSITORY,
@@ -27,7 +26,7 @@ import {
 import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
 import { type BackfillEpisodeDetailsJobData } from '@/modules/shared/contracts';
 
-import { TmdbEpisodeSourcesService } from '../services/tmdb-episode-sources.service';
+import { EpisodeAlignmentService } from '../services/episode-alignment.service';
 
 @Injectable()
 export class BackfillEpisodeDetailsPipeline {
@@ -38,7 +37,7 @@ export class BackfillEpisodeDetailsPipeline {
     private readonly repository: IEpisodeDetailsBackfillRepository,
     @InjectQueue(BACKFILL_QUEUE)
     private readonly queue: Queue,
-    private readonly tmdbEpisodeSources: TmdbEpisodeSourcesService,
+    private readonly episodeAlignment: EpisodeAlignmentService,
     @Inject(CLOCK_PORT)
     private readonly clock: IClockPort,
   ) {}
@@ -106,13 +105,14 @@ export class BackfillEpisodeDetailsPipeline {
       return;
     }
 
-    const { episodes, failedSeasons } = await this.tmdbEpisodeSources.fetch(
+    const { twins, failedSeasons } = await this.episodeAlignment.twinsForStored(
+      showId,
       tmdbId,
-      storedEpisodeCounts(stored, seasons),
+      stored,
     );
     const updates = episodeDetailsUpdates(
       stored.filter((episode) => seasons.includes(episode.seasonNumber)),
-      episodes,
+      twins,
       nowMs,
     );
     const applied = await this.repository.updateEpisodeDetails(updates);

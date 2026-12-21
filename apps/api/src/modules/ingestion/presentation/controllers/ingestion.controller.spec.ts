@@ -56,6 +56,69 @@ describe('IngestionController', () => {
     await moduleRef?.close();
   });
 
+  describe('one-off dispatchers', () => {
+    type Route =
+      | 'backfillImdb'
+      | 'backfillAltTitles'
+      | 'backfillEpisodeDetails'
+      | 'alignEpisodes'
+      | 'backfillEpisodeOriginalTitles'
+      | 'backfillEnglishTitles'
+      | 'backfillMdblistRatings';
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it.each<[Route, IngestionJob, string]>([
+      ['backfillImdb', IngestionJob.BACKFILL_IMDB_DISPATCHER, 'backfill_imdb'],
+      ['backfillAltTitles', IngestionJob.BACKFILL_ALT_TITLES_DISPATCHER, 'backfill_alt_titles'],
+      [
+        'backfillEpisodeDetails',
+        IngestionJob.BACKFILL_EPISODE_DETAILS_DISPATCHER,
+        'backfill_episode_details',
+      ],
+      ['alignEpisodes', IngestionJob.ALIGN_SHOW_EPISODES_DISPATCHER, 'align_show_episodes'],
+      [
+        'backfillEpisodeOriginalTitles',
+        IngestionJob.BACKFILL_EPISODE_ORIGINAL_TITLES_DISPATCHER,
+        'backfill_episode_original_titles',
+      ],
+      [
+        'backfillEnglishTitles',
+        IngestionJob.BACKFILL_ENGLISH_TITLES_DISPATCHER,
+        'backfill_english_titles',
+      ],
+      [
+        'backfillMdblistRatings',
+        IngestionJob.BACKFILL_MDBLIST_RATINGS_DISPATCHER,
+        'backfill_mdblist_ratings',
+      ],
+    ])('%s queues %s once per UTC day, or again with force', async (route, jobType, prefix) => {
+      jest.useFakeTimers({
+        now: new Date('2026-12-14T08:00:00.000Z'),
+        doNotFake: ['nextTick', 'setImmediate'],
+      });
+
+      await expect(controller[route]()).resolves.toEqual({
+        status: 'queued',
+        jobId: 'job-1',
+        jobType,
+        force: false,
+      });
+      expect(mockQueue.add).toHaveBeenLastCalledWith(jobType, {}, { jobId: `${prefix}_20261214` });
+
+      await expect(controller[route]('true')).resolves.toMatchObject({ force: true });
+      expect(mockQueue.add).toHaveBeenLastCalledWith(
+        jobType,
+        {},
+        {
+          jobId: `${prefix}_${Date.parse('2026-12-14T08:00:00.000Z')}`,
+        },
+      );
+    });
+  });
+
   describe('sync', () => {
     it('should queue movie sync job', async () => {
       const dto = { tmdbId: 550, type: MediaType.MOVIE };

@@ -26,3 +26,9 @@ paths:
 ## Cache coherence
 - After a mutation invalidate the broad list prefix, not only the item key
 - Clear user-scoped caches on logout and when the user switches
+
+## Crawlers
+- Classify visitors only with `classifyVisitor` in `@/shared/visitor` (one marker list: `human`, `search`, `ai_search`, `ai_training`, `other_bot`); telemetry's `client_kind` label maps onto it and must keep its values (`human`, `bot`, `ai_crawler`)
+- Server fetches that can make the API do work send the visitor (`getRequestVisitor` in `@/app/entrypoint`): the kind in `x-ratingo-visitor-kind` (not for humans) and the client address (`cf-connecting-ip` only: the first `x-forwarded-for` entry is written by the client) in `x-ratingo-client-ip`, both from `@ratingo/web-core/visitor`; the API trusts them only with `x-ratingo-internal` and limits interactive person syncs per address. Next keys the data cache by request headers, so such a fetch must skip it (`revalidateSeconds: 0`), or every address would get its own entry
+- `proxy.ts` sets Cache-Control on `/people/:person` documents in production only: public with `s-maxage=300` (5 minutes, the same window as titles, because old JS chunks disappear on deploy) for people, search engines and AI search agents, `private, no-store` for the rest and for visitors with a `ratingo-locale` cookie. A page cannot set headers itself (headers leave before the data is known), so the header never depends on the page's content
+- Client polling that makes the API sync (the person stub retry) stops when `isAutomatedBrowser()` is true; it looks only for crawler markers, so an unusual real browser that the server counts as `other_bot` still fills the page

@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, desc, eq, sql, isNull, inArray, or, ne, lt } from 'drizzle-orm';
+import { and, desc, eq, sql, isNull, inArray, or, ne, lt, type SQL } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { DEFAULT_PAGE_SIZE } from '@/common/constants';
@@ -11,6 +11,12 @@ import { firstOrUndefined } from '@/common/utils/array.utils';
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
+import {
+  type ScopedTitleSearch,
+  scopedTitleSearch,
+  titleSearchOrder,
+  titleSearchRelevance,
+} from '@/modules/shared/title-search';
 import {
   type UserSubscription,
   type SubscriptionTrigger,
@@ -28,6 +34,28 @@ import {
 } from '@/modules/user-actions/domain/repositories/user-subscription.repository.interface';
 import { AutoPlanSubscriptionsQuery } from '@/modules/user-actions/infrastructure/queries/auto-plan-subscriptions.query';
 import { ClaimMovieReleasesQuery } from '@/modules/user-actions/infrastructure/queries/claim-movie-releases.query';
+
+const activeSubscriptionsFrom = sql`${schema.userSubscriptions} INNER JOIN ${schema.mediaItems} ON ${schema.mediaItems.id} = ${schema.userSubscriptions.mediaItemId}`;
+
+function activeSubscriptionsScope(userId: string): SQL | undefined {
+  return and(
+    eq(schema.userSubscriptions.userId, userId),
+    eq(schema.userSubscriptions.isActive, true),
+    isNull(schema.mediaItems.deletedAt),
+  );
+}
+
+async function activeSubscriptionsWhere(
+  db: PostgresJsDatabase<typeof schema>,
+  userId: string,
+  search?: string,
+): Promise<ScopedTitleSearch> {
+  return scopedTitleSearch(
+    db,
+    { from: activeSubscriptionsFrom, where: activeSubscriptionsScope(userId) },
+    search,
+  );
+}
 
 /**
  * Drizzle implementation of user subscription repository.
@@ -227,17 +255,20 @@ export class DrizzleUserSubscriptionRepository implements IUserSubscriptionRepos
    * @param {string} userId - User identifier
    * @param {number} limit - Page size
    * @param {number} offset - Offset
+   * @param {string} search - Optional title search
    * @returns {Promise<SubscriptionWithMedia[]>} Subscriptions with media
    */
   async listActiveWithMedia(
     userId: string,
     limit = DEFAULT_PAGE_SIZE,
     offset = 0,
+    search?: string,
   ): Promise<SubscriptionWithMedia[]> {
     return withDbError(
       'list active subscriptions with media',
       this.logger,
       async () => {
+        const { where, effectiveSearch } = await activeSubscriptionsWhere(this.db, userId, search);
         const rows = await this.db
           .select({
             sub: schema.userSubscriptions,
@@ -249,20 +280,19 @@ export class DrizzleUserSubscriptionRepository implements IUserSubscriptionRepos
               posterPath: schema.mediaItems.posterPath,
               releaseDate: schema.mediaItems.releaseDate,
             },
+            searchRelevance: titleSearchRelevance(effectiveSearch),
           })
           .from(schema.userSubscriptions)
           .innerJoin(
             schema.mediaItems,
             eq(schema.mediaItems.id, schema.userSubscriptions.mediaItemId),
           )
-          .where(
-            and(
-              eq(schema.userSubscriptions.userId, userId),
-              eq(schema.userSubscriptions.isActive, true),
-              isNull(schema.mediaItems.deletedAt),
-            ),
+          .where(where)
+          .orderBy(
+            ...(effectiveSearch ? titleSearchOrder() : []),
+            desc(schema.userSubscriptions.createdAt),
+            desc(schema.userSubscriptions.id),
           )
-          .orderBy(desc(schema.userSubscriptions.createdAt), desc(schema.userSubscriptions.id))
           .limit(limit)
           .offset(offset);
 
@@ -286,29 +316,24 @@ export class DrizzleUserSubscriptionRepository implements IUserSubscriptionRepos
    * Counts active subscriptions.
    *
    * @param {string} userId - User identifier
+   * @param {string} search - Optional title search
    * @returns {Promise<number>} Count
    */
-  async countActive(userId: string): Promise<number> {
+  async countActive(userId: string, search?: string): Promise<number> {
     return withDbError(
       'count active subscriptions',
       this.logger,
       async () => {
+        const { where } = await activeSubscriptionsWhere(this.db, userId, search);
         const row = firstOrUndefined(
           await this.db
             .select({ count: sql<number>`count(*)` })
             .from(schema.userSubscriptions)
-            // Same join + filters as listActiveWithMedia — keep counts and lists consistent.
             .innerJoin(
               schema.mediaItems,
               eq(schema.mediaItems.id, schema.userSubscriptions.mediaItemId),
             )
-            .where(
-              and(
-                eq(schema.userSubscriptions.userId, userId),
-                eq(schema.userSubscriptions.isActive, true),
-                isNull(schema.mediaItems.deletedAt),
-              ),
-            ),
+            .where(where),
         );
         return Number(row?.count ?? 0);
       },

@@ -9,7 +9,7 @@ import {
   type RefObject,
 } from 'react';
 import { useRouter } from 'next/navigation';
-import { isPlainClick, previousRoutePath } from '@/shared/lib';
+import { isPlainClick, navigateBack } from '@/shared/lib';
 
 export type LeaveGuard = (event: MouseEvent<HTMLAnchorElement>, href: string) => void;
 
@@ -67,8 +67,7 @@ export function useLeaveConfirmation(isActive: boolean, onLeave?: () => void): L
     onLeave?.();
     setTarget(null);
     if (!target) return;
-    if (previousRoutePath() === target) router.back();
-    else router.push(target);
+    void navigateBack(router, target, { returnsOnlyToFallback: true });
   };
 
   return { isAsking: target !== null, stay: () => setTarget(null), leave };

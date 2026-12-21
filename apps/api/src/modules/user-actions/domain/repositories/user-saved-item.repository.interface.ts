@@ -21,6 +21,11 @@ export interface UpsertSavedItemData {
 /**
  * Saved item with media summary for list display.
  */
+export interface SavedItemListFilters {
+  type?: MediaType;
+  search?: string;
+}
+
 export interface SavedItemWithMedia extends UserSavedItem {
   mediaSummary: {
     id: string;
@@ -30,6 +35,8 @@ export interface SavedItemWithMedia extends UserSavedItem {
     poster: ImageData | null;
     releaseDate?: Date | null;
     qualityScore: number | null;
+    matchedAlternativeTitle?: string | null;
+    searchRelevance?: number | null;
   };
   /**
    * Active subscription triggers for this media item.
@@ -86,6 +93,7 @@ export interface IUserSavedItemRepository {
    * @param {SavedItemList} list - List type
    * @param {number} limit - Page size
    * @param {number} offset - Offset
+   * @param {SavedItemListFilters} filters - Media type and title search
    * @returns {Promise<SavedItemWithMedia[]>} Items with media
    */
   listWithMedia(
@@ -93,7 +101,7 @@ export interface IUserSavedItemRepository {
     list: SavedItemList,
     limit?: number,
     offset?: number,
-    type?: MediaType,
+    filters?: SavedItemListFilters,
   ): Promise<SavedItemWithMedia[]>;
 
   /**
@@ -101,10 +109,10 @@ export interface IUserSavedItemRepository {
    *
    * @param {string} userId - User identifier
    * @param {SavedItemList} list - List type
-   * @param {MediaType} type - Optional media type filter
+   * @param {SavedItemListFilters} filters - Media type and title search
    * @returns {Promise<number>} Count
    */
-  count(userId: string, list: SavedItemList, type?: MediaType): Promise<number>;
+  count(userId: string, list: SavedItemList, filters?: SavedItemListFilters): Promise<number>;
 
   /**
    * Gets lists for multiple media items in batch.

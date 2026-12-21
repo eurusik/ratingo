@@ -15,6 +15,7 @@ describe('Catalog E2E - Search', () => {
   it('returns stubbed result for valid query', async () => {
     const res = await ctx.get('/api/catalog/search?query=mo').expect(200);
     expect(res.body.success).toBe(true);
+    expect(res.body.data.results.map((item: { id: string }) => item.id)).toEqual([MOVIE_ONE_ID]);
     expect(res.body.data.local.length).toBe(1);
     expect(res.body.data.local[0].id).toBe(MOVIE_ONE_ID);
   });
@@ -22,6 +23,7 @@ describe('Catalog E2E - Search', () => {
   it('returns empty results for missing/too short query', async () => {
     const missing = await ctx.get('/api/catalog/search').expect(200);
     expect(missing.body.success).toBe(true);
+    expect(missing.body.data.results.length).toBe(0);
     expect(missing.body.data.local.length).toBe(0);
     expect(missing.body.data.tmdb.length).toBe(0);
 

@@ -1,31 +1,42 @@
 import { Injectable } from '@nestjs/common';
 
 import { ENGLISH_LANGUAGE } from '@/common/constants';
-import { renumberedSeasons } from '@/modules/ingestion/domain/episode-pairing';
-import { type TmdbEpisodeSources } from '@/modules/ingestion/domain/models/episode-sources.model';
+import { SPECIALS_SEASON_NUMBER } from '@/modules/ingestion/domain/constants/episode-details.constants';
+import { type TmdbSeasonsFetch } from '@/modules/ingestion/domain/models/episode-sources.model';
 import { TmdbAdapter } from '@/modules/tmdb/public';
+
+function withoutSpecials(seasons: readonly number[]): number[] {
+  return seasons.filter((season) => season > SPECIALS_SEASON_NUMBER);
+}
 
 @Injectable()
 export class TmdbEpisodeSourcesService {
   constructor(private readonly tmdbAdapter: TmdbAdapter) {}
 
-  async fetch(
-    tmdbId: number,
-    episodeCounts: ReadonlyMap<number, number>,
-  ): Promise<TmdbEpisodeSources> {
-    const localized = await this.tmdbAdapter.getSeasonsEpisodes(tmdbId, [...episodeCounts.keys()]);
-    const renumbered = renumberedSeasons(episodeCounts, localized.episodesBySeason);
-    if (renumbered.length === 0) {
+  async fetchLocalized(tmdbId: number, ourSeasons: readonly number[]): Promise<TmdbSeasonsFetch> {
+    const requested = withoutSpecials(ourSeasons);
+    const requestedFetch = await this.tmdbAdapter.getSeasonsEpisodes(tmdbId, requested);
+    const unrequested = withoutSpecials(requestedFetch.listedSeasons).filter(
+      (season) => !requested.includes(season),
+    );
+    if (unrequested.length === 0) {
       return {
-        episodes: { localized: localized.episodesBySeason, english: new Map() },
-        failedSeasons: localized.failedSeasons,
+        episodes: requestedFetch.episodesBySeason,
+        failedSeasons: requestedFetch.failedSeasons,
       };
     }
 
-    const english = await this.tmdbAdapter.getSeasonsEpisodes(tmdbId, renumbered, ENGLISH_LANGUAGE);
+    const unrequestedFetch = await this.tmdbAdapter.getSeasonsEpisodes(tmdbId, unrequested);
     return {
-      episodes: { localized: localized.episodesBySeason, english: english.episodesBySeason },
-      failedSeasons: [...localized.failedSeasons, ...english.failedSeasons],
+      episodes: new Map([...requestedFetch.episodesBySeason, ...unrequestedFetch.episodesBySeason]),
+      failedSeasons: [...requestedFetch.failedSeasons, ...unrequestedFetch.failedSeasons],
     };
+  }
+
+  async fetchEnglish(tmdbId: number, seasons: readonly number[]): Promise<TmdbSeasonsFetch> {
+    const requested = withoutSpecials(seasons);
+    if (requested.length === 0) return { episodes: new Map(), failedSeasons: [] };
+    const english = await this.tmdbAdapter.getSeasonsEpisodes(tmdbId, requested, ENGLISH_LANGUAGE);
+    return { episodes: english.episodesBySeason, failedSeasons: english.failedSeasons };
   }
 }

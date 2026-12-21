@@ -59,6 +59,8 @@ describe('isPersistedQuery', () => {
     [['notifications', 'list']],
     [['catalog', 'trending']],
     [['library']],
+    [['library', 'lists', 'user-1', 'plan', 'search', 'dune']],
+    [['library', 'lists', 'user-1', 'history', 'pages', 'all', 'search', 'інтер']],
   ])('leaves %j in memory only', (queryKey) => {
     expect(isPersistedQuery(cachedQuery(queryKey))).toBe(false);
   });

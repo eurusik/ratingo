@@ -44,6 +44,10 @@ export const RunStatus = {
 
 export type RunStatusType = (typeof RunStatus)[keyof typeof RunStatus];
 
+export const RUN_CANCELLATION_REASON = {
+  SUPERSEDED_BY_ACTIVE_POLICY: 'CANCELLED_SUPERSEDED_BY_ACTIVE_POLICY',
+} as const;
+
 /**
  * Run statuses that can be diffed.
  */

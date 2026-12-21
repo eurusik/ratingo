@@ -16,6 +16,7 @@ import {
   type Rect,
   type VirtualItem,
 } from '@tanstack/react-virtual';
+import { EPISODE_ROW_HEIGHT_PX } from '@/entities/episode';
 import { motionScrollBehavior } from '@/shared/lib';
 import { pixelsOf, viewportOf } from '../lib/scroll-container';
 import {
@@ -29,7 +30,6 @@ import {
   type RowPlacement,
 } from './reveal-next';
 
-const ROW_HEIGHT_PX = 79;
 const ROW_GAP_PX = 6;
 const OVERSCAN_ROWS = 10;
 const SCROLL_SETTLE_MS = 250;
@@ -60,7 +60,7 @@ function offsetWithin(element: HTMLElement, viewport: HTMLElement): number {
 }
 
 function estimatedHeight(count: number): number {
-  return Math.max(0, count * (ROW_HEIGHT_PX + ROW_GAP_PX) - ROW_GAP_PX);
+  return Math.max(0, count * (EPISODE_ROW_HEIGHT_PX + ROW_GAP_PX) - ROW_GAP_PX);
 }
 
 function maxScrollTopOf(scroller: HTMLElement): number {
@@ -108,7 +108,7 @@ export function useEpisodeList({ listRef, headerRef, count, keyAt }: EpisodeList
     getScrollElement: () => viewport ?? null,
     initialOffset: () => viewport?.scrollTop ?? 0,
     initialRect: viewportRect,
-    estimateSize: () => ROW_HEIGHT_PX,
+    estimateSize: () => EPISODE_ROW_HEIGHT_PX,
     gap: ROW_GAP_PX,
     overscan: OVERSCAN_ROWS,
     scrollMargin: scrollMargin ?? 0,

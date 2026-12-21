@@ -1,8 +1,8 @@
 'use client';
 
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, type QueryKey } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
-import { LIBRARY_LISTS_KEY } from '@/entities/library';
+import { LIBRARY_LISTS_KEY, librarySearchKeyPart } from '@/entities/library';
 import {
   calendarApi,
   fetchAllPages,
@@ -41,6 +41,27 @@ function useLibraryQuery<T>(list: string, load: () => Promise<T>) {
   });
 }
 
+function useSearchableLibraryQuery<T>(
+  list: string,
+  term: string | undefined,
+  load: (q: string | undefined) => Promise<T>,
+) {
+  const { user, isAuthenticated } = useAuth();
+  const listKey = libraryListKey(user?.id ?? null, list);
+  return useQuery({
+    queryKey: [...listKey, ...librarySearchKeyPart(term)],
+    queryFn: () => load(term),
+    enabled: isAuthenticated,
+    staleTime: LIST_STALE_MS,
+    placeholderData: (previous, previousQuery) =>
+      previousQuery && isSameList(previousQuery.queryKey, listKey) ? previous : undefined,
+  });
+}
+
+function isSameList(queryKey: QueryKey, listKey: QueryKey): boolean {
+  return listKey.every((part, index) => queryKey[index] === part);
+}
+
 const serviceDateKey = new Intl.DateTimeFormat('en-CA', {
   timeZone: SERVICE_TIME_ZONE,
   year: 'numeric',
@@ -61,48 +82,43 @@ function loadRecentEpisodes() {
   });
 }
 
-const loadWatching = () =>
+const loadWatching = (q?: string) =>
   fetchAll<UserMediaState>((query) =>
-    libraryApi.getHistory({ ...query, state: 'watching', type: 'show' }),
+    libraryApi.getHistory({ ...query, state: 'watching', type: 'show', q }),
   );
 
-const loadCaughtUp = () =>
-  fetchAll<UserMediaState>((query) => libraryApi.getCaughtUp({ ...query, type: 'show' }));
+const loadCaughtUp = (q?: string) =>
+  fetchAll<UserMediaState>((query) => libraryApi.getCaughtUp({ ...query, type: 'show', q }));
 
-const loadPaused = () => fetchAll<UserMediaState>((query) => libraryApi.getPaused(query));
+const loadPaused = (q?: string) =>
+  fetchAll<UserMediaState>((query) => libraryApi.getPaused({ ...query, q }));
 
-const loadDropped = () => fetchAll<UserMediaState>((query) => libraryApi.getDropped(query));
+const loadDropped = (q?: string) =>
+  fetchAll<UserMediaState>((query) => libraryApi.getDropped({ ...query, q }));
 
-async function loadPlan() {
+async function loadPlan(q?: string) {
   const [forLater, considering] = await Promise.all([
-    fetchAll<SavedItem>((query) => libraryApi.getSaved('for_later', query)),
-    fetchAll<SavedItem>((query) => libraryApi.getSaved('considering', query)),
+    fetchAll<SavedItem>((query) => libraryApi.getSaved('for_later', { ...query, q })),
+    fetchAll<SavedItem>((query) => libraryApi.getSaved('considering', { ...query, q })),
   ]);
   return mergeSaved(forLater, considering);
 }
 
-async function loadHistory() {
-  const items = await fetchAll<UserMediaState>((query) =>
-    libraryApi.getHistory({ ...query, state: 'completed' }),
-  );
-  return toHistoryRows(items);
-}
-
-export function useWatchingLists() {
-  const watching = useLibraryQuery('watching', loadWatching);
-  const caughtUp = useLibraryQuery('caught-up', loadCaughtUp);
+export function useWatchingLists(term?: string) {
+  const watching = useSearchableLibraryQuery('watching', term, loadWatching);
+  const caughtUp = useSearchableLibraryQuery('caught-up', term, loadCaughtUp);
   const recent = useLibraryQuery('recent-episodes', loadRecentEpisodes);
   return { watching, caughtUp, recent };
 }
 
-export function useShelfLists() {
-  const paused = useLibraryQuery('paused', loadPaused);
-  const dropped = useLibraryQuery('dropped', loadDropped);
+export function useShelfLists(term?: string) {
+  const paused = useSearchableLibraryQuery('paused', term, loadPaused);
+  const dropped = useSearchableLibraryQuery('dropped', term, loadDropped);
   return { paused, dropped };
 }
 
-export function usePlanList() {
-  return useLibraryQuery('plan', loadPlan);
+export function usePlanList(term?: string) {
+  return useSearchableLibraryQuery('plan', term, loadPlan);
 }
 
 const HISTORY_PAGE_SIZE = 20;
@@ -110,36 +126,34 @@ const HISTORY_PAGE_SIZE = 20;
 interface HistoryPage {
   rows: HistoryRow[];
   hasMore: boolean;
+  total?: number;
 }
 
-export function useHistoryPages(type: MediaType | undefined) {
+export function useHistoryPages(type: MediaType | undefined, term: string | undefined) {
   const { user, isAuthenticated } = useAuth();
+  const listKey = libraryListKey(user?.id ?? null, 'history');
   return useInfiniteQuery({
-    queryKey: [...libraryListKey(user?.id ?? null, 'history'), 'pages', type ?? 'all'],
+    queryKey: [...listKey, 'pages', type ?? 'all', ...librarySearchKeyPart(term)],
     queryFn: async ({ pageParam }): Promise<HistoryPage> => {
       const page = await libraryApi.getHistory({
         limit: HISTORY_PAGE_SIZE,
         offset: pageParam,
         state: 'completed',
         type,
+        q: term,
       });
-      return { rows: toHistoryRows(page.data), hasMore: page.meta.hasMore ?? false };
+      return {
+        rows: toHistoryRows(page.data),
+        hasMore: page.meta.hasMore ?? false,
+        total: page.meta.total,
+      };
     },
     initialPageParam: 0,
     getNextPageParam: (last, pages) =>
       last.hasMore ? pages.length * HISTORY_PAGE_SIZE : undefined,
-    placeholderData: keepPreviousData,
+    placeholderData: (previous, previousQuery) =>
+      previousQuery && isSameList(previousQuery.queryKey, listKey) ? previous : undefined,
     enabled: isAuthenticated,
-    staleTime: LIST_STALE_MS,
-  });
-}
-
-export function useHistorySearch(isSearching: boolean) {
-  const { user, isAuthenticated } = useAuth();
-  return useQuery({
-    queryKey: [...libraryListKey(user?.id ?? null, 'history'), 'all'],
-    queryFn: loadHistory,
-    enabled: isAuthenticated && isSearching,
     staleTime: LIST_STALE_MS,
   });
 }

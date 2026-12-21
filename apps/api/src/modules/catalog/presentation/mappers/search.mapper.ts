@@ -2,25 +2,38 @@ import { ImageMapper } from '@/common/mappers/image.mapper';
 import {
   type HybridSearchResult,
   type LocalSearchResultItem,
+  SEARCH_SOURCE,
+  type SearchResultItem,
   type TmdbSearchResultItem,
 } from '@/modules/catalog/domain/types/search.types';
+import { TitleNameKind } from '@/modules/shared/title-search';
 
 import { type SearchItemDto, type SearchResponseDto } from '../dtos/search.dto';
+
+const LATIN_SCRIPT = /[a-zÀ-ɏ]/i;
 
 /**
  * Maps domain search results to presentation DTOs.
  */
 export class SearchMapper {
   static toResponseDto(result: HybridSearchResult): SearchResponseDto {
-    const { query } = result;
+    const results = result.results.map((item) => SearchMapper.toItemDto(item));
     return {
-      query,
-      local: result.local.map((item) => SearchMapper.toLocalItemDto(item, query)),
-      tmdb: result.tmdb.map((item) => SearchMapper.toTmdbItemDto(item, query)),
+      query: result.query,
+      searchedAs: result.searchedAs,
+      results,
+      local: results.filter((item) => item.source === SEARCH_SOURCE.LOCAL),
+      tmdb: results.filter((item) => item.source === SEARCH_SOURCE.TMDB),
     };
   }
 
-  private static toLocalItemDto(item: LocalSearchResultItem, query: string): SearchItemDto {
+  private static toItemDto(item: SearchResultItem): SearchItemDto {
+    return item.source === SEARCH_SOURCE.LOCAL
+      ? SearchMapper.toLocalItemDto(item)
+      : SearchMapper.toTmdbItemDto(item);
+  }
+
+  private static toLocalItemDto(item: LocalSearchResultItem): SearchItemDto {
     return {
       source: item.source,
       type: item.type,
@@ -30,15 +43,16 @@ export class SearchMapper {
       tmdbId: item.tmdbId,
       title: item.title,
       originalTitle: item.originalTitle,
+      englishTitle: item.englishTitle,
       year: item.year,
       poster: ImageMapper.toPoster(item.posterPath),
       rating: item.rating,
       isImported: true,
-      matchedAlternativeTitle: SearchMapper.findMatchedAltTitle(item.alternativeTitles, query),
+      matchedAlternativeTitle: SearchMapper.matchedAlternativeTitle(item),
     };
   }
 
-  private static toTmdbItemDto(item: TmdbSearchResultItem, query: string): SearchItemDto {
+  private static toTmdbItemDto(item: TmdbSearchResultItem): SearchItemDto {
     return {
       source: item.source,
       type: item.type,
@@ -50,92 +64,23 @@ export class SearchMapper {
       rating: item.rating,
       isImported: item.isImported,
       matchedAlternativeTitle:
-        SearchMapper.findMatchedAltTitle(item.alternativeTitles, query) ??
-        (SearchMapper.queryMatchesTitle(query, item.title, item.originalTitle)
-          ? SearchMapper.findComplementaryTitle(item.alternativeTitles, item.title)
-          : null),
+        SearchMapper.matchedAlternativeTitle(item) ?? SearchMapper.latinAlternativeTitle(item),
     };
   }
 
-  /**
-   * Finds the alternative title that best matches the search query.
-   * Returns null if no alt title matched (i.e., title/originalTitle matched directly).
-   *
-   * Checks substring match (mirrors DB ILIKE) and reverse containment.
-   * Trigram-only matches (DB `%` operator) cannot be replicated in JS,
-   * so those cases return null — the result still appears, just without a label.
-   */
-  private static findMatchedAltTitle(
-    alternativeTitles: string[] | null,
-    query: string,
-  ): string | null {
-    if (!alternativeTitles?.length) return null;
-
-    const lowerQuery = query.toLowerCase().trim();
-    if (!lowerQuery) return null;
-
-    // Substring match (mirrors ILIKE '%query%' in DB)
-    const substringMatch = alternativeTitles.find((alt) => alt.toLowerCase().includes(lowerQuery));
-    if (substringMatch) return substringMatch;
-
-    // Reverse: query contains alt title (e.g. query "Невразливий серіал" contains alt "Невразливий")
-    const reverseMatch = alternativeTitles.find((alt) => lowerQuery.includes(alt.toLowerCase()));
-    if (reverseMatch) return reverseMatch;
-
-    return null;
+  private static matchedAlternativeTitle(item: SearchResultItem): string | null {
+    const { nameKind, matchedName } = item.match;
+    if (nameKind !== TitleNameKind.ALTERNATIVE || !matchedName) return null;
+    const shown = [item.title, item.originalTitle].map((name) => name?.toLowerCase().trim());
+    return shown.includes(matchedName.toLowerCase().trim()) ? null : matchedName;
   }
 
-  /**
-   * Checks whether the search query matches the primary title or originalTitle
-   * via case-insensitive substring match (either direction).
-   * Used to gate complementary title lookup for TMDB results — we only show
-   * a complementary alt title when the item was matched by its own title,
-   * not when TMDB returned it via its own relevance engine.
-   */
-  private static queryMatchesTitle(
-    query: string,
-    title: string,
-    originalTitle: string | null,
-  ): boolean {
-    const lowerQuery = query.toLowerCase().trim();
-    if (!lowerQuery) return false;
-
-    const lowerTitle = title.toLowerCase().trim();
-    if (lowerTitle && (lowerTitle.includes(lowerQuery) || lowerQuery.includes(lowerTitle)))
-      return true;
-
-    if (originalTitle) {
-      const lowerOriginal = originalTitle.toLowerCase().trim();
-      if (
-        lowerOriginal &&
-        (lowerOriginal.includes(lowerQuery) || lowerQuery.includes(lowerOriginal))
-      )
-        return true;
-    }
-
-    return false;
-  }
-
-  /** Matches Latin-script characters (Basic Latin + Extended). */
-  private static readonly LATIN_RE = /[a-z\u00C0-\u024F]/i;
-
-  /**
-   * When the primary title matched the query directly, picks the best
-   * alternative title that differs from the primary title.
-   * Prefers Latin-script titles (English, Spanish, etc.) over Cyrillic/CJK
-   * so that Ukrainian users see the international name.
-   */
-  private static findComplementaryTitle(
-    alternativeTitles: string[] | null,
-    title: string,
-  ): string | null {
-    if (!alternativeTitles?.length) return null;
-
-    const lowerTitle = title.toLowerCase().trim();
-    const candidates = alternativeTitles.filter((alt) => alt.toLowerCase().trim() !== lowerTitle);
-    if (!candidates.length) return null;
-
-    // Prefer Latin-script title (most useful for Ukrainian audience)
-    return candidates.find((alt) => SearchMapper.LATIN_RE.test(alt)) ?? candidates[0];
+  private static latinAlternativeTitle(item: TmdbSearchResultItem): string | null {
+    const shownTitle = item.title.toLowerCase().trim();
+    const candidates = (item.alternativeTitles ?? []).filter(
+      (alt) => alt.toLowerCase().trim() !== shownTitle,
+    );
+    if (candidates.length === 0) return null;
+    return candidates.find((alt) => LATIN_SCRIPT.test(alt)) ?? candidates[0];
   }
 }

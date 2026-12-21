@@ -158,44 +158,41 @@ describe('SavedItemsService', () => {
       expect(result.total).toBe(1);
       expect(result.data).toHaveLength(1);
       expect(result.data[0].mediaSummary.title).toBe('Inception');
-      expect(savedItemRepo.count).toHaveBeenCalledWith(
-        'user-id-1',
-        SAVED_ITEM_LIST.FOR_LATER,
-        undefined,
-      );
+      expect(savedItemRepo.count).toHaveBeenCalledWith('user-id-1', SAVED_ITEM_LIST.FOR_LATER, {});
       expect(savedItemRepo.listWithMedia).toHaveBeenCalledWith(
         'user-id-1',
         SAVED_ITEM_LIST.FOR_LATER,
         20,
         0,
-        undefined,
+        {},
       );
     });
 
-    it('should pass type filter to count and listWithMedia on repository', async () => {
+    it('should pass type and title search to count and listWithMedia on repository', async () => {
       savedItemRepo.count.mockResolvedValue(3);
       savedItemRepo.listWithMedia.mockResolvedValue([]);
+      const filters = { type: MediaType.MOVIE, search: 'dune' };
 
       const result = await service.listWithMedia(
         'user-id-1',
         SAVED_ITEM_LIST.FOR_LATER,
         10,
         0,
-        MediaType.MOVIE,
+        filters,
       );
 
       expect(result.total).toBe(3);
       expect(savedItemRepo.count).toHaveBeenCalledWith(
         'user-id-1',
         SAVED_ITEM_LIST.FOR_LATER,
-        MediaType.MOVIE,
+        filters,
       );
       expect(savedItemRepo.listWithMedia).toHaveBeenCalledWith(
         'user-id-1',
         SAVED_ITEM_LIST.FOR_LATER,
         10,
         0,
-        MediaType.MOVIE,
+        filters,
       );
     });
   });

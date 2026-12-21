@@ -1,10 +1,10 @@
-import Link from 'next/link';
 import { ArrowRight, ChevronRight } from 'lucide-react';
 import type { MeDto } from '@ratingo/web-core/auth';
 import { libraryListRoute, listCount, useLibraryCounts } from '@/entities/library';
 import type { LibraryCounts } from '@/shared/api';
 import { BROWSE_ROUTE } from '@/shared/config';
 import { useTranslation, type Dictionary } from '@/shared/i18n';
+import { ForwardLink } from '@/shared/ui';
 import { UserAvatar } from './user-avatar';
 
 type ProfileStatsLayout = 'tiles' | 'rows';
@@ -187,14 +187,14 @@ export function ProfileSummary({
       <ul aria-label={labels.label} className={LAYOUT_LIST_CLASS[layout]}>
         {stats.map((stat) => (
           <li key={stat.label} className="grid">
-            <Link
+            <ForwardLink
               href={stat.href}
               onClick={onNavigate}
               aria-label={accessibleName(stat, labels)}
               className={LAYOUT_LINK_CLASS[layout]}
             >
               <Content stat={stat} labels={labels} />
-            </Link>
+            </ForwardLink>
           </li>
         ))}
       </ul>

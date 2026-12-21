@@ -83,7 +83,7 @@ export function MediaCard({
         ref={cardRef}
         data-pressing={isPressing || undefined}
         className={cn(
-          'group relative flex items-center [-webkit-touch-callout:none]',
+          'group relative flex items-center [-webkit-touch-callout:none] [@media(pointer:coarse)]:select-none',
           PRESS_SCALE,
           MEDIA_CARD_FRAME,
           MEDIA_CARD_GAP,
@@ -93,6 +93,7 @@ export function MediaCard({
         {overlay}
         <ForwardLink
           href={href}
+          arrivingTitle={title}
           onClick={onOpen}
           className={cn(
             'flex min-w-0 flex-1 items-center self-stretch rounded-lg text-foreground no-underline outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',

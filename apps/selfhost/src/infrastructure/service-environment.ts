@@ -1,3 +1,5 @@
+import { createHmac } from 'node:crypto';
+
 import {
   ALL_INTERFACES,
   API_PORT,
@@ -21,6 +23,11 @@ const withOptional = (
   value: string | undefined,
 ): ProcessEnvironment => (value ? { ...env, [key]: value } : env);
 
+const internalApiSecret = (settings: SelfhostSettings): string =>
+  createHmac('sha256', settings.secrets.WEB_REVALIDATE_SECRET)
+    .update('ratingo-internal-api')
+    .digest('hex');
+
 type OptionalProviderKey = (typeof OPTIONAL_PROVIDER_KEYS)[number];
 
 const OPTIONAL_API_KEYS: ReadonlyArray<readonly [name: string, key: OptionalProviderKey]> = [
@@ -40,6 +47,7 @@ export const buildApiEnvironment = (settings: SelfhostSettings): ProcessEnvironm
     ...QUIET_TELEMETRY,
     NODE_ENV: 'production',
     APP_ROLE: 'all',
+    RATINGO_PROFILE: 'selfhost',
     API_LISTEN_HOST: LOOPBACK,
     PORT: String(API_PORT),
     DATABASE_URL: databaseUrl(secrets.POSTGRES_PASSWORD),
@@ -51,6 +59,7 @@ export const buildApiEnvironment = (settings: SelfhostSettings): ProcessEnvironm
     OAUTH_EXCHANGE_CODE_PEPPER: secrets.OAUTH_EXCHANGE_CODE_PEPPER,
     WEB_REVALIDATE_ORIGIN: `http://${LOOPBACK}:${PUBLIC_PORT}`,
     WEB_REVALIDATE_SECRET: secrets.WEB_REVALIDATE_SECRET,
+    INTERNAL_API_SECRET: internalApiSecret(settings),
   };
   return OPTIONAL_API_KEYS.reduce(
     (environment, [name, key]) => withOptional(environment, name, settings[key]),
@@ -65,6 +74,7 @@ export const buildSiteEnvironment = (settings: SelfhostSettings): ProcessEnviron
   PORT: String(PUBLIC_PORT),
   API_INTERNAL_URL: `http://${LOOPBACK}:${API_PORT}`,
   REVALIDATE_SECRET: settings.secrets.WEB_REVALIDATE_SECRET,
+  INTERNAL_API_SECRET: internalApiSecret(settings),
 });
 
 export const buildMigrationEnvironment = (settings: SelfhostSettings): ProcessEnvironment => ({

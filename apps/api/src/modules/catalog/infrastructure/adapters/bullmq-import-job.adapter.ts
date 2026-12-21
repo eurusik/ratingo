@@ -11,6 +11,8 @@ import {
 } from '@/common/infrastructure/bullmq/job-status-mapper';
 import {
   IImportJobPort,
+  IMPORT_JOB_STATE,
+  type ImportJobState,
   JobStatusResult,
   QueuedJob,
 } from '@/modules/catalog/domain/ports/import-job.port';
@@ -80,6 +82,14 @@ export class BullMQImportJobAdapter implements IImportJobPort {
     const job = await this.queue.getJob(jobId);
     if (!job) return null;
     return (await this.isActive(job)) ? jobId : null;
+  }
+
+  async getImportJobState(tmdbId: number, type: MediaType): Promise<ImportJobState> {
+    const job = await this.queue.getJob(this.buildJobId(MEDIA_TYPE_TO_JOB[type], tmdbId));
+    if (!job) return IMPORT_JOB_STATE.NONE;
+    const state = await job.getState();
+    if (ACTIVE_JOB_STATES.has(state)) return IMPORT_JOB_STATE.ACTIVE;
+    return state === 'failed' ? IMPORT_JOB_STATE.FAILED : IMPORT_JOB_STATE.NONE;
   }
 
   async getJobStatus(jobId: string): Promise<JobStatusResult | null> {

@@ -13,9 +13,12 @@ import {
   type FollowedPeopleDueQuery,
   type IPersonRepository,
   type PersonDetails,
+  type StubCleanupBatch,
+  type StubCleanupWindow,
 } from '@/modules/people/domain/repositories/person.repository.interface';
 
 import { toPerson } from '../mappers/person-row.mapper';
+import { StubCleanupQuery } from '../queries/stub-cleanup.query';
 
 const STUB_UPSERT_CHUNK_SIZE = 500;
 
@@ -37,6 +40,7 @@ export class DrizzlePersonRepository implements IPersonRepository {
   constructor(
     @Inject(DATABASE_CONNECTION)
     private readonly db: PostgresJsDatabase<typeof schema>,
+    private readonly stubCleanup: StubCleanupQuery,
   ) {}
 
   async findByTmdbId(tmdbId: number): Promise<Person | null> {
@@ -208,5 +212,9 @@ export class DrizzlePersonRepository implements IPersonRepository {
         .from(userPersonFollows)
         .where(eq(userPersonFollows.personId, people.id)),
     );
+  }
+
+  deleteStubsCoveredByCredits(window: StubCleanupWindow): Promise<StubCleanupBatch> {
+    return this.stubCleanup.execute(window);
   }
 }

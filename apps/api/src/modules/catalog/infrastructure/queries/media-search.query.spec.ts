@@ -1,88 +1,213 @@
+import { type SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
+import { Logger } from '@nestjs/common';
+import { DatabaseException } from '@/common/exceptions/database.exception';
+import {
+  parseTitleSearchQuery,
+  TitleMatchTier,
+  TitleNameKind,
+} from '@/modules/shared/title-search';
 import { MediaSearchQuery } from './media-search.query';
-import { createDrizzleThenable } from '../__test__/drizzle-mock.utils';
+
+const dialect = new PgDialect();
+
+const dbRow = (overrides: Record<string, unknown> = {}) => ({
+  id: 'm1',
+  tmdb_id: 157336,
+  type: 'movie',
+  title: 'Інтерстеллар',
+  original_title: 'Interstellar',
+  english_title: 'Interstellar',
+  alternative_titles: ['Интерстеллар'],
+  slug: 'interstellar',
+  poster_path: '/poster.jpg',
+  rating: 8.4,
+  release_date: '2014-11-05 00:00:00+00',
+  ingestion_status: 'ready',
+  vote_count: 38664,
+  popularity: 31.2,
+  match_tier: 1,
+  year_matches: false,
+  matched_whole_query: true,
+  article_stripped: false,
+  name_kind: 0,
+  has_extra_words: false,
+  similarity: 0.5,
+  matched_name: 'Інтерстеллар',
+  ...overrides,
+});
 
 describe('MediaSearchQuery', () => {
-  let db: any;
+  let tx: { execute: jest.Mock };
+  let db: { transaction: jest.Mock };
 
-  const createQuery = (options: { resolveSelect?: unknown; reject?: Error } = {}) => {
-    const selectChain = createDrizzleThenable(options.resolveSelect ?? [], options.reject);
-    db = { select: jest.fn().mockReturnValue(selectChain) };
-    return new MediaSearchQuery(db);
+  const createQuery = (results: Array<unknown[] | Error>) => {
+    tx = { execute: jest.fn() };
+    for (const result of results) {
+      tx.execute.mockImplementationOnce(() =>
+        result instanceof Error ? Promise.reject(result) : Promise.resolve(result),
+      );
+    }
+    db = { transaction: jest.fn((run: (t: typeof tx) => unknown) => run(tx)) };
+    return new MediaSearchQuery(db as never);
   };
 
-  describe('execute', () => {
-    it('should return results matching the query', async () => {
-      const query = createQuery({ resolveSelect: [{ id: 'm1' }] });
+  const sqlOfCall = (index: number) =>
+    dialect.sqlToQuery(tx.execute.mock.calls[index][0] as SQL).sql.replace(/\s+/g, ' ');
 
-      const result = await query.execute('test query', 10);
-      expect(result).toEqual([{ id: 'm1' }]);
-      expect(db.select).toHaveBeenCalled();
+  it('maps rows with their match details', async () => {
+    const query = createQuery([[dbRow()]]);
+
+    const [result] = await query.execute(parseTitleSearchQuery('інтер'), 10);
+
+    expect(result).toMatchObject({
+      id: 'm1',
+      tmdbId: 157336,
+      originalTitle: 'Interstellar',
+      englishTitle: 'Interstellar',
+      releaseDate: new Date('2014-11-05T00:00:00Z'),
+      voteCount: 38664,
+      popularity: 31.2,
+      match: {
+        tier: TitleMatchTier.PREFIX,
+        nameKind: TitleNameKind.PRIMARY,
+        matchedName: 'Інтерстеллар',
+        similarity: 0.5,
+      },
     });
+  });
 
-    it('should call db.select twice: once for outer query and once for EXISTS subquery', async () => {
-      // The EXISTS subquery is built via this.db.select({ one: sql`1` }) nested inside
-      // the outer query's where clause. This means db.select is called twice per search call.
-      // Previously the method used innerJoin, which would only call db.select once.
-      const query = createQuery({ resolveSelect: [{ id: 'm1' }] });
+  it('keeps a missing release date and missing votes as null and zero', async () => {
+    const query = createQuery([[dbRow({ release_date: null, vote_count: null })], [], []]);
 
-      await query.execute('test', 10);
+    const [result] = await query.execute(parseTitleSearchQuery('інтер'), 10);
 
-      // db.select called twice: outer query + EXISTS subquery construction
-      expect(db.select).toHaveBeenCalledTimes(2);
-    });
+    expect(result.releaseDate).toBeNull();
+    expect(result.voteCount).toBe(0);
+  });
 
-    it('should escape LIKE wildcards and backslashes in the ILIKE pattern', async () => {
-      const query = createQuery({ resolveSelect: [] });
+  it('stops after strong matches and never runs the fuzzy search', async () => {
+    const query = createQuery([[dbRow()]]);
 
-      await query.execute('100%_a\\b', 10);
+    await query.execute(parseTitleSearchQuery('інтер'), 10);
 
-      // select chain is shared with the EXISTS subquery, whose where() is called first
-      const selectChain = db.select.mock.results[0].value;
-      const whereCalls = selectChain.where.mock.calls;
-      const { params } = new PgDialect().sqlToQuery(whereCalls[whereCalls.length - 1][0]);
-      // ILIKE pattern is escaped; the raw term (used by trigram %) stays unescaped
-      expect(params).toContain('%100\\%\\_a\\\\b%');
-      expect(params).toContain('100%_a\\b');
-    });
+    expect(tx.execute).toHaveBeenCalledTimes(1);
+    expect(sqlOfCall(0)).not.toContain(' % ');
+  });
 
-    it('should not call innerJoin (EXISTS subquery replaces JOIN to avoid row multiplication)', async () => {
-      const query = createQuery({ resolveSelect: [{ id: 'm1' }] });
+  it('looks for fuzzy matches only when nothing matched strongly', async () => {
+    const query = createQuery([[], [], [dbRow({ match_tier: 5 })]]);
 
-      await query.execute('test', 10);
+    const [result] = await query.execute(parseTitleSearchQuery('інтерстелар'), 10);
 
-      // The Drizzle chain mock tracks all method calls on the thenable.
-      // innerJoin must not be called — it was removed in favour of EXISTS.
-      const selectChain = db.select.mock.results[0].value;
-      expect(selectChain.innerJoin).not.toHaveBeenCalled();
-    });
+    expect(tx.execute).toHaveBeenCalledTimes(3);
+    expect(sqlOfCall(1)).toContain('pg_trgm.word_similarity_threshold');
+    expect(sqlOfCall(2)).toContain('title_norm("media_items"."title") % title_bare($');
+    expect(result.match.tier).toBe(TitleMatchTier.FUZZY);
+  });
 
-    it('should return empty array and not throw when a DB error occurs', async () => {
-      const query = createQuery({ reject: new Error('DB Error') });
+  it('also looks for fuzzy matches when the only strong match is little known', async () => {
+    const obscure = dbRow({ id: 'trap', vote_count: 3, popularity: 0.1, match_tier: 0 });
+    const famous = dbRow({ id: 'm1', match_tier: 5, similarity: 0.79 });
+    const query = createQuery([[obscure], [], [famous, obscure]]);
 
-      const result = await query.execute('bad', 5);
-      expect(result).toEqual([]);
-    });
+    const results = await query.execute(parseTitleSearchQuery('interstelar'), 10);
 
-    it('should return empty array for a query that matches nothing', async () => {
-      const query = createQuery({ resolveSelect: [] });
+    expect(results.map((result) => result.id)).toEqual(['trap', 'm1']);
+    expect(tx.execute).toHaveBeenCalledTimes(3);
+  });
 
-      const result = await query.execute('zzznomatch', 10);
-      expect(result).toEqual([]);
-    });
+  it('never runs a fuzzy search for a short query', async () => {
+    const query = createQuery([[]]);
 
-    it('should respect the limit parameter', async () => {
-      const rows = Array.from({ length: 5 }, (_, i) => ({ id: `m${i}` }));
-      const query = createQuery({ resolveSelect: rows });
+    await expect(query.execute(parseTitleSearchQuery('ти'), 10)).resolves.toEqual([]);
 
-      const result = await query.execute('popular', 5);
-      // The query delegates limit enforcement to the DB; we assert the
-      // resolved rows are returned as-is without further slicing.
-      expect(result).toHaveLength(5);
+    expect(tx.execute).toHaveBeenCalledTimes(1);
+  });
 
-      // Verify .limit() was called with the correct parameter
-      const selectChain = db.select.mock.results[0].value;
-      expect(selectChain.limit).toHaveBeenCalledWith(5);
-    });
+  it('filters candidates with normalized names the expression indexes serve', async () => {
+    const query = createQuery([[]]);
+    createQuery([[], [], []]);
+    await query.execute(parseTitleSearchQuery('the office'), 10);
+
+    const text = sqlOfCall(0);
+    expect(text).toContain(`title_norm("media_items"."title") LIKE '%' || title_norm($`);
+    expect(text).toContain(`title_norm("media_items"."original_title") LIKE '%' || title_bare($`);
+    expect(text).toContain(
+      `title_norm(immutable_array_to_string("media_items"."alternative_titles", ' ')) LIKE '%'`,
+    );
+  });
+
+  it('matches a short query only from the start of a name', async () => {
+    const query = createQuery([[]]);
+
+    await query.execute(parseTitleSearchQuery('ти'), 10);
+
+    expect(sqlOfCall(0)).toContain(`title_norm("media_items"."title") LIKE title_norm($`);
+    expect(sqlOfCall(0)).not.toContain(`LIKE '%' || title_norm("`);
+  });
+
+  it('keeps only eligible, ready, non-deleted titles', async () => {
+    const query = createQuery([[]]);
+    createQuery([[], [], []]);
+    await query.execute(parseTitleSearchQuery('dune'), 10);
+
+    const text = sqlOfCall(0);
+    expect(text).toContain('"media_items"."deleted_at" IS NULL');
+    expect(text).toContain('"media_items"."ingestion_status" = $');
+    expect(text).toContain('e.context = $');
+  });
+
+  it('counts a title as eligible only under the active policy version', async () => {
+    const query = createQuery([[], [], []]);
+    await query.execute(parseTitleSearchQuery('dune'), 10);
+
+    expect(sqlOfCall(0)).toContain(
+      'JOIN "catalog_policies" p ON p.version = e.policy_version AND p.is_active = true',
+    );
+  });
+
+  it('orders by relevance, then votes, popularity and id', async () => {
+    const query = createQuery([[]]);
+    createQuery([[], [], []]);
+    await query.execute(parseTitleSearchQuery('dune'), 7);
+
+    const { sql: text, params } = dialect.sqlToQuery(tx.execute.mock.calls[0][0] as SQL);
+    const order = text.replace(/\s+/g, ' ').split('ORDER BY').at(-1);
+    expect(order).toContain('1.5 * log(');
+    expect(order).toMatch(
+      /DESC, "media_items"."vote_count" DESC NULLS LAST, "media_items"."popularity" DESC NULLS LAST, "media_items"."id" LIMIT \$\d+ ?$/,
+    );
+    expect(params.at(-1)).toBe(7);
+  });
+
+  it('passes the year typed after a title as a separate query variant', async () => {
+    const query = createQuery([[]]);
+    createQuery([[], [], []]);
+    await query.execute(parseTitleSearchQuery('дюна 1984'), 10);
+
+    const { sql: text, params } = dialect.sqlToQuery(tx.execute.mock.calls[0][0] as SQL);
+    expect(params).toEqual(expect.arrayContaining(['дюна 1984', 'дюна', 1984]));
+    expect(text).toContain('extract(year from "media_items"."release_date")::int = $');
+  });
+
+  it('throws a DatabaseException when the database fails', async () => {
+    const query = createQuery([new Error('connection lost')]);
+
+    await expect(query.execute(parseTitleSearchQuery('dune'), 10)).rejects.toThrow(
+      DatabaseException,
+    );
+  });
+
+  it('logs the query length and limit, never the query text', async () => {
+    const error = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    const query = createQuery([new Error('connection lost')]);
+
+    await expect(query.execute(parseTitleSearchQuery('secret'), 10)).rejects.toThrow();
+
+    const logged = JSON.stringify(error.mock.calls);
+    expect(logged).toMatch(/queryLength\W+6/);
+    expect(logged).not.toContain('secret');
+    error.mockRestore();
   });
 });

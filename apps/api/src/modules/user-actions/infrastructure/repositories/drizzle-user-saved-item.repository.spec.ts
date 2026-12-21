@@ -75,6 +75,7 @@ describe('DrizzleUserSavedItemRepository', () => {
     );
 
     db = {
+      execute: jest.fn().mockResolvedValue([{ best: 6 }]),
       select: jest.fn().mockReturnValue(selectChain),
       insert: jest.fn().mockReturnValue(insertChain),
       delete: jest.fn().mockReturnValue(deleteChain),
@@ -237,12 +238,40 @@ describe('DrizzleUserSavedItemRepository', () => {
       await repository.listWithMedia('user-id-1', SAVED_ITEM_LIST.FOR_LATER);
       await repository.count('user-id-1', SAVED_ITEM_LIST.FOR_LATER);
 
-      const wheres: string[] = db.select.mock.results[0].value.where.mock.calls.map(
-        (c: any[]) => new PgDialect().sqlToQuery(c[0]).sql,
+      const wheres: string[] = db.select.mock.results[0].value.where.mock.calls.map((c: any[]) =>
+        new PgDialect().sqlToQuery(c[0]).sql.replace(/\s+/g, ' '),
       );
       // calls: [subscription-triggers subquery, list main query, count]
       const withMedia = wheres.filter((w) => w.includes('"media_items"."deleted_at" is null'));
       expect(withMedia).toHaveLength(2);
+    });
+  });
+
+  describe('title search', () => {
+    const whereTexts = (): string[] =>
+      db.select.mock.results[0].value.where.mock.calls.map((c: any[]) =>
+        new PgDialect().sqlToQuery(c[0]).sql.replace(/\s+/g, ' '),
+      );
+
+    it('narrows list and count by every title of the media', async () => {
+      const module = await setup({ resolveSelect: [] });
+      repository = module.get(DrizzleUserSavedItemRepository);
+      const filters = { search: 'interstellar' };
+
+      await repository.listWithMedia('user-id-1', SAVED_ITEM_LIST.FOR_LATER, 100, 0, filters);
+      await repository.count('user-id-1', SAVED_ITEM_LIST.FOR_LATER, filters);
+
+      const searched = whereTexts().filter((w) => w.includes('title_norm(u.name)'));
+      expect(searched).toHaveLength(2);
+    });
+
+    it('leaves the list unfiltered without a search', async () => {
+      const module = await setup({ resolveSelect: [] });
+      repository = module.get(DrizzleUserSavedItemRepository);
+
+      await repository.listWithMedia('user-id-1', SAVED_ITEM_LIST.FOR_LATER);
+
+      expect(whereTexts().join(' ')).not.toContain('title_norm');
     });
   });
 

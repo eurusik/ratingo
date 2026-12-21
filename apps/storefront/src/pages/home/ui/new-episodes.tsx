@@ -1,7 +1,6 @@
 'use client';
 
 import { useRef } from 'react';
-import Link from 'next/link';
 import { buttonVariants } from '@heroui/react';
 import { CalendarDays } from 'lucide-react';
 import { episodeCode } from '@/entities/episode';
@@ -36,6 +35,7 @@ function EpisodeTile({ release, position }: { release: EpisodeRelease; position:
   return (
     <ForwardLink
       href={mediaRoute('show', release.slug)}
+      arrivingTitle={release.showTitle}
       onClick={() => trackHomeOpen({ origin: 'home_episodes', mediaType: 'show', position })}
       className="flex w-24 flex-col gap-1.5 text-foreground no-underline md:w-full md:gap-2"
     >
@@ -63,7 +63,7 @@ function EpisodeScheduleLink() {
   const { dict } = useTranslation();
 
   return (
-    <Link
+    <ForwardLink
       href={calendarRouteFor('show')}
       aria-label={dict.home.episodeSchedule.full}
       onClick={() => track('calendar_open', { origin: 'home_episodes' })}
@@ -72,7 +72,7 @@ function EpisodeScheduleLink() {
       <CalendarDays aria-hidden className="size-4" />
       <span className="md:hidden">{dict.home.episodeSchedule.short}</span>
       <span className="hidden md:inline">{dict.home.episodeSchedule.full}</span>
-    </Link>
+    </ForwardLink>
   );
 }
 

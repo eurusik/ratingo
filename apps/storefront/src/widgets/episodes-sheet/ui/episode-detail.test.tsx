@@ -37,6 +37,7 @@ function renderDetail(
   episode: Episode,
   tracker: Partial<EpisodesTracker> = {},
   layout: 'page' | 'pane' = 'page',
+  locale: 'uk' | 'en' = 'uk',
 ) {
   const callbacks = { onOpen: jest.fn(), onBack: jest.fn(), onClose: jest.fn() };
   const fullTracker = {
@@ -49,7 +50,7 @@ function renderDetail(
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
-      <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
+      <I18nProvider locale={locale} dictionary={getDictionary(locale)}>
         <EpisodeDetail
           layout={layout}
           showSlug="quiet-shore"
@@ -161,5 +162,38 @@ describe('EpisodeDetail', () => {
     expect(
       screen.queryByRole('button', { name: 'Позначити переглянутою' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('shows the source name under the episode name', () => {
+    overviews();
+    renderDetail({ ...TRACKS, originalTitle: 'Footprints in the Sand' });
+
+    const original = screen.getByText('Footprints in the Sand');
+    expect(original).toHaveAttribute('lang', 'en');
+    expect(original).toHaveAttribute('translate', 'no');
+  });
+
+  it('shows a French source name to an English reader in French', () => {
+    overviews();
+    renderDetail(
+      { ...TRACKS, originalTitle: 'Les Traces', originalTitleLanguage: 'fr' },
+      {},
+      'page',
+      'en',
+    );
+
+    expect(screen.getByText('Les Traces')).toHaveAttribute('lang', 'fr');
+  });
+
+  it('hides a Cyrillic source name from an English reader', () => {
+    overviews();
+    renderDetail(
+      { ...TRACKS, originalTitle: 'Следы на песке', originalTitleLanguage: 'ru' },
+      {},
+      'page',
+      'en',
+    );
+
+    expect(screen.queryByText('Следы на песке')).not.toBeInTheDocument();
   });
 });

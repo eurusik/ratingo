@@ -2,6 +2,7 @@ import { type IngestionStatus } from '@/common/enums/ingestion-status.enum';
 import { type MediaType } from '@/common/enums/media-type.enum';
 import { type HeroMediaItem } from '@/common/types/hero-media.types';
 import type { NormalizedMedia } from '@/modules/shared/contracts';
+import { type TitleSearchQuery } from '@/modules/shared/title-search/domain';
 
 import { type LocalSearchResult } from '../models/search-result.model';
 
@@ -36,6 +37,7 @@ export interface MediaWithTmdbId {
   /** TMDB id spaces overlap between movies and shows — always pair tmdbId with type */
   type: MediaType;
   alternativeTitles: string[] | null;
+  ingestionStatus: IngestionStatus;
 }
 
 /**
@@ -117,6 +119,8 @@ export interface IMediaRepository {
     options?: { preserveReady?: boolean },
   ): Promise<void>;
 
+  findStuckImports(options: { untouchedSince: Date; limit: number }): Promise<MediaSyncItem[]>;
+
   /**
    * Updates only the alternative_titles column for a media item.
    *
@@ -165,13 +169,13 @@ export interface IMediaRepository {
   findHero(limit: number, type?: MediaType): Promise<HeroMediaItem[]>;
 
   /**
-   * Searches for media items using full-text search.
+   * Finds catalog titles by name, best match first.
    *
-   * @param {string} query - Search string
+   * @param {TitleSearchQuery} query - Parsed search query
    * @param {number} limit - Max items
-   * @returns {Promise<LocalSearchResult[]>} Search results
+   * @returns {Promise<LocalSearchResult[]>} Matches with their match details
    */
-  search(query: string, limit: number): Promise<LocalSearchResult[]>;
+  search(query: TitleSearchQuery, limit: number): Promise<LocalSearchResult[]>;
 
   /**
    * Retrieves media items updated by trending sync since a given date.

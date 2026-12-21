@@ -5,8 +5,12 @@
  */
 
 import { createCatalogPolicyApp, CatalogPolicyE2eContext, createTestPolicy } from './_harness';
+import { CATALOG_POLICY_JOBS } from '../../src/modules/catalog-policy/catalog-policy.constants';
+import { EVALUATION_RETENTION } from '../../src/modules/catalog-policy/domain/constants/evaluation-retention.constants';
 import {
   RunStatus,
+  EligibilityStatus,
+  EvaluationContext,
   ACTIVE_EVALUATION_CONTEXTS,
   FAN_OUT_EVALUATION_CONTEXTS,
 } from '../../src/modules/catalog-policy/domain/constants/evaluation.constants';
@@ -332,6 +336,95 @@ describe('Policy Activation Flow (e2e)', () => {
       const updatedRun = await ctx.runRepo.findById(run.id);
       expect(updatedRun!.status).toBe(RunStatus.PROMOTED);
       expect(updatedRun!.promotedAt).not.toBeNull();
+
+      const prune = ctx.queue.jobs.find(
+        (job) => job.name === CATALOG_POLICY_JOBS.PRUNE_EVALUATIONS,
+      );
+      expect(prune?.opts).toMatchObject({
+        jobId: `prune-evaluations_after-promotion_${run.id}`,
+        delay: EVALUATION_RETENTION.AFTER_PROMOTION_DELAY_MS,
+      });
+    });
+  });
+
+  describe('evaluation retention', () => {
+    const DAY_MS = 86_400_000;
+
+    const evaluation = (mediaItemId: string, policyVersion: number) => ({
+      mediaItemId,
+      status: EligibilityStatus.ELIGIBLE,
+      reasons: [],
+      relevanceScore: 50,
+      policyVersion,
+      breakoutRuleId: null,
+      evaluatedAt: new Date(),
+      context: EvaluationContext.CATALOG,
+    });
+
+    const preparedRun = async (target: { id: string; version: number }, baseline: number) => {
+      const run = await ctx.runRepo.create({
+        targetPolicyId: target.id,
+        targetPolicyVersion: target.version,
+        baselinePolicyVersion: baseline,
+        totalReadySnapshot: 1,
+        snapshotCutoff: new Date(),
+      });
+      await ctx.runRepo.update(run.id, { status: RunStatus.PREPARED });
+      return run;
+    };
+
+    beforeEach(() => {
+      ctx.policyRepo.clear();
+      ctx.runRepo.clear();
+      ctx.evaluationRepo.clear();
+    });
+
+    it('deletes old versions, keeps the placeholder, the active and a newer prepared version, and cancels stale prepared runs', async () => {
+      const policies = [];
+      for (let i = 0; i < 4; i++) {
+        policies.push(await ctx.policyRepo.create(createTestPolicy()));
+      }
+      const [v1, v2, v3, v4] = policies;
+      const stale = await preparedRun(v1, v1.version);
+      await ctx.runRepo.update(stale.id, {
+        startedAt: new Date(Date.now() - 30 * DAY_MS),
+      } as never);
+      const promotion = await preparedRun(v3, v2.version);
+      await ctx.runRepo.update(promotion.id, {
+        status: RunStatus.PROMOTED,
+        promotedAt: new Date(Date.now() - 10 * DAY_MS),
+      });
+      await ctx.policyRepo.activate(v3.id);
+      const next = await preparedRun(v4, v3.version);
+      for (const version of [0, v1.version, v2.version, v3.version, v4.version]) {
+        await ctx.evaluationRepo.upsert(evaluation('title', version));
+      }
+
+      await ctx.evaluationRetention.prune();
+
+      const remaining = await Promise.all(
+        [0, v1.version, v2.version, v3.version, v4.version].map((version) =>
+          ctx.evaluationRepo.findByMediaIdAndPolicyVersion('title', version),
+        ),
+      );
+      expect(remaining.map((row) => row?.policyVersion ?? null)).toEqual([
+        0,
+        null,
+        null,
+        v3.version,
+        v4.version,
+      ]);
+      expect((await ctx.runRepo.findById(stale.id))!.status).toBe(RunStatus.CANCELLED);
+      expect((await ctx.runRepo.findById(next.id))!.status).toBe(RunStatus.PREPARED);
+      expect(ctx.retentionMetrics.supersededRuns).toBeGreaterThanOrEqual(1);
+    });
+
+    it('keeps everything when no policy is active', async () => {
+      await ctx.evaluationRepo.upsert(evaluation('title', 5));
+
+      await ctx.evaluationRetention.prune();
+
+      expect(await ctx.evaluationRepo.findByMediaIdAndPolicyVersion('title', 5)).not.toBeNull();
     });
   });
 

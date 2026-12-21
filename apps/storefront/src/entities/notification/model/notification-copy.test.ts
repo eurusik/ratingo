@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import type { NotificationItem } from '@/shared/api';
 import { getDictionary } from '@/shared/i18n';
-import { notificationStatus } from './notification-copy';
+import { importReviewTitle, notificationStatus } from './notification-copy';
 
 const uk = getDictionary('uk');
 
@@ -176,6 +176,78 @@ describe('notification status', () => {
       });
 
       expect(notificationStatus(item, en, 'en')).toBe('Directing: Denis Villeneuve · and 2 more');
+    });
+  });
+
+  describe('import review', () => {
+    const importReview = (missingTitles: number, showsWithoutProgress: number) =>
+      notification({
+        trigger: 'import_review',
+        payload: { importSource: 'kinorium', missingTitles, showsWithoutProgress },
+        mediaSummary: null,
+      });
+
+    it('adds both kinds into one count when both wait', () => {
+      expect(notificationStatus(importReview(37, 12), uk, 'uk')).toBe('49 тайтлів чекають розбору');
+    });
+
+    it('names titles that were not found when only those wait', () => {
+      expect(notificationStatus(importReview(37, 0), uk, 'uk')).toBe('Не знайшли 37 тайтлів');
+      expect(notificationStatus(importReview(1, 0), uk, 'uk')).toBe('Не знайшли 1 тайтл');
+      expect(notificationStatus(importReview(3, 0), uk, 'uk')).toBe('Не знайшли 3 тайтли');
+    });
+
+    it('names shows without progress when only those wait', () => {
+      expect(notificationStatus(importReview(0, 12), uk, 'uk')).toBe(
+        'У 12 серіалах не знаємо, де ти зупинився',
+      );
+      expect(notificationStatus(importReview(0, 21), uk, 'uk')).toBe(
+        'У 21 серіалі не знаємо, де ти зупинився',
+      );
+    });
+
+    it('always says how many items wait, in both languages', () => {
+      const en = getDictionary('en');
+      fc.assert(
+        fc.property(fc.nat({ max: 3000 }), fc.nat({ max: 3000 }), (missing, shows) => {
+          fc.pre(missing + shows > 0);
+          const expected = String(missing > 0 && shows > 0 ? missing + shows : missing || shows);
+          for (const [dict, locale] of [
+            [uk, 'uk'],
+            [en, 'en'],
+          ] as const) {
+            const text = notificationStatus(importReview(missing, shows), dict, locale);
+            expect(text.replace(/\D/g, '')).toBe(expected);
+          }
+        }),
+      );
+    });
+
+    it('titles the row with the source of the import', () => {
+      expect(importReviewTitle(importReview(1, 0), uk)).toBe('Імпорт з Кіноріуму');
+      expect(
+        importReviewTitle(notification({ trigger: 'import_review', payload: { importSource: 'imdb' } }), uk),
+      ).toBe('Імпорт з IMDb');
+    });
+
+    it('uses a neutral title when the import mixed several sources', () => {
+      const item = notification({
+        trigger: 'import_review',
+        payload: { missingTitles: 40, showsWithoutProgress: 3 },
+        mediaSummary: null,
+      });
+      expect(importReviewTitle(item, uk)).toBe('Твій імпорт');
+      expect(importReviewTitle(item, getDictionary('en'))).toBe('Your import');
+      expect(notificationStatus(item, uk, 'uk')).toBe('43 тайтли чекають розбору');
+    });
+
+    it('falls back to a plain title for a source it does not know', () => {
+      const item = notification({
+        trigger: 'import_review',
+        payload: { importSource: 'trakt', missingTitles: 2 },
+        mediaSummary: null,
+      });
+      expect(importReviewTitle(item, uk)).toBe('Твій імпорт');
     });
   });
 });

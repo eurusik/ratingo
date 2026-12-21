@@ -98,7 +98,15 @@ export const BACKFILL_ALT_TITLES_BATCH_SIZE = 100;
 
 export const BACKFILL_EPISODE_DETAILS_BATCH_SIZE = 100;
 
-export const REPAIR_EPISODE_TITLES_JOB_PRIORITY = 100;
+export const ALIGN_SHOW_EPISODES_JOB_PRIORITY = 100;
+
+export const BACKFILL_EPISODE_ORIGINAL_TITLES_JOB_PRIORITY = 100;
+
+export const BACKFILL_EPISODE_ORIGINAL_TITLES_BATCH_SIZE = 100;
+
+export const BACKFILL_ENGLISH_TITLES_JOB_PRIORITY = 100;
+
+export const BACKFILL_ENGLISH_TITLES_BATCH_SIZE = 100;
 
 /**
  * Batch size for MDBList ratings backfill dispatcher pagination.
@@ -119,6 +127,10 @@ export const BACKFILL_MDBLIST_RATINGS_BATCH_SIZE = 100;
  * that users see updates within a season.
  */
 export const MDBLIST_RATINGS_REFRESH_DAYS = 90;
+
+export const MDBLIST_RECENT_RELEASE_DAYS = 30;
+
+export const MDBLIST_RECENT_RELEASE_REFRESH_DAYS = 3;
 
 /**
  * Hard cap on jobs the MDBList dispatcher may enqueue per run.

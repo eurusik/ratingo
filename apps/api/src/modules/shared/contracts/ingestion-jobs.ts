@@ -1,3 +1,5 @@
+import { type MediaType } from '@/common/enums/media-type.enum';
+
 /**
  * Job names for ingestion queue.
  * Used by Producer (Controller) and Consumer (Worker).
@@ -43,14 +45,21 @@ export enum IngestionJob {
 
   BACKFILL_EPISODE_DETAILS_DISPATCHER = 'backfill-episode-details-dispatcher',
   BACKFILL_EPISODE_DETAILS_ITEM = 'backfill-episode-details-item',
-  REPAIR_EPISODE_TITLES_DISPATCHER = 'repair-episode-titles-dispatcher',
-  REPAIR_EPISODE_TITLES_ITEM = 'repair-episode-titles-item',
+  SYNC_TMDB_CHANGES = 'sync-tmdb-changes',
+  REFRESH_EPISODE_TEXTS_ITEM = 'refresh-episode-texts-item',
+  ALIGN_SHOW_EPISODES_DISPATCHER = 'align-show-episodes-dispatcher',
+  ALIGN_SHOW_EPISODES_ITEM = 'align-show-episodes-item',
+  BACKFILL_EPISODE_ORIGINAL_TITLES_DISPATCHER = 'backfill-episode-original-titles-dispatcher',
+  BACKFILL_EPISODE_ORIGINAL_TITLES_ITEM = 'backfill-episode-original-titles-item',
+  BACKFILL_ENGLISH_TITLES_DISPATCHER = 'backfill-english-titles-dispatcher',
+  BACKFILL_ENGLISH_TITLES_ITEM = 'backfill-english-titles-item',
 
   /** Dispatcher job: loads pending import items for a batch and queues per-item jobs. @queue backfill */
   RESOLVE_IMPORT_DISPATCHER = 'resolve-import-dispatcher',
   /** Item job: resolves a single pending import item via TMDB Find API, queues SYNC_MOVIE/SYNC_SHOW. @queue backfill */
   RESOLVE_IMPORT_ITEM = 'resolve-import-item',
   LINK_PENDING_IMPORTS = 'link-pending-imports',
+  RECOVER_STUCK_IMPORTS = 'recover-stuck-imports',
 
   /** Dispatcher job: finds items without Rotten Tomatoes ratings and queues MDBList fetch. @queue ingestion */
   BACKFILL_MDBLIST_RATINGS_DISPATCHER = 'backfill-mdblist-ratings-dispatcher',
@@ -61,6 +70,7 @@ export enum IngestionJob {
   SYNC_PERSON = 'sync-person',
   CLEANUP_PERSON_CREDITS = 'cleanup-person-credits',
   BACKFILL_PERSON_STUBS = 'backfill-person-stubs',
+  BACKFILL_PERSON_DOCS = 'backfill-person-docs',
 
   REFRESH_TITLE_CREDITS = 'refresh-title-credits',
   BACKFILL_TITLE_CREDITS_DISPATCHER = 'backfill-title-credits-dispatcher',
@@ -88,6 +98,21 @@ export interface BackfillEpisodeDetailsJobData {
   tmdbId: number;
 }
 
-export interface RepairEpisodeTitlesJobData extends BackfillEpisodeDetailsJobData {
-  imdbId: string;
+export interface RefreshEpisodeTextsJobData extends BackfillEpisodeDetailsJobData {
+  changedSince: string;
+}
+
+export type AlignShowEpisodesJobData = BackfillEpisodeDetailsJobData;
+
+export interface BackfillEnglishTitleJobData {
+  mediaItemId: string;
+  tmdbId: number;
+  type: MediaType;
+}
+
+export interface BackfillEpisodeOriginalTitlesJobData extends BackfillEpisodeDetailsJobData {
+  imdbId: string | null;
+  titles: string[];
+  firstAirYear: number | null;
+  originalLanguage: string | null;
 }

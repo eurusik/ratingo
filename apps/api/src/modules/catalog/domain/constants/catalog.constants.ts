@@ -11,6 +11,7 @@ export const SEARCH_CONFIG = {
   RESULTS_LIMIT: 10,
   /** Minimum query length to trigger search */
   MIN_QUERY_LENGTH: 2,
+  MERGED_RESULTS_LIMIT: 20,
 } as const;
 
 /**

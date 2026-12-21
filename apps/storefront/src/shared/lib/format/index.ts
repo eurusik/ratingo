@@ -1,5 +1,14 @@
 export { daysFromToday } from './days-from-today';
 export { initialOf } from './initial';
+export {
+  ENGLISH_LANGUAGE,
+  needsEnglishFallback,
+  originalTitleLang,
+  secondaryTitle,
+  shownOriginalTitle,
+  type SecondaryTitle,
+  type TitleNames,
+} from './original-title';
 export { capitalizeFirst } from './text';
 export {
   currentYear,
@@ -11,7 +20,6 @@ export {
   scoreFromRating,
   yearFromDate,
 } from './numbers';
-export { isSearchQuery, matchesSearch, searchableText } from './search';
 export {
   findSearchMatch,
   toSearchQuery,

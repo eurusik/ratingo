@@ -37,6 +37,8 @@ export class TmdbMetadataAdapter implements IMediaMetadataPort {
       releaseDate: r.releaseDate,
       posterPath: r.posterPath,
       rating: r.rating,
+      voteCount: r.voteCount,
+      popularity: r.popularity,
     }));
   }
 }

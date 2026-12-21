@@ -30,6 +30,7 @@ describe('EpisodeProgressService', () => {
     markUnwatched: jest.fn(),
     markManyWatched: jest.fn(),
     findEpisodesByNumbers: jest.fn(),
+    findAiredRegularEpisodeIds: jest.fn(),
     markManyUnwatched: jest.fn(),
     getWatchedEpisodeIds: jest.fn(),
     getShowProgress: jest.fn(),
@@ -512,12 +513,19 @@ describe('EpisodeProgressService', () => {
   });
 
   describe('markImportedEpisodes', () => {
+    const numbered = (
+      episodeId: string,
+      seasonNumber: number,
+      episodeNumber: number,
+      airDate: Date | null,
+    ) => ({ episodeId, seasonNumber, episodeNumber, airDate });
+
     it('marks only the episodes that have aired and returns how many', async () => {
       mockEpisodeProgressRepo.findEpisodesByNumbers.mockResolvedValue([
-        { episodeId: 'ep-1', airDate: new Date('2024-04-10T00:00:00Z') },
-        { episodeId: 'ep-2', airDate: new Date('2024-04-10T00:00:00Z') },
-        { episodeId: 'ep-3', airDate: new Date('2027-01-01T00:00:00Z') },
-        { episodeId: 'ep-4', airDate: null },
+        numbered('ep-1', 1, 1, new Date('2024-04-10T00:00:00Z')),
+        numbered('ep-2', 1, 2, new Date('2024-04-10T00:00:00Z')),
+        numbered('ep-3', 2, 1, new Date('2027-01-01T00:00:00Z')),
+        numbered('ep-4', 0, 1, null),
       ]);
       mockEpisodeProgressRepo.getEpisodeMediaInfo.mockResolvedValue(episodeInfo);
       mockEpisodeProgressRepo.getShowProgress.mockResolvedValue([]);
@@ -537,15 +545,45 @@ describe('EpisodeProgressService', () => {
         { season: 2, episode: 1 },
         { season: 0, episode: 1 },
       ]);
-      expect(mockEpisodeProgressRepo.markManyWatched).toHaveBeenCalledWith('user-1', [
-        'ep-1',
-        'ep-2',
+      expect(mockEpisodeProgressRepo.markManyWatched).toHaveBeenCalledWith(
+        'user-1',
+        ['ep-1', 'ep-2'],
+        new Map(),
+      );
+    });
+
+    it('keeps the watch time from the source, never before airing or after now', async () => {
+      mockEpisodeProgressRepo.findEpisodesByNumbers.mockResolvedValue([
+        numbered('ep-1', 1, 1, new Date('2024-04-10T00:00:00Z')),
+        numbered('ep-2', 1, 2, new Date('2024-04-17T00:00:00Z')),
+        numbered('ep-3', 1, 3, new Date('2024-04-24T00:00:00Z')),
+        numbered('ep-4', 1, 4, new Date('2024-05-01T00:00:00Z')),
       ]);
+      mockEpisodeProgressRepo.getEpisodeMediaInfo.mockResolvedValue(episodeInfo);
+      mockEpisodeProgressRepo.getShowProgress.mockResolvedValue([]);
+      mockUserMediaService.getState.mockResolvedValue(null);
+
+      await service.markImportedEpisodes('user-1', 'media-1', [
+        { season: 1, episode: 1, watchedAt: '2024-05-02T20:00:00.000Z' },
+        { season: 1, episode: 2, watchedAt: '2020-01-01T00:00:00.000Z' },
+        { season: 1, episode: 3, watchedAt: '2030-01-01T00:00:00.000Z' },
+        { season: 1, episode: 4 },
+      ]);
+
+      const watchedAt = mockEpisodeProgressRepo.markManyWatched.mock.calls[0][2] as Map<
+        string,
+        Date
+      >;
+      expect(Object.fromEntries([...watchedAt].map(([id, at]) => [id, at.toISOString()]))).toEqual({
+        'ep-1': '2024-05-02T20:00:00.000Z',
+        'ep-2': '2024-04-17T00:00:00.000Z',
+        'ep-3': NOW.toISOString(),
+      });
     });
 
     it('does not subscribe to notifications for imported episodes, unlike a manual batch', async () => {
       mockEpisodeProgressRepo.findEpisodesByNumbers.mockResolvedValue([
-        { episodeId: 'ep-1', airDate: new Date('2024-04-10T00:00:00Z') },
+        numbered('ep-1', 1, 1, new Date('2024-04-10T00:00:00Z')),
       ]);
       mockEpisodeProgressRepo.getEpisodeMediaInfo.mockResolvedValue(episodeInfo);
       mockEpisodeProgressRepo.getShowProgress.mockResolvedValue([]);
@@ -567,6 +605,39 @@ describe('EpisodeProgressService', () => {
       await expect(
         service.markImportedEpisodes('user-1', 'media-1', [{ season: 9, episode: 9 }]),
       ).resolves.toBe(0);
+      expect(mockEpisodeProgressRepo.markManyWatched).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('markAllAiredWatched', () => {
+    it('marks every aired regular episode as of the clock, without subscribing', async () => {
+      mockEpisodeProgressRepo.findAiredRegularEpisodeIds.mockResolvedValue(['ep-1', 'ep-2']);
+      mockEpisodeProgressRepo.validateEpisodeBatch.mockResolvedValue({
+        existingCount: 2,
+        distinctShowCount: 1,
+        unairedCount: 0,
+      });
+      mockEpisodeProgressRepo.getEpisodeMediaInfo.mockResolvedValue(episodeInfo);
+      mockEpisodeProgressRepo.getShowProgress.mockResolvedValue([]);
+      mockUserMediaService.getState.mockResolvedValue(null);
+
+      await expect(service.markAllAiredWatched('user-1', 'media-1')).resolves.toBe(2);
+
+      expect(mockEpisodeProgressRepo.findAiredRegularEpisodeIds).toHaveBeenCalledWith(
+        'media-1',
+        NOW,
+      );
+      expect(mockEpisodeProgressRepo.markManyWatched).toHaveBeenCalledWith(
+        'user-1',
+        ['ep-1', 'ep-2'],
+        undefined,
+      );
+      expect(mockSubscriptionsService.autoSubscribeForShow).not.toHaveBeenCalled();
+    });
+
+    it('does nothing for a show with no aired episodes', async () => {
+      mockEpisodeProgressRepo.findAiredRegularEpisodeIds.mockResolvedValue([]);
+      await expect(service.markAllAiredWatched('user-1', 'media-1')).resolves.toBe(0);
       expect(mockEpisodeProgressRepo.markManyWatched).not.toHaveBeenCalled();
     });
   });
@@ -608,10 +679,11 @@ describe('EpisodeProgressService', () => {
         ['ep-1', 'ep-2'],
         NOW,
       );
-      expect(mockEpisodeProgressRepo.markManyWatched).toHaveBeenCalledWith('user-1', [
-        'ep-1',
-        'ep-2',
-      ]);
+      expect(mockEpisodeProgressRepo.markManyWatched).toHaveBeenCalledWith(
+        'user-1',
+        ['ep-1', 'ep-2'],
+        undefined,
+      );
     });
 
     it('should reject the whole batch when any episode has not aired', async () => {
@@ -641,11 +713,11 @@ describe('EpisodeProgressService', () => {
 
       await service.markBatchWatched('user-1', ['ep-1', 'ep-2', 'ep-3']);
 
-      expect(mockEpisodeProgressRepo.markManyWatched).toHaveBeenCalledWith('user-1', [
-        'ep-1',
-        'ep-2',
-        'ep-3',
-      ]);
+      expect(mockEpisodeProgressRepo.markManyWatched).toHaveBeenCalledWith(
+        'user-1',
+        ['ep-1', 'ep-2', 'ep-3'],
+        undefined,
+      );
     });
 
     it('should run state transition logic only once for the batch', async () => {
@@ -713,10 +785,11 @@ describe('EpisodeProgressService', () => {
 
       await expect(service.markBatchWatched('user-1', ['ep-1', 'ep-2'])).resolves.toBeUndefined();
 
-      expect(mockEpisodeProgressRepo.markManyWatched).toHaveBeenCalledWith('user-1', [
-        'ep-1',
-        'ep-2',
-      ]);
+      expect(mockEpisodeProgressRepo.markManyWatched).toHaveBeenCalledWith(
+        'user-1',
+        ['ep-1', 'ep-2'],
+        undefined,
+      );
     });
 
     it('should throw BadRequestException when some episodes do not exist', async () => {

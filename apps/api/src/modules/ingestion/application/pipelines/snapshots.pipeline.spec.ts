@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { SnapshotsPipeline } from './snapshots.pipeline';
+import { SnapshotRetentionService } from '../services/snapshot-retention.service';
 import { SnapshotsService, SnapshotBatchResult } from '../services/snapshots.service';
 import { MEDIA_REPOSITORY, type SnapshotCandidate } from '@/modules/catalog/public';
 import { MediaType } from '@/common/enums/media-type.enum';
@@ -10,6 +11,7 @@ describe('SnapshotsPipeline', () => {
   let mediaRepository: {
     findSnapshotCandidates: jest.Mock;
   };
+  let snapshotRetention: { keepWeeklyBeyondDailyWindow: jest.Mock };
 
   beforeEach(async () => {
     const mockSnapshotsService = {
@@ -22,10 +24,13 @@ describe('SnapshotsPipeline', () => {
       findSnapshotCandidates: jest.fn().mockResolvedValue([]),
     };
 
+    snapshotRetention = { keepWeeklyBeyondDailyWindow: jest.fn().mockResolvedValue(undefined) };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SnapshotsPipeline,
         { provide: SnapshotsService, useValue: mockSnapshotsService },
+        { provide: SnapshotRetentionService, useValue: snapshotRetention },
         { provide: MEDIA_REPOSITORY, useValue: mockMediaRepository },
       ],
     }).compile();
@@ -94,6 +99,7 @@ describe('SnapshotsPipeline', () => {
         expect.any(Date),
         'UA',
       );
+      expect(snapshotRetention.keepWeeklyBeyondDailyWindow).not.toHaveBeenCalled();
     });
 
     it('should normalize region', async () => {
@@ -152,6 +158,28 @@ describe('SnapshotsPipeline', () => {
       await pipeline.dispatch('UA');
 
       expect(snapshotsService.syncSnapshotBatch).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('snapshot retention', () => {
+    it('applies the retention after a global run that went through every candidate', async () => {
+      mediaRepository.findSnapshotCandidates
+        .mockResolvedValueOnce([{ id: 'id1', tmdbId: 101, type: MediaType.MOVIE }])
+        .mockResolvedValueOnce([]);
+
+      await pipeline.dispatch('global');
+
+      const [snapshotDate] = snapshotRetention.keepWeeklyBeyondDailyWindow.mock.calls[0];
+      expect(snapshotDate).toEqual(snapshotsService.syncSnapshotBatch.mock.calls[0][1]);
+      expect(
+        snapshotRetention.keepWeeklyBeyondDailyWindow.mock.invocationCallOrder[0],
+      ).toBeGreaterThan(snapshotsService.syncSnapshotBatch.mock.invocationCallOrder[0]);
+    });
+
+    it('leaves the retention to the global run when a region is synced', async () => {
+      await pipeline.dispatch('UA');
+
+      expect(snapshotRetention.keepWeeklyBeyondDailyWindow).not.toHaveBeenCalled();
     });
   });
 });

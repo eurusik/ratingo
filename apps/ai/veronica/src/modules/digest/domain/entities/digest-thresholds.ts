@@ -11,6 +11,11 @@ export interface DigestThresholds {
     minBaseline: number;
     dropRatioForNote: number;
   };
+  episodeAlignment: {
+    lowCoverageRatio: number;
+    minAiredEpisodes: number;
+    listedShows: number;
+  };
   site: {
     minRequests: number;
     serverErrorMinCount: number;

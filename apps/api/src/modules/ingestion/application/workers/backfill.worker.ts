@@ -7,8 +7,14 @@ import { type MediaType } from '@/common/enums/media-type.enum';
 import { WithJobLogContext } from '@/common/logging/with-job-log-context.decorator';
 import { toError } from '@/common/utils/error.utils';
 import { WORKER_CONFIG } from '@/config/queue.config';
+import { type IStuckImportsSweep, STUCK_IMPORTS_SWEEP } from '@/modules/catalog/public';
 import { BACKFILL_QUEUE, IngestionJob } from '@/modules/ingestion/ingestion.constants';
-import { PersonStubService, PersonSyncService } from '@/modules/people/public';
+import {
+  type PersonDocBackfillJobData,
+  PersonDocumentBackfillService,
+  PersonStubService,
+  PersonSyncService,
+} from '@/modules/people/public';
 import { PERSON_FETCH_MODE } from '@/modules/shared/contracts';
 import {
   type ILinkPendingImportsSweep,
@@ -20,6 +26,7 @@ import {
 import { BackfillAltTitlesPipeline } from '../pipelines/backfill-alt-titles.pipeline';
 import { BackfillEpisodeDetailsPipeline } from '../pipelines/backfill-episode-details.pipeline';
 import { BackfillImdbPipeline } from '../pipelines/backfill-imdb.pipeline';
+import { RefreshEpisodeTextsPipeline } from '../pipelines/refresh-episode-texts.pipeline';
 
 /**
  * High-throughput worker for backfill item jobs (TMDB-only, no Trakt).
@@ -43,12 +50,16 @@ export class BackfillWorker extends WorkerHost {
     private readonly backfillAltTitlesPipeline: BackfillAltTitlesPipeline,
     private readonly backfillEpisodeDetailsPipeline: BackfillEpisodeDetailsPipeline,
     private readonly backfillImdbPipeline: BackfillImdbPipeline,
+    private readonly refreshEpisodeTextsPipeline: RefreshEpisodeTextsPipeline,
     private readonly resolveImportDispatcherPipeline: ResolveImportDispatcherPipeline,
     private readonly resolveImportItemPipeline: ResolveImportItemPipeline,
     @Inject(LINK_PENDING_IMPORTS_SWEEP)
     private readonly linkPendingImportsSweep: ILinkPendingImportsSweep,
+    @Inject(STUCK_IMPORTS_SWEEP)
+    private readonly stuckImportsSweep: IStuckImportsSweep,
     private readonly personSync: PersonSyncService,
     private readonly personStubs: PersonStubService,
+    private readonly personDocBackfill: PersonDocumentBackfillService,
   ) {
     super();
   }
@@ -64,6 +75,8 @@ export class BackfillWorker extends WorkerHost {
       batchId?: string;
       pendingItemId?: string;
       showId?: string;
+      changedSince?: string;
+      afterPersonId?: string;
     }>,
   ): Promise<unknown> {
     this.logger.debug(`[job:${job.id}] Processing ${job.name}`);
@@ -86,6 +99,14 @@ export class BackfillWorker extends WorkerHost {
           });
           break;
 
+        case IngestionJob.REFRESH_EPISODE_TEXTS_ITEM:
+          await this.refreshEpisodeTextsPipeline.processItem({
+            showId: job.data.showId!,
+            tmdbId: job.data.tmdbId!,
+            changedSince: job.data.changedSince!,
+          });
+          break;
+
         case IngestionJob.BACKFILL_IMDB_ITEM:
           await this.backfillImdbPipeline.processItem(job.data.tmdbId!, job.id ?? 'unknown');
           break;
@@ -105,12 +126,22 @@ export class BackfillWorker extends WorkerHost {
           await this.linkPendingImportsSweep.execute();
           break;
 
+        case IngestionJob.RECOVER_STUCK_IMPORTS:
+          return await this.stuckImportsSweep.execute();
+
         case IngestionJob.SYNC_PERSON:
           await this.personSync.syncPerson(job.data.tmdbId!, PERSON_FETCH_MODE.BACKGROUND);
           break;
 
         case IngestionJob.BACKFILL_PERSON_STUBS:
           return await this.personStubs.backfillFromCatalog();
+
+        case IngestionJob.BACKFILL_PERSON_DOCS:
+          return await this.personDocBackfill.backfill({
+            afterPersonId: job.data.afterPersonId ?? null,
+            saveCursor: (afterPersonId) =>
+              job.updateData({ ...job.data, afterPersonId } satisfies PersonDocBackfillJobData),
+          });
 
         default:
           this.logger.warn({

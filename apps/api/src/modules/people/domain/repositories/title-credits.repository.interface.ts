@@ -15,6 +15,7 @@ export interface TitleCreditsPageQuery {
 export interface ITitleCreditsRepository {
   findByMediaItemId(mediaItemId: string): Promise<Credits | null>;
   findFullCreditPeople(mediaItemId: string): Promise<PersonStub[]>;
+  findCreditedIdentity(personTmdbId: number): Promise<PersonStub | null>;
   findPage(query: TitleCreditsPageQuery): Promise<TitleCredits[]>;
 }
 

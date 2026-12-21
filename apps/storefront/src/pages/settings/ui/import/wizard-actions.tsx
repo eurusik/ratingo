@@ -1,8 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { Button, buttonVariants } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
+import { ForwardLink } from '@/shared/ui';
 
 interface WizardAction {
   label: string;
@@ -30,12 +30,12 @@ function ActionButton({
 }) {
   if (action.href) {
     return (
-      <Link
+      <ForwardLink
         href={action.href}
         className={cn(buttonVariants({ variant }), 'no-underline', className)}
       >
         {action.label}
-      </Link>
+      </ForwardLink>
     );
   }
   return (

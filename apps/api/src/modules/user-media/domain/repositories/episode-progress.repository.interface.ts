@@ -19,6 +19,11 @@ export interface EpisodeMediaInfo {
   airDate: Date | null;
 }
 
+export type NumberedEpisode = Pick<
+  EpisodeMediaInfo,
+  'episodeId' | 'airDate' | 'seasonNumber' | 'episodeNumber'
+>;
+
 /** Result of validating a batch of episode IDs. */
 export interface EpisodeBatchValidation {
   existingCount: number;
@@ -31,12 +36,17 @@ export interface IEpisodeProgressRepository {
   markUnwatched(userId: string, episodeId: string): Promise<void>;
   getShowProgress(userId: string, showId: string, asOf: Date): Promise<SeasonProgressInfo[]>;
   getWatchedEpisodeIds(userId: string, showId: string): Promise<string[]>;
-  markManyWatched(userId: string, episodeIds: string[]): Promise<void>;
+  markManyWatched(
+    userId: string,
+    episodeIds: string[],
+    watchedAt?: ReadonlyMap<string, Date>,
+  ): Promise<void>;
   findEpisodesByNumbers(
     mediaItemId: string,
     episodes: readonly ImportedEpisode[],
-  ): Promise<Array<Pick<EpisodeMediaInfo, 'episodeId' | 'airDate'>>>;
+  ): Promise<NumberedEpisode[]>;
   markManyUnwatched(userId: string, episodeIds: string[]): Promise<void>;
+  findAiredRegularEpisodeIds(mediaItemId: string, asOf: Date): Promise<string[]>;
   validateEpisodeBatch(episodeIds: string[], asOf: Date): Promise<EpisodeBatchValidation>;
   getEpisodeMediaInfo(episodeId: string): Promise<EpisodeMediaInfo | null>;
   countWatchedForMedia(userId: string, mediaItemId: string): Promise<number>;

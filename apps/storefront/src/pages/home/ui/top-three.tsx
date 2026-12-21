@@ -38,6 +38,7 @@ function TopThreeCard({ media, rank }: { media: TrendingMedia; rank: number }) {
         <Card.Title className="line-clamp-2 text-base leading-tight font-extrabold">
           <ForwardLink
             href={mediaRoute(media.type, media.slug)}
+            arrivingTitle={media.title}
             onClick={() =>
               trackHomeOpen({ origin: 'home_top_picks', mediaType: media.type, position: rank })
             }

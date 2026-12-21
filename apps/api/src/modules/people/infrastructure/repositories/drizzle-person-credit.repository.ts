@@ -1,6 +1,6 @@
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, asc, eq, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { ErrorCode } from '@/common/enums/error-code.enum';
@@ -9,16 +9,20 @@ import { chunksOf } from '@/common/utils/array.utils';
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
+import { ENTITY_DOC_KIND } from '@/modules/entity-docs/public';
+import { PERSON_DOCUMENT_SCHEMA_VERSION } from '@/modules/people/domain/constants/person-document.constants';
 import { type PersonCredit } from '@/modules/people/domain/entities/person-credit';
+import { type PersonDocumentSource } from '@/modules/people/domain/entities/person-document';
 import { type PersonCreditDiff } from '@/modules/people/domain/policies/person-credit-diff.policy';
 import {
   type CreditDiffApplication,
+  type FollowBaseline,
   type IPersonCreditRepository,
   type UnfollowedCreditsEviction,
 } from '@/modules/people/domain/repositories/person-credit.repository.interface';
 import { type PersonCreditKey } from '@/modules/people/domain/utils/person-credit-key';
 
-import { toPersonCredit, toPersonCreditValues } from '../mappers/person-row.mapper';
+import { toPerson, toPersonCredit, toPersonCreditValues } from '../mappers/person-row.mapper';
 import { insertWorkEvents } from '../queries/work-event-insert';
 
 const CREDIT_WRITE_CHUNK_SIZE = 200;
@@ -109,6 +113,146 @@ export class DrizzlePersonCreditRepository implements IPersonCreditRepository {
       `),
     );
     return rows.length;
+  }
+
+  async dropRowsOfUnfollowedWithDocuments(limit: number): Promise<number> {
+    const rows = await withDbError(
+      'drop rows of unfollowed people with documents',
+      this.logger,
+      () =>
+        this.db.execute<{ id: string }>(sql`
+        WITH covered AS (
+          UPDATE ${people}
+          SET baseline_at = NULL, updated_at = now()
+          WHERE id IN (
+            SELECT p.id FROM ${people} AS p
+            WHERE EXISTS (SELECT 1 FROM ${personCredits} AS c WHERE c.person_id = p.id)
+              AND NOT EXISTS (
+                SELECT 1 FROM ${schema.userPersonFollows} AS f WHERE f.person_id = p.id
+              )
+              AND EXISTS (
+                SELECT 1 FROM ${schema.entityDocs} AS d
+                WHERE d.kind = ${ENTITY_DOC_KIND.PERSON} AND d.tmdb_id = p.tmdb_id
+                  AND d.schema_version = ${PERSON_DOCUMENT_SCHEMA_VERSION}
+              )
+            ORDER BY p.id
+            LIMIT ${limit}
+            FOR UPDATE SKIP LOCKED
+          )
+          RETURNING id
+        ), dropped AS (
+          DELETE FROM ${personCredits}
+          WHERE person_id IN (SELECT id FROM covered)
+        )
+        SELECT id FROM covered
+      `),
+    );
+    return rows.length;
+  }
+
+  async replaceWithBaseline(personId: string, baseline: FollowBaseline): Promise<void> {
+    await withDbError(
+      'replace person credits with a follow baseline',
+      this.logger,
+      () =>
+        this.db.transaction(async (tx) => {
+          await tx
+            .select({ id: people.id })
+            .from(people)
+            .where(eq(people.id, personId))
+            .for('update');
+          await tx.delete(personCredits).where(eq(personCredits.personId, personId));
+          for (const chunk of chunksOf(baseline.credits, CREDIT_WRITE_CHUNK_SIZE)) {
+            await tx
+              .insert(personCredits)
+              .values(
+                chunk.map((credit) => ({
+                  ...toPersonCreditValues(personId, { ...credit, isBaseline: true }),
+                  firstSeenAt: baseline.baselineAt,
+                })),
+              )
+              .onConflictDoNothing({
+                target: [
+                  personCredits.personId,
+                  personCredits.mediaType,
+                  personCredits.titleTmdbId,
+                ],
+              });
+          }
+          await tx
+            .update(people)
+            .set({
+              baselineAt: baseline.baselineAt,
+              creditsSyncedAt: sql`coalesce(${people.creditsSyncedAt}, ${baseline.fetchedAt.toISOString()}::timestamp)`,
+              updatedAt: baseline.baselineAt,
+            })
+            .where(eq(people.id, personId));
+        }),
+      { personId, credits: baseline.credits.length },
+    );
+  }
+
+  async resetBaseline(personId: string): Promise<void> {
+    await withDbError(
+      'reset person follow baseline',
+      this.logger,
+      () => this.db.update(people).set({ baselineAt: null }).where(eq(people.id, personId)),
+      { personId },
+    );
+  }
+
+  async findDocumentSources(
+    afterPersonId: string | null,
+    limit: number,
+  ): Promise<PersonDocumentSource[]> {
+    return withDbError(
+      'find people to build documents for',
+      this.logger,
+      async () => {
+        const syncedPeople = await this.db
+          .select()
+          .from(people)
+          .where(
+            and(
+              isNotNull(people.creditsSyncedAt),
+              afterPersonId === null ? undefined : gt(people.id, afterPersonId),
+              sql`EXISTS (SELECT 1 FROM ${personCredits} WHERE ${personCredits.personId} = ${people.id})`,
+            ),
+          )
+          .orderBy(asc(people.id))
+          .limit(limit);
+        if (syncedPeople.length === 0) {
+          return [];
+        }
+        const rows = await this.db
+          .select()
+          .from(personCredits)
+          .where(
+            inArray(
+              personCredits.personId,
+              syncedPeople.map(({ id }) => id),
+            ),
+          );
+        const creditsByPerson = new Map<string, PersonCredit[]>();
+        for (const row of rows) {
+          const credits = creditsByPerson.get(row.personId) ?? [];
+          credits.push(toPersonCredit(row));
+          creditsByPerson.set(row.personId, credits);
+        }
+        return syncedPeople.flatMap((row) =>
+          row.creditsSyncedAt === null
+            ? []
+            : [
+                {
+                  person: toPerson(row),
+                  credits: creditsByPerson.get(row.id) ?? [],
+                  creditsSyncedAt: row.creditsSyncedAt,
+                },
+              ],
+        );
+      },
+      { afterPersonId, limit },
+    );
   }
 
   private async claimCreditsSync(

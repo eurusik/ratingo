@@ -1,7 +1,10 @@
 export { BrowserBackScrollRestorer } from './browser-back-scroll';
+export { navigateBack } from './back-navigation';
 export { navigateForward } from './forward-navigation';
+export { staysOnPage } from './link-destination';
 export { navigateToTab, rememberTabPlace, tabPlace } from './tab-navigation';
 export { useCloseOnHide } from './close-on-hide';
+export { useContentReveal } from './content-reveal';
 export { isPlainClick } from './plain-click';
 export { replaceDocumentLocation } from './document-location';
 export {
@@ -19,10 +22,13 @@ export {
 } from './shared-art-markers';
 export { CONTENT_TRANSITION_ONLY } from './transition-markers';
 export {
+  type ArrivingTitle,
   nameArtLinkingTo,
   nameArtOfLink,
   pendingArtImageFor,
+  pendingTitleFor,
   releaseSharedArt,
+  rememberArrivingTitle,
 } from './shared-art';
 export {
   currentLocationKey,
@@ -32,3 +38,9 @@ export {
 } from './scroll-memory';
 export { finishReturning, markReturningHere, useRememberedState } from './view-memory';
 export { onNavigationTransitionEnd } from './next-paint';
+export {
+  STEP_BACK_TRANSITION,
+  STEP_FORWARD_TRANSITION,
+  changeStep,
+  type StepDirection,
+} from './step-transition';

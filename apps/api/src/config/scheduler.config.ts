@@ -116,8 +116,7 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     jobType: 'refresh-upcoming-movies',
     pattern: '0 7 * * 0,2-6',
     jobId: 'scheduled-upcoming-movies-refresh-soon',
-    description:
-      'Refreshes release dates of upcoming movies premiering soon; skips Monday, when the full refresh runs.',
+    description: 'Refreshes release dates of movies premiering soon; skips Monday.',
     data: { scope: 'soon' },
   },
   {
@@ -157,6 +156,14 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     jobId: 'scheduled-episode-details',
     description:
       'Fills episode texts, stills, runtimes, ratings and air dates from TMDB for shows the regular syncs no longer touch.',
+    data: {},
+  },
+  {
+    name: 'tmdbChanges',
+    jobType: 'sync-tmdb-changes',
+    pattern: '50 1,4,7,10,13,16,19,22 * * *',
+    jobId: 'scheduled-tmdb-changes',
+    description: 'Pulls Ukrainian episode text edits from TMDB.',
     data: {},
   },
   {

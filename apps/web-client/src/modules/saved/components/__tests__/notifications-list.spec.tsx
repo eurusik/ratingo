@@ -88,13 +88,19 @@ jest.mock('@/shared/ui', () => ({
 import { NotificationsList } from '../notifications-list';
 
 function makeItem() {
-  return { id: 'n1', trigger: {}, payload: {}, isRead: false, createdAt: '2026-01-01', mediaSummary: {} };
+  return { id: 'n1', trigger: 'new_season', payload: {}, isRead: false, createdAt: '2026-01-01', mediaSummary: {} };
 }
 
-function setQuery(opts: { hasMore?: boolean; isFetchingNextPage?: boolean; fetchNextPage?: jest.Mock } = {}) {
+function makeImportReview() {
+  return { id: 'n2', trigger: 'import_review', payload: {}, isRead: false, createdAt: '2026-01-01', mediaSummary: null };
+}
+
+function setQuery(
+  opts: { hasMore?: boolean; isFetchingNextPage?: boolean; fetchNextPage?: jest.Mock; items?: unknown[] } = {},
+) {
   mockUseNotificationsPage.mockReturnValue({
     data: {
-      pages: [{ data: [makeItem()], unreadCount: 1, total: 100, hasMore: opts.hasMore ?? false }],
+      pages: [{ data: opts.items ?? [makeItem()], unreadCount: 1, total: 100, hasMore: opts.hasMore ?? false }],
       pageParams: [0],
     },
     isLoading: false,
@@ -107,6 +113,16 @@ function setQuery(opts: { hasMore?: boolean; isFetchingNextPage?: boolean; fetch
 
 beforeEach(() => {
   jest.clearAllMocks();
+});
+
+describe('NotificationsList — import review', () => {
+  it('shows the empty state when the only notification is an import review', () => {
+    setQuery({ items: [makeImportReview()] });
+
+    render(<NotificationsList />);
+
+    expect(screen.getByTestId('empty-state')).toBeInTheDocument();
+  });
 });
 
 describe('NotificationsList — pagination', () => {

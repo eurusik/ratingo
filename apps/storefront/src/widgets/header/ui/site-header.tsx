@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Button } from '@heroui/react';
 import { useAuth } from '@ratingo/web-core/auth';
@@ -20,7 +19,7 @@ import {
 } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
 import { LAUNCH_TARGET_PROPS } from '@/shared/lib';
-import { BRAND_LOCKUP_STYLE, BrandMark, Container } from '@/shared/ui';
+import { BRAND_LOCKUP_STYLE, BrandMark, Container, InPlaceLink } from '@/shared/ui';
 import { NotificationBell } from './notification-bell';
 import { ProfileMenu } from './profile-menu';
 import { SearchTrigger } from './search-trigger';
@@ -85,7 +84,7 @@ export function SiteHeader() {
       )}
     >
       <Container className="flex h-16 items-center gap-4">
-        <Link
+        <InPlaceLink
           href={HOME_ROUTE}
           aria-label={dict.nav.home}
           translate="no"
@@ -94,17 +93,17 @@ export function SiteHeader() {
           style={BRAND_LOCKUP_STYLE}
         >
           <BrandMark />
-        </Link>
+        </InPlaceLink>
         <nav aria-label={dict.nav.label} className="hidden flex-1 items-center gap-1 md:flex">
           {NAV_ROUTES.map((route) => (
-            <Link
+            <InPlaceLink
               key={route.section}
               href={route.href}
               className={LINK_CLASS}
               aria-current={isNavRouteActive(route, pathname) ? 'page' : undefined}
             >
               {dict.nav[route.section]}
-            </Link>
+            </InPlaceLink>
           ))}
         </nav>
         <div className="flex-1 md:hidden" />

@@ -83,6 +83,7 @@ describe('DrizzleUserSubscriptionRepository', () => {
     );
 
     db = {
+      execute: jest.fn().mockResolvedValue([{ best: 6 }]),
       select: jest.fn().mockReturnValue(selectChain),
       selectDistinct: jest.fn().mockReturnValue(selectChain),
       insert: jest.fn().mockReturnValue(insertChain),
@@ -273,8 +274,8 @@ describe('DrizzleUserSubscriptionRepository', () => {
       await repository.listActiveWithMedia('user-id-1');
       await repository.countActive('user-id-1');
 
-      const wheres = db.select.mock.results[0].value.where.mock.calls.map(
-        (c: any[]) => new PgDialect().sqlToQuery(c[0]).sql,
+      const wheres = db.select.mock.results[0].value.where.mock.calls.map((c: any[]) =>
+        new PgDialect().sqlToQuery(c[0]).sql.replace(/\s+/g, ' '),
       );
       expect(wheres).toHaveLength(2);
       for (const w of wheres) {
@@ -282,6 +283,23 @@ describe('DrizzleUserSubscriptionRepository', () => {
       }
       // countActive must join media_items like the list does
       expect(db.select.mock.results[0].value.innerJoin).toHaveBeenCalledTimes(2);
+    });
+
+    it('narrows list and count by every title of the media', async () => {
+      const module = await setup({ resolveSelect: [] });
+      repository = module.get(DrizzleUserSubscriptionRepository);
+
+      await repository.listActiveWithMedia('user-id-1', 20, 0, 'dune');
+      await repository.countActive('user-id-1', 'dune');
+
+      const wheres: string[] = db.select.mock.results[0].value.where.mock.calls.map((c: any[]) =>
+        new PgDialect().sqlToQuery(c[0]).sql.replace(/\s+/g, ' '),
+      );
+      expect(wheres).toHaveLength(2);
+      for (const w of wheres) {
+        expect(w).toContain('title_norm(u.name)');
+        expect(w).toContain('"user_subscriptions"."is_active" = $');
+      }
     });
 
     it('should throw DatabaseException on error', async () => {

@@ -292,4 +292,22 @@ describe('BullMQImportJobAdapter', () => {
       expect(adapter.isValidImportJobId('')).toBe(false);
     });
   });
+
+  describe('getImportJobState', () => {
+    it.each([
+      [null, 'none'],
+      ['waiting', 'active'],
+      ['active', 'active'],
+      ['delayed', 'active'],
+      ['failed', 'failed'],
+      ['completed', 'none'],
+    ])('maps a %s job to %s', async (state, expected) => {
+      queue.getJob.mockResolvedValue(
+        state ? { getState: jest.fn().mockResolvedValue(state) } : null,
+      );
+
+      await expect(adapter.getImportJobState(42, MediaType.SHOW)).resolves.toBe(expected);
+      expect(queue.getJob).toHaveBeenCalledWith('sync-show_42');
+    });
+  });
 });

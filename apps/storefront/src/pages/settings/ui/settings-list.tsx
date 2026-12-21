@@ -1,15 +1,15 @@
 'use client';
 
-import Link from 'next/link';
 import { Button } from '@heroui/react';
 import { ChevronRight, Download, Eye, Lock, User, Bell, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@ratingo/web-core/auth';
 import { cn } from '@ratingo/web-core/lib';
 import { interpolate, useTranslation } from '@/shared/i18n';
-import { CARD_LIST, ImageAvatar } from '@/shared/ui';
+import { CARD_LIST, ForwardLink, ImageAvatar } from '@/shared/ui';
 import { useAccount, visibilityOf } from '../model/account';
 import { runningProgress } from '../model/import/import-batches';
 import { useImportBatches } from '../model/import/import-queries';
+import { useWarmImportReview } from '../model/import/review/review-queries';
 import { useFollowedSummary } from '../model/followed-queries';
 import { useSignInSummary } from '../model/method-names';
 import { SECTION_ROUTES, type SettingsSection } from '../model/settings-sections';
@@ -30,14 +30,14 @@ interface ListRow {
 
 function RowLink({ section, icon: Icon, tone, label, value }: ListRow) {
   return (
-    <Link href={SECTION_ROUTES[section]} className={ROW_LINK}>
+    <ForwardLink href={SECTION_ROUTES[section]} className={ROW_LINK}>
       <span aria-hidden className={cn(ROW_ICON, 'text-white', tone)}>
         <Icon className="size-[17px]" strokeWidth={2.2} />
       </span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {value ? <span className="max-w-[45%] truncate text-sm text-muted">{value}</span> : null}
       <ChevronRight aria-hidden className="size-4 shrink-0 text-muted" />
-    </Link>
+    </ForwardLink>
   );
 }
 
@@ -47,7 +47,7 @@ function AccountCard() {
   const visibility = visibilityOf(user);
 
   return (
-    <Link
+    <ForwardLink
       href={SECTION_ROUTES.profile}
       className={cn(
         ACCOUNT_CARD,
@@ -70,7 +70,7 @@ function AccountCard() {
         </span>
       </span>
       <ChevronRight aria-hidden className="size-[18px] shrink-0 text-muted" />
-    </Link>
+    </ForwardLink>
   );
 }
 
@@ -96,7 +96,9 @@ export function SettingsList() {
   const followedSummary = useFollowedSummary();
   const signInSummary = useSignInSummary();
   const visibility = visibilityOf(user);
-  const importProgress = runningProgress(useImportBatches().data);
+  const importBatches = useImportBatches().data;
+  const importProgress = runningProgress(importBatches);
+  useWarmImportReview(Boolean(importBatches?.length));
 
   return (
     <div className="flex flex-col gap-5.5">

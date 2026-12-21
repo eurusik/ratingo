@@ -11,6 +11,8 @@ const PEOPLE_HEADERS = ['name', 'original name'] as const;
 const EPISODE_TYPE = /еп[іi]зод|эпизод|episode/i;
 const SHOW_TYPE = /сер[іи]ал|series|шоу|show/i;
 const EPISODE_TITLE = /^(.+?)\s*\(S(\d+)E(\d+)\b.*\)\s*$/i;
+const DATE_HEADER = 'date';
+const LOCAL_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?$/;
 
 const STATUS_STATES: ReadonlyArray<[RegExp, ImportItem['state']]> = [
   [/^(переглянут|просмотрен|watched)/i, 'completed'],
@@ -23,6 +25,14 @@ interface EpisodeTitle {
   show: string;
   season: number;
   episode: number;
+}
+
+function watchedAtOf(raw: string | undefined): string | undefined {
+  const match = LOCAL_DATE_TIME.exec(raw?.trim() ?? '');
+  if (!match) return undefined;
+  const [year, month, day, hours = 0, minutes = 0, seconds = 0] = match.slice(1).map(Number);
+  const date = new Date(year, month - 1, day, hours, minutes, seconds);
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
 }
 
 function mediaKind(type: string | undefined): ImportMediaKind | undefined {
@@ -57,7 +67,15 @@ function episodeItem(record: CsvRecord): Omit<ImportItem, 'state'> & Partial<Imp
     year: positiveInt(record.year),
     yearSource: 'episode',
     kind: 'show',
-    episodes: numbers ? [{ season: numbers.season, episode: numbers.episode }] : undefined,
+    episodes: numbers
+      ? [
+          {
+            season: numbers.season,
+            episode: numbers.episode,
+            watchedAt: watchedAtOf(record[DATE_HEADER]),
+          },
+        ]
+      : undefined,
   };
 }
 

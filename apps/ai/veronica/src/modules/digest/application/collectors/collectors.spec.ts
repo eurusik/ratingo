@@ -1,8 +1,11 @@
 import { NOW_MS } from '../../testing/digest.testing';
+import { available } from '../../domain/entities/source-reading';
+import type { EpisodeAlignmentStatsPort } from '../../domain/ports/episode-alignment-stats.port';
 import type { MetricSample, MetricsPort } from '../../domain/ports/metrics.port';
 
 import { ApiKeysCollector } from './api-keys.collector';
 import { BackupCollector } from './backup.collector';
+import { EpisodesCollector } from './episodes.collector';
 import { HttpErrorsCollector } from './http-errors.collector';
 import { InfraCollector } from './infra.collector';
 import { QueuesCollector } from './queues.collector';
@@ -398,5 +401,30 @@ describe('SiteCollector', () => {
       },
     }).collect(NOW_MS);
     expect(JSON.stringify(reading)).toContain('HTTP 401');
+  });
+});
+
+describe('EpisodesCollector', () => {
+  it('passes the window end to the port and returns its reading', async () => {
+    const stats = { aligned: 3, incomplete: [{ title: 'Reksio', aired: 57, paired: 10, followers: 1 }] };
+    const calls: number[] = [];
+    const port: EpisodeAlignmentStatsPort = {
+      readEpisodeAlignment: async (windowEndMs) => {
+        calls.push(windowEndMs);
+        return available(stats);
+      },
+    };
+    const reading = await new EpisodesCollector(port).collect(NOW_MS);
+    expect(reading).toEqual(available(stats));
+    expect(calls).toEqual([NOW_MS]);
+  });
+
+  it('is unavailable instead of failing when the port rejects', async () => {
+    const reading = await new EpisodesCollector({
+      readEpisodeAlignment: async () => {
+        throw new Error('connection refused');
+      },
+    }).collect(NOW_MS);
+    expect(reading).toEqual({ state: 'unavailable', reason: 'джерело не відповіло' });
   });
 });

@@ -1,3 +1,5 @@
+import { INTERNAL_API_HEADER } from '@ratingo/web-core/api';
+
 const LOCAL_API_ORIGIN = 'http://localhost:3001';
 const TRAILING_SLASHES = /\/+$/;
 
@@ -12,6 +14,12 @@ export const API_BASE_URL = `${API_ORIGIN}/api`;
 const SERVER_API_ORIGIN = withoutTrailingSlashes(process.env.API_INTERNAL_URL || API_ORIGIN);
 
 export const SERVER_API_BASE_URL = `${SERVER_API_ORIGIN}/api`;
+
+const INTERNAL_API_SECRET = process.env.INTERNAL_API_SECRET?.trim();
+
+export const SERVER_API_HEADERS: Readonly<Record<string, string>> = INTERNAL_API_SECRET
+  ? { [INTERNAL_API_HEADER]: INTERNAL_API_SECRET }
+  : {};
 
 const LEGACY_ADMIN_URL = 'https://ratingo.top/admin';
 

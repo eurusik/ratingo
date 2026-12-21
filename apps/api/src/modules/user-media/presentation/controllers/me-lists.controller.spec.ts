@@ -52,6 +52,7 @@ describe('MeListsController', () => {
       getActivity: jest.fn(),
       getPaused: jest.fn(),
       getDropped: jest.fn(),
+      getCaughtUp: jest.fn(),
       getFavoriteUpdates: jest.fn(),
     };
 
@@ -249,14 +250,40 @@ describe('MeListsController', () => {
         hasMore: true,
       });
 
-      expect(meListsService.getHistory).toHaveBeenCalledWith(
-        'user-1',
-        5,
-        10,
-        USER_MEDIA_LIST_SORT.RATING,
-        undefined,
-        undefined,
-      );
+      expect(meListsService.getHistory).toHaveBeenCalledWith('user-1', 5, 10, {
+        sort: USER_MEDIA_LIST_SORT.RATING,
+        type: undefined,
+        state: undefined,
+        search: undefined,
+      });
+    });
+
+    it('forwards the title search of every searchable list', async () => {
+      const empty = { total: 0, data: [] };
+      meListsService.getHistory.mockResolvedValue(empty);
+      meListsService.getCaughtUp.mockResolvedValue(empty);
+      meListsService.getPaused.mockResolvedValue(empty);
+      meListsService.getDropped.mockResolvedValue(empty);
+      const query = { limit: 100, offset: 0, q: 'interstellar' };
+
+      await controller.history(mockUser, query);
+      await controller.caughtUp(mockUser, query);
+      await controller.paused(mockUser, query);
+      await controller.dropped(mockUser, query);
+
+      for (const load of [
+        meListsService.getHistory,
+        meListsService.getCaughtUp,
+        meListsService.getPaused,
+        meListsService.getDropped,
+      ]) {
+        expect(load).toHaveBeenCalledWith(
+          'user-1',
+          100,
+          0,
+          expect.objectContaining({ search: 'interstellar' }),
+        );
+      }
     });
 
     it('should use default values for history', async () => {
@@ -267,14 +294,12 @@ describe('MeListsController', () => {
 
       await controller.history(mockUser, query);
 
-      expect(meListsService.getHistory).toHaveBeenCalledWith(
-        'user-1',
-        20,
-        0,
-        undefined,
-        undefined,
-        undefined,
-      );
+      expect(meListsService.getHistory).toHaveBeenCalledWith('user-1', 20, 0, {
+        sort: undefined,
+        type: undefined,
+        state: undefined,
+        search: undefined,
+      });
     });
 
     it('should handle large history dataset', async () => {
@@ -392,13 +417,11 @@ describe('MeListsController', () => {
         hasMore: true,
       });
 
-      expect(meListsService.getPaused).toHaveBeenCalledWith(
-        'user-1',
-        10,
-        0,
-        USER_MEDIA_LIST_SORT.RECENT,
-        undefined,
-      );
+      expect(meListsService.getPaused).toHaveBeenCalledWith('user-1', 10, 0, {
+        sort: USER_MEDIA_LIST_SORT.RECENT,
+        type: undefined,
+        search: undefined,
+      });
     });
 
     it('should use default pagination values', async () => {
@@ -409,7 +432,11 @@ describe('MeListsController', () => {
 
       await controller.paused(mockUser, query);
 
-      expect(meListsService.getPaused).toHaveBeenCalledWith('user-1', 20, 0, undefined, undefined);
+      expect(meListsService.getPaused).toHaveBeenCalledWith('user-1', 20, 0, {
+        sort: undefined,
+        type: undefined,
+        search: undefined,
+      });
     });
 
     it('should handle empty paused list', async () => {
@@ -453,13 +480,11 @@ describe('MeListsController', () => {
         hasMore: true,
       });
 
-      expect(meListsService.getDropped).toHaveBeenCalledWith(
-        'user-1',
-        10,
-        0,
-        USER_MEDIA_LIST_SORT.RECENT,
-        undefined,
-      );
+      expect(meListsService.getDropped).toHaveBeenCalledWith('user-1', 10, 0, {
+        sort: USER_MEDIA_LIST_SORT.RECENT,
+        type: undefined,
+        search: undefined,
+      });
     });
 
     it('should use default pagination values', async () => {
@@ -470,7 +495,11 @@ describe('MeListsController', () => {
 
       await controller.dropped(mockUser, query);
 
-      expect(meListsService.getDropped).toHaveBeenCalledWith('user-1', 20, 0, undefined, undefined);
+      expect(meListsService.getDropped).toHaveBeenCalledWith('user-1', 20, 0, {
+        sort: undefined,
+        type: undefined,
+        search: undefined,
+      });
     });
 
     it('should handle empty dropped list', async () => {

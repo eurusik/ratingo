@@ -24,7 +24,7 @@ export class TitleCreditsStubListener {
 
   private async upsertStubs(mediaItemId: string): Promise<void> {
     try {
-      await this.personStubs.upsertFromTitle(mediaItemId);
+      await this.personStubs.upsertShortCreditPeopleWithoutRows(mediaItemId);
     } catch (error) {
       this.logger.warn({
         message: 'people.stubs.title_upsert_failed',

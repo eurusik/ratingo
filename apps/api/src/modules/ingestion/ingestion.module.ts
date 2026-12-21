@@ -22,14 +22,17 @@ import { TraktModule } from '../trakt/trakt.module';
 import { UserActionsModule } from '../user-actions/user-actions.module';
 import { UserMediaModule } from '../user-media/user-media.module';
 
+import { AlignShowEpisodesPipeline } from './application/pipelines/align-show-episodes.pipeline';
 import { AnticipatedShowsPipeline } from './application/pipelines/anticipated-shows.pipeline';
 import { BackfillAltTitlesPipeline } from './application/pipelines/backfill-alt-titles.pipeline';
+import { BackfillEnglishTitlesPipeline } from './application/pipelines/backfill-english-titles.pipeline';
 import { BackfillEpisodeDetailsPipeline } from './application/pipelines/backfill-episode-details.pipeline';
+import { BackfillEpisodeOriginalTitlesPipeline } from './application/pipelines/backfill-episode-original-titles.pipeline';
 import { BackfillImdbPipeline } from './application/pipelines/backfill-imdb.pipeline';
 import { BackfillMdblistRatingsPipeline } from './application/pipelines/backfill-mdblist-ratings.pipeline';
 import { NewReleasesPipeline } from './application/pipelines/new-releases.pipeline';
 import { NowPlayingPipeline } from './application/pipelines/now-playing.pipeline';
-import { RepairEpisodeTitlesPipeline } from './application/pipelines/repair-episode-titles.pipeline';
+import { RefreshEpisodeTextsPipeline } from './application/pipelines/refresh-episode-texts.pipeline';
 import { SnapshotsPipeline } from './application/pipelines/snapshots.pipeline';
 import { TitleCreditsBackfillPipeline } from './application/pipelines/title-credits-backfill.pipeline';
 import { TitleCreditsRefreshPipeline } from './application/pipelines/title-credits-refresh.pipeline';
@@ -37,11 +40,14 @@ import { TrackedShowsPipeline } from './application/pipelines/tracked-shows.pipe
 import { TrendingPipeline } from './application/pipelines/trending.pipeline';
 import { UpcomingMoviesPipeline } from './application/pipelines/upcoming-movies.pipeline';
 import { BulkJobService } from './application/services/bulk-job.service';
+import { EnglishTitleService } from './application/services/english-title.service';
+import { EpisodeAlignmentService } from './application/services/episode-alignment.service';
 import { EpisodeMergeService } from './application/services/episode-merge.service';
 import { FirstRunSeedService } from './application/services/first-run-seed.service';
 import { IngestionJobStatusService } from './application/services/ingestion-job-status.service';
 import { IngestionSchedulerService } from './application/services/ingestion-scheduler.service';
 import { MediaPageCacheService } from './application/services/media-page-cache.service';
+import { SnapshotRetentionService } from './application/services/snapshot-retention.service';
 import { SnapshotsService } from './application/services/snapshots.service';
 import { SyncMediaService } from './application/services/sync-media.service';
 import { TmdbEpisodeSourcesService } from './application/services/tmdb-episode-sources.service';
@@ -53,15 +59,20 @@ import { RatingsBackfillWorker } from './application/workers/ratings-backfill.wo
 import { SyncWorker } from './application/workers/sync.worker';
 import { TitleCreditsWorker } from './application/workers/title-credits.worker';
 import { AGGREGATED_RATINGS_PORT } from './domain/ports/aggregated-ratings.port';
+import { EPISODE_ALIGNMENT_METRICS_PORT } from './domain/ports/episode-alignment-metrics.port';
 import { EPISODE_SCHEDULE_PORT } from './domain/ports/episode-schedule.port';
 import { INGESTION_JOB_STATUS_PORT } from './domain/ports/ingestion-job-status.port';
 import { ROTTEN_TOMATOES_RATINGS_PORT } from './domain/ports/rotten-tomatoes-ratings.port';
+import { SNAPSHOT_RETENTION_METRICS_PORT } from './domain/ports/snapshot-retention-metrics.port';
 import { TITLE_CREDITS_JOB_QUEUE_PORT } from './domain/ports/title-credits-job-queue.port';
 import { TITLE_CREDITS_SOURCE_PORT } from './domain/ports/title-credits-source.port';
 import { WEB_PAGE_CACHE_PORT } from './domain/ports/web-page-cache.port';
 import { ALT_TITLES_BACKFILL_REPOSITORY } from './domain/repositories/alt-titles-backfill.repository.interface';
 import { ANTICIPATED_SHOWS_REPOSITORY } from './domain/repositories/anticipated-shows.repository.interface';
+import { ENGLISH_TITLES_REPOSITORY } from './domain/repositories/english-titles.repository.interface';
+import { EPISODE_ALIGNMENT_REPOSITORY } from './domain/repositories/episode-alignment.repository.interface';
 import { EPISODE_DETAILS_BACKFILL_REPOSITORY } from './domain/repositories/episode-details-backfill.repository.interface';
+import { EPISODE_ORIGINAL_TITLES_REPOSITORY } from './domain/repositories/episode-original-titles.repository.interface';
 import { IMDB_BACKFILL_REPOSITORY } from './domain/repositories/imdb-backfill.repository.interface';
 import { ROTTEN_TOMATOES_BACKFILL_REPOSITORY } from './domain/repositories/rotten-tomatoes-backfill.repository.interface';
 import { SNAPSHOTS_REPOSITORY } from './domain/repositories/snapshots.repository.interface';
@@ -74,9 +85,14 @@ import { BullMqTitleCreditsJobsAdapter } from './infrastructure/adapters/title-c
 import { TvMazeAdapter } from './infrastructure/adapters/tvmaze/tvmaze.adapter';
 import { NextRevalidateAdapter } from './infrastructure/adapters/web-page-cache/next-revalidate.adapter';
 import { AnticipatedShowsGaugeObserver } from './infrastructure/metrics/anticipated-shows-gauge.observer';
+import { OtelEpisodeAlignmentMetricsAdapter } from './infrastructure/metrics/otel-episode-alignment-metrics.adapter';
+import { OtelSnapshotRetentionMetricsAdapter } from './infrastructure/metrics/otel-snapshot-retention-metrics.adapter';
 import { AltTitlesBackfillRepository } from './infrastructure/repositories/alt-titles-backfill.repository';
 import { AnticipatedShowsRepository } from './infrastructure/repositories/anticipated-shows.repository';
+import { EnglishTitlesRepository } from './infrastructure/repositories/english-titles.repository';
+import { EpisodeAlignmentRepository } from './infrastructure/repositories/episode-alignment.repository';
 import { EpisodeDetailsBackfillRepository } from './infrastructure/repositories/episode-details-backfill.repository';
+import { EpisodeOriginalTitlesRepository } from './infrastructure/repositories/episode-original-titles.repository';
 import { ImdbBackfillRepository } from './infrastructure/repositories/imdb-backfill.repository';
 import { RottenTomatoesBackfillRepository } from './infrastructure/repositories/rotten-tomatoes-backfill.repository';
 import { SnapshotsRepository } from './infrastructure/repositories/snapshots.repository';
@@ -164,6 +180,22 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
       useClass: EpisodeDetailsBackfillRepository,
     },
     {
+      provide: EPISODE_ALIGNMENT_REPOSITORY,
+      useClass: EpisodeAlignmentRepository,
+    },
+    {
+      provide: EPISODE_ALIGNMENT_METRICS_PORT,
+      useClass: OtelEpisodeAlignmentMetricsAdapter,
+    },
+    {
+      provide: EPISODE_ORIGINAL_TITLES_REPOSITORY,
+      useClass: EpisodeOriginalTitlesRepository,
+    },
+    {
+      provide: ENGLISH_TITLES_REPOSITORY,
+      useClass: EnglishTitlesRepository,
+    },
+    {
       provide: IMDB_BACKFILL_REPOSITORY,
       useClass: ImdbBackfillRepository,
     },
@@ -205,11 +237,17 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
     TvMazeScheduleService,
     EpisodeMergeService,
     TmdbEpisodeSourcesService,
+    EpisodeAlignmentService,
     BulkJobService,
     SyncMediaService,
     IngestionJobStatusService,
     TrackedSyncService,
     SnapshotsService,
+    SnapshotRetentionService,
+    {
+      provide: SNAPSHOT_RETENTION_METRICS_PORT,
+      useClass: OtelSnapshotRetentionMetricsAdapter,
+    },
     ...workerOnly(
       SyncWorker,
       BackfillWorker,
@@ -230,7 +268,11 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
     BackfillImdbPipeline,
     BackfillAltTitlesPipeline,
     BackfillEpisodeDetailsPipeline,
-    RepairEpisodeTitlesPipeline,
+    RefreshEpisodeTextsPipeline,
+    AlignShowEpisodesPipeline,
+    BackfillEpisodeOriginalTitlesPipeline,
+    BackfillEnglishTitlesPipeline,
+    EnglishTitleService,
     BackfillMdblistRatingsPipeline,
     TitleCreditsRefreshPipeline,
     TitleCreditsBackfillPipeline,

@@ -11,6 +11,7 @@ import { PersonBiographyService } from '../application/services/person-biography
 import { type Person, type PersonStub } from '../domain/entities/person';
 import { type PersonBiography } from '../domain/entities/person-biography';
 import { type PersonCredit } from '../domain/entities/person-credit';
+import { type PersonDocumentSource } from '../domain/entities/person-document';
 import { type PersonCreditDiff } from '../domain/policies/person-credit-diff.policy';
 import { type IPersonMetadataPort } from '../domain/ports/person-metadata.port';
 import {
@@ -22,11 +23,13 @@ import {
 } from '../domain/ports/wiki-biography.port';
 import {
   type CreditDiffApplication,
+  type FollowBaseline,
   type IPersonCreditRepository,
 } from '../domain/repositories/person-credit.repository.interface';
 import {
   type FollowedPeopleDueQuery,
   type IPersonRepository,
+  type StubCleanupBatch,
   type PersonDetails,
 } from '../domain/repositories/person.repository.interface';
 import { personCreditKeyOf, type PersonCreditKey } from '../domain/utils/person-credit-key';
@@ -86,6 +89,10 @@ export class InMemoryPersonRepository implements IPersonRepository {
   findByTmdbId(tmdbId: number): Promise<Person | null> {
     const stored = this.people.get(tmdbId);
     return Promise.resolve(stored === undefined ? null : { ...stored });
+  }
+
+  deleteStubsCoveredByCredits(): Promise<StubCleanupBatch> {
+    return Promise.resolve({ scanned: 0, deleted: 0, lastPersonId: null });
   }
 
   upsertStubs(stubs: PersonStub[]): Promise<void> {
@@ -206,6 +213,47 @@ export class InMemoryPersonCreditRepository implements IPersonCreditRepository {
 
   evictUnfollowed(): Promise<number> {
     return Promise.resolve(0);
+  }
+
+  replaceWithBaseline(personId: string, baseline: FollowBaseline): Promise<void> {
+    this.credits.set(
+      personId,
+      baseline.credits.map((credit) => ({ ...credit, isBaseline: true })),
+    );
+    for (const credit of baseline.credits) {
+      this.firstSeen.set(firstSeenKeyOf(personId, credit), baseline.baselineAt);
+    }
+    const person = this.people.byId(personId);
+    person.baselineAt = baseline.baselineAt;
+    person.creditsSyncedAt = person.creditsSyncedAt ?? baseline.fetchedAt;
+    return Promise.resolve();
+  }
+
+  dropRowsOfUnfollowedWithDocuments(): Promise<number> {
+    return Promise.resolve(0);
+  }
+
+  resetBaseline(personId: string): Promise<void> {
+    this.people.byId(personId).baselineAt = null;
+    return Promise.resolve();
+  }
+
+  findDocumentSources(
+    afterPersonId: string | null,
+    limit: number,
+  ): Promise<PersonDocumentSource[]> {
+    const sources = [...this.people.people.values()]
+      .filter((person) => person.creditsSyncedAt !== null)
+      .filter((person) => (this.credits.get(person.id) ?? []).length > 0)
+      .filter((person) => afterPersonId === null || person.id > afterPersonId)
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .slice(0, limit)
+      .map((person) => ({
+        person,
+        credits: [...(this.credits.get(person.id) ?? [])],
+        creditsSyncedAt: person.creditsSyncedAt as Date,
+      }));
+    return Promise.resolve(sources);
   }
 
   firstSeenAt(personId: string, title: PersonCreditKey): Date {

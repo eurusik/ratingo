@@ -133,21 +133,24 @@ export interface IUserSubscriptionRepository {
    * @param {string} userId - User identifier
    * @param {number} limit - Page size
    * @param {number} offset - Offset
+   * @param {string} search - Optional title search
    * @returns {Promise<SubscriptionWithMedia[]>} Subscriptions with media
    */
   listActiveWithMedia(
     userId: string,
     limit?: number,
     offset?: number,
+    search?: string,
   ): Promise<SubscriptionWithMedia[]>;
 
   /**
    * Counts active subscriptions.
    *
    * @param {string} userId - User identifier
+   * @param {string} search - Optional title search
    * @returns {Promise<number>} Count
    */
-  countActive(userId: string): Promise<number>;
+  countActive(userId: string, search?: string): Promise<number>;
 
   /**
    * Marks subscription as notified.

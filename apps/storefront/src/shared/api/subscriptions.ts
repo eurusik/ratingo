@@ -12,7 +12,7 @@ export interface SubscriptionPage {
 }
 
 export const subscriptionsApi = {
-  list(query: { limit: number; offset: number }): Promise<SubscriptionPage> {
+  list(query: { limit: number; offset: number; q?: string }): Promise<SubscriptionPage> {
     return apiGet<SubscriptionPage>('me/subscriptions', { searchParams: { ...query } });
   },
 

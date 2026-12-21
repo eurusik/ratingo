@@ -355,6 +355,67 @@ describe('TmdbAdapter', () => {
     });
   });
 
+  describe('TMDB changes', () => {
+    it('lists changed show ids for a day without a language', async () => {
+      mockFetch.mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({ results: [{ id: 45790 }, { id: 1 }], total_pages: 23 }),
+      });
+
+      const page = await adapter.changesFetcher.getChangedShowIds('2026-12-13', 2);
+
+      expect(page).toEqual({ tmdbIds: [45790, 1], totalPages: 23 });
+      const url = String(mockFetch.mock.calls[0][0]);
+      expect(url).toContain('/tv/changes?');
+      expect(url).toContain('start_date=2026-12-13');
+      expect(url).toContain('page=2');
+      expect(url).not.toContain('language=');
+    });
+
+    it('keeps season changes with their season number and exact time', async () => {
+      mockFetch.mockResolvedValue({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            changes: [
+              { key: 'images', items: [{ time: '2026-12-03 16:37:22 UTC', value: {} }] },
+              {
+                key: 'season',
+                items: [
+                  {
+                    time: '2026-12-02 00:40:13 UTC',
+                    value: { season_id: 451151, season_number: 6 },
+                  },
+                  { time: '2026-12-02 00:41:00 UTC' },
+                ],
+              },
+            ],
+          }),
+      });
+
+      const changes = await adapter.changesFetcher.getShowSeasonChanges(
+        45790,
+        '2026-11-30',
+        '2026-12-13',
+      );
+
+      expect(changes).toEqual([
+        { seasonNumber: 6, changedAt: new Date('2026-12-02T00:40:13.000Z') },
+      ]);
+      const url = String(mockFetch.mock.calls[0][0]);
+      expect(url).toContain('/tv/45790/changes?');
+      expect(url).toContain('end_date=2026-12-13');
+    });
+
+    it('treats a show TMDB no longer has as unchanged', async () => {
+      mockFetch.mockResolvedValue({ ok: false, status: 404, statusText: 'Not Found' });
+
+      await expect(
+        adapter.changesFetcher.getShowSeasonChanges(1, '2026-12-13', '2026-12-13'),
+      ).resolves.toEqual([]);
+    });
+  });
+
   describe('fullCreditsFetcher.getFullCredits', () => {
     const respondWith = (body: unknown) =>
       mockFetch.mockResolvedValue({ ok: true, json: () => Promise.resolve(body) });
@@ -821,6 +882,8 @@ describe('TmdbAdapter', () => {
             release_date: '2024-01-15',
             poster_path: '/poster.jpg',
             vote_average: 8.5,
+            vote_count: 1200,
+            popularity: 42.5,
           },
         ],
       };
@@ -840,6 +903,8 @@ describe('TmdbAdapter', () => {
         releaseDate: '2024-01-15',
         posterPath: '/poster.jpg',
         rating: 8.5,
+        voteCount: 1200,
+        popularity: 42.5,
       });
     });
   });
@@ -1041,7 +1106,11 @@ describe('TmdbAdapter', () => {
 
       const result = await adapter.getSeasonsEpisodes(1399, [1]);
 
-      expect(result).toEqual({ episodesBySeason: new Map(), failedSeasons: [] });
+      expect(result).toEqual({
+        episodesBySeason: new Map(),
+        failedSeasons: [],
+        listedSeasons: [],
+      });
     });
   });
 

@@ -16,8 +16,8 @@ describe('ClientKindPropagator', () => {
     expect(extractFrom({ 'user-agent': ['curl/8.0', 'Mozilla/5.0'] })).toBe('bot');
   });
 
-  it('treats a request without a user agent as human', () => {
-    expect(extractFrom({})).toBe('human');
+  it('counts a request without a user agent as a bot', () => {
+    expect(extractFrom({})).toBe('bot');
   });
 
   it('defaults to human when the context was never extracted', () => {

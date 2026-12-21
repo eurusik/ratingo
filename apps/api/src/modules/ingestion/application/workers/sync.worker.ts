@@ -8,21 +8,29 @@ import { WithJobLogContext } from '@/common/logging/with-job-log-context.decorat
 import { toError } from '@/common/utils/error.utils';
 import { WORKER_CONFIG } from '@/config/queue.config';
 import { INGESTION_QUEUE, IngestionJob } from '@/modules/ingestion/ingestion.constants';
-import { FollowedPeopleSyncService, PersonCreditsCleanupService } from '@/modules/people/public';
 import {
-  type RepairEpisodeTitlesJobData,
+  FollowedPeopleSyncService,
+  PersonCreditsCleanupService,
+  PersonStubCleanupService,
+} from '@/modules/people/public';
+import {
+  type AlignShowEpisodesJobData,
+  type BackfillEpisodeOriginalTitlesJobData,
   type SyncMediaJobData,
   type UpcomingMoviesRefreshScopeType,
 } from '@/modules/shared/contracts';
 
+import { AlignShowEpisodesPipeline } from '../pipelines/align-show-episodes.pipeline';
 import { AnticipatedShowsPipeline } from '../pipelines/anticipated-shows.pipeline';
 import { BackfillAltTitlesPipeline } from '../pipelines/backfill-alt-titles.pipeline';
+import { BackfillEnglishTitlesPipeline } from '../pipelines/backfill-english-titles.pipeline';
 import { BackfillEpisodeDetailsPipeline } from '../pipelines/backfill-episode-details.pipeline';
+import { BackfillEpisodeOriginalTitlesPipeline } from '../pipelines/backfill-episode-original-titles.pipeline';
 import { BackfillImdbPipeline } from '../pipelines/backfill-imdb.pipeline';
 import { BackfillMdblistRatingsPipeline } from '../pipelines/backfill-mdblist-ratings.pipeline';
 import { NewReleasesPipeline } from '../pipelines/new-releases.pipeline';
 import { NowPlayingPipeline } from '../pipelines/now-playing.pipeline';
-import { RepairEpisodeTitlesPipeline } from '../pipelines/repair-episode-titles.pipeline';
+import { RefreshEpisodeTextsPipeline } from '../pipelines/refresh-episode-texts.pipeline';
 import { SnapshotsPipeline } from '../pipelines/snapshots.pipeline';
 import { TitleCreditsBackfillPipeline } from '../pipelines/title-credits-backfill.pipeline';
 import { TrackedShowsPipeline } from '../pipelines/tracked-shows.pipeline';
@@ -63,12 +71,16 @@ export class SyncWorker extends WorkerHost {
     private readonly backfillImdbPipeline: BackfillImdbPipeline,
     private readonly backfillAltTitlesPipeline: BackfillAltTitlesPipeline,
     private readonly backfillEpisodeDetailsPipeline: BackfillEpisodeDetailsPipeline,
-    private readonly repairEpisodeTitlesPipeline: RepairEpisodeTitlesPipeline,
+    private readonly refreshEpisodeTextsPipeline: RefreshEpisodeTextsPipeline,
+    private readonly alignShowEpisodesPipeline: AlignShowEpisodesPipeline,
+    private readonly backfillEpisodeOriginalTitlesPipeline: BackfillEpisodeOriginalTitlesPipeline,
+    private readonly backfillEnglishTitlesPipeline: BackfillEnglishTitlesPipeline,
     private readonly backfillMdblistRatingsPipeline: BackfillMdblistRatingsPipeline,
     private readonly titleCreditsBackfillPipeline: TitleCreditsBackfillPipeline,
     private readonly mediaPageCache: MediaPageCacheService,
     private readonly followedPeopleSync: FollowedPeopleSyncService,
     private readonly personCreditsCleanup: PersonCreditsCleanupService,
+    private readonly personStubCleanup: PersonStubCleanupService,
   ) {
     super();
   }
@@ -97,7 +109,9 @@ export class SyncWorker extends WorkerHost {
   async process(
     job: Job<
       Partial<SyncMediaJobData> &
-        Partial<RepairEpisodeTitlesJobData> & {
+        Partial<AlignShowEpisodesJobData> &
+        Partial<Omit<BackfillEpisodeOriginalTitlesJobData, 'imdbId'>> & {
+          imdbId?: string | null;
           tmdbIds?: number[];
           trending?: { score: number; rank: number };
           region?: string;
@@ -202,19 +216,49 @@ export class SyncWorker extends WorkerHost {
           await this.backfillEpisodeDetailsPipeline.dispatch();
           break;
 
+        case IngestionJob.SYNC_TMDB_CHANGES:
+          await this.refreshEpisodeTextsPipeline.dispatch();
+          break;
+
         case IngestionJob.BACKFILL_TITLE_CREDITS_DISPATCHER:
           await this.titleCreditsBackfillPipeline.dispatch();
           break;
 
-        case IngestionJob.REPAIR_EPISODE_TITLES_DISPATCHER:
-          await this.repairEpisodeTitlesPipeline.dispatch();
+        case IngestionJob.ALIGN_SHOW_EPISODES_DISPATCHER:
+          await this.alignShowEpisodesPipeline.dispatch();
           break;
 
-        case IngestionJob.REPAIR_EPISODE_TITLES_ITEM:
-          await this.repairEpisodeTitlesPipeline.processItem({
+        case IngestionJob.ALIGN_SHOW_EPISODES_ITEM:
+          await this.alignShowEpisodesPipeline.processItem({
             showId: job.data.showId!,
             tmdbId: job.data.tmdbId!,
-            imdbId: job.data.imdbId!,
+          });
+          break;
+
+        case IngestionJob.BACKFILL_EPISODE_ORIGINAL_TITLES_DISPATCHER:
+          await this.backfillEpisodeOriginalTitlesPipeline.dispatch();
+          break;
+
+        case IngestionJob.BACKFILL_EPISODE_ORIGINAL_TITLES_ITEM:
+          await this.backfillEpisodeOriginalTitlesPipeline.processItem({
+            showId: job.data.showId!,
+            tmdbId: job.data.tmdbId!,
+            imdbId: job.data.imdbId ?? null,
+            titles: job.data.titles ?? [],
+            firstAirYear: job.data.firstAirYear ?? null,
+            originalLanguage: job.data.originalLanguage ?? null,
+          });
+          break;
+
+        case IngestionJob.BACKFILL_ENGLISH_TITLES_DISPATCHER:
+          await this.backfillEnglishTitlesPipeline.dispatch();
+          break;
+
+        case IngestionJob.BACKFILL_ENGLISH_TITLES_ITEM:
+          await this.backfillEnglishTitlesPipeline.processItem({
+            mediaItemId: job.data.mediaItemId!,
+            tmdbId: job.data.tmdbId!,
+            type: job.data.type!,
           });
           break;
 
@@ -229,6 +273,7 @@ export class SyncWorker extends WorkerHost {
 
         case IngestionJob.CLEANUP_PERSON_CREDITS:
           await this.personCreditsCleanup.evictUnfollowed();
+          await this.personStubCleanup.deleteStubsCoveredByCredits();
           break;
 
         default:

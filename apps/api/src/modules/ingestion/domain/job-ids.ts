@@ -1,3 +1,4 @@
+import { type MediaType } from '@/common/enums/media-type.enum';
 import { formatUtcDayId, formatUtcHourId } from '@/common/utils/date.util';
 
 export type SyncMediaJobScope = 'daily' | 'window' | 'oneshot';
@@ -63,10 +64,26 @@ export function buildEpisodeDetailsBackfillJobId(showId: string, day: string): s
   return `backfill-episode-details_${showId}_${day}`;
 }
 
-export function buildEpisodeTitlesRepairJobId(showId: string, day: string): string {
-  return `repair-episode-titles_${showId}_${day}`;
+export function buildEpisodeAlignmentJobId(showId: string, day: string): string {
+  return `align-show-episodes_${showId}_${day}`;
+}
+
+export function buildEpisodeOriginalTitlesBackfillJobId(showId: string, day: string): string {
+  return `backfill-episode-original-titles_${showId}_${day}`;
 }
 
 export function buildTitleCreditsRefreshJobId(mediaItemId: string, day: string): string {
   return `refresh-title-credits_${mediaItemId}_${day}`;
+}
+
+export function buildEpisodeTextsRefreshJobId(showId: string, window: string): string {
+  return `refresh-episode-texts_${showId}_${window}`;
+}
+
+export function buildEnglishTitleBackfillJobId(
+  type: MediaType,
+  tmdbId: number,
+  day: string,
+): string {
+  return `backfill-english-title_${type}_${tmdbId}_${day}`;
 }

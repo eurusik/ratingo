@@ -155,7 +155,7 @@ export class SavedItemsController {
       SAVED_ITEM_LIST.FOR_LATER,
       query.limit ?? DEFAULT_PAGE_SIZE,
       query.offset ?? 0,
-      query.type,
+      { type: query.type, search: query.q },
     );
 
     return {
@@ -184,7 +184,7 @@ export class SavedItemsController {
       SAVED_ITEM_LIST.CONSIDERING,
       query.limit ?? DEFAULT_PAGE_SIZE,
       query.offset ?? 0,
-      query.type,
+      { type: query.type, search: query.q },
     );
 
     return {

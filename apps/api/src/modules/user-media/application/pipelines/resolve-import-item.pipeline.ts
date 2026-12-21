@@ -20,6 +20,7 @@ import {
 } from '@/modules/user-media/domain/ports/tmdb-resolver.port';
 import { type IImportPendingRepository } from '@/modules/user-media/domain/repositories/import-pending.repository.interface';
 
+import { ImportCompletionService } from '../import-completion.service';
 import { LinkPendingImportsService } from '../link-pending-imports.service';
 
 /**
@@ -49,6 +50,7 @@ export class ResolveImportItemPipeline {
     @Inject(MEDIA_LOOKUP_PORT)
     private readonly mediaLookup: IMediaLookupPort,
     private readonly linkPendingImports: LinkPendingImportsService,
+    private readonly importCompletion: ImportCompletionService,
   ) {}
 
   /**
@@ -109,6 +111,10 @@ export class ResolveImportItemPipeline {
       return;
     }
 
+    await this.ingestResolved(pendingItemId, resolved);
+  }
+
+  async ingestResolved(pendingItemId: string, resolved: CatalogMediaRef): Promise<boolean> {
     // Queue catalog ingestion BEFORE marking as INGESTING.
     // If queue.add() fails, the item stays in RESOLVING and can be retried.
     const jobName = await this.enqueueSync(pendingItemId, resolved);
@@ -119,12 +125,13 @@ export class ResolveImportItemPipeline {
       status: IMPORT_PENDING_STATUS.INGESTING,
       resolvedTmdbId: resolved.tmdbId,
       mediaType: resolved.type,
+      failureReason: null,
     });
     if (!markedIngesting) {
       this.logger.log(
         `[item] pendingItemId=${pendingItemId} was cancelled while queueing ${jobName}, skipping`,
       );
-      return;
+      return false;
     }
 
     this.logger.log(
@@ -132,6 +139,7 @@ export class ResolveImportItemPipeline {
     );
 
     await this.linkIfMediaReady(pendingItemId, resolved);
+    return true;
   }
 
   private async markNotFoundInTmdb(pendingItemId: string, batchId: string): Promise<void> {
@@ -146,7 +154,7 @@ export class ResolveImportItemPipeline {
       );
       return;
     }
-    await this.pendingRepo.updateBatchCountersAtomic(batchId);
+    await this.importCompletion.refreshBatchAndSettle(batchId);
   }
 
   private async enqueueSync(

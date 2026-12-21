@@ -1,18 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common';
 
+import { MOVEMENT_WINDOW_DAYS } from '@/modules/insights/domain/constants/movement-windows.constants';
+import { movementTargetsOf } from '@/modules/insights/domain/policies/movement-snapshots.policy';
 import {
   INSIGHTS_REPOSITORY,
   type InsightsRepository,
 } from '@/modules/insights/domain/repositories/insights.repository.interface';
+import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
 
 import { type RiseFallQuery, type RiseFallResult } from '../types/insights.types';
-
-// Window size mappings in days
-const WINDOW_DAYS = {
-  '30d': 30,
-  '90d': 90,
-  '365d': 365,
-} as const;
 
 /**
  * Provides insights about watcher movements for media.
@@ -25,6 +21,8 @@ export class InsightsService {
   constructor(
     @Inject(INSIGHTS_REPOSITORY)
     private readonly insightsRepository: InsightsRepository,
+    @Inject(CLOCK_PORT)
+    private readonly clock: IClockPort,
   ) {}
 
   /**
@@ -34,9 +32,12 @@ export class InsightsService {
    * @returns {Promise<RiseFallResult>} Movements data for the given window
    */
   async getMovements(query: RiseFallQuery): Promise<RiseFallResult> {
-    const windowDays = WINDOW_DAYS[query.window];
+    const windowDays = MOVEMENT_WINDOW_DAYS[query.window];
 
-    const { risers, fallers } = await this.insightsRepository.getMovements(windowDays, query.limit);
+    const { risers, fallers } = await this.insightsRepository.getMovements(
+      movementTargetsOf(this.clock.now(), windowDays),
+      query.limit,
+    );
 
     return {
       window: query.window,

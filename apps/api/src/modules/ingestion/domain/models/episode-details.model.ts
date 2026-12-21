@@ -3,6 +3,10 @@ export interface EpisodeDetailsBackfillCandidate {
   tmdbId: number;
 }
 
+export interface EpisodeTextsRefreshCandidate extends EpisodeDetailsBackfillCandidate {
+  episodeTextsSyncedAt: Date | null;
+}
+
 export interface EpisodeTitleRepairCandidate extends EpisodeDetailsBackfillCandidate {
   imdbId: string;
 }
@@ -25,6 +29,7 @@ export interface EpisodeDetails {
 
 export interface StoredEpisode extends EpisodeDetails {
   id: string;
+  tmdbId: number | null;
   seasonNumber: number;
   number: number;
 }
@@ -33,4 +38,30 @@ export interface EpisodeDetailsUpdate {
   id: string;
   next: EpisodeDetails;
   previous: EpisodeDetails;
+}
+
+export interface EpisodeOriginalTitleCandidate extends EpisodeDetailsBackfillCandidate {
+  imdbId: string | null;
+  titles: string[];
+  firstAirYear: number | null;
+  originalLanguage: string | null;
+}
+
+export interface EpisodeMissingOriginalTitle {
+  id: string;
+  seasonNumber: number;
+  number: number;
+  tmdbId: number | null;
+}
+
+export interface OriginalTitleFill {
+  id: string;
+  originalTitle: string;
+  originalTitleLanguage: string | null;
+}
+
+export interface StoredEpisodeOriginal {
+  tmdbId: number;
+  originalTitle: string | null;
+  originalTitleLanguage: string | null;
 }

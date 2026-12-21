@@ -142,6 +142,16 @@ export interface TmdbCreator {
   profile_path: string | null;
 }
 
+interface TmdbTranslation {
+  iso_639_1: string;
+  iso_3166_1: string;
+  data?: { title?: string; name?: string };
+}
+
+export interface TmdbTranslations {
+  translations?: TmdbTranslation[];
+}
+
 /**
  * Alternative title entry from TMDB API
  */
@@ -254,4 +264,34 @@ export type TmdbMediaResponse = TmdbMovieResponse | TmdbShowResponse;
 export interface SeasonsEpisodesResult {
   episodesBySeason: Map<number, NormalizedEpisode[]>;
   failedSeasons: number[];
+  listedSeasons: number[];
+}
+
+export type TmdbSeasonsBatchResponse = {
+  seasons?: { season_number: number }[];
+} & Record<`season/${number}`, TmdbSeasonDetailResponse | undefined>;
+
+export interface TmdbChangedIdsResponse {
+  results?: { id: number }[];
+  page?: number;
+  total_pages?: number;
+}
+
+export interface TmdbChangeItem {
+  time?: string;
+  value?: unknown;
+}
+
+export interface TmdbChangesResponse {
+  changes?: { key: string; items?: TmdbChangeItem[] }[];
+}
+
+export interface ChangedShowIdsPage {
+  tmdbIds: number[];
+  totalPages: number;
+}
+
+export interface SeasonChange {
+  seasonNumber: number;
+  changedAt: Date;
 }

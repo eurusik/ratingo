@@ -118,7 +118,7 @@ describe('BullMqPersonJobsAdapter', () => {
     expect(queue.add).toHaveBeenCalledWith(
       IngestionJob.BACKFILL_PERSON_STUBS,
       {},
-      { jobId: 'backfill-person-stubs_v1', removeOnComplete: false, delay: 5 * 60 * 1000 },
+      { jobId: 'backfill-person-stubs_v2', removeOnComplete: false, delay: 5 * 60 * 1000 },
     );
   });
 
@@ -129,7 +129,7 @@ describe('BullMqPersonJobsAdapter', () => {
 
     await adapter.enqueueStubBackfill();
 
-    expect(queue.getJob).toHaveBeenCalledWith('backfill-person-stubs_v1');
+    expect(queue.getJob).toHaveBeenCalledWith('backfill-person-stubs_v2');
     expect(finished.remove).not.toHaveBeenCalled();
   });
 
@@ -154,5 +154,36 @@ describe('BullMqPersonJobsAdapter', () => {
     await adapter.enqueueStubBackfill();
 
     expect(failed.remove).toHaveBeenCalled();
+  });
+
+  it('keeps the finished document backfill and starts it after old workers are gone', async () => {
+    const { queue, adapter } = build();
+
+    await adapter.enqueueDocumentBackfill();
+
+    expect(queue.add).toHaveBeenCalledWith(
+      IngestionJob.BACKFILL_PERSON_DOCS,
+      {},
+      { jobId: 'backfill-person-docs_v1', removeOnComplete: false, delay: 5 * 60 * 1000 },
+    );
+  });
+
+  it('queues a failed document backfill again from where it stopped', async () => {
+    const { queue, adapter } = build();
+    const failed = {
+      ...retainedJob(true),
+      isCompleted: jest.fn().mockResolvedValue(false),
+      data: { afterPersonId: 'person-42' },
+    };
+    queue.getJob.mockResolvedValue(failed);
+
+    await adapter.enqueueDocumentBackfill();
+
+    expect(failed.remove).toHaveBeenCalled();
+    expect(queue.add).toHaveBeenCalledWith(
+      IngestionJob.BACKFILL_PERSON_DOCS,
+      { afterPersonId: 'person-42' },
+      expect.objectContaining({ jobId: 'backfill-person-docs_v1' }),
+    );
   });
 });

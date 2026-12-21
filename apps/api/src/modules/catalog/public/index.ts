@@ -48,3 +48,13 @@ export {
 export { generateSlug } from '@/common/utils/slug.util';
 
 export { COOLDOWN_REDIS_CLIENT } from '../infrastructure/adapters/redis-cooldown-gate.adapter';
+
+export {
+  STUCK_IMPORTS_SWEEP,
+  type IStuckImportsSweep,
+} from '../domain/ports/stuck-imports-sweep.port';
+export {
+  RECOVER_STUCK_IMPORTS_DESCRIPTION,
+  RECOVER_STUCK_IMPORTS_INTERVAL_MS,
+  RECOVER_STUCK_IMPORTS_SCHEDULER_ID,
+} from '../domain/constants/stuck-imports.constants';

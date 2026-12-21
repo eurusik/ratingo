@@ -37,15 +37,22 @@ import {
   type NormalizedEpisode,
 } from '../ingestion/public';
 
+import {
+  isTitleSearchItem,
+  type TmdbSearchResult,
+  toTmdbSearchResult,
+} from './mappers/tmdb-search-result.mapper';
 import { TmdbMapper } from './mappers/tmdb.mapper';
+import { TmdbChangesFetcher } from './tmdb-changes.fetcher';
 import { TmdbFullCreditsFetcher } from './tmdb-full-credits.fetcher';
 import { TmdbPersonFetcher } from './tmdb-person.fetcher';
+import { TmdbTranslationsFetcher } from './tmdb-translations.fetcher';
 import type {
   TmdbAlternativeTitle,
   TmdbMediaResponse,
   TmdbMovieResponse,
-  TmdbSeasonDetailResponse,
   SeasonsEpisodesResult,
+  TmdbSeasonsBatchResponse,
 } from './types/tmdb-api.types';
 import { buildTmdbUrl } from './utils/tmdb-url.util';
 
@@ -114,19 +121,6 @@ interface TmdbResultItem {
 }
 
 /**
- * Search result item returned by searchMulti.
- */
-export interface TmdbSearchResult {
-  externalIds: { tmdbId: number };
-  type: MediaType;
-  title: string;
-  originalTitle: string | null;
-  releaseDate: string | null;
-  posterPath: string | null;
-  rating: number;
-}
-
-/**
  * Implementation of MetadataProvider for The Movie Database (TMDB) API v3.
  * Handles fetching, error handling (404s), and mapping to domain models.
  */
@@ -135,19 +129,18 @@ export class TmdbAdapter implements MetadataProviderPort {
   public readonly providerName = 'tmdb';
   private readonly logger = new Logger(TmdbAdapter.name);
   private readonly DEFAULT_LANG = DEFAULT_LANGUAGE;
-  private readonly httpClient: ResilientHttpClient;
-  private readonly personFetcher: TmdbPersonFetcher;
-  public readonly fullCreditsFetcher: TmdbFullCreditsFetcher;
+  private readonly httpClient = new ResilientHttpClient(TMDB_RETRY_CONFIG);
+  private readonly request = this.fetch.bind(this);
+  private readonly personFetcher = new TmdbPersonFetcher(this.httpClient, this.request);
+  public readonly fullCreditsFetcher = new TmdbFullCreditsFetcher(this.httpClient, this.request);
+  public readonly changesFetcher = new TmdbChangesFetcher(this.httpClient, this.request);
+  public readonly translations = new TmdbTranslationsFetcher(this.httpClient, this.request);
 
   constructor(
     @Inject(tmdbConfig.KEY)
     private readonly config: ConfigType<typeof tmdbConfig>,
     private readonly eventEmitter: EventEmitter2,
-  ) {
-    this.httpClient = new ResilientHttpClient(TMDB_RETRY_CONFIG);
-    this.personFetcher = new TmdbPersonFetcher(this.httpClient, this.fetch.bind(this));
-    this.fullCreditsFetcher = new TmdbFullCreditsFetcher(this.httpClient, this.fetch.bind(this));
-  }
+  ) {}
 
   /**
    * Fetches full movie details including credits and videos in a single request.
@@ -523,13 +516,18 @@ export class TmdbAdapter implements MetadataProviderPort {
     seasonNumbers: readonly number[],
     language: string = this.DEFAULT_LANG,
   ): Promise<SeasonsEpisodesResult> {
-    const result: SeasonsEpisodesResult = { episodesBySeason: new Map(), failedSeasons: [] };
+    const result: SeasonsEpisodesResult = {
+      episodesBySeason: new Map(),
+      failedSeasons: [],
+      listedSeasons: [],
+    };
 
     for (let start = 0; start < seasonNumbers.length; start += TMDB_MAX_APPENDED_RESPONSES) {
       const batch = seasonNumbers.slice(start, start + TMDB_MAX_APPENDED_RESPONSES);
       try {
-        const seasons = await this.fetchSeasonsBatch(tmdbId, batch, language);
+        const { seasons, listedSeasons } = await this.fetchSeasonsBatch(tmdbId, batch, language);
         seasons.forEach((episodes, season) => result.episodesBySeason.set(season, episodes));
+        if (result.listedSeasons.length === 0) result.listedSeasons = listedSeasons;
       } catch (error) {
         result.failedSeasons.push(...batch);
         const { message } = error as Error;
@@ -549,15 +547,16 @@ export class TmdbAdapter implements MetadataProviderPort {
     tmdbId: number,
     batch: readonly number[],
     language: string,
-  ): Promise<Map<number, NormalizedEpisode[]>> {
+  ): Promise<{ seasons: Map<number, NormalizedEpisode[]>; listedSeasons: number[] }> {
     const seasons = new Map<number, NormalizedEpisode[]>();
-    const data = await this.fetch<Record<string, TmdbSeasonDetailResponse | undefined>>(
+    const notFound: TmdbSeasonsBatchResponse = {};
+    const data = await this.fetch<TmdbSeasonsBatchResponse>(
       `/tv/${tmdbId}`,
       { language, append_to_response: batch.map((season) => `season/${season}`).join(',') },
       { skipLanguage: true },
     ).catch((error: unknown) => {
       if (error instanceof TmdbApiException && error.details?.statusCode === HttpStatus.NOT_FOUND) {
-        return {} as Record<string, TmdbSeasonDetailResponse | undefined>;
+        return notFound;
       }
       throw error;
     });
@@ -565,7 +564,8 @@ export class TmdbAdapter implements MetadataProviderPort {
       const seasonData = data[`season/${season}`];
       if (seasonData) seasons.set(season, TmdbMapper.toSeasonEpisodes(seasonData));
     }
-    return seasons;
+    const listedSeasons = (data.seasons ?? []).map(({ season_number }) => season_number);
+    return { seasons, listedSeasons };
   }
 
   /**
@@ -584,17 +584,7 @@ export class TmdbAdapter implements MetadataProviderPort {
       include_adult: 'false',
     });
 
-    return (data.results ?? [])
-      .filter((item) => item.media_type === 'movie' || item.media_type === 'tv')
-      .map((item) => ({
-        externalIds: { tmdbId: item.id },
-        type: item.media_type === 'movie' ? MediaType.MOVIE : MediaType.SHOW,
-        title: item.title || item.name || '',
-        originalTitle: item.original_title || item.original_name || null,
-        releaseDate: item.release_date || item.first_air_date || null,
-        posterPath: item.poster_path || null,
-        rating: item.vote_average ?? 0,
-      }));
+    return (data.results ?? []).filter(isTitleSearchItem).map(toTmdbSearchResult);
   }
 
   /**

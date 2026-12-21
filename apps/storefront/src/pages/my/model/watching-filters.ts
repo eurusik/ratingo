@@ -1,5 +1,4 @@
 import type { LibraryTitle } from './library-title';
-import { isSearchQuery, matchesSearch } from '@/shared/lib';
 import type { FreshRow, NextRow, WaitingRow, WatchingSections } from './watching-sections';
 
 export const WATCHING_FILTERS = ['episodes', 'waiting', 'postponed'] as const;
@@ -56,10 +55,20 @@ export function firstFilledFilter(counts: Record<WatchingFilter, number>): Watch
 
 export function visibleWatchingItems(
   items: readonly WatchingItem[],
-  { filter, query }: { filter: WatchingFilter; query: string },
+  { filter, isSearching }: { filter: WatchingFilter; isSearching: boolean },
 ): WatchingItem[] {
-  if (isSearchQuery(query)) return items.filter((item) => matchesSearch(item.title.title, query));
+  if (isSearching) return [...items];
   return items.filter((item) => isInFilter(item, filter));
+}
+
+export function groupByKindInOrder(items: readonly WatchingItem[]): WatchingGroup[] {
+  const groups = new Map<WatchingKind, WatchingGroup>();
+  for (const item of items) {
+    const group = groups.get(item.kind);
+    if (group) group.rows.push(item);
+    else groups.set(item.kind, { kind: item.kind, rows: [item] });
+  }
+  return [...groups.values()];
 }
 
 export function groupByKind(items: readonly WatchingItem[]): WatchingGroup[] {

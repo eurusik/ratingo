@@ -1,19 +1,19 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import Link from 'next/link';
 import { Skeleton, buttonVariants } from '@heroui/react';
-import { cn } from '@ratingo/web-core/lib';
-import { useTranslation } from '@/shared/i18n';
+import { cn, pluralize } from '@ratingo/web-core/lib';
+import { interpolate, useTranslation } from '@/shared/i18n';
 import type { MainLibraryList } from '@/entities/library';
 import {
   ChipRowSkeleton,
   EMPTY_STATE_ACTION,
   EmptyState,
+  ForwardLink,
   ListSearchSkeleton,
   MEDIA_ROW_POSTER,
-  STICKY_TOOLBAR,
   SectionError,
+  STICKY_TOOLBAR,
 } from '@/shared/ui';
 import { PeopleListSkeleton } from './people-skeleton';
 
@@ -32,7 +32,7 @@ interface RowsSkeletonProps {
   hasMenu?: boolean;
 }
 
-export function RowsSkeleton({
+function RowsSkeleton({
   rows = SKELETON_ROWS,
   action = 'none',
   hasMenu = true,
@@ -184,14 +184,23 @@ export function EmptyList({ title, text, action, href }: EmptyListProps) {
       title={title}
       text={text}
       action={
-        <Link
+        <ForwardLink
           href={href}
           className={cn(buttonVariants({ variant: 'primary' }), EMPTY_STATE_ACTION)}
         >
           {action}
-        </Link>
+        </ForwardLink>
       }
     />
+  );
+}
+
+export function MatchCount({ count, isUpdating }: { count: number; isUpdating: boolean }) {
+  const { dict, locale } = useTranslation();
+  return (
+    <p role="status" className="min-h-5 text-sm text-muted tabular-nums">
+      {isUpdating ? null : interpolate(pluralize(count, dict.my.search.matches, locale), { count })}
+    </p>
   );
 }
 

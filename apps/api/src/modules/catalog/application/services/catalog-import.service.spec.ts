@@ -37,6 +37,7 @@ describe('CatalogImportService', () => {
     const mockImportJobPort: jest.Mocked<IImportJobPort> = {
       queueImport: jest.fn(),
       hasActiveJob: jest.fn(),
+      getImportJobState: jest.fn(),
       getJobStatus: jest.fn(),
       isValidImportJobId: jest.fn(),
     };
@@ -359,7 +360,7 @@ describe('CatalogImportService', () => {
       expect(result.errorMessage).toBe('TMDB API error');
     });
 
-    it('should return null slug when media not found in DB after READY', async () => {
+    it('should report failure when media not found in DB after READY', async () => {
       importJobPort.isValidImportJobId.mockReturnValue(true);
       importJobPort.getJobStatus.mockResolvedValue({
         status: JOB_STATUS.READY,
@@ -371,7 +372,28 @@ describe('CatalogImportService', () => {
 
       const result = await service.getImportJobStatus('sync-movie_123');
 
-      expect(result.status).toBe(JOB_STATUS.READY);
+      expect(result.status).toBe(JOB_STATUS.FAILED);
+      expect(result.slug).toBeNull();
+    });
+
+    it('should not hand out the slug of a title the finished job left unready', async () => {
+      importJobPort.isValidImportJobId.mockReturnValue(true);
+      importJobPort.getJobStatus.mockResolvedValue({
+        status: JOB_STATUS.READY,
+        errorMessage: null,
+        tmdbId: 322639,
+        type: MediaType.SHOW,
+      });
+      mediaRepository.findByTmdbId.mockResolvedValue({
+        id: 'show-id',
+        slug: 'gameoverse',
+        type: MediaType.SHOW,
+        ingestionStatus: IngestionStatus.FAILED,
+      });
+
+      const result = await service.getImportJobStatus('sync-show_322639');
+
+      expect(result.status).toBe(JOB_STATUS.FAILED);
       expect(result.slug).toBeNull();
     });
   });

@@ -35,6 +35,19 @@ describe('service environments', () => {
     expect(site.API_INTERNAL_URL).toBe(`http://${LOOPBACK}:${api.PORT}`);
   });
 
+  it('shares a derived internal API secret between the site and the API', () => {
+    const api = buildApiEnvironment(settings());
+    const site = buildSiteEnvironment(settings());
+
+    expect(api.INTERNAL_API_SECRET).toHaveLength(64);
+    expect(site.INTERNAL_API_SECRET).toBe(api.INTERNAL_API_SECRET);
+    expect(api.INTERNAL_API_SECRET).not.toBe(api.WEB_REVALIDATE_SECRET);
+  });
+
+  it('runs the API with the self-host profile, so cached documents stay within their budget', () => {
+    expect(buildApiEnvironment(settings()).RATINGO_PROFILE).toBe('selfhost');
+  });
+
   it('escapes the database password in the connection string', () => {
     expect(databaseUrl('p@ss:/word')).toContain(`:${encodeURIComponent('p@ss:/word')}@`);
   });

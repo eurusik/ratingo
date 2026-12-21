@@ -1,15 +1,20 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { buttonVariants } from '@heroui/react';
 import { useAuth } from '@ratingo/web-core/auth';
-import { DESKTOP_MEDIA_QUERY } from '@/shared/config';
+import { cn } from '@ratingo/web-core/lib';
+import type { ImportReview } from '@/shared/api';
+import { DESKTOP_MEDIA_QUERY, IMPORT_REVIEW_ROUTE } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { useClientNow, useMediaQuery } from '@/shared/lib';
+import { ForwardLink, Reveal, SPLIT_SHELL_FULL_BLEED, StepTransition } from '@/shared/ui';
 import { runningProgress } from '@/pages/settings/model/import/import-batches';
 import { clockTime, isJustNow } from '@/pages/settings/lib/import/import-moment';
 import { useImportBatches } from '@/pages/settings/model/import/import-queries';
 import type { ImportStep } from '@/pages/settings/model/import/import-wizard';
 import { useLastImport } from '@/pages/settings/model/import/last-import';
+import { reviewCount, useImportReview } from '@/pages/settings/model/import/review/review-queries';
 import {
   useImportWizard,
   type ImportWizard,
@@ -24,6 +29,7 @@ import { PreviewStep } from './preview-step';
 import { ResultStep } from './result-step';
 import { ImportSkeleton } from './import-skeleton';
 import { ResumeCard } from './resume-card';
+import { ReviewCard } from './review/review-card';
 import { PhoneSourceStep } from './source-step';
 import { StepProgress } from './step-progress';
 import { STEP_HEADING_ID } from './step-heading';
@@ -110,13 +116,41 @@ interface Resume {
   isChecking: boolean;
 }
 
+function WaitingReview({ review }: { review: ImportReview }) {
+  const { dict } = useTranslation();
+  const count = reviewCount(review);
+  return (
+    <ReviewCard
+      review={review}
+      count={count}
+      action={
+        <ForwardLink
+          href={IMPORT_REVIEW_ROUTE}
+          className={cn(
+            buttonVariants({ variant: 'secondary', size: 'sm' }),
+            'h-11 rounded-full px-3.5 font-semibold no-underline md:h-9',
+          )}
+        >
+          {interpolate(dict.settings.import.review.card.open, { count })}
+        </ForwardLink>
+      }
+    />
+  );
+}
+
 function useResume(wizard: ImportWizard): Resume {
   const { user } = useAuth();
   const batches = useImportBatches();
   const lastImport = useLastImport(user?.id);
+  const review = useImportReview();
   const progress = runningProgress(batches.data);
-  const isChecking = batches.isLoading && batches.failureCount === 0;
-  if (!progress) return { card: null, isChecking };
+  const isChecking =
+    (batches.isLoading && batches.failureCount === 0) || (review.isLoading && !review.isError);
+  if (!progress) {
+    const card =
+      review.data && reviewCount(review.data) > 0 ? <WaitingReview review={review.data} /> : null;
+    return { card, isChecking };
+  }
   const pendingId = lastImport?.result.pendingBatch?.batchId;
   const summary = pendingId && progress.batchIds.includes(pendingId) ? lastImport : undefined;
   return {
@@ -128,7 +162,7 @@ function useResume(wizard: ImportWizard): Resume {
 function useFocusOnStepChange(step: ImportStep) {
   const shownStep = useRef(step);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (shownStep.current === step) return;
     shownStep.current = step;
     window.scrollTo({ top: 0 });
@@ -167,6 +201,7 @@ export function ImportSettingsPage() {
       phoneTitle={title}
       desktopTitle={title}
       stepBack={isDesktop ? undefined : position.back}
+      revealsOwnContent
       skeleton={<ImportSkeleton />}
       loadingSubtitle={desktopPosition.label}
     >
@@ -177,25 +212,34 @@ export function ImportSettingsPage() {
         title={title}
         subtitle={step === 'result' ? `${sourceName} · ${moment}` : position.label}
       />
-      <div className="flex flex-col gap-5 md:gap-4">
-        {showsPhoneProgress ? (
-          <StepProgress
-            current={position.index + 1}
-            total={PHONE_STEPS.length}
-            label={position.label}
-          />
-        ) : null}
-        {isLoadingFirstScreen ? (
-          <ImportSkeleton />
-        ) : (
-          <WizardBody
-            wizard={wizard}
-            isDesktop={isDesktop}
-            origin={interpolate(copy.result.from, { source: sourceName, when: moment })}
-            resume={resume.card}
-          />
-        )}
-      </div>
+      <StepTransition
+        stepKey={isDesktop ? desktopStep(step) : step}
+        className={SPLIT_SHELL_FULL_BLEED}
+      >
+        <Reveal
+          key={isLoadingFirstScreen ? 'loading' : 'ready'}
+          isEnabled={!isLoadingFirstScreen}
+          className="flex flex-col gap-5 md:gap-4"
+        >
+          {showsPhoneProgress ? (
+            <StepProgress
+              current={position.index + 1}
+              total={PHONE_STEPS.length}
+              label={position.label}
+            />
+          ) : null}
+          {isLoadingFirstScreen ? (
+            <ImportSkeleton />
+          ) : (
+            <WizardBody
+              wizard={wizard}
+              isDesktop={isDesktop}
+              origin={interpolate(copy.result.from, { source: sourceName, when: moment })}
+              resume={resume.card}
+            />
+          )}
+        </Reveal>
+      </StepTransition>
     </SettingsShell>
   );
 }

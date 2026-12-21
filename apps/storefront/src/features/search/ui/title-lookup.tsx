@@ -35,6 +35,7 @@ function FoundTitle({ title }: { title: LinkableTitle }) {
     <li>
       <ForwardLink
         href={mediaRoute(title.type, title.slug)}
+        arrivingTitle={title.title}
         className={`${ROW_CLASS} text-foreground no-underline outline-none focus-visible:outline-2 focus-visible:outline-focus`}
       >
         <MediaPoster type={title.type} posterUrl={title.posterUrl} />
@@ -140,7 +141,7 @@ export function TitleLookup({ placeholder, initialQuery = '', limit, fallback }:
   const { dict } = useTranslation();
   const [query, setQuery] = useState(initialQuery);
   const search = useCatalogSearch(query, ANY_TYPE);
-  const found = search.results.catalog.filter(hasSlug).slice(0, limit);
+  const found = search.results.titles.filter(hasSlug).slice(0, limit);
   const state = lookupState(search, found);
   const announcement = useLookupAnnouncement(state, found.length, search.term);
 

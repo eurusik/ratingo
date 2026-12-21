@@ -1,10 +1,12 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
+import { TVMAZE_NAME_MATCH_YEAR_TOLERANCE } from '@/modules/ingestion/domain/constants/episode-details.constants';
 import {
   type NormalizedMedia,
   type NormalizedSeason,
   type NormalizedEpisode,
 } from '@/modules/ingestion/domain/models/normalized-media.model';
+import { type TvMazeShowLookup } from '@/modules/ingestion/domain/models/tvmaze-show-lookup.model';
 import { isAnnouncedNextSeason } from '@/modules/ingestion/domain/next-season-announcement';
 import {
   EPISODE_SCHEDULE_PORT,
@@ -13,9 +15,6 @@ import {
 } from '@/modules/ingestion/domain/ports/episode-schedule.port';
 import { seasonEpisodeCount } from '@/modules/ingestion/domain/season-episode-count';
 import { uniqueScheduledEpisodes } from '@/modules/ingestion/domain/unique-scheduled-episodes';
-
-/** Maximum year difference allowed when matching shows by name search. */
-const MAX_YEAR_TOLERANCE = 1;
 
 const SEASON_SKIP_REASON = {
   NOT_IN_TMDB: 'not_in_tmdb',
@@ -95,28 +94,21 @@ export class TvMazeEnrichmentService {
     };
   }
 
-  /**
-   * Fetches episodes from TVMaze: first by IMDb ID, then by show name.
-   */
-  private async fetchEpisodes(media: NormalizedMedia): Promise<ScheduledEpisode[]> {
-    const { imdbId } = media.externalIds;
-
-    if (imdbId) {
-      const episodes = await this.episodeSchedule.getEpisodesByImdbId(imdbId);
+  async findEpisodes(show: TvMazeShowLookup): Promise<ScheduledEpisode[]> {
+    if (show.imdbId) {
+      const episodes = await this.episodeSchedule.getEpisodesByImdbId(show.imdbId);
       if (episodes.length > 0) return episodes;
     }
 
-    // Fallback: search by original title, then localized title (deduplicated)
-    const namesToTry = [...new Set([media.originalTitle, media.title].filter(Boolean))] as string[];
+    const namesToTry = [...new Set([show.originalTitle, show.title].filter(Boolean))] as string[];
 
     for (const name of namesToTry) {
       const episodes = await this.episodeSchedule.getEpisodesByShowName(name);
       if (episodes.length === 0) continue;
-      if (!this.isNameMatchVerified(name, media, episodes)) continue;
+      if (!this.isNameMatchVerified(name, show, episodes)) continue;
 
-      // Accepted — log for monitoring
       this.logger.log(
-        `TVMaze name search fallback matched "${name}" (year=${this.earliestAirDate(episodes)?.getFullYear()}, imdbId=${imdbId ?? 'none'})`,
+        `TVMaze name search fallback matched "${name}" (year=${this.earliestAirDate(episodes)?.getFullYear()}, imdbId=${show.imdbId ?? 'none'})`,
       );
       return episodes;
     }
@@ -124,19 +116,28 @@ export class TvMazeEnrichmentService {
     return [];
   }
 
+  private fetchEpisodes(media: NormalizedMedia): Promise<ScheduledEpisode[]> {
+    return this.findEpisodes({
+      imdbId: media.externalIds.imdbId ?? null,
+      title: media.title,
+      originalTitle: media.originalTitle ?? null,
+      releaseDate: media.releaseDate ?? null,
+    });
+  }
+
   private isNameMatchVerified(
     name: string,
-    media: NormalizedMedia,
+    show: TvMazeShowLookup,
     episodes: ScheduledEpisode[],
   ): boolean {
-    const tmdbYear = media.releaseDate?.getFullYear();
+    const tmdbYear = show.releaseDate?.getFullYear();
     const tvmazeYear = this.earliestAirDate(episodes)?.getFullYear();
 
     const rejectionReason = this.nameMatchRejectionReason(tmdbYear, tvmazeYear);
     if (!rejectionReason) return true;
 
     this.logger.log(
-      `TVMaze name match rejected: ${rejectionReason} tmdb=${tmdbYear ?? 'none'} tvmaze=${tvmazeYear ?? 'none'} for "${name}" (imdbId=${media.externalIds.imdbId ?? 'none'})`,
+      `TVMaze name match rejected: ${rejectionReason} tmdb=${tmdbYear ?? 'none'} tvmaze=${tvmazeYear ?? 'none'} for "${name}" (imdbId=${show.imdbId ?? 'none'})`,
     );
     return false;
   }
@@ -269,7 +270,7 @@ export class TvMazeEnrichmentService {
   }
 
   private isYearMismatch(tmdbYear: number, tvmazeYear: number): boolean {
-    return Math.abs(tmdbYear - tvmazeYear) > MAX_YEAR_TOLERANCE;
+    return Math.abs(tmdbYear - tvmazeYear) > TVMAZE_NAME_MATCH_YEAR_TOLERANCE;
   }
 
   private earliestAirDate(episodes: NormalizedEpisode[]): Date | null {

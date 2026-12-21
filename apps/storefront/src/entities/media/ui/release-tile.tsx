@@ -83,6 +83,7 @@ export function ReleaseTile({
       {media.slug ? (
         <ForwardLink
           href={mediaRoute(media.type, media.slug)}
+          arrivingTitle={media.title}
           onClick={onOpen}
           className={TILE_BODY}
         >

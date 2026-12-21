@@ -1,30 +1,36 @@
 'use client';
 
+import { useEffect, useMemo } from 'react';
 import { Check } from 'lucide-react';
 import { libraryListRoute } from '@/entities/library';
 import type { MediaImportResult } from '@/shared/api';
+import { IMPORT_REVIEW_ROUTE } from '@/shared/config';
 import { formatCount, formatNumber, interpolate, useTranslation } from '@/shared/i18n';
 import { importProgress, type ImportProgress } from '@/pages/settings/model/import/import-batches';
 import { useImportBatches } from '@/pages/settings/model/import/import-queries';
+import { summarizeImport } from '@/pages/settings/model/import/import-summary';
+import { reviewCount, useImportReview } from '@/pages/settings/model/import/review/review-queries';
 import type { ImportWizard } from '@/pages/settings/model/import/use-import-wizard';
-import { NotFoundList } from './not-found-list';
 import { PendingBatch } from './pending-batch';
-import { RatedShows } from './rated-shows';
+import { ReviewCard } from './review/review-card';
 import { STEP_TITLE, StepHeading } from './step-heading';
 import { WizardActions } from './wizard-actions';
 
 interface ResultStatsProps {
   progress: ImportProgress;
+  episodes: number;
   isDesktop: boolean;
 }
 
-function ResultStats({ progress, isDesktop }: ResultStatsProps) {
+function ResultStats({ progress, episodes, isDesktop }: ResultStatsProps) {
   const { dict, locale } = useTranslation();
   const copy = dict.settings.import.result;
   const stats = [
     { label: copy.added, value: progress.added },
     { label: isDesktop ? copy.existingDesk : copy.existing, value: progress.existing },
-    { label: copy.notFound, value: progress.notFound },
+    episodes > 0 && progress.notFound === 0
+      ? { label: copy.episodesDated, value: episodes }
+      : { label: copy.notFound, value: progress.notFound },
   ];
 
   return (
@@ -96,6 +102,16 @@ function ImportResult({ wizard, result, importedAt, isDesktop, origin }: ImportR
   const copy = dict.settings.import;
   const progress = useImportProgress(result, importedAt);
   const title = useResultTitle(progress);
+  const episodes = useMemo(
+    () => summarizeImport(wizard.state.files).episodes,
+    [wizard.state.files],
+  );
+  const review = useImportReview();
+  const toReview = progress.outcome === 'running' ? 0 : reviewCount(review.data);
+  const { refetch } = review;
+  useEffect(() => {
+    if (progress.outcome === 'completed') void refetch({ cancelRefetch: false });
+  }, [progress.outcome, refetch]);
 
   return (
     <>
@@ -111,16 +127,26 @@ function ImportResult({ wizard, result, importedAt, isDesktop, origin }: ImportR
         </StepHeading>
         {isDesktop ? null : <p className="text-[15px] text-muted">{origin}</p>}
       </div>
-      <ResultStats progress={progress} isDesktop={isDesktop} />
+      <ResultStats progress={progress} episodes={episodes} isDesktop={isDesktop} />
       {result.pendingBatch ? (
         <PendingBatch pending={result.pendingBatch} progress={progress} />
       ) : null}
-      <RatedShows result={result} isDesktop={isDesktop} />
-      <NotFoundList items={result.details.notFound} isDesktop={isDesktop} />
+      {review.data && toReview > 0 ? <ReviewCard review={review.data} count={toReview} /> : null}
       <WizardActions
         hint={copy.result.footer}
-        primary={{ label: copy.result.openHistory, href: libraryListRoute('history') }}
-        secondary={{ label: copy.result.again, onPress: wizard.restart }}
+        primary={
+          toReview > 0
+            ? {
+                label: interpolate(copy.review.card.open, { count: toReview }),
+                href: IMPORT_REVIEW_ROUTE,
+              }
+            : { label: copy.result.openHistory, href: libraryListRoute('history') }
+        }
+        secondary={
+          toReview > 0
+            ? { label: copy.result.openHistory, href: libraryListRoute('history') }
+            : { label: copy.result.again, onPress: wizard.restart }
+        }
         isPinned={false}
       />
     </>

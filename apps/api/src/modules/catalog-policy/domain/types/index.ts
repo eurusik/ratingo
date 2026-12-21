@@ -9,4 +9,5 @@ export {
   type RunProgressCounters,
   type FinalizeResult,
   type RunAnomaly,
+  type RunCancellation,
 } from './run.types';

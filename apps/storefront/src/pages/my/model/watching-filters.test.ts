@@ -5,6 +5,7 @@ import {
   filterCounts,
   firstFilledFilter,
   groupByKind,
+  groupByKindInOrder,
   visibleWatchingItems,
   type WatchingItem,
   type WatchingKind,
@@ -58,25 +59,23 @@ describe('watching filters', () => {
       item('dropped', 'd'),
     ];
 
-    expect(visibleWatchingItems(items, { filter: 'episodes', query: '' })).toEqual(
+    expect(visibleWatchingItems(items, { filter: 'episodes', isSearching: false })).toEqual(
       items.slice(0, 2),
     );
-    expect(visibleWatchingItems(items, { filter: 'postponed', query: '' })).toEqual(items.slice(2));
-    expect(visibleWatchingItems(items, { filter: 'waiting', query: '' })).toEqual([]);
+    expect(visibleWatchingItems(items, { filter: 'postponed', isSearching: false })).toEqual(
+      items.slice(2),
+    );
+    expect(visibleWatchingItems(items, { filter: 'waiting', isSearching: false })).toEqual([]);
   });
 
-  it('searches across every filter, ignoring case and diacritics', () => {
-    const items = [
-      item('fresh', 'a', 'Andor'),
-      item('dropped', 'b', 'Ánatomia'),
-      item('waiting', 'c'),
-    ];
+  it('shows every found title across filters while searching', () => {
+    const items = [item('fresh', 'a'), item('dropped', 'b'), item('waiting', 'c')];
 
     expect(
-      visibleWatchingItems(items, { filter: 'waiting', query: ' an ' }).map(
+      visibleWatchingItems(items, { filter: 'episodes', isSearching: true }).map(
         (row) => row.title.mediaItemId,
       ),
-    ).toEqual(['a', 'b']);
+    ).toEqual(['a', 'b', 'c']);
   });
 
   it('keeps every item when grouping consecutive kinds', () => {
@@ -86,6 +85,23 @@ describe('watching filters', () => {
         expect(groups.flatMap((group) => group.rows)).toEqual(items);
         groups.forEach((group, index) => {
           expect(group.kind).not.toBe(groups[index + 1]?.kind);
+        });
+      }),
+    );
+  });
+});
+
+describe('groupByKindInOrder', () => {
+  it('keeps every item and orders the groups by their first item', () => {
+    fc.assert(
+      fc.property(itemsArbitrary, (items) => {
+        const groups = groupByKindInOrder(items);
+        const firstKinds = [...new Set(items.map((entry) => entry.kind))];
+
+        expect(groups.map((group) => group.kind)).toEqual(firstKinds);
+        expect(groups.flatMap((group) => group.rows)).toHaveLength(items.length);
+        groups.forEach((group) => {
+          expect(group.rows).toEqual(items.filter((entry) => entry.kind === group.kind));
         });
       }),
     );

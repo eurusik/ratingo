@@ -1,8 +1,15 @@
 import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { getQueueToken } from '@nestjs/bullmq';
 import { CLOCK_PORT } from '@/modules/shared/clock';
+import { EpisodeAlignmentService } from './episode-alignment.service';
+import { EPISODE_ALIGNMENT_REPOSITORY } from '@/modules/ingestion/domain/repositories/episode-alignment.repository.interface';
+import { EPISODE_ALIGNMENT_METRICS_PORT } from '@/modules/ingestion/domain/ports/episode-alignment-metrics.port';
+import { INGESTION_QUEUE } from '@/modules/ingestion/ingestion.constants';
 import { SyncMediaService } from './sync-media.service';
+import { EPISODE_ORIGINAL_TITLES_REPOSITORY } from '@/modules/ingestion/domain/repositories/episode-original-titles.repository.interface';
+import { EnglishTitleService } from './english-title.service';
 import { EpisodeMergeService } from './episode-merge.service';
 import { TmdbEpisodeSourcesService } from './tmdb-episode-sources.service';
 import { TvMazeEnrichmentService } from './tvmaze-enrichment.service';
@@ -41,6 +48,7 @@ describe('SyncMediaService', () => {
   let normalizationService: jest.Mocked<NormalizationService>;
   let mediaRepository: any;
   let catalogEvaluator: any;
+  let alignmentRepository: { find: jest.Mock; findShowId: jest.Mock; save: jest.Mock };
 
   const mockMedia: any = {
     type: MediaType.MOVIE,
@@ -71,7 +79,7 @@ describe('SyncMediaService', () => {
       getSeasonEpisodes: jest.fn().mockResolvedValue([]),
       getSeasonsEpisodes: jest
         .fn()
-        .mockResolvedValue({ episodesBySeason: new Map(), failedSeasons: [] }),
+        .mockResolvedValue({ episodesBySeason: new Map(), failedSeasons: [], listedSeasons: [] }),
     };
 
     const mockTraktAdapter = {
@@ -111,6 +119,12 @@ describe('SyncMediaService', () => {
       emit: jest.fn(),
     };
 
+    alignmentRepository = {
+      find: jest.fn().mockResolvedValue(null),
+      findShowId: jest.fn().mockResolvedValue(null),
+      save: jest.fn().mockResolvedValue(0),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SyncMediaService,
@@ -120,13 +134,22 @@ describe('SyncMediaService', () => {
         { provide: TvMazeEnrichmentService, useValue: mockTvMazeEnrichment },
         TvMazeScheduleService,
         EpisodeMergeService,
+        { provide: EnglishTitleService, useValue: { attach: jest.fn((media) => media) } },
+        EpisodeAlignmentService,
         TmdbEpisodeSourcesService,
+        { provide: EPISODE_ALIGNMENT_REPOSITORY, useValue: alignmentRepository },
+        { provide: EPISODE_ALIGNMENT_METRICS_PORT, useValue: { recordCoverage: jest.fn() } },
+        { provide: getQueueToken(INGESTION_QUEUE), useValue: { add: jest.fn() } },
         { provide: ScoreCalculatorService, useValue: mockScoreCalculator },
         { provide: NormalizationService, useValue: mockNormalizationService },
         { provide: EventEmitter2, useValue: mockEventEmitter },
         { provide: MEDIA_REPOSITORY, useValue: mockMediaRepository },
         { provide: CLOCK_PORT, useValue: { now: jest.fn().mockReturnValue(new Date()) } },
         { provide: CATALOG_POLICY_EVALUATOR, useValue: mockCatalogEvaluator },
+        {
+          provide: EPISODE_ORIGINAL_TITLES_REPOSITORY,
+          useValue: { findStoredOriginals: jest.fn().mockResolvedValue([]) },
+        },
       ],
     }).compile();
 
@@ -868,12 +891,19 @@ describe('SyncMediaService', () => {
           [
             1,
             [
-              { number: 1, title: 'Зима близько', overview: 'Український опис' },
-              { number: 2, title: 'Серія 2', overview: null },
+              {
+                tmdbId: 101,
+                number: 1,
+                title: 'Зима близько',
+                overview: 'Український опис',
+                airDate,
+              },
+              { tmdbId: 102, number: 2, title: 'Серія 2', overview: null, airDate },
             ],
           ],
         ]),
         failedSeasons: [],
+        listedSeasons: [1],
       });
 
       await service.syncShow(1399);
@@ -892,6 +922,56 @@ describe('SyncMediaService', () => {
       ]);
     });
 
+    describe('episode alignment', () => {
+      const alignedShow = (): void => {
+        const airDate = new Date('2026-01-15T02:00:00Z');
+        const show = tvMazeShow([
+          {
+            number: 1,
+            episodeCount: 1,
+            episodes: [{ number: 1, title: 'Winter Is Coming', overview: 'English', airDate }],
+          },
+        ]);
+        tmdbAdapter.getShow.mockResolvedValue(show);
+        tvMazeEnrichment.enrich.mockResolvedValue(show);
+        tmdbAdapter.getSeasonsEpisodes.mockResolvedValue({
+          episodesBySeason: new Map([
+            [1, [{ tmdbId: 101, number: 1, title: 'Зима близько', overview: 'Опис', airDate }]],
+          ]),
+          failedSeasons: [],
+          listedSeasons: [1],
+        });
+        alignmentRepository.findShowId.mockResolvedValue('show-1');
+      };
+
+      it('saves the alignment after the show is persisted', async () => {
+        alignedShow();
+
+        await service.syncShow(1399);
+
+        expect(alignmentRepository.save).toHaveBeenCalledTimes(1);
+        expect(alignmentRepository.save).toHaveBeenCalledWith(
+          'show-1',
+          expect.objectContaining({ aired: expect.any(Number), paired: expect.any(Number) }),
+          [expect.objectContaining({ number: 1, tmdbEpisodeId: 101 })],
+          expect.any(Date),
+        );
+        expect(mediaRepository.upsert.mock.invocationCallOrder[0]).toBeLessThan(
+          alignmentRepository.save.mock.invocationCallOrder[0],
+        );
+      });
+
+      it('does not fail the sync when saving the alignment fails', async () => {
+        alignedShow();
+        alignmentRepository.save.mockRejectedValue(new Error('db down'));
+
+        await expect(service.syncShow(1399)).resolves.not.toThrow();
+
+        expect(alignmentRepository.save).toHaveBeenCalledTimes(1);
+        expect(mediaRepository.updateLastSyncedAt).toHaveBeenCalled();
+      });
+    });
+
     it('fills a missing still, runtime and rating from TMDB and dates the season', async () => {
       const airDate = new Date('2002-01-21T00:00:00Z');
       const show = tvMazeShow([
@@ -905,9 +985,23 @@ describe('SyncMediaService', () => {
       tvMazeEnrichment.enrich.mockResolvedValue(show);
       tmdbAdapter.getSeasonsEpisodes.mockResolvedValue({
         episodesBySeason: new Map([
-          [3, [{ number: 1, title: 'Серія 1', stillPath: '/still.jpg', runtime: 11, rating: 7 }]],
+          [
+            3,
+            [
+              {
+                tmdbId: 301,
+                number: 1,
+                title: 'Серія 1',
+                airDate,
+                stillPath: '/still.jpg',
+                runtime: 11,
+                rating: 7,
+              },
+            ],
+          ],
         ]),
         failedSeasons: [],
+        listedSeasons: [3],
       });
 
       await service.syncShow(387);
@@ -936,8 +1030,8 @@ describe('SyncMediaService', () => {
             episodeCount: 3,
             episodes: [
               { number: 1, title: 'Pilot', airDate: tvMazeAired },
-              { number: 2, title: 'Second', airDate: null },
-              { number: 3, title: 'Finale', airDate: null },
+              { number: 2, title: 'Друга серія', airDate: null },
+              { number: 3, title: 'Фінал сезону', airDate: null },
             ],
           },
         ]),
@@ -950,13 +1044,24 @@ describe('SyncMediaService', () => {
           [
             1,
             [
-              { number: 1, title: 'Серія 1', airDate: new Date('2026-10-31T00:00:00Z') },
-              { number: 2, title: 'Серія 2', airDate: new Date('2026-11-08T00:00:00Z') },
-              { number: 3, title: 'Серія 3', airDate: new Date('2026-11-28T00:00:00Z') },
+              { tmdbId: 1, number: 1, title: 'Серія 1', airDate: new Date('2026-10-31T00:00:00Z') },
+              {
+                tmdbId: 2,
+                number: 2,
+                title: 'Друга серія',
+                airDate: new Date('2026-11-08T00:00:00Z'),
+              },
+              {
+                tmdbId: 3,
+                number: 3,
+                title: 'Фінал сезону',
+                airDate: new Date('2026-11-28T00:00:00Z'),
+              },
             ],
           ],
         ]),
         failedSeasons: [],
+        listedSeasons: [1],
       });
 
       await service.syncShow(1399);
@@ -971,7 +1076,7 @@ describe('SyncMediaService', () => {
       expect(details.nextAirDate).toBeNull();
     });
 
-    it('skips specials and seasons already filled from TMDB', async () => {
+    it('skips specials and seasons already filled from TMDB when asking for episodes', async () => {
       const show = tvMazeShow([
         { number: 0, episodeCount: 1, episodes: [{ number: 1, title: 'Special' }] },
         { number: 1, episodeCount: 1, episodes: [{ tmdbId: 9, number: 1, title: 'Пілот' }] },
@@ -982,7 +1087,7 @@ describe('SyncMediaService', () => {
 
       await service.syncShow(1399);
 
-      expect(tmdbAdapter.getSeasonsEpisodes).toHaveBeenCalledWith(550, [2]);
+      expect(tmdbAdapter.getSeasonsEpisodes).toHaveBeenCalledWith(550, [1, 2]);
     });
 
     it('keeps TVMaze texts when TMDB fails', async () => {

@@ -82,15 +82,22 @@ describe('classifyClientKind', () => {
       'a mobile browser',
       'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1',
     ],
-    ['a missing user agent', undefined],
-    ['an empty user agent', ''],
   ])('classifies %s as human', (_name, userAgent) => {
     expect(classifyClientKind(userAgent)).toBe(CLIENT_KIND.HUMAN);
   });
 
+  it.each([
+    ['a missing user agent', undefined],
+    ['an empty user agent', ''],
+    ['a non-browser client', 'okhttp/4.12.0'],
+    ['Google-InspectionTool', 'Mozilla/5.0 (compatible; Google-InspectionTool/1.0;)'],
+  ])('classifies %s as a bot', (_name, userAgent) => {
+    expect(classifyClientKind(userAgent)).toBe(CLIENT_KIND.BOT);
+  });
+
   it('matches case-insensitively', () => {
     expect(classifyClientKind('GPTBOT')).toBe(CLIENT_KIND.AI_CRAWLER);
-    expect(classifyClientKind('GOOGLEBOT/2.1')).toBe(CLIENT_KIND.BOT);
+    expect(classifyClientKind('MOZILLA/5.0 (COMPATIBLE; GOOGLEBOT/2.1)')).toBe(CLIENT_KIND.BOT);
   });
 
   it('prefers AI crawler over the generic bot fallback', () => {

@@ -15,6 +15,7 @@ import {
   USER_MEDIA_STATE,
   USER_MEDIA_WATCHLIST_STATES,
   type UserMediaHistoryState,
+  type UserMediaState,
 } from '../domain/entities/user-media-state.entity';
 import {
   type FavoriteUpdateItem,
@@ -25,6 +26,16 @@ import {
 } from '../domain/repositories/user-media-state.repository.interface';
 
 import { UserMediaService } from './user-media.service';
+
+interface ListFilters {
+  sort?: UserMediaListSort;
+  type?: MediaType;
+  search?: string;
+}
+
+interface HistoryFilters extends ListFilters {
+  state?: UserMediaHistoryState;
+}
 
 /**
  * Provides owner-only user media list queries with total counts.
@@ -100,31 +111,25 @@ export class MeListsService {
    * @param {string} userId - User identifier
    * @param {number} limit - Page size
    * @param {number} offset - Offset
-   * @param {UserMediaListSort} sort - Sort order
-   * @param {UserMediaHistoryState} state - Narrow history to a single state
-   *   (watching, completed, or paused). DTO validation guarantees the value
+   * @param {HistoryFilters} filters - Sort order, media type, title search and an
+   *   optional single history state; DTO validation guarantees the state
    *   belongs to HISTORY_STATES before it reaches this service.
    * @returns {Promise<{ total: number; data: any }>} Total count and page items
    */
-  async getHistory(
-    userId: string,
-    limit: number,
-    offset: number,
-    sort?: UserMediaListSort,
-    type?: MediaType,
-    state?: UserMediaHistoryState,
-  ) {
+  async getHistory(userId: string, limit: number, offset: number, filters: HistoryFilters = {}) {
+    const { sort, type, state, search } = filters;
     const effectiveSort = sort ?? USER_MEDIA_LIST_SORT.RECENT;
     const states = state ? [state] : USER_MEDIA_HISTORY_STATES;
     const options = {
       states,
       sort: effectiveSort,
       type,
+      search,
       ...(state === USER_MEDIA_STATE.WATCHING && { withContinuePoint: true }),
     };
 
     const [total, data] = await Promise.all([
-      this.userMediaService.countWithMedia(userId, { states, type }),
+      this.userMediaService.countWithMedia(userId, { states, type, search }),
       this.userMediaService.listWithMedia(userId, limit, offset, options),
     ]);
 
@@ -154,51 +159,20 @@ export class MeListsService {
    * @param {string} userId - User identifier
    * @param {number} limit - Page size
    * @param {number} offset - Offset
-   * @param {UserMediaListSort} sort - Sort order
+   * @param {ListFilters} filters - Sort order, media type and title search
    * @returns {Promise<{ total: number; data: any }>} Total count and page items
    */
-  async getPaused(
-    userId: string,
-    limit: number,
-    offset: number,
-    sort?: UserMediaListSort,
-    type?: MediaType,
-  ) {
-    const effectiveSort = sort ?? USER_MEDIA_LIST_SORT.RECENT;
-    const options = { states: [USER_MEDIA_STATE.PAUSED], sort: effectiveSort, type };
-
-    const [total, data] = await Promise.all([
-      this.userMediaService.countWithMedia(userId, { states: [USER_MEDIA_STATE.PAUSED], type }),
-      this.userMediaService.listWithMedia(userId, limit, offset, options),
-    ]);
-
-    return { total, data };
+  async getPaused(userId: string, limit: number, offset: number, filters: ListFilters = {}) {
+    return this.listInState(userId, limit, offset, USER_MEDIA_STATE.PAUSED, filters);
   }
 
   /**
    * Gets caught-up items (ongoing shows where all aired episodes are watched).
    */
-  async getCaughtUp(
-    userId: string,
-    limit: number,
-    offset: number,
-    sort?: UserMediaListSort,
-    type?: MediaType,
-  ) {
-    const effectiveSort = sort ?? USER_MEDIA_LIST_SORT.RECENT;
-    const options = {
-      states: [USER_MEDIA_STATE.CAUGHT_UP],
-      sort: effectiveSort,
-      type,
+  async getCaughtUp(userId: string, limit: number, offset: number, filters: ListFilters = {}) {
+    return this.listInState(userId, limit, offset, USER_MEDIA_STATE.CAUGHT_UP, filters, {
       withContinuePoint: true,
-    };
-
-    const [total, data] = await Promise.all([
-      this.userMediaService.countWithMedia(userId, { states: [USER_MEDIA_STATE.CAUGHT_UP], type }),
-      this.userMediaService.listWithMedia(userId, limit, offset, options),
-    ]);
-
-    return { total, data };
+    });
   }
 
   /**
@@ -207,21 +181,32 @@ export class MeListsService {
    * @param {string} userId - User identifier
    * @param {number} limit - Page size
    * @param {number} offset - Offset
-   * @param {UserMediaListSort} sort - Sort order
+   * @param {ListFilters} filters - Sort order, media type and title search
    * @returns {Promise<{ total: number; data: any }>} Total count and page items
    */
-  async getDropped(
+  async getDropped(userId: string, limit: number, offset: number, filters: ListFilters = {}) {
+    return this.listInState(userId, limit, offset, USER_MEDIA_STATE.DROPPED, filters);
+  }
+
+  private async listInState(
     userId: string,
     limit: number,
     offset: number,
-    sort?: UserMediaListSort,
-    type?: MediaType,
+    state: UserMediaState['state'],
+    { sort, type, search }: ListFilters,
+    { withContinuePoint = false }: { withContinuePoint?: boolean } = {},
   ) {
-    const effectiveSort = sort ?? USER_MEDIA_LIST_SORT.RECENT;
-    const options = { states: [USER_MEDIA_STATE.DROPPED], sort: effectiveSort, type };
+    const states = [state];
+    const options = {
+      states,
+      sort: sort ?? USER_MEDIA_LIST_SORT.RECENT,
+      type,
+      search,
+      ...(withContinuePoint && { withContinuePoint }),
+    };
 
     const [total, data] = await Promise.all([
-      this.userMediaService.countWithMedia(userId, { states: [USER_MEDIA_STATE.DROPPED], type }),
+      this.userMediaService.countWithMedia(userId, { states, type, search }),
       this.userMediaService.listWithMedia(userId, limit, offset, options),
     ]);
 

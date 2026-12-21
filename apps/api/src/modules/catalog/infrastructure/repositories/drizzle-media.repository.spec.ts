@@ -7,6 +7,7 @@ import { MOVIE_REPOSITORY } from '@/modules/catalog/domain/repositories/movie.re
 import { SHOW_REPOSITORY } from '@/modules/catalog/domain/repositories/show.repository.interface';
 import { MEDIA_CREDITS_REPOSITORY } from '@/modules/catalog/domain/repositories/media-credits.repository.interface';
 import { HeroMediaQuery } from '../queries/hero-media.query';
+import { parseTitleSearchQuery } from '@/modules/shared/title-search';
 import { MediaSearchQuery } from '../queries/media-search.query';
 import { MediaStubUpsertQuery } from '../queries/media-stub-upsert.query';
 import { MediaSyncCandidatesQuery } from '../queries/media-sync-candidates.query';
@@ -307,9 +308,11 @@ describe('DrizzleMediaRepository', () => {
       repository = module.get(DrizzleMediaRepository);
       const execute = jest.spyOn(module.get(MediaSearchQuery), 'execute').mockResolvedValue([]);
 
-      await repository.search('dune', 10);
+      const query = parseTitleSearchQuery('dune');
 
-      expect(execute).toHaveBeenCalledWith('dune', 10);
+      await repository.search(query, 10);
+
+      expect(execute).toHaveBeenCalledWith(query, 10);
     });
 
     it('should delegate sync candidate lookups to MediaSyncCandidatesQuery', async () => {

@@ -1,18 +1,18 @@
 'use client';
 
 import type { ComponentProps, ReactNode } from 'react';
-import Link from 'next/link';
 import { buttonVariants } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
+import { InPlaceLink } from '../in-place-link/in-place-link';
 
-export type LinkChipProps = Omit<ComponentProps<typeof Link>, 'className' | 'aria-current'> & {
+export type LinkChipProps = Omit<ComponentProps<typeof InPlaceLink>, 'className' | 'aria-current'> & {
   isCurrent: boolean;
   count?: ReactNode;
 };
 
 export function LinkChip({ isCurrent, count, children, ...link }: LinkChipProps) {
   return (
-    <Link
+    <InPlaceLink
       {...link}
       aria-current={isCurrent ? 'page' : undefined}
       className={cn(
@@ -24,6 +24,6 @@ export function LinkChip({ isCurrent, count, children, ...link }: LinkChipProps)
       {count === undefined ? null : (
         <span className={cn('tabular-nums', isCurrent ? 'opacity-70' : 'text-muted')}>{count}</span>
       )}
-    </Link>
+    </InPlaceLink>
   );
 }

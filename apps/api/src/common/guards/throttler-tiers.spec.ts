@@ -5,6 +5,7 @@ import { Throttle, ThrottlerModule } from '@nestjs/throttler';
 
 import * as request from 'supertest';
 
+import { INTERNAL_API_HEADER } from '../request/internal-request';
 import { buildThrottlerTiers, ThrottlerRealIpGuard } from './throttler-realip.guard';
 
 /**
@@ -97,5 +98,62 @@ describe('Throttler tiers (real @nestjs/throttler semantics)', () => {
       await request(server).post('/probe/plain').expect(201);
     }
     await request(server).get('/probe/read').expect(200);
+  });
+});
+
+describe('Throttler tiers for internal storefront requests', () => {
+  const INTERNAL_SECRET = 'storefront-internal-secret-0123456789abcdef';
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [ThrottlerModule.forRoot({ throttlers: buildThrottlerTiers(2, INTERNAL_SECRET) })],
+      controllers: [ProbeController],
+      providers: [{ provide: APP_GUARD, useClass: ThrottlerRealIpGuard }],
+    }).compile();
+    app = moduleRef.createNestApplication();
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('does not count reads that carry the internal secret against the per-IP limit', async () => {
+    const server = app.getHttpServer();
+    for (let i = 0; i < 5; i++) {
+      await request(server)
+        .get('/probe/read')
+        .set(INTERNAL_API_HEADER, INTERNAL_SECRET)
+        .set('x-forwarded-for', '10.0.0.1')
+        .expect(200);
+    }
+  });
+
+  it('still limits reads with a wrong or missing secret', async () => {
+    const server = app.getHttpServer();
+    await request(server).get('/probe/read').set('x-forwarded-for', '10.0.0.2').expect(200);
+    await request(server)
+      .get('/probe/read')
+      .set(INTERNAL_API_HEADER, 'wrong')
+      .set('x-forwarded-for', '10.0.0.2')
+      .expect(200);
+    await request(server).get('/probe/read').set('x-forwarded-for', '10.0.0.2').expect(429);
+  });
+
+  it('keeps the auth tier for internal requests', async () => {
+    const server = app.getHttpServer();
+    for (let i = 0; i < 3; i++) {
+      await request(server)
+        .post('/probe/auth')
+        .set(INTERNAL_API_HEADER, INTERNAL_SECRET)
+        .set('x-forwarded-for', '10.0.0.3')
+        .expect(201);
+    }
+    await request(server)
+      .post('/probe/auth')
+      .set(INTERNAL_API_HEADER, INTERNAL_SECRET)
+      .set('x-forwarded-for', '10.0.0.3')
+      .expect(429);
   });
 });

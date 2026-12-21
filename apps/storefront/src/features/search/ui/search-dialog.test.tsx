@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Button } from '@heroui/react';
 import { catalogApi, type SearchItem, type TrendingShow } from '@/shared/api';
-import { I18nProvider, getDictionary } from '@/shared/i18n';
+import { I18nProvider, getDictionary, interpolate } from '@/shared/i18n';
 import { openSearch, openSearchFor, setSearchOpen } from '../model/search-dialog-state';
 import { clearRecentTitles, rememberTitle } from '../model/recent-titles';
 import { SearchDialog } from './search-dialog';
@@ -86,16 +86,24 @@ async function typeQuery(query: string) {
 }
 
 describe('SearchDialog', () => {
+  let afterEachCleanup: () => void = () => undefined;
+
   beforeEach(() => {
     act(() => clearRecentTitles());
     jest.mocked(catalogApi.getTrendingMovies).mockResolvedValue([]);
     jest.mocked(catalogApi.getTrendingShows).mockResolvedValue([]);
-    jest
-      .mocked(catalogApi.search)
-      .mockResolvedValue({ query: 'дюна', local: [LOCAL_DUNE, PROPHECY], tmdb: [TMDB_DUNE] });
+    jest.mocked(catalogApi.search).mockResolvedValue({
+      query: 'дюна',
+      searchedAs: null,
+      results: [LOCAL_DUNE, TMDB_DUNE, PROPHECY],
+      local: [LOCAL_DUNE, PROPHECY],
+      tmdb: [TMDB_DUNE],
+    });
   });
 
   afterEach(() => {
+    afterEachCleanup();
+    afterEachCleanup = () => undefined;
     act(() => setSearchOpen(false));
     jest.clearAllMocks();
   });
@@ -130,7 +138,6 @@ describe('SearchDialog', () => {
     expect(dune).toHaveAccessibleName('Дюна, Фільм · 2021, Оцінка 8,0: Варто');
     fireEvent.click(within(dune).getByRole('button', { name: 'Зберегти Дюна' }));
     expect(push).not.toHaveBeenCalled();
-    expect(within(results).getByText(uk.search.otherResults)).toBeInTheDocument();
     expect(within(results).queryByRole('button', { name: /Додати/ })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('radio', { name: uk.search.filters.show }));
@@ -138,6 +145,68 @@ describe('SearchDialog', () => {
       expect(within(results).queryByRole('row', { name: /2021/ })).not.toBeInTheDocument(),
     );
     expect(within(results).getByRole('row', { name: /Пророцтво/ })).toBeInTheDocument();
+  });
+
+  it('shows one ranked list and marks a title that is not in the catalog yet', async () => {
+    renderSearch((title) => <Button>{`Зберегти ${title.title}`}</Button>);
+    await typeQuery('дюна');
+
+    const results = await screen.findByRole('grid', { name: uk.search.results });
+    await within(results).findByRole('row', { name: /^Дюна, Фільм · 2021/ });
+    const rows = within(results).getAllByRole('row');
+
+    expect(rows.map((row) => row.getAttribute('aria-label') ?? row.textContent)).toHaveLength(3);
+    expect(rows[1]).toHaveAccessibleName(`Дюна, Фільм · 1984, ${uk.search.notInCatalog}`);
+    expect(within(rows[1]).queryByRole('button', { name: /Зберегти/ })).not.toBeInTheDocument();
+    expect(within(results).queryByRole('rowheader')).not.toBeInTheDocument();
+  });
+
+  it('says which text the results were found by when the query was retyped', async () => {
+    jest.mocked(catalogApi.search).mockResolvedValue({
+      query: 'Lf.yf',
+      searchedAs: 'дюна',
+      results: [LOCAL_DUNE],
+      local: [LOCAL_DUNE],
+      tmdb: [],
+    });
+    renderSearch();
+    await typeQuery('Lf.yf');
+
+    const hint = interpolate(uk.search.searchedAs, { query: 'дюна' });
+    expect(await screen.findByText(hint)).not.toHaveClass('invisible');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(hint));
+  });
+
+  it('says nothing about retyping when the results match the typed text', async () => {
+    renderSearch();
+    await typeQuery('дюна');
+
+    await screen.findByRole('row', { name: /^Дюна, Фільм · 2021/ });
+    expect(screen.queryByText(/Показано результати для/)).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).not.toHaveTextContent(/Показано результати для/);
+  });
+
+  it('hides the retyping hint while the next query loads and when the filter leaves nothing', async () => {
+    jest.mocked(catalogApi.search).mockResolvedValue({
+      query: 'Lf.yf',
+      searchedAs: 'дюна',
+      results: [LOCAL_DUNE],
+      local: [LOCAL_DUNE],
+      tmdb: [],
+    });
+    renderSearch();
+    await typeQuery('Lf.yf');
+    const hint = await screen.findByText(interpolate(uk.search.searchedAs, { query: 'дюна' }));
+
+    fireEvent.click(screen.getByRole('radio', { name: uk.search.filters.show }));
+    await waitFor(() => expect(hint).toHaveClass('invisible'));
+    fireEvent.click(screen.getByRole('radio', { name: uk.search.filters.all }));
+    await waitFor(() => expect(hint).not.toHaveClass('invisible'));
+
+    jest.mocked(catalogApi.search).mockReturnValue(new Promise(() => {}));
+    await typeQuery('Lf.yf ');
+    await typeQuery('Lf.yfx');
+    await waitFor(() => expect(hint).toHaveClass('invisible'));
   });
 
   it('opens prefilled with a query and starts searching for it', async () => {
@@ -166,6 +235,24 @@ describe('SearchDialog', () => {
 
     expect(push).toHaveBeenCalledWith('/movies/dune-2021');
     expect(window.localStorage.getItem('ratingo:recent-titles:v1')).toContain('dune-2021');
+  });
+
+  it('reports which result was opened and where it stood', async () => {
+    const gtag = jest.fn();
+    window.gtag = gtag;
+    afterEachCleanup = () => delete window.gtag;
+    renderSearch();
+    await typeQuery('дюна');
+
+    fireEvent.click(await screen.findByRole('row', { name: /Пророцтво/ }));
+
+    expect(gtag).toHaveBeenCalledWith('event', 'open_title', {
+      origin: 'search',
+      media_type: 'show',
+      in_catalog: 'true',
+      position: 3,
+      list: 'results',
+    });
   });
 
   it('skips the section header when moving down from an empty field', async () => {
@@ -226,10 +313,34 @@ describe('SearchDialog', () => {
     renderSearch();
     await typeQuery('дюна');
 
-    fireEvent.click(await screen.findByRole('row', { name: 'Дюна, Фільм · 1984' }));
+    fireEvent.click(
+      await screen.findByRole('row', { name: `Дюна, Фільм · 1984, ${uk.search.notInCatalog}` }),
+    );
 
     await waitFor(() => expect(push).toHaveBeenCalledWith('/movies/dune-1984'));
     expect(catalogApi.importMedia).toHaveBeenCalledWith('movie', 841);
+  });
+
+  it('retries a failed import without reporting the open again', async () => {
+    const gtag = jest.fn();
+    window.gtag = gtag;
+    afterEachCleanup = () => delete window.gtag;
+    jest
+      .mocked(catalogApi.importMedia)
+      .mockRejectedValueOnce(new Error('import failed'))
+      .mockReturnValueOnce(new Promise(() => {}));
+    renderSearch();
+    await typeQuery('дюна');
+
+    fireEvent.click(
+      await screen.findByRole('row', { name: `Дюна, Фільм · 1984, ${uk.search.notInCatalog}` }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: uk.common.retry }));
+
+    await waitFor(() => expect(catalogApi.importMedia).toHaveBeenCalledTimes(2));
+    const opens = gtag.mock.calls.filter(([, name]) => name === 'open_title');
+    expect(opens).toHaveLength(1);
+    expect(opens[0][2]).toMatchObject({ position: 2, list: 'results', in_catalog: 'false' });
   });
 
   it('shows the preparing screen while an import runs', async () => {
@@ -237,7 +348,9 @@ describe('SearchDialog', () => {
     renderSearch();
     await typeQuery('дюна');
 
-    fireEvent.click(await screen.findByRole('row', { name: 'Дюна, Фільм · 1984' }));
+    fireEvent.click(
+      await screen.findByRole('row', { name: `Дюна, Фільм · 1984, ${uk.search.notInCatalog}` }),
+    );
 
     expect(await screen.findByRole('status')).toHaveTextContent(uk.titleImport.preparing);
   });

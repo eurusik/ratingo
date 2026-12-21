@@ -30,6 +30,8 @@ export interface CreatePendingItemInput {
   yearSource?: YearSource | null;
   notes?: string | null;
   episodes?: ImportedEpisode[] | null;
+  status?: ImportPendingItemStatus;
+  failureReason?: ImportPendingFailure | null;
 }
 
 export interface UpdatePendingItemInput {

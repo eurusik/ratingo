@@ -68,4 +68,8 @@ export interface IMediaCatalogEvaluationRepository {
     policyVersion: number,
     context?: EvaluationContextType,
   ): Promise<Record<EligibilityStatusType, number>>;
+
+  listPolicyVersions(): Promise<number[]>;
+
+  deleteVersionBatch(policyVersion: number, limit: number): Promise<number>;
 }

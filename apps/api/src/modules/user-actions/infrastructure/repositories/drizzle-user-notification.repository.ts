@@ -123,18 +123,18 @@ export class DrizzleUserNotificationRepository implements IUserNotificationRepos
             },
           })
           .from(schema.userNotifications)
-          .innerJoin(
+          .leftJoin(
             schema.mediaItems,
             eq(schema.mediaItems.id, schema.userNotifications.mediaItemId),
           )
           .where(and(...conditions))
-          .orderBy(desc(schema.userNotifications.createdAt))
+          .orderBy(desc(schema.userNotifications.createdAt), desc(schema.userNotifications.id))
           .limit(limit)
           .offset(offset);
 
         return rows.map((r) => ({
           ...this.mapRow(r.notification),
-          mediaSummary: {
+          mediaSummary: r.media && {
             id: r.media.id,
             type: r.media.type as MediaType,
             title: r.media.title,
@@ -149,7 +149,7 @@ export class DrizzleUserNotificationRepository implements IUserNotificationRepos
 
   /**
    * Counts unread notifications.
-   * Joins mediaItems to exclude notifications for deleted media, matching listWithMedia.
+   * Left-joins mediaItems to exclude notifications for deleted media, matching listWithMedia.
    */
   async countUnread(userId: string): Promise<number> {
     return withDbError(
@@ -160,7 +160,7 @@ export class DrizzleUserNotificationRepository implements IUserNotificationRepos
           await this.db
             .select({ count: sql<number>`count(*)` })
             .from(schema.userNotifications)
-            .innerJoin(
+            .leftJoin(
               schema.mediaItems,
               eq(schema.mediaItems.id, schema.userNotifications.mediaItemId),
             )
@@ -180,7 +180,7 @@ export class DrizzleUserNotificationRepository implements IUserNotificationRepos
 
   /**
    * Counts total notifications (optionally filtered by unread).
-   * Joins mediaItems to exclude notifications for deleted media, matching listWithMedia.
+   * Left-joins mediaItems to exclude notifications for deleted media, matching listWithMedia.
    */
   async countTotal(userId: string, unread?: boolean): Promise<number> {
     return withDbError(
@@ -199,7 +199,7 @@ export class DrizzleUserNotificationRepository implements IUserNotificationRepos
           await this.db
             .select({ count: sql<number>`count(*)` })
             .from(schema.userNotifications)
-            .innerJoin(
+            .leftJoin(
               schema.mediaItems,
               eq(schema.mediaItems.id, schema.userNotifications.mediaItemId),
             )

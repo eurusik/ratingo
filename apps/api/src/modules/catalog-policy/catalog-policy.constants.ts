@@ -16,6 +16,22 @@ export const CATALOG_POLICY_JOBS = {
   RE_EVALUATE_ALL: 're-evaluate-all',
   EVALUATE_CATALOG_ITEM: 'evaluate-catalog-item',
   WATCHDOG: 'watchdog',
+  PRUNE_EVALUATIONS: 'prune-evaluations',
+} as const;
+
+export const PRUNE_EVALUATIONS_JOB_ID = {
+  ON_START: 'prune-evaluations_on-start',
+  afterPromotion: (runId: string) => `prune-evaluations_after-promotion_${runId}`,
+} as const;
+
+const PRUNE_EVALUATIONS_MAX_ATTEMPTS = 3;
+const PRUNE_EVALUATIONS_BACKOFF_DELAY_MS = 60_000;
+
+export const PRUNE_EVALUATIONS_JOB_OPTIONS = {
+  attempts: PRUNE_EVALUATIONS_MAX_ATTEMPTS,
+  backoff: { type: 'exponential' as const, delay: PRUNE_EVALUATIONS_BACKOFF_DELAY_MS },
+  removeOnComplete: true,
+  removeOnFail: true,
 } as const;
 
 /**

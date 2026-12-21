@@ -1,12 +1,15 @@
 'use client';
 
 import type { NotificationItem } from '@/shared/api';
-import { mediaRoute } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
 import { track } from '@/shared/lib';
 import { MediaRow, RowStatus, type RowMenu } from '@/shared/ui';
 import { notificationStatus } from '../model/notification-copy';
+import { notificationTarget } from '../model/notification-target';
 import { notificationTime } from '../model/notification-time';
+import { ImportReviewArt } from './import-review-art';
+
+const IMPORT_REVIEW_ART = <ImportReviewArt />;
 
 interface NotificationRowProps {
   item: NotificationItem;
@@ -17,18 +20,19 @@ interface NotificationRowProps {
 
 export function NotificationRow({ item, now, onOpen, menu }: NotificationRowProps) {
   const { dict, locale } = useTranslation();
-  const media = item.mediaSummary;
+  const target = notificationTarget(item, dict);
 
   return (
     <MediaRow
-      href={mediaRoute(media.type, media.slug)}
+      href={target.href}
       onOpen={() => {
         track('notification_open', { type: item.trigger });
         onOpen(item);
       }}
-      title={media.title}
-      identity={`${dict.media.type[media.type]} · ${notificationTime(item.createdAt, now, locale)}`}
-      imageUrl={media.poster?.small}
+      title={target.title}
+      identity={`${target.kind} · ${notificationTime(item.createdAt, now, locale)}`}
+      imageUrl={target.posterUrl}
+      art={target.isImportReview ? IMPORT_REVIEW_ART : undefined}
       status={
         <RowStatus tone={item.isRead ? 'default' : 'new'}>
           {notificationStatus(item, dict, locale)}

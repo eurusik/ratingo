@@ -1,9 +1,10 @@
-import { Module } from '@nestjs/common';
+import { Logger, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 
 import { buildAppCoreImports } from './app-core.imports';
+import { readInternalApiSecret } from './common/guards/internal-api-secret';
 import { buildThrottlerTiers, ThrottlerRealIpGuard } from './common/guards/throttler-realip.guard';
 import { workerOnly } from './common/runtime/app-role';
 import { HealthModule } from './health/health.module';
@@ -36,7 +37,10 @@ import { QueueMetricsModule } from './telemetry/queue-metrics.module';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        throttlers: buildThrottlerTiers(config.get('THROTTLE_LIMIT', 600)), // 600 req/min (10 rps)
+        throttlers: buildThrottlerTiers(
+          config.get('THROTTLE_LIMIT', 600), // 600 req/min (10 rps)
+          readInternalApiSecret(config, new Logger('ThrottlerModule')),
+        ),
       }),
     }),
     ...buildAppCoreImports(),

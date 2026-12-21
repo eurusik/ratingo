@@ -267,6 +267,14 @@ export class AdminCatalogRepository implements IAdminCatalogRepository {
           count: sql<number>`count(*)::int`,
         })
         .from(schema.mediaCatalogEvaluations)
+        .innerJoin(
+          schema.catalogPolicies,
+          and(
+            eq(schema.catalogPolicies.version, schema.mediaCatalogEvaluations.policyVersion),
+            eq(schema.catalogPolicies.isActive, true),
+          ),
+        )
+        .where(eq(schema.mediaCatalogEvaluations.context, DEFAULT_EVALUATION_CONTEXT))
         .groupBy(schema.mediaCatalogEvaluations.status);
 
       const counts: Record<EligibilityStatusType, number> = {

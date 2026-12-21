@@ -13,11 +13,17 @@ import { BACKFILL_QUEUE, IngestionJob } from '@/modules/ingestion/public';
 
 import {
   IMPORT_BATCH_STATUS,
+  IMPORT_PENDING_FAILURE,
   IMPORT_PENDING_REPOSITORY,
+  IMPORT_PENDING_STATUS,
   MAX_PENDING_ITEMS_PER_BATCH,
   USER_BATCHES_LIMIT,
 } from '../domain/constants/import-pending.constants';
-import { type ExternalMediaEntry, titleSearchFor } from '../domain/entities/external-media-entry';
+import {
+  canResolveInBackground,
+  type ExternalMediaEntry,
+  titleSearchFor,
+} from '../domain/entities/external-media-entry';
 import { type ImportBatch } from '../domain/entities/import-batch';
 import {
   type CreatePendingItemInput,
@@ -35,6 +41,17 @@ function searchFields(
     year: search.year,
     typeHint: search.type,
     yearSource: search.yearSource,
+  };
+}
+
+function reviewOnlyFields(
+  item: ExternalMediaEntry,
+): Pick<CreatePendingItemInput, 'status' | 'failureReason' | 'year'> {
+  if (canResolveInBackground(item)) return {};
+  return {
+    status: IMPORT_PENDING_STATUS.FAILED,
+    failureReason: IMPORT_PENDING_FAILURE.NOT_SEARCHABLE,
+    year: item.year ?? null,
   };
 }
 
@@ -80,12 +97,17 @@ export class ImportPendingService {
             tmdbId: item.tmdbId ?? null,
             title: item.title ?? null,
             ...searchFields(item),
+            ...reviewOnlyFields(item),
             notes: item.notes ?? null,
             episodes: item.episodes?.length ? item.episodes : null,
             rating: item.rating ?? null,
             state: item.state,
           })),
         );
+
+        if (!chunk.every(canResolveInBackground)) {
+          await this.pendingRepo.updateBatchCountersAtomic(batch.id);
+        }
 
         try {
           await this.backfillQueue.add(

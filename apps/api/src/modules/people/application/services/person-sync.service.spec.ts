@@ -22,9 +22,10 @@ import {
   tmdbCreditOf,
   tmdbPersonOf,
 } from '@/modules/people/testing/people-fakes.testing';
+import { personSyncServiceOf } from '@/modules/people/testing/person-document-fakes.testing';
 import { workEventHarnessOf } from '@/modules/people/testing/work-event-fakes.testing';
 
-import { PersonSyncService } from './person-sync.service';
+import { type PersonSyncService } from './person-sync.service';
 
 const TMDB_ID = 17419;
 const FIRST_DAY = utcDateFromDayId('20261208');
@@ -47,14 +48,14 @@ describe('PersonSyncService', () => {
     wikipedia = new FakeWikiBiography();
     people = new InMemoryPersonRepository();
     credits = new InMemoryPersonCreditRepository(people);
-    service = new PersonSyncService(
+    service = personSyncServiceOf({
       metadata,
       people,
       credits,
       clock,
-      workEventHarnessOf(people, credits, clock).service,
-      personBiographiesOf(people, clock, wikipedia),
-    );
+      workEvents: workEventHarnessOf(people, credits, clock).service,
+      biographies: personBiographiesOf(people, clock, wikipedia),
+    });
     people.people.set(TMDB_ID, storedPersonOf({ tmdbId: TMDB_ID }));
   });
 
@@ -155,6 +156,61 @@ describe('PersonSyncService', () => {
       syncRetryAt: new Date(FIRST_DAY.getTime() + expectedDelayMinutes * MS_PER_MINUTE),
     });
     expect(credits.appliedDiffs).toEqual([]);
+  });
+
+  it('stores the backoff of a failed first sync on a row built from the credits', async () => {
+    people.people.clear();
+    const identity = { tmdbId: TMDB_ID, name: 'Never Opened', profilePath: '/n.jpg' };
+    service = personSyncServiceOf({
+      metadata,
+      people,
+      credits,
+      clock,
+      workEvents: workEventHarnessOf(people, credits, clock).service,
+      biographies: personBiographiesOf(people, clock, wikipedia),
+      creditedIdentities: new Map([[TMDB_ID, identity]]),
+    });
+    metadata.answer(TMDB_ID, new Error('TMDB 429'));
+
+    await expect(service.syncPerson(TMDB_ID, PERSON_FETCH_MODE.INTERACTIVE)).rejects.toThrow();
+
+    expect(people.people.get(TMDB_ID)).toMatchObject({
+      ...identity,
+      detailsSyncedAt: null,
+      syncFailCount: 1,
+      syncRetryAt: new Date(
+        FIRST_DAY.getTime() + PERSON_SYNC_RETRY_BACKOFF.BASE_MINUTES * MS_PER_MINUTE,
+      ),
+    });
+  });
+
+  it('marks a credited person without a row as gone on a TMDB 404, so views stop asking', async () => {
+    people.people.clear();
+    const identity = { tmdbId: TMDB_ID, name: 'Merged Away', profilePath: null };
+    service = personSyncServiceOf({
+      metadata,
+      people,
+      credits,
+      clock,
+      workEvents: workEventHarnessOf(people, credits, clock).service,
+      biographies: personBiographiesOf(people, clock, wikipedia),
+      creditedIdentities: new Map([[TMDB_ID, identity]]),
+    });
+    metadata.answer(TMDB_ID, null);
+
+    const result = await service.syncPerson(TMDB_ID, PERSON_FETCH_MODE.INTERACTIVE);
+
+    expect(result.outcome).toBe(PERSON_SYNC_OUTCOME.GONE);
+    expect(people.people.get(TMDB_ID)).toMatchObject({ ...identity, tmdbGoneAt: FIRST_DAY });
+  });
+
+  it('stores nothing for a failed sync of a person nobody is credited as', async () => {
+    people.people.clear();
+    metadata.answer(TMDB_ID, new Error('TMDB 429'));
+
+    await expect(service.syncPerson(TMDB_ID, PERSON_FETCH_MODE.INTERACTIVE)).rejects.toThrow();
+
+    expect(people.people.size).toBe(0);
   });
 
   it('counts one failure per backoff window, however many attempts fail in it', async () => {

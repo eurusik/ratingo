@@ -14,7 +14,7 @@ import {
 } from 'class-validator';
 
 import { MAX_PAGE_SIZE } from '@/common/constants';
-import { OffsetPaginationMetaDto, OffsetPaginationQueryDto } from '@/common/dtos';
+import { OffsetPaginationMetaDto, OffsetPaginationQueryDto, TitleSearchQuery } from '@/common/dtos';
 import { ImageDto } from '@/common/dtos/image.dto';
 import { MediaType } from '@/common/enums/media-type.enum';
 import {
@@ -117,6 +117,21 @@ export class SavedItemMediaSummaryDto {
 
   @ApiPropertyOptional({ type: Number, nullable: true, minimum: 0, maximum: 100 })
   qualityScore?: number | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'Alternative title that matched the search query',
+  })
+  matchedAlternativeTitle?: string | null;
+
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    description:
+      'How well the title matches the search query, comparable across lists; higher is better',
+  })
+  searchRelevance?: number | null;
 }
 
 /**
@@ -234,4 +249,7 @@ export class SavedItemsListQueryDto extends OffsetPaginationQueryDto {
   @IsOptional()
   @IsEnum(MediaType)
   type?: MediaType;
+
+  @TitleSearchQuery()
+  q?: string;
 }

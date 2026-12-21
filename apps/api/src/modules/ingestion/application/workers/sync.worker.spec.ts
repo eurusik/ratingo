@@ -14,12 +14,19 @@ import { AnticipatedShowsPipeline } from '../pipelines/anticipated-shows.pipelin
 import { UpcomingMoviesPipeline } from '../pipelines/upcoming-movies.pipeline';
 import { BackfillAltTitlesPipeline } from '../pipelines/backfill-alt-titles.pipeline';
 import { BackfillEpisodeDetailsPipeline } from '../pipelines/backfill-episode-details.pipeline';
-import { RepairEpisodeTitlesPipeline } from '../pipelines/repair-episode-titles.pipeline';
+import { RefreshEpisodeTextsPipeline } from '../pipelines/refresh-episode-texts.pipeline';
+import { AlignShowEpisodesPipeline } from '../pipelines/align-show-episodes.pipeline';
+import { BackfillEnglishTitlesPipeline } from '../pipelines/backfill-english-titles.pipeline';
+import { BackfillEpisodeOriginalTitlesPipeline } from '../pipelines/backfill-episode-original-titles.pipeline';
 import { BackfillImdbPipeline } from '../pipelines/backfill-imdb.pipeline';
 import { BackfillMdblistRatingsPipeline } from '../pipelines/backfill-mdblist-ratings.pipeline';
 import { TitleCreditsBackfillPipeline } from '../pipelines/title-credits-backfill.pipeline';
 import { destroyTraktRateLimiter } from '@/modules/trakt/infrastructure/adapters/base-trakt-http';
-import { FollowedPeopleSyncService, PersonCreditsCleanupService } from '@/modules/people/public';
+import {
+  FollowedPeopleSyncService,
+  PersonCreditsCleanupService,
+  PersonStubCleanupService,
+} from '@/modules/people/public';
 
 afterAll(() => {
   destroyTraktRateLimiter();
@@ -38,16 +45,21 @@ describe('SyncWorker', () => {
   let backfillImdbPipeline: any;
   let backfillAltTitlesPipeline: any;
   let backfillEpisodeDetailsPipeline: any;
-  let repairEpisodeTitlesPipeline: any;
+  let refreshEpisodeTextsPipeline: { dispatch: jest.Mock };
+  let alignShowEpisodesPipeline: any;
+  let backfillEpisodeOriginalTitlesPipeline: any;
+  let backfillEnglishTitlesPipeline: any;
   let backfillMdblistRatingsPipeline: any;
   let titleCreditsBackfillPipeline: { dispatch: jest.Mock };
   let mediaPageCache: any;
   let followedPeopleSync: { dispatch: jest.Mock };
   let personCreditsCleanup: { evictUnfollowed: jest.Mock };
+  let personStubCleanup: { deleteStubsCoveredByCredits: jest.Mock };
 
   beforeEach(async () => {
     followedPeopleSync = { dispatch: jest.fn().mockResolvedValue(undefined) };
     personCreditsCleanup = { evictUnfollowed: jest.fn().mockResolvedValue(undefined) };
+    personStubCleanup = { deleteStubsCoveredByCredits: jest.fn().mockResolvedValue(undefined) };
     mediaPageCache = {
       invalidateAfterSync: jest.fn().mockResolvedValue(undefined),
     };
@@ -106,7 +118,21 @@ describe('SyncWorker', () => {
       dispatch: jest.fn().mockResolvedValue(undefined),
     };
 
-    repairEpisodeTitlesPipeline = {
+    refreshEpisodeTextsPipeline = {
+      dispatch: jest.fn().mockResolvedValue(undefined),
+    };
+
+    alignShowEpisodesPipeline = {
+      dispatch: jest.fn().mockResolvedValue(undefined),
+      processItem: jest.fn().mockResolvedValue(undefined),
+    };
+
+    backfillEpisodeOriginalTitlesPipeline = {
+      dispatch: jest.fn().mockResolvedValue(undefined),
+      processItem: jest.fn().mockResolvedValue(undefined),
+    };
+
+    backfillEnglishTitlesPipeline = {
       dispatch: jest.fn().mockResolvedValue(undefined),
       processItem: jest.fn().mockResolvedValue(undefined),
     };
@@ -131,12 +157,19 @@ describe('SyncWorker', () => {
         { provide: BackfillImdbPipeline, useValue: backfillImdbPipeline },
         { provide: BackfillAltTitlesPipeline, useValue: backfillAltTitlesPipeline },
         { provide: BackfillEpisodeDetailsPipeline, useValue: backfillEpisodeDetailsPipeline },
-        { provide: RepairEpisodeTitlesPipeline, useValue: repairEpisodeTitlesPipeline },
+        { provide: RefreshEpisodeTextsPipeline, useValue: refreshEpisodeTextsPipeline },
+        { provide: AlignShowEpisodesPipeline, useValue: alignShowEpisodesPipeline },
+        {
+          provide: BackfillEpisodeOriginalTitlesPipeline,
+          useValue: backfillEpisodeOriginalTitlesPipeline,
+        },
+        { provide: BackfillEnglishTitlesPipeline, useValue: backfillEnglishTitlesPipeline },
         { provide: BackfillMdblistRatingsPipeline, useValue: backfillMdblistRatingsPipeline },
         { provide: TitleCreditsBackfillPipeline, useValue: titleCreditsBackfillPipeline },
         { provide: MediaPageCacheService, useValue: mediaPageCache },
         { provide: FollowedPeopleSyncService, useValue: followedPeopleSync },
         { provide: PersonCreditsCleanupService, useValue: personCreditsCleanup },
+        { provide: PersonStubCleanupService, useValue: personStubCleanup },
       ],
     }).compile();
 
@@ -156,6 +189,7 @@ describe('SyncWorker', () => {
         id: 'p-2',
       } as Job);
       expect(personCreditsCleanup.evictUnfollowed).toHaveBeenCalledTimes(1);
+      expect(personStubCleanup.deleteStubsCoveredByCredits).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -244,6 +278,12 @@ describe('SyncWorker', () => {
       await worker.process(job);
       expect(backfillEpisodeDetailsPipeline.dispatch).toHaveBeenCalled();
     });
+
+    it('delegates SYNC_TMDB_CHANGES to the episode texts refresh', async () => {
+      const job = { name: IngestionJob.SYNC_TMDB_CHANGES, data: {}, id: 'tmdb-changes' } as Job;
+      await worker.process(job);
+      expect(refreshEpisodeTextsPipeline.dispatch).toHaveBeenCalled();
+    });
   });
 
   describe('process - title credits backfill', () => {
@@ -257,24 +297,75 @@ describe('SyncWorker', () => {
     });
   });
 
-  describe('process - episode titles repair', () => {
-    it('should delegate the repair dispatcher and items to the repair pipeline', async () => {
+  describe('process - episode alignment', () => {
+    it('should delegate the align dispatcher and items to the align pipeline', async () => {
       await worker.process({
-        name: IngestionJob.REPAIR_EPISODE_TITLES_DISPATCHER,
+        name: IngestionJob.ALIGN_SHOW_EPISODES_DISPATCHER,
         data: {},
-        id: 'repair',
+        id: 'align',
       } as Job);
       await worker.process({
-        name: IngestionJob.REPAIR_EPISODE_TITLES_ITEM,
-        data: { showId: 'show-a', tmdbId: 387, imdbId: 'tt0206512' },
-        id: 'repair-item',
+        name: IngestionJob.ALIGN_SHOW_EPISODES_ITEM,
+        data: { showId: 'show-a', tmdbId: 387 },
+        id: 'align-item',
       } as Job);
 
-      expect(repairEpisodeTitlesPipeline.dispatch).toHaveBeenCalled();
-      expect(repairEpisodeTitlesPipeline.processItem).toHaveBeenCalledWith({
+      expect(alignShowEpisodesPipeline.dispatch).toHaveBeenCalled();
+      expect(alignShowEpisodesPipeline.processItem).toHaveBeenCalledWith({
         showId: 'show-a',
         tmdbId: 387,
-        imdbId: 'tt0206512',
+      });
+    });
+  });
+
+  describe('process - English titles backfill', () => {
+    it('delegates the dispatcher and items', async () => {
+      await worker.process({
+        name: IngestionJob.BACKFILL_ENGLISH_TITLES_DISPATCHER,
+        data: {},
+        id: 'english',
+      } as Job);
+      await worker.process({
+        name: IngestionJob.BACKFILL_ENGLISH_TITLES_ITEM,
+        data: { mediaItemId: 'm1', tmdbId: 95479, type: MediaType.SHOW },
+        id: 'english-item',
+      } as Job);
+
+      expect(backfillEnglishTitlesPipeline.dispatch).toHaveBeenCalled();
+      expect(backfillEnglishTitlesPipeline.processItem).toHaveBeenCalledWith({
+        mediaItemId: 'm1',
+        tmdbId: 95479,
+        type: MediaType.SHOW,
+      });
+    });
+  });
+
+  describe('process - episode original titles backfill', () => {
+    it('delegates the dispatcher and items, passing a missing IMDb id as null', async () => {
+      await worker.process({
+        name: IngestionJob.BACKFILL_EPISODE_ORIGINAL_TITLES_DISPATCHER,
+        data: {},
+        id: 'originals',
+      } as Job);
+      await worker.process({
+        name: IngestionJob.BACKFILL_EPISODE_ORIGINAL_TITLES_ITEM,
+        data: {
+          showId: 'show-a',
+          tmdbId: 1418,
+          titles: ['The Big Bang Theory'],
+          firstAirYear: 2007,
+        },
+        id: 'originals-item',
+      } as Job);
+
+      expect(backfillEpisodeOriginalTitlesPipeline.dispatch).toHaveBeenCalled();
+      expect(backfillEpisodeOriginalTitlesPipeline.processItem).toHaveBeenCalledWith({
+        showId: 'show-a',
+        tmdbId: 1418,
+        imdbId: null,
+        titles: ['The Big Bang Theory'],
+        firstAirYear: 2007,
+        originalLanguage: null,
       });
     });
   });

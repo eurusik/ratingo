@@ -15,6 +15,17 @@ export const QUEUE_JOB_RESULT = {
 export type QueueJobResult = (typeof QUEUE_JOB_RESULT)[keyof typeof QUEUE_JOB_RESULT];
 export const IMPORT_LINK_SWEEP_METRIC = 'app.import.link.sweep';
 export const PEOPLE_ENRICHMENT_METRIC = 'app.people.enrichment';
+export const PEOPLE_DOC_WRITE_METRIC = 'app.people.doc_write';
+export const PEOPLE_DOC_BACKFILL_METRIC = 'app.people.doc_backfill';
+export const PEOPLE_DOC_SHADOW_METRIC = 'app.people.doc_shadow';
+export const PEOPLE_STUB_SHADOW_METRIC = 'app.people.stub_shadow';
+export const PEOPLE_STUB_CLEANUP_METRIC = 'app.people.stub_cleanup';
+export const CATALOG_CREDITS_STUB_SHADOW_METRIC = 'app.catalog.credits_stub_shadow';
+export const SNAPSHOTS_RETENTION_METRIC = 'app.snapshots.retention';
+export const CATALOG_POLICY_EVALUATIONS_PRUNED_METRIC = 'app.catalog_policy.evaluations_pruned';
+export const CATALOG_POLICY_RUNS_SUPERSEDED_METRIC = 'app.catalog_policy.runs_superseded';
+export const EPISODE_ALIGNMENT_COVERAGE_METRIC = 'app.episode_alignment.coverage';
+export const EPISODE_ALIGNMENT_COVERAGE_BUCKETS = [0.25, 0.5, 0.6, 0.75, 0.9, 0.99, 1];
 export const SERVICE_NAME_BY_ROLE = {
   api: 'ratingo-api',
   worker: 'ratingo-worker',

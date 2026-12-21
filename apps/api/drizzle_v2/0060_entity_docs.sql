@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS "entity_docs" (
+	"kind" text NOT NULL,
+	"tmdb_id" integer NOT NULL,
+	"schema_version" integer NOT NULL,
+	"body" bytea NOT NULL,
+	"fetched_at" timestamp NOT NULL,
+	"last_seen_at" timestamp,
+	CONSTRAINT "entity_docs_pkey" PRIMARY KEY("kind","tmdb_id")
+);

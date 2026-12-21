@@ -83,6 +83,19 @@ describe('import-pending.mapper', () => {
       episodes: [{ season: 24, episode: 5 }],
       rating: null,
       state: 'watching',
+      failureReason: null,
     });
+  });
+
+  it('keeps the status and reason of an item stored straight for review', () => {
+    expect(
+      toPendingItemValues({
+        batchId: 'b1',
+        state: 'completed',
+        title: 'Без року',
+        status: 'failed',
+        failureReason: 'not_searchable',
+      }),
+    ).toMatchObject({ title: 'Без року', status: 'failed', failureReason: 'not_searchable' });
   });
 });

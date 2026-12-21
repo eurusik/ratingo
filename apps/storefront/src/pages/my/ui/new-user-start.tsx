@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { Button, Skeleton, toast } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
@@ -19,7 +18,7 @@ import { catalogApi, libraryApi } from '@/shared/api';
 import { IMPORT_ROUTE } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { interleave, track } from '@/shared/lib';
-import { ReturningImage } from '@/shared/ui';
+import { ForwardLink, ReturningImage } from '@/shared/ui';
 import type { LibraryActions } from '../model/library-actions';
 
 const POPULAR_SHOWS = 3;
@@ -182,7 +181,7 @@ export function NewUserStart({ actions }: { actions: LibraryActions }) {
               ))}
         </ul>
       </section>
-      <Link
+      <ForwardLink
         href={IMPORT_ROUTE}
         onClick={() => track('onboarding', { step: 'import' })}
         className="flex items-center gap-3.5 rounded-[20px] bg-surface px-4.5 py-4 text-foreground no-underline outline-none focus-visible:outline-2 focus-visible:outline-focus"
@@ -198,7 +197,7 @@ export function NewUserStart({ actions }: { actions: LibraryActions }) {
           <span className="text-[13px] text-muted">{dict.my.newUser.import.text}</span>
         </span>
         <ChevronRight aria-hidden className="size-4 text-muted" />
-      </Link>
+      </ForwardLink>
     </div>
   );
 }

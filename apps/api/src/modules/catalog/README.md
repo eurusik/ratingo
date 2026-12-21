@@ -131,12 +131,16 @@ The UI can display a fallback or loading state instead of empty results.
 
 Media slugs must be unique per type. The module handles collisions at multiple levels:
 
-| Level         | Strategy                                                            |
-| ------------- | ------------------------------------------------------------------- |
-| Generation    | `generateSlug(title, tmdbId)` via slugify (Ukrainian locale)        |
-| DB Constraint | `UNIQUE(type, slug)` — catches race conditions                      |
-| Retry         | On conflict, appends tmdbId suffix: `fight-club` → `fight-club-550` |
-| Fallback      | Empty/null title → `tmdb-{tmdbId}`                                  |
+| Level         | Strategy                                                                 |
+| ------------- | ------------------------------------------------------------------------ |
+| Generation    | `generateSlug(title, tmdbId)` via slugify (Ukrainian locale)             |
+| DB Constraint | `UNIQUE(type, slug)` — catches race conditions                           |
+| Retry         | On conflict, appends tmdbId suffix: `fight-club` → `fight-club-550`      |
+| Fallback      | Empty/null title → `tmdb-{tmdbId}`                                       |
+| Length        | Title part capped at 80 chars on a word boundary (Fastify param ≤ 100)   |
+| Stability     | A re-sync never changes a stored slug, except a `tmdb-{tmdbId}` fallback |
+
+Old links keep working through `GET /catalog/titles/resolve` (see [Title Resolution](#title-resolution)).
 
 ### Stats Preservation
 
@@ -174,7 +178,7 @@ Primary key `(media_item_id, kind, position)`, which also serves every read. A m
 
 **Size.** About 290 bytes a row with both indexes (measured locally). A sample of 68 catalog titles from TMDB gave a movie 20 rows on average (median 12, p90 39); with the limit a show averages about 125 (114 shows weighted by episode count). For about 39 000 titles expect about 1.4 million rows, about 400 MB.
 
-**Names.** Every person read (the cast and crew pages and the short credits of title details) takes `name` and the photo from the `people` table by TMDB id, so a title page and a person page show the same name; the TMDB name of the credit is used only when there is no `people` row. `originalName` is TMDB `original_name`, for search; it is null in the short-credit fallback. `isStub` is true while the person has no details from TMDB yet (`people.details_synced_at` null, or no `people` row): that page is `noindex` and costs a TMDB call on its first view, so the storefront links it with `rel="nofollow"`.
+**Names.** Every person read (the cast and crew pages and the short credits of title details) takes `name` and the photo from the `people` table by TMDB id, so a title page and a person page show the same name; when there is no `people` row, the person's identity across all their live titles is used (the rule and SQL of the people README, **People without a row**), and the TMDB name of this credit only when the identity has none. `originalName` is TMDB `original_name`, for search; it is null in the short-credit fallback. `isStub` is true while the person has no details from TMDB yet (`people.details_synced_at` null, or no `people` row): that page is `noindex` and costs a TMDB call on its first view, so the storefront links it with `rel="nofollow"`.
 
 **Grouping** (pure functions in `domain/utils`, property-tested):
 
@@ -196,15 +200,16 @@ catalog/
 │   └── validators/              # @IsYearRange custom validator
 │
 ├── application/                 # Business logic orchestration
-│   └── services/                # 5 services (import, search, enricher, movie/show details)
+│   ├── services/                # import, search, title resolution, stuck import sweep, details, …
+│   └── stuck-imports.scheduler.ts  # worker-only: registers the 15-min recover-stuck-imports job
 │
 ├── domain/                      # Pure business logic (zero Nest/Drizzle deps)
 │   ├── constants/               # Thresholds, weights, sort/filter enums
 │   ├── errors/                  # MovieNotFoundError, ShowNotFoundError
-│   ├── ports/                   # IImportJobPort, IMediaMetadataPort, IUserStateProvider
+│   ├── ports/                   # IImportJobPort, IMediaMetadataPort, IUserStateProvider, IStuckImportsSweep
 │   ├── repositories/            # 5 repository interfaces
 │   ├── types/                   # Query, enrichment, import, search, details types
-│   └── utils/                   # Slug generation, release status computation
+│   └── utils/                   # Slug generation, legacy slug parsing, release status computation
 │
 ├── infrastructure/              # External integrations
 │   ├── adapters/                # BullMQ, TMDB, UserState, Hero bridges
@@ -271,7 +276,38 @@ POST /catalog/import/movie/550           (Fight Club)
 
 Client polls: GET /catalog/import/status/SYNC_MOVIE_550
 → { status: 'processing' | 'ready' | 'failed', slug?, errorMessage? }
+   ('ready' only when the title is READY; a finished job that left it unready reports 'failed')
 ```
+
+### Stuck Import Recovery
+
+A title stays `importing` forever when its sync job dies mid-run (a worker killed on deploy, a stalled job).
+Its detail page answers 404 until someone imports it again, so the worker heals these on its own:
+
+```
+StuckImportsScheduler (worker only) → every 15 min → backfill job `recover-stuck-imports`
+StuckImportsSweep (STUCK_IMPORTS_SWEEP), up to 100 titles per run:
+  IMediaRepository.findStuckImports()            ingestion_status = 'importing', not deleted
+  IImportJobPort.getImportJobState(tmdbId, type)
+   ├─ active → leave it
+   ├─ failed → mark FAILED (a retained failed job means the last attempt failed)
+   └─ none   → queueImport() again (deduplicated by job id)
+One `catalog.stuck_imports.recovered` warn line when anything was re-queued or failed.
+```
+
+### Title Resolution
+
+When a detail page misses, the storefront asks `GET /catalog/titles/resolve?type&slug`
+(`TitleResolutionService` over `ITitleLookupRepository`):
+
+1. Exact slug, any ingestion status: READY → `{ status: 'ready', slug }`; otherwise
+   `{ status: 'pending', slug, tmdbId, title }` and the page imports the title in place.
+2. A fallback slug `tmdb-|show-|movie-{id}` → the title with that TMDB id.
+3. A legacy English slug → the most popular READY title whose `title_norm(original_title)`
+   equals the slug words (uses the `title_norm` trigram index).
+4. Otherwise `MOVIE_NOT_FOUND` / `SHOW_NOT_FOUND` (404).
+
+A `ready` answer with another slug becomes a 308 redirect in the storefront.
 
 ### Hybrid Search
 
@@ -279,13 +315,27 @@ Client polls: GET /catalog/import/status/SYNC_MOVIE_550
 GET /catalog/search?query=matrix
 
 1. CatalogSearchService.search('matrix')
+   parseTitleSearchQuery: trims, turns ʼ ’ into ', reads a trailing year ("dune 1984")
 2. Parallel:
-   ├─ IMediaRepository.search('matrix', 10)   — trigram + ILIKE (pg_trgm)
-   └─ IMediaMetadataPort.searchMulti('matrix') — TMDB API
-3. Dedup: remove TMDB results that exist locally (by tmdbId)
-4. SearchMapper.toResponseDto()
-5. Return { query, local: [...], tmdb: [...] }
+   ├─ IMediaRepository.search(query, 10)       — MediaSearchQuery, strong matches, fuzzy only if none
+   └─ IMediaMetadataPort.searchMulti(text)      — TMDB; a TMDB failure keeps the catalog results
+3. TMDB titles not already in the catalog results are classified by ITitleMatchPort
+   (TitleMatchQuery: the same SQL as the catalog search, over jsonb_to_recordset)
+4. rankTitles(): one list, best relevance first, capped at 20
+5. SearchMapper.toResponseDto() → { query, results, local, tmdb }   (local/tmdb are deprecated views of results)
 ```
+
+Matching and ranking live in `modules/shared/title-search`, shared with the library list searches:
+
+- **Normalization** happens only in Postgres, so a title and a query can never be normalized two different ways. Migration 0055 adds `title_norm(text)` (lower case, accents removed through NFKD, ø ł đ ı ґ ß æ œ folded, apostrophes and the French/Italian elision `l'` `d'` dropped, punctuation turned into spaces) and `title_bare(text)` (the same without a leading article: the, a, an, der, das, le, la, les, el, los, il, lo, gli, het, een; words that are also ordinary words elsewhere, such as die, las, as, o and os, are kept, so «hard» does not match «Die Hard» exactly). Both are built from `lower`, `normalize`, `translate` and regular expressions with explicit character lists, not locale classes, so glibc on Railway and musl in the self-host image give the same result.
+- **Indexes**: GIN trigram indexes on `title_norm(title)`, `title_norm(original_title)` and `title_norm(immutable_array_to_string(alternative_titles, ' '))`, and btree `text_pattern_ops` indexes on the first two for queries shorter than three letters.
+- **Match tier** of each name, against the query and against the query without its trailing year: exact, prefix, word prefix (in Chinese, Japanese and Thai, which have no spaces, any substring counts as a word prefix), substring, fuzzy (`%`, similarity 0.3). The name with the smallest penalty wins. Queries shorter than three letters match only from the start of a name or word.
+- **Relevance** (`relevanceScore`, `TITLE_RANKING_WEIGHTS`): notability `1.5 × log10(votes + 10 × popularity + 1)` minus the penalty of the match: tier (exact 0, prefix 1, word prefix 2, substring 3, found only by TMDB 1.5, fuzzy 5 minus 2 × similarity), plus 0.25 when only the name without its article matched, 0.25 for an exact alternative name (often the only English title of a non-English film) and 1 for a partial one (a working title such as «Brighton Falls» should not lift «Бамблбі» above «Таємниці Ґравіті Фоллс»), 0.5 when the name has more words than the query; the release year typed in the query gives a bonus of 3, a title matched only by the yearless text loses 1; catalog titles get 0.1. An exact name beats a prefix match unless the prefix title is about 30 times better known, so «Шерлок» (series) comes before «Шерлок Голмс», and «The Matrix» before an obscure film called «Matrix». The SQL `ORDER BY` uses the same weights, passed in from the TypeScript constants.
+- **Fuzzy matches** are dropped once any strong (exact to substring) match exists, unless the fuzzy title outscores the best strong one («interstelar» still finds «Інтерстеллар» when a little-known film is literally called «Interstelar»). A TMDB title whose names we do not store (TMDB matched it in another language) counts as «found only by TMDB», not as fuzzy.
+- **Weak matches far below the best** are dropped too: a title found only by TMDB or only fuzzily stays only if its relevance is within 1.5 of the best result. Famous titles TMDB finds by a name we don't store (Spirited Away, 19k votes) stay; obscure ones it ties to the query through other languages (A Night to Remember for «титаник») go. A TMDB title that only resembles the query counts as found by TMDB, like a catalog title does.
+- **Keyboard layout**: a query with Latin letters and no Cyrillic that has no confident match (relevance below 4.5) is searched again as typed on the Ukrainian layout («Rhbr» → «крик»). The retyped results win if their best strong score, minus 1, beats the best typed one; the response then carries `searchedAs` and the dialog says «Показано результати для «…»». Lists in «Моє» apply the same rules through `scopedTitleSearch` in `shared/title-search`: one database probe measures the best strong relevance inside the list, the same `isConfidentScore` and `prefersRetypedScore` decide on retyping, and fuzzy matches keep only rows within 1.5 of the best one (`weakMatchFloor`). The text that won is returned as `effectiveSearch` and drives the list's relevance and order. If the retyped catalog search fails, the typed results are kept and a warning is logged.
+
+The relevance report `npm run search:eval --workspace=api -- --base-url <api>` runs the golden queries in `src/scripts/search-relevance/golden-queries.json` against a running API and prints top-1, top-3, MRR@5, rows above the meant title, misses, unrelated rows in the top five (no query word in any visible name) and latency.
 
 ### Movie Details
 
@@ -321,6 +371,11 @@ import {
   type IShowRepository,
   type MediaScoreDataWithTmdbId,
   type SnapshotCandidate,
+
+  // Stuck import recovery (run by the ingestion BackfillWorker)
+  STUCK_IMPORTS_SWEEP,
+  type IStuckImportsSweep,
+  RECOVER_STUCK_IMPORTS_SCHEDULER_ID,
 
   // Utilities
   generateSlug,
@@ -378,12 +433,13 @@ Both episode calendars list shows that are eligible under the active policy in t
 
 ### Search & Import
 
-| Method | Path                            | Description                           |
-| ------ | ------------------------------- | ------------------------------------- |
-| `GET`  | `/catalog/search`               | Hybrid search (`query` param)         |
-| `POST` | `/catalog/import/movie/:tmdbId` | Import movie from TMDB (202 Accepted) |
-| `POST` | `/catalog/import/show/:tmdbId`  | Import show from TMDB (202 Accepted)  |
-| `GET`  | `/catalog/import/status/:jobId` | Poll import job status                |
+| Method | Path                            | Description                             |
+| ------ | ------------------------------- | --------------------------------------- |
+| `GET`  | `/catalog/search`               | Hybrid search (`query` param)           |
+| `POST` | `/catalog/import/movie/:tmdbId` | Import movie from TMDB (202 Accepted)   |
+| `POST` | `/catalog/import/show/:tmdbId`  | Import show from TMDB (202 Accepted)    |
+| `GET`  | `/catalog/import/status/:jobId` | Poll import job status                  |
+| `GET`  | `/catalog/titles/resolve`       | Resolve a missing slug (`type`, `slug`) |
 
 ### Providers
 

@@ -7,6 +7,8 @@ import {
 
 import type { FastifyRequest, FastifyReply } from 'fastify';
 
+import { buildInternalRequestCheck } from '../request/internal-request';
+
 /**
  * Extracts real client IP from request, handling Cloudflare and proxy chains.
  */
@@ -69,9 +71,14 @@ export function skipUnlessRouteOptsIn(tier: string): (context: ExecutionContext)
  * - `auth` / `refresh`: only on routes that opt in with `@Throttle()`, counted per route
  *
  * @param {number} defaultLimit - Requests per minute for the `default` tier
+ * @param {string} [internalSecret] - Secret the storefront server sends in {@link INTERNAL_API_HEADER}
  * @returns {ThrottlerOptions[]} Throttler tier definitions
  */
-export function buildThrottlerTiers(defaultLimit: number): ThrottlerOptions[] {
+export function buildThrottlerTiers(
+  defaultLimit: number,
+  internalSecret?: string,
+): ThrottlerOptions[] {
+  const isInternalRequest = buildInternalRequestCheck(internalSecret);
   return [
     {
       name: 'default',
@@ -80,7 +87,7 @@ export function buildThrottlerTiers(defaultLimit: number): ThrottlerOptions[] {
       // Skip 'default' tier for mutation methods (they use 'strict')
       skipIf: (context) => {
         const req = context.switchToHttp().getRequest<FastifyRequest>();
-        return ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method);
+        return ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) || isInternalRequest(req);
       },
     },
     {
@@ -90,7 +97,7 @@ export function buildThrottlerTiers(defaultLimit: number): ThrottlerOptions[] {
       // Skip 'strict' tier for read methods (they use 'default')
       skipIf: (context) => {
         const req = context.switchToHttp().getRequest<FastifyRequest>();
-        return ['GET', 'HEAD', 'OPTIONS'].includes(req.method);
+        return ['GET', 'HEAD', 'OPTIONS'].includes(req.method) || isInternalRequest(req);
       },
     },
     {

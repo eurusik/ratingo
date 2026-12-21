@@ -6,7 +6,7 @@
       "schedule": {
         "everyMs": 120000
       },
-      "description": "Links imported watch history items to catalog titles once those titles are ingested."
+      "description": "Links imported items to titles once ingested and notifies users whose import left titles to review."
     },
     {
       "job": "movie-release-notifications",
@@ -23,6 +23,14 @@
         "cron": "17 * * * *"
       },
       "description": "Notifies followers of new projects by people they follow."
+    },
+    {
+      "job": "recover-stuck-imports",
+      "queue": "backfill",
+      "schedule": {
+        "everyMs": 900000
+      },
+      "description": "Retries titles stuck importing."
     },
     {
       "job": "scheduled-anticipated-shows",
@@ -113,6 +121,14 @@
       "description": "Queues titles missing full cast and crew."
     },
     {
+      "job": "scheduled-tmdb-changes",
+      "queue": "ingestion",
+      "schedule": {
+        "cron": "50 1,4,7,10,13,16,19,22 * * *"
+      },
+      "description": "Pulls Ukrainian episode text edits from TMDB."
+    },
+    {
       "job": "scheduled-tracked-shows",
       "queue": "ingestion",
       "schedule": {
@@ -150,7 +166,7 @@
       "schedule": {
         "cron": "0 7 * * 0,2-6"
       },
-      "description": "Refreshes release dates of upcoming movies premiering soon; skips Monday, when the full refresh runs."
+      "description": "Refreshes release dates of movies premiering soon; skips Monday."
     }
   ],
   "queues": [

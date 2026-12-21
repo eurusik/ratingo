@@ -12,11 +12,12 @@ import {
   listboxVariants,
 } from '@heroui/react';
 import { X } from 'lucide-react';
+import { cn } from '@ratingo/web-core/lib';
 import { ImportProgress } from '@/entities/media';
 import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
 import { SegmentedFilter } from '@/shared/ui';
 import { useCatalogSearch, type SearchFilter, type SearchResults } from '../model/catalog-search';
-import { useOpenTitle } from '../model/open-title';
+import { useOpenTitle, type SearchPlacement } from '../model/open-title';
 import { useResultsKeyboard } from '../model/results-keyboard';
 import { readPendingQuery } from '../model/search-dialog-state';
 import { usePopularTitles } from '../model/popular-titles';
@@ -72,26 +73,17 @@ function ResultSections({
 }) {
   const { dict } = useTranslation();
 
+  if (results.titles.length === 0) return null;
   return (
-    <>
-      {results.catalog.length > 0 ? (
-        <GridListSection aria-label={dict.search.results}>
-          {results.catalog.map((title) => (
-            <TitleRow key={title.key} title={title} trailing={renderActions?.(title)} />
-          ))}
-        </GridListSection>
-      ) : null}
-      {results.more.length > 0 ? (
-        <GridListSection>
-          <GridListHeader className={SECTION_HEADER_CLASS}>
-            {dict.search.otherResults}
-          </GridListHeader>
-          {results.more.map((title) => (
-            <TitleRow key={title.key} title={title} />
-          ))}
-        </GridListSection>
-      ) : null}
-    </>
+    <GridListSection aria-label={dict.search.results}>
+      {results.titles.map((title) => (
+        <TitleRow
+          key={title.key}
+          title={title}
+          trailing={title.isInCatalog ? renderActions?.(title) : undefined}
+        />
+      ))}
+    </GridListSection>
   );
 }
 
@@ -138,10 +130,13 @@ function searchAnnouncement(search: ReturnType<typeof useCatalogSearch>, dict: D
   if (!search.isActive) return '';
   if (search.isError) return dict.search.failed;
   if (search.isSearching) return dict.search.searching;
-  const count = search.results.catalog.length + search.results.more.length;
-  return count === 0
-    ? interpolate(dict.search.noResults, { query: search.term })
-    : interpolate(dict.search.resultsCount, { count });
+  const count = search.results.titles.length;
+  if (count === 0) return interpolate(dict.search.noResults, { query: search.term });
+  const found = interpolate(dict.search.resultsCount, { count });
+  const { searchedAs } = search.results;
+  return searchedAs
+    ? interpolate(dict.search.retypedResults, { query: searchedAs, results: found })
+    : found;
 }
 
 export function SearchPanel({ renderActions, onClose }: SearchPanelProps) {
@@ -151,14 +146,25 @@ export function SearchPanel({ renderActions, onClose }: SearchPanelProps) {
   const search = useCatalogSearch(query, filter);
   const recentTitles = useRecentTitles();
   const popularTitles = usePopularTitles();
-  const { open, titleImport, cancelImport } = useOpenTitle(onClose);
-  const shownTitles = search.isActive
-    ? [...search.results.catalog, ...search.results.more]
-    : [...recentTitles, ...popularTitles];
+  const { open, retryImport, titleImport, cancelImport } = useOpenTitle(onClose);
+  const resultTitles = search.results.titles;
+  const shownSections: Array<[SearchPlacement['list'], readonly SearchTitle[]]> = search.isActive
+    ? [['results', resultTitles]]
+    : [
+        ['recent', recentTitles],
+        ['popular', popularTitles],
+      ];
+  const shownByKey = new Map(
+    shownSections.flatMap(([list, titles]) =>
+      titles.map(
+        (title, index) => [title.key, { title, placement: { list, position: index + 1 } }] as const,
+      ),
+    ),
+  );
   const { inputRef, listRef, onInputKeyDown } = useResultsKeyboard(() => {
-    const [firstResult] = [...search.results.catalog, ...search.results.more];
+    const [firstResult] = resultTitles;
     if (!firstResult || !search.showsResultsFor(query)) return false;
-    open(firstResult);
+    open(firstResult, { list: 'results', position: 1 });
     return true;
   });
 
@@ -167,14 +173,13 @@ export function SearchPanel({ renderActions, onClose }: SearchPanelProps) {
       <ImportProgress
         titleImport={titleImport}
         backLabel={dict.search.backToSearch}
-        onRetry={() => open(titleImport.title)}
+        onRetry={() => retryImport(titleImport.title)}
         onBack={cancelImport}
       />
     );
   }
 
   const announcement = searchAnnouncement(search, dict);
-  const titlesByKey = new Map(shownTitles.map((title) => [title.key, title]));
 
   const renderEmptyState = () => {
     if (!search.isActive) return null;
@@ -249,13 +254,23 @@ export function SearchPanel({ renderActions, onClose }: SearchPanelProps) {
             </Button>
           </div>
         ) : null}
+        {search.isActive && search.results.searchedAs ? (
+          <p
+            className={cn(
+              'px-2 text-sm break-words text-muted',
+              !search.retypedQueryFor(query) && 'invisible',
+            )}
+          >
+            {interpolate(dict.search.searchedAs, { query: search.results.searchedAs })}
+          </p>
+        ) : null}
         <GridList
           ref={listRef}
           aria-label={search.isActive ? dict.search.results : dict.search.title}
           className={LIST_CLASS}
           onAction={(key) => {
-            const title = titlesByKey.get(String(key));
-            if (title) open(title);
+            const shown = shownByKey.get(String(key));
+            if (shown) open(shown.title, shown.placement);
           }}
           renderEmptyState={renderEmptyState}
         >

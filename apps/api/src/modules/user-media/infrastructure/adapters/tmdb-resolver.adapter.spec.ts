@@ -271,6 +271,112 @@ describe('TmdbResolverAdapter', () => {
       expect(urlArg).toContain('api_key=test-api-key');
     });
   });
+  describe('searchCandidates', () => {
+    it('searches the given type in Ukrainian and maps the results', async () => {
+      mockGet.mockResolvedValue({
+        success: true,
+        data: {
+          results: [
+            {
+              id: 1399,
+              name: 'Гра престолів',
+              original_name: 'Game of Thrones',
+              first_air_date: '2011-04-17',
+              poster_path: '/got.jpg',
+              popularity: 300,
+            },
+            { id: 2, name: 'Same', original_name: 'Same', popularity: 1 },
+            { id: 3, popularity: 50 },
+          ],
+        },
+      });
+
+      const result = await adapter.searchCandidates({
+        title: 'Game of Thrones',
+        type: 'show',
+        limit: 6,
+      });
+
+      expect(result).toEqual([
+        {
+          tmdbId: 1399,
+          type: 'show',
+          title: 'Гра престолів',
+          originalTitle: 'Game of Thrones',
+          year: 2011,
+          posterPath: '/got.jpg',
+        },
+        {
+          tmdbId: 2,
+          type: 'show',
+          title: 'Same',
+          originalTitle: null,
+          year: null,
+          posterPath: null,
+        },
+      ]);
+      const url = new URL(mockGet.mock.calls[0][0]);
+      expect(url.pathname).toBe('/3/search/tv');
+      expect(url.searchParams.get('language')).toBe('uk-UA');
+      expect(url.searchParams.get('query')).toBe('Game of Thrones');
+    });
+
+    it('searches movies and shows when the type is unknown, most popular first, up to the limit', async () => {
+      mockGet
+        .mockResolvedValueOnce({
+          success: true,
+          data: { results: [{ id: 10, title: 'Film', popularity: 5 }] },
+        })
+        .mockResolvedValueOnce({
+          success: true,
+          data: {
+            results: [
+              { id: 20, name: 'Show', popularity: 9 },
+              { id: 21, name: 'Other', popularity: 1 },
+            ],
+          },
+        });
+
+      const result = await adapter.searchCandidates({ title: 'x', type: null, limit: 2 });
+
+      expect(result.map(({ tmdbId, type }) => `${type}:${tmdbId}`)).toEqual([
+        'show:20',
+        'movie:10',
+      ]);
+    });
+  });
+
+  describe('searchCandidates when one search fails', () => {
+    it('returns the results of the search that worked', async () => {
+      mockGet
+        .mockResolvedValueOnce({ success: false, error: new Error('boom'), isRetryable: false })
+        .mockResolvedValueOnce({
+          success: true,
+          data: { results: [{ id: 20, name: '', original_name: 'Original Only' }] },
+        });
+
+      const result = await adapter.searchCandidates({ title: 'x', type: null, limit: 6 });
+
+      expect(result).toEqual([
+        {
+          tmdbId: 20,
+          type: 'show',
+          title: 'Original Only',
+          originalTitle: null,
+          year: null,
+          posterPath: null,
+        },
+      ]);
+    });
+
+    it('fails when every search fails', async () => {
+      mockGet.mockResolvedValue({ success: false, error: new Error('boom'), isRetryable: false });
+      await expect(
+        adapter.searchCandidates({ title: 'x', type: null, limit: 6 }),
+      ).rejects.toThrow();
+    });
+  });
+
   describe('searchByTitle', () => {
     it('searches /search/tv with first_air_date_year and returns the title match', async () => {
       mockGet.mockResolvedValue({

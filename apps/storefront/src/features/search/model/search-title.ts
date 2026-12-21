@@ -4,11 +4,14 @@ import { positiveNumber, scoreFromPercent, yearFromDate } from '@/shared/lib';
 export interface SearchTitle {
   key: string;
   isInCatalog: boolean;
+  isMissingFromCatalog?: boolean;
   type: MediaType;
   tmdbId?: number;
   mediaItemId?: string;
   slug?: string;
   title: string;
+  originalTitle?: string | null;
+  englishTitle?: string | null;
   alsoKnownAs?: string;
   year?: number;
   posterUrl?: string;
@@ -19,11 +22,14 @@ export function fromSearchItem(item: SearchItem): SearchTitle {
   return {
     key: `${item.source}-${item.type}-${item.tmdbId}`,
     isInCatalog: item.source === 'local',
+    isMissingFromCatalog: !item.isImported,
     type: item.type,
     tmdbId: item.tmdbId,
     mediaItemId: item.mediaItemId,
     slug: item.slug,
     title: item.title,
+    originalTitle: item.originalTitle ?? null,
+    englishTitle: item.source === 'local' ? (item.englishTitle ?? null) : undefined,
     alsoKnownAs: item.matchedAlternativeTitle ?? undefined,
     year: positiveNumber(item.year),
     posterUrl: item.poster?.thumb,

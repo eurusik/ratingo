@@ -1,17 +1,19 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, eq, inArray, lte, type SQL, sql } from 'drizzle-orm';
+import { and, eq, inArray, lte, ne, type SQL, sql } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { firstOrUndefined } from '@/common/utils/array.utils';
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
+import { SPECIALS_SEASON_NUMBER } from '@/modules/user-media/domain/constants/episode-progress.constants';
 import { type ImportedEpisode } from '@/modules/user-media/domain/constants/import.constants';
 import {
   type EpisodeBatchValidation,
   type EpisodeMediaInfo,
   type IEpisodeProgressRepository,
+  type NumberedEpisode,
   type SeasonProgressInfo,
 } from '@/modules/user-media/domain/repositories/episode-progress.repository.interface';
 
@@ -62,8 +64,13 @@ export class DrizzleEpisodeProgressRepository implements IEpisodeProgressReposit
     );
   }
 
-  async markManyWatched(userId: string, episodeIds: string[]): Promise<void> {
+  async markManyWatched(
+    userId: string,
+    episodeIds: string[],
+    watchedAt?: ReadonlyMap<string, Date>,
+  ): Promise<void> {
     if (episodeIds.length === 0) return;
+    const now = new Date();
     return withDbError(
       'mark episodes as watched',
       this.logger,
@@ -74,7 +81,7 @@ export class DrizzleEpisodeProgressRepository implements IEpisodeProgressReposit
             episodeIds.map((episodeId) => ({
               userId,
               episodeId,
-              watchedAt: new Date(),
+              watchedAt: watchedAt?.get(episodeId) ?? now,
             })),
           )
           .onConflictDoNothing()
@@ -86,13 +93,13 @@ export class DrizzleEpisodeProgressRepository implements IEpisodeProgressReposit
   async findEpisodesByNumbers(
     mediaItemId: string,
     episodes: readonly ImportedEpisode[],
-  ): Promise<Array<Pick<EpisodeMediaInfo, 'episodeId' | 'airDate'>>> {
+  ): Promise<NumberedEpisode[]> {
     if (episodes.length === 0) return [];
     return withDbError(
       'find episodes by season and episode number',
       this.logger,
       async () => {
-        const found: Array<Pick<EpisodeMediaInfo, 'episodeId' | 'airDate'>> = [];
+        const found: NumberedEpisode[] = [];
         for (let i = 0; i < episodes.length; i += EPISODE_LOOKUP_CHUNK) {
           const chunk = episodes.slice(i, i + EPISODE_LOOKUP_CHUNK);
           const numbers = sql.join(
@@ -100,7 +107,12 @@ export class DrizzleEpisodeProgressRepository implements IEpisodeProgressReposit
             sql`, `,
           );
           const rows = await this.db
-            .select({ episodeId: schema.episodes.id, airDate: schema.episodes.airDate })
+            .select({
+              episodeId: schema.episodes.id,
+              airDate: schema.episodes.airDate,
+              seasonNumber: schema.seasons.number,
+              episodeNumber: schema.episodes.number,
+            })
             .from(schema.episodes)
             .innerJoin(schema.seasons, eq(schema.episodes.seasonId, schema.seasons.id))
             .innerJoin(schema.shows, eq(schema.episodes.showId, schema.shows.id))
@@ -115,6 +127,29 @@ export class DrizzleEpisodeProgressRepository implements IEpisodeProgressReposit
         return found;
       },
       { mediaItemId, count: episodes.length },
+    );
+  }
+
+  async findAiredRegularEpisodeIds(mediaItemId: string, asOf: Date): Promise<string[]> {
+    return withDbError(
+      'find aired regular episodes of a show',
+      this.logger,
+      async () => {
+        const rows = await this.db
+          .select({ episodeId: schema.episodes.id })
+          .from(schema.episodes)
+          .innerJoin(schema.seasons, eq(schema.episodes.seasonId, schema.seasons.id))
+          .innerJoin(schema.shows, eq(schema.episodes.showId, schema.shows.id))
+          .where(
+            and(
+              eq(schema.shows.mediaItemId, mediaItemId),
+              ne(schema.seasons.number, SPECIALS_SEASON_NUMBER),
+              this.airedAsOf(asOf),
+            ),
+          );
+        return rows.map((row) => row.episodeId);
+      },
+      { mediaItemId },
     );
   }
 

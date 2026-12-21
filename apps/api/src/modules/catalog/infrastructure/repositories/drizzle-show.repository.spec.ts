@@ -145,6 +145,8 @@ describe('DrizzleShowRepository', () => {
         [
           'airDate',
           'airDateDayOnly',
+          'originalTitle',
+          'originalTitleLanguage',
           'overview',
           'runtime',
           'stillPath',
@@ -155,7 +157,21 @@ describe('DrizzleShowRepository', () => {
       );
       expect(rendered.tmdbId).toBe('COALESCE(excluded.tmdb_id, "episodes"."tmdb_id")');
       expect(rendered.stillPath).toBe('COALESCE(excluded.still_path, "episodes"."still_path")');
-      const { title, overview, airDate, airDateDayOnly, ...plainColumns } = rendered;
+      expect(rendered.originalTitle).toBe(
+        'COALESCE(excluded.original_title, "episodes"."original_title")',
+      );
+      expect(rendered.originalTitleLanguage).toContain(
+        'WHEN excluded.original_title IS NOT NULL THEN excluded.original_title_language',
+      );
+      expect(rendered.originalTitleLanguage).toContain('ELSE "episodes"."original_title_language"');
+      const {
+        title,
+        overview,
+        airDate,
+        airDateDayOnly,
+        originalTitleLanguage: _originalTitleLanguage,
+        ...plainColumns
+      } = rendered;
       for (const sqlText of Object.values(plainColumns)) {
         expect(sqlText).toMatch(/^COALESCE\(excluded\./);
       }
@@ -232,8 +248,9 @@ describe('DrizzleShowRepository', () => {
         expect(episodePrune.where.sql).toContain('"episodes"."season_id" = $1');
         expect(episodePrune.where.sql).toContain('"episodes"."number" not in ($2, $3)');
         expect(episodePrune.where.sql).toContain(
-          '("episodes"."air_date" is null or not exists (select "episode_id" from "user_episode_progress" where "user_episode_progress"."episode_id" = "episodes"."id"))',
+          'not exists (select "episode_id" from "user_episode_progress" where "user_episode_progress"."episode_id" = "episodes"."id")',
         );
+        expect(episodePrune.where.sql).not.toContain('"episodes"."air_date" is null');
         expect(episodePrune.where.params).toEqual(['show-id', 1, 2]);
       });
 
@@ -276,7 +293,7 @@ describe('DrizzleShowRepository', () => {
           '"episodes"."season_id" in (select "id" from "seasons" where ("seasons"."show_id" = $1 and "seasons"."number" not in ($2, $3)))',
         );
         expect(staleEpisodes.sql).toContain(
-          '("episodes"."air_date" is null or not exists (select "episode_id" from "user_episode_progress" where "user_episode_progress"."episode_id" = "episodes"."id"))',
+          'not exists (select "episode_id" from "user_episode_progress" where "user_episode_progress"."episode_id" = "episodes"."id")',
         );
         expect(staleEpisodes.params).toEqual(['show-id', 1, 2]);
 
