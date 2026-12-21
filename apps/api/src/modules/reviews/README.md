@@ -49,7 +49,7 @@ The short card about a person (`GET /users/:id/card?mediaItemId=`) lives in the 
 
 ## Legacy votes
 
-The storefront in production still calls `/vote` until the new UI ships. A like adds a heart, unvote removes it, a dislike changes nothing and answers `unchanged`. `likesCount`, `dislikesCount` and `currentUserVote` are derived from hearts by `legacyVoteOf`. Migration 0067 copied `review_votes` to `ops_backup.review_votes_20261213`, turned likes into hearts and deleted dislikes. The storefront PR removes the vote routes and fields; its cleanup migration first repeats the like-to-heart insert and recount (likes written by old instances during the deploy) and then drops `review_votes`, `likes_count`, `dislikes_count` and the vote enum.
+The storefront uses reactions; `/vote` stays one more release for open tabs, cached pages and installed apps with the old bundle. A like adds a heart, unvote removes it, a dislike changes nothing and answers `unchanged`. `likesCount`, `dislikesCount` and `currentUserVote` are derived from hearts by `legacyVoteOf`. Migration 0067 copied `review_votes` to `ops_backup.review_votes_20261213`, turned likes into hearts and deleted dislikes. The next release removes the vote routes and fields; its cleanup migration first repeats the like-to-heart insert and recount (likes written by old instances during the deploy) and then drops `review_votes`, `likes_count`, `dislikes_count` and the vote enum.
 
 ## Where the code is
 
