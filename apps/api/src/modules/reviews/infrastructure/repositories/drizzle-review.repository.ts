@@ -309,7 +309,7 @@ export class DrizzleReviewRepository implements IReviewRepository {
   }
 
   /**
-   * Update vote counts on a review.
+   * Increment replies count on a review.
    */
   async incrementRepliesCount(reviewId: string): Promise<void> {
     return withDbError(

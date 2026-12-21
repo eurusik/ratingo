@@ -24,9 +24,6 @@ import {
 
 import { NotificationsFeedQuery } from '../queries/notifications-feed.query';
 
-/**
- * Drizzle implementation of user notification repository.
- */
 function readState(data: CreateNotificationData): {
   createdAt?: Date;
   isRead?: boolean;
@@ -38,6 +35,9 @@ function readState(data: CreateNotificationData): {
   };
 }
 
+/**
+ * Drizzle implementation of user notification repository.
+ */
 @Injectable()
 export class DrizzleUserNotificationRepository implements IUserNotificationRepository {
   private readonly logger = new Logger(DrizzleUserNotificationRepository.name);
