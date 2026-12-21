@@ -1,6 +1,6 @@
 # Reviews module
 
-Short reviews of movies and shows (up to 280 characters, with a rating) and threaded replies to them (up to 1000 characters). In the storefront they are «коментарі». The design is the canvas «Оцінка відповідей на коментар» (discussion #631).
+Reviews of movies and shows (up to 1000 characters, with a rating) and threaded replies to them (also up to 1000 characters). In the storefront they are «коментарі». The design is the canvas «Оцінка відповідей на коментар» (discussion #631).
 
 ## What the viewer gets
 

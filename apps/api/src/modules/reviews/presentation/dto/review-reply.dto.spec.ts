@@ -16,9 +16,9 @@ function errorsOf<T extends object>(cls: new () => T, plain: Record<string, unkn
 }
 
 describe('reply length', () => {
-  it('allows replies up to 1000 characters, separately from reviews', () => {
+  it('allows reviews and replies up to 1000 characters', () => {
     expect(REVIEW_LIMITS.MAX_REPLY_LENGTH).toBe(1000);
-    expect(REVIEW_LIMITS.MAX_CONTENT_LENGTH).toBe(280);
+    expect(REVIEW_LIMITS.MAX_CONTENT_LENGTH).toBe(1000);
   });
 
   it('accepts a reply of exactly 1000 characters', () => {
@@ -33,13 +33,16 @@ describe('reply length', () => {
     expect(errorsOf(CreateReplyDto, { content: '' })).toEqual(['content']);
   });
 
-  it('keeps reviews at 280 characters', () => {
+  it('accepts a review of 1000 characters and rejects 1001', () => {
     const review = {
       mediaItemId: '123e4567-e89b-12d3-a456-426614174000',
       rating: 80,
     };
-    expect(errorsOf(CreateReviewDto, { ...review, content: 'a'.repeat(280) })).toEqual([]);
-    expect(errorsOf(CreateReviewDto, { ...review, content: 'a'.repeat(281) })).toEqual(['content']);
+    expect(errorsOf(CreateReviewDto, { ...review, content: 'a'.repeat(1000) })).toEqual([]);
+    expect(errorsOf(CreateReviewDto, { ...review, content: 'a'.repeat(1001) })).toEqual([
+      'content',
+    ]);
+    expect(errorsOf(UpdateReviewDto, { content: 'a'.repeat(1001) })).toEqual(['content']);
   });
 
   it('takes an optional spoiler flag', () => {

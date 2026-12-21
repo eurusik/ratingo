@@ -2,7 +2,7 @@
  * Review system limits and constants.
  */
 export const REVIEW_LIMITS = {
-  MAX_CONTENT_LENGTH: 280,
+  MAX_CONTENT_LENGTH: 1000,
   MAX_REPLY_LENGTH: 1000,
   /** Minimum rating value */
   MIN_RATING: 0,

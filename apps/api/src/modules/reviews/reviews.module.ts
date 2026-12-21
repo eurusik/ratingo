@@ -38,7 +38,7 @@ import { UserReviewsController } from './presentation/controllers/user-reviews.c
  * Reviews module - User reviews system.
  *
  * Handles:
- * - Short reviews (280 chars) with ratings
+ * - Reviews (1000 chars) with ratings
  * - Like/dislike voting
  * - Replies (nested comments)
  * - Spoiler warnings

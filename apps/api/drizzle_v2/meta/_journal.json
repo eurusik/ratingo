@@ -484,6 +484,13 @@
       "when": 1797859402007,
       "tag": "0068_review_reply_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1797863985082,
+      "tag": "0069_review_text_length",
+      "breakpoints": true
     }
   ]
 }

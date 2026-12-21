@@ -133,12 +133,13 @@ export const ALLOWED_FREE_FORM_COLUMNS: readonly AllowedFreeFormColumns[] = [
     table: 'public.reviews',
     columns: ['content'],
     reason:
-      'public review text, at most 280 characters; soft-deleted rows stay readable, follow-up',
+      'public review text, at most 1000 characters; soft-deleted rows stay readable, follow-up',
   },
   {
     table: 'public.review_replies',
     columns: ['content'],
-    reason: 'public reply text, at most 280 characters; soft-deleted rows stay readable, follow-up',
+    reason:
+      'public reply text, at most 1000 characters; soft-deleted rows stay readable, follow-up',
   },
   {
     table: 'public.journal_posts',

@@ -56,7 +56,7 @@ export const reviewReportStatusEnum = pgEnum('review_report_status', [
 
 /**
  * User reviews for movies and shows.
- * Short tweet-like reviews (max 280 chars) with rating.
+ * Reviews (max 1000 chars) with rating.
  */
 export const reviews = pgTable(
   'reviews',
@@ -68,7 +68,7 @@ export const reviews = pgTable(
     mediaItemId: uuid('media_item_id')
       .references(() => mediaItems.id, { onDelete: 'cascade' })
       .notNull(),
-    content: varchar('content', { length: 280 }).notNull(),
+    content: varchar('content', { length: 1000 }).notNull(),
     rating: integer('rating').notNull(), // 0-100
     hasSpoiler: boolean('has_spoiler').default(false).notNull(),
     isDeleted: boolean('is_deleted').default(false).notNull(),
