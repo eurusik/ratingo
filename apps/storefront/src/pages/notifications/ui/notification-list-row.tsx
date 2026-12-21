@@ -2,6 +2,7 @@
 
 import { MailOpen } from 'lucide-react';
 import { NotificationRow, notificationTarget } from '@/entities/notification';
+import { useThreadMuteItem } from '@/features/mute-thread';
 import type { NotificationItem } from '@/shared/api';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import type { RowMenu, RowMenuItem } from '@/shared/ui';
@@ -14,6 +15,7 @@ interface NotificationListRowProps {
 
 export function NotificationListRow({ item, now, onRead }: NotificationListRowProps) {
   const { dict } = useTranslation();
+  const muteItemOf = useThreadMuteItem();
   const { title } = notificationTarget(item, dict);
   const markRead: RowMenuItem = {
     id: 'read',
@@ -22,14 +24,17 @@ export function NotificationListRow({ item, now, onRead }: NotificationListRowPr
     icon: MailOpen,
     onAction: () => onRead(item),
   };
-  const menu: RowMenu | undefined = item.isRead
-    ? undefined
-    : {
-        label: interpolate(dict.notifications.moreLabel, { title }),
-        items: [markRead],
-        swipe: [markRead],
-        isPhoneOnly: true,
-      };
+  const muteThread = muteItemOf(item);
+  const items = [...(item.isRead ? [] : [markRead]), ...(muteThread ? [muteThread] : [])];
+  const menu: RowMenu | undefined =
+    items.length === 0
+      ? undefined
+      : {
+          label: interpolate(dict.notifications.moreLabel, { title }),
+          items,
+          swipe: items,
+          isPhoneOnly: muteThread === null,
+        };
 
   return <NotificationRow item={item} now={now} onOpen={onRead} menu={menu} />;
 }

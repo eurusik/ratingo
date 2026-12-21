@@ -6,6 +6,7 @@ import { Popover } from '@heroui/react';
 import type { ReactionState } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { Sheet } from '@/shared/ui';
+import { useLastShown } from '@/widgets/media-reviews/lib/use-last-shown';
 import type { ReactionSubject } from '@/widgets/media-reviews/model/reactions/reaction-subject';
 import { EVERY_REACTION, type ReactorsTab } from './reactors-tab';
 import { ReactorsSkeleton } from './reactors-skeleton';
@@ -39,8 +40,11 @@ export function ReactorsDialog({
 }: ReactorsDialogProps) {
   const { dict } = useTranslation();
   const isOpen = tab !== null;
+  const shownTab = useLastShown(tab);
   const changeOpen = (next: boolean) => onTabChange(next ? EVERY_REACTION : null);
-  const panel = isOpen ? <ReactorsPanel subject={subject} state={state} initialTab={tab} /> : null;
+  const panel = shownTab ? (
+    <ReactorsPanel subject={subject} state={state} initialTab={shownTab} />
+  ) : null;
 
   return (
     <>

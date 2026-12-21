@@ -26,6 +26,30 @@ export function mediaReviewsRoute(type: MediaKind, slug: string): string {
   return `${mediaRoute(type, slug)}/reviews`;
 }
 
+const THREAD_PARAM = 'thread';
+const REPLY_PARAM = 'reply';
+
+export interface ReviewThreadLink {
+  reviewId: string;
+  replyId: string | null;
+}
+
+export function reviewThreadRoute(
+  type: MediaKind,
+  slug: string,
+  { reviewId, replyId }: ReviewThreadLink,
+): string {
+  const hash = new URLSearchParams({ [THREAD_PARAM]: reviewId });
+  if (replyId) hash.set(REPLY_PARAM, replyId);
+  return `${mediaReviewsRoute(type, slug)}#${hash}`;
+}
+
+export function parseReviewThreadHash(hash: string): ReviewThreadLink | null {
+  const params = new URLSearchParams(hash.replace(/^#/, ''));
+  const reviewId = params.get(THREAD_PARAM);
+  return reviewId ? { reviewId, replyId: params.get(REPLY_PARAM) } : null;
+}
+
 export function mediaCastRoute(type: MediaKind, slug: string): string {
   return `${mediaRoute(type, slug)}/cast`;
 }

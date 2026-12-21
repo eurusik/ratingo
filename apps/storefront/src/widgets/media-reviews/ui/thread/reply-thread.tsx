@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Button } from '@heroui/react';
+import { ThreadMuteButton } from '@/features/mute-thread';
 import type { Review } from '@/shared/api';
 import { useSignedInAction } from '@/shared/auth';
 import { useTranslation } from '@/shared/i18n';
@@ -29,7 +30,7 @@ interface ReplyThreadProps {
 export function ReplyThread({ review, thread, inlineComposer = null }: ReplyThreadProps) {
   const { dict } = useTranslation();
   const copy = dict.reviews.replies;
-  const { media } = useReviewsActions();
+  const { media, viewerId } = useReviewsActions();
   const runSignedIn = useSignedInAction();
   const { query, branches } = useReplies(review.id);
   const deleteReply = useDeleteReply(media.mediaItemId, review.id);
@@ -75,8 +76,19 @@ export function ReplyThread({ review, thread, inlineComposer = null }: ReplyThre
     return <p className="text-sm text-muted">{copy.empty}</p>;
   }
 
+  const takesPart =
+    viewerId !== null &&
+    (review.author.id === viewerId ||
+      (query.data ?? []).some(({ author }) => author?.id === viewerId));
+
   return (
     <div className="flex flex-col gap-4">
+      {takesPart ? (
+        <ThreadMuteButton
+          thread={{ reviewId: review.id, mediaItemId: media.mediaItemId }}
+          isMuted={review.threadMuted}
+        />
+      ) : null}
       <ul aria-label={copy.list} className="flex flex-col gap-5.5">
         {plan.branches.map((branch) => (
           <ReplyBranchItem

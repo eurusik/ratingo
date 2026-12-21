@@ -1,4 +1,5 @@
-const HOUR_MS = 60 * 60 * 1000;
+const MINUTE_MS = 60 * 1000;
+const HOUR_MS = 60 * MINUTE_MS;
 const WEEK_DAYS = 7;
 
 export type NotificationGroup = 'today' | 'week' | 'earlier';
@@ -44,11 +45,11 @@ export function notificationTime(createdAt: string, now: number, locale: string)
   const created = Date.parse(createdAt);
   const group = notificationGroup(createdAt, now);
   if (group === 'today') {
-    const hours = Math.max(1, Math.round((now - created) / HOUR_MS));
-    return new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'short' }).format(
-      -hours,
-      'hour',
-    );
+    const age = Math.max(0, now - created);
+    const format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'short' });
+    return age < HOUR_MS
+      ? format.format(-Math.max(1, Math.floor(age / MINUTE_MS)), 'minute')
+      : format.format(-Math.round(age / HOUR_MS), 'hour');
   }
   if (group === 'week') {
     return new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(created);

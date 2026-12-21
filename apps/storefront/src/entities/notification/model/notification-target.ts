@@ -1,5 +1,5 @@
 import type { NotificationItem } from '@/shared/api';
-import { IMPORT_REVIEW_ROUTE, mediaRoute } from '@/shared/config';
+import { IMPORT_REVIEW_ROUTE, mediaRoute, reviewThreadRoute } from '@/shared/config';
 import type { Dictionary } from '@/shared/i18n';
 import { importReviewTitle } from './notification-copy';
 
@@ -21,8 +21,14 @@ export function notificationTarget(item: NotificationItem, dict: Dictionary): No
       isImportReview: true,
     };
   }
+  const { reply } = item;
   return {
-    href: mediaRoute(media.type, media.slug),
+    href: reply
+      ? reviewThreadRoute(media.type, media.slug, {
+          reviewId: reply.reviewId,
+          replyId: reply.firstUnreadReplyId ?? reply.replyId,
+        })
+      : mediaRoute(media.type, media.slug),
     title: media.title,
     kind: dict.media.type[media.type],
     isImportReview: false,

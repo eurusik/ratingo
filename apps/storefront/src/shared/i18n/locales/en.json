@@ -558,7 +558,27 @@
     "loadMore": "Show more",
     "moreLabel": "More actions: {title}",
     "unreadBadge": "{count} unread",
-    "failedTitle": "Couldn't load notifications"
+    "failedTitle": "Couldn't load notifications",
+    "thread": {
+      "newReplyFrom": "New reply from",
+      "andOthers": "and {count} more",
+      "replied": "replied",
+      "reason": {
+        "your_review": "to your review",
+        "your_reply": "to you in a discussion"
+      },
+      "about": {
+        "your_review": "Thread under your review",
+        "your_reply": "Thread you take part in"
+      },
+      "spoiler": "Spoiler",
+      "muted": "Thread notifications are off",
+      "mute": "Turn off thread notifications",
+      "unmute": "Turn on thread notifications",
+      "muteShort": "Turn off",
+      "unmuteShort": "Turn on",
+      "muteFailed": "Couldn’t change thread notifications. Try again."
+    }
   },
   "profile": {
     "stats": {

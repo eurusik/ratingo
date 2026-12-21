@@ -10,4 +10,6 @@ export {
 } from './model/notifications';
 export { useForgetNotificationsOnUserChange } from './model/notifications-owner';
 export { notificationTarget } from './model/notification-target';
+export { patchNotificationThreadMute } from './model/thread-mute-cache';
+export { NotificationRowsSkeleton } from './ui/notification-rows-skeleton';
 export { NotificationRow } from './ui/notification-row';

@@ -6,6 +6,7 @@ import { ChevronLeft, Settings } from 'lucide-react';
 import { useAuth } from '@ratingo/web-core/auth';
 import { cn } from '@ratingo/web-core/lib';
 import {
+  NotificationRowsSkeleton,
   groupByAge,
   useMarkNotificationRead,
   useNotificationPages,
@@ -21,7 +22,6 @@ import {
   BackLink,
   EmptyState,
   ForwardLink,
-  MEDIA_ROW_POSTER,
   PageHeader,
   SECTION_TITLE_DESKTOP,
   SectionError,
@@ -44,23 +44,10 @@ function FiltersSkeleton() {
 }
 
 function ListSkeleton() {
-  const { dict } = useTranslation();
   return (
-    <div role="status" aria-busy className="flex flex-col gap-1.5">
-      <span className="sr-only">{dict.common.loading}</span>
+    <div className="flex flex-col gap-1.5">
       <Skeleton className="h-5 w-24 rounded-md" />
-      <ul className="flex flex-col">
-        {Array.from({ length: SKELETON_ROWS }, (_, index) => (
-          <li key={index} className="flex items-center gap-3.5 py-1.5 md:gap-4.5 md:py-2">
-            <Skeleton className={cn(MEDIA_ROW_POSTER, 'shrink-0')} />
-            <span className="flex flex-1 flex-col gap-2">
-              <Skeleton className="h-4.5 w-3/5 rounded-md" />
-              <Skeleton className="h-3.5 w-1/3 rounded-md" />
-              <Skeleton className="h-3.5 w-1/2 rounded-md" />
-            </span>
-          </li>
-        ))}
-      </ul>
+      <NotificationRowsSkeleton rows={SKELETON_ROWS} />
     </div>
   );
 }
