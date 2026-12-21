@@ -6,6 +6,7 @@ import { ErrorCode } from '@/common/enums/error-code.enum';
 import { MEDIA_PROGRESS_READER } from '@/modules/user-media/public';
 
 import { REVIEW_LIMITS } from '../domain/constants/review.constants';
+import { REPLY_NOTIFIER_PORT } from '../domain/ports/reply-notifier.port';
 import { REVIEW_REPLY_REPOSITORY } from '../domain/repositories/review-reply.repository.interface';
 import { REVIEW_REPOSITORY } from '../domain/repositories/review.repository.interface';
 
@@ -16,6 +17,7 @@ describe('ReviewRepliesService', () => {
   let replyRepo: any;
   let reviewRepo: any;
   let progressReader: { getProgress: jest.Mock; countTracked: jest.Mock };
+  let replyNotifier: { replyCreated: jest.Mock };
 
   const mockReview = {
     id: 'review-id-1',
@@ -77,12 +79,15 @@ describe('ReviewRepliesService', () => {
       countTracked: jest.fn(),
     };
 
+    replyNotifier = { replyCreated: jest.fn().mockResolvedValue(undefined) };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ReviewRepliesService,
         { provide: REVIEW_REPLY_REPOSITORY, useValue: replyRepo },
         { provide: REVIEW_REPOSITORY, useValue: reviewRepo },
         { provide: MEDIA_PROGRESS_READER, useValue: progressReader },
+        { provide: REPLY_NOTIFIER_PORT, useValue: replyNotifier },
       ],
     }).compile();
 
@@ -197,6 +202,30 @@ describe('ReviewRepliesService', () => {
           authorProgress: { season: 3, episode: 10, finished: true },
         }),
       );
+    });
+
+    it('asks for reply notifications after the reply is saved', async () => {
+      const order: string[] = [];
+      replyRepo.create.mockImplementation(async () => {
+        order.push('save');
+        return mockReply;
+      });
+      replyNotifier.replyCreated.mockImplementation(async () => {
+        order.push('notify');
+      });
+
+      await service.create({ userId: 'user-id-1', reviewId: 'review-id-1', content: 'Hi' });
+
+      expect(order).toEqual(['save', 'notify']);
+      expect(replyNotifier.replyCreated).toHaveBeenCalledWith(mockReply.id);
+    });
+
+    it('keeps the reply when queueing the notification fails', async () => {
+      replyNotifier.replyCreated.mockRejectedValue(new Error('redis down'));
+
+      await expect(
+        service.create({ userId: 'user-id-1', reviewId: 'review-id-1', content: 'Hi' }),
+      ).resolves.toEqual(mockReply);
     });
 
     it('should trim content', async () => {

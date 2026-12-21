@@ -8,6 +8,7 @@ import { MEDIA_PROGRESS_READER, type IMediaProgressReader } from '@/modules/user
 import { REPLY_SORT, REVIEW_LIMITS, type ReplySort } from '../domain/constants/review.constants';
 import type { ReviewReply, ReviewReplyWithAuthor } from '../domain/entities/review-reply.entity';
 import { orderReplyThread } from '../domain/policies/reply-order.policy';
+import { REPLY_NOTIFIER_PORT, type IReplyNotifierPort } from '../domain/ports/reply-notifier.port';
 import {
   REVIEW_REPLY_REPOSITORY,
   type IReviewReplyRepository,
@@ -45,6 +46,8 @@ export class ReviewRepliesService {
     private readonly reviewRepo: IReviewRepository,
     @Inject(MEDIA_PROGRESS_READER)
     private readonly progressReader: IMediaProgressReader,
+    @Inject(REPLY_NOTIFIER_PORT)
+    private readonly replyNotifier: IReplyNotifierPort,
   ) {}
 
   /**
@@ -120,6 +123,7 @@ export class ReviewRepliesService {
     });
 
     this.logger.log(`User ${userId} created reply ${reply.id} for review ${reviewId}`);
+    await this.requestNotification(reply.id);
 
     return reply;
   }
@@ -152,5 +156,17 @@ export class ReviewRepliesService {
     }
 
     this.logger.log(`User ${userId} deleted reply ${replyId}`);
+  }
+
+  private async requestNotification(replyId: string): Promise<void> {
+    try {
+      await this.replyNotifier.replyCreated(replyId);
+    } catch (error) {
+      this.logger.warn({
+        message: 'review.reply.notify_enqueue_failed',
+        replyId,
+        error_message: error instanceof Error ? error.message : String(error),
+      });
+    }
   }
 }
