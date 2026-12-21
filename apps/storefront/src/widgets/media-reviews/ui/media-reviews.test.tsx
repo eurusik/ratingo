@@ -9,6 +9,8 @@ import {
   type ReactionState,
   type Review,
   type ReviewPage,
+  usersApi,
+  type UserCard,
   type UserMediaState,
 } from '@/shared/api';
 import { closeAuth, useAuthRequest } from '@/shared/auth';
@@ -20,6 +22,7 @@ jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('@/shared/api', () => ({
   libraryApi: { getMediaState: jest.fn(), getRatings: jest.fn() },
+  usersApi: { getCard: jest.fn() },
   reviewsApi: {
     listForMedia: jest.fn(),
     getMine: jest.fn(),
@@ -40,6 +43,11 @@ const hearted = (heart: number): Partial<Review> => ({
   reactorsCount: heart,
   myReactions: ['heart'],
 });
+
+const FINALE_SPOILER: Partial<Review> = {
+  hasSpoiler: true,
+  spoiler: { kind: 'finished', season: null, episode: null },
+};
 
 function reviewBy(username: string, extra: Partial<Review> = {}): Review {
   return {
@@ -102,6 +110,10 @@ function renderReviews(initialPage: ReviewPage | null = null) {
   );
 }
 
+function watched(progressHere: UserCard['progressHere']) {
+  jest.mocked(usersApi.getCard).mockResolvedValue({ progressHere } as UserCard);
+}
+
 function listing(reviews: Review[], total = reviews.length) {
   jest.mocked(reviewsApi.listForMedia).mockResolvedValue({ reviews, total });
 }
@@ -110,6 +122,7 @@ describe('MediaReviews', () => {
   beforeEach(() => {
     jest.mocked(reviewsApi.getMine).mockResolvedValue(null);
     jest.mocked(libraryApi.getMediaState).mockResolvedValue(null);
+    watched(null);
   });
 
   afterEach(() => {
@@ -154,14 +167,31 @@ describe('MediaReviews', () => {
 
   it('hides a spoiler until the reader asks for it', async () => {
     signIn(null);
-    listing([reviewBy('max', { hasSpoiler: true, content: 'Пол стає імператором' })]);
+    listing([reviewBy('max', { ...FINALE_SPOILER, content: 'Пол стає імператором' })]);
     renderReviews();
 
     const card = await screen.findByRole('article', { name: 'Відгук max' });
-    fireEvent.click(within(card).getByRole('button', { name: 'Спойлер · показати' }));
+    fireEvent.click(within(card).getByRole('button', { name: 'Спойлер до фільму. Показати' }));
 
     expect(within(card).getByText('Пол стає імператором')).toBeVisible();
-    expect(within(card).queryByRole('button', { name: 'Спойлер · показати' })).toBeNull();
+    expect(within(card).queryByRole('button', { name: 'Спойлер до фільму. Показати' })).toBeNull();
+  });
+
+  it('uncovers a spoiler once we know the viewer has seen the movie', async () => {
+    signIn('me');
+    watched({ kind: 'movie', season: null, episode: null, finished: true });
+    const spoiler = reviewBy('max', { ...FINALE_SPOILER, content: 'Пол стає імператором' });
+    listing([spoiler]);
+    renderReviews({ reviews: [spoiler], total: 1 });
+
+    const card = screen.getByRole('article', { name: 'Відгук max' });
+    expect(
+      within(card).getByRole('button', { name: 'Спойлер до фільму. Показати' }),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(within(card).queryByRole('button', { name: /Спойлер/ })).not.toBeInTheDocument(),
+    );
+    expect(usersApi.getCard).toHaveBeenCalledWith('me', DUNE.mediaItemId);
   });
 
   it('asks a guest to sign in before writing the first review', async () => {

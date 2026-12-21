@@ -1170,7 +1170,6 @@
       "edit": "Edit",
       "delete": "Delete review",
       "report": "Report",
-      "spoiler": "Spoiler · show",
       "spoilerHidden": "Contains spoilers",
       "readMore": "Read more",
       "reply": "Reply",
@@ -1292,6 +1291,31 @@
       },
       "failed": "Couldn’t save the reaction. Try again.",
       "tooMany": "Too many reactions in a row, try again in a minute"
+    },
+    "progress": {
+      "episode": "S{season} E{episode}",
+      "watching": {
+        "full": "watching {episode}",
+        "spoken": "Now on season {season}, episode {episode}"
+      },
+      "finished": {
+        "full": "watched it all",
+        "short": "all",
+        "spoken": "Watched the whole show"
+      },
+      "movie": {
+        "full": "watched it",
+        "short": "watched it",
+        "spoken": "Watched this movie"
+      },
+      "ahead": "Ahead of you, spoilers possible"
+    },
+    "spoiler": {
+      "episode": "Spoiler up to {episode}. Show",
+      "finale": "Spoiler up to the finale. Show",
+      "movie": "Movie spoiler. Show",
+      "unknown": "Spoiler. Show",
+      "guestHint": "Sign in and we’ll hide only what you haven’t seen yet"
     }
   },
   "credits": {

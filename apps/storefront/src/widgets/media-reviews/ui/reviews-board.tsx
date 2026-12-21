@@ -15,6 +15,7 @@ import {
   resetReportedReviewsOnViewerChange,
   reviewsBeingDeleted,
 } from '../model/review-visibility';
+import { useViewerProgress } from '../model/progress/use-viewer-progress';
 import type { CommunityScore, ReviewedMedia } from '../model/reviewed-media';
 import { useComposeAfterSignIn } from '../model/use-compose-after-sign-in';
 import { useComposeState } from '../model/use-compose-state';
@@ -85,6 +86,7 @@ export function ReviewsBoard({
   isPageHeading = false,
   footer,
 }: ReviewsBoardProps) {
+  const { dict } = useTranslation();
   const { user, isLoading: isAuthResolving } = useAuth();
   const viewerId = user?.id ?? null;
   const isDesktop = useMediaQuery(DESKTOP_MEDIA_QUERY);
@@ -92,6 +94,7 @@ export function ReviewsBoard({
   const myReview = useMyReview(media.mediaItemId, reviews);
   const reported = useIds(reportedReviews);
   const deleting = useIds(reviewsBeingDeleted);
+  const viewerProgress = useViewerProgress(media.mediaItemId, reviews.length > 0);
   const deleteReview = useDeleteReview(media.mediaItemId);
   const compose = useComposeState();
   const [reportTarget, setReportTarget] = useState<Review | null>(null);
@@ -126,13 +129,14 @@ export function ReviewsBoard({
       media,
       viewerId,
       ownRating,
+      viewerProgress,
       isDesktop,
       compose: compose.open,
       report: setReportTarget,
       openThread: (review) => setThreadId(review.id),
       remove,
     }),
-    [media, viewerId, ownRating, isDesktop, compose.open, remove],
+    [media, viewerId, ownRating, viewerProgress, isDesktop, compose.open, remove],
   );
 
   const isListReady = status === 'success';
@@ -163,6 +167,9 @@ export function ReviewsBoard({
               editing={editingInline}
               onDoneEditing={compose.close}
             />
+          ) : null}
+          {!isAuthResolving && viewerId === null && ordered.some(({ spoiler }) => spoiler) ? (
+            <p className="text-sm text-muted">{dict.reviews.spoiler.guestHint}</p>
           ) : null}
           {ordered.map((review) =>
             reported.has(review.id) ? (

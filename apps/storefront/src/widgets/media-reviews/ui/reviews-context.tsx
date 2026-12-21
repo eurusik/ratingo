@@ -2,12 +2,14 @@
 
 import { createContext, useContext } from 'react';
 import type { Review } from '@/shared/api';
+import type { ViewerProgress } from '../model/progress/progress';
 import type { ReviewedMedia } from '../model/reviewed-media';
 
 export interface ReviewsActions {
   media: ReviewedMedia;
   viewerId: string | null;
   ownRating: number | null;
+  viewerProgress: ViewerProgress;
   isDesktop: boolean;
   compose: (editing?: Review) => void;
   report: (review: Review) => void;

@@ -13,6 +13,8 @@ import { ReviewAvatar } from './review-avatar';
 import { ReviewBody } from './review-body';
 import { ReviewMenu } from './review-menu';
 import { ReviewTime } from './review-time';
+import { isSpoilerHidden, spoilerLabel } from '../model/progress/progress';
+import { ProgressBadge } from './progress/progress-badge';
 import { ReactionBar } from './reactions/reaction-bar';
 import { useReviewsActions } from './reviews-context';
 
@@ -71,14 +73,16 @@ function ReviewCardContent({ review }: { review: Review }) {
     >
       <header className="flex items-center gap-2.5">
         <ReviewAvatar username={review.author.username} avatarUrl={review.author.avatarUrl} />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <span className="flex min-w-0 items-baseline gap-1.5 text-[15px] font-bold">
+        <div className="@container flex min-w-0 flex-1 flex-col">
+          <span className="flex min-w-0 items-center gap-1.5 text-base font-bold">
             <span className="truncate">{review.author.username}</span>
             {isOwn ? (
               <span className="shrink-0 text-xs font-semibold text-accent">
                 {dict.reviews.card.you}
               </span>
-            ) : null}
+            ) : (
+              <ProgressBadge progress={review.authorProgress} />
+            )}
           </span>
           <span className="text-xs text-muted">
             <ReviewTime date={review.createdAt} />
@@ -90,7 +94,11 @@ function ReviewCardContent({ review }: { review: Review }) {
       <ReviewBody
         key={String(review.hasSpoiler)}
         text={review.content}
-        hasSpoiler={review.hasSpoiler}
+        coverLabel={
+          !isOwn && review.spoiler && isSpoilerHidden(review.spoiler, actions.viewerProgress)
+            ? spoilerLabel(review.spoiler, actions.media.type, dict)
+            : null
+        }
       />
       <div className="-mx-0.5">
         <ReactionBar
