@@ -127,6 +127,7 @@ export class ReviewReplyContextQuery implements IReviewReplyContextPort {
                     where o.review_id = r.review_id
                       and o.user_id = u.id
                       and o.is_deleted = false
+                      and o.created_at < r.created_at
                   )
                 )
               limit 1

@@ -116,11 +116,24 @@ describeWithDatabase('review reply notifications on a migrated database', () => 
   });
 
   it('finds the answered author by the @username inside a branch', async () => {
-    const root = await reply(id.oleh);
-    await reply(id.marta, { parent: root });
-    const answer = await reply(id.oleh, { parent: root, replyTo: username('marta') });
+    const root = await reply(id.oleh, { daysAgo: 0.003 });
+    await reply(id.marta, { parent: root, daysAgo: 0.002 });
+    const answer = await reply(id.oleh, {
+      parent: root,
+      replyTo: username('marta'),
+      daysAgo: 0.001,
+    });
 
     expect((await contextQuery.findByReply(answer))?.answeredAuthorId).toBe(id.marta);
+  });
+
+  it('ignores an @username of someone who joined the thread only later', async () => {
+    const early = await reply(id.oleh, { replyTo: username('marta'), daysAgo: 2 });
+    await reply(id.marta, { daysAgo: 1 });
+
+    expect((await contextQuery.findByReply(early))?.answeredAuthorId).toBeNull();
+    await notifier.notifyReply(early);
+    expect(await notificationsOf(early)).toEqual([{ user_id: id.author, is_read: false }]);
   });
 
   it('never notifies yourself, and sends one row when both rules hit one person', async () => {
