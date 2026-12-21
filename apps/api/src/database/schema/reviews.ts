@@ -171,6 +171,23 @@ export const reviewReactions = pgTable(
   }),
 );
 
+export const reviewThreadMutes = pgTable(
+  'review_thread_mutes',
+  {
+    userId: uuid('user_id')
+      .references(() => users.id, { onDelete: 'cascade' })
+      .notNull(),
+    reviewId: uuid('review_id')
+      .references(() => reviews.id, { onDelete: 'cascade' })
+      .notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    pk: primaryKey({ name: 'review_thread_mutes_pk', columns: [t.userId, t.reviewId] }),
+    reviewIdx: index('review_thread_mutes_review_idx').on(t.reviewId),
+  }),
+);
+
 export const reviewReplyReactions = pgTable(
   'review_reply_reactions',
   {
