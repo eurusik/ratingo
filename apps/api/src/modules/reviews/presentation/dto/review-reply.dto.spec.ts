@@ -4,6 +4,7 @@ import { validateSync } from 'class-validator';
 import { REVIEW_LIMITS } from '@/modules/reviews/domain/constants/review.constants';
 
 import { CreateReviewDto } from './create-review.dto';
+import { UpdateReviewDto } from './update-review.dto';
 import { CreateReplyDto, ReplyListQueryDto } from './review-reply.dto';
 import { ReactorsQueryDto } from './review-reaction.dto';
 
@@ -44,6 +45,33 @@ describe('reply length', () => {
   it('takes an optional spoiler flag', () => {
     expect(errorsOf(CreateReplyDto, { content: 'hi', hasSpoiler: true })).toEqual([]);
     expect(errorsOf(CreateReplyDto, { content: 'hi' })).toEqual([]);
+  });
+});
+
+describe('blank text', () => {
+  const review = { mediaItemId: '123e4567-e89b-12d3-a456-426614174000', rating: 80 };
+
+  it.each(['   ', '\n\t ', ''])('rejects a reply of only whitespace (%j)', (content) => {
+    expect(errorsOf(CreateReplyDto, { content })).toEqual(['content']);
+  });
+
+  it('rejects a blank review on create and on update', () => {
+    expect(errorsOf(CreateReviewDto, { ...review, content: '   ' })).toEqual(['content']);
+    expect(errorsOf(UpdateReviewDto, { content: '  ' })).toEqual(['content']);
+  });
+
+  it('trims text before checking the length', () => {
+    const dto = plainToInstance(
+      CreateReplyDto,
+      { content: `  ${'a'.repeat(1000)}  ` },
+      { enableImplicitConversion: true },
+    );
+    expect(validateSync(dto)).toEqual([]);
+    expect(dto.content).toBe('a'.repeat(1000));
+  });
+
+  it('leaves an update without text valid', () => {
+    expect(errorsOf(UpdateReviewDto, { rating: 70 })).toEqual([]);
   });
 });
 

@@ -412,4 +412,21 @@ describe('Review reactions e2e', () => {
       .put(`/api/me/reviews/${seedReview(author.id)}/mute`)
       .expect(401);
   });
+
+  it('refuses a reply or a review of only whitespace', async () => {
+    const author = await signUp();
+    const viewer = await signUp();
+    const reviewId = seedReview(author.id);
+
+    await http()
+      .post(`/api/me/reviews/${reviewId}/replies`)
+      .set('Authorization', `Bearer ${viewer.token}`)
+      .send({ content: '   ' })
+      .expect(400);
+    await http()
+      .post('/api/me/reviews')
+      .set('Authorization', `Bearer ${viewer.token}`)
+      .send({ mediaItemId: randomUUID(), content: ' \n ', rating: 80 })
+      .expect(400);
+  });
 });

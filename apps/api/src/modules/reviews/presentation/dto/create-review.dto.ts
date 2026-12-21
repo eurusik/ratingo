@@ -10,8 +10,10 @@ import {
   Max,
   MaxLength,
   Min,
+  MinLength,
 } from 'class-validator';
 
+import { TrimString } from '@/common/dtos/trim-string.transform';
 import { MediaType } from '@/common/enums/media-type.enum';
 import { REVIEW_LIMITS } from '@/modules/reviews/domain/constants/review.constants';
 
@@ -29,9 +31,12 @@ export class CreateReviewDto {
   @ApiProperty({
     example: 'Чудовий фільм! Візуальні ефекти на висоті.',
     description: `Review content (max ${REVIEW_LIMITS.MAX_CONTENT_LENGTH} characters)`,
+    minLength: 1,
     maxLength: REVIEW_LIMITS.MAX_CONTENT_LENGTH,
   })
+  @TrimString()
   @IsString()
+  @MinLength(1)
   @MaxLength(REVIEW_LIMITS.MAX_CONTENT_LENGTH)
   content: string;
 

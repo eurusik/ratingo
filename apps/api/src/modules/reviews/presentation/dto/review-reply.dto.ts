@@ -10,6 +10,7 @@ import {
   MaxLength,
 } from 'class-validator';
 
+import { TrimString } from '@/common/dtos/trim-string.transform';
 import {
   REACTION_TYPE_VALUES,
   REPLY_SORT,
@@ -42,6 +43,7 @@ export class CreateReplyDto {
     minLength: 1,
     maxLength: REVIEW_LIMITS.MAX_REPLY_LENGTH,
   })
+  @TrimString()
   @IsString()
   @MinLength(1)
   @MaxLength(REVIEW_LIMITS.MAX_REPLY_LENGTH)
