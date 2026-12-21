@@ -7,10 +7,9 @@ import { ReplyComposer } from './reply-composer';
 import { ReplyThread } from './reply-thread';
 
 export function InlineThread({ review }: { review: Review }) {
-  const { media } = useReviewsActions();
-  const thread = useThread(review.id, media.mediaItemId);
+  const { media, threadFocus } = useReviewsActions();
+  const thread = useThread(review.id, media.mediaItemId, threadFocus);
   const { target, cancel, outbox } = thread;
-  const authorName = review.author.username;
 
   return (
     <div className="flex flex-col gap-5 pt-3">
@@ -22,7 +21,7 @@ export function InlineThread({ review }: { review: Review }) {
             <ReplyComposer
               key={target.replyId}
               isInline
-              authorName={authorName}
+              review={review}
               target={target}
               onSend={outbox.send}
               onCancelTarget={cancel}
@@ -31,7 +30,7 @@ export function InlineThread({ review }: { review: Review }) {
         }
       />
       <ReplyComposer
-        authorName={authorName}
+        review={review}
         target={null}
         onSend={outbox.send}
         onCancelTarget={thread.clearTarget}

@@ -18,8 +18,8 @@ interface OpenedThreadSheetProps {
 
 function OpenedThreadSheet({ review, isOpen, onClose }: OpenedThreadSheetProps) {
   const { dict, locale } = useTranslation();
-  const { media } = useReviewsActions();
-  const thread = useThread(review.id, media.mediaItemId);
+  const { media, threadFocus } = useReviewsActions();
+  const thread = useThread(review.id, media.mediaItemId, threadFocus);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const { target, clearTarget, outbox } = thread;
 
@@ -45,7 +45,7 @@ function OpenedThreadSheet({ review, isOpen, onClose }: OpenedThreadSheetProps) 
       footer={
         <div className="w-full">
           <ReplyComposer
-            authorName={review.author.username}
+            review={review}
             target={target}
             inputRef={inputRef}
             onSend={outbox.send}

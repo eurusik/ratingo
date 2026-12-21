@@ -13,15 +13,17 @@ import {
 } from '@heroui/react';
 import { useAuth } from '@ratingo/web-core/auth';
 import { ArrowUp, EyeOff } from 'lucide-react';
-import type { ReplyDraft } from '@/shared/api';
+import type { ReplyDraft, Review } from '@/shared/api';
 import { openAuth } from '@/shared/auth';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { MAX_REVIEW_TEXT_LENGTH } from '@/widgets/media-reviews/model/review-limits';
+import { replyIntent } from '@/widgets/media-reviews/model/thread/reply-intent';
 import { replyDraftFor, type ReplyTarget } from '@/widgets/media-reviews/model/thread/reply-thread';
 import { LengthCounter } from '../length-counter';
+import { useReviewsActions } from '../reviews-context';
 
 interface ReplyComposerProps {
-  authorName: string;
+  review: Review;
   target: ReplyTarget | null;
   isInline?: boolean;
   inputRef?: RefObject<HTMLTextAreaElement | null>;
@@ -47,7 +49,7 @@ function ReplyTargetChip({ target, onCancel }: { target: ReplyTarget; onCancel: 
 }
 
 export function ReplyComposer({
-  authorName,
+  review,
   target,
   isInline = false,
   inputRef,
@@ -56,14 +58,17 @@ export function ReplyComposer({
 }: ReplyComposerProps) {
   const { dict } = useTranslation();
   const { isAuthenticated } = useAuth();
+  const { media } = useReviewsActions();
   const formRef = useRef<HTMLFormElement>(null);
   const [content, setContent] = useState('');
   const [hasSpoiler, setHasSpoiler] = useState(false);
   const copy = dict.reviews.replies;
 
   if (!isAuthenticated) {
+    const signIn = () =>
+      openAuth({ intent: replyIntent(media.mediaItemId, review.id, review.author.username, null) });
     return (
-      <Button variant="secondary" fullWidth onPress={() => openAuth()} className="min-h-tap">
+      <Button variant="secondary" fullWidth onPress={signIn} className="min-h-tap">
         {copy.signIn}
       </Button>
     );
@@ -89,7 +94,7 @@ export function ReplyComposer({
     }
   };
 
-  const name = target?.username ?? authorName;
+  const name = target?.username ?? review.author.username;
 
   return (
     <Form ref={formRef} onSubmit={submit} className="flex flex-col gap-1.5">

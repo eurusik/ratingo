@@ -37,6 +37,7 @@ function renderTrigger(person: Person, { isDesktop = true } = {}) {
 }
 
 describe('PersonTrigger', () => {
+  beforeAll(() => import('./person-card-overlay'));
   beforeEach(() => jest.mocked(usersApi.getCard).mockResolvedValue(CARD));
   afterEach(() => jest.clearAllMocks());
 

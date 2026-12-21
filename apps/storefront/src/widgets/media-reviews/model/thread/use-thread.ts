@@ -1,14 +1,26 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type { ReplyTarget } from './reply-thread';
+import type { ThreadFocus } from './thread-focus';
 import { useReplyOutbox } from './use-reply-outbox';
 
-export function useThread(reviewId: string, mediaItemId: string) {
-  const [target, setTarget] = useState<ReplyTarget | null>(null);
-  const [arrivedId, setArrivedId] = useState<string | null>(null);
+export interface Spotlight {
+  replyId: string;
+  isJustSent: boolean;
+}
+
+export function useThread(reviewId: string, mediaItemId: string, boardFocus: ThreadFocus | null) {
+  const focus = boardFocus?.reviewId === reviewId ? boardFocus : null;
+  const [target, setTarget] = useState<ReplyTarget | null>(focus?.target ?? null);
+  const [arrived, setArrived] = useState<{ replyId: string; focus: typeof focus } | null>(null);
   const openerRef = useRef<Element | null>(null);
-  const outbox = useReplyOutbox(reviewId, mediaItemId, setArrivedId);
+  const onArrived = useCallback((replyId: string) => setArrived({ replyId, focus }), [focus]);
+  const outbox = useReplyOutbox(reviewId, mediaItemId, onArrived);
+  const spotlight = useMemo<Spotlight | null>(() => {
+    if (arrived && arrived.focus === focus) return { replyId: arrived.replyId, isJustSent: true };
+    return focus?.replyId ? { replyId: focus.replyId, isJustSent: false } : null;
+  }, [arrived, focus]);
 
   const pick = useCallback((next: ReplyTarget) => {
     openerRef.current = document.activeElement;
@@ -20,7 +32,7 @@ export function useThread(reviewId: string, mediaItemId: string) {
     if (openerRef.current instanceof HTMLElement) openerRef.current.focus();
   }, []);
 
-  return { target, pick, clearTarget, cancel, arrivedId, outbox };
+  return { target, pick, clearTarget, cancel, spotlight, outbox };
 }
 
 export type Thread = ReturnType<typeof useThread>;

@@ -19,7 +19,19 @@ interface FollowIntent {
   personTmdbId: number;
 }
 
-export type AuthIntent = MediaIntent<'save'> | MediaIntent<'review'> | FollowIntent;
+interface ReactIntent extends MediaIntent<'react'> {
+  reviewId: string;
+  replyId: string | null;
+  reaction: string;
+}
+
+interface ReplyIntent extends MediaIntent<'reply'> {
+  reviewId: string;
+  target: { replyId: string; branchId: string; username: string } | null;
+}
+
+export type AuthIntent =
+  MediaIntent<'save'> | MediaIntent<'review'> | FollowIntent | ReactIntent | ReplyIntent;
 
 export type AuthIntentKind = AuthIntent['kind'];
 

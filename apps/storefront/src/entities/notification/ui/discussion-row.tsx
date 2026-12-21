@@ -17,7 +17,7 @@ import { notificationTarget } from '../model/notification-target';
 import { notificationTime } from '../model/notification-time';
 import { UnreadDot } from './unread-dot';
 
-export type DiscussionReply = NonNullable<NotificationItem['reply']>;
+type DiscussionReply = NonNullable<NotificationItem['reply']>;
 
 const AVATAR_PIXELS = 40;
 const ANONYMOUS_INITIAL = '?';

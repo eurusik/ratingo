@@ -12,6 +12,7 @@ import type {
   ReplyOutbox,
   UnsentReply,
 } from '@/widgets/media-reviews/model/thread/use-reply-outbox';
+import type { Spotlight } from '@/widgets/media-reviews/model/thread/use-thread';
 import { ReplyItem } from './reply-item';
 import { UnsentReplyItem } from './unsent-reply-item';
 
@@ -47,7 +48,7 @@ interface ReplyBranchProps {
   unsent: readonly UnsentReply[];
   outbox: ReplyOutbox;
   target: ReplyTarget | null;
-  arrivedId: string | null;
+  spotlight: Spotlight | null;
   isOnlyBranch: boolean;
   inlineComposer: ReactNode;
   onTarget: (target: ReplyTarget) => void;
@@ -60,7 +61,7 @@ export function ReplyBranchItem({
   unsent,
   outbox,
   target,
-  arrivedId,
+  spotlight,
   isOnlyBranch,
   inlineComposer,
   onTarget,
@@ -79,7 +80,7 @@ export function ReplyBranchItem({
       <ReplyItem
         reply={reply}
         isAnswer={isAnswer}
-        isArrived={reply.id === arrivedId}
+        spotlight={spotlight?.replyId === reply.id ? spotlight : null}
         onReply={
           isOpenForReplies
             ? () => onTarget({ replyId: reply.id, branchId: root.id, username })

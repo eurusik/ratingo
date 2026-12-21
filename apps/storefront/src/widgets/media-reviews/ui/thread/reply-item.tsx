@@ -8,6 +8,7 @@ import { interpolate, useTranslation } from '@/shared/i18n';
 import { motionScrollBehavior } from '@/shared/lib';
 import { isSpoilerHidden, spoilerLabel } from '@/widgets/media-reviews/model/progress/progress';
 import type { LiveReply } from '@/widgets/media-reviews/model/thread/reply-thread';
+import type { Spotlight } from '@/widgets/media-reviews/model/thread/use-thread';
 import { ProgressBadge } from '../progress/progress-badge';
 import { ReactionBar } from '../reactions/reaction-bar';
 import { ReviewBody } from '../review-body';
@@ -16,12 +17,16 @@ import { useReviewsActions } from '../reviews-context';
 import { ReplyRow } from './reply-row';
 
 const REPLY_CHIPS = { phone: 2, desktop: 3 };
+const SPOTLIGHT_LOOK = {
+  sent: 'motion-safe:animate-rise-in',
+  linked: 'animate-reply-highlight rounded-2xl',
+};
 const TEXT_ACTION = 'min-h-tap rounded-full px-2.5 text-[13px] font-semibold text-muted';
 
 interface ReplyItemProps {
   reply: LiveReply;
   isAnswer: boolean;
-  isArrived: boolean;
+  spotlight: Spotlight | null;
   onReply?: () => void;
   onDelete: (replyId: string) => void;
   children?: ReactNode;
@@ -30,7 +35,7 @@ interface ReplyItemProps {
 export function ReplyItem({
   reply,
   isAnswer,
-  isArrived,
+  spotlight,
   onReply,
   onDelete,
   children,
@@ -43,17 +48,20 @@ export function ReplyItem({
   const isCovered = !isOwn && spoiler !== null && isSpoilerHidden(spoiler, viewerProgress);
 
   useEffect(() => {
-    if (!isArrived) return;
-    rowRef.current?.scrollIntoView({ block: 'nearest', behavior: motionScrollBehavior() });
+    if (!spotlight) return;
+    rowRef.current?.scrollIntoView({
+      block: spotlight.isJustSent ? 'nearest' : 'center',
+      behavior: motionScrollBehavior(),
+    });
     rowRef.current?.focus({ preventScroll: true });
-  }, [isArrived]);
+  }, [spotlight]);
 
   return (
     <ReplyRow
       ref={rowRef}
       author={author}
       isAnswer={isAnswer}
-      className={isArrived ? 'motion-safe:animate-rise-in' : undefined}
+      className={spotlight ? SPOTLIGHT_LOOK[spotlight.isJustSent ? 'sent' : 'linked'] : undefined}
       meta={
         <>
           {isOwn ? (

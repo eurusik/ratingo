@@ -58,6 +58,12 @@ function ReviewCardContent({ review }: { review: Review }) {
   const { dict, locale } = useTranslation();
   const actions = useReviewsActions();
   const [isThreadOpen, setIsThreadOpen] = useState(false);
+  const focus = actions.threadFocus?.reviewId === review.id ? actions.threadFocus : null;
+  const [followedFocus, setFollowedFocus] = useState<typeof focus>(null);
+  if (focus !== followedFocus) {
+    setFollowedFocus(focus);
+    if (focus) setIsThreadOpen(true);
+  }
   const isOwn = review.author.id === actions.viewerId;
   const rating = isOwn ? (actions.ownRating ?? review.rating) : review.rating;
   const showsInlineThread = actions.isDesktop && isThreadOpen;

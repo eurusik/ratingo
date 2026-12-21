@@ -17,10 +17,12 @@ import {
 } from '../model/review-visibility';
 import { useViewerProgress } from '../model/progress/use-viewer-progress';
 import type { CommunityScore, ReviewedMedia } from '../model/reviewed-media';
-import { useComposeAfterSignIn } from '../model/use-compose-after-sign-in';
 import { useComposeState } from '../model/use-compose-state';
 import { useDeleteReview } from '../model/use-delete-review';
 import { useOrderedReviews } from '../model/use-ordered-reviews';
+import { useFocusedReview } from '../model/use-focused-review';
+import { useReplayAfterSignIn } from '../model/use-replay-after-sign-in';
+import { useThreadFocus } from '../model/thread/use-thread-focus';
 import { useMyReview } from '../model/use-review-lists';
 import { CommunityAside } from './community-aside';
 import { ReportedReview } from './reported-review';
@@ -99,14 +101,30 @@ export function ReviewsBoard({
   const compose = useComposeState();
   const [reportTarget, setReportTarget] = useState<Review | null>(null);
   const [threadId, setThreadId] = useState<string | null>(null);
+  const [threadFocus, setThreadFocus] = useThreadFocus();
+  const [followedFocus, setFollowedFocus] = useState(threadFocus);
+  if (threadFocus !== followedFocus) {
+    setFollowedFocus(threadFocus);
+    setThreadId(threadFocus?.reviewId ?? null);
+  }
+  const focusedId = threadFocus?.reviewId ?? null;
+  const focused = useFocusedReview(
+    media.mediaItemId,
+    status === 'success' ? focusedId : null,
+    myReview.mine?.id === focusedId || reviews.some((review) => review.id === focusedId),
+  );
+  const others = useMemo(
+    () => (focused.review ? [focused.review, ...reviews] : reviews),
+    [focused.review, reviews],
+  );
 
   useEffect(() => resetReportedReviewsOnViewerChange(viewerId), [viewerId]);
-  useComposeAfterSignIn(media.mediaItemId, myReview, compose.open);
+  useReplayAfterSignIn(media.mediaItemId, myReview, compose.open, setThreadFocus);
 
   const editingInline = isDesktop && compose.isOpen ? compose.editing : null;
   const { ordered, ownReview, isDeletingMine } = useOrderedReviews({
     mine: myReview.mine,
-    others: reviews,
+    others,
     deleting,
     editingInline,
   });
@@ -131,12 +149,13 @@ export function ReviewsBoard({
       ownRating,
       viewerProgress,
       isDesktop,
+      threadFocus,
       compose: compose.open,
       report: setReportTarget,
       openThread: (review) => setThreadId(review.id),
       remove,
     }),
-    [media, viewerId, ownRating, viewerProgress, isDesktop, compose.open, remove],
+    [media, viewerId, ownRating, viewerProgress, isDesktop, threadFocus, compose.open, remove],
   );
 
   const isListReady = status === 'success';
@@ -170,6 +189,11 @@ export function ReviewsBoard({
           ) : null}
           {!isAuthResolving && viewerId === null && ordered.some(({ spoiler }) => spoiler) ? (
             <p className="text-sm text-muted">{dict.reviews.spoiler.guestHint}</p>
+          ) : null}
+          {focused.isGone ? (
+            <p role="status" className="rounded-3xl bg-surface p-4 text-sm text-muted">
+              {dict.reviews.replies.threadGone}
+            </p>
           ) : null}
           {ordered.map((review) =>
             reported.has(review.id) ? (

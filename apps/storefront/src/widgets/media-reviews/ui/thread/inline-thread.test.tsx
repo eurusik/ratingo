@@ -43,7 +43,7 @@ function listing(...replies: ReviewReply[]) {
   jest.mocked(reviewsApi.listReplies).mockResolvedValue(replies);
 }
 
-async function renderThread() {
+async function renderThread(threadFocus: ReviewsActions['threadFocus'] = null) {
   jest.mocked(useAuth).mockReturnValue({
     isAuthenticated: true,
     isLoading: false,
@@ -54,6 +54,7 @@ async function renderThread() {
     viewerId: 'me-id',
     viewerProgress: null,
     isDesktop: true,
+    threadFocus,
   } as ReviewsActions;
   render(
     <QueryClientProvider
@@ -179,6 +180,15 @@ describe('InlineThread', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Скасувати' }));
     expect(await screen.findByText('Думка me', { exact: false })).toBeInTheDocument();
     expect(reviewsApi.deleteReply).not.toHaveBeenCalled();
+  });
+
+  it('opens at the linked reply even when it is folded away', async () => {
+    const people = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
+    listing(...people.map((name) => replyBy(name)));
+    await renderThread({ reviewId: 'review', replyId: 'g-reply', target: null });
+
+    expect(document.activeElement).toHaveTextContent('Думка g');
+    expect(screen.queryByText('Думка h')).toBeNull();
   });
 
   it('collapses a big thread and names who is behind the button', async () => {

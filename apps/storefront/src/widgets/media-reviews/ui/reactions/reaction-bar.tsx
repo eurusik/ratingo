@@ -18,6 +18,7 @@ import {
   ReactionChip,
   type ReactionSize,
 } from './reaction-chip';
+import { REACTION_EMOJI } from './reaction-emoji';
 import { ReactionPicker } from './reaction-picker';
 import { ReactorsDialog } from './reactors-dialog';
 import type { ReactorsTab } from './reactors-tab';
@@ -44,14 +45,23 @@ export function ReactionBar({
   const { dict } = useTranslation();
   const { media, isDesktop } = useReviewsActions();
   const runSignedIn = useSignedInAction();
+  const { type, id, reviewId } = subject;
   const change = useToggleReaction(media.mediaItemId, subject);
   const [openTab, setOpenTab] = useState<ReactorsTab | null>(null);
   const { shown, hiddenCount } = visibleChips(state, limit);
   const copy = dict.reviews.reactions;
 
   const toggle = useCallback(
-    (reaction: Reaction, isOn: boolean) => runSignedIn(() => change({ reaction, isOn })),
-    [runSignedIn, change],
+    (reaction: Reaction, isOn: boolean) =>
+      runSignedIn(() => change({ reaction, isOn }), {
+        kind: 'react',
+        title: REACTION_EMOJI[reaction],
+        mediaItemId: media.mediaItemId,
+        reviewId,
+        replyId: type === 'reply' ? id : null,
+        reaction,
+      }),
+    [runSignedIn, change, media.mediaItemId, reviewId, type, id],
   );
 
   const whoTrigger =

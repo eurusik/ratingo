@@ -420,7 +420,9 @@
     "intent": {
       "save": "Sign in to save “{title}”",
       "review": "Sign in to review “{title}”",
-      "follow": "Sign in to follow new projects"
+      "follow": "Sign in to follow new projects",
+      "react": "Sign in to leave {title}",
+      "reply": "Sign in to reply to {title}"
     },
     "loginLead": "Your saved titles, new episodes and calendar follow you on every device.",
     "registerLead": "It’s free and takes a minute.",
@@ -1273,7 +1275,8 @@
       },
       "from": "from {names}",
       "fromMany": "from {names} and others",
-      "retry": "Retry"
+      "retry": "Retry",
+      "threadGone": "This discussion was deleted"
     },
     "report": {
       "title": "What’s wrong with this review?",

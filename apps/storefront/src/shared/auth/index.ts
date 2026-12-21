@@ -10,6 +10,8 @@ export {
   openAuth,
   useAuthRequest,
   useSignedInAction,
+  type AuthIntent,
+  type AuthIntentOf,
   type AuthMode,
   type AuthRequest,
 } from './auth-opener';

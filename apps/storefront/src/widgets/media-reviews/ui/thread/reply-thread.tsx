@@ -6,6 +6,7 @@ import { ThreadMuteButton } from '@/features/mute-thread';
 import type { Review } from '@/shared/api';
 import { useSignedInAction } from '@/shared/auth';
 import { useTranslation } from '@/shared/i18n';
+import { replyIntent } from '@/widgets/media-reviews/model/thread/reply-intent';
 import type { ReplyTarget } from '@/widgets/media-reviews/model/thread/reply-thread';
 import {
   INITIAL_REPLIES_SHOWN,
@@ -36,20 +37,21 @@ export function ReplyThread({ review, thread, inlineComposer = null }: ReplyThre
   const deleteReply = useDeleteReply(media.mediaItemId, review.id);
   const [budget, setBudget] = useState(INITIAL_REPLIES_SHOWN);
   const [openBranches, setOpenBranches] = useState<ReadonlySet<string>>(new Set());
-  const { target, pick, arrivedId, outbox } = thread;
+  const { target, pick, spotlight, outbox } = thread;
   const { unsent } = outbox;
 
   const plan = useMemo(() => {
     const waitingBranches = unsent.flatMap(({ draft }) => draft.parentReplyId ?? []);
-    const pinned = new Set(arrivedId ? [arrivedId, ...waitingBranches] : waitingBranches);
+    const pinned = new Set(spotlight ? [spotlight.replyId, ...waitingBranches] : waitingBranches);
     return planThread(branches, { budget, openBranches, pinned });
-  }, [branches, budget, openBranches, unsent, arrivedId]);
+  }, [branches, budget, openBranches, unsent, spotlight]);
 
   const openBranch = useCallback(
     (branchId: string) => setOpenBranches((opened) => new Set(opened).add(branchId)),
     [],
   );
-  const answer = (next: ReplyTarget) => runSignedIn(() => pick(next));
+  const answer = (next: ReplyTarget) =>
+    runSignedIn(() => pick(next), replyIntent(media.mediaItemId, review.id, next.username, next));
 
   if (query.isPending) return <RepliesSkeleton label={dict.common.loading} />;
   if (query.isError && !query.data) {
@@ -97,7 +99,7 @@ export function ReplyThread({ review, thread, inlineComposer = null }: ReplyThre
             unsent={unsent.filter(({ draft }) => draft.parentReplyId === branch.reply.id)}
             outbox={outbox}
             target={target}
-            arrivedId={arrivedId}
+            spotlight={spotlight}
             isOnlyBranch={branches.length === 1}
             inlineComposer={inlineComposer}
             onTarget={answer}
@@ -118,7 +120,7 @@ export function ReplyThread({ review, thread, inlineComposer = null }: ReplyThre
         />
       ) : null}
       <span role="status" className="sr-only">
-        {arrivedId ? copy.sent : ''}
+        {spotlight?.isJustSent ? copy.sent : ''}
       </span>
     </div>
   );
