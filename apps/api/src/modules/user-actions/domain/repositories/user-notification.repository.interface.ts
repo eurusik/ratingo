@@ -41,7 +41,7 @@ interface NotificationMediaSummary {
 /**
  * Notification with media summary for list display.
  */
-export interface NotificationReplyGroup {
+interface NotificationReplyGroup {
   size: number;
   actorIds: string[];
 }
