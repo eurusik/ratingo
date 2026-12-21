@@ -114,7 +114,6 @@ export {
   type Reactor,
   type ReactorsPage,
   type ReplyDraft,
-  type ReplySort,
   type ReportReason,
   type Review,
   type ReviewDraft,

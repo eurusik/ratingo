@@ -20,6 +20,10 @@ export function myReviewKey(mediaItemId: string, viewer: Viewer) {
   return [...mediaReviewsKey(mediaItemId), 'mine', viewer] as const;
 }
 
-export function repliesKey(reviewId: string) {
+export function reviewRepliesKey(reviewId: string) {
   return [...REVIEWS_QUERY_KEY, 'replies', reviewId] as const;
+}
+
+export function repliesKey(reviewId: string, viewer: Viewer) {
+  return [...reviewRepliesKey(reviewId), viewer] as const;
 }

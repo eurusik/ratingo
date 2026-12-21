@@ -1,4 +1,4 @@
-import type { GetQuery, components } from '@ratingo/api-contract';
+import type { components } from '@ratingo/api-contract';
 import { apiDelete, apiGet, apiGetOrNull, apiPatch, apiPost, apiPut } from '@ratingo/web-core/api';
 import type { MediaType } from './catalog';
 import { cacheOptions, type CatalogCache } from './request-cache';
@@ -12,9 +12,6 @@ export type Reactor = components['schemas']['ReactorDto'];
 export type ReactorsPage = components['schemas']['ReactorsPageResponseDto'];
 export type AuthorProgress = components['schemas']['AuthorProgressDto'];
 export type SpoilerLevel = components['schemas']['SpoilerLevelDto'];
-export type ReplySort = NonNullable<
-  NonNullable<GetQuery<'/api/reviews/{reviewId}/replies'>>['sort']
->;
 type ReviewList = components['schemas']['ReviewListResponseDto'];
 type ReviewMutation = components['schemas']['ReviewMutationResponseDto'];
 type CreateReview = components['schemas']['CreateReviewDto'];
@@ -155,8 +152,8 @@ export const reviewsApi = {
     return apiDelete<unknown>(`me/reviews/${reviewId}/mute`);
   },
 
-  listReplies(reviewId: string, sort: ReplySort): Promise<ReviewReply[]> {
-    return apiGet<ReviewReply[]>(`reviews/${reviewId}/replies`, { searchParams: { sort } });
+  listReplies(reviewId: string): Promise<ReviewReply[]> {
+    return apiGet<ReviewReply[]>(`reviews/${reviewId}/replies`);
   },
 
   deleteReply(replyId: string): Promise<void> {

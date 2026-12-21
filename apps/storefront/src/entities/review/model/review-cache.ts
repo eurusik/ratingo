@@ -1,6 +1,6 @@
 import type { InfiniteData, QueryClient } from '@tanstack/react-query';
-import type { Review, ReviewPage } from '@/shared/api';
-import { mediaReviewsKey } from './review-keys';
+import type { Review, ReviewPage, ReviewReply } from '@/shared/api';
+import { mediaReviewsKey, reviewRepliesKey } from './review-keys';
 
 type CachedReviews = Review | ReviewPage | InfiniteData<ReviewPage> | null | undefined;
 type ReviewUpdate = (review: Review) => Review;
@@ -65,6 +65,19 @@ export async function updateReviewEverywhere(
       updateCachedReview(data, reviewId, () => previous),
     );
   };
+}
+
+export async function patchReplyEverywhere(
+  queryClient: QueryClient,
+  reviewId: string,
+  replyId: string,
+  update: (reply: ReviewReply) => ReviewReply,
+): Promise<void> {
+  const filters = { queryKey: reviewRepliesKey(reviewId) };
+  await queryClient.cancelQueries(filters);
+  queryClient.setQueriesData<ReviewReply[]>(filters, (replies) =>
+    replies?.map((reply) => (reply.id === replyId ? update(reply) : reply)),
+  );
 }
 
 export function refreshMediaReviewsAndWait(
