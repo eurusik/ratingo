@@ -92,10 +92,10 @@ const storedNotifications: NotificationWithMedia[] = [
 const notificationRepo = {
   listWithMedia: async (userId: string) =>
     storedNotifications.filter((stored) => stored.userId === userId),
-  countTotal: async (userId: string) =>
-    storedNotifications.filter((stored) => stored.userId === userId).length,
-  countUnread: async (userId: string) =>
-    storedNotifications.filter((stored) => stored.userId === userId && !stored.isRead).length,
+  countGroups: async (userId: string) => {
+    const own = storedNotifications.filter((stored) => stored.userId === userId);
+    return { total: own.length, unread: own.filter((stored) => !stored.isRead).length };
+  },
 };
 
 const followedPeopleByTitle = new Map([[NEW_FILM_ID, followedInNewFilm]]);
