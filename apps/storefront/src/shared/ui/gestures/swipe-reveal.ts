@@ -190,6 +190,11 @@ export function attachSwipeReveal({
     if (opens) onOpenedBySwipe?.();
   };
 
+  const onCaptureLost = (event: PointerEvent) => {
+    const isTakenFromChild = event.target !== content;
+    if (!isTakenFromChild) finishDrag(event);
+  };
+
   const canPeek = () =>
     drag.kind === 'idle' && offset === 0 && revealWidth() > 0 && !prefersReducedMotion();
 
@@ -229,7 +234,7 @@ export function attachSwipeReveal({
   content.addEventListener('pointermove', onPointerMove);
   content.addEventListener('pointerup', finishDrag);
   content.addEventListener('pointercancel', finishDrag);
-  content.addEventListener('lostpointercapture', finishDrag);
+  content.addEventListener('lostpointercapture', onCaptureLost);
   content.addEventListener('click', onContentClick, true);
   actions.addEventListener('focusin', onActionsFocus);
   row.addEventListener('focusout', onRowFocusOut);
@@ -242,7 +247,7 @@ export function attachSwipeReveal({
     content.removeEventListener('pointermove', onPointerMove);
     content.removeEventListener('pointerup', finishDrag);
     content.removeEventListener('pointercancel', finishDrag);
-    content.removeEventListener('lostpointercapture', finishDrag);
+    content.removeEventListener('lostpointercapture', onCaptureLost);
     content.removeEventListener('click', onContentClick, true);
     actions.removeEventListener('focusin', onActionsFocus);
     row.removeEventListener('focusout', onRowFocusOut);
