@@ -27482,6 +27482,7 @@
             "type": "string",
             "example": "Чудовий фільм! Візуальні ефекти на висоті.",
             "description": "Review content (max 280 characters)",
+            "minLength": 1,
             "maxLength": 280
           },
           "rating": {
