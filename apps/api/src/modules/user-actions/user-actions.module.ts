@@ -38,6 +38,7 @@ import { DrizzleUserPreferenceAdapter } from './infrastructure/adapters/drizzle-
 import { AutoPlanSubscriptionsQuery } from './infrastructure/queries/auto-plan-subscriptions.query';
 import { ClaimMovieReleasesQuery } from './infrastructure/queries/claim-movie-releases.query';
 import { FollowedPeopleInTitlesQuery } from './infrastructure/queries/followed-people-in-titles.query';
+import { NotificationsFeedQuery } from './infrastructure/queries/notifications-feed.query';
 import { NotifyPersonWorkFollowersQuery } from './infrastructure/queries/notify-person-work-followers.query';
 import { ReviewReplyContextQuery } from './infrastructure/queries/review-reply-context.query';
 import { TitlesWithUnclaimedPersonWorkQuery } from './infrastructure/queries/titles-with-unclaimed-person-work.query';
@@ -80,6 +81,7 @@ import { USER_NOTIFICATIONS_JOB_OPTIONS, USER_NOTIFICATIONS_QUEUE } from './user
     AutoPlanSubscriptionsQuery,
     PersonWorkNotifier,
     ReviewReplyNotifier,
+    NotificationsFeedQuery,
     NotifyPersonWorkFollowersQuery,
     TitlesWithUnclaimedPersonWorkQuery,
     FollowedPeopleInTitlesQuery,

@@ -16,6 +16,7 @@ describe('NotificationsService', () => {
       markAsRead: jest.fn(),
       markAllAsRead: jest.fn(),
       createMany: jest.fn(),
+      findReplySources: jest.fn().mockResolvedValue(new Map()),
     };
 
     personWorkRepo = { findFollowedPeople: jest.fn().mockResolvedValue(new Map()) };
@@ -32,6 +33,48 @@ describe('NotificationsService', () => {
   });
 
   describe('listWithMedia', () => {
+    it('adds the reply view to reply notifications and drops ones whose reply is gone', async () => {
+      const replyNotification = (id: string, replyId: string) => ({
+        id,
+        isRead: false,
+        trigger: 'review_reply',
+        payload: { reviewId: 'review-1', replyId },
+        replyGroup: { size: 2, actorIds: ['andrii', 'marta'] },
+      });
+      notificationRepo.listWithMedia.mockResolvedValue([
+        replyNotification('n1', 'reply-live'),
+        replyNotification('n2', 'reply-gone'),
+        { id: 'n3', isRead: false, trigger: 'new_season', payload: null },
+      ]);
+      notificationRepo.countTotal.mockResolvedValue(3);
+      notificationRepo.countUnread.mockResolvedValue(3);
+      notificationRepo.findReplySources.mockResolvedValue(
+        new Map([
+          [
+            'reply-live',
+            {
+              replyId: 'reply-live',
+              reviewId: 'review-1',
+              content: 'agree',
+              hasSpoiler: false,
+              reviewAuthorId: 'user-1',
+              actor: { id: 'andrii', username: 'andrii', avatarUrl: null, isProfilePublic: true },
+            },
+          ],
+        ]),
+      );
+
+      const result = await service.listWithMedia('user-1');
+
+      expect(notificationRepo.findReplySources).toHaveBeenCalledWith(['reply-live', 'reply-gone']);
+      expect(result.data.map((item) => item.id)).toEqual(['n1', 'n3']);
+      expect(result.data[0].reply).toMatchObject({
+        reason: 'your_review',
+        othersCount: 1,
+        excerpt: 'agree',
+      });
+    });
+
     it('should return notifications with unread count, total, and hasMore', async () => {
       const mockNotifications = [
         { id: 'n1', isRead: false },

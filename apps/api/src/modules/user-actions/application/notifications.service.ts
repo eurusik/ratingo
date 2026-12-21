@@ -7,6 +7,7 @@ import {
   NOTIFICATION_TRIGGER,
   type NotificationPeople,
 } from '../domain/entities/user-notification.entity';
+import { toReplyNotificationView } from '../domain/policies/reply-notification-view.policy';
 import {
   type IPersonWorkNotificationRepository,
   PERSON_WORK_NOTIFICATION_REPOSITORY,
@@ -64,7 +65,9 @@ export class NotificationsService {
       this.notificationRepo.countTotal(userId, unread),
     ]);
     const [data, unreadCount] = await Promise.all([
-      this.withFollowedPeople(userId, notifications),
+      this.withFollowedPeople(userId, notifications).then((items) =>
+        this.withReplyViews(userId, items),
+      ),
       unread === true ? total : this.notificationRepo.countUnread(userId),
     ]);
     return { data, unreadCount, total, hasMore: offset + data.length < total };
@@ -92,6 +95,31 @@ export class NotificationsService {
           }
         : notification,
     );
+  }
+
+  private async withReplyViews(
+    userId: string,
+    notifications: NotificationWithMedia[],
+  ): Promise<NotificationWithMedia[]> {
+    const replyIds = notifications.flatMap((notification) =>
+      notification.trigger === NOTIFICATION_TRIGGER.REVIEW_REPLY && notification.payload?.replyId
+        ? [notification.payload.replyId]
+        : [],
+    );
+    if (replyIds.length === 0) return notifications;
+
+    const sources = await this.notificationRepo.findReplySources(replyIds);
+    return notifications.flatMap((notification) => {
+      if (notification.trigger !== NOTIFICATION_TRIGGER.REVIEW_REPLY) return [notification];
+      const source = sources.get(notification.payload?.replyId ?? '');
+      if (!source) return [];
+      return [
+        {
+          ...notification,
+          reply: toReplyNotificationView(userId, source, notification.replyGroup?.actorIds ?? []),
+        },
+      ];
+    });
   }
 
   /**

@@ -15,6 +15,7 @@ import { CurrentUser } from '@/modules/auth/public';
 import { JwtAuthGuard } from '@/modules/auth/public';
 import { NotificationsService } from '@/modules/user-actions/application/notifications.service';
 import { type NotificationPeople } from '@/modules/user-actions/domain/entities/user-notification.entity';
+import type { ReplyNotificationView } from '@/modules/user-actions/domain/policies/reply-notification-view.policy';
 
 import {
   NotificationListQueryDto,
@@ -22,7 +23,20 @@ import {
   type NotificationItemDto,
   UnreadCountResponseDto,
   MarkReadResponseDto,
+  NotificationReplyDto,
 } from '../dto/notifications.dto';
+
+const ANONYMOUS_ACTOR_LABEL = 'Анонім';
+
+function toReplyFields(reply: ReplyNotificationView | undefined): { reply?: NotificationReplyDto } {
+  if (!reply) return {};
+  return {
+    reply: {
+      ...reply,
+      actor: { ...reply.actor, username: reply.actor.username ?? ANONYMOUS_ACTOR_LABEL },
+    },
+  };
+}
 
 function toFollowedPeopleFields(
   followedPeople: NotificationPeople | undefined,
@@ -66,6 +80,7 @@ export class NotificationsController {
         createdAt: n.createdAt.toISOString(),
         mediaSummary: n.mediaSummary,
         ...toFollowedPeopleFields(n.followedPeople),
+        ...toReplyFields(n.reply),
       })),
       unreadCount: result.unreadCount,
       total: result.total,

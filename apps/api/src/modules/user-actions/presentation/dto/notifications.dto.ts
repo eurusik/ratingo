@@ -9,6 +9,10 @@ import {
   NOTIFICATION_PERSON_GROUP_ORDER,
   type NotificationPersonGroup,
 } from '@/modules/user-actions/domain/constants/person-work-notification.constants';
+import {
+  REPLY_NOTIFICATION_REASON,
+  type ReplyNotificationReason,
+} from '@/modules/user-actions/domain/policies/reply-notification-view.policy';
 
 /**
  * Query parameters for notification list endpoint.
@@ -71,6 +75,62 @@ export class NotificationPayloadDto {
 
   @ApiProperty({ example: 12, required: false })
   showsWithoutProgress?: number;
+
+  @ApiProperty({ example: 'uuid-review', required: false })
+  reviewId?: string;
+
+  @ApiProperty({ example: 'uuid-reply', required: false })
+  replyId?: string;
+}
+
+export class NotificationReplyActorDto {
+  @ApiProperty({ example: 'uuid-user' })
+  id: string;
+
+  @ApiProperty({ example: 'andrii', description: 'Анонім for a private profile' })
+  username: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  avatarUrl: string | null;
+
+  @ApiProperty({ example: false })
+  anonymous: boolean;
+}
+
+export class NotificationReplyDto {
+  @ApiProperty({ example: 'uuid-review' })
+  reviewId: string;
+
+  @ApiProperty({ example: 'uuid-reply', description: 'The latest reply in the group' })
+  replyId: string;
+
+  @ApiProperty({
+    enum: Object.values(REPLY_NOTIFICATION_REASON),
+    example: REPLY_NOTIFICATION_REASON.YOUR_REVIEW,
+    description:
+      'your_review: a reply to your review; your_reply: someone answered you in a thread',
+  })
+  reason: ReplyNotificationReason;
+
+  @ApiProperty({ type: NotificationReplyActorDto })
+  actor: NotificationReplyActorDto;
+
+  @ApiProperty({
+    type: Number,
+    example: 2,
+    description: 'Other people who replied in this unread group',
+  })
+  othersCount: number;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Up to 140 characters; null when the reply has a spoiler',
+  })
+  excerpt: string | null;
+
+  @ApiProperty({ example: false })
+  hasSpoiler: boolean;
 }
 
 export class NotificationPersonDto {
@@ -115,6 +175,7 @@ export class NotificationItemDto {
       'premiere',
       'person_new_work',
       'import_review',
+      'review_reply',
     ],
   })
   trigger: string;
@@ -146,6 +207,13 @@ export class NotificationItemDto {
     description: 'Only for person_new_work: how many followed people are in this title',
   })
   peopleCount?: number;
+
+  @ApiPropertyOptional({
+    type: NotificationReplyDto,
+    description:
+      'Only for review_reply: who replied, why you are notified and a spoiler-safe excerpt. Unread replies in one thread come as one item',
+  })
+  reply?: NotificationReplyDto;
 }
 
 /**

@@ -4,7 +4,10 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import * as postgres from 'postgres';
 
 import * as schema from '@/database/schema';
+import { NotificationsService } from '@/modules/user-actions/application/notifications.service';
 import { ReviewReplyNotifier } from '@/modules/user-actions/application/review-reply-notifier.service';
+import type { IPersonWorkNotificationRepository } from '@/modules/user-actions/domain/repositories/person-work-notification.repository.interface';
+import { NotificationsFeedQuery } from '@/modules/user-actions/infrastructure/queries/notifications-feed.query';
 import { ReviewReplyContextQuery } from '@/modules/user-actions/infrastructure/queries/review-reply-context.query';
 import { DrizzleUserNotificationRepository } from '@/modules/user-actions/infrastructure/repositories/drizzle-user-notification.repository';
 
@@ -16,9 +19,10 @@ describeWithDatabase('review reply notifications on a migrated database', () => 
   let client: postgres.Sql;
   let notifier: ReviewReplyNotifier;
   let contextQuery: ReviewReplyContextQuery;
+  let notifications: NotificationsService;
   const now = new Date();
 
-  const names = ['author', 'oleh', 'marta', 'quiet', 'muter'] as const;
+  const names = ['author', 'oleh', 'marta', 'quiet', 'muter', 'host', 'hidden'] as const;
   const id = Object.fromEntries(names.map((name) => [name, randomUUID()])) as Record<
     (typeof names)[number],
     string
@@ -37,14 +41,17 @@ describeWithDatabase('review reply notifications on a migrated database', () => 
       replyTo?: string;
       daysAgo?: number;
       deleted?: boolean;
+      spoiler?: boolean;
+      content?: string;
     } = {},
   ): Promise<string> {
     const replyId = randomUUID();
     const createdAt = new Date(now.getTime() - (options.daysAgo ?? 0) * DAY_MS);
     await client`insert into review_replies
-      (id, review_id, user_id, parent_reply_id, reply_to_username, content, is_deleted, created_at)
+      (id, review_id, user_id, parent_reply_id, reply_to_username, content, has_spoiler, is_deleted, created_at)
       values (${replyId}, ${options.review ?? reviewId}, ${authorId}, ${options.parent ?? null},
-        ${options.replyTo ?? null}, 'text', ${options.deleted ?? false}, ${createdAt.toISOString()}::timestamptz)`;
+        ${options.replyTo ?? null}, ${options.content ?? 'text'}, ${options.spoiler ?? false},
+        ${options.deleted ?? false}, ${createdAt.toISOString()}::timestamptz)`;
     return replyId;
   }
 
@@ -60,13 +67,18 @@ describeWithDatabase('review reply notifications on a migrated database', () => 
     client = postgres(DATABASE_URL as string, { max: 1 });
     const db = drizzle(client, { schema });
     contextQuery = new ReviewReplyContextQuery(db);
-    notifier = new ReviewReplyNotifier(contextQuery, new DrizzleUserNotificationRepository(db), {
-      now: () => now,
-    });
+    const repository = new DrizzleUserNotificationRepository(db, new NotificationsFeedQuery(db));
+    notifier = new ReviewReplyNotifier(contextQuery, repository, { now: () => now });
+    notifications = new NotificationsService(repository, {
+      findFollowedPeople: async () => new Map(),
+    } as unknown as IPersonWorkNotificationRepository);
 
     for (const name of names) {
       await client`insert into users (id, email, username, notify_discussions)
         values (${id[name]}, ${`${name}${tag}@example.test`}, ${username(name)}, ${name !== 'quiet'})`;
+      if (name === 'hidden') {
+        await client`update users set is_profile_public = false where id = ${id.hidden}`;
+      }
     }
     await client`insert into media_items (id, type, tmdb_id, title, slug)
       values (${mediaItemId}, 'show', ${800_000_000 + Math.floor(Math.random() * 1_000_000)}, 'Notified', ${`notified-${tag}`})`;
@@ -163,5 +175,75 @@ describeWithDatabase('review reply notifications on a migrated database', () => 
       join review_replies r on r.id::text = n.payload->>'replyId'
       where r.id = ${older}`;
     expect(row.same_time).toBe(true);
+  });
+
+  describe('the notification list of a review author', () => {
+    const hostReviewId = randomUUID();
+
+    beforeAll(async () => {
+      await client`insert into reviews (id, user_id, media_item_id, content, rating)
+        values (${hostReviewId}, ${id.host}, ${mediaItemId}, 'host review', 70)`;
+    });
+
+    it('groups unread replies of one thread into one item with the latest reply', async () => {
+      for (const [author, minutesAgo] of [
+        [id.oleh, 30],
+        [id.marta, 20],
+        [id.oleh, 10],
+      ] as const) {
+        const replyId = await reply(author, { review: hostReviewId, daysAgo: minutesAgo / 1440 });
+        await notifier.notifyReply(replyId);
+      }
+      const latest = await reply(id.hidden, {
+        review: hostReviewId,
+        spoiler: true,
+        content: 'ending spoiler',
+      });
+      await notifier.notifyReply(latest);
+
+      const list = await notifications.listWithMedia(id.host, 20, 0);
+
+      expect(list.total).toBe(1);
+      expect(list.unreadCount).toBe(1);
+      expect(list.data).toHaveLength(1);
+      expect(list.data[0].reply).toMatchObject({
+        reviewId: hostReviewId,
+        replyId: latest,
+        reason: 'your_review',
+        actor: { id: id.hidden, username: null, avatarUrl: null, anonymous: true },
+        othersCount: 2,
+        excerpt: null,
+        hasSpoiler: true,
+      });
+    });
+
+    it('marks the whole thread group as read, then lists the replies one by one', async () => {
+      const before = await notifications.listWithMedia(id.host, 20, 0);
+
+      await expect(notifications.markAsRead(before.data[0].id, id.host)).resolves.toBe(true);
+
+      const after = await notifications.listWithMedia(id.host, 20, 0);
+      expect(after.unreadCount).toBe(0);
+      expect(after.total).toBe(4);
+      expect(after.data.every((item) => item.isRead)).toBe(true);
+      expect(after.data[0].reply?.excerpt).toBeNull();
+      expect(after.data[1].reply?.excerpt).toBe('text');
+      await expect(notifications.getUnreadCount(id.host)).resolves.toBe(0);
+    });
+
+    it('drops notifications whose reply or review was deleted', async () => {
+      const list = await notifications.listWithMedia(id.host, 20, 0);
+      const firstReply = list.data[list.data.length - 1].reply?.replyId as string;
+
+      await client`update review_replies set is_deleted = true where id = ${firstReply}`;
+      const withoutReply = await notifications.listWithMedia(id.host, 20, 0);
+      expect(withoutReply.total).toBe(3);
+      expect(withoutReply.data.map((item) => item.reply?.replyId)).not.toContain(firstReply);
+
+      await client`update reviews set is_deleted = true where id = ${hostReviewId}`;
+      const withoutReview = await notifications.listWithMedia(id.host, 20, 0);
+      expect(withoutReview.total).toBe(0);
+      expect(withoutReview.data).toEqual([]);
+    });
   });
 });

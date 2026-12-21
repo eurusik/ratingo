@@ -7,6 +7,10 @@ import {
   type NotificationTrigger,
   type UserNotification,
 } from '../entities/user-notification.entity';
+import type {
+  ReplyNotificationSource,
+  ReplyNotificationView,
+} from '../policies/reply-notification-view.policy';
 
 /**
  * Injection token for user notification repository.
@@ -37,9 +41,16 @@ interface NotificationMediaSummary {
 /**
  * Notification with media summary for list display.
  */
+export interface NotificationReplyGroup {
+  size: number;
+  actorIds: string[];
+}
+
 export interface NotificationWithMedia extends UserNotification {
   mediaSummary: NotificationMediaSummary | null;
   followedPeople?: NotificationPeople;
+  replyGroup?: NotificationReplyGroup;
+  reply?: ReplyNotificationView;
 }
 
 /**
@@ -84,5 +95,7 @@ export interface IUserNotificationRepository {
   /**
    * Marks all notifications as read.
    */
+  findReplySources(replyIds: string[]): Promise<Map<string, ReplyNotificationSource>>;
+
   markAllAsRead(userId: string): Promise<number>;
 }
