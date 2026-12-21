@@ -26,6 +26,7 @@ export class InMemoryReviewsStore {
   replies = new Map<string, ReviewReplyWithAuthor>();
   reactions: StoredReaction[] = [];
   privateUsers = new Set<string>();
+  mutes = new Set<string>();
   private clock = 0;
 
   clear(): void {
@@ -33,6 +34,7 @@ export class InMemoryReviewsStore {
     this.replies.clear();
     this.reactions = [];
     this.privateUsers.clear();
+    this.mutes.clear();
   }
 
   isLive(target: ReactionTarget): boolean {
@@ -174,6 +176,20 @@ export const inMemoryReactionRepository = {
       })),
       nextCursor: null,
     };
+  },
+};
+
+const muteKey = (userId: string, reviewId: string): string => `${userId}|${reviewId}`;
+
+export const inMemoryThreadMuteRepository = {
+  async mute(userId: string, reviewId: string): Promise<void> {
+    reviewsStore.mutes.add(muteKey(userId, reviewId));
+  },
+  async unmute(userId: string, reviewId: string): Promise<void> {
+    reviewsStore.mutes.delete(muteKey(userId, reviewId));
+  },
+  async mutedReviewIds(userId: string, reviewIds: string[]): Promise<Set<string>> {
+    return new Set(reviewIds.filter((id) => reviewsStore.mutes.has(muteKey(userId, id))));
   },
 };
 

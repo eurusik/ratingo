@@ -59,6 +59,7 @@ export function toReviewResponse(view: ReviewView): ReviewResponseDto {
     dislikesCount: legacy.dislikesCount,
     repliesCount: view.repliesCount,
     ...toReactionStateResponse(view.reactions),
+    threadMuted: view.threadMuted,
     authorProgress: view.authorProgress,
     spoiler: toSpoilerDto(view.spoiler),
     createdAt: view.createdAt,

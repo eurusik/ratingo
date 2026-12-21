@@ -3,6 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { DEFAULT_PAGE_SIZE } from '@/common/constants';
 import { REVIEW_SORT, VOTE_TYPE } from '@/modules/reviews/domain/constants/review.constants';
 import { ReviewRepliesService } from '@/modules/reviews/application/review-replies.service';
+import { ReviewThreadMutesService } from '@/modules/reviews/application/review-thread-mutes.service';
 import { ReviewReactionsService } from '@/modules/reviews/application/review-reactions.service';
 import { emptyReactionCounts } from '@/modules/reviews/domain/entities/review-reaction.entity';
 import { ReviewsService } from '@/modules/reviews/application/reviews.service';
@@ -83,6 +84,14 @@ describe('ReviewsController', () => {
         { provide: ReviewsService, useValue: mockReviewsService },
         { provide: ReviewReactionsService, useValue: mockReactionsService },
         { provide: ReviewRepliesService, useValue: mockRepliesService },
+        {
+          provide: ReviewThreadMutesService,
+          useValue: {
+            mute: jest.fn().mockResolvedValue(true),
+            unmute: jest.fn().mockResolvedValue(false),
+            mutedAmong: jest.fn().mockResolvedValue(new Set()),
+          },
+        },
         ReviewViewsService,
       ],
     }).compile();
@@ -170,6 +179,7 @@ describe('ReviewsController', () => {
         reactions: { heart: 0, laugh: 0, wow: 0, sad: 0, fire: 0, think: 0 },
         reactorsCount: 0,
         myReactions: [],
+        threadMuted: false,
         authorProgress: null,
         spoiler: null,
         createdAt: mockReviewWithAuthor.createdAt,

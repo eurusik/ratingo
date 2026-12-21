@@ -29,6 +29,7 @@ import { JwtAuthGuard } from '@/modules/auth/public';
 import { ReviewReactionsService } from '@/modules/reviews/application/review-reactions.service';
 import { ReviewRepliesService } from '@/modules/reviews/application/review-replies.service';
 import { ReviewReportsService } from '@/modules/reviews/application/review-reports.service';
+import { ReviewThreadMutesService } from '@/modules/reviews/application/review-thread-mutes.service';
 import { ReviewVotesService } from '@/modules/reviews/application/review-votes.service';
 import { ReviewsService } from '@/modules/reviews/application/reviews.service';
 import {
@@ -54,6 +55,7 @@ import {
   ReactionRequestDto,
   ReactionStateResponseDto,
   RemoveReactionQueryDto,
+  ThreadMuteResponseDto,
 } from '../dto';
 import {
   toReactionStateResponse,
@@ -75,6 +77,7 @@ export class UserReviewsController {
     private readonly repliesService: ReviewRepliesService,
     private readonly reportsService: ReviewReportsService,
     private readonly reactionsService: ReviewReactionsService,
+    private readonly mutesService: ReviewThreadMutesService,
   ) {}
 
   /**
@@ -328,6 +331,28 @@ export class UserReviewsController {
       status: report.status,
       createdAt: report.createdAt,
     };
+  }
+
+  @Put(':reviewId/mute')
+  @ApiOperation({ summary: 'Stop reply notifications for a review thread (auth: Bearer)' })
+  @ApiParam({ name: 'reviewId', type: String, description: 'Review UUID' })
+  @ApiOkResponse({ type: ThreadMuteResponseDto })
+  async muteThread(
+    @CurrentUser() user: { id: string },
+    @Param('reviewId', ParseUUIDPipe) reviewId: string,
+  ): Promise<ThreadMuteResponseDto> {
+    return { threadMuted: await this.mutesService.mute(user.id, reviewId) };
+  }
+
+  @Delete(':reviewId/mute')
+  @ApiOperation({ summary: 'Resume reply notifications for a review thread (auth: Bearer)' })
+  @ApiParam({ name: 'reviewId', type: String, description: 'Review UUID' })
+  @ApiOkResponse({ type: ThreadMuteResponseDto })
+  async unmuteThread(
+    @CurrentUser() user: { id: string },
+    @Param('reviewId', ParseUUIDPipe) reviewId: string,
+  ): Promise<ThreadMuteResponseDto> {
+    return { threadMuted: await this.mutesService.unmute(user.id, reviewId) };
   }
 
   private async react(

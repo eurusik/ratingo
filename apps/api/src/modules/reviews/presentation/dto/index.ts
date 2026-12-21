@@ -7,3 +7,4 @@ export * from './review-reply.dto';
 export * from './review-report.dto';
 export * from './review-reaction.dto';
 export * from './author-progress.dto';
+export * from './review-thread-mute.dto';

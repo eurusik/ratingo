@@ -82,6 +82,7 @@ export class UsersController {
       showRatings: body.showRatings,
       allowFollowers: body.allowFollowers,
       autoSubscribeOnWatch: body.autoSubscribeOnWatch,
+      notifyDiscussions: body.notifyDiscussions,
     });
     const { passwordHash: _passwordHash, ...safe } = updated;
     return safe;

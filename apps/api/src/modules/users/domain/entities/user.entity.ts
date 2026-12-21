@@ -17,6 +17,7 @@ export interface User {
   showRatings: boolean;
   allowFollowers: boolean;
   autoSubscribeOnWatch: boolean;
+  notifyDiscussions: boolean;
   role: UserRole;
   createdAt: Date;
   updatedAt: Date;

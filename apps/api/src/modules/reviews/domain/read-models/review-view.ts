@@ -37,6 +37,7 @@ export interface ReviewView extends ProgressView {
   hasSpoiler: boolean;
   repliesCount: number;
   reactions: ReactionState;
+  threadMuted: boolean;
   author: AuthorView & { showRatings: boolean };
   createdAt: Date;
   updatedAt: Date;
@@ -76,7 +77,11 @@ function toProgressView(
   };
 }
 
-export function toReviewView(review: ReviewWithAuthor, reactions: ReactionState): ReviewView {
+export function toReviewView(
+  review: ReviewWithAuthor,
+  reactions: ReactionState,
+  threadMuted = false,
+): ReviewView {
   return {
     id: review.id,
     mediaItemId: review.mediaItemId,
@@ -85,6 +90,7 @@ export function toReviewView(review: ReviewWithAuthor, reactions: ReactionState)
     hasSpoiler: review.hasSpoiler,
     repliesCount: review.repliesCount,
     reactions,
+    threadMuted,
     author: { ...toAuthorView(review.author), showRatings: review.author.showRatings },
     ...toProgressView(review.hasSpoiler, review.authorProgress, review.author),
     createdAt: review.createdAt,

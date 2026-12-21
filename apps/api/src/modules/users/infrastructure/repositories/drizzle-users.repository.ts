@@ -163,6 +163,8 @@ export class DrizzleUsersRepository implements IUsersRepository {
         if (data.allowFollowers !== undefined) updatePayload.allowFollowers = data.allowFollowers;
         if (data.autoSubscribeOnWatch !== undefined)
           updatePayload.autoSubscribeOnWatch = data.autoSubscribeOnWatch;
+        if (data.notifyDiscussions !== undefined)
+          updatePayload.notifyDiscussions = data.notifyDiscussions;
 
         const [row] = await this.db
           .update(schema.users)
@@ -213,6 +215,7 @@ export class DrizzleUsersRepository implements IUsersRepository {
       showRatings: row.showRatings ?? false,
       allowFollowers: row.allowFollowers ?? false,
       autoSubscribeOnWatch: row.autoSubscribeOnWatch ?? false,
+      notifyDiscussions: row.notifyDiscussions,
       role: row.role as User['role'],
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,

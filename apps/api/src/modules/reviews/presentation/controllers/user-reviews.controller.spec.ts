@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 
 import { VOTE_TYPE, REPORT_REASON } from '@/modules/reviews/domain/constants/review.constants';
 import { ReviewRepliesService } from '@/modules/reviews/application/review-replies.service';
+import { ReviewThreadMutesService } from '@/modules/reviews/application/review-thread-mutes.service';
 import { ReviewReactionsService } from '@/modules/reviews/application/review-reactions.service';
 import { ReviewReportsService } from '@/modules/reviews/application/review-reports.service';
 import { ReviewVotesService } from '@/modules/reviews/application/review-votes.service';
@@ -81,6 +82,14 @@ describe('UserReviewsController', () => {
         { provide: ReviewsService, useValue: mockReviewsService },
         { provide: ReviewVotesService, useValue: mockVotesService },
         { provide: ReviewRepliesService, useValue: mockRepliesService },
+        {
+          provide: ReviewThreadMutesService,
+          useValue: {
+            mute: jest.fn().mockResolvedValue(true),
+            unmute: jest.fn().mockResolvedValue(false),
+            mutedAmong: jest.fn().mockResolvedValue(new Set()),
+          },
+        },
         { provide: ReviewReportsService, useValue: mockReportsService },
         {
           provide: ReviewReactionsService,
@@ -292,6 +301,17 @@ describe('UserReviewsController', () => {
         { kind: 'review', id: 'review-id-1' },
         'heart',
       );
+    });
+  });
+
+  describe('thread mute', () => {
+    it('answers the new mute state', async () => {
+      await expect(controller.muteThread(mockUser, 'review-id-1')).resolves.toEqual({
+        threadMuted: true,
+      });
+      await expect(controller.unmuteThread(mockUser, 'review-id-1')).resolves.toEqual({
+        threadMuted: false,
+      });
     });
   });
 });

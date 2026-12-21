@@ -2,6 +2,7 @@ import { emptyReactionCounts } from '../domain/entities/review-reaction.entity';
 
 import type { ReviewReactionsService } from './review-reactions.service';
 import type { ReviewRepliesService } from './review-replies.service';
+import type { ReviewThreadMutesService } from './review-thread-mutes.service';
 import { ReviewViewsService } from './review-views.service';
 import type { ReviewsService } from './reviews.service';
 
@@ -55,6 +56,7 @@ describe('ReviewViewsService', () => {
   let reviewsService: { listForMedia: jest.Mock; getById: jest.Mock };
   let repliesService: { listForReview: jest.Mock };
   let reactionsService: { statesFor: jest.Mock };
+  let mutesService: { mutedAmong: jest.Mock };
   let service: ReviewViewsService;
 
   beforeEach(() => {
@@ -64,10 +66,12 @@ describe('ReviewViewsService', () => {
     };
     repliesService = { listForReview: jest.fn().mockResolvedValue([reply]) };
     reactionsService = { statesFor: jest.fn().mockResolvedValue(new Map([['review-1', liked]])) };
+    mutesService = { mutedAmong: jest.fn().mockResolvedValue(new Set()) };
     service = new ReviewViewsService(
       reviewsService as unknown as ReviewsService,
       repliesService as unknown as ReviewRepliesService,
       reactionsService as unknown as ReviewReactionsService,
+      mutesService as unknown as ReviewThreadMutesService,
     );
   });
 
@@ -85,6 +89,17 @@ describe('ReviewViewsService', () => {
     const view = await service.getReview('review-1', null);
 
     expect(view.reactions).toEqual({ counts: emptyReactionCounts(), reactorsCount: 0, mine: [] });
+  });
+
+  it('marks the threads the viewer muted', async () => {
+    mutesService.mutedAmong.mockResolvedValue(new Set(['review-1']));
+
+    const { views } = await service.listForMedia({ mediaItemId: 'media-1' }, 'viewer');
+    const single = await service.getReview('review-1', 'viewer');
+
+    expect(mutesService.mutedAmong).toHaveBeenCalledWith('viewer', ['review-1']);
+    expect(views[0].threadMuted).toBe(true);
+    expect(single.threadMuted).toBe(true);
   });
 
   it('lists reply views in the requested sort', async () => {

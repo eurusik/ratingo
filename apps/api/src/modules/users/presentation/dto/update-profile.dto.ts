@@ -100,4 +100,13 @@ export class UpdateProfileDto {
   @IsOptional()
   @IsBoolean()
   autoSubscribeOnWatch?: boolean;
+
+  @ApiProperty({
+    example: true,
+    required: false,
+    description: 'Notify when someone replies to your review or to you in a thread',
+  })
+  @IsOptional()
+  @IsBoolean()
+  notifyDiscussions?: boolean;
 }

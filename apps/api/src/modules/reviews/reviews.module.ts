@@ -8,17 +8,20 @@ import { UserMediaRatingChangedListener } from './application/listeners/user-med
 import { ReviewReactionsService } from './application/review-reactions.service';
 import { ReviewRepliesService } from './application/review-replies.service';
 import { ReviewReportsService } from './application/review-reports.service';
+import { ReviewThreadMutesService } from './application/review-thread-mutes.service';
 import { ReviewViewsService } from './application/review-views.service';
 import { ReviewVotesService } from './application/review-votes.service';
 import { ReviewsService } from './application/reviews.service';
 import { REVIEW_REACTION_REPOSITORY } from './domain/repositories/review-reaction.repository.interface';
 import { REVIEW_REPLY_REPOSITORY } from './domain/repositories/review-reply.repository.interface';
 import { REVIEW_REPORT_REPOSITORY } from './domain/repositories/review-report.repository.interface';
+import { REVIEW_THREAD_MUTE_REPOSITORY } from './domain/repositories/review-thread-mute.repository.interface';
 import { REVIEW_REPOSITORY } from './domain/repositories/review.repository.interface';
 import { ReviewReactorsQuery } from './infrastructure/queries/review-reactors.query';
 import { DrizzleReviewReactionRepository } from './infrastructure/repositories/drizzle-review-reaction.repository';
 import { DrizzleReviewReplyRepository } from './infrastructure/repositories/drizzle-review-reply.repository';
 import { DrizzleReviewReportRepository } from './infrastructure/repositories/drizzle-review-report.repository';
+import { DrizzleReviewThreadMuteRepository } from './infrastructure/repositories/drizzle-review-thread-mute.repository';
 import { DrizzleReviewRepository } from './infrastructure/repositories/drizzle-review.repository';
 import { AdminReviewsController } from './presentation/controllers/admin-reviews.controller';
 import { ReviewsController } from './presentation/controllers/reviews.controller';
@@ -42,6 +45,7 @@ import { UserReviewsController } from './presentation/controllers/user-reviews.c
     ReviewReactionsService,
     ReviewRepliesService,
     ReviewViewsService,
+    ReviewThreadMutesService,
     ReviewReportsService,
     UserMediaRatingChangedListener,
     ReviewReactorsQuery,
@@ -52,6 +56,10 @@ import { UserReviewsController } from './presentation/controllers/user-reviews.c
     {
       provide: REVIEW_REPLY_REPOSITORY,
       useClass: DrizzleReviewReplyRepository,
+    },
+    {
+      provide: REVIEW_THREAD_MUTE_REPOSITORY,
+      useClass: DrizzleReviewThreadMuteRepository,
     },
     {
       provide: REVIEW_REACTION_REPOSITORY,

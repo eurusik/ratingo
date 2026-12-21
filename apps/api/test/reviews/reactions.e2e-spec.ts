@@ -9,6 +9,7 @@ import { REFRESH_TOKENS_REPOSITORY } from '../../src/modules/auth/domain/reposit
 import { REVIEW_REACTION_REPOSITORY } from '../../src/modules/reviews/domain/repositories/review-reaction.repository.interface';
 import { REVIEW_REPLY_REPOSITORY } from '../../src/modules/reviews/domain/repositories/review-reply.repository.interface';
 import { REVIEW_REPOSITORY } from '../../src/modules/reviews/domain/repositories/review.repository.interface';
+import { REVIEW_THREAD_MUTE_REPOSITORY } from '../../src/modules/reviews/domain/repositories/review-thread-mute.repository.interface';
 import type { ReviewReplyWithAuthor } from '../../src/modules/reviews/domain/entities/review-reply.entity';
 import type { ReviewWithAuthor } from '../../src/modules/reviews/domain/entities/review.entity';
 import { ReviewsModule } from '../../src/modules/reviews/reviews.module';
@@ -32,6 +33,7 @@ import {
   inMemoryReactionRepository,
   inMemoryReplyRepository,
   inMemoryReviewRepository,
+  inMemoryThreadMuteRepository,
   reviewsStore,
 } from './_fakes';
 
@@ -144,6 +146,8 @@ describe('Review reactions e2e', () => {
       .useValue(inMemoryReplyRepository)
       .overrideProvider(REVIEW_REACTION_REPOSITORY)
       .useValue(inMemoryReactionRepository)
+      .overrideProvider(REVIEW_THREAD_MUTE_REPOSITORY)
+      .useValue(inMemoryThreadMuteRepository)
       .overrideProvider(MEDIA_PROGRESS_READER)
       .useValue(fakeProgressReader)
       .compile();
@@ -373,5 +377,39 @@ describe('Review reactions e2e', () => {
       expect(Reflect.getMetadata('THROTTLER:LIMITstrict', handler)).toBe(REACTION_THROTTLE.limit);
       expect(Reflect.getMetadata('THROTTLER:TTLstrict', handler)).toBe(REACTION_THROTTLE.ttl);
     }
+  });
+
+  it('mutes and unmutes a thread for the viewer only', async () => {
+    const author = await signUp();
+    const viewer = await signUp();
+    const reviewId = seedReview(author.id);
+    const path = `/api/me/reviews/${reviewId}/mute`;
+
+    const muted = await put(path, viewer.token).expect(200);
+    expect(muted.body.data).toEqual({ threadMuted: true });
+    await put(path, viewer.token).expect(200);
+
+    const asViewer = await get(`/api/reviews/${reviewId}`, viewer.token).expect(200);
+    expect(asViewer.body.data.threadMuted).toBe(true);
+    const asAuthor = await get(`/api/reviews/${reviewId}`, author.token).expect(200);
+    expect(asAuthor.body.data.threadMuted).toBe(false);
+    const asGuest = await get(`/api/reviews/${reviewId}`).expect(200);
+    expect(asGuest.body.data.threadMuted).toBe(false);
+
+    const unmuted = await del(path, viewer.token).expect(200);
+    expect(unmuted.body.data).toEqual({ threadMuted: false });
+    const after = await get(`/api/reviews/${reviewId}`, viewer.token).expect(200);
+    expect(after.body.data.threadMuted).toBe(false);
+  });
+
+  it('refuses to mute a deleted review and asks guests to sign in', async () => {
+    const author = await signUp();
+    const viewer = await signUp();
+    const deletedReviewId = seedReview(author.id, { isDeleted: true });
+
+    await put(`/api/me/reviews/${deletedReviewId}/mute`, viewer.token).expect(404);
+    await http()
+      .put(`/api/me/reviews/${seedReview(author.id)}/mute`)
+      .expect(401);
   });
 });

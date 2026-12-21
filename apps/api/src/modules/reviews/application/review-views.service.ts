@@ -16,6 +16,7 @@ import {
 
 import { ReviewReactionsService } from './review-reactions.service';
 import { ReviewRepliesService } from './review-replies.service';
+import { ReviewThreadMutesService } from './review-thread-mutes.service';
 import { ReviewsService, type ListReviewsOptions } from './reviews.service';
 
 @Injectable()
@@ -24,6 +25,7 @@ export class ReviewViewsService {
     private readonly reviewsService: ReviewsService,
     private readonly repliesService: ReviewRepliesService,
     private readonly reactionsService: ReviewReactionsService,
+    private readonly mutesService: ReviewThreadMutesService,
   ) {}
 
   async listForMedia(
@@ -31,18 +33,26 @@ export class ReviewViewsService {
     viewerId: string | null,
   ): Promise<{ views: ReviewView[]; total: number }> {
     const { reviews, total } = await this.reviewsService.listForMedia(options);
-    const stateOf = await this.reactionStates(
-      REACTION_TARGET_KIND.REVIEW,
-      reviews.map((review) => review.id),
-      viewerId,
-    );
-    return { views: reviews.map((review) => toReviewView(review, stateOf(review.id))), total };
+    const ids = reviews.map((review) => review.id);
+    const [stateOf, muted] = await Promise.all([
+      this.reactionStates(REACTION_TARGET_KIND.REVIEW, ids, viewerId),
+      this.mutesService.mutedAmong(viewerId, ids),
+    ]);
+    return {
+      views: reviews.map((review) =>
+        toReviewView(review, stateOf(review.id), muted.has(review.id)),
+      ),
+      total,
+    };
   }
 
   async getReview(reviewId: string, viewerId: string | null): Promise<ReviewView> {
     const review = await this.reviewsService.getById(reviewId);
-    const stateOf = await this.reactionStates(REACTION_TARGET_KIND.REVIEW, [review.id], viewerId);
-    return toReviewView(review, stateOf(review.id));
+    const [stateOf, muted] = await Promise.all([
+      this.reactionStates(REACTION_TARGET_KIND.REVIEW, [review.id], viewerId),
+      this.mutesService.mutedAmong(viewerId, [review.id]),
+    ]);
+    return toReviewView(review, stateOf(review.id), muted.has(review.id));
   }
 
   async listReplies(

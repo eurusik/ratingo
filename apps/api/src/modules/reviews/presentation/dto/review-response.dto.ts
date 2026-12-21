@@ -86,6 +86,12 @@ export class ReviewResponseDto {
   myReactions: ReactionType[];
 
   @ApiProperty({
+    example: false,
+    description: 'The viewer muted reply notifications for this thread; false for guests',
+  })
+  threadMuted: boolean;
+
+  @ApiProperty({
     type: AuthorProgressDto,
     nullable: true,
     description: 'Author progress when writing; null if unknown or hidden by the author',
