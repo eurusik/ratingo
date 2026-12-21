@@ -1333,6 +1333,27 @@
       "movie": "Movie spoiler. Show",
       "unknown": "Spoiler. Show",
       "guestHint": "Sign in and we’ll hide only what you haven’t seen yet"
+    },
+    "person": {
+      "open": "Profile of {name}",
+      "since": "On Ratingo since {month} {year}",
+      "shows": {
+        "one": "show",
+        "few": "shows",
+        "many": "shows"
+      },
+      "movies": {
+        "one": "movie",
+        "few": "movies",
+        "many": "movies"
+      },
+      "here": {
+        "episode": "Now on season {season}, episode {episode} here",
+        "showDone": "Watched this whole show",
+        "movieDone": "Watched this movie"
+      },
+      "profileSoon": "Profile coming soon",
+      "failed": "Couldn’t load the profile"
     }
   },
   "credits": {

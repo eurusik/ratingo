@@ -14,6 +14,7 @@ import { ReviewBody } from './review-body';
 import { ReviewMenu } from './review-menu';
 import { ReviewTime } from './review-time';
 import { isSpoilerHidden, spoilerLabel } from '../model/progress/progress';
+import { PersonTrigger } from './person-card/person-trigger';
 import { ProgressBadge } from './progress/progress-badge';
 import { ReactionBar } from './reactions/reaction-bar';
 import { useReviewsActions } from './reviews-context';
@@ -72,10 +73,17 @@ function ReviewCardContent({ review }: { review: Review }) {
       className={`flex flex-col gap-2.5 rounded-3xl border p-3.5 md:p-5 ${isOwn ? 'border-accent/35 bg-accent-soft' : 'border-transparent bg-surface'}`}
     >
       <header className="flex items-center gap-2.5">
-        <ReviewAvatar username={review.author.username} avatarUrl={review.author.avatarUrl} />
+        <PersonTrigger person={review.author} isDecorative className="shrink-0 rounded-full">
+          <ReviewAvatar username={review.author.username} avatarUrl={review.author.avatarUrl} />
+        </PersonTrigger>
         <div className="@container flex min-w-0 flex-1 flex-col">
           <span className="flex min-w-0 items-center gap-1.5 text-base font-bold">
-            <span className="truncate">{review.author.username}</span>
+            <PersonTrigger
+              person={review.author}
+              className="min-w-0 truncate rounded hover:underline hover:underline-offset-3"
+            >
+              {review.author.username}
+            </PersonTrigger>
             {isOwn ? (
               <span className="shrink-0 text-xs font-semibold text-accent">
                 {dict.reviews.card.you}

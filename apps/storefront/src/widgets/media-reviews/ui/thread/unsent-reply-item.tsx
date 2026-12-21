@@ -24,7 +24,12 @@ export function UnsentReplyItem({ reply, outbox }: UnsentReplyItemProps) {
 
   return (
     <ReplyRow
-      author={{ username: user?.username ?? dict.reviews.card.you, avatarUrl: user?.avatarUrl }}
+      author={{
+        id: user?.id ?? '',
+        username: user?.username ?? dict.reviews.card.you,
+        avatarUrl: user?.avatarUrl,
+        isProfilePublic: false,
+      }}
       isAnswer={Boolean(draft.parentReplyId)}
       className="motion-safe:animate-rise-in"
       meta={
