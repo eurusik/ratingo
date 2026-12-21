@@ -5,9 +5,10 @@ import {
 } from './review-limits';
 
 describe('review text limits', () => {
-  it('counts as near the limit from 252 of 280 characters', () => {
-    expect(isNearReviewTextLimit(251)).toBe(false);
-    expect(isNearReviewTextLimit(252)).toBe(true);
+  it('counts as near the limit from 900 of 1000 characters', () => {
+    expect(MAX_REVIEW_TEXT_LENGTH).toBe(1000);
+    expect(isNearReviewTextLimit(899)).toBe(false);
+    expect(isNearReviewTextLimit(900)).toBe(true);
   });
 
   it('reaches the limit only at the maximum length', () => {
