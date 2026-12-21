@@ -70,11 +70,11 @@ export class ReviewReplyContextQuery implements IReviewReplyContextPort {
       this.logger,
       async () => {
         const afterCursor = after
-          ? sql`and (r.created_at, r.id) > (${after.repliedAt.toISOString()}::timestamptz, ${after.replyId}::uuid)`
+          ? sql`and (date_trunc('milliseconds', r.created_at), r.id) > (${after.repliedAt.toISOString()}::timestamptz, ${after.replyId}::uuid)`
           : sql``;
         const rows = await this.select(
           sql`r.created_at >= ${since.toISOString()}::timestamptz ${afterCursor}`,
-          sql`order by r.created_at, r.id`,
+          sql`order by date_trunc('milliseconds', r.created_at), r.id`,
           limit,
         );
         return rows.map(toContext);

@@ -200,6 +200,25 @@ describeWithDatabase('review reply notifications on a migrated database', () => 
     await expect(notifier.notifyReply(underDeletedReview)).resolves.toBe(0);
   });
 
+  it('pages the backfill without repeating a reply whose time has microseconds', async () => {
+    const replyId = randomUUID();
+    await client`insert into review_replies (id, review_id, user_id, content, created_at)
+      values (${replyId}, ${reviewId}, ${id.oleh}, 'micro', now() - interval '1 hour' + interval '123 microseconds')`;
+    const since = new Date(now.getTime() - 2 * DAY_MS);
+
+    const pages: string[] = [];
+    let after: { repliedAt: Date; replyId: string } | null = null;
+    for (;;) {
+      const page = await contextQuery.listSince(since, after, 1);
+      if (page.length === 0) break;
+      pages.push(page[0].replyId);
+      after = { repliedAt: page[0].repliedAt, replyId: page[0].replyId };
+    }
+
+    expect(new Set(pages).size).toBe(pages.length);
+    expect(pages).toContain(replyId);
+  });
+
   it('backfills once: unread for the last 7 days, read before that, nothing twice', async () => {
     const recent = await reply(id.marta, { daysAgo: 2 });
     const older = await reply(id.marta, { daysAgo: 12 });
