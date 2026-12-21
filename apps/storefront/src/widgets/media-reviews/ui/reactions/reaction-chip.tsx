@@ -15,7 +15,7 @@ export const CHIP_BUTTON =
 export const CHIP_PILL =
   'inline-flex items-center justify-center rounded-full bg-default font-semibold text-foreground/85 transition-[background-color,transform] duration-150 group-hover/chip:bg-default-hover group-focus-visible/chip:outline-2 group-focus-visible/chip:outline-offset-2 group-focus-visible/chip:outline-focus group-active/chip:scale-96';
 export const CHIP_SIZE: Record<ReactionSize, string> = {
-  md: 'h-9 gap-1.5 px-3 text-[15px]',
+  md: 'h-9 gap-1 px-2.5 text-[15px] md:gap-1.5 md:px-3',
   sm: 'h-7 gap-1 px-2.5 text-[13px]',
 };
 const EMOJI_SIZE: Record<ReactionSize, string> = { md: 'text-lg', sm: 'text-sm' };

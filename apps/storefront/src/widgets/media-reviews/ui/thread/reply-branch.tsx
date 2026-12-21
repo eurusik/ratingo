@@ -24,7 +24,7 @@ const ROOT_LINE =
 const ANSWER = [
   "relative before:absolute before:-start-[25px] before:-top-5.5 before:h-9 before:w-[21px] before:rounded-es-xl before:border-s-2 before:border-b-2 before:border-(--branch-line) before:content-['']",
   'before:transition-colors before:delay-120 before:duration-150',
-  "not-last:after:absolute not-last:after:-start-[25px] not-last:after:top-3 not-last:after:-bottom-5.5 not-last:after:w-0.5 not-last:after:bg-(--branch-line) not-last:after:content-['']",
+  "not-last:after:absolute not-last:after:-start-[25px] not-last:after:-top-5.5 not-last:after:-bottom-5.5 not-last:after:w-0.5 not-last:after:bg-(--branch-line) not-last:after:content-['']",
   'after:transition-colors after:delay-120 after:duration-150',
 ].join(' ');
 

@@ -23,6 +23,13 @@ describe('formatRelativeTime', () => {
   it('shows the full date before the client clock is known', () => {
     expect(formatRelativeTime(ago(60), Number.POSITIVE_INFINITY, 'en', 'just now')).toMatch(/2026/);
   });
+
+  it('shortens the unit where space is tight', () => {
+    const now = Date.parse('2026-11-10T12:05:00.000Z');
+    expect(formatRelativeTime('2026-11-10T12:00:00.000Z', now, 'uk', 'щойно', 'short')).toBe(
+      '5 хв тому',
+    );
+  });
 });
 
 describe('formatFullDate', () => {

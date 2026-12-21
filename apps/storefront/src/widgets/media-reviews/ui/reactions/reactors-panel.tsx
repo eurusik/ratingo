@@ -106,8 +106,7 @@ export function ReactorsPanel({ subject, state, initialTab }: ReactorsPanelProps
         options={tabs}
         value={tab}
         onChange={setTab}
-        isScrollable
-        className="px-0"
+        className="flex-wrap px-0"
       />
       {renderPeople()}
     </div>

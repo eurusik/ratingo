@@ -70,7 +70,7 @@ export function ReplyItem({
             <ProgressBadge progress={reply.authorProgress} />
           )}
           <span className="shrink-0 whitespace-nowrap text-muted">
-            <ReviewTime date={reply.createdAt} />
+            <ReviewTime isShort date={reply.createdAt} />
           </span>
         </>
       }
@@ -114,7 +114,7 @@ export function ReplyItem({
           ) : null}
         </ReactionBar>
       </div>
-      {children}
+      {children ? <div className="mt-3">{children}</div> : null}
     </ReplyRow>
   );
 }
