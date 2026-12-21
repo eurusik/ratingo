@@ -3076,6 +3076,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/reviews/{reviewId}/mute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Stop reply notifications for a review thread (auth: Bearer) */
+        put: operations["UserReviewsController_muteThread"];
+        post?: never;
+        /** Resume reply notifications for a review thread (auth: Bearer) */
+        delete: operations["UserReviewsController_unmuteThread"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/reviews/reports": {
         parameters: {
             query?: never;
@@ -5021,6 +5039,10 @@ export interface components {
             missingTitles?: number;
             /** @example 12 */
             showsWithoutProgress?: number;
+            /** @example uuid-review */
+            reviewId?: string;
+            /** @example uuid-reply */
+            replyId?: string;
         };
         NotificationMediaSummaryDto: {
             /** @example uuid-123 */
@@ -5057,6 +5079,43 @@ export interface components {
              */
             groups: components["schemas"]["NotificationPersonGroup"][];
         };
+        NotificationReplyActorDto: {
+            /** @example uuid-user */
+            id: string;
+            /**
+             * @description Анонім for a private profile
+             * @example andrii
+             */
+            username: string;
+            avatarUrl: string | null;
+            /** @example false */
+            anonymous: boolean;
+        };
+        NotificationReplyDto: {
+            /** @example uuid-review */
+            reviewId: string;
+            /**
+             * @description The latest reply in the group
+             * @example uuid-reply
+             */
+            replyId: string;
+            /**
+             * @description your_review: a reply to your review; your_reply: someone answered you in a thread
+             * @example your_review
+             * @enum {string}
+             */
+            reason: "your_review" | "your_reply";
+            actor: components["schemas"]["NotificationReplyActorDto"];
+            /**
+             * @description Other people who replied in this unread group
+             * @example 2
+             */
+            othersCount: number;
+            /** @description Up to 140 characters; null when the reply has a spoiler */
+            excerpt: string | null;
+            /** @example false */
+            hasSpoiler: boolean;
+        };
         NotificationItemDto: {
             /** @example uuid-123 */
             id: string;
@@ -5064,7 +5123,7 @@ export interface components {
              * @example new_season
              * @enum {string}
              */
-            trigger: "release" | "new_season" | "new_episode" | "on_streaming" | "status_changed" | "premiere" | "person_new_work" | "import_review";
+            trigger: "release" | "new_season" | "new_episode" | "on_streaming" | "status_changed" | "premiere" | "person_new_work" | "import_review" | "review_reply";
             payload: components["schemas"]["NotificationPayloadDto"] | null;
             /** @example false */
             isRead: boolean;
@@ -5079,6 +5138,8 @@ export interface components {
              * @example 2
              */
             peopleCount?: number;
+            /** @description Only for review_reply: who replied, why you are notified and a spoiler-safe excerpt. Unread replies in one thread come as one item */
+            reply?: components["schemas"]["NotificationReplyDto"];
         };
         NotificationListResponseDto: {
             data: components["schemas"]["NotificationItemDto"][];
@@ -7081,6 +7142,8 @@ export interface components {
             allowFollowers: boolean;
             /** @example true */
             autoSubscribeOnWatch: boolean;
+            /** @example true */
+            notifyDiscussions: boolean;
         };
         ProfileDto: {
             /** @example Люблю жахи та sci-fi */
@@ -7194,6 +7257,11 @@ export interface components {
             allowFollowers?: boolean;
             /** @example true */
             autoSubscribeOnWatch?: boolean;
+            /**
+             * @description Notify when someone replies to your review or to you in a thread
+             * @example true
+             */
+            notifyDiscussions?: boolean;
         };
         CreateAvatarUploadUrlDto: {
             /** @enum {string} */
@@ -7751,6 +7819,11 @@ export interface components {
             reactorsCount: number;
             /** @description The viewer's reactions, empty for guests */
             myReactions: ("heart" | "laugh" | "wow" | "sad" | "fire" | "think")[];
+            /**
+             * @description The viewer muted reply notifications for this thread; false for guests
+             * @example false
+             */
+            threadMuted: boolean;
             /** @description Author progress when writing; null if unknown or hidden by the author */
             authorProgress: components["schemas"]["AuthorProgressDto"] | null;
             /** @description Null when the review has no spoiler */
@@ -8049,6 +8122,10 @@ export interface components {
              * @description When report was created
              */
             createdAt: string;
+        };
+        ThreadMuteResponseDto: {
+            /** @example true */
+            threadMuted: boolean;
         };
         ReportReviewAuthorDto: {
             /** @description Author UUID */
@@ -18465,6 +18542,130 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["ReportResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    UserReviewsController_muteThread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Review UUID */
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ThreadMuteResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    UserReviewsController_unmuteThread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Review UUID */
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ThreadMuteResponseDto"];
                     };
                 };
             };

@@ -43,6 +43,7 @@ function reviewBy(username: string, extra: Partial<Review> = {}): Review {
     reactions: { heart: 4, laugh: 0, wow: 0, sad: 0, fire: 0, think: 0 },
     reactorsCount: 4,
     myReactions: [],
+    threadMuted: false,
     authorProgress: null,
     spoiler: null,
     createdAt: '2026-11-10T10:00:00.000Z',

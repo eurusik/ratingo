@@ -520,7 +520,9 @@
       "person_new_work_writing": "Writing: {name}",
       "person_new_work_creator": "New series: {name}",
       "person_new_work_more": "{status} · and {count} more",
-      "person_new_work_unknown": "New project from someone you follow"
+      "person_new_work_unknown": "New project from someone you follow",
+      "review_reply_review": "New reply to your review",
+      "review_reply_thread": "Someone replied to you in a thread"
     },
     "importReview": {
       "identity": "Import",

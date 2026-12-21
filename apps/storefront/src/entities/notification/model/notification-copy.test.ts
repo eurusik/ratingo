@@ -226,7 +226,10 @@ describe('notification status', () => {
     it('titles the row with the source of the import', () => {
       expect(importReviewTitle(importReview(1, 0), uk)).toBe('Імпорт з Кіноріуму');
       expect(
-        importReviewTitle(notification({ trigger: 'import_review', payload: { importSource: 'imdb' } }), uk),
+        importReviewTitle(
+          notification({ trigger: 'import_review', payload: { importSource: 'imdb' } }),
+          uk,
+        ),
       ).toBe('Імпорт з IMDb');
     });
 
@@ -249,5 +252,28 @@ describe('notification status', () => {
       });
       expect(importReviewTitle(item, uk)).toBe('Твій імпорт');
     });
+  });
+});
+
+describe('review reply status', () => {
+  const reply = {
+    reviewId: 'review-1',
+    replyId: 'reply-1',
+    actor: { id: 'u', username: 'andrii', avatarUrl: null, anonymous: false },
+    othersCount: 0,
+    excerpt: null,
+    hasSpoiler: false,
+  };
+
+  it('tells a review author about a reply to the review', () => {
+    expect(status({ trigger: 'review_reply', reply: { ...reply, reason: 'your_review' } })).toBe(
+      'Нова відповідь на твій відгук',
+    );
+  });
+
+  it('tells a reply author that someone answered them', () => {
+    expect(status({ trigger: 'review_reply', reply: { ...reply, reason: 'your_reply' } })).toBe(
+      'Тобі відповіли в треді',
+    );
   });
 });

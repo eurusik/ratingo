@@ -16403,6 +16403,188 @@
         ]
       }
     },
+    "/api/me/reviews/{reviewId}/mute": {
+      "put": {
+        "operationId": "UserReviewsController_muteThread",
+        "parameters": [
+          {
+            "name": "reviewId",
+            "required": true,
+            "in": "path",
+            "description": "Review UUID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ThreadMuteResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Stop reply notifications for a review thread (auth: Bearer)",
+        "tags": [
+          "Me: Reviews"
+        ]
+      },
+      "delete": {
+        "operationId": "UserReviewsController_unmuteThread",
+        "parameters": [
+          {
+            "name": "reviewId",
+            "required": true,
+            "in": "path",
+            "description": "Review UUID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ThreadMuteResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Resume reply notifications for a review thread (auth: Bearer)",
+        "tags": [
+          "Me: Reviews"
+        ]
+      }
+    },
     "/api/admin/reviews/reports": {
       "get": {
         "description": "Returns paginated list of reports for moderation queue.",
@@ -21326,6 +21508,14 @@
           "showsWithoutProgress": {
             "type": "number",
             "example": 12
+          },
+          "reviewId": {
+            "type": "string",
+            "example": "uuid-review"
+          },
+          "replyId": {
+            "type": "string",
+            "example": "uuid-reply"
           }
         }
       },
@@ -21423,6 +21613,83 @@
           "groups"
         ]
       },
+      "NotificationReplyActorDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "uuid-user"
+          },
+          "username": {
+            "type": "string",
+            "example": "andrii",
+            "description": "Анонім for a private profile"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "anonymous": {
+            "type": "boolean",
+            "example": false
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "avatarUrl",
+          "anonymous"
+        ]
+      },
+      "NotificationReplyDto": {
+        "type": "object",
+        "properties": {
+          "reviewId": {
+            "type": "string",
+            "example": "uuid-review"
+          },
+          "replyId": {
+            "type": "string",
+            "example": "uuid-reply",
+            "description": "The latest reply in the group"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "your_review",
+              "your_reply"
+            ],
+            "example": "your_review",
+            "description": "your_review: a reply to your review; your_reply: someone answered you in a thread"
+          },
+          "actor": {
+            "$ref": "#/components/schemas/NotificationReplyActorDto"
+          },
+          "othersCount": {
+            "type": "number",
+            "example": 2,
+            "description": "Other people who replied in this unread group"
+          },
+          "excerpt": {
+            "type": "string",
+            "nullable": true,
+            "description": "Up to 140 characters; null when the reply has a spoiler"
+          },
+          "hasSpoiler": {
+            "type": "boolean",
+            "example": false
+          }
+        },
+        "required": [
+          "reviewId",
+          "replyId",
+          "reason",
+          "actor",
+          "othersCount",
+          "excerpt",
+          "hasSpoiler"
+        ]
+      },
       "NotificationItemDto": {
         "type": "object",
         "properties": {
@@ -21441,7 +21708,8 @@
               "status_changed",
               "premiere",
               "person_new_work",
-              "import_review"
+              "import_review",
+              "review_reply"
             ]
           },
           "payload": {
@@ -21482,6 +21750,14 @@
             "type": "number",
             "example": 2,
             "description": "Only for person_new_work: how many followed people are in this title"
+          },
+          "reply": {
+            "description": "Only for review_reply: who replied, why you are notified and a spoiler-safe excerpt. Unread replies in one thread come as one item",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NotificationReplyDto"
+              }
+            ]
           }
         },
         "required": [
@@ -25594,6 +25870,10 @@
           "autoSubscribeOnWatch": {
             "type": "boolean",
             "example": true
+          },
+          "notifyDiscussions": {
+            "type": "boolean",
+            "example": true
           }
         },
         "required": [
@@ -25601,7 +25881,8 @@
           "showWatchHistory",
           "showRatings",
           "allowFollowers",
-          "autoSubscribeOnWatch"
+          "autoSubscribeOnWatch",
+          "notifyDiscussions"
         ]
       },
       "ProfileDto": {
@@ -25860,6 +26141,11 @@
           "autoSubscribeOnWatch": {
             "type": "boolean",
             "example": true
+          },
+          "notifyDiscussions": {
+            "type": "boolean",
+            "example": true,
+            "description": "Notify when someone replies to your review or to you in a thread"
           }
         }
       },
@@ -26870,6 +27156,11 @@
               ]
             }
           },
+          "threadMuted": {
+            "type": "boolean",
+            "example": false,
+            "description": "The viewer muted reply notifications for this thread; false for guests"
+          },
           "authorProgress": {
             "nullable": true,
             "description": "Author progress when writing; null if unknown or hidden by the author",
@@ -26923,6 +27214,7 @@
           "reactions",
           "reactorsCount",
           "myReactions",
+          "threadMuted",
           "authorProgress",
           "spoiler",
           "createdAt",
@@ -27542,6 +27834,18 @@
           "reason",
           "status",
           "createdAt"
+        ]
+      },
+      "ThreadMuteResponseDto": {
+        "type": "object",
+        "properties": {
+          "threadMuted": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "threadMuted"
         ]
       },
       "ReportReviewAuthorDto": {

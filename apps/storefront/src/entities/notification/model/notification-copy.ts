@@ -141,5 +141,9 @@ export function notificationStatus(
       return personNewWorkText(item, text);
     case 'import_review':
       return importReviewText(item, dict, locale);
+    case 'review_reply':
+      return item.reply?.reason === 'your_reply'
+        ? text.review_reply_thread
+        : text.review_reply_review;
   }
 }
