@@ -19,6 +19,7 @@ import type { IReviewReplyRepository } from '@/modules/reviews/domain/repositori
 type ReplyRow = typeof reviewReplies.$inferSelect;
 
 const mentionedUsers = alias(users, 'mentioned_users');
+const liveChildren = alias(reviewReplies, 'live_children');
 
 @Injectable()
 export class DrizzleReviewReplyRepository implements IReviewReplyRepository {
@@ -47,7 +48,25 @@ export class DrizzleReviewReplyRepository implements IReviewReplyRepository {
           .from(reviewReplies)
           .innerJoin(users, eq(reviewReplies.userId, users.id))
           .leftJoin(mentionedUsers, eq(mentionedUsers.username, reviewReplies.replyToUsername))
-          .where(and(eq(reviewReplies.reviewId, reviewId), eq(reviewReplies.isDeleted, false)))
+          .where(
+            and(
+              eq(reviewReplies.reviewId, reviewId),
+              or(
+                eq(reviewReplies.isDeleted, false),
+                exists(
+                  this.db
+                    .select({ id: liveChildren.id })
+                    .from(liveChildren)
+                    .where(
+                      and(
+                        eq(liveChildren.parentReplyId, reviewReplies.id),
+                        eq(liveChildren.isDeleted, false),
+                      ),
+                    ),
+                ),
+              ),
+            ),
+          )
           .orderBy(asc(reviewReplies.createdAt), asc(reviewReplies.id));
 
         return rows.map((row) => ({

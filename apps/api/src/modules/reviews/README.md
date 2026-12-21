@@ -30,6 +30,7 @@ Reviews of movies and shows (up to 1000 characters, with a rating) and threaded 
 - **Visibility**: the progress is shown only when the author's profile is public and their watch history is visible (a NULL setting counts as private). Otherwise `authorProgress` is null.
 - **Spoiler level** of a text with `hasSpoiler`: `episode` (blurred until the viewer reaches that episode), `finished` (until the viewer finishes the title) or `unknown` (the author's progress is unknown or hidden, blurred for everyone).
 - **Private authors** come back from the domain as `anonymous` with no name or avatar; the presentation mapper writes «Анонім».
+- **Deleted replies** stay hidden, except a deleted reply that still has a live reply under it: the list returns it as a tombstone (`isDeleted: true`, same id, parent and time) with no content, author, reactions or progress, ranked as unreacted, so its branch keeps a place. It goes away once its last live reply is deleted. Reacting or replying to it answers 404, and `repliesCount` counts live replies only.
 - **Personal fields** (`myReactions`, `threadMuted`) are filled only when a token is present; the cached SSR page is for guests and signed-in viewers refetch on the client.
 
 ## Endpoints

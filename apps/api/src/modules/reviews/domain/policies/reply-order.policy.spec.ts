@@ -4,6 +4,7 @@ interface TestReply {
   id: string;
   parentReplyId: string | null;
   reactorsCount: number;
+  isDeleted: boolean;
   createdAt: Date;
 }
 
@@ -12,9 +13,10 @@ function reply(
   minute: number,
   reactorsCount = 0,
   parentReplyId: string | null = null,
+  isDeleted = false,
 ): TestReply {
   const createdAt = { getTime: (): number => minute * 60_000 } as Date;
-  return { id, parentReplyId, reactorsCount, createdAt };
+  return { id, parentReplyId, reactorsCount, isDeleted, createdAt };
 }
 
 describe('orderReplyThread', () => {
@@ -47,6 +49,21 @@ describe('orderReplyThread', () => {
       'a',
       'a1',
     ]);
+  });
+
+  it('ranks a deleted root as unreacted and keeps its branch under it', () => {
+    const thread = [
+      reply('gone', 1, 9, null, true),
+      reply('gone1', 4, 0, 'gone'),
+      reply('d', 2, 1),
+    ];
+
+    expect(orderReplyThread(thread, 'most_reacted').map((r) => r.id)).toEqual([
+      'd',
+      'gone',
+      'gone1',
+    ]);
+    expect(orderReplyThread(thread, 'oldest').map((r) => r.id)).toEqual(['gone', 'gone1', 'd']);
   });
 
   it('treats a reply with a missing parent as a root', () => {

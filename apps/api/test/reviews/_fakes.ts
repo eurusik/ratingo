@@ -82,12 +82,21 @@ export const inMemoryReviewRepository = {
 
 export const inMemoryReplyRepository = {
   async findByReview(reviewId: string): Promise<ReviewReplyWithAuthor[]> {
-    return [...reviewsStore.replies.values()].filter(
-      (reply) => reply.reviewId === reviewId && !reply.isDeleted,
+    const replies = [...reviewsStore.replies.values()].filter(
+      (reply) => reply.reviewId === reviewId,
     );
+    const hasLiveChild = (id: string): boolean =>
+      replies.some((child) => child.parentReplyId === id && !child.isDeleted);
+    return replies.filter((reply) => !reply.isDeleted || hasLiveChild(reply.id));
   },
   async findById(id: string): Promise<ReviewReply | null> {
     return reviewsStore.replies.get(id) ?? null;
+  },
+  async softDelete(id: string): Promise<boolean> {
+    const reply = reviewsStore.replies.get(id);
+    if (!reply || reply.isDeleted) return false;
+    reviewsStore.replies.set(id, { ...reply, isDeleted: true });
+    return true;
   },
 };
 

@@ -63,7 +63,7 @@ export class ReviewViewsService {
     const replies = await this.repliesService.listForReview(reviewId, sort);
     const stateOf = await this.reactionStates(
       REACTION_TARGET_KIND.REPLY,
-      replies.map((reply) => reply.id),
+      replies.filter((reply) => !reply.isDeleted).map((reply) => reply.id),
       viewerId,
     );
     return replies.map((reply) => toReplyView(reply, stateOf(reply.id)));

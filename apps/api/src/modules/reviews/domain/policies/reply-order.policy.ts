@@ -4,7 +4,12 @@ interface OrderableReply {
   id: string;
   parentReplyId: string | null;
   reactorsCount: number;
+  isDeleted: boolean;
   createdAt: Date;
+}
+
+function rankOf(reply: OrderableReply): number {
+  return reply.isDeleted ? 0 : reply.reactorsCount;
 }
 
 function byOldest(a: OrderableReply, b: OrderableReply): number {
@@ -12,7 +17,7 @@ function byOldest(a: OrderableReply, b: OrderableReply): number {
 }
 
 function byMostReacted(a: OrderableReply, b: OrderableReply): number {
-  return b.reactorsCount - a.reactorsCount || byOldest(a, b);
+  return rankOf(b) - rankOf(a) || byOldest(a, b);
 }
 
 export function orderReplyThread<T extends OrderableReply>(

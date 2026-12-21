@@ -5,7 +5,7 @@ import {
   type AuthorProgressSnapshot,
   type SpoilerLevel,
 } from '../entities/author-progress.entity';
-import type { ReactionState } from '../entities/review-reaction.entity';
+import { toReactionState, type ReactionState } from '../entities/review-reaction.entity';
 import type { ReviewReplyWithAuthor } from '../entities/review-reply.entity';
 import type { ReviewWithAuthor } from '../entities/review.entity';
 
@@ -48,10 +48,11 @@ export interface ReplyView extends ProgressView {
   reviewId: string;
   parentReplyId: string | null;
   replyToUsername: string | null;
-  content: string;
+  content: string | null;
   hasSpoiler: boolean;
+  isDeleted: boolean;
   reactions: ReactionState;
-  author: AuthorView;
+  author: AuthorView | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -98,7 +99,26 @@ export function toReviewView(
   };
 }
 
+function toTombstoneView(reply: ReviewReplyWithAuthor): ReplyView {
+  return {
+    id: reply.id,
+    reviewId: reply.reviewId,
+    parentReplyId: reply.parentReplyId,
+    replyToUsername: null,
+    content: null,
+    hasSpoiler: false,
+    isDeleted: true,
+    reactions: toReactionState(),
+    author: null,
+    authorProgress: null,
+    spoiler: null,
+    createdAt: reply.createdAt,
+    updatedAt: reply.createdAt,
+  };
+}
+
 export function toReplyView(reply: ReviewReplyWithAuthor, reactions: ReactionState): ReplyView {
+  if (reply.isDeleted) return toTombstoneView(reply);
   return {
     id: reply.id,
     reviewId: reply.reviewId,
@@ -106,6 +126,7 @@ export function toReplyView(reply: ReviewReplyWithAuthor, reactions: ReactionSta
     replyToUsername: reply.replyToIsPublic ? reply.replyToUsername : null,
     content: reply.content,
     hasSpoiler: reply.hasSpoiler,
+    isDeleted: false,
     reactions,
     author: toAuthorView(reply.author),
     ...toProgressView(reply.hasSpoiler, reply.authorProgress, reply.author),

@@ -107,14 +107,29 @@ export class ReplyResponseDto {
   })
   replyToUsername!: string | null;
 
-  @ApiProperty({ description: 'Reply content' })
-  content!: string;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Reply content; null for a deleted reply kept for its live replies',
+  })
+  content!: string | null;
 
-  @ApiProperty({ description: 'Reply author info', type: ReplyAuthorDto })
-  author!: ReplyAuthorDto;
+  @ApiProperty({
+    type: ReplyAuthorDto,
+    nullable: true,
+    description: 'Reply author info; null for a deleted reply kept for its live replies',
+  })
+  author!: ReplyAuthorDto | null;
 
   @ApiProperty({ example: false })
   hasSpoiler!: boolean;
+
+  @ApiProperty({
+    example: false,
+    description:
+      'A deleted reply shown only because it still has live replies: no content, author, reactions or progress, and it takes no reactions or replies',
+  })
+  isDeleted!: boolean;
 
   @ApiProperty({ type: ReactionCountsDto })
   reactions!: ReactionCountsDto;

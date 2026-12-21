@@ -10,6 +10,7 @@ import {
 } from '@/modules/reviews/domain/entities/review-reaction.entity';
 import { ReviewReactorsQuery } from '@/modules/reviews/infrastructure/queries/review-reactors.query';
 import { DrizzleReviewReactionRepository } from '@/modules/reviews/infrastructure/repositories/drizzle-review-reaction.repository';
+import { DrizzleReviewReplyRepository } from '@/modules/reviews/infrastructure/repositories/drizzle-review-reply.repository';
 
 const DATABASE_URL = process.env.REVIEWS_DATABASE_URL;
 const describeWithDatabase = DATABASE_URL ? describe : describe.skip;
@@ -23,6 +24,7 @@ if (!DATABASE_URL && process.env.CI) {
 describeWithDatabase('review reactions on a migrated database', () => {
   let client: postgres.Sql;
   let repo: DrizzleReviewReactionRepository;
+  let replies: DrizzleReviewReplyRepository;
   const users = Array.from({ length: 4 }, () => randomUUID());
   const [author, ...reactors] = users;
   const mediaItemId = randomUUID();
@@ -35,6 +37,7 @@ describeWithDatabase('review reactions on a migrated database', () => {
     client = postgres(DATABASE_URL as string, { max: 1 });
     const db = drizzle(client, { schema });
     repo = new DrizzleReviewReactionRepository(db, new ReviewReactorsQuery(db));
+    replies = new DrizzleReviewReplyRepository(db);
 
     for (const [index, id] of users.entries()) {
       await client`insert into users (id, email, username, is_profile_public)
@@ -114,5 +117,29 @@ describeWithDatabase('review reactions on a migrated database', () => {
       reactorsCount: 1,
     });
     expect(mine.get(replyId)).toEqual(['laugh']);
+  });
+
+  it('lists a deleted reply only while one of its replies is live', async () => {
+    const threadId = randomUUID();
+    const rootId = randomUUID();
+    const childId = randomUUID();
+    const lonelyId = randomUUID();
+    await client`insert into reviews (id, user_id, media_item_id, content, rating)
+      values (${threadId}, ${reactors[1]}, ${mediaItemId}, 'thread', 70)`;
+    await client`insert into review_replies (id, review_id, user_id, content, is_deleted, created_at)
+      values (${rootId}, ${threadId}, ${reactors[0]}, 'root', true, now() - interval '2 minutes'),
+             (${lonelyId}, ${threadId}, ${reactors[2]}, 'lonely', true, now() - interval '1 minute')`;
+    await client`insert into review_replies (id, review_id, user_id, parent_reply_id, content)
+      values (${childId}, ${threadId}, ${author}, ${rootId}, 'child')`;
+
+    const listed = await replies.findByReview(threadId);
+    expect(listed.map((reply) => [reply.id, reply.isDeleted])).toEqual([
+      [rootId, true],
+      [childId, false],
+    ]);
+
+    await replies.softDelete(childId);
+
+    await expect(replies.findByReview(threadId)).resolves.toEqual([]);
   });
 });

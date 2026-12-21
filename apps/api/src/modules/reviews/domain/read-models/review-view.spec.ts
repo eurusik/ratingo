@@ -125,6 +125,36 @@ describe('toReplyView', () => {
 
     expect(view.authorProgress).toBeNull();
     expect(view.spoiler).toEqual({ kind: 'unknown' });
-    expect(view.author.username).toBe('marta');
+    expect(view.author?.username).toBe('marta');
+  });
+
+  it('turns a deleted reply into a tombstone without its text, author, reactions or progress', () => {
+    const reacted = { ...noReactions, reactorsCount: 3, mine: ['heart' as const] };
+    const view = toReplyView(
+      reply({
+        isDeleted: true,
+        parentReplyId: 'root',
+        replyToUsername: 'marta',
+        replyToIsPublic: true,
+      }),
+      reacted,
+    );
+
+    expect(view).toMatchObject({
+      isDeleted: true,
+      parentReplyId: 'root',
+      content: null,
+      author: null,
+      replyToUsername: null,
+      hasSpoiler: false,
+      authorProgress: null,
+      spoiler: null,
+      reactions: { reactorsCount: 0, mine: [] },
+    });
+    expect(view.updatedAt).toBe(view.createdAt);
+  });
+
+  it('marks a live reply as not deleted', () => {
+    expect(toReplyView(reply(), noReactions).isDeleted).toBe(false);
   });
 });

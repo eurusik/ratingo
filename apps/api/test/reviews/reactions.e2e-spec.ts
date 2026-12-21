@@ -430,4 +430,52 @@ describe('Review reactions e2e', () => {
       .send({ mediaItemId: randomUUID(), content: ' \n ', rating: 80 })
       .expect(400);
   });
+
+  it('keeps a deleted reply as a tombstone while it has live replies', async () => {
+    const author = await signUp();
+    const rootAuthor = await signUp();
+    const childAuthor = await signUp();
+    const viewer = await signUp();
+    const reviewId = seedReview(author.id);
+    const rootId = seedReply(reviewId, rootAuthor.id, { content: 'secret root text' });
+    const childId = seedReply(reviewId, childAuthor.id, {
+      parentReplyId: rootId,
+      createdAt: new Date(at.getTime() + 60_000),
+    });
+    await put(`/api/me/reviews/replies/${rootId}/reaction`, viewer.token)
+      .send({ reaction: 'heart' })
+      .expect(200);
+
+    await del(`/api/me/reviews/replies/${rootId}`, rootAuthor.token).expect(204);
+
+    const withTombstone = await get(`/api/reviews/${reviewId}/replies`, viewer.token).expect(200);
+    const [tombstone, child] = withTombstone.body.data;
+    expect(withTombstone.body.data).toHaveLength(2);
+    expect(tombstone).toMatchObject({
+      id: rootId,
+      isDeleted: true,
+      content: null,
+      author: null,
+      authorProgress: null,
+      spoiler: null,
+      reactorsCount: 0,
+      myReactions: [],
+    });
+    expect(JSON.stringify(tombstone)).not.toContain('secret root text');
+    expect(child).toMatchObject({ id: childId, parentReplyId: rootId, isDeleted: false });
+
+    await put(`/api/me/reviews/replies/${rootId}/reaction`, viewer.token)
+      .send({ reaction: 'fire' })
+      .expect(404);
+    await http()
+      .post(`/api/me/reviews/${reviewId}/replies`)
+      .set('Authorization', `Bearer ${viewer.token}`)
+      .send({ content: 'answer to a deleted reply', parentReplyId: rootId })
+      .expect(404);
+
+    await del(`/api/me/reviews/replies/${childId}`, childAuthor.token).expect(204);
+
+    const empty = await get(`/api/reviews/${reviewId}/replies`, viewer.token).expect(200);
+    expect(empty.body.data).toEqual([]);
+  });
 });

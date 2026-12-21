@@ -111,4 +111,18 @@ describe('ReviewViewsService', () => {
     expect(reactionsService.statesFor).toHaveBeenCalledWith('reply', ['reply-1'], 'viewer');
     expect(views.map((view) => view.id)).toEqual(['reply-1']);
   });
+
+  it('asks no reactions for a deleted reply and shows it as a tombstone', async () => {
+    repliesService.listForReview.mockResolvedValue([
+      { ...reply, id: 'gone', isDeleted: true },
+      { ...reply, parentReplyId: 'gone' },
+    ]);
+    reactionsService.statesFor.mockResolvedValue(new Map());
+
+    const views = await service.listReplies('review-1', undefined, 'viewer');
+
+    expect(reactionsService.statesFor).toHaveBeenCalledWith('reply', ['reply-1'], 'viewer');
+    expect(views[0]).toMatchObject({ id: 'gone', isDeleted: true, content: null, author: null });
+    expect(views[1]).toMatchObject({ id: 'reply-1', isDeleted: false, parentReplyId: 'gone' });
+  });
 });
