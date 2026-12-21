@@ -27309,10 +27309,13 @@
           },
           "content": {
             "type": "string",
-            "description": "Reply content"
+            "nullable": true,
+            "description": "Reply content; null for a deleted reply kept for its live replies"
           },
           "author": {
-            "description": "Reply author info",
+            "nullable": true,
+            "description": "Reply author info; null for a deleted reply kept for its live replies",
+            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/ReplyAuthorDto"
@@ -27322,6 +27325,11 @@
           "hasSpoiler": {
             "type": "boolean",
             "example": false
+          },
+          "isDeleted": {
+            "type": "boolean",
+            "example": false,
+            "description": "A deleted reply shown only because it still has live replies: no content, author, reactions or progress, and it takes no reactions or replies"
           },
           "reactions": {
             "$ref": "#/components/schemas/ReactionCountsDto"
@@ -27385,6 +27393,7 @@
           "content",
           "author",
           "hasSpoiler",
+          "isDeleted",
           "reactions",
           "reactorsCount",
           "myReactions",

@@ -7883,12 +7883,17 @@ export interface components {
             parentReplyId: string | null;
             /** @description Username of the person being replied to */
             replyToUsername: string | null;
-            /** @description Reply content */
-            content: string;
-            /** @description Reply author info */
-            author: components["schemas"]["ReplyAuthorDto"];
+            /** @description Reply content; null for a deleted reply kept for its live replies */
+            content: string | null;
+            /** @description Reply author info; null for a deleted reply kept for its live replies */
+            author: components["schemas"]["ReplyAuthorDto"] | null;
             /** @example false */
             hasSpoiler: boolean;
+            /**
+             * @description A deleted reply shown only because it still has live replies: no content, author, reactions or progress, and it takes no reactions or replies
+             * @example false
+             */
+            isDeleted: boolean;
             reactions: components["schemas"]["ReactionCountsDto"];
             /**
              * @description Distinct people who reacted

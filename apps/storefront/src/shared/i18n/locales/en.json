@@ -1239,7 +1239,8 @@
       "failed": "Couldn’t send the reply. Try again.",
       "signIn": "Sign in to reply",
       "replyingTo": "Replying to @{name}",
-      "cancelReplyTo": "Stop replying to {name}"
+      "cancelReplyTo": "Stop replying to {name}",
+      "deleted": "Reply deleted"
     },
     "report": {
       "title": "What’s wrong with this review?",
