@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { Button } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 import { Users } from 'lucide-react';
@@ -29,6 +29,7 @@ interface ReactionBarProps {
   size: ReactionSize;
   limit: number;
   pickerClassName?: string;
+  children?: ReactNode;
 }
 
 export function ReactionBar({
@@ -38,6 +39,7 @@ export function ReactionBar({
   size,
   limit,
   pickerClassName,
+  children,
 }: ReactionBarProps) {
   const { dict } = useTranslation();
   const { media, isDesktop } = useReviewsActions();
@@ -98,6 +100,7 @@ export function ReactionBar({
           onTabChange={setOpenTab}
         />
       ) : null}
+      {children}
       {isOwnContent ? null : (
         <ReactionPicker mine={state.myReactions} onToggle={toggle} className={pickerClassName} />
       )}

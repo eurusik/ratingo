@@ -1,0 +1,113 @@
+'use client';
+
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { Button } from '@heroui/react';
+import type { Review } from '@/shared/api';
+import { useSignedInAction } from '@/shared/auth';
+import { useTranslation } from '@/shared/i18n';
+import type { ReplyTarget } from '@/widgets/media-reviews/model/thread/reply-thread';
+import {
+  INITIAL_REPLIES_SHOWN,
+  MORE_REPLIES_STEP,
+  planThread,
+} from '@/widgets/media-reviews/model/thread/thread-plan';
+import { useDeleteReply } from '@/widgets/media-reviews/model/thread/use-delete-reply';
+import { useReplies } from '@/widgets/media-reviews/model/thread/use-replies';
+import type { Thread } from '@/widgets/media-reviews/model/thread/use-thread';
+import { useReviewsActions } from '../reviews-context';
+import { MoreRepliesButton } from './more-replies-button';
+import { RepliesSkeleton } from './replies-skeleton';
+import { ReplyBranchItem } from './reply-branch';
+import { UnsentReplyItem } from './unsent-reply-item';
+
+interface ReplyThreadProps {
+  review: Review;
+  thread: Thread;
+  inlineComposer?: ReactNode;
+}
+
+export function ReplyThread({ review, thread, inlineComposer = null }: ReplyThreadProps) {
+  const { dict } = useTranslation();
+  const copy = dict.reviews.replies;
+  const { media } = useReviewsActions();
+  const runSignedIn = useSignedInAction();
+  const { query, branches } = useReplies(review.id);
+  const deleteReply = useDeleteReply(media.mediaItemId, review.id);
+  const [budget, setBudget] = useState(INITIAL_REPLIES_SHOWN);
+  const [openBranches, setOpenBranches] = useState<ReadonlySet<string>>(new Set());
+  const { target, pick, arrivedId, outbox } = thread;
+  const { unsent } = outbox;
+
+  const plan = useMemo(() => {
+    const waitingBranches = unsent.flatMap(({ draft }) => draft.parentReplyId ?? []);
+    const pinned = new Set(arrivedId ? [arrivedId, ...waitingBranches] : waitingBranches);
+    return planThread(branches, { budget, openBranches, pinned });
+  }, [branches, budget, openBranches, unsent, arrivedId]);
+
+  const openBranch = useCallback(
+    (branchId: string) => setOpenBranches((opened) => new Set(opened).add(branchId)),
+    [],
+  );
+  const answer = (next: ReplyTarget) => runSignedIn(() => pick(next));
+
+  if (query.isPending) return <RepliesSkeleton label={dict.common.loading} />;
+  if (query.isError && !query.data) {
+    return (
+      <div role="alert" className="flex items-center gap-3 text-sm text-muted">
+        <span className="flex-1">{copy.loadError}</span>
+        <Button
+          variant="ghost"
+          size="sm"
+          onPress={() => void query.refetch()}
+          className="min-h-tap"
+        >
+          {dict.common.retry}
+        </Button>
+      </div>
+    );
+  }
+
+  const branchIds = new Set(plan.branches.map(({ reply }) => reply.id));
+  const unsentOutsideBranches = unsent.filter(
+    ({ draft }) => !draft.parentReplyId || !branchIds.has(draft.parentReplyId),
+  );
+  if (branches.length === 0 && unsent.length === 0) {
+    return <p className="text-sm text-muted">{copy.empty}</p>;
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <ul aria-label={copy.list} className="flex flex-col gap-5.5">
+        {plan.branches.map((branch) => (
+          <ReplyBranchItem
+            key={branch.reply.id}
+            branch={branch}
+            unsent={unsent.filter(({ draft }) => draft.parentReplyId === branch.reply.id)}
+            outbox={outbox}
+            target={target}
+            arrivedId={arrivedId}
+            isOnlyBranch={branches.length === 1}
+            inlineComposer={inlineComposer}
+            onTarget={answer}
+            onOpenBranch={openBranch}
+            onDelete={deleteReply}
+          />
+        ))}
+        {unsentOutsideBranches.map((reply) => (
+          <li key={reply.id}>
+            <UnsentReplyItem reply={reply} outbox={outbox} />
+          </li>
+        ))}
+      </ul>
+      {plan.hidden.length > 0 ? (
+        <MoreRepliesButton
+          hidden={plan.hidden}
+          onPress={() => setBudget((shown) => shown + MORE_REPLIES_STEP)}
+        />
+      ) : null}
+      <span role="status" className="sr-only">
+        {arrivedId ? copy.sent : ''}
+      </span>
+    </div>
+  );
+}

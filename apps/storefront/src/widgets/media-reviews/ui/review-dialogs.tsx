@@ -10,9 +10,12 @@ const ComposeSheet = dynamic(
     ssr: false,
   },
 );
-const ThreadSheet = dynamic(() => import('./thread-sheet').then((module) => module.ThreadSheet), {
-  ssr: false,
-});
+const ThreadSheet = dynamic(
+  () => import('./thread/thread-sheet').then((module) => module.ThreadSheet),
+  {
+    ssr: false,
+  },
+);
 const ReportDialog = dynamic(
   () => import('./report-dialog').then((module) => module.ReportDialog),
   {

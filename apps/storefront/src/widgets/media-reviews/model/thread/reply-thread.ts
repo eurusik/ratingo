@@ -5,6 +5,15 @@ export interface ReplyBranch {
   answers: ReviewReply[];
 }
 
+export type LiveReply = ReviewReply & {
+  author: NonNullable<ReviewReply['author']>;
+  content: string;
+};
+
+export function isLiveReply(reply: ReviewReply): reply is LiveReply {
+  return !reply.isDeleted && reply.author !== null && reply.content !== null;
+}
+
 function rootIdOf(reply: ReviewReply, byId: ReadonlyMap<string, ReviewReply>): string {
   const seen = new Set<string>();
   let current = reply;
@@ -32,12 +41,31 @@ export function toReplyThread(replies: readonly ReviewReply[]): ReplyBranch[] {
   return [...branches.values()];
 }
 
+export function withoutReplies(
+  branches: readonly ReplyBranch[],
+  removed: ReadonlySet<string>,
+): ReplyBranch[] {
+  if (removed.size === 0) return [...branches];
+  return branches.flatMap(({ reply, answers }) => {
+    const left = answers.filter((answer) => !removed.has(answer.id));
+    if (!removed.has(reply.id) && !reply.isDeleted) return [{ reply, answers: left }];
+    if (left.length === 0) return [];
+    return [{ reply: { ...reply, isDeleted: true, author: null, content: null }, answers: left }];
+  });
+}
+
 export interface ReplyTarget {
+  replyId: string;
   branchId: string;
   username: string;
 }
 
-export function replyDraftFor(content: string, target: ReplyTarget | null): ReplyDraft {
-  if (!target) return { content };
-  return { content, parentReplyId: target.branchId, replyToUsername: target.username };
+interface ReplyInput {
+  content: string;
+  hasSpoiler: boolean;
+}
+
+export function replyDraftFor(input: ReplyInput, target: ReplyTarget | null): ReplyDraft {
+  if (!target) return input;
+  return { ...input, parentReplyId: target.branchId, replyToUsername: target.username };
 }

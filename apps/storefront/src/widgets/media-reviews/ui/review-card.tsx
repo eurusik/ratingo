@@ -19,7 +19,7 @@ import { ReactionBar } from './reactions/reaction-bar';
 import { useReviewsActions } from './reviews-context';
 
 const InlineThread = dynamic(
-  () => import('./inline-thread').then((module) => module.InlineThread),
+  () => import('./thread/inline-thread').then((module) => module.InlineThread),
   {
     ssr: false,
   },

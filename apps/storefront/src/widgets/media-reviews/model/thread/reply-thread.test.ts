@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import type { ReviewReply } from '@/shared/api';
-import { replyDraftFor, toReplyThread } from './reply-thread';
+import { replyDraftFor, toReplyThread, withoutReplies } from './reply-thread';
 
 const reply = (id: string, parentReplyId?: string) =>
   ({ id, parentReplyId, content: id, author: { username: id } }) as ReviewReply;
@@ -42,11 +42,38 @@ describe('toReplyThread', () => {
   });
 });
 
+describe('withoutReplies', () => {
+  const branches = toReplyThread([reply('a'), reply('b', 'a'), reply('c')]);
+
+  it('keeps the place of a removed reply that has answers', () => {
+    const left = withoutReplies(branches, new Set(['a']));
+
+    expect(left.map((branch) => branch.reply.id)).toEqual(['a', 'c']);
+    expect(left[0]?.reply).toMatchObject({ isDeleted: true, author: null, content: null });
+  });
+
+  it('drops a branch once nothing live is left in it', () => {
+    expect(withoutReplies(branches, new Set(['a', 'b'])).map(({ reply: { id } }) => id)).toEqual([
+      'c',
+    ]);
+    expect(withoutReplies(branches, new Set(['c'])).map(({ reply: { id } }) => id)).toEqual(['a']);
+  });
+});
+
 describe('replyDraftFor', () => {
   it('answers inside the branch and mentions the person', () => {
-    expect(replyDraftFor('так', null)).toEqual({ content: 'так' });
-    expect(replyDraftFor('так', { branchId: 'a', username: 'max' })).toEqual({
+    expect(replyDraftFor({ content: 'так', hasSpoiler: false }, null)).toEqual({
       content: 'так',
+      hasSpoiler: false,
+    });
+    expect(
+      replyDraftFor(
+        { content: 'так', hasSpoiler: true },
+        { replyId: 'b', branchId: 'a', username: 'max' },
+      ),
+    ).toEqual({
+      content: 'так',
+      hasSpoiler: true,
       parentReplyId: 'a',
       replyToUsername: 'max',
     });

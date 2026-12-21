@@ -21,10 +21,10 @@ export function ProgressBadge({ progress }: { progress: AuthorProgress | null })
   return (
     <span className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full bg-default px-2 text-xs font-semibold whitespace-nowrap text-foreground/75 tabular-nums">
       {progress.finished ? <Check aria-hidden className="size-3" strokeWidth={3} /> : null}
-      <span aria-hidden className="@max-xs:hidden">
+      <span aria-hidden className="@max-[17rem]:hidden">
         {full}
       </span>
-      <span aria-hidden className="hidden @max-xs:inline">
+      <span aria-hidden className="hidden @max-[17rem]:inline">
         {short}
       </span>
       <span className="sr-only">

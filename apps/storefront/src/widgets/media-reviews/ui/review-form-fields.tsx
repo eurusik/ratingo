@@ -14,15 +14,12 @@ import {
   type Key,
 } from '@heroui/react';
 import { RATING_PRESETS, findPreset, presetForRating } from '@/entities/library';
-import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
+import { useTranslation, type Dictionary } from '@/shared/i18n';
 import { formatScore, scoreFromRating } from '@/shared/lib';
 import { SheetAction } from '@/shared/ui';
-import {
-  MAX_REVIEW_TEXT_LENGTH,
-  isAtReviewTextLimit,
-  isNearReviewTextLimit,
-} from '../model/review-limits';
+import { MAX_REVIEW_TEXT_LENGTH } from '../model/review-limits';
 import type { ReviewDraftState } from '../model/use-review-draft';
+import { LengthCounter } from './length-counter';
 import type { ReviewFormState } from './use-review-form';
 import { useReviewsActions } from './reviews-context';
 
@@ -131,31 +128,6 @@ export function RatingBlock({
         </p>
       ) : null}
     </div>
-  );
-}
-
-function limitAnnouncement(copy: Dictionary['reviews']['compose'], length: number): string {
-  const values = { max: MAX_REVIEW_TEXT_LENGTH };
-  if (isAtReviewTextLimit(length)) return interpolate(copy.limitReached, values);
-  if (isNearReviewTextLimit(length)) return interpolate(copy.limitNear, values);
-  return '';
-}
-
-function LengthCounter({ length }: { length: number }) {
-  const { dict } = useTranslation();
-  const copy = dict.reviews.compose;
-
-  return (
-    <>
-      {isNearReviewTextLimit(length) ? (
-        <Description className="self-end text-xs text-muted tabular-nums">
-          {interpolate(copy.counter, { count: length, max: MAX_REVIEW_TEXT_LENGTH })}
-        </Description>
-      ) : null}
-      <span aria-live="polite" className="sr-only">
-        {limitAnnouncement(copy, length)}
-      </span>
-    </>
   );
 }
 

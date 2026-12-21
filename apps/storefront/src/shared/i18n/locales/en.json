@@ -1226,17 +1226,34 @@
       "deleteFailed": "Couldn’t delete the review. Try again."
     },
     "replies": {
-      "title": "Replies · {count}",
-      "empty": "No replies yet — start the conversation",
+      "title": "Replies {count}",
+      "list": "Replies",
+      "branch": "Replies to {name}",
+      "empty": "No replies yet. Start the conversation",
       "loadError": "Couldn’t load replies",
-      "label": "Reply",
+      "label": "Reply to {name}",
       "placeholder": "Reply to {name}…",
       "send": "Send",
-      "failed": "Couldn’t send the reply. Try again.",
-      "signIn": "Sign in to reply",
+      "sending": "Sending…",
+      "sent": "Reply sent",
+      "notSent": "Not sent",
+      "signIn": "Sign in to react and reply",
+      "spoiler": "Spoiler",
+      "cancel": "Cancel",
+      "delete": "Delete",
       "replyingTo": "Replying to @{name}",
       "cancelReplyTo": "Stop replying to {name}",
-      "deleted": "Reply deleted"
+      "deleted": "Reply deleted",
+      "deleteFailed": "Couldn’t delete the reply. Try again.",
+      "moreInBranch": "{count} more in this branch",
+      "more": {
+        "one": "{count} more reply",
+        "few": "{count} more replies",
+        "many": "{count} more replies"
+      },
+      "from": "from {names}",
+      "fromMany": "from {names} and others",
+      "retry": "Retry"
     },
     "report": {
       "title": "What’s wrong with this review?",
