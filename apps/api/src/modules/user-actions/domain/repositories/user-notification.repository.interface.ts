@@ -22,6 +22,8 @@ export interface CreateNotificationData {
   subscriptionId: string | null;
   trigger: NotificationTrigger;
   payload?: NotificationPayload | null;
+  createdAt?: Date;
+  readAt?: Date | null;
 }
 
 interface NotificationMediaSummary {

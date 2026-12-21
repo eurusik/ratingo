@@ -16,12 +16,14 @@ import { MovieReleaseNotifier } from './application/movie-release-notifier.servi
 import { NotificationsService } from './application/notifications.service';
 import { PersonWorkNotifier } from './application/person-work-notifier.service';
 import { PersonWorkSweepScheduler } from './application/person-work-sweep.scheduler';
+import { ReviewReplyNotifier } from './application/review-reply-notifier.service';
 import { SavedItemsService } from './application/saved-items.service';
 import { SubscriptionTriggerService } from './application/subscription-trigger.service';
 import { SubscriptionsService } from './application/subscriptions.service';
 import { UserNotificationsWorker } from './application/workers/user-notifications.worker';
 import { MOVIE_RELEASE_PORT } from './domain/ports/movie-release.port';
 import { NOTIFIABLE_TITLE_PORT } from './domain/ports/notifiable-title.port';
+import { REVIEW_REPLY_CONTEXT_PORT } from './domain/ports/review-reply-context.port';
 import { SHOW_STATE_PORT } from './domain/ports/show-state.port';
 import { USER_PREFERENCE_PORT } from './domain/ports/user-preference.port';
 import { PERSON_WORK_NOTIFICATION_REPOSITORY } from './domain/repositories/person-work-notification.repository.interface';
@@ -37,6 +39,7 @@ import { AutoPlanSubscriptionsQuery } from './infrastructure/queries/auto-plan-s
 import { ClaimMovieReleasesQuery } from './infrastructure/queries/claim-movie-releases.query';
 import { FollowedPeopleInTitlesQuery } from './infrastructure/queries/followed-people-in-titles.query';
 import { NotifyPersonWorkFollowersQuery } from './infrastructure/queries/notify-person-work-followers.query';
+import { ReviewReplyContextQuery } from './infrastructure/queries/review-reply-context.query';
 import { TitlesWithUnclaimedPersonWorkQuery } from './infrastructure/queries/titles-with-unclaimed-person-work.query';
 import { DrizzlePersonWorkNotificationRepository } from './infrastructure/repositories/drizzle-person-work-notification.repository';
 import { DrizzleUserMediaActionRepository } from './infrastructure/repositories/drizzle-user-media-action.repository';
@@ -76,6 +79,7 @@ import { USER_NOTIFICATIONS_JOB_OPTIONS, USER_NOTIFICATIONS_QUEUE } from './user
     ClaimMovieReleasesQuery,
     AutoPlanSubscriptionsQuery,
     PersonWorkNotifier,
+    ReviewReplyNotifier,
     NotifyPersonWorkFollowersQuery,
     TitlesWithUnclaimedPersonWorkQuery,
     FollowedPeopleInTitlesQuery,
@@ -119,6 +123,10 @@ import { USER_NOTIFICATIONS_JOB_OPTIONS, USER_NOTIFICATIONS_QUEUE } from './user
     {
       provide: NOTIFIABLE_TITLE_PORT,
       useClass: DrizzleNotifiableTitleAdapter,
+    },
+    {
+      provide: REVIEW_REPLY_CONTEXT_PORT,
+      useClass: ReviewReplyContextQuery,
     },
     {
       provide: USER_PREFERENCE_PORT,

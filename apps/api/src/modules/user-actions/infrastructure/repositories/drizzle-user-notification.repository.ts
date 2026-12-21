@@ -23,6 +23,17 @@ import {
 /**
  * Drizzle implementation of user notification repository.
  */
+function readState(data: CreateNotificationData): {
+  createdAt?: Date;
+  isRead?: boolean;
+  readAt?: Date;
+} {
+  return {
+    ...(data.createdAt ? { createdAt: data.createdAt } : {}),
+    ...(data.readAt ? { isRead: true, readAt: data.readAt } : {}),
+  };
+}
+
 @Injectable()
 export class DrizzleUserNotificationRepository implements IUserNotificationRepository {
   private readonly logger = new Logger(DrizzleUserNotificationRepository.name);
@@ -49,6 +60,7 @@ export class DrizzleUserNotificationRepository implements IUserNotificationRepos
               subscriptionId: data.subscriptionId,
               trigger: data.trigger,
               payload: data.payload ?? null,
+              ...readState(data),
             })
             .onConflictDoNothing()
             .returning(),
@@ -79,6 +91,7 @@ export class DrizzleUserNotificationRepository implements IUserNotificationRepos
               subscriptionId: d.subscriptionId,
               trigger: d.trigger,
               payload: d.payload ?? null,
+              ...readState(d),
             })),
           )
           .onConflictDoNothing()
