@@ -7945,7 +7945,7 @@ export interface components {
              */
             mediaItemId: string;
             /**
-             * @description Review content (max 280 characters)
+             * @description Review content (max 1000 characters)
              * @example Чудовий фільм! Візуальні ефекти на висоті.
              */
             content: string;
@@ -7991,7 +7991,7 @@ export interface components {
         };
         UpdateReviewDto: {
             /**
-             * @description Updated review content (max 280 characters)
+             * @description Updated review content (max 1000 characters)
              * @example Переглянув ще раз - стало ще краще!
              */
             content?: string;

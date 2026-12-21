@@ -27481,9 +27481,9 @@
           "content": {
             "type": "string",
             "example": "Чудовий фільм! Візуальні ефекти на висоті.",
-            "description": "Review content (max 280 characters)",
+            "description": "Review content (max 1000 characters)",
             "minLength": 1,
-            "maxLength": 280
+            "maxLength": 1000
           },
           "rating": {
             "type": "number",
@@ -27564,7 +27564,7 @@
           "content": {
             "type": "string",
             "example": "Переглянув ще раз - стало ще краще!",
-            "description": "Updated review content (max 280 characters)"
+            "description": "Updated review content (max 1000 characters)"
           },
           "rating": {
             "type": "number",
