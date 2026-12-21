@@ -62,7 +62,9 @@ export function ReplyThread({ review, thread, inlineComposer = null }: ReplyThre
   const answer = (next: ReplyTarget) =>
     runSignedIn(() => pick(next), replyIntent(media.mediaItemId, review.id, next.username, next));
 
-  if (query.isPending) return <RepliesSkeleton label={dict.common.loading} />;
+  if (query.isPending && review.repliesCount > 0) {
+    return <RepliesSkeleton label={dict.common.loading} repliesCount={review.repliesCount} />;
+  }
   if (query.isError && !query.data) {
     return (
       <div role="alert" className="flex items-center gap-3 text-sm text-muted">
@@ -94,12 +96,6 @@ export function ReplyThread({ review, thread, inlineComposer = null }: ReplyThre
 
   return (
     <div className="flex flex-col gap-4">
-      {takesPart ? (
-        <ThreadMuteButton
-          thread={{ reviewId: review.id, mediaItemId: media.mediaItemId }}
-          isMuted={review.threadMuted}
-        />
-      ) : null}
       <ul aria-label={copy.list} className="flex flex-col gap-5.5">
         {plan.branches.map((branch) => (
           <ReplyBranchItem
@@ -126,6 +122,12 @@ export function ReplyThread({ review, thread, inlineComposer = null }: ReplyThre
         <MoreRepliesButton
           hidden={plan.hidden}
           onPress={() => setBudget((shown) => shown + MORE_REPLIES_STEP)}
+        />
+      ) : null}
+      {takesPart ? (
+        <ThreadMuteButton
+          thread={{ reviewId: review.id, mediaItemId: media.mediaItemId }}
+          isMuted={review.threadMuted}
         />
       ) : null}
       <span role="status" className="sr-only">

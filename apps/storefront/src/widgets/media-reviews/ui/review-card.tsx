@@ -17,21 +17,11 @@ import { isSpoilerHidden, spoilerLabel } from '../model/progress/progress';
 import { PersonTrigger } from './person-card/person-trigger';
 import { ProgressBadge } from './progress/progress-badge';
 import { ReactionBar } from './reactions/reaction-bar';
-import { RepliesSkeleton } from './thread/replies-skeleton';
 import { useReviewsActions } from './reviews-context';
-
-function InlineThreadLoading() {
-  const { dict } = useTranslation();
-  return (
-    <div className="pt-3">
-      <RepliesSkeleton label={dict.common.loading} />
-    </div>
-  );
-}
 
 const InlineThread = dynamic(
   () => import('./thread/inline-thread').then((module) => module.InlineThread),
-  { ssr: false, loading: InlineThreadLoading },
+  { ssr: false },
 );
 
 const MAX_REACTION_CHIPS = 4;

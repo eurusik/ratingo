@@ -6,7 +6,7 @@ export function PersonCardSkeleton({ label }: { label: string }) {
       <Skeleton className="h-18 w-full rounded-none" />
       <div className="flex flex-col gap-4 px-5 pb-5">
         <Skeleton className="-mt-8 size-16 rounded-full ring-4 ring-overlay" />
-        <div className="flex flex-col gap-2">
+        <div className="flex h-12.5 flex-col justify-evenly">
           <Skeleton className="h-5 w-32 rounded-full" />
           <Skeleton className="h-4 w-44 rounded-full" />
         </div>

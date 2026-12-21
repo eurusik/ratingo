@@ -47,6 +47,7 @@ export function ReactorsPanel({ subject, state, initialTab }: ReactorsPanelProps
     subject,
     tab === EVERY_REACTION ? null : tab,
   );
+  const expected = tab === EVERY_REACTION ? state.reactorsCount : state.reactions[tab];
   const tabs = [
     { id: EVERY_REACTION, label: copy.everyone, count: state.reactorsCount },
     ...REACTIONS.filter((kind) => state.reactions[kind] > 0 || kind === tab).map((kind) => ({
@@ -57,7 +58,7 @@ export function ReactorsPanel({ subject, state, initialTab }: ReactorsPanelProps
   ] satisfies { id: ReactorsTab; label: string; count: number }[];
 
   const renderPeople = () => {
-    if (query.isPending) return <ReactorsSkeleton label={dict.common.loading} />;
+    if (query.isPending) return <ReactorsSkeleton label={dict.common.loading} rows={expected} />;
     if (query.isError && reactors.length === 0) {
       return (
         <SectionError

@@ -30,6 +30,7 @@ function DiscussionRowSkeleton() {
         <Skeleton className="h-8 w-4/5 rounded-2xl" />
       </span>
       <Skeleton className="h-11.25 w-7.5 shrink-0 rounded-md" />
+      <span className="w-2 shrink-0 md:w-7" />
     </>
   );
 }

@@ -11,9 +11,11 @@ import type { ReactionSubject } from '@/widgets/media-reviews/model/reactions/re
 import { EVERY_REACTION, type ReactorsTab } from './reactors-tab';
 import { ReactorsSkeleton } from './reactors-skeleton';
 
+const LOADING_ROWS = 4;
+
 function LoadingPanel() {
   const { dict } = useTranslation();
-  return <ReactorsSkeleton label={dict.common.loading} />;
+  return <ReactorsSkeleton label={dict.common.loading} rows={LOADING_ROWS} />;
 }
 
 const ReactorsPanel = dynamic(
