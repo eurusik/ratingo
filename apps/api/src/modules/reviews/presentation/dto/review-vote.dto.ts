@@ -8,35 +8,33 @@ import {
   type VoteType,
 } from '@/modules/reviews/domain/constants/review.constants';
 
-/**
- * DTO for voting on a review.
- */
 export class ReviewVoteDto {
   @ApiProperty({
     enum: VOTE_TYPE_VALUES,
     example: VOTE_TYPE.LIKE,
-    description: 'Vote type: like or dislike',
+    deprecated: true,
+    description: 'Legacy vote: like adds a heart reaction, dislike changes nothing',
   })
   @IsIn(VOTE_TYPE_VALUES)
   voteType: VoteType;
 }
 
-/**
- * Response DTO for vote result.
- */
 export class VoteResultDto {
   @ApiProperty({
-    enum: ['added', 'changed', 'removed'],
+    enum: ['added', 'removed', 'unchanged'],
     example: 'added',
-    description: 'Action taken',
+    deprecated: true,
+    description: 'What happened to the vote',
   })
-  action: 'added' | 'changed' | 'removed';
+  action: 'added' | 'removed' | 'unchanged';
 
   @ApiProperty({
     type: String,
+    enum: [VOTE_TYPE.LIKE],
     example: VOTE_TYPE.LIKE,
     nullable: true,
-    description: 'Current vote type (null if removed)',
+    deprecated: true,
+    description: "'like' when the viewer has a heart reaction",
   })
   currentVote: VoteType | null;
 }

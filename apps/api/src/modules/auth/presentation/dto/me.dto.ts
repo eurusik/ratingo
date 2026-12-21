@@ -15,6 +15,9 @@ class PrivacyDto {
 
   @ApiProperty({ example: true })
   autoSubscribeOnWatch!: boolean;
+
+  @ApiProperty({ example: true })
+  notifyDiscussions!: boolean;
 }
 
 class ProfileDto {

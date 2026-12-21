@@ -1,7 +1,17 @@
 import { ApiProperty } from '@nestjs/swagger';
 
-import { IsBoolean, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import {
+  IsBoolean,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+} from 'class-validator';
 
+import { TrimString } from '@/common/dtos/trim-string.transform';
 import { REVIEW_LIMITS } from '@/modules/reviews/domain/constants/review.constants';
 
 /**
@@ -14,7 +24,9 @@ export class UpdateReviewDto {
     required: false,
   })
   @IsOptional()
+  @TrimString()
   @IsString()
+  @MinLength(1)
   @MaxLength(REVIEW_LIMITS.MAX_CONTENT_LENGTH)
   content?: string;
 

@@ -8,6 +8,10 @@ import {
   type NotificationPeople,
 } from '../domain/entities/user-notification.entity';
 import {
+  toReplyNotificationView,
+  type ReplyThreadGroup,
+} from '../domain/policies/reply-notification-view.policy';
+import {
   type IPersonWorkNotificationRepository,
   PERSON_WORK_NOTIFICATION_REPOSITORY,
 } from '../domain/repositories/person-work-notification.repository.interface';
@@ -26,6 +30,12 @@ function isPersonWork(notification: NotificationWithMedia): notification is Pers
     notification.mediaItemId !== null
   );
 }
+
+const NO_REPLY_GROUP: ReplyThreadGroup = {
+  actorIds: [],
+  firstUnreadReplyId: null,
+  threadMuted: false,
+};
 
 function noFollowedPeople(): NotificationPeople {
   return { people: [], total: 0 };
@@ -59,15 +69,15 @@ export class NotificationsService {
     total: number;
     hasMore: boolean;
   }> {
-    const [notifications, total] = await Promise.all([
+    const [notifications, counts] = await Promise.all([
       this.notificationRepo.listWithMedia(userId, limit, offset, unread),
-      this.notificationRepo.countTotal(userId, unread),
+      this.notificationRepo.countGroups(userId),
     ]);
-    const [data, unreadCount] = await Promise.all([
-      this.withFollowedPeople(userId, notifications),
-      unread === true ? total : this.notificationRepo.countUnread(userId),
-    ]);
-    return { data, unreadCount, total, hasMore: offset + data.length < total };
+    const data = await this.withFollowedPeople(userId, notifications).then((items) =>
+      this.withReplyViews(userId, items),
+    );
+    const total = unread === true ? counts.unread : counts.total;
+    return { data, unreadCount: counts.unread, total, hasMore: offset + data.length < total };
   }
 
   private async withFollowedPeople(
@@ -94,11 +104,36 @@ export class NotificationsService {
     );
   }
 
+  private async withReplyViews(
+    userId: string,
+    notifications: NotificationWithMedia[],
+  ): Promise<NotificationWithMedia[]> {
+    const replyIds = notifications.flatMap((notification) =>
+      notification.trigger === NOTIFICATION_TRIGGER.REVIEW_REPLY && notification.payload?.replyId
+        ? [notification.payload.replyId]
+        : [],
+    );
+    if (replyIds.length === 0) return notifications;
+
+    const sources = await this.notificationRepo.findReplySources(replyIds);
+    return notifications.flatMap((notification) => {
+      if (notification.trigger !== NOTIFICATION_TRIGGER.REVIEW_REPLY) return [notification];
+      const source = sources.get(notification.payload?.replyId ?? '');
+      if (!source) return [];
+      return [
+        {
+          ...notification,
+          reply: toReplyNotificationView(userId, source, notification.replyGroup ?? NO_REPLY_GROUP),
+        },
+      ];
+    });
+  }
+
   /**
    * Gets unread count for a user.
    */
   async getUnreadCount(userId: string): Promise<number> {
-    return this.notificationRepo.countUnread(userId);
+    return (await this.notificationRepo.countGroups(userId)).unread;
   }
 
   /**

@@ -65,6 +65,15 @@ export {
   type NotifyPersonWorkJobData,
 } from './person-work-jobs';
 
+export {
+  BACKFILL_REVIEW_REPLY_NOTIFICATIONS_JOB,
+  NOTIFY_REVIEW_REPLY_JOB,
+  REVIEW_REPLY_BACKFILL_DEFAULTS,
+  buildNotifyReviewReplyJobId,
+  type BackfillReviewReplyNotificationsJobData,
+  type NotifyReviewReplyJobData,
+} from './review-reply-jobs';
+
 export { PAIR_METHODS, PairMethod, type PairMethodType } from './episode-pair-method';
 
 export { WATCHERS_SNAPSHOT_RETENTION } from './watchers-snapshots';

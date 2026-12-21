@@ -79,6 +79,7 @@ export function PrivacySection({ user, onUpdate }: PrivacySectionProps) {
     showRatings: user.profile.privacy?.showRatings ?? true,
     allowFollowers: user.profile.privacy?.allowFollowers ?? true,
     autoSubscribeOnWatch: user.profile.privacy?.autoSubscribeOnWatch ?? true,
+    notifyDiscussions: user.profile.privacy?.notifyDiscussions ?? true,
   });
 
   const handleToggle = async (field: PrivacyField, value: boolean) => {

@@ -31,6 +31,11 @@ export { UserMediaRemovedEvent } from '../domain/events/user-media-removed.event
 export { UserMediaStateChangedEvent } from '../domain/events/user-media-state-changed.event';
 
 // Ports
+export { MEDIA_PROGRESS_READER } from '../domain/ports/media-progress-reader.port';
+export type {
+  IMediaProgressReader,
+  MediaProgress,
+} from '../domain/ports/media-progress-reader.port';
 export { RATING_SYNC_PORT } from '../domain/ports/rating-sync.port';
 export type { IRatingSyncPort } from '../domain/ports/rating-sync.port';
 

@@ -169,6 +169,7 @@ export class UsersService {
       showRatings?: boolean;
       allowFollowers?: boolean;
       autoSubscribeOnWatch?: boolean;
+      notifyDiscussions?: boolean;
     },
   ): Promise<User> {
     if (payload.username !== undefined) {

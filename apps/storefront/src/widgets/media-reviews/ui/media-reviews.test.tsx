@@ -40,6 +40,12 @@ function reviewBy(username: string, extra: Partial<Review> = {}): Review {
     likesCount: 4,
     dislikesCount: 0,
     repliesCount: 0,
+    reactions: { heart: 4, laugh: 0, wow: 0, sad: 0, fire: 0, think: 0 },
+    reactorsCount: 4,
+    myReactions: [],
+    threadMuted: false,
+    authorProgress: null,
+    spoiler: null,
     createdAt: '2026-11-10T10:00:00.000Z',
     updatedAt: '2026-11-10T10:00:00.000Z',
     author: {
@@ -241,15 +247,15 @@ describe('MediaReviews', () => {
   it('shows the length counter only once the text nears the limit', async () => {
     const text = await openComposerWithRating();
 
-    fireEvent.change(text, { target: { value: 'а'.repeat(251) } });
-    expect(screen.queryByText('251 / 280')).toBeNull();
+    fireEvent.change(text, { target: { value: 'а'.repeat(899) } });
+    expect(screen.queryByText('899 / 1000')).toBeNull();
 
-    fireEvent.change(text, { target: { value: 'а'.repeat(252) } });
-    expect(screen.getByText('252 / 280')).toBeInTheDocument();
-    expect(screen.getByText('Лишилося небагато: максимум 280 символів')).toBeInTheDocument();
+    fireEvent.change(text, { target: { value: 'а'.repeat(900) } });
+    expect(screen.getByText('900 / 1000')).toBeInTheDocument();
+    expect(screen.getByText('Лишилося небагато: максимум 1000 символів')).toBeInTheDocument();
 
-    fireEvent.change(text, { target: { value: 'а'.repeat(280) } });
-    expect(screen.getByText('Це максимум — 280 символів')).toBeInTheDocument();
+    fireEvent.change(text, { target: { value: 'а'.repeat(1000) } });
+    expect(screen.getByText('Це максимум — 1000 символів')).toBeInTheDocument();
   });
 
   it('keeps the typed text when the viewer chooses to keep writing', async () => {

@@ -9,10 +9,21 @@ import { useReplyThread } from '../model/use-replies';
 import { ReviewAvatar } from './review-avatar';
 import { ReviewTime } from './review-time';
 
+type LiveReply = ReviewReply & { author: NonNullable<ReviewReply['author']> };
+
+function isLive(reply: ReviewReply): reply is LiveReply {
+  return !reply.isDeleted && reply.author !== null;
+}
+
+function DeletedReplyItem() {
+  const { dict } = useTranslation();
+  return <li className="text-sm text-muted italic">{dict.reviews.replies.deleted}</li>;
+}
+
 interface ReplyItemProps {
-  reply: ReviewReply;
+  reply: LiveReply;
   isAnswer: boolean;
-  onReply: () => void;
+  onReply?: () => void;
 }
 
 function ReplyItem({ reply, isAnswer, onReply }: ReplyItemProps) {
@@ -39,15 +50,17 @@ function ReplyItem({ reply, isAnswer, onReply }: ReplyItemProps) {
           ) : null}
           {reply.content}
         </p>
-        <Button
-          variant="ghost"
-          size="sm"
-          onPress={onReply}
-          aria-label={interpolate(dict.reviews.card.replyTo, { name: reply.author.username })}
-          className="-ms-2 min-h-tap px-2 text-[13px] font-semibold text-muted"
-        >
-          {dict.reviews.card.reply}
-        </Button>
+        {onReply ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            onPress={onReply}
+            aria-label={interpolate(dict.reviews.card.replyTo, { name: reply.author.username })}
+            className="-ms-2 min-h-tap px-2 text-[13px] font-semibold text-muted"
+          >
+            {dict.reviews.card.reply}
+          </Button>
+        ) : null}
       </div>
     </li>
   );
@@ -76,19 +89,28 @@ interface ReplyBranchItemsProps {
 }
 
 function ReplyBranchItems({ reply, answers, onAnswer }: ReplyBranchItemsProps) {
+  const branchOpen = isLive(reply);
   return (
     <>
-      <ReplyItem
-        reply={reply}
-        isAnswer={false}
-        onReply={() => onAnswer({ branchId: reply.id, username: reply.author.username })}
-      />
-      {answers.map((answer) => (
+      {branchOpen ? (
+        <ReplyItem
+          reply={reply}
+          isAnswer={false}
+          onReply={() => onAnswer({ branchId: reply.id, username: reply.author.username })}
+        />
+      ) : (
+        <DeletedReplyItem />
+      )}
+      {answers.filter(isLive).map((answer) => (
         <ReplyItem
           key={answer.id}
           reply={answer}
           isAnswer
-          onReply={() => onAnswer({ branchId: reply.id, username: answer.author.username })}
+          onReply={
+            branchOpen
+              ? () => onAnswer({ branchId: reply.id, username: answer.author.username })
+              : undefined
+          }
         />
       ))}
     </>

@@ -4,7 +4,11 @@ import { Logger } from '@nestjs/common';
 import { type Job } from 'bullmq';
 
 import { WithJobLogContext } from '@/common/logging/with-job-log-context.decorator';
-import { type NotifyPersonWorkJobData } from '@/modules/shared/contracts';
+import {
+  type BackfillReviewReplyNotificationsJobData,
+  type NotifyPersonWorkJobData,
+  type NotifyReviewReplyJobData,
+} from '@/modules/shared/contracts';
 import {
   USER_NOTIFICATIONS_JOB,
   USER_NOTIFICATIONS_QUEUE,
@@ -12,6 +16,7 @@ import {
 
 import { MovieReleaseNotifier } from '../movie-release-notifier.service';
 import { PersonWorkNotifier } from '../person-work-notifier.service';
+import { ReviewReplyNotifier } from '../review-reply-notifier.service';
 
 @Processor(USER_NOTIFICATIONS_QUEUE, { concurrency: 1 })
 export class UserNotificationsWorker extends WorkerHost {
@@ -20,6 +25,7 @@ export class UserNotificationsWorker extends WorkerHost {
   constructor(
     private readonly movieReleaseNotifier: MovieReleaseNotifier,
     private readonly personWorkNotifier: PersonWorkNotifier,
+    private readonly reviewReplyNotifier: ReviewReplyNotifier,
   ) {
     super();
   }
@@ -35,6 +41,16 @@ export class UserNotificationsWorker extends WorkerHost {
         break;
       case USER_NOTIFICATIONS_JOB.SWEEP_PERSON_WORK:
         await this.personWorkNotifier.sweepUnclaimedTitles();
+        break;
+      case USER_NOTIFICATIONS_JOB.NOTIFY_REVIEW_REPLY:
+        await this.reviewReplyNotifier.notifyReply(
+          (job as Job<NotifyReviewReplyJobData>).data.replyId,
+        );
+        break;
+      case USER_NOTIFICATIONS_JOB.BACKFILL_REVIEW_REPLY_NOTIFICATIONS:
+        await this.reviewReplyNotifier.backfill(
+          (job as Job<BackfillReviewReplyNotificationsJobData>).data,
+        );
         break;
       default:
         this.logger.warn(`Unknown job type: ${job.name}`);

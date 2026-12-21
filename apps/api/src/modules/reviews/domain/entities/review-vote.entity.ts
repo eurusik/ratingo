@@ -1,29 +1,22 @@
-import type { VoteType } from '../constants/review.constants';
+import { REACTION_TYPE, VOTE_TYPE, type VoteType } from '../constants/review.constants';
 
-/**
- * Vote on a review (like or dislike).
- */
-export interface ReviewVote {
-  id: string;
-  reviewId: string;
-  userId: string;
-  voteType: VoteType;
-  createdAt: Date;
-}
+import type { ReactionState } from './review-reaction.entity';
 
-/**
- * Input for creating/updating a vote.
- */
-export interface UpsertVoteInput {
-  reviewId: string;
-  userId: string;
-  voteType: VoteType;
-}
-
-/**
- * Result of a vote operation.
- */
 export interface VoteResult {
-  action: 'added' | 'changed' | 'removed';
-  newVote: ReviewVote | null;
+  action: 'added' | 'removed' | 'unchanged';
+  currentVote: VoteType | null;
+}
+
+export interface LegacyVote {
+  likesCount: number;
+  dislikesCount: number;
+  currentVote: VoteType | null;
+}
+
+export function legacyVoteOf(state: ReactionState): LegacyVote {
+  return {
+    likesCount: state.counts.heart,
+    dislikesCount: 0,
+    currentVote: state.mine.includes(REACTION_TYPE.HEART) ? VOTE_TYPE.LIKE : null,
+  };
 }

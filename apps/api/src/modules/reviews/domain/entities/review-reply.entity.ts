@@ -1,3 +1,5 @@
+import type { AuthorProgressSnapshot } from './author-progress.entity';
+
 /**
  * Reply to a review (nested comment).
  */
@@ -8,7 +10,10 @@ export interface ReviewReply {
   parentReplyId: string | null;
   replyToUsername: string | null;
   content: string;
+  hasSpoiler: boolean;
   isDeleted: boolean;
+  reactorsCount: number;
+  authorProgress: AuthorProgressSnapshot;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -17,11 +22,13 @@ export interface ReviewReply {
  * Reply with author information for display.
  */
 export interface ReviewReplyWithAuthor extends ReviewReply {
+  replyToIsPublic: boolean;
   author: {
     id: string;
     username: string;
     avatarUrl: string | null;
     isProfilePublic: boolean;
+    showWatchHistory: boolean;
   };
 }
 
@@ -34,4 +41,6 @@ export interface CreateReplyInput {
   parentReplyId?: string | null;
   replyToUsername?: string | null;
   content: string;
+  hasSpoiler: boolean;
+  authorProgress: AuthorProgressSnapshot;
 }

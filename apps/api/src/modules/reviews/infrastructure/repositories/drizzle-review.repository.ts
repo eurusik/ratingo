@@ -68,15 +68,13 @@ export class DrizzleReviewRepository implements IReviewRepository {
               avatarUrl: schema.users.avatarUrl,
               showRatings: schema.users.showRatings,
               isProfilePublic: schema.users.isProfilePublic,
+              showWatchHistory: schema.users.showWatchHistory,
             },
           })
           .from(schema.reviews)
           .innerJoin(schema.users, eq(schema.users.id, schema.reviews.userId))
           .where(and(...conditions))
-          .orderBy(
-            orderBy,
-            sort === REVIEW_SORT.OLDEST ? asc(schema.reviews.id) : desc(schema.reviews.id),
-          )
+          .orderBy(orderBy, ...this.getTieBreakers(sort))
           .limit(limit)
           .offset(offset);
 
@@ -137,6 +135,7 @@ export class DrizzleReviewRepository implements IReviewRepository {
                 avatarUrl: schema.users.avatarUrl,
                 showRatings: schema.users.showRatings,
                 isProfilePublic: schema.users.isProfilePublic,
+                showWatchHistory: schema.users.showWatchHistory,
               },
             })
             .from(schema.reviews)
@@ -195,6 +194,9 @@ export class DrizzleReviewRepository implements IReviewRepository {
             content: input.content,
             rating: input.rating,
             hasSpoiler: input.hasSpoiler,
+            authorSeason: input.authorProgress.season,
+            authorEpisode: input.authorProgress.episode,
+            authorFinished: input.authorProgress.finished,
           })
           .returning();
 
@@ -219,6 +221,11 @@ export class DrizzleReviewRepository implements IReviewRepository {
         if (input.content !== undefined) updateData.content = input.content;
         if (input.rating !== undefined) updateData.rating = input.rating;
         if (input.hasSpoiler !== undefined) updateData.hasSpoiler = input.hasSpoiler;
+        if (input.authorProgress !== undefined) {
+          updateData.authorSeason = input.authorProgress.season;
+          updateData.authorEpisode = input.authorProgress.episode;
+          updateData.authorFinished = input.authorProgress.finished;
+        }
 
         const row = firstOrUndefined(
           await this.db
@@ -302,30 +309,6 @@ export class DrizzleReviewRepository implements IReviewRepository {
   }
 
   /**
-   * Update vote counts on a review.
-   */
-  async updateVoteCounts(
-    reviewId: string,
-    counts: { likesCount: number; dislikesCount: number },
-  ): Promise<void> {
-    return withDbError(
-      'update vote counts',
-      this.logger,
-      () =>
-        this.db
-          .update(schema.reviews)
-          .set({
-            likesCount: counts.likesCount,
-            dislikesCount: counts.dislikesCount,
-            updatedAt: new Date(),
-          })
-          .where(eq(schema.reviews.id, reviewId))
-          .then(() => undefined),
-      { reviewId },
-    );
-  }
-
-  /**
    * Increment replies count on a review.
    */
   async incrementRepliesCount(reviewId: string): Promise<void> {
@@ -365,12 +348,21 @@ export class DrizzleReviewRepository implements IReviewRepository {
     );
   }
 
+  private getTieBreakers(sort: ReviewSort) {
+    if (sort === REVIEW_SORT.OLDEST) return [asc(schema.reviews.id)];
+    if (sort === REVIEW_SORT.MOST_LIKED || sort === REVIEW_SORT.MOST_REACTED) {
+      return [desc(schema.reviews.createdAt), desc(schema.reviews.id)];
+    }
+    return [desc(schema.reviews.id)];
+  }
+
   private getOrderBy(sort: ReviewSort) {
     switch (sort) {
       case REVIEW_SORT.OLDEST:
         return asc(schema.reviews.createdAt);
       case REVIEW_SORT.MOST_LIKED:
-        return desc(schema.reviews.likesCount);
+      case REVIEW_SORT.MOST_REACTED:
+        return desc(schema.reviews.reactorsCount);
       case REVIEW_SORT.NEWEST:
       default:
         return desc(schema.reviews.createdAt);
@@ -386,9 +378,13 @@ export class DrizzleReviewRepository implements IReviewRepository {
       rating: row.rating,
       hasSpoiler: row.hasSpoiler,
       isDeleted: row.isDeleted,
-      likesCount: row.likesCount,
-      dislikesCount: row.dislikesCount,
       repliesCount: row.repliesCount,
+      reactorsCount: row.reactorsCount,
+      authorProgress: {
+        season: row.authorSeason,
+        episode: row.authorEpisode,
+        finished: row.authorFinished,
+      },
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
       deletedAt: row.deletedAt,
@@ -403,6 +399,7 @@ export class DrizzleReviewRepository implements IReviewRepository {
       avatarUrl: string | null;
       showRatings: boolean | null;
       isProfilePublic: boolean | null;
+      showWatchHistory: boolean | null;
     },
   ): ReviewWithAuthor {
     return {
@@ -413,6 +410,7 @@ export class DrizzleReviewRepository implements IReviewRepository {
         avatarUrl: author.avatarUrl,
         showRatings: author.showRatings ?? false,
         isProfilePublic: author.isProfilePublic ?? false,
+        showWatchHistory: author.showWatchHistory ?? false,
       },
     };
   }

@@ -11,11 +11,11 @@ describe('NotificationsService', () => {
   beforeEach(async () => {
     notificationRepo = {
       listWithMedia: jest.fn(),
-      countUnread: jest.fn(),
-      countTotal: jest.fn(),
+      countGroups: jest.fn().mockResolvedValue({ total: 0, unread: 0 }),
       markAsRead: jest.fn(),
       markAllAsRead: jest.fn(),
       createMany: jest.fn(),
+      findReplySources: jest.fn().mockResolvedValue(new Map()),
     };
 
     personWorkRepo = { findFollowedPeople: jest.fn().mockResolvedValue(new Map()) };
@@ -32,14 +32,58 @@ describe('NotificationsService', () => {
   });
 
   describe('listWithMedia', () => {
+    it('adds the reply view to reply notifications and drops ones whose reply is gone', async () => {
+      const replyNotification = (id: string, replyId: string) => ({
+        id,
+        isRead: false,
+        trigger: 'review_reply',
+        payload: { reviewId: 'review-1', replyId },
+        replyGroup: {
+          actorIds: ['andrii', 'marta'],
+          firstUnreadReplyId: replyId,
+          threadMuted: false,
+        },
+      });
+      notificationRepo.listWithMedia.mockResolvedValue([
+        replyNotification('n1', 'reply-live'),
+        replyNotification('n2', 'reply-gone'),
+        { id: 'n3', isRead: false, trigger: 'new_season', payload: null },
+      ]);
+      notificationRepo.countGroups.mockResolvedValue({ total: 3, unread: 3 });
+      notificationRepo.findReplySources.mockResolvedValue(
+        new Map([
+          [
+            'reply-live',
+            {
+              replyId: 'reply-live',
+              reviewId: 'review-1',
+              content: 'agree',
+              hasSpoiler: false,
+              reviewAuthorId: 'user-1',
+              actor: { id: 'andrii', username: 'andrii', avatarUrl: null, isProfilePublic: true },
+            },
+          ],
+        ]),
+      );
+
+      const result = await service.listWithMedia('user-1');
+
+      expect(notificationRepo.findReplySources).toHaveBeenCalledWith(['reply-live', 'reply-gone']);
+      expect(result.data.map((item) => item.id)).toEqual(['n1', 'n3']);
+      expect(result.data[0].reply).toMatchObject({
+        reason: 'your_review',
+        othersCount: 1,
+        excerpt: 'agree',
+      });
+    });
+
     it('should return notifications with unread count, total, and hasMore', async () => {
       const mockNotifications = [
         { id: 'n1', isRead: false },
         { id: 'n2', isRead: true },
       ];
       notificationRepo.listWithMedia.mockResolvedValue(mockNotifications);
-      notificationRepo.countTotal.mockResolvedValue(5);
-      notificationRepo.countUnread.mockResolvedValue(1);
+      notificationRepo.countGroups.mockResolvedValue({ total: 5, unread: 1 });
 
       const result = await service.listWithMedia('user-1');
 
@@ -49,30 +93,25 @@ describe('NotificationsService', () => {
       expect(result.hasMore).toBe(true);
     });
 
-    it('should skip countUnread when unread filter is true', async () => {
-      const mockNotifications = [{ id: 'n1', isRead: false }];
-      notificationRepo.listWithMedia.mockResolvedValue(mockNotifications);
-      notificationRepo.countTotal.mockResolvedValue(3);
+    it('counts unread groups as the total when only unread items are asked for', async () => {
+      notificationRepo.listWithMedia.mockResolvedValue([{ id: 'n1', isRead: false }]);
+      notificationRepo.countGroups.mockResolvedValue({ total: 9, unread: 3 });
 
       const result = await service.listWithMedia('user-1', 20, 0, true);
 
-      expect(notificationRepo.countUnread).not.toHaveBeenCalled();
+      expect(notificationRepo.countGroups).toHaveBeenCalledTimes(1);
       expect(result.unreadCount).toBe(3);
       expect(result.total).toBe(3);
     });
 
-    it('should call countUnread when no unread filter', async () => {
-      const mockNotifications = [
-        { id: 'n1', isRead: false },
-        { id: 'n2', isRead: true },
-      ];
-      notificationRepo.listWithMedia.mockResolvedValue(mockNotifications);
-      notificationRepo.countTotal.mockResolvedValue(10);
-      notificationRepo.countUnread.mockResolvedValue(4);
+    it('reads total and unread groups with one count', async () => {
+      notificationRepo.listWithMedia.mockResolvedValue([]);
+      notificationRepo.countGroups.mockResolvedValue({ total: 10, unread: 4 });
 
       const result = await service.listWithMedia('user-1');
 
-      expect(notificationRepo.countUnread).toHaveBeenCalledWith('user-1');
+      expect(notificationRepo.countGroups).toHaveBeenCalledTimes(1);
+      expect(notificationRepo.countGroups).toHaveBeenCalledWith('user-1');
       expect(result.unreadCount).toBe(4);
       expect(result.total).toBe(10);
     });
@@ -80,22 +119,19 @@ describe('NotificationsService', () => {
     it('should calculate hasMore correctly', async () => {
       // Case 1: offset + data.length < total => hasMore = true
       notificationRepo.listWithMedia.mockResolvedValue([{ id: 'n1' }, { id: 'n2' }]);
-      notificationRepo.countTotal.mockResolvedValue(5);
-      notificationRepo.countUnread.mockResolvedValue(0);
+      notificationRepo.countGroups.mockResolvedValue({ total: 5, unread: 0 });
 
       const result1 = await service.listWithMedia('user-1', 2, 0);
       expect(result1.hasMore).toBe(true);
 
       // Case 2: offset + data.length >= total => hasMore = false
       notificationRepo.listWithMedia.mockResolvedValue([{ id: 'n4' }, { id: 'n5' }]);
-      notificationRepo.countTotal.mockResolvedValue(5);
 
       const result2 = await service.listWithMedia('user-1', 2, 3);
       expect(result2.hasMore).toBe(false);
 
       // Case 3: exact boundary offset + data.length === total => hasMore = false
       notificationRepo.listWithMedia.mockResolvedValue([{ id: 'n3' }, { id: 'n4' }, { id: 'n5' }]);
-      notificationRepo.countTotal.mockResolvedValue(5);
 
       const result3 = await service.listWithMedia('user-1', 3, 2);
       expect(result3.hasMore).toBe(false);
@@ -103,13 +139,12 @@ describe('NotificationsService', () => {
 
     it('should forward pagination params to repository', async () => {
       notificationRepo.listWithMedia.mockResolvedValue([]);
-      notificationRepo.countTotal.mockResolvedValue(0);
-      notificationRepo.countUnread.mockResolvedValue(0);
+      notificationRepo.countGroups.mockResolvedValue({ total: 0, unread: 0 });
 
       await service.listWithMedia('user-1', 10, 20, true);
 
       expect(notificationRepo.listWithMedia).toHaveBeenCalledWith('user-1', 10, 20, true);
-      expect(notificationRepo.countTotal).toHaveBeenCalledWith('user-1', true);
+      expect(notificationRepo.countGroups).toHaveBeenCalledWith('user-1');
     });
   });
 
@@ -128,8 +163,7 @@ describe('NotificationsService', () => {
     };
 
     beforeEach(() => {
-      notificationRepo.countTotal.mockResolvedValue(3);
-      notificationRepo.countUnread.mockResolvedValue(0);
+      notificationRepo.countGroups.mockResolvedValue({ total: 3, unread: 0 });
     });
 
     it('looks the people up once for every person work title on the page', async () => {

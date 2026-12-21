@@ -114,6 +114,7 @@ export function NotificationBell() {
                   status_changed: dict.notifications.events.statusChanged,
                   premiere: dict.notifications.events.premiere,
                   person_new_work: dict.notifications.events.personNewWork,
+                  review_reply: dict.notifications.events.reviewReply,
                 }[item.trigger];
 
                 return (

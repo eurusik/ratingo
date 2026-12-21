@@ -1,9 +1,20 @@
-import { Controller, Get, NotFoundException, Param, Query, UseGuards } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  Controller,
+  Get,
+  NotFoundException,
+  Param,
+  ParseUUIDPipe,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 
+import { ErrorCode } from '@/common/enums/error-code.enum';
+import { NotFoundException as AppNotFoundException } from '@/common/exceptions/not-found.exception';
 import { CurrentUser } from '@/modules/auth/public';
 import { OptionalJwtAuthGuard } from '@/modules/auth/public';
 import { PublicUserMediaService } from '@/modules/users/application/public-user-media.service';
+import { UserCardService } from '@/modules/users/application/user-card.service';
 import { type ViewerContext } from '@/modules/users/application/user-profile-visibility.policy';
 import { UsersService } from '@/modules/users/application/users.service';
 
@@ -12,7 +23,9 @@ import {
   PaginatedPublicUserMediaResponseDto,
 } from '../dto/public-user-media.dto';
 import { type PublicUserProfileDto } from '../dto/public-user-profile.dto';
+import { UserCardDto, UserCardQueryDto } from '../dto/user-card.dto';
 import { toPaginatedPublicUserMediaResponseDto } from '../mappers/public-user-media-page.mapper';
+import { toUserCardDto } from '../mappers/user-card.mapper';
 
 /**
  * Exposes public user profile and list endpoints.
@@ -24,7 +37,29 @@ export class PublicUsersController {
   constructor(
     private readonly usersService: UsersService,
     private readonly publicUserMediaService: PublicUserMediaService,
+    private readonly userCardService: UserCardService,
   ) {}
+
+  @ApiOperation({
+    summary: 'Get the short card about a person (auth optional, privacy aware)',
+    description:
+      'Name, avatar, joined date, tracked shows and movies, and progress on mediaItemId. Counts and progress are null when the person hides their watch history.',
+  })
+  @ApiOkResponse({ type: UserCardDto })
+  @ApiNotFoundResponse({ description: 'No such user, or the profile is private' })
+  @Get(':id/card')
+  async getCard(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: UserCardQueryDto,
+    @CurrentUser() viewer?: ViewerContext,
+  ): Promise<UserCardDto> {
+    const card = await this.userCardService.getCard(id, viewer, query.mediaItemId);
+    if (!card) {
+      throw new AppNotFoundException(ErrorCode.RESOURCE_NOT_FOUND, 'User not found', { id });
+    }
+
+    return toUserCardDto(card);
+  }
 
   /**
    * Gets public user profile by username.

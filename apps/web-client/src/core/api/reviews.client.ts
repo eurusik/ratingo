@@ -17,7 +17,15 @@ export type ReviewMutationResponseDto = components['schemas']['ReviewMutationRes
 export type VoteResultDto = components['schemas']['VoteResultDto'];
 
 // Reply types
-export type ReplyResponseDto = components['schemas']['ReplyResponseDto'];
+type ApiReply = components['schemas']['ReplyResponseDto'];
+export type ReplyResponseDto = ApiReply & {
+  author: NonNullable<ApiReply['author']>;
+  content: string;
+};
+
+function isLiveReply(reply: ApiReply): reply is ReplyResponseDto {
+  return reply.author !== null && reply.content !== null;
+}
 export type ReplyMutationResponseDto = components['schemas']['ReplyMutationResponseDto'];
 
 // Report types
@@ -186,7 +194,8 @@ export const reviewsApi = {
    * @returns List of replies
    */
   async listReplies(reviewId: string): Promise<ReplyResponseDto[]> {
-    return apiGet<ReplyResponseDto[]>(`reviews/${reviewId}/replies`);
+    const replies = await apiGet<ApiReply[]>(`reviews/${reviewId}/replies`);
+    return replies.filter(isLiveReply);
   },
 
   /**

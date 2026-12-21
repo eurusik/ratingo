@@ -59,6 +59,12 @@ const mockReview = {
   likesCount: 10,
   dislikesCount: 2,
   repliesCount: 3,
+  reactions: { heart: 10, laugh: 0, wow: 0, sad: 0, fire: 0, think: 0 },
+  reactorsCount: 10,
+  myReactions: [],
+  threadMuted: false,
+  authorProgress: null,
+  spoiler: null,
   createdAt: '2024-01-15T10:00:00Z',
   updatedAt: '2024-01-15T10:00:00Z',
   author: {

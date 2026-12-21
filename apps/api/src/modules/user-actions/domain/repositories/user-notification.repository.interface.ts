@@ -7,6 +7,10 @@ import {
   type NotificationTrigger,
   type UserNotification,
 } from '../entities/user-notification.entity';
+import type {
+  ReplyNotificationSource,
+  ReplyNotificationView,
+} from '../policies/reply-notification-view.policy';
 
 /**
  * Injection token for user notification repository.
@@ -22,6 +26,8 @@ export interface CreateNotificationData {
   subscriptionId: string | null;
   trigger: NotificationTrigger;
   payload?: NotificationPayload | null;
+  createdAt?: Date;
+  readAt?: Date | null;
 }
 
 interface NotificationMediaSummary {
@@ -35,9 +41,22 @@ interface NotificationMediaSummary {
 /**
  * Notification with media summary for list display.
  */
+interface NotificationReplyGroup {
+  actorIds: string[];
+  firstUnreadReplyId: string | null;
+  threadMuted: boolean;
+}
+
+export interface NotificationCounts {
+  total: number;
+  unread: number;
+}
+
 export interface NotificationWithMedia extends UserNotification {
   mediaSummary: NotificationMediaSummary | null;
   followedPeople?: NotificationPeople;
+  replyGroup?: NotificationReplyGroup;
+  reply?: ReplyNotificationView;
 }
 
 /**
@@ -64,15 +83,7 @@ export interface IUserNotificationRepository {
     unread?: boolean,
   ): Promise<NotificationWithMedia[]>;
 
-  /**
-   * Counts total notifications (optionally filtered by unread).
-   */
-  countTotal(userId: string, unread?: boolean): Promise<number>;
-
-  /**
-   * Counts unread notifications.
-   */
-  countUnread(userId: string): Promise<number>;
+  countGroups(userId: string): Promise<NotificationCounts>;
 
   /**
    * Marks notification as read.
@@ -82,5 +93,7 @@ export interface IUserNotificationRepository {
   /**
    * Marks all notifications as read.
    */
+  findReplySources(replyIds: string[]): Promise<Map<string, ReplyNotificationSource>>;
+
   markAllAsRead(userId: string): Promise<number>;
 }

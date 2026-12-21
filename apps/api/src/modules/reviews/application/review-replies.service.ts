@@ -3,9 +3,12 @@ import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { ErrorCode } from '@/common/enums/error-code.enum';
 import { AppException } from '@/common/exceptions/app.exception';
 import { NotFoundException } from '@/common/exceptions/not-found.exception';
+import { MEDIA_PROGRESS_READER, type IMediaProgressReader } from '@/modules/user-media/public';
 
-import { REVIEW_LIMITS } from '../domain/constants/review.constants';
+import { REPLY_SORT, REVIEW_LIMITS, type ReplySort } from '../domain/constants/review.constants';
 import type { ReviewReply, ReviewReplyWithAuthor } from '../domain/entities/review-reply.entity';
+import { orderReplyThread } from '../domain/policies/reply-order.policy';
+import { REPLY_NOTIFIER_PORT, type IReplyNotifierPort } from '../domain/ports/reply-notifier.port';
 import {
   REVIEW_REPLY_REPOSITORY,
   type IReviewReplyRepository,
@@ -14,6 +17,8 @@ import {
   REVIEW_REPOSITORY,
   type IReviewRepository,
 } from '../domain/repositories/review.repository.interface';
+
+import { toAuthorProgressSnapshot } from './author-progress.mapper';
 
 /**
  * Payload for creating a reply from controller.
@@ -24,6 +29,7 @@ export interface CreateReplyPayload {
   parentReplyId?: string | null;
   replyToUsername?: string | null;
   content: string;
+  hasSpoiler?: boolean;
 }
 
 /**
@@ -38,19 +44,26 @@ export class ReviewRepliesService {
     private readonly replyRepo: IReviewReplyRepository,
     @Inject(REVIEW_REPOSITORY)
     private readonly reviewRepo: IReviewRepository,
+    @Inject(MEDIA_PROGRESS_READER)
+    private readonly progressReader: IMediaProgressReader,
+    @Inject(REPLY_NOTIFIER_PORT)
+    private readonly replyNotifier: IReplyNotifierPort,
   ) {}
 
   /**
    * Lists replies for a review with author info.
    */
-  async listForReview(reviewId: string): Promise<ReviewReplyWithAuthor[]> {
+  async listForReview(
+    reviewId: string,
+    sort: ReplySort = REPLY_SORT.OLDEST,
+  ): Promise<ReviewReplyWithAuthor[]> {
     // Verify review exists
     const review = await this.reviewRepo.findById(reviewId);
     if (!review || review.isDeleted) {
       throw new NotFoundException(ErrorCode.REVIEW_NOT_FOUND, 'Review not found', { reviewId });
     }
 
-    return this.replyRepo.findByReview(reviewId);
+    return orderReplyThread(await this.replyRepo.findByReview(reviewId), sort);
   }
 
   /**
@@ -58,7 +71,7 @@ export class ReviewRepliesService {
    * Enforces max nesting depth.
    */
   async create(payload: CreateReplyPayload): Promise<ReviewReply> {
-    const { userId, reviewId, parentReplyId, replyToUsername, content } = payload;
+    const { userId, reviewId, parentReplyId, replyToUsername, content, hasSpoiler } = payload;
 
     // Verify review exists
     const review = await this.reviewRepo.findById(reviewId);
@@ -97,15 +110,24 @@ export class ReviewRepliesService {
       }
     }
 
+    const mentioned = replyToUsername
+      ? await this.replyRepo.findThreadParticipantUsername(reviewId, replyToUsername.trim())
+      : null;
+
     const reply = await this.replyRepo.create({
       userId,
       reviewId,
       parentReplyId: parentReplyId ?? null,
-      replyToUsername: replyToUsername ?? null,
+      replyToUsername: mentioned,
       content: content.trim(),
+      hasSpoiler: hasSpoiler ?? false,
+      authorProgress: toAuthorProgressSnapshot(
+        await this.progressReader.getProgress(userId, review.mediaItemId),
+      ),
     });
 
     this.logger.log(`User ${userId} created reply ${reply.id} for review ${reviewId}`);
+    await this.requestNotification(reply.id);
 
     return reply;
   }
@@ -138,5 +160,17 @@ export class ReviewRepliesService {
     }
 
     this.logger.log(`User ${userId} deleted reply ${replyId}`);
+  }
+
+  private async requestNotification(replyId: string): Promise<void> {
+    try {
+      await this.replyNotifier.replyCreated(replyId);
+    } catch (error) {
+      this.logger.warn({
+        message: 'review.reply.notify_enqueue_failed',
+        replyId,
+        error_message: error instanceof Error ? error.message : String(error),
+      });
+    }
   }
 }
