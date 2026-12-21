@@ -21,7 +21,6 @@ import { useComposeState } from '../model/use-compose-state';
 import { useDeleteReview } from '../model/use-delete-review';
 import { useOrderedReviews } from '../model/use-ordered-reviews';
 import { useMyReview } from '../model/use-review-lists';
-import { useReviewVote } from '../model/use-review-vote';
 import { CommunityAside } from './community-aside';
 import { ReportedReview } from './reported-review';
 import { ReviewCard } from './review-card';
@@ -93,7 +92,6 @@ export function ReviewsBoard({
   const myReview = useMyReview(media.mediaItemId, reviews);
   const reported = useIds(reportedReviews);
   const deleting = useIds(reviewsBeingDeleted);
-  const vote = useReviewVote(media.mediaItemId);
   const deleteReview = useDeleteReview(media.mediaItemId);
   const compose = useComposeState();
   const [reportTarget, setReportTarget] = useState<Review | null>(null);
@@ -132,10 +130,9 @@ export function ReviewsBoard({
       compose: compose.open,
       report: setReportTarget,
       openThread: (review) => setThreadId(review.id),
-      vote,
       remove,
     }),
-    [media, viewerId, ownRating, isDesktop, compose.open, vote, remove],
+    [media, viewerId, ownRating, isDesktop, compose.open, remove],
   );
 
   const isListReady = status === 'success';

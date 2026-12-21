@@ -16,16 +16,13 @@ type ReviewList = components['schemas']['ReviewListResponseDto'];
 type ReviewMutation = components['schemas']['ReviewMutationResponseDto'];
 type CreateReview = components['schemas']['CreateReviewDto'];
 type UpdateReview = components['schemas']['UpdateReviewDto'];
-type ReviewVote = components['schemas']['ReviewVoteDto'];
-type VoteResult = components['schemas']['VoteResultDto'];
 type CreateReply = components['schemas']['CreateReplyDto'];
 type CreateReport = components['schemas']['CreateReportDto'];
 type ReactionRequest = components['schemas']['ReactionRequestDto'];
 type ReplyMutation = components['schemas']['ReplyMutationResponseDto'];
 type ReportResult = components['schemas']['ReportResponseDto'];
 
-export type ReviewSort = 'most_liked' | 'newest' | 'oldest';
-export type VoteType = ReviewVote['voteType'];
+export type ReviewSort = 'most_reacted' | 'newest' | 'oldest';
 export type ReportReason = CreateReport['reason'];
 
 export interface ReviewPage {
@@ -109,14 +106,6 @@ export const reviewsApi = {
 
   delete(reviewId: string): Promise<void> {
     return apiDelete(`me/reviews/${reviewId}`);
-  },
-
-  vote(reviewId: string, voteType: VoteType): Promise<VoteResult> {
-    return apiPost<VoteResult>(`me/reviews/${reviewId}/vote`, { voteType } satisfies ReviewVote);
-  },
-
-  unvote(reviewId: string): Promise<VoteResult> {
-    return apiDelete<VoteResult>(`me/reviews/${reviewId}/vote`);
   },
 
   react(target: ReactionTarget, reaction: Reaction): Promise<ReactionState> {

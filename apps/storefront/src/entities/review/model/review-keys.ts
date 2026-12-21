@@ -1,4 +1,4 @@
-import type { ReviewSort } from '@/shared/api';
+import type { ReactionTarget, ReviewSort } from '@/shared/api';
 
 const REVIEWS_QUERY_KEY = ['reviews'] as const;
 
@@ -22,6 +22,10 @@ export function myReviewKey(mediaItemId: string, viewer: Viewer) {
 
 export function reviewRepliesKey(reviewId: string) {
   return [...REVIEWS_QUERY_KEY, 'replies', reviewId] as const;
+}
+
+export function reactorsKey({ type, id }: ReactionTarget) {
+  return [...REVIEWS_QUERY_KEY, 'reactors', type, id] as const;
 }
 
 export function repliesKey(reviewId: string, viewer: Viewer) {

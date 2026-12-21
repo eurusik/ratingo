@@ -1141,7 +1141,7 @@
     "backToTitle": "Back to “{title}”",
     "sortLabel": "Sort",
     "sort": {
-      "most_liked": "Most helpful",
+      "most_reacted": "Popular",
       "newest": "Newest",
       "oldest": "Oldest"
     },
@@ -1173,8 +1173,6 @@
       "spoiler": "Spoiler · show",
       "spoilerHidden": "Contains spoilers",
       "readMore": "Read more",
-      "helpfulCount": "Helpful review, {count}",
-      "notHelpful": "Not helpful",
       "reply": "Reply",
       "replies": {
         "one": "{count} reply",
@@ -1226,8 +1224,7 @@
       "saved": "Review updated",
       "deleted": "Review deleted",
       "undo": "Undo",
-      "deleteFailed": "Couldn’t delete the review. Try again.",
-      "voteFailed": "Couldn’t save your vote. Try again."
+      "deleteFailed": "Couldn’t delete the review. Try again."
     },
     "replies": {
       "title": "Replies · {count}",
@@ -1269,7 +1266,33 @@
       },
       "none": "No ratings yet — be the first"
     },
-    "loadMoreFailed": "Couldn’t load more reviews"
+    "loadMoreFailed": "Couldn’t load more reviews",
+    "reactions": {
+      "group": "Reactions",
+      "names": {
+        "heart": "Love it",
+        "laugh": "Funny",
+        "wow": "Wow",
+        "sad": "Sad",
+        "fire": "Fire",
+        "think": "Not sure"
+      },
+      "chip": "{name}, {count}",
+      "chipWho": "{name}, {count}, who reacted",
+      "add": "Add a reaction",
+      "allAndWho": "All reactions and who left them",
+      "who": "Who reacted",
+      "everyone": "All",
+      "nobody": "Nobody here any more",
+      "whoFailed": "Couldn’t load who reacted",
+      "hidden": {
+        "one": "And {count} person with a private profile",
+        "few": "And {count} people with private profiles",
+        "many": "And {count} people with private profiles"
+      },
+      "failed": "Couldn’t save the reaction. Try again.",
+      "tooMany": "Too many reactions in a row, try again in a minute"
+    }
   },
   "credits": {
     "pageTitle": "{title}: full cast and crew",

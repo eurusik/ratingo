@@ -13,7 +13,7 @@ import { ReviewAvatar } from './review-avatar';
 import { ReviewBody } from './review-body';
 import { ReviewMenu } from './review-menu';
 import { ReviewTime } from './review-time';
-import { ReviewVotes } from './review-votes';
+import { ReactionBar } from './reactions/reaction-bar';
 import { useReviewsActions } from './reviews-context';
 
 const InlineThread = dynamic(
@@ -23,6 +23,7 @@ const InlineThread = dynamic(
   },
 );
 
+const MAX_REACTION_CHIPS = 4;
 const CARD_ACTION = 'min-h-tap rounded-full px-3 text-sm font-semibold';
 
 function ScoreChip({ rating }: { rating: number }) {
@@ -91,9 +92,16 @@ function ReviewCardContent({ review }: { review: Review }) {
         text={review.content}
         hasSpoiler={review.hasSpoiler}
       />
-      <footer className="-mx-1.5 -mb-1 flex items-center gap-1">
-        <ReviewVotes review={review} isOwn={isOwn} />
-        <span className="flex-1" />
+      <div className="-mx-0.5">
+        <ReactionBar
+          subject={{ type: 'review', id: review.id, reviewId: review.id }}
+          state={review}
+          isOwnContent={isOwn}
+          size="md"
+          limit={MAX_REACTION_CHIPS}
+        />
+      </div>
+      <footer className="-mx-1.5 -mb-1 flex items-center justify-between gap-1 border-t border-separator pt-2">
         {isOwn ? (
           <Button
             variant="ghost"

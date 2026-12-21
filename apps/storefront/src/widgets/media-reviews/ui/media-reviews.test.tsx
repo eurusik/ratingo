@@ -1,10 +1,12 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastProvider } from '@heroui/react/toast';
+import { ApiError, ErrorCode } from '@ratingo/web-core/api';
 import { useAuth } from '@ratingo/web-core/auth';
 import {
   libraryApi,
   reviewsApi,
+  type ReactionState,
   type Review,
   type ReviewPage,
   type UserMediaState,
@@ -23,12 +25,21 @@ jest.mock('@/shared/api', () => ({
     getMine: jest.fn(),
     create: jest.fn(),
     report: jest.fn(),
-    vote: jest.fn(),
-    unvote: jest.fn(),
+    react: jest.fn(),
+    unreact: jest.fn(),
+    listReactors: jest.fn(),
   },
 }));
 
 const DUNE = { mediaItemId: 'dune-id', type: 'movie' as const, slug: 'dune-2', title: 'Дюна' };
+
+const NO_REACTIONS = { heart: 0, laugh: 0, wow: 0, sad: 0, fire: 0, think: 0 };
+
+const hearted = (heart: number): Partial<Review> => ({
+  reactions: { ...NO_REACTIONS, heart },
+  reactorsCount: heart,
+  myReactions: ['heart'],
+});
 
 function reviewBy(username: string, extra: Partial<Review> = {}): Review {
   return {
@@ -40,7 +51,7 @@ function reviewBy(username: string, extra: Partial<Review> = {}): Review {
     likesCount: 4,
     dislikesCount: 0,
     repliesCount: 0,
-    reactions: { heart: 4, laugh: 0, wow: 0, sad: 0, fire: 0, think: 0 },
+    reactions: { ...NO_REACTIONS, heart: 4 },
     reactorsCount: 4,
     myReactions: [],
     threadMuted: false,
@@ -129,13 +140,13 @@ describe('MediaReviews', () => {
     expect(reviewsApi.listForMedia).not.toHaveBeenCalled();
   });
 
-  it('keeps the server reviews on screen while a signed-in viewer’s votes load', async () => {
+  it('keeps the server reviews on screen while a signed-in viewer’s reactions load', async () => {
     signIn('me');
-    listing([reviewBy('olya', { currentUserVote: 'like', likesCount: 5 })]);
+    listing([reviewBy('olya', hearted(5))]);
     renderReviews({ reviews: [reviewBy('olya')], total: 1 });
 
-    expect(screen.getByRole('button', { name: 'Корисний відгук, 4' })).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: 'Корисний відгук, 5' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Подобається, 4' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Подобається, 5' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -336,7 +347,7 @@ describe('MediaReviews', () => {
     });
   });
 
-  it('puts the viewer’s own review first without a vote of its own', async () => {
+  it('puts the viewer’s own review first without a way to react to it', async () => {
     signIn('mine-id');
     const mine = reviewBy('mine');
     listing([reviewBy('olya'), mine]);
@@ -347,7 +358,7 @@ describe('MediaReviews', () => {
     const [first] = screen.getAllByRole('article');
     expect(within(first!).getByText('ти')).toBeInTheDocument();
     expect(within(first!).getByRole('button', { name: 'Редагувати' })).toBeInTheDocument();
-    expect(within(first!).getByRole('button', { name: 'Корисний відгук, 4' })).toBeDisabled();
+    expect(within(first!).queryByRole('button', { name: 'Додати реакцію' })).toBeNull();
     expect(screen.getAllByRole('article')).toHaveLength(2);
   });
 
@@ -369,24 +380,111 @@ describe('MediaReviews', () => {
     expect(reviewsApi.getMine).not.toHaveBeenCalled();
   });
 
-  it('counts a helpful vote at once and keeps what the server confirms', async () => {
+  it('counts a reaction at once and keeps what the server confirms', async () => {
     signIn('me');
     listing([reviewBy('olya')]);
-    jest.mocked(reviewsApi.vote).mockImplementation(async () => {
-      listing([reviewBy('olya', { likesCount: 5, currentUserVote: 'like' })]);
-      return { action: 'added', currentVote: 'like' };
-    });
+    let confirm = (_state: ReactionState) => {};
+    jest.mocked(reviewsApi.react).mockReturnValue(new Promise((resolve) => (confirm = resolve)));
     renderReviews();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Корисний відгук, 4' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Подобається, 4' }));
 
-    expect(await screen.findByRole('button', { name: 'Корисний відгук, 5' })).toHaveAttribute(
+    expect(await screen.findByRole('button', { name: 'Подобається, 5' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
-    expect(reviewsApi.vote).toHaveBeenCalledWith('olya-review', 'like');
-    await waitFor(() => expect(reviewsApi.listForMedia).toHaveBeenCalledTimes(2));
-    expect(screen.getByRole('button', { name: 'Корисний відгук, 5' })).toBeInTheDocument();
+    act(() =>
+      confirm({
+        reactions: { ...NO_REACTIONS, heart: 7 },
+        reactorsCount: 7,
+        myReactions: ['heart'],
+      }),
+    );
+    expect(await screen.findByRole('button', { name: 'Подобається, 7' })).toBeInTheDocument();
+    expect(reviewsApi.react).toHaveBeenCalledWith({ type: 'review', id: 'olya-review' }, 'heart');
+    expect(reviewsApi.listForMedia).toHaveBeenCalledTimes(1);
+  });
+
+  it('adds a kind nobody used from the picker', async () => {
+    signIn('me');
+    listing([reviewBy('olya')]);
+    jest.mocked(reviewsApi.react).mockReturnValue(new Promise(() => {}));
+    renderReviews();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Додати реакцію' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Вогонь' }));
+
+    expect(await screen.findByRole('button', { name: 'Вогонь, 1' })).toBeInTheDocument();
+  });
+
+  it('takes back only the reaction that failed', async () => {
+    signIn('me');
+    listing([reviewBy('olya', { reactions: { ...NO_REACTIONS, heart: 4, fire: 2 } })]);
+    let failHeart = (_error: Error) => {};
+    jest.mocked(reviewsApi.react).mockImplementation((_target, reaction) =>
+      reaction === 'heart'
+        ? new Promise((_resolve, reject) => (failHeart = reject))
+        : Promise.resolve({
+            reactions: { ...NO_REACTIONS, heart: 4, fire: 3 },
+            reactorsCount: 5,
+            myReactions: ['fire'],
+          }),
+    );
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    renderReviews();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Подобається, 4' }));
+    await screen.findByRole('button', { name: 'Подобається, 5' });
+    fireEvent.click(screen.getByRole('button', { name: 'Вогонь, 2' }));
+    await screen.findByRole('button', { name: 'Вогонь, 3' });
+    act(() => failHeart(new ApiError(ErrorCode.RATE_LIMITED, 429, 'slow down')));
+
+    expect(await screen.findByRole('button', { name: 'Подобається, 4' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Вогонь, 3' })).toBeInTheDocument();
+    expect(
+      await screen.findByText('Забагато реакцій поспіль, спробуй за хвилину'),
+    ).toBeInTheDocument();
+    jest.mocked(console.error).mockRestore();
+  });
+
+  it('asks a guest to sign in before reacting', async () => {
+    signIn(null);
+    listing([reviewBy('olya')]);
+    renderReviews();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Подобається, 4' }));
+
+    expect(await screen.findByText('auth requested')).toBeInTheDocument();
+    expect(reviewsApi.react).not.toHaveBeenCalled();
+  });
+
+  it('shows the author who reacted instead of reacting to their own review', async () => {
+    signIn('mine-id');
+    listing([reviewBy('mine')]);
+    jest.mocked(reviewsApi.listReactors).mockResolvedValue({
+      counts: { ...NO_REACTIONS, heart: 4 },
+      hiddenCount: 1,
+      data: [
+        {
+          user: { id: 'olya-id', username: 'olya', avatarUrl: null },
+          reactions: ['heart'],
+          reactedAt: '2026-11-10T10:00:00.000Z',
+        },
+      ],
+      nextCursor: null,
+    });
+    renderReviews();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Подобається, 4, хто відреагував' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Хто відреагував' });
+    expect(await within(dialog).findByText('olya')).toBeInTheDocument();
+    expect(within(dialog).getByText('І ще 1 людина з прихованим профілем')).toBeInTheDocument();
+    expect(reviewsApi.listReactors).toHaveBeenCalledWith(
+      { type: 'review', id: 'mine-review' },
+      { reaction: 'heart', cursor: null },
+    );
+    expect(reviewsApi.react).not.toHaveBeenCalled();
   });
 
   it('collapses a review for the viewer after reporting it', async () => {

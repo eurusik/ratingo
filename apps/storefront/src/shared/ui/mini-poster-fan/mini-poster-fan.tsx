@@ -39,8 +39,7 @@ const FAN_GEOMETRY: Record<MiniPosterFanSize, FanGeometry> = {
     back: { rest: 4, open: 7, shiftOpen: 3 },
   },
   row: {
-    anchor:
-      'bottom-[-4px] left-[calc(100%-11px)] h-[30px] w-7 [--fan-ring:var(--surface)]',
+    anchor: 'bottom-[-4px] left-[calc(100%-11px)] h-[30px] w-7 [--fan-ring:var(--surface)]',
     poster: 'h-[30px] w-5 rounded',
     backPoster: 'bottom-0.5 left-2',
     pixels: { width: 20, height: 30 },

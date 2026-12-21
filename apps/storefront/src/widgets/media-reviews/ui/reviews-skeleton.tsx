@@ -2,6 +2,7 @@ import { Skeleton } from '@heroui/react';
 
 const PLACEHOLDER_CARDS = [0, 1];
 const SORT_TAB_WIDTHS = ['w-32', 'w-16', 'w-18'];
+const REACTION_CHIP_KEYS = [0, 1, 2];
 const RATING_PRESET_KEYS = [0, 1, 2, 3];
 
 function ReviewCardSkeleton() {
@@ -20,9 +21,13 @@ function ReviewCardSkeleton() {
         <Skeleton className="h-3.5 w-full rounded-full" />
         <Skeleton className="h-3.5 w-3/5 rounded-full" />
       </div>
-      <div className="flex h-11 items-center justify-between">
-        <Skeleton className="h-6 w-20 rounded-full" />
-        <Skeleton className="h-6 w-24 rounded-full" />
+      <div className="flex h-11 items-center gap-1">
+        {REACTION_CHIP_KEYS.map((key) => (
+          <Skeleton key={key} className="h-9 w-16 rounded-full" />
+        ))}
+      </div>
+      <div className="-mb-1 flex h-13.25 items-center border-t border-separator pt-2">
+        <Skeleton className="h-6 w-28 rounded-full" />
       </div>
     </div>
   );

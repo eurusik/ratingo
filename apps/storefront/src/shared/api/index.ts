@@ -121,7 +121,6 @@ export {
   type ReviewReply,
   type ReviewSort,
   type SpoilerLevel,
-  type VoteType,
 } from './reviews';
 export { fetchAllPages } from './pages';
 export { sitemapApi } from './sitemap';

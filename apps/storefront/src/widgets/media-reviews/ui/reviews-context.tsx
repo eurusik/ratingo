@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useContext } from 'react';
-import type { Review, VoteType } from '@/shared/api';
+import type { Review } from '@/shared/api';
 import type { ReviewedMedia } from '../model/reviewed-media';
 
 export interface ReviewsActions {
@@ -12,7 +12,6 @@ export interface ReviewsActions {
   compose: (editing?: Review) => void;
   report: (review: Review) => void;
   openThread: (review: Review) => void;
-  vote: (review: Review, pressed: VoteType) => void;
   remove: (review: Review) => void;
 }
 

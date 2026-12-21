@@ -8,8 +8,8 @@ describe('review sort in the URL', () => {
         expect(REVIEW_SORTS).toContain(parseReviewSort(value));
       }),
     );
-    expect(parseReviewSort(null)).toBe('most_liked');
-    expect(parseReviewSort('popular')).toBe('most_liked');
+    expect(parseReviewSort(null)).toBe('most_reacted');
+    expect(parseReviewSort('popular')).toBe('most_reacted');
   });
 
   it('round-trips every sort through the query string', () => {
@@ -17,6 +17,6 @@ describe('review sort in the URL', () => {
       const search = new URLSearchParams(reviewSortSearch(sort));
       expect(parseReviewSort(search.get('sort'))).toBe(sort);
     }
-    expect(reviewSortSearch('most_liked')).toBe('');
+    expect(reviewSortSearch('most_reacted')).toBe('');
   });
 });

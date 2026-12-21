@@ -35,6 +35,7 @@ export { useHorizontalScroller } from './edge-fade/horizontal-scroller';
 export { ForwardLink } from './forward-link/forward-link';
 export { InPlaceLink } from './in-place-link/in-place-link';
 export { FOLD_FRAME, FOLD_ROW, Fold } from './fold/fold';
+export { attachLongPress } from './gestures/long-press';
 export { GhostSelectMenu } from './ghost-select-menu/ghost-select-menu';
 export { GlassTopBar } from './glass-top-bar/glass-top-bar';
 export { GlassTopBarSkeleton } from './glass-top-bar/glass-top-bar-skeleton';

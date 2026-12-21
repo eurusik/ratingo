@@ -8,6 +8,7 @@ export {
 export {
   mediaReviewsKey,
   myReviewKey,
+  reactorsKey,
   repliesKey,
   reviewPagesKey,
   reviewRepliesKey,

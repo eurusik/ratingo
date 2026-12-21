@@ -23,6 +23,7 @@
   --animate-check-fill: check-fill 240ms 300ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
   --animate-check-tick: check-tick 220ms 380ms cubic-bezier(0.65, 0, 0.35, 1) both;
   --animate-check-pop: check-pop 420ms 620ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  --animate-reaction-bump: check-pop 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
   --animate-check-star: check-star 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
   --animate-rate-button-in: rate-button-in 240ms ease both;
   --animate-card-wash: card-wash 900ms 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
