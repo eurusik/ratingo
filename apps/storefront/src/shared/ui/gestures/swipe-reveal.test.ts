@@ -89,6 +89,16 @@ describe('attachSwipeReveal', () => {
     detach();
   });
 
+  it('closes once one of its actions is pressed', () => {
+    const { row, content, action, detach } = mountRow();
+    swipe(content, 200, 140);
+
+    tap(action);
+
+    expect(row).not.toHaveAttribute('data-open');
+    detach();
+  });
+
   it('keeps following the finger when it takes the touch over from a link inside the row', () => {
     const { row, content, detach } = mountRow();
     const link = document.createElement('a');

@@ -574,7 +574,7 @@
         "your_reply": "Thread you take part in"
       },
       "spoiler": "Spoiler",
-      "muted": "Thread notifications are off",
+      "muted": "Muted",
       "mute": "Turn off thread notifications",
       "unmute": "Turn on thread notifications",
       "muteShort": "Turn off",

@@ -198,6 +198,8 @@ export function RowWithMenu({ menu, title, identity, imageUrl, children }: RowWi
   useCloseOnHide(setIsSheetOpen);
   const [hasOpenedSheet, setHasOpenedSheet] = useState(false);
 
+  const hasMoreThanSwipe = menu.items.some((item) => !menu.swipe?.includes(item));
+
   const openSheet = () => {
     setHasOpenedSheet(true);
     setIsSheetOpen(true);
@@ -230,7 +232,9 @@ export function RowWithMenu({ menu, title, identity, imageUrl, children }: RowWi
         onLongPress={openSheet}
         actions={
           <div className="flex h-full md:hidden">
-            <SwipeAction icon={Ellipsis} label={dict.common.more} onPress={openSheet} />
+            {hasMoreThanSwipe ? (
+              <SwipeAction icon={Ellipsis} label={dict.common.more} onPress={openSheet} />
+            ) : null}
             {menu.swipe?.map((item) => (
               <SwipeAction
                 key={item.id}

@@ -97,10 +97,10 @@ describe('discussion notifications', () => {
     fireEvent.click(menu!);
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Вимкнути сповіщення треду' }));
 
-    await waitFor(() => expect(row).toHaveTextContent('Сповіщення треду вимкнено'));
+    await waitFor(() => expect(row).toHaveTextContent('Без сповіщень'));
     expect(reviewsApi.mute).toHaveBeenCalledWith('r-1');
     fail();
-    await waitFor(() => expect(row).not.toHaveTextContent('Сповіщення треду вимкнено'));
+    await waitFor(() => expect(row).not.toHaveTextContent('Без сповіщень'));
     jest.mocked(console.error).mockRestore();
   });
 });

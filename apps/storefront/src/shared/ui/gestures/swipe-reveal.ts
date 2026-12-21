@@ -236,6 +236,7 @@ export function attachSwipeReveal({
   content.addEventListener('pointercancel', finishDrag);
   content.addEventListener('lostpointercapture', onCaptureLost);
   content.addEventListener('click', onContentClick, true);
+  actions.addEventListener('click', close);
   actions.addEventListener('focusin', onActionsFocus);
   row.addEventListener('focusout', onRowFocusOut);
   row.addEventListener('keydown', onEscape);
@@ -249,6 +250,7 @@ export function attachSwipeReveal({
     content.removeEventListener('pointercancel', finishDrag);
     content.removeEventListener('lostpointercapture', onCaptureLost);
     content.removeEventListener('click', onContentClick, true);
+    actions.removeEventListener('click', close);
     actions.removeEventListener('focusin', onActionsFocus);
     row.removeEventListener('focusout', onRowFocusOut);
     row.removeEventListener('keydown', onEscape);
