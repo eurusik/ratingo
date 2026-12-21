@@ -5107,7 +5107,7 @@ export interface components {
             reason: "your_review" | "your_reply";
             actor: components["schemas"]["NotificationReplyActorDto"];
             /**
-             * @description Other people who replied in this unread group
+             * @description Other people who replied: in the unread replies while the thread is unread, else in the whole thread
              * @example 2
              */
             othersCount: number;
@@ -5115,6 +5115,13 @@ export interface components {
             excerpt: string | null;
             /** @example false */
             hasSpoiler: boolean;
+            /** @description The oldest unread reply of the thread, to open it there; null when all read */
+            firstUnreadReplyId: string | null;
+            /**
+             * @description The viewer muted this thread; the row stays, new replies create nothing
+             * @example false
+             */
+            threadMuted: boolean;
         };
         NotificationItemDto: {
             /** @example uuid-123 */
@@ -5138,7 +5145,7 @@ export interface components {
              * @example 2
              */
             peopleCount?: number;
-            /** @description Only for review_reply: who replied, why you are notified and a spoiler-safe excerpt. Unread replies in one thread come as one item */
+            /** @description Only for review_reply: who replied, why you are notified and a spoiler-safe excerpt. Every thread comes as one item, unread when any of its replies is unread */
             reply?: components["schemas"]["NotificationReplyDto"];
         };
         NotificationListResponseDto: {

@@ -21668,7 +21668,7 @@
           "othersCount": {
             "type": "number",
             "example": 2,
-            "description": "Other people who replied in this unread group"
+            "description": "Other people who replied: in the unread replies while the thread is unread, else in the whole thread"
           },
           "excerpt": {
             "type": "string",
@@ -21678,6 +21678,16 @@
           "hasSpoiler": {
             "type": "boolean",
             "example": false
+          },
+          "firstUnreadReplyId": {
+            "type": "string",
+            "nullable": true,
+            "description": "The oldest unread reply of the thread, to open it there; null when all read"
+          },
+          "threadMuted": {
+            "type": "boolean",
+            "example": false,
+            "description": "The viewer muted this thread; the row stays, new replies create nothing"
           }
         },
         "required": [
@@ -21687,7 +21697,9 @@
           "actor",
           "othersCount",
           "excerpt",
-          "hasSpoiler"
+          "hasSpoiler",
+          "firstUnreadReplyId",
+          "threadMuted"
         ]
       },
       "NotificationItemDto": {
@@ -21752,7 +21764,7 @@
             "description": "Only for person_new_work: how many followed people are in this title"
           },
           "reply": {
-            "description": "Only for review_reply: who replied, why you are notified and a spoiler-safe excerpt. Unread replies in one thread come as one item",
+            "description": "Only for review_reply: who replied, why you are notified and a spoiler-safe excerpt. Every thread comes as one item, unread when any of its replies is unread",
             "allOf": [
               {
                 "$ref": "#/components/schemas/NotificationReplyDto"

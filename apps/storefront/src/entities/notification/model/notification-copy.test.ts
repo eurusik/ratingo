@@ -263,6 +263,8 @@ describe('review reply status', () => {
     othersCount: 0,
     excerpt: null,
     hasSpoiler: false,
+    firstUnreadReplyId: null,
+    threadMuted: false,
   };
 
   it('tells a review author about a reply to the review', () => {
