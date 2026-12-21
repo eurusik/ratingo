@@ -118,7 +118,8 @@ export class NotificationReplyDto {
   @ApiProperty({
     type: Number,
     example: 2,
-    description: 'Other people who replied in this unread group',
+    description:
+      'Other people who replied: in the unread replies while the thread is unread, else in the whole thread',
   })
   othersCount: number;
 
@@ -131,6 +132,19 @@ export class NotificationReplyDto {
 
   @ApiProperty({ example: false })
   hasSpoiler: boolean;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'The oldest unread reply of the thread, to open it there; null when all read',
+  })
+  firstUnreadReplyId: string | null;
+
+  @ApiProperty({
+    example: false,
+    description: 'The viewer muted this thread; the row stays, new replies create nothing',
+  })
+  threadMuted: boolean;
 }
 
 export class NotificationPersonDto {
@@ -211,7 +225,7 @@ export class NotificationItemDto {
   @ApiPropertyOptional({
     type: NotificationReplyDto,
     description:
-      'Only for review_reply: who replied, why you are notified and a spoiler-safe excerpt. Unread replies in one thread come as one item',
+      'Only for review_reply: who replied, why you are notified and a spoiler-safe excerpt. Every thread comes as one item, unread when any of its replies is unread',
   })
   reply?: NotificationReplyDto;
 }

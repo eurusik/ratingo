@@ -5,7 +5,17 @@ import {
   replyExcerpt,
   toReplyNotificationView,
   type ReplyNotificationSource,
+  type ReplyThreadGroup,
 } from './reply-notification-view.policy';
+
+const group = (
+  actorIds: string[] = [],
+  firstUnreadReplyId: string | null = null,
+): ReplyThreadGroup => ({
+  actorIds,
+  firstUnreadReplyId,
+  threadMuted: false,
+});
 
 function source(overrides: Partial<ReplyNotificationSource> = {}): ReplyNotificationSource {
   return {
@@ -21,7 +31,7 @@ function source(overrides: Partial<ReplyNotificationSource> = {}): ReplyNotifica
 
 describe('toReplyNotificationView', () => {
   it('tells the review author that someone replied to their review', () => {
-    expect(toReplyNotificationView('recipient', source(), ['andrii'])).toEqual({
+    expect(toReplyNotificationView('recipient', source(), group(['andrii'], 'reply-1'))).toEqual({
       reviewId: 'review-1',
       replyId: 'reply-1',
       reason: 'your_review',
@@ -29,25 +39,32 @@ describe('toReplyNotificationView', () => {
       othersCount: 0,
       excerpt: 'Agree, the finale was great',
       hasSpoiler: false,
+      firstUnreadReplyId: 'reply-1',
+      threadMuted: false,
     });
   });
 
   it('tells a reply author that someone answered them in the thread', () => {
-    expect(toReplyNotificationView('oleh', source(), ['andrii']).reason).toBe('your_reply');
+    expect(toReplyNotificationView('oleh', source(), group(['andrii'])).reason).toBe('your_reply');
   });
 
   it('counts the other people in a grouped thread once each', () => {
-    const view = toReplyNotificationView('recipient', source(), [
-      'andrii',
-      'marta',
-      'marta',
-      'taras',
-    ]);
+    const view = toReplyNotificationView(
+      'recipient',
+      source(),
+      group(['andrii', 'marta', 'marta', 'taras']),
+    );
     expect(view.othersCount).toBe(2);
   });
 
+  it('carries the mute state of the thread', () => {
+    expect(
+      toReplyNotificationView('recipient', source(), { ...group(), threadMuted: true }).threadMuted,
+    ).toBe(true);
+  });
+
   it('hides the text of a spoiler reply', () => {
-    const view = toReplyNotificationView('recipient', source({ hasSpoiler: true }), []);
+    const view = toReplyNotificationView('recipient', source({ hasSpoiler: true }), group());
     expect(view.excerpt).toBeNull();
     expect(view.hasSpoiler).toBe(true);
   });
@@ -58,7 +75,7 @@ describe('toReplyNotificationView', () => {
       source({
         actor: { id: 'andrii', username: 'andrii', avatarUrl: 'a.jpg', isProfilePublic: false },
       }),
-      [],
+      group(),
     );
     expect(view.actor).toEqual({ id: 'andrii', username: null, avatarUrl: null, anonymous: true });
   });

@@ -24,6 +24,12 @@ export interface ReplyNotificationSource {
   };
 }
 
+export interface ReplyThreadGroup {
+  actorIds: readonly string[];
+  firstUnreadReplyId: string | null;
+  threadMuted: boolean;
+}
+
 export interface ReplyNotificationView {
   reviewId: string;
   replyId: string;
@@ -37,6 +43,8 @@ export interface ReplyNotificationView {
   othersCount: number;
   excerpt: string | null;
   hasSpoiler: boolean;
+  firstUnreadReplyId: string | null;
+  threadMuted: boolean;
 }
 
 export function replyExcerpt(content: string, hasSpoiler: boolean): string | null {
@@ -55,10 +63,10 @@ export function replyExcerpt(content: string, hasSpoiler: boolean): string | nul
 export function toReplyNotificationView(
   recipientId: string,
   source: ReplyNotificationSource,
-  groupActorIds: readonly string[],
+  group: ReplyThreadGroup,
 ): ReplyNotificationView {
   const anonymous = !source.actor.isProfilePublic;
-  const actors = new Set([...groupActorIds, source.actor.id]);
+  const actors = new Set([...group.actorIds, source.actor.id]);
   return {
     reviewId: source.reviewId,
     replyId: source.replyId,
@@ -75,5 +83,7 @@ export function toReplyNotificationView(
     othersCount: actors.size - 1,
     excerpt: replyExcerpt(source.content, source.hasSpoiler),
     hasSpoiler: source.hasSpoiler,
+    firstUnreadReplyId: group.firstUnreadReplyId,
+    threadMuted: group.threadMuted,
   };
 }

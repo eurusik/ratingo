@@ -228,10 +228,12 @@ describe('DrizzleUserNotificationRepository', () => {
   });
 
   describe('listWithMedia', () => {
-    const head = (id: string, groupSize = 1, groupActorIds: string[] = []) => ({
+    const head = (id: string, unread = true, actorIds: string[] = []) => ({
       id,
-      groupSize,
-      groupActorIds,
+      unread,
+      actorIds,
+      firstUnreadReplyId: unread ? 'reply-first' : null,
+      threadMuted: false,
     });
 
     it('loads the group heads of the page in their order, with media', async () => {
@@ -252,7 +254,7 @@ describe('DrizzleUserNotificationRepository', () => {
     });
 
     it('attaches the group of a review reply notification', async () => {
-      feed.pageGroups.mockResolvedValue([head('notif-reply', 3, ['a', 'b', 'a'])]);
+      feed.pageGroups.mockResolvedValue([head('notif-reply', true, ['a', 'b', 'a'])]);
       mockDb.select.mockReturnValue(
         createSelectChain([
           {
@@ -270,7 +272,24 @@ describe('DrizzleUserNotificationRepository', () => {
 
       const [item] = await repository.listWithMedia('user-1');
 
-      expect(item.replyGroup).toEqual({ size: 3, actorIds: ['a', 'b', 'a'] });
+      expect(item.replyGroup).toEqual({
+        unread: true,
+        actorIds: ['a', 'b', 'a'],
+        firstUnreadReplyId: 'reply-first',
+        threadMuted: false,
+      });
+      expect(item.isRead).toBe(false);
+    });
+
+    it('marks a group read only when none of its rows is unread', async () => {
+      feed.pageGroups.mockResolvedValue([head('notif-1', false)]);
+      mockDb.select.mockReturnValue(
+        createSelectChain([{ notification: mockNotificationRow, media: mockMediaRow }]),
+      );
+
+      const [item] = await repository.listWithMedia('user-1');
+
+      expect(item.isRead).toBe(true);
     });
 
     it('returns an import review notification without a media summary', async () => {
@@ -305,29 +324,19 @@ describe('DrizzleUserNotificationRepository', () => {
     });
   });
 
-  describe('counts', () => {
-    it('counts unread groups', async () => {
-      feed.countGroups.mockResolvedValue(5);
+  describe('countGroups', () => {
+    it('answers total and unread groups from one query', async () => {
+      feed.countGroups.mockResolvedValue({ total: 10, unread: 3 });
 
-      await expect(repository.countUnread('user-1')).resolves.toBe(5);
-      expect(feed.countGroups).toHaveBeenCalledWith('user-1', true);
-    });
-
-    it('counts all groups, or unread ones when asked', async () => {
-      feed.countGroups.mockResolvedValue(10);
-
-      await repository.countTotal('user-1');
-      await repository.countTotal('user-1', true);
-
-      expect(feed.countGroups).toHaveBeenNthCalledWith(1, 'user-1', false);
-      expect(feed.countGroups).toHaveBeenNthCalledWith(2, 'user-1', true);
+      await expect(repository.countGroups('user-1')).resolves.toEqual({ total: 10, unread: 3 });
+      expect(feed.countGroups).toHaveBeenCalledTimes(1);
+      expect(feed.countGroups).toHaveBeenCalledWith('user-1');
     });
 
     it('should throw DatabaseException on error', async () => {
       feed.countGroups.mockRejectedValue(new Error('DB error'));
 
-      await expect(repository.countUnread('user-1')).rejects.toThrow(DatabaseException);
-      await expect(repository.countTotal('user-1')).rejects.toThrow(DatabaseException);
+      await expect(repository.countGroups('user-1')).rejects.toThrow(DatabaseException);
     });
   });
 

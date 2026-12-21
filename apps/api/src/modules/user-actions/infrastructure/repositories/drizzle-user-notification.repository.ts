@@ -19,6 +19,7 @@ import type { ReplyNotificationSource } from '@/modules/user-actions/domain/poli
 import {
   type IUserNotificationRepository,
   type CreateNotificationData,
+  type NotificationCounts,
   type NotificationWithMedia,
 } from '@/modules/user-actions/domain/repositories/user-notification.repository.interface';
 
@@ -148,7 +149,7 @@ export class DrizzleUserNotificationRepository implements IUserNotificationRepos
         return heads.flatMap((head) => {
           const row = byId.get(head.id);
           if (!row) return [];
-          const notification = this.mapRow(row.notification);
+          const notification = { ...this.mapRow(row.notification), isRead: !head.unread };
           return [
             {
               ...notification,
@@ -160,7 +161,14 @@ export class DrizzleUserNotificationRepository implements IUserNotificationRepos
                 poster: ImageMapper.toPoster(row.media.posterPath),
               },
               ...(notification.trigger === NOTIFICATION_TRIGGER.REVIEW_REPLY
-                ? { replyGroup: { size: head.groupSize, actorIds: head.groupActorIds } }
+                ? {
+                    replyGroup: {
+                      unread: head.unread,
+                      actorIds: head.actorIds,
+                      firstUnreadReplyId: head.firstUnreadReplyId,
+                      threadMuted: head.threadMuted,
+                    },
+                  }
                 : {}),
             },
           ];
@@ -170,21 +178,12 @@ export class DrizzleUserNotificationRepository implements IUserNotificationRepos
     );
   }
 
-  async countUnread(userId: string): Promise<number> {
+  async countGroups(userId: string): Promise<NotificationCounts> {
     return withDbError(
-      'count unread notifications',
+      'count notification groups',
       this.logger,
-      () => this.feed.countGroups(userId, true),
+      () => this.feed.countGroups(userId),
       { userId },
-    );
-  }
-
-  async countTotal(userId: string, unread?: boolean): Promise<number> {
-    return withDbError(
-      'count total notifications',
-      this.logger,
-      () => this.feed.countGroups(userId, unread === true),
-      { userId, unread },
     );
   }
 
@@ -213,7 +212,6 @@ export class DrizzleUserNotificationRepository implements IUserNotificationRepos
             where clicked.id = ${notificationId}
               and clicked.user_id = ${userId}
               and clicked.trigger::text = ${replyTrigger}
-              and clicked.is_read = false
           )
         )`;
         const result = await this.db

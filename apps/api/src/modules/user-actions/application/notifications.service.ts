@@ -7,7 +7,10 @@ import {
   NOTIFICATION_TRIGGER,
   type NotificationPeople,
 } from '../domain/entities/user-notification.entity';
-import { toReplyNotificationView } from '../domain/policies/reply-notification-view.policy';
+import {
+  toReplyNotificationView,
+  type ReplyThreadGroup,
+} from '../domain/policies/reply-notification-view.policy';
 import {
   type IPersonWorkNotificationRepository,
   PERSON_WORK_NOTIFICATION_REPOSITORY,
@@ -27,6 +30,12 @@ function isPersonWork(notification: NotificationWithMedia): notification is Pers
     notification.mediaItemId !== null
   );
 }
+
+const NO_REPLY_GROUP: ReplyThreadGroup = {
+  actorIds: [],
+  firstUnreadReplyId: null,
+  threadMuted: false,
+};
 
 function noFollowedPeople(): NotificationPeople {
   return { people: [], total: 0 };
@@ -60,17 +69,15 @@ export class NotificationsService {
     total: number;
     hasMore: boolean;
   }> {
-    const [notifications, total] = await Promise.all([
+    const [notifications, counts] = await Promise.all([
       this.notificationRepo.listWithMedia(userId, limit, offset, unread),
-      this.notificationRepo.countTotal(userId, unread),
+      this.notificationRepo.countGroups(userId),
     ]);
-    const [data, unreadCount] = await Promise.all([
-      this.withFollowedPeople(userId, notifications).then((items) =>
-        this.withReplyViews(userId, items),
-      ),
-      unread === true ? total : this.notificationRepo.countUnread(userId),
-    ]);
-    return { data, unreadCount, total, hasMore: offset + data.length < total };
+    const data = await this.withFollowedPeople(userId, notifications).then((items) =>
+      this.withReplyViews(userId, items),
+    );
+    const total = unread === true ? counts.unread : counts.total;
+    return { data, unreadCount: counts.unread, total, hasMore: offset + data.length < total };
   }
 
   private async withFollowedPeople(
@@ -116,7 +123,7 @@ export class NotificationsService {
       return [
         {
           ...notification,
-          reply: toReplyNotificationView(userId, source, notification.replyGroup?.actorIds ?? []),
+          reply: toReplyNotificationView(userId, source, notification.replyGroup ?? NO_REPLY_GROUP),
         },
       ];
     });
@@ -126,7 +133,7 @@ export class NotificationsService {
    * Gets unread count for a user.
    */
   async getUnreadCount(userId: string): Promise<number> {
-    return this.notificationRepo.countUnread(userId);
+    return (await this.notificationRepo.countGroups(userId)).unread;
   }
 
   /**

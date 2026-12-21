@@ -11,14 +11,28 @@ import type { ReplyNotificationSource } from '@/modules/user-actions/domain/poli
 
 export interface NotificationGroupHead {
   id: string;
-  groupSize: number;
-  groupActorIds: string[];
+  unread: boolean;
+  actorIds: string[];
+  firstUnreadReplyId: string | null;
+  threadMuted: boolean;
+}
+
+export interface NotificationGroupCounts {
+  total: number;
+  unread: number;
 }
 
 interface GroupHeadRow extends Record<string, unknown> {
   id: string;
-  group_size: number;
-  group_actor_ids: (string | null)[] | null;
+  unread: boolean;
+  unread_actor_ids: (string | null)[] | null;
+  all_actor_ids: (string | null)[] | null;
+  first_unread_reply_id: string | null;
+  thread_muted: boolean;
+}
+
+function presentIds(ids: (string | null)[] | null): string[] {
+  return (ids ?? []).filter((id): id is string => id !== null);
 }
 
 @Injectable()
@@ -36,41 +50,47 @@ export class NotificationsFeedQuery {
   ): Promise<NotificationGroupHead[]> {
     const rows = Array.from(
       await this.db.execute<GroupHeadRow>(sql`
-        with visible as (${this.visible(userId, unread)}),
-        ranked as (
-          select
-            id,
-            created_at,
-            row_number() over (partition by group_key order by created_at desc, id desc) as rank,
-            count(*) over (partition by group_key)::int as group_size,
-            array_agg(actor_id) over (partition by group_key) as group_actor_ids
-          from visible
-        )
-        select id, group_size, group_actor_ids
-        from ranked
-        where rank = 1
-        order by created_at desc, id desc
+        select
+          (array_agg(id order by created_at desc, id desc))[1] as id,
+          bool_or(not is_read) as unread,
+          array_agg(actor_id) filter (where not is_read) as unread_actor_ids,
+          array_agg(actor_id) as all_actor_ids,
+          (array_agg(reply_id order by created_at, id) filter (where not is_read))[1]
+            as first_unread_reply_id,
+          bool_or(thread_muted) as thread_muted
+        from (${this.visible(userId)}) visible
+        group by group_key
+        ${unread ? sql`having bool_or(not is_read)` : sql``}
+        order by max(created_at) desc, (array_agg(id order by created_at desc, id desc))[1] desc
         limit ${limit}
         offset ${offset}
       `),
     );
     return rows.map((row) => ({
       id: row.id,
-      groupSize: row.group_size,
-      groupActorIds: (row.group_actor_ids ?? []).filter((id): id is string => id !== null),
+      unread: row.unread,
+      actorIds: presentIds(row.unread ? row.unread_actor_ids : row.all_actor_ids),
+      firstUnreadReplyId: row.first_unread_reply_id,
+      threadMuted: row.thread_muted,
     }));
   }
 
-  async countGroups(userId: string, unread: boolean): Promise<number> {
+  async countGroups(userId: string): Promise<NotificationGroupCounts> {
     const row = firstOrUndefined(
       Array.from(
-        await this.db.execute<{ count: number }>(sql`
-        select count(distinct group_key)::int as count
-        from (${this.visible(userId, unread)}) visible
-      `),
+        await this.db.execute<{ total: number; unread: number }>(sql`
+          select
+            count(*)::int as total,
+            count(*) filter (where unread)::int as unread
+          from (
+            select bool_or(not is_read) as unread
+            from (${this.visible(userId)}) visible
+            group by group_key
+          ) groups
+        `),
       ),
     );
-    return Number(row?.count ?? 0);
+    return { total: Number(row?.total ?? 0), unread: Number(row?.unread ?? 0) };
   }
 
   async replySources(replyIds: string[]): Promise<Map<string, ReplyNotificationSource>> {
@@ -112,19 +132,24 @@ export class NotificationsFeedQuery {
     );
   }
 
-  private visible(userId: string, unread: boolean): SQL {
+  private visible(userId: string): SQL {
     const n = schema.userNotifications;
     const replyTrigger = sql.raw(`'${NOTIFICATION_TRIGGER.REVIEW_REPLY}'`);
     return sql`
       select
         n.id,
         n.created_at,
+        n.is_read,
+        rr.id as reply_id,
         rr.user_id as actor_id,
         case
-          when n.trigger::text = ${replyTrigger} and not n.is_read
-            then 'thread:' || (n.payload->>'reviewId')
+          when n.trigger::text = ${replyTrigger} then 'thread:' || (n.payload->>'reviewId')
           else n.id::text
-        end as group_key
+        end as group_key,
+        exists (
+          select 1 from ${schema.reviewThreadMutes} m
+          where m.user_id = n.user_id and m.review_id = rr.review_id
+        ) as thread_muted
       from ${n} n
       left join ${schema.mediaItems} mi on mi.id = n.media_item_id
       left join ${schema.reviewReplies} rr on rr.id = case
@@ -137,7 +162,6 @@ export class NotificationsFeedQuery {
           n.trigger::text <> ${replyTrigger}
           or (rr.is_deleted = false and rv.is_deleted = false)
         )
-        ${unread ? sql`and n.is_read = false` : sql``}
     `;
   }
 }

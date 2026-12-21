@@ -248,20 +248,25 @@ describeWithDatabase('review reply notifications on a migrated database', () => 
         values (${hostReviewId}, ${id.host}, ${mediaItemId}, 'host review', 70)`;
     });
 
-    it('groups unread replies of one thread into one item with the latest reply', async () => {
+    const threadIds: string[] = [];
+
+    it('shows an unread thread as one item with the newest reply and the first new one', async () => {
       for (const [author, minutesAgo] of [
         [id.oleh, 30],
         [id.marta, 20],
         [id.oleh, 10],
       ] as const) {
         const replyId = await reply(author, { review: hostReviewId, daysAgo: minutesAgo / 1440 });
+        threadIds.push(replyId);
         await notifier.notifyReply(replyId);
       }
       const latest = await reply(id.hidden, {
         review: hostReviewId,
         spoiler: true,
         content: 'ending spoiler',
+        daysAgo: 5 / 1440,
       });
+      threadIds.push(latest);
       await notifier.notifyReply(latest);
 
       const list = await notifications.listWithMedia(id.host, 20, 0);
@@ -269,6 +274,7 @@ describeWithDatabase('review reply notifications on a migrated database', () => 
       expect(list.total).toBe(1);
       expect(list.unreadCount).toBe(1);
       expect(list.data).toHaveLength(1);
+      expect(list.data[0].isRead).toBe(false);
       expect(list.data[0].reply).toMatchObject({
         reviewId: hostReviewId,
         replyId: latest,
@@ -277,31 +283,65 @@ describeWithDatabase('review reply notifications on a migrated database', () => 
         othersCount: 2,
         excerpt: null,
         hasSpoiler: true,
+        firstUnreadReplyId: threadIds[0],
+        threadMuted: false,
       });
     });
 
-    it('marks the whole thread group as read, then lists the replies one by one', async () => {
+    it('keeps the thread as one item once it is read', async () => {
       const before = await notifications.listWithMedia(id.host, 20, 0);
 
       await expect(notifications.markAsRead(before.data[0].id, id.host)).resolves.toBe(true);
 
       const after = await notifications.listWithMedia(id.host, 20, 0);
       expect(after.unreadCount).toBe(0);
-      expect(after.total).toBe(4);
-      expect(after.data.every((item) => item.isRead)).toBe(true);
-      expect(after.data[0].reply?.excerpt).toBeNull();
-      expect(after.data[1].reply?.excerpt).toBe('text');
+      expect(after.total).toBe(1);
+      expect(after.data[0].isRead).toBe(true);
+      expect(after.data[0].reply).toMatchObject({ othersCount: 2, firstUnreadReplyId: null });
       await expect(notifications.getUnreadCount(id.host)).resolves.toBe(0);
+      await expect(notifications.listWithMedia(id.host, 20, 0, true)).resolves.toMatchObject({
+        total: 0,
+        data: [],
+      });
     });
 
-    it('drops notifications whose reply or review was deleted', async () => {
-      const list = await notifications.listWithMedia(id.host, 20, 0);
-      const firstReply = list.data[list.data.length - 1].reply?.replyId as string;
+    it('counts only the new people while unread, then everyone in the thread', async () => {
+      const fresh = await reply(id.marta, { review: hostReviewId, content: 'one more thing' });
+      await notifier.notifyReply(fresh);
 
-      await client`update review_replies set is_deleted = true where id = ${firstReply}`;
+      const unread = await notifications.listWithMedia(id.host, 20, 0);
+      expect(unread.total).toBe(1);
+      expect(unread.unreadCount).toBe(1);
+      expect(unread.data[0].reply).toMatchObject({
+        replyId: fresh,
+        actor: { id: id.marta, anonymous: false },
+        othersCount: 0,
+        excerpt: 'one more thing',
+        firstUnreadReplyId: fresh,
+      });
+
+      await notifications.markAsRead(unread.data[0].id, id.host);
+      const read = await notifications.listWithMedia(id.host, 20, 0);
+      expect(read.data[0].reply).toMatchObject({ replyId: fresh, othersCount: 2 });
+    });
+
+    it('marks a muted thread without hiding it', async () => {
+      await client`insert into review_thread_mutes (user_id, review_id) values (${id.host}, ${hostReviewId})`;
+
+      const list = await notifications.listWithMedia(id.host, 20, 0);
+
+      expect(list.total).toBe(1);
+      expect(list.data[0].reply?.threadMuted).toBe(true);
+    });
+
+    it('drops deleted replies from the thread and the thread with its review', async () => {
+      const before = await notifications.listWithMedia(id.host, 20, 0);
+      const newest = before.data[0].reply?.replyId as string;
+
+      await client`update review_replies set is_deleted = true where id = ${newest}`;
       const withoutReply = await notifications.listWithMedia(id.host, 20, 0);
-      expect(withoutReply.total).toBe(3);
-      expect(withoutReply.data.map((item) => item.reply?.replyId)).not.toContain(firstReply);
+      expect(withoutReply.total).toBe(1);
+      expect(withoutReply.data[0].reply?.replyId).toBe(threadIds[threadIds.length - 1]);
 
       await client`update reviews set is_deleted = true where id = ${hostReviewId}`;
       const withoutReview = await notifications.listWithMedia(id.host, 20, 0);

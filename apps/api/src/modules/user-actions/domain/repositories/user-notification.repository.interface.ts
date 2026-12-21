@@ -42,8 +42,15 @@ interface NotificationMediaSummary {
  * Notification with media summary for list display.
  */
 interface NotificationReplyGroup {
-  size: number;
+  unread: boolean;
   actorIds: string[];
+  firstUnreadReplyId: string | null;
+  threadMuted: boolean;
+}
+
+export interface NotificationCounts {
+  total: number;
+  unread: number;
 }
 
 export interface NotificationWithMedia extends UserNotification {
@@ -77,15 +84,7 @@ export interface IUserNotificationRepository {
     unread?: boolean,
   ): Promise<NotificationWithMedia[]>;
 
-  /**
-   * Counts total notifications (optionally filtered by unread).
-   */
-  countTotal(userId: string, unread?: boolean): Promise<number>;
-
-  /**
-   * Counts unread notifications.
-   */
-  countUnread(userId: string): Promise<number>;
+  countGroups(userId: string): Promise<NotificationCounts>;
 
   /**
    * Marks notification as read.
