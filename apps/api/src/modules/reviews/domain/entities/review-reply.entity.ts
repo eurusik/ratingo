@@ -22,6 +22,7 @@ export interface ReviewReply {
  * Reply with author information for display.
  */
 export interface ReviewReplyWithAuthor extends ReviewReply {
+  replyToIsPublic: boolean;
   author: {
     id: string;
     username: string;

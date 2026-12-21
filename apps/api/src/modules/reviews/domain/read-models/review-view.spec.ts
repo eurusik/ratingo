@@ -42,6 +42,7 @@ function reply(overrides: Partial<ReviewReplyWithAuthor> = {}): ReviewReplyWithA
     userId: 'author-1',
     parentReplyId: null,
     replyToUsername: null,
+    replyToIsPublic: false,
     content: 'reply',
     hasSpoiler: true,
     isDeleted: false,
@@ -91,6 +92,17 @@ describe('toReviewView', () => {
 });
 
 describe('toReplyView', () => {
+  it('shows the @username only when that person has a public profile', () => {
+    expect(
+      toReplyView(reply({ replyToUsername: 'marta', replyToIsPublic: true }), noReactions)
+        .replyToUsername,
+    ).toBe('marta');
+    expect(
+      toReplyView(reply({ replyToUsername: 'marta', replyToIsPublic: false }), noReactions)
+        .replyToUsername,
+    ).toBeNull();
+  });
+
   it('keeps a spoiler blurred until the viewer finishes when the author had finished', () => {
     expect(toReplyView(reply(), noReactions).spoiler).toEqual({ kind: 'finished' });
   });

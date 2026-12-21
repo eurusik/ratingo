@@ -17,6 +17,8 @@ export interface IReviewReplyRepository {
    */
   findById(id: string): Promise<ReviewReply | null>;
 
+  findThreadParticipantUsername(reviewId: string, username: string): Promise<string | null>;
+
   /**
    * Create a new reply and increment the review's replies count atomically.
    */

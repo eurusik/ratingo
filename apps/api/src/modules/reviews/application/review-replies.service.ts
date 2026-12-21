@@ -110,11 +110,15 @@ export class ReviewRepliesService {
       }
     }
 
+    const mentioned = replyToUsername
+      ? await this.replyRepo.findThreadParticipantUsername(reviewId, replyToUsername.trim())
+      : null;
+
     const reply = await this.replyRepo.create({
       userId,
       reviewId,
       parentReplyId: parentReplyId ?? null,
-      replyToUsername: replyToUsername ?? null,
+      replyToUsername: mentioned,
       content: content.trim(),
       hasSpoiler: hasSpoiler ?? false,
       authorProgress: toAuthorProgressSnapshot(

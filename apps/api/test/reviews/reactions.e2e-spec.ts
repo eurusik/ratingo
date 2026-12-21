@@ -98,6 +98,7 @@ describe('Review reactions e2e', () => {
       userId: authorId,
       parentReplyId: null,
       replyToUsername: null,
+      replyToIsPublic: false,
       content: 'reply',
       hasSpoiler: false,
       isDeleted: false,

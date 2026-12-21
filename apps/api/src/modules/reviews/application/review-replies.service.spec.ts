@@ -66,6 +66,7 @@ describe('ReviewRepliesService', () => {
       softDelete: jest.fn().mockResolvedValue(true),
       countByReview: jest.fn().mockResolvedValue(1),
       getNestingDepth: jest.fn().mockResolvedValue(0),
+      findThreadParticipantUsername: jest.fn().mockResolvedValue(null),
     };
 
     reviewRepo = {
@@ -226,6 +227,35 @@ describe('ReviewRepliesService', () => {
       await expect(
         service.create({ userId: 'user-id-1', reviewId: 'review-id-1', content: 'Hi' }),
       ).resolves.toEqual(mockReply);
+    });
+
+    it('stores the @username only for a participant of the thread, in its real spelling', async () => {
+      replyRepo.findThreadParticipantUsername.mockResolvedValue('Marta');
+
+      await service.create({
+        userId: 'user-id-1',
+        reviewId: 'review-id-1',
+        content: 'Hi',
+        replyToUsername: ' marta ',
+      });
+
+      expect(replyRepo.findThreadParticipantUsername).toHaveBeenCalledWith('review-id-1', 'marta');
+      expect(replyRepo.create).toHaveBeenCalledWith(
+        expect.objectContaining({ replyToUsername: 'Marta' }),
+      );
+    });
+
+    it('drops an @username of someone outside the thread', async () => {
+      await service.create({
+        userId: 'user-id-1',
+        reviewId: 'review-id-1',
+        content: 'Hi',
+        replyToUsername: 'stranger',
+      });
+
+      expect(replyRepo.create).toHaveBeenCalledWith(
+        expect.objectContaining({ replyToUsername: null }),
+      );
     });
 
     it('should trim content', async () => {

@@ -1,6 +1,7 @@
 import { Injectable, Inject, Logger } from '@nestjs/common';
 
-import { eq, and, asc, sql } from 'drizzle-orm';
+import { eq, and, asc, exists, or, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { firstOrUndefined } from '@/common/utils/array.utils';
@@ -16,6 +17,8 @@ import type {
 import type { IReviewReplyRepository } from '@/modules/reviews/domain/repositories/review-reply.repository.interface';
 
 type ReplyRow = typeof reviewReplies.$inferSelect;
+
+const mentionedUsers = alias(users, 'mentioned_users');
 
 @Injectable()
 export class DrizzleReviewReplyRepository implements IReviewReplyRepository {
@@ -39,14 +42,17 @@ export class DrizzleReviewReplyRepository implements IReviewReplyRepository {
             authorAvatarUrl: users.avatarUrl,
             authorIsProfilePublic: users.isProfilePublic,
             authorShowWatchHistory: users.showWatchHistory,
+            replyToIsPublic: mentionedUsers.isProfilePublic,
           })
           .from(reviewReplies)
           .innerJoin(users, eq(reviewReplies.userId, users.id))
+          .leftJoin(mentionedUsers, eq(mentionedUsers.username, reviewReplies.replyToUsername))
           .where(and(eq(reviewReplies.reviewId, reviewId), eq(reviewReplies.isDeleted, false)))
           .orderBy(asc(reviewReplies.createdAt), asc(reviewReplies.id));
 
         return rows.map((row) => ({
           ...this.mapRow(row.reply),
+          replyToIsPublic: row.replyToIsPublic ?? false,
           author: {
             id: row.authorId,
             username: row.authorUsername,
@@ -55,6 +61,50 @@ export class DrizzleReviewReplyRepository implements IReviewReplyRepository {
             showWatchHistory: row.authorShowWatchHistory ?? false,
           },
         }));
+      },
+      { reviewId },
+    );
+  }
+
+  async findThreadParticipantUsername(reviewId: string, username: string): Promise<string | null> {
+    return withDbError(
+      'find thread participant',
+      this.logger,
+      async () => {
+        const row = firstOrUndefined(
+          await this.db
+            .select({ username: users.username })
+            .from(users)
+            .where(
+              and(
+                eq(users.username, username),
+                or(
+                  exists(
+                    this.db
+                      .select({ id: schema.reviews.id })
+                      .from(schema.reviews)
+                      .where(
+                        and(eq(schema.reviews.id, reviewId), eq(schema.reviews.userId, users.id)),
+                      ),
+                  ),
+                  exists(
+                    this.db
+                      .select({ id: reviewReplies.id })
+                      .from(reviewReplies)
+                      .where(
+                        and(
+                          eq(reviewReplies.reviewId, reviewId),
+                          eq(reviewReplies.userId, users.id),
+                          eq(reviewReplies.isDeleted, false),
+                        ),
+                      ),
+                  ),
+                ),
+              ),
+            )
+            .limit(1),
+        );
+        return row?.username ?? null;
       },
       { reviewId },
     );

@@ -4,6 +4,7 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import * as postgres from 'postgres';
 
 import * as schema from '@/database/schema';
+import { DrizzleReviewReplyRepository } from '@/modules/reviews/infrastructure/repositories/drizzle-review-reply.repository';
 import { NotificationsService } from '@/modules/user-actions/application/notifications.service';
 import { ReviewReplyNotifier } from '@/modules/user-actions/application/review-reply-notifier.service';
 import type { IPersonWorkNotificationRepository } from '@/modules/user-actions/domain/repositories/person-work-notification.repository.interface';
@@ -20,6 +21,7 @@ describeWithDatabase('review reply notifications on a migrated database', () => 
   let notifier: ReviewReplyNotifier;
   let contextQuery: ReviewReplyContextQuery;
   let notifications: NotificationsService;
+  let replies: DrizzleReviewReplyRepository;
   const now = new Date();
 
   const names = ['author', 'oleh', 'marta', 'quiet', 'muter', 'host', 'hidden'] as const;
@@ -67,6 +69,7 @@ describeWithDatabase('review reply notifications on a migrated database', () => 
     client = postgres(DATABASE_URL as string, { max: 1 });
     const db = drizzle(client, { schema });
     contextQuery = new ReviewReplyContextQuery(db);
+    replies = new DrizzleReviewReplyRepository(db);
     const repository = new DrizzleUserNotificationRepository(db, new NotificationsFeedQuery(db));
     notifier = new ReviewReplyNotifier(contextQuery, repository, { now: () => now });
     notifications = new NotificationsService(repository, {
@@ -92,6 +95,34 @@ describeWithDatabase('review reply notifications on a migrated database', () => 
     await client`delete from media_items where id = ${mediaItemId}`;
     await client`delete from users where id in ${client(Object.values(id))}`;
     await client.end();
+  });
+
+  it('accepts an @username only from the review author or a reply author of the thread', async () => {
+    await reply(id.marta, { daysAgo: 0.01 });
+
+    await expect(replies.findThreadParticipantUsername(reviewId, username('marta'))).resolves.toBe(
+      username('marta'),
+    );
+    await expect(replies.findThreadParticipantUsername(reviewId, username('author'))).resolves.toBe(
+      username('author'),
+    );
+    await expect(
+      replies.findThreadParticipantUsername(reviewId, username('hidden')),
+    ).resolves.toBeNull();
+    await expect(
+      replies.findThreadParticipantUsername(deletedReviewId, username('marta')),
+    ).resolves.toBeNull();
+  });
+
+  it('hides the @username of a private profile when listing replies', async () => {
+    const mention = await reply(id.oleh, { replyTo: username('hidden') });
+    const open = await reply(id.oleh, { replyTo: username('marta') });
+
+    const listed = await replies.findByReview(reviewId);
+    const byId = new Map(listed.map((item) => [item.id, item]));
+
+    expect(byId.get(mention)?.replyToIsPublic).toBe(false);
+    expect(byId.get(open)?.replyToIsPublic).toBe(true);
   });
 
   it('notifies the review author about a reply to the review', async () => {

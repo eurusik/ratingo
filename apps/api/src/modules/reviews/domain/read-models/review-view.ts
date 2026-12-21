@@ -103,7 +103,7 @@ export function toReplyView(reply: ReviewReplyWithAuthor, reactions: ReactionSta
     id: reply.id,
     reviewId: reply.reviewId,
     parentReplyId: reply.parentReplyId,
-    replyToUsername: reply.replyToUsername,
+    replyToUsername: reply.replyToIsPublic ? reply.replyToUsername : null,
     content: reply.content,
     hasSpoiler: reply.hasSpoiler,
     reactions,
