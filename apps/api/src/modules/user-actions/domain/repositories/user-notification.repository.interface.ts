@@ -42,7 +42,6 @@ interface NotificationMediaSummary {
  * Notification with media summary for list display.
  */
 interface NotificationReplyGroup {
-  unread: boolean;
   actorIds: string[];
   firstUnreadReplyId: string | null;
   threadMuted: boolean;

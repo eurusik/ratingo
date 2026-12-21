@@ -273,7 +273,6 @@ describe('DrizzleUserNotificationRepository', () => {
       const [item] = await repository.listWithMedia('user-1');
 
       expect(item.replyGroup).toEqual({
-        unread: true,
         actorIds: ['a', 'b', 'a'],
         firstUnreadReplyId: 'reply-first',
         threadMuted: false,

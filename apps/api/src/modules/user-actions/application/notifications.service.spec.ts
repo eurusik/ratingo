@@ -38,7 +38,11 @@ describe('NotificationsService', () => {
         isRead: false,
         trigger: 'review_reply',
         payload: { reviewId: 'review-1', replyId },
-        replyGroup: { size: 2, actorIds: ['andrii', 'marta'] },
+        replyGroup: {
+          actorIds: ['andrii', 'marta'],
+          firstUnreadReplyId: replyId,
+          threadMuted: false,
+        },
       });
       notificationRepo.listWithMedia.mockResolvedValue([
         replyNotification('n1', 'reply-live'),

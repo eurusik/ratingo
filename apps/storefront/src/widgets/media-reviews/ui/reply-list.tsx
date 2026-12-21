@@ -12,7 +12,7 @@ import { ReviewTime } from './review-time';
 type LiveReply = ReviewReply & { author: NonNullable<ReviewReply['author']> };
 
 function isLive(reply: ReviewReply): reply is LiveReply {
-  return reply.author !== null;
+  return !reply.isDeleted && reply.author !== null;
 }
 
 function DeletedReplyItem() {

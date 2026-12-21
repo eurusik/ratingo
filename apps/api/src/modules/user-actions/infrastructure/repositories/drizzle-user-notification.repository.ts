@@ -163,7 +163,6 @@ export class DrizzleUserNotificationRepository implements IUserNotificationRepos
               ...(notification.trigger === NOTIFICATION_TRIGGER.REVIEW_REPLY
                 ? {
                     replyGroup: {
-                      unread: head.unread,
                       actorIds: head.actorIds,
                       firstUnreadReplyId: head.firstUnreadReplyId,
                       threadMuted: head.threadMuted,
