@@ -1,5 +1,6 @@
 import type { TrendingMedia } from '@/entities/media';
 import type { HomeItem } from '@/shared/api';
+import { LAUNCH_INTRO_MAX_POSTERS } from '@/shared/lib';
 import type { TrendingLists } from '../api/load-home-feed';
 import {
   buildHomeHero,
@@ -12,6 +13,7 @@ import { RELEASE_LISTS, TOP_TEN_LISTS, startRail } from '../model/rail-start';
 import { AnticipatedPremieres } from './anticipated-premieres';
 import { HeroBanner } from './hero-banner';
 import { HomeSectionError } from './home-section-error';
+import { LaunchIntroPlanner } from './launch-intro-planner';
 import { NewEpisodes } from './new-episodes';
 import { NewReleases } from './new-releases';
 import { TopTen } from './top-ten';
@@ -38,6 +40,21 @@ export async function TopTenSection({ trending }: { trending: Promise<Loaded<Tre
 
   const { shows, movies } = loaded.data;
   return <TopTen rail={startRail({ show: shows, movie: movies }, TOP_TEN_LISTS)} />;
+}
+
+export async function LaunchIntroSection({
+  trending,
+}: {
+  trending: Promise<Loaded<TrendingLists>>;
+}) {
+  const loaded = await trending;
+  const popular = loaded.ok ? loaded.data.shows : [];
+  const popularPosters = popular
+    .map((show) => show.posterUrl)
+    .filter((url) => url !== undefined)
+    .slice(0, LAUNCH_INTRO_MAX_POSTERS);
+
+  return <LaunchIntroPlanner popularPosters={popularPosters} />;
 }
 
 export async function NewEpisodesSection({
