@@ -23,13 +23,13 @@ describe('LibraryShell', () => {
 
     render(
       <LibraryShell current="people" header={null} skeleton={null}>
-        <p>Стежиш</p>
+        <p>Стежите</p>
       </LibraryShell>,
       { wrapper: Wrapper },
     );
 
-    expect(screen.getByText('Увійди, щоб бачити своє')).toBeInTheDocument();
-    expect(screen.getByText(/люди, за якими стежиш/)).toBeInTheDocument();
-    expect(screen.queryByText('Стежиш')).not.toBeInTheDocument();
+    expect(screen.getByText('Увійдіть, щоб бачити своє')).toBeInTheDocument();
+    expect(screen.getByText(/люди, за якими стежите/)).toBeInTheDocument();
+    expect(screen.queryByText('Стежите')).not.toBeInTheDocument();
   });
 });

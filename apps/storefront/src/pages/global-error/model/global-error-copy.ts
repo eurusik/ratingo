@@ -11,8 +11,8 @@ interface GlobalErrorCopy {
 
 export const GLOBAL_ERROR_COPY: Record<GlobalErrorLocale, GlobalErrorCopy> = {
   uk: {
-    title: 'Ratingo не завантажився',
-    text: 'Щось зламалось ще до того, як сторінка відкрилась. Оновлення зазвичай допомагає.',
+    title: 'Ой, Ratingo не завантажився',
+    text: 'Щось зламалось у нас ще до того, як сторінка відкрилась. Оновіть її, зазвичай це допомагає.',
     reload: 'Оновити сторінку',
     errorCode: 'Код помилки:',
   },

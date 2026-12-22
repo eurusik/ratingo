@@ -93,7 +93,7 @@ describe('FactsCard', () => {
     render(<FactsCard view={movie} locale="uk" />);
 
     const labels = [...document.querySelectorAll('dt')].map((term) => term.textContent);
-    expect(labels).toEqual(['Статус', 'Режисура', 'Сценарій', 'Прем’єра']);
+    expect(labels).toEqual(['Статус', 'Режисура', 'Сценарій', 'Премʼєра']);
   });
 
   it('shows the creators of a show and not its directors', () => {

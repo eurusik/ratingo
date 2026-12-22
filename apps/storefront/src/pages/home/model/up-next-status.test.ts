@@ -41,7 +41,7 @@ describe('cardStatus', () => {
     } as const;
     expect(cardStatus({ item, state }, NOW, dict, 'uk')).toEqual({
       tone: 'done',
-      text: 'Наздогнав',
+      text: 'Усе переглянуто',
     });
   });
 

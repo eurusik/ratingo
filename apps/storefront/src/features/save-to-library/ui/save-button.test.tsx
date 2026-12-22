@@ -176,7 +176,7 @@ describe('SaveButton', () => {
     fireEvent.click(button);
 
     expect(
-      await screen.findByText('Не вдалося оновити збережене. Спробуй ще раз.'),
+      await screen.findByText('Не вдалося оновити збережене. Спробуйте ще раз.'),
     ).toBeInTheDocument();
     await waitFor(() => expect(button).toHaveAttribute('aria-pressed', 'false'));
   });
@@ -423,7 +423,7 @@ describe('SaveButton', () => {
     fireEvent.click(button);
 
     expect(
-      await screen.findByText('Не вдалося оновити збережене. Спробуй ще раз.'),
+      await screen.findByText('Не вдалося оновити збережене. Спробуйте ще раз.'),
     ).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Скасувати' })).not.toBeInTheDocument(),

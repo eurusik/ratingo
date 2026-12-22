@@ -38,7 +38,7 @@ describe('notification status', () => {
   it('gives the announced date instead of saying a date was announced', () => {
     expect(
       status({ trigger: 'status_changed', payload: { airDate: '2027-03-12' }, mediaSummary: SHOW }),
-    ).toBe('Прем’єра 12 березня');
+    ).toBe('Премʼєра 12 березня');
     expect(status({ trigger: 'status_changed', payload: { airDate: '2027-03-12' } })).toBe(
       'Вихід 12 березня',
     );
@@ -46,20 +46,20 @@ describe('notification status', () => {
 
   it('says a date was announced when the date is missing', () => {
     expect(status({ trigger: 'status_changed', mediaSummary: SHOW })).toBe(
-      'Оголошено дату прем’єри',
+      'Оголошено дату премʼєри',
     );
     expect(status({ trigger: 'status_changed' })).toBe('Оголошено дату виходу');
   });
 
   it('announces the premiere of a show', () => {
     expect(status({ trigger: 'premiere', payload: { episodeKey: 'S1E1' } })).toBe(
-      'Прем’єра серіалу',
+      'Премʼєра серіалу',
     );
   });
 
   it('says how many episodes came out when the premiere drops several at once', () => {
     expect(status({ trigger: 'premiere', payload: { episodeKey: 'S1E8' } })).toBe(
-      'Прем’єра: серії 1–8',
+      'Премʼєра: серії 1–8',
     );
   });
 
@@ -74,9 +74,9 @@ describe('notification status', () => {
     const release = (releaseCountry: string | null) =>
       status({ payload: { releaseKind: 'theatrical', releaseCountry } });
     expect(release('UA')).toBe('Уже в кіно');
-    expect(release('US')).toBe('Прем’єра в США');
-    expect(release('GB')).toBe('Світова прем’єра');
-    expect(release(null)).toBe('Світова прем’єра');
+    expect(release('US')).toBe('Премʼєра в США');
+    expect(release('GB')).toBe('Світова премʼєра');
+    expect(release(null)).toBe('Світова премʼєра');
   });
 
   it('calls a digital release a digital release, never a home viewing', () => {
@@ -85,15 +85,15 @@ describe('notification status', () => {
         trigger: 'on_streaming',
         payload: { releaseKind: 'digital', releaseCountry: 'US' },
       }),
-    ).toBe('Цифровий реліз у США');
+    ).toBe('Уже онлайн у США');
     expect(status({ payload: { releaseKind: 'digital', releaseCountry: null } })).toBe(
-      'Уже в цифровому релізі',
+      'Уже онлайн',
     );
   });
 
   it('keeps the plain wording for notifications without release details', () => {
     expect(status({})).toBe('Уже в кіно');
-    expect(status({ trigger: 'on_streaming' })).toBe('Уже в цифровому релізі');
+    expect(status({ trigger: 'on_streaming' })).toBe('Уже онлайн');
   });
 
   it('never repeats the title, which the row already shows', () => {
@@ -159,12 +159,12 @@ describe('notification status', () => {
 
     it('counts the other followed people in the title', () => {
       expect(newWork([person('Дені Вільнев', ['directing']), person('Тімоті Шаламе')], 2)).toBe(
-        'Режисура: Дені Вільнев · і ще 1',
+        'Режисура: Дені Вільнев і ще 1',
       );
     });
 
     it('falls back when the user no longer follows anyone in the title', () => {
-      expect(newWork([], 0)).toBe('Новий проєкт людини, за якою ти стежиш');
+      expect(newWork([], 0)).toBe('Новий проєкт людини, за якою ви стежите');
     });
 
     it('writes the same roles in English', () => {
@@ -188,21 +188,21 @@ describe('notification status', () => {
       });
 
     it('adds both kinds into one count when both wait', () => {
-      expect(notificationStatus(importReview(37, 12), uk, 'uk')).toBe('49 тайтлів чекають розбору');
+      expect(notificationStatus(importReview(37, 12), uk, 'uk')).toBe('49 назв чекають розбору');
     });
 
     it('names titles that were not found when only those wait', () => {
-      expect(notificationStatus(importReview(37, 0), uk, 'uk')).toBe('Не знайшли 37 тайтлів');
-      expect(notificationStatus(importReview(1, 0), uk, 'uk')).toBe('Не знайшли 1 тайтл');
-      expect(notificationStatus(importReview(3, 0), uk, 'uk')).toBe('Не знайшли 3 тайтли');
+      expect(notificationStatus(importReview(37, 0), uk, 'uk')).toBe('Не знайшли 37 назв');
+      expect(notificationStatus(importReview(1, 0), uk, 'uk')).toBe('Не знайшли 1 назву');
+      expect(notificationStatus(importReview(3, 0), uk, 'uk')).toBe('Не знайшли 3 назви');
     });
 
     it('names shows without progress when only those wait', () => {
       expect(notificationStatus(importReview(0, 12), uk, 'uk')).toBe(
-        'У 12 серіалах не знаємо, де ти зупинився',
+        'У 12 серіалах не знаємо, де ви зупинилися',
       );
       expect(notificationStatus(importReview(0, 21), uk, 'uk')).toBe(
-        'У 21 серіалі не знаємо, де ти зупинився',
+        'У 21 серіалі не знаємо, де ви зупинилися',
       );
     });
 
@@ -239,9 +239,9 @@ describe('notification status', () => {
         payload: { missingTitles: 40, showsWithoutProgress: 3 },
         mediaSummary: null,
       });
-      expect(importReviewTitle(item, uk)).toBe('Твій імпорт');
+      expect(importReviewTitle(item, uk)).toBe('Ваш імпорт');
       expect(importReviewTitle(item, getDictionary('en'))).toBe('Your import');
-      expect(notificationStatus(item, uk, 'uk')).toBe('43 тайтли чекають розбору');
+      expect(notificationStatus(item, uk, 'uk')).toBe('43 назви чекають розбору');
     });
 
     it('falls back to a plain title for a source it does not know', () => {
@@ -250,7 +250,7 @@ describe('notification status', () => {
         payload: { importSource: 'trakt', missingTitles: 2 },
         mediaSummary: null,
       });
-      expect(importReviewTitle(item, uk)).toBe('Твій імпорт');
+      expect(importReviewTitle(item, uk)).toBe('Ваш імпорт');
     });
   });
 });
@@ -269,13 +269,13 @@ describe('review reply status', () => {
 
   it('tells a review author about a reply to the review', () => {
     expect(status({ trigger: 'review_reply', reply: { ...reply, reason: 'your_review' } })).toBe(
-      'Нова відповідь на твій відгук',
+      'Нова відповідь на ваш відгук',
     );
   });
 
   it('tells a reply author that someone answered them', () => {
     expect(status({ trigger: 'review_reply', reply: { ...reply, reason: 'your_reply' } })).toBe(
-      'Тобі відповіли в треді',
+      'Вам відповіли в обговоренні',
     );
   });
 });

@@ -248,7 +248,7 @@ describe('CalendarView', () => {
 
     fireEvent.click((await screen.findAllByRole('button', { name: 'Мої' }))[0]);
 
-    expect(await screen.findByText('Тут будуть твої серіали')).toBeInTheDocument();
+    expect(await screen.findByText('Тут будуть ваші серіали')).toBeInTheDocument();
     expect(window.location.search).toBe('?mode=mine');
     fireEvent.click(screen.getByRole('button', { name: 'Показати всі' }));
     expect(await screen.findByText('Сімпсони')).toBeInTheDocument();
@@ -301,7 +301,7 @@ describe('CalendarView', () => {
 
     fireEvent.click((await screen.findAllByRole('button', { name: 'Мої' }))[0]);
 
-    expect(await screen.findByText('Цього тижня твої серіали відпочивають')).toBeInTheDocument();
+    expect(await screen.findByText('Цього тижня ваші серіали відпочивають')).toBeInTheDocument();
     expect(await screen.findByText(/Андор С2 · Е4, 20 листопада/)).toBeInTheDocument();
   });
 
@@ -388,7 +388,7 @@ describe('CalendarView', () => {
       signIn(null);
       renderCalendar(range([OTHER_SHOW]));
 
-      fireEvent.click((await screen.findAllByRole('button', { name: 'Прем’єри' }))[0]);
+      fireEvent.click((await screen.findAllByRole('button', { name: 'Премʼєри' }))[0]);
 
       await waitFor(() => expect(window.location.search).toBe('?mode=premieres'));
       expect(calendarApi.getRange).toHaveBeenCalledWith({
@@ -420,7 +420,7 @@ describe('CalendarView', () => {
       expect(
         screen.getByRole('button', { name: 'Почати дивитись: Повернення a' }),
       ).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: /14 листопада, 5 прем’єр$/ })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /14 листопада, 5 премʼєр$/ })).toBeInTheDocument();
     });
 
     it('points an empty week to the nearest premiere and jumps there', async () => {
@@ -434,12 +434,12 @@ describe('CalendarView', () => {
         );
       renderCalendar();
 
-      expect(await screen.findByText('Цього тижня прем’єр немає')).toBeInTheDocument();
+      expect(await screen.findByText('Цього тижня премʼєр немає')).toBeInTheDocument();
       expect(
-        await screen.findByText('Найближча прем’єра — «Трініті», 1 грудня'),
+        await screen.findByText('Найближча премʼєра: «Трініті», 1 грудня'),
       ).toBeInTheDocument();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Перейти до прем’єри' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Перейти до премʼєри' }));
 
       await waitFor(() => expect(window.location.search).toBe('?week=2026-11-30&mode=premieres'));
     });
@@ -461,10 +461,10 @@ describe('CalendarView', () => {
       });
       renderCalendar();
 
-      expect(await screen.findByText('До кінця тижня прем’єр більше немає')).toBeInTheDocument();
-      expect(screen.getByText(/Раніше цього тижня · 1 прем’єра/)).toBeInTheDocument();
+      expect(await screen.findByText('До кінця тижня премʼєр більше немає')).toBeInTheDocument();
+      expect(screen.getByText(/Раніше цього тижня: 1 премʼєра/)).toBeInTheDocument();
       expect(
-        await screen.findByText('Найближча прем’єра — «Трініті», 1 грудня'),
+        await screen.findByText('Найближча премʼєра: «Трініті», 1 грудня'),
       ).toBeInTheDocument();
     });
 

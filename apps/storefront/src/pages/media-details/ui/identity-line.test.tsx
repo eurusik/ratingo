@@ -46,7 +46,7 @@ describe('IdentityLine', () => {
         />,
       );
 
-      expect(screen.getByText(/^Прем’єра /)).toBeInTheDocument();
+      expect(screen.getByText(/^Премʼєра /)).toBeInTheDocument();
     });
 
     it('says the premiere date is not known yet', () => {
@@ -58,7 +58,7 @@ describe('IdentityLine', () => {
     it('shows no upcoming chip once the show is out', () => {
       render(<IdentityLine view={show} locale="uk" />);
 
-      expect(screen.queryByText(/^Прем’єра /)).not.toBeInTheDocument();
+      expect(screen.queryByText(/^Премʼєра /)).not.toBeInTheDocument();
       expect(screen.queryByText('Дата виходу ще невідома')).not.toBeInTheDocument();
     });
   });

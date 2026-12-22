@@ -4,7 +4,7 @@ type JsonLdData = Record<string, unknown>;
 
 const SITE_LANGUAGE = 'uk';
 const ORGANIZATION_DESCRIPTION =
-  'Український сервіс для відкриття стрімінгового контенту — серіали та фільми';
+  'Український сервіс, який допомагає вибрати фільм або серіал на вечір';
 const ORGANIZATION_LOGO_PATH = '/icons/icon-512.png';
 const SCRIPT_TAG_OPENER = /</g;
 

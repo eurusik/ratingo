@@ -10,7 +10,7 @@ describe('dayHeading', () => {
       label: 'Сьогодні',
       date: expect.stringMatching(/^ср, 2 груд/),
     });
-    expect(dayHeading('2026-12-01', NOW, 'uk', uk).label).toBe('Вчора');
+    expect(dayHeading('2026-12-01', NOW, 'uk', uk).label).toBe('Учора');
   });
 
   it('names older days by their weekday', () => {

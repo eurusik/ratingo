@@ -106,7 +106,7 @@ describe('HeroActions', () => {
     await waitFor(() => expect(libraryApi.setRating).toHaveBeenCalledWith('dune-id', 90, 'movie'));
     fireEvent.click(screen.getByRole('button', { name: 'Готово' }));
     expect(
-      await screen.findByRole('button', { name: 'Переглянуто · 9,0. Змінити оцінку' }),
+      await screen.findByRole('button', { name: 'Переглянуто, 9,0. Змінити оцінку' }),
     ).toBeInTheDocument();
   });
 
@@ -120,7 +120,7 @@ describe('HeroActions', () => {
     fireEvent.click(await screen.findByRole('radio', { name: /Сподобалось/ }));
 
     await waitFor(() => expect(libraryApi.unsave).toHaveBeenCalledWith('dune-id', 'for_later'));
-    expect(await screen.findByText('🙂 7,5 · прибрано зі збереженого')).toBeInTheDocument();
+    expect(await screen.findByText('🙂 7,5, прибрано зі збереженого')).toBeInTheDocument();
   });
 
   it('keeps the sheet open after the first pick so the score can be fine-tuned', async () => {
@@ -141,7 +141,7 @@ describe('HeroActions', () => {
     renderActions(DUNE);
 
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Переглянуто · 7,5. Змінити оцінку' }),
+      await screen.findByRole('button', { name: 'Переглянуто, 7,5. Змінити оцінку' }),
     );
     fireEvent.click(await screen.findByRole('button', { name: 'Прибрати' }));
 
@@ -166,7 +166,7 @@ describe('HeroActions', () => {
     jest.mocked(libraryApi.getMediaState).mockResolvedValue(stateWith(80));
     signIn(true);
     renderActions(DUNE);
-    await screen.findByRole('button', { name: 'Переглянуто · 8,0. Змінити оцінку' });
+    await screen.findByRole('button', { name: 'Переглянуто, 8,0. Змінити оцінку' });
 
     await openMoreMenu();
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Прибрати з бібліотеки' }));
@@ -180,7 +180,7 @@ describe('HeroActions', () => {
     fireEvent.click(undo!);
 
     expect(
-      await screen.findByRole('button', { name: 'Переглянуто · 8,0. Змінити оцінку' }),
+      await screen.findByRole('button', { name: 'Переглянуто, 8,0. Змінити оцінку' }),
     ).toBeInTheDocument();
     expect(libraryApi.removeFromLibrary).not.toHaveBeenCalled();
   });
@@ -223,8 +223,8 @@ describe('HeroActions', () => {
       renderActions({ ...SHOGUN, upcoming });
 
       expect(await screen.findByRole('button', { name: 'Хочу подивитись' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /Нагадати про прем’єру/ })).toBeInTheDocument();
-      expect(screen.queryByRole('heading', { name: 'Ще не дивишся?' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Нагадати про премʼєру/ })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Ще не дивитесь?' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Оцінити/ })).not.toBeInTheDocument();
     },
   );
@@ -252,7 +252,7 @@ describe('HeroActions', () => {
     signIn(true);
     renderActions(SHOGUN);
 
-    expect(await screen.findByRole('heading', { name: 'Ще не дивишся?' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Ще не дивитесь?' })).toBeInTheDocument();
     expect(screen.getByText('2 сезони · 20 серій')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Хочу подивитись' })).toBeInTheDocument();
   });
