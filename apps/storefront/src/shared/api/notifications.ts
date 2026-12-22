@@ -4,9 +4,9 @@ import { apiGet, apiPost } from '@ratingo/web-core/api';
 export type NotificationItem = components['schemas']['NotificationItemDto'];
 export type NotificationTrigger = NotificationItem['trigger'];
 export type NotificationList = components['schemas']['NotificationListResponseDto'];
+export type UnreadSummary = components['schemas']['UnreadCountResponseDto'];
 
 type MarkReadResult = components['schemas']['MarkReadResponseDto'];
-type UnreadCount = components['schemas']['UnreadCountResponseDto'];
 
 export const notificationsApi = {
   list(limit: number, offset = 0, unreadOnly = false): Promise<NotificationList> {
@@ -15,9 +15,8 @@ export const notificationsApi = {
     });
   },
 
-  async unreadCount(): Promise<number> {
-    const result = await apiGet<UnreadCount>('me/notifications/unread-count');
-    return result.unreadCount;
+  unreadSummary(): Promise<UnreadSummary> {
+    return apiGet<UnreadSummary>('me/notifications/unread-count');
   },
 
   markAsRead(notificationId: string): Promise<MarkReadResult> {

@@ -90,6 +90,7 @@ export {
   type NotificationItem,
   type NotificationList,
   type NotificationTrigger,
+  type UnreadSummary,
 } from './notifications';
 export { subscriptionsApi, type Subscription, type SubscriptionTrigger } from './subscriptions';
 export {

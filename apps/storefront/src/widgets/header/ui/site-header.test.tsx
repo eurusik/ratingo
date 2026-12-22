@@ -21,7 +21,7 @@ jest.mock('@/features/search', () => ({
 jest.mock('@/shared/api', () => ({
   notificationsApi: {
     list: jest.fn(),
-    unreadCount: jest.fn(),
+    unreadSummary: jest.fn(),
     markAsRead: jest.fn(),
     markAllAsRead: jest.fn(),
   },
@@ -66,7 +66,9 @@ function renderHeader() {
 describe('SiteHeader', () => {
   beforeEach(() => {
     pathname = '/';
-    jest.mocked(notificationsApi.unreadCount).mockResolvedValue(2);
+    jest
+      .mocked(notificationsApi.unreadSummary)
+      .mockResolvedValue({ unreadCount: 2, latestUnreadAt: '2026-12-22T07:00:00.000Z' });
   });
 
   afterEach(() => {

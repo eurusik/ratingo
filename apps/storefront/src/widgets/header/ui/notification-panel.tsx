@@ -6,6 +6,7 @@ import {
   NotificationRowsSkeleton,
   useLatestNotifications,
   useMarkNotificationRead,
+  useNotificationCenter,
   useReadAllNotifications,
 } from '@/entities/notification';
 import { useThreadMuteItem } from '@/features/mute-thread';
@@ -30,6 +31,7 @@ export function NotificationPanel({ unreadCount, onNavigate }: NotificationPanel
   const readAll = useReadAllNotifications();
   const muteItemOf = useThreadMuteItem();
   const items = data?.data ?? [];
+  useNotificationCenter(items);
 
   const menuOf = (item: NotificationItem): RowMenu | undefined => {
     const muteThread = muteItemOf(item);

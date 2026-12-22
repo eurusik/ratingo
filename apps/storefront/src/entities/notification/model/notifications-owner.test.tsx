@@ -2,6 +2,7 @@ import { renderHook } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useAuth } from '@ratingo/web-core/auth';
+import { notificationArrival } from './notification-arrival';
 import { useForgetNotificationsOnUserChange } from './notifications-owner';
 
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
@@ -34,6 +35,19 @@ describe('useForgetNotificationsOnUserChange', () => {
     rerender();
 
     expect(queryClient.getQueryData(UNREAD_KEY)).toBeUndefined();
+  });
+
+  it('drops a waiting arrival of the previous user', () => {
+    signInAs('user-1');
+    const { rerender } = renderOwner(new QueryClient());
+    notificationArrival.observe({ unreadCount: 0, latestUnreadAt: null });
+    notificationArrival.observe({ unreadCount: 1, latestUnreadAt: '2026-12-22T07:00:00.000Z' });
+    expect(notificationArrival.isWaiting()).toBe(true);
+
+    signInAs(null);
+    rerender();
+
+    expect(notificationArrival.isWaiting()).toBe(false);
   });
 
   it('keeps notifications loaded on sign-in', () => {

@@ -4,7 +4,7 @@ import { useState, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
 import { useTrackingHintsSession } from '@/entities/episode';
 import { useForgetLibraryOnUserChange } from '@/entities/library';
-import { useForgetNotificationsOnUserChange } from '@/entities/notification';
+import { useForgetNotificationsOnUserChange, useWatchNotifications } from '@/entities/notification';
 import { useForgetPeopleOnUserChange } from '@/entities/person';
 import {
   SearchShortcut,
@@ -46,6 +46,12 @@ function useHasOpened(isOpen: boolean): boolean {
 const subscribeToNothing = () => () => {};
 const readNoIntentOnServer = () => false;
 
+function NotificationWatch() {
+  useForgetNotificationsOnUserChange();
+  useWatchNotifications();
+  return null;
+}
+
 export function ShellOverlays() {
   const hasOpenedSearch = useHasOpened(useIsSearchOpen());
   const isAuthRequested = useAuthRequest() !== null;
@@ -56,7 +62,6 @@ export function ShellOverlays() {
     readNoIntentOnServer,
   );
   useForgetLibraryOnUserChange();
-  useForgetNotificationsOnUserChange();
   useForgetPeopleOnUserChange();
   useTrackingHintsSession();
   useSearchFromUrl();
@@ -72,6 +77,7 @@ export function ShellOverlays() {
     <>
       <SearchShortcut />
       <InstallPromptCapture />
+      <NotificationWatch />
       {hasIntentFromRedirect ? (
         <>
           <PendingSaveReplay />
