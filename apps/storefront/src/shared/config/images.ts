@@ -43,7 +43,16 @@ export function tmdbPosterSrcSet(
   return widths.map((width) => `${posterUrlAtWidth(url, width)} ${pixelWidth(width)}w`).join(', ');
 }
 
-function posterUrlAtWidth(url: string, width: TmdbPosterWidth): string {
+const LAUNCH_POSTER_WIDTH = 'w780';
+
+export function launchPosterUrl(url: string | undefined): string | undefined {
+  return url && posterUrlAtWidth(url, LAUNCH_POSTER_WIDTH);
+}
+
+function posterUrlAtWidth(
+  url: string,
+  width: TmdbPosterWidth | typeof LAUNCH_POSTER_WIDTH,
+): string {
   return url.replace(TMDB_SIZE_SEGMENT, (_, base: string) => `${base}${width}/`);
 }
 

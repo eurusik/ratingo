@@ -12,6 +12,7 @@ import { CatalogFilling } from './catalog-filling';
 import { HomeOutage } from './home-outage';
 import {
   HeroSection,
+  LaunchIntroSection,
   NewEpisodesSection,
   NewReleasesSection,
   PremieresSection,
@@ -71,6 +72,9 @@ export function HomePage({ locale }: { locale: Locale }) {
             <UpcomingSection upcoming={feed.upcoming} />
           </Suspense>
           <TrackShowsCard />
+          <Suspense fallback={null}>
+            <LaunchIntroSection trending={feed.trending} />
+          </Suspense>
         </UnlessFeedIsDown>
         <LaunchReadySignal />
       </Suspense>

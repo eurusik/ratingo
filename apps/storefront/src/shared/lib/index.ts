@@ -66,6 +66,9 @@ export { errorDigest, useLoggedError, useRefreshRetry, useRetryTransition } from
 export {
   APP_THEME_COLOR,
   InstallPromptCapture,
+  LAUNCH_INTRO_ATTRIBUTE,
+  LAUNCH_INTRO_MAX_POSTERS,
+  LAUNCH_INTRO_PLAN_KEY,
   LAUNCH_MARK_SIZE,
   LAUNCH_SCREENS,
   LAUNCH_TARGET_PROPS,
@@ -73,7 +76,11 @@ export {
   LaunchReadySignal,
   ServiceWorkerProvider,
   buildWebAppManifest,
+  forgetLaunchIntro,
   launchScreenMedia,
+  markLaunchIntroSeen,
+  planLaunchIntro,
+  readLaunchIntroPosters,
   useInstallApp,
   whenLaunchReady,
 } from './pwa';
