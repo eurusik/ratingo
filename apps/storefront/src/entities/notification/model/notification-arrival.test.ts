@@ -5,9 +5,10 @@ const START = Date.parse('2026-12-22T07:00:00.000Z');
 const at = (minute: number) => new Date(START + minute * 60_000).toISOString();
 const unread = (unreadCount: number, minute: number) => ({
   unreadCount,
+  countOnServer: unreadCount,
   latestUnreadAt: at(minute),
 });
-const NOTHING_UNREAD = { unreadCount: 0, latestUnreadAt: null };
+const NOTHING_UNREAD = { unreadCount: 0, countOnServer: 0, latestUnreadAt: null };
 
 describe('notificationArrival', () => {
   beforeEach(() => notificationArrival.forget());
@@ -38,10 +39,33 @@ describe('notificationArrival', () => {
 
   it('stays calm when a failed read brings the old count back', () => {
     notificationArrival.observe(unread(2, 5));
-    notificationArrival.observe(unread(1, 3));
+    notificationArrival.observe({ ...unread(2, 5), unreadCount: 1 });
 
     expect(notificationArrival.observe(unread(2, 5))).toBe(false);
     expect(notificationArrival.isWaiting()).toBe(false);
+  });
+
+  it('notices a reply that was saved late, with a time before what is already seen', () => {
+    notificationArrival.observe(unread(1, 5));
+
+    expect(notificationArrival.observe(unread(2, 5))).toBe(true);
+    expect(notificationArrival.isWaiting()).toBe(true);
+  });
+
+  it('notices a late reply after everything was read', () => {
+    notificationArrival.observe(unread(1, 5));
+    notificationArrival.observe(NOTHING_UNREAD);
+
+    expect(notificationArrival.observe(unread(1, 3))).toBe(true);
+  });
+
+  it('does not announce a late reply that the center has already shown', () => {
+    notificationArrival.observe(unread(1, 5));
+    const closeCenter = notificationArrival.openCenter();
+    notificationArrival.markSeen(at(5), 2);
+    closeCenter();
+
+    expect(notificationArrival.observe(unread(2, 5))).toBe(false);
   });
 
   it('gives one motion for several arrivals', () => {
@@ -76,7 +100,7 @@ describe('notificationArrival', () => {
   it('does not announce what the center has already shown', () => {
     notificationArrival.observe(unread(1, 0));
     const closeCenter = notificationArrival.openCenter();
-    notificationArrival.markSeen(at(4));
+    notificationArrival.markSeen(at(4), 2);
     closeCenter();
 
     expect(notificationArrival.observe(unread(2, 4))).toBe(false);
@@ -101,7 +125,7 @@ describe('notificationArrival', () => {
   });
 
   it('works with an API that does not send the time yet', () => {
-    const withoutTime = { unreadCount: 2 } as unknown as Parameters<
+    const withoutTime = { unreadCount: 2, countOnServer: 2 } as unknown as Parameters<
       typeof notificationArrival.observe
     >[0];
     notificationArrival.observe(withoutTime);

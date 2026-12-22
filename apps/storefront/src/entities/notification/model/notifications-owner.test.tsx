@@ -40,8 +40,12 @@ describe('useForgetNotificationsOnUserChange', () => {
   it('drops a waiting arrival of the previous user', () => {
     signInAs('user-1');
     const { rerender } = renderOwner(new QueryClient());
-    notificationArrival.observe({ unreadCount: 0, latestUnreadAt: null });
-    notificationArrival.observe({ unreadCount: 1, latestUnreadAt: '2026-12-22T07:00:00.000Z' });
+    notificationArrival.observe({ unreadCount: 0, countOnServer: 0, latestUnreadAt: null });
+    notificationArrival.observe({
+      unreadCount: 1,
+      countOnServer: 1,
+      latestUnreadAt: '2026-12-22T07:00:00.000Z',
+    });
     expect(notificationArrival.isWaiting()).toBe(true);
 
     signInAs(null);

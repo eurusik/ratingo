@@ -31,7 +31,7 @@ export function NotificationPanel({ unreadCount, onNavigate }: NotificationPanel
   const readAll = useReadAllNotifications();
   const muteItemOf = useThreadMuteItem();
   const items = data?.data ?? [];
-  useNotificationCenter(items);
+  useNotificationCenter(data);
 
   const menuOf = (item: NotificationItem): RowMenu | undefined => {
     const muteThread = muteItemOf(item);

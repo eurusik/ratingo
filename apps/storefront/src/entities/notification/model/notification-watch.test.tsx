@@ -2,7 +2,7 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useAuth } from '@ratingo/web-core/auth';
-import { notificationsApi, type NotificationItem } from '@/shared/api';
+import { notificationsApi, type NotificationList } from '@/shared/api';
 import { notificationArrival } from './notification-arrival';
 import { UNREAD_COUNT_KEY, latestNotificationsKey } from './notification-keys';
 import { useNotificationCenter, useWatchNotifications } from './notification-watch';
@@ -89,7 +89,7 @@ describe('useWatchNotifications', () => {
     focusManager.setFocused(true);
     const queryClient = renderWatcher();
     await passTime(SETTLE_MS);
-    expect(countOf(queryClient)).toEqual(FIRST);
+    expect(countOf(queryClient)).toMatchObject(FIRST);
     queryClient.setQueryData(LATEST_LIST_KEY, { data: [] });
     expect(notificationArrival.isWaiting()).toBe(false);
 
@@ -101,6 +101,23 @@ describe('useWatchNotifications', () => {
     expect(unreadSummary).toHaveBeenCalledTimes(2);
   });
 
+  it('announces a reply that was saved late, but not a count that a failed read brings back', async () => {
+    focusManager.setFocused(true);
+    const queryClient = renderWatcher();
+    await passTime(SETTLE_MS);
+    act(() => {
+      queryClient.setQueryData(UNREAD_COUNT_KEY, { ...FIRST, unreadCount: 0, countOnServer: 1 });
+    });
+    await passTime(MINUTE_MS + SETTLE_MS);
+    expect(countOf(queryClient)).toMatchObject(FIRST);
+    expect(notificationArrival.isWaiting()).toBe(false);
+
+    unreadSummary.mockResolvedValue({ ...FIRST, unreadCount: 2 });
+    await passTime(MINUTE_MS + SETTLE_MS);
+
+    expect(notificationArrival.isWaiting()).toBe(true);
+  });
+
   it('does not measure what is new against the count kept on the device', async () => {
     const queryClient = new QueryClient();
     queryClient.setQueryData(UNREAD_COUNT_KEY, FIRST, {
@@ -110,7 +127,7 @@ describe('useWatchNotifications', () => {
     renderWatcher(queryClient);
 
     await passTime(SETTLE_MS);
-    expect(countOf(queryClient)).toEqual(SECOND);
+    expect(countOf(queryClient)).toMatchObject(SECOND);
 
     expect(notificationArrival.isWaiting()).toBe(false);
   });
@@ -120,11 +137,14 @@ describe('useNotificationCenter', () => {
   afterEach(() => act(() => notificationArrival.forget()));
 
   it('settles what it shows, so leaving it brings no late motion', () => {
-    notificationArrival.observe(FIRST);
-    const items = [{ createdAt: SECOND.latestUnreadAt }] as NotificationItem[];
-    const { unmount } = renderHook(() => useNotificationCenter(items));
+    notificationArrival.observe({ ...FIRST, countOnServer: 1 });
+    const shown = {
+      data: [{ createdAt: SECOND.latestUnreadAt }],
+      unreadCount: 2,
+    } as NotificationList;
+    const { unmount } = renderHook(() => useNotificationCenter(shown));
     unmount();
 
-    expect(notificationArrival.observe(SECOND)).toBe(false);
+    expect(notificationArrival.observe({ ...SECOND, countOnServer: 2 })).toBe(false);
   });
 });

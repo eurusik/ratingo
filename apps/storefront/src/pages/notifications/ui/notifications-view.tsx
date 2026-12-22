@@ -16,7 +16,6 @@ import {
   type NotificationFilter,
 } from '@/entities/notification';
 import { LibraryShell } from '@/widgets/library-nav';
-import type { NotificationItem } from '@/shared/api';
 import { MY_ROUTE, NOTIFICATION_SETTINGS_ROUTE } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { useClientNow } from '@/shared/lib';
@@ -35,7 +34,6 @@ import { PullToRefresh } from '@/shared/ui/gestures';
 import { NotificationListRow } from './notification-list-row';
 
 const SKELETON_ROWS = 8;
-const NOTHING_SHOWN: readonly NotificationItem[] = [];
 
 function FiltersSkeleton() {
   return (
@@ -193,7 +191,7 @@ function Notifications() {
   const unreadCount = useUnreadNotificationCount();
   const readAll = useReadAllNotifications();
   const pages = useNotificationPages(filter);
-  useNotificationCenter(pages.data?.pages[0]?.data ?? NOTHING_SHOWN);
+  useNotificationCenter(pages.data?.pages[0]);
 
   return (
     <>

@@ -1,4 +1,4 @@
-import type { UnreadSummary } from '@/shared/api';
+import type { CachedUnreadSummary } from './unread-summary-query';
 
 type Listener = () => void;
 
@@ -6,6 +6,7 @@ const BEFORE_ANY_NOTIFICATION = 0;
 
 const listeners = new Set<Listener>();
 let seenUntil: number | null = null;
+let knownCount = 0;
 let isWaiting = false;
 let openCenters = 0;
 
@@ -29,16 +30,18 @@ export const notificationArrival = {
     return () => listeners.delete(listener);
   },
   isWaiting: (): boolean => isWaiting,
-  observe({ unreadCount, latestUnreadAt }: UnreadSummary): boolean {
+  observe({ unreadCount, latestUnreadAt, countOnServer }: CachedUnreadSummary): boolean {
     const latest = timeOf(latestUnreadAt);
-    const hasArrived = seenUntil !== null && latest > seenUntil;
+    const hasArrived = seenUntil !== null && (latest > seenUntil || countOnServer > knownCount);
     raiseSeenUntil(latest);
+    knownCount = countOnServer;
     if (unreadCount === 0) setWaiting(false);
     else if (hasArrived && openCenters === 0) setWaiting(true);
     return hasArrived;
   },
-  markSeen(createdAt: string): void {
-    raiseSeenUntil(timeOf(createdAt));
+  markSeen(newestAt: string | undefined, unreadCount: number): void {
+    raiseSeenUntil(timeOf(newestAt));
+    knownCount = Math.max(knownCount, unreadCount);
   },
   openCenter(): () => void {
     openCenters += 1;
@@ -54,6 +57,7 @@ export const notificationArrival = {
   },
   forget(): void {
     seenUntil = null;
+    knownCount = 0;
     setWaiting(false);
   },
 };

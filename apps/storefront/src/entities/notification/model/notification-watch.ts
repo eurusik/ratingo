@@ -3,7 +3,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
-import type { NotificationItem } from '@/shared/api';
+import type { NotificationList } from '@/shared/api';
 import { notificationArrival } from './notification-arrival';
 import { NOTIFICATIONS_KEY, isNotificationList } from './notification-keys';
 import { unreadSummaryQuery } from './unread-summary-query';
@@ -35,14 +35,16 @@ export function useWatchNotifications(): void {
   }, [queryClient, summary, dataUpdatedAt]);
 }
 
-export function useNotificationCenter(shownItems: readonly NotificationItem[]): void {
-  const newestShownAt = shownItems[0]?.createdAt;
+export function useNotificationCenter(shown: NotificationList | undefined): void {
+  const newestShownAt = shown?.data[0]?.createdAt;
+  const shownUnreadCount = shown?.unreadCount;
 
   useEffect(() => notificationArrival.openCenter(), []);
 
   useEffect(() => {
-    if (newestShownAt) notificationArrival.markSeen(newestShownAt);
-  }, [newestShownAt]);
+    if (shownUnreadCount === undefined) return;
+    notificationArrival.markSeen(newestShownAt, shownUnreadCount);
+  }, [newestShownAt, shownUnreadCount]);
 }
 
 export function takeArrival(): boolean {

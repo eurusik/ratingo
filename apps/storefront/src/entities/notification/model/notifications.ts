@@ -10,12 +10,7 @@ import {
 } from '@tanstack/react-query';
 import { toast } from '@heroui/react';
 import { useAuth } from '@ratingo/web-core/auth';
-import {
-  notificationsApi,
-  type NotificationItem,
-  type NotificationList,
-  type UnreadSummary,
-} from '@/shared/api';
+import { notificationsApi, type NotificationItem, type NotificationList } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { showUndoToast } from '@/shared/lib';
 import {
@@ -27,14 +22,14 @@ import {
   type NotificationFilter,
 } from './notification-keys';
 import { pendingReadAll } from './pending-read-all';
-import { unreadSummaryQuery } from './unread-summary-query';
+import { unreadSummaryQuery, type CachedUnreadSummary } from './unread-summary-query';
 
 const PAGE_SIZE = 20;
 const LATEST_COUNT = 5;
 const STALE_MS = 60 * 1000;
 const READ_ALL_TOAST_KEY = 'notifications-read-all';
 
-type CachedNotifications = NotificationList | InfiniteData<NotificationList> | UnreadSummary;
+type CachedNotifications = NotificationList | InfiniteData<NotificationList> | CachedUnreadSummary;
 
 function markRead(list: NotificationList, isRead: (item: NotificationItem) => boolean) {
   const data = list.data.map((item) => (isRead(item) ? { ...item, isRead: true } : item));
@@ -55,7 +50,7 @@ function markOneCached(cached: CachedNotifications, id: string): CachedNotificat
   return { ...cached, unreadCount: Math.max(0, cached.unreadCount - 1) };
 }
 
-function countOf(summary: UnreadSummary): number {
+function countOf(summary: CachedUnreadSummary): number {
   return summary.unreadCount;
 }
 
