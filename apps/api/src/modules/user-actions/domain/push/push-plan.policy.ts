@@ -22,7 +22,6 @@ export const PUSH_FRESH_DAYS = 1;
 
 const PUSH_WAIT_MINUTES = {
   SITE_OPEN_WITHIN: 2,
-  WHILE_SITE_OPEN: 5,
   THREAD_COOLDOWN: 60,
   RELEASES_SETTLE: 10,
   RELEASES_AT_MOST: 45,
@@ -100,7 +99,7 @@ function pendingOf<T extends PushCandidate>(candidates: readonly T[]): T[] {
   return candidates.filter(({ handledAt }) => handledAt === null);
 }
 
-function isThreadDue(thread: readonly ReplyCandidate[], siteOpen: boolean, now: Date): boolean {
+function isThreadDue(thread: readonly ReplyCandidate[], waitMinutes: number, now: Date): boolean {
   const pending = pendingOf(thread);
   if (pending.length === 0) return false;
   const isCoolingDown = thread.some(
@@ -108,8 +107,7 @@ function isThreadDue(thread: readonly ReplyCandidate[], siteOpen: boolean, now: 
       handledAt !== null && minutesBetween(handledAt, now) < PUSH_WAIT_MINUTES.THREAD_COOLDOWN,
   );
   if (isCoolingDown) return false;
-  const waited = minutesBetween(oldestOf(pending).createdAt, now);
-  return !siteOpen || waited >= PUSH_WAIT_MINUTES.WHILE_SITE_OPEN;
+  return minutesBetween(oldestOf(pending).createdAt, now) >= waitMinutes;
 }
 
 function threadBanner(thread: readonly ReplyCandidate[]): PushBanner {
@@ -170,11 +168,11 @@ function releasesBanner(pending: readonly PushCandidate[]): PushBanner {
 
 function dueReplies(
   candidates: readonly ReplyCandidate[],
-  siteOpen: boolean,
+  waitMinutes: number,
   now: Date,
 ): ReplyCandidate[] {
   return threadsOf(candidates)
-    .filter((thread) => isThreadDue(thread, siteOpen, now))
+    .filter((thread) => isThreadDue(thread, waitMinutes, now))
     .flat();
 }
 
@@ -193,14 +191,19 @@ export function freshSince(now: Date): Date {
   return addUtcDays(now, -PUSH_FRESH_DAYS);
 }
 
-export function planPushes({ devices, candidates }: PushRecipient, now: Date): DuePush[] {
+export function planPushes(
+  { devices, candidates }: PushRecipient,
+  now: Date,
+  replyWaitMinutes: number,
+): DuePush[] {
   if (devices.length === 0 || isQuietTime(devices, now)) return [];
 
   const firstDeviceAt = Math.min(...devices.map(({ createdAt }) => createdAt.getTime()));
   const deliverable = candidates.filter(
     ({ createdAt }) => createdAt.getTime() > firstDeviceAt && createdAt > freshSince(now),
   );
-  const replies = dueReplies(deliverable.filter(isReply), isSiteOpen(devices, now), now);
+  const waitMinutes = isSiteOpen(devices, now) ? replyWaitMinutes : 0;
+  const replies = dueReplies(deliverable.filter(isReply), waitMinutes, now);
   const releases = dueReleases(
     deliverable.filter((candidate) => !isReply(candidate)),
     now,

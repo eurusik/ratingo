@@ -55,6 +55,16 @@ describe('buildEnvSchema', () => {
     },
   );
 
+  it('takes a push reply wait from 0 to 60 whole minutes or none', () => {
+    const errorFor = (wait: string) =>
+      validate('worker', { ...BASE_ENV, PUSH_REPLY_WAIT_MINUTES: wait }).error?.message;
+
+    for (const wait of ['', '0', '1', '60']) expect(errorFor(wait)).toBeUndefined();
+    for (const wait of ['-1', '61', '1.5', 'five']) {
+      expect(errorFor(wait)).toMatch(/PUSH_REPLY_WAIT_MINUTES/);
+    }
+  });
+
   it.each<AppRole>(['api', 'all'])('role "%s" requires the JWT secrets', (role) => {
     expect(validate(role, BASE_ENV).error?.message).toMatch(/ACCESS_TOKEN_SECRET/);
     expect(validate(role, { ...BASE_ENV, ...JWT_SECRETS }).error).toBeUndefined();
