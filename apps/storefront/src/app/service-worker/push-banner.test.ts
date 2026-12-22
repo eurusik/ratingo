@@ -6,7 +6,7 @@ describe('toPushBanner', () => {
   it('reads what the server sent', () => {
     const banner = toPushBanner(
       {
-        title: 'Нова відповідь від sofiia',
+        title: 'sofiia відповідає',
         body: 'Андор: Дякую',
         navigate: `${ORIGIN}/shows/andor/reviews#thread=r-1&notification=n-1`,
         lang: 'uk',
@@ -17,7 +17,7 @@ describe('toPushBanner', () => {
     );
 
     expect(banner).toEqual({
-      title: 'Нова відповідь від sofiia',
+      title: 'sofiia відповідає',
       body: 'Андор: Дякую',
       url: `${ORIGIN}/shows/andor/reviews#thread=r-1&notification=n-1`,
       lang: 'uk',

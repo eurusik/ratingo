@@ -562,7 +562,7 @@
     "unreadBadge": "{count} unread",
     "failedTitle": "Couldn't load notifications",
     "thread": {
-      "newReplyFrom": "New reply from",
+      "repliedAlone": "replied",
       "andOthers": "and {count} more",
       "replied": "replied",
       "reason": {

@@ -134,6 +134,7 @@ export {
   railMemoryMarker,
   releaseSharedArt,
   rememberArrivingTitle,
+  openDocumentLocation,
   replaceDocumentLocation,
   restoreRememberedRailScroll,
   restoreRememberedScroll,
