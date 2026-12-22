@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
 import { repliesKey } from '@/entities/review';
@@ -16,15 +16,26 @@ function repliesQuery(reviewId: string, viewerId: string | null) {
   };
 }
 
-export function useEarlyReplies(reviewId: string | null): void {
+export function usePrefetchReplies(): (reviewId: string) => void {
   const { user, isLoading } = useAuth();
   const queryClient = useQueryClient();
   const viewerId = user?.id ?? null;
 
+  return useCallback(
+    (reviewId) => {
+      if (isLoading) return;
+      void queryClient.prefetchQuery(repliesQuery(reviewId, viewerId));
+    },
+    [queryClient, isLoading, viewerId],
+  );
+}
+
+export function useEarlyReplies(reviewId: string | null): void {
+  const prefetchReplies = usePrefetchReplies();
+
   useEffect(() => {
-    if (isLoading || !reviewId) return;
-    void queryClient.prefetchQuery(repliesQuery(reviewId, viewerId));
-  }, [queryClient, isLoading, reviewId, viewerId]);
+    if (reviewId) prefetchReplies(reviewId);
+  }, [prefetchReplies, reviewId]);
 }
 
 export function useReplies(reviewId: string) {
