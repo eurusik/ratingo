@@ -17,6 +17,7 @@ export {
 } from './model/notification-watch';
 export { useReadFromBanner } from './model/read-from-banner';
 export { useForgetNotificationsOnUserChange } from './model/notifications-owner';
+export { discussionThread } from './model/discussion';
 export { notificationTarget } from './model/notification-target';
 export { patchNotificationThreadMute } from './model/thread-mute-cache';
 export { NotificationRowsSkeleton } from './ui/notification-rows-skeleton';

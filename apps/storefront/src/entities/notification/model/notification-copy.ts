@@ -145,5 +145,7 @@ export function notificationStatus(
       return item.reply?.reason === 'your_reply'
         ? text.review_reply_thread
         : text.review_reply_review;
+    case 'review_reaction':
+      return item.reaction?.replyId ? text.review_reaction_reply : text.review_reaction_review;
   }
 }

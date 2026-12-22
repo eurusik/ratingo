@@ -4,10 +4,9 @@ import { useState } from 'react';
 import { Button, Popover } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 import { SmilePlus } from 'lucide-react';
-import { REACTIONS } from '@/entities/review';
+import { REACTIONS, REACTION_EMOJI } from '@/entities/review';
 import type { Reaction } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
-import { REACTION_EMOJI } from './reaction-emoji';
 
 interface ReactionPickerProps {
   mine: readonly Reaction[];

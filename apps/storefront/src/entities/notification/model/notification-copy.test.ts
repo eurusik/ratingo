@@ -279,3 +279,23 @@ describe('review reply status', () => {
     );
   });
 });
+
+describe('review reaction status', () => {
+  const reaction = {
+    reviewId: 'review-1',
+    actor: { username: 'andrii', avatarUrl: null, anonymous: false },
+    othersCount: 0,
+    reactions: ['heart' as const],
+    excerpt: null,
+    threadMuted: false,
+  };
+
+  it('tells whether the reaction is to the review or to a reply', () => {
+    expect(status({ trigger: 'review_reaction', reaction: { ...reaction, replyId: null } })).toBe(
+      'Нова реакція на ваш відгук',
+    );
+    expect(status({ trigger: 'review_reaction', reaction: { ...reaction, replyId: 'a-1' } })).toBe(
+      'Нова реакція на вашу відповідь',
+    );
+  });
+});

@@ -4,6 +4,7 @@ import type { NotificationItem } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { track } from '@/shared/lib';
 import { MediaRow, RowStatus, type RowMenu } from '@/shared/ui';
+import { discussionOf } from '../model/discussion';
 import { notificationStatus } from '../model/notification-copy';
 import { notificationTarget } from '../model/notification-target';
 import { notificationTime } from '../model/notification-time';
@@ -28,8 +29,11 @@ export function NotificationRow({ item, now, onOpen, menu }: NotificationRowProp
     onOpen(item);
   };
 
-  if (item.reply && menu) {
-    return <DiscussionRow item={item} reply={item.reply} now={now} onOpen={open} menu={menu} />;
+  const discussion = discussionOf(item, dict);
+  if (discussion && menu) {
+    return (
+      <DiscussionRow item={item} discussion={discussion} now={now} onOpen={open} menu={menu} />
+    );
   }
 
   return (

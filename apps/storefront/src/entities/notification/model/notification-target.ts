@@ -11,6 +11,13 @@ export interface NotificationTarget {
   posterUrl?: string;
 }
 
+function threadTarget({ reply, reaction }: NotificationItem) {
+  if (reply) {
+    return { reviewId: reply.reviewId, replyId: reply.firstUnreadReplyId ?? reply.replyId };
+  }
+  return reaction ? { reviewId: reaction.reviewId, replyId: reaction.replyId } : null;
+}
+
 export function notificationTarget(item: NotificationItem, dict: Dictionary): NotificationTarget {
   const media = item.mediaSummary;
   if (!media) {
@@ -21,13 +28,10 @@ export function notificationTarget(item: NotificationItem, dict: Dictionary): No
       isImportReview: true,
     };
   }
-  const { reply } = item;
+  const thread = threadTarget(item);
   return {
-    href: reply
-      ? reviewThreadRoute(media.type, media.slug, {
-          reviewId: reply.reviewId,
-          replyId: reply.firstUnreadReplyId ?? reply.replyId,
-        })
+    href: thread
+      ? reviewThreadRoute(media.type, media.slug, thread)
       : mediaRoute(media.type, media.slug),
     title: media.title,
     kind: dict.media.type[media.type],

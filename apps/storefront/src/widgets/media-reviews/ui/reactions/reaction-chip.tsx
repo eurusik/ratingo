@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@ratingo/web-core/lib';
+import { REACTION_EMOJI } from '@/entities/review';
 import type { Reaction } from '@/shared/api';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { formatCompactCount } from '@/shared/lib';
 import { attachLongPress } from '@/shared/ui';
-import { REACTION_EMOJI } from './reaction-emoji';
 
 export type ReactionSize = 'md' | 'sm';
 
