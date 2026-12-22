@@ -284,6 +284,7 @@ export const userNotifications = pgTable(
     // Read status
     isRead: boolean('is_read').default(false).notNull(),
     readAt: timestamp('read_at'),
+    pushHandledAt: timestamp('push_handled_at', { withTimezone: true }),
 
     createdAt: timestamp('created_at').defaultNow().notNull(),
   },
@@ -306,6 +307,29 @@ export const userNotifications = pgTable(
       'user_notifications_media_required_check',
       sql`${t.mediaItemId} IS NOT NULL OR ${t.trigger}::text = ${importReviewTriggerSql}`,
     ),
+  }),
+);
+
+export const pushSubscriptions = pgTable(
+  'push_subscriptions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .references(() => users.id, { onDelete: 'cascade' })
+      .notNull(),
+    endpoint: text('endpoint').notNull(),
+    p256dh: text('p256dh').notNull(),
+    auth: text('auth').notNull(),
+    origin: text('origin').notNull(),
+    timezone: text('timezone').notNull(),
+    locale: text('locale').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).defaultNow().notNull(),
+    activeAt: timestamp('active_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    endpointUniq: uniqueIndex('push_subscriptions_endpoint_uniq').on(t.endpoint),
+    userIdx: index('push_subscriptions_user_idx').on(t.userId),
   }),
 );
 

@@ -12,6 +12,10 @@ import { UsersService } from '@/modules/users/public';
 import { type User } from '@/modules/users/public';
 
 import {
+  type ISignedInDevicesPort,
+  SIGNED_IN_DEVICES_PORT,
+} from '../domain/ports/signed-in-devices.port';
+import {
   type IRefreshTokensRepository,
   REFRESH_TOKENS_REPOSITORY,
 } from '../domain/repositories/refresh-tokens.repository.interface';
@@ -53,6 +57,8 @@ export class TokenService {
     private readonly passwordHasher: PasswordHasher,
     @Inject(REFRESH_TOKENS_REPOSITORY)
     private readonly refreshTokensRepository: IRefreshTokensRepository,
+    @Inject(SIGNED_IN_DEVICES_PORT)
+    private readonly signedInDevices: ISignedInDevicesPort,
   ) {}
 
   /**
@@ -125,7 +131,7 @@ export class TokenService {
         throw new UnauthorizedException('Refresh token expired or revoked');
       }
       // A long-revoked token is being replayed: assume theft and kill every session
-      await this.refreshTokensRepository.revokeAllForUser(stored.userId);
+      await this.endAllSessions(stored.userId);
       throw new UnauthorizedException('Refresh token reuse detected');
     }
 
@@ -138,7 +144,7 @@ export class TokenService {
     t.mark('after_compare');
 
     if (!valid) {
-      await this.refreshTokensRepository.revokeAllForUser(payload.sub);
+      await this.endAllSessions(payload.sub);
       throw new UnauthorizedException('Refresh token reuse detected');
     }
 
@@ -173,7 +179,12 @@ export class TokenService {
    * Revokes all refresh tokens for user (logout everywhere).
    */
   async logout(userId: string): Promise<void> {
+    await this.endAllSessions(userId);
+  }
+
+  private async endAllSessions(userId: string): Promise<void> {
     await this.refreshTokensRepository.revokeAllForUser(userId);
+    await this.signedInDevices.forgetAll(userId);
   }
 
   /**

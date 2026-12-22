@@ -109,6 +109,7 @@ describe('TokenService', () => {
 
     await expect(service.refresh('token')).rejects.toBeInstanceOf(UnauthorizedException);
     expect(mocks.refreshTokensRepository.revokeAllForUser).not.toHaveBeenCalled();
+    expect(mocks.signedInDevices.forgetAll).not.toHaveBeenCalled();
   });
 
   it('refresh: should reject expired token', async () => {
@@ -127,6 +128,7 @@ describe('TokenService', () => {
 
     await expect(service.refresh('token')).rejects.toThrow('Refresh token reuse detected');
     expect(mocks.refreshTokensRepository.revokeAllForUser).toHaveBeenCalledWith('u1');
+    expect(mocks.signedInDevices.forgetAll).toHaveBeenCalledWith('u1');
     expect(mocks.refreshTokensRepository.issue).not.toHaveBeenCalled();
   });
 
@@ -137,6 +139,7 @@ describe('TokenService', () => {
 
     await expect(service.refresh('token')).rejects.toThrow('Refresh token expired or revoked');
     expect(mocks.refreshTokensRepository.revokeAllForUser).not.toHaveBeenCalled();
+    expect(mocks.signedInDevices.forgetAll).not.toHaveBeenCalled();
     expect(mocks.refreshTokensRepository.issue).not.toHaveBeenCalled();
   });
 
@@ -147,6 +150,7 @@ describe('TokenService', () => {
 
     await expect(service.refresh('token')).rejects.toBeInstanceOf(UnauthorizedException);
     expect(mocks.refreshTokensRepository.revokeAllForUser).toHaveBeenCalledWith('u1');
+    expect(mocks.signedInDevices.forgetAll).toHaveBeenCalledWith('u1');
     expect(mocks.refreshTokensRepository.revokeIfActive).not.toHaveBeenCalled();
   });
 
@@ -155,6 +159,7 @@ describe('TokenService', () => {
 
     await expect(service.refresh('token')).rejects.toBeInstanceOf(UnauthorizedException);
     expect(mocks.refreshTokensRepository.revokeAllForUser).toHaveBeenCalledWith('u1');
+    expect(mocks.signedInDevices.forgetAll).toHaveBeenCalledWith('u1');
   });
 
   it('refresh: should rotate token on success (SHA-256 hash)', async () => {
@@ -199,6 +204,7 @@ describe('TokenService', () => {
 
     await expect(service.refresh('token')).rejects.toBeInstanceOf(UnauthorizedException);
     expect(mocks.refreshTokensRepository.revokeAllForUser).toHaveBeenCalledWith('u1');
+    expect(mocks.signedInDevices.forgetAll).toHaveBeenCalledWith('u1');
   });
 
   it('refresh: losing the atomic revoke race is rejected without issuing or revoking all', async () => {
@@ -208,6 +214,7 @@ describe('TokenService', () => {
 
     await expect(service.refresh('token')).rejects.toThrow('Refresh token expired or revoked');
     expect(mocks.refreshTokensRepository.revokeAllForUser).not.toHaveBeenCalled();
+    expect(mocks.signedInDevices.forgetAll).not.toHaveBeenCalled();
     expect(mocks.refreshTokensRepository.issue).not.toHaveBeenCalled();
   });
 
@@ -239,5 +246,6 @@ describe('TokenService', () => {
     await service.logout('u1');
 
     expect(mocks.refreshTokensRepository.revokeAllForUser).toHaveBeenCalledWith('u1');
+    expect(mocks.signedInDevices.forgetAll).toHaveBeenCalledWith('u1');
   });
 });

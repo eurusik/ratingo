@@ -29,6 +29,7 @@ export interface AuthMocks {
     revokeIfActive: jest.Mock;
     revokeAllForUser: jest.Mock;
   };
+  signedInDevices: { forgetAll: jest.Mock };
   exchangeCodesRepository: {
     create: jest.Mock;
     consumeCode: jest.Mock;
@@ -83,6 +84,7 @@ export function createAuthMocks(): AuthMocks {
       revokeIfActive: jest.fn(),
       revokeAllForUser: jest.fn(),
     },
+    signedInDevices: { forgetAll: jest.fn() },
     exchangeCodesRepository: {
       create: jest.fn(),
       consumeCode: jest.fn(),
@@ -119,6 +121,7 @@ export function createTokenService(mocks: AuthMocks): TokenService {
     mocks.jwtService,
     mocks.passwordHasher,
     mocks.refreshTokensRepository,
+    mocks.signedInDevices,
   ] as unknown as ConstructorParameters<typeof TokenService>;
   return new TokenService(...deps);
 }
