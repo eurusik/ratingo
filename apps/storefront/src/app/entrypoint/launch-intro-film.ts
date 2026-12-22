@@ -129,7 +129,7 @@ function paintShape(
   paint: CanvasRenderingContext2D,
   paths: MarkPaths,
   shape: BrandMarkShape,
-  color: string,
+  color: string | CanvasGradient,
 ) {
   paint.fillStyle = color;
   paint.strokeStyle = color;
@@ -139,7 +139,7 @@ function paintShape(
   paint.stroke(paths[shape]);
 }
 
-function paintPoster(paint: CanvasRenderingContext2D, poster: ImageBitmap, box: Box) {
+function paintPoster(paint: CanvasRenderingContext2D, poster: HTMLImageElement, box: Box) {
   const scale = Math.max(box.width / poster.width, box.height / poster.height);
   const sourceWidth = box.width / scale;
   const sourceHeight = box.height / scale;
@@ -169,7 +169,7 @@ function paintPageShadow(paint: CanvasRenderingContext2D, box: Box, pageWidth: n
 
 function paintPages(
   paint: CanvasRenderingContext2D,
-  posters: readonly ImageBitmap[],
+  posters: readonly HTMLImageElement[],
   page: number,
   box: Box,
 ) {
@@ -200,33 +200,34 @@ function markBoundsThrough({ mark }: Stage, { scale, shiftX, shiftY }: Camera): 
   };
 }
 
-function floodFromBelow(paint: CanvasRenderingContext2D, bounds: Box, flood: number) {
-  const edge = bounds.height * FLOOD_EDGE;
-  const line = bounds.top + bounds.height - flood * (bounds.height + edge);
+function risingColor(
+  paint: CanvasRenderingContext2D,
+  color: string,
+  flood: number,
+): CanvasGradient {
+  const edge = MARK_BOUNDS.height * FLOOD_EDGE;
+  const line = MARK_BOUNDS.top + MARK_BOUNDS.height - flood * (MARK_BOUNDS.height + edge);
   const water = paint.createLinearGradient(0, line, 0, line + edge);
-  water.addColorStop(0, 'rgba(0, 0, 0, 0)');
-  water.addColorStop(1, '#000');
-  paint.globalCompositeOperation = 'destination-out';
-  paint.fillStyle = water;
-  paint.fillRect(bounds.left, line, bounds.width, bounds.height + edge);
+  water.addColorStop(0, `${color}00`);
+  water.addColorStop(1, color);
+  return water;
 }
 
 class IntroFilm {
   readonly canvas: HTMLCanvasElement;
-  private readonly picture: Layer;
-  private readonly posterLayer: Layer;
-  private readonly stencil: Layer;
+  private readonly paint: CanvasRenderingContext2D;
   private readonly paths: MarkPaths;
 
   constructor(
     private readonly stage: Stage,
-    private readonly posters: readonly ImageBitmap[],
+    private readonly posters: readonly HTMLImageElement[],
   ) {
-    const pixelRatio = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
-    this.picture = createLayer(stage, pixelRatio);
-    this.posterLayer = createLayer(stage, pixelRatio);
-    this.stencil = createLayer(stage, pixelRatio);
-    this.canvas = this.picture.canvas;
+    const { canvas, paint } = createLayer(
+      stage,
+      Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO),
+    );
+    this.canvas = canvas;
+    this.paint = paint;
     this.paths = {
       leg: new Path2D(BRAND_MARK_SHAPES.leg.d),
       body: new Path2D(BRAND_MARK_SHAPES.body.d),
@@ -237,61 +238,78 @@ class IntroFilm {
   paintAt(elapsed: number) {
     const frame = introFrameAt(elapsed, this.posters.length);
     const camera = cameraAt(this.stage, frame.zoom);
-    this.paintLogo(camera);
-    if (frame.postersOpacity > 0 && frame.flood < 1) this.paintPosters(frame, camera);
+    this.paint.clearRect(0, 0, this.stage.width, this.stage.height);
+    this.paintMark(camera);
+    this.paint.globalCompositeOperation = 'source-atop';
+    if (frame.postersOpacity > 0) this.paintPosters(frame, camera);
+    if (frame.flood > 0) this.floodMark(frame.flood, camera);
+    this.paint.globalCompositeOperation = 'source-over';
+    this.paintCutout(camera);
+    this.paint.globalCompositeOperation = 'destination-over';
+    this.paintSurroundings(camera);
+    this.paint.globalCompositeOperation = 'source-over';
   }
 
-  private paintLogo(camera: Camera) {
-    const { paint } = this.picture;
-    const { width, height, mark, tileColor, tileRadius, ringColor } = this.stage;
-    paint.fillStyle = APP_THEME_COLOR;
+  private insideMark(camera: Camera, paintInside: () => void) {
+    this.paint.save();
+    lookThrough(this.paint, camera);
+    enterMark(this.paint, this.stage);
+    paintInside();
+    this.paint.restore();
+  }
+
+  private paintMark(camera: Camera) {
+    this.insideMark(camera, () => {
+      paintShape(this.paint, this.paths, 'leg', BRAND_MARK_COLORS.leg);
+      paintShape(this.paint, this.paths, 'body', BRAND_MARK_COLORS.body);
+    });
+  }
+
+  private paintPosters({ zoom, page, postersOpacity }: IntroFrame, camera: Camera) {
+    const { paint } = this;
+    const { width, height } = this.stage;
+    const fullScreen = { left: 0, top: 0, width, height };
+    paint.save();
+    paint.globalAlpha = postersOpacity;
+    paintPages(
+      paint,
+      this.posters,
+      page,
+      mixBox(markBoundsThrough(this.stage, camera), fullScreen, zoom),
+    );
+    paint.fillStyle = `rgba(6, 6, 7, ${FULL_SCREEN_SHADE * zoom})`;
     paint.fillRect(0, 0, width, height);
+    paint.restore();
+  }
+
+  private floodMark(flood: number, camera: Camera) {
+    this.insideMark(camera, () => {
+      for (const shape of ['leg', 'body'] as const) {
+        const water = risingColor(this.paint, BRAND_MARK_COLORS[shape], flood);
+        paintShape(this.paint, this.paths, shape, water);
+      }
+    });
+  }
+
+  private paintCutout(camera: Camera) {
+    this.insideMark(camera, () => {
+      paintShape(this.paint, this.paths, 'cutout', this.stage.tileColor);
+    });
+  }
+
+  private paintSurroundings(camera: Camera) {
+    const { paint } = this;
+    const { width, height, mark, tileColor, tileRadius, ringColor } = this.stage;
     paint.save();
     lookThrough(paint, camera);
     paint.beginPath();
     paint.roundRect(mark.left, mark.top, mark.width, mark.height, tileRadius);
+    paintTileRing(paint, ringColor);
     paint.fillStyle = tileColor;
     paint.fill();
-    paintTileRing(paint, ringColor);
-    enterMark(paint, this.stage);
-    paintShape(paint, this.paths, 'leg', BRAND_MARK_COLORS.leg);
-    paintShape(paint, this.paths, 'body', BRAND_MARK_COLORS.body);
-    paintShape(paint, this.paths, 'cutout', tileColor);
     paint.restore();
-  }
-
-  private paintPosters({ zoom, page, flood, postersOpacity }: IntroFrame, camera: Camera) {
-    const { width, height } = this.stage;
-    const { canvas, paint } = this.posterLayer;
-    const fullScreen = { left: 0, top: 0, width, height };
-    const bounds = markBoundsThrough(this.stage, camera);
-    paint.save();
-    paint.clearRect(0, 0, width, height);
-    paintPages(paint, this.posters, page, mixBox(bounds, fullScreen, zoom));
-    paint.fillStyle = `rgba(6, 6, 7, ${FULL_SCREEN_SHADE * zoom})`;
+    paint.fillStyle = APP_THEME_COLOR;
     paint.fillRect(0, 0, width, height);
-    if (flood > 0) floodFromBelow(paint, bounds, flood);
-    this.cutStencil(camera);
-    paint.globalCompositeOperation = 'destination-in';
-    paint.drawImage(this.stencil.canvas, 0, 0, width, height);
-    paint.restore();
-
-    this.picture.paint.globalAlpha = postersOpacity;
-    this.picture.paint.drawImage(canvas, 0, 0, width, height);
-    this.picture.paint.globalAlpha = 1;
-  }
-
-  private cutStencil(camera: Camera) {
-    const { paint } = this.stencil;
-    paint.save();
-    paint.clearRect(0, 0, this.stage.width, this.stage.height);
-    lookThrough(paint, camera);
-    enterMark(paint, this.stage);
-    paintShape(paint, this.paths, 'leg', '#000');
-    paintShape(paint, this.paths, 'body', '#000');
-    paint.globalCompositeOperation = 'destination-out';
-    paintShape(paint, this.paths, 'cutout', '#000');
-    paint.restore();
   }
 }
 
@@ -325,14 +343,22 @@ function runFrames(film: IntroFilm, screen: HTMLElement, signal: AbortSignal): P
   });
 }
 
+async function loadPoster(url: string): Promise<HTMLImageElement> {
+  const poster = new Image();
+  poster.src = url;
+  await poster.decode();
+  return poster;
+}
+
 export async function playIntroFilm(
   screen: HTMLElement,
   tile: HTMLElement,
   posterFiles: readonly Blob[],
   signal: AbortSignal,
 ): Promise<void> {
-  const posters = await Promise.all(posterFiles.map((file) => createImageBitmap(file)));
+  const posterUrls = posterFiles.map((file) => URL.createObjectURL(file));
   try {
+    const posters = await Promise.all(posterUrls.map(loadPoster));
     if (signal.aborted) return;
     const film = new IntroFilm(measureStage(screen, tile), posters);
     film.canvas.dataset.launchFilm = '';
@@ -344,6 +370,6 @@ export async function playIntroFilm(
       film.canvas.remove();
     }
   } finally {
-    posters.forEach((poster) => poster.close());
+    posterUrls.forEach((url) => URL.revokeObjectURL(url));
   }
 }

@@ -1,8 +1,9 @@
 import {
   LAUNCH_INTRO_ATTRIBUTE,
-  forgetLaunchIntro,
+  isLaunchIntroPlanned,
   markLaunchIntroSeen,
   readLaunchIntroPosters,
+  whenLaunchIntroPlanned,
 } from '@/shared/lib';
 import { playLaunchIntro } from './launch-intro';
 import { playIntroFilm } from './launch-intro-film';
@@ -10,9 +11,10 @@ import { playIntroFilm } from './launch-intro-film';
 jest.mock('./launch-intro-film', () => ({ playIntroFilm: jest.fn() }));
 jest.mock('@/shared/lib', () => ({
   ...jest.requireActual('@/shared/lib'),
-  forgetLaunchIntro: jest.fn(),
+  isLaunchIntroPlanned: jest.fn(),
   markLaunchIntroSeen: jest.fn(),
   readLaunchIntroPosters: jest.fn(),
+  whenLaunchIntroPlanned: jest.fn(),
 }));
 
 const POSTERS = [new Blob(['a']), new Blob(['b']), new Blob(['c'])];
@@ -30,6 +32,8 @@ describe('playLaunchIntro', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.spyOn(console, 'warn').mockImplementation(() => {});
+    jest.mocked(isLaunchIntroPlanned).mockReturnValue(true);
+    jest.mocked(whenLaunchIntroPlanned).mockResolvedValue();
     jest.mocked(readLaunchIntroPosters).mockResolvedValue(POSTERS);
     jest.mocked(playIntroFilm).mockResolvedValue();
     root.setAttribute(LAUNCH_INTRO_ATTRIBUTE, '');
@@ -60,7 +64,41 @@ describe('playLaunchIntro', () => {
 
     expect(playIntroFilm).not.toHaveBeenCalled();
     expect(markLaunchIntroSeen).not.toHaveBeenCalled();
-    expect(forgetLaunchIntro).toHaveBeenCalled();
+    expect(root.hasAttribute(LAUNCH_INTRO_ATTRIBUTE)).toBe(false);
+  });
+
+  it('waits on the first open until the posters are ready', async () => {
+    let endPlanning = () => {};
+    jest.mocked(isLaunchIntroPlanned).mockReturnValue(false);
+    jest.mocked(whenLaunchIntroPlanned).mockReturnValue(
+      new Promise((resolve) => {
+        endPlanning = resolve;
+      }),
+    );
+    jest.spyOn(performance, 'now').mockReturnValue(1000);
+
+    const intro = playLaunchIntro(renderScreen(), new AbortController().signal);
+    expect(readLaunchIntroPosters).not.toHaveBeenCalled();
+    endPlanning();
+    await intro;
+
+    expect(playIntroFilm).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens with the usual splash when the first posters take too long', async () => {
+    jest.useFakeTimers();
+    jest.mocked(isLaunchIntroPlanned).mockReturnValue(false);
+    jest.mocked(whenLaunchIntroPlanned).mockReturnValue(new Promise(() => {}));
+    jest.spyOn(performance, 'now').mockReturnValue(1000);
+
+    const intro = playLaunchIntro(renderScreen(), new AbortController().signal);
+    await jest.advanceTimersByTimeAsync(2400);
+    expect(root.hasAttribute(LAUNCH_INTRO_ATTRIBUTE)).toBe(true);
+    await jest.advanceTimersByTimeAsync(200);
+    await intro;
+
+    expect(playIntroFilm).not.toHaveBeenCalled();
+    expect(markLaunchIntroSeen).not.toHaveBeenCalled();
     expect(root.hasAttribute(LAUNCH_INTRO_ATTRIBUTE)).toBe(false);
   });
 
