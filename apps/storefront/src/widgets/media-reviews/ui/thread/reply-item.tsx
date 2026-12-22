@@ -7,6 +7,7 @@ import { Reply } from 'lucide-react';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { isSpoilerHidden, spoilerLabel } from '@/widgets/media-reviews/model/progress/progress';
 import type { LiveReply } from '@/widgets/media-reviews/model/thread/reply-thread';
+import { glideToCenter } from '@/widgets/media-reviews/lib/glide-to-center';
 import { revealInScroller } from '@/widgets/media-reviews/lib/reveal-in-scroller';
 import { keepInViewAboveKeyboard } from '@/widgets/media-reviews/lib/keep-in-view-above-keyboard';
 import type { Spotlight } from '@/widgets/media-reviews/model/thread/use-thread';
@@ -52,9 +53,11 @@ export function ReplyItem({
 
   useEffect(() => {
     if (!spotlight || !rowRef.current) return;
-    revealInScroller(rowRef.current, spotlight.isJustSent ? 'nearest' : 'center');
+    const row = rowRef.current;
     const isTyping = document.activeElement instanceof HTMLTextAreaElement;
-    if (!isTyping) rowRef.current.focus({ preventScroll: true });
+    if (!isTyping) row.focus({ preventScroll: true });
+    if (!spotlight.isJustSent) return glideToCenter(row);
+    revealInScroller(row);
   }, [spotlight]);
 
   useEffect(() => {

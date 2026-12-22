@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { reviewRepliesKey } from '@/entities/review';
 import { parseReviewThreadHash } from '@/shared/config';
+import { onNavigationTransitionEnd } from '@/shared/lib';
 import type { ThreadFocus } from './thread-focus';
 
 function dropThreadHash(): void {
@@ -14,12 +15,21 @@ function dropThreadHash(): void {
 export function useThreadFocus() {
   const queryClient = useQueryClient();
   const [focus, setFocus] = useState<ThreadFocus | null>(null);
+  const [linkedReviewId, setLinkedReviewId] = useState<string | null>(null);
+
+  const focusThread = useCallback((next: ThreadFocus) => {
+    setLinkedReviewId(next.reviewId);
+    setFocus(next);
+  }, []);
 
   useEffect(() => {
+    let cancelArrival = () => {};
     const openFrom = (hash: string) => {
       const link = parseReviewThreadHash(hash);
       if (!link) return;
-      setFocus({ ...link, target: null });
+      setLinkedReviewId(link.reviewId);
+      cancelArrival();
+      cancelArrival = onNavigationTransitionEnd(() => setFocus({ ...link, target: null }));
       void queryClient.invalidateQueries(
         { queryKey: reviewRepliesKey(link.reviewId) },
         { cancelRefetch: false },
@@ -38,6 +48,7 @@ export function useThreadFocus() {
     window.addEventListener('hashchange', onHashChange);
     document.addEventListener('click', onClick);
     return () => {
+      cancelArrival();
       window.removeEventListener('hashchange', onHashChange);
       document.removeEventListener('click', onClick);
     };
@@ -48,5 +59,5 @@ export function useThreadFocus() {
     dropThreadHash();
   }, []);
 
-  return { focus, setFocus, forgetFocus };
+  return { focus, linkedReviewId, focusThread, forgetFocus };
 }

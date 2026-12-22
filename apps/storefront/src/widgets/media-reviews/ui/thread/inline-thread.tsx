@@ -12,7 +12,7 @@ export function InlineThread({ review }: { review: Review }) {
   const { target, cancel, outbox } = thread;
 
   return (
-    <div className="flex flex-col gap-5 pt-3">
+    <div className="flex flex-col gap-5 pt-3 motion-safe:animate-fade-in">
       <ReplyThread
         review={review}
         thread={thread}
