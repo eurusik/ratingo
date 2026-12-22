@@ -153,6 +153,19 @@ describe('a tap on the banner', () => {
     expect(page.navigate).toHaveBeenCalledWith(REPLY_URL);
   });
 
+  it('moves the page itself when the answer cannot be checked', async () => {
+    jest.mocked(isTappedBannerWaiting).mockRejectedValue(new Error('no storage'));
+    const logged = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const page = openWindow();
+    const { dispatch } = setup([page]);
+
+    await dispatch('notificationclick', tapped());
+
+    expect(page.navigate).toHaveBeenCalledWith(REPLY_URL);
+    expect(logged).toHaveBeenCalled();
+    logged.mockRestore();
+  });
+
   it('opens Ratingo when it is closed', async () => {
     const { worker, dispatch } = setup();
 

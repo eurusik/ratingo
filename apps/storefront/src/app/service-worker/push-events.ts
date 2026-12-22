@@ -52,6 +52,11 @@ async function didPageOpenIt(page: WindowClient): Promise<boolean> {
   return false;
 }
 
+function reportNoAnswer(error: unknown): false {
+  console.error('Checking whether the page opened a tapped banner failed', { error });
+  return false;
+}
+
 async function openPage(worker: ServiceWorkerGlobalScope, url: string): Promise<void> {
   const isRemembered = await rememberTappedBanner(url).then(
     () => true,
@@ -64,7 +69,7 @@ async function openPage(worker: ServiceWorkerGlobalScope, url: string): Promise<
     return;
   }
   const focused = await opened.focus().catch(() => opened);
-  if (isRemembered && (await didPageOpenIt(focused))) return;
+  if (isRemembered && (await didPageOpenIt(focused).catch(reportNoAnswer))) return;
   try {
     await focused.navigate(url);
   } catch {
