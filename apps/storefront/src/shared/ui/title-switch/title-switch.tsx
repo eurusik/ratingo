@@ -19,7 +19,7 @@ interface TitleSwitchProps<T extends string> {
   className?: string;
 }
 
-export const TITLE_SWITCH_SCALE =
+const TITLE_SWITCH_SCALE =
   'gap-3 whitespace-nowrap text-[length:clamp(20px,calc(13.5vw-20.65px),32px)] md:gap-5 md:text-4xl';
 
 const TITLE_LINK =

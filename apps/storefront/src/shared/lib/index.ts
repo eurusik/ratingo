@@ -73,6 +73,7 @@ export {
   LaunchReadySignal,
   ServiceWorkerProvider,
   buildWebAppManifest,
+  isStandaloneApp,
   launchScreenMedia,
   useInstallApp,
   whenLaunchReady,

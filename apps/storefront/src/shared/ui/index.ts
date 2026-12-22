@@ -116,6 +116,6 @@ export { SettingSwitch, SettingSwitchSkeleton } from './setting-switch/setting-s
 export { SWITCH_LIST } from './setting-switch/switch-list';
 export { TrackingCard } from './tracking-card/tracking-card';
 export { TRACKING_CARD } from './tracking-card/tracking-card-layout';
-export { TITLE_SWITCH_SCALE, TitleSwitch } from './title-switch/title-switch';
+export { TitleSwitch } from './title-switch/title-switch';
 export { ArrivingArt } from './arriving-art/arriving-art';
 export { RollingDigits, RollingLine, type RollDirection } from './rolling-text';

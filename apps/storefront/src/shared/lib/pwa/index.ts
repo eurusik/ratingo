@@ -8,4 +8,5 @@ export {
   LAUNCH_TARGET_SELECTOR,
   launchScreenMedia,
 } from './launch-screens';
+export { isStandaloneApp } from './standalone-app';
 export { LaunchReadySignal, whenLaunchReady } from './launch-ready';
