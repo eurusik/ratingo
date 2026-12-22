@@ -50,6 +50,7 @@ export { HighlightedText } from './highlighted-text/highlighted-text';
 export { MORE_ICON } from './glass-top-bar/glass-top-bar-layout';
 export {
   PAGE_HEADER_ROW,
+  PHONE_HEADER_LINE,
   PAGE_TITLE,
   SECTION_TITLE_DESKTOP,
   PageHeader,

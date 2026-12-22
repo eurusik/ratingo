@@ -5,6 +5,7 @@ import { openSearch } from '@/features/search';
 import { notificationsApi } from '@/shared/api';
 import { closeAuth, useAuthRequest } from '@/shared/auth';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
+import { PHONE_HEADER_LINE } from '@/shared/ui';
 import { SiteHeader } from './site-header';
 
 let pathname = '/';
@@ -111,6 +112,15 @@ describe('SiteHeader', () => {
       await screen.findByRole('link', { name: 'Сповіщення, непрочитаних: 2' }),
     ).toHaveAttribute('href', '/notifications');
     expect(screen.queryByRole('button', { name: uk.header.signIn })).not.toBeInTheDocument();
+  });
+
+  it('puts the logo and the account on the same line as the headers of other pages', () => {
+    mockSession(USER);
+    renderHeader();
+
+    expect(screen.getByRole('link', { name: uk.nav.home }).parentElement).toHaveClass(
+      ...PHONE_HEADER_LINE.split(' '),
+    );
   });
 
   it('leaves the phone account to the page outside Today', () => {
