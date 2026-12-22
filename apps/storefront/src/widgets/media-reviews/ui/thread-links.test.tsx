@@ -104,6 +104,23 @@ describe('thread links', () => {
     expect(await screen.findByRole('dialog', { name: 'Відповіді 1' })).toBeInTheDocument();
   });
 
+  it('starts loading the replies on touch, before the finger is lifted', async () => {
+    window.location.hash = '';
+    listing([max]);
+    renderReviews();
+    const button = await screen.findByRole('button', { name: '1 відповідь' });
+    expect(reviewsApi.listReplies).not.toHaveBeenCalled();
+
+    fireEvent.pointerDown(button, { button: 0, pointerId: 1, pointerType: 'touch' });
+    fireEvent.mouseDown(button, { button: 0, detail: 1 });
+
+    await waitFor(() => expect(reviewsApi.listReplies).toHaveBeenCalledWith('max-review'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    fireEvent.click(button);
+    expect(await screen.findByRole('dialog', { name: 'Відповіді 1' })).toBeInTheDocument();
+  });
+
   it('says when the linked discussion is gone', async () => {
     jest.mocked(reviewsApi.findById).mockResolvedValue(null);
     renderReviews();

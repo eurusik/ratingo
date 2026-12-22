@@ -138,6 +138,8 @@ function ReviewCardContent({ review }: { review: Review }) {
             variant="ghost"
             aria-expanded={actions.isDesktop ? isThreadOpen : undefined}
             aria-haspopup={actions.isDesktop ? undefined : 'dialog'}
+            onHoverStart={() => actions.prepareThread(review)}
+            onPressStart={() => actions.prepareThread(review)}
             onPress={toggleReplies}
             className={CARD_ACTION}
           >

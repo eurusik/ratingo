@@ -23,7 +23,7 @@ import { useOrderedReviews } from '../model/use-ordered-reviews';
 import { useFocusedReview } from '../model/use-focused-review';
 import { useReplayAfterSignIn } from '../model/use-replay-after-sign-in';
 import { createReplyDrafts } from '../model/thread/reply-drafts';
-import { useEarlyReplies } from '../model/thread/use-replies';
+import { useEarlyReplies, usePrefetchReplies } from '../model/thread/use-replies';
 import { useThreadFocus } from '../model/thread/use-thread-focus';
 import { useMyReview } from '../model/use-review-lists';
 import { CommunityAside } from './community-aside';
@@ -33,7 +33,7 @@ import { ReviewDialogs } from './review-dialogs';
 import { ReviewsProvider, useReviewsActions, type ReviewsActions } from './reviews-context';
 import { REVIEWS_HEADING_ID, focusReviewsHeading } from './reviews-heading';
 import { InlineComposeSkeleton, ReviewsSkeleton } from './reviews-skeleton';
-import { usePreloadedThread } from './thread/preloaded-threads';
+import { preloadThread, usePreloadedThread } from './thread/preloaded-threads';
 import { EmptyReviews, GuestPrompt, ResolvingViewerPrompt, WritePrompt } from './viewer-prompt';
 
 const InlineCompose = dynamic(
@@ -111,7 +111,7 @@ export function ReviewsBoard({
     forgetFocus: forgetThreadFocus,
   } = useThreadFocus();
   useEarlyReplies(linkedId);
-  usePreloadedThread(linkedId !== null, isDesktop);
+  const prefetchReplies = usePrefetchReplies();
   const [followedFocus, setFollowedFocus] = useState(threadFocus);
   if (threadFocus !== followedFocus) {
     setFollowedFocus(threadFocus);
@@ -137,6 +137,7 @@ export function ReviewsBoard({
     deleting,
     editingInline,
   });
+  usePreloadedThread({ isLinked: linkedId !== null, hasReviews: ordered.length > 0, isDesktop });
   const viewerProgress = useViewerProgress(media.mediaItemId, ordered.length > 0);
   const threadReview = ordered.find((review) => review.id === threadId) ?? null;
 
@@ -169,6 +170,10 @@ export function ReviewsBoard({
       forgetThreadFocus,
       compose: compose.open,
       report: setReportTarget,
+      prepareThread: (review) => {
+        preloadThread(isDesktop);
+        prefetchReplies(review.id);
+      },
       openThread: (review) => setThreadId(review.id),
       remove,
     }),
@@ -182,6 +187,7 @@ export function ReviewsBoard({
       threadFocus,
       forgetThreadFocus,
       compose.open,
+      prefetchReplies,
       remove,
     ],
   );

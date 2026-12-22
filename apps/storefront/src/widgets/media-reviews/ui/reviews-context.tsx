@@ -18,6 +18,7 @@ export interface ReviewsActions {
   forgetThreadFocus: () => void;
   compose: (editing?: Review) => void;
   report: (review: Review) => void;
+  prepareThread: (review: Review) => void;
   openThread: (review: Review) => void;
   remove: (review: Review) => void;
 }
