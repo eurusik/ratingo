@@ -16,7 +16,7 @@ import { EVERY_REACTION, type ReactorsTab } from './reactors-tab';
 function ReactorRow({ reactor, isViewer }: { reactor: Reactor; isViewer: boolean }) {
   const { dict } = useTranslation();
   const { user, reactions } = reactor;
-  const names = reactions.map((reaction) => dict.reviews.reactions.names[reaction]).join(', ');
+  const names = reactions.map((reaction) => dict.reactionNames[reaction]).join(', ');
 
   return (
     <li className="flex min-h-tap items-center gap-2.5">

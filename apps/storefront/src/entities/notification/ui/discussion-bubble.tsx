@@ -59,7 +59,7 @@ export function ReactionBubble({ reaction, isQuiet }: ReactionBubbleProps) {
   const { dict } = useTranslation();
   const { reactions, excerpt } = reaction;
   if (reactions.length === 0) return null;
-  const names = reactions.map((kind) => dict.reviews.reactions.names[kind]).join(', ');
+  const names = reactions.map((kind) => dict.reactionNames[kind]).join(', ');
 
   return (
     <Bubble isQuiet={isQuiet} className="flex items-center gap-2.25">

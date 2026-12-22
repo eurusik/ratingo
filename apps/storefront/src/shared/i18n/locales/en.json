@@ -1321,14 +1321,6 @@
     "loadMoreFailed": "Couldn’t load more reviews",
     "reactions": {
       "group": "Reactions",
-      "names": {
-        "heart": "Love it",
-        "laugh": "Funny",
-        "wow": "Wow",
-        "sad": "Sad",
-        "fire": "Fire",
-        "think": "Not sure"
-      },
       "chip": "{name}, {count}",
       "chipWho": "{name}, {count}, who reacted",
       "add": "Add a reaction",
@@ -1391,6 +1383,14 @@
       "profileSoon": "Profile coming soon",
       "failed": "Couldn’t load the profile"
     }
+  },
+  "reactionNames": {
+    "heart": "Love it",
+    "laugh": "Funny",
+    "wow": "Wow",
+    "sad": "Sad",
+    "fire": "Fire",
+    "think": "Not sure"
   },
   "credits": {
     "pageTitle": "{title}: full cast and crew",

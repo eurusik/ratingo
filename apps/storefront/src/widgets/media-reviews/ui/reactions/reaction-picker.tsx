@@ -42,7 +42,7 @@ export function ReactionPicker({ mine, onToggle, className }: ReactionPickerProp
               <button
                 key={reaction}
                 type="button"
-                aria-label={copy.names[reaction]}
+                aria-label={dict.reactionNames[reaction]}
                 aria-pressed={isMine}
                 onClick={() => pick(reaction)}
                 className={cn(

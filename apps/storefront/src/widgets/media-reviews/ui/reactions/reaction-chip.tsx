@@ -46,7 +46,7 @@ export function ReactionChip({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [taps, setTaps] = useState(0);
   const label = interpolate(isOwnContent ? copy.chipWho : copy.chip, {
-    name: copy.names[reaction],
+    name: dict.reactionNames[reaction],
     count,
   });
 
