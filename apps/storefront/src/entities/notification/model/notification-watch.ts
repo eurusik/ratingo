@@ -46,6 +46,10 @@ export function useNotificationCenter(shownItems: readonly NotificationItem[]): 
   }, [newestShownAt]);
 }
 
+export function takeArrival(): boolean {
+  return notificationArrival.take();
+}
+
 export function useIsArrivalWaiting(): boolean {
   return useSyncExternalStore(
     notificationArrival.subscribe,
