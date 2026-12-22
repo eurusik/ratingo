@@ -8,6 +8,11 @@ import {
   type NotificationPeople,
 } from '../domain/entities/user-notification.entity';
 import {
+  reactionTargetId,
+  toReactionNotificationView,
+  type ReactionNotificationGroup,
+} from '../domain/policies/reaction-notification-view.policy';
+import {
   toReplyNotificationView,
   type ReplyThreadGroup,
 } from '../domain/policies/reply-notification-view.policy';
@@ -36,6 +41,17 @@ const NO_REPLY_GROUP: ReplyThreadGroup = {
   firstUnreadReplyId: null,
   threadMuted: false,
 };
+
+function reactionGroupOf(notification: NotificationWithMedia): ReactionNotificationGroup | null {
+  const { trigger, payload, discussionGroup } = notification;
+  if (trigger !== NOTIFICATION_TRIGGER.REVIEW_REACTION || !payload?.reviewId) return null;
+  return {
+    reviewId: payload.reviewId,
+    replyId: payload.replyId ?? null,
+    actorIds: discussionGroup?.actorIds ?? [],
+    threadMuted: discussionGroup?.threadMuted ?? false,
+  };
+}
 
 function noFollowedPeople(): NotificationPeople {
   return { people: [], total: 0 };
@@ -73,9 +89,9 @@ export class NotificationsService {
       this.notificationRepo.listWithMedia(userId, limit, offset, unread),
       this.notificationRepo.countGroups(userId),
     ]);
-    const data = await this.withFollowedPeople(userId, notifications).then((items) =>
-      this.withReplyViews(userId, items),
-    );
+    const withPeople = await this.withFollowedPeople(userId, notifications);
+    const withReplies = await this.withReplyViews(userId, withPeople);
+    const data = await this.withReactionViews(withReplies);
     const total = unread === true ? counts.unread : counts.total;
     return { data, unreadCount: counts.unread, total, hasMore: offset + data.length < total };
   }
@@ -123,9 +139,29 @@ export class NotificationsService {
       return [
         {
           ...notification,
-          reply: toReplyNotificationView(userId, source, notification.replyGroup ?? NO_REPLY_GROUP),
+          reply: toReplyNotificationView(
+            userId,
+            source,
+            notification.discussionGroup ?? NO_REPLY_GROUP,
+          ),
         },
       ];
+    });
+  }
+
+  private async withReactionViews(
+    notifications: NotificationWithMedia[],
+  ): Promise<NotificationWithMedia[]> {
+    const groups = notifications.flatMap((notification) => reactionGroupOf(notification) ?? []);
+    if (groups.length === 0) return notifications;
+
+    const sources = await this.notificationRepo.findReactionSources(groups);
+    return notifications.flatMap((notification) => {
+      if (notification.trigger !== NOTIFICATION_TRIGGER.REVIEW_REACTION) return [notification];
+      const group = reactionGroupOf(notification);
+      const source = group && sources.get(reactionTargetId(group));
+      if (!source) return [];
+      return [{ ...notification, reaction: toReactionNotificationView(group, source) }];
     });
   }
 

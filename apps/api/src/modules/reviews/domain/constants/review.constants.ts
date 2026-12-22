@@ -1,3 +1,5 @@
+export { REACTION_TYPE, REACTION_TYPE_VALUES, type ReactionType } from '@/modules/shared/contracts';
+
 /**
  * Review system limits and constants.
  */
@@ -36,18 +38,6 @@ export const REPLY_SORT = {
 
 export type ReplySort = (typeof REPLY_SORT)[keyof typeof REPLY_SORT];
 export const REPLY_SORT_VALUES = Object.values(REPLY_SORT);
-
-export const REACTION_TYPE = {
-  HEART: 'heart',
-  LAUGH: 'laugh',
-  WOW: 'wow',
-  SAD: 'sad',
-  FIRE: 'fire',
-  THINK: 'think',
-} as const;
-
-export type ReactionType = (typeof REACTION_TYPE)[keyof typeof REACTION_TYPE];
-export const REACTION_TYPE_VALUES = Object.values(REACTION_TYPE);
 
 export const REACTION_THROTTLE = { limit: 60, ttl: 60_000 } as const;
 

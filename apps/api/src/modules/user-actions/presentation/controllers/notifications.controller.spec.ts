@@ -45,6 +45,40 @@ describe('NotificationsController', () => {
   });
 
   describe('list', () => {
+    it('never returns who reacted from the stored payload', async () => {
+      notificationsService.listWithMedia.mockResolvedValue({
+        data: [
+          {
+            ...mockNotification,
+            trigger: 'review_reaction',
+            payload: { reviewId: 'review-1', actorId: 'secret-id' },
+            reaction: {
+              reviewId: 'review-1',
+              replyId: null,
+              actor: { username: null, avatarUrl: null, anonymous: true },
+              othersCount: 0,
+              reactions: ['fire'],
+              excerpt: null,
+              threadMuted: false,
+            },
+          },
+        ],
+        unreadCount: 1,
+        total: 1,
+        hasMore: false,
+      });
+
+      const [item] = (await controller.list(mockUser, { limit: 10, offset: 0 })).data;
+
+      expect(item.payload).toEqual({ reviewId: 'review-1' });
+      expect(item.reaction?.actor).toEqual({
+        username: 'Анонім',
+        avatarUrl: null,
+        anonymous: true,
+      });
+      expect(JSON.stringify(item)).not.toContain('secret-id');
+    });
+
     it('should return notifications with unread count, total, and hasMore', async () => {
       notificationsService.listWithMedia.mockResolvedValue({
         data: [mockNotification],

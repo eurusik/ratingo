@@ -16,6 +16,7 @@ describe('NotificationsService', () => {
       markAllAsRead: jest.fn(),
       createMany: jest.fn(),
       findReplySources: jest.fn().mockResolvedValue(new Map()),
+      findReactionSources: jest.fn().mockResolvedValue(new Map()),
     };
 
     personWorkRepo = { findFollowedPeople: jest.fn().mockResolvedValue(new Map()) };
@@ -32,13 +33,44 @@ describe('NotificationsService', () => {
   });
 
   describe('listWithMedia', () => {
+    it('adds the reaction view and drops a row whose reactions are gone', async () => {
+      const reactionNotification = (id: string, reviewId: string) => ({
+        id,
+        isRead: false,
+        trigger: 'review_reaction',
+        payload: { reviewId, actorId: 'sofiia' },
+        discussionGroup: { actorIds: ['sofiia'], firstUnreadReplyId: null, threadMuted: false },
+      });
+      notificationRepo.listWithMedia.mockResolvedValue([
+        reactionNotification('n1', 'review-live'),
+        reactionNotification('n2', 'review-gone'),
+      ]);
+      notificationRepo.findReactionSources.mockResolvedValue(
+        new Map([
+          [
+            'review-live',
+            {
+              actor: { id: 'sofiia', username: 'sofiia', avatarUrl: null, isProfilePublic: true },
+              reactions: ['fire'],
+              replyContent: null,
+            },
+          ],
+        ]),
+      );
+
+      const result = await service.listWithMedia('user-1');
+
+      expect(result.data.map((item) => item.id)).toEqual(['n1']);
+      expect(result.data[0].reaction).toMatchObject({ reactions: ['fire'], othersCount: 0 });
+    });
+
     it('adds the reply view to reply notifications and drops ones whose reply is gone', async () => {
       const replyNotification = (id: string, replyId: string) => ({
         id,
         isRead: false,
         trigger: 'review_reply',
         payload: { reviewId: 'review-1', replyId },
-        replyGroup: {
+        discussionGroup: {
           actorIds: ['andrii', 'marta'],
           firstUnreadReplyId: replyId,
           threadMuted: false,

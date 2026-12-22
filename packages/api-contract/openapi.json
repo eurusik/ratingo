@@ -21842,10 +21842,6 @@
       "NotificationReplyActorDto": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "example": "uuid-user"
-          },
           "username": {
             "type": "string",
             "example": "andrii",
@@ -21858,13 +21854,17 @@
           "anonymous": {
             "type": "boolean",
             "example": false
+          },
+          "id": {
+            "type": "string",
+            "example": "uuid-user"
           }
         },
         "required": [
-          "id",
           "username",
           "avatarUrl",
-          "anonymous"
+          "anonymous",
+          "id"
         ]
       },
       "NotificationReplyDto": {
@@ -21928,6 +21928,95 @@
           "threadMuted"
         ]
       },
+      "NotificationActorDto": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "example": "andrii",
+            "description": "Анонім for a private profile"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "anonymous": {
+            "type": "boolean",
+            "example": false
+          }
+        },
+        "required": [
+          "username",
+          "avatarUrl",
+          "anonymous"
+        ]
+      },
+      "NotificationReactionDto": {
+        "type": "object",
+        "properties": {
+          "reviewId": {
+            "type": "string",
+            "example": "uuid-review"
+          },
+          "replyId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Your reply that got the reaction; null when it is your review"
+          },
+          "actor": {
+            "description": "The newest person",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NotificationActorDto"
+              }
+            ]
+          },
+          "othersCount": {
+            "type": "number",
+            "example": 2,
+            "description": "Other people who reacted: only the new ones while unread, else everyone"
+          },
+          "reactions": {
+            "type": "array",
+            "maxItems": 3,
+            "example": [
+              "heart",
+              "fire"
+            ],
+            "description": "The most popular reactions of these people, the most popular first",
+            "items": {
+              "type": "string",
+              "enum": [
+                "heart",
+                "laugh",
+                "wow",
+                "sad",
+                "fire",
+                "think"
+              ]
+            }
+          },
+          "excerpt": {
+            "type": "string",
+            "nullable": true,
+            "description": "The start of your own reply, up to 140 characters; null for a review"
+          },
+          "threadMuted": {
+            "type": "boolean",
+            "example": false,
+            "description": "The viewer muted this thread; the row stays, new reactions create nothing"
+          }
+        },
+        "required": [
+          "reviewId",
+          "replyId",
+          "actor",
+          "othersCount",
+          "reactions",
+          "excerpt",
+          "threadMuted"
+        ]
+      },
       "NotificationItemDto": {
         "type": "object",
         "properties": {
@@ -21947,7 +22036,8 @@
               "premiere",
               "person_new_work",
               "import_review",
-              "review_reply"
+              "review_reply",
+              "review_reaction"
             ]
           },
           "payload": {
@@ -21994,6 +22084,14 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/NotificationReplyDto"
+              }
+            ]
+          },
+          "reaction": {
+            "description": "Only for review_reaction: who reacted to your review or reply and how. One item per review or reply; createdAt does not move while the item is unread",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NotificationReactionDto"
               }
             ]
           }
@@ -26199,6 +26297,10 @@
           "notifyDiscussions": {
             "type": "boolean",
             "example": true
+          },
+          "notifyReactions": {
+            "type": "boolean",
+            "example": true
           }
         },
         "required": [
@@ -26207,7 +26309,8 @@
           "showRatings",
           "allowFollowers",
           "autoSubscribeOnWatch",
-          "notifyDiscussions"
+          "notifyDiscussions",
+          "notifyReactions"
         ]
       },
       "ProfileDto": {
@@ -26471,6 +26574,11 @@
             "type": "boolean",
             "example": true,
             "description": "Notify when someone replies to your review or to you in a thread"
+          },
+          "notifyReactions": {
+            "type": "boolean",
+            "example": true,
+            "description": "Show in the notification center when someone reacts to your review or reply"
           }
         }
       },

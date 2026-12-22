@@ -8,7 +8,7 @@ Reviews of movies and shows (up to 1000 characters, with a rating) and threaded 
 2. "Who reacted": per review or reply, newest first, filtered by kind. People with private profiles are counted, never listed.
 3. Threads: root replies and one level of answers; an answer to an answer keeps the root as parent and names the person with `replyToUsername`. Root replies sort by oldest or by people reacted; answers stay oldest first under their root.
 4. A progress badge and spoiler level: every review and reply stores where its author was in the title when they wrote it.
-5. Reply notifications to the review author and to the person answered (see «Reply notifications» in `apps/api/src/ARCHITECTURE.md`), with a per-thread mute.
+5. Reply notifications to the review author and to the person answered, and reaction notifications to the author of the review or reply (see «Reply notifications» and «Reaction notifications» in `apps/api/src/ARCHITECTURE.md`), with a per-thread mute.
 
 ## Data model
 
@@ -18,7 +18,7 @@ Reviews of movies and shows (up to 1000 characters, with a rating) and threaded 
 | `review_replies`         | Replies; `has_spoiler`, `reactors_count`, the same author progress columns                                   |
 | `review_reactions`       | (review, user, reaction), primary key over all three                                                         |
 | `review_reply_reactions` | (reply, user, reaction), primary key over all three                                                          |
-| `review_thread_mutes`    | (user, review): the person gets no reply notifications from this thread                                      |
+| `review_thread_mutes`    | (user, review): the person gets no notifications from this thread                                            |
 | `review_reports`         | Moderation reports                                                                                           |
 | `review_votes`           | Legacy like/dislike votes, kept only until the storefront stops calling `/vote`; see «Legacy votes»          |
 
@@ -53,7 +53,7 @@ The storefront uses reactions; `/vote` stays one more release for open tabs, cac
 
 ## Where the code is
 
-- Domain: `domain/constants`, `domain/entities` (reactions, author progress and spoiler level), `domain/read-models/review-view.ts` (anonymous author, hidden rating and progress), `domain/policies/reply-order.policy.ts`, ports `REVIEW_REACTION_REPOSITORY`, `REVIEW_THREAD_MUTE_REPOSITORY`, `REPLY_NOTIFIER_PORT`
+- Domain: `domain/constants`, `domain/entities` (reactions, author progress and spoiler level), `domain/read-models/review-view.ts` (anonymous author, hidden rating and progress), `domain/policies/reply-order.policy.ts`, ports `REVIEW_REACTION_REPOSITORY`, `REVIEW_THREAD_MUTE_REPOSITORY`, `DISCUSSION_NOTIFIER_PORT`
 - Application: `ReviewReactionsService`, `ReviewViewsService` (views with the viewer's reactions and mutes), `ReviewThreadMutesService`, `ReviewRepliesService` (orders threads, saves the snapshot, asks for reply notifications), `ReviewVotesService` (legacy adapter)
-- Infrastructure: `DrizzleReviewReactionRepository` with `ReviewReactorsQuery`, `DrizzleReviewThreadMuteRepository`, `BullMqReplyNotifierAdapter`
+- Infrastructure: `DrizzleReviewReactionRepository` with `ReviewReactorsQuery`, `DrizzleReviewThreadMuteRepository`, `BullMqDiscussionNotifierAdapter`
 - Checks: unit specs next to the code, `test/reviews/reactions.e2e-spec.ts`, and `npm run test:db` (`test/reviews/*.db.spec.ts`) on a migrated Postgres

@@ -230,6 +230,7 @@ describe('DrizzleUserNotificationRepository', () => {
   describe('listWithMedia', () => {
     const head = (id: string, unread = true, actorIds: string[] = []) => ({
       id,
+      placedAt: new Date('2025-02-01T00:00:00Z'),
       unread,
       actorIds,
       firstUnreadReplyId: unread ? 'reply-first' : null,
@@ -250,7 +251,8 @@ describe('DrizzleUserNotificationRepository', () => {
       expect(feed.pageGroups).toHaveBeenCalledWith('user-1', true, 20, 40);
       expect(result.map((item) => item.id)).toEqual(['notif-2', 'notif-1']);
       expect(result[0].mediaSummary?.title).toBe('Breaking Bad');
-      expect(result[0].replyGroup).toBeUndefined();
+      expect(result[0].createdAt).toEqual(new Date('2025-02-01T00:00:00Z'));
+      expect(result[0].discussionGroup).toBeUndefined();
     });
 
     it('attaches the group of a review reply notification', async () => {
@@ -272,7 +274,7 @@ describe('DrizzleUserNotificationRepository', () => {
 
       const [item] = await repository.listWithMedia('user-1');
 
-      expect(item.replyGroup).toEqual({
+      expect(item.discussionGroup).toEqual({
         actorIds: ['a', 'b', 'a'],
         firstUnreadReplyId: 'reply-first',
         threadMuted: false,

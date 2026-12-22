@@ -1,3 +1,9 @@
+import {
+  toActorView,
+  type NotificationActor,
+  type NotificationActorView,
+} from './notification-actor.policy';
+
 export const REPLY_NOTIFICATION_REASON = {
   YOUR_REVIEW: 'your_review',
   YOUR_REPLY: 'your_reply',
@@ -16,12 +22,7 @@ export interface ReplyNotificationSource {
   content: string;
   hasSpoiler: boolean;
   reviewAuthorId: string;
-  actor: {
-    id: string;
-    username: string;
-    avatarUrl: string | null;
-    isProfilePublic: boolean;
-  };
+  actor: NotificationActor;
 }
 
 export interface ReplyThreadGroup {
@@ -34,12 +35,7 @@ export interface ReplyNotificationView {
   reviewId: string;
   replyId: string;
   reason: ReplyNotificationReason;
-  actor: {
-    id: string;
-    username: string | null;
-    avatarUrl: string | null;
-    anonymous: boolean;
-  };
+  actor: NotificationActorView & { id: string };
   othersCount: number;
   excerpt: string | null;
   hasSpoiler: boolean;
@@ -65,7 +61,6 @@ export function toReplyNotificationView(
   source: ReplyNotificationSource,
   group: ReplyThreadGroup,
 ): ReplyNotificationView {
-  const anonymous = !source.actor.isProfilePublic;
   const actors = new Set([...group.actorIds, source.actor.id]);
   return {
     reviewId: source.reviewId,
@@ -74,12 +69,7 @@ export function toReplyNotificationView(
       source.reviewAuthorId === recipientId
         ? REPLY_NOTIFICATION_REASON.YOUR_REVIEW
         : REPLY_NOTIFICATION_REASON.YOUR_REPLY,
-    actor: {
-      id: source.actor.id,
-      username: anonymous ? null : source.actor.username,
-      avatarUrl: anonymous ? null : source.actor.avatarUrl,
-      anonymous,
-    },
+    actor: { id: source.actor.id, ...toActorView(source.actor) },
     othersCount: actors.size - 1,
     excerpt: replyExcerpt(source.content, source.hasSpoiler),
     hasSpoiler: source.hasSpoiler,

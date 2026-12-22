@@ -5131,8 +5131,6 @@ export interface components {
             groups: components["schemas"]["NotificationPersonGroup"][];
         };
         NotificationReplyActorDto: {
-            /** @example uuid-user */
-            id: string;
             /**
              * @description Анонім for a private profile
              * @example andrii
@@ -5141,6 +5139,8 @@ export interface components {
             avatarUrl: string | null;
             /** @example false */
             anonymous: boolean;
+            /** @example uuid-user */
+            id: string;
         };
         NotificationReplyDto: {
             /** @example uuid-review */
@@ -5174,6 +5174,44 @@ export interface components {
              */
             threadMuted: boolean;
         };
+        NotificationActorDto: {
+            /**
+             * @description Анонім for a private profile
+             * @example andrii
+             */
+            username: string;
+            avatarUrl: string | null;
+            /** @example false */
+            anonymous: boolean;
+        };
+        NotificationReactionDto: {
+            /** @example uuid-review */
+            reviewId: string;
+            /** @description Your reply that got the reaction; null when it is your review */
+            replyId: string | null;
+            /** @description The newest person */
+            actor: components["schemas"]["NotificationActorDto"];
+            /**
+             * @description Other people who reacted: only the new ones while unread, else everyone
+             * @example 2
+             */
+            othersCount: number;
+            /**
+             * @description The most popular reactions of these people, the most popular first
+             * @example [
+             *       "heart",
+             *       "fire"
+             *     ]
+             */
+            reactions: ("heart" | "laugh" | "wow" | "sad" | "fire" | "think")[];
+            /** @description The start of your own reply, up to 140 characters; null for a review */
+            excerpt: string | null;
+            /**
+             * @description The viewer muted this thread; the row stays, new reactions create nothing
+             * @example false
+             */
+            threadMuted: boolean;
+        };
         NotificationItemDto: {
             /** @example uuid-123 */
             id: string;
@@ -5181,7 +5219,7 @@ export interface components {
              * @example new_season
              * @enum {string}
              */
-            trigger: "release" | "new_season" | "new_episode" | "on_streaming" | "status_changed" | "premiere" | "person_new_work" | "import_review" | "review_reply";
+            trigger: "release" | "new_season" | "new_episode" | "on_streaming" | "status_changed" | "premiere" | "person_new_work" | "import_review" | "review_reply" | "review_reaction";
             payload: components["schemas"]["NotificationPayloadDto"] | null;
             /** @example false */
             isRead: boolean;
@@ -5198,6 +5236,8 @@ export interface components {
             peopleCount?: number;
             /** @description Only for review_reply: who replied, why you are notified and a spoiler-safe excerpt. Every thread comes as one item, unread when any of its replies is unread */
             reply?: components["schemas"]["NotificationReplyDto"];
+            /** @description Only for review_reaction: who reacted to your review or reply and how. One item per review or reply; createdAt does not move while the item is unread */
+            reaction?: components["schemas"]["NotificationReactionDto"];
         };
         NotificationListResponseDto: {
             data: components["schemas"]["NotificationItemDto"][];
@@ -7242,6 +7282,8 @@ export interface components {
             autoSubscribeOnWatch: boolean;
             /** @example true */
             notifyDiscussions: boolean;
+            /** @example true */
+            notifyReactions: boolean;
         };
         ProfileDto: {
             /** @example Люблю жахи та sci-fi */
@@ -7360,6 +7402,11 @@ export interface components {
              * @example true
              */
             notifyDiscussions?: boolean;
+            /**
+             * @description Show in the notification center when someone reacts to your review or reply
+             * @example true
+             */
+            notifyReactions?: boolean;
         };
         CreateAvatarUploadUrlDto: {
             /** @enum {string} */
