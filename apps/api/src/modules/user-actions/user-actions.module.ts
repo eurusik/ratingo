@@ -17,6 +17,8 @@ import { MovieReleaseNotifier } from './application/movie-release-notifier.servi
 import { NotificationsService } from './application/notifications.service';
 import { PersonWorkNotifier } from './application/person-work-notifier.service';
 import { PersonWorkSweepScheduler } from './application/person-work-sweep.scheduler';
+import { PushDeliveryScheduler } from './application/push/push-delivery.scheduler';
+import { PushDeliveryService } from './application/push/push-delivery.service';
 import { PushDevicesService } from './application/push/push-devices.service';
 import { ReviewReplyNotifier } from './application/review-reply-notifier.service';
 import { SavedItemsService } from './application/saved-items.service';
@@ -28,7 +30,9 @@ import { NOTIFIABLE_TITLE_PORT } from './domain/ports/notifiable-title.port';
 import { REVIEW_REPLY_CONTEXT_PORT } from './domain/ports/review-reply-context.port';
 import { SHOW_STATE_PORT } from './domain/ports/show-state.port';
 import { USER_PREFERENCE_PORT } from './domain/ports/user-preference.port';
+import { PUSH_CANDIDATE_REPOSITORY } from './domain/push/push-candidate.repository.interface';
 import { PUSH_DEVICE_REPOSITORY } from './domain/push/push-device.repository.interface';
+import { PUSH_SENDER_PORT } from './domain/push/push-sender.port';
 import { PERSON_WORK_NOTIFICATION_REPOSITORY } from './domain/repositories/person-work-notification.repository.interface';
 import { USER_MEDIA_ACTION_REPOSITORY } from './domain/repositories/user-media-action.repository.interface';
 import { USER_NOTIFICATION_REPOSITORY } from './domain/repositories/user-notification.repository.interface';
@@ -38,7 +42,9 @@ import { DrizzleMovieReleaseAdapter } from './infrastructure/adapters/drizzle-mo
 import { DrizzleNotifiableTitleAdapter } from './infrastructure/adapters/drizzle-notifiable-title.adapter';
 import { DrizzleShowStateAdapter } from './infrastructure/adapters/drizzle-show-state.adapter';
 import { DrizzleUserPreferenceAdapter } from './infrastructure/adapters/drizzle-user-preference.adapter';
+import { DrizzlePushCandidateRepository } from './infrastructure/push/drizzle-push-candidate.repository';
 import { DrizzlePushDeviceRepository } from './infrastructure/push/drizzle-push-device.repository';
+import { WebPushSenderAdapter } from './infrastructure/push/web-push-sender.adapter';
 import { AutoPlanSubscriptionsQuery } from './infrastructure/queries/auto-plan-subscriptions.query';
 import { ClaimMovieReleasesQuery } from './infrastructure/queries/claim-movie-releases.query';
 import { FollowedPeopleInTitlesQuery } from './infrastructure/queries/followed-people-in-titles.query';
@@ -96,6 +102,8 @@ import { USER_NOTIFICATIONS_JOB_OPTIONS, USER_NOTIFICATIONS_QUEUE } from './user
       UserNotificationsWorker,
       MovieReleaseNotificationsScheduler,
       PersonWorkSweepScheduler,
+      PushDeliveryService,
+      PushDeliveryScheduler,
     ),
     AutoUnsubscribeFromShowListener,
     AutoResubscribeOnRestoreListener,
@@ -144,6 +152,14 @@ import { USER_NOTIFICATIONS_JOB_OPTIONS, USER_NOTIFICATIONS_QUEUE } from './user
     {
       provide: PUSH_DEVICE_REPOSITORY,
       useClass: DrizzlePushDeviceRepository,
+    },
+    {
+      provide: PUSH_CANDIDATE_REPOSITORY,
+      useClass: DrizzlePushCandidateRepository,
+    },
+    {
+      provide: PUSH_SENDER_PORT,
+      useClass: WebPushSenderAdapter,
     },
   ],
   controllers: apiOnly(

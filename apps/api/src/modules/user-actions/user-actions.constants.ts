@@ -12,6 +12,7 @@ export const USER_NOTIFICATIONS_JOB = {
   SWEEP_PERSON_WORK: 'sweep-person-work',
   NOTIFY_REVIEW_REPLY: NOTIFY_REVIEW_REPLY_JOB,
   BACKFILL_REVIEW_REPLY_NOTIFICATIONS: BACKFILL_REVIEW_REPLY_NOTIFICATIONS_JOB,
+  DELIVER_PUSH: 'deliver-push',
 } as const;
 
 export const PERSON_WORK_SWEEP_SCHEDULER_ID = 'person-work-notifications-sweep';
@@ -20,6 +21,13 @@ export const PERSON_WORK_SWEEP_PATTERN = '17 * * * *';
 
 export const PERSON_WORK_SWEEP_DESCRIPTION =
   'Notifies followers of new projects by people they follow.';
+
+export const PUSH_DELIVERY_SCHEDULER_ID = 'push-delivery';
+
+export const PUSH_DELIVERY_PATTERN = '* * * * *';
+
+export const PUSH_DELIVERY_DESCRIPTION =
+  'Sends fresh unread notifications as web push to the devices people switched on; registered only when VAPID keys are set.';
 
 export const MOVIE_RELEASE_NOTIFICATIONS_SCHEDULER_ID = 'movie-release-notifications';
 

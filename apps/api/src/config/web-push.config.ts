@@ -5,7 +5,7 @@ const PRIVATE_KEY_BYTES = 32;
 const BASE64URL = /^[A-Za-z0-9_-]+$/;
 const SUBJECT = /^(mailto:\S+@\S+|https:\/\/\S+)$/;
 
-export interface VapidKeys {
+interface VapidKeys {
   publicKey: string;
   privateKey: string;
   subject: string;

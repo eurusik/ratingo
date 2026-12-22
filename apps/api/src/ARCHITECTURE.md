@@ -109,6 +109,7 @@ module/
 - **New work by followed people**: the `notify-person-work` job (`USER_NOTIFICATIONS_QUEUE`, payload `{ mediaType, titleTmdbId }`) delivers `person_new_work` notifications with no subscription and the payload `{"workKind":"announced"}`. It runs only for a ready, non-deleted title that is eligible in the `catalog` context of the active policy; otherwise it does nothing and the title's events stay unclaimed for a later job. One statement claims the title's unclaimed `announced` rows of `person_work_events` (`notified_at`) and inserts one notification per follower (followed before `occurred_at`, `notify_groups` null or overlapping the event's `credit_groups`, person not adult) with `ON CONFLICT DO NOTHING`, so a failure rolls the claim back and a retry sends nothing twice. `GET me/notifications` adds `people` (up to 3 followed people with an `announced` event in the title, most popular first; each person has `groups`, the credit groups of the event limited to the roles the follow asks for, in the order acting, directing, writing, creator) and `peopleCount` to these items, read in one query per page
 - **Import review**: `import_review` notifications have no title and no subscription (`media_item_id` and `subscription_id` are null; two checks allow that only for this trigger, and `user_subscriptions` refuses the trigger). user-media sends them through `ImportReviewNotifier` from `user-actions/public` with the payload `{ importSource?, missingTitles, showsWithoutProgress }` (no `importSource` when the import mixed sources); nothing is stored when both counts are 0. The dedup index does not cover rows without a title, so user-media claims its batches before it calls the notifier (see the user-media README, «Import review»). `GET me/notifications` returns these items with `mediaSummary: null`; the list and the counts left-join `media_items`
 - **Reply notifications**: see «5. Reply notifications» under Runtime Flows
+- **Web push**: see «6. Web push» under Runtime Flows
 - **Action Log**: Event sourcing for all user interactions (`user_media_actions`)
 
 ### Catalog
@@ -192,6 +193,7 @@ module/
 | `user_media_actions` | Action event log                    |
 | `user_saved_items`   | Saved items projection              |
 | `user_subscriptions` | Notification subscriptions          |
+| `push_subscriptions` | Devices that receive web push       |
 | `refresh_tokens`     | JWT refresh token storage           |
 
 Review tables (`reviews`, `review_replies`, reactions, thread mutes) are described in `modules/reviews/README.md`.
@@ -457,12 +459,34 @@ user_notifications: trigger review_reply, payload {reviewId, replyId},
 created_at = reply time, ON CONFLICT DO NOTHING (dedup index)
 ```
 
-- In-app only. One row per recipient per reply; the person answered is found by `replyToUsername` in the thread, else the parent reply's author. A deleted reply or review at job time writes nothing.
+- One row per recipient per reply; the person answered is found by `replyToUsername` in the thread, else the parent reply's author. A deleted reply or review at job time writes nothing.
 - Module direction: reviews depends on `shared/contracts` for the job, not on user-actions; user-actions reads review tables through its own adapter (`ReviewReplyContextQuery`), so there is no module cycle.
 - The list (`GET me/notifications`, `NotificationsFeedQuery`) collapses all `review_reply` rows of one thread, read or unread, into one item with the latest reply; the item is unread while any of its rows is. Totals and the unread count count these groups. Marking a grouped item read marks the whole unread thread group. Rows whose reply or review was deleted are left out.
 - Each item gets `reply` at read time: actor (a private profile is anonymous, shown as «Анонім»), `reason` (`your_review` or `your_reply`), `othersCount` in the group, and a 140-character `excerpt` that is null when the reply has a spoiler. Nothing but ids is stored, so renames, deletions and privacy changes apply at once.
 - Mute: `review_thread_mutes` via `PUT/DELETE /me/reviews/:id/mute`. Global switch: `users.notify_discussions` via the profile; turning it off stops new reply notifications and keeps old ones.
 - Backfill after deploy: the `backfill-review-reply-notifications` job (`{sinceDays, unreadDays}`, default 30 and 7) runs the same policy over replies of the last 30 days, with `created_at` = reply time; replies older than 7 days are stored as read. Start it with `node dist/src/scripts/enqueue-review-reply-backfill.js` on the worker. Running it again creates nothing new.
+
+### 6. Web push
+
+```
+PUT /me/push/device  ->  push_subscriptions (one row per browser)
+
+deliver-push, every minute on user-notifications
+         |  findRecipients: people with a device and unread news younger than a day
+         v
+push-plan.policy: at most one banner about replies and one about releases per person
+         |  claim: push_handled_at = now where still unread and unclaimed
+         v
+WebPushSenderAdapter  ->  FCM, Apple, Mozilla or Windows push service
+```
+
+- Push is a shadow of `user_notifications`: it creates nothing of its own, and the notification center works the same without it. Pushed triggers: `review_reply`, `new_season`, `new_episode`, `premiere`, `release`, `on_streaming`. The others stay in the center only.
+- Switched on by `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` on both the api and the worker. Without them `GET /me/push/config` returns `publicKey: null`, the web app shows nothing about push and the job is not registered. The job does not depend on `SCHEDULER_ENABLED`. A new key pair makes every device subscribe again.
+- `push_subscriptions` holds the browser endpoint and its keys, the site origin, time zone and language of the device. It is closed from `ai_explorer`. Endpoints are accepted only from known push services, because the server posts to them. A person keeps the 10 most recently opened devices.
+- Timing (`push-plan.policy.ts`): nothing from 23:00 to 8:00 in the time zone of the device opened last; a reply goes at once, or after 5 minutes while the site is open (`active_at`, written by `GET /me/notifications/unread-count`); the next banner of one thread comes an hour later at the earliest; releases wait until 10 minutes pass without news, 45 at most, and merge.
+- Delivery is at most once: rows are claimed before sending. 429, 5xx and network errors get two short retries; 404 and 410 delete the device; any other refusal is only logged.
+- A device receives only news newer than itself. Unfollowing a title marks its waiting news as handled. When all sessions of a person end (logout, password change, refresh token reuse), auth removes all their devices through `SIGNED_IN_DEVICES_PORT`.
+- The message is a Declarative Web Push document (`web_push: 8030`), so Safari can show it without the service worker. A spoiler reply is announced without its text.
 
 ## Rate Limiting
 

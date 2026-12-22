@@ -17,6 +17,10 @@ import {
   USER_PREFERENCE_PORT,
 } from '../domain/ports/user-preference.port';
 import {
+  type IPushCandidateRepository,
+  PUSH_CANDIDATE_REPOSITORY,
+} from '../domain/push/push-candidate.repository.interface';
+import {
   type IUserMediaActionRepository,
   USER_MEDIA_ACTION_REPOSITORY,
 } from '../domain/repositories/user-media-action.repository.interface';
@@ -51,6 +55,8 @@ export class SubscriptionsService {
     private readonly userPreferencePort: IUserPreferencePort,
     @Inject(MOVIE_RELEASE_PORT)
     private readonly movieReleasePort: IMovieReleasePort,
+    @Inject(PUSH_CANDIDATE_REPOSITORY)
+    private readonly pushCandidates: IPushCandidateRepository,
     @Inject(CLOCK_PORT)
     private readonly clock: IClockPort,
   ) {}
@@ -113,6 +119,7 @@ export class SubscriptionsService {
     const deactivated = await this.subscriptionRepo.deactivate(userId, mediaItemId, trigger);
 
     if (deactivated) {
+      await this.pushCandidates.skipTitle(userId, mediaItemId, [trigger], this.clock.now());
       await this.actionRepo.create({
         userId,
         mediaItemId,
@@ -227,6 +234,7 @@ export class SubscriptionsService {
 
   async unsubscribeAbandonedAutoPlan(userId: string, mediaItemId: string): Promise<void> {
     const triggers = await this.subscriptionRepo.deactivateAbandonedAutoPlan(userId, mediaItemId);
+    await this.pushCandidates.skipTitle(userId, mediaItemId, triggers, this.clock.now());
     for (const trigger of triggers) {
       await this.actionRepo.create({
         userId,

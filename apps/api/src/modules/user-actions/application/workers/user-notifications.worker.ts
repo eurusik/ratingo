@@ -16,6 +16,7 @@ import {
 
 import { MovieReleaseNotifier } from '../movie-release-notifier.service';
 import { PersonWorkNotifier } from '../person-work-notifier.service';
+import { PushDeliveryService } from '../push/push-delivery.service';
 import { ReviewReplyNotifier } from '../review-reply-notifier.service';
 
 @Processor(USER_NOTIFICATIONS_QUEUE, { concurrency: 1 })
@@ -26,6 +27,7 @@ export class UserNotificationsWorker extends WorkerHost {
     private readonly movieReleaseNotifier: MovieReleaseNotifier,
     private readonly personWorkNotifier: PersonWorkNotifier,
     private readonly reviewReplyNotifier: ReviewReplyNotifier,
+    private readonly pushDelivery: PushDeliveryService,
   ) {
     super();
   }
@@ -51,6 +53,9 @@ export class UserNotificationsWorker extends WorkerHost {
         await this.reviewReplyNotifier.backfill(
           (job as Job<BackfillReviewReplyNotificationsJobData>).data,
         );
+        break;
+      case USER_NOTIFICATIONS_JOB.DELIVER_PUSH:
+        await this.pushDelivery.deliverDue();
         break;
       default:
         this.logger.warn(`Unknown job type: ${job.name}`);

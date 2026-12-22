@@ -25,6 +25,14 @@
       "description": "Notifies followers of new projects by people they follow."
     },
     {
+      "job": "push-delivery",
+      "queue": "user-notifications",
+      "schedule": {
+        "cron": "* * * * *"
+      },
+      "description": "Sends fresh unread notifications as web push to the devices people switched on; registered only when VAPID keys are set."
+    },
+    {
       "job": "recover-stuck-imports",
       "queue": "backfill",
       "schedule": {
