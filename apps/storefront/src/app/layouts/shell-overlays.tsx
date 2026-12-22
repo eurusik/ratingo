@@ -11,7 +11,12 @@ import {
   useWatchNotifications,
 } from '@/entities/notification';
 import { useForgetPeopleOnUserChange } from '@/entities/person';
-import { useCloseShownBanners, useSyncPushDevice, useUnreadOnIcon } from '@/entities/push-device';
+import {
+  useCloseShownBanners,
+  useOpenTappedBanner,
+  useSyncPushDevice,
+  useUnreadOnIcon,
+} from '@/entities/push-device';
 import {
   SearchShortcut,
   useIsSearchOpen,
@@ -64,6 +69,7 @@ function PushDeviceSync() {
   useSyncPushDevice();
   useUnreadOnIcon(useConfirmedUnread());
   useCloseShownBanners();
+  useOpenTappedBanner();
   return null;
 }
 

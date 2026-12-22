@@ -4,12 +4,11 @@ import {
 } from '@/modules/user-actions/domain/push/push-device.entity';
 
 const ENGLISH = {
-  replyFrom: 'New reply from {name}',
+  personReplied: '{name} replied',
+  peopleReplied: '{name} and {count} more replied',
   reply: 'New reply',
   replies: 'New replies: {count}',
   replyWithSpoiler: 'reply with a spoiler',
-  fromPerson: 'from {name}',
-  fromPersonAndOthers: 'from {name} and {count} more',
   andMore: '{titles} and {count} more',
   newEpisodes: 'New episodes',
   newReleases: 'New releases',
@@ -32,13 +31,12 @@ const ENGLISH = {
 export type PushTexts = typeof ENGLISH;
 
 const UKRAINIAN: PushTexts = {
-  replyFrom: 'Нова відповідь від {name}',
+  personReplied: '{name} відповідає',
+  peopleReplied: '{name} і ще {count} відповіли',
   reply: 'Нова відповідь',
   replies: 'Нові відповіді: {count}',
   replyWithSpoiler: 'відповідь зі спойлером',
-  fromPerson: 'від {name}',
-  fromPersonAndOthers: 'від {name} та ще {count}',
-  andMore: '{titles} та ще {count}',
+  andMore: '{titles} і ще {count}',
   newEpisodes: 'Нові серії',
   newReleases: 'Вийшло нове',
   release: {

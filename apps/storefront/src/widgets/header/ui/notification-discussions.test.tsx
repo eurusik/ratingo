@@ -76,7 +76,7 @@ describe('discussion notifications', () => {
   it('avoids a gendered verb for one person', async () => {
     const row = await renderDiscussion({ othersCount: 0, reason: 'your_reply' });
 
-    expect(row).toHaveTextContent('Нова відповідь від marta');
+    expect(row).toHaveTextContent('marta відповідає');
     expect(row).toHaveTextContent('тобі в обговоренні');
   });
 

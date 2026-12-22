@@ -32,7 +32,7 @@ function Headline({ reply }: { reply: DiscussionReply }) {
     <span className="flex flex-wrap gap-x-1.5 text-base leading-tight">
       {reply.othersCount === 0 ? (
         <>
-          <span>{copy.newReplyFrom}</span> {name}
+          {name} <span>{copy.repliedAlone}</span>
         </>
       ) : (
         <>

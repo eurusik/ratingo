@@ -1,6 +1,7 @@
 export { PUSH_CONFIG_KEY } from './model/push-config';
 export { useUnreadOnIcon } from './model/app-badge';
 export { useCloseShownBanners } from './model/shown-banners';
+export { useOpenTappedBanner } from './model/open-tapped-banner';
 export { askAboutPush, closePushAsk, usePushAsk, type PushAsk } from './model/push-ask';
 export { useAskAboutReplies } from './model/use-ask-about-replies';
 export {

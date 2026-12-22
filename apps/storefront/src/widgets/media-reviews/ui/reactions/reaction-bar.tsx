@@ -77,7 +77,7 @@ export function ReactionBar({
         isIconOnly
         variant="ghost"
         aria-label={copy.who}
-        className="sr-only size-11 rounded-full text-muted focus-visible:not-sr-only aria-expanded:opacity-100 md:pointer-fine:not-sr-only md:pointer-fine:opacity-0 md:pointer-fine:transition-opacity md:pointer-fine:group-hover/bar:opacity-100 md:pointer-fine:focus-visible:opacity-100"
+        className="sr-only size-11 rounded-full text-muted focus-visible:not-sr-only focus-visible:size-11 aria-expanded:opacity-100 md:pointer-fine:not-sr-only md:pointer-fine:size-11 md:pointer-fine:opacity-0 md:pointer-fine:transition-opacity md:pointer-fine:group-hover/bar:opacity-100 md:pointer-fine:focus-visible:opacity-100"
       >
         <Users aria-hidden className="size-5" />
       </Button>

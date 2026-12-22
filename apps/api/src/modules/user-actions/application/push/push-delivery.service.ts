@@ -3,6 +3,7 @@ import { type ConfigType } from '@nestjs/config';
 
 import { chunksOf } from '@/common/utils/array.utils';
 import { errorMessage } from '@/common/utils/error.utils';
+import pushDeliveryConfig from '@/config/push-delivery.config';
 import webPushConfig from '@/config/web-push.config';
 import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
 import type { PushBanner } from '@/modules/user-actions/domain/push/push-banner';
@@ -50,6 +51,8 @@ export class PushDeliveryService {
 
   constructor(
     @Inject(webPushConfig.KEY) private readonly config: ConfigType<typeof webPushConfig>,
+    @Inject(pushDeliveryConfig.KEY)
+    private readonly timing: ConfigType<typeof pushDeliveryConfig>,
     @Inject(PUSH_CANDIDATE_REPOSITORY) private readonly candidates: IPushCandidateRepository,
     @Inject(PUSH_DEVICE_REPOSITORY) private readonly devices: IPushDeviceRepository,
     @Inject(PUSH_SENDER_PORT) private readonly sender: IPushSenderPort,
@@ -70,7 +73,7 @@ export class PushDeliveryService {
   }
 
   private async deliverTo(recipient: PushRecipient): Promise<DeviceDelivery[]> {
-    const duePushes = planPushes(recipient, this.clock.now());
+    const duePushes = planPushes(recipient, this.clock.now(), this.timing.replyWaitMinutes);
     if (duePushes.length === 0) return [];
     try {
       const { unreadCount } = await this.notifications.getUnreadSummary(recipient.userId);

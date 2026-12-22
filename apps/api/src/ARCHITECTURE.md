@@ -471,7 +471,7 @@ created_at = reply time, ON CONFLICT DO NOTHING (dedup index)
 ```
 PUT /me/push/device  ->  push_subscriptions (one row per browser)
 
-deliver-push, every minute on user-notifications
+deliver-push, every minute on push-delivery
          |  findRecipients: people with a device and unread news younger than a day
          v
 push-plan.policy: at most one banner about replies and one about releases per person
@@ -483,7 +483,7 @@ WebPushSenderAdapter  ->  FCM, Apple, Mozilla or Windows push service
 - Push is a shadow of `user_notifications`: it creates nothing of its own, and the notification center works the same without it. Pushed triggers: `review_reply`, `new_season`, `new_episode`, `premiere`, `release`, `on_streaming`. The others stay in the center only.
 - Switched on by `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` on both the api and the worker. Without them `GET /me/push/config` returns `publicKey: null`, the web app shows nothing about push and the job is not registered. The job does not depend on `SCHEDULER_ENABLED`. A new key pair makes every device subscribe again.
 - `push_subscriptions` holds the browser endpoint and its keys, the site origin, time zone and language of the device. It is closed from `ai_explorer`. Endpoints are accepted only from known push services, because the server posts to them. A person keeps the 10 most recently opened devices.
-- Timing (`push-plan.policy.ts`): nothing from 23:00 to 8:00 in the time zone of the device opened last; a reply goes at once, or after 5 minutes while the site is open (`active_at`, written by `GET /me/notifications/unread-count`); the next banner of one thread comes an hour later at the earliest; releases wait until 10 minutes pass without news, 45 at most, and merge.
+- Timing (`push-plan.policy.ts`): nothing from 23:00 to 8:00 in the time zone of the device opened last; a reply goes at once, or after `PUSH_REPLY_WAIT_MINUTES` on the worker (1 by default) while the site is open, which is known from `active_at`, written by `GET /me/notifications/unread-count`; the next banner of one thread comes an hour later at the earliest; releases wait until 10 minutes pass without news, 45 at most, and merge.
 - Delivery is at most once: rows are claimed before sending. 429, 5xx and network errors get two short retries; 404 and 410 delete the device; any other refusal is only logged.
 - A device receives only news newer than itself. Unfollowing a title marks its waiting news as handled. When all sessions of a person end (logout, password change, refresh token reuse), auth removes all their devices through `SIGNED_IN_DEVICES_PORT`.
 - The message is a Declarative Web Push document (`web_push: 8030`), so Safari can show it without the service worker. A spoiler reply is announced without its text.

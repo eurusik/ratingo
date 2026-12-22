@@ -1,10 +1,17 @@
+import { isTappedBannerWaiting, rememberTappedBanner } from '@/shared/push';
 import { handlePushEvents } from './push-events';
+
+jest.mock('@/shared/push', () => ({
+  TAPPED_BANNER_MESSAGE: 'tapped-banner',
+  rememberTappedBanner: jest.fn(),
+  isTappedBannerWaiting: jest.fn(),
+}));
 
 const ORIGIN = 'https://ratingo.top';
 const REPLY_URL = `${ORIGIN}/shows/andor/reviews#thread=r-1&notification=n-1`;
 const MESSAGE = {
   notification: {
-    title: 'Нова відповідь від sofiia',
+    title: 'sofiia відповідає',
     body: 'Андор: Дякую',
     navigate: REPLY_URL,
     tag: 'thread-r-1',
@@ -13,7 +20,13 @@ const MESSAGE = {
 };
 
 function openWindow(overrides = {}) {
-  const page = { focused: false, focus: jest.fn(), navigate: jest.fn(), ...overrides };
+  const page = {
+    focused: false,
+    focus: jest.fn(),
+    navigate: jest.fn(),
+    postMessage: jest.fn(),
+    ...overrides,
+  };
   page.focus.mockResolvedValue(page);
   page.navigate.mockResolvedValue(page);
   return page;
@@ -48,7 +61,7 @@ describe('a push message', () => {
     await dispatch('push', { data: { json: () => MESSAGE } });
 
     expect(worker.registration.showNotification).toHaveBeenCalledWith(
-      'Нова відповідь від sofiia',
+      'sofiia відповідає',
       expect.objectContaining({
         body: 'Андор: Дякую',
         tag: 'thread-r-1',
@@ -64,7 +77,7 @@ describe('a push message', () => {
     await dispatch('push', { data: null, notification: MESSAGE.notification });
 
     expect(worker.registration.showNotification).toHaveBeenCalledWith(
-      'Нова відповідь від sofiia',
+      'sofiia відповідає',
       expect.anything(),
     );
   });
@@ -96,6 +109,14 @@ describe('a push message', () => {
 });
 
 describe('a tap on the banner', () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ advanceTimers: 100 });
+    jest.mocked(rememberTappedBanner).mockReset().mockResolvedValue(undefined);
+    jest.mocked(isTappedBannerWaiting).mockReset().mockResolvedValue(true);
+  });
+
+  afterEach(() => jest.useRealTimers());
+
   const tapped = () => ({ notification: { close: jest.fn(), data: { url: REPLY_URL } } });
 
   it('brings the open Ratingo to the page of the banner', async () => {
@@ -108,6 +129,41 @@ describe('a tap on the banner', () => {
     expect(current.navigate).toHaveBeenCalledWith(REPLY_URL);
     expect(background.navigate).not.toHaveBeenCalled();
     expect(worker.clients.openWindow).not.toHaveBeenCalled();
+  });
+
+  it('leaves the move to an open page that answers', async () => {
+    jest.mocked(isTappedBannerWaiting).mockResolvedValue(false);
+    const page = openWindow();
+    const { dispatch } = setup([page]);
+
+    await dispatch('notificationclick', tapped());
+
+    expect(rememberTappedBanner).toHaveBeenCalledWith(REPLY_URL);
+    expect(page.postMessage).toHaveBeenCalledWith('tapped-banner');
+    expect(page.navigate).not.toHaveBeenCalled();
+  });
+
+  it('moves the page itself when the address could not be remembered', async () => {
+    jest.mocked(rememberTappedBanner).mockRejectedValue(new Error('no storage'));
+    const page = openWindow();
+    const { dispatch } = setup([page]);
+
+    await dispatch('notificationclick', tapped());
+
+    expect(page.navigate).toHaveBeenCalledWith(REPLY_URL);
+  });
+
+  it('moves the page itself when the answer cannot be checked', async () => {
+    jest.mocked(isTappedBannerWaiting).mockRejectedValue(new Error('no storage'));
+    const logged = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const page = openWindow();
+    const { dispatch } = setup([page]);
+
+    await dispatch('notificationclick', tapped());
+
+    expect(page.navigate).toHaveBeenCalledWith(REPLY_URL);
+    expect(logged).toHaveBeenCalled();
+    logged.mockRestore();
   });
 
   it('opens Ratingo when it is closed', async () => {

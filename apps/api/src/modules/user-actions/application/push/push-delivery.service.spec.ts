@@ -50,6 +50,7 @@ function setup(recipients: PushRecipient[], outcomes: Record<string, PushDeliver
   const create = (vapid: typeof VAPID | null = VAPID) =>
     new PushDeliveryService(
       { vapid, disabledReason: null },
+      { replyWaitMinutes: 1 },
       candidates,
       devices,
       sender,
