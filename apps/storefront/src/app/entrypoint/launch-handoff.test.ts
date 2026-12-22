@@ -41,6 +41,7 @@ function renderSplashAndHeader({ headerTile = DARK_TILE, isHeaderVisible = true 
   document.body.innerHTML = `
     <a data-launch-target><span data-brand-icon style="background-color: ${headerTile}"></span>Ratingo</a>
     <div data-launch-screen>
+      <div data-launch-backdrop></div>
       <div data-launch-lockup>
         <span data-launch-tile><span data-brand-icon style="background-color: ${DARK_TILE}"></span></span>
         <span data-launch-word>Ratingo</span>

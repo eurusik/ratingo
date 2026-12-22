@@ -1,4 +1,6 @@
-export const BRAND_MARK_VIEW_BOX = '0 0 100 100';
+export const BRAND_MARK_VIEW_SIZE = 100;
+
+export const BRAND_MARK_VIEW_BOX = `0 0 ${BRAND_MARK_VIEW_SIZE} ${BRAND_MARK_VIEW_SIZE}`;
 
 export const BRAND_MARK_SHAPES = {
   leg: { d: 'M46 52C56 52 61 54 65 60L78 79H63L53 64C51 61 49 60 46 60Z', strokeWidth: 6 },

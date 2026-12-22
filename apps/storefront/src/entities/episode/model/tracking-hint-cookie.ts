@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { tokenStorage, useAuth } from '@ratingo/web-core/auth';
+import { forgetLaunchIntro } from '@/shared/lib';
 import {
   TRACKING_HINT_COOKIE,
   hintsChangeForSession,
@@ -64,6 +65,9 @@ export function useTrackingHintsSession(): void {
     previousUserId.current = userId;
     if (change === 'forget') forgetTrackingHints();
     if (change === 'reset') writeHints({ shows: [] });
-    if (change !== 'keep') forgetUpNext();
+    if (change !== 'keep') {
+      forgetUpNext();
+      forgetLaunchIntro();
+    }
   }, [isLoading, userId]);
 }
