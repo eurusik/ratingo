@@ -92,6 +92,7 @@ const sharedEnvKeys = {
   VAPID_PUBLIC_KEY: optionalString().optional(),
   VAPID_PRIVATE_KEY: optionalString().optional(),
   VAPID_SUBJECT: optionalString().optional(),
+  PUSH_REPLY_WAIT_MINUTES: Joi.number().integer().min(0).max(60).empty('').optional(),
 
   WEB_REVALIDATE_ORIGIN: optionalString().uri().optional(),
   WEB_REVALIDATE_SECRET: secretString().optional(),

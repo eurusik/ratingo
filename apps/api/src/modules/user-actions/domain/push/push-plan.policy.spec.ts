@@ -22,8 +22,9 @@ const plan = (
   candidates: PushCandidate[],
   devices: PushDevice[] = [pushDevice()],
   now = NOW,
+  replyWaitMinutes = 1,
 ): PushBanner[] =>
-  planPushes({ userId: 'u1', devices, candidates }, now).map((push) =>
+  planPushes({ userId: 'u1', devices, candidates }, now, replyWaitMinutes).map((push) =>
     bannerOfClaimed(push, push.notificationIds),
   );
 
@@ -53,10 +54,15 @@ describe('planPushes', () => {
       ]);
     });
 
-    it('waits five minutes while the site is open, then sends if still unread', () => {
+    it('waits the set minutes while the site is open, then sends if still unread', () => {
       const open = [pushDevice({ activeAt: minutesBefore(NOW, 1) })];
-      expect(plan([replyCandidate({}, ago(4))], open)).toEqual([]);
-      expect(plan([replyCandidate({}, ago(5))], open)).toHaveLength(1);
+      expect(plan([replyCandidate({}, ago(2))], open, NOW, 3)).toEqual([]);
+      expect(plan([replyCandidate({}, ago(3))], open, NOW, 3)).toHaveLength(1);
+      expect(plan([replyCandidate({}, ago(0))], open, NOW, 0)).toHaveLength(1);
+    });
+
+    it('does not wait when the site is closed', () => {
+      expect(plan([replyCandidate({}, ago(0))], [pushDevice()], NOW, 60)).toHaveLength(1);
     });
 
     it('sends the next banner of one thread an hour later, counting what is still unread', () => {
@@ -197,7 +203,7 @@ describe('planPushes', () => {
 
 describe('bannerOfClaimed', () => {
   const duePush = (candidates: PushCandidate[]): DuePush =>
-    planPushes({ userId: 'u1', devices: [pushDevice()], candidates }, NOW)[0];
+    planPushes({ userId: 'u1', devices: [pushDevice()], candidates }, NOW, 1)[0];
 
   it('does not name a title that was unfollowed after planning', () => {
     const kept = pushCandidate({ title: pushTitle('kept') });

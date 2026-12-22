@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 
 import { apiOnly, workerOnly } from '@/common/runtime/app-role';
+import pushDeliveryConfig from '@/config/push-delivery.config';
 import schedulerConfig from '@/config/scheduler.config';
 import webPushConfig from '@/config/web-push.config';
 import { DatabaseModule } from '@/database/database.module';
@@ -83,6 +84,7 @@ import {
     DatabaseModule,
     ConfigModule.forFeature(schedulerConfig),
     ConfigModule.forFeature(webPushConfig),
+    ConfigModule.forFeature(pushDeliveryConfig),
     BullModule.registerQueue(
       {
         name: USER_NOTIFICATIONS_QUEUE,
