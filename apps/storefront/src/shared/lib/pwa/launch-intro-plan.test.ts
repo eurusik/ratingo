@@ -3,6 +3,7 @@ import {
   markLaunchIntroSeen,
   planLaunchIntro,
   readLaunchIntroPosters,
+  whenLaunchIntroPlanned,
 } from './launch-intro-plan';
 
 const POSTERS = ['a', 'b', 'c', 'd'].map((name) => `https://img.test/${name}.jpg`);
@@ -63,6 +64,39 @@ describe('launch intro plan', () => {
 
     expect(plannedPosters()).toEqual(POSTERS);
     await expect(readLaunchIntroPosters()).resolves.toEqual(POSTERS);
+  });
+
+  it('tells a waiting launch that planning has ended', async () => {
+    const planned = whenLaunchIntroPlanned();
+
+    await planLaunchIntro(POSTERS);
+
+    await expect(planned).resolves.toBeUndefined();
+  });
+
+  it('ends the wait even when no posters could be planned', async () => {
+    const planned = whenLaunchIntroPlanned();
+
+    await planLaunchIntro([]);
+
+    await expect(planned).resolves.toBeUndefined();
+    await expect(readLaunchIntroPosters()).rejects.toThrow('No launch intro is planned');
+  });
+
+  it('does not wait for a plan without a network', async () => {
+    const onLine = jest.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+
+    await expect(whenLaunchIntroPlanned()).rejects.toThrow('too slow');
+    onLine.mockRestore();
+  });
+
+  it('drops a plan whose poster has disappeared', async () => {
+    await planLaunchIntro(POSTERS);
+    kept.delete(POSTERS[0]);
+
+    await expect(readLaunchIntroPosters()).rejects.toThrow('missing');
+
+    expect(plannedPosters()).toBeNull();
   });
 
   it('downloads nothing in a browser tab', async () => {

@@ -2,10 +2,10 @@
 
 import { useEffect, useRef } from 'react';
 import { BRAND_NAME, HOME_ROUTE } from '@/shared/config';
-import { LAUNCH_MARK_SIZE, whenLaunchReady } from '@/shared/lib';
+import { LAUNCH_MARK_SIZE, isLaunchIntroExpected, whenLaunchReady } from '@/shared/lib';
 import { BrandIcon } from '@/shared/ui';
 import { landOnHeader, markLaunched } from './launch-handoff';
-import { isLaunchIntroExpected, playLaunchIntro } from './launch-intro';
+import { playLaunchIntro } from './launch-intro';
 import { GIVE_UP_MS, LAUNCH_SCREEN_STYLE, STANDALONE_DISPLAY } from './launch-screen-style';
 
 const CALM_FRAME_MS = 50;

@@ -1,4 +1,4 @@
-import { LAUNCH_INTRO_ATTRIBUTE, LAUNCH_INTRO_PLAN_KEY } from '@/shared/lib';
+import { LAUNCH_INTRO_ATTRIBUTE, markLaunchIntroSeen } from '@/shared/lib';
 import { LAUNCH_SCREEN_SCRIPT } from './launch-screen-style';
 
 const PIXEL_SCREEN_HEIGHT = 915;
@@ -62,30 +62,27 @@ describe('LAUNCH_SCREEN_SCRIPT', () => {
     expect(isMarkedAndroid()).toBe(false);
   });
 
-  it('expects the intro on the start page once posters are planned', () => {
-    localStorage.setItem(LAUNCH_INTRO_PLAN_KEY, '[]');
-
+  it('expects the intro on the very first open', () => {
     runOn(IPHONE, true);
 
     expect(isIntroExpected()).toBe(true);
   });
 
-  it('expects no intro before posters are planned', () => {
+  it('expects no intro once it has been seen', () => {
+    markLaunchIntroSeen();
+
     runOn(IPHONE, true);
 
     expect(isIntroExpected()).toBe(false);
   });
 
   it('expects no intro when the visitor prefers reduced motion', () => {
-    localStorage.setItem(LAUNCH_INTRO_PLAN_KEY, '[]');
-
     runOn(IPHONE, true, true);
 
     expect(isIntroExpected()).toBe(false);
   });
 
   it('expects no intro when the app opens on another page', () => {
-    localStorage.setItem(LAUNCH_INTRO_PLAN_KEY, '[]');
     window.history.replaceState(null, '', '/shows/outside');
 
     runOn(IPHONE, true);

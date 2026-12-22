@@ -4,8 +4,10 @@ export const LAUNCH_INTRO_PLAN_KEY = 'ratingo:launch-intro';
 export const LAUNCH_INTRO_ATTRIBUTE = 'data-launch-intro';
 export const LAUNCH_INTRO_MAX_POSTERS = 6;
 
-const INTRO_EDITION = '1';
-const SEEN_KEY = 'ratingo:launch-intro-seen';
+export const LAUNCH_INTRO_EDITION = '1';
+export const LAUNCH_INTRO_SEEN_KEY = 'ratingo:launch-intro-seen';
+
+const PLANNING_ENDED_EVENT = 'ratingo:launch-intro-planning-ended';
 const POSTER_CACHE = 'launch-intro';
 const MIN_POSTERS = 3;
 const STANDALONE_DISPLAY = '(display-mode: standalone)';
@@ -15,7 +17,7 @@ function isIntroWanted(): boolean {
     window.matchMedia(STANDALONE_DISPLAY).matches &&
     'caches' in window &&
     !isOnLightConnection() &&
-    localStorage.getItem(SEEN_KEY) !== INTRO_EDITION
+    localStorage.getItem(LAUNCH_INTRO_SEEN_KEY) !== LAUNCH_INTRO_EDITION
   );
 }
 
@@ -38,7 +40,27 @@ export async function planLaunchIntro(posterUrls: readonly string[]): Promise<vo
     localStorage.setItem(LAUNCH_INTRO_PLAN_KEY, JSON.stringify(keptPosters));
   } catch (error) {
     console.warn('Could not prepare the launch intro', { error });
+  } finally {
+    document.dispatchEvent(new Event(PLANNING_ENDED_EVENT));
   }
+}
+
+export function isLaunchIntroExpected(): boolean {
+  return document.documentElement.hasAttribute(LAUNCH_INTRO_ATTRIBUTE);
+}
+
+export function isLaunchIntroPlanned(): boolean {
+  return localStorage.getItem(LAUNCH_INTRO_PLAN_KEY) !== null;
+}
+
+export async function whenLaunchIntroPlanned(): Promise<void> {
+  if (isLaunchIntroPlanned()) return;
+  if (!navigator.onLine || isOnLightConnection()) {
+    throw new Error('The connection is too slow to plan a launch intro');
+  }
+  await new Promise<void>((resolve) => {
+    document.addEventListener(PLANNING_ENDED_EVENT, () => resolve(), { once: true });
+  });
 }
 
 export async function readLaunchIntroPosters(): Promise<Blob[]> {
@@ -48,7 +70,10 @@ export async function readLaunchIntroPosters(): Promise<Blob[]> {
   return Promise.all(
     (JSON.parse(plan) as string[]).map(async (url) => {
       const response = await cache.match(url);
-      if (!response) throw new Error(`Launch intro poster is missing: ${url}`);
+      if (!response) {
+        forgetLaunchIntro();
+        throw new Error(`Launch intro poster is missing: ${url}`);
+      }
       return response.blob();
     }),
   );
@@ -64,6 +89,6 @@ export function forgetLaunchIntro(): void {
 }
 
 export function markLaunchIntroSeen(): void {
-  localStorage.setItem(SEEN_KEY, INTRO_EDITION);
+  localStorage.setItem(LAUNCH_INTRO_SEEN_KEY, LAUNCH_INTRO_EDITION);
   forgetLaunchIntro();
 }

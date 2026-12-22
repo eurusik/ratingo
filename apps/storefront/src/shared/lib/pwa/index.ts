@@ -11,11 +11,15 @@ export {
 export { isStandaloneApp } from './standalone-app';
 export {
   LAUNCH_INTRO_ATTRIBUTE,
+  LAUNCH_INTRO_EDITION,
   LAUNCH_INTRO_MAX_POSTERS,
-  LAUNCH_INTRO_PLAN_KEY,
+  LAUNCH_INTRO_SEEN_KEY,
   forgetLaunchIntro,
+  isLaunchIntroExpected,
+  isLaunchIntroPlanned,
   markLaunchIntroSeen,
   planLaunchIntro,
   readLaunchIntroPosters,
+  whenLaunchIntroPlanned,
 } from './launch-intro-plan';
 export { LaunchReadySignal, whenLaunchReady } from './launch-ready';

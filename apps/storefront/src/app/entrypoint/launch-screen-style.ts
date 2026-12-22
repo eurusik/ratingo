@@ -2,7 +2,8 @@ import { HOME_ROUTE } from '@/shared/config';
 import {
   APP_THEME_COLOR,
   LAUNCH_INTRO_ATTRIBUTE,
-  LAUNCH_INTRO_PLAN_KEY,
+  LAUNCH_INTRO_EDITION,
+  LAUNCH_INTRO_SEEN_KEY,
   LAUNCH_MARK_SIZE,
   LAUNCH_SCREENS,
   launchScreenMedia,
@@ -224,6 +225,6 @@ ${SCREEN_HEIGHT_RULES}
 }
 `;
 
-const EXPECT_INTRO = `try{if(location.pathname===${JSON.stringify(HOME_ROUTE)}&&matchMedia('${STANDALONE_DISPLAY}').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&localStorage.getItem(${JSON.stringify(LAUNCH_INTRO_PLAN_KEY)}))root.setAttribute('${LAUNCH_INTRO_ATTRIBUTE}','')}catch(error){}`;
+const EXPECT_INTRO = `try{if(location.pathname===${JSON.stringify(HOME_ROUTE)}&&matchMedia('${STANDALONE_DISPLAY}').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&localStorage.getItem(${JSON.stringify(LAUNCH_INTRO_SEEN_KEY)})!==${JSON.stringify(LAUNCH_INTRO_EDITION)})root.setAttribute('${LAUNCH_INTRO_ATTRIBUTE}','')}catch(error){}`;
 
 export const LAUNCH_SCREEN_SCRIPT = `(function(){var root=document.documentElement;${EXPECT_INTRO}if(/Android/.test(navigator.userAgent)&&matchMedia('${STANDALONE_DISPLAY}').matches){root.setAttribute('data-launch-android','');root.style.setProperty('--launch-screen-height',screen.height+'px')}requestAnimationFrame(function(){requestAnimationFrame(function(){root.setAttribute('data-launch-play','')})})})();`;
