@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@heroui/react';
 import { useAuth } from '@ratingo/web-core/auth';
 import { CALENDAR_QUERY_KEY } from '@/entities/episode';
+import { askAboutPush } from '@/entities/push-device';
 import { SUBSCRIPTIONS_KEY, remindersKey } from '@/entities/subscription';
 import { fetchAllPages, subscriptionsApi, type SubscriptionTrigger } from '@/shared/api';
 import { useSignedInAction } from '@/shared/auth';
@@ -131,6 +132,7 @@ export function useMediaReminder(media: ReminderMedia, trigger: ReminderTrigger)
     },
     onSuccess: (_result, turnOn) => {
       track(REMINDER_EVENTS[trigger], { enabled: turnOn });
+      if (turnOn && askAboutPush(trigger, dict.push.ask.done[trigger])) return;
       toast(interpolate(turnOn ? copy.on : copy.off, { title: media.title }));
     },
     onError: (error, _turnOn, context) => {

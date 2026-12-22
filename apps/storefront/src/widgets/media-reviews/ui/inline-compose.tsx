@@ -15,9 +15,16 @@ interface InlineComposeProps {
 
 export function InlineCompose({ editing, onDone }: InlineComposeProps) {
   const { dict } = useTranslation();
-  const { ownRating } = useReviewsActions();
-  const draft = useReviewDraft(editing, ownRating);
-  const closing = useGuardedClose(draft.hasContentChanges, editing ? onDone : draft.resetContent);
+  const { media, viewerId, ownRating } = useReviewsActions();
+  const draft = useReviewDraft(editing, ownRating, {
+    viewerId,
+    mediaItemId: media.mediaItemId,
+  });
+  const finish = () => {
+    draft.forget();
+    onDone();
+  };
+  const closing = useGuardedClose(draft.hasContentChanges, editing ? finish : draft.resetContent);
   const title = editing ? dict.reviews.compose.editTitle : dict.reviews.compose.title;
 
   return (
@@ -25,7 +32,7 @@ export function InlineCompose({ editing, onDone }: InlineComposeProps) {
       <InlineReviewForm
         draft={draft}
         editing={editing}
-        onPublished={onDone}
+        onPublished={finish}
         onCancel={closing.request}
       />
       <DiscardDraftDialog

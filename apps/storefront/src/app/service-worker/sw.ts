@@ -9,6 +9,7 @@ import type {
   SerwistGlobalConfig,
 } from 'serwist';
 import { Serwist, CacheFirst, NetworkOnly, ExpirationPlugin } from 'serwist';
+import { handlePushEvents } from './push-events';
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -67,3 +68,4 @@ const serwist = new Serwist({
 });
 
 serwist.addEventListeners();
+handlePushEvents(self);

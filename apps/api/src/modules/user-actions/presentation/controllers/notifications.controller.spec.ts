@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotificationsController } from './notifications.controller';
+import { PushDevicesService } from '@/modules/user-actions/application/push/push-devices.service';
 import { NotificationsService } from '@/modules/user-actions/application/notifications.service';
 
 describe('NotificationsController', () => {
@@ -7,6 +8,7 @@ describe('NotificationsController', () => {
   let notificationsService: any;
 
   const mockUser = { id: 'user-123' };
+  const markActive = jest.fn();
 
   const mockNotification = {
     id: 'notif-1',
@@ -33,7 +35,10 @@ describe('NotificationsController', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [NotificationsController],
-      providers: [{ provide: NotificationsService, useValue: notificationsService }],
+      providers: [
+        { provide: NotificationsService, useValue: notificationsService },
+        { provide: PushDevicesService, useValue: { markActive } },
+      ],
     }).compile();
 
     controller = module.get<NotificationsController>(NotificationsController);
@@ -104,6 +109,7 @@ describe('NotificationsController', () => {
         latestUnreadAt: '2026-12-22T07:00:00.123Z',
       });
       expect(notificationsService.getUnreadSummary).toHaveBeenCalledWith('user-123');
+      expect(markActive).toHaveBeenCalledWith('user-123');
     });
 
     it('returns no time when everything is read', async () => {

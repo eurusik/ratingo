@@ -1277,6 +1277,9 @@
       "fromMany": "from {names} and others",
       "retry": "Retry",
       "threadGone": "This discussion was deleted",
+      "threadGoneText": "The other reviews are still here.",
+      "threadGoneAction": "Reviews of {title}",
+      "replyGone": "This reply was deleted",
       "ownLabel": "Your reply",
       "ownPlaceholder": "Write a reply…"
     },
@@ -2034,14 +2037,13 @@
       }
     },
     "notifications": {
-      "lead": "Notifications come for titles you follow. New episodes of what you watch show up in My.",
       "following": "Following",
       "searchLabel": "Search titles you follow",
       "searchPlaceholder": "Search by title…",
       "noMatch": "Nothing you follow matches “{query}”.",
       "empty": {
         "title": "You don't follow anything yet",
-        "text": "Follow movies and shows on their pages and we'll tell you when they come out."
+        "text": "Open a movie or a show and tap the bell, we’ll tell you when it’s out."
       },
       "showMore": "Show more",
       "unfollow": "Unfollow",
@@ -2059,9 +2061,44 @@
         "premiere": "premiere"
       },
       "triggersMore": "{trigger} +{count}",
-      "automatic": "Automatic",
-      "autoSubscribe": "Follow a show when I start it",
-      "autoSubscribeHint": "Once you mark the first episode you follow the show and get notified about a new season"
+      "autoSubscribe": "Follow automatically",
+      "autoSubscribeHint": "When you start a show or add something to “Want to watch”",
+      "what": "What to notify about",
+      "replies": "Replies",
+      "repliesHint": "To your reviews and in discussions you take part in",
+      "device": {
+        "label": "Notify on this device",
+        "off": "While it’s off, news waits in the bell. {night}",
+        "on": "Even when Ratingo is closed. {night}",
+        "onDesktop": "Even when the Ratingo tab is closed. {night}",
+        "night": "We stay quiet at night, from 23:00 to 8:00.",
+        "lost": "Notifications turned off here. Turn them on again.",
+        "nothing": "Nothing to notify about yet: replies are off and you don’t follow anything.",
+        "blocked": "Notifications are blocked",
+        "blockedInBrowser": "Notifications are blocked in the browser",
+        "allowInPhone": "You can allow them in your phone settings:",
+        "allowInBrowser": "Click the icon next to the site address:",
+        "path": {
+          "ios": "Notifications > Ratingo",
+          "android": "Notifications > App notifications > Ratingo",
+          "browser": "Notifications > Allow"
+        },
+        "apple": "Notifications on {device}",
+        "needsInstall": "They work when Ratingo is on the Home Screen.",
+        "needsUpdate": "Needs {system} 16.4 or newer.",
+        "needsSafari": "Open Ratingo in Safari, you can add it to the Home Screen from there.",
+        "copyLink": "Copy link",
+        "copyFailed": "Couldn’t copy the link."
+      },
+      "state": {
+        "off": "Disabled on this device",
+        "on": "Enabled on this device",
+        "blocked": "Blocked in the browser"
+      },
+      "stateShort": {
+        "off": "Off here",
+        "on": "On here"
+      }
     },
     "privacy": {
       "isProfilePublic": {
@@ -2483,6 +2520,64 @@
       "one": "and {count} more role",
       "few": "and {count} more roles",
       "many": "and {count} more roles"
+    }
+  },
+  "push": {
+    "turnOn": "Turn on",
+    "turningOn": "Turning on…",
+    "showSteps": "Show me how",
+    "thisDevice": "Notify you on this device?",
+    "on": "Notifications are on",
+    "waitsInBell": "Okay, news will wait in the bell",
+    "failed": "Couldn’t turn it on. Try again.",
+    "offline": "No internet. Try again later.",
+    "offer": {
+      "title": "Know right away",
+      "text": "We’ll tell you about replies and new episodes, even when Ratingo is closed.",
+      "textDesktop": "Replies and new episodes, even when the tab is closed.",
+      "accept": "Turn on notifications",
+      "hide": "Hide this offer"
+    },
+    "ask": {
+      "later": "Not now",
+      "needsInstall": "On {device}, Ratingo has to be on the Home Screen for this.",
+      "replyQuestion": "Notify you when someone replies?",
+      "done": {
+        "new_episode": "We’ll remind you when the episode is out",
+        "release": "We’ll remind you about the release",
+        "premiere": "We’ll remind you about the premiere"
+      },
+      "home": {
+        "done": "Ratingo is on your Home Screen",
+        "question": "Turn on notifications?",
+        "text": "About replies and new episodes, even when Ratingo is closed."
+      }
+    },
+    "success": {
+      "reply": "We’ll tell you about the reply",
+      "new_episode": "We’ll tell you about new episodes",
+      "release": "We’ll tell you about the release",
+      "premiere": "We’ll tell you about the premiere",
+      "home": "Notifications are on"
+    },
+    "install": {
+      "title": "Add Ratingo to your Home Screen",
+      "reason": "That’s how {device} works: a site can only notify you from there.",
+      "gotIt": "Got it",
+      "steps": [
+        {
+          "action": "Tap Share in the browser",
+          "hint": "If you don’t see it, look in the menu with three dots"
+        },
+        {
+          "action": "Choose Add to Home Screen",
+          "hint": "Scroll the list down a little"
+        },
+        {
+          "action": "Open Ratingo from the new icon",
+          "hint": "You may need to sign in again. We’ll offer notifications right on the home page"
+        }
+      ]
     }
   }
 }

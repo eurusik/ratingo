@@ -35,6 +35,13 @@ export function useWatchNotifications(): void {
   }, [queryClient, summary, dataUpdatedAt]);
 }
 
+export function useConfirmedUnread(): { count: number; confirmedAt: number } | null {
+  const { isAuthenticated } = useAuth();
+  const { data, dataUpdatedAt } = useQuery({ ...unreadSummaryQuery, enabled: false });
+  if (!isAuthenticated || !data || !isFromThisVisit(dataUpdatedAt)) return null;
+  return { count: data.unreadCount, confirmedAt: dataUpdatedAt };
+}
+
 export function useNotificationCenter(shown: NotificationList | undefined): void {
   const newestShownAt = shown?.data[0]?.createdAt;
   const shownUnreadCount = shown?.unreadCount;

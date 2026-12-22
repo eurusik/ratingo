@@ -85,6 +85,7 @@ describeWithDatabase('PostgresExplorerAdapter against the migrated database as a
       expect([...listing.privateTables].sort()).toEqual([
         'oauth_accounts',
         'oauth_exchange_codes',
+        'push_subscriptions',
         'refresh_tokens',
       ]);
       expect(listing.tables.map((table) => table.name)).not.toContain('oauth_accounts');

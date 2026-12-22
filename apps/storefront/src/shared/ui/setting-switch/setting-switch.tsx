@@ -1,7 +1,7 @@
 'use client';
 
 import { useId } from 'react';
-import { Description, Label, Skeleton, Switch } from '@heroui/react';
+import { Description, Label, Skeleton, Spinner, Switch } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 
 const SWITCH_ROW = 'flex min-h-16 w-full items-center gap-3 py-2.5 md:min-h-17 md:gap-4 md:py-3';
@@ -13,6 +13,7 @@ interface SettingSwitchProps {
   hint: string;
   isSelected: boolean;
   isDisabled?: boolean;
+  isPending?: boolean;
   disabledReason?: string;
   onChange: (isSelected: boolean) => void;
 }
@@ -22,6 +23,7 @@ export function SettingSwitch({
   hint,
   isSelected,
   isDisabled = false,
+  isPending = false,
   disabledReason,
   onChange,
 }: SettingSwitchProps) {
@@ -33,6 +35,7 @@ export function SettingSwitch({
       <Switch
         isSelected={isSelected}
         isDisabled={isDisabled}
+        isReadOnly={isPending}
         aria-describedby={reason ? reasonId : undefined}
         onChange={onChange}
         size="lg"
@@ -45,6 +48,7 @@ export function SettingSwitch({
               {hint}
             </Description>
           </span>
+          {isPending ? <Spinner size="sm" aria-hidden /> : null}
           <Switch.Control>
             <Switch.Thumb />
           </Switch.Control>

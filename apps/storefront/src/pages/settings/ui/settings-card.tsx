@@ -13,7 +13,7 @@ export function SettingsGroup({
   className,
   children,
 }: {
-  title: string;
+  title: ReactNode;
   titleId: string;
   className?: string;
   children: ReactNode;

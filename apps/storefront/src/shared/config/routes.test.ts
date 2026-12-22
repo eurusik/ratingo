@@ -4,6 +4,7 @@ import {
   mediaCastRoute,
   mediaCrewRoute,
   mediaReviewsRoute,
+  parseBannerHash,
   parseReviewThreadHash,
   reviewThreadRoute,
   parsePersonParam,
@@ -38,6 +39,21 @@ describe('isSettingsPath', () => {
 describe('publicProfileRoute', () => {
   it('puts the username under /u', () => {
     expect(publicProfileRoute('ivan_42')).toBe('/u/ivan_42');
+  });
+});
+
+describe('parseBannerHash', () => {
+  it('takes the notifications out and keeps the rest of the hash', () => {
+    expect(parseBannerHash('#thread=r-1&reply=a-1&notification=n-1,n-2')).toEqual({
+      notificationIds: ['n-1', 'n-2'],
+      hash: '#thread=r-1&reply=a-1',
+    });
+    expect(parseBannerHash('#notification=n-1')).toEqual({ notificationIds: ['n-1'], hash: '' });
+  });
+
+  it('takes nothing but ids', () => {
+    expect(parseBannerHash('#notification=..%2Fread-all')).toBeNull();
+    expect(parseBannerHash('#thread=r-1')).toBeNull();
   });
 });
 

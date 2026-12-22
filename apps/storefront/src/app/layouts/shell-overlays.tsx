@@ -4,14 +4,21 @@ import { useState, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
 import { useTrackingHintsSession } from '@/entities/episode';
 import { useForgetLibraryOnUserChange } from '@/entities/library';
-import { useForgetNotificationsOnUserChange, useWatchNotifications } from '@/entities/notification';
+import {
+  useConfirmedUnread,
+  useForgetNotificationsOnUserChange,
+  useReadFromBanner,
+  useWatchNotifications,
+} from '@/entities/notification';
 import { useForgetPeopleOnUserChange } from '@/entities/person';
+import { useCloseShownBanners, useSyncPushDevice, useUnreadOnIcon } from '@/entities/push-device';
 import {
   SearchShortcut,
   useIsSearchOpen,
   useSearchFromUrl,
   type SearchTitle,
 } from '@/features/search';
+import { PushAskCard } from '@/features/turn-on-push';
 import { WhatsNew } from '@/features/whats-new';
 import { closeAuth, hasPendingIntent, useAuthRequest } from '@/shared/auth';
 import { InstallPromptCapture } from '@/shared/lib';
@@ -49,6 +56,14 @@ const readNoIntentOnServer = () => false;
 function NotificationWatch() {
   useForgetNotificationsOnUserChange();
   useWatchNotifications();
+  useReadFromBanner();
+  return null;
+}
+
+function PushDeviceSync() {
+  useSyncPushDevice();
+  useUnreadOnIcon(useConfirmedUnread());
+  useCloseShownBanners();
   return null;
 }
 
@@ -78,6 +93,7 @@ export function ShellOverlays() {
       <SearchShortcut />
       <InstallPromptCapture />
       <NotificationWatch />
+      <PushDeviceSync />
       {hasIntentFromRedirect ? (
         <>
           <PendingSaveReplay />
@@ -88,6 +104,7 @@ export function ShellOverlays() {
       {isWarm || hasOpenedAuth ? <AuthDialog /> : null}
       {isAuthDialogPending ? <AuthDialogLoading /> : null}
       <WhatsNew />
+      <PushAskCard />
     </>
   );
 }

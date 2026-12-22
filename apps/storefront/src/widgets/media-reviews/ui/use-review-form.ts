@@ -77,7 +77,7 @@ export function useReviewForm({
         focusFirstGap(draft.gaps);
         return;
       }
-      publish.mutate({ draft: ready, editing }, { onSuccess: onPublished });
+      publish.mutate({ draft: ready, editing, onSaved: draft.forget }, { onSuccess: onPublished });
     },
   };
 }

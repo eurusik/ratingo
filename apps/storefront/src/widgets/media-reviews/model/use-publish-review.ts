@@ -5,6 +5,7 @@ import { toast } from '@heroui/react';
 import { ErrorCode, getApiErrorCode } from '@ratingo/web-core/api';
 import { CALENDAR_QUERY_KEY } from '@/entities/episode';
 import { useLibraryListsStore, useMediaStateStore } from '@/entities/library';
+import { useAskAboutReplies } from '@/entities/push-device';
 import { refreshMediaReviewsAndWait } from '@/entities/review';
 import { reviewsApi, type Review, type ReviewDraft } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
@@ -26,11 +27,13 @@ async function publishFailureOf(error: unknown): Promise<PublishFailure> {
 interface Publication {
   draft: ReviewDraft;
   editing: Review | null;
+  onSaved: () => void;
 }
 
 export function usePublishReview(media: ReviewedMedia) {
   const { dict } = useTranslation();
   const queryClient = useQueryClient();
+  const askAboutReplies = useAskAboutReplies();
   const mediaState = useMediaStateStore();
   const lists = useLibraryListsStore();
 
@@ -45,7 +48,8 @@ export function usePublishReview(media: ReviewedMedia) {
         throw new ReviewPublishError(await publishFailureOf(error));
       }
     },
-    onSuccess: async (_review, { draft, editing }) => {
+    onSuccess: async (_review, { draft, editing, onSaved }) => {
+      onSaved();
       track('review_publish', {
         is_edit: Boolean(editing),
         has_spoiler: draft.hasSpoiler,
@@ -57,7 +61,9 @@ export function usePublishReview(media: ReviewedMedia) {
       void lists.refresh();
       void queryClient.invalidateQueries({ queryKey: CALENDAR_QUERY_KEY });
       await refreshMediaReviewsAndWait(queryClient, media.mediaItemId);
-      toast.success(editing ? dict.reviews.toast.saved : dict.reviews.toast.published);
+      const { saved, published } = dict.reviews.toast;
+      if (!editing && askAboutReplies(published)) return;
+      toast.success(editing ? saved : published);
     },
   });
 }

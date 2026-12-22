@@ -61,6 +61,7 @@ export {
   mediaCastRoute,
   mediaCrewRoute,
   mediaReviewsRoute,
+  parseBannerHash,
   parseReviewThreadHash,
   reviewThreadRoute,
   type ReviewThreadLink,

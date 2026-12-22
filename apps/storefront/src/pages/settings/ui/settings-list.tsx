@@ -10,8 +10,8 @@ import { useAccount, visibilityOf } from '../model/account';
 import { runningProgress } from '../model/import/import-batches';
 import { useImportBatches } from '../model/import/import-queries';
 import { useWarmImportReview } from '../model/import/review/review-queries';
-import { useFollowedSummary } from '../model/followed-queries';
 import { useSignInSummary } from '../model/method-names';
+import { usePushRowSummary } from '../model/push-summary';
 import { SECTION_ROUTES, type SettingsSection } from '../model/settings-sections';
 import { ACCOUNT_CARD, LIST_ROW, ROW_ICON, SettingsGroup } from './settings-card';
 
@@ -93,7 +93,7 @@ export function SettingsList() {
   const copy = dict.settings;
   const { logout } = useAuth();
   const user = useAccount();
-  const followedSummary = useFollowedSummary();
+  const pushSummary = usePushRowSummary();
   const signInSummary = useSignInSummary();
   const visibility = visibilityOf(user);
   const importBatches = useImportBatches().data;
@@ -132,7 +132,7 @@ export function SettingsList() {
             icon: Bell,
             tone: 'bg-accent',
             label: copy.sections.notifications,
-            value: followedSummary,
+            value: pushSummary,
           },
           {
             section: 'privacy',

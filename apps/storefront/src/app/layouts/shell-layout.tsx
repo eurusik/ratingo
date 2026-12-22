@@ -30,6 +30,7 @@ export function ShellLayout({ locale, children }: ShellLayoutProps) {
         'offline',
         'person',
         'profile',
+        'push',
         'rating',
         'saveToLibrary',
         'search',

@@ -86,6 +86,7 @@ describe('TokenService - JWT Payload Consistency Property Tests', () => {
       jwtService as any,
       passwordHasher as any,
       refreshTokensRepository as any,
+      { forgetAll: jest.fn() } as any,
     );
 
     oauthService = new OAuthService(

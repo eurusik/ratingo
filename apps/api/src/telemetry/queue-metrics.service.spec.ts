@@ -54,6 +54,7 @@ describe('QueueMetricsService', () => {
       fakeQueue('stats-queue', stats),
       fakeQueue('monitoring-queue', others, monitoringSchedulers),
       fakeQueue('user-notifications', others),
+      fakeQueue('push-delivery', others),
     );
   };
 
@@ -89,6 +90,7 @@ describe('QueueMetricsService', () => {
         'stats-queue',
         'monitoring-queue',
         'user-notifications',
+        'push-delivery',
       ]),
     );
   });

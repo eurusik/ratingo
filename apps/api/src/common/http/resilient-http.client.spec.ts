@@ -567,4 +567,27 @@ describe('ResilientHttpClient', () => {
       });
     });
   });
+
+  describe('send', () => {
+    it('succeeds without reading a body that never ends', async () => {
+      const cancel = jest.fn();
+      mockFetch.mockResolvedValueOnce(new Response(new ReadableStream({ cancel })));
+
+      await expect(
+        client.send('https://api.example.com/test', { method: 'POST' }),
+      ).resolves.toEqual(expect.objectContaining({ success: true, data: null }));
+      expect(cancel).toHaveBeenCalled();
+    });
+
+    it('writes only the described address to the log', async () => {
+      const debug = jest.spyOn(Logger.prototype, 'debug').mockImplementation();
+      mockFetch.mockResolvedValueOnce(new Response(null, { status: 403 }));
+
+      await new ResilientHttpClient({}, () => 'hidden').send('https://api.example.com/secret', {});
+
+      expect(JSON.stringify(debug.mock.calls)).toContain('hidden');
+      expect(JSON.stringify(debug.mock.calls)).not.toContain('secret');
+      debug.mockRestore();
+    });
+  });
 });

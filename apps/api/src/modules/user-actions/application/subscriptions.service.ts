@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { DEFAULT_PAGE_SIZE } from '@/common/constants';
 import { startOfUtcDay } from '@/common/utils/date.util';
+import { errorMessage } from '@/common/utils/error.utils';
 import { parseSeasonFromEpisodeKey } from '@/modules/ingestion/public';
 import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
 import { isAwaitingPremiere } from '@/modules/shared/show-premiere';
@@ -16,6 +17,10 @@ import {
   type IUserPreferencePort,
   USER_PREFERENCE_PORT,
 } from '../domain/ports/user-preference.port';
+import {
+  type IPushCandidateRepository,
+  PUSH_CANDIDATE_REPOSITORY,
+} from '../domain/push/push-candidate.repository.interface';
 import {
   type IUserMediaActionRepository,
   USER_MEDIA_ACTION_REPOSITORY,
@@ -51,6 +56,8 @@ export class SubscriptionsService {
     private readonly userPreferencePort: IUserPreferencePort,
     @Inject(MOVIE_RELEASE_PORT)
     private readonly movieReleasePort: IMovieReleasePort,
+    @Inject(PUSH_CANDIDATE_REPOSITORY)
+    private readonly pushCandidates: IPushCandidateRepository,
     @Inject(CLOCK_PORT)
     private readonly clock: IClockPort,
   ) {}
@@ -120,6 +127,7 @@ export class SubscriptionsService {
         context: context ?? null,
         payload: { trigger },
       });
+      await this.skipWaitingPushes(userId, mediaItemId, [trigger]);
       this.logger.log(`User ${userId} unsubscribed from ${trigger} for ${mediaItemId}`);
     }
 
@@ -188,6 +196,23 @@ export class SubscriptionsService {
     );
   }
 
+  private async skipWaitingPushes(
+    userId: string,
+    mediaItemId: string,
+    triggers: SubscriptionTrigger[],
+  ): Promise<void> {
+    try {
+      await this.pushCandidates.skipTitle(userId, mediaItemId, triggers, this.clock.now());
+    } catch (error) {
+      this.logger.warn({
+        message: 'push.unfollowed_title.not_skipped',
+        userId,
+        mediaItemId,
+        reason: errorMessage(error),
+      });
+    }
+  }
+
   private async knownPremiereDateOf(mediaItemId: string): Promise<Date | null> {
     const facts = await this.showStatePort.findShowPremiereFacts(mediaItemId, this.clock.now());
     return facts?.firstAirDate ?? null;
@@ -237,6 +262,7 @@ export class SubscriptionsService {
       });
     }
     if (triggers.length > 0) {
+      await this.skipWaitingPushes(userId, mediaItemId, triggers);
       this.logger.log(
         `User ${userId} no longer plans ${mediaItemId}, unsubscribed from ${triggers.join(', ')}`,
       );

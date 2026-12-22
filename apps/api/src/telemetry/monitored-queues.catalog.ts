@@ -7,7 +7,7 @@ import {
 } from '../modules/ingestion/public';
 import { MONITORING_QUEUE } from '../modules/monitoring/public';
 import { STATS_QUEUE } from '../modules/stats/public';
-import { USER_NOTIFICATIONS_QUEUE } from '../modules/user-actions/public';
+import { PUSH_DELIVERY_QUEUE, USER_NOTIFICATIONS_QUEUE } from '../modules/user-actions/public';
 
 export interface MonitoredQueueEntry {
   name: string;
@@ -41,4 +41,5 @@ export const MONITORED_QUEUES: readonly MonitoredQueueEntry[] = [
   { name: STATS_QUEUE, description: 'Recomputes title stats and the homepage blocks.' },
   { name: MONITORING_QUEUE, description: 'Health probes such as the API key check.' },
   { name: USER_NOTIFICATIONS_QUEUE, description: 'Notifications sent to users.' },
+  { name: PUSH_DELIVERY_QUEUE, description: 'Web push sending.' },
 ];

@@ -14,6 +14,7 @@ import {
   planThread,
 } from '@/widgets/media-reviews/model/thread/thread-plan';
 import { useDeleteReply } from '@/widgets/media-reviews/model/thread/use-delete-reply';
+import { useMissingReplyNotice } from '@/widgets/media-reviews/model/thread/use-missing-reply-notice';
 import { useReplies } from '@/widgets/media-reviews/model/thread/use-replies';
 import type { Thread } from '@/widgets/media-reviews/model/thread/use-thread';
 import { useReviewsActions } from '../reviews-context';
@@ -39,6 +40,7 @@ export function ReplyThread({ review, thread, inlineComposer = null }: ReplyThre
   const [openBranches, setOpenBranches] = useState<ReadonlySet<string>>(new Set());
   const { target, pick, spotlight, outbox } = thread;
   const { unsent } = outbox;
+  useMissingReplyNotice(query, spotlight);
 
   const spotlightBranch = spotlight
     ? branches.find(({ reply, answers }) =>

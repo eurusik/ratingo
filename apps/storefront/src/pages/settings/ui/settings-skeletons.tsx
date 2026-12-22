@@ -19,6 +19,7 @@ const LIST_GROUPS = [
   { name: 'data', rows: 1 },
 ];
 const PROVIDER_ROWS = 3;
+const NOTIFICATION_TOGGLES = 2;
 
 function Bar({ className }: { className: string }) {
   return <Skeleton className={cn('rounded-md', className)} />;
@@ -162,19 +163,15 @@ function PrivacySkeleton() {
 function NotificationsSkeleton() {
   return (
     <div className="flex flex-col gap-6">
+      <SkeletonCard count={1} Row={SettingSwitchSkeleton} />
       <div className="flex flex-col gap-2">
-        <Bar className="h-3.5 w-full" />
-        <Bar className="h-3.5 w-full" />
-        <Bar className="h-3.5 w-1/4" />
+        <GroupTitle />
+        <SkeletonCard count={NOTIFICATION_TOGGLES} Row={SettingSwitchSkeleton} />
       </div>
       <div className="flex flex-col gap-2">
         <GroupTitle />
         <ListSearchSkeleton />
         <FollowedRowsSkeleton />
-      </div>
-      <div className="flex flex-col gap-2">
-        <GroupTitle />
-        <SkeletonCard count={1} Row={SettingSwitchSkeleton} />
       </div>
     </div>
   );

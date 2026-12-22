@@ -57,6 +57,24 @@ export function parseReviewThreadHash(hash: string): ReviewThreadLink | null {
   return reviewId ? { reviewId, replyId: threadIdFrom(params, REPLY_PARAM) } : null;
 }
 
+const NOTIFICATION_PARAM = 'notification';
+
+export interface BannerLink {
+  notificationIds: string[];
+  hash: string;
+}
+
+export function parseBannerHash(hash: string): BannerLink | null {
+  const params = new URLSearchParams(hash.replace(/^#/, ''));
+  const notificationIds = (params.get(NOTIFICATION_PARAM) ?? '')
+    .split(',')
+    .filter((id) => THREAD_ID.test(id));
+  if (notificationIds.length === 0) return null;
+  params.delete(NOTIFICATION_PARAM);
+  const rest = params.toString();
+  return { notificationIds, hash: rest ? `#${rest}` : '' };
+}
+
 export function mediaCastRoute(type: MediaKind, slug: string): string {
   return `${mediaRoute(type, slug)}/cast`;
 }

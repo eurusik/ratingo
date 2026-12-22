@@ -66,6 +66,7 @@ describe('OAuthService - Exchange Code Property Tests', () => {
       jwtService as any,
       passwordHasher as any,
       refreshTokensRepository as any,
+      { forgetAll: jest.fn() } as any,
     );
     service = new OAuthService(
       usersService as any,

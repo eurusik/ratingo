@@ -10,6 +10,7 @@ import {
   useReadAllNotifications,
 } from '@/entities/notification';
 import { useThreadMuteItem } from '@/features/mute-thread';
+import { PushOfferLine } from '@/features/turn-on-push';
 import type { NotificationItem } from '@/shared/api';
 import { NOTIFICATIONS_ROUTE } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
@@ -91,6 +92,7 @@ export function NotificationPanel({ unreadCount, onNavigate }: NotificationPanel
           </Button>
         ) : null}
       </div>
+      <PushOfferLine />
       {renderBody()}
       <ForwardLink
         href={NOTIFICATIONS_ROUTE}
