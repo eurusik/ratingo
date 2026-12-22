@@ -29,10 +29,17 @@ export class PushController {
   @ApiOperation({ summary: 'Send push to this device, or refresh it (auth: Bearer)' })
   @ApiOkResponse({ type: PushDeviceResultDto })
   async register(
-    @CurrentUser() user: { id: string },
+    @CurrentUser() user: { id: string; sessionId: string | null },
     @Body() { endpoint, p256dh, auth, origin, timezone, locale }: RegisterPushDeviceDto,
   ): Promise<PushDeviceResultDto> {
-    await this.devices.register(user.id, { endpoint, p256dh, auth, origin, timezone, locale });
+    await this.devices.register(user.id, user.sessionId, {
+      endpoint,
+      p256dh,
+      auth,
+      origin,
+      timezone,
+      locale,
+    });
     return { success: true };
   }
 

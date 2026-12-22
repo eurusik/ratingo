@@ -1,3 +1,5 @@
+import { UnauthorizedException } from '@nestjs/common';
+
 import { FeatureDisabledException } from '@/common/exceptions';
 
 import {
@@ -20,7 +22,7 @@ const REGISTRATION: PushDeviceRegistration = {
 
 function setup({ enabled = true } = {}) {
   const devices = {
-    register: jest.fn().mockResolvedValue(undefined),
+    registerForLiveSession: jest.fn().mockResolvedValue(true),
     keepNewest: jest.fn().mockResolvedValue(0),
     remove: jest.fn().mockResolvedValue(true),
     removeByIds: jest.fn(),
@@ -38,17 +40,31 @@ function setup({ enabled = true } = {}) {
 describe('PushDevicesService', () => {
   it('registers a device and caps how many one person keeps', async () => {
     const { service, devices } = setup();
-    await service.register('u1', REGISTRATION);
-    expect(devices.register).toHaveBeenCalledWith('u1', REGISTRATION, NOW);
+    await service.register('u1', 's1', REGISTRATION);
+    expect(devices.registerForLiveSession).toHaveBeenCalledWith(
+      { userId: 'u1', sessionId: 's1' },
+      REGISTRATION,
+      NOW,
+    );
     expect(devices.keepNewest).toHaveBeenCalledWith('u1', MAX_PUSH_DEVICES_PER_USER);
+  });
+
+  it('refuses a device whose session has ended or is unknown', async () => {
+    const { service, devices } = setup();
+    await expect(service.register('u1', null, REGISTRATION)).rejects.toThrow(UnauthorizedException);
+    devices.registerForLiveSession.mockResolvedValue(false);
+    await expect(service.register('u1', 's1', REGISTRATION)).rejects.toThrow(UnauthorizedException);
+    expect(devices.keepNewest).not.toHaveBeenCalled();
   });
 
   it('shows no key, stores no device and writes no presence without server keys', async () => {
     const { service, devices } = setup({ enabled: false });
     expect(service.publicKey()).toBeNull();
-    await expect(service.register('u1', REGISTRATION)).rejects.toThrow(FeatureDisabledException);
+    await expect(service.register('u1', 's1', REGISTRATION)).rejects.toThrow(
+      FeatureDisabledException,
+    );
     await service.markActive('u1');
-    expect(devices.register).not.toHaveBeenCalled();
+    expect(devices.registerForLiveSession).not.toHaveBeenCalled();
     expect(devices.markActive).not.toHaveBeenCalled();
   });
 

@@ -4,8 +4,14 @@ import { generateVAPIDKeys } from 'web-push';
 
 import { AuthModule } from '../../src/modules/auth/auth.module';
 import { OAUTH_ACCOUNTS_REPOSITORY } from '../../src/modules/auth/domain/repositories/oauth-accounts.repository.interface';
-import { REFRESH_TOKENS_REPOSITORY } from '../../src/modules/auth/domain/repositories/refresh-tokens.repository.interface';
-import { type PushDeviceRegistration } from '../../src/modules/user-actions/domain/push/push-device.entity';
+import {
+  type IRefreshTokensRepository,
+  REFRESH_TOKENS_REPOSITORY,
+} from '../../src/modules/auth/domain/repositories/refresh-tokens.repository.interface';
+import {
+  type PushDeviceOwner,
+  type PushDeviceRegistration,
+} from '../../src/modules/user-actions/domain/push/push-device.entity';
 import { PUSH_DEVICE_REPOSITORY } from '../../src/modules/user-actions/domain/push/push-device.repository.interface';
 import { UserActionsModule } from '../../src/modules/user-actions/user-actions.module';
 import { USERS_REPOSITORY } from '../../src/modules/users/domain/repositories/users.repository.interface';
@@ -46,8 +52,16 @@ describe('Push devices e2e', () => {
       .useClass(InMemoryOAuthAccountsRepository)
       .overrideProvider(PUSH_DEVICE_REPOSITORY)
       .useValue({
-        register: async (userId: string, device: PushDeviceRegistration) => {
+        registerForLiveSession: async (
+          { userId, sessionId }: PushDeviceOwner,
+          device: PushDeviceRegistration,
+        ) => {
+          const session = await app
+            .get<IRefreshTokensRepository>(REFRESH_TOKENS_REPOSITORY)
+            .findById(sessionId);
+          if (!session || session.revokedAt) return false;
           stored.set(device.endpoint, { ...device, userId });
+          return true;
         },
         keepNewest: async () => 0,
         remove: async (userId: string, endpoint: string) =>
@@ -107,6 +121,13 @@ describe('Push devices e2e', () => {
 
       expect((await remove(stranger)).body.data).toEqual({ success: false });
       expect((await remove(owner)).body.data).toEqual({ success: true });
+      expect(stored.size).toBe(0);
+    });
+
+    it('does not take a device back after its sessions ended', async () => {
+      const token = await signIn('leaver');
+      await http().post('/api/auth/logout').set('Authorization', token).expect(204);
+      await http().put('/api/me/push/device').set('Authorization', token).send(DEVICE).expect(401);
       expect(stored.size).toBe(0);
     });
 

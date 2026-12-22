@@ -17,6 +17,7 @@ export interface JwtPayload {
   sub: string;
   email: string;
   role: User['role'];
+  sid: string;
 }
 
 export interface RefreshPayload {

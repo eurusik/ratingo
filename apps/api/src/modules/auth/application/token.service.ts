@@ -65,13 +65,18 @@ export class TokenService {
    * Issues a new access/refresh token pair and persists the hashed refresh token.
    */
   async issueTokens(user: User, clientMeta?: ClientMeta): Promise<AuthTokens> {
-    const accessPayload: JwtPayload = { sub: user.id, email: user.email, role: user.role };
+    const jti = randomUUID();
+    const accessPayload: JwtPayload = {
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+      sid: jti,
+    };
     const accessToken = await this.jwtService.signAsync(accessPayload, {
       secret: this.config.accessTokenSecret,
       expiresIn: this.config.accessTokenTtl,
     });
 
-    const jti = randomUUID();
     const refreshPayload: RefreshPayload = { sub: user.id, jti, type: 'refresh' };
     const refreshToken = await this.jwtService.signAsync(refreshPayload, {
       secret: this.config.refreshTokenSecret,

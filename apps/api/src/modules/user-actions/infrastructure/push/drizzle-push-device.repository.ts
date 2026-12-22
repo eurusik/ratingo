@@ -1,15 +1,19 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, desc, eq, inArray, lt, notInArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, lt, notInArray, sql } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
-import type { PushDeviceRegistration } from '@/modules/user-actions/domain/push/push-device.entity';
+import type {
+  PushDeviceOwner,
+  PushDeviceRegistration,
+} from '@/modules/user-actions/domain/push/push-device.entity';
 import type { IPushDeviceRepository } from '@/modules/user-actions/domain/push/push-device.repository.interface';
 
 const devices = schema.pushSubscriptions;
+const sessions = schema.refreshTokens;
 
 @Injectable()
 export class DrizzlePushDeviceRepository implements IPushDeviceRepository {
@@ -20,34 +24,54 @@ export class DrizzlePushDeviceRepository implements IPushDeviceRepository {
     private readonly db: PostgresJsDatabase<typeof schema>,
   ) {}
 
-  async register(userId: string, registration: PushDeviceRegistration, now: Date): Promise<void> {
-    await withDbError(
+  async registerForLiveSession(
+    { userId, sessionId }: PushDeviceOwner,
+    registration: PushDeviceRegistration,
+    now: Date,
+  ): Promise<boolean> {
+    return withDbError(
       'register push device',
       this.logger,
       () =>
-        this.db
-          .insert(devices)
-          .values({
-            userId,
-            ...registration,
-            createdAt: now,
-            lastSeenAt: now,
-            activeAt: now,
-          })
-          .onConflictDoUpdate({
-            target: devices.endpoint,
-            set: {
+        this.db.transaction(async (tx) => {
+          const liveSession = await tx
+            .select({ id: sessions.id })
+            .from(sessions)
+            .where(
+              and(
+                eq(sessions.id, sessionId),
+                eq(sessions.userId, userId),
+                isNull(sessions.revokedAt),
+              ),
+            )
+            .for('share');
+          if (liveSession.length === 0) return false;
+
+          await tx
+            .insert(devices)
+            .values({
               userId,
-              p256dh: registration.p256dh,
-              auth: registration.auth,
-              origin: registration.origin,
-              timezone: registration.timezone,
-              locale: registration.locale,
+              ...registration,
+              createdAt: now,
               lastSeenAt: now,
               activeAt: now,
-              createdAt: sql`case when ${devices.userId} = excluded.user_id then ${devices.createdAt} else excluded.created_at end`,
-            },
-          }),
+            })
+            .onConflictDoUpdate({
+              target: devices.endpoint,
+              set: {
+                userId,
+                p256dh: registration.p256dh,
+                auth: registration.auth,
+                origin: registration.origin,
+                timezone: registration.timezone,
+                locale: registration.locale,
+                lastSeenAt: now,
+                activeAt: now,
+                createdAt: sql`case when ${devices.userId} = excluded.user_id then ${devices.createdAt} else excluded.created_at end`,
+              },
+            });
+          return true;
+        }),
       { userId },
     );
   }

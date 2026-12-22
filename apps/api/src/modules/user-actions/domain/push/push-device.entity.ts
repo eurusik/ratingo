@@ -6,6 +6,11 @@ export const PUSH_LOCALES: readonly PushLocale[] = Object.values(PUSH_LOCALE);
 
 export const MAX_PUSH_DEVICES_PER_USER = 10;
 
+export interface PushDeviceOwner {
+  userId: string;
+  sessionId: string;
+}
+
 export interface PushDeviceRegistration {
   endpoint: string;
   p256dh: string;

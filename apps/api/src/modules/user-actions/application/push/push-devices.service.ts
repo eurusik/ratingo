@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { type ConfigType } from '@nestjs/config';
 
 import { MS_PER_SECOND } from '@/common/constants';
@@ -31,9 +31,20 @@ export class PushDevicesService {
     return this.config.vapid?.publicKey ?? null;
   }
 
-  async register(userId: string, registration: PushDeviceRegistration): Promise<void> {
+  async register(
+    userId: string,
+    sessionId: string | null,
+    registration: PushDeviceRegistration,
+  ): Promise<void> {
     if (!this.config.vapid) throw new FeatureDisabledException('Web push is not configured');
-    await this.devices.register(userId, registration, this.clock.now());
+    const isRegistered =
+      sessionId !== null &&
+      (await this.devices.registerForLiveSession(
+        { userId, sessionId },
+        registration,
+        this.clock.now(),
+      ));
+    if (!isRegistered) throw new UnauthorizedException('The session has ended');
     const dropped = await this.devices.keepNewest(userId, MAX_PUSH_DEVICES_PER_USER);
     if (dropped > 0) this.logger.log({ message: 'push.devices.dropped_oldest', userId, dropped });
   }

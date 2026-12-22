@@ -20,6 +20,12 @@ describe('push endpoint policy', () => {
     'https://evilpush.apple.com.test/abc',
     'https://notify.windows.com.evil.test/abc',
     'https://localhost/abc',
+    'https://attacker.example;.push.apple.com/x',
+    'https://169.254.169.254;.push.apple.com/latest',
+    "https://localhost'.notify.windows.com/a",
+    'https://attacker.example%41.push.apple.com/x',
+    'https://FCM.googleapis.com/fcm/send/abc',
+    'https://fcm.googleapis.com\\@attacker.example/x',
     'not a url',
   ])('refuses %s', (endpoint) => {
     expect(isPushServiceEndpoint(endpoint)).toBe(false);

@@ -24,10 +24,15 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   /**
    * Validates JWT payload and maps to request user.
    *
-   * @param {{ sub: string; email: string; role: string }} payload - Decoded JWT payload
-   * @returns {{ id: string; email: string; role: string }} Payload as request user object
+   * @param {{ sub: string; email: string; role: string; sid?: string }} payload - Decoded JWT payload
+   * @returns {{ id: string; email: string; role: string; sessionId: string | null }} Payload as request user object
    */
-  validate(payload: { sub: string; email: string; role: string }) {
-    return { id: payload.sub, email: payload.email, role: payload.role };
+  validate(payload: { sub: string; email: string; role: string; sid?: string }) {
+    return {
+      id: payload.sub,
+      email: payload.email,
+      role: payload.role,
+      sessionId: payload.sid ?? null,
+    };
   }
 }

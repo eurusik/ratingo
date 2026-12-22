@@ -27,7 +27,7 @@ describe('TokenService', () => {
     // Access token payload
     expect(mocks.jwtService.signAsync).toHaveBeenNthCalledWith(
       1,
-      { sub: 'u1', email: 'user@example.com', role: 'user' },
+      { sub: 'u1', email: 'user@example.com', role: 'user', sid: expect.any(String) },
       { secret: mocks.config.accessTokenSecret, expiresIn: mocks.config.accessTokenTtl },
     );
     // Refresh token payload (jti is random)
@@ -51,6 +51,18 @@ describe('TokenService', () => {
     );
 
     expect(result).toEqual({ accessToken: 'access-token', refreshToken: 'refresh-token' });
+  });
+
+  it('issueTokens: names the refresh session inside the access token', async () => {
+    const user = { id: 'u1', email: 'user@example.com', role: 'user' } as any;
+    (mocks.jwtService.signAsync as jest.Mock).mockResolvedValue('token');
+
+    await service.issueTokens(user);
+
+    const [[access]] = (mocks.jwtService.signAsync as jest.Mock).mock.calls;
+    expect(mocks.refreshTokensRepository.issue).toHaveBeenCalledWith(
+      expect.objectContaining({ id: access.sid }),
+    );
   });
 
   it('issueTokens: should store null userAgent/ip when clientMeta is absent', async () => {
