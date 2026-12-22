@@ -101,6 +101,7 @@ describe('Google OAuth e2e', () => {
         allowFollowers: true,
         autoSubscribeOnWatch: true,
         notifyDiscussions: true,
+        notifyReactions: true,
         role: 'user',
       });
 
@@ -168,6 +169,7 @@ describe('Google OAuth e2e', () => {
         allowFollowers: true,
         autoSubscribeOnWatch: true,
         notifyDiscussions: true,
+        notifyReactions: true,
         role: 'user',
       });
 
@@ -205,6 +207,7 @@ describe('Google OAuth e2e', () => {
         allowFollowers: true,
         autoSubscribeOnWatch: true,
         notifyDiscussions: true,
+        notifyReactions: true,
         role: 'user',
       });
 

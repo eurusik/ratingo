@@ -109,4 +109,13 @@ export class UpdateProfileDto {
   @IsOptional()
   @IsBoolean()
   notifyDiscussions?: boolean;
+
+  @ApiProperty({
+    example: true,
+    required: false,
+    description: 'Show in the notification center when someone reacts to your review or reply',
+  })
+  @IsOptional()
+  @IsBoolean()
+  notifyReactions?: boolean;
 }

@@ -71,6 +71,7 @@ describe('UsersController', () => {
       allowFollowers: true,
       autoSubscribeOnWatch: true,
       notifyDiscussions: true,
+      notifyReactions: true,
       passwordHash: 'hashed',
       role: 'user',
       createdAt: new Date('2025-01-01'),
@@ -91,6 +92,7 @@ describe('UsersController', () => {
       allowFollowers: true,
       autoSubscribeOnWatch: true,
       notifyDiscussions: false,
+      notifyReactions: false,
     };
 
     const result = await controller.updateProfile({ id: 'u1' }, dto as any);
@@ -111,6 +113,7 @@ describe('UsersController', () => {
       allowFollowers: true,
       autoSubscribeOnWatch: true,
       notifyDiscussions: true,
+      notifyReactions: true,
     });
   });
 

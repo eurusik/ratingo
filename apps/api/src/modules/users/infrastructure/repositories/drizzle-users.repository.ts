@@ -165,6 +165,8 @@ export class DrizzleUsersRepository implements IUsersRepository {
           updatePayload.autoSubscribeOnWatch = data.autoSubscribeOnWatch;
         if (data.notifyDiscussions !== undefined)
           updatePayload.notifyDiscussions = data.notifyDiscussions;
+        if (data.notifyReactions !== undefined)
+          updatePayload.notifyReactions = data.notifyReactions;
 
         const [row] = await this.db
           .update(schema.users)
@@ -216,6 +218,7 @@ export class DrizzleUsersRepository implements IUsersRepository {
       allowFollowers: row.allowFollowers ?? false,
       autoSubscribeOnWatch: row.autoSubscribeOnWatch ?? false,
       notifyDiscussions: row.notifyDiscussions,
+      notifyReactions: row.notifyReactions,
       role: row.role as User['role'],
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
