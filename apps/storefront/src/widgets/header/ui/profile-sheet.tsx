@@ -23,6 +23,9 @@ import { UserAvatar } from './user-avatar';
 const ROW_CLASS =
   'flex min-h-13 w-full items-center gap-3.5 text-base text-foreground no-underline focus-visible:outline-2 focus-visible:outline-focus';
 
+const NEUTRAL_AVATAR =
+  'rounded-full bg-header-control **:data-[slot=avatar-fallback]:bg-header-control **:data-[slot=avatar-fallback]:text-[17px] **:data-[slot=avatar-fallback]:font-semibold';
+
 function RowIcon({ icon: Icon }: { icon: LucideIcon }) {
   return <Icon aria-hidden className="size-5 shrink-0 text-muted" />;
 }
@@ -58,7 +61,7 @@ export function ProfileSheet({ user }: { user: MeDto }) {
       className="size-11 rounded-full"
       aria-label={dict.header.profile}
     >
-      <UserAvatar user={user} />
+      <UserAvatar user={user} size="md" className={NEUTRAL_AVATAR} />
     </Button>
   );
 

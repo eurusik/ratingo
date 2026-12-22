@@ -1,11 +1,9 @@
 'use client';
 
-import { Skeleton } from '@heroui/react';
-import { useAuth } from '@ratingo/web-core/auth';
 import { useLibraryCounts, type MainLibraryList, type MainTitleList } from '@/entities/library';
 import { useFollowedPeopleTally } from '@/entities/person';
 import { LibraryShell, useMainListCount } from '@/widgets/library-nav';
-import { NotificationBell, ProfileMenu } from '@/widgets/header';
+import { PhoneAccount } from '@/widgets/header';
 import { interpolate, useTranslation, type Dictionary, type Locale } from '@/shared/i18n';
 import { cn, pluralize } from '@ratingo/web-core/lib';
 import { PageHeader, SECTION_TITLE_DESKTOP, STICKY_TOOLBAR } from '@/shared/ui';
@@ -23,32 +21,10 @@ import { PeopleList } from './people-list';
 import { PlanList } from './plan-list';
 import { WatchingList } from './watching-list';
 
-const PHONE_ACTIONS = 'flex items-center gap-1 md:hidden';
-
-const PHONE_ACTIONS_PLACEHOLDER = (
-  <div aria-hidden className={PHONE_ACTIONS}>
-    <Skeleton className="size-11 rounded-full" />
-    <Skeleton className="size-11 rounded-full" />
-  </div>
-);
-
-function PhoneHeaderActions() {
-  const { user, isLoading } = useAuth();
-
-  if (isLoading) return PHONE_ACTIONS_PLACEHOLDER;
-  if (!user) return null;
-  return (
-    <div className={PHONE_ACTIONS}>
-      <NotificationBell />
-      <ProfileMenu user={user} />
-    </div>
-  );
-}
-
 function PhoneHeader() {
   const { dict } = useTranslation();
 
-  return <PageHeader title={dict.nav.my} className="md:sr-only" actions={<PhoneHeaderActions />} />;
+  return <PageHeader title={dict.nav.my} className="md:sr-only" actions={<PhoneAccount />} />;
 }
 
 function SelectedList({ list, watchingFilter, actions }: MyRoute & { actions: LibraryActions }) {

@@ -1,5 +1,10 @@
 @import '@ratingo/ui/styles.css';
 
+@theme inline {
+  --color-accent-strong: var(--accent-strong);
+  --color-header-control: var(--header-control);
+}
+
 @theme {
   --color-imdb: #f5c518;
   --color-metacritic: #ffcc34;
@@ -385,6 +390,9 @@
   --glow-veil-strength: 78%;
   --page-gutter: 1rem;
   --page-top: 1rem;
+  --accent-strong: oklch(0.51 0.19 256);
+  --header-control: oklch(0.915 0.004 286);
+  --header-action: var(--accent-strong);
   scroll-padding-top: calc(5rem + var(--safe-top));
 
   @media (width >= 48rem) {
@@ -441,6 +449,8 @@
 
 :root:is(.dark, [data-theme='dark']) {
   --glow-veil-strength: 55%;
+  --header-control: var(--surface);
+  --header-action: var(--accent);
 }
 
 @utility poster-glass {

@@ -19,9 +19,10 @@ import {
 } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
 import { LAUNCH_TARGET_PROPS } from '@/shared/lib';
-import { BRAND_LOCKUP_STYLE, BrandMark, Container, InPlaceLink } from '@/shared/ui';
+import { BRAND_ICON_EM, BRAND_LOCKUP_STYLE, BrandMark, Container, InPlaceLink } from '@/shared/ui';
 import { NotificationBell } from './notification-bell';
-import { ProfileMenu } from './profile-menu';
+import { PhoneAccount } from './phone-account';
+import { ProfileDropdown } from './profile-dropdown';
 import { SearchTrigger } from './search-trigger';
 
 const LINK_CLASS =
@@ -41,22 +42,20 @@ function hasOwnPhoneHeader(pathname: string): boolean {
   );
 }
 
-function AccountControls() {
+function DesktopAccount() {
   const { dict } = useTranslation();
   const { user, isLoading } = useAuth();
 
   if (isLoading) {
     return (
       <span aria-hidden className="invisible">
-        <Button size="sm" className="phone-tap-target">
-          {dict.header.signIn}
-        </Button>
+        <Button size="sm">{dict.header.signIn}</Button>
       </span>
     );
   }
   if (!user) {
     return (
-      <Button size="sm" className="phone-tap-target" onPress={() => openAuth()}>
+      <Button size="sm" onPress={() => openAuth()}>
         {dict.header.signIn}
       </Button>
     );
@@ -65,7 +64,7 @@ function AccountControls() {
   return (
     <>
       <NotificationBell />
-      <ProfileMenu user={user} />
+      <ProfileDropdown user={user} />
     </>
   );
 }
@@ -89,10 +88,10 @@ export function SiteHeader() {
           aria-label={dict.nav.home}
           translate="no"
           {...LAUNCH_TARGET_PROPS}
-          className="inline-flex min-h-tap items-center text-foreground no-underline"
+          className="inline-flex min-h-tap items-center text-[20.25px] text-foreground no-underline md:text-[18px]"
           style={BRAND_LOCKUP_STYLE}
         >
-          <BrandMark />
+          <BrandMark size={BRAND_ICON_EM} />
         </InPlaceLink>
         <nav aria-label={dict.nav.label} className="hidden flex-1 items-center gap-1 md:flex">
           {NAV_ROUTES.map((route) => (
@@ -110,11 +109,10 @@ export function SiteHeader() {
         <div className="hidden md:block">
           <SearchTrigger />
         </div>
-        <div
-          className={`items-center justify-end gap-1 md:min-w-23 ${showsAccountOnPhone ? 'flex' : 'hidden md:flex'}`}
-        >
-          <AccountControls />
+        <div className="hidden min-w-23 items-center justify-end gap-1 md:flex">
+          <DesktopAccount />
         </div>
+        {showsAccountOnPhone ? <PhoneAccount /> : null}
       </Container>
     </header>
   );

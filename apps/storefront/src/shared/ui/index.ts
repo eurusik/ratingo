@@ -1,7 +1,13 @@
 export { ACTION_PILL } from './action-pill/action-pill';
 export { AppShell, MAIN_CONTENT_ID } from './app-shell/app-shell';
 export { BackdropPicture } from './backdrop-picture/backdrop-picture';
-export { BRAND_LOCKUP, BRAND_LOCKUP_STYLE, BrandIcon, BrandMark } from './brand-mark/brand-mark';
+export {
+  BRAND_ICON_EM,
+  BRAND_LOCKUP,
+  BRAND_LOCKUP_STYLE,
+  BrandIcon,
+  BrandMark,
+} from './brand-mark/brand-mark';
 export { BackLink } from './back-link/back-link';
 export {
   BackToTop,
@@ -109,6 +115,6 @@ export { SettingSwitch, SettingSwitchSkeleton } from './setting-switch/setting-s
 export { SWITCH_LIST } from './setting-switch/switch-list';
 export { TrackingCard } from './tracking-card/tracking-card';
 export { TRACKING_CARD } from './tracking-card/tracking-card-layout';
-export { TitleSwitch } from './title-switch/title-switch';
+export { TITLE_SWITCH_SCALE, TitleSwitch } from './title-switch/title-switch';
 export { ArrivingArt } from './arriving-art/arriving-art';
 export { RollingDigits, RollingLine, type RollDirection } from './rolling-text';

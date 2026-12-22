@@ -5,7 +5,7 @@ export const CALENDAR_ROOT = 'flex flex-1 flex-col pt-(--safe-top) md:pt-0';
 export const HEADER_ROW =
   'md:flex md:flex-wrap md:items-center md:gap-x-5 md:gap-y-3 md:border-b md:border-separator md:pb-4';
 
-export const TYPE_SWITCH_ROW = 'flex min-h-11 items-center px-4 pt-1 md:contents';
+export const TYPE_SWITCH_ROW = 'flex min-h-11 items-center gap-2 px-4 pt-1 md:contents';
 
 export const MODE_PILL = 'min-h-tap shrink-0 rounded-full px-4 transition-none md:min-h-10';
 
