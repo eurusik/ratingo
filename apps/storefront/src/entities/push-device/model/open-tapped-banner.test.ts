@@ -39,6 +39,7 @@ describe('the page of a tapped banner', () => {
 
     await openPage();
 
+    expect(takeTappedBanner).toHaveBeenCalled();
     expect(openDocumentLocation).not.toHaveBeenCalled();
   });
 

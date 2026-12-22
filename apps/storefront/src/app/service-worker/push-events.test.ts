@@ -110,9 +110,12 @@ describe('a push message', () => {
 
 describe('a tap on the banner', () => {
   beforeEach(() => {
+    jest.useFakeTimers({ advanceTimers: 100 });
     jest.mocked(rememberTappedBanner).mockReset().mockResolvedValue(undefined);
     jest.mocked(isTappedBannerWaiting).mockReset().mockResolvedValue(true);
   });
+
+  afterEach(() => jest.useRealTimers());
 
   const tapped = () => ({ notification: { close: jest.fn(), data: { url: REPLY_URL } } });
 

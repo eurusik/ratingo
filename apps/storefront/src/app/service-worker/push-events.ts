@@ -3,7 +3,7 @@ import { notificationIn, toPushBanner, urlOnSite, type PushBanner } from './push
 
 const BANNER_ICON = '/icons/icon-192.png';
 const STATUS_BAR_ICON = '/icons/badge-96.png';
-const PAGE_ANSWER_MS = 1000;
+const PAGE_ANSWER = { CHECKS: 8, EVERY_MS: 100 } as const;
 
 interface DeclarativePushEvent extends PushEvent {
   readonly notification?: Notification | null;
@@ -45,8 +45,11 @@ async function countOnIcon(worker: ServiceWorkerGlobalScope, count: number | nul
 
 async function didPageOpenIt(page: WindowClient): Promise<boolean> {
   page.postMessage(TAPPED_BANNER_MESSAGE);
-  await new Promise((resolve) => setTimeout(resolve, PAGE_ANSWER_MS));
-  return !(await isTappedBannerWaiting());
+  for (let check = 0; check < PAGE_ANSWER.CHECKS; check += 1) {
+    await new Promise((resolve) => setTimeout(resolve, PAGE_ANSWER.EVERY_MS));
+    if (!(await isTappedBannerWaiting())) return true;
+  }
+  return false;
 }
 
 async function openPage(worker: ServiceWorkerGlobalScope, url: string): Promise<void> {
