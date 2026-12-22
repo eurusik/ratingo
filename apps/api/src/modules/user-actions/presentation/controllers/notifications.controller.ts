@@ -95,8 +95,10 @@ export class NotificationsController {
   @ApiOperation({ summary: 'Get unread notification count (auth: Bearer)' })
   @ApiOkResponse({ type: UnreadCountResponseDto })
   async getUnreadCount(@CurrentUser() user: { id: string }): Promise<UnreadCountResponseDto> {
-    const count = await this.notificationsService.getUnreadCount(user.id);
-    return { unreadCount: count };
+    const { unreadCount, latestUnreadAt } = await this.notificationsService.getUnreadSummary(
+      user.id,
+    );
+    return { unreadCount, latestUnreadAt: latestUnreadAt?.toISOString() ?? null };
   }
 
   /**

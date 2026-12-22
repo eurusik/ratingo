@@ -3,7 +3,6 @@
 import type { MouseEvent } from 'react';
 import { cn } from '@ratingo/web-core/lib';
 import { isPlainClick } from '@/shared/lib';
-import { PAGE_TITLE } from '../page-header/page-header';
 import { InPlaceLink } from '../in-place-link/in-place-link';
 
 interface TitleSwitchOption<T extends string> {
@@ -20,10 +19,11 @@ interface TitleSwitchProps<T extends string> {
   className?: string;
 }
 
-const TITLE_LINK = cn(
-  'flex min-h-tap items-center rounded-lg text-muted no-underline transition-colors outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-[current=page]:text-foreground',
-  PAGE_TITLE,
-);
+export const TITLE_SWITCH_SCALE =
+  'gap-3 whitespace-nowrap text-[length:clamp(20px,calc(13.5vw-20.65px),32px)] md:gap-5 md:text-4xl';
+
+const TITLE_LINK =
+  'flex min-h-tap items-center rounded-lg leading-tight font-extrabold tracking-tight text-muted no-underline transition-colors outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-[current=page]:text-foreground';
 
 export function TitleSwitch<T extends string>({
   label,
@@ -39,7 +39,7 @@ export function TitleSwitch<T extends string>({
   };
 
   return (
-    <nav aria-label={label} className={cn('flex items-baseline gap-5', className)}>
+    <nav aria-label={label} className={cn('flex items-baseline', TITLE_SWITCH_SCALE, className)}>
       {options.map((option) => (
         <InPlaceLink
           key={option.id}

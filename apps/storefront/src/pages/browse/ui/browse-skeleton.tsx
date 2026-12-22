@@ -2,8 +2,10 @@
 
 import { useParams } from 'next/navigation';
 import { Skeleton } from '@heroui/react';
+import { cn } from '@ratingo/web-core/lib';
 import { PosterGridSkeleton } from '@/entities/media';
 import { currentYear } from '@/shared/lib';
+import { TITLE_SWITCH_SCALE } from '@/shared/ui';
 import {
   browseCategoriesOfType,
   DEFAULT_BROWSE_CATEGORY,
@@ -31,9 +33,9 @@ function useLoadingCategory(): BrowseCategory {
 
 function TypeSwitchSkeleton() {
   return (
-    <div className="flex min-h-tap items-center gap-5">
-      <Skeleton className="h-9 w-30 rounded-lg md:w-35" />
-      <Skeleton className="h-9 w-28 rounded-lg md:w-32" />
+    <div className={cn('flex min-h-tap items-center', TITLE_SWITCH_SCALE)}>
+      <Skeleton className="h-[1.125em] w-[3.85em] rounded-lg" />
+      <Skeleton className="h-[1.125em] w-[3.55em] rounded-lg" />
     </div>
   );
 }
@@ -98,25 +100,25 @@ export function BrowseSkeleton({ label }: { label: string }) {
   const { isFilterable } = category;
 
   return (
-    <div role="status" className="flex flex-col pb-10">
-      <span className="sr-only">{label}</span>
-      <div aria-hidden className="flex flex-col">
-        <BrowseLayout
-          typeSwitch={<TypeSwitchSkeleton />}
-          pools={<PoolsSkeleton count={browseCategoriesOfType(category.type).length} />}
-          filtersButton={
-            isFilterable ? <Skeleton className="h-10 w-10 rounded-full sm:w-28" /> : undefined
-          }
-          filtersPanel={isFilterable ? <FiltersPanelSkeleton category={category} /> : undefined}
-          summary={
-            <div className="min-w-0 flex-1">
-              <Skeleton className="h-4 w-56 max-w-full rounded-full" />
-            </div>
-          }
-          sort={<Skeleton className="h-5 w-40 shrink-0 rounded-full" />}
-          results={<PosterGridSkeleton hasSidebar={isFilterable} />}
-        />
-      </div>
+    <div className="flex flex-col pb-10">
+      <span role="status" className="sr-only">
+        {label}
+      </span>
+      <BrowseLayout
+        typeSwitch={<TypeSwitchSkeleton />}
+        pools={<PoolsSkeleton count={browseCategoriesOfType(category.type).length} />}
+        filtersButton={
+          isFilterable ? <Skeleton className="h-10 w-10 rounded-full sm:w-28" /> : undefined
+        }
+        filtersPanel={isFilterable ? <FiltersPanelSkeleton category={category} /> : undefined}
+        summary={
+          <div className="min-w-0 flex-1">
+            <Skeleton className="h-4 w-56 max-w-full rounded-full" />
+          </div>
+        }
+        sort={<Skeleton className="h-5 w-40 shrink-0 rounded-full" />}
+        results={<PosterGridSkeleton hasSidebar={isFilterable} />}
+      />
     </div>
   );
 }

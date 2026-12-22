@@ -1,3 +1,2 @@
-export { NotificationBell } from './ui/notification-bell';
-export { ProfileMenu } from './ui/profile-menu';
+export { PhoneAccount } from './ui/phone-account';
 export { SiteHeader } from './ui/site-header';

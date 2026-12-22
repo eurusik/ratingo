@@ -20,6 +20,13 @@ export interface NotificationGroupHead {
 export interface NotificationGroupCounts {
   total: number;
   unread: number;
+  latestUnreadAt: Date | null;
+}
+
+interface GroupCountsRow extends Record<string, unknown> {
+  total: number;
+  unread: number;
+  latest_unread_at_ms: string | null;
 }
 
 interface GroupHeadRow extends Record<string, unknown> {
@@ -78,19 +85,27 @@ export class NotificationsFeedQuery {
   async countGroups(userId: string): Promise<NotificationGroupCounts> {
     const row = firstOrUndefined(
       Array.from(
-        await this.db.execute<{ total: number; unread: number }>(sql`
+        await this.db.execute<GroupCountsRow>(sql`
           select
             count(*)::int as total,
-            count(*) filter (where unread)::int as unread
+            count(*) filter (where unread)::int as unread,
+            floor(extract(epoch from max(latest_unread_at)) * 1000)::bigint as latest_unread_at_ms
           from (
-            select bool_or(not is_read) as unread
+            select
+              bool_or(not is_read) as unread,
+              max(created_at) filter (where not is_read) as latest_unread_at
             from (${this.visible(userId)}) visible
             group by group_key
           ) groups
         `),
       ),
     );
-    return { total: Number(row?.total ?? 0), unread: Number(row?.unread ?? 0) };
+    const latestUnreadAtMs = row?.latest_unread_at_ms ?? null;
+    return {
+      total: Number(row?.total ?? 0),
+      unread: Number(row?.unread ?? 0),
+      latestUnreadAt: latestUnreadAtMs === null ? null : new Date(Number(latestUnreadAtMs)),
+    };
   }
 
   async replySources(replyIds: string[]): Promise<Map<string, ReplyNotificationSource>> {

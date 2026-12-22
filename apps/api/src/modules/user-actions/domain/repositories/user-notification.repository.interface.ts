@@ -50,6 +50,7 @@ interface NotificationReplyGroup {
 export interface NotificationCounts {
   total: number;
   unread: number;
+  latestUnreadAt: Date | null;
 }
 
 export interface NotificationWithMedia extends UserNotification {

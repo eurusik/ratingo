@@ -4,7 +4,8 @@ import { useColorTheme } from '@ratingo/ui/theme';
 import { useLibraryCounts } from '@/entities/library';
 import type { LibraryCounts } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
-import { ProfileMenu } from './profile-menu';
+import { ProfileDropdown } from './profile-dropdown';
+import { ProfileSheet } from './profile-sheet';
 
 const refresh = jest.fn();
 
@@ -27,27 +28,17 @@ const USER = {
   stats: { moviesRated: 42, showsRated: 18, watchlistCount: 77 },
 } as MeDto;
 
-function mockViewport(isDesktop: boolean) {
-  jest.spyOn(window, 'matchMedia').mockImplementation(
-    (query) =>
-      ({
-        matches: isDesktop && query.includes('min-width'),
-        media: query,
-        addEventListener: () => {},
-        removeEventListener: () => {},
-      }) as unknown as MediaQueryList,
-  );
-}
-
 function planCounts(forLater: number, considering: number): LibraryCounts {
   return { forLater, considering } as LibraryCounts;
 }
 
 function renderMenu({
+  Menu = ProfileDropdown,
   isAdmin,
   user = USER,
   counts = planCounts(70, 7),
 }: {
+  Menu?: typeof ProfileDropdown | typeof ProfileSheet;
   isAdmin: boolean;
   user?: MeDto;
   counts?: LibraryCounts | null;
@@ -59,13 +50,13 @@ function renderMenu({
   jest.mocked(useColorTheme).mockReturnValue({ theme: 'dark', setTheme });
   render(
     <I18nProvider locale="uk" dictionary={uk}>
-      <ProfileMenu user={user} />
+      <Menu user={user} />
     </I18nProvider>,
   );
   fireEvent.click(screen.getByRole('button', { name: uk.header.profile }));
 }
 
-describe('ProfileMenu', () => {
+describe('profile menu', () => {
   afterEach(() => {
     jest.restoreAllMocks();
     jest.clearAllMocks();
@@ -73,8 +64,7 @@ describe('ProfileMenu', () => {
   });
 
   it('opens a sheet on the phone with stats, theme, language and sign-out', async () => {
-    mockViewport(false);
-    renderMenu({ isAdmin: false });
+    renderMenu({ Menu: ProfileSheet, isAdmin: false });
 
     const sheet = await screen.findByRole('dialog', { name: uk.header.profile });
     expect(within(sheet).getByText('ivan@example.com')).toBeInTheDocument();
@@ -102,7 +92,6 @@ describe('ProfileMenu', () => {
   });
 
   it('opens a dropdown on desktop with the admin link for admins', async () => {
-    mockViewport(true);
     renderMenu({ isAdmin: true });
 
     const menu = await screen.findByRole('menu', { name: uk.header.profile });
@@ -119,7 +108,6 @@ describe('ProfileMenu', () => {
   });
 
   it('groups thousands with a narrow no-break space and offers discovery for an empty watchlist', async () => {
-    mockViewport(true);
     renderMenu({
       isAdmin: false,
       user: { ...USER, stats: { moviesRated: 2311, showsRated: 514, watchlistCount: 3 } },
@@ -135,7 +123,6 @@ describe('ProfileMenu', () => {
   });
 
   it('keeps the watchlist link on the plan list while its count is loading', async () => {
-    mockViewport(true);
     renderMenu({ isAdmin: false, counts: null });
 
     const stats = await screen.findByRole('list', { name: uk.profile.stats.label });

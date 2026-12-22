@@ -6,7 +6,7 @@ import {
 } from './brand-mark-shapes';
 
 export interface BrandIconProps {
-  size?: number;
+  size?: number | string;
   playing?: boolean;
 }
 

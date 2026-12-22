@@ -8,6 +8,12 @@ export {
   useReadAllNotifications,
   useUnreadNotificationCount,
 } from './model/notifications';
+export {
+  takeArrival,
+  useIsArrivalWaiting,
+  useNotificationCenter,
+  useWatchNotifications,
+} from './model/notification-watch';
 export { useForgetNotificationsOnUserChange } from './model/notifications-owner';
 export { notificationTarget } from './model/notification-target';
 export { patchNotificationThreadMute } from './model/thread-mute-cache';

@@ -10,6 +10,7 @@ jest.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(search),
   useRouter: () => ({ push }),
 }));
+jest.mock('@/widgets/header', () => ({ PhoneAccount: () => null }));
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
 
 const TODAY = '2026-11-12';
@@ -42,9 +43,7 @@ describe('CalendarLoadingView', () => {
       'aria-current',
       'page',
     );
-    expect(screen.getByRole('link', { name: copy.types.show })).not.toHaveAttribute(
-      'aria-current',
-    );
+    expect(screen.getByRole('link', { name: copy.types.show })).not.toHaveAttribute('aria-current');
   });
 
   it('opens the other type when it is picked while the page loads', () => {

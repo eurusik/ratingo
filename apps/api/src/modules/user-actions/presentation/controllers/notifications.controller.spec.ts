@@ -26,7 +26,7 @@ describe('NotificationsController', () => {
   beforeEach(async () => {
     notificationsService = {
       listWithMedia: jest.fn(),
-      getUnreadCount: jest.fn(),
+      getUnreadSummary: jest.fn(),
       markAsRead: jest.fn(),
       markAllAsRead: jest.fn(),
     };
@@ -93,13 +93,29 @@ describe('NotificationsController', () => {
   });
 
   describe('getUnreadCount', () => {
-    it('should return unread count', async () => {
-      notificationsService.getUnreadCount.mockResolvedValue(5);
+    it('returns the unread count and the time of the newest unread notification', async () => {
+      notificationsService.getUnreadSummary.mockResolvedValue({
+        unreadCount: 5,
+        latestUnreadAt: new Date('2026-12-22T07:00:00.123Z'),
+      });
 
-      const result = await controller.getUnreadCount(mockUser);
+      await expect(controller.getUnreadCount(mockUser)).resolves.toEqual({
+        unreadCount: 5,
+        latestUnreadAt: '2026-12-22T07:00:00.123Z',
+      });
+      expect(notificationsService.getUnreadSummary).toHaveBeenCalledWith('user-123');
+    });
 
-      expect(result.unreadCount).toBe(5);
-      expect(notificationsService.getUnreadCount).toHaveBeenCalledWith('user-123');
+    it('returns no time when everything is read', async () => {
+      notificationsService.getUnreadSummary.mockResolvedValue({
+        unreadCount: 0,
+        latestUnreadAt: null,
+      });
+
+      await expect(controller.getUnreadCount(mockUser)).resolves.toEqual({
+        unreadCount: 0,
+        latestUnreadAt: null,
+      });
     });
   });
 

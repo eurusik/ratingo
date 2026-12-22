@@ -21816,10 +21816,17 @@
           "unreadCount": {
             "type": "number",
             "example": 5
+          },
+          "latestUnreadAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the newest unread notification was created. Moves forward on every new reply, even in a thread that is already counted as unread; null when everything is read"
           }
         },
         "required": [
-          "unreadCount"
+          "unreadCount",
+          "latestUnreadAt"
         ]
       },
       "MarkReadResponseDto": {

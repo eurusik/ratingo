@@ -188,7 +188,11 @@ describe('Notification Flow Integration', () => {
       }),
       countGroups: jest.fn().mockImplementation(async (uid) => {
         const own = notifications.filter((n) => n.userId === uid);
-        return { total: own.length, unread: own.filter((n) => !n.isRead).length };
+        return {
+          total: own.length,
+          unread: own.filter((n) => !n.isRead).length,
+          latestUnreadAt: null,
+        };
       }),
       markAsRead: jest.fn(),
       markAllAsRead: jest.fn(),
@@ -339,8 +343,8 @@ describe('Notification Flow Integration', () => {
       ]);
 
       // Assert: Both unread
-      const count = await notificationsService.getUnreadCount(userId);
-      expect(count).toBe(2);
+      const { unreadCount } = await notificationsService.getUnreadSummary(userId);
+      expect(unreadCount).toBe(2);
     });
   });
 

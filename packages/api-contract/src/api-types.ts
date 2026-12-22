@@ -5160,6 +5160,11 @@ export interface components {
         UnreadCountResponseDto: {
             /** @example 5 */
             unreadCount: number;
+            /**
+             * Format: date-time
+             * @description When the newest unread notification was created. Moves forward on every new reply, even in a thread that is already counted as unread; null when everything is read
+             */
+            latestUnreadAt: string | null;
         };
         MarkReadResponseDto: {
             /** @example true */
