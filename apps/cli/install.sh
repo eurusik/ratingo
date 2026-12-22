@@ -72,7 +72,7 @@ install_dir() {
 file="ratingo-$(platform)"
 if needs_cpp_runtime "$file"; then
   stop_with \
-    'На цій системі бракує двох бібліотек. Постав їх і запусти ще раз: apk add libstdc++ libgcc' \
+    'На цій системі бракує двох бібліотек. Встановіть їх і запустіть ще раз: apk add libstdc++ libgcc' \
     'Two libraries are missing on this system. Add them and run this again: apk add libstdc++ libgcc'
 fi
 target_dir=$(install_dir)
@@ -81,7 +81,7 @@ fresh=$(mktemp)
 trap 'rm -f "$fresh"' EXIT
 
 download "$RELEASES/$file" "$fresh" || stop_with \
-  'Не вдалося завантажити Ratingo. Перевір інтернет або спробуй за кілька хвилин: новий реліз міг ще не зібратись.' \
+  'Не вдалося завантажити Ratingo. Перевірте інтернет або спробуйте за кілька хвилин: новий реліз міг ще не зібратись.' \
   'Could not download Ratingo. Check the internet or try again in a few minutes: a new release may still be building.'
 chmod 755 "$fresh"
 mv "$fresh" "$target_dir/ratingo"

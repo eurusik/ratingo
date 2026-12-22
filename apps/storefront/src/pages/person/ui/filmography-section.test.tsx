@@ -154,7 +154,7 @@ describe('FilmographySection', () => {
 
     fireEvent.click(screen.getByRole('radio', { name: /Сценарії/ }));
 
-    expect(await screen.findByText('Тут поки немає тайтлів.')).toBeInTheDocument();
+    expect(await screen.findByText('Тут поки порожньо')).toBeInTheDocument();
   });
 
   it('counts the titles shown in «Скоро» out of the role chips', () => {
@@ -168,7 +168,7 @@ describe('FilmographySection', () => {
     getCredits.mockResolvedValue(page([ARRIVAL]));
     renderSection(personFixture({ credits: [DUNE_3], hasMore: true }));
 
-    expect(screen.queryByText('Тут поки немає тайтлів.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Тут поки порожньо')).not.toBeInTheDocument();
     expect(await within(grid()).findByText('Прибуття')).toBeInTheDocument();
     expect(getCredits).toHaveBeenCalledWith(
       137427,

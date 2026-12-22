@@ -115,8 +115,8 @@ describe('EpisodeDetail', () => {
       summary: { watched: 1, aired: 3, next: TRACKS as never },
     });
 
-    const reveal = await screen.findByRole('button', { name: 'Спойлер · показати' });
-    expect(screen.getByText('Ти ще не дивився С1 · Е2, тому опис сховали')).toBeInTheDocument();
+    const reveal = await screen.findByRole('button', { name: 'Спойлер, показати' });
+    expect(screen.getByText('Ви ще не дивились С1 · Е2, тому опис сховали')).toBeInTheDocument();
 
     fireEvent.click(reveal);
     expect(screen.getByText('Пором не приходить.')).not.toHaveAttribute('aria-hidden');

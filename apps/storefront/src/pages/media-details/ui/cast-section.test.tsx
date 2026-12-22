@@ -174,7 +174,7 @@ describe('CastSection', () => {
       renderSection();
 
       const card = await screen.findByRole('link', {
-        name: /^Тімоті Шаламе\s*\. Є в тайтлах твоєї бібліотеки: «Маленькі жінки», «Дюна»\s*Пол Атрід$/,
+        name: /^Тімоті Шаламе\s*\. Є у вашій бібліотеці: «Маленькі жінки», «Дюна»\s*Пол Атрід$/,
       });
       expect(peopleApi.getKnownPeople).toHaveBeenCalledWith('dune-part-two');
       expect(card.querySelectorAll('[aria-hidden] img')).toHaveLength(2);

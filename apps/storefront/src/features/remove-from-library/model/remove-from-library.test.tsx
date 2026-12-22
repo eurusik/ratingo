@@ -103,7 +103,9 @@ describe('useRemoveFromLibrary', () => {
 
     await waitFor(() => expect(onSettled).toHaveBeenCalled());
     expect(onUndo).toHaveBeenCalled();
-    expect(toast.danger).toHaveBeenCalledWith('Не вдалося прибрати з бібліотеки. Спробуй ще раз.');
+    expect(toast.danger).toHaveBeenCalledWith(
+      'Не вдалося прибрати з бібліотеки. Спробуйте ще раз.',
+    );
     expect(track).not.toHaveBeenCalled();
   });
 

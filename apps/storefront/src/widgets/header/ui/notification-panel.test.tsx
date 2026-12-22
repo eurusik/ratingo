@@ -86,7 +86,7 @@ describe('NotificationPanel', () => {
 
     const list = await screen.findByRole('list', { name: uk.notifications.title });
     const link = within(list).getByRole('link', {
-      name: /Імпорт з Кіноріуму Імпорт · .* 49 тайтлів чекають розбору/,
+      name: /Імпорт з Кіноріуму Імпорт · .* 49 назв чекають розбору/,
     });
     expect(link).toHaveAttribute('href', '/settings/import/review');
     expect(within(link).queryByRole('img')).toBeNull();

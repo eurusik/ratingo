@@ -96,7 +96,7 @@ describe('PersonView', () => {
     renderView(personFixture({ biography: 'Canadian director.', biographyLanguage: 'en' }));
 
     expect(
-      screen.getByText('Українського опису ще нема, показуємо англійський'),
+      screen.getByText('Українського опису ще немає, показуємо англійський'),
     ).toBeInTheDocument();
     expect(screen.getByText('Canadian director.')).toHaveAttribute('lang', 'en');
   });
@@ -126,7 +126,7 @@ describe('PersonView', () => {
     expect(license).toHaveAttribute('target', '_blank');
     expect(license).toHaveAttribute('rel', 'noopener noreferrer');
     expect(
-      screen.queryByText('Українського опису ще нема, показуємо англійський'),
+      screen.queryByText('Українського опису ще немає, показуємо англійський'),
     ).not.toBeInTheDocument();
   });
 
@@ -230,7 +230,7 @@ describe('PersonView', () => {
     const card = await screen.findByRole('region', { name: 'Режисура' });
     expect(card).toHaveTextContent('13 робіт');
     expect(within(card).queryByRole('meter')).not.toBeInTheDocument();
-    const start = within(card).getByRole('link', { name: /Почни з/ });
+    const start = within(card).getByRole('link', { name: /Почніть з/ });
     expect(start).toHaveAttribute('href', '/movies/sicario');
     expect(start.querySelector('.poster-outline')).toBeNull();
   });
@@ -278,7 +278,7 @@ describe('PersonView', () => {
     renderView();
 
     const card = await screen.findByRole('region', { name: 'Режисура' });
-    fireEvent.click(within(card).getByRole('link', { name: /Почни з/ }));
+    fireEvent.click(within(card).getByRole('link', { name: /Почніть з/ }));
 
     const events = gtag.mock.calls.filter(([kind]) => kind === 'event');
     expect(events).toEqual([

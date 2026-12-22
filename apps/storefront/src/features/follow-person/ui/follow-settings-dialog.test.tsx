@@ -106,7 +106,7 @@ describe('FollowSettingsDialog', () => {
 
     const dialog = await renderDialog();
 
-    expect(await within(dialog).findByText('Стежиш з 1 грудня')).toBeInTheDocument();
+    expect(await within(dialog).findByText('Стежите з 1 грудня')).toBeInTheDocument();
     expect(within(dialog).getByText(uk.followPerson.notifyAbout)).toBeInTheDocument();
     expect(
       within(dialog)
@@ -292,7 +292,7 @@ describe('FollowSettingsDialog', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
     await waitFor(() => expect(peopleApi.unfollow).toHaveBeenCalledWith(137427));
     expect(toast).toHaveBeenCalledWith(
-      'Більше не стежиш: Дені Вільнев',
+      'Більше не стежите: Дені Вільнев',
       expect.objectContaining({
         actionProps: expect.objectContaining({ children: uk.followPerson.undo }),
       }),
@@ -352,6 +352,6 @@ describe('FollowSettingsDialog', () => {
     const dialog = await renderDialog();
 
     expect(dialog).toHaveClass('modal__dialog');
-    expect(await within(dialog).findByText('Стежиш з 1 грудня')).toBeInTheDocument();
+    expect(await within(dialog).findByText('Стежите з 1 грудня')).toBeInTheDocument();
   });
 });

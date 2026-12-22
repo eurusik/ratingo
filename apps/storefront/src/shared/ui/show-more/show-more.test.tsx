@@ -89,7 +89,7 @@ describe('ShowMore', () => {
     setPageHeight(5);
     render(showMore({ hasMore: false }));
 
-    expect(screen.getByText('Це все')).toBeInTheDocument();
+    expect(screen.getByText('Це все. Далі тільки титри')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Нагору' })).toBeInTheDocument();
   });
 

@@ -7,7 +7,7 @@ const en = getDictionary('en').knownPeople;
 describe('inLibraryNote', () => {
   it('quotes each title and joins them', () => {
     expect(inLibraryNote(['Маленькі жінки', 'Дюна'], uk)).toBe(
-      'Є в тайтлах твоєї бібліотеки: «Маленькі жінки», «Дюна»',
+      'Є у вашій бібліотеці: «Маленькі жінки», «Дюна»',
     );
   });
 

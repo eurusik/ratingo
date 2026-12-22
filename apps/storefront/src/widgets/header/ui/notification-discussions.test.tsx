@@ -68,7 +68,7 @@ describe('discussion notifications', () => {
     const row = await renderDiscussion();
 
     expect(row).toHaveTextContent('marta і ще 2 відповіли');
-    expect(row).toHaveTextContent('на твій відгук');
+    expect(row).toHaveTextContent('на ваш відгук');
     expect(within(row).getByText('Фінал переплюнув книгу')).toBeInTheDocument();
     expect(row).toHaveAttribute('href', '/shows/shogun/reviews#thread=r-1&reply=a-1');
   });
@@ -77,7 +77,7 @@ describe('discussion notifications', () => {
     const row = await renderDiscussion({ othersCount: 0, reason: 'your_reply' });
 
     expect(row).toHaveTextContent('marta відповідає');
-    expect(row).toHaveTextContent('тобі в обговоренні');
+    expect(row).toHaveTextContent('вам в обговоренні');
   });
 
   it('never shows the text of a spoiler', async () => {
@@ -96,7 +96,9 @@ describe('discussion notifications', () => {
 
     const [menu] = screen.getAllByRole('button', { name: 'Ще дії: Шоґун' });
     fireEvent.click(menu!);
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Вимкнути сповіщення треду' }));
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'Вимкнути сповіщення про обговорення' }),
+    );
 
     await waitFor(() => expect(row).toHaveTextContent('Без сповіщень'));
     expect(reviewsApi.mute).toHaveBeenCalledWith('r-1');
@@ -121,7 +123,9 @@ describe('discussion notifications', () => {
 
     const [menu] = screen.getAllByRole('button', { name: 'Ще дії: Шоґун' });
     fireEvent.click(menu!);
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Вимкнути сповіщення треду' }));
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'Вимкнути сповіщення про обговорення' }),
+    );
     await waitFor(() => expect(row).toHaveTextContent('Без сповіщень'));
     await act(async () => {
       arrive();

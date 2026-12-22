@@ -249,14 +249,20 @@ describe('thread links', () => {
     jest.mocked(reviewsApi.unmute).mockRejectedValue(new Error('offline'));
     renderReviews();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Вимкнути сповіщення треду' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Увімкнути сповіщення треду' }));
-    await screen.findByRole('button', { name: 'Вимкнути сповіщення треду' });
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Вимкнути сповіщення про обговорення' }),
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Увімкнути сповіщення про обговорення' }),
+    );
+    await screen.findByRole('button', { name: 'Вимкнути сповіщення про обговорення' });
     await act(async () => failMute());
 
     await waitFor(() => expect(reviewsApi.unmute).toHaveBeenCalled());
-    await screen.findAllByText('Не вдалося змінити сповіщення треду. Спробуй ще раз.');
-    expect(screen.getByRole('button', { name: 'Вимкнути сповіщення треду' })).toBeInTheDocument();
+    await screen.findAllByText('Не вдалося змінити сповіщення про обговорення. Спробуйте ще раз.');
+    expect(
+      screen.getByRole('button', { name: 'Вимкнути сповіщення про обговорення' }),
+    ).toBeInTheDocument();
   });
 
   it('uncovers spoilers in the thread of the only review when it is the viewer’s own', async () => {

@@ -26,7 +26,7 @@ describe('dayCountLabel', () => {
       calendarEpisode({ showId: 'show-b', seasonNumber: 2, episodeNumber: 4 }),
     ];
     expect(dayCountLabel(dayCount(day({ episodes }), 'premiere'), uk, 'uk')).toMatch(
-      /^1\sпрем’єра$/,
+      /^1\sпремʼєра$/,
     );
   });
 });

@@ -247,8 +247,8 @@ describe('UpNextSection', () => {
     );
 
     const slot = cardOf('Король Талси');
-    expect(within(slot).getByText('Наздогнав')).toBeInTheDocument();
-    expect(lastUndoToast().message).toBe('Наздогнав «Король Талси». Нова серія 17 груд.');
+    expect(within(slot).getByText('Усе переглянуто')).toBeInTheDocument();
+    expect(lastUndoToast().message).toBe('«Король Талси»: усе переглянуто. Нова серія 17 груд.');
     expect(slot.querySelector('.motion-safe\\:animate-card-wash')).toHaveClass(
       'motion-reduce:hidden',
     );
@@ -322,7 +322,7 @@ describe('UpNextSection', () => {
     renderSection();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Ще дії: Розрив' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Відкласти' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Поставити на паузу' }));
 
     expect(lastUndoToast().message).toBe('На паузі: Розрив');
     await waitFor(() =>

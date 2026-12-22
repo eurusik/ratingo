@@ -72,6 +72,6 @@ describe('useShelveShow', () => {
     await waitFor(() => expect(onFailed).toHaveBeenCalled());
     expect(libraryApi.setState).toHaveBeenCalledWith('severance-id', 'dropped', 'show');
     expect(closeUndoToast).toHaveBeenCalledWith('severance-id');
-    expect(toast.danger).toHaveBeenCalledWith('Не вдалося оновити список. Спробуй ще раз.');
+    expect(toast.danger).toHaveBeenCalledWith('Не вдалося оновити список. Спробуйте ще раз.');
   });
 });

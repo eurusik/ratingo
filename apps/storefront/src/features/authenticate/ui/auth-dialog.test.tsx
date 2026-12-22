@@ -104,7 +104,7 @@ describe('AuthDialog', () => {
     renderDialog();
     act(() => openAuth({ intent: { kind: 'save', title: 'Андор', mediaItemId: 'andor-id' } }));
 
-    const dialog = await screen.findByRole('dialog', { name: 'Увійди, щоб зберегти «Андор»' });
+    const dialog = await screen.findByRole('dialog', { name: 'Увійдіть, щоб зберегти «Андор»' });
     const google = await within(dialog).findByRole('link', { name: uk.auth.continueWith.google });
     expect(google.getAttribute('href')).toContain('/auth/google?returnTo=%2Fbrowse%3Ftype%3Dshow');
     google.addEventListener('click', (event) => event.preventDefault());

@@ -36,7 +36,7 @@ const DESCRIPTION_SEPARATOR = ' · ';
 const WORD_BREAK_MIN_RATIO = 0.6;
 const TRAILING_PUNCTUATION = /[\s,.;:—·-]+$/u;
 const NOT_FOUND_TITLE = 'Не знайдено';
-const NOT_FOUND_DESCRIPTION = 'Контент не знайдено на Ratingo';
+const NOT_FOUND_DESCRIPTION = 'Такої сторінки на Ratingo немає';
 
 const OPEN_GRAPH_TYPES: Record<SeoMediaKind, 'video.tv_show' | 'video.movie'> = {
   show: 'video.tv_show',

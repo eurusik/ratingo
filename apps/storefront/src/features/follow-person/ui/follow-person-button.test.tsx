@@ -548,7 +548,7 @@ describe('FollowPersonButton for a person without roles', () => {
     await waitFor(() => expect(peopleApi.unfollow).toHaveBeenCalledWith(137427));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(showUndoToast).toHaveBeenCalledWith(
-      expect.objectContaining({ message: 'Більше не стежиш: Дені Вільнев' }),
+      expect.objectContaining({ message: 'Більше не стежите: Дені Вільнев' }),
     );
 
     act(() => jest.mocked(showUndoToast).mock.lastCall?.[0].onUndo());
