@@ -37,9 +37,25 @@ describe('LAUNCH_SCREEN_SCRIPT', () => {
     window.matchMedia = browserMatchMedia;
     document.documentElement.style.removeProperty('--launch-screen-height');
     delete document.documentElement.dataset.launchAndroid;
+    delete document.documentElement.dataset.launchPlay;
     document.documentElement.removeAttribute(LAUNCH_INTRO_ATTRIBUTE);
     localStorage.clear();
     window.history.replaceState(null, '', '/');
+  });
+
+  it('reveals the page behind the splash only after the first frame', () => {
+    const frames: FrameRequestCallback[] = [];
+    jest
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation((onFrame) => frames.push(onFrame));
+    const isPageRevealed = () => document.documentElement.hasAttribute('data-launch-play');
+
+    runOn(IPHONE, true);
+    frames.shift()?.(0);
+    expect(isPageRevealed()).toBe(false);
+
+    frames.shift()?.(16);
+    expect(isPageRevealed()).toBe(true);
   });
 
   it('gives the Android splash geometry to CSS in an installed Android app', () => {

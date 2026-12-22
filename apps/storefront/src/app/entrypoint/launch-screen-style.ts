@@ -73,6 +73,7 @@ export const LAUNCH_SCREEN_STYLE = `
     background-color: ${APP_THEME_COLOR};
     animation: launch-screen-give-up 0s linear ${GIVE_UP_MS}ms forwards;
   }
+  :root:not([data-launch-play]) body > :not([data-launch-screen], [data-launch-cover]) { display: none; }
   :root[data-launch-active] [data-launch-screen],
   :root[data-launch-active] [data-launch-cover] { animation: none; }
   :root[data-launch-landing] [data-launch-cover],
