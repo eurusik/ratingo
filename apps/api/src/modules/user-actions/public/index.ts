@@ -19,7 +19,7 @@ export { ImportReviewNotifier } from '../application/import-review-notifier.serv
 
 // Domain constants
 export { SHOW_EVENTS } from '../domain/constants/events.constants';
-export { USER_NOTIFICATIONS_QUEUE } from '../user-actions.constants';
+export { PUSH_DELIVERY_QUEUE, USER_NOTIFICATIONS_QUEUE } from '../user-actions.constants';
 
 // Repository interfaces and tokens
 export {

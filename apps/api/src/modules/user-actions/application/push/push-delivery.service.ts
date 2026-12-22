@@ -17,8 +17,10 @@ import {
   PUSH_DEVICE_REPOSITORY,
 } from '@/modules/user-actions/domain/push/push-device.repository.interface';
 import {
+  bannerOfClaimed,
+  type DuePush,
   freshSince,
-  planPushBanners,
+  planPushes,
   receivesBanner,
 } from '@/modules/user-actions/domain/push/push-plan.policy';
 import {
@@ -68,32 +70,43 @@ export class PushDeliveryService {
   }
 
   private async deliverTo(recipient: PushRecipient): Promise<DeviceDelivery[]> {
+    const duePushes = planPushes(recipient, this.clock.now());
+    if (duePushes.length === 0) return [];
     try {
-      const banners = planPushBanners(recipient, this.clock.now());
-      const claimed: PushBanner[] = [];
-      for (const banner of banners) {
-        const ids = await this.candidates.claim(banner.notificationIds, this.clock.now());
-        if (ids.length > 0) claimed.push(banner);
-      }
-      if (claimed.length === 0) return [];
-
       const { unreadCount } = await this.notifications.getUnreadSummary(recipient.userId);
-      const sent = await Promise.all(
-        claimed.flatMap((banner) =>
-          recipient.devices
-            .filter((device) => receivesBanner(device, banner))
-            .map((device) => this.sendTo(device, banner, unreadCount)),
-        ),
+      const deliveries = await Promise.all(
+        duePushes.map((push) => this.deliverPush(recipient, push, unreadCount)),
       );
-      return sent;
+      return deliveries.flat();
     } catch (error) {
-      this.logger.error({
-        message: 'push.recipient.failed',
-        userId: recipient.userId,
-        reason: errorMessage(error),
-      });
+      this.reportFailure(recipient, error);
       return [];
     }
+  }
+
+  private async deliverPush(
+    recipient: PushRecipient,
+    push: DuePush,
+    unreadCount: number,
+  ): Promise<DeviceDelivery[]> {
+    try {
+      const claimedIds = await this.candidates.claim(push.notificationIds, this.clock.now());
+      if (claimedIds.length === 0) return [];
+
+      const banner = bannerOfClaimed(push, claimedIds);
+      return await Promise.all(
+        recipient.devices
+          .filter((device) => receivesBanner(device, banner))
+          .map((device) => this.sendTo(device, banner, unreadCount)),
+      );
+    } catch (error) {
+      this.reportFailure(recipient, error);
+      return [];
+    }
+  }
+
+  private reportFailure({ userId }: PushRecipient, error: unknown): void {
+    this.logger.error({ message: 'push.recipient.failed', userId, reason: errorMessage(error) });
   }
 
   private async sendTo(

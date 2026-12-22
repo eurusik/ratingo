@@ -34,6 +34,11 @@ interface ReplyCandidate extends PushCandidate {
   reply: PushReply;
 }
 
+export interface DuePush {
+  news: PushCandidate[];
+  notificationIds: string[];
+}
+
 function isReply(candidate: PushCandidate): candidate is ReplyCandidate {
   return candidate.reply !== null;
 }
@@ -53,6 +58,14 @@ function groupBy<T>(items: readonly T[], keyOf: (item: T) => string): T[][] {
 
 function newestFirst<T extends PushCandidate>(items: readonly T[]): T[] {
   return [...items].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+}
+
+function idsOf(candidates: readonly PushCandidate[]): string[] {
+  return newestFirst(candidates).map(({ id }) => id);
+}
+
+function threadsOf(candidates: readonly ReplyCandidate[]): ReplyCandidate[][] {
+  return groupBy(candidates, ({ reply }) => reply.reviewId);
 }
 
 function titlesOf(candidates: readonly PushCandidate[]): PushTitle[] {
@@ -118,44 +131,28 @@ function threadBanner(thread: readonly ReplyCandidate[]): PushBanner {
             repliesCount: thread.length,
             othersCount: actors.size - 1,
           },
-    notificationIds: newestFirst(pending).map(({ id }) => id),
+    notificationIds: idsOf(pending),
     newestAt: latest.createdAt,
   };
 }
 
-function planReplies(
-  candidates: readonly ReplyCandidate[],
-  siteOpen: boolean,
-  now: Date,
-): PushBanner | null {
-  const threads = groupBy(candidates, ({ reply }) => reply.reviewId).filter((thread) =>
-    isThreadDue(thread, siteOpen, now),
-  );
-  if (threads.length === 0) return null;
+function repliesBanner(news: readonly ReplyCandidate[]): PushBanner {
+  const threads = threadsOf(news);
   if (threads.length === 1) return threadBanner(threads[0]);
 
-  const pending = threads.flatMap((thread) => pendingOf(thread));
+  const pending = pendingOf(news);
   return {
     content: {
       kind: PUSH_BANNER.THREADS,
       titles: titlesOf(pending),
-      repliesCount: threads.flat().length,
+      repliesCount: news.length,
     },
-    notificationIds: newestFirst(pending).map(({ id }) => id),
+    notificationIds: idsOf(pending),
     newestAt: newestOf(pending).createdAt,
   };
 }
 
-function planReleases(candidates: readonly PushCandidate[], now: Date): PushBanner | null {
-  const pending = pendingOf(candidates);
-  if (pending.length === 0) return null;
-
-  const newestAt = newestOf(pending).createdAt;
-  const hasSettled = minutesBetween(newestAt, now) >= PUSH_WAIT_MINUTES.RELEASES_SETTLE;
-  const hasWaitedLong =
-    minutesBetween(oldestOf(pending).createdAt, now) >= PUSH_WAIT_MINUTES.RELEASES_AT_MOST;
-  if (!hasSettled && !hasWaitedLong) return null;
-
+function releasesBanner(pending: readonly PushCandidate[]): PushBanner {
   const titles = titlesOf(pending);
   return {
     content:
@@ -166,30 +163,67 @@ function planReleases(candidates: readonly PushCandidate[], now: Date): PushBann
             titles,
             hasMovies: titles.some(({ type }) => type === MediaType.MOVIE),
           },
-    notificationIds: newestFirst(pending).map(({ id }) => id),
-    newestAt,
+    notificationIds: idsOf(pending),
+    newestAt: newestOf(pending).createdAt,
   };
+}
+
+function dueReplies(
+  candidates: readonly ReplyCandidate[],
+  siteOpen: boolean,
+  now: Date,
+): ReplyCandidate[] {
+  return threadsOf(candidates)
+    .filter((thread) => isThreadDue(thread, siteOpen, now))
+    .flat();
+}
+
+function dueReleases(candidates: readonly PushCandidate[], now: Date): PushCandidate[] {
+  const pending = pendingOf(candidates);
+  if (pending.length === 0) return [];
+
+  const hasSettled =
+    minutesBetween(newestOf(pending).createdAt, now) >= PUSH_WAIT_MINUTES.RELEASES_SETTLE;
+  const hasWaitedLong =
+    minutesBetween(oldestOf(pending).createdAt, now) >= PUSH_WAIT_MINUTES.RELEASES_AT_MOST;
+  return hasSettled || hasWaitedLong ? pending : [];
 }
 
 export function freshSince(now: Date): Date {
   return addUtcDays(now, -PUSH_FRESH_DAYS);
 }
 
-export function planPushBanners({ devices, candidates }: PushRecipient, now: Date): PushBanner[] {
+export function planPushes({ devices, candidates }: PushRecipient, now: Date): DuePush[] {
   if (devices.length === 0 || isQuietTime(devices, now)) return [];
 
   const firstDeviceAt = Math.min(...devices.map(({ createdAt }) => createdAt.getTime()));
   const deliverable = candidates.filter(
     ({ createdAt }) => createdAt.getTime() > firstDeviceAt && createdAt > freshSince(now),
   );
-  const banners = [
-    planReplies(deliverable.filter(isReply), isSiteOpen(devices, now), now),
-    planReleases(
-      deliverable.filter((candidate) => !isReply(candidate)),
-      now,
-    ),
-  ];
-  return banners.filter((banner): banner is PushBanner => banner !== null);
+  const replies = dueReplies(deliverable.filter(isReply), isSiteOpen(devices, now), now);
+  const releases = dueReleases(
+    deliverable.filter((candidate) => !isReply(candidate)),
+    now,
+  );
+  return [replies, releases]
+    .filter((news) => news.length > 0)
+    .map((news) => ({ news, notificationIds: idsOf(pendingOf(news)) }));
+}
+
+export function bannerOfClaimed({ news }: DuePush, claimedIds: readonly string[]): PushBanner {
+  const claimed = new Set(claimedIds);
+  const stillNew = pendingOf(news).filter(({ id }) => claimed.has(id));
+  const replies = stillNew.filter(isReply);
+  if (replies.length === 0) return releasesBanner(stillNew);
+
+  const openThreads = new Set(replies.map(({ reply }) => reply.reviewId));
+  return repliesBanner(
+    news
+      .filter(isReply)
+      .filter(({ id, handledAt, reply }) =>
+        handledAt === null ? claimed.has(id) : openThreads.has(reply.reviewId),
+      ),
+  );
 }
 
 export function receivesBanner(device: PushDevice, banner: PushBanner): boolean {

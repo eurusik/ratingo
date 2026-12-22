@@ -24,6 +24,7 @@ import { ReviewReplyNotifier } from './application/review-reply-notifier.service
 import { SavedItemsService } from './application/saved-items.service';
 import { SubscriptionTriggerService } from './application/subscription-trigger.service';
 import { SubscriptionsService } from './application/subscriptions.service';
+import { PushDeliveryWorker } from './application/workers/push-delivery.worker';
 import { UserNotificationsWorker } from './application/workers/user-notifications.worker';
 import { MOVIE_RELEASE_PORT } from './domain/ports/movie-release.port';
 import { NOTIFIABLE_TITLE_PORT } from './domain/ports/notifiable-title.port';
@@ -61,7 +62,12 @@ import { NotificationsController } from './presentation/controllers/notification
 import { PushController } from './presentation/controllers/push.controller';
 import { SavedItemsController } from './presentation/controllers/saved-items.controller';
 import { SubscriptionsController } from './presentation/controllers/subscriptions.controller';
-import { USER_NOTIFICATIONS_JOB_OPTIONS, USER_NOTIFICATIONS_QUEUE } from './user-actions.constants';
+import {
+  PUSH_DELIVERY_JOB_OPTIONS,
+  PUSH_DELIVERY_QUEUE,
+  USER_NOTIFICATIONS_JOB_OPTIONS,
+  USER_NOTIFICATIONS_QUEUE,
+} from './user-actions.constants';
 
 /**
  * User Actions module - CTA Event Layer.
@@ -77,10 +83,16 @@ import { USER_NOTIFICATIONS_JOB_OPTIONS, USER_NOTIFICATIONS_QUEUE } from './user
     DatabaseModule,
     ConfigModule.forFeature(schedulerConfig),
     ConfigModule.forFeature(webPushConfig),
-    BullModule.registerQueue({
-      name: USER_NOTIFICATIONS_QUEUE,
-      defaultJobOptions: USER_NOTIFICATIONS_JOB_OPTIONS,
-    }),
+    BullModule.registerQueue(
+      {
+        name: USER_NOTIFICATIONS_QUEUE,
+        defaultJobOptions: USER_NOTIFICATIONS_JOB_OPTIONS,
+      },
+      {
+        name: PUSH_DELIVERY_QUEUE,
+        defaultJobOptions: PUSH_DELIVERY_JOB_OPTIONS,
+      },
+    ),
   ],
   providers: [
     NotificationsService,
@@ -104,6 +116,7 @@ import { USER_NOTIFICATIONS_JOB_OPTIONS, USER_NOTIFICATIONS_QUEUE } from './user
       PersonWorkSweepScheduler,
       PushDeliveryService,
       PushDeliveryScheduler,
+      PushDeliveryWorker,
     ),
     AutoUnsubscribeFromShowListener,
     AutoResubscribeOnRestoreListener,

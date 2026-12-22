@@ -4,6 +4,7 @@ import type { PushRecipient } from '@/modules/user-actions/domain/push/push-cand
 import type { PushDelivery } from '@/modules/user-actions/domain/push/push-sender.port';
 import {
   NOON_IN_KYIV as NOW,
+  pushCandidate,
   pushDevice,
   replyCandidate,
 } from '@/modules/user-actions/push.testing';
@@ -33,7 +34,7 @@ function setup(recipients: PushRecipient[], outcomes: Record<string, PushDeliver
     skipTitle: jest.fn(),
   };
   const devices = {
-    register: jest.fn(),
+    registerForLiveSession: jest.fn(),
     keepNewest: jest.fn(),
     remove: jest.fn(),
     removeByIds: jest.fn(),
@@ -55,7 +56,7 @@ function setup(recipients: PushRecipient[], outcomes: Record<string, PushDeliver
       { now: () => NOW },
       notifications as unknown as NotificationsService,
     );
-  return { create, candidates, devices, sender, order };
+  return { create, candidates, devices, sender, notifications, order };
 }
 
 describe('PushDeliveryService', () => {
@@ -117,6 +118,36 @@ describe('PushDeliveryService', () => {
     expect(logged.error).toHaveBeenCalledWith(
       expect.objectContaining({ message: 'push.recipient.failed', userId: 'u1' }),
     );
+  });
+
+  it('leaves the news for the next run when the unread count cannot be read', async () => {
+    const { create, candidates, notifications } = setup([recipient('u1', 'phone')]);
+    notifications.getUnreadSummary.mockRejectedValue(new Error('db down'));
+    await create().deliverDue();
+    expect(candidates.claim).not.toHaveBeenCalled();
+  });
+
+  it('still sends one banner when the other cannot be claimed', async () => {
+    const person = recipient('u1', 'phone');
+    const { create, candidates, sender } = setup([
+      { ...person, candidates: [replyCandidate(), pushCandidate()] },
+    ]);
+    candidates.claim.mockRejectedValueOnce(new Error('db down'));
+    await create().deliverDue();
+    expect(sender.send).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends only the news it managed to claim', async () => {
+    const kept = replyCandidate({ content: 'kept' });
+    const read = replyCandidate({ content: 'already seen' });
+    const { create, candidates, sender } = setup([
+      { ...recipient('u1', 'phone'), candidates: [kept, read] },
+    ]);
+    candidates.claim.mockResolvedValue([kept.id]);
+    await create().deliverDue();
+    const [, message] = sender.send.mock.calls[0] as unknown as [unknown, { body: string }];
+    expect(message.body).toContain('kept');
+    expect(message.body).not.toContain('already seen');
   });
 
   it('does nothing without server keys', async () => {

@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { SubscriptionsService } from './subscriptions.service';
 import { USER_SUBSCRIPTION_REPOSITORY } from '../domain/repositories/user-subscription.repository.interface';
@@ -268,6 +269,20 @@ describe('SubscriptionsService', () => {
         'media-id-1',
         [SUBSCRIPTION_TRIGGER.RELEASE],
         new Date('2026-11-19T06:00:00Z'),
+      );
+    });
+
+    it('stays unsubscribed when the waiting push could not be skipped', async () => {
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+      skipTitle.mockRejectedValueOnce(new Error('db down'));
+
+      await expect(
+        service.unsubscribe('user-id-1', 'media-id-1', SUBSCRIPTION_TRIGGER.RELEASE),
+      ).resolves.toBe(true);
+
+      expect(actionRepo.create).toHaveBeenCalled();
+      expect(warn).toHaveBeenCalledWith(
+        expect.objectContaining({ message: 'push.unfollowed_title.not_skipped' }),
       );
     });
 

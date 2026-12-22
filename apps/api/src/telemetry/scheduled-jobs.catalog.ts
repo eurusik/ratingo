@@ -20,6 +20,7 @@ import {
   PERSON_WORK_SWEEP_SCHEDULER_ID,
   PUSH_DELIVERY_DESCRIPTION,
   PUSH_DELIVERY_PATTERN,
+  PUSH_DELIVERY_QUEUE,
   PUSH_DELIVERY_SCHEDULER_ID,
   USER_NOTIFICATIONS_QUEUE,
 } from '../modules/user-actions/public';
@@ -65,7 +66,7 @@ export const SCHEDULED_JOBS: readonly ScheduledJobEntry[] = [
   },
   {
     jobId: PUSH_DELIVERY_SCHEDULER_ID,
-    queue: USER_NOTIFICATIONS_QUEUE,
+    queue: PUSH_DELIVERY_QUEUE,
     schedule: { cron: PUSH_DELIVERY_PATTERN },
     description: PUSH_DELIVERY_DESCRIPTION,
   },

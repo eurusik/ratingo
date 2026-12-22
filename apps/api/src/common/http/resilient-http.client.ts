@@ -36,6 +36,8 @@ export interface FetchFailure {
 
 export type FetchResult<T> = FetchSuccess<T> | FetchFailure;
 
+type ReadBody<T> = (response: Response) => Promise<T>;
+
 /**
  * Cloudflare-specific transient 5xx codes (520-524): unknown error, web server down,
  * connection timed out, origin unreachable, timeout occurred.
@@ -246,7 +248,10 @@ export class ResilientHttpClient {
   private readonly logger = new Logger(ResilientHttpClient.name);
   private readonly config: RetryConfig;
 
-  constructor(config: Partial<RetryConfig> = {}) {
+  constructor(
+    config: Partial<RetryConfig> = {},
+    private readonly describeUrl: (url: string) => string = redactSensitiveUrlParams,
+  ) {
     this.config = { ...DEFAULT_RETRY_CONFIG, ...config };
   }
 
@@ -258,6 +263,21 @@ export class ResilientHttpClient {
    * @returns FetchResult with data, success status, and metadata
    */
   async fetch<T>(url: string, options: RequestInit = {}): Promise<FetchResult<T>> {
+    return this.request(url, options, async (response) => (await response.json()) as T);
+  }
+
+  async send(url: string, options: RequestInit): Promise<FetchResult<null>> {
+    return this.request(url, options, async (response) => {
+      await response.body?.cancel();
+      return null;
+    });
+  }
+
+  private async request<T>(
+    url: string,
+    options: RequestInit,
+    readBody: ReadBody<T>,
+  ): Promise<FetchResult<T>> {
     const startTime = Date.now();
     let lastError: Error | undefined;
     let attempts = 0;
@@ -269,13 +289,13 @@ export class ResilientHttpClient {
       const elapsed = Date.now() - startTime;
       if (elapsed >= this.config.maxTotalTimeMs) {
         this.logger.debug(
-          `Time budget exhausted after ${elapsed}ms and ${attempts} attempts: ${redactSensitiveUrlParams(url)}`,
+          `Time budget exhausted after ${elapsed}ms and ${attempts} attempts: ${this.describeUrl(url)}`,
         );
         break;
       }
 
       try {
-        const data = await this.doFetch<T>(url, options);
+        const data = await this.doFetch(url, options, readBody);
         return { data, success: true, attempts };
       } catch (error: unknown) {
         const retryableError = error as Partial<RetryableError>;
@@ -286,7 +306,7 @@ export class ResilientHttpClient {
         // Don't retry non-retryable errors
         if (!canRetry) {
           this.logger.debug(
-            `Non-retryable error (${retryableError.status ?? retryableError.name}): ${redactSensitiveUrlParams(url)}`,
+            `Non-retryable error (${retryableError.status ?? retryableError.name}): ${this.describeUrl(url)}`,
           );
           return {
             data: null,
@@ -300,7 +320,7 @@ export class ResilientHttpClient {
         // Don't retry if we've exhausted attempts
         if (attempt >= this.config.maxRetries) {
           this.logger.debug(
-            `Max retries (${this.config.maxRetries}) exhausted: ${redactSensitiveUrlParams(url)}`,
+            `Max retries (${this.config.maxRetries}) exhausted: ${this.describeUrl(url)}`,
           );
           break;
         }
@@ -312,13 +332,13 @@ export class ResilientHttpClient {
         const remainingTime = this.config.maxTotalTimeMs - (Date.now() - startTime);
         if (delayMs >= remainingTime) {
           this.logger.debug(
-            `Delay ${delayMs}ms would exceed time budget (${remainingTime}ms remaining): ${redactSensitiveUrlParams(url)}`,
+            `Delay ${delayMs}ms would exceed time budget (${remainingTime}ms remaining): ${this.describeUrl(url)}`,
           );
           break;
         }
 
         this.logger.debug(
-          `Retry ${attempt + 1}/${this.config.maxRetries} after ${delayMs}ms (${retryableError.status ?? retryableError.name}): ${redactSensitiveUrlParams(url)}`,
+          `Retry ${attempt + 1}/${this.config.maxRetries} after ${delayMs}ms (${retryableError.status ?? retryableError.name}): ${this.describeUrl(url)}`,
         );
 
         await sleep(delayMs);
@@ -358,7 +378,7 @@ export class ResilientHttpClient {
   /**
    * Performs a single fetch request with timeout.
    */
-  private async doFetch<T>(url: string, options: RequestInit): Promise<T> {
+  private async doFetch<T>(url: string, options: RequestInit, readBody: ReadBody<T>): Promise<T> {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), this.config.timeoutMs);
 
@@ -379,7 +399,7 @@ export class ResilientHttpClient {
       // Must be awaited: otherwise `finally` clears the timeout before the body is read, so a
       // stalled body would hang past the timeout, and body-read AbortError/SyntaxError would
       // bypass the catch below.
-      return (await response.json()) as T;
+      return await readBody(response);
     } catch (error: unknown) {
       if (error instanceof Error && error.name === 'AbortError') {
         throw new HttpError('Request timeout', 408);

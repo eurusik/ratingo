@@ -8,10 +8,10 @@ import { errorMessage } from '@/common/utils/error.utils';
 import schedulerConfig from '@/config/scheduler.config';
 import webPushConfig from '@/config/web-push.config';
 import {
+  PUSH_DELIVERY_JOB,
   PUSH_DELIVERY_PATTERN,
+  PUSH_DELIVERY_QUEUE,
   PUSH_DELIVERY_SCHEDULER_ID,
-  USER_NOTIFICATIONS_JOB,
-  USER_NOTIFICATIONS_QUEUE,
 } from '@/modules/user-actions/user-actions.constants';
 
 @Injectable()
@@ -19,7 +19,7 @@ export class PushDeliveryScheduler implements OnModuleInit {
   private readonly logger = new Logger(PushDeliveryScheduler.name);
 
   constructor(
-    @InjectQueue(USER_NOTIFICATIONS_QUEUE) private readonly queue: Queue,
+    @InjectQueue(PUSH_DELIVERY_QUEUE) private readonly queue: Queue,
     @Inject(schedulerConfig.KEY) private readonly scheduler: ConfigType<typeof schedulerConfig>,
     @Inject(webPushConfig.KEY) private readonly push: ConfigType<typeof webPushConfig>,
   ) {}
@@ -42,11 +42,7 @@ export class PushDeliveryScheduler implements OnModuleInit {
     await this.queue.upsertJobScheduler(
       schedulerId,
       { pattern: PUSH_DELIVERY_PATTERN },
-      {
-        name: USER_NOTIFICATIONS_JOB.DELIVER_PUSH,
-        data: {},
-        opts: { attempts: 1, removeOnComplete: true },
-      },
+      { name: PUSH_DELIVERY_JOB, data: {} },
     );
     this.logger.log({ message: 'push.scheduler.registered', schedulerId });
   }

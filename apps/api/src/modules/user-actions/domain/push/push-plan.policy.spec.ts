@@ -7,7 +7,7 @@ import { NOTIFICATION_TRIGGER } from '../entities/user-notification.entity';
 import type { PushCandidate } from './push-candidate.entity';
 import type { PushBanner } from './push-banner';
 import type { PushDevice } from './push-device.entity';
-import { planPushBanners, receivesBanner } from './push-plan.policy';
+import { bannerOfClaimed, type DuePush, planPushes, receivesBanner } from './push-plan.policy';
 import {
   minutesBefore,
   NOON_IN_KYIV as NOW,
@@ -22,7 +22,10 @@ const plan = (
   candidates: PushCandidate[],
   devices: PushDevice[] = [pushDevice()],
   now = NOW,
-): PushBanner[] => planPushBanners({ userId: 'u1', devices, candidates }, now);
+): PushBanner[] =>
+  planPushes({ userId: 'u1', devices, candidates }, now).map((push) =>
+    bannerOfClaimed(push, push.notificationIds),
+  );
 
 const ago = (minutes: number): Pick<PushCandidate, 'createdAt'> => ({
   createdAt: minutesBefore(NOW, minutes),
@@ -32,7 +35,7 @@ const pushedAgo = (minutes: number): Pick<PushCandidate, 'createdAt' | 'handledA
   ...ago(200),
 });
 
-describe('planPushBanners', () => {
+describe('planPushes', () => {
   describe('replies', () => {
     it('sends one reply at once', () => {
       const reply = replyCandidate();
@@ -189,5 +192,34 @@ describe('planPushBanners', () => {
         expect(ids.filter((id) => handled.includes(id))).toEqual([]);
       }),
     );
+  });
+});
+
+describe('bannerOfClaimed', () => {
+  const duePush = (candidates: PushCandidate[]): DuePush =>
+    planPushes({ userId: 'u1', devices: [pushDevice()], candidates }, NOW)[0];
+
+  it('does not name a title that was unfollowed after planning', () => {
+    const kept = pushCandidate({ title: pushTitle('kept') });
+    const unfollowed = pushCandidate({ title: pushTitle('unfollowed') });
+    const banner = bannerOfClaimed(duePush([kept, unfollowed]), [kept.id]);
+    expect(banner.content).toMatchObject({ kind: 'release', title: { id: 'kept' } });
+    expect(banner.notificationIds).toEqual([kept.id]);
+  });
+
+  it('does not quote or count a reply that was read after planning', () => {
+    const older = replyCandidate({ content: 'older' }, ago(3));
+    const read = replyCandidate({ content: 'read' }, ago(1));
+    const banner = bannerOfClaimed(duePush([older, read]), [older.id]);
+    expect(banner.content).toMatchObject({ kind: 'reply', reply: { content: 'older' } });
+    expect(banner.newestAt).toEqual(older.createdAt);
+  });
+
+  it('opens the thread that is left when the other one was read', () => {
+    const kept = replyCandidate({ reviewId: 'review-1' });
+    const alreadyPushed = replyCandidate({ reviewId: 'review-2' }, pushedAgo(90));
+    const read = replyCandidate({ reviewId: 'review-2' });
+    const banner = bannerOfClaimed(duePush([kept, alreadyPushed, read]), [kept.id]);
+    expect(banner.content).toMatchObject({ kind: 'reply', reply: { reviewId: 'review-1' } });
   });
 });

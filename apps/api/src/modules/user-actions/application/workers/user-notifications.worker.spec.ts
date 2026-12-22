@@ -5,7 +5,6 @@ import { type NotifyPersonWorkJobData } from '@/modules/shared/contracts';
 import { USER_NOTIFICATIONS_JOB } from '@/modules/user-actions/user-actions.constants';
 import { type MovieReleaseNotifier } from '../movie-release-notifier.service';
 import { type PersonWorkNotifier } from '../person-work-notifier.service';
-import { type PushDeliveryService } from '../push/push-delivery.service';
 import { type ReviewReplyNotifier } from '../review-reply-notifier.service';
 
 import { UserNotificationsWorker } from './user-notifications.worker';
@@ -20,14 +19,12 @@ function setup() {
     notifyReply: jest.fn().mockResolvedValue(1),
     backfill: jest.fn().mockResolvedValue({ replies: 0, created: 0 }),
   };
-  const pushDelivery = { deliverDue: jest.fn().mockResolvedValue(undefined) };
   const worker = new UserNotificationsWorker(
     movieReleaseNotifier as unknown as MovieReleaseNotifier,
     personWorkNotifier as unknown as PersonWorkNotifier,
     reviewReplyNotifier as unknown as ReviewReplyNotifier,
-    pushDelivery as unknown as PushDeliveryService,
   );
-  return { worker, movieReleaseNotifier, personWorkNotifier, reviewReplyNotifier, pushDelivery };
+  return { worker, movieReleaseNotifier, personWorkNotifier, reviewReplyNotifier };
 }
 
 describe('UserNotificationsWorker', () => {
@@ -37,14 +34,6 @@ describe('UserNotificationsWorker', () => {
     await worker.process({ name: USER_NOTIFICATIONS_JOB.NOTIFY_MOVIE_RELEASES } as Job);
 
     expect(movieReleaseNotifier.notifyMovieReleases).toHaveBeenCalledTimes(1);
-  });
-
-  it('delivers due pushes for its job', async () => {
-    const { worker, pushDelivery } = setup();
-
-    await worker.process({ name: USER_NOTIFICATIONS_JOB.DELIVER_PUSH } as Job);
-
-    expect(pushDelivery.deliverDue).toHaveBeenCalledTimes(1);
   });
 
   it('runs the person work notifier for the title of its job', async () => {

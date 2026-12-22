@@ -1,61 +1,103 @@
-import * as webPush from 'web-push';
+import { createECDH, randomBytes } from 'node:crypto';
+
+import { Logger } from '@nestjs/common';
+
+import { generateVAPIDKeys } from 'web-push';
 
 import { pushDevice } from '@/modules/user-actions/push.testing';
 
 import { WebPushSenderAdapter } from './web-push-sender.adapter';
 
-jest.mock('web-push', () => ({
-  ...jest.requireActual('web-push'),
-  sendNotification: jest.fn(),
-}));
-jest.mock('node:timers/promises', () => ({ setTimeout: jest.fn() }));
-
-const VAPID = { publicKey: 'public', privateKey: 'private', subject: 'https://ratingo.test' };
 const MESSAGE = { body: '{}', topic: 'topic', ttlSeconds: 60 };
-const sendNotification = webPush.sendNotification as jest.Mock;
-const refusal = (status: number) =>
-  new webPush.WebPushError('refused', status, {}, '', pushDevice().endpoint);
+const LONGER_THAN_ALL_RETRIES_MS = 60_000;
+
+const browserKeys = createECDH('prime256v1');
+const DEVICE = pushDevice({
+  p256dh: browserKeys.generateKeys('base64url'),
+  auth: randomBytes(16).toString('base64url'),
+});
+
+const answer = (status: number, headers: HeadersInit = {}) =>
+  new Response(null, { status, headers });
 
 describe('WebPushSenderAdapter', () => {
-  const sender = new WebPushSenderAdapter({ vapid: VAPID, disabledReason: null });
-  const send = () => sender.send(pushDevice(), MESSAGE);
+  const vapid = { ...generateVAPIDKeys(), subject: 'https://ratingo.test' };
+  const sender = new WebPushSenderAdapter({ vapid, disabledReason: null });
+  let fetchMock: jest.SpyInstance;
 
-  beforeEach(() => sendNotification.mockReset());
+  const send = async (device = DEVICE) => {
+    const delivery = sender.send(device, MESSAGE);
+    await jest.advanceTimersByTimeAsync(LONGER_THAN_ALL_RETRIES_MS);
+    return delivery;
+  };
 
-  it('passes the life time and the topic on', async () => {
-    sendNotification.mockResolvedValue({});
+  beforeEach(() => {
+    jest.useFakeTimers();
+    fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue(answer(201));
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it('sends an encrypted message with its life time and topic', async () => {
     await expect(send()).resolves.toEqual({ outcome: 'sent' });
-    expect(sendNotification).toHaveBeenCalledWith(
-      { endpoint: pushDevice().endpoint, keys: { p256dh: 'p', auth: 'a' } },
-      '{}',
-      expect.objectContaining({ TTL: 60, topic: 'topic', vapidDetails: VAPID }),
-    );
+    const [url, request] = fetchMock.mock.calls[0];
+    expect(url).toBe(DEVICE.endpoint);
+    expect(request.headers).toMatchObject({
+      TTL: '60',
+      Topic: 'topic',
+      Urgency: 'normal',
+      Authorization: expect.stringMatching(/^vapid /),
+    });
+    expect(request.redirect).toBe('manual');
+  });
+
+  it('never sends to a stored address that is not a push service', async () => {
+    const endpoint = 'https://169.254.169.254;.push.apple.com/latest';
+    await expect(send({ ...DEVICE, endpoint })).resolves.toEqual({ outcome: 'gone' });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it.each([404, 410])('reports a device gone on %d without a retry', async (status) => {
-    sendNotification.mockRejectedValue(refusal(status));
+    fetchMock.mockResolvedValue(answer(status));
     await expect(send()).resolves.toEqual({ outcome: 'gone' });
-    expect(sendNotification).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('does not retry a refusal', async () => {
-    sendNotification.mockRejectedValue(refusal(403));
-    await expect(send()).resolves.toEqual({ outcome: 'failed', reason: 'HTTP 403' });
-    expect(sendNotification).toHaveBeenCalledTimes(1);
+  it.each([403, 302])('does not retry or follow %d', async (status) => {
+    fetchMock.mockResolvedValue(answer(status, { location: 'https://attacker.example' }));
+    await expect(send()).resolves.toEqual({ outcome: 'failed', reason: `HTTP ${status}` });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it.each([[refusal(429)], [refusal(503)], [new Error('Socket timeout')]])(
-    'tries again after %s',
-    async (error) => {
-      sendNotification.mockRejectedValueOnce(error).mockResolvedValue({});
-      await expect(send()).resolves.toEqual({ outcome: 'sent' });
-      expect(sendNotification).toHaveBeenCalledTimes(2);
-    },
-  );
+  it.each([429, 503])('tries again after %d', async (status) => {
+    fetchMock.mockResolvedValueOnce(answer(status));
+    await expect(send()).resolves.toEqual({ outcome: 'sent' });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 
-  it('gives up after two retries', async () => {
-    sendNotification.mockRejectedValue(new Error('Socket timeout'));
-    await expect(send()).resolves.toEqual({ outcome: 'failed', reason: 'Socket timeout' });
-    expect(sendNotification).toHaveBeenCalledTimes(3);
+  it('gives up on a service that never answers', async () => {
+    fetchMock.mockImplementation(
+      (_url: string, { signal }: { signal: AbortSignal }) =>
+        new Promise((_resolve, reject) => {
+          signal.addEventListener('abort', () => reject(signal.reason as Error));
+        }),
+    );
+    await expect(send()).resolves.toEqual({ outcome: 'failed', reason: expect.any(String) });
+  });
+
+  it('does not wait for the end of an answer body', async () => {
+    fetchMock.mockResolvedValue(new Response(new ReadableStream({ start: () => {} })));
+    await expect(send()).resolves.toEqual({ outcome: 'sent' });
+  });
+
+  it('keeps the device address out of the logs', async () => {
+    const debug = jest.spyOn(Logger.prototype, 'debug').mockImplementation();
+    fetchMock.mockResolvedValue(answer(503));
+    await send();
+    expect(debug).toHaveBeenCalled();
+    expect(JSON.stringify(debug.mock.calls)).not.toContain('fcm.googleapis.com');
   });
 });

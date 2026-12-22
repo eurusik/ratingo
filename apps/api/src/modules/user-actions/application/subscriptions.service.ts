@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { DEFAULT_PAGE_SIZE } from '@/common/constants';
 import { startOfUtcDay } from '@/common/utils/date.util';
+import { errorMessage } from '@/common/utils/error.utils';
 import { parseSeasonFromEpisodeKey } from '@/modules/ingestion/public';
 import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
 import { isAwaitingPremiere } from '@/modules/shared/show-premiere';
@@ -119,7 +120,6 @@ export class SubscriptionsService {
     const deactivated = await this.subscriptionRepo.deactivate(userId, mediaItemId, trigger);
 
     if (deactivated) {
-      await this.pushCandidates.skipTitle(userId, mediaItemId, [trigger], this.clock.now());
       await this.actionRepo.create({
         userId,
         mediaItemId,
@@ -127,6 +127,7 @@ export class SubscriptionsService {
         context: context ?? null,
         payload: { trigger },
       });
+      await this.skipWaitingPushes(userId, mediaItemId, [trigger]);
       this.logger.log(`User ${userId} unsubscribed from ${trigger} for ${mediaItemId}`);
     }
 
@@ -195,6 +196,23 @@ export class SubscriptionsService {
     );
   }
 
+  private async skipWaitingPushes(
+    userId: string,
+    mediaItemId: string,
+    triggers: SubscriptionTrigger[],
+  ): Promise<void> {
+    try {
+      await this.pushCandidates.skipTitle(userId, mediaItemId, triggers, this.clock.now());
+    } catch (error) {
+      this.logger.warn({
+        message: 'push.unfollowed_title.not_skipped',
+        userId,
+        mediaItemId,
+        reason: errorMessage(error),
+      });
+    }
+  }
+
   private async knownPremiereDateOf(mediaItemId: string): Promise<Date | null> {
     const facts = await this.showStatePort.findShowPremiereFacts(mediaItemId, this.clock.now());
     return facts?.firstAirDate ?? null;
@@ -234,7 +252,6 @@ export class SubscriptionsService {
 
   async unsubscribeAbandonedAutoPlan(userId: string, mediaItemId: string): Promise<void> {
     const triggers = await this.subscriptionRepo.deactivateAbandonedAutoPlan(userId, mediaItemId);
-    await this.pushCandidates.skipTitle(userId, mediaItemId, triggers, this.clock.now());
     for (const trigger of triggers) {
       await this.actionRepo.create({
         userId,
@@ -245,6 +262,7 @@ export class SubscriptionsService {
       });
     }
     if (triggers.length > 0) {
+      await this.skipWaitingPushes(userId, mediaItemId, triggers);
       this.logger.log(
         `User ${userId} no longer plans ${mediaItemId}, unsubscribed from ${triggers.join(', ')}`,
       );
