@@ -1,17 +1,13 @@
 'use client';
 
+import { isStandaloneApp } from '../pwa/standalone-app';
 import { useTrueAfterHydration } from './after-hydration';
 
-const STANDALONE_DISPLAY_QUERY = '(display-mode: standalone)';
 const IOS_DEVICE = /iPhone|iPad|iPod/;
 const ANDROID_DEVICE = /Android/;
 const IOS_VERSION = /(?:OS |Version\/)(\d+)[._](\d+)/;
 const IN_APP_BROWSER = /FBAN|FBAV|Instagram|Telegram|Twitter|Line\/|TikTok|musical_ly|Viber/i;
 const REAL_BROWSER = /Safari\//;
-
-interface IosNavigator extends Navigator {
-  standalone?: boolean;
-}
 
 const isTouchMac = () => navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
 
@@ -25,11 +21,6 @@ export function isIpad(): boolean {
 
 export function isAndroidDevice(): boolean {
   return ANDROID_DEVICE.test(navigator.userAgent);
-}
-
-export function isStandaloneApp(): boolean {
-  const isHomeScreenApp = (navigator as IosNavigator).standalone === true;
-  return isHomeScreenApp || window.matchMedia(STANDALONE_DISPLAY_QUERY).matches;
 }
 
 export function isInAppBrowser(): boolean {

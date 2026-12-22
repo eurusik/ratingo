@@ -7,7 +7,6 @@ export {
   isIosDevice,
   isIosOlderThan,
   isIpad,
-  isStandaloneApp,
   useIsInstalledIosApp,
 } from './device';
 export { useIsOffline } from './network';

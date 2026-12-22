@@ -9,7 +9,13 @@ import { openSearch } from '@/features/search';
 import { useWarmCalendar } from '@/pages/calendar';
 import { NAV_ROUTES, isNavRouteActive, type NavSection } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
-import { isPlainClick, navigateToTab, rememberTabPlace, tabPlace } from '@/shared/lib';
+import {
+  isPlainClick,
+  isStandaloneApp,
+  navigateToTab,
+  rememberTabPlace,
+  tabPlace,
+} from '@/shared/lib';
 import { InPlaceLink, scrollToTop } from '@/shared/ui';
 
 const SECTION_ICONS: Record<NavSection, LucideIcon> = {
@@ -36,6 +42,7 @@ function useLastKnown<T>(value: T | undefined): T | undefined {
 const FULLY_PREFETCHED_SECTIONS: ReadonlySet<NavSection> = new Set(['my']);
 
 const WARM_TABS_TIMEOUT_MS = 3000;
+const WARM_TABS_DELAY_WITHOUT_IDLE_MS = 300;
 const SLOW_CONNECTION = /(^|-)2g$/;
 
 interface NetworkHints {
@@ -52,7 +59,7 @@ const FIRST_INTERACTION_EVENTS = ['pointerdown', 'keydown', 'scroll'] as const;
 
 function afterIdle(run: () => void): () => void {
   if (typeof requestIdleCallback !== 'function') {
-    const timer = setTimeout(run, WARM_TABS_TIMEOUT_MS);
+    const timer = setTimeout(run, WARM_TABS_DELAY_WITHOUT_IDLE_MS);
     return () => clearTimeout(timer);
   }
   const handle = requestIdleCallback(run, { timeout: WARM_TABS_TIMEOUT_MS });
@@ -63,10 +70,12 @@ function useTabsWarm(): boolean {
   const [isWarm, setIsWarm] = useState(false);
   useEffect(() => {
     if (!canWarmTabs()) return;
+    const warm = () => setIsWarm(true);
+    if (isStandaloneApp()) return afterIdle(warm);
     let cancelIdle: (() => void) | undefined;
     const onFirstInteraction = () => {
       stopListening();
-      cancelIdle = afterIdle(() => setIsWarm(true));
+      cancelIdle = afterIdle(warm);
     };
     const stopListening = () =>
       FIRST_INTERACTION_EVENTS.forEach((type) =>
