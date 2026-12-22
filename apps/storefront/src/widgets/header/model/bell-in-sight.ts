@@ -20,7 +20,7 @@ export function onceInSight(bell: Element, onSeen: () => void): () => void {
   };
   const position = new IntersectionObserver(
     (entries) => {
-      isOnScreen = entries.at(-1)?.isIntersecting ?? false;
+      isOnScreen = (entries.at(-1)?.intersectionRatio ?? 0) >= MOSTLY_VISIBLE;
       check();
     },
     { threshold: MOSTLY_VISIBLE },

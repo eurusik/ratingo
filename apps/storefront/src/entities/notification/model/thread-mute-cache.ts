@@ -1,9 +1,9 @@
 import type { InfiniteData, Query, QueryClient } from '@tanstack/react-query';
 import { interruptFetches } from '@ratingo/web-core/query';
 import type { NotificationItem, NotificationList } from '@/shared/api';
-import { NOTIFICATIONS_KEY } from './notification-keys';
+import { NOTIFICATIONS_KEY, isNotificationList } from './notification-keys';
 
-type CachedNotifications = NotificationList | InfiniteData<NotificationList> | number;
+type CachedNotifications = NotificationList | InfiniteData<NotificationList>;
 
 function withThreadMuted(
   list: NotificationList,
@@ -22,7 +22,6 @@ function patchCached(
   reviewId: string,
   isMuted: boolean,
 ): CachedNotifications {
-  if (typeof cached === 'number') return cached;
   if ('pages' in cached) {
     return {
       ...cached,
@@ -32,8 +31,8 @@ function patchCached(
   return withThreadMuted(cached, reviewId, isMuted);
 }
 
-function hasData(query: Query): boolean {
-  return query.state.data !== undefined;
+function isLoadedList(query: Query): boolean {
+  return query.state.data !== undefined && isNotificationList(query);
 }
 
 export async function patchNotificationThreadMute(
@@ -41,7 +40,7 @@ export async function patchNotificationThreadMute(
   reviewId: string,
   isMuted: boolean,
 ): Promise<void> {
-  const filters = { queryKey: NOTIFICATIONS_KEY, predicate: hasData };
+  const filters = { queryKey: NOTIFICATIONS_KEY, predicate: isLoadedList };
   await interruptFetches(queryClient, filters);
   queryClient.setQueriesData<CachedNotifications>(filters, (cached) =>
     cached === undefined ? cached : patchCached(cached, reviewId, isMuted),

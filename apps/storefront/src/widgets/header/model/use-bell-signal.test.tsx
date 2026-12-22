@@ -33,13 +33,13 @@ jest.mock('@/shared/lib', () => ({ prefersReducedMotion: jest.fn(() => false) })
 const { announce } = jest.requireMock<{ announce: () => void }>('@/entities/notification');
 
 const animate = jest.fn();
-let bellPositions: Set<(isIntersecting: boolean) => void>;
+let bellPositions: Set<(visibleShare: number) => void>;
 
 class FakeIntersectionObserver {
-  private readonly report: (isIntersecting: boolean) => void;
+  private readonly report: (visibleShare: number) => void;
 
-  constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
-    this.report = (isIntersecting) => callback([{ isIntersecting }]);
+  constructor(callback: (entries: { intersectionRatio: number }[]) => void) {
+    this.report = (intersectionRatio) => callback([{ intersectionRatio }]);
   }
 
   observe() {
@@ -51,8 +51,8 @@ class FakeIntersectionObserver {
   }
 }
 
-function moveBell(isOnScreen: boolean) {
-  act(() => bellPositions.forEach((report) => report(isOnScreen)));
+function showBell(visibleShare: number) {
+  act(() => bellPositions.forEach((report) => report(visibleShare)));
 }
 
 function setTabVisible(isVisible: boolean) {
@@ -104,9 +104,9 @@ describe('useBellSignal', () => {
   it('moves the bell and the counter once for news in sight', () => {
     render(<Bell />);
     act(announce);
-    moveBell(true);
-    moveBell(false);
-    moveBell(true);
+    showBell(1);
+    showBell(0);
+    showBell(1);
 
     expect(movedParts()).toEqual(['bell', 'counter']);
   });
@@ -114,20 +114,21 @@ describe('useBellSignal', () => {
   it('waits until the bell is scrolled into sight', () => {
     render(<Bell />);
     act(announce);
-    moveBell(false);
+    showBell(0);
+    showBell(0.3);
     expect(animate).not.toHaveBeenCalled();
 
-    moveBell(true);
+    showBell(1);
     expect(movedParts()).toEqual(['bell', 'counter']);
   });
 
   it('plays on the next screen with a bell when the news came without one', () => {
     act(announce);
     const first = render(<Bell />);
-    moveBell(true);
+    showBell(1);
     first.unmount();
     render(<Bell />);
-    moveBell(true);
+    showBell(1);
 
     expect(movedParts()).toEqual(['bell', 'counter']);
   });
@@ -140,7 +141,7 @@ describe('useBellSignal', () => {
       </>,
     );
     act(announce);
-    moveBell(true);
+    showBell(1);
 
     expect(movedParts()).toEqual(['bell', 'counter']);
   });
@@ -149,7 +150,7 @@ describe('useBellSignal', () => {
     render(<Bell />);
     setTabVisible(false);
     act(announce);
-    moveBell(true);
+    showBell(1);
     expect(animate).not.toHaveBeenCalled();
 
     setTabVisible(true);
@@ -162,7 +163,7 @@ describe('useBellSignal', () => {
     dialog.setAttribute('role', 'dialog');
     document.body.append(dialog);
     act(announce);
-    moveBell(true);
+    showBell(1);
     expect(animate).not.toHaveBeenCalled();
 
     await act(async () => dialog.remove());
@@ -173,7 +174,7 @@ describe('useBellSignal', () => {
     render(<Bell />);
     document.documentElement.setAttribute('data-nav-transition', 'nav-back');
     act(announce);
-    moveBell(true);
+    showBell(1);
     expect(animate).not.toHaveBeenCalled();
 
     await act(async () => document.documentElement.removeAttribute('data-nav-transition'));
@@ -183,11 +184,11 @@ describe('useBellSignal', () => {
   it('forgets the delayed motion when the center was opened meanwhile', () => {
     render(<Bell />);
     act(announce);
-    moveBell(false);
+    showBell(0);
     act(() => {
       takeArrival();
     });
-    moveBell(true);
+    showBell(1);
 
     expect(animate).not.toHaveBeenCalled();
   });
@@ -196,7 +197,7 @@ describe('useBellSignal', () => {
     jest.mocked(prefersReducedMotion).mockReturnValue(true);
     render(<Bell />);
     act(announce);
-    moveBell(true);
+    showBell(1);
 
     expect(takeArrival).toHaveBeenCalledTimes(1);
     expect(animate).not.toHaveBeenCalled();

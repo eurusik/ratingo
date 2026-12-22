@@ -1,18 +1,14 @@
 'use client';
 
 import { useEffect, useSyncExternalStore } from 'react';
-import { useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
 import type { NotificationItem } from '@/shared/api';
 import { notificationArrival } from './notification-arrival';
-import { NOTIFICATIONS_KEY, UNREAD_COUNT_KEY } from './notification-keys';
+import { NOTIFICATIONS_KEY, isNotificationList } from './notification-keys';
 import { unreadSummaryQuery } from './unread-summary-query';
 
 const CHECK_EVERY_MS = 60 * 1000;
-
-function isList({ queryKey }: { queryKey: QueryKey }): boolean {
-  return !UNREAD_COUNT_KEY.every((part, index) => queryKey[index] === part);
-}
 
 function isFromThisVisit(updatedAt: number): boolean {
   return updatedAt >= performance.timeOrigin;
@@ -32,7 +28,10 @@ export function useWatchNotifications(): void {
   useEffect(() => {
     if (!summary || !isFromThisVisit(dataUpdatedAt)) return;
     if (!notificationArrival.observe(summary)) return;
-    void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY, predicate: isList });
+    void queryClient.invalidateQueries({
+      queryKey: NOTIFICATIONS_KEY,
+      predicate: isNotificationList,
+    });
   }, [queryClient, summary, dataUpdatedAt]);
 }
 
