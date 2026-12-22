@@ -95,6 +95,7 @@ export function DiscussionRow({ item, reply, now, onOpen, menu }: DiscussionRowP
         <div className={cn(ROW_FRAME, ROW_HOVER, 'group/row')}>
           <ForwardLink
             href={target.href}
+            prefetch
             arrivingTitle={target.title}
             onClick={onOpen}
             className={cn(

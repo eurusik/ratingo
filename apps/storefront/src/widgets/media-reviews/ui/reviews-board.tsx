@@ -23,6 +23,7 @@ import { useOrderedReviews } from '../model/use-ordered-reviews';
 import { useFocusedReview } from '../model/use-focused-review';
 import { useReplayAfterSignIn } from '../model/use-replay-after-sign-in';
 import { createReplyDrafts } from '../model/thread/reply-drafts';
+import { useEarlyReplies } from '../model/thread/use-replies';
 import { useThreadFocus } from '../model/thread/use-thread-focus';
 import { useMyReview } from '../model/use-review-lists';
 import { CommunityAside } from './community-aside';
@@ -32,6 +33,7 @@ import { ReviewDialogs } from './review-dialogs';
 import { ReviewsProvider, useReviewsActions, type ReviewsActions } from './reviews-context';
 import { REVIEWS_HEADING_ID, focusReviewsHeading } from './reviews-heading';
 import { InlineComposeSkeleton, ReviewsSkeleton } from './reviews-skeleton';
+import { usePreloadedThread } from './thread/preloaded-threads';
 import { EmptyReviews, GuestPrompt, ResolvingViewerPrompt, WritePrompt } from './viewer-prompt';
 
 const InlineCompose = dynamic(
@@ -104,15 +106,16 @@ export function ReviewsBoard({
   const [replyDrafts] = useState(createReplyDrafts);
   const {
     focus: threadFocus,
-    setFocus: setThreadFocus,
+    linkedReviewId: linkedId,
+    focusThread,
     forgetFocus: forgetThreadFocus,
   } = useThreadFocus();
-  const [linkedId, setLinkedId] = useState<string | null>(null);
+  useEarlyReplies(linkedId);
+  usePreloadedThread(linkedId !== null, isDesktop);
   const [followedFocus, setFollowedFocus] = useState(threadFocus);
   if (threadFocus !== followedFocus) {
     setFollowedFocus(threadFocus);
     setThreadId(threadFocus?.reviewId ?? null);
-    if (threadFocus) setLinkedId(threadFocus.reviewId);
   }
   const focused = useFocusedReview(
     media.mediaItemId,
@@ -125,7 +128,7 @@ export function ReviewsBoard({
   );
 
   useEffect(() => resetReportedReviewsOnViewerChange(viewerId), [viewerId]);
-  useReplayAfterSignIn(media.mediaItemId, myReview, compose.open, setThreadFocus);
+  useReplayAfterSignIn(media.mediaItemId, myReview, compose.open, focusThread);
 
   const editingInline = isDesktop && compose.isOpen ? compose.editing : null;
   const { ordered, ownReview, isDeletingMine } = useOrderedReviews({

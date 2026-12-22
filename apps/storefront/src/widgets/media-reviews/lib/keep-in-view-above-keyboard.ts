@@ -8,7 +8,7 @@ export function keepInViewAboveKeyboard(target: RefObject<HTMLElement | null>): 
   const show = () => {
     clearTimeout(timer);
     timer = setTimeout(() => {
-      if (target.current) revealInScroller(target.current, 'nearest');
+      if (target.current) revealInScroller(target.current);
     }, KEYBOARD_SETTLES_MS);
   };
 

@@ -1,12 +1,11 @@
 import { motionScrollBehavior } from '@/shared/lib';
 
-type RevealBlock = 'nearest' | 'center';
-
 const EDGE_GAP_PX = 12;
+export const DIALOG_SELECTOR = '[role="dialog"]';
 
-function scrollerOf(element: HTMLElement): HTMLElement | null {
+export function scrollerOf(element: HTMLElement): HTMLElement | null {
   let parent = element.parentElement;
-  while (parent && parent !== document.body) {
+  while (parent && parent !== document.body && !parent.matches(DIALOG_SELECTOR)) {
     const { overflowY } = getComputedStyle(parent);
     if (overflowY === 'auto' || overflowY === 'scroll') return parent;
     parent = parent.parentElement;
@@ -21,18 +20,14 @@ function nearestShift(item: DOMRect, view: DOMRect): number {
   return Math.min(toBottom, item.top - view.top - EDGE_GAP_PX);
 }
 
-export function revealInScroller(element: HTMLElement, block: RevealBlock): void {
+export function revealInScroller(element: HTMLElement): void {
   const behavior = motionScrollBehavior();
   const scroller = scrollerOf(element);
   if (!scroller) {
-    element.scrollIntoView({ block, behavior });
+    element.scrollIntoView({ block: 'nearest', behavior });
     return;
   }
   const item = element.getBoundingClientRect();
   const view = scroller.getBoundingClientRect();
-  const top =
-    block === 'center'
-      ? item.top - view.top - (view.height - item.height) / 2
-      : nearestShift(item, view);
-  scroller.scrollBy({ top, behavior });
+  scroller.scrollBy({ top: nearestShift(item, view), behavior });
 }

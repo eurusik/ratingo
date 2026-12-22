@@ -4,15 +4,10 @@ import { useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
 import type { Review } from '@/shared/api';
 import { useMountedOnceOpened } from '../lib/use-mounted-once-opened';
+import { ThreadSheet } from './thread/preloaded-threads';
 
 const ComposeSheet = dynamic(
   () => import('./compose-sheet').then((module) => module.ComposeSheet),
-  {
-    ssr: false,
-  },
-);
-const ThreadSheet = dynamic(
-  () => import('./thread/thread-sheet').then((module) => module.ThreadSheet),
   {
     ssr: false,
   },

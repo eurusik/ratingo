@@ -91,6 +91,19 @@ describe('thread links', () => {
     expect(reviewsApi.findById).toHaveBeenCalledWith('max-review');
   });
 
+  it('loads the replies during the page transition and opens the thread after it', async () => {
+    const root = document.documentElement;
+    root.setAttribute('data-nav-transition', 'nav-forward');
+    renderReviews();
+
+    await waitFor(() => expect(reviewsApi.listReplies).toHaveBeenCalledWith('max-review'));
+    await screen.findByText('max');
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    root.removeAttribute('data-nav-transition');
+    expect(await screen.findByRole('dialog', { name: 'Відповіді 1' })).toBeInTheDocument();
+  });
+
   it('says when the linked discussion is gone', async () => {
     jest.mocked(reviewsApi.findById).mockResolvedValue(null);
     renderReviews();

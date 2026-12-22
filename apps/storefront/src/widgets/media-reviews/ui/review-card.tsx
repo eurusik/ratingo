@@ -1,7 +1,6 @@
 'use client';
 
 import { memo, useState } from 'react';
-import dynamic from 'next/dynamic';
 import { Button, Chip } from '@heroui/react';
 import { pluralize } from '@ratingo/web-core/lib';
 import { MessageCircle } from 'lucide-react';
@@ -18,11 +17,7 @@ import { PersonTrigger } from './person-card/person-trigger';
 import { ProgressBadge } from './progress/progress-badge';
 import { ReactionBar } from './reactions/reaction-bar';
 import { useReviewsActions } from './reviews-context';
-
-const InlineThread = dynamic(
-  () => import('./thread/inline-thread').then((module) => module.InlineThread),
-  { ssr: false },
-);
+import { InlineThread } from './thread/preloaded-threads';
 
 const MAX_REACTION_CHIPS = 4;
 const CARD_ACTION = 'min-h-tap rounded-full px-3 text-sm font-semibold';
