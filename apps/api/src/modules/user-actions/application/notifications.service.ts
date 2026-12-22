@@ -129,11 +129,11 @@ export class NotificationsService {
     });
   }
 
-  /**
-   * Gets unread count for a user.
-   */
-  async getUnreadCount(userId: string): Promise<number> {
-    return (await this.notificationRepo.countGroups(userId)).unread;
+  async getUnreadSummary(
+    userId: string,
+  ): Promise<{ unreadCount: number; latestUnreadAt: Date | null }> {
+    const { unread, latestUnreadAt } = await this.notificationRepo.countGroups(userId);
+    return { unreadCount: unread, latestUnreadAt };
   }
 
   /**

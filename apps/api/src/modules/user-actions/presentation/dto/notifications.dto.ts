@@ -253,6 +253,15 @@ export class NotificationListResponseDto {
 export class UnreadCountResponseDto {
   @ApiProperty({ example: 5 })
   unreadCount: number;
+
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    description:
+      'When the newest unread notification was created. Moves forward on every new reply, even in a thread that is already counted as unread; null when everything is read',
+  })
+  latestUnreadAt: string | null;
 }
 
 /**

@@ -325,9 +325,10 @@ describe('DrizzleUserNotificationRepository', () => {
 
   describe('countGroups', () => {
     it('answers total and unread groups from one query', async () => {
-      feed.countGroups.mockResolvedValue({ total: 10, unread: 3 });
+      const counts = { total: 10, unread: 3, latestUnreadAt: new Date('2026-12-22T07:00:00Z') };
+      feed.countGroups.mockResolvedValue(counts);
 
-      await expect(repository.countGroups('user-1')).resolves.toEqual({ total: 10, unread: 3 });
+      await expect(repository.countGroups('user-1')).resolves.toEqual(counts);
       expect(feed.countGroups).toHaveBeenCalledTimes(1);
       expect(feed.countGroups).toHaveBeenCalledWith('user-1');
     });
