@@ -1,7 +1,9 @@
+import { isTappedBannerWaiting, rememberTappedBanner, TAPPED_BANNER_MESSAGE } from '@/shared/push';
 import { notificationIn, toPushBanner, urlOnSite, type PushBanner } from './push-banner';
 
 const BANNER_ICON = '/icons/icon-192.png';
 const STATUS_BAR_ICON = '/icons/badge-96.png';
+const PAGE_ANSWER_MS = 1000;
 
 interface DeclarativePushEvent extends PushEvent {
   readonly notification?: Notification | null;
@@ -41,7 +43,17 @@ async function countOnIcon(worker: ServiceWorkerGlobalScope, count: number | nul
   await worker.navigator.setAppBadge(count).catch(() => undefined);
 }
 
+async function didPageOpenIt(page: WindowClient): Promise<boolean> {
+  page.postMessage(TAPPED_BANNER_MESSAGE);
+  await new Promise((resolve) => setTimeout(resolve, PAGE_ANSWER_MS));
+  return !(await isTappedBannerWaiting());
+}
+
 async function openPage(worker: ServiceWorkerGlobalScope, url: string): Promise<void> {
+  const isRemembered = await rememberTappedBanner(url).then(
+    () => true,
+    () => false,
+  );
   const windows = await worker.clients.matchAll({ type: 'window' });
   const opened = windows.find(({ focused }) => focused) ?? windows[0];
   if (!opened) {
@@ -49,6 +61,7 @@ async function openPage(worker: ServiceWorkerGlobalScope, url: string): Promise<
     return;
   }
   const focused = await opened.focus().catch(() => opened);
+  if (isRemembered && (await didPageOpenIt(focused))) return;
   try {
     await focused.navigate(url);
   } catch {
