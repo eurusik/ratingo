@@ -1,8 +1,8 @@
 import type { ReviewSort } from '@/shared/api';
 
-export const REVIEW_SORTS = ['most_liked', 'newest', 'oldest'] as const satisfies ReviewSort[];
+export const REVIEW_SORTS = ['most_reacted', 'newest', 'oldest'] as const satisfies ReviewSort[];
 
-const DEFAULT_REVIEW_SORT: ReviewSort = 'most_liked';
+const DEFAULT_REVIEW_SORT: ReviewSort = 'most_reacted';
 
 export const REVIEW_SORT_PARAM = 'sort';
 

@@ -49,7 +49,7 @@ export interface AnalyticsEvents {
     rating: number | null;
     media_type?: AnalyticsMediaType;
   };
-  review_interaction: { action: 'vote' | 'reply' | 'report' | 'delete' };
+  review_interaction: { action: 'react' | 'reply' | 'report' | 'delete' | 'mute' };
   episode_mark: { action: string; origin: 'sheet' | 'calendar' | 'library' };
   follow_person: { action: 'follow' | 'unfollow' | 'restore' | 'roles' };
   episode_reminder: { enabled: boolean };

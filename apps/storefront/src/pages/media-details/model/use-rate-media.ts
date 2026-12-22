@@ -11,10 +11,10 @@ import {
   useMediaState,
   useMediaStateStore,
 } from '@/entities/library';
+import { refreshMediaReviews } from '@/entities/review';
 import { libraryApi, type MediaType, type WatchState } from '@/shared/api';
 import { interpolate, useTranslation, type Dictionary, type Locale } from '@/shared/i18n';
 import { formatScore, scoreFromRating, showUndoToast, track } from '@/shared/lib';
-import { refreshMediaReviews } from '@/widgets/media-reviews';
 
 interface RatableMedia {
   mediaItemId: string;

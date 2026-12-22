@@ -2,11 +2,39 @@ import type { AuthIntent, AuthIntentKind, AuthIntentOf } from './auth-opener';
 
 const STORAGE_KEY = 'ratingo:pending-auth-intent:v1';
 const MAX_AGE_MS = 15 * 60 * 1000;
-const MEDIA_INTENT_KINDS: readonly unknown[] = ['save', 'review'] satisfies AuthIntentKind[];
+const MEDIA_INTENT_KINDS: readonly unknown[] = [
+  'save',
+  'review',
+  'react',
+  'reply',
+] satisfies AuthIntentKind[];
 
 interface StoredIntent {
   intent: AuthIntent;
   savedAt: number;
+}
+
+function isId(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0;
+}
+
+function isReplyTarget(value: unknown): boolean {
+  if (value === null) return true;
+  if (typeof value !== 'object') return false;
+  const target = value as Record<string, unknown>;
+  return isId(target.replyId) && isId(target.branchId) && isId(target.username);
+}
+
+function hasKnownDetails(intent: Record<string, unknown>): boolean {
+  if (intent.kind === 'react') {
+    return (
+      isId(intent.reviewId) &&
+      isId(intent.reaction) &&
+      (intent.replyId === null || isId(intent.replyId))
+    );
+  }
+  if (intent.kind === 'reply') return isId(intent.reviewId) && isReplyTarget(intent.target);
+  return true;
 }
 
 function isAuthIntent(value: unknown): value is AuthIntent {
@@ -17,9 +45,7 @@ function isAuthIntent(value: unknown): value is AuthIntent {
     return Number.isSafeInteger(intent.personTmdbId) && Number(intent.personTmdbId) > 0;
   }
   return (
-    MEDIA_INTENT_KINDS.includes(intent.kind) &&
-    typeof intent.mediaItemId === 'string' &&
-    intent.mediaItemId.length > 0
+    MEDIA_INTENT_KINDS.includes(intent.kind) && isId(intent.mediaItemId) && hasKnownDetails(intent)
   );
 }
 

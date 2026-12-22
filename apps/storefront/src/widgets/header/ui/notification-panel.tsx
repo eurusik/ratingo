@@ -1,17 +1,21 @@
 'use client';
 
-import { Button, Popover, Spinner, buttonVariants } from '@heroui/react';
+import { Button, Popover, buttonVariants } from '@heroui/react';
 import {
   NotificationRow,
+  NotificationRowsSkeleton,
   useLatestNotifications,
   useMarkNotificationRead,
   useReadAllNotifications,
 } from '@/entities/notification';
+import { useThreadMuteItem } from '@/features/mute-thread';
 import type { NotificationItem } from '@/shared/api';
 import { NOTIFICATIONS_ROUTE } from '@/shared/config';
-import { useTranslation } from '@/shared/i18n';
+import { interpolate, useTranslation } from '@/shared/i18n';
 import { useClientNow } from '@/shared/lib';
-import { ForwardLink } from '@/shared/ui';
+import { ForwardLink, type RowMenu } from '@/shared/ui';
+
+const SKELETON_ROWS = 3;
 
 interface NotificationPanelProps {
   unreadCount: number;
@@ -24,7 +28,18 @@ export function NotificationPanel({ unreadCount, onNavigate }: NotificationPanel
   const { data, isPending, isError } = useLatestNotifications();
   const markRead = useMarkNotificationRead();
   const readAll = useReadAllNotifications();
+  const muteItemOf = useThreadMuteItem();
   const items = data?.data ?? [];
+
+  const menuOf = (item: NotificationItem): RowMenu | undefined => {
+    const muteThread = muteItemOf(item);
+    if (!muteThread || !item.mediaSummary) return undefined;
+    const { title } = item.mediaSummary;
+    return {
+      label: interpolate(dict.notifications.moreLabel, { title }),
+      items: [muteThread],
+    };
+  };
 
   const open = (item: NotificationItem) => {
     markRead(item);
@@ -33,7 +48,7 @@ export function NotificationPanel({ unreadCount, onNavigate }: NotificationPanel
 
   const renderBody = () => {
     if (isPending) {
-      return <Spinner size="sm" aria-label={dict.common.loading} className="mx-auto my-6" />;
+      return <NotificationRowsSkeleton rows={SKELETON_ROWS} />;
     }
     if (isError || items.length === 0) {
       return (
@@ -43,10 +58,13 @@ export function NotificationPanel({ unreadCount, onNavigate }: NotificationPanel
       );
     }
     return (
-      <ul aria-label={dict.notifications.title} className="flex flex-col">
+      <ul
+        aria-label={dict.notifications.title}
+        className="flex flex-col [--swipeable-row-surface:transparent]"
+      >
         {items.map((item) => (
           <li key={item.id}>
-            <NotificationRow item={item} now={now} onOpen={open} />
+            <NotificationRow item={item} now={now} onOpen={open} menu={menuOf(item)} />
           </li>
         ))}
       </ul>

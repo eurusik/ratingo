@@ -13,16 +13,18 @@ import { ReviewAvatar } from './review-avatar';
 import { ReviewBody } from './review-body';
 import { ReviewMenu } from './review-menu';
 import { ReviewTime } from './review-time';
-import { ReviewVotes } from './review-votes';
+import { isSpoilerHidden, spoilerLabel } from '../model/progress/progress';
+import { PersonTrigger } from './person-card/person-trigger';
+import { ProgressBadge } from './progress/progress-badge';
+import { ReactionBar } from './reactions/reaction-bar';
 import { useReviewsActions } from './reviews-context';
 
 const InlineThread = dynamic(
-  () => import('./inline-thread').then((module) => module.InlineThread),
-  {
-    ssr: false,
-  },
+  () => import('./thread/inline-thread').then((module) => module.InlineThread),
+  { ssr: false },
 );
 
+const MAX_REACTION_CHIPS = 4;
 const CARD_ACTION = 'min-h-tap rounded-full px-3 text-sm font-semibold';
 
 function ScoreChip({ rating }: { rating: number }) {
@@ -54,14 +56,35 @@ function ReviewCardContent({ review }: { review: Review }) {
   const { dict, locale } = useTranslation();
   const actions = useReviewsActions();
   const [isThreadOpen, setIsThreadOpen] = useState(false);
+  const focus = actions.threadFocus?.reviewId === review.id ? actions.threadFocus : null;
+  const [followedFocus, setFollowedFocus] = useState<typeof focus>(null);
+  if (focus !== followedFocus) {
+    setFollowedFocus(focus);
+    if (focus) setIsThreadOpen(true);
+  }
   const isOwn = review.author.id === actions.viewerId;
   const rating = isOwn ? (actions.ownRating ?? review.rating) : review.rating;
   const showsInlineThread = actions.isDesktop && isThreadOpen;
+  const hasThreadButton = !isOwn || review.repliesCount > 0 || showsInlineThread;
 
   const toggleReplies = () => {
-    if (actions.isDesktop) setIsThreadOpen((open) => !open);
-    else actions.openThread(review);
+    if (!actions.isDesktop) {
+      actions.openThread(review);
+      return;
+    }
+    if (isThreadOpen && focus) actions.forgetThreadFocus();
+    setIsThreadOpen(!isThreadOpen);
   };
+
+  const reactionBar = (
+    <ReactionBar
+      subject={{ type: 'review', id: review.id, reviewId: review.id }}
+      state={review}
+      isOwnContent={isOwn}
+      size="md"
+      limit={MAX_REACTION_CHIPS}
+    />
+  );
 
   return (
     <article
@@ -69,15 +92,24 @@ function ReviewCardContent({ review }: { review: Review }) {
       className={`flex flex-col gap-2.5 rounded-3xl border p-3.5 md:p-5 ${isOwn ? 'border-accent/35 bg-accent-soft' : 'border-transparent bg-surface'}`}
     >
       <header className="flex items-center gap-2.5">
-        <ReviewAvatar username={review.author.username} avatarUrl={review.author.avatarUrl} />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <span className="flex min-w-0 items-baseline gap-1.5 text-[15px] font-bold">
-            <span className="truncate">{review.author.username}</span>
+        <PersonTrigger person={review.author} isDecorative className="shrink-0 rounded-full">
+          <ReviewAvatar username={review.author.username} avatarUrl={review.author.avatarUrl} />
+        </PersonTrigger>
+        <div className="@container flex min-w-0 flex-1 flex-col">
+          <span className="flex min-w-0 items-center gap-1.5 text-base font-bold">
+            <PersonTrigger
+              person={review.author}
+              className="min-w-0 truncate rounded hover:underline hover:underline-offset-3"
+            >
+              {review.author.username}
+            </PersonTrigger>
             {isOwn ? (
               <span className="shrink-0 text-xs font-semibold text-accent">
                 {dict.reviews.card.you}
               </span>
-            ) : null}
+            ) : (
+              <ProgressBadge progress={review.authorProgress} />
+            )}
           </span>
           <span className="text-xs text-muted">
             <ReviewTime date={review.createdAt} />
@@ -89,11 +121,14 @@ function ReviewCardContent({ review }: { review: Review }) {
       <ReviewBody
         key={String(review.hasSpoiler)}
         text={review.content}
-        hasSpoiler={review.hasSpoiler}
+        coverLabel={
+          !isOwn && review.spoiler && isSpoilerHidden(review.spoiler, actions.viewerProgress)
+            ? spoilerLabel(review.spoiler, actions.media.type, dict)
+            : null
+        }
       />
-      <footer className="-mx-1.5 -mb-1 flex items-center gap-1">
-        <ReviewVotes review={review} isOwn={isOwn} />
-        <span className="flex-1" />
+      {review.reactorsCount > 0 ? <div className="-mx-0.5">{reactionBar}</div> : null}
+      <footer className="-mx-1.5 -mb-1 flex items-center justify-between gap-1 border-t border-separator pt-2">
         {isOwn ? (
           <Button
             variant="ghost"
@@ -103,16 +138,19 @@ function ReviewCardContent({ review }: { review: Review }) {
             {dict.reviews.card.edit}
           </Button>
         ) : null}
-        <Button
-          variant="ghost"
-          aria-expanded={actions.isDesktop ? isThreadOpen : undefined}
-          aria-haspopup={actions.isDesktop ? undefined : 'dialog'}
-          onPress={toggleReplies}
-          className={CARD_ACTION}
-        >
-          <MessageCircle aria-hidden className="size-4.5" />
-          {repliesLabel(review, showsInlineThread, dict, locale)}
-        </Button>
+        {hasThreadButton ? (
+          <Button
+            variant="ghost"
+            aria-expanded={actions.isDesktop ? isThreadOpen : undefined}
+            aria-haspopup={actions.isDesktop ? undefined : 'dialog'}
+            onPress={toggleReplies}
+            className={CARD_ACTION}
+          >
+            <MessageCircle aria-hidden className="size-4.5" />
+            {repliesLabel(review, showsInlineThread, dict, locale)}
+          </Button>
+        ) : null}
+        {review.reactorsCount === 0 && !isOwn ? reactionBar : null}
       </footer>
       {showsInlineThread ? <InlineThread review={review} /> : null}
     </article>

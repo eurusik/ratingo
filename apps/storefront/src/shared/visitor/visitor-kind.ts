@@ -54,9 +54,7 @@ export function classifyVisitor(userAgent: string | null | undefined): VisitorKi
 
 export function hasCrawlerMarker(userAgent: string): boolean {
   const normalized = normalize(userAgent);
-  return (
-    findMarkedKind(normalized) !== undefined || namesItselfABot(normalized)
-  );
+  return findMarkedKind(normalized) !== undefined || namesItselfABot(normalized);
 }
 
 export const servesStoredPageOnly = (kind: VisitorKind): boolean =>

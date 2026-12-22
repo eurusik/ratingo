@@ -86,7 +86,9 @@ describe('media image urls', () => {
   });
 
   it('exposes the image host origin for preconnecting', () => {
-    expect(loadImages('https://img.ratingo.top/').IMAGE_HOST_ORIGIN).toBe('https://img.ratingo.top');
+    expect(loadImages('https://img.ratingo.top/').IMAGE_HOST_ORIGIN).toBe(
+      'https://img.ratingo.top',
+    );
     expect(loadImages(undefined).IMAGE_HOST_ORIGIN).toBe('https://image.tmdb.org');
   });
 });

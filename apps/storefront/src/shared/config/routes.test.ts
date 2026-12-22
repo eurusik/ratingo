@@ -4,6 +4,8 @@ import {
   mediaCastRoute,
   mediaCrewRoute,
   mediaReviewsRoute,
+  parseReviewThreadHash,
+  reviewThreadRoute,
   parsePersonParam,
   personRoute,
   publicProfileRoute,
@@ -36,6 +38,32 @@ describe('isSettingsPath', () => {
 describe('publicProfileRoute', () => {
   it('puts the username under /u', () => {
     expect(publicProfileRoute('ivan_42')).toBe('/u/ivan_42');
+  });
+});
+
+describe('reviewThreadRoute', () => {
+  it.each([
+    { reviewId: 'r-1', replyId: 'a-2' },
+    { reviewId: 'r-1', replyId: null },
+  ])('points at the thread in the hash and reads it back: %j', (link) => {
+    const route = reviewThreadRoute('show', 'shogun', link);
+
+    expect(route.startsWith('/shows/shogun/reviews#')).toBe(true);
+    expect(parseReviewThreadHash(route.slice(route.indexOf('#')))).toEqual(link);
+  });
+
+  it('ignores any other hash', () => {
+    expect(parseReviewThreadHash('')).toBeNull();
+    expect(parseReviewThreadHash('#reviews')).toBeNull();
+  });
+
+  it('takes nothing but ids from the hash', () => {
+    expect(parseReviewThreadHash('#thread=media%2Fsome-id')).toBeNull();
+    expect(parseReviewThreadHash('#thread=..')).toBeNull();
+    expect(parseReviewThreadHash('#thread=r-1&reply=..%2Fa')).toEqual({
+      reviewId: 'r-1',
+      replyId: null,
+    });
   });
 });
 

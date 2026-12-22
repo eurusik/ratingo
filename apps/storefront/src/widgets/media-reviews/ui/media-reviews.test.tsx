@@ -1,104 +1,42 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ToastProvider } from '@heroui/react/toast';
-import { useAuth } from '@ratingo/web-core/auth';
-import {
-  libraryApi,
-  reviewsApi,
-  type Review,
-  type ReviewPage,
-  type UserMediaState,
-} from '@/shared/api';
-import { closeAuth, useAuthRequest } from '@/shared/auth';
-import { I18nProvider, getDictionary } from '@/shared/i18n';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { EPISODE_PROGRESS_QUERY_KEY } from '@/entities/episode';
+import { libraryApi, reviewsApi, usersApi, type UserMediaState } from '@/shared/api';
+import { closeAuth } from '@/shared/auth';
 import { reportedReviews } from '../model/review-visibility';
-import { MediaReviews } from './media-reviews';
+import {
+  DUNE,
+  FINALE_SPOILER,
+  hearted,
+  listing,
+  renderReviews,
+  reviewBy,
+  signIn,
+  watched,
+} from './media-reviews.fixtures';
 
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('@/shared/api', () => ({
   libraryApi: { getMediaState: jest.fn(), getRatings: jest.fn() },
+  usersApi: { getCard: jest.fn() },
   reviewsApi: {
     listForMedia: jest.fn(),
     getMine: jest.fn(),
+    findById: jest.fn(),
+    listReplies: jest.fn(),
     create: jest.fn(),
     report: jest.fn(),
-    vote: jest.fn(),
-    unvote: jest.fn(),
+    react: jest.fn(),
+    unreact: jest.fn(),
+    listReactors: jest.fn(),
   },
 }));
-
-const DUNE = { mediaItemId: 'dune-id', type: 'movie' as const, slug: 'dune-2', title: 'Дюна' };
-
-function reviewBy(username: string, extra: Partial<Review> = {}): Review {
-  return {
-    id: `${username}-review`,
-    mediaItemId: DUNE.mediaItemId,
-    content: `Відгук від ${username}`,
-    rating: 90,
-    hasSpoiler: false,
-    likesCount: 4,
-    dislikesCount: 0,
-    repliesCount: 0,
-    reactions: { heart: 4, laugh: 0, wow: 0, sad: 0, fire: 0, think: 0 },
-    reactorsCount: 4,
-    myReactions: [],
-    threadMuted: false,
-    authorProgress: null,
-    spoiler: null,
-    createdAt: '2026-11-10T10:00:00.000Z',
-    updatedAt: '2026-11-10T10:00:00.000Z',
-    author: {
-      id: `${username}-id`,
-      username,
-      avatarUrl: null,
-      showRatings: true,
-      isProfilePublic: true,
-    },
-    currentUserVote: null,
-    ...extra,
-  };
-}
-
-function signIn(userId: string | null) {
-  jest.mocked(useAuth).mockReturnValue({
-    isAuthenticated: userId !== null,
-    isLoading: false,
-    user: userId ? { id: userId } : null,
-  } as ReturnType<typeof useAuth>);
-}
-
-function AuthRequestProbe() {
-  return useAuthRequest() ? <p>auth requested</p> : null;
-}
-
-function renderReviews(initialPage: ReviewPage | null = null) {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
-  render(
-    <QueryClientProvider client={queryClient}>
-      <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
-        <MediaReviews
-          media={DUNE}
-          community={{ averageScore: 8.1, ratingCount: 214 }}
-          initialPage={initialPage}
-        />
-        <AuthRequestProbe />
-        <ToastProvider />
-      </I18nProvider>
-    </QueryClientProvider>,
-  );
-}
-
-function listing(reviews: Review[], total = reviews.length) {
-  jest.mocked(reviewsApi.listForMedia).mockResolvedValue({ reviews, total });
-}
 
 describe('MediaReviews', () => {
   beforeEach(() => {
     jest.mocked(reviewsApi.getMine).mockResolvedValue(null);
     jest.mocked(libraryApi.getMediaState).mockResolvedValue(null);
+    watched(null);
   });
 
   afterEach(() => {
@@ -129,13 +67,13 @@ describe('MediaReviews', () => {
     expect(reviewsApi.listForMedia).not.toHaveBeenCalled();
   });
 
-  it('keeps the server reviews on screen while a signed-in viewer’s votes load', async () => {
+  it('keeps the server reviews on screen while a signed-in viewer’s reactions load', async () => {
     signIn('me');
-    listing([reviewBy('olya', { currentUserVote: 'like', likesCount: 5 })]);
+    listing([reviewBy('olya', hearted(5))]);
     renderReviews({ reviews: [reviewBy('olya')], total: 1 });
 
-    expect(screen.getByRole('button', { name: 'Корисний відгук, 4' })).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: 'Корисний відгук, 5' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Подобається, 4' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Подобається, 5' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -143,14 +81,46 @@ describe('MediaReviews', () => {
 
   it('hides a spoiler until the reader asks for it', async () => {
     signIn(null);
-    listing([reviewBy('max', { hasSpoiler: true, content: 'Пол стає імператором' })]);
+    listing([reviewBy('max', { ...FINALE_SPOILER, content: 'Пол стає імператором' })]);
     renderReviews();
 
     const card = await screen.findByRole('article', { name: 'Відгук max' });
-    fireEvent.click(within(card).getByRole('button', { name: 'Спойлер · показати' }));
+    fireEvent.click(within(card).getByRole('button', { name: 'Спойлер до фільму. Показати' }));
 
     expect(within(card).getByText('Пол стає імператором')).toBeVisible();
-    expect(within(card).queryByRole('button', { name: 'Спойлер · показати' })).toBeNull();
+    expect(within(card).queryByRole('button', { name: 'Спойлер до фільму. Показати' })).toBeNull();
+  });
+
+  it('uncovers a spoiler once we know the viewer has seen the movie', async () => {
+    signIn('me');
+    watched({ kind: 'movie', season: null, episode: null, finished: true });
+    const spoiler = reviewBy('max', { ...FINALE_SPOILER, content: 'Пол стає імператором' });
+    listing([spoiler]);
+    renderReviews({ reviews: [spoiler], total: 1 });
+
+    const card = screen.getByRole('article', { name: 'Відгук max' });
+    expect(
+      within(card).getByRole('button', { name: 'Спойлер до фільму. Показати' }),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(within(card).queryByRole('button', { name: /Спойлер/ })).not.toBeInTheDocument(),
+    );
+    expect(usersApi.getCard).toHaveBeenCalledWith('me', DUNE.mediaItemId);
+  });
+
+  it('uncovers a spoiler when the viewer marks more as watched on the same page', async () => {
+    signIn('me');
+    listing([reviewBy('max', FINALE_SPOILER)]);
+    const queryClient = renderReviews();
+    await screen.findByRole('button', { name: 'Спойлер до фільму. Показати' });
+    await waitFor(() => expect(usersApi.getCard).toHaveBeenCalled());
+
+    watched({ kind: 'movie', season: null, episode: null, finished: true });
+    act(() => void queryClient.invalidateQueries({ queryKey: EPISODE_PROGRESS_QUERY_KEY }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /Спойлер/ })).not.toBeInTheDocument(),
+    );
   });
 
   it('asks a guest to sign in before writing the first review', async () => {
@@ -336,7 +306,7 @@ describe('MediaReviews', () => {
     });
   });
 
-  it('puts the viewer’s own review first without a vote of its own', async () => {
+  it('puts the viewer’s own review first without a way to react to it', async () => {
     signIn('mine-id');
     const mine = reviewBy('mine');
     listing([reviewBy('olya'), mine]);
@@ -347,8 +317,20 @@ describe('MediaReviews', () => {
     const [first] = screen.getAllByRole('article');
     expect(within(first!).getByText('ти')).toBeInTheDocument();
     expect(within(first!).getByRole('button', { name: 'Редагувати' })).toBeInTheDocument();
-    expect(within(first!).getByRole('button', { name: 'Корисний відгук, 4' })).toBeDisabled();
+    expect(within(first!).queryByRole('button', { name: 'Додати реакцію' })).toBeNull();
     expect(screen.getAllByRole('article')).toHaveLength(2);
+  });
+
+  it('offers replies on the viewer’s own review only once somebody answered', async () => {
+    signIn('me-id');
+    listing([reviewBy('me', { repliesCount: 0 }), reviewBy('marta', { repliesCount: 0 })]);
+    renderReviews();
+
+    const own = await screen.findByRole('article', { name: 'Відгук me' });
+    const other = screen.getByRole('article', { name: 'Відгук marta' });
+
+    expect(within(own).queryByRole('button', { name: 'Відповісти' })).not.toBeInTheDocument();
+    expect(within(other).getByRole('button', { name: 'Відповісти' })).toBeVisible();
   });
 
   it('keeps three cards and the link to all reviews once the author’s own review is known', async () => {
@@ -367,26 +349,6 @@ describe('MediaReviews', () => {
     );
     expect(screen.getByRole('link', { name: 'Усі 4 відгуки' })).toBeInTheDocument();
     expect(reviewsApi.getMine).not.toHaveBeenCalled();
-  });
-
-  it('counts a helpful vote at once and keeps what the server confirms', async () => {
-    signIn('me');
-    listing([reviewBy('olya')]);
-    jest.mocked(reviewsApi.vote).mockImplementation(async () => {
-      listing([reviewBy('olya', { likesCount: 5, currentUserVote: 'like' })]);
-      return { action: 'added', currentVote: 'like' };
-    });
-    renderReviews();
-
-    fireEvent.click(await screen.findByRole('button', { name: 'Корисний відгук, 4' }));
-
-    expect(await screen.findByRole('button', { name: 'Корисний відгук, 5' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    expect(reviewsApi.vote).toHaveBeenCalledWith('olya-review', 'like');
-    await waitFor(() => expect(reviewsApi.listForMedia).toHaveBeenCalledTimes(2));
-    expect(screen.getByRole('button', { name: 'Корисний відгук, 5' })).toBeInTheDocument();
   });
 
   it('collapses a review for the viewer after reporting it', async () => {

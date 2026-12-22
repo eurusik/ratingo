@@ -1,5 +1,5 @@
 export { groupByAge } from './model/notification-time';
-export { UNREAD_COUNT_KEY } from './model/notification-keys';
+export { NOTIFICATIONS_KEY, UNREAD_COUNT_KEY } from './model/notification-keys';
 export type { NotificationFilter } from './model/notification-keys';
 export {
   useLatestNotifications,
@@ -10,4 +10,6 @@ export {
 } from './model/notifications';
 export { useForgetNotificationsOnUserChange } from './model/notifications-owner';
 export { notificationTarget } from './model/notification-target';
+export { patchNotificationThreadMute } from './model/thread-mute-cache';
+export { NotificationRowsSkeleton } from './ui/notification-rows-skeleton';
 export { NotificationRow } from './ui/notification-row';

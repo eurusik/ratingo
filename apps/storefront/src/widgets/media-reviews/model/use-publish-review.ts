@@ -5,10 +5,10 @@ import { toast } from '@heroui/react';
 import { ErrorCode, getApiErrorCode } from '@ratingo/web-core/api';
 import { CALENDAR_QUERY_KEY } from '@/entities/episode';
 import { useLibraryListsStore, useMediaStateStore } from '@/entities/library';
+import { refreshMediaReviewsAndWait } from '@/entities/review';
 import { reviewsApi, type Review, type ReviewDraft } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { track } from '@/shared/lib';
-import { refreshMediaReviewsAndWait } from './review-cache';
 import type { ReviewedMedia } from './reviewed-media';
 
 type PublishFailure = 'exists' | 'failed';

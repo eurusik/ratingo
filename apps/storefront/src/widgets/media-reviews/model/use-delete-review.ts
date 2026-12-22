@@ -3,10 +3,10 @@
 import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from '@heroui/react';
+import { refreshMediaReviews } from '@/entities/review';
 import { reviewsApi, type Review } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { showUndoToast, track } from '@/shared/lib';
-import { refreshMediaReviews } from './review-cache';
 import { reviewsBeingDeleted } from './review-visibility';
 
 export function useDeleteReview(mediaItemId: string): (review: Review) => void {

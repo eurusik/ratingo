@@ -10,7 +10,12 @@ const UNITS: ReadonlyArray<[Intl.RelativeTimeFormatUnit, number]> = [
   ['minute', 60],
 ];
 
-const relativeFormats = new Map<Locale, Intl.RelativeTimeFormat>();
+type TimeStyle = 'long' | 'short';
+
+const relativeFormats = {
+  long: new Map<Locale, Intl.RelativeTimeFormat>(),
+  short: new Map<Locale, Intl.RelativeTimeFormat>(),
+} satisfies Record<TimeStyle, unknown>;
 const dateFormats = new Map<Locale, Intl.DateTimeFormat>();
 
 function cached<T>(formats: Map<Locale, T>, locale: Locale, create: () => T): T {
@@ -42,6 +47,7 @@ export function formatRelativeTime(
   now: number,
   locale: Locale,
   justNow: string,
+  style: TimeStyle = 'long',
 ): string {
   const elapsedSeconds = Math.max(0, (now - Date.parse(date)) / 1000);
   if (!Number.isFinite(elapsedSeconds)) return formatFullDate(date, locale);
@@ -49,8 +55,8 @@ export function formatRelativeTime(
   if (!unit) return justNow;
   const [name, seconds] = unit;
   return cached(
-    relativeFormats,
+    relativeFormats[style],
     locale,
-    () => new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }),
+    () => new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style }),
   ).format(-Math.floor(elapsedSeconds / seconds), name);
 }

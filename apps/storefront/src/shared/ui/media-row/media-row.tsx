@@ -14,9 +14,9 @@ import { RowMenuDropdown } from './row-menu';
 import type { RowMenu } from './row-menu-item';
 import { RowSheet } from './row-sheet';
 
-const ROW_FRAME = 'flex items-center gap-3 py-1.5 md:gap-3.5 md:py-2';
+export const ROW_FRAME = 'flex items-center gap-3 py-1.5 md:gap-3.5 md:py-2';
 
-const DESKTOP_ROW_HOVER =
+export const ROW_HOVER =
   'md:-mx-3 md:rounded-2xl md:px-3 md:transition-colors md:hover:bg-foreground/10 motion-reduce:transition-none';
 
 const ROW_TEXT = 'flex min-w-0 flex-1 items-center text-foreground';
@@ -159,7 +159,7 @@ function RowBody({
   );
 
   return (
-    <div className={cn(ROW_FRAME, href && DESKTOP_ROW_HOVER)}>
+    <div className={cn(ROW_FRAME, href && ROW_HOVER)}>
       {href ? (
         <ForwardLink
           href={href}
@@ -184,11 +184,21 @@ function RowBody({
   );
 }
 
-function MenuRow({ menu, ...row }: MenuRowProps) {
+interface RowWithMenuProps {
+  menu: RowMenu;
+  title: string;
+  identity: string;
+  imageUrl?: string;
+  children: (moreButton: ReactNode) => ReactNode;
+}
+
+export function RowWithMenu({ menu, title, identity, imageUrl, children }: RowWithMenuProps) {
   const { dict } = useTranslation();
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   useCloseOnHide(setIsSheetOpen);
   const [hasOpenedSheet, setHasOpenedSheet] = useState(false);
+
+  const hasMoreThanSwipe = menu.items.some((item) => !menu.swipe?.includes(item));
 
   const openSheet = () => {
     setHasOpenedSheet(true);
@@ -222,7 +232,9 @@ function MenuRow({ menu, ...row }: MenuRowProps) {
         onLongPress={openSheet}
         actions={
           <div className="flex h-full md:hidden">
-            <SwipeAction icon={Ellipsis} label={dict.common.more} onPress={openSheet} />
+            {hasMoreThanSwipe ? (
+              <SwipeAction icon={Ellipsis} label={dict.common.more} onPress={openSheet} />
+            ) : null}
             {menu.swipe?.map((item) => (
               <SwipeAction
                 key={item.id}
@@ -235,20 +247,28 @@ function MenuRow({ menu, ...row }: MenuRowProps) {
           </div>
         }
       >
-        <RowBody {...row} moreButton={moreButton} />
+        {children(moreButton)}
       </SwipeableRow>
       {hasOpenedSheet ? (
         <RowSheet
           isOpen={isSheetOpen}
           onOpenChange={setIsSheetOpen}
-          title={row.title}
-          identity={row.identity}
-          imageUrl={row.imageUrl}
+          title={title}
+          identity={identity}
+          imageUrl={imageUrl}
           items={menu.items}
           destructive={menu.destructive}
         />
       ) : null}
     </>
+  );
+}
+
+function MenuRow({ menu, ...row }: MenuRowProps) {
+  return (
+    <RowWithMenu menu={menu} title={row.title} identity={row.identity} imageUrl={row.imageUrl}>
+      {(moreButton) => <RowBody {...row} moreButton={moreButton} />}
+    </RowWithMenu>
   );
 }
 

@@ -4,6 +4,8 @@ export const reportedReviews = createIdSet();
 
 export const reviewsBeingDeleted = createIdSet();
 
+export const repliesBeingDeleted = createIdSet();
+
 let reportsBelongTo: string | null = null;
 
 export function resetReportedReviewsOnViewerChange(viewerId: string | null): void {

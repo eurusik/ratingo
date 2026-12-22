@@ -27,7 +27,9 @@ describe('notification time', () => {
     );
   });
 
-  it('shows hours for today and a weekday for this week', () => {
+  it('shows minutes, then hours for today and a weekday for this week', () => {
+    expect(notificationTime(new Date(NOW - 10_000).toISOString(), NOW, 'en')).toMatch(/1 min/);
+    expect(notificationTime(new Date(NOW - HOUR + 1).toISOString(), NOW, 'en')).toMatch(/59 min/);
     expect(notificationTime(new Date(NOW - 2 * HOUR).toISOString(), NOW, 'en')).toMatch(/2 hr/);
     expect(notificationTime(new Date(NOW - 2 * DAY).toISOString(), NOW, 'en')).toBe('Fri');
   });

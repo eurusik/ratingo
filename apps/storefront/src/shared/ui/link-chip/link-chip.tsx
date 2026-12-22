@@ -5,7 +5,10 @@ import { buttonVariants } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 import { InPlaceLink } from '../in-place-link/in-place-link';
 
-export type LinkChipProps = Omit<ComponentProps<typeof InPlaceLink>, 'className' | 'aria-current'> & {
+export type LinkChipProps = Omit<
+  ComponentProps<typeof InPlaceLink>,
+  'className' | 'aria-current'
+> & {
   isCurrent: boolean;
   count?: ReactNode;
 };
