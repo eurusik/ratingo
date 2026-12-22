@@ -30,15 +30,15 @@ describe('OwnScoreChip', () => {
 
     renderScores(['media-1', 'media-2']);
 
-    expect(await screen.findByText('Твоя оцінка 8,5')).toBeInTheDocument();
-    expect(screen.getAllByText(/Твоя оцінка/)).toHaveLength(1);
+    expect(await screen.findByText('Ваша оцінка 8,5')).toBeInTheDocument();
+    expect(screen.getAllByText(/Ваша оцінка/)).toHaveLength(1);
     expect(libraryApi.getRatings).toHaveBeenCalledWith(['media-1', 'media-2']);
   });
 
   it('stays hidden for a guest', () => {
     jest.mocked(useAuth).mockReturnValue({ isAuthenticated: false } as ReturnType<typeof useAuth>);
     renderScores(['media-1']);
-    expect(screen.queryByText(/Твоя оцінка/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Ваша оцінка/)).not.toBeInTheDocument();
     expect(libraryApi.getRatings).not.toHaveBeenCalled();
   });
 });

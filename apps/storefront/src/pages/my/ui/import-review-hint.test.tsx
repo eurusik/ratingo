@@ -37,7 +37,7 @@ describe('ImportReviewHint', () => {
     renderHint();
 
     const hint = await screen.findByRole('complementary', { name: 'Розбір імпорту' });
-    expect(hint).toHaveTextContent('З імпорту не перенеслось 37 тайтлів.');
+    expect(hint).toHaveTextContent('З імпорту не перенеслося 37 назв.');
     for (const link of screen.getAllByRole('link', { name: 'Розібрати імпорт' })) {
       expect(link).toHaveAttribute('href', '/settings/import/review');
     }
@@ -49,7 +49,7 @@ describe('ImportReviewHint', () => {
       .mockResolvedValue(summary({ missingTitles: 37, showsWithoutProgress: 12 }));
     renderHint();
 
-    expect(await screen.findByText(/49 тайтлів з імпорту чекають розбору\./)).toBeInTheDocument();
+    expect(await screen.findByText(/49 назв з імпорту чекають розбору\./)).toBeInTheDocument();
   });
 
   it('talks about shows when only shows wait, in English too', async () => {

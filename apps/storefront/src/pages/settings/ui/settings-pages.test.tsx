@@ -125,7 +125,7 @@ describe('settings pages', () => {
     );
 
     const dialog = screen.getByRole('alertdialog');
-    expect(within(dialog).getByText(/Лишиться вхід через email/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Для входу залишиться пошта/)).toBeInTheDocument();
   });
 
   it('asks before leaving the profile with unsaved changes', () => {

@@ -41,7 +41,7 @@ describe('ReminderToggle', () => {
     listSubscriptions([]);
     renderToggle();
 
-    const bell = await screen.findByRole('button', { name: /Нагадати про прем’єру/ });
+    const bell = await screen.findByRole('button', { name: /Нагадати про премʼєру/ });
     expect(bell).toHaveAttribute('aria-pressed', 'false');
   });
 
@@ -53,7 +53,7 @@ describe('ReminderToggle', () => {
 
     const bell = await screen.findByRole('button', { name: /Нагадаємо/ });
     expect(bell).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.queryByText('Нагадати про прем’єру')).not.toBeInTheDocument();
+    expect(screen.queryByText('Нагадати про премʼєру')).not.toBeInTheDocument();
   });
 
   it('fills the list-row bell with the accent once the episode reminder is on', async () => {

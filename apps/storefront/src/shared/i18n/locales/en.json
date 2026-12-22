@@ -126,9 +126,9 @@
       "emailNotVerified": "Verify your email with the provider first.",
       "exchangeExpired": "The sign-in link has expired. Please try again.",
       "exchangeUsed": "This sign-in link was already used. Please try again.",
-      "providerError": "The provider returned an error. Please try again.",
-      "stateInvalid": "Security check failed. Please try again.",
-      "unknown": "Something went wrong. Please try again."
+      "providerError": "Sign-in didn’t work. Try again or use your password.",
+      "stateInvalid": "Sign-in was interrupted, so we stopped it to keep you safe. Please start again.",
+      "unknown": "Something broke on our side. Please try again."
     }
   },
   "common": {
@@ -140,7 +140,7 @@
     "linkCopied": "Link copied",
     "shareFailed": "Could not share the link.",
     "backToTop": "Back to top",
-    "listEnd": "That's all",
+    "listEnd": "That’s all. Roll the credits",
     "sectionErrorHint": "The rest of the page works. Try again in a minute.",
     "errorCode": "Error code: {code}",
     "toHome": "Go home",
@@ -1432,7 +1432,7 @@
     },
     "showMore": "Show more",
     "empty": {
-      "title": "Nobody here yet",
+      "title": "We don’t know who’s in it yet",
       "text": "The credits of this title are not loaded yet. Check back later."
     },
     "jobs": {
@@ -2457,14 +2457,14 @@
     }
   },
   "errorPage": {
-    "title": "Something went wrong",
+    "title": "Oops, the page didn’t open",
     "text": "The page didn’t open on our side. Try again — it usually passes within a minute."
   },
   "notFound": {
     "metaTitle": "Page not found",
     "page": {
       "title": "There’s no such page",
-      "text": "The link may be outdated or the address has a typo. Try finding what you were looking for."
+      "text": "Maybe it ended up on the cutting room floor, or the link is out of date. Try searching by title."
     },
     "media": {
       "movie": {

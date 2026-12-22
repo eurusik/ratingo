@@ -123,7 +123,7 @@ describe('InlineThread', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Відповісти iryna' }));
     write('Відповідь для iryna', 'Згоден');
 
-    expect(await screen.findByText('Надсилається…')).toBeInTheDocument();
+    expect(await screen.findByText('Надсилаємо…')).toBeInTheDocument();
     act(() => arrive());
     await waitFor(() => expect(document.activeElement).toHaveTextContent('Думка me'));
     expect(reviewsApi.createReply).toHaveBeenCalledWith('review', {
@@ -132,7 +132,7 @@ describe('InlineThread', () => {
       parentReplyId: 'oleh-reply',
       replyToUsername: 'iryna',
     });
-    expect(screen.queryByText('Надсилається…')).toBeNull();
+    expect(screen.queryByText('Надсилаємо…')).toBeNull();
     expect(screen.queryByRole('textbox', { name: 'Відповідь для iryna' })).toBeNull();
   });
 

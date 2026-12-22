@@ -104,7 +104,7 @@ describe('reactions on a review', () => {
     expect(await screen.findByRole('button', { name: 'Подобається, 4' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Вогонь, 3' })).toBeInTheDocument();
     expect(
-      await screen.findByText('Забагато реакцій поспіль, спробуй за хвилину'),
+      await screen.findByText('Забагато реакцій поспіль. Спробуйте за хвилину'),
     ).toBeInTheDocument();
     jest.mocked(console.error).mockRestore();
   });

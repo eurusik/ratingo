@@ -55,7 +55,7 @@ describe('MediaReviews', () => {
       'href',
       '/movies/dune-2/reviews',
     );
-    expect(screen.getByText('Дивився? Розкажи, як тобі')).toBeInTheDocument();
+    expect(screen.getByText('Уже подивились? Розкажіть, як вам')).toBeInTheDocument();
   });
 
   it('shows the reviews rendered on the server without asking again', async () => {
@@ -63,7 +63,7 @@ describe('MediaReviews', () => {
     renderReviews({ reviews: [reviewBy('olya')], total: 1 });
 
     expect(screen.getByRole('article', { name: 'Відгук olya' })).toBeInTheDocument();
-    await screen.findByText('Дивився? Розкажи, як тобі');
+    await screen.findByText('Уже подивились? Розкажіть, як вам');
     expect(reviewsApi.listForMedia).not.toHaveBeenCalled();
   });
 
@@ -142,7 +142,7 @@ describe('MediaReviews', () => {
     jest.mocked(reviewsApi.create).mockResolvedValue({} as never);
     renderReviews();
 
-    fireEvent.click(await screen.findByRole('button', { name: /Твоя оцінка:\s+7,5/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Ваша оцінка:\s+7,5/ }));
     const text = await screen.findByRole('textbox', { name: 'Текст відгуку' });
     fireEvent.change(text, { target: { value: 'Звук — окремий персонаж' } });
     fireEvent.click(screen.getByRole('button', { name: 'Опублікувати' }));
@@ -164,7 +164,7 @@ describe('MediaReviews', () => {
       .mockResolvedValue({ mediaItemId: DUNE.mediaItemId, rating: 75 } as UserMediaState);
     jest.mocked(reviewsApi.create).mockResolvedValue({} as never);
     renderReviews();
-    fireEvent.click(await screen.findByRole('button', { name: /Твоя оцінка:\s+7,5/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Ваша оцінка:\s+7,5/ }));
     return screen.findByRole('textbox', { name: 'Текст відгуку' });
   }
 
@@ -222,10 +222,10 @@ describe('MediaReviews', () => {
 
     fireEvent.change(text, { target: { value: 'а'.repeat(900) } });
     expect(screen.getByText('900 / 1000')).toBeInTheDocument();
-    expect(screen.getByText('Лишилося небагато: максимум 1000 символів')).toBeInTheDocument();
+    expect(screen.getByText('Залишилося небагато: максимум 1000 символів')).toBeInTheDocument();
 
     fireEvent.change(text, { target: { value: 'а'.repeat(1000) } });
-    expect(screen.getByText('Це максимум — 1000 символів')).toBeInTheDocument();
+    expect(screen.getByText('Це максимум: 1000 символів')).toBeInTheDocument();
   });
 
   it('keeps the typed text when the viewer chooses to keep writing', async () => {
@@ -315,7 +315,7 @@ describe('MediaReviews', () => {
 
     await screen.findByRole('article', { name: 'Відгук mine' });
     const [first] = screen.getAllByRole('article');
-    expect(within(first!).getByText('ти')).toBeInTheDocument();
+    expect(within(first!).getByText('ви')).toBeInTheDocument();
     expect(within(first!).getByRole('button', { name: 'Редагувати' })).toBeInTheDocument();
     expect(within(first!).queryByRole('button', { name: 'Додати реакцію' })).toBeNull();
     expect(screen.getAllByRole('article')).toHaveLength(2);
@@ -360,10 +360,9 @@ describe('MediaReviews', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Ще дії з відгуком troll' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Поскаржитись' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Надіслати скаргу' }));
-    expect(await screen.findByText('Вибери причину, щоб ми знали, що перевірити')).toHaveAttribute(
-      'role',
-      'alert',
-    );
+    expect(
+      await screen.findByText('Виберіть причину, щоб ми знали, що перевірити'),
+    ).toHaveAttribute('role', 'alert');
 
     fireEvent.click(screen.getByRole('radio', { name: 'Спам або реклама' }));
     fireEvent.click(screen.getByRole('button', { name: 'Надіслати скаргу' }));

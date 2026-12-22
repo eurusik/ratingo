@@ -143,7 +143,7 @@ describe('CreditsBoard library badge', () => {
 
     expect(
       await screen.findByRole('link', {
-        name: /^Зендея\s*\. Є в тайтлах твоєї бібліотеки: «Ейфорія»/,
+        name: /^Зендея\s*\. Є у вашій бібліотеці: «Ейфорія»/,
       }),
     ).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Головні ролі' })).toBeInTheDocument();

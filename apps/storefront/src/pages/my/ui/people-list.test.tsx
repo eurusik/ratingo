@@ -101,7 +101,7 @@ describe('PeopleList', () => {
 
     render(<PeopleList />, { wrapper: Wrapper });
 
-    const following = screen.getByRole('region', { name: 'Стежиш 2' });
+    const following = screen.getByRole('region', { name: 'Стежите 2' });
     const villeneuve = within(following).getByRole('link', { name: /Дені Вільнев/ });
     expect(villeneuve).toHaveAttribute('href', '/people/137427-denis-villeneuve');
     expect(villeneuve).toHaveTextContent('7 з 25 переглянуто');
@@ -118,7 +118,7 @@ describe('PeopleList', () => {
 
     render(<PeopleList />, { wrapper: Wrapper });
 
-    const rail = screen.getByRole('list', { name: 'Скоро від тих, за ким стежиш' });
+    const rail = screen.getByRole('list', { name: 'Скоро від тих, за ким стежите' });
     expect(within(rail).getByRole('link', { name: /Дюна: Частина третя/ })).toHaveAttribute(
       'href',
       '/movies/dune-part-three',
@@ -140,7 +140,7 @@ describe('PeopleList', () => {
     render(<PeopleList />, { wrapper: Wrapper });
 
     expect(
-      screen.queryByRole('list', { name: 'Скоро від тих, за ким стежиш' }),
+      screen.queryByRole('list', { name: 'Скоро від тих, за ким стежите' }),
     ).not.toBeInTheDocument();
   });
 
@@ -150,7 +150,7 @@ describe('PeopleList', () => {
 
     render(<PeopleList />, { wrapper: Wrapper });
 
-    expect(screen.getByText('Поки ні за ким не стежиш')).toBeInTheDocument();
+    expect(screen.getByText('Поки ні за ким не стежите')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Перейти в Огляд' })).toHaveAttribute(
       'href',
       '/browse',
@@ -197,7 +197,7 @@ describe('PeopleList', () => {
 
     render(<PeopleList />, { wrapper: Wrapper });
 
-    expect(screen.queryByText('Скоро від тих, за ким стежиш')).not.toBeInTheDocument();
+    expect(screen.queryByText('Скоро від тих, за ким стежите')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Дені Вільнев/ })).toBeInTheDocument();
   });
 
@@ -208,7 +208,7 @@ describe('PeopleList', () => {
 
     render(<PeopleList />, { wrapper: Wrapper });
 
-    expect(screen.getByText('Поки ні за ким не стежиш')).toBeInTheDocument();
+    expect(screen.getByText('Поки ні за ким не стежите')).toBeInTheDocument();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
@@ -221,6 +221,6 @@ describe('PeopleList', () => {
 
     expect(screen.getByRole('link', { name: /^Дені Вільнев/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /^Ґрета Ґервіґ/ })).toBeInTheDocument();
-    expect(screen.getByRole('list', { name: 'Скоро від тих, за ким стежиш' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Скоро від тих, за ким стежите' })).toBeInTheDocument();
   });
 });
