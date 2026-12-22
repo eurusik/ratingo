@@ -13,15 +13,18 @@ export const BRAND_LOCKUP = {
   letterSpacingEm: -0.025,
 } as const;
 
+const inEm = (pixels: number) => `${pixels / BRAND_LOCKUP.fontSize}em`;
+
+export const BRAND_ICON_EM = inEm(BRAND_LOCKUP.iconSize);
+
 export const BRAND_LOCKUP_STYLE: CSSProperties = {
-  gap: BRAND_LOCKUP.gap,
-  fontSize: BRAND_LOCKUP.fontSize,
-  lineHeight: `${BRAND_LOCKUP.lineHeight}px`,
+  gap: inEm(BRAND_LOCKUP.gap),
+  lineHeight: inEm(BRAND_LOCKUP.lineHeight),
   fontWeight: BRAND_LOCKUP.fontWeight,
   letterSpacing: `${BRAND_LOCKUP.letterSpacingEm}em`,
 };
 
-export function BrandMark({ size = BRAND_LOCKUP.iconSize }: { size?: number }) {
+export function BrandMark({ size = BRAND_LOCKUP.iconSize }: { size?: number | string }) {
   return (
     <>
       <BrandIcon size={size} />

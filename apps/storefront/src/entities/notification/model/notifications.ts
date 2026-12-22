@@ -22,13 +22,14 @@ import {
   type NotificationFilter,
 } from './notification-keys';
 import { pendingReadAll } from './pending-read-all';
+import { unreadSummaryQuery, type CachedUnreadSummary } from './unread-summary-query';
 
 const PAGE_SIZE = 20;
 const LATEST_COUNT = 5;
 const STALE_MS = 60 * 1000;
 const READ_ALL_TOAST_KEY = 'notifications-read-all';
 
-type CachedNotifications = NotificationList | InfiniteData<NotificationList> | number;
+type CachedNotifications = NotificationList | InfiniteData<NotificationList> | CachedUnreadSummary;
 
 function markRead(list: NotificationList, isRead: (item: NotificationItem) => boolean) {
   const data = list.data.map((item) => (isRead(item) ? { ...item, isRead: true } : item));
@@ -41,12 +42,16 @@ function markAllRead(list: NotificationList): NotificationList {
 }
 
 function markOneCached(cached: CachedNotifications, id: string): CachedNotifications {
-  if (typeof cached === 'number') return Math.max(0, cached - 1);
   const isRead = (item: NotificationItem) => item.id === id;
   if ('pages' in cached) {
     return { ...cached, pages: cached.pages.map((page) => markRead(page, isRead)) };
   }
-  return markRead(cached, isRead);
+  if ('data' in cached) return markRead(cached, isRead);
+  return { ...cached, unreadCount: Math.max(0, cached.unreadCount - 1) };
+}
+
+function countOf(summary: CachedUnreadSummary): number {
+  return summary.unreadCount;
 }
 
 function isNotPaged(query: { queryKey: QueryKey }): boolean {
@@ -61,10 +66,10 @@ export function useUnreadNotificationCount(): number {
   const { isAuthenticated } = useAuth();
   const isReadingAll = usePendingReadAll();
   const { data } = useQuery({
-    queryKey: UNREAD_COUNT_KEY,
-    queryFn: () => notificationsApi.unreadCount(),
+    ...unreadSummaryQuery,
     enabled: isAuthenticated,
     staleTime: STALE_MS,
+    select: countOf,
   });
   return isAuthenticated && !isReadingAll ? (data ?? 0) : 0;
 }

@@ -23,6 +23,25 @@ const followIntents = fc.record({
   personTmdbId: fc.integer({ min: 1, max: Number.MAX_SAFE_INTEGER }),
 });
 
+const id = fc.string({ minLength: 1 });
+
+const reactIntents = fc.record({
+  kind: fc.constant('react' as const),
+  title: fc.string(),
+  mediaItemId: id,
+  reviewId: id,
+  replyId: fc.option(id),
+  reaction: id,
+});
+
+const replyIntents = fc.record({
+  kind: fc.constant('reply' as const),
+  title: fc.string(),
+  mediaItemId: id,
+  reviewId: id,
+  target: fc.option(fc.record({ replyId: id, branchId: id, username: id })),
+});
+
 const ANDOR: AuthIntent = { kind: 'save', title: 'Андор', mediaItemId: 'andor-id' };
 const VILLENEUVE: AuthIntent = { kind: 'follow', title: 'Дені Вільнев', personTmdbId: 137427 };
 
@@ -32,7 +51,7 @@ describe('pending sign-in intent', () => {
   it('reads back any intent saved within fifteen minutes', () => {
     fc.assert(
       fc.property(
-        fc.oneof(intents, followIntents),
+        fc.oneof(intents, followIntents, reactIntents, replyIntents),
         fc.integer({ min: 0, max: FIFTEEN_MINUTES }),
         (intent, age) => {
           expect(parsePendingIntent(serializePendingIntent(intent, NOW), NOW + age)).toEqual(

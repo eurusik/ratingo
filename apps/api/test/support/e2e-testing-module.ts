@@ -9,6 +9,8 @@ import authConfig from '../../src/config/auth.config';
 import traktConfig from '../../src/config/trakt.config';
 import { DATABASE_CONNECTION, POSTGRES_CLIENT } from '../../src/database/database.module';
 import { configureHttpApp, createHttpAdapter } from '../../src/http-app.setup';
+import { SIGNED_IN_DEVICES_PORT } from '../../src/modules/auth/domain/ports/signed-in-devices.port';
+import { PUSH_CANDIDATE_REPOSITORY } from '../../src/modules/user-actions/domain/push/push-candidate.repository.interface';
 import { ClockModule } from '../../src/modules/shared/clock';
 import { replaceRedisWithStubs } from '../../src/offline-redis';
 
@@ -36,7 +38,11 @@ export const createE2eTestingModule = (
       .overrideProvider(POSTGRES_CLIENT)
       .useValue({})
       .overrideProvider(DATABASE_CONNECTION)
-      .useValue({}),
+      .useValue({})
+      .overrideProvider(SIGNED_IN_DEVICES_PORT)
+      .useValue({ forgetAll: () => Promise.resolve() })
+      .overrideProvider(PUSH_CANDIDATE_REPOSITORY)
+      .useValue({ skipTitle: () => Promise.resolve() }),
     (queueName) => new InMemoryQueue(queueName),
   );
 

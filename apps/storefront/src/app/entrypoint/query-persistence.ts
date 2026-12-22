@@ -18,6 +18,7 @@ import {
   isLibrarySearchKey,
 } from '@/entities/library';
 import { UNREAD_COUNT_KEY } from '@/entities/notification';
+import { PUSH_CONFIG_KEY } from '@/entities/push-device';
 import type { LibraryCounts } from '@/shared/api';
 import { CLIENT_BUILD_REVISION } from '@/shared/config';
 
@@ -28,6 +29,7 @@ const PERSISTED_PREFIXES: readonly QueryKey[] = [
   LIBRARY_LISTS_KEY,
   LIBRARY_COUNTS_KEY,
   UNREAD_COUNT_KEY,
+  PUSH_CONFIG_KEY,
 ];
 
 function startsWith(key: QueryKey, prefix: QueryKey): boolean {

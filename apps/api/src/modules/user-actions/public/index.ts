@@ -19,7 +19,7 @@ export { ImportReviewNotifier } from '../application/import-review-notifier.serv
 
 // Domain constants
 export { SHOW_EVENTS } from '../domain/constants/events.constants';
-export { USER_NOTIFICATIONS_QUEUE } from '../user-actions.constants';
+export { PUSH_DELIVERY_QUEUE, USER_NOTIFICATIONS_QUEUE } from '../user-actions.constants';
 
 // Repository interfaces and tokens
 export {
@@ -38,4 +38,7 @@ export {
   PERSON_WORK_SWEEP_DESCRIPTION,
   PERSON_WORK_SWEEP_PATTERN,
   PERSON_WORK_SWEEP_SCHEDULER_ID,
+  PUSH_DELIVERY_DESCRIPTION,
+  PUSH_DELIVERY_PATTERN,
+  PUSH_DELIVERY_SCHEDULER_ID,
 } from '../user-actions.constants';

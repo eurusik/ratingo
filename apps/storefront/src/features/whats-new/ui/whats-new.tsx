@@ -3,10 +3,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
+import { useHasOpenOverlay, useOnCalmMoment } from '@/shared/lib';
 import { WHATS_NEW_CALM_DELAY_MS } from '../config/whats-new';
-import { useOnCalmMoment } from '../model/calm-moment';
 import { isWhatsNewEntryRoute } from '../model/entry-route';
-import { useHasOpenOverlay } from '../model/overlay-presence';
 import { dismissWhatsNew, useWhatsNewStatus } from '../model/whats-new-status';
 
 const loadWhatsNewDialog = () =>

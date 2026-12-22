@@ -56,6 +56,11 @@ export const ALLOWED_SENSITIVE_COLUMNS: readonly AllowedColumn[] = [
     reason: 'episode label such as S2E5, not a credential',
   },
   {
+    table: 'public.user_notifications',
+    column: 'push_handled_at',
+    reason: 'time a push was sent or skipped; device endpoints live in push_subscriptions',
+  },
+  {
     table: 'public.journal_posts',
     column: 'body',
     reason: 'text written by the owner and published on the site',
@@ -166,6 +171,7 @@ export const PRIVATE_TABLES: readonly string[] = [
   'public.refresh_tokens',
   'public.oauth_exchange_codes',
   'public.oauth_accounts',
+  'public.push_subscriptions',
 ];
 
 export const CLOSED_COLUMNS: readonly { table: string; columns: readonly string[] }[] = [

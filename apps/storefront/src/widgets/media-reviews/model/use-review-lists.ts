@@ -2,8 +2,8 @@
 
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
+import { myReviewKey, reviewPagesKey, topReviewsKey } from '@/entities/review';
 import { reviewsApi, type Review, type ReviewPage, type ReviewSort } from '@/shared/api';
-import { myReviewKey, reviewPagesKey, topReviewsKey } from './review-keys';
 import { REVIEWS_FRESH_SECONDS, TOP_REVIEWS_QUERY, reviewPageQuery } from './review-queries';
 
 const REVIEWS_STALE_MS = REVIEWS_FRESH_SECONDS * 1000;

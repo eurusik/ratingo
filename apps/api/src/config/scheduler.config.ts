@@ -64,8 +64,7 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     jobType: 'sync-snapshots',
     pattern: '30 3 * * *', // Once daily at 3:30 UTC (off-peak)
     jobId: 'scheduled-snapshots',
-    description:
-      'Records the daily watcher and rating snapshot of catalog titles that trend charts are built from.',
+    description: 'Records daily watcher and rating snapshots for the trend charts.',
     data: {},
     requiredEnv: TRAKT_CLIENT_ID_ENV,
   },
@@ -125,7 +124,7 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     pattern: '0 7 * * 1',
     jobId: 'scheduled-upcoming-movies-refresh-all',
     description:
-      'Refreshes release dates of all upcoming movies; on the other days only the ones premiering soon are refreshed.',
+      'Refreshes release dates of all upcoming movies; other days cover only the ones premiering soon.',
     data: { scope: 'all' },
   },
   {
@@ -146,7 +145,7 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     pattern: '0 2 * * *',
     jobId: 'scheduled-mdblist-ratings',
     description:
-      'Queues titles missing Rotten Tomatoes ratings; the ratings-backfill queue then drains them slowly through the day because of the daily quota.',
+      'Queues titles missing Rotten Tomatoes ratings; ratings-backfill drains them all day under a daily quota.',
     data: {},
   },
   {
@@ -154,8 +153,7 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     jobType: 'backfill-episode-details-dispatcher',
     pattern: '0 1 * * 0',
     jobId: 'scheduled-episode-details',
-    description:
-      'Fills episode texts, stills, runtimes, ratings and air dates from TMDB for shows the regular syncs no longer touch.',
+    description: 'Fills episode details from TMDB for shows the regular syncs no longer touch.',
     data: {},
   },
   {

@@ -3,20 +3,21 @@
 import { useParams } from 'next/navigation';
 import { Skeleton } from '@heroui/react';
 import { PosterGridSkeleton } from '@/entities/media';
+import { useTranslation } from '@/shared/i18n';
 import { currentYear } from '@/shared/lib';
 import {
-  browseCategoriesOfType,
   DEFAULT_BROWSE_CATEGORY,
   findBrowseCategory,
   type BrowseCategory,
 } from '../model/browse-category';
+import { DEFAULT_BROWSE_STATE } from '../model/browse-state';
 import { GENRE_SLUGS } from '../model/genres';
+import { useBrowseNavigation } from '../model/use-browse-navigation';
 import { yearPresets } from '../model/year-presets';
 import { BrowseLayout } from './browse-layout';
+import { PoolNav, TypeSwitch } from './browse-nav';
 
-const CHIP_WIDTHS = ['w-30', 'w-36', 'w-19', 'w-28', 'w-33'] as const;
 const TAG_WIDTHS = ['w-24', 'w-20', 'w-28', 'w-16', 'w-24', 'w-20', 'w-28'] as const;
-const VISIBLE_POOL_CHIPS_ON_PHONE = 3;
 const ANY_YEAR_TAGS = 1;
 
 function cycledWidths(widths: readonly string[], count: number): string[] {
@@ -27,30 +28,6 @@ function useLoadingCategory(): BrowseCategory {
   const category = useParams()?.category;
   const slug = typeof category === 'string' ? category : undefined;
   return (slug === undefined ? undefined : findBrowseCategory(slug)) ?? DEFAULT_BROWSE_CATEGORY;
-}
-
-function TypeSwitchSkeleton() {
-  return (
-    <div className="flex min-h-tap items-center gap-5">
-      <Skeleton className="h-9 w-30 rounded-lg md:w-35" />
-      <Skeleton className="h-9 w-28 rounded-lg md:w-32" />
-    </div>
-  );
-}
-
-function PoolsSkeleton({ count }: { count: number }) {
-  return (
-    <div className="flex min-w-0 flex-1 gap-2 overflow-hidden">
-      {Array.from(cycledWidths(CHIP_WIDTHS, count), (width, index) => (
-        <Skeleton
-          key={index}
-          className={`h-11 shrink-0 rounded-full md:h-10 ${width} ${
-            index < VISIBLE_POOL_CHIPS_ON_PHONE ? '' : 'hidden sm:block'
-          }`}
-        />
-      ))}
-    </div>
-  );
 }
 
 function TagsSkeleton({ widths }: { widths: readonly string[] }) {
@@ -94,29 +71,35 @@ function FiltersPanelSkeleton({ category }: { category: BrowseCategory }) {
 }
 
 export function BrowseSkeleton({ label }: { label: string }) {
+  const { dict } = useTranslation();
   const category = useLoadingCategory();
+  const { shown, open } = useBrowseNavigation({
+    slug: category.slug,
+    state: DEFAULT_BROWSE_STATE,
+  });
+  const shownCategory = findBrowseCategory(shown.slug) ?? category;
   const { isFilterable } = category;
 
   return (
-    <div role="status" className="flex flex-col pb-10">
-      <span className="sr-only">{label}</span>
-      <div aria-hidden className="flex flex-col">
-        <BrowseLayout
-          typeSwitch={<TypeSwitchSkeleton />}
-          pools={<PoolsSkeleton count={browseCategoriesOfType(category.type).length} />}
-          filtersButton={
-            isFilterable ? <Skeleton className="h-10 w-10 rounded-full sm:w-28" /> : undefined
-          }
-          filtersPanel={isFilterable ? <FiltersPanelSkeleton category={category} /> : undefined}
-          summary={
-            <div className="min-w-0 flex-1">
-              <Skeleton className="h-4 w-56 max-w-full rounded-full" />
-            </div>
-          }
-          sort={<Skeleton className="h-5 w-40 shrink-0 rounded-full" />}
-          results={<PosterGridSkeleton hasSidebar={isFilterable} />}
-        />
-      </div>
+    <div className="flex flex-col pb-10">
+      <span role="status" className="sr-only">
+        {label}
+      </span>
+      <BrowseLayout
+        typeSwitch={<TypeSwitch category={shownCategory} state={shown.state} onOpen={open} />}
+        pools={<PoolNav category={shownCategory} state={shown.state} onOpen={open} />}
+        filtersButton={
+          isFilterable ? <Skeleton className="h-10 w-10 rounded-full sm:w-28" /> : undefined
+        }
+        filtersPanel={isFilterable ? <FiltersPanelSkeleton category={category} /> : undefined}
+        summary={
+          <p className="line-clamp-2 min-w-0 flex-1 text-sm leading-snug text-muted">
+            {dict.browse.pools[category.pool].caption}
+          </p>
+        }
+        sort={<Skeleton className="h-5 w-40 shrink-0 rounded-full" />}
+        results={<PosterGridSkeleton hasSidebar={isFilterable} />}
+      />
     </div>
   );
 }

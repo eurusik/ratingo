@@ -1,20 +1,13 @@
 'use client';
 
-import { useLayoutEffect, useState, type FormEvent, type RefObject } from 'react';
+import { useState, type FormEvent, type RefObject } from 'react';
 import type { Review } from '@/shared/api';
+import { useCaretAtEndOnOpen } from '../lib/use-caret-at-end-on-open';
 import type { DraftGaps, ReviewDraftState } from '../model/use-review-draft';
 import { usePublishReview } from '../model/use-publish-review';
 import { useReviewsActions } from './reviews-context';
 
 const NO_GAPS: DraftGaps = { isRatingMissing: false, isTextMissing: false };
-
-function useCaretAtEndOnOpen(textRef: RefObject<HTMLTextAreaElement | null>, isEnabled: boolean) {
-  useLayoutEffect(() => {
-    const text = textRef.current;
-    if (!isEnabled || !text) return;
-    text.setSelectionRange(text.value.length, text.value.length);
-  }, [textRef, isEnabled]);
-}
 
 export interface ReviewFormProps {
   draft: ReviewDraftState;
@@ -84,7 +77,7 @@ export function useReviewForm({
         focusFirstGap(draft.gaps);
         return;
       }
-      publish.mutate({ draft: ready, editing }, { onSuccess: onPublished });
+      publish.mutate({ draft: ready, editing, onSaved: draft.forget }, { onSuccess: onPublished });
     },
   };
 }

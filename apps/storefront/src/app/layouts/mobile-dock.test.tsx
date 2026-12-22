@@ -174,6 +174,26 @@ describe('MobileDock', () => {
     }
   });
 
+  it('warms the other tabs right at launch in the installed app', () => {
+    jest.useFakeTimers();
+    const matchMedia = jest
+      .spyOn(window, 'matchMedia')
+      .mockReturnValue({ matches: true } as MediaQueryList);
+    try {
+      renderDock();
+      act(() => jest.advanceTimersByTime(300));
+
+      expect(screen.getByRole('link', { name: uk.nav.browse })).toHaveAttribute(
+        'data-prefetch',
+        'true',
+      );
+      expect(warmCalendar).toHaveBeenLastCalledWith(true);
+    } finally {
+      matchMedia.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
   it('opens a tab without letting the browser scroll it', () => {
     renderDock();
 

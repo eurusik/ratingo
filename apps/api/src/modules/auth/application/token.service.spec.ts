@@ -27,7 +27,7 @@ describe('TokenService', () => {
     // Access token payload
     expect(mocks.jwtService.signAsync).toHaveBeenNthCalledWith(
       1,
-      { sub: 'u1', email: 'user@example.com', role: 'user' },
+      { sub: 'u1', email: 'user@example.com', role: 'user', sid: expect.any(String) },
       { secret: mocks.config.accessTokenSecret, expiresIn: mocks.config.accessTokenTtl },
     );
     // Refresh token payload (jti is random)
@@ -51,6 +51,18 @@ describe('TokenService', () => {
     );
 
     expect(result).toEqual({ accessToken: 'access-token', refreshToken: 'refresh-token' });
+  });
+
+  it('issueTokens: names the refresh session inside the access token', async () => {
+    const user = { id: 'u1', email: 'user@example.com', role: 'user' } as any;
+    (mocks.jwtService.signAsync as jest.Mock).mockResolvedValue('token');
+
+    await service.issueTokens(user);
+
+    const [[access]] = (mocks.jwtService.signAsync as jest.Mock).mock.calls;
+    expect(mocks.refreshTokensRepository.issue).toHaveBeenCalledWith(
+      expect.objectContaining({ id: access.sid }),
+    );
   });
 
   it('issueTokens: should store null userAgent/ip when clientMeta is absent', async () => {
@@ -109,6 +121,7 @@ describe('TokenService', () => {
 
     await expect(service.refresh('token')).rejects.toBeInstanceOf(UnauthorizedException);
     expect(mocks.refreshTokensRepository.revokeAllForUser).not.toHaveBeenCalled();
+    expect(mocks.signedInDevices.forgetAll).not.toHaveBeenCalled();
   });
 
   it('refresh: should reject expired token', async () => {
@@ -127,6 +140,7 @@ describe('TokenService', () => {
 
     await expect(service.refresh('token')).rejects.toThrow('Refresh token reuse detected');
     expect(mocks.refreshTokensRepository.revokeAllForUser).toHaveBeenCalledWith('u1');
+    expect(mocks.signedInDevices.forgetAll).toHaveBeenCalledWith('u1');
     expect(mocks.refreshTokensRepository.issue).not.toHaveBeenCalled();
   });
 
@@ -137,6 +151,7 @@ describe('TokenService', () => {
 
     await expect(service.refresh('token')).rejects.toThrow('Refresh token expired or revoked');
     expect(mocks.refreshTokensRepository.revokeAllForUser).not.toHaveBeenCalled();
+    expect(mocks.signedInDevices.forgetAll).not.toHaveBeenCalled();
     expect(mocks.refreshTokensRepository.issue).not.toHaveBeenCalled();
   });
 
@@ -147,6 +162,7 @@ describe('TokenService', () => {
 
     await expect(service.refresh('token')).rejects.toBeInstanceOf(UnauthorizedException);
     expect(mocks.refreshTokensRepository.revokeAllForUser).toHaveBeenCalledWith('u1');
+    expect(mocks.signedInDevices.forgetAll).toHaveBeenCalledWith('u1');
     expect(mocks.refreshTokensRepository.revokeIfActive).not.toHaveBeenCalled();
   });
 
@@ -155,6 +171,7 @@ describe('TokenService', () => {
 
     await expect(service.refresh('token')).rejects.toBeInstanceOf(UnauthorizedException);
     expect(mocks.refreshTokensRepository.revokeAllForUser).toHaveBeenCalledWith('u1');
+    expect(mocks.signedInDevices.forgetAll).toHaveBeenCalledWith('u1');
   });
 
   it('refresh: should rotate token on success (SHA-256 hash)', async () => {
@@ -199,6 +216,7 @@ describe('TokenService', () => {
 
     await expect(service.refresh('token')).rejects.toBeInstanceOf(UnauthorizedException);
     expect(mocks.refreshTokensRepository.revokeAllForUser).toHaveBeenCalledWith('u1');
+    expect(mocks.signedInDevices.forgetAll).toHaveBeenCalledWith('u1');
   });
 
   it('refresh: losing the atomic revoke race is rejected without issuing or revoking all', async () => {
@@ -208,6 +226,7 @@ describe('TokenService', () => {
 
     await expect(service.refresh('token')).rejects.toThrow('Refresh token expired or revoked');
     expect(mocks.refreshTokensRepository.revokeAllForUser).not.toHaveBeenCalled();
+    expect(mocks.signedInDevices.forgetAll).not.toHaveBeenCalled();
     expect(mocks.refreshTokensRepository.issue).not.toHaveBeenCalled();
   });
 
@@ -239,5 +258,6 @@ describe('TokenService', () => {
     await service.logout('u1');
 
     expect(mocks.refreshTokensRepository.revokeAllForUser).toHaveBeenCalledWith('u1');
+    expect(mocks.signedInDevices.forgetAll).toHaveBeenCalledWith('u1');
   });
 });

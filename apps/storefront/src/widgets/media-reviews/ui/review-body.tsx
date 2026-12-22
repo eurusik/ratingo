@@ -7,8 +7,17 @@ import { useIsClamped } from '@/shared/lib';
 import { SpoilerCover } from '@/shared/ui';
 
 const CHARS_THAT_USUALLY_OVERFLOW_CLAMP = 160;
+const EXTRA_BLANK_LINES = /\n\s*\n(\s*\n)+/g;
+const CLAMP = { review: 'line-clamp-6', reply: 'line-clamp-4' } as const;
 
-function ClampedText({ text, takesFocus }: { text: string; takesFocus: boolean }) {
+interface ClampedTextProps {
+  text: string;
+  mention: string | null;
+  takesFocus: boolean;
+  clamp: string;
+}
+
+function ClampedText({ text, mention, takesFocus, clamp }: ClampedTextProps) {
   const { dict } = useTranslation();
   const textId = useId();
   const [isExpanded, setIsExpanded] = useState(false);
@@ -27,8 +36,9 @@ function ClampedText({ text, takesFocus }: { text: string; takesFocus: boolean }
         ref={ref}
         id={textId}
         tabIndex={-1}
-        className={`text-[15px] outline-none leading-normal break-words whitespace-pre-line text-foreground/90 md:max-w-[72ch] ${isExpanded ? '' : 'line-clamp-4'}`}
+        className={`text-[15px] outline-none leading-normal wrap-anywhere whitespace-pre-line text-foreground/90 md:max-w-[72ch] ${isExpanded ? '' : clamp}`}
       >
+        {mention ? <span className="text-accent">@{mention} </span> : null}
         {text}
       </p>
       {isClamped && !isExpanded ? (
@@ -49,17 +59,27 @@ function ClampedText({ text, takesFocus }: { text: string; takesFocus: boolean }
   );
 }
 
-export function ReviewBody({ text, hasSpoiler }: { text: string; hasSpoiler: boolean }) {
-  const { dict } = useTranslation();
-  const [isRevealed, setIsRevealed] = useState(!hasSpoiler);
-  if (!isRevealed) {
+interface ReviewBodyProps {
+  text: string;
+  coverLabel: string | null;
+  mention?: string | null;
+  lines?: keyof typeof CLAMP;
+}
+
+export function ReviewBody({
+  text,
+  coverLabel,
+  mention = null,
+  lines = 'review',
+}: ReviewBodyProps) {
+  const [isRevealed, setIsRevealed] = useState(false);
+  const tidyText = text.replace(EXTRA_BLANK_LINES, '\n\n');
+  if (coverLabel && !isRevealed) {
     return (
-      <SpoilerCover
-        text={text}
-        revealLabel={dict.reviews.card.spoiler}
-        onReveal={() => setIsRevealed(true)}
-      />
+      <SpoilerCover text={tidyText} revealLabel={coverLabel} onReveal={() => setIsRevealed(true)} />
     );
   }
-  return <ClampedText text={text} takesFocus={hasSpoiler} />;
+  return (
+    <ClampedText text={tidyText} mention={mention} takesFocus={isRevealed} clamp={CLAMP[lines]} />
+  );
 }

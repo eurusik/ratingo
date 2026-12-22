@@ -32,6 +32,7 @@ jest.mock('next/navigation', () => {
       new URLSearchParams(useSyncExternalStore(subscribe, () => window.location.search)),
   };
 });
+jest.mock('@/widgets/header', () => ({ PhoneAccount: () => null }));
 jest.mock('@ratingo/web-core/auth', () => ({
   useAuth: jest.fn(),
   tokenStorage: { getRefreshToken: () => 'refresh-token' },

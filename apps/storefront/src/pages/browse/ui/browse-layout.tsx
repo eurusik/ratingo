@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from '@ratingo/web-core/lib';
+import { PhoneAccount } from '@/widgets/header';
 import { CONTENT_TRANSITION_ONLY } from '@/shared/lib';
 import { PAGE_HEADER_ROW, StatusBarBackdrop } from '@/shared/ui';
 
@@ -40,6 +41,7 @@ export function BrowseLayout({
         <header className={cn(PAGE_HEADER_ROW, 'lg:shrink-0')}>
           {heading}
           {typeSwitch}
+          <PhoneAccount className="ms-auto" />
         </header>
 
         <span aria-hidden className="hidden h-7 w-px shrink-0 bg-separator lg:block" />

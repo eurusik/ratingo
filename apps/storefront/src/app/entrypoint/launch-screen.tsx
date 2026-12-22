@@ -2,9 +2,10 @@
 
 import { useEffect, useRef } from 'react';
 import { BRAND_NAME, HOME_ROUTE } from '@/shared/config';
-import { LAUNCH_MARK_SIZE, whenLaunchReady } from '@/shared/lib';
+import { LAUNCH_MARK_SIZE, isLaunchIntroExpected, whenLaunchReady } from '@/shared/lib';
 import { BrandIcon } from '@/shared/ui';
 import { landOnHeader, markLaunched } from './launch-handoff';
+import { playLaunchIntro } from './launch-intro';
 import { GIVE_UP_MS, LAUNCH_SCREEN_STYLE, STANDALONE_DISPLAY } from './launch-screen-style';
 
 const CALM_FRAME_MS = 50;
@@ -51,6 +52,21 @@ function holdUntilPageSettles(onRelease: () => void): () => void {
   return stop;
 }
 
+function holdForIntro(screen: HTMLElement, onRelease: () => void): () => void {
+  const intro = new AbortController();
+  let stopHolding = () => {};
+  const pageSettled = new Promise<void>((resolve) => {
+    stopHolding = holdUntilPageSettles(resolve);
+  });
+  void Promise.all([playLaunchIntro(screen, intro.signal), pageSettled]).then(() => {
+    if (!intro.signal.aborted) onRelease();
+  });
+  return () => {
+    intro.abort();
+    stopHolding();
+  };
+}
+
 export function LaunchScreen() {
   const screenRef = useRef<HTMLDivElement>(null);
 
@@ -60,9 +76,10 @@ export function LaunchScreen() {
     if (!screen || !isStandalone || performance.now() >= GIVE_UP_MS) return markLaunched();
     document.documentElement.dataset.launchActive = '';
     let isCancelled = false;
-    const stopHolding = holdUntilPageSettles(() => {
-      void landOnHeader(screen, () => isCancelled);
-    });
+    const land = () => void landOnHeader(screen, () => isCancelled);
+    const stopHolding = isLaunchIntroExpected()
+      ? holdForIntro(screen, land)
+      : holdUntilPageSettles(land);
     return () => {
       isCancelled = true;
       stopHolding();
@@ -74,6 +91,7 @@ export function LaunchScreen() {
       <div data-launch-cover aria-hidden />
       <div ref={screenRef} data-launch-screen data-theme="dark" aria-hidden>
         <style>{LAUNCH_SCREEN_STYLE}</style>
+        <div data-launch-backdrop />
         <div data-launch-label translate="no">
           {BRAND_NAME}
         </div>

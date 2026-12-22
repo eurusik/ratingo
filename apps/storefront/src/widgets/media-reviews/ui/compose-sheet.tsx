@@ -17,9 +17,16 @@ interface ComposeSheetProps {
 
 export function ComposeSheet({ isOpen, editing, onClose }: ComposeSheetProps) {
   const { dict } = useTranslation();
-  const { ownRating } = useReviewsActions();
-  const draft = useReviewDraft(editing, ownRating);
-  const closing = useGuardedClose(draft.hasContentChanges, onClose);
+  const { media, viewerId, ownRating } = useReviewsActions();
+  const draft = useReviewDraft(editing, ownRating, {
+    viewerId,
+    mediaItemId: media.mediaItemId,
+  });
+  const finish = () => {
+    draft.forget();
+    onClose();
+  };
+  const closing = useGuardedClose(draft.hasContentChanges, finish);
   const title = editing ? dict.reviews.compose.editTitle : dict.reviews.compose.title;
 
   return (
@@ -37,7 +44,7 @@ export function ComposeSheet({ isOpen, editing, onClose }: ComposeSheetProps) {
           draft={draft}
           editing={editing}
           title={title}
-          onPublished={onClose}
+          onPublished={finish}
           onCancel={closing.request}
         />
       </Sheet>

@@ -1,8 +1,10 @@
 'use client';
 
-import { useState, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
 import type { Review } from '@/shared/api';
+import { useMountedOnceOpened } from '../lib/use-mounted-once-opened';
+import { ThreadSheet } from './thread/preloaded-threads';
 
 const ComposeSheet = dynamic(
   () => import('./compose-sheet').then((module) => module.ComposeSheet),
@@ -10,9 +12,6 @@ const ComposeSheet = dynamic(
     ssr: false,
   },
 );
-const ThreadSheet = dynamic(() => import('./thread-sheet').then((module) => module.ThreadSheet), {
-  ssr: false,
-});
 const ReportDialog = dynamic(
   () => import('./report-dialog').then((module) => module.ReportDialog),
   {
@@ -28,12 +27,6 @@ function useIsHydrated(): boolean {
     () => true,
     () => false,
   );
-}
-
-function useMountedOnceOpened(isOpen: boolean): boolean {
-  const [hasOpened, setHasOpened] = useState(isOpen);
-  if (isOpen && !hasOpened) setHasOpened(true);
-  return hasOpened;
 }
 
 interface ReviewDialogsProps {

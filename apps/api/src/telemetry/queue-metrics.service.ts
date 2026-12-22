@@ -21,7 +21,7 @@ import {
 } from '../modules/ingestion/public';
 import { MONITORING_QUEUE } from '../modules/monitoring/public';
 import { STATS_QUEUE } from '../modules/stats/public';
-import { USER_NOTIFICATIONS_QUEUE } from '../modules/user-actions/public';
+import { PUSH_DELIVERY_QUEUE, USER_NOTIFICATIONS_QUEUE } from '../modules/user-actions/public';
 
 import { scheduledJobNames } from './scheduler-last-run.gauge';
 import {
@@ -55,6 +55,7 @@ export class QueueMetricsService implements OnModuleInit, OnModuleDestroy {
     @InjectQueue(STATS_QUEUE) stats: Queue,
     @InjectQueue(MONITORING_QUEUE) monitoring: Queue,
     @InjectQueue(USER_NOTIFICATIONS_QUEUE) userNotifications: Queue,
+    @InjectQueue(PUSH_DELIVERY_QUEUE) pushDelivery: Queue,
   ) {
     this.queues = [
       ingestion,
@@ -65,6 +66,7 @@ export class QueueMetricsService implements OnModuleInit, OnModuleDestroy {
       stats,
       monitoring,
       userNotifications,
+      pushDelivery,
     ];
   }
 

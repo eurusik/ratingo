@@ -5,6 +5,7 @@ import { openSearch } from '@/features/search';
 import { notificationsApi } from '@/shared/api';
 import { closeAuth, useAuthRequest } from '@/shared/auth';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
+import { PHONE_HEADER_LINE } from '@/shared/ui';
 import { SiteHeader } from './site-header';
 
 let pathname = '/';
@@ -13,7 +14,10 @@ jest.mock('next/navigation', () => ({
   usePathname: () => pathname,
   useRouter: () => ({ refresh: jest.fn(), push: jest.fn() }),
 }));
-jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
+jest.mock('@ratingo/web-core/auth', () => ({
+  useAuth: jest.fn(),
+  tokenStorage: { hasTokens: () => false },
+}));
 jest.mock('@/features/search', () => ({
   openSearch: jest.fn(),
   SearchShortcutKbd: () => <kbd>⌘K</kbd>,
@@ -21,7 +25,7 @@ jest.mock('@/features/search', () => ({
 jest.mock('@/shared/api', () => ({
   notificationsApi: {
     list: jest.fn(),
-    unreadCount: jest.fn(),
+    unreadSummary: jest.fn(),
     markAsRead: jest.fn(),
     markAllAsRead: jest.fn(),
   },
@@ -66,7 +70,9 @@ function renderHeader() {
 describe('SiteHeader', () => {
   beforeEach(() => {
     pathname = '/';
-    jest.mocked(notificationsApi.unreadCount).mockResolvedValue(2);
+    jest
+      .mocked(notificationsApi.unreadSummary)
+      .mockResolvedValue({ unreadCount: 2, latestUnreadAt: '2026-12-22T07:00:00.000Z' });
   });
 
   afterEach(() => {
@@ -93,29 +99,38 @@ describe('SiteHeader', () => {
     mockSession(null);
     renderHeader();
 
-    fireEvent.click(screen.getByRole('button', { name: uk.header.signIn }));
+    fireEvent.click(screen.getAllByRole('button', { name: uk.header.signIn })[0]);
 
     expect(screen.getByRole('status')).toHaveTextContent('login');
   });
 
-  it('links the phone bell to notifications with the unread count', async () => {
+  it('shows the phone account next to the logo on Today', async () => {
     mockSession(USER);
     renderHeader();
 
     expect(
       await screen.findByRole('link', { name: 'Сповіщення, непрочитаних: 2' }),
     ).toHaveAttribute('href', '/notifications');
-    expect(screen.getByRole('button', { name: uk.header.profile })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: uk.header.signIn })).not.toBeInTheDocument();
   });
 
-  it('keeps the phone header clean outside Today', () => {
+  it('puts the logo and the account on the same line as the headers of other pages', () => {
+    mockSession(USER);
+    renderHeader();
+
+    expect(screen.getByRole('link', { name: uk.nav.home }).parentElement).toHaveClass(
+      ...PHONE_HEADER_LINE.split(' '),
+    );
+  });
+
+  it('leaves the phone account to the page outside Today', () => {
     mockSession(USER);
     pathname = '/browse';
     renderHeader();
 
     const accountControls = screen.getByRole('button', { name: uk.header.profile }).parentElement;
     expect(accountControls).toHaveClass('hidden', 'md:flex');
+    expect(screen.queryByRole('link', { name: /Сповіщення/ })).not.toBeInTheDocument();
   });
 
   it('keeps the sign-in space but hides it while the session is being checked', () => {

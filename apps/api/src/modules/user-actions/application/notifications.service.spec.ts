@@ -11,7 +11,7 @@ describe('NotificationsService', () => {
   beforeEach(async () => {
     notificationRepo = {
       listWithMedia: jest.fn(),
-      countGroups: jest.fn().mockResolvedValue({ total: 0, unread: 0 }),
+      countGroups: jest.fn().mockResolvedValue({ total: 0, unread: 0, latestUnreadAt: null }),
       markAsRead: jest.fn(),
       markAllAsRead: jest.fn(),
       createMany: jest.fn(),
@@ -49,7 +49,7 @@ describe('NotificationsService', () => {
         replyNotification('n2', 'reply-gone'),
         { id: 'n3', isRead: false, trigger: 'new_season', payload: null },
       ]);
-      notificationRepo.countGroups.mockResolvedValue({ total: 3, unread: 3 });
+      notificationRepo.countGroups.mockResolvedValue({ total: 3, unread: 3, latestUnreadAt: null });
       notificationRepo.findReplySources.mockResolvedValue(
         new Map([
           [
@@ -83,7 +83,7 @@ describe('NotificationsService', () => {
         { id: 'n2', isRead: true },
       ];
       notificationRepo.listWithMedia.mockResolvedValue(mockNotifications);
-      notificationRepo.countGroups.mockResolvedValue({ total: 5, unread: 1 });
+      notificationRepo.countGroups.mockResolvedValue({ total: 5, unread: 1, latestUnreadAt: null });
 
       const result = await service.listWithMedia('user-1');
 
@@ -95,7 +95,7 @@ describe('NotificationsService', () => {
 
     it('counts unread groups as the total when only unread items are asked for', async () => {
       notificationRepo.listWithMedia.mockResolvedValue([{ id: 'n1', isRead: false }]);
-      notificationRepo.countGroups.mockResolvedValue({ total: 9, unread: 3 });
+      notificationRepo.countGroups.mockResolvedValue({ total: 9, unread: 3, latestUnreadAt: null });
 
       const result = await service.listWithMedia('user-1', 20, 0, true);
 
@@ -106,7 +106,11 @@ describe('NotificationsService', () => {
 
     it('reads total and unread groups with one count', async () => {
       notificationRepo.listWithMedia.mockResolvedValue([]);
-      notificationRepo.countGroups.mockResolvedValue({ total: 10, unread: 4 });
+      notificationRepo.countGroups.mockResolvedValue({
+        total: 10,
+        unread: 4,
+        latestUnreadAt: null,
+      });
 
       const result = await service.listWithMedia('user-1');
 
@@ -119,7 +123,7 @@ describe('NotificationsService', () => {
     it('should calculate hasMore correctly', async () => {
       // Case 1: offset + data.length < total => hasMore = true
       notificationRepo.listWithMedia.mockResolvedValue([{ id: 'n1' }, { id: 'n2' }]);
-      notificationRepo.countGroups.mockResolvedValue({ total: 5, unread: 0 });
+      notificationRepo.countGroups.mockResolvedValue({ total: 5, unread: 0, latestUnreadAt: null });
 
       const result1 = await service.listWithMedia('user-1', 2, 0);
       expect(result1.hasMore).toBe(true);
@@ -139,7 +143,7 @@ describe('NotificationsService', () => {
 
     it('should forward pagination params to repository', async () => {
       notificationRepo.listWithMedia.mockResolvedValue([]);
-      notificationRepo.countGroups.mockResolvedValue({ total: 0, unread: 0 });
+      notificationRepo.countGroups.mockResolvedValue({ total: 0, unread: 0, latestUnreadAt: null });
 
       await service.listWithMedia('user-1', 10, 20, true);
 
@@ -163,7 +167,7 @@ describe('NotificationsService', () => {
     };
 
     beforeEach(() => {
-      notificationRepo.countGroups.mockResolvedValue({ total: 3, unread: 0 });
+      notificationRepo.countGroups.mockResolvedValue({ total: 3, unread: 0, latestUnreadAt: null });
     });
 
     it('looks the people up once for every person work title on the page', async () => {

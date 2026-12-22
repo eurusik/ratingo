@@ -7,7 +7,9 @@ import { MediaRow, RowStatus, type RowMenu } from '@/shared/ui';
 import { notificationStatus } from '../model/notification-copy';
 import { notificationTarget } from '../model/notification-target';
 import { notificationTime } from '../model/notification-time';
+import { DiscussionRow } from './discussion-row';
 import { ImportReviewArt } from './import-review-art';
+import { UnreadDot } from './unread-dot';
 
 const IMPORT_REVIEW_ART = <ImportReviewArt />;
 
@@ -21,24 +23,30 @@ interface NotificationRowProps {
 export function NotificationRow({ item, now, onOpen, menu }: NotificationRowProps) {
   const { dict, locale } = useTranslation();
   const target = notificationTarget(item, dict);
+  const open = () => {
+    track('notification_open', { type: item.trigger });
+    onOpen(item);
+  };
+
+  if (item.reply && menu) {
+    return <DiscussionRow item={item} reply={item.reply} now={now} onOpen={open} menu={menu} />;
+  }
 
   return (
     <MediaRow
       href={target.href}
-      onOpen={() => {
-        track('notification_open', { type: item.trigger });
-        onOpen(item);
-      }}
+      onOpen={open}
       title={target.title}
       identity={`${target.kind} · ${notificationTime(item.createdAt, now, locale)}`}
       imageUrl={target.posterUrl}
       art={target.isImportReview ? IMPORT_REVIEW_ART : undefined}
       status={
-        <RowStatus tone={item.isRead ? 'default' : 'new'}>
+        <RowStatus>
           {notificationStatus(item, dict, locale)}
           {item.isRead ? null : <span className="sr-only">, {dict.notifications.unreadItem}</span>}
         </RowStatus>
       }
+      action={item.isRead ? undefined : <UnreadDot />}
       menu={menu}
     />
   );

@@ -1,4 +1,4 @@
-import { APP_THEME_COLOR, LAUNCH_MARK_SIZE, LAUNCH_TARGET_SELECTOR } from '@/shared/lib';
+import { LAUNCH_MARK_SIZE, LAUNCH_TARGET_SELECTOR } from '@/shared/lib';
 import { PUSH_EASE, REVEAL_DELAY_MS, REVEAL_MS } from './launch-screen-style';
 
 const FLIGHT_MS = 420;
@@ -19,6 +19,7 @@ interface LaunchParts {
   lockup: HTMLElement;
   tile: HTMLElement;
   word: HTMLElement;
+  backdrop: HTMLElement;
   targetIcon: Element;
 }
 
@@ -39,11 +40,13 @@ function findParts(screen: HTMLElement): LaunchParts | null {
   const lockup = screen.querySelector<HTMLElement>('[data-launch-lockup]');
   const tile = screen.querySelector<HTMLElement>(`[data-launch-tile] ${BRAND_ICON_SELECTOR}`);
   const word = screen.querySelector<HTMLElement>('[data-launch-word]');
+  const backdrop = screen.querySelector<HTMLElement>('[data-launch-backdrop]');
   const targetIcon = document.querySelector(`${LAUNCH_TARGET_SELECTOR} ${BRAND_ICON_SELECTOR}`);
-  if (!lockup || !tile || !word || !targetIcon || !isOnScreen(targetIcon)) return null;
+  if (!lockup || !tile || !word || !backdrop) return null;
+  if (!targetIcon || !isOnScreen(targetIcon)) return null;
   if (!looksAlike(tile, targetIcon)) return null;
   if (typeof lockup.getAnimations !== 'function') return null;
-  return { lockup, tile, word, targetIcon };
+  return { lockup, tile, word, backdrop, targetIcon };
 }
 
 function isRevealAnimation(animation: Animation): animation is CSSAnimation {
@@ -84,7 +87,7 @@ async function finishReveal({ lockup, word }: LaunchParts): Promise<boolean> {
   return true;
 }
 
-function settleNudge(tile: HTMLElement) {
+export function settleNudge(tile: HTMLElement) {
   tile
     .getAnimations({ subtree: true })
     .filter((animation) => !isRevealAnimation(animation))
@@ -132,8 +135,8 @@ export function landingTransform(
   return `translate(${shiftX}px, ${shiftY}px) scale(${target.width / LAUNCH_MARK_SIZE})`;
 }
 
-async function fly(screen: HTMLElement, parts: LaunchParts, isRevealed: boolean) {
-  const { lockup, tile, word, targetIcon } = parts;
+async function fly(parts: LaunchParts, isRevealed: boolean) {
+  const { lockup, tile, word, backdrop, targetIcon } = parts;
   settleNudge(tile);
   const from = freezeLockup(lockup);
   const to = landingTransform(
@@ -150,7 +153,7 @@ async function fly(screen: HTMLElement, parts: LaunchParts, isRevealed: boolean)
   if (!isRevealed) {
     word.animate([{ opacity: 0 }, { opacity: 1 }], { duration: WORD_FADE_MS, fill: 'both' });
   }
-  screen.animate([{ backgroundColor: APP_THEME_COLOR }, { backgroundColor: 'transparent' }], {
+  backdrop.animate([{ opacity: 1 }, { opacity: 0 }], {
     duration: BACKDROP_MS,
     delay: BACKDROP_DELAY_MS,
     easing: BACKDROP_EASE,
@@ -165,7 +168,7 @@ export async function landOnHeader(screen: HTMLElement, isCancelled: IsCancelled
   try {
     const isRevealed = await finishReveal(parts);
     if (isCancelled()) return;
-    await fly(screen, parts, isRevealed);
+    await fly(parts, isRevealed);
     if (isCancelled()) return;
     markLaunched(true);
   } catch {

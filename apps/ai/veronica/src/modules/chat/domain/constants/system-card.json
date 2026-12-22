@@ -25,6 +25,14 @@
       "description": "Notifies followers of new projects by people they follow."
     },
     {
+      "job": "push-delivery",
+      "queue": "push-delivery",
+      "schedule": {
+        "cron": "* * * * *"
+      },
+      "description": "Sends unread notifications as web push; needs VAPID keys."
+    },
+    {
       "job": "recover-stuck-imports",
       "queue": "backfill",
       "schedule": {
@@ -46,7 +54,7 @@
       "schedule": {
         "cron": "0 1 * * 0"
       },
-      "description": "Fills episode texts, stills, runtimes, ratings and air dates from TMDB for shows the regular syncs no longer touch."
+      "description": "Fills episode details from TMDB for shows the regular syncs no longer touch."
     },
     {
       "job": "scheduled-followed-people",
@@ -70,7 +78,7 @@
       "schedule": {
         "cron": "0 2 * * *"
       },
-      "description": "Queues titles missing Rotten Tomatoes ratings; the ratings-backfill queue then drains them slowly through the day because of the daily quota."
+      "description": "Queues titles missing Rotten Tomatoes ratings; ratings-backfill drains them all day under a daily quota."
     },
     {
       "job": "scheduled-new-releases",
@@ -110,7 +118,7 @@
       "schedule": {
         "cron": "30 3 * * *"
       },
-      "description": "Records the daily watcher and rating snapshot of catalog titles that trend charts are built from."
+      "description": "Records daily watcher and rating snapshots for the trend charts."
     },
     {
       "job": "scheduled-title-credits",
@@ -158,7 +166,7 @@
       "schedule": {
         "cron": "0 7 * * 1"
       },
-      "description": "Refreshes release dates of all upcoming movies; on the other days only the ones premiering soon are refreshed."
+      "description": "Refreshes release dates of all upcoming movies; other days cover only the ones premiering soon."
     },
     {
       "job": "scheduled-upcoming-movies-refresh-soon",
@@ -201,6 +209,10 @@
     {
       "name": "user-notifications",
       "description": "Notifications sent to users."
+    },
+    {
+      "name": "push-delivery",
+      "description": "Web push sending."
     }
   ],
   "providers": [

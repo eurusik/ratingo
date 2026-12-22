@@ -28,6 +28,7 @@ export { UP_NEXT_LIMIT, useUpNext } from './model/up-next';
 export { UP_NEXT_EXPECTED_CLASS, rememberUpNext, upNextHintScript } from './model/up-next-hint';
 export {
   CALENDAR_QUERY_KEY,
+  EPISODE_PROGRESS_QUERY_KEY,
   UP_NEXT_QUERY_KEY,
   useRefreshWatchProgress,
 } from './model/watch-cache';

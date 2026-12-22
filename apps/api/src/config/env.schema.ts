@@ -89,6 +89,10 @@ const sharedEnvKeys = {
     .valid(...RATINGO_PROFILE_VALUES)
     .optional(),
 
+  VAPID_PUBLIC_KEY: optionalString().optional(),
+  VAPID_PRIVATE_KEY: optionalString().optional(),
+  VAPID_SUBJECT: optionalString().optional(),
+
   WEB_REVALIDATE_ORIGIN: optionalString().uri().optional(),
   WEB_REVALIDATE_SECRET: secretString().optional(),
 };

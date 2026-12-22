@@ -1,6 +1,12 @@
 import { act, render } from '@testing-library/react';
-import { LaunchReadySignal } from '@/shared/lib';
+import { LAUNCH_INTRO_ATTRIBUTE, LaunchReadySignal } from '@/shared/lib';
+import { playLaunchIntro } from './launch-intro';
 import { LaunchScreen } from './launch-screen';
+
+jest.mock('./launch-intro', () => ({
+  ...jest.requireActual('./launch-intro'),
+  playLaunchIntro: jest.fn(),
+}));
 
 const browserMatchMedia = window.matchMedia;
 
@@ -29,6 +35,7 @@ describe('LaunchScreen', () => {
     jest.useRealTimers();
     jest.restoreAllMocks();
     window.matchMedia = browserMatchMedia;
+    document.documentElement.removeAttribute(LAUNCH_INTRO_ATTRIBUTE);
   });
 
   it('lets a browser tab through at once', () => {
@@ -95,6 +102,26 @@ describe('LaunchScreen', () => {
 
     expect(isLaunched()).toBe(true);
     expect(document.documentElement.hasAttribute('data-launch-active')).toBe(false);
+  });
+
+  it('lets the intro finish even after the page is ready', async () => {
+    let finishIntro = () => {};
+    jest.mocked(playLaunchIntro).mockReturnValue(
+      new Promise((resolve) => {
+        finishIntro = resolve;
+      }),
+    );
+    displayAsInstalledApp(true);
+    document.documentElement.setAttribute(LAUNCH_INTRO_ATTRIBUTE, '');
+
+    render(<LaunchScreen />);
+    await act(() => jest.advanceTimersByTimeAsync(3000));
+    expect(isLaunched()).toBe(false);
+
+    finishIntro();
+    await act(() => jest.advanceTimersByTimeAsync(0));
+
+    expect(isLaunched()).toBe(true);
   });
 
   it('stops watching frames when it unmounts', () => {

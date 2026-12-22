@@ -10,6 +10,10 @@ function opensElsewhere(link: HTMLAnchorElement): boolean {
   return (target !== '' && target !== '_self') || link.hasAttribute('download');
 }
 
+function staysOnPage(link: HTMLAnchorElement): boolean {
+  return link.pathname === window.location.pathname;
+}
+
 type ForwardLinkProps = Omit<ComponentProps<typeof Link>, 'href'> & {
   href: string;
   arrivingTitle?: string;
@@ -30,12 +34,17 @@ export function ForwardLink({
     if (event.defaultPrevented || !isPlainClick(event)) return;
     if (opensElsewhere(event.currentTarget)) return;
     event.preventDefault();
+    const open = (options: { scroll?: boolean }) =>
+      replace ? router.replace(href, options) : router.push(href, options);
+    if (staysOnPage(event.currentTarget)) {
+      open({ scroll: event.currentTarget.hash ? false : scroll });
+      return;
+    }
     const art = nameArtOfLink(event.currentTarget, arrivingTitle);
     void navigateForward(
       () => {
         releaseSharedArt(art);
-        if (replace) router.replace(href, { scroll });
-        else router.push(href, { scroll });
+        open({ scroll });
       },
       { keepScroll: scroll === false },
     );

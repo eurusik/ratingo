@@ -4,6 +4,9 @@ import {
   mediaCastRoute,
   mediaCrewRoute,
   mediaReviewsRoute,
+  parseBannerHash,
+  parseReviewThreadHash,
+  reviewThreadRoute,
   parsePersonParam,
   personRoute,
   publicProfileRoute,
@@ -36,6 +39,47 @@ describe('isSettingsPath', () => {
 describe('publicProfileRoute', () => {
   it('puts the username under /u', () => {
     expect(publicProfileRoute('ivan_42')).toBe('/u/ivan_42');
+  });
+});
+
+describe('parseBannerHash', () => {
+  it('takes the notifications out and keeps the rest of the hash', () => {
+    expect(parseBannerHash('#thread=r-1&reply=a-1&notification=n-1,n-2')).toEqual({
+      notificationIds: ['n-1', 'n-2'],
+      hash: '#thread=r-1&reply=a-1',
+    });
+    expect(parseBannerHash('#notification=n-1')).toEqual({ notificationIds: ['n-1'], hash: '' });
+  });
+
+  it('takes nothing but ids', () => {
+    expect(parseBannerHash('#notification=..%2Fread-all')).toBeNull();
+    expect(parseBannerHash('#thread=r-1')).toBeNull();
+  });
+});
+
+describe('reviewThreadRoute', () => {
+  it.each([
+    { reviewId: 'r-1', replyId: 'a-2' },
+    { reviewId: 'r-1', replyId: null },
+  ])('points at the thread in the hash and reads it back: %j', (link) => {
+    const route = reviewThreadRoute('show', 'shogun', link);
+
+    expect(route.startsWith('/shows/shogun/reviews#')).toBe(true);
+    expect(parseReviewThreadHash(route.slice(route.indexOf('#')))).toEqual(link);
+  });
+
+  it('ignores any other hash', () => {
+    expect(parseReviewThreadHash('')).toBeNull();
+    expect(parseReviewThreadHash('#reviews')).toBeNull();
+  });
+
+  it('takes nothing but ids from the hash', () => {
+    expect(parseReviewThreadHash('#thread=media%2Fsome-id')).toBeNull();
+    expect(parseReviewThreadHash('#thread=..')).toBeNull();
+    expect(parseReviewThreadHash('#thread=r-1&reply=..%2Fa')).toEqual({
+      reviewId: 'r-1',
+      replyId: null,
+    });
   });
 });
 

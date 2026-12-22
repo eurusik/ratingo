@@ -267,10 +267,19 @@ describeWithDatabase('review reply notifications on a migrated database', () => 
         daysAgo: 5 / 1440,
       });
       threadIds.push(latest);
+      const beforeLatest = await notifications.getUnreadSummary(id.host);
       await notifier.notifyReply(latest);
+      const afterLatest = await notifications.getUnreadSummary(id.host);
+
+      expect(beforeLatest.unreadCount).toBe(1);
+      expect(afterLatest.unreadCount).toBe(1);
+      expect(afterLatest.latestUnreadAt?.getTime()).toBeGreaterThan(
+        beforeLatest.latestUnreadAt?.getTime() ?? Infinity,
+      );
 
       const list = await notifications.listWithMedia(id.host, 20, 0);
 
+      expect(afterLatest.latestUnreadAt).toEqual(list.data[0].createdAt);
       expect(list.total).toBe(1);
       expect(list.unreadCount).toBe(1);
       expect(list.data).toHaveLength(1);
@@ -298,7 +307,10 @@ describeWithDatabase('review reply notifications on a migrated database', () => 
       expect(after.total).toBe(1);
       expect(after.data[0].isRead).toBe(true);
       expect(after.data[0].reply).toMatchObject({ othersCount: 2, firstUnreadReplyId: null });
-      await expect(notifications.getUnreadCount(id.host)).resolves.toBe(0);
+      await expect(notifications.getUnreadSummary(id.host)).resolves.toEqual({
+        unreadCount: 0,
+        latestUnreadAt: null,
+      });
       await expect(notifications.listWithMedia(id.host, 20, 0, true)).resolves.toMatchObject({
         total: 0,
         data: [],

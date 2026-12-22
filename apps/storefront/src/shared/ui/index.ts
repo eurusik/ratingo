@@ -1,7 +1,13 @@
 export { ACTION_PILL } from './action-pill/action-pill';
 export { AppShell, MAIN_CONTENT_ID } from './app-shell/app-shell';
 export { BackdropPicture } from './backdrop-picture/backdrop-picture';
-export { BRAND_LOCKUP, BRAND_LOCKUP_STYLE, BrandIcon, BrandMark } from './brand-mark/brand-mark';
+export {
+  BRAND_ICON_EM,
+  BRAND_LOCKUP,
+  BRAND_LOCKUP_STYLE,
+  BrandIcon,
+  BrandMark,
+} from './brand-mark/brand-mark';
 export { BackLink } from './back-link/back-link';
 export {
   BackToTop,
@@ -35,6 +41,7 @@ export { useHorizontalScroller } from './edge-fade/horizontal-scroller';
 export { ForwardLink } from './forward-link/forward-link';
 export { InPlaceLink } from './in-place-link/in-place-link';
 export { FOLD_FRAME, FOLD_ROW, Fold } from './fold/fold';
+export { attachLongPress } from './gestures/long-press';
 export { GhostSelectMenu } from './ghost-select-menu/ghost-select-menu';
 export { GlassTopBar } from './glass-top-bar/glass-top-bar';
 export { GlassTopBarSkeleton } from './glass-top-bar/glass-top-bar-skeleton';
@@ -43,6 +50,7 @@ export { HighlightedText } from './highlighted-text/highlighted-text';
 export { MORE_ICON } from './glass-top-bar/glass-top-bar-layout';
 export {
   PAGE_HEADER_ROW,
+  PHONE_HEADER_LINE,
   PAGE_TITLE,
   SECTION_TITLE_DESKTOP,
   PageHeader,
@@ -53,6 +61,9 @@ export {
   MEDIA_ROW_POSTER,
   MediaRow,
   MediaRowPoster,
+  ROW_FRAME,
+  ROW_HOVER,
+  RowWithMenu,
   RowCheckButton,
   SHEET_POSTER,
   RowEvent,

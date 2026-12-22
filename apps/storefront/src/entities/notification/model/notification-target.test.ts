@@ -16,7 +16,13 @@ const base: NotificationItem = {
     type: 'show',
     title: 'Ведмідь',
     slug: 'vedmid',
-    poster: { thumb: '/t.jpg', small: '/s.jpg', medium: '/m.jpg', large: '/l.jpg', original: '/o.jpg' },
+    poster: {
+      thumb: '/t.jpg',
+      small: '/s.jpg',
+      medium: '/m.jpg',
+      large: '/l.jpg',
+      original: '/o.jpg',
+    },
   },
 };
 
@@ -29,6 +35,28 @@ describe('notificationTarget', () => {
       isImportReview: false,
       posterUrl: '/s.jpg',
     });
+  });
+
+  it('opens a discussion at the first new reply, or at the last one once all are read', () => {
+    const reply: NonNullable<NotificationItem['reply']> = {
+      reviewId: 'r-1',
+      replyId: 'last',
+      reason: 'your_review',
+      actor: { id: 'u', username: 'marta', avatarUrl: null, anonymous: false },
+      othersCount: 0,
+      excerpt: 'так',
+      hasSpoiler: false,
+      firstUnreadReplyId: 'first-new',
+      threadMuted: false,
+    };
+    const hrefOf = (part: Partial<typeof reply>) =>
+      notificationTarget({ ...base, trigger: 'review_reply', reply: { ...reply, ...part } }, uk)
+        .href;
+
+    expect(hrefOf({})).toBe('/shows/vedmid/reviews#thread=r-1&reply=first-new');
+    expect(hrefOf({ firstUnreadReplyId: null })).toBe(
+      '/shows/vedmid/reviews#thread=r-1&reply=last',
+    );
   });
 
   it('opens the import review for an import notification, with no poster', () => {

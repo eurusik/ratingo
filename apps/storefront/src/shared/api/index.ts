@@ -90,7 +90,9 @@ export {
   type NotificationItem,
   type NotificationList,
   type NotificationTrigger,
+  type UnreadSummary,
 } from './notifications';
+export { pushApi, type PushConfig, type PushDeviceRegistration } from './push';
 export { subscriptionsApi, type Subscription, type SubscriptionTrigger } from './subscriptions';
 export {
   libraryApi,
@@ -106,6 +108,13 @@ export {
 } from './library';
 export {
   reviewsApi,
+  type AuthorProgress,
+  type Reaction,
+  type ReactionCounts,
+  type ReactionState,
+  type ReactionTarget,
+  type Reactor,
+  type ReactorsPage,
   type ReplyDraft,
   type ReportReason,
   type Review,
@@ -113,7 +122,8 @@ export {
   type ReviewPage,
   type ReviewReply,
   type ReviewSort,
-  type VoteType,
+  type SpoilerLevel,
 } from './reviews';
 export { fetchAllPages } from './pages';
 export { sitemapApi } from './sitemap';
+export { usersApi, type UserCard } from './users';

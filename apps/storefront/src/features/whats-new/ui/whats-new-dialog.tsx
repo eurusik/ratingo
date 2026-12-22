@@ -5,9 +5,8 @@ import { Modal, Sheet } from '@heroui/react';
 import { DismissOnSystemBack, SheetScrollUnlock, ViewportBottomFill } from '@ratingo/ui/overlay';
 import { DESKTOP_MEDIA_QUERY } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
-import { useMediaQuery } from '@/shared/lib';
+import { useIsInstalledIosApp, useMediaQuery } from '@/shared/lib';
 import { BrandIcon, SheetAction } from '@/shared/ui';
-import { useIsInstalledIosApp } from '../model/installed-ios-app';
 import { useConfettiBurst } from './confetti-burst';
 import { DESKTOP_HIGHLIGHTS, PHONE_HIGHLIGHTS, WhatsNewHighlights } from './whats-new-highlights';
 

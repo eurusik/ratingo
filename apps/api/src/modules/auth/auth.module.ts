@@ -15,11 +15,13 @@ import { AuthService } from './application/auth.service';
 import { OAuthReturnOriginResolver } from './application/oauth-return-origin.resolver';
 import { OAuthService } from './application/oauth.service';
 import { TokenService } from './application/token.service';
+import { SIGNED_IN_DEVICES_PORT } from './domain/ports/signed-in-devices.port';
 import { EXCHANGE_CODES_REPOSITORY } from './domain/repositories/exchange-codes.repository.interface';
 import { OAUTH_ACCOUNTS_REPOSITORY } from './domain/repositories/oauth-accounts.repository.interface';
 import { REFRESH_TOKENS_REPOSITORY } from './domain/repositories/refresh-tokens.repository.interface';
 import { PASSWORD_HASHER } from './domain/services/password-hasher.interface';
 import { BcryptPasswordHasher } from './infrastructure/adapters/bcrypt-password.hasher';
+import { DrizzleSignedInDevicesAdapter } from './infrastructure/adapters/drizzle-signed-in-devices.adapter';
 import { CleanupExchangeCodesJob } from './infrastructure/jobs/cleanup-exchange-codes.job';
 import { DrizzleExchangeCodesRepository } from './infrastructure/repositories/drizzle-exchange-codes.repository';
 import { DrizzleOAuthAccountsRepository } from './infrastructure/repositories/drizzle-oauth-accounts.repository';
@@ -118,6 +120,10 @@ const facebookStrategyProvider: Provider = {
     {
       provide: OAUTH_ACCOUNTS_REPOSITORY,
       useClass: DrizzleOAuthAccountsRepository,
+    },
+    {
+      provide: SIGNED_IN_DEVICES_PORT,
+      useClass: DrizzleSignedInDevicesAdapter,
     },
   ],
   controllers: [AuthController],

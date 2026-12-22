@@ -1,4 +1,13 @@
-import { APP_THEME_COLOR, LAUNCH_MARK_SIZE, LAUNCH_SCREENS, launchScreenMedia } from '@/shared/lib';
+import { HOME_ROUTE } from '@/shared/config';
+import {
+  APP_THEME_COLOR,
+  LAUNCH_INTRO_ATTRIBUTE,
+  LAUNCH_INTRO_EDITION,
+  LAUNCH_INTRO_SEEN_KEY,
+  LAUNCH_MARK_SIZE,
+  LAUNCH_SCREENS,
+  launchScreenMedia,
+} from '@/shared/lib';
 import { BRAND_LOCKUP } from '@/shared/ui';
 
 export const STANDALONE_DISPLAY = '(display-mode: standalone)';
@@ -27,7 +36,9 @@ const ANDROID_GESTURE_BAR = 24;
 const LOCKUP_SCALE = LAUNCH_MARK_SIZE / BRAND_LOCKUP.iconSize;
 const ANDROID_TILE_SCALE = ANDROID_SPLASH_ICON_SIZE / LAUNCH_MARK_SIZE;
 const ANDROID_MARK_SCALE = ANDROID_SPLASH_MARK_RATIO / ANDROID_TILE_SCALE;
-const TILE_RING = `inset 0 0 0 ${LOCKUP_SCALE}px color-mix(in oklab, var(--foreground) 10%, transparent)`;
+export const TILE_RING_WIDTH = LOCKUP_SCALE;
+export const TILE_RING_OPACITY = 0.1;
+const TILE_RING = `inset 0 0 0 ${TILE_RING_WIDTH}px color-mix(in oklab, var(--foreground) ${TILE_RING_OPACITY * 100}%, transparent)`;
 const REVEALED_SCALE = REVEALED_MARK_SIZE / LAUNCH_MARK_SIZE;
 const HALF_MARK = LAUNCH_MARK_SIZE / 2;
 
@@ -48,7 +59,6 @@ export const LAUNCH_SCREEN_STYLE = `
     z-index: 2147483647;
     display: block;
     overflow: hidden;
-    background-color: ${APP_THEME_COLOR};
     transition: opacity 240ms ease-out, visibility 0s linear 240ms;
     animation: launch-screen-give-up 0s linear ${GIVE_UP_MS}ms forwards;
   }
@@ -63,6 +73,7 @@ export const LAUNCH_SCREEN_STYLE = `
     background-color: ${APP_THEME_COLOR};
     animation: launch-screen-give-up 0s linear ${GIVE_UP_MS}ms forwards;
   }
+  :root:not([data-launch-play]) body > :not([data-launch-screen], [data-launch-cover]) { display: none; }
   :root[data-launch-active] [data-launch-screen],
   :root[data-launch-active] [data-launch-cover] { animation: none; }
   :root[data-launch-landing] [data-launch-cover],
@@ -76,6 +87,17 @@ export const LAUNCH_SCREEN_STYLE = `
   :root[data-launch-landing] [data-launch-target] { visibility: hidden; }
 }
 ${SCREEN_HEIGHT_RULES}
+[data-launch-backdrop] {
+  position: absolute;
+  inset: 0;
+  background-color: ${APP_THEME_COLOR};
+}
+[data-launch-film] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
 [data-launch-lockup] {
   position: absolute;
   left: 50%;
@@ -84,6 +106,14 @@ ${SCREEN_HEIGHT_RULES}
   display: flex;
   align-items: center;
   transform-origin: ${HALF_MARK}px ${HALF_MARK}px;
+}
+[data-launch-tile] { position: relative; }
+[data-launch-tile]::before {
+  content: '';
+  position: absolute;
+  inset: ${(LAUNCH_MARK_SIZE - ANDROID_SPLASH_ICON_SIZE) / 2}px;
+  background-color: ${ANDROID_SPLASH_TILE_COLOR};
+  opacity: 0;
 }
 [data-launch-tile] > span { position: relative; box-shadow: ${TILE_RING}; }
 [data-launch-tile] svg { position: relative; }
@@ -134,6 +164,7 @@ ${SCREEN_HEIGHT_RULES}
   :root[data-launch-android] [data-launch-tile] > span {
     animation: launch-tile-settle ${TILE_SETTLE_MS}ms ${PUSH_EASE} backwards paused;
   }
+  :root[data-launch-android] [data-launch-tile]::before,
   :root[data-launch-android] [data-launch-tile] > span::before {
     animation: launch-tile-cover ${TILE_SETTLE_MS}ms ${PUSH_EASE} backwards paused;
   }
@@ -143,16 +174,17 @@ ${SCREEN_HEIGHT_RULES}
   :root[data-launch-android] [data-launch-label] {
     animation: launch-label-out ${LABEL_FADE_MS}ms ease-out forwards paused;
   }
+  :root[data-launch-android][data-launch-play] [data-launch-tile]::before,
   :root[data-launch-android][data-launch-play] [data-launch-tile] > span,
   :root[data-launch-android][data-launch-play] [data-launch-tile] > span::before,
   :root[data-launch-android][data-launch-play] [data-launch-tile] svg,
   :root[data-launch-android][data-launch-play] [data-launch-label] {
     animation-play-state: running;
   }
-  :root[data-launch-play] [data-launch-lockup] {
+  :root[data-launch-play]:not([${LAUNCH_INTRO_ATTRIBUTE}]) [data-launch-lockup] {
     animation: launch-lockup ${REVEAL_MS}ms ${PUSH_EASE} ${REVEAL_DELAY_MS}ms both;
   }
-  :root[data-launch-play] [data-launch-word] {
+  :root[data-launch-play]:not([${LAUNCH_INTRO_ATTRIBUTE}]) [data-launch-word] {
     animation: launch-word ${REVEAL_MS}ms ${PUSH_EASE} ${REVEAL_DELAY_MS}ms both;
   }
 }
@@ -175,7 +207,7 @@ ${SCREEN_HEIGHT_RULES}
   }
 }
 @keyframes launch-tile-settle {
-  from { border-radius: 0; transform: scale(${ANDROID_TILE_SCALE}); }
+  from { transform: scale(${ANDROID_TILE_SCALE}); }
 }
 @keyframes launch-tile-cover {
   from { opacity: 1; }
@@ -194,4 +226,6 @@ ${SCREEN_HEIGHT_RULES}
 }
 `;
 
-export const LAUNCH_SCREEN_SCRIPT = `(function(){var root=document.documentElement;if(/Android/.test(navigator.userAgent)&&matchMedia('${STANDALONE_DISPLAY}').matches){root.setAttribute('data-launch-android','');root.style.setProperty('--launch-screen-height',screen.height+'px')}requestAnimationFrame(function(){requestAnimationFrame(function(){root.setAttribute('data-launch-play','')})})})();`;
+const EXPECT_INTRO = `try{if(location.pathname===${JSON.stringify(HOME_ROUTE)}&&matchMedia('${STANDALONE_DISPLAY}').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&localStorage.getItem(${JSON.stringify(LAUNCH_INTRO_SEEN_KEY)})!==${JSON.stringify(LAUNCH_INTRO_EDITION)})root.setAttribute('${LAUNCH_INTRO_ATTRIBUTE}','')}catch(error){}`;
+
+export const LAUNCH_SCREEN_SCRIPT = `(function(){var root=document.documentElement;${EXPECT_INTRO}if(/Android/.test(navigator.userAgent)&&matchMedia('${STANDALONE_DISPLAY}').matches){root.setAttribute('data-launch-android','');root.style.setProperty('--launch-screen-height',screen.height+'px')}requestAnimationFrame(function(){requestAnimationFrame(function(){root.setAttribute('data-launch-play','')})})})();`;

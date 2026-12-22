@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { Button } from '@heroui/react';
 import { Info } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
+import { PhoneAccount } from '@/widgets/header';
 import type { CalendarMediaType } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { TitleSwitch } from '@/shared/ui';
@@ -62,6 +63,7 @@ export function CalendarHeader({ typeHref, onTypeChange, ...modePills }: Calenda
           value={type}
           onSelect={onTypeChange}
         />
+        <PhoneAccount className="ms-auto" />
       </div>
       <div className="contents max-md:hidden">
         <span aria-hidden className="h-7 w-px shrink-0 bg-separator" />

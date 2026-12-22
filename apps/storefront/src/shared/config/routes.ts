@@ -26,6 +26,55 @@ export function mediaReviewsRoute(type: MediaKind, slug: string): string {
   return `${mediaRoute(type, slug)}/reviews`;
 }
 
+const THREAD_PARAM = 'thread';
+const REPLY_PARAM = 'reply';
+
+export interface ReviewThreadLink {
+  reviewId: string;
+  replyId: string | null;
+}
+
+export function reviewThreadRoute(
+  type: MediaKind,
+  slug: string,
+  { reviewId, replyId }: ReviewThreadLink,
+): string {
+  const hash = new URLSearchParams({ [THREAD_PARAM]: reviewId });
+  if (replyId) hash.set(REPLY_PARAM, replyId);
+  return `${mediaReviewsRoute(type, slug)}#${hash}`;
+}
+
+const THREAD_ID = /^[a-z\d-]+$/i;
+
+function threadIdFrom(params: URLSearchParams, name: string): string | null {
+  const id = params.get(name);
+  return id && THREAD_ID.test(id) ? id : null;
+}
+
+export function parseReviewThreadHash(hash: string): ReviewThreadLink | null {
+  const params = new URLSearchParams(hash.replace(/^#/, ''));
+  const reviewId = threadIdFrom(params, THREAD_PARAM);
+  return reviewId ? { reviewId, replyId: threadIdFrom(params, REPLY_PARAM) } : null;
+}
+
+const NOTIFICATION_PARAM = 'notification';
+
+export interface BannerLink {
+  notificationIds: string[];
+  hash: string;
+}
+
+export function parseBannerHash(hash: string): BannerLink | null {
+  const params = new URLSearchParams(hash.replace(/^#/, ''));
+  const notificationIds = (params.get(NOTIFICATION_PARAM) ?? '')
+    .split(',')
+    .filter((id) => THREAD_ID.test(id));
+  if (notificationIds.length === 0) return null;
+  params.delete(NOTIFICATION_PARAM);
+  const rest = params.toString();
+  return { notificationIds, hash: rest ? `#${rest}` : '' };
+}
+
 export function mediaCastRoute(type: MediaKind, slug: string): string {
   return `${mediaRoute(type, slug)}/cast`;
 }

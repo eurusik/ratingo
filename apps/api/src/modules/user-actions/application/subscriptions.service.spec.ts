@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { SubscriptionsService } from './subscriptions.service';
 import { USER_SUBSCRIPTION_REPOSITORY } from '../domain/repositories/user-subscription.repository.interface';
@@ -7,9 +8,11 @@ import { USER_MEDIA_ACTION } from '../domain/entities/user-media-action.entity';
 import { SHOW_STATE_PORT } from '../domain/ports/show-state.port';
 import { USER_PREFERENCE_PORT } from '../domain/ports/user-preference.port';
 import { MOVIE_RELEASE_PORT } from '../domain/ports/movie-release.port';
+import { PUSH_CANDIDATE_REPOSITORY } from '../domain/push/push-candidate.repository.interface';
 import { CLOCK_PORT } from '@/modules/shared/clock';
 
 describe('SubscriptionsService', () => {
+  const skipTitle = jest.fn();
   let service: SubscriptionsService;
   let subscriptionRepo: any;
   let actionRepo: any;
@@ -77,6 +80,7 @@ describe('SubscriptionsService', () => {
         { provide: SHOW_STATE_PORT, useValue: showStatePort },
         { provide: USER_PREFERENCE_PORT, useValue: userPreferencePort },
         { provide: MOVIE_RELEASE_PORT, useValue: movieReleasePort },
+        { provide: PUSH_CANDIDATE_REPOSITORY, useValue: { skipTitle } },
         { provide: CLOCK_PORT, useValue: { now: () => new Date('2026-11-19T06:00:00Z') } },
       ],
     }).compile();
@@ -260,6 +264,26 @@ describe('SubscriptionsService', () => {
         context: 'card',
         payload: { trigger: SUBSCRIPTION_TRIGGER.RELEASE },
       });
+      expect(skipTitle).toHaveBeenCalledWith(
+        'user-id-1',
+        'media-id-1',
+        [SUBSCRIPTION_TRIGGER.RELEASE],
+        new Date('2026-11-19T06:00:00Z'),
+      );
+    });
+
+    it('stays unsubscribed when the waiting push could not be skipped', async () => {
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+      skipTitle.mockRejectedValueOnce(new Error('db down'));
+
+      await expect(
+        service.unsubscribe('user-id-1', 'media-id-1', SUBSCRIPTION_TRIGGER.RELEASE),
+      ).resolves.toBe(true);
+
+      expect(actionRepo.create).toHaveBeenCalled();
+      expect(warn).toHaveBeenCalledWith(
+        expect.objectContaining({ message: 'push.unfollowed_title.not_skipped' }),
+      );
     });
 
     it('should not log action when subscription not found', async () => {

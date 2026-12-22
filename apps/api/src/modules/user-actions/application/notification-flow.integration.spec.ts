@@ -15,6 +15,7 @@ import { PERSON_WORK_NOTIFICATION_REPOSITORY } from '../domain/repositories/pers
 import { SHOW_STATE_PORT } from '../domain/ports/show-state.port';
 import { USER_PREFERENCE_PORT } from '../domain/ports/user-preference.port';
 import { MOVIE_RELEASE_PORT } from '../domain/ports/movie-release.port';
+import { PUSH_CANDIDATE_REPOSITORY } from '../domain/push/push-candidate.repository.interface';
 import { CLOCK_PORT } from '@/modules/shared/clock';
 import { SUBSCRIPTION_TRIGGER } from '../domain/entities/user-subscription.entity';
 import type { ShowSyncDiff } from '@/modules/ingestion/public';
@@ -188,7 +189,11 @@ describe('Notification Flow Integration', () => {
       }),
       countGroups: jest.fn().mockImplementation(async (uid) => {
         const own = notifications.filter((n) => n.userId === uid);
-        return { total: own.length, unread: own.filter((n) => !n.isRead).length };
+        return {
+          total: own.length,
+          unread: own.filter((n) => !n.isRead).length,
+          latestUnreadAt: null,
+        };
       }),
       markAsRead: jest.fn(),
       markAllAsRead: jest.fn(),
@@ -213,6 +218,7 @@ describe('Notification Flow Integration', () => {
           provide: MOVIE_RELEASE_PORT,
           useValue: { findMovieReleaseSchedule: jest.fn().mockResolvedValue(null) },
         },
+        { provide: PUSH_CANDIDATE_REPOSITORY, useValue: { skipTitle: jest.fn() } },
         { provide: CLOCK_PORT, useValue: { now: () => new Date('2026-11-19T06:00:00Z') } },
       ],
     }).compile();
@@ -339,8 +345,8 @@ describe('Notification Flow Integration', () => {
       ]);
 
       // Assert: Both unread
-      const count = await notificationsService.getUnreadCount(userId);
-      expect(count).toBe(2);
+      const { unreadCount } = await notificationsService.getUnreadSummary(userId);
+      expect(unreadCount).toBe(2);
     });
   });
 

@@ -14,6 +14,7 @@ import { ApiTags, ApiOperation, ApiBearerAuth, ApiOkResponse, ApiParam } from '@
 import { CurrentUser } from '@/modules/auth/public';
 import { JwtAuthGuard } from '@/modules/auth/public';
 import { NotificationsService } from '@/modules/user-actions/application/notifications.service';
+import { PushDevicesService } from '@/modules/user-actions/application/push/push-devices.service';
 import { type NotificationPeople } from '@/modules/user-actions/domain/entities/user-notification.entity';
 import type { ReplyNotificationView } from '@/modules/user-actions/domain/policies/reply-notification-view.policy';
 
@@ -53,7 +54,10 @@ function toFollowedPeopleFields(
 @UseGuards(JwtAuthGuard)
 @Controller('me/notifications')
 export class NotificationsController {
-  constructor(private readonly notificationsService: NotificationsService) {}
+  constructor(
+    private readonly notificationsService: NotificationsService,
+    private readonly pushDevices: PushDevicesService,
+  ) {}
 
   /**
    * Lists notifications for the current user.
@@ -95,8 +99,11 @@ export class NotificationsController {
   @ApiOperation({ summary: 'Get unread notification count (auth: Bearer)' })
   @ApiOkResponse({ type: UnreadCountResponseDto })
   async getUnreadCount(@CurrentUser() user: { id: string }): Promise<UnreadCountResponseDto> {
-    const count = await this.notificationsService.getUnreadCount(user.id);
-    return { unreadCount: count };
+    const [{ unreadCount, latestUnreadAt }] = await Promise.all([
+      this.notificationsService.getUnreadSummary(user.id),
+      this.pushDevices.markActive(user.id),
+    ]);
+    return { unreadCount, latestUnreadAt: latestUnreadAt?.toISOString() ?? null };
   }
 
   /**
