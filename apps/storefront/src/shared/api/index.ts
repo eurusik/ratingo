@@ -92,6 +92,7 @@ export {
   type NotificationTrigger,
   type UnreadSummary,
 } from './notifications';
+export { pushApi, type PushConfig, type PushDeviceRegistration } from './push';
 export { subscriptionsApi, type Subscription, type SubscriptionTrigger } from './subscriptions';
 export {
   libraryApi,

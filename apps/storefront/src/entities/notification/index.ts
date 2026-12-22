@@ -12,8 +12,10 @@ export {
   takeArrival,
   useIsArrivalWaiting,
   useNotificationCenter,
+  useConfirmedUnreadCount,
   useWatchNotifications,
 } from './model/notification-watch';
+export { useReadFromBanner } from './model/read-from-banner';
 export { useForgetNotificationsOnUserChange } from './model/notifications-owner';
 export { notificationTarget } from './model/notification-target';
 export { patchNotificationThreadMute } from './model/thread-mute-cache';

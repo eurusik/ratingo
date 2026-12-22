@@ -79,6 +79,11 @@ export interface AnalyticsEvents {
     items?: number;
   };
   notification_open: { type: string };
+  push_device: {
+    action: 'on' | 'off' | 'dismissed' | 'blocked' | 'offline' | 'failed';
+    origin: 'settings' | 'center' | 'bell' | 'ask';
+  };
+  push_ask: { topic: string; answer: 'shown' | 'later' | 'steps' };
   undo: Record<string, never>;
   up_next_mark: { is_new: boolean; remaining: number; outcome: string };
   up_next_undo: Record<string, never>;

@@ -4,8 +4,14 @@ import { useState, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
 import { useTrackingHintsSession } from '@/entities/episode';
 import { useForgetLibraryOnUserChange } from '@/entities/library';
-import { useForgetNotificationsOnUserChange, useWatchNotifications } from '@/entities/notification';
+import {
+  useConfirmedUnreadCount,
+  useForgetNotificationsOnUserChange,
+  useReadFromBanner,
+  useWatchNotifications,
+} from '@/entities/notification';
 import { useForgetPeopleOnUserChange } from '@/entities/person';
+import { useCloseShownBanners, useSyncPushDevice, useUnreadOnIcon } from '@/entities/push-device';
 import {
   SearchShortcut,
   useIsSearchOpen,
@@ -49,6 +55,14 @@ const readNoIntentOnServer = () => false;
 function NotificationWatch() {
   useForgetNotificationsOnUserChange();
   useWatchNotifications();
+  useReadFromBanner();
+  return null;
+}
+
+function PushDeviceSync() {
+  useSyncPushDevice();
+  useUnreadOnIcon(useConfirmedUnreadCount());
+  useCloseShownBanners();
   return null;
 }
 
@@ -78,6 +92,7 @@ export function ShellOverlays() {
       <SearchShortcut />
       <InstallPromptCapture />
       <NotificationWatch />
+      <PushDeviceSync />
       {hasIntentFromRedirect ? (
         <>
           <PendingSaveReplay />

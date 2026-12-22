@@ -16,8 +16,17 @@ export {
   type SignInMethod,
 } from './analytics';
 export {
+  isAndroidDevice,
+  isInAppBrowser,
+  isInstalledIosApp,
+  isIosDevice,
+  isIosOlderThan,
+  isIpad,
+  isStandaloneApp,
   useBrowserOrigin,
   useBrowserPath,
+  useHasOpenOverlay,
+  useIsInstalledIosApp,
   useIsApplePlatform,
   useIsOffline,
   useScrollSafePress,
@@ -130,6 +139,7 @@ export {
   createBatchLoader,
   createPreloadedComponent,
   preloadWhenIdle,
+  useOnCalmMoment,
   whenIdleOnFastConnection,
   type PreloadedComponent,
 } from './scheduling';
