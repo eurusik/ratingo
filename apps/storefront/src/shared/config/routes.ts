@@ -44,10 +44,17 @@ export function reviewThreadRoute(
   return `${mediaReviewsRoute(type, slug)}#${hash}`;
 }
 
+const THREAD_ID = /^[a-z\d-]+$/i;
+
+function threadIdFrom(params: URLSearchParams, name: string): string | null {
+  const id = params.get(name);
+  return id && THREAD_ID.test(id) ? id : null;
+}
+
 export function parseReviewThreadHash(hash: string): ReviewThreadLink | null {
   const params = new URLSearchParams(hash.replace(/^#/, ''));
-  const reviewId = params.get(THREAD_PARAM);
-  return reviewId ? { reviewId, replyId: params.get(REPLY_PARAM) } : null;
+  const reviewId = threadIdFrom(params, THREAD_PARAM);
+  return reviewId ? { reviewId, replyId: threadIdFrom(params, REPLY_PARAM) } : null;
 }
 
 export function mediaCastRoute(type: MediaKind, slug: string): string {

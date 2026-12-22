@@ -72,7 +72,7 @@ function ReviewCardContent({ review }: { review: Review }) {
       actions.openThread(review);
       return;
     }
-    if (isThreadOpen) actions.forgetThreadFocus();
+    if (isThreadOpen && focus) actions.forgetThreadFocus();
     setIsThreadOpen(!isThreadOpen);
   };
 

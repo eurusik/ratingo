@@ -22,6 +22,7 @@ import { useDeleteReview } from '../model/use-delete-review';
 import { useOrderedReviews } from '../model/use-ordered-reviews';
 import { useFocusedReview } from '../model/use-focused-review';
 import { useReplayAfterSignIn } from '../model/use-replay-after-sign-in';
+import { createReplyDrafts } from '../model/thread/reply-drafts';
 import { useThreadFocus } from '../model/thread/use-thread-focus';
 import { useMyReview } from '../model/use-review-lists';
 import { CommunityAside } from './community-aside';
@@ -96,22 +97,27 @@ export function ReviewsBoard({
   const myReview = useMyReview(media.mediaItemId, reviews);
   const reported = useIds(reportedReviews);
   const deleting = useIds(reviewsBeingDeleted);
-  const viewerProgress = useViewerProgress(media.mediaItemId, reviews.length > 0);
   const deleteReview = useDeleteReview(media.mediaItemId);
   const compose = useComposeState();
   const [reportTarget, setReportTarget] = useState<Review | null>(null);
   const [threadId, setThreadId] = useState<string | null>(null);
-  const [threadFocus, setThreadFocus] = useThreadFocus();
+  const [replyDrafts] = useState(createReplyDrafts);
+  const {
+    focus: threadFocus,
+    setFocus: setThreadFocus,
+    forgetFocus: forgetThreadFocus,
+  } = useThreadFocus();
+  const [linkedId, setLinkedId] = useState<string | null>(null);
   const [followedFocus, setFollowedFocus] = useState(threadFocus);
   if (threadFocus !== followedFocus) {
     setFollowedFocus(threadFocus);
     setThreadId(threadFocus?.reviewId ?? null);
+    if (threadFocus) setLinkedId(threadFocus.reviewId);
   }
-  const focusedId = threadFocus?.reviewId ?? null;
   const focused = useFocusedReview(
     media.mediaItemId,
-    status === 'success' ? focusedId : null,
-    myReview.mine?.id === focusedId || reviews.some((review) => review.id === focusedId),
+    status === 'success' ? linkedId : null,
+    myReview.mine?.id === linkedId || reviews.some((review) => review.id === linkedId),
   );
   const others = useMemo(
     () => (focused.review ? [focused.review, ...reviews] : reviews),
@@ -128,9 +134,9 @@ export function ReviewsBoard({
     deleting,
     editingInline,
   });
+  const viewerProgress = useViewerProgress(media.mediaItemId, ordered.length > 0);
   const threadReview = ordered.find((review) => review.id === threadId) ?? null;
 
-  const forgetThreadFocus = useCallback(() => setThreadFocus(null), [setThreadFocus]);
   const closeThread = useCallback(() => {
     setThreadId(null);
     forgetThreadFocus();
@@ -138,9 +144,10 @@ export function ReviewsBoard({
   const remove = useCallback(
     (review: Review) => {
       deleteReview(review);
+      forgetThreadFocus();
       focusReviewsHeading();
     },
-    [deleteReview],
+    [deleteReview, forgetThreadFocus],
   );
   const closeReport = useCallback(() => {
     setReportTarget(null);
@@ -154,6 +161,7 @@ export function ReviewsBoard({
       ownRating,
       viewerProgress,
       isDesktop,
+      replyDrafts,
       threadFocus,
       forgetThreadFocus,
       compose: compose.open,
@@ -167,6 +175,7 @@ export function ReviewsBoard({
       ownRating,
       viewerProgress,
       isDesktop,
+      replyDrafts,
       threadFocus,
       forgetThreadFocus,
       compose.open,
@@ -177,10 +186,11 @@ export function ReviewsBoard({
   const isListReady = status === 'success';
   const isViewerResolving = myReview.isResolving || isAuthResolving;
   const showsViewerSlot = isListReady && !isViewerResolving && !isDeletingMine && !myReview.isError;
-  const hasLoadError = status === 'error' || myReview.isError;
+  const hasLoadError = status === 'error' || myReview.isError || focused.isError;
   const retryFailedLoads = () => {
     if (status === 'error') onRetry();
     if (myReview.isError) myReview.retry();
+    if (focused.isError) focused.retry();
   };
 
   return (
@@ -206,7 +216,7 @@ export function ReviewsBoard({
           {!isAuthResolving && viewerId === null && ordered.some(({ spoiler }) => spoiler) ? (
             <p className="text-sm text-muted">{dict.reviews.spoiler.guestHint}</p>
           ) : null}
-          {focused.isGone ? (
+          {focused.isGone && threadFocus ? (
             <p role="status" className="rounded-3xl bg-surface p-4 text-sm text-muted">
               {dict.reviews.replies.threadGone}
             </p>

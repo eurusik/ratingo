@@ -13,6 +13,11 @@ export interface Spotlight {
 export function useThread(reviewId: string, mediaItemId: string, boardFocus: ThreadFocus | null) {
   const focus = boardFocus?.reviewId === reviewId ? boardFocus : null;
   const [target, setTarget] = useState<ReplyTarget | null>(focus?.target ?? null);
+  const [followedFocus, setFollowedFocus] = useState(focus);
+  if (focus !== followedFocus) {
+    setFollowedFocus(focus);
+    if (focus?.target) setTarget(focus.target);
+  }
   const [arrived, setArrived] = useState<{ replyId: string; focus: typeof focus } | null>(null);
   const openerRef = useRef<Element | null>(null);
   const onArrived = useCallback((replyId: string) => setArrived({ replyId, focus }), [focus]);

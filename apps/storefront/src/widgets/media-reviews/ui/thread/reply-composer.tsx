@@ -17,6 +17,8 @@ import type { ReplyDraft, Review } from '@/shared/api';
 import { openAuth } from '@/shared/auth';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { MAX_REVIEW_TEXT_LENGTH } from '@/widgets/media-reviews/model/review-limits';
+import { useCaretAtEndOnOpen } from '@/widgets/media-reviews/lib/use-caret-at-end-on-open';
+import { EMPTY_REPLY, type ReplyText } from '@/widgets/media-reviews/model/thread/reply-drafts';
 import { replyIntent } from '@/widgets/media-reviews/model/thread/reply-intent';
 import { replyDraftFor, type ReplyTarget } from '@/widgets/media-reviews/model/thread/reply-thread';
 import { LengthCounter } from '../length-counter';
@@ -58,10 +60,18 @@ export function ReplyComposer({
 }: ReplyComposerProps) {
   const { dict } = useTranslation();
   const { isAuthenticated, user } = useAuth();
-  const { media } = useReviewsActions();
+  const { media, replyDrafts } = useReviewsActions();
   const formRef = useRef<HTMLFormElement>(null);
-  const [content, setContent] = useState('');
-  const [hasSpoiler, setHasSpoiler] = useState(false);
+  const ownRef = useRef<HTMLTextAreaElement>(null);
+  const textRef = inputRef ?? ownRef;
+  const draftKey = [user?.id, review.id, isInline ? target?.replyId : null].join(':');
+  const [draft, setDraft] = useState(() => replyDrafts.read(draftKey));
+  const { content, hasSpoiler } = draft;
+  const change = (next: ReplyText) => {
+    setDraft(next);
+    replyDrafts.save(draftKey, next);
+  };
+  useCaretAtEndOnOpen(textRef, isInline);
   const copy = dict.reviews.replies;
 
   if (!isAuthenticated) {
@@ -79,9 +89,8 @@ export function ReplyComposer({
     event.preventDefault();
     if (!text) return;
     onSend(replyDraftFor({ content: text, hasSpoiler }, target));
-    setContent('');
-    setHasSpoiler(false);
-    onCancelTarget();
+    change(EMPTY_REPLY);
+    if (target) onCancelTarget();
   };
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === 'Escape' && isInline) {
@@ -104,7 +113,7 @@ export function ReplyComposer({
         <TextField
           name="reply"
           value={content}
-          onChange={setContent}
+          onChange={(text) => change({ content: text, hasSpoiler })}
           maxLength={MAX_REVIEW_TEXT_LENGTH}
           autoFocus={isInline}
           className="min-w-0 flex-1"
@@ -113,7 +122,7 @@ export function ReplyComposer({
             {name ? interpolate(copy.label, { name }) : copy.ownLabel}
           </Label>
           <TextArea
-            ref={inputRef}
+            ref={textRef}
             variant="secondary"
             rows={1}
             autoComplete="off"
@@ -139,7 +148,7 @@ export function ReplyComposer({
             variant="ghost"
             size="sm"
             isSelected={hasSpoiler}
-            onChange={setHasSpoiler}
+            onChange={(isSpoiler) => change({ content, hasSpoiler: isSpoiler })}
             className="min-h-tap gap-1.5 rounded-full px-3 text-[13px] font-semibold text-muted data-[selected=true]:bg-warning-soft data-[selected=true]:text-warning"
           >
             <EyeOff aria-hidden className="size-4" />

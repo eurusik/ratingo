@@ -86,6 +86,7 @@ export function renderReviews(initialPage: ReviewPage | null = null) {
       </I18nProvider>
     </QueryClientProvider>,
   );
+  return queryClient;
 }
 
 export function watched(progressHere: UserCard['progressHere']) {

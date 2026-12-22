@@ -4,6 +4,7 @@ import { ToastProvider } from '@heroui/react/toast';
 import { useAuth } from '@ratingo/web-core/auth';
 import { reviewsApi, type Review, type ReviewReply } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
+import { createReplyDrafts } from '@/widgets/media-reviews/model/thread/reply-drafts';
 import { ReviewsProvider, type ReviewsActions } from '../reviews-context';
 import { InlineThread } from './inline-thread';
 
@@ -54,6 +55,7 @@ async function renderThread(threadFocus: ReviewsActions['threadFocus'] = null) {
     viewerId: 'me-id',
     viewerProgress: null,
     isDesktop: true,
+    replyDrafts: createReplyDrafts(),
     threadFocus,
   } as ReviewsActions;
   render(
@@ -146,6 +148,24 @@ describe('InlineThread', () => {
 
     expect(screen.queryByRole('textbox', { name: 'Відповідь для iryna' })).toBeNull();
     expect(button).toHaveFocus();
+  });
+
+  it('keeps what was typed for one person while answering another', async () => {
+    await renderThread();
+    const answer = (name: string) =>
+      fireEvent.click(screen.getByRole('button', { name: `Відповісти ${name}` }));
+    const field = (name: string) => screen.getByRole('textbox', { name: `Відповідь для ${name}` });
+
+    answer('iryna');
+    fireEvent.change(field('iryna'), { target: { value: 'Довга думка' } });
+    answer('denys');
+    expect(field('denys')).toHaveValue('');
+    write('Відповідь для marta', 'Окремо для авторки');
+    expect(field('denys')).toBeInTheDocument();
+    fireEvent.keyDown(field('denys'), { key: 'Escape' });
+    answer('iryna');
+
+    expect(field('iryna')).toHaveValue('Довга думка');
   });
 
   it('keeps a reply that failed to send, to retry or to drop', async () => {

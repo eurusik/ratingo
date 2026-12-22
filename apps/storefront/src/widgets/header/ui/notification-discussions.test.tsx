@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Popover } from '@heroui/react';
 import { notificationsApi, reviewsApi, type NotificationItem } from '@/shared/api';
@@ -28,6 +28,8 @@ const REPLY: Reply = {
   threadMuted: false,
 };
 
+let client: QueryClient;
+
 function renderDiscussion(reply: Partial<Reply> = {}) {
   const item: NotificationItem = {
     id: 'n-1',
@@ -41,10 +43,9 @@ function renderDiscussion(reply: Partial<Reply> = {}) {
   jest
     .mocked(notificationsApi.list)
     .mockResolvedValue({ data: [item], unreadCount: 1, total: 1, hasMore: false });
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+    <QueryClientProvider client={client}>
       <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
         <Popover isOpen>
           <button type="button">trigger</button>
@@ -102,5 +103,31 @@ describe('discussion notifications', () => {
     fail();
     await waitFor(() => expect(row).not.toHaveTextContent('Без сповіщень'));
     jest.mocked(console.error).mockRestore();
+  });
+
+  it('stays muted when an older list arrives after the tap', async () => {
+    jest.mocked(reviewsApi.mute).mockResolvedValue(undefined as never);
+    const row = await renderDiscussion();
+    const fresh = await notificationsApi.list(5);
+    let arrive = () => {};
+    jest
+      .mocked(notificationsApi.list)
+      .mockReturnValueOnce(new Promise((resolve) => (arrive = () => resolve(fresh))))
+      .mockResolvedValue({
+        ...fresh,
+        data: fresh.data.map((item) => ({ ...item, reply: { ...item.reply!, threadMuted: true } })),
+      });
+    void client.invalidateQueries();
+
+    const [menu] = screen.getAllByRole('button', { name: 'Ще дії: Шоґун' });
+    fireEvent.click(menu!);
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Вимкнути сповіщення треду' }));
+    await waitFor(() => expect(row).toHaveTextContent('Без сповіщень'));
+    await act(async () => {
+      arrive();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+
+    expect(row).toHaveTextContent('Без сповіщень');
   });
 });

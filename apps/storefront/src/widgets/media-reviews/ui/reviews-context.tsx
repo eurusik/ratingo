@@ -3,6 +3,7 @@
 import { createContext, useContext } from 'react';
 import type { Review } from '@/shared/api';
 import type { ViewerProgress } from '../model/progress/progress';
+import type { ReplyDrafts } from '../model/thread/reply-drafts';
 import type { ThreadFocus } from '../model/thread/thread-focus';
 import type { ReviewedMedia } from '../model/reviewed-media';
 
@@ -12,6 +13,7 @@ export interface ReviewsActions {
   ownRating: number | null;
   viewerProgress: ViewerProgress;
   isDesktop: boolean;
+  replyDrafts: ReplyDrafts;
   threadFocus: ThreadFocus | null;
   forgetThreadFocus: () => void;
   compose: (editing?: Review) => void;

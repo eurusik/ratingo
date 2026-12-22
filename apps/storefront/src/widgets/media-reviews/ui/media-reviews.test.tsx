@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { EPISODE_PROGRESS_QUERY_KEY } from '@/entities/episode';
 import { libraryApi, reviewsApi, usersApi, type UserMediaState } from '@/shared/api';
 import { closeAuth } from '@/shared/auth';
 import { reportedReviews } from '../model/review-visibility';
@@ -21,7 +22,7 @@ jest.mock('@/shared/api', () => ({
   reviewsApi: {
     listForMedia: jest.fn(),
     getMine: jest.fn(),
-    getById: jest.fn(),
+    findById: jest.fn(),
     listReplies: jest.fn(),
     create: jest.fn(),
     report: jest.fn(),
@@ -105,6 +106,21 @@ describe('MediaReviews', () => {
       expect(within(card).queryByRole('button', { name: /Спойлер/ })).not.toBeInTheDocument(),
     );
     expect(usersApi.getCard).toHaveBeenCalledWith('me', DUNE.mediaItemId);
+  });
+
+  it('uncovers a spoiler when the viewer marks more as watched on the same page', async () => {
+    signIn('me');
+    listing([reviewBy('max', FINALE_SPOILER)]);
+    const queryClient = renderReviews();
+    await screen.findByRole('button', { name: 'Спойлер до фільму. Показати' });
+    await waitFor(() => expect(usersApi.getCard).toHaveBeenCalled());
+
+    watched({ kind: 'movie', season: null, episode: null, finished: true });
+    act(() => void queryClient.invalidateQueries({ queryKey: EPISODE_PROGRESS_QUERY_KEY }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /Спойлер/ })).not.toBeInTheDocument(),
+    );
   });
 
   it('asks a guest to sign in before writing the first review', async () => {

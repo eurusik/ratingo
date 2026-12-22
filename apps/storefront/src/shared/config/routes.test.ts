@@ -56,6 +56,15 @@ describe('reviewThreadRoute', () => {
     expect(parseReviewThreadHash('')).toBeNull();
     expect(parseReviewThreadHash('#reviews')).toBeNull();
   });
+
+  it('takes nothing but ids from the hash', () => {
+    expect(parseReviewThreadHash('#thread=media%2Fsome-id')).toBeNull();
+    expect(parseReviewThreadHash('#thread=..')).toBeNull();
+    expect(parseReviewThreadHash('#thread=r-1&reply=..%2Fa')).toEqual({
+      reviewId: 'r-1',
+      replyId: null,
+    });
+  });
 });
 
 describe('mediaReviewsRoute', () => {

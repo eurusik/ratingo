@@ -1,6 +1,7 @@
 import type { components } from '@ratingo/api-contract';
 import { apiDelete, apiGet, apiGetOrNull, apiPatch, apiPost, apiPut } from '@ratingo/web-core/api';
 import type { MediaType } from './catalog';
+import { orNullWhenNotFound } from './not-found';
 import { cacheOptions, type CatalogCache } from './request-cache';
 
 export type Review = components['schemas']['ReviewResponseDto'];
@@ -85,6 +86,10 @@ export const reviewsApi = {
 
   getById(reviewId: string): Promise<Review> {
     return apiGet<Review>(`reviews/${reviewId}`);
+  },
+
+  findById(reviewId: string): Promise<Review | null> {
+    return orNullWhenNotFound(() => reviewsApi.getById(reviewId));
   },
 
   async getMine(mediaItemId: string): Promise<Review | null> {

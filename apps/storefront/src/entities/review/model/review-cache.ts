@@ -1,4 +1,5 @@
 import type { InfiniteData, Query, QueryClient } from '@tanstack/react-query';
+import { interruptFetches } from '@ratingo/web-core/query';
 import type { Review, ReviewPage, ReviewReply } from '@/shared/api';
 import { mediaReviewsKey, reviewRepliesKey } from './review-keys';
 
@@ -44,7 +45,7 @@ export async function updateReviewEverywhere(
   update: ReviewUpdate,
 ): Promise<void> {
   const filters = { queryKey: mediaReviewsKey(mediaItemId), predicate: hasData };
-  await queryClient.cancelQueries(filters);
+  await interruptFetches(queryClient, filters);
   queryClient.setQueriesData<CachedReviews>(filters, (data) =>
     updateCachedReview(data, reviewId, update),
   );
@@ -57,7 +58,7 @@ export async function patchReplyEverywhere(
   update: (reply: ReviewReply) => ReviewReply,
 ): Promise<void> {
   const filters = { queryKey: reviewRepliesKey(reviewId), predicate: hasData };
-  await queryClient.cancelQueries(filters);
+  await interruptFetches(queryClient, filters);
   queryClient.setQueriesData<ReviewReply[]>(filters, (replies) =>
     replies?.map((reply) => (reply.id === replyId ? update(reply) : reply)),
   );

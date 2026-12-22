@@ -20,7 +20,7 @@ jest.mock('@/shared/api', () => ({
   reviewsApi: {
     listForMedia: jest.fn(),
     getMine: jest.fn(),
-    getById: jest.fn(),
+    findById: jest.fn(),
     listReplies: jest.fn(),
     create: jest.fn(),
     report: jest.fn(),
@@ -30,7 +30,7 @@ jest.mock('@/shared/api', () => ({
   },
 }));
 
-describe('reactions and thread links', () => {
+describe('reactions on a review', () => {
   beforeEach(() => {
     jest.mocked(reviewsApi.getMine).mockResolvedValue(null);
     jest.mocked(libraryApi.getMediaState).mockResolvedValue(null);
@@ -193,27 +193,31 @@ describe('reactions and thread links', () => {
     expect(takePendingIntent('react')).toBeNull();
   });
 
-  it('opens the thread from a notification link, even for a review outside the list', async () => {
+  it('brings the first reaction back when taking it away fails', async () => {
     signIn('me');
-    listing([reviewBy('olya')]);
-    jest.mocked(reviewsApi.getById).mockResolvedValue(reviewBy('max', { repliesCount: 1 }));
-    jest.mocked(reviewsApi.listReplies).mockResolvedValue([]);
-    window.location.hash = '#thread=max-review&reply=r-1';
+    listing([reviewBy('olya', { reactions: NO_REACTIONS, reactorsCount: 0 })]);
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    let confirm = (_state: ReactionState) => {};
+    jest.mocked(reviewsApi.react).mockReturnValue(new Promise((resolve) => (confirm = resolve)));
+    jest.mocked(reviewsApi.unreact).mockRejectedValue(new Error('offline'));
     renderReviews();
 
-    expect(await screen.findByRole('dialog', { name: 'Відповіді 1' })).toBeInTheDocument();
-    expect(reviewsApi.getById).toHaveBeenCalledWith('max-review');
-    window.location.hash = '';
-  });
+    fireEvent.click(await screen.findByRole('button', { name: 'Додати реакцію' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Вогонь' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Вогонь, 1' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Вогонь, 1' })).toBeNull());
+    await act(async () =>
+      confirm({
+        reactions: { ...NO_REACTIONS, fire: 1 },
+        reactorsCount: 1,
+        myReactions: ['fire'],
+      }),
+    );
 
-  it('says when the linked discussion is gone', async () => {
-    signIn('me');
-    listing([reviewBy('olya')]);
-    jest.mocked(reviewsApi.getById).mockRejectedValue(new Error('gone'));
-    window.location.hash = '#thread=max-review';
-    renderReviews();
-
-    expect(await screen.findByText('Це обговорення видалили')).toBeInTheDocument();
-    window.location.hash = '';
+    expect(await screen.findByRole('button', { name: 'Вогонь, 1' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    jest.mocked(console.error).mockRestore();
   });
 });

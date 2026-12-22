@@ -96,7 +96,7 @@ export function useSetEpisodesWatched({
       if (queryClient.isMutating({ mutationKey }) > 1) return;
       onSynced?.();
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey }),
+        queryClient.invalidateQueries({ queryKey: EPISODE_PROGRESS_QUERY_KEY }),
         queryClient.invalidateQueries({ queryKey: UP_NEXT_QUERY_KEY }),
       ]);
     },
