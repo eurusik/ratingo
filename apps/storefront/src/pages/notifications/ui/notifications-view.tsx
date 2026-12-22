@@ -15,6 +15,7 @@ import {
   useUnreadNotificationCount,
   type NotificationFilter,
 } from '@/entities/notification';
+import { PushOfferCard } from '@/features/turn-on-push';
 import { LibraryShell } from '@/widgets/library-nav';
 import { MY_ROUTE, NOTIFICATION_SETTINGS_ROUTE } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
@@ -195,6 +196,7 @@ function Notifications() {
 
   return (
     <>
+      <PushOfferCard />
       <div className={cn(STICKY_TOOLBAR, 'flex items-center gap-2')}>
         <SegmentedFilter
           label={dict.notifications.filterLabel}
@@ -236,6 +238,7 @@ function Notifications() {
 function NotificationsSkeleton() {
   return (
     <>
+      <PushOfferCard />
       <FiltersSkeleton />
       <ListSkeleton />
     </>

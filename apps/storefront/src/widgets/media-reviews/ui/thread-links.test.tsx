@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { toast } from '@heroui/react';
 import { libraryApi, reviewsApi, type ReviewReply } from '@/shared/api';
 import { rememberPendingIntent } from '@/shared/auth';
 import { DESKTOP_MEDIA_QUERY } from '@/shared/config';
@@ -126,6 +127,33 @@ describe('thread links', () => {
     renderReviews();
 
     expect(await screen.findByText(GONE)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: `Відгуки про ${DUNE.title}` }));
+
+    expect(screen.queryByText(GONE)).toBeNull();
+    expect(window.location.hash).toBe('');
+  });
+
+  describe('to a reply', () => {
+    const REPLY_GONE = 'Цю відповідь видалили';
+    const openLink = async (replyId: string) => {
+      window.location.hash = `#thread=max-review&reply=${replyId}`;
+      renderReviews();
+      await screen.findByText('Думка oleh');
+    };
+
+    afterEach(() => act(() => toast.clear()));
+
+    it('stays quiet when the reply is there', async () => {
+      await openLink('oleh-reply');
+
+      expect(screen.queryByText(REPLY_GONE)).toBeNull();
+    });
+
+    it('opens the thread and says that the reply was deleted', async () => {
+      await openLink('deleted-reply');
+
+      expect(await screen.findByText(REPLY_GONE)).toBeInTheDocument();
+    });
   });
 
   it('offers to try again when the linked discussion failed to load', async () => {

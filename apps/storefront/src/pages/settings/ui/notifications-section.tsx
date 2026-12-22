@@ -7,6 +7,7 @@ import { useRevealedRows, useSearchTerm } from '@/shared/lib';
 import {
   CARD_LIST,
   EmptyState,
+  HeadingCount,
   ListSearch,
   PHONE_CARD_LIST,
   SectionError,
@@ -14,7 +15,8 @@ import {
   ShowMore,
 } from '@/shared/ui';
 import { useAccountToggles } from '../model/account-toggles';
-import { useFollowedSummary, useFollowedTitles, useUnfollowTitle } from '../model/followed-queries';
+import { useFollowedTitles, useUnfollowTitle } from '../model/followed-queries';
+import { PushDeviceCard } from './push-device-card';
 import { SettingsGroup } from './settings-card';
 import { FollowedRow } from './followed-row';
 import { FollowedSkeleton } from './followed-skeleton';
@@ -96,19 +98,22 @@ export function NotificationsSection() {
   const { dict } = useTranslation();
   const copy = dict.settings.notifications;
   const toggles = useAccountToggles();
-  const summary = useFollowedSummary();
+  const followedCount = useFollowedTitles().data?.length;
+  const hasReplies = toggles.isOn('notifyDiscussions');
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-sm leading-snug text-muted md:text-[15px]">{copy.lead}</p>
-      <SettingsGroup
-        titleId="settings-following"
-        title={summary ? `${copy.following} · ${summary}` : copy.following}
-      >
-        <FollowedTitles />
-      </SettingsGroup>
-      <SettingsGroup titleId="settings-automatic" title={copy.automatic}>
+      <PushDeviceCard hasNothingToSend={!hasReplies && followedCount === 0} />
+      <SettingsGroup titleId="settings-what-to-notify" title={copy.what}>
         <ul className={CARD_LIST}>
+          <li>
+            <SettingSwitch
+              label={copy.replies}
+              hint={copy.repliesHint}
+              isSelected={hasReplies}
+              onChange={(value) => toggles.set('notifyDiscussions', value)}
+            />
+          </li>
           <li>
             <SettingSwitch
               label={copy.autoSubscribe}
@@ -118,6 +123,17 @@ export function NotificationsSection() {
             />
           </li>
         </ul>
+      </SettingsGroup>
+      <SettingsGroup
+        titleId="settings-following"
+        title={
+          <>
+            {copy.following}
+            {followedCount ? <HeadingCount>{followedCount}</HeadingCount> : null}
+          </>
+        }
+      >
+        <FollowedTitles />
       </SettingsGroup>
     </div>
   );

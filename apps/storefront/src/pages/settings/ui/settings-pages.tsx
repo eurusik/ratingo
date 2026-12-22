@@ -6,9 +6,9 @@ import { DESKTOP_MEDIA_QUERY } from '@/shared/config';
 import { useMediaQuery } from '@/shared/lib';
 import { profileAddress, useAccount, visibilityOf } from '../model/account';
 import { useLeaveConfirmation } from '../model/leave-guard';
-import { useFollowedSummary } from '../model/followed-queries';
 import { useSignInSummary } from '../model/method-names';
 import { useProfileForm } from '../model/profile-form';
+import { usePushHeaderSummary } from '../model/push-summary';
 import type { SettingsSection } from '../model/settings-sections';
 import { DiscardDialog } from './discard-dialog';
 import { NotificationsSection } from './notifications-section';
@@ -91,10 +91,10 @@ export function SecuritySettingsPage() {
 
 function NotificationsContent() {
   const { dict } = useTranslation();
-  const followedSummary = useFollowedSummary();
+  const pushSummary = usePushHeaderSummary();
   return (
     <>
-      <SectionHeader title={dict.settings.sections.notifications} subtitle={followedSummary} />
+      <SectionHeader title={dict.settings.sections.notifications} subtitle={pushSummary} />
       <NotificationsSection />
     </>
   );

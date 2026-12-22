@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
+import { Button } from '@heroui/react';
 import { useAuth } from '@ratingo/web-core/auth';
 import { useMediaState } from '@/entities/library';
 import type { Review } from '@/shared/api';
 import { DESKTOP_MEDIA_QUERY } from '@/shared/config';
-import { useTranslation } from '@/shared/i18n';
+import { interpolate, useTranslation } from '@/shared/i18n';
 import { useMediaQuery } from '@/shared/lib';
-import { SectionError } from '@/shared/ui';
+import { EMPTY_STATE_ACTION, EmptyState, SectionError } from '@/shared/ui';
 import { useIds } from '../lib/id-set';
 import {
   reportedReviews,
@@ -153,6 +154,10 @@ export function ReviewsBoard({
     },
     [deleteReview, forgetThreadFocus],
   );
+  const showReviews = () => {
+    forgetThreadFocus();
+    focusReviewsHeading();
+  };
   const closeReport = useCallback(() => {
     setReportTarget(null);
     focusReviewsHeading();
@@ -226,9 +231,17 @@ export function ReviewsBoard({
             <p className="text-sm text-muted">{dict.reviews.spoiler.guestHint}</p>
           ) : null}
           {focused.isGone && threadFocus ? (
-            <p role="status" className="rounded-3xl bg-surface p-4 text-sm text-muted">
-              {dict.reviews.replies.threadGone}
-            </p>
+            <div role="status">
+              <EmptyState
+                title={dict.reviews.replies.threadGone}
+                text={dict.reviews.replies.threadGoneText}
+                action={
+                  <Button variant="secondary" onPress={showReviews} className={EMPTY_STATE_ACTION}>
+                    {interpolate(dict.reviews.replies.threadGoneAction, { title: media.title })}
+                  </Button>
+                }
+              />
+            </div>
           ) : null}
           {ordered.map((review) =>
             reported.has(review.id) ? (

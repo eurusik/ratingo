@@ -3,8 +3,10 @@
 import { useCallback, useMemo } from 'react';
 import { useMutation, useMutationState, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
+import { useAskAboutReplies } from '@/entities/push-device';
 import { refreshMediaReviews, reviewRepliesKey } from '@/entities/review';
 import { reviewsApi, type ReplyDraft } from '@/shared/api';
+import { useTranslation } from '@/shared/i18n';
 import { track } from '@/shared/lib';
 
 const FAILED_REPLY_KEPT_MS = 30 * 60_000;
@@ -28,6 +30,8 @@ export function useReplyOutbox(
   onArrived: (replyId: string) => void,
 ): ReplyOutbox {
   const queryClient = useQueryClient();
+  const { dict } = useTranslation();
+  const askAboutReplies = useAskAboutReplies();
   const viewerId = useAuth().user?.id ?? null;
   const mutationKey = useMemo(
     () => ['reviews', 'send-reply', reviewId, viewerId],
@@ -43,6 +47,7 @@ export function useReplyOutbox(
       refreshMediaReviews(queryClient, mediaItemId);
       await queryClient.invalidateQueries({ queryKey: reviewRepliesKey(reviewId) });
       onArrived(id);
+      askAboutReplies(dict.reviews.replies.sent);
     },
     onError: (error) => {
       console.error('Sending a reply failed', { reviewId, error });
