@@ -43,16 +43,8 @@ const threadBanner = (othersCount: number, actorUsername: string | null = 'sofii
 
 describe('pushCopy', () => {
   it.each<[PushBannerContent, string, string]>([
-    [
-      replyBanner(),
-      'Нова відповідь від sofiia',
-      'Андор: Дякую, після твого відгуку дала йому шанс',
-    ],
-    [
-      replyBanner({ hasSpoiler: true }),
-      'Нова відповідь від sofiia',
-      'Андор: відповідь зі спойлером',
-    ],
+    [replyBanner(), 'sofiia відповідає', 'Андор: Дякую, після твого відгуку дала йому шанс'],
+    [replyBanner({ hasSpoiler: true }), 'sofiia відповідає', 'Андор: відповідь зі спойлером'],
     [
       replyBanner({ actorUsername: null }),
       'Нова відповідь',
@@ -65,12 +57,20 @@ describe('pushCopy', () => {
           title: 'Доктор Стрейнджлав, або Як я перестав хвилюватися і полюбив бомбу',
         }),
       ),
-      'Нова відповідь від sofiia',
+      'sofiia відповідає',
       'Доктор Стрейнджлав, або Як я…: Фінал досі кращий за всі',
     ],
-    [threadBanner(2), 'Нові відповіді: 3', 'Андор: від sofiia та ще 2'],
-    [threadBanner(0), 'Нові відповіді: 3', 'Андор: від sofiia'],
-    [threadBanner(2, null), 'Нові відповіді: 3', 'Андор'],
+    [
+      threadBanner(2),
+      'sofiia і ще 2 відповіли',
+      'Андор: Дякую, після твого відгуку дала йому шанс',
+    ],
+    [threadBanner(0), 'sofiia відповідає', 'Андор: Дякую, після твого відгуку дала йому шанс'],
+    [
+      threadBanner(2, null),
+      'Нові відповіді: 3',
+      'Андор: Дякую, після твого відгуку дала йому шанс',
+    ],
     [
       { kind: 'threads', titles: [ANDOR, BEAR], repliesCount: 4 },
       'Нові відповіді: 4',
@@ -98,7 +98,7 @@ describe('pushCopy', () => {
         hasMovies: true,
       },
       'Вийшло нове',
-      'Андор, Дюна: Частина третя, Ведмідь та ще 2',
+      'Андор, Дюна: Частина третя, Ведмідь і ще 2',
     ],
   ])('writes the agreed Ukrainian text %#', (content, title, body) => {
     expect(pushCopy(content, 'uk')).toEqual({ title, body });
@@ -106,7 +106,7 @@ describe('pushCopy', () => {
 
   it('uses the English title and texts on an English device', () => {
     expect(pushCopy(replyBanner({ content: 'Thanks' }), 'en')).toEqual({
-      title: 'New reply from sofiia',
+      title: 'sofiia replied',
       body: 'Andor: Thanks',
     });
   });

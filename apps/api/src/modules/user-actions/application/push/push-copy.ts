@@ -56,32 +56,34 @@ function replyText({ hasSpoiler, content }: PushReply, texts: PushTexts): string
   return hasSpoiler ? texts.replyWithSpoiler : shortenAtWord(content, REPLY_LENGTH);
 }
 
-function threadBody(
-  { title, reply, othersCount }: Extract<PushBannerContent, { kind: 'thread' }>,
+function repliedTitle(
+  { actorUsername }: PushReply,
+  othersCount: number,
   texts: PushTexts,
-  locale: PushLocale,
+  withoutName: string,
 ): string {
-  if (!reply.actorUsername) return nameOf(title, locale);
-  const template = othersCount > 0 ? texts.fromPersonAndOthers : texts.fromPerson;
-  return prefixed(title, fill(template, { name: reply.actorUsername, count: othersCount }), locale);
+  if (!actorUsername) return withoutName;
+  const template = othersCount > 0 ? texts.peopleReplied : texts.personReplied;
+  return fill(template, { name: actorUsername, count: othersCount });
 }
 
 export function pushCopy(content: PushBannerContent, locale: PushLocale): PushCopy {
   const texts = PUSH_TEXTS[locale];
   switch (content.kind) {
-    case PUSH_BANNER.REPLY: {
-      const { title, reply } = content;
+    case PUSH_BANNER.REPLY:
       return {
-        title: reply.actorUsername
-          ? fill(texts.replyFrom, { name: reply.actorUsername })
-          : texts.reply,
-        body: prefixed(title, replyText(reply, texts), locale),
+        title: repliedTitle(content.reply, 0, texts, texts.reply),
+        body: prefixed(content.title, replyText(content.reply, texts), locale),
       };
-    }
     case PUSH_BANNER.THREAD:
       return {
-        title: fill(texts.replies, { count: content.repliesCount }),
-        body: threadBody(content, texts, locale),
+        title: repliedTitle(
+          content.reply,
+          content.othersCount,
+          texts,
+          fill(texts.replies, { count: content.repliesCount }),
+        ),
+        body: prefixed(content.title, replyText(content.reply, texts), locale),
       };
     case PUSH_BANNER.THREADS:
       return {

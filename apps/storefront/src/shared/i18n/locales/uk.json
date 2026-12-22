@@ -562,7 +562,7 @@
     "unreadBadge": "непрочитаних: {count}",
     "failedTitle": "Не вдалося завантажити сповіщення",
     "thread": {
-      "newReplyFrom": "Нова відповідь від",
+      "repliedAlone": "відповідає",
       "andOthers": "і ще {count}",
       "replied": "відповіли",
       "reason": {
