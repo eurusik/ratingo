@@ -76,6 +76,7 @@ export {
   LaunchReadySignal,
   ServiceWorkerProvider,
   buildWebAppManifest,
+  isStandaloneApp,
   forgetLaunchIntro,
   launchScreenMedia,
   markLaunchIntroSeen,

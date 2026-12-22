@@ -8,6 +8,7 @@ export {
   LAUNCH_TARGET_SELECTOR,
   launchScreenMedia,
 } from './launch-screens';
+export { isStandaloneApp } from './standalone-app';
 export {
   LAUNCH_INTRO_ATTRIBUTE,
   LAUNCH_INTRO_MAX_POSTERS,

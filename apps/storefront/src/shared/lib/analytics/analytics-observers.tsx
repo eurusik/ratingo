@@ -3,15 +3,11 @@
 import { useEffect } from 'react';
 import { useReportWebVitals } from 'next/web-vitals';
 import { useAuth } from '@ratingo/web-core/auth';
+import { isStandaloneApp } from '../pwa/standalone-app';
 import { identifyClarityUser, identifyUser, setUserProperties, track } from './track';
 
-const STANDALONE_QUERY = '(display-mode: standalone)';
-
 function displayMode(): string {
-  const isStandalone =
-    window.matchMedia(STANDALONE_QUERY).matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true;
-  return isStandalone ? 'app' : 'browser';
+  return isStandaloneApp() ? 'app' : 'browser';
 }
 
 export function AnalyticsIdentity() {
