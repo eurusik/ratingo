@@ -19,7 +19,14 @@ import {
 } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
 import { LAUNCH_TARGET_PROPS } from '@/shared/lib';
-import { BRAND_ICON_EM, BRAND_LOCKUP_STYLE, BrandMark, Container, InPlaceLink } from '@/shared/ui';
+import {
+  BRAND_ICON_EM,
+  BRAND_LOCKUP_STYLE,
+  BrandMark,
+  Container,
+  InPlaceLink,
+  PHONE_HEADER_LINE,
+} from '@/shared/ui';
 import { NotificationBell } from './notification-bell';
 import { PhoneAccount } from './phone-account';
 import { ProfileDropdown } from './profile-dropdown';
@@ -78,11 +85,11 @@ export function SiteHeader() {
   return (
     <header
       className={cn(
-        'pt-safe-top pr-safe-right pl-safe-left md:sticky md:top-0 md:z-30 md:[view-transition-name:site-header] md:border-b md:border-separator md:bg-background/90 md:backdrop-blur-xl',
+        'pt-(--page-top) pr-safe-right pl-safe-left md:sticky md:top-0 md:z-30 md:pt-safe-top md:[view-transition-name:site-header] md:border-b md:border-separator md:bg-background/90 md:backdrop-blur-xl',
         hidesOnPhone && 'hidden md:block',
       )}
     >
-      <Container className="flex h-16 items-center gap-4">
+      <Container className={cn(PHONE_HEADER_LINE, 'gap-4 md:h-16')}>
         <InPlaceLink
           href={HOME_ROUTE}
           aria-label={dict.nav.home}
