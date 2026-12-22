@@ -3,18 +3,28 @@
 import { useEffect } from 'react';
 import { usePushState } from './push-state';
 
-function countOnIcon(count: number): void {
+export interface ConfirmedUnread {
+  count: number;
+  confirmedAt: number;
+}
+
+export function countOnIcon(count: number): void {
   if (!('setAppBadge' in navigator)) return;
   navigator.setAppBadge(count).catch(() => undefined);
 }
 
-export function useUnreadOnIcon(unreadCount: number | null): void {
+export function useUnreadOnIcon(unread: ConfirmedUnread | null): void {
   const { status } = usePushState();
-  const shown = status === 'on' ? unreadCount : null;
+  const count = status === 'on' ? unread?.count : undefined;
+  const confirmedAt = unread?.confirmedAt;
+  const isShown = count !== undefined;
 
   useEffect(() => {
-    if (shown === null) return;
-    countOnIcon(shown);
+    if (count !== undefined) countOnIcon(count);
+  }, [count, confirmedAt]);
+
+  useEffect(() => {
+    if (!isShown) return;
     return () => countOnIcon(0);
-  }, [shown]);
+  }, [isShown]);
 }

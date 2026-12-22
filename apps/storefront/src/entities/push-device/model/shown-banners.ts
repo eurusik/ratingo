@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { usePushState } from './push-state';
 
-async function closeShownBanners(): Promise<void> {
+export async function closeShownBanners(): Promise<void> {
   const registration = await navigator.serviceWorker.getRegistration();
   const shown = (await registration?.getNotifications()) ?? [];
   shown.forEach((notification) => notification.close());

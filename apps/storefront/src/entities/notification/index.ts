@@ -12,7 +12,7 @@ export {
   takeArrival,
   useIsArrivalWaiting,
   useNotificationCenter,
-  useConfirmedUnreadCount,
+  useConfirmedUnread,
   useWatchNotifications,
 } from './model/notification-watch';
 export { useReadFromBanner } from './model/read-from-banner';

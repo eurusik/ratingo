@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import { useTrackingHintsSession } from '@/entities/episode';
 import { useForgetLibraryOnUserChange } from '@/entities/library';
 import {
-  useConfirmedUnreadCount,
+  useConfirmedUnread,
   useForgetNotificationsOnUserChange,
   useReadFromBanner,
   useWatchNotifications,
@@ -62,7 +62,7 @@ function NotificationWatch() {
 
 function PushDeviceSync() {
   useSyncPushDevice();
-  useUnreadOnIcon(useConfirmedUnreadCount());
+  useUnreadOnIcon(useConfirmedUnread());
   useCloseShownBanners();
   return null;
 }

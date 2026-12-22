@@ -19,6 +19,8 @@ let subscribed: PushSubscription | null;
 const unsubscribe = jest.fn();
 const subscribe = jest.fn();
 const requestPermission = jest.fn();
+const setAppBadge = jest.fn();
+const closeBanner = jest.fn();
 
 const subscription = () =>
   ({
@@ -53,6 +55,7 @@ describe('push on this device', () => {
     });
     const registration = {
       update: jest.fn().mockResolvedValue(undefined),
+      getNotifications: async () => [{ close: closeBanner }],
       pushManager: { getSubscription: async () => subscribed, subscribe },
     };
     Object.defineProperty(navigator, 'serviceWorker', {
@@ -60,6 +63,8 @@ describe('push on this device', () => {
       value: { ready: Promise.resolve(registration), getRegistration: async () => registration },
     });
     Object.assign(window, { PushManager: class {} });
+    setAppBadge.mockResolvedValue(undefined);
+    Object.assign(navigator, { setAppBadge });
   });
 
   it('is not offered by a server without keys', async () => {
@@ -138,6 +143,8 @@ describe('push on this device', () => {
     await checkPushDevice({ ...ACCOUNT, userId: 'user-2' });
 
     expect(register).not.toHaveBeenCalled();
+    expect(setAppBadge).toHaveBeenLastCalledWith(0);
+    expect(closeBanner).toHaveBeenCalled();
     expect(subscribed).toBeNull();
     expect(pushState.read()).toEqual({ status: 'off', isLost: false });
   });
@@ -152,12 +159,94 @@ describe('push on this device', () => {
     expect(pushOwner.read()).toBeNull();
   });
 
+  it.each(['subscribing', 'registering'])(
+    'stays off when turned off while a recheck was %s',
+    async (stage) => {
+      await turnPushOn(ACCOUNT);
+      let proceed = () => {};
+      const isTurnedOff = new Promise<void>((resolve) => (proceed = resolve));
+      subscribed = null;
+      register.mockClear();
+      if (stage === 'subscribing') {
+        subscribe.mockImplementation(async () => {
+          await isTurnedOff;
+          return (subscribed = subscription());
+        });
+      } else {
+        register.mockImplementation(async () => {
+          await isTurnedOff;
+          subscribed = subscription();
+          return { success: true };
+        });
+      }
+
+      const rechecking = checkPushDevice(ACCOUNT);
+      await new Promise((resolve) => setTimeout(resolve));
+      await turnPushOff();
+      proceed();
+      await rechecking;
+
+      expect(register).toHaveBeenCalledTimes(stage === 'subscribing' ? 0 : 1);
+      expect(remove).toHaveBeenLastCalledWith(ENDPOINT);
+      expect(subscribed).toBeNull();
+      expect(pushState.read()).toEqual({ status: 'off', isLost: false });
+    },
+  );
+
+  it('keeps the subscription when two rechecks overlap', async () => {
+    await turnPushOn(ACCOUNT);
+
+    await Promise.all([checkPushDevice(ACCOUNT), checkPushDevice(ACCOUNT)]);
+
+    expect(subscribed).not.toBeNull();
+    expect(pushState.read()).toEqual({ status: 'on' });
+  });
+
+  it('says the subscription is lost when a new server key could not replace it', async () => {
+    await turnPushOn(ACCOUNT);
+    const oldKey = { applicationServerKey: new Uint8Array([9]).buffer };
+    subscribed = { ...subscription(), options: oldKey } as unknown as PushSubscription;
+    subscribe.mockRejectedValue(new Error('no push service'));
+
+    await checkPushDevice(ACCOUNT);
+
+    expect(subscribed).toBeNull();
+    expect(pushState.read()).toEqual({ status: 'off', isLost: true });
+  });
+
+  it('stays on when only the server could not be reached', async () => {
+    await turnPushOn(ACCOUNT);
+    register.mockRejectedValue(new Error('500'));
+
+    await checkPushDevice(ACCOUNT);
+
+    expect(pushState.read()).toEqual({ status: 'on' });
+  });
+
+  it('keeps the newer subscription when an older turn-on fails late', async () => {
+    let failOlder = () => {};
+    register.mockImplementationOnce(
+      () => new Promise((_resolve, reject) => (failOlder = () => reject(new Error('timeout')))),
+    );
+    const older = turnPushOn(ACCOUNT);
+    await new Promise((resolve) => setTimeout(resolve));
+    await turnPushOff();
+    await turnPushOn(ACCOUNT);
+    failOlder();
+
+    await expect(older).resolves.toBe('dismissed');
+    expect(subscribed).not.toBeNull();
+    expect(pushState.read()).toEqual({ status: 'on' });
+  });
+
   it('stops banners on this device after signing out', async () => {
     await turnPushOn(ACCOUNT);
 
     await forgetPushDevice();
 
     expect(subscribed).toBeNull();
+    expect(setAppBadge).toHaveBeenLastCalledWith(0);
+    expect(closeBanner).toHaveBeenCalled();
     expect(pushState.read()).toEqual({ status: 'unknown' });
   });
 });

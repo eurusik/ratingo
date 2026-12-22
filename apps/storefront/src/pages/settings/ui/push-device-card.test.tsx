@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { refusePush, usePushDevice, type PushState } from '@/entities/push-device';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { PushDeviceCard } from './push-device-card';
@@ -15,13 +15,15 @@ jest.mock('@/entities/push-device', () => ({
 const uk = getDictionary('uk');
 const copy = uk.settings.notifications.device;
 
+const card = (hasNothingToSend = false) => (
+  <I18nProvider locale="uk" dictionary={uk}>
+    <PushDeviceCard hasNothingToSend={hasNothingToSend} />
+  </I18nProvider>
+);
+
 function renderCard(state: PushState, hasNothingToSend = false) {
   jest.mocked(usePushDevice).mockReturnValue({ state, turnOn, turnOff });
-  return render(
-    <I18nProvider locale="uk" dictionary={uk}>
-      <PushDeviceCard hasNothingToSend={hasNothingToSend} />
-    </I18nProvider>,
-  );
+  return render(card(hasNothingToSend));
 }
 
 describe('PushDeviceCard', () => {
@@ -47,11 +49,24 @@ describe('PushDeviceCard', () => {
     expect(refusePush).toHaveBeenCalledTimes(1);
   });
 
-  it('has nothing to press twice while turning on', () => {
-    renderCard({ status: 'turning-on' });
+  it('keeps the focused switch while turning on, but takes no second press', () => {
+    const { rerender } = renderCard({ status: 'off', isLost: false });
+    const deviceSwitch = screen.getByRole('switch', { name: new RegExp(copy.label) });
+    const status = screen.getByRole('status');
+    expect(status).toBeEmptyDOMElement();
+    act(() => deviceSwitch.focus());
 
-    expect(screen.queryByRole('switch')).toBeNull();
-    expect(screen.getByRole('status')).toHaveTextContent(uk.push.turningOn);
+    jest.mocked(usePushDevice).mockReturnValue({
+      state: { status: 'turning-on' },
+      turnOn,
+      turnOff,
+    });
+    rerender(card());
+
+    expect(deviceSwitch).toHaveFocus();
+    expect(status).toHaveTextContent(uk.push.turningOn);
+    fireEvent.click(deviceSwitch);
+    expect(turnOn).not.toHaveBeenCalled();
   });
 
   it('says that the device was lost', () => {

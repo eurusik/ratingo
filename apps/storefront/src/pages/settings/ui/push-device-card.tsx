@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { Button, Spinner, toast } from '@heroui/react';
+import { Button, toast } from '@heroui/react';
 import { refusePush, usePushDevice, type InstallGap } from '@/entities/push-device';
 import { InstallSteps, useTurnOnPush } from '@/features/turn-on-push';
 import { interpolate, useTranslation } from '@/shared/i18n';
@@ -31,21 +31,6 @@ function DeviceNote({ title, children }: { title: string; children: ReactNode })
       <div className="flex flex-col items-start gap-0.5 py-3 text-[13px] leading-snug text-pretty text-muted md:py-4 md:text-sm">
         <h2 className="text-base font-normal text-foreground">{title}</h2>
         {children}
-      </div>
-    </DeviceRow>
-  );
-}
-
-function TurningOn() {
-  const { dict } = useTranslation();
-  return (
-    <DeviceRow>
-      <div role="status" className="flex min-h-16 items-center gap-3 py-2.5 md:min-h-17 md:py-3">
-        <span className="flex flex-1 flex-col gap-0.5">
-          <span className="text-base">{dict.settings.notifications.device.label}</span>
-          <span className="text-[13px] text-muted md:text-sm">{dict.push.turningOn}</span>
-        </span>
-        <Spinner size="sm" aria-hidden />
       </div>
     </DeviceRow>
   );
@@ -132,10 +117,12 @@ function InstallNote({ gap }: { gap: InstallGap }) {
 function DeviceSwitch({
   isOn,
   isLost,
+  isPending,
   hasNothingToSend,
 }: {
   isOn: boolean;
   isLost: boolean;
+  isPending: boolean;
   hasNothingToSend: boolean;
 }) {
   const { dict } = useTranslation();
@@ -144,6 +131,7 @@ function DeviceSwitch({
   const { turnOn } = useTurnOnPush('settings');
 
   const hintOf = (): string => {
+    if (isPending) return dict.push.turningOn;
     if (isLost) return copy.lost;
     if (!isOn) return interpolate(copy.off, { night: copy.night });
     if (hasNothingToSend) return copy.nothing;
@@ -164,10 +152,14 @@ function DeviceSwitch({
 
   return (
     <DeviceRow>
+      <p role="status" className="sr-only">
+        {isPending ? dict.push.turningOn : ''}
+      </p>
       <SettingSwitch
         label={copy.label}
         hint={hintOf()}
         isSelected={isOn}
+        isPending={isPending}
         onChange={(isSelected) => void change(isSelected)}
       />
     </DeviceRow>
@@ -191,13 +183,13 @@ export function PushDeviceCard({ hasNothingToSend }: { hasNothingToSend: boolean
     case 'blocked':
       return <BlockedNote />;
     case 'turning-on':
-      return <TurningOn />;
     case 'on':
     case 'off':
       return (
         <DeviceSwitch
           isOn={state.status === 'on'}
           isLost={state.status === 'off' && state.isLost}
+          isPending={state.status === 'turning-on'}
           hasNothingToSend={hasNothingToSend}
         />
       );
