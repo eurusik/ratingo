@@ -73,4 +73,26 @@ describe('Mascot', () => {
 
     expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
   });
+
+  it('waits below the fold until the viewer scrolls to it', () => {
+    let scrollTo: (isIntersecting: boolean) => void = () => undefined;
+    const original = window.IntersectionObserver;
+    window.IntersectionObserver = class {
+      constructor(onChange: IntersectionObserverCallback) {
+        scrollTo = (isIntersecting) =>
+          onChange([{ isIntersecting } as IntersectionObserverEntry], this as never);
+      }
+      observe = jest.fn();
+      disconnect = jest.fn();
+    } as never;
+
+    const { container } = render(<Mascot pose="curious" isBelowFold />);
+    scrollTo(false);
+    expect(mockedAnimate).not.toHaveBeenCalled();
+    expect(container.querySelector('img')).toHaveAttribute('loading', 'lazy');
+
+    scrollTo(true);
+    expect(mockedAnimate).toHaveBeenCalledTimes(1);
+    window.IntersectionObserver = original;
+  });
 });

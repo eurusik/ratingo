@@ -21,7 +21,7 @@ const SEAT_POSES: Record<Seat, MascotPose> = {
 
 export const MASCOT_CARD_ACTION = 'h-12 w-full rounded-full text-[15px] font-bold no-underline';
 
-interface MascotCardProps {
+export interface MascotCardProps {
   mascot: Seat;
   title: string;
   titleAs?: 'h2' | 'h3';
