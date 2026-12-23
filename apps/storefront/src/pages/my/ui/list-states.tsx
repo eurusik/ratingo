@@ -7,10 +7,10 @@ import { interpolate, useTranslation } from '@/shared/i18n';
 import type { MainLibraryList } from '@/entities/library';
 import {
   ChipRowSkeleton,
-  EMPTY_STATE_ACTION,
-  EmptyState,
+  EmptyPage,
   ForwardLink,
   ListSearchSkeleton,
+  MASCOT_CARD_ACTION,
   MEDIA_ROW_POSTER,
   SectionError,
   STICKY_TOOLBAR,
@@ -180,18 +180,14 @@ interface EmptyListProps {
 
 export function EmptyList({ title, text, action, href }: EmptyListProps) {
   return (
-    <EmptyState
-      title={title}
-      text={text}
-      action={
-        <ForwardLink
-          href={href}
-          className={cn(buttonVariants({ variant: 'primary' }), EMPTY_STATE_ACTION)}
-        >
-          {action}
-        </ForwardLink>
-      }
-    />
+    <EmptyPage mascot="curious" title={title} titleAs="h3" text={text}>
+      <ForwardLink
+        href={href}
+        className={cn(buttonVariants({ variant: 'primary' }), MASCOT_CARD_ACTION)}
+      >
+        {action}
+      </ForwardLink>
+    </EmptyPage>
   );
 }
 

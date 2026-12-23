@@ -1,11 +1,12 @@
 'use client';
 
 import { Button } from '@heroui/react';
-import { MessageSquareText, Pencil } from 'lucide-react';
+import { Pencil } from 'lucide-react';
 import { presetForRating } from '@/entities/library';
 import { useSignedInAction } from '@/shared/auth';
 import { useTranslation } from '@/shared/i18n';
 import { formatScore, scoreFromRating } from '@/shared/lib';
+import { MascotSays } from '@/shared/ui';
 import { useReviewsActions } from './reviews-context';
 
 function useComposeSignedIn(): () => void {
@@ -24,14 +25,11 @@ export function EmptyReviews() {
   const startReview = useComposeSignedIn();
 
   return (
-    <div className="flex flex-col items-center gap-2.5 rounded-3xl border border-dashed border-separator px-4 py-5 text-center">
-      <MessageSquareText aria-hidden className="size-8 text-muted" />
-      <p className="text-base font-bold">{dict.reviews.empty.title}</p>
-      <p className="text-sm text-muted">{dict.reviews.empty.text}</p>
-      <Button onPress={startReview} className="mt-1 min-h-tap rounded-full px-5 font-bold">
+    <MascotSays title={dict.reviews.empty.title} text={dict.reviews.empty.text}>
+      <Button onPress={startReview} className="min-h-tap rounded-full px-5 font-bold">
         {dict.reviews.empty.action}
       </Button>
-    </div>
+    </MascotSays>
   );
 }
 
