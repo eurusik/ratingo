@@ -7,11 +7,11 @@ import { SETTINGS_SECTIONS } from '../model/settings-sections';
 import { PrivacySettingsPage, ProfileSettingsPage, SecuritySettingsPage } from './settings-pages';
 import { SettingsPageSkeleton } from './settings-skeletons';
 
-const push = jest.fn();
+const replace = jest.fn();
 const back = jest.fn();
 
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ push, back, replace: jest.fn() }),
+  useRouter: () => ({ push: jest.fn(), back, replace }),
   usePathname: () => '/settings',
 }));
 
@@ -141,7 +141,7 @@ describe('settings pages', () => {
     fireEvent.click(
       within(dialog).getByRole('button', { name: uk.settings.profile.discard.confirm }),
     );
-    expect(push).toHaveBeenCalledWith('/settings');
+    expect(replace).toHaveBeenCalledWith('/settings');
   });
 
   describe('while a settings page loads', () => {

@@ -14,11 +14,12 @@ jest.mock('@ratingo/ui/motion', () => ({
 jest.mock('./route-commit', () => ({
   hasPreviousRoute: jest.fn(),
   previousRoutePath: jest.fn(),
+  replaceCurrentVisit: jest.fn(),
   waitForRouteCommit: jest.fn(() => Promise.resolve()),
 }));
 
 function router() {
-  return { back: jest.fn(), push: jest.fn() };
+  return { back: jest.fn(), replace: jest.fn() };
 }
 
 describe('navigateBack', () => {
@@ -31,7 +32,7 @@ describe('navigateBack', () => {
     await navigateBack(target, '/settings/import', { returnsOnlyToFallback: true });
 
     expect(target.back).toHaveBeenCalledTimes(1);
-    expect(target.push).not.toHaveBeenCalled();
+    expect(target.replace).not.toHaveBeenCalled();
     expect(runNavigationTransition).toHaveBeenCalledWith(
       [NAV_BACK_TRANSITION],
       expect.any(Function),
@@ -45,7 +46,7 @@ describe('navigateBack', () => {
 
     await navigateBack(target, '/settings/import', { returnsOnlyToFallback: true });
 
-    expect(target.push).toHaveBeenCalledWith('/settings/import');
+    expect(target.replace).toHaveBeenCalledWith('/settings/import');
     expect(target.back).not.toHaveBeenCalled();
     expect(runNavigationTransition).toHaveBeenCalledWith(
       [NAV_BACK_TRANSITION],
@@ -60,6 +61,6 @@ describe('navigateBack', () => {
 
     await navigateBack(target, '/my');
 
-    expect(target.push).toHaveBeenCalledWith('/my');
+    expect(target.replace).toHaveBeenCalledWith('/my');
   });
 });
