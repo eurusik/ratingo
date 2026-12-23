@@ -1,30 +1,53 @@
-import type { ReactNode } from 'react';
+import type { ElementType, ReactNode } from 'react';
 import { cn } from '@ratingo/web-core/lib';
+import type { MascotOpening } from './engine/pose';
 import { Mascot } from './mascot';
 import type { MascotPose } from './mascot-art';
 
+interface Seat {
+  pose: MascotPose;
+  opening?: MascotOpening;
+  className: string;
+}
+
 const SEATS = {
-  calm: 'w-52 [--mascot-overlap:15px] md:w-63 md:[--mascot-overlap:18px]',
-  curious: 'w-52 [--mascot-overlap:18px] md:w-63 md:[--mascot-overlap:22px]',
-  curiousSmall: 'w-35 [--mascot-overlap:12px] md:w-43 md:[--mascot-overlap:15px]',
-  sleep: 'w-49 [--mascot-overlap:13px] md:w-60 md:[--mascot-overlap:16px]',
-} as const;
-
-type Seat = keyof typeof SEATS;
-
-const SEAT_POSES: Record<Seat, MascotPose> = {
-  calm: 'calm',
-  curious: 'curious',
-  curiousSmall: 'curious',
-  sleep: 'sleep',
-};
+  calm: {
+    pose: 'calm',
+    opening: 'greeting',
+    className: 'w-52 [--mascot-overlap:15px] md:w-63 md:[--mascot-overlap:18px]',
+  },
+  curious: {
+    pose: 'curious',
+    opening: 'greeting',
+    className: 'w-52 [--mascot-overlap:18px] md:w-63 md:[--mascot-overlap:22px]',
+  },
+  curiousSmall: {
+    pose: 'curious',
+    className: 'w-35 [--mascot-overlap:12px] md:w-43 md:[--mascot-overlap:15px]',
+  },
+  joy: {
+    pose: 'joy',
+    opening: 'entrance',
+    className: 'w-52 [--mascot-overlap:17px] md:w-63 md:[--mascot-overlap:21px]',
+  },
+  sleep: {
+    pose: 'sleep',
+    opening: 'greeting',
+    className: 'w-49 [--mascot-overlap:13px] md:w-60 md:[--mascot-overlap:16px]',
+  },
+  wave: {
+    pose: 'wave',
+    opening: 'greeting',
+    className: 'w-52 [--mascot-overlap:17px] md:w-63 md:[--mascot-overlap:21px]',
+  },
+} as const satisfies Record<string, Seat>;
 
 export const MASCOT_CARD_ACTION = 'h-12 w-full rounded-full text-[15px] font-bold no-underline';
 
 export interface MascotCardProps {
-  mascot: Seat;
+  mascot: keyof typeof SEATS;
   title: string;
-  titleAs?: 'h2' | 'h3';
+  titleAs?: ElementType<{ className: string; children: ReactNode }>;
   text?: string;
   children?: ReactNode;
 }
@@ -36,12 +59,14 @@ export function MascotCard({
   text,
   children,
 }: MascotCardProps) {
+  const { pose, opening, className }: Seat = SEATS[mascot];
+
   return (
     <div className="mx-auto w-full max-w-105">
       <Mascot
-        pose={SEAT_POSES[mascot]}
-        hasEntrance
-        className={cn('z-1 mx-auto -mb-(--mascot-overlap)', SEATS[mascot])}
+        pose={pose}
+        opening={opening}
+        className={cn('z-1 mx-auto -mb-(--mascot-overlap)', className)}
       />
       <div className="rounded-[32px] bg-surface px-6 pt-8 pb-6 text-center">
         <Title className="text-xl font-extrabold tracking-tight text-balance">{title}</Title>

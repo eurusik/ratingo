@@ -4,7 +4,7 @@ import { createContours, type Pose } from '@/shared/ui/mascot/engine/pose';
 import { RoundEye, type RoundEyeShape } from '@/shared/ui/mascot/engine/round-eye';
 import { findPart, findParts } from '@/shared/ui/mascot/engine/svg-part';
 import { LEFT_EYELIDS, RIGHT_EYELIDS } from './curious-eyelids';
-import { lookAround, noticeViewer, peekIntoBucket, riseFromBehind } from './curious-moves';
+import { lookAround, noticeViewer, peekIntoBucket, checkBucket } from './curious-moves';
 import { POSE_FLEX, REST, type CuriousKey } from './curious-params';
 import { HEAD_PIVOT, headLift, NOD_DEPTH, skin } from './curious-skin';
 
@@ -48,7 +48,7 @@ const curious: Pose<CuriousKey> = {
       ...eyes,
     ];
   },
-  entrance: riseFromBehind,
+  openings: { greeting: checkBucket },
   touch: { move: noticeViewer },
   habits: { blinkEvery: [2.2, 4.6], gagEvery: [6, 9], gags: [lookAround, peekIntoBucket] },
 };

@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Alert } from '@heroui/react';
+import { cn } from '@ratingo/web-core/lib';
 import type { ImportReview } from '@/shared/api';
 import { DESKTOP_MEDIA_QUERY, IMPORT_ROUTE } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
@@ -129,7 +130,7 @@ export function ImportReviewPage() {
         subtitle={view === 'flow' ? label : undefined}
         progress={progress}
       />
-      <div className="flex flex-col gap-5 md:gap-4">
+      <div className="flex flex-1 flex-col gap-5 md:gap-4">
         {isError ? (
           <Alert status="danger" className="rounded-2xl">
             <Alert.Indicator />
@@ -143,8 +144,11 @@ export function ImportReviewPage() {
           <ReviewProgress label={label} total={flow.total} onShowAll={showAll} />
         ) : null}
         {freshReview ? (
-          <StepTransition stepKey={shownKey} className={SPLIT_SHELL_FULL_BLEED}>
-            <Reveal className="flex flex-col gap-5 md:gap-4">
+          <StepTransition
+            stepKey={shownKey}
+            className={cn('flex flex-1 flex-col', SPLIT_SHELL_FULL_BLEED)}
+          >
+            <Reveal className="flex flex-1 flex-col gap-5 md:gap-4">
               {view === 'all' ? (
                 <ReviewOverview
                   review={freshReview}

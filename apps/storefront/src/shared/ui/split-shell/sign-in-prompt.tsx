@@ -2,7 +2,7 @@
 
 import { Button } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
-import { EMPTY_STATE_ACTION, EmptyState } from '../empty-state/empty-state';
+import { EmptyPage, MASCOT_CARD_ACTION } from '../mascot';
 import { SPLIT_SHELL_SIDE_PADDING } from './split-shell';
 
 interface SignInPromptProps {
@@ -15,15 +15,11 @@ interface SignInPromptProps {
 export function SignInPrompt({ title, text, action, onSignIn }: SignInPromptProps) {
   return (
     <div className={cn('flex flex-1 flex-col', SPLIT_SHELL_SIDE_PADDING)}>
-      <EmptyState
-        title={title}
-        text={text}
-        action={
-          <Button className={EMPTY_STATE_ACTION} onPress={onSignIn}>
-            {action}
-          </Button>
-        }
-      />
+      <EmptyPage mascot="wave" title={title} text={text}>
+        <Button className={MASCOT_CARD_ACTION} onPress={onSignIn}>
+          {action}
+        </Button>
+      </EmptyPage>
     </div>
   );
 }

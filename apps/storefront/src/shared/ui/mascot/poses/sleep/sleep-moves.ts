@@ -1,5 +1,5 @@
-import { createMove, shutterSteps, type Step } from '@/shared/ui/mascot/engine/move';
-import { GRAIN_INDEXES, type GrainIndex, type SleepKey } from './sleep-params';
+import { createMove, inTurn, shutterSteps, type Step } from '@/shared/ui/mascot/engine/move';
+import type { GrainIndex, SleepKey } from './sleep-params';
 
 function hop(at: number, index: GrainIndex, height: number): Step<SleepKey>[] {
   const key = `hop${index}` as const;
@@ -10,31 +10,6 @@ function hop(at: number, index: GrainIndex, height: number): Step<SleepKey>[] {
     [at + 0.31, key, 0, 0.08, 'in'],
   ];
 }
-
-const SPILL_STARTS: Record<GrainIndex, number> = { 0: 0.52, 1: 0.72, 2: 0.98 };
-
-export const flopDown = createMove<SleepKey>(
-  [
-    [0.2, 'show', 1, 0.14],
-    [0.3, 'y', 0, 0.18, 'in'],
-    [0.48, 'squash', 0.07, 0.08, 'out'],
-    [0.56, 'squash', -0.02, 0.15],
-    [0.71, 'squash', 0, 0.2],
-    [0.46, 'earL', 9, 0.08],
-    [0.54, 'earL', -3, 0.12],
-    [0.66, 'earL', 0, 0.3],
-    [0.46, 'earR', -9, 0.08],
-    [0.54, 'earR', 3, 0.12],
-    [0.66, 'earR', 0, 0.3],
-    [1.7, 'mouth', 1.2, 0.5],
-    [2.35, 'mouth', 0, 0.5],
-    ...GRAIN_INDEXES.flatMap((index): Step<SleepKey>[] => [
-      [SPILL_STARTS[index], `spill${index}`, 0, 0.46, 'line'],
-      ...hop(SPILL_STARTS[index] + 0.46, index, 0.7),
-    ]),
-  ],
-  { startsFrom: { y: -0.13, show: 0, spill0: 1, spill1: 1, spill2: 1 }, pause: 0.8 },
-);
 
 export const peek = createMove<SleepKey>(
   [
@@ -91,4 +66,15 @@ export const chewInDream = createMove<SleepKey>(
   { isBackground: true },
 );
 
-export const SLEEP_MOVES = { flopDown, peek, grumble, chewInDream };
+const flickEar = createMove<SleepKey>([
+  [0, 'earR', 10, 0.12, 'out'],
+  [0.16, 'earR', -3, 0.14],
+  [0.32, 'earR', 0, 0.3],
+]);
+
+export const dreamOfPopcorn = inTurn<SleepKey>([
+  [0.6, chewInDream],
+  [2.2, flickEar],
+]);
+
+export const SLEEP_MOVES = { peek, grumble, chewInDream, dreamOfPopcorn };

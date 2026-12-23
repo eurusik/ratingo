@@ -1,14 +1,9 @@
 import type { ReactNode } from 'react';
 import { buttonVariants } from '@heroui/react';
 import { InPlaceLink } from '../in-place-link/in-place-link';
+import { Mascot } from '../mascot';
 
-type ErrorStateTone = 'warning' | 'neutral' | 'success';
-
-const BADGE_TONES: Record<ErrorStateTone, string> = {
-  warning: 'bg-warning-soft text-warning',
-  neutral: 'bg-surface text-muted',
-  success: 'bg-success-soft text-success',
-};
+const MASCOT_OPENINGS = { grumpy: 'entrance', offline: 'greeting' } as const;
 
 export const ERROR_STATE_TITLE =
   'text-2xl font-extrabold tracking-tight text-balance md:text-[32px]';
@@ -32,23 +27,18 @@ export function ErrorStateLink({ href, children }: { href: string; children: Rea
   );
 }
 
-type ErrorStateSymbol =
-  | { icon: ReactNode; tone?: ErrorStateTone; picture?: never }
-  | { picture: ReactNode; icon?: never; tone?: never };
-
-type ErrorStateProps = ErrorStateSymbol & {
+interface ErrorStateProps {
+  mascot: keyof typeof MASCOT_OPENINGS;
   title: string;
   text: string;
   titleAs?: 'h1' | 'h2';
   announce?: 'alert' | 'status';
   actions?: ReactNode;
   footnote?: ReactNode;
-};
+}
 
 export function ErrorState({
-  icon,
-  picture,
-  tone = 'warning',
+  mascot,
   title,
   text,
   titleAs: Title = 'h1',
@@ -58,14 +48,7 @@ export function ErrorState({
 }: ErrorStateProps) {
   return (
     <div className="mx-auto flex min-h-[70dvh] w-full max-w-md flex-col items-center justify-center gap-4.5 px-4 py-16 text-center md:min-h-0 md:max-w-xl md:justify-start md:gap-5 md:pt-28">
-      {picture ?? (
-        <span
-          aria-hidden
-          className={`relative flex size-18 shrink-0 items-center justify-center rounded-full [&>svg]:size-8.5 ${BADGE_TONES[tone]}`}
-        >
-          {icon}
-        </span>
-      )}
+      <Mascot pose={mascot} opening={MASCOT_OPENINGS[mascot]} className="w-57 md:w-69" />
       <div role={announce} className="flex flex-col gap-1.5">
         <Title className={ERROR_STATE_TITLE}>{title}</Title>
         <p className={ERROR_STATE_TEXT}>{text}</p>
