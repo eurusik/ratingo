@@ -1,8 +1,11 @@
+import { setTimeout as sleep } from 'node:timers/promises';
+
 import { Logger } from '@nestjs/common';
 
 import type { PushRecipient } from '@/modules/user-actions/domain/push/push-candidate.entity';
 import type { PushDelivery } from '@/modules/user-actions/domain/push/push-sender.port';
 import {
+  minutesBefore,
   NOON_IN_KYIV as NOW,
   pushCandidate,
   pushDevice,
@@ -12,6 +15,8 @@ import {
 import type { NotificationsService } from '../notifications.service';
 
 import { PushDeliveryService } from './push-delivery.service';
+
+jest.mock('node:timers/promises', () => ({ setTimeout: jest.fn() }));
 
 const VAPID = { publicKey: 'public', privateKey: 'private', subject: 'https://ratingo.test' };
 
@@ -87,11 +92,39 @@ describe('PushDeliveryService', () => {
   });
 
   it('forgets a device the push service no longer knows', async () => {
-    const { create, devices } = setup([recipient('u1', 'phone', 'old')], {
+    const { create, devices, sender } = setup([recipient('u1', 'phone', 'old')], {
       old: { outcome: 'gone' },
     });
     await create().deliverDue();
     expect(devices.removeByIds).toHaveBeenCalledWith(['old']);
+    expect(sender.send).toHaveBeenCalledTimes(2);
+  });
+
+  describe('when a device added minutes ago is reported gone', () => {
+    const newcomer = (): PushRecipient => ({
+      ...recipient('u1'),
+      devices: [pushDevice({ id: 'phone', createdAt: minutesBefore(NOW, 5) })],
+      candidates: [replyCandidate({}, { createdAt: minutesBefore(NOW, 2) })],
+    });
+
+    beforeEach(() => jest.mocked(sleep).mockClear());
+
+    it('sends the banner again and keeps the device', async () => {
+      const { create, devices, sender } = setup([newcomer()]);
+      sender.send.mockResolvedValueOnce({ outcome: 'gone' } as never);
+      await create().deliverDue();
+      expect(sender.send).toHaveBeenCalledTimes(2);
+      expect(sleep).toHaveBeenCalledTimes(1);
+      expect(devices.removeByIds).toHaveBeenCalledWith([]);
+      expect(logged.log).toHaveBeenCalledWith(expect.objectContaining({ sent: 1, gone: 0 }));
+    });
+
+    it('stops after a few tries and still keeps the device', async () => {
+      const { create, devices, sender } = setup([newcomer()], { phone: { outcome: 'gone' } });
+      await create().deliverDue();
+      expect(sender.send).toHaveBeenCalledTimes(3);
+      expect(devices.removeByIds).toHaveBeenCalledWith([]);
+    });
   });
 
   it('keeps a refused device and logs the reason without its address', async () => {
