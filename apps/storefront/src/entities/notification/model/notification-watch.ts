@@ -65,3 +65,11 @@ export function useIsArrivalWaiting(): boolean {
     () => false,
   );
 }
+
+export function useIsNotificationCenterOpen(): boolean {
+  return useSyncExternalStore(
+    notificationArrival.subscribe,
+    notificationArrival.isCenterOpen,
+    () => false,
+  );
+}
