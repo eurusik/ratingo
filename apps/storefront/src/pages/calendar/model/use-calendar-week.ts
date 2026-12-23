@@ -102,8 +102,11 @@ export function useCalendarWeek({ location, today }: CalendarWeekInputs) {
   const isReadyToWarm = viewer !== 'resolving' && currentStripWeek !== undefined;
   useWarmOtherType(weekStart, { type, viewer, isEnabled: isReadyToWarm });
   useWarmPremieres(weekStart, { type, isEnabled: isReadyToWarm });
-  const nextEpisode = useFirstEpisodeAfter(weekStart, { mode: 'mine', isEnabled: isResting });
-  const nextPremiere = useFirstEpisodeAfter(weekStart, {
+  const { episode: nextEpisode, isLoading: isFindingNextEpisode } = useFirstEpisodeAfter(
+    weekStart,
+    { mode: 'mine', isEnabled: isResting },
+  );
+  const { episode: nextPremiere } = useFirstEpisodeAfter(weekStart, {
     mode: 'premieres',
     isEnabled: isPremiereFree,
   });
@@ -120,6 +123,7 @@ export function useCalendarWeek({ location, today }: CalendarWeekInputs) {
     isResting,
     isPremiereFree,
     nextEpisode,
+    isFindingNextEpisode,
     nextPremiere,
   };
 }
@@ -165,7 +169,10 @@ function useFirstEpisodeAfter(weekStart: DateKey, { mode, isEnabled }: Lookahead
     query: { ...upcomingRequest(nextWeekStart), ...rangeFiltersFor(mode), type: 'show' },
     isEnabled,
   });
-  return isEnabled ? firstEpisodeFrom(upcoming.data, nextWeekStart) : undefined;
+  return {
+    episode: isEnabled ? firstEpisodeFrom(upcoming.data, nextWeekStart) : undefined,
+    isLoading: upcoming.isLoading,
+  };
 }
 
 interface NeighbourInputs {

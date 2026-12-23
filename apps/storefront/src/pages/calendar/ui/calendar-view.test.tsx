@@ -47,6 +47,7 @@ jest.mock('@/shared/api', () => ({
 
 const NOW = Date.parse('2026-11-12T12:00:00.000Z');
 const TODAY = '2026-11-12';
+const LOOKAHEAD_DAYS = 90;
 
 function episode(overrides: Partial<CalendarEpisode>): CalendarEpisode {
   return calendarEpisode({
@@ -303,6 +304,37 @@ describe('CalendarView', () => {
 
     expect(await screen.findByText('Цього тижня ваші серіали відпочивають')).toBeInTheDocument();
     expect(await screen.findByText(/Андор С2 · Е4, 20 листопада/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Перейти до серії' }));
+
+    expect(await screen.findByText('16–22 листопада')).toBeInTheDocument();
+  });
+
+  it('keeps the skeleton until the next episode is known', async () => {
+    signIn({ id: 'user' });
+    let finishLookahead: (found: CalendarRange) => void = () => undefined;
+    const lookahead = new Promise<CalendarRange>((resolve) => {
+      finishLookahead = resolve;
+    });
+    jest
+      .mocked(calendarApi.getRange)
+      .mockImplementation(async ({ startDate, days }) =>
+        startDate === '2026-11-15' && days === LOOKAHEAD_DAYS ? lookahead : range([], 1),
+      );
+    renderCalendar();
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Мої' }))[0]);
+
+    await waitFor(() =>
+      expect(jest.mocked(calendarApi.getRange).mock.calls.map(([query]) => query)).toContainEqual(
+        expect.objectContaining({ startDate: '2026-11-15', days: LOOKAHEAD_DAYS }),
+      ),
+    );
+    expect(screen.queryByText('Цього тижня ваші серіали відпочивають')).not.toBeInTheDocument();
+
+    finishLookahead(range([], 1));
+
+    expect(await screen.findByText('Цього тижня ваші серіали відпочивають')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Наступний тиждень' }).length).toBeGreaterThan(1);
   });
 
   it('moves to the next week and back to today', async () => {

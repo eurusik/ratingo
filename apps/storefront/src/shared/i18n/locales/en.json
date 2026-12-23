@@ -1817,7 +1817,8 @@
     "restWeek": {
       "title": "Your shows are taking a break this week",
       "next": "Next new episode — {episode}, {date}",
-      "nextWeek": "Next week"
+      "nextWeek": "Next week",
+      "jump": "Go to the episode"
     },
     "emptyWeek": {
       "show": "No new episodes this week",

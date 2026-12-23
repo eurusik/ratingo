@@ -55,10 +55,10 @@ export function useCalendarNavigation({
     goToNextWeek: () => {
       tryStep(1);
     },
-    goToWeekOf: (day: DateKey) => {
+    goToWeekOf: (day: DateKey, action: 'next_premiere' | 'next_episode') => {
       const weekStart = weekStartOf(day);
       if (!isSupportedWeek(weekStart)) return;
-      track('calendar_change', { action: 'next_premiere' });
+      track('calendar_change', { action });
       goTo({ ...location, weekStart });
     },
     goToThisWeek: () => {

@@ -1,10 +1,9 @@
 'use client';
 
 import { Button } from '@heroui/react';
-import { TriangleAlert } from 'lucide-react';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { errorDigest, useRetryTransition } from '@/shared/lib';
-import { ERROR_STATE_ACTION, ErrorState, ErrorStateLink } from '@/shared/ui';
+import { ERROR_STATE_ACTION, ErrorState, ErrorStateLink, Mascot } from '@/shared/ui';
 import { useHasBeenOffline } from '../model/use-has-been-offline';
 import { ConnectionRecovery } from './connection-recovery';
 
@@ -32,7 +31,7 @@ export function PageError({ title, text, error, onRetry, escape }: PageErrorProp
 
   return (
     <ErrorState
-      icon={<TriangleAlert />}
+      picture={<Mascot pose="grumpy" hasEntrance className="w-57 md:w-69" />}
       title={title}
       text={text}
       actions={

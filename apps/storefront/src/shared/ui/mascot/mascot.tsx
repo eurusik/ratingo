@@ -1,0 +1,68 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+import Image from 'next/image';
+import { cn } from '@ratingo/web-core/lib';
+import { isOnLightConnection, prefersReducedMotion } from '@/shared/lib';
+import { animateMascot } from './animate-mascot';
+import { MASCOT_ART, type MascotPose } from './mascot-art';
+
+interface MascotProps {
+  pose: MascotPose;
+  hasEntrance?: boolean;
+  className?: string;
+}
+
+const HIDDEN_UNTIL_ENTRANCE = 'animate-mascot-reveal motion-reduce:animate-none';
+
+const isStillHidden = (picture: HTMLElement) => getComputedStyle(picture).opacity === '0';
+
+function showAtOnce(picture: HTMLElement) {
+  picture.style.animation = 'none';
+}
+
+function reportStillPicture(error: unknown) {
+  console.warn('Could not animate the mascot, showing a still picture', { error });
+}
+
+export function Mascot({ pose, hasEntrance = false, className }: MascotProps) {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const pictureRef = useRef<HTMLImageElement>(null);
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    const picture = pictureRef.current;
+    if (!stage || !picture) return;
+    if (prefersReducedMotion() || isOnLightConnection()) {
+      showAtOnce(picture);
+      return;
+    }
+    const controller = new AbortController();
+    const shouldEnter = () => hasEntrance && isStillHidden(picture);
+    void animateMascot({ stage, picture, shouldEnter }, pose, controller.signal).catch(
+      (error: unknown) => {
+        if (controller.signal.aborted) return;
+        showAtOnce(picture);
+        reportStillPicture(error);
+      },
+    );
+    return () => controller.abort();
+  }, [pose, hasEntrance]);
+
+  return (
+    <div
+      ref={stageRef}
+      aria-hidden
+      className={cn('relative w-70 max-w-full touch-manipulation select-none', className)}
+    >
+      <Image
+        ref={pictureRef}
+        src={MASCOT_ART[pose]}
+        unoptimized
+        loading="eager"
+        alt=""
+        className={cn('block h-auto w-full', hasEntrance && HIDDEN_UNTIL_ENTRANCE)}
+      />
+    </div>
+  );
+}
