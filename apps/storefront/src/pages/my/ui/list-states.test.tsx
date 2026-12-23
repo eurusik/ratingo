@@ -30,6 +30,10 @@ describe('MatchCount', () => {
     expect(renderCount(count).getByRole('status')).toHaveTextContent(text);
   });
 
+  it('leaves zero to screen readers, the empty state already says it', () => {
+    expect(renderCount(0).getByText('0 збігів')).toHaveClass('sr-only');
+  });
+
   it('stays silent while the results are being updated', () => {
     expect(renderCount(4, true).getByRole('status')).toBeEmptyDOMElement();
   });

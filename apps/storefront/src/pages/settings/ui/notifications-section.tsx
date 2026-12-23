@@ -8,6 +8,7 @@ import {
   CARD_LIST,
   EmptyState,
   HeadingCount,
+  LateReveal,
   ListSearch,
   PHONE_CARD_LIST,
   SectionError,
@@ -19,7 +20,7 @@ import { useFollowedTitles, useUnfollowTitle } from '../model/followed-queries';
 import { PushDeviceCard } from './push-device-card';
 import { SettingsGroup } from './settings-card';
 import { FollowedRow } from './followed-row';
-import { FollowedSkeleton } from './followed-skeleton';
+import { FollowedRowsSkeleton, FollowedSkeleton } from './followed-skeleton';
 
 function FollowedTitles() {
   const { dict } = useTranslation();
@@ -42,12 +43,19 @@ function FollowedTitles() {
 
   if (followed.isPending) return <FollowedSkeleton />;
   if (term === undefined && !followed.data) return failure;
-  if (term === undefined && matching.length === 0) {
+  if (term === undefined && matching.length === 0 && !followed.isPlaceholderData) {
     return <EmptyState title={copy.empty.title} text={copy.empty.text} />;
   }
 
   const renderMatches = () => {
     if (!followed.data) return failure;
+    if (matching.length === 0 && followed.isPlaceholderData) {
+      return (
+        <LateReveal>
+          <FollowedRowsSkeleton />
+        </LateReveal>
+      );
+    }
     if (matching.length === 0) {
       return (
         <p className="mx-1 my-2 text-[15px] text-muted">

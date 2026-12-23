@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Dropdown, Label, type Key } from '@heroui/react';
 import { ArrowUpDown, CheckCheck, ExternalLink, ListPlus, Trash2 } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
@@ -9,7 +9,6 @@ import { BROWSE_ROUTE, mediaRoute, showPickRoute } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { useClientNow, useRevealedRows, useSearchTerm } from '@/shared/lib';
 import {
-  EmptyState,
   FadingScrollRow,
   ForwardLink,
   ListSearch,
@@ -32,7 +31,8 @@ import {
   type PlanSort,
   type TypeFilter,
 } from '../model/plan-order';
-import { EmptyList, LibraryListSkeleton, ListFailure, MatchCount } from './list-states';
+import { EmptyList, LateRows, LibraryListSkeleton, ListFailure, MatchCount } from './list-states';
+import { NoTitleMatches } from './no-title-matches';
 
 const EAGER_ROWS = 3;
 
@@ -159,6 +159,7 @@ export function PlanList({ actions }: { actions: LibraryActions }) {
   const [filter, setFilter] = useState<TypeFilter>('all');
   const [sort, setSort] = useState<PlanSort>('recent');
   const [query, setQuery] = useState('');
+  const rowsRef = useRef<HTMLUListElement>(null);
   const term = useSearchTerm(query);
   const plan = usePlanList(term);
   const shownRows = (plan.data ?? []).filter((row) => !isMovedOut(row.title.mediaItemId, 'plan'));
@@ -173,17 +174,25 @@ export function PlanList({ actions }: { actions: LibraryActions }) {
   const failure = <ListFailure onRetry={() => void plan.refetch()} isRetrying={plan.isFetching} />;
   if (plan.isError && term === undefined) return failure;
 
-  if (term === undefined && plan.data?.length === 0) {
+  if (term === undefined && shownRows.length === 0 && !plan.isPlaceholderData) {
     return <EmptyList {...dict.my.plan.empty} href={BROWSE_ROUTE} />;
   }
 
-  const noMatches =
-    term !== undefined
-      ? {
-          title: interpolate(dict.my.search.noMatches, { query: term }),
-          text: dict.my.search.noMatchesText,
-        }
-      : { title: dict.my.plan.noMatches, text: dict.my.plan.noMatchesText };
+  const searchAllTypes = () => {
+    setFilter('all');
+    rowsRef.current?.focus();
+  };
+  const renderNoRows = () => {
+    if (plan.isPlaceholderData) return <LateRows action="pill" />;
+    return (
+      <NoTitleMatches
+        filter={shownRows.length > 0 ? filter : 'all'}
+        term={term}
+        filterCopy={dict.my.plan.filterEmpty}
+        onSearchAll={searchAllTypes}
+      />
+    );
+  };
 
   return (
     <div className="flex flex-1 flex-col gap-3">
@@ -209,11 +218,16 @@ export function PlanList({ actions }: { actions: LibraryActions }) {
         <MatchCount count={rows.length} isUpdating={plan.isPlaceholderData} />
       )}
       {plan.isError ? failure : null}
-      {!plan.isError && rows.length === 0 ? <EmptyState {...noMatches} /> : null}
+      {!plan.isError && rows.length === 0 ? renderNoRows() : null}
       <ul
+        ref={rowsRef}
+        tabIndex={-1}
         aria-label={dict.my.lists.plan}
         aria-busy={plan.isPlaceholderData}
-        className={cn('flex flex-col transition-opacity', plan.isPlaceholderData && 'opacity-60')}
+        className={cn(
+          'flex flex-col outline-none transition-opacity',
+          plan.isPlaceholderData && 'opacity-60',
+        )}
       >
         {reveal.shown.map((row, index) => (
           <li key={row.title.mediaItemId}>

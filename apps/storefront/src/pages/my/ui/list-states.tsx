@@ -9,6 +9,7 @@ import {
   ChipRowSkeleton,
   EmptyPage,
   ForwardLink,
+  LateReveal,
   ListSearchSkeleton,
   MASCOT_CARD_ACTION,
   MEDIA_ROW_POSTER,
@@ -60,6 +61,14 @@ function RowsSkeleton({
         </li>
       ))}
     </ul>
+  );
+}
+
+export function LateRows({ action }: Pick<RowsSkeletonProps, 'action'>) {
+  return (
+    <LateReveal>
+      <RowsSkeleton action={action} />
+    </LateReveal>
   );
 }
 
@@ -195,7 +204,11 @@ export function MatchCount({ count, isUpdating }: { count: number; isUpdating: b
   const { dict, locale } = useTranslation();
   return (
     <p role="status" className="min-h-5 text-sm text-muted tabular-nums">
-      {isUpdating ? null : interpolate(pluralize(count, dict.my.search.matches, locale), { count })}
+      {isUpdating ? null : (
+        <span className={count === 0 ? 'sr-only' : undefined}>
+          {interpolate(pluralize(count, dict.my.search.matches, locale), { count })}
+        </span>
+      )}
     </p>
   );
 }

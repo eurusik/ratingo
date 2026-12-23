@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { GridList, GridListHeader, GridListSection } from 'react-aria-components';
+import { GridList, GridListHeader, GridListSection, type PressEvent } from 'react-aria-components';
 import {
   Autocomplete,
   Button,
@@ -58,7 +58,7 @@ function RecentRemoveButton({ title }: { title: SearchTitle }) {
 
 function StatusMessage({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 px-2 py-8 text-center text-sm text-muted">
+    <div className="flex flex-col items-center justify-center gap-3 px-2 py-8 text-center text-sm wrap-anywhere text-muted">
       {children}
     </div>
   );
@@ -126,12 +126,22 @@ function StartSections({ recentTitles, popularTitles, renderActions }: StartSect
   );
 }
 
-function searchAnnouncement(search: ReturnType<typeof useCatalogSearch>, dict: Dictionary): string {
+type CatalogSearch = ReturnType<typeof useCatalogSearch>;
+
+function noResultsText(search: CatalogSearch, filter: SearchFilter, dict: Dictionary): string {
+  const copy =
+    filter !== 'all' && search.results.hasOtherTypes
+      ? dict.search.noResultsOfType[filter]
+      : dict.search.noResults;
+  return interpolate(copy, { query: search.term });
+}
+
+function searchAnnouncement(search: CatalogSearch, filter: SearchFilter, dict: Dictionary): string {
   if (!search.isActive) return '';
   if (search.isError) return dict.search.failed;
   if (search.isSearching) return dict.search.searching;
   const count = search.results.titles.length;
-  if (count === 0) return interpolate(dict.search.noResults, { query: search.term });
+  if (count === 0) return noResultsText(search, filter, dict);
   const found = interpolate(dict.search.resultsCount, { count });
   const { searchedAs } = search.results;
   return searchedAs
@@ -179,7 +189,12 @@ export function SearchPanel({ renderActions, onClose }: SearchPanelProps) {
     );
   }
 
-  const announcement = searchAnnouncement(search, dict);
+  const announcement = searchAnnouncement(search, filter, dict);
+
+  const searchAllTypes = ({ pointerType }: PressEvent) => {
+    setFilter('all');
+    if (pointerType !== 'touch') inputRef.current?.focus();
+  };
 
   const renderEmptyState = () => {
     if (!search.isActive) return null;
@@ -207,7 +222,19 @@ export function SearchPanel({ renderActions, onClose }: SearchPanelProps) {
       );
     }
     return (
-      <StatusMessage>{interpolate(dict.search.noResults, { query: search.term })}</StatusMessage>
+      <StatusMessage>
+        {noResultsText(search, filter, dict)}
+        {search.results.hasOtherTypes ? (
+          <Button
+            size="sm"
+            variant="secondary"
+            className="phone-tap-target"
+            onPress={searchAllTypes}
+          >
+            {dict.search.searchAll}
+          </Button>
+        ) : null}
+      </StatusMessage>
     );
   };
 

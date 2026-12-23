@@ -147,6 +147,27 @@ describe('SearchDialog', () => {
     expect(within(results).getByRole('row', { name: /Пророцтво/ })).toBeInTheDocument();
   });
 
+  it('offers every type when the filter hides the only matches', async () => {
+    jest.mocked(catalogApi.search).mockResolvedValue({
+      query: 'дюна',
+      searchedAs: null,
+      results: [LOCAL_DUNE],
+      local: [LOCAL_DUNE],
+      tmdb: [],
+    });
+    renderSearch();
+    await typeQuery('дюна');
+    await screen.findByRole('row', { name: /^Дюна, Фільм · 2021/ });
+    fireEvent.click(screen.getByRole('radio', { name: uk.search.filters.show }));
+
+    const message = interpolate(uk.search.noResultsOfType.show, { query: 'дюна' });
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(message));
+    fireEvent.click(screen.getByRole('button', { name: uk.search.searchAll }));
+
+    expect(await screen.findByRole('row', { name: /^Дюна, Фільм · 2021/ })).toBeInTheDocument();
+    expect(screen.getByRole('searchbox', { name: uk.search.title })).toHaveFocus();
+  });
+
   it('shows one ranked list and marks a title that is not in the catalog yet', async () => {
     renderSearch((title) => <Button>{`Зберегти ${title.title}`}</Button>);
     await typeQuery('дюна');
