@@ -1,7 +1,12 @@
 import { StrictMode } from 'react';
 import { render } from '@testing-library/react';
 import { usePathname } from 'next/navigation';
-import { RouteCommitSignal, hasPreviousRoute, arriveOnNextRouteCommit } from './route-commit';
+import {
+  RouteCommitSignal,
+  arriveOnNextRouteCommit,
+  hasPreviousRoute,
+  replaceCurrentVisit,
+} from './route-commit';
 
 jest.mock('next/navigation', () => ({ usePathname: jest.fn() }));
 
@@ -14,6 +19,17 @@ describe('RouteCommitSignal', () => {
         <RouteCommitSignal />
       </StrictMode>,
     );
+
+    expect(hasPreviousRoute()).toBe(false);
+  });
+
+  it('still has nothing to go back to after the page opened directly gives way to its parent', () => {
+    jest.mocked(usePathname).mockReturnValue('/people/1-judy');
+    const { rerender } = render(<RouteCommitSignal />);
+
+    replaceCurrentVisit('/browse?type=show');
+    jest.mocked(usePathname).mockReturnValue('/browse');
+    rerender(<RouteCommitSignal />);
 
     expect(hasPreviousRoute()).toBe(false);
   });

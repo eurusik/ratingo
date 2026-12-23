@@ -52,6 +52,10 @@ export function previousRoutePath(): string | undefined {
   return visitedPaths.at(-2);
 }
 
+export function replaceCurrentVisit(href: string): void {
+  visitedPaths.splice(-1, 1, new URL(href, window.location.origin).pathname);
+}
+
 export function waitForRouteCommit(): Promise<void> {
   return new Promise((resolve) => {
     const listener = () => {

@@ -28,7 +28,7 @@ export function SettingsNav({ current }: { current: SettingsSection }) {
           href={SECTION_ROUTES[section]}
           label={dict.settings.sections[section]}
           isCurrent={current === section}
-          onNavigate={guardedLink(SECTION_ROUTES[section])}
+          onNavigate={guardedLink({ href: SECTION_ROUTES[section], isWayBack: false })}
         />
       ))}
       <Separator className="my-2" />

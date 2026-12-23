@@ -3,13 +3,18 @@ import {
   markProgrammaticBack,
   runNavigationTransition,
 } from '@ratingo/ui/motion';
-import { hasPreviousRoute, previousRoutePath, waitForRouteCommit } from './route-commit';
+import {
+  hasPreviousRoute,
+  previousRoutePath,
+  replaceCurrentVisit,
+  waitForRouteCommit,
+} from './route-commit';
 import { restoreRememberedScroll } from './scroll-memory';
 import { nameArtLinkingTo, releaseSharedArt } from './shared-art';
 
 interface BackRouter {
   back: () => void;
-  push: (href: string) => void;
+  replace: (href: string) => void;
 }
 
 interface BackNavigationOptions {
@@ -51,7 +56,10 @@ export function navigateBack(
   if (canReturnTo(fallbackHref, options)) return returnThroughHistory(router);
   return runNavigationTransition(
     [NAV_BACK_TRANSITION],
-    () => router.push(fallbackHref),
+    () => {
+      replaceCurrentVisit(fallbackHref);
+      router.replace(fallbackHref);
+    },
     openAtPageTop,
   );
 }
