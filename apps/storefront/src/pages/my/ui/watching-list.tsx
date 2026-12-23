@@ -1,13 +1,21 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { Chip } from '@heroui/react';
+import { Chip, buttonVariants } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 import type { UserMediaState } from '@/shared/api';
 import { BROWSE_ROUTE } from '@/shared/config';
 import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
 import { useClientNow, useRevealedRows, useSearchTerm } from '@/shared/lib';
-import { EmptyState, ListSearch, SegmentedFilter, ShowMore } from '@/shared/ui';
+import {
+  EmptyState,
+  ForwardLink,
+  ListSearch,
+  MASCOT_CARD_ACTION,
+  MascotCard,
+  SegmentedFilter,
+  ShowMore,
+} from '@/shared/ui';
 import type { LibraryActions } from '../model/library-actions';
 import { useIsMovedOut } from '../model/library-moves';
 import { useShelfLists, useWatchingLists } from '../model/library-queries';
@@ -16,7 +24,6 @@ import { titleOf } from '../model/library-title';
 import {
   WATCHING_FILTERS,
   filterCounts,
-  firstFilledFilter,
   groupByKind,
   groupByKindInOrder,
   visibleWatchingItems,
@@ -27,14 +34,9 @@ import {
   type WatchingItem,
   type WatchingKind,
 } from '../model/watching-filters';
+import { useOpeningFilter } from '../model/use-opening-filter';
 import { splitWatching } from '../model/watching-sections';
-import {
-  EmptyList,
-  LibraryListSkeleton,
-  ListFailure,
-  MatchCount,
-  SectionTitle,
-} from './list-states';
+import { LibraryListSkeleton, ListFailure, MatchCount, SectionTitle } from './list-states';
 import { ShelfRowItem } from './shelf-list';
 import { FreshEpisodeRow, NextEpisodeRow, WaitingRowItem } from './watching-rows';
 
@@ -137,6 +139,26 @@ function Group({ group, hasTitle, listLabel, freshCount, actions, now }: GroupPr
   );
 }
 
+const CARD_AREA = 'flex flex-1 flex-col justify-center py-8';
+
+function NothingWatched() {
+  const { dict } = useTranslation();
+  const { title, text, action } = dict.my.watching.empty;
+
+  return (
+    <div className={CARD_AREA}>
+      <MascotCard mascot="curious" title={title} titleAs="h3" text={text}>
+        <ForwardLink
+          href={BROWSE_ROUTE}
+          className={cn(buttonVariants({ variant: 'primary' }), MASCOT_CARD_ACTION)}
+        >
+          {action}
+        </ForwardLink>
+      </MascotCard>
+    </div>
+  );
+}
+
 function NoRows({ filter, term }: { filter: WatchingFilter; term: string | undefined }) {
   const { dict } = useTranslation();
   if (term !== undefined) {
@@ -145,6 +167,13 @@ function NoRows({ filter, term }: { filter: WatchingFilter; term: string | undef
         title={interpolate(dict.my.search.noMatches, { query: term })}
         text={dict.my.search.noMatchesAnywhereText}
       />
+    );
+  }
+  if (filter === 'episodes') {
+    return (
+      <div className={CARD_AREA}>
+        <MascotCard mascot="calm" titleAs="h3" {...dict.my.watching.filterEmpty.episodes} />
+      </div>
     );
   }
   return <EmptyState {...dict.my.watching.filterEmpty[filter]} />;
@@ -163,7 +192,8 @@ export function WatchingList({ actions, initialFilter }: WatchingListProps) {
   const isSearching = term !== undefined;
   const { now, items, isPending, isUpdating, isError, retry } = useWatchingItems(term);
   const counts = filterCounts(items);
-  const filter = chosenFilter ?? firstFilledFilter(counts);
+  const openingFilter = useOpeningFilter(counts);
+  const filter = chosenFilter ?? openingFilter;
   const resetKey = `${filter}:${term ?? ''}`;
   const filtered = visibleWatchingItems(items, { filter, isSearching });
   const visible = isSearching ? byRelevance(filtered, (item) => item.title) : filtered;
@@ -172,7 +202,7 @@ export function WatchingList({ actions, initialFilter }: WatchingListProps) {
   if (isPending) return <LibraryListSkeleton list="watching" />;
   if (isError && !isSearching) return <ListFailure onRetry={retry} />;
   if (!isSearching && items.length === 0) {
-    return <EmptyList {...dict.my.watching.empty} href={BROWSE_ROUTE} />;
+    return <NothingWatched />;
   }
 
   const freshCount = visible.filter((item) => item.kind === 'fresh').length;

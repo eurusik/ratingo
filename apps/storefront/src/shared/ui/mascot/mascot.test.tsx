@@ -1,0 +1,76 @@
+import { render, waitFor } from '@testing-library/react';
+import { animateMascot } from './animate-mascot';
+import { Mascot } from './mascot';
+
+jest.mock('./animate-mascot', () => ({ animateMascot: jest.fn() }));
+
+const mockedAnimate = jest.mocked(animateMascot);
+const originalMatchMedia = window.matchMedia;
+
+function preferReducedMotion() {
+  window.matchMedia = (query) => ({ ...originalMatchMedia(query), matches: true });
+}
+
+describe('Mascot', () => {
+  beforeEach(() => mockedAnimate.mockReset().mockResolvedValue(undefined));
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+  });
+
+  it('keeps the still picture when the animation fails to load', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    mockedAnimate.mockRejectedValue(new Error('offline'));
+    const { container } = render(<Mascot pose="calm" hasEntrance />);
+
+    await waitFor(() => expect(warn).toHaveBeenCalledTimes(1));
+
+    expect(container.querySelector('img')).toHaveStyle({ animation: 'none' });
+  });
+
+  it('stays still for people who prefer reduced motion', () => {
+    preferReducedMotion();
+
+    const { container } = render(<Mascot pose="calm" hasEntrance />);
+
+    expect(mockedAnimate).not.toHaveBeenCalled();
+    expect(container.querySelector('img')).toHaveStyle({ animation: 'none' });
+  });
+
+  it('keeps the picture hidden while the entrance is loading', () => {
+    const { container } = render(<Mascot pose="calm" hasEntrance />);
+
+    expect(container.querySelector('img')).toHaveClass('animate-mascot-reveal');
+    expect(container.querySelector('img')).not.toHaveStyle({ animation: 'none' });
+  });
+
+  it.each([
+    { hasEntrance: true, opacity: '0', enters: true },
+    { hasEntrance: true, opacity: '1', enters: false },
+    { hasEntrance: false, opacity: '0', enters: false },
+  ])(
+    'enters: $enters with hasEntrance $hasEntrance and opacity $opacity',
+    ({ hasEntrance, opacity, enters }) => {
+      render(<Mascot pose="calm" hasEntrance={hasEntrance} />);
+      const [{ picture, shouldEnter }] = mockedAnimate.mock.calls[0];
+
+      picture.style.opacity = opacity;
+
+      expect(shouldEnter()).toBe(enters);
+    },
+  );
+
+  it('stops the animation when it leaves the page', () => {
+    const { unmount } = render(<Mascot pose="grumpy" />);
+    const [, , signal] = mockedAnimate.mock.calls[0];
+
+    unmount();
+
+    expect(signal.aborted).toBe(true);
+  });
+
+  it('is hidden from screen readers', () => {
+    const { container } = render(<Mascot pose="sleep" />);
+
+    expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
+  });
+});

@@ -143,6 +143,7 @@ export {
 export {
   createBatchLoader,
   createPreloadedComponent,
+  isOnLightConnection,
   preloadWhenIdle,
   useOnCalmMoment,
   whenIdleOnFastConnection,

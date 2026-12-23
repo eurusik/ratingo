@@ -1,6 +1,11 @@
 import { OFFLINE_ROUTE, buildRevision } from '@/shared/config';
 
-const UNPRECACHED_FILES = ['**/node_modules/**/*', 'public/screenshots/**', 'public/og-image.png'];
+const UNPRECACHED_FILES = [
+  '**/node_modules/**/*',
+  '**/static/media/*.svg',
+  'public/screenshots/**',
+  'public/og-image.png',
+];
 
 export const serviceWorkerRouteOptions = {
   swSrc: 'src/app/service-worker/sw.ts',
