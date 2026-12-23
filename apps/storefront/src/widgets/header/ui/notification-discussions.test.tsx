@@ -15,12 +15,13 @@ jest.mock('@/shared/api', () => ({
 }));
 
 type Reply = NonNullable<NotificationItem['reply']>;
+type Reaction = NonNullable<NotificationItem['reaction']>;
 
 const REPLY: Reply = {
   reviewId: 'r-1',
   replyId: 'a-1',
   reason: 'your_review',
-  actor: { id: 'marta-id', username: 'marta', avatarUrl: null, anonymous: false },
+  actor: { username: 'marta', avatarUrl: null, anonymous: false },
   othersCount: 2,
   excerpt: 'Фінал переплюнув книгу',
   hasSpoiler: false,
@@ -28,21 +29,44 @@ const REPLY: Reply = {
   threadMuted: false,
 };
 
+const REACTION: Reaction = {
+  reviewId: 'r-1',
+  replyId: null,
+  actor: { username: 'marta', avatarUrl: null, anonymous: false },
+  othersCount: 0,
+  reactions: ['heart'],
+  excerpt: null,
+  threadMuted: false,
+};
+
 let client: QueryClient;
 
 function renderDiscussion(reply: Partial<Reply> = {}) {
+  return renderRow({ trigger: 'review_reply', reply: { ...REPLY, ...reply } });
+}
+
+function renderReaction(reaction: Partial<Reaction> = {}) {
+  return renderRow({ trigger: 'review_reaction', reaction: { ...REACTION, ...reaction } });
+}
+
+function renderRow(discussion: Pick<NotificationItem, 'trigger' | 'reply' | 'reaction'>) {
   const item: NotificationItem = {
     id: 'n-1',
-    trigger: 'review_reply',
     payload: null,
     isRead: false,
     createdAt: '2026-11-12T08:00:00.000Z',
     mediaSummary: { id: 'm-1', type: 'show', title: 'Шоґун', slug: 'shogun', poster: null },
-    reply: { ...REPLY, ...reply },
+    ...discussion,
   };
   jest
     .mocked(notificationsApi.list)
-    .mockResolvedValue({ data: [item], unreadCount: 1, total: 1, hasMore: false });
+    .mockResolvedValue({
+      data: [item],
+      unreadCount: 1,
+      latestUnreadAt: item.createdAt,
+      total: 1,
+      hasMore: false,
+    });
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
@@ -133,5 +157,42 @@ describe('discussion notifications', () => {
     });
 
     expect(row).toHaveTextContent('Без сповіщень');
+  });
+
+  it('shows one reaction to a review without a quote', async () => {
+    const row = await renderReaction();
+
+    expect(row).toHaveTextContent('marta реагує');
+    expect(row).toHaveTextContent('на ваш відгук');
+    expect(within(row).getByRole('img', { name: 'Подобається' })).toHaveTextContent('❤️');
+    expect(row).toHaveAttribute('href', '/shows/shogun/reviews#thread=r-1');
+  });
+
+  it('counts the people and quotes the reply they reacted to', async () => {
+    const row = await renderReaction({
+      replyId: 'a-1',
+      othersCount: 2,
+      reactions: ['think', 'laugh'],
+      excerpt: 'А мені фінал здався затягнутим',
+    });
+
+    expect(row).toHaveTextContent('marta і ще 2 відреагували');
+    expect(row).toHaveTextContent('на вашу відповідь');
+    expect(within(row).getByRole('img', { name: 'Сумнівно, Смішно' })).toHaveTextContent('🤔😂');
+    expect(within(row).getByText('А мені фінал здався затягнутим')).toBeInTheDocument();
+  });
+
+  it('mutes the thread from a reaction row too', async () => {
+    jest.mocked(reviewsApi.mute).mockResolvedValue(undefined as never);
+    const row = await renderReaction();
+
+    const [menu] = screen.getAllByRole('button', { name: 'Ще дії: Шоґун' });
+    fireEvent.click(menu!);
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'Вимкнути сповіщення про обговорення' }),
+    );
+
+    await waitFor(() => expect(row).toHaveTextContent('Без сповіщень'));
+    expect(reviewsApi.mute).toHaveBeenCalledWith('r-1');
   });
 });

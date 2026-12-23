@@ -97,7 +97,9 @@ export function NotificationBell() {
           {isLoading ? (
             <div className="p-4 text-center text-cinema-text-muted text-sm">...</div>
           ) : !hasNotifications ? (
-            <div className="p-4 text-center text-cinema-text-muted text-sm">{dict.notifications.empty}</div>
+            <div className="p-4 text-center text-cinema-text-muted text-sm">
+              {dict.notifications.empty}
+            </div>
           ) : (
             <div className="divide-y divide-zinc-800">
               {notifications.slice(0, 5).map((item) => {
@@ -115,6 +117,7 @@ export function NotificationBell() {
                   premiere: dict.notifications.events.premiere,
                   person_new_work: dict.notifications.events.personNewWork,
                   review_reply: dict.notifications.events.reviewReply,
+                  review_reaction: dict.notifications.events.reviewReaction,
                 }[item.trigger];
 
                 return (
@@ -143,7 +146,9 @@ export function NotificationBell() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-xs text-cinema-text-muted">{triggerLabel}</p>
-                      <p className="text-sm font-medium text-cinema-text-primary truncate">{media.title}</p>
+                      <p className="text-sm font-medium text-cinema-text-primary truncate">
+                        {media.title}
+                      </p>
                     </div>
                   </Link>
                 );
@@ -154,7 +159,10 @@ export function NotificationBell() {
 
         <div className="p-2 border-t border-cinema-borderSoft">
           <Link href={'/notifications' as Route} onClick={() => setOpen(false)}>
-            <Button variant="ghost" className="w-full text-sm text-cinema-text-muted hover:text-white">
+            <Button
+              variant="ghost"
+              className="w-full text-sm text-cinema-text-muted hover:text-white"
+            >
               {dict.notifications.viewAll}
             </Button>
           </Link>

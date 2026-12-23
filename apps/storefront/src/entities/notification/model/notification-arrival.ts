@@ -10,10 +10,14 @@ let knownCount = 0;
 let isWaiting = false;
 let openCenters = 0;
 
+function notify(): void {
+  for (const listener of listeners) listener();
+}
+
 function setWaiting(next: boolean): void {
   if (isWaiting === next) return;
   isWaiting = next;
-  for (const listener of listeners) listener();
+  notify();
 }
 
 function timeOf(createdAt: string | null | undefined): number {
@@ -30,6 +34,7 @@ export const notificationArrival = {
     return () => listeners.delete(listener);
   },
   isWaiting: (): boolean => isWaiting,
+  isCenterOpen: (): boolean => openCenters > 0,
   observe({ unreadCount, latestUnreadAt, countOnServer }: CachedUnreadSummary): boolean {
     const latest = timeOf(latestUnreadAt);
     const hasArrived = seenUntil !== null && (latest > seenUntil || countOnServer > knownCount);
@@ -39,15 +44,17 @@ export const notificationArrival = {
     else if (hasArrived && openCenters === 0) setWaiting(true);
     return hasArrived;
   },
-  markSeen(newestAt: string | undefined, unreadCount: number): void {
-    raiseSeenUntil(timeOf(newestAt));
+  markSeen(latestUnreadAt: string | null | undefined, unreadCount: number): void {
+    raiseSeenUntil(timeOf(latestUnreadAt));
     knownCount = Math.max(knownCount, unreadCount);
   },
   openCenter(): () => void {
     openCenters += 1;
-    setWaiting(false);
+    isWaiting = false;
+    notify();
     return () => {
       openCenters -= 1;
+      notify();
     };
   },
   take(): boolean {

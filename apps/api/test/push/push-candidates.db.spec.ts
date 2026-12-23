@@ -37,7 +37,7 @@ describeWithDatabase('push candidates on a migrated database', () => {
     { hoursAgo = 1, read = false, handled = false } = {},
   ): Promise<string> {
     const id = randomUUID();
-    const subscriptionId = trigger === 'review_reply' ? null : await follow(trigger);
+    const subscriptionId = trigger.startsWith('review_') ? null : await follow(trigger);
     const createdAt = new Date(now.getTime() - hoursAgo * HOUR_MS).toISOString();
     await client`insert into user_notifications
       (id, user_id, media_item_id, subscription_id, trigger, payload, is_read, created_at, push_handled_at)
@@ -118,6 +118,7 @@ describeWithDatabase('push candidates on a migrated database', () => {
     await notify('new_episode', { episodeKey: 'S1E1' }, { read: true });
     await notify('new_episode', { episodeKey: 'S1E2' }, { hoursAgo: 25 });
     await notify('status_changed', {});
+    await notify('review_reaction', { reviewId, actorId: writer });
     await notify('new_episode', { episodeKey: 'S1E3' }, { handled: true });
     expect(await mine()).toBeUndefined();
   });

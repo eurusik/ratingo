@@ -13,6 +13,13 @@ function replyTo(reviewId: string): NotificationItem {
   return { id: `reply-${reviewId}`, reply: { reviewId, threadMuted: false } } as NotificationItem;
 }
 
+function reactionIn(reviewId: string): NotificationItem {
+  return {
+    id: `reaction-${reviewId}`,
+    reaction: { reviewId, threadMuted: false },
+  } as NotificationItem;
+}
+
 describe('patchNotificationThreadMute', () => {
   it('mutes the thread in every loaded list and leaves the unread count alone', async () => {
     const queryClient = new QueryClient();
@@ -32,5 +39,22 @@ describe('patchNotificationThreadMute', () => {
       pages: [{ data: muted }],
     });
     expect(queryClient.getQueryData(UNREAD_COUNT_KEY)).toEqual(SUMMARY);
+  });
+
+  it('mutes replies and reactions of one thread together', async () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(latestNotificationsKey(5), {
+      data: [replyTo('r1'), reactionIn('r1'), reactionIn('r2')],
+    });
+
+    await patchNotificationThreadMute(queryClient, 'r1', true);
+
+    expect(queryClient.getQueryData(latestNotificationsKey(5))).toEqual({
+      data: [
+        { ...replyTo('r1'), reply: { reviewId: 'r1', threadMuted: true } },
+        { ...reactionIn('r1'), reaction: { reviewId: 'r1', threadMuted: true } },
+        reactionIn('r2'),
+      ],
+    });
   });
 });

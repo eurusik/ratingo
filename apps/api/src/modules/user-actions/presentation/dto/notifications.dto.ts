@@ -5,10 +5,12 @@ import { IsBoolean, IsOptional } from 'class-validator';
 import { ImageDto } from '@/common/dtos/image.dto';
 import { OffsetPaginationQueryDto } from '@/common/dtos/pagination.dto';
 import { TransformRawQueryBoolean } from '@/common/dtos/raw-boolean-query.transform';
+import { REACTION_TYPE_VALUES, type ReactionType } from '@/modules/shared/contracts';
 import {
   NOTIFICATION_PERSON_GROUP_ORDER,
   type NotificationPersonGroup,
 } from '@/modules/user-actions/domain/constants/person-work-notification.constants';
+import { NOTIFICATION_REACTIONS_LIMIT } from '@/modules/user-actions/domain/policies/reaction-notification-view.policy';
 import {
   REPLY_NOTIFICATION_REASON,
   type ReplyNotificationReason,
@@ -83,10 +85,7 @@ export class NotificationPayloadDto {
   replyId?: string;
 }
 
-export class NotificationReplyActorDto {
-  @ApiProperty({ example: 'uuid-user' })
-  id: string;
-
+export class NotificationActorDto {
   @ApiProperty({ example: 'andrii', description: 'Анонім for a private profile' })
   username: string;
 
@@ -112,8 +111,8 @@ export class NotificationReplyDto {
   })
   reason: ReplyNotificationReason;
 
-  @ApiProperty({ type: NotificationReplyActorDto })
-  actor: NotificationReplyActorDto;
+  @ApiProperty({ type: NotificationActorDto })
+  actor: NotificationActorDto;
 
   @ApiProperty({
     type: Number,
@@ -143,6 +142,50 @@ export class NotificationReplyDto {
   @ApiProperty({
     example: false,
     description: 'The viewer muted this thread; the row stays, new replies create nothing',
+  })
+  threadMuted: boolean;
+}
+
+export class NotificationReactionDto {
+  @ApiProperty({ example: 'uuid-review' })
+  reviewId: string;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Your reply that got the reaction; null when it is your review',
+  })
+  replyId: string | null;
+
+  @ApiProperty({ type: NotificationActorDto, description: 'The newest person' })
+  actor: NotificationActorDto;
+
+  @ApiProperty({
+    type: Number,
+    example: 2,
+    description: 'Other people who reacted: only the new ones while unread, else everyone',
+  })
+  othersCount: number;
+
+  @ApiProperty({
+    enum: REACTION_TYPE_VALUES,
+    isArray: true,
+    maxItems: NOTIFICATION_REACTIONS_LIMIT,
+    example: ['heart', 'fire'],
+    description: 'The most popular reactions of these people, the most popular first',
+  })
+  reactions: ReactionType[];
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'The start of your own reply, up to 140 characters; null for a review',
+  })
+  excerpt: string | null;
+
+  @ApiProperty({
+    example: false,
+    description: 'The viewer muted this thread; the row stays, new reactions create nothing',
   })
   threadMuted: boolean;
 }
@@ -190,6 +233,7 @@ export class NotificationItemDto {
       'person_new_work',
       'import_review',
       'review_reply',
+      'review_reaction',
     ],
   })
   trigger: string;
@@ -228,6 +272,13 @@ export class NotificationItemDto {
       'Only for review_reply: who replied, why you are notified and a spoiler-safe excerpt. Every thread comes as one item, unread when any of its replies is unread',
   })
   reply?: NotificationReplyDto;
+
+  @ApiPropertyOptional({
+    type: NotificationReactionDto,
+    description:
+      'Only for review_reaction: who reacted to your review or reply and how. One item per review or reply; createdAt does not move while the item is unread',
+  })
+  reaction?: NotificationReactionDto;
 }
 
 /**
@@ -239,6 +290,15 @@ export class NotificationListResponseDto {
 
   @ApiProperty({ example: 5 })
   unreadCount: number;
+
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    description:
+      'When the newest unread notification was created, on any page. Can be later than every createdAt, because an unread review_reaction item keeps its first time; null when everything is read',
+  })
+  latestUnreadAt: string | null;
 
   @ApiProperty({ example: 42 })
   total: number;

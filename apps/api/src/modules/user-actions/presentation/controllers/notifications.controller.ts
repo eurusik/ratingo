@@ -15,7 +15,11 @@ import { CurrentUser } from '@/modules/auth/public';
 import { JwtAuthGuard } from '@/modules/auth/public';
 import { NotificationsService } from '@/modules/user-actions/application/notifications.service';
 import { PushDevicesService } from '@/modules/user-actions/application/push/push-devices.service';
-import { type NotificationPeople } from '@/modules/user-actions/domain/entities/user-notification.entity';
+import {
+  type NotificationPayload,
+  type NotificationPeople,
+} from '@/modules/user-actions/domain/entities/user-notification.entity';
+import type { ReactionNotificationView } from '@/modules/user-actions/domain/policies/reaction-notification-view.policy';
 import type { ReplyNotificationView } from '@/modules/user-actions/domain/policies/reply-notification-view.policy';
 
 import {
@@ -24,6 +28,8 @@ import {
   type NotificationItemDto,
   UnreadCountResponseDto,
   MarkReadResponseDto,
+  NotificationPayloadDto,
+  NotificationReactionDto,
   NotificationReplyDto,
 } from '../dto/notifications.dto';
 
@@ -37,6 +43,24 @@ function toReplyFields(reply: ReplyNotificationView | undefined): { reply?: Noti
       actor: { ...reply.actor, username: reply.actor.username ?? ANONYMOUS_ACTOR_LABEL },
     },
   };
+}
+
+function toReactionFields(reaction: ReactionNotificationView | undefined): {
+  reaction?: NotificationReactionDto;
+} {
+  if (!reaction) return {};
+  return {
+    reaction: {
+      ...reaction,
+      actor: { ...reaction.actor, username: reaction.actor.username ?? ANONYMOUS_ACTOR_LABEL },
+    },
+  };
+}
+
+function toPublicPayload(payload: NotificationPayload | null): NotificationPayloadDto | null {
+  if (!payload) return null;
+  const { actorId: _actorId, ...publicPayload } = payload;
+  return publicPayload;
 }
 
 function toFollowedPeopleFields(
@@ -79,14 +103,16 @@ export class NotificationsController {
       data: result.data.map((n) => ({
         id: n.id,
         trigger: n.trigger,
-        payload: n.payload,
+        payload: toPublicPayload(n.payload),
         isRead: n.isRead,
         createdAt: n.createdAt.toISOString(),
         mediaSummary: n.mediaSummary,
         ...toFollowedPeopleFields(n.followedPeople),
         ...toReplyFields(n.reply),
+        ...toReactionFields(n.reaction),
       })),
       unreadCount: result.unreadCount,
+      latestUnreadAt: result.latestUnreadAt?.toISOString() ?? null,
       total: result.total,
       hasMore: result.hasMore,
     };

@@ -1,6 +1,7 @@
 import { ErrorCode } from '@/common/enums/error-code.enum';
 
 import { emptyReactionCounts } from '../domain/entities/review-reaction.entity';
+import type { IDiscussionNotifierPort } from '../domain/ports/discussion-notifier.port';
 import type { IReviewReactionRepository } from '../domain/repositories/review-reaction.repository.interface';
 import type { IReviewReplyRepository } from '../domain/repositories/review-reply.repository.interface';
 import type { IReviewRepository } from '../domain/repositories/review.repository.interface';
@@ -15,6 +16,7 @@ describe('ReviewReactionsService', () => {
   let reactionRepo: jest.Mocked<IReviewReactionRepository>;
   let reviewRepo: { findById: jest.Mock };
   let replyRepo: { findById: jest.Mock };
+  let discussionNotifier: jest.Mocked<IDiscussionNotifierPort>;
   let service: ReviewReactionsService;
 
   beforeEach(() => {
@@ -27,10 +29,15 @@ describe('ReviewReactionsService', () => {
     };
     reviewRepo = { findById: jest.fn().mockResolvedValue(review) };
     replyRepo = { findById: jest.fn().mockResolvedValue(reply) };
+    discussionNotifier = {
+      replyCreated: jest.fn(),
+      reactionAdded: jest.fn().mockResolvedValue(undefined),
+    };
     service = new ReviewReactionsService(
       reactionRepo,
       reviewRepo as unknown as IReviewRepository,
       replyRepo as unknown as IReviewReplyRepository,
+      discussionNotifier,
     );
   });
 
@@ -44,6 +51,40 @@ describe('ReviewReactionsService', () => {
         'viewer',
         'fire',
       );
+    });
+
+    it('asks to notify the author once the reaction is saved', async () => {
+      await service.react('viewer', { kind: 'reply', id: 'reply-1' }, 'fire');
+
+      expect(discussionNotifier.reactionAdded).toHaveBeenCalledWith(
+        { kind: 'reply', id: 'reply-1' },
+        'viewer',
+      );
+      expect(reactionRepo.add.mock.invocationCallOrder[0]).toBeLessThan(
+        discussionNotifier.reactionAdded.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('keeps the reaction when the notification cannot be queued', async () => {
+      discussionNotifier.reactionAdded.mockRejectedValue(new Error('redis is down'));
+
+      await expect(
+        service.react('viewer', { kind: 'review', id: 'review-1' }, 'fire'),
+      ).resolves.toEqual({ ...summary, mine: ['fire'] });
+    });
+
+    it('answers without waiting for a queue that never replies', async () => {
+      discussionNotifier.reactionAdded.mockReturnValue(new Promise(() => undefined));
+
+      await expect(
+        service.react('viewer', { kind: 'review', id: 'review-1' }, 'fire'),
+      ).resolves.toEqual({ ...summary, mine: ['fire'] });
+    });
+
+    it('asks for no notification when a reaction is removed', async () => {
+      await service.unreact('viewer', { kind: 'review', id: 'review-1' }, 'fire');
+
+      expect(discussionNotifier.reactionAdded).not.toHaveBeenCalled();
     });
 
     it('refuses a reaction on your own review', async () => {

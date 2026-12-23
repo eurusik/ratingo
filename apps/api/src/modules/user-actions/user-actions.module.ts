@@ -21,6 +21,7 @@ import { PersonWorkSweepScheduler } from './application/person-work-sweep.schedu
 import { PushDeliveryScheduler } from './application/push/push-delivery.scheduler';
 import { PushDeliveryService } from './application/push/push-delivery.service';
 import { PushDevicesService } from './application/push/push-devices.service';
+import { ReviewReactionNotifier } from './application/review-reaction-notifier.service';
 import { ReviewReplyNotifier } from './application/review-reply-notifier.service';
 import { SavedItemsService } from './application/saved-items.service';
 import { SubscriptionTriggerService } from './application/subscription-trigger.service';
@@ -29,6 +30,7 @@ import { PushDeliveryWorker } from './application/workers/push-delivery.worker';
 import { UserNotificationsWorker } from './application/workers/user-notifications.worker';
 import { MOVIE_RELEASE_PORT } from './domain/ports/movie-release.port';
 import { NOTIFIABLE_TITLE_PORT } from './domain/ports/notifiable-title.port';
+import { REVIEW_REACTION_CONTEXT_PORT } from './domain/ports/review-reaction-context.port';
 import { REVIEW_REPLY_CONTEXT_PORT } from './domain/ports/review-reply-context.port';
 import { SHOW_STATE_PORT } from './domain/ports/show-state.port';
 import { USER_PREFERENCE_PORT } from './domain/ports/user-preference.port';
@@ -52,6 +54,7 @@ import { ClaimMovieReleasesQuery } from './infrastructure/queries/claim-movie-re
 import { FollowedPeopleInTitlesQuery } from './infrastructure/queries/followed-people-in-titles.query';
 import { NotificationsFeedQuery } from './infrastructure/queries/notifications-feed.query';
 import { NotifyPersonWorkFollowersQuery } from './infrastructure/queries/notify-person-work-followers.query';
+import { ReviewReactionContextQuery } from './infrastructure/queries/review-reaction-context.query';
 import { ReviewReplyContextQuery } from './infrastructure/queries/review-reply-context.query';
 import { TitlesWithUnclaimedPersonWorkQuery } from './infrastructure/queries/titles-with-unclaimed-person-work.query';
 import { DrizzlePersonWorkNotificationRepository } from './infrastructure/repositories/drizzle-person-work-notification.repository';
@@ -107,6 +110,7 @@ import {
     AutoPlanSubscriptionsQuery,
     PersonWorkNotifier,
     ReviewReplyNotifier,
+    ReviewReactionNotifier,
     PushDevicesService,
     NotificationsFeedQuery,
     NotifyPersonWorkFollowersQuery,
@@ -159,6 +163,10 @@ import {
     {
       provide: REVIEW_REPLY_CONTEXT_PORT,
       useClass: ReviewReplyContextQuery,
+    },
+    {
+      provide: REVIEW_REACTION_CONTEXT_PORT,
+      useClass: ReviewReactionContextQuery,
     },
     {
       provide: USER_PREFERENCE_PORT,

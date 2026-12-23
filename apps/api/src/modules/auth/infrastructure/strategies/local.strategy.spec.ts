@@ -25,6 +25,7 @@ describe('LocalStrategy', () => {
     allowFollowers: true,
     autoSubscribeOnWatch: false,
     notifyDiscussions: true,
+    notifyReactions: true,
     role: 'user',
     createdAt: new Date('2025-01-01'),
     updatedAt: new Date('2025-01-01'),

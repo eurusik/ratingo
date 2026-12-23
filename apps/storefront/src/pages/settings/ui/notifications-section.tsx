@@ -116,6 +116,14 @@ export function NotificationsSection() {
           </li>
           <li>
             <SettingSwitch
+              label={copy.reactions}
+              hint={copy.reactionsHint}
+              isSelected={toggles.isOn('notifyReactions')}
+              onChange={(value) => toggles.set('notifyReactions', value)}
+            />
+          </li>
+          <li>
+            <SettingSwitch
               label={copy.autoSubscribe}
               hint={copy.autoSubscribeHint}
               isSelected={toggles.isOn('autoSubscribeOnWatch')}

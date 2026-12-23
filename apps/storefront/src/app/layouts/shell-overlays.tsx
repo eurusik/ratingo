@@ -7,12 +7,13 @@ import { useForgetLibraryOnUserChange } from '@/entities/library';
 import {
   useConfirmedUnread,
   useForgetNotificationsOnUserChange,
+  useIsNotificationCenterOpen,
   useReadFromBanner,
   useWatchNotifications,
 } from '@/entities/notification';
 import { useForgetPeopleOnUserChange } from '@/entities/person';
 import {
-  useCloseShownBanners,
+  useCloseSeenBanners,
   useOpenTappedBanner,
   useSyncPushDevice,
   useUnreadOnIcon,
@@ -66,9 +67,11 @@ function NotificationWatch() {
 }
 
 function PushDeviceSync() {
+  const unread = useConfirmedUnread();
+  const isCenterOpen = useIsNotificationCenterOpen();
   useSyncPushDevice();
-  useUnreadOnIcon(useConfirmedUnread());
-  useCloseShownBanners();
+  useUnreadOnIcon(unread);
+  useCloseSeenBanners({ isCenterOpen, unread });
   useOpenTappedBanner();
   return null;
 }

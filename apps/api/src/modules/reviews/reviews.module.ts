@@ -14,16 +14,16 @@ import { ReviewThreadMutesService } from './application/review-thread-mutes.serv
 import { ReviewViewsService } from './application/review-views.service';
 import { ReviewVotesService } from './application/review-votes.service';
 import { ReviewsService } from './application/reviews.service';
-import { REPLY_NOTIFIER_PORT } from './domain/ports/reply-notifier.port';
+import { DISCUSSION_NOTIFIER_PORT } from './domain/ports/discussion-notifier.port';
 import { REVIEW_REACTION_REPOSITORY } from './domain/repositories/review-reaction.repository.interface';
 import { REVIEW_REPLY_REPOSITORY } from './domain/repositories/review-reply.repository.interface';
 import { REVIEW_REPORT_REPOSITORY } from './domain/repositories/review-report.repository.interface';
 import { REVIEW_THREAD_MUTE_REPOSITORY } from './domain/repositories/review-thread-mute.repository.interface';
 import { REVIEW_REPOSITORY } from './domain/repositories/review.repository.interface';
 import {
-  BullMqReplyNotifierAdapter,
-  NOTIFY_REVIEW_REPLY_JOB_OPTIONS,
-} from './infrastructure/adapters/bullmq-reply-notifier.adapter';
+  BullMqDiscussionNotifierAdapter,
+  DISCUSSION_NOTIFY_JOB_OPTIONS,
+} from './infrastructure/adapters/bullmq-discussion-notifier.adapter';
 import { ReviewReactorsQuery } from './infrastructure/queries/review-reactors.query';
 import { DrizzleReviewReactionRepository } from './infrastructure/repositories/drizzle-review-reaction.repository';
 import { DrizzleReviewReplyRepository } from './infrastructure/repositories/drizzle-review-reply.repository';
@@ -50,7 +50,7 @@ import { UserReviewsController } from './presentation/controllers/user-reviews.c
     UserMediaModule,
     BullModule.registerQueue({
       name: USER_NOTIFICATIONS_QUEUE,
-      defaultJobOptions: NOTIFY_REVIEW_REPLY_JOB_OPTIONS,
+      defaultJobOptions: DISCUSSION_NOTIFY_JOB_OPTIONS,
     }),
   ],
   providers: [
@@ -72,8 +72,8 @@ import { UserReviewsController } from './presentation/controllers/user-reviews.c
       useClass: DrizzleReviewReplyRepository,
     },
     {
-      provide: REPLY_NOTIFIER_PORT,
-      useClass: BullMqReplyNotifierAdapter,
+      provide: DISCUSSION_NOTIFIER_PORT,
+      useClass: BullMqDiscussionNotifierAdapter,
     },
     {
       provide: REVIEW_THREAD_MUTE_REPOSITORY,

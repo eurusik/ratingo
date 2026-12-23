@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { Button } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 import { Users } from 'lucide-react';
+import { REACTION_EMOJI } from '@/entities/review';
 import type { Reaction, ReactionState } from '@/shared/api';
 import { useSignedInAction } from '@/shared/auth';
 import { useTranslation } from '@/shared/i18n';
@@ -18,7 +19,6 @@ import {
   ReactionChip,
   type ReactionSize,
 } from './reaction-chip';
-import { REACTION_EMOJI } from './reaction-emoji';
 import { ReactionPicker } from './reaction-picker';
 import { ReactorsDialog } from './reactors-dialog';
 import type { ReactorsTab } from './reactors-tab';

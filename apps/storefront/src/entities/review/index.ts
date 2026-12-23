@@ -1,4 +1,5 @@
 export { REACTIONS, isReaction, withReaction } from './model/reaction';
+export { REACTION_EMOJI } from './model/reaction-emoji';
 export {
   patchReplyEverywhere,
   refreshMediaReviews,
