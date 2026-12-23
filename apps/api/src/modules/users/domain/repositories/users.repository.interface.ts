@@ -24,6 +24,7 @@ export interface CreateUserData {
   allowFollowers?: boolean;
   autoSubscribeOnWatch?: boolean;
   notifyDiscussions?: boolean;
+  notifyReactions?: boolean;
   role?: 'user' | 'admin';
 }
 
@@ -44,6 +45,7 @@ export interface UpdateUserProfileData {
   allowFollowers?: boolean;
   autoSubscribeOnWatch?: boolean;
   notifyDiscussions?: boolean;
+  notifyReactions?: boolean;
 }
 
 /**

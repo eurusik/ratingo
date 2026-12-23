@@ -886,7 +886,8 @@
       "statusChanged": "Оголошено дату виходу",
       "premiere": "Прем’єра серіалу",
       "personNewWork": "Новий проєкт людини, за якою ви стежите",
-      "reviewReply": "Нова відповідь у треді"
+      "reviewReply": "Нова відповідь у треді",
+      "reviewReaction": "Нова реакція"
     }
   },
   "settings": {

@@ -11,7 +11,12 @@ import {
 import { useRouter } from 'next/navigation';
 import { isPlainClick, navigateBack } from '@/shared/lib';
 
-export type LeaveGuard = (event: MouseEvent<HTMLAnchorElement>, href: string) => void;
+interface LeaveTarget {
+  href: string;
+  isWayBack: boolean;
+}
+
+export type LeaveGuard = (event: MouseEvent<HTMLAnchorElement>, target: LeaveTarget) => void;
 
 type LinkClickHandler = (event: MouseEvent<HTMLAnchorElement>) => void;
 
@@ -29,9 +34,9 @@ function useLeaveGuard(guard: LeaveGuard | null): void {
   }, [guardRef, guard]);
 }
 
-export function useGuardedLink(): (href: string) => LinkClickHandler {
+export function useGuardedLink(): (target: LeaveTarget) => LinkClickHandler {
   const guardRef = useContext(LeaveGuardContext);
-  return (href) => (event) => guardRef?.current?.(event, href);
+  return (target) => (event) => guardRef?.current?.(event, target);
 }
 
 export function useLeaveWarning(isActive: boolean): void {
@@ -51,14 +56,14 @@ export interface LeaveConfirmation {
 
 export function useLeaveConfirmation(isActive: boolean, onLeave?: () => void): LeaveConfirmation {
   const router = useRouter();
-  const [target, setTarget] = useState<string | null>(null);
+  const [target, setTarget] = useState<LeaveTarget | null>(null);
 
   useLeaveGuard(
     isActive
-      ? (event, href) => {
+      ? (event, next) => {
           if (!isPlainClick(event)) return;
           event.preventDefault();
-          setTarget(href);
+          setTarget(next);
         }
       : null,
   );
@@ -67,7 +72,11 @@ export function useLeaveConfirmation(isActive: boolean, onLeave?: () => void): L
     onLeave?.();
     setTarget(null);
     if (!target) return;
-    void navigateBack(router, target, { returnsOnlyToFallback: true });
+    if (target.isWayBack) {
+      void navigateBack(router, target.href, { returnsOnlyToFallback: true });
+    } else {
+      router.push(target.href);
+    }
   };
 
   return { isAsking: target !== null, stay: () => setTarget(null), leave };

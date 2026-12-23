@@ -19,6 +19,7 @@ describe('MeMapper', () => {
     allowFollowers: true,
     autoSubscribeOnWatch: false,
     notifyDiscussions: true,
+    notifyReactions: true,
     role: 'user',
     createdAt: new Date('2024-01-01'),
     updatedAt: new Date('2024-06-01'),
@@ -60,6 +61,7 @@ describe('MeMapper', () => {
         allowFollowers: true,
         autoSubscribeOnWatch: false,
         notifyDiscussions: true,
+        notifyReactions: true,
       },
     });
   });

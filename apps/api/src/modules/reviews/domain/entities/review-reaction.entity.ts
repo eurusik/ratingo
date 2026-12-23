@@ -1,16 +1,12 @@
+import {
+  REACTION_TARGET_KIND,
+  type ReactionTarget,
+  type ReactionTargetKind,
+} from '@/modules/shared/contracts';
+
 import type { ReactionType } from '../constants/review.constants';
 
-export const REACTION_TARGET_KIND = {
-  REVIEW: 'review',
-  REPLY: 'reply',
-} as const;
-
-export type ReactionTargetKind = (typeof REACTION_TARGET_KIND)[keyof typeof REACTION_TARGET_KIND];
-
-export interface ReactionTarget {
-  kind: ReactionTargetKind;
-  id: string;
-}
+export { REACTION_TARGET_KIND, type ReactionTarget, type ReactionTargetKind };
 
 export type ReactionCounts = Record<ReactionType, number>;
 

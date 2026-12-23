@@ -45,10 +45,45 @@ describe('NotificationsController', () => {
   });
 
   describe('list', () => {
+    it('never returns who reacted from the stored payload', async () => {
+      notificationsService.listWithMedia.mockResolvedValue({
+        data: [
+          {
+            ...mockNotification,
+            trigger: 'review_reaction',
+            payload: { reviewId: 'review-1', actorId: 'secret-id' },
+            reaction: {
+              reviewId: 'review-1',
+              replyId: null,
+              actor: { username: null, avatarUrl: null, anonymous: true },
+              othersCount: 0,
+              reactions: ['fire'],
+              excerpt: null,
+              threadMuted: false,
+            },
+          },
+        ],
+        unreadCount: 1,
+        total: 1,
+        hasMore: false,
+      });
+
+      const [item] = (await controller.list(mockUser, { limit: 10, offset: 0 })).data;
+
+      expect(item.payload).toEqual({ reviewId: 'review-1' });
+      expect(item.reaction?.actor).toEqual({
+        username: 'Анонім',
+        avatarUrl: null,
+        anonymous: true,
+      });
+      expect(JSON.stringify(item)).not.toContain('secret-id');
+    });
+
     it('should return notifications with unread count, total, and hasMore', async () => {
       notificationsService.listWithMedia.mockResolvedValue({
         data: [mockNotification],
         unreadCount: 1,
+        latestUnreadAt: new Date('2025-01-15T10:05:00.000Z'),
         total: 5,
         hasMore: true,
       });
@@ -60,6 +95,7 @@ describe('NotificationsController', () => {
       expect(result.data[0].trigger).toBe('new_season');
       expect(result.data[0].createdAt).toBe('2025-01-15T10:00:00.000Z');
       expect(result.unreadCount).toBe(1);
+      expect(result.latestUnreadAt).toBe('2025-01-15T10:05:00.000Z');
       expect(result.total).toBe(5);
       expect(result.hasMore).toBe(true);
       expect(notificationsService.listWithMedia).toHaveBeenCalledWith('user-123', 10, 0, undefined);

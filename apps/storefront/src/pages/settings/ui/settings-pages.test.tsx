@@ -8,10 +8,11 @@ import { PrivacySettingsPage, ProfileSettingsPage, SecuritySettingsPage } from '
 import { SettingsPageSkeleton } from './settings-skeletons';
 
 const push = jest.fn();
+const replace = jest.fn();
 const back = jest.fn();
 
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ push, back, replace: jest.fn() }),
+  useRouter: () => ({ push, back, replace }),
   usePathname: () => '/settings',
 }));
 
@@ -59,6 +60,7 @@ function userWith(
         showRatings: true,
         allowFollowers: true,
         autoSubscribeOnWatch: true,
+        notifyReactions: true,
         ...privacy,
       },
     },
@@ -141,7 +143,21 @@ describe('settings pages', () => {
     fireEvent.click(
       within(dialog).getByRole('button', { name: uk.settings.profile.discard.confirm }),
     );
-    expect(push).toHaveBeenCalledWith('/settings');
+    expect(replace).toHaveBeenCalledWith('/settings');
+  });
+
+  it('keeps the profile in history when another section is opened from the menu', () => {
+    replace.mockClear();
+    renderPage(<ProfileSettingsPage />, userWith());
+
+    fireEvent.change(screen.getByRole('textbox', { name: uk.settings.profile.bio }), {
+      target: { value: 'Серіали від HBO' },
+    });
+    fireEvent.click(screen.getByRole('link', { name: uk.settings.sections.notifications }));
+    fireEvent.click(screen.getByRole('button', { name: uk.settings.profile.discard.confirm }));
+
+    expect(push).toHaveBeenCalledWith('/settings/notifications');
+    expect(replace).not.toHaveBeenCalled();
   });
 
   describe('while a settings page loads', () => {

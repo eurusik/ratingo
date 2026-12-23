@@ -37,6 +37,7 @@ export class MeMapper {
           allowFollowers: user.allowFollowers,
           autoSubscribeOnWatch: user.autoSubscribeOnWatch,
           notifyDiscussions: user.notifyDiscussions,
+          notifyReactions: user.notifyReactions,
         },
       },
       stats,

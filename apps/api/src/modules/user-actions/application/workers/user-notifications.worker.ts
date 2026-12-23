@@ -7,6 +7,7 @@ import { WithJobLogContext } from '@/common/logging/with-job-log-context.decorat
 import {
   type BackfillReviewReplyNotificationsJobData,
   type NotifyPersonWorkJobData,
+  type NotifyReviewReactionJobData,
   type NotifyReviewReplyJobData,
 } from '@/modules/shared/contracts';
 import {
@@ -16,6 +17,7 @@ import {
 
 import { MovieReleaseNotifier } from '../movie-release-notifier.service';
 import { PersonWorkNotifier } from '../person-work-notifier.service';
+import { ReviewReactionNotifier } from '../review-reaction-notifier.service';
 import { ReviewReplyNotifier } from '../review-reply-notifier.service';
 
 @Processor(USER_NOTIFICATIONS_QUEUE, { concurrency: 1 })
@@ -26,6 +28,7 @@ export class UserNotificationsWorker extends WorkerHost {
     private readonly movieReleaseNotifier: MovieReleaseNotifier,
     private readonly personWorkNotifier: PersonWorkNotifier,
     private readonly reviewReplyNotifier: ReviewReplyNotifier,
+    private readonly reviewReactionNotifier: ReviewReactionNotifier,
   ) {
     super();
   }
@@ -47,6 +50,9 @@ export class UserNotificationsWorker extends WorkerHost {
           (job as Job<NotifyReviewReplyJobData>).data.replyId,
         );
         break;
+      case USER_NOTIFICATIONS_JOB.NOTIFY_REVIEW_REACTION:
+        await this.notifyReviewReaction(job as Job<NotifyReviewReactionJobData>);
+        break;
       case USER_NOTIFICATIONS_JOB.BACKFILL_REVIEW_REPLY_NOTIFICATIONS:
         await this.reviewReplyNotifier.backfill(
           (job as Job<BackfillReviewReplyNotificationsJobData>).data,
@@ -55,6 +61,10 @@ export class UserNotificationsWorker extends WorkerHost {
       default:
         this.logger.warn(`Unknown job type: ${job.name}`);
     }
+  }
+
+  private async notifyReviewReaction({ data }: Job<NotifyReviewReactionJobData>): Promise<void> {
+    await this.reviewReactionNotifier.notifyReaction(data.target, data.actorId);
   }
 
   private async notifyPersonWork({ data }: Job<NotifyPersonWorkJobData>): Promise<void> {

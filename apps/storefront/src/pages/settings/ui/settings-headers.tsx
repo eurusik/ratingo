@@ -80,7 +80,7 @@ export function PhoneBar({ title, backTo = 'settings', stepBack, progress }: Pho
           fallbackHref={backHref}
           returnsOnlyToFallback
           aria-label={isBackToMy ? copy.backToMyLabel : copy.backLabel}
-          onNavigate={guardedLink(backHref)}
+          onNavigate={guardedLink({ href: backHref, isWayBack: true })}
           className={BACK_CONTROL}
         >
           <ChevronLeft aria-hidden className="size-5.5 shrink-0" />

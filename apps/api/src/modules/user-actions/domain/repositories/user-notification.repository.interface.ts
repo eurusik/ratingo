@@ -8,6 +8,11 @@ import {
   type UserNotification,
 } from '../entities/user-notification.entity';
 import type {
+  ReactionNotificationGroup,
+  ReactionNotificationSource,
+  ReactionNotificationView,
+} from '../policies/reaction-notification-view.policy';
+import type {
   ReplyNotificationSource,
   ReplyNotificationView,
 } from '../policies/reply-notification-view.policy';
@@ -41,7 +46,7 @@ interface NotificationMediaSummary {
 /**
  * Notification with media summary for list display.
  */
-interface NotificationReplyGroup {
+interface NotificationDiscussionGroup {
   actorIds: string[];
   firstUnreadReplyId: string | null;
   threadMuted: boolean;
@@ -56,8 +61,9 @@ export interface NotificationCounts {
 export interface NotificationWithMedia extends UserNotification {
   mediaSummary: NotificationMediaSummary | null;
   followedPeople?: NotificationPeople;
-  replyGroup?: NotificationReplyGroup;
+  discussionGroup?: NotificationDiscussionGroup;
   reply?: ReplyNotificationView;
+  reaction?: ReactionNotificationView;
 }
 
 /**
@@ -91,10 +97,14 @@ export interface IUserNotificationRepository {
    */
   markAsRead(notificationId: string, userId: string): Promise<boolean>;
 
+  findReplySources(replyIds: string[]): Promise<Map<string, ReplyNotificationSource>>;
+
+  findReactionSources(
+    groups: ReactionNotificationGroup[],
+  ): Promise<Map<string, ReactionNotificationSource>>;
+
   /**
    * Marks all notifications as read.
    */
-  findReplySources(replyIds: string[]): Promise<Map<string, ReplyNotificationSource>>;
-
   markAllAsRead(userId: string): Promise<number>;
 }

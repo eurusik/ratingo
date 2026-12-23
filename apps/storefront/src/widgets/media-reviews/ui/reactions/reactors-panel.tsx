@@ -3,21 +3,20 @@
 import { useState } from 'react';
 import { useAuth } from '@ratingo/web-core/auth';
 import { pluralize } from '@ratingo/web-core/lib';
-import { REACTIONS } from '@/entities/review';
+import { REACTIONS, REACTION_EMOJI } from '@/entities/review';
 import type { ReactionState, Reactor } from '@/shared/api';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { SectionError, SegmentedFilter, ShowMore } from '@/shared/ui';
 import type { ReactionSubject } from '@/widgets/media-reviews/model/reactions/reaction-subject';
 import { useReactors } from '@/widgets/media-reviews/model/reactions/use-reactors';
 import { ReviewAvatar } from '../review-avatar';
-import { REACTION_EMOJI } from './reaction-emoji';
 import { ReactorsSkeleton } from './reactors-skeleton';
 import { EVERY_REACTION, type ReactorsTab } from './reactors-tab';
 
 function ReactorRow({ reactor, isViewer }: { reactor: Reactor; isViewer: boolean }) {
   const { dict } = useTranslation();
   const { user, reactions } = reactor;
-  const names = reactions.map((reaction) => dict.reviews.reactions.names[reaction]).join(', ');
+  const names = reactions.map((reaction) => dict.reactionNames[reaction]).join(', ');
 
   return (
     <li className="flex min-h-tap items-center gap-2.5">

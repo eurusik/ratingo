@@ -7,7 +7,13 @@ import { NOTIFICATION_TRIGGER } from '../entities/user-notification.entity';
 import type { PushCandidate } from './push-candidate.entity';
 import type { PushBanner } from './push-banner';
 import type { PushDevice } from './push-device.entity';
-import { bannerOfClaimed, type DuePush, planPushes, receivesBanner } from './push-plan.policy';
+import {
+  bannerOfClaimed,
+  type DuePush,
+  planPushes,
+  PUSH_TRIGGERS,
+  receivesBanner,
+} from './push-plan.policy';
 import {
   minutesBefore,
   NOON_IN_KYIV as NOW,
@@ -117,6 +123,10 @@ describe('planPushes', () => {
       expect(plan([show, movie])[0].content).toMatchObject({ kind: 'releases', hasMovies: true });
       expect(plan([show, other])[0].content).toMatchObject({ kind: 'releases', hasMovies: false });
     });
+  });
+
+  it('never pushes reactions', () => {
+    expect(PUSH_TRIGGERS).not.toContain(NOTIFICATION_TRIGGER.REVIEW_REACTION);
   });
 
   describe('quiet hours', () => {

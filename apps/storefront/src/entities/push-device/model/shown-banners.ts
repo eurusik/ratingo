@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import type { ConfirmedUnread } from './app-badge';
 import { usePushState } from './push-state';
 
 export async function closeShownBanners(): Promise<void> {
@@ -9,17 +10,34 @@ export async function closeShownBanners(): Promise<void> {
   shown.forEach((notification) => notification.close());
 }
 
-export function useCloseShownBanners(): void {
+function closeSeenBanners(): void {
+  closeShownBanners().catch((error: unknown) => {
+    console.error('Closing the banners already seen in Ratingo failed', { error });
+  });
+}
+
+interface SeenInRatingo {
+  isCenterOpen: boolean;
+  unread: ConfirmedUnread | null;
+}
+
+export function useCloseSeenBanners({ isCenterOpen, unread }: SeenInRatingo): void {
   const isOn = usePushState().status === 'on';
+  const isListShown = isOn && isCenterOpen;
+  const isAllRead = isOn && unread?.count === 0;
+  const confirmedAt = unread?.confirmedAt;
 
   useEffect(() => {
-    if (!isOn) return;
+    if (!isListShown) return;
     const closeWhenVisible = () => {
-      if (document.visibilityState !== 'visible') return;
-      closeShownBanners().catch(() => undefined);
+      if (document.visibilityState === 'visible') closeSeenBanners();
     };
     closeWhenVisible();
     document.addEventListener('visibilitychange', closeWhenVisible);
     return () => document.removeEventListener('visibilitychange', closeWhenVisible);
-  }, [isOn]);
+  }, [isListShown]);
+
+  useEffect(() => {
+    if (isAllRead) closeSeenBanners();
+  }, [isAllRead, confirmedAt]);
 }

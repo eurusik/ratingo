@@ -2,6 +2,7 @@
 
 import { useCallback } from 'react';
 import { Bell, BellOff } from 'lucide-react';
+import { discussionThread } from '@/entities/notification';
 import type { NotificationItem } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import type { RowMenuItem } from '@/shared/ui';
@@ -13,9 +14,11 @@ export function useThreadMuteItem(): (item: NotificationItem) => RowMenuItem | n
   const copy = dict.notifications.thread;
 
   return useCallback(
-    ({ reply, mediaSummary }) => {
-      if (!reply || !mediaSummary) return null;
-      const { reviewId, threadMuted } = reply;
+    (item) => {
+      const thread = discussionThread(item);
+      const { mediaSummary } = item;
+      if (!thread || !mediaSummary) return null;
+      const { reviewId, threadMuted } = thread;
       return {
         id: 'mute',
         label: threadMuted ? copy.unmute : copy.mute,

@@ -47,6 +47,7 @@ export class InMemoryUsersRepository implements IUsersRepository {
       allowFollowers: data.allowFollowers ?? true,
       autoSubscribeOnWatch: data.autoSubscribeOnWatch ?? true,
       notifyDiscussions: data.notifyDiscussions ?? true,
+      notifyReactions: data.notifyReactions ?? true,
       role: (data.role as User['role']) ?? 'user',
     } as User;
     this.users.push(user);

@@ -5,6 +5,7 @@ import { type NotifyPersonWorkJobData } from '@/modules/shared/contracts';
 import { USER_NOTIFICATIONS_JOB } from '@/modules/user-actions/user-actions.constants';
 import { type MovieReleaseNotifier } from '../movie-release-notifier.service';
 import { type PersonWorkNotifier } from '../person-work-notifier.service';
+import { type ReviewReactionNotifier } from '../review-reaction-notifier.service';
 import { type ReviewReplyNotifier } from '../review-reply-notifier.service';
 
 import { UserNotificationsWorker } from './user-notifications.worker';
@@ -19,12 +20,20 @@ function setup() {
     notifyReply: jest.fn().mockResolvedValue(1),
     backfill: jest.fn().mockResolvedValue({ replies: 0, created: 0 }),
   };
+  const reviewReactionNotifier = { notifyReaction: jest.fn().mockResolvedValue(1) };
   const worker = new UserNotificationsWorker(
     movieReleaseNotifier as unknown as MovieReleaseNotifier,
     personWorkNotifier as unknown as PersonWorkNotifier,
     reviewReplyNotifier as unknown as ReviewReplyNotifier,
+    reviewReactionNotifier as unknown as ReviewReactionNotifier,
   );
-  return { worker, movieReleaseNotifier, personWorkNotifier, reviewReplyNotifier };
+  return {
+    worker,
+    movieReleaseNotifier,
+    personWorkNotifier,
+    reviewReplyNotifier,
+    reviewReactionNotifier,
+  };
 }
 
 describe('UserNotificationsWorker', () => {
@@ -68,6 +77,18 @@ describe('UserNotificationsWorker', () => {
     } as Job);
 
     expect(reviewReplyNotifier.notifyReply).toHaveBeenCalledWith('reply-1');
+  });
+
+  it('notifies about the reaction of its job', async () => {
+    const { worker, reviewReactionNotifier } = setup();
+    const target = { kind: 'review', id: 'review-1' };
+
+    await worker.process({
+      name: USER_NOTIFICATIONS_JOB.NOTIFY_REVIEW_REACTION,
+      data: { target, actorId: 'viewer' },
+    } as Job);
+
+    expect(reviewReactionNotifier.notifyReaction).toHaveBeenCalledWith(target, 'viewer');
   });
 
   it('runs the reply backfill with the window of its job', async () => {

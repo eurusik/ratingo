@@ -259,7 +259,7 @@ describe('review reply status', () => {
   const reply = {
     reviewId: 'review-1',
     replyId: 'reply-1',
-    actor: { id: 'u', username: 'andrii', avatarUrl: null, anonymous: false },
+    actor: { username: 'andrii', avatarUrl: null, anonymous: false },
     othersCount: 0,
     excerpt: null,
     hasSpoiler: false,
@@ -276,6 +276,26 @@ describe('review reply status', () => {
   it('tells a reply author that someone answered them', () => {
     expect(status({ trigger: 'review_reply', reply: { ...reply, reason: 'your_reply' } })).toBe(
       'Вам відповіли в обговоренні',
+    );
+  });
+});
+
+describe('review reaction status', () => {
+  const reaction = {
+    reviewId: 'review-1',
+    actor: { username: 'andrii', avatarUrl: null, anonymous: false },
+    othersCount: 0,
+    reactions: ['heart' as const],
+    excerpt: null,
+    threadMuted: false,
+  };
+
+  it('tells whether the reaction is to the review or to a reply', () => {
+    expect(status({ trigger: 'review_reaction', reaction: { ...reaction, replyId: null } })).toBe(
+      'Нова реакція на ваш відгук',
+    );
+    expect(status({ trigger: 'review_reaction', reaction: { ...reaction, replyId: 'a-1' } })).toBe(
+      'Нова реакція на вашу відповідь',
     );
   });
 });

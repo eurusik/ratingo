@@ -1,4 +1,4 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 
 import { ErrorCode } from '@/common/enums/error-code.enum';
 import { AppException } from '@/common/exceptions/app.exception';
@@ -15,6 +15,10 @@ import {
   type ReactorsPage,
 } from '../domain/entities/review-reaction.entity';
 import {
+  DISCUSSION_NOTIFIER_PORT,
+  type IDiscussionNotifierPort,
+} from '../domain/ports/discussion-notifier.port';
+import {
   REVIEW_REACTION_REPOSITORY,
   type IReviewReactionRepository,
 } from '../domain/repositories/review-reaction.repository.interface';
@@ -29,6 +33,8 @@ import {
 
 @Injectable()
 export class ReviewReactionsService {
+  private readonly logger = new Logger(ReviewReactionsService.name);
+
   constructor(
     @Inject(REVIEW_REACTION_REPOSITORY)
     private readonly reactionRepo: IReviewReactionRepository,
@@ -36,6 +42,8 @@ export class ReviewReactionsService {
     private readonly reviewRepo: IReviewRepository,
     @Inject(REVIEW_REPLY_REPOSITORY)
     private readonly replyRepo: IReviewReplyRepository,
+    @Inject(DISCUSSION_NOTIFIER_PORT)
+    private readonly discussionNotifier: IDiscussionNotifierPort,
   ) {}
 
   async react(
@@ -53,6 +61,7 @@ export class ReviewReactionsService {
       );
     }
     const summary = await this.reactionRepo.add(target, userId, reaction);
+    void this.requestNotification(target, userId);
     return toReactionState(summary, await this.mineOn(target, userId));
   }
 
@@ -91,6 +100,19 @@ export class ReviewReactionsService {
   async listReactors(target: ReactionTarget, query: ListReactorsQuery): Promise<ReactorsPage> {
     await this.assertTargetExists(target);
     return this.reactionRepo.listReactors(target, query);
+  }
+
+  private async requestNotification(target: ReactionTarget, actorId: string): Promise<void> {
+    try {
+      await this.discussionNotifier.reactionAdded(target, actorId);
+    } catch (error) {
+      this.logger.warn({
+        message: 'review.reaction.notify_enqueue_failed',
+        kind: target.kind,
+        targetId: target.id,
+        error_message: error instanceof Error ? error.message : String(error),
+      });
+    }
   }
 
   private async mineOn(target: ReactionTarget, userId: string): Promise<ReactionType[]> {
