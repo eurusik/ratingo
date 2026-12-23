@@ -16,6 +16,7 @@ export type SearchFilter = 'all' | SearchTitle['type'];
 export interface SearchResults {
   titles: SearchTitle[];
   searchedAs: string | null;
+  hasOtherTypes: boolean;
 }
 
 function matchesFilter(filter: SearchFilter) {
@@ -34,9 +35,12 @@ export function useCatalogSearch(query: string, filter: SearchFilter) {
   });
 
   const keep = matchesFilter(filter);
+  const found = (data?.results ?? []).map(fromSearchItem);
+  const titles = found.filter(keep);
   const results: SearchResults = {
-    titles: (data?.results ?? []).map(fromSearchItem).filter(keep),
+    titles,
     searchedAs: data?.searchedAs ?? null,
+    hasOtherTypes: found.length > titles.length,
   };
 
   const lastTracked = useRef('');

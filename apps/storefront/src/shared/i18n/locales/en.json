@@ -175,6 +175,11 @@
     "alsoKnownAs": "also: {title}",
     "searching": "Searching…",
     "noResults": "Nothing found for “{query}”",
+    "noResultsOfType": {
+      "movie": "No movies found for “{query}”",
+      "show": "No shows found for “{query}”"
+    },
+    "searchAll": "Search everything",
     "searchedAs": "Showing results for “{query}”",
     "retypedResults": "Showing results for “{query}”. {results}",
     "failed": "Search failed.",
@@ -283,19 +288,22 @@
         "text": "Tap “Want to watch” on a movie or show page — we'll tell you when it's out at home.",
         "action": "Go to Browse"
       },
-      "noMatches": "No titles of this type here.",
-      "noMatchesText": "Change the filter to see other titles.",
+      "filterEmpty": {
+        "movie": {
+          "title": "No movies here yet",
+          "text": "Tap “Want to watch” on a movie page and it will appear here."
+        },
+        "show": {
+          "title": "No shows here yet",
+          "text": "Tap “Want to watch” on a show page and it will appear here."
+        }
+      },
       "search": "Search Want to watch…",
       "searchLabel": "Search Want to watch"
     },
     "history": {
       "search": "Search what you've watched…",
       "searchLabel": "Search what you've watched",
-      "summary": {
-        "one": "{count} movie or show",
-        "few": "{count} movies and shows",
-        "many": "{count} movies and shows"
-      },
       "importHint": {
         "label": "Import review",
         "review": "Review",
@@ -322,8 +330,18 @@
       "yourRating": "Your rating {score}",
       "empty": {
         "title": "Everything you've watched will appear here",
-        "text": "Rate a movie or mark an episode and it lands in your history. Or bring your ratings over from Kinobaza, IMDb or TMDB.",
+        "text": "A movie lands here when you mark it as watched or rate it, a show when you've watched it to the end. Or bring your ratings over from Kinobaza, IMDb or TMDB.",
         "action": "Import ratings"
+      },
+      "filterEmpty": {
+        "movie": {
+          "title": "No movies here yet",
+          "text": "Mark a movie as watched or rate it and it will be here."
+        },
+        "show": {
+          "title": "No shows here yet",
+          "text": "A show moves here once it has ended and you've watched every episode. The rest are in Watching."
+        }
       },
       "yourRatingFor": "Your rating {score}: {title}",
       "today": "Today",
@@ -381,8 +399,7 @@
     },
     "search": {
       "noMatches": "Nothing found for “{query}”.",
-      "noMatchesText": "Try another title or change the filter.",
-      "noMatchesAnywhereText": "Try another title.",
+      "noMatchesText": "Try another title.",
       "matches": {
         "one": "{count} match",
         "few": "{count} matches",

@@ -30,6 +30,7 @@ import { useOpeningFilter } from '../model/use-opening-filter';
 import { splitWatching } from '../model/watching-sections';
 import {
   EmptyList,
+  LateRows,
   LibraryListSkeleton,
   ListFailure,
   MatchCount,
@@ -137,13 +138,20 @@ function Group({ group, hasTitle, listLabel, freshCount, actions, now }: GroupPr
   );
 }
 
-function NoRows({ filter, term }: { filter: WatchingFilter; term: string | undefined }) {
+interface NoRowsProps {
+  filter: WatchingFilter;
+  term: string | undefined;
+  isUpdating: boolean;
+}
+
+function NoRows({ filter, term, isUpdating }: NoRowsProps) {
   const { dict } = useTranslation();
+  if (isUpdating) return <LateRows action="check" />;
   if (term !== undefined) {
     return (
       <EmptyState
         title={interpolate(dict.my.search.noMatches, { query: term })}
-        text={dict.my.search.noMatchesAnywhereText}
+        text={dict.my.search.noMatchesText}
       />
     );
   }
@@ -175,7 +183,7 @@ export function WatchingList({ actions, initialFilter }: WatchingListProps) {
 
   if (isPending) return <LibraryListSkeleton list="watching" />;
   if (isError && !isSearching) return <ListFailure onRetry={retry} />;
-  if (!isSearching && items.length === 0) {
+  if (!isSearching && items.length === 0 && !isUpdating) {
     return <EmptyList {...dict.my.watching.empty} href={BROWSE_ROUTE} />;
   }
 
@@ -209,7 +217,7 @@ export function WatchingList({ actions, initialFilter }: WatchingListProps) {
       {isError ? (
         <ListFailure onRetry={retry} />
       ) : groups.length === 0 ? (
-        <NoRows filter={filter} term={term} />
+        <NoRows filter={filter} term={term} isUpdating={isUpdating} />
       ) : (
         <div
           aria-busy={isUpdating}
