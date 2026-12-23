@@ -54,7 +54,7 @@ function weekNotice(
       />
     );
   }
-  if (!week.layout) return null;
+  if (!week.layout || week.isFindingNextEpisode) return null;
   if (week.isResting) {
     return (
       <RestWeekNote upcoming={week.nextEpisode} onJump={onEpisodeWeek} onNextWeek={onNextWeek} />
@@ -105,7 +105,7 @@ function CalendarBody({
 
   const notice = weekNotice(week, { onShowAll, onNextWeek, onPremiereWeek, onEpisodeWeek });
   if (notice) return <div className={NOTICE_AREA}>{notice}</div>;
-  if (!layout || !context) {
+  if (!layout || !context || week.isFindingNextEpisode) {
     return <CalendarListSkeleton label={dict.common.loading} type={week.type} />;
   }
 

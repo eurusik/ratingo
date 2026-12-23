@@ -15,6 +15,16 @@ describe('useOpeningFilter', () => {
     expect(result.current).toBe('episodes');
   });
 
+  it('opens the postponed shows when the last show is paused, not watched', () => {
+    const { result, rerender } = renderHook(useOpeningFilter, {
+      initialProps: { ...NOTHING, episodes: 1 },
+    });
+
+    rerender({ ...NOTHING, postponed: 1 });
+
+    expect(result.current).toBe('postponed');
+  });
+
   it('opens the first list with shows and moves on when new episodes come', () => {
     const { result, rerender } = renderHook(useOpeningFilter, {
       initialProps: { ...NOTHING, waiting: 2 },
