@@ -115,12 +115,14 @@ describe('NotificationsService', () => {
         { id: 'n2', isRead: true },
       ];
       notificationRepo.listWithMedia.mockResolvedValue(mockNotifications);
-      notificationRepo.countGroups.mockResolvedValue({ total: 5, unread: 1, latestUnreadAt: null });
+      const latestUnreadAt = new Date('2026-12-22T07:00:00Z');
+      notificationRepo.countGroups.mockResolvedValue({ total: 5, unread: 1, latestUnreadAt });
 
       const result = await service.listWithMedia('user-1');
 
       expect(result.data).toEqual(mockNotifications);
       expect(result.unreadCount).toBe(1);
+      expect(result.latestUnreadAt).toEqual(latestUnreadAt);
       expect(result.total).toBe(5);
       expect(result.hasMore).toBe(true);
     });

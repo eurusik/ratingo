@@ -51,7 +51,13 @@ describe('NotificationPanel', () => {
   it('lists the latest notifications as links and marks one read on open', async () => {
     jest
       .mocked(notificationsApi.list)
-      .mockResolvedValue({ data: [SEASON], unreadCount: 1, total: 1, hasMore: false });
+      .mockResolvedValue({
+        data: [SEASON],
+        unreadCount: 1,
+        latestUnreadAt: SEASON.createdAt,
+        total: 1,
+        hasMore: false,
+      });
     jest.mocked(notificationsApi.markAsRead).mockResolvedValue({ success: true });
     const onNavigate = renderPanel();
 
@@ -80,7 +86,13 @@ describe('NotificationPanel', () => {
     };
     jest
       .mocked(notificationsApi.list)
-      .mockResolvedValue({ data: [importReview], unreadCount: 1, total: 1, hasMore: false });
+      .mockResolvedValue({
+        data: [importReview],
+        unreadCount: 1,
+        latestUnreadAt: importReview.createdAt,
+        total: 1,
+        hasMore: false,
+      });
     jest.mocked(notificationsApi.markAsRead).mockResolvedValue({ success: true });
     renderPanel();
 
@@ -98,7 +110,13 @@ describe('NotificationPanel', () => {
   it('says when there is nothing new', async () => {
     jest
       .mocked(notificationsApi.list)
-      .mockResolvedValue({ data: [], unreadCount: 0, total: 0, hasMore: false });
+      .mockResolvedValue({
+        data: [],
+        unreadCount: 0,
+        latestUnreadAt: null,
+        total: 0,
+        hasMore: false,
+      });
     renderPanel();
 
     expect(await screen.findByText(uk.notifications.empty)).toHaveAttribute('role', 'status');

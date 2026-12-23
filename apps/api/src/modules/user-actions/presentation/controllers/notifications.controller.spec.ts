@@ -83,6 +83,7 @@ describe('NotificationsController', () => {
       notificationsService.listWithMedia.mockResolvedValue({
         data: [mockNotification],
         unreadCount: 1,
+        latestUnreadAt: new Date('2025-01-15T10:05:00.000Z'),
         total: 5,
         hasMore: true,
       });
@@ -94,6 +95,7 @@ describe('NotificationsController', () => {
       expect(result.data[0].trigger).toBe('new_season');
       expect(result.data[0].createdAt).toBe('2025-01-15T10:00:00.000Z');
       expect(result.unreadCount).toBe(1);
+      expect(result.latestUnreadAt).toBe('2025-01-15T10:05:00.000Z');
       expect(result.total).toBe(5);
       expect(result.hasMore).toBe(true);
       expect(notificationsService.listWithMedia).toHaveBeenCalledWith('user-123', 10, 0, undefined);

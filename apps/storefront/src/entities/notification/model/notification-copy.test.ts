@@ -259,7 +259,7 @@ describe('review reply status', () => {
   const reply = {
     reviewId: 'review-1',
     replyId: 'reply-1',
-    actor: { id: 'u', username: 'andrii', avatarUrl: null, anonymous: false },
+    actor: { username: 'andrii', avatarUrl: null, anonymous: false },
     othersCount: 0,
     excerpt: null,
     hasSpoiler: false,

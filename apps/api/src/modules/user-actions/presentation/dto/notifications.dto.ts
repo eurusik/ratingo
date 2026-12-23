@@ -96,11 +96,6 @@ export class NotificationActorDto {
   anonymous: boolean;
 }
 
-export class NotificationReplyActorDto extends NotificationActorDto {
-  @ApiProperty({ example: 'uuid-user' })
-  id: string;
-}
-
 export class NotificationReplyDto {
   @ApiProperty({ example: 'uuid-review' })
   reviewId: string;
@@ -116,8 +111,8 @@ export class NotificationReplyDto {
   })
   reason: ReplyNotificationReason;
 
-  @ApiProperty({ type: NotificationReplyActorDto })
-  actor: NotificationReplyActorDto;
+  @ApiProperty({ type: NotificationActorDto })
+  actor: NotificationActorDto;
 
   @ApiProperty({
     type: Number,
@@ -295,6 +290,15 @@ export class NotificationListResponseDto {
 
   @ApiProperty({ example: 5 })
   unreadCount: number;
+
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    description:
+      'When the newest unread notification was created, on any page. Can be later than every createdAt, because an unread review_reaction item keeps its first time; null when everything is read',
+  })
+  latestUnreadAt: string | null;
 
   @ApiProperty({ example: 42 })
   total: number;

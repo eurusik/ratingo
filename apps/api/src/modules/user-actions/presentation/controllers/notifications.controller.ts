@@ -112,6 +112,7 @@ export class NotificationsController {
         ...toReactionFields(n.reaction),
       })),
       unreadCount: result.unreadCount,
+      latestUnreadAt: result.latestUnreadAt?.toISOString() ?? null,
       total: result.total,
       hasMore: result.hasMore,
     };

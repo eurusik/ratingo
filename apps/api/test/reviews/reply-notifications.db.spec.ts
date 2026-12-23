@@ -288,7 +288,7 @@ describeWithDatabase('review reply notifications on a migrated database', () => 
         reviewId: hostReviewId,
         replyId: latest,
         reason: 'your_review',
-        actor: { id: id.hidden, username: null, avatarUrl: null, anonymous: true },
+        actor: { username: null, avatarUrl: null, anonymous: true },
         othersCount: 2,
         excerpt: null,
         hasSpoiler: true,
@@ -326,7 +326,7 @@ describeWithDatabase('review reply notifications on a migrated database', () => 
       expect(unread.unreadCount).toBe(1);
       expect(unread.data[0].reply).toMatchObject({
         replyId: fresh,
-        actor: { id: id.marta, anonymous: false },
+        actor: { username: username('marta'), anonymous: false },
         othersCount: 0,
         excerpt: 'one more thing',
         firstUnreadReplyId: fresh,

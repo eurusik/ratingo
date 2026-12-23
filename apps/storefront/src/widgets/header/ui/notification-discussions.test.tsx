@@ -21,7 +21,7 @@ const REPLY: Reply = {
   reviewId: 'r-1',
   replyId: 'a-1',
   reason: 'your_review',
-  actor: { id: 'marta-id', username: 'marta', avatarUrl: null, anonymous: false },
+  actor: { username: 'marta', avatarUrl: null, anonymous: false },
   othersCount: 2,
   excerpt: 'Фінал переплюнув книгу',
   hasSpoiler: false,
@@ -60,7 +60,13 @@ function renderRow(discussion: Pick<NotificationItem, 'trigger' | 'reply' | 'rea
   };
   jest
     .mocked(notificationsApi.list)
-    .mockResolvedValue({ data: [item], unreadCount: 1, total: 1, hasMore: false });
+    .mockResolvedValue({
+      data: [item],
+      unreadCount: 1,
+      latestUnreadAt: item.createdAt,
+      total: 1,
+      hasMore: false,
+    });
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>

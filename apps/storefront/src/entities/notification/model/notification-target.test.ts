@@ -42,7 +42,7 @@ describe('notificationTarget', () => {
       reviewId: 'r-1',
       replyId: 'last',
       reason: 'your_review',
-      actor: { id: 'u', username: 'marta', avatarUrl: null, anonymous: false },
+      actor: { username: 'marta', avatarUrl: null, anonymous: false },
       othersCount: 0,
       excerpt: 'так',
       hasSpoiler: false,

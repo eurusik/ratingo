@@ -21839,7 +21839,7 @@
           "groups"
         ]
       },
-      "NotificationReplyActorDto": {
+      "NotificationActorDto": {
         "type": "object",
         "properties": {
           "username": {
@@ -21854,17 +21854,12 @@
           "anonymous": {
             "type": "boolean",
             "example": false
-          },
-          "id": {
-            "type": "string",
-            "example": "uuid-user"
           }
         },
         "required": [
           "username",
           "avatarUrl",
-          "anonymous",
-          "id"
+          "anonymous"
         ]
       },
       "NotificationReplyDto": {
@@ -21889,7 +21884,7 @@
             "description": "your_review: a reply to your review; your_reply: someone answered you in a thread"
           },
           "actor": {
-            "$ref": "#/components/schemas/NotificationReplyActorDto"
+            "$ref": "#/components/schemas/NotificationActorDto"
           },
           "othersCount": {
             "type": "number",
@@ -21926,29 +21921,6 @@
           "hasSpoiler",
           "firstUnreadReplyId",
           "threadMuted"
-        ]
-      },
-      "NotificationActorDto": {
-        "type": "object",
-        "properties": {
-          "username": {
-            "type": "string",
-            "example": "andrii",
-            "description": "Анонім for a private profile"
-          },
-          "avatarUrl": {
-            "type": "string",
-            "nullable": true
-          },
-          "anonymous": {
-            "type": "boolean",
-            "example": false
-          }
-        },
-        "required": [
-          "username",
-          "avatarUrl",
-          "anonymous"
         ]
       },
       "NotificationReactionDto": {
@@ -22118,6 +22090,12 @@
             "type": "number",
             "example": 5
           },
+          "latestUnreadAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the newest unread notification was created, on any page. Can be later than every createdAt, because an unread review_reaction item keeps its first time; null when everything is read"
+          },
           "total": {
             "type": "number",
             "example": 42
@@ -22130,6 +22108,7 @@
         "required": [
           "data",
           "unreadCount",
+          "latestUnreadAt",
           "total",
           "hasMore"
         ]

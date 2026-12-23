@@ -463,7 +463,7 @@ created_at = reply time, ON CONFLICT DO NOTHING (dedup index)
 - One row per recipient per reply; the person answered is found by `replyToUsername` in the thread, else the parent reply's author. A deleted reply or review at job time writes nothing.
 - Module direction: reviews depends on `shared/contracts` for the job, not on user-actions; user-actions reads review tables through its own adapter (`ReviewReplyContextQuery`), so there is no module cycle.
 - The list (`GET me/notifications`, `NotificationsFeedQuery`) collapses all `review_reply` rows of one thread, read or unread, into one item with the latest reply; the item is unread while any of its rows is. Totals and the unread count count these groups. Marking a grouped item read marks the whole unread thread group. Rows whose reply or review was deleted are left out.
-- Each item gets `reply` at read time: actor (a private profile is anonymous, shown as «Анонім»), `reason` (`your_review` or `your_reply`), `othersCount` in the group, and a 140-character `excerpt` that is null when the reply has a spoiler. Nothing but ids is stored, so renames, deletions and privacy changes apply at once.
+- Each item gets `reply` at read time: actor (without an id; a private profile is anonymous, shown as «Анонім»), `reason` (`your_review` or `your_reply`), `othersCount` in the group, and a 140-character `excerpt` that is null when the reply has a spoiler. Nothing but ids is stored, so renames, deletions and privacy changes apply at once.
 - Mute: `review_thread_mutes` via `PUT/DELETE /me/reviews/:id/mute`. Global switch: `users.notify_discussions` via the profile; turning it off stops new reply notifications and keeps old ones.
 - Backfill after deploy: the `backfill-review-reply-notifications` job (`{sinceDays, unreadDays}`, default 30 and 7) runs the same policy over replies of the last 30 days, with `created_at` = reply time; replies older than 7 days are stored as read. Start it with `node dist/src/scripts/enqueue-review-reply-backfill.js` on the worker. Running it again creates nothing new.
 
@@ -483,11 +483,12 @@ user_notifications: trigger review_reaction, payload {reviewId, replyId?, actorI
 ON CONFLICT DO NOTHING (dedup index)
 ```
 
+- The request does not wait for the queue: the reaction is saved and answered even while Redis is down (replies work the same way).
 - One stored row per person and review or reply. It is the record of who the author has already heard about, so a changed emoji or a reaction put back later never notifies twice, and people reacting at once need no counter.
 - The worker does not check that the reaction is still there. A job that skipped a removed reaction could swallow the next one, because a job with the same id is dropped while the first is active. The list hides people without a live reaction instead.
 - `NotificationsFeedQuery` collapses the rows of one review or reply into one item and leaves out people without a live reaction and deleted reviews and replies; the same rule feeds the list, the totals, the bell and the app icon number. Marking the item read marks all its rows.
-- An unread item covers only the people who are new since the last read and keeps the time of the first of them, so it does not jump up the list; `latestUnreadAt` still moves for every new person. A read item covers everyone and takes the time of the newest person. Its id is always the oldest row.
-- Each item gets `reaction` at read time: the newest person (a private profile is anonymous and has no id in the response), `othersCount`, up to three most popular reactions of the same people, and the start of the recipient's own reply. `actorId` is removed from the returned payload.
+- An unread item covers only the people who are new since the last read and keeps the time of the first of them, so it does not jump up the list; `latestUnreadAt` still moves for every new person and comes with the list too, so an open center knows it has shown them. A read item covers everyone and takes the time of the newest person. Its id is always the oldest row.
+- Each item gets `reaction` at read time: the newest person (without an id; a private profile is anonymous), `othersCount`, up to three most popular reactions of the same people, and the start of the recipient's own reply. `actorId` is removed from the returned payload.
 - Reactions are never pushed: `review_reaction` is not in `PUSH_TRIGGERS`. There is no backfill.
 
 ### 7. Web push

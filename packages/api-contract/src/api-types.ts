@@ -5130,7 +5130,7 @@ export interface components {
              */
             groups: components["schemas"]["NotificationPersonGroup"][];
         };
-        NotificationReplyActorDto: {
+        NotificationActorDto: {
             /**
              * @description Анонім for a private profile
              * @example andrii
@@ -5139,8 +5139,6 @@ export interface components {
             avatarUrl: string | null;
             /** @example false */
             anonymous: boolean;
-            /** @example uuid-user */
-            id: string;
         };
         NotificationReplyDto: {
             /** @example uuid-review */
@@ -5156,7 +5154,7 @@ export interface components {
              * @enum {string}
              */
             reason: "your_review" | "your_reply";
-            actor: components["schemas"]["NotificationReplyActorDto"];
+            actor: components["schemas"]["NotificationActorDto"];
             /**
              * @description Other people who replied: in the unread replies while the thread is unread, else in the whole thread
              * @example 2
@@ -5173,16 +5171,6 @@ export interface components {
              * @example false
              */
             threadMuted: boolean;
-        };
-        NotificationActorDto: {
-            /**
-             * @description Анонім for a private profile
-             * @example andrii
-             */
-            username: string;
-            avatarUrl: string | null;
-            /** @example false */
-            anonymous: boolean;
         };
         NotificationReactionDto: {
             /** @example uuid-review */
@@ -5243,6 +5231,11 @@ export interface components {
             data: components["schemas"]["NotificationItemDto"][];
             /** @example 5 */
             unreadCount: number;
+            /**
+             * Format: date-time
+             * @description When the newest unread notification was created, on any page. Can be later than every createdAt, because an unread review_reaction item keeps its first time; null when everything is read
+             */
+            latestUnreadAt: string | null;
             /** @example 42 */
             total: number;
             /** @example true */

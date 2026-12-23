@@ -39,8 +39,8 @@ export const notificationArrival = {
     else if (hasArrived && openCenters === 0) setWaiting(true);
     return hasArrived;
   },
-  markSeen(newestAt: string | undefined, unreadCount: number): void {
-    raiseSeenUntil(timeOf(newestAt));
+  markSeen(latestUnreadAt: string | null | undefined, unreadCount: number): void {
+    raiseSeenUntil(timeOf(latestUnreadAt));
     knownCount = Math.max(knownCount, unreadCount);
   },
   openCenter(): () => void {

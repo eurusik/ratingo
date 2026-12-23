@@ -180,6 +180,9 @@ describeWithDatabase('review reaction notifications on a migrated database', () 
     expect(bellAfter.latestUnreadAt?.getTime()).toBeGreaterThan(
       bellBefore.latestUnreadAt?.getTime() ?? Infinity,
     );
+    expect((await notifications.listWithMedia(id.author)).latestUnreadAt).toEqual(
+      bellAfter.latestUnreadAt,
+    );
   });
 
   it('becomes new again only for a new person, and then names only them', async () => {

@@ -43,15 +43,15 @@ export function useConfirmedUnread(): { count: number; confirmedAt: number } | n
 }
 
 export function useNotificationCenter(shown: NotificationList | undefined): void {
-  const newestShownAt = shown?.data[0]?.createdAt;
+  const latestUnreadAt = shown?.latestUnreadAt;
   const shownUnreadCount = shown?.unreadCount;
 
   useEffect(() => notificationArrival.openCenter(), []);
 
   useEffect(() => {
     if (shownUnreadCount === undefined) return;
-    notificationArrival.markSeen(newestShownAt, shownUnreadCount);
-  }, [newestShownAt, shownUnreadCount]);
+    notificationArrival.markSeen(latestUnreadAt, shownUnreadCount);
+  }, [latestUnreadAt, shownUnreadCount]);
 }
 
 export function takeArrival(): boolean {

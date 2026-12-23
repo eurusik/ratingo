@@ -35,7 +35,7 @@ export interface ReplyNotificationView {
   reviewId: string;
   replyId: string;
   reason: ReplyNotificationReason;
-  actor: NotificationActorView & { id: string };
+  actor: NotificationActorView;
   othersCount: number;
   excerpt: string | null;
   hasSpoiler: boolean;
@@ -69,7 +69,7 @@ export function toReplyNotificationView(
       source.reviewAuthorId === recipientId
         ? REPLY_NOTIFICATION_REASON.YOUR_REVIEW
         : REPLY_NOTIFICATION_REASON.YOUR_REPLY,
-    actor: { id: source.actor.id, ...toActorView(source.actor) },
+    actor: toActorView(source.actor),
     othersCount: actors.size - 1,
     excerpt: replyExcerpt(source.content, source.hasSpoiler),
     hasSpoiler: source.hasSpoiler,

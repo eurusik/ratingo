@@ -82,6 +82,7 @@ export class NotificationsService {
   ): Promise<{
     data: NotificationWithMedia[];
     unreadCount: number;
+    latestUnreadAt: Date | null;
     total: number;
     hasMore: boolean;
   }> {
@@ -93,7 +94,13 @@ export class NotificationsService {
     const withReplies = await this.withReplyViews(userId, withPeople);
     const data = await this.withReactionViews(withReplies);
     const total = unread === true ? counts.unread : counts.total;
-    return { data, unreadCount: counts.unread, total, hasMore: offset + data.length < total };
+    return {
+      data,
+      unreadCount: counts.unread,
+      latestUnreadAt: counts.latestUnreadAt,
+      total,
+      hasMore: offset + data.length < total,
+    };
   }
 
   private async withFollowedPeople(
