@@ -130,7 +130,7 @@ export class ReviewRepliesService {
     });
 
     this.logger.log(`User ${userId} created reply ${reply.id} for review ${reviewId}`);
-    await this.requestNotification(reply.id);
+    void this.requestNotification(reply.id);
 
     return reply;
   }

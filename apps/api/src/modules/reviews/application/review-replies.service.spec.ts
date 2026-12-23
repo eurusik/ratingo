@@ -232,6 +232,14 @@ describe('ReviewRepliesService', () => {
       ).resolves.toEqual(mockReply);
     });
 
+    it('answers without waiting for a queue that never replies', async () => {
+      discussionNotifier.replyCreated.mockReturnValue(new Promise(() => undefined));
+
+      await expect(
+        service.create({ userId: 'user-id-1', reviewId: 'review-id-1', content: 'Hi' }),
+      ).resolves.toEqual(mockReply);
+    });
+
     it('stores the @username only for a participant of the thread, in its real spelling', async () => {
       replyRepo.findThreadParticipantUsername.mockResolvedValue('Marta');
 

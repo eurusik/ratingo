@@ -61,7 +61,7 @@ export class ReviewReactionsService {
       );
     }
     const summary = await this.reactionRepo.add(target, userId, reaction);
-    await this.requestNotification(target, userId);
+    void this.requestNotification(target, userId);
     return toReactionState(summary, await this.mineOn(target, userId));
   }
 

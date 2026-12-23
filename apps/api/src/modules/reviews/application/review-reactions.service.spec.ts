@@ -73,6 +73,14 @@ describe('ReviewReactionsService', () => {
       ).resolves.toEqual({ ...summary, mine: ['fire'] });
     });
 
+    it('answers without waiting for a queue that never replies', async () => {
+      discussionNotifier.reactionAdded.mockReturnValue(new Promise(() => undefined));
+
+      await expect(
+        service.react('viewer', { kind: 'review', id: 'review-1' }, 'fire'),
+      ).resolves.toEqual({ ...summary, mine: ['fire'] });
+    });
+
     it('asks for no notification when a reaction is removed', async () => {
       await service.unreact('viewer', { kind: 'review', id: 'review-1' }, 'fire');
 
