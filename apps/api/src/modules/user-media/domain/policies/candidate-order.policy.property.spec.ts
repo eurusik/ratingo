@@ -6,13 +6,14 @@ const candidate = fc.record({
   id: fc.integer(),
   year: fc.option(fc.integer({ min: 1900, max: 2100 }), { nil: null }),
 });
+const distinctCandidates = fc.uniqueArray(candidate, { selector: ({ id }) => id });
 const near = (year: number | null, target: number): boolean =>
   year !== null && Math.abs(year - target) <= 1;
 
 describe('yearMatchesFirst', () => {
   it('keeps every candidate exactly once', () => {
     fc.assert(
-      fc.property(fc.array(candidate), fc.integer({ min: 1900, max: 2100 }), (list, year) => {
+      fc.property(distinctCandidates, fc.integer({ min: 1900, max: 2100 }), (list, year) => {
         const ordered = yearMatchesFirst(list, year);
         expect([...ordered].sort((a, b) => a.id - b.id)).toEqual(
           [...list].sort((a, b) => a.id - b.id),
