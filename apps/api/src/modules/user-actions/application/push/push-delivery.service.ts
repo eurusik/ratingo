@@ -1,3 +1,5 @@
+import { setTimeout as sleep } from 'node:timers/promises';
+
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { type ConfigType } from '@nestjs/config';
 
@@ -18,6 +20,10 @@ import {
   PUSH_DEVICE_REPOSITORY,
 } from '@/modules/user-actions/domain/push/push-device.repository.interface';
 import {
+  mayBeWronglyGone,
+  NEW_DEVICE_RESEND_DELAYS_MS,
+} from '@/modules/user-actions/domain/push/push-gone.policy';
+import {
   bannerOfClaimed,
   type DuePush,
   freshSince,
@@ -29,6 +35,7 @@ import {
   PUSH_OUTCOME,
   PUSH_SENDER_PORT,
   type PushDelivery,
+  type PushMessage,
 } from '@/modules/user-actions/domain/push/push-sender.port';
 
 import { NotificationsService } from '../notifications.service';
@@ -38,7 +45,7 @@ import { toPushMessage } from './push-message';
 const RECIPIENTS_AT_ONCE = 10;
 
 interface DeviceDelivery extends PushDelivery {
-  deviceId: string;
+  device: PushDevice;
 }
 
 function countOf(deliveries: readonly PushDelivery[], outcome: PushDelivery['outcome']): number {
@@ -118,12 +125,27 @@ export class PushDeliveryService {
     unreadCount: number,
   ): Promise<DeviceDelivery> {
     const message = toPushMessage(banner, device, unreadCount, this.clock.now());
-    return { deviceId: device.id, ...(await this.sender.send(device, message)) };
+    const delivery = await this.sender.send(device, message);
+    const isDoubtful =
+      delivery.outcome === PUSH_OUTCOME.GONE && mayBeWronglyGone(device, this.clock.now());
+    return { device, ...(isDoubtful ? await this.resend(device, message) : delivery) };
+  }
+
+  private async resend(device: PushDevice, message: PushMessage): Promise<PushDelivery> {
+    for (const delayMs of NEW_DEVICE_RESEND_DELAYS_MS) {
+      await sleep(delayMs);
+      const delivery = await this.sender.send(device, message);
+      if (delivery.outcome !== PUSH_OUTCOME.GONE) return delivery;
+    }
+    return { outcome: PUSH_OUTCOME.GONE };
   }
 
   private async forgetGoneDevices(deliveries: readonly DeviceDelivery[]): Promise<void> {
-    const gone = deliveries.filter(({ outcome }) => outcome === PUSH_OUTCOME.GONE);
-    await this.devices.removeByIds([...new Set(gone.map(({ deviceId }) => deviceId))]);
+    const now = this.clock.now();
+    const gone = deliveries.filter(
+      ({ outcome, device }) => outcome === PUSH_OUTCOME.GONE && !mayBeWronglyGone(device, now),
+    );
+    await this.devices.removeByIds([...new Set(gone.map(({ device }) => device.id))]);
   }
 
   private report(deliveries: readonly DeviceDelivery[]): void {
