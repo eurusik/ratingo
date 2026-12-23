@@ -7,14 +7,7 @@ export const GRAIN_INDEXES = [0, 1, 2] as const;
 export type GrainIndex = (typeof GRAIN_INDEXES)[number];
 
 export type SleepKey =
-  | SharedKey
-  | 'breath'
-  | 'headBreath'
-  | 'look'
-  | 'mouth'
-  | 'head'
-  | `spill${GrainIndex}`
-  | `hop${GrainIndex}`;
+  SharedKey | 'breath' | 'headBreath' | 'look' | 'mouth' | 'head' | `hop${GrainIndex}`;
 
 export const REST: Params<SleepKey> = {
   ...STAGE_REST,
@@ -26,9 +19,6 @@ export const REST: Params<SleepKey> = {
   earR: 0,
   mouth: 0,
   head: 0,
-  spill0: 0,
-  spill1: 0,
-  spill2: 0,
   hop0: 0,
   hop1: 0,
   hop2: 0,

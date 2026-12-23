@@ -1,32 +1,7 @@
-import { createMove, shutterSteps } from '@/shared/ui/mascot/engine/move';
+import { createMove, inTurn, shutterSteps } from '@/shared/ui/mascot/engine/move';
 import type { CalmKey } from './calm-params';
 
 const CHEWING = { every: 0.36, open: 0.34, openFor: 0.16, shutFor: 0.17 };
-
-export const peekOverCard = createMove<CalmKey>(
-  [
-    [0.25, 'y', 0.74, 0.22, 'back'],
-    [0.55, 'earL', -8, 0.07],
-    [0.62, 'earL', 0, 0.2],
-    [0.7, 'earR', 8, 0.07],
-    [0.77, 'earR', 0, 0.2],
-    [0.95, 'y', 0.46, 0.24, 'back'],
-    [1.2, 'look', -17, 0.12],
-    [1.5, 'look', 34, 0.14],
-    [1.85, 'look', 0, 0.2],
-    [1.9, 'y', -0.2, 0.24, 'out'],
-    [2.12, 'front', 1, 0.01],
-    [2.16, 'y', 0, 0.17, 'in'],
-    [2.33, 'squash', 0.08, 0.07, 'out'],
-    [2.4, 'squash', -0.025, 0.13],
-    [2.53, 'squash', 0, 0.16],
-    [2.36, 'tail', 5, 0.1],
-    [2.46, 'tail', 0, 0.4],
-    [2.75, 'blink', 1, 0.14],
-    [2.95, 'blink', 0, 0.25],
-  ],
-  { startsFrom: { y: 1.02, front: 0 }, pause: 0.6 },
-);
 
 export const nibble = createMove<CalmKey>(
   [
@@ -91,4 +66,6 @@ export const guardPopcorn = createMove<CalmKey>(
   { pause: 0.8 },
 );
 
-export const CALM_MOVES = { peekOverCard, nibble, guardPopcorn };
+export const startWithSnack = inTurn<CalmKey>([[0.6, nibble]]);
+
+export const CALM_MOVES = { nibble, guardPopcorn, startWithSnack };

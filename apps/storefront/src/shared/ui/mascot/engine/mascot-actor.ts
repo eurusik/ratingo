@@ -2,12 +2,12 @@ import { ramp } from './geometry';
 import { HabitClock, type RandomSource } from './habit-clock';
 import type { Move } from './move';
 import { Patience } from './patience';
-import type { Layer, Pose, SharedKey } from './pose';
+import type { Layer, MascotOpening, Pose, SharedKey } from './pose';
 import { placeOnStage } from './stage-placement';
 import { Timeline } from './timeline';
 
 export interface Actor {
-  enter: () => void;
+  open: (opening: MascotOpening) => void;
   touch: () => void;
   tick: (seconds: number) => void;
   readonly isMoving: boolean;
@@ -49,8 +49,11 @@ export class MascotActor<Key extends string> implements Actor {
     return this.timeline.isMoving || this.isBusy;
   }
 
-  enter(): void {
-    this.perform(this.pose.entrance);
+  open(opening: MascotOpening): void {
+    const move = this.pose.openings[opening];
+    if (!move) return;
+    this.perform(move);
+    this.habits.restUntil(this.busyUntil);
     this.draw();
   }
 

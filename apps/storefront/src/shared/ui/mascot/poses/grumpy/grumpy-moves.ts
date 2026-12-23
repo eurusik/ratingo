@@ -1,7 +1,7 @@
-import { createMove, type Step } from '@/shared/ui/mascot/engine/move';
+import { createMove, inTurn, type Step } from '@/shared/ui/mascot/engine/move';
 import type { GrumpyKey } from './grumpy-params';
 
-export const dropIntoFrame = createMove<GrumpyKey>(
+const dropIntoFrame = createMove<GrumpyKey>(
   [
     [0.2, 'show', 1, 0.12],
     [0.28, 'y', 0, 0.19, 'in'],
@@ -21,18 +21,8 @@ export const dropIntoFrame = createMove<GrumpyKey>(
     [0.46, 'earR', -10, 0.08],
     [0.54, 'earR', 4, 0.12],
     [0.66, 'earR', 0, 0.3],
-    [1.3, 'blink', 1, 0.13],
-    [1.44, 'meet', 1, 0.01],
-    [1.47, 'blink', 0, 0.25],
-    [1.4, 'frown', 1, 0.3],
-    [1.3, 'head', -3, 0.4],
-    [2.9, 'blink', 1, 0.14],
-    [3.05, 'meet', 0, 0.01],
-    [3.09, 'blink', 0, 0.25],
-    [2.9, 'frown', 0, 0.4],
-    [2.9, 'head', 0, 0.5],
   ],
-  { startsFrom: { y: -0.16, show: 0 }, pause: 0.6 },
+  { startsFrom: { y: -0.16, show: 0 } },
 );
 
 const SYLLABLES = [
@@ -130,4 +120,18 @@ export const wriggleOut = createMove<GrumpyKey>(
   { pause: 0.5 },
 );
 
-export const GRUMPY_MOVES = { dropIntoFrame, mutter, tugFilm, thumpTail, wriggleOut };
+export const crashAndMutter = inTurn<GrumpyKey>([
+  [0, dropIntoFrame],
+  [1.25, mutter],
+]);
+
+export const fightFilm = inTurn<GrumpyKey>([[0.6, tugFilm]]);
+
+export const GRUMPY_MOVES = {
+  mutter,
+  tugFilm,
+  thumpTail,
+  wriggleOut,
+  crashAndMutter,
+  fightFilm,
+};

@@ -87,6 +87,17 @@ export function createMove<Key extends string>(
   return { tweens, startsFrom, length, busyFor: isBackground ? 0 : length + pause };
 }
 
+export function inTurn<Key extends string>(
+  parts: readonly (readonly [startsAt: number, move: Move<Key>])[],
+  pause = 0.5,
+): Move<Key> {
+  const tweens = parts.flatMap(([startsAt, move]) =>
+    move.tweens.map((tween) => ({ ...tween, at: tween.at + startsAt })),
+  );
+  const length = Math.max(...tweens.map(({ at, duration }) => at + duration));
+  return { tweens, startsFrom: parts[0]?.[1].startsFrom, length, busyFor: length + pause };
+}
+
 export function shutterSteps<Key extends string>(
   key: Key,
   startsAt: number,

@@ -2,6 +2,8 @@ import { Contour, createFlexProbes, type Flex, type Skin } from './contour';
 import type { Move, Params } from './move';
 import type { PatienceLimit } from './patience';
 
+export type MascotOpening = 'entrance' | 'greeting';
+
 export type StageKey = 'y' | 'squash' | 'front' | 'show';
 export type SharedKey = StageKey | 'blink' | 'earL' | 'earR';
 
@@ -34,7 +36,7 @@ export interface Pose<Key extends string> {
   sway: (params: Params<Key>, seconds: number, strength: number) => void;
   trail?: Trail<Key>;
   assemble: (art: Element) => Layer<Key>[];
-  entrance: Move<Key>;
+  openings: Partial<Record<MascotOpening, Move<Key>>>;
   touch: TouchReaction<Key>;
   habits: Habits<Key>;
 }

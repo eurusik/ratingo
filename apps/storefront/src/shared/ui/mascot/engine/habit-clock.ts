@@ -22,6 +22,10 @@ export class HabitClock<Key extends string> {
     private readonly random: RandomSource,
   ) {}
 
+  restUntil(seconds: number): void {
+    this.nextAt.gag = seconds + this.between(this.habits.gagEvery);
+  }
+
   takeDueMoves(now: number): Move<Key | SharedKey>[] {
     const { blinkEvery, gagEvery, gags } = this.habits;
     const due: Move<Key | SharedKey>[] = [];

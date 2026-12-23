@@ -5,7 +5,7 @@ type FrameCallback = (now: number) => void;
 
 function createActor(isMoving: boolean) {
   const tick = jest.fn<void, [number]>();
-  return { enter: jest.fn(), touch: jest.fn(), tick, isMoving } satisfies Actor;
+  return { open: jest.fn(), touch: jest.fn(), tick, isMoving } satisfies Actor;
 }
 
 describe('runWhileVisible', () => {

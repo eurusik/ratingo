@@ -3,7 +3,7 @@ import { HeavyLidEye, type HeavyLidShape } from '@/shared/ui/mascot/engine/heavy
 import { MascotActor, type CreateActor } from '@/shared/ui/mascot/engine/mascot-actor';
 import { createContours, type Layer, type Pose } from '@/shared/ui/mascot/engine/pose';
 import { findPart, findParts, setShown, writeAttribute } from '@/shared/ui/mascot/engine/svg-part';
-import { dropIntoFrame, mutter, thumpTail, tugFilm, wriggleOut } from './grumpy-moves';
+import { crashAndMutter, fightFilm, mutter, thumpTail, tugFilm, wriggleOut } from './grumpy-moves';
 import { POSE_FLEX, REST, type GrumpyKey } from './grumpy-params';
 import { BREATH_HEIGHT, HEAD_PIVOT, PAW_PIVOT, skin } from './grumpy-skin';
 
@@ -141,7 +141,7 @@ const grumpy: Pose<GrumpyKey | 'fur'> = {
       createTail(findPart(art, 'tail')),
     ];
   },
-  entrance: dropIntoFrame,
+  openings: { entrance: crashAndMutter, greeting: fightFilm },
   touch: { move: mutter },
   habits: {
     blinkEvery: [3, 5.5],
