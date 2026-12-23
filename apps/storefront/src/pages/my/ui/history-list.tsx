@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { ExternalLink, Star, Trash2 } from 'lucide-react';
 import { cn, pluralize } from '@ratingo/web-core/lib';
 import { IMPORT_ROUTE, mediaRoute } from '@/shared/config';
@@ -8,7 +8,6 @@ import { interpolate, useTranslation, type Dictionary, type Locale } from '@/sha
 import { mediaIdentity } from '@/entities/media';
 import { capitalizeFirst, useClientNow, useSearchTerm } from '@/shared/lib';
 import {
-  EmptyState,
   ListSearch,
   MediaRow,
   RowStatus,
@@ -28,12 +27,14 @@ import { useImportReviewSummary } from '../model/import-review-hint-queries';
 import { TYPE_FILTERS, type TypeFilter } from '../model/plan-order';
 import {
   EmptyList,
+  LateRows,
   LibraryListSkeleton,
   ListFailure,
   MatchCount,
   SectionTitle,
 } from './list-states';
 import { ImportReviewHint } from './import-review-hint';
+import { NoTitleMatches } from './no-title-matches';
 import { RatingPicker } from './rating-picker';
 
 function monthTitle(key: string, locale: Locale): string {
@@ -171,6 +172,7 @@ export function HistoryList({ actions }: { actions: LibraryActions }) {
   const now = useClientNow();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<TypeFilter>('all');
+  const resultsRef = useRef<HTMLDivElement>(null);
   const counts = useLibraryCounts();
   const history = useHistoryRows(filter, query);
   const reviewSummary = useImportReviewSummary();
@@ -181,7 +183,8 @@ export function HistoryList({ actions }: { actions: LibraryActions }) {
     <ListFailure onRetry={() => void pages.refetch()} isRetrying={pages.isFetching} />
   );
   if (pages.isError && term === undefined) return failure;
-  if (filter === 'all' && term === undefined && history.rows.length === 0) {
+  const hasNoRows = history.rows.length === 0;
+  if (filter === 'all' && term === undefined && hasNoRows && !history.isUpdating) {
     return (
       <div className="flex flex-1 flex-col gap-3">
         <ImportReviewHint />
@@ -195,13 +198,20 @@ export function HistoryList({ actions }: { actions: LibraryActions }) {
   const lastMonth = months.at(-1)?.key;
   const lastDay = months.at(-1)?.days.at(-1)?.key;
   const hasMorePages = history.more.hasMore;
+  const searchAllTypes = () => {
+    setFilter('all');
+    resultsRef.current?.focus();
+  };
   const renderResults = () => {
     if (pages.isError) return failure;
-    if (history.rows.length === 0) {
+    if (hasNoRows && history.isUpdating) return <LateRows action="pill" />;
+    if (hasNoRows) {
       return (
-        <EmptyState
-          title={interpolate(dict.my.search.noMatches, { query: term ?? '' })}
-          text={dict.my.search.noMatchesText}
+        <NoTitleMatches
+          filter={filter}
+          term={term}
+          filterCopy={dict.my.history.filterEmpty}
+          onSearchAll={searchAllTypes}
         />
       );
     }
@@ -267,10 +277,10 @@ export function HistoryList({ actions }: { actions: LibraryActions }) {
         value={query}
         onChange={setQuery}
       />
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 md:flex-row-reverse md:justify-end md:gap-4">
         {term === undefined ? (
           <p className="text-sm text-muted tabular-nums md:hidden">
-            {interpolate(pluralize(total, dict.my.history.summary, locale), { count: total })}
+            {interpolate(pluralize(total, dict.my.titleCount, locale), { count: total })}
           </p>
         ) : (
           <MatchCount count={history.matches} isUpdating={history.isUpdating} />
@@ -284,8 +294,13 @@ export function HistoryList({ actions }: { actions: LibraryActions }) {
         />
       </div>
       <div
+        ref={resultsRef}
+        tabIndex={-1}
         aria-busy={history.isUpdating}
-        className={cn('flex flex-col gap-3 transition-opacity', history.isUpdating && 'opacity-60')}
+        className={cn(
+          'flex flex-col gap-3 outline-none transition-opacity',
+          history.isUpdating && 'opacity-60',
+        )}
       >
         {renderResults()}
       </div>

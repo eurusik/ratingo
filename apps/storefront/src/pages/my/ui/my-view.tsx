@@ -39,7 +39,7 @@ type PluralForms = Dictionary['my']['titleCount'];
 const COUNT_FORMS: Record<MainTitleList, (dict: Dictionary) => PluralForms> = {
   watching: (dict) => dict.my.watching.showCount,
   plan: (dict) => dict.my.titleCount,
-  history: (dict) => dict.my.history.summary,
+  history: (dict) => dict.my.titleCount,
 };
 
 function countLabel(list: MainLibraryList, count: number, dict: Dictionary, locale: Locale) {

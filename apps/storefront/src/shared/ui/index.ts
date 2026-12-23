@@ -86,6 +86,7 @@ export {
   type MiniPosterFanSize,
 } from './mini-poster-fan/mini-poster-fan';
 export { ListSearch, ListSearchSkeleton } from './list-search/list-search';
+export { LateReveal } from './late-reveal/late-reveal';
 export { ProviderMark } from './provider-mark/provider-mark';
 export { PageTransition } from './page-transition/page-transition';
 export { Reveal } from './reveal/reveal';
