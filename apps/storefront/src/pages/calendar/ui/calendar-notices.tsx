@@ -5,7 +5,7 @@ import { Button, Card } from '@heroui/react';
 import { openAuth } from '@/shared/auth';
 import type { CalendarEpisode, CalendarMediaType } from '@/shared/api';
 import { interpolate, useTranslation } from '@/shared/i18n';
-import { SectionError } from '@/shared/ui';
+import { MASCOT_CARD_ACTION, MascotCard, SectionError } from '@/shared/ui';
 import { isSupportedWeek, kyivDateKey, weekStartOf, type DateKey } from '../model/calendar-dates';
 import { formatDay } from '../model/calendar-format';
 import { calendarEpisodeCode } from '../model/episode-line';
@@ -73,30 +73,38 @@ export function NoOwnReleasesPrompt({ type, onShowAll }: TypedPromptProps) {
   );
 }
 
+function reachableDay(upcoming: CalendarEpisode | undefined): DateKey | undefined {
+  const day = upcoming && kyivDateKey(upcoming.airDate);
+  return day && isSupportedWeek(weekStartOf(day)) ? day : undefined;
+}
+
 interface RestWeekProps {
   upcoming?: CalendarEpisode;
+  onJump: (day: DateKey) => void;
   onNextWeek: () => void;
 }
 
-export function RestWeekNote({ upcoming, onNextWeek }: RestWeekProps) {
+export function RestWeekNote({ upcoming, onJump, onNextWeek }: RestWeekProps) {
   const { dict, locale } = useTranslation();
   const copy = dict.calendar.restWeek;
+  const episodeDay = reachableDay(upcoming);
+  const next = upcoming
+    ? interpolate(copy.next, {
+        episode: `${upcoming.showTitle}\u00a0${calendarEpisodeCode(upcoming, dict)}`,
+        date: formatDay(locale, kyivDateKey(upcoming.airDate), 'dayMonth'),
+      })
+    : undefined;
 
   return (
-    <div className={DASHED_NOTE}>
-      <p className="text-base font-bold">{copy.title}</p>
-      {upcoming ? (
-        <p className="text-sm text-muted">
-          {interpolate(copy.next, {
-            episode: `${upcoming.showTitle}\u00a0${calendarEpisodeCode(upcoming, dict)}`,
-            date: formatDay(locale, kyivDateKey(upcoming.airDate), 'dayMonth'),
-          })}
-        </p>
-      ) : null}
-      <Button variant="outline" onPress={onNextWeek} className="mt-1 h-11 rounded-full px-4">
-        {copy.nextWeek}
+    <MascotCard mascot="sleep" title={copy.title} text={next}>
+      <Button
+        variant="secondary"
+        className={`${MASCOT_CARD_ACTION} text-foreground`}
+        onPress={() => (episodeDay ? onJump(episodeDay) : onNextWeek())}
+      >
+        {episodeDay ? copy.jump : copy.nextWeek}
       </Button>
-    </div>
+    </MascotCard>
   );
 }
 
@@ -109,21 +117,20 @@ interface PremiereFreeWeekProps {
 export function PremiereFreeWeekNote({ upcoming, isRestOfWeek, onJump }: PremiereFreeWeekProps) {
   const { dict, locale } = useTranslation();
   const copy = dict.calendar.noPremieres;
-  const premiereDay = upcoming && kyivDateKey(upcoming.airDate);
-  const canJump = premiereDay !== undefined && isSupportedWeek(weekStartOf(premiereDay));
+  const premiereDay = reachableDay(upcoming);
 
   return (
     <div className={DASHED_NOTE}>
       <p className="text-base font-bold">{isRestOfWeek ? copy.restOfWeek : copy.title}</p>
-      {upcoming && premiereDay ? (
+      {upcoming ? (
         <>
           <p className="text-sm text-muted">
             {interpolate(copy.next, {
               title: upcoming.showTitle,
-              date: formatDay(locale, premiereDay, 'dayMonth'),
+              date: formatDay(locale, kyivDateKey(upcoming.airDate), 'dayMonth'),
             })}
           </p>
-          {canJump ? (
+          {premiereDay ? (
             <Button
               variant="outline"
               onPress={() => onJump(premiereDay)}

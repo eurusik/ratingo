@@ -303,6 +303,10 @@ describe('CalendarView', () => {
 
     expect(await screen.findByText('Цього тижня ваші серіали відпочивають')).toBeInTheDocument();
     expect(await screen.findByText(/Андор С2 · Е4, 20 листопада/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Перейти до серії' }));
+
+    expect(await screen.findByText('16–22 листопада')).toBeInTheDocument();
   });
 
   it('moves to the next week and back to today', async () => {

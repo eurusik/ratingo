@@ -32,19 +32,22 @@ export function ErrorStateLink({ href, children }: { href: string; children: Rea
   );
 }
 
-interface ErrorStateProps {
-  icon: ReactNode;
-  tone?: ErrorStateTone;
+type ErrorStateSymbol =
+  | { icon: ReactNode; tone?: ErrorStateTone; picture?: never }
+  | { picture: ReactNode; icon?: never; tone?: never };
+
+type ErrorStateProps = ErrorStateSymbol & {
   title: string;
   text: string;
   titleAs?: 'h1' | 'h2';
   announce?: 'alert' | 'status';
   actions?: ReactNode;
   footnote?: ReactNode;
-}
+};
 
 export function ErrorState({
   icon,
+  picture,
   tone = 'warning',
   title,
   text,
@@ -55,12 +58,14 @@ export function ErrorState({
 }: ErrorStateProps) {
   return (
     <div className="mx-auto flex min-h-[70dvh] w-full max-w-md flex-col items-center justify-center gap-4.5 px-4 py-16 text-center md:min-h-0 md:max-w-xl md:justify-start md:gap-5 md:pt-28">
-      <span
-        aria-hidden
-        className={`relative flex size-18 shrink-0 items-center justify-center rounded-full [&>svg]:size-8.5 ${BADGE_TONES[tone]}`}
-      >
-        {icon}
-      </span>
+      {picture ?? (
+        <span
+          aria-hidden
+          className={`relative flex size-18 shrink-0 items-center justify-center rounded-full [&>svg]:size-8.5 ${BADGE_TONES[tone]}`}
+        >
+          {icon}
+        </span>
+      )}
       <div role={announce} className="flex flex-col gap-1.5">
         <Title className={ERROR_STATE_TITLE}>{title}</Title>
         <p className={ERROR_STATE_TEXT}>{text}</p>

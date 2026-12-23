@@ -37,12 +37,13 @@ import './calendar-page.css';
 interface NoticeActions {
   onShowAll: () => void;
   onNextWeek: () => void;
-  onWeekOf: (day: DateKey) => void;
+  onPremiereWeek: (day: DateKey) => void;
+  onEpisodeWeek: (day: DateKey) => void;
 }
 
 function weekNotice(
   week: CalendarWeek,
-  { onShowAll, onNextWeek, onWeekOf }: NoticeActions,
+  { onShowAll, onNextWeek, onPremiereWeek, onEpisodeWeek }: NoticeActions,
 ): ReactNode {
   if (week.isGuestInMine) return <GuestPrompt type={week.type} onShowAll={onShowAll} />;
   if (!week.layout && week.active.isError) {
@@ -54,9 +55,13 @@ function weekNotice(
     );
   }
   if (!week.layout) return null;
-  if (week.isResting) return <RestWeekNote upcoming={week.nextEpisode} onNextWeek={onNextWeek} />;
+  if (week.isResting) {
+    return (
+      <RestWeekNote upcoming={week.nextEpisode} onJump={onEpisodeWeek} onNextWeek={onNextWeek} />
+    );
+  }
   if (week.isPremiereFree && week.isEmptyWeek) {
-    return <PremiereFreeWeekNote upcoming={week.nextPremiere} onJump={onWeekOf} />;
+    return <PremiereFreeWeekNote upcoming={week.nextPremiere} onJump={onPremiereWeek} />;
   }
   if (!week.isEmptyWeek) return null;
   return week.mode === 'mine' ? (
@@ -73,7 +78,8 @@ interface CalendarBodyProps {
   onPastOpenChange: (isOpen: boolean) => void;
   onShowAll: () => void;
   onNextWeek: () => void;
-  onWeekOf: (day: DateKey) => void;
+  onPremiereWeek: (day: DateKey) => void;
+  onEpisodeWeek: (day: DateKey) => void;
   onStarted: () => void;
 }
 
@@ -84,7 +90,8 @@ function CalendarBody({
   onPastOpenChange,
   onShowAll,
   onNextWeek,
-  onWeekOf,
+  onPremiereWeek,
+  onEpisodeWeek,
   onStarted,
 }: CalendarBodyProps) {
   const { dict } = useTranslation();
@@ -96,7 +103,7 @@ function CalendarBody({
     [mode, now, viewer, start, pendingShowId],
   );
 
-  const notice = weekNotice(week, { onShowAll, onNextWeek, onWeekOf });
+  const notice = weekNotice(week, { onShowAll, onNextWeek, onPremiereWeek, onEpisodeWeek });
   if (notice) return <div className={NOTICE_AREA}>{notice}</div>;
   if (!layout || !context) {
     return <CalendarListSkeleton label={dict.common.loading} type={week.type} />;
@@ -117,7 +124,7 @@ function CalendarBody({
       ))}
       {week.isPremiereFree ? (
         <div className={NOTICE_AREA}>
-          <PremiereFreeWeekNote upcoming={week.nextPremiere} isRestOfWeek onJump={onWeekOf} />
+          <PremiereFreeWeekNote upcoming={week.nextPremiere} isRestOfWeek onJump={onPremiereWeek} />
         </div>
       ) : null}
     </CalendarProvider>
@@ -190,7 +197,8 @@ export function CalendarView({ today: serverToday }: { today: DateKey }) {
           onPastOpenChange={setPastOpen}
           onShowAll={() => navigation.changeMode('all')}
           onNextWeek={navigation.goToNextWeek}
-          onWeekOf={navigation.goToWeekOf}
+          onPremiereWeek={(day) => navigation.goToWeekOf(day, 'next_premiere')}
+          onEpisodeWeek={(day) => navigation.goToWeekOf(day, 'next_episode')}
           onStarted={navigation.keepResolvedMode}
         />
       </div>

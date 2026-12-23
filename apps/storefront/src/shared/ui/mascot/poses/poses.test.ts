@@ -1,0 +1,111 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import type { MascotActor } from '../engine/mascot-actor';
+import type { Move } from '../engine/move';
+import { createArt } from '../engine/mount-art';
+import { createCalmMascot } from './calm/calm-mascot';
+import { CALM_MOVES } from './calm/calm-moves';
+import { createCuriousMascot } from './curious/curious-mascot';
+import { CURIOUS_MOVES } from './curious/curious-moves';
+import { createGrumpyMascot } from './grumpy/grumpy-mascot';
+import { GRUMPY_MOVES } from './grumpy/grumpy-moves';
+import { createSleepingMascot } from './sleep/sleep-mascot';
+import { SLEEP_MOVES } from './sleep/sleep-moves';
+
+const FRAME = 1 / 60;
+const CAST = {
+  calm: { create: createCalmMascot, moves: CALM_MOVES },
+  curious: { create: createCuriousMascot, moves: CURIOUS_MOVES },
+  grumpy: { create: createGrumpyMascot, moves: GRUMPY_MOVES },
+  sleep: { create: createSleepingMascot, moves: SLEEP_MOVES },
+} as const;
+type PoseName = keyof typeof CAST;
+
+const readArt = (pose: PoseName) =>
+  readFileSync(path.join(__dirname, '..', 'art', `${pose}.svg`), 'utf8');
+
+function stagePose(pose: PoseName) {
+  const stage = document.createElement('div');
+  const art = createArt(readArt(pose));
+  const actor = CAST[pose].create(stage, art, () => 0.5) as MascotActor<string>;
+  return { stage, art, actor };
+}
+
+function run(actor: MascotActor<string>, seconds: number) {
+  for (let frame = 0; frame < seconds / FRAME; frame += 1) actor.tick(FRAME);
+}
+
+const everyMove = (Object.keys(CAST) as PoseName[]).flatMap((pose) =>
+  Object.entries(CAST[pose].moves).map(
+    ([name, move]) => [pose, name, move as unknown as Move<string>] as const,
+  ),
+);
+
+describe('mascot moves', () => {
+  it.each(everyMove)('%s returns to rest after %s', (pose, _name, move) => {
+    const lastTarget = new Map<string, number>();
+    const inOrder = [...move.tweens].sort((a, b) => a.at - b.at);
+    for (const { key, to } of inOrder) lastTarget.set(key, to);
+    const rest: Record<string, number> = {
+      blink: pose === 'sleep' ? 1 : 0,
+      show: 1,
+      front: 1,
+      lid: 0.5,
+    };
+
+    for (const [key, to] of lastTarget) {
+      expect([key, to]).toEqual([key, rest[key] ?? 0]);
+    }
+  });
+
+  it.each(everyMove)('%s draws valid outlines during %s', (pose, _name, move) => {
+    const { actor, art } = stagePose(pose);
+    actor.perform(move);
+
+    run(actor, move.length / 2);
+
+    const drawn = Array.from(art.querySelectorAll('*')).flatMap((element) =>
+      Array.from(element.attributes, ({ value }) => value),
+    );
+    expect(drawn.filter((value) => /NaN|undefined|Infinity/.test(value))).toEqual([]);
+  });
+});
+
+describe('grumpy mascot', () => {
+  it('thumps only its tail', () => {
+    const { actor, art } = stagePose('grumpy');
+    const thumpedKeys = new Set(GRUMPY_MOVES.thumpTail.tweens.map(({ key }) => key));
+    const tail = art.querySelector('[data-part="tail"]');
+    const before = tail?.getAttribute('transform');
+
+    actor.perform(GRUMPY_MOVES.thumpTail as unknown as Move<string>);
+    run(actor, 0.35);
+
+    expect([...thumpedKeys]).toEqual(['tail']);
+    expect(tail?.getAttribute('transform')).not.toBe(before);
+  });
+});
+
+describe('touching the mascot', () => {
+  it('does not restart a move that is still playing', () => {
+    const { actor } = stagePose('grumpy');
+    const perform = jest.spyOn(actor, 'perform');
+
+    actor.touch();
+    run(actor, 0.5);
+    actor.touch();
+
+    expect(perform).toHaveBeenCalledTimes(1);
+  });
+
+  it('makes the sleeping one grumble on the third touch in a row', () => {
+    const { actor } = stagePose('sleep');
+    const perform = jest.spyOn(actor, 'perform');
+
+    actor.touch();
+    actor.touch();
+    actor.touch();
+
+    expect(perform).toHaveBeenLastCalledWith(SLEEP_MOVES.grumble);
+  });
+});
