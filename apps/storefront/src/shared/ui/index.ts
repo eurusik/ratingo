@@ -57,7 +57,7 @@ export {
   STICKY_TOOLBAR,
   StatusBarBackdrop,
 } from './page-header/page-header';
-export { MASCOT_CARD_ACTION, Mascot, MascotCard } from './mascot';
+export { EmptyPage, MASCOT_CARD_ACTION, Mascot, MascotCard, MascotSays } from './mascot';
 export {
   MEDIA_ROW_POSTER,
   MediaRow,

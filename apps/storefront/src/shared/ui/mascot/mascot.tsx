@@ -6,10 +6,12 @@ import { cn } from '@ratingo/web-core/lib';
 import { isOnLightConnection, prefersReducedMotion } from '@/shared/lib';
 import { animateMascot } from './animate-mascot';
 import { MASCOT_ART, type MascotPose } from './mascot-art';
+import { whenInSight } from './when-in-sight';
 
 interface MascotProps {
   pose: MascotPose;
   hasEntrance?: boolean;
+  isBelowFold?: boolean;
   className?: string;
 }
 
@@ -25,7 +27,7 @@ function reportStillPicture(error: unknown) {
   console.warn('Could not animate the mascot, showing a still picture', { error });
 }
 
-export function Mascot({ pose, hasEntrance = false, className }: MascotProps) {
+export function Mascot({ pose, hasEntrance = false, isBelowFold = false, className }: MascotProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const pictureRef = useRef<HTMLImageElement>(null);
 
@@ -39,15 +41,18 @@ export function Mascot({ pose, hasEntrance = false, className }: MascotProps) {
     }
     const controller = new AbortController();
     const shouldEnter = () => hasEntrance && isStillHidden(picture);
-    void animateMascot({ stage, picture, shouldEnter }, pose, controller.signal).catch(
-      (error: unknown) => {
-        if (controller.signal.aborted) return;
-        showAtOnce(picture);
-        reportStillPicture(error);
-      },
-    );
+    const perform = () =>
+      void animateMascot({ stage, picture, shouldEnter }, pose, controller.signal).catch(
+        (error: unknown) => {
+          if (controller.signal.aborted) return;
+          showAtOnce(picture);
+          reportStillPicture(error);
+        },
+      );
+    if (isBelowFold) whenInSight(stage, controller.signal, perform);
+    else perform();
     return () => controller.abort();
-  }, [pose, hasEntrance]);
+  }, [pose, hasEntrance, isBelowFold]);
 
   return (
     <div
@@ -59,7 +64,7 @@ export function Mascot({ pose, hasEntrance = false, className }: MascotProps) {
         ref={pictureRef}
         src={MASCOT_ART[pose]}
         unoptimized
-        loading="eager"
+        loading={isBelowFold ? 'lazy' : 'eager'}
         alt=""
         className={cn('block h-auto w-full', hasEntrance && HIDDEN_UNTIL_ENTRANCE)}
       />

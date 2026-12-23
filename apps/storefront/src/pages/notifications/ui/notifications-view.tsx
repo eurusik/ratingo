@@ -22,7 +22,7 @@ import { interpolate, useTranslation } from '@/shared/i18n';
 import { useClientNow } from '@/shared/lib';
 import {
   BackLink,
-  EmptyState,
+  EmptyPage,
   ForwardLink,
   PageHeader,
   SECTION_TITLE_DESKTOP,
@@ -54,12 +54,15 @@ function ListSkeleton() {
   );
 }
 
-function AllRead() {
+function NoNotifications({ filter }: { filter: NotificationFilter }) {
   const { dict } = useTranslation();
+  const { allCaughtUp, empty } = dict.notifications;
+
   return (
-    <EmptyState
-      title={dict.notifications.allCaughtUp.title}
-      text={dict.notifications.allCaughtUp.text}
+    <EmptyPage
+      mascot="calm"
+      title={filter === 'unread' ? allCaughtUp.title : empty}
+      text={allCaughtUp.text}
     />
   );
 }
@@ -95,11 +98,7 @@ function NotificationList({
     .flatMap((page) => page.data)
     .filter((item) => filter === 'all' || !item.isRead);
   if (items.length === 0 && !pages.hasNextPage) {
-    return filter === 'unread' ? (
-      <AllRead />
-    ) : (
-      <EmptyState title={dict.notifications.empty} text={dict.notifications.allCaughtUp.text} />
-    );
+    return <NoNotifications filter={filter} />;
   }
 
   return (

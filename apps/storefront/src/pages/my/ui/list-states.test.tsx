@@ -1,7 +1,9 @@
 import { render } from '@testing-library/react';
 import { MAIN_LIBRARY_LISTS } from '@/entities/library';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
-import { ChipsSkeleton, MatchCount } from './list-states';
+import { ChipsSkeleton, EmptyList, MatchCount } from './list-states';
+
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 
 describe('ChipsSkeleton', () => {
   it('draws one pill per list chip', () => {
@@ -31,4 +33,23 @@ describe('MatchCount', () => {
   it('stays silent while the results are being updated', () => {
     expect(renderCount(4, true).getByRole('status')).toBeEmptyDOMElement();
   });
+});
+
+describe('EmptyList', () => {
+  it.each(['watching', 'plan', 'history'] as const)(
+    'sits the raccoon on the empty %s list above its way forward',
+    (list) => {
+      const uk = getDictionary('uk');
+      const copy = uk.my[list].empty;
+      const { container, getByRole } = render(
+        <I18nProvider locale="uk" dictionary={uk}>
+          <EmptyList {...copy} href="/browse" />
+        </I18nProvider>,
+      );
+
+      expect(container.querySelector('[aria-hidden] img')).toBeInTheDocument();
+      expect(getByRole('heading', { level: 3 })).toHaveTextContent(copy.title);
+      expect(getByRole('link', { name: copy.action })).toHaveAttribute('href', '/browse');
+    },
+  );
 });
