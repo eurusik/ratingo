@@ -5,7 +5,11 @@ import { useAuth } from '@ratingo/web-core/auth';
 import { notificationsApi, type NotificationList } from '@/shared/api';
 import { notificationArrival } from './notification-arrival';
 import { UNREAD_COUNT_KEY, latestNotificationsKey } from './notification-keys';
-import { useNotificationCenter, useWatchNotifications } from './notification-watch';
+import {
+  useIsNotificationCenterOpen,
+  useNotificationCenter,
+  useWatchNotifications,
+} from './notification-watch';
 
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('@/shared/api', () => ({ notificationsApi: { unreadSummary: jest.fn() } }));
@@ -146,5 +150,20 @@ describe('useNotificationCenter', () => {
     unmount();
 
     expect(notificationArrival.observe({ ...SECOND, countOnServer: 2 })).toBe(false);
+  });
+
+  it('counts as open only while it has a list to show', () => {
+    const { result: isOpen } = renderHook(() => useIsNotificationCenterOpen());
+    const { rerender, unmount } = renderHook(
+      (list: NotificationList | undefined) => useNotificationCenter(list),
+      { initialProps: undefined as NotificationList | undefined },
+    );
+    expect(isOpen.current).toBe(false);
+
+    rerender({ data: [], unreadCount: 0 } as unknown as NotificationList);
+    expect(isOpen.current).toBe(true);
+
+    unmount();
+    expect(isOpen.current).toBe(false);
   });
 });

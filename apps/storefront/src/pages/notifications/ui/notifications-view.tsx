@@ -192,7 +192,7 @@ function Notifications() {
   const unreadCount = useUnreadNotificationCount();
   const readAll = useReadAllNotifications();
   const pages = useNotificationPages(filter);
-  useNotificationCenter(pages.data?.pages[0]);
+  useNotificationCenter(pages.isError ? undefined : pages.data?.pages[0]);
 
   return (
     <>

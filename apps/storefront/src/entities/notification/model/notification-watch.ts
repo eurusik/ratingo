@@ -45,8 +45,11 @@ export function useConfirmedUnread(): { count: number; confirmedAt: number } | n
 export function useNotificationCenter(shown: NotificationList | undefined): void {
   const newestShownAt = shown?.data[0]?.createdAt;
   const shownUnreadCount = shown?.unreadCount;
+  const isListShown = shown !== undefined;
 
-  useEffect(() => notificationArrival.openCenter(), []);
+  useEffect(() => {
+    if (isListShown) return notificationArrival.openCenter();
+  }, [isListShown]);
 
   useEffect(() => {
     if (shownUnreadCount === undefined) return;
