@@ -19,7 +19,7 @@ export function NotFoundContent({ watchedNow }: { watchedNow: ReactNode }) {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col items-center gap-4.5 px-4 pt-24 pb-16 text-center md:max-w-190 md:gap-5 md:pt-18">
       <NotFoundReporter />
-      <Mascot pose="grumpy" hasEntrance className="w-39 md:w-47" />
+      <Mascot pose="grumpy" opening="greeting" className="w-39 md:w-47" />
       <div className="flex flex-col gap-1.5">
         <h1 className={ERROR_STATE_TITLE}>{copy.title}</h1>
         <p className={ERROR_STATE_TEXT}>{copy.text}</p>

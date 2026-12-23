@@ -1,21 +1,22 @@
 import type { Actor } from './mascot-actor';
+import type { MascotOpening } from './pose';
 import { startPerformance } from './start-performance';
 
 const MARKUP =
   '<svg viewBox="0 0 10 10" xmlns="http://www.w3.org/2000/svg"><clipPath id="cut"/><g clip-path="url(#cut)"/></svg>';
 
-function setStage(hasEntrance = false) {
+function setStage(opening?: MascotOpening) {
   const stage = document.createElement('div');
   const picture = document.createElement('img');
   stage.append(picture);
   document.body.replaceChildren(stage);
   const actor: jest.Mocked<Actor> = {
-    enter: jest.fn(),
+    open: jest.fn(),
     touch: jest.fn(),
     tick: jest.fn(),
     isMoving: false,
   };
-  return { stage, picture, shouldEnter: () => hasEntrance, actor };
+  return { stage, picture, pickOpening: () => opening, actor };
 }
 
 describe('startPerformance', () => {
@@ -31,20 +32,20 @@ describe('startPerformance', () => {
     expect(scene.stage.querySelector('svg')).toBeNull();
   });
 
-  it('skips the entrance when it is not asked for', () => {
+  it('starts at rest when no opening is asked for', () => {
     const { actor, ...scene } = setStage();
 
     startPerformance(scene, MARKUP, () => actor);
 
-    expect(actor.enter).not.toHaveBeenCalled();
+    expect(actor.open).not.toHaveBeenCalled();
   });
 
-  it('plays the entrance when it is asked for', () => {
-    const { actor, ...scene } = setStage(true);
+  it('plays the opening it is asked for', () => {
+    const { actor, ...scene } = setStage('greeting');
 
     startPerformance(scene, MARKUP, () => actor);
 
-    expect(actor.enter).toHaveBeenCalledTimes(1);
+    expect(actor.open).toHaveBeenCalledWith('greeting');
   });
 
   it('keeps clip paths of two mascots on one page apart', () => {

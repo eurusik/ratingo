@@ -4,7 +4,7 @@ import { HeavyLidEye, type HeavyLidShape } from '@/shared/ui/mascot/engine/heavy
 import { MascotActor, type CreateActor } from '@/shared/ui/mascot/engine/mascot-actor';
 import { createContours, type Layer, type Pose } from '@/shared/ui/mascot/engine/pose';
 import { findPart, findParts, setShown, writeAttribute } from '@/shared/ui/mascot/engine/svg-part';
-import { guardPopcorn, nibble, peekOverCard } from './calm-moves';
+import { guardPopcorn, nibble, startWithSnack } from './calm-moves';
 import { POSE_FLEX, REST, type CalmKey } from './calm-params';
 import {
   bendBody,
@@ -196,7 +196,7 @@ const calm: Pose<CalmKey> = {
       createSnackingArm(arm, findPart(art, 'kernel')),
     ];
   },
-  entrance: peekOverCard,
+  openings: { greeting: startWithSnack },
   touch: { move: guardPopcorn },
   habits: { blinkEvery: [2.6, 5], gagEvery: [7, 11], gags: [nibble] },
 };

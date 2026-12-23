@@ -1,9 +1,11 @@
 'use client';
 
+import { buttonVariants } from '@heroui/react';
 import { Check, Clock } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
 import { libraryListRoute } from '@/entities/library';
 import { interpolate, useTranslation } from '@/shared/i18n';
+import { EmptyPage, ForwardLink, MASCOT_CARD_ACTION } from '@/shared/ui';
 import type { ReviewFlow } from '@/pages/settings/model/import/review/use-review-flow';
 import { StepHeading, STEP_TITLE } from '../step-heading';
 import { WizardActions } from '../wizard-actions';
@@ -23,6 +25,19 @@ export function ReviewDone({ flow, isDesktop, onShowAll }: ReviewDoneProps) {
   const isPostponed = isPartial && flow.reviewed === 0;
   const { title, text } = doneCopy(copy, flow, isPartial, isPostponed);
   const Icon = isPostponed ? Clock : Check;
+
+  if (!isPartial) {
+    return (
+      <EmptyPage mascot="joy" title={title} titleAs={StepHeading} text={text}>
+        <ForwardLink
+          href={libraryListRoute('history')}
+          className={cn(buttonVariants({ variant: 'primary' }), MASCOT_CARD_ACTION)}
+        >
+          {copy.open}
+        </ForwardLink>
+      </EmptyPage>
+    );
+  }
 
   return (
     <>
@@ -45,14 +60,10 @@ export function ReviewDone({ flow, isDesktop, onShowAll }: ReviewDoneProps) {
       </div>
       <WizardActions
         primary={{ label: copy.open, href: libraryListRoute('history') }}
-        secondary={
-          isPartial
-            ? {
-                label: interpolate(dict.settings.import.review.all, { count: flow.later }),
-                onPress: onShowAll,
-              }
-            : undefined
-        }
+        secondary={{
+          label: interpolate(dict.settings.import.review.all, { count: flow.later }),
+          onPress: onShowAll,
+        }}
         isPinned={false}
       />
     </>

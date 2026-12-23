@@ -1,11 +1,10 @@
-import type { Point } from '@/shared/ui/mascot/engine/geometry';
 import { createFace } from '@/shared/ui/mascot/engine/head-parts';
 import { HeavyLidEye, type HeavyLidShape } from '@/shared/ui/mascot/engine/heavy-lid-eye';
 import { MascotActor, type CreateActor } from '@/shared/ui/mascot/engine/mascot-actor';
 import { ease } from '@/shared/ui/mascot/engine/move';
 import { createContours, type Layer, type Pose } from '@/shared/ui/mascot/engine/pose';
-import { findPart, findParts, setShown, writeAttribute } from '@/shared/ui/mascot/engine/svg-part';
-import { chewInDream, flopDown, grumble, peek } from './sleep-moves';
+import { findPart, findParts, writeAttribute } from '@/shared/ui/mascot/engine/svg-part';
+import { chewInDream, dreamOfPopcorn, grumble, peek } from './sleep-moves';
 import { GRAIN_INDEXES, POSE_FLEX, REST, type GrainIndex, type SleepKey } from './sleep-params';
 import { bodySkin, HEAD_PIVOT, jawSkin } from './sleep-skin';
 
@@ -34,27 +33,16 @@ const EYE: HeavyLidShape = {
   shutWidth: 27,
 };
 
-const SPILL_SOURCE: Point = { x: 700, y: 1880 };
-
 function createGrain(grain: Element, index: GrainIndex): Layer<SleepKey> {
   const x = Number(grain.getAttribute('data-x'));
   const y = Number(grain.getAttribute('data-y'));
   const tilt = index % 2 ? 14 : -14;
-  const flight = 4 * (210 + index * 45);
   return {
     draw(params) {
-      const spill = params[`spill${index}`];
       const hop = params[`hop${index}`];
-      const dx = (SPILL_SOURCE.x - x) * spill;
-      const dy = (SPILL_SOURCE.y - y) * spill - flight * spill * (1 - spill) - 85 * hop;
-      const turn = -300 * spill + tilt * hop;
-      const size = 1 - 0.35 * spill;
-      setShown(grain, spill <= 0.96);
-      writeAttribute(
-        grain,
-        'transform',
-        `translate(${dx.toFixed(1)} ${dy.toFixed(1)}) rotate(${turn.toFixed(1)} ${x} ${y}) translate(${x} ${y}) scale(${size.toFixed(3)}) translate(${-x} ${-y})`,
-      );
+      const lift = (-85 * hop).toFixed(1);
+      const turn = (tilt * hop).toFixed(1);
+      writeAttribute(grain, 'transform', `translate(0 ${lift}) rotate(${turn} ${x} ${y})`);
     },
   };
 }
@@ -98,7 +86,7 @@ const sleep: Pose<SleepKey> = {
       ...GRAIN_INDEXES.map((index) => createGrain(grains[index], index)),
     ];
   },
-  entrance: flopDown,
+  openings: { greeting: dreamOfPopcorn },
   touch: { move: peek, annoyed: { touches: 3, withinSeconds: 6, move: grumble } },
   habits: { gagEvery: [7, 11], gags: [chewInDream] },
 };

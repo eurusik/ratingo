@@ -2,7 +2,7 @@ import { OFFLINE_ROUTE, buildRevision } from '@/shared/config';
 
 const UNPRECACHED_FILES = [
   '**/node_modules/**/*',
-  '**/static/media/*.svg',
+  '**/static/media/!(offline.*).svg',
   'public/screenshots/**',
   'public/og-image.png',
 ];

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { Button } from '@heroui/react';
-import { ArrowLeft, RefreshCw, Wifi, WifiOff } from 'lucide-react';
+import { ArrowLeft, RefreshCw } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
 import { ERROR_STATE_ACTION, ErrorState } from '@/shared/ui';
 import { useHasBrowserHistory, useReloadWhenOnline } from '../model/use-connection-recovery';
@@ -26,17 +26,6 @@ function BackButton() {
   );
 }
 
-function SignalIcon({ reconnected }: { reconnected: boolean }) {
-  if (reconnected) return <Wifi />;
-
-  return (
-    <>
-      <span className="absolute inset-0 rounded-full border border-border motion-safe:animate-signal-ring" />
-      <WifiOff />
-    </>
-  );
-}
-
 interface ConnectionRecoveryProps {
   secondaryAction?: ReactNode;
 }
@@ -48,8 +37,7 @@ export function ConnectionRecovery({ secondaryAction = <BackButton /> }: Connect
 
   return (
     <ErrorState
-      tone={reconnected ? 'success' : 'neutral'}
-      icon={<SignalIcon reconnected={reconnected} />}
+      mascot="offline"
       title={reconnected ? text.restoredTitle : text.title}
       text={reconnected ? text.restoredDescription : text.description}
       announce="status"

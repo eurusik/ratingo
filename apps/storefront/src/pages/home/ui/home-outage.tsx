@@ -1,7 +1,6 @@
 'use client';
 
 import { Button } from '@heroui/react';
-import { TriangleAlert } from 'lucide-react';
 import { MY_ROUTE } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
 import { useRefreshRetry } from '@/shared/lib';
@@ -16,7 +15,7 @@ export function HomeOutage() {
     <>
       <meta name="robots" content="noindex" />
       <ErrorState
-        icon={<TriangleAlert />}
+        mascot="grumpy"
         title={copy.title}
         text={copy.text}
         titleAs="h2"

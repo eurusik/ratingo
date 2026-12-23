@@ -1,35 +1,5 @@
-import { createMove } from '@/shared/ui/mascot/engine/move';
+import { createMove, inTurn } from '@/shared/ui/mascot/engine/move';
 import type { CuriousKey } from './curious-params';
-
-export const riseFromBehind = createMove<CuriousKey>(
-  [
-    [0.25, 'y', 0.8, 0.2, 'back'],
-    [0.5, 'earL', -9, 0.07],
-    [0.57, 'earL', 0, 0.2],
-    [0.62, 'earR', 9, 0.07],
-    [0.69, 'earR', 0, 0.2],
-    [0.9, 'y', 0.47, 0.3, 'back'],
-    [1.3, 'look', -46, 0.22],
-    [1.72, 'look', 46, 0.28],
-    [2.15, 'look', 0, 0.18],
-    [2.3, 'blink', 1, 0.1],
-    [2.42, 'blink', 0, 0.16],
-    [2.65, 'y', -0.14, 0.24, 'out'],
-    [2.87, 'front', 1, 0.01],
-    [2.91, 'y', 0, 0.16, 'in'],
-    [3.07, 'squash', 0.07, 0.07, 'out'],
-    [3.14, 'squash', -0.022, 0.13],
-    [3.27, 'squash', 0, 0.16],
-    [3.1, 'tail', 5, 0.1],
-    [3.2, 'tail', 0, 0.4],
-    [3.6, 'blink', 1, 0.13],
-    [3.74, 'meet', 0, 0.01],
-    [3.77, 'blink', 0, 0.24],
-    [3.5, 'head', 2.4, 0.3],
-    [3.95, 'head', 0, 0.5],
-  ],
-  { startsFrom: { y: 1.02, front: 0, meet: 1 }, pause: 0.6 },
-);
 
 export const lookAround = createMove<CuriousKey>(
   [
@@ -132,4 +102,6 @@ export const noticeViewer = createMove<CuriousKey>(
   { pause: 0.5 },
 );
 
-export const CURIOUS_MOVES = { riseFromBehind, lookAround, peekIntoBucket, noticeViewer };
+export const checkBucket = inTurn<CuriousKey>([[0.6, peekIntoBucket]]);
+
+export const CURIOUS_MOVES = { lookAround, peekIntoBucket, noticeViewer, checkBucket };

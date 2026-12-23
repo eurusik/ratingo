@@ -9,15 +9,24 @@ import { createCuriousMascot } from './curious/curious-mascot';
 import { CURIOUS_MOVES } from './curious/curious-moves';
 import { createGrumpyMascot } from './grumpy/grumpy-mascot';
 import { GRUMPY_MOVES } from './grumpy/grumpy-moves';
+import { createJoyfulMascot } from './joy/joy-mascot';
+import { JOY_MOVES } from './joy/joy-moves';
+import { createOfflineMascot } from './offline/offline-mascot';
+import { OFFLINE_MOVES } from './offline/offline-moves';
 import { createSleepingMascot } from './sleep/sleep-mascot';
 import { SLEEP_MOVES } from './sleep/sleep-moves';
+import { createWavingMascot } from './wave/wave-mascot';
+import { WAVE_MOVES } from './wave/wave-moves';
 
 const FRAME = 1 / 60;
 const CAST = {
   calm: { create: createCalmMascot, moves: CALM_MOVES },
   curious: { create: createCuriousMascot, moves: CURIOUS_MOVES },
   grumpy: { create: createGrumpyMascot, moves: GRUMPY_MOVES },
+  joy: { create: createJoyfulMascot, moves: JOY_MOVES },
+  offline: { create: createOfflineMascot, moves: OFFLINE_MOVES },
   sleep: { create: createSleepingMascot, moves: SLEEP_MOVES },
+  wave: { create: createWavingMascot, moves: WAVE_MOVES },
 } as const;
 type PoseName = keyof typeof CAST;
 
@@ -51,6 +60,7 @@ describe('mascot moves', () => {
       show: 1,
       front: 1,
       lid: 0.5,
+      doubt: pose === 'offline' ? -0.14 : 0,
     };
 
     for (const [key, to] of lastTarget) {
@@ -68,6 +78,19 @@ describe('mascot moves', () => {
       Array.from(element.attributes, ({ value }) => value),
     );
     expect(drawn.filter((value) => /NaN|undefined|Infinity/.test(value))).toEqual([]);
+  });
+});
+
+describe('mascot openings', () => {
+  it('does not start another move right after the greeting', () => {
+    const { actor } = stagePose('curious');
+    const perform = jest.spyOn(actor, 'perform');
+
+    actor.open('greeting');
+    run(actor, CURIOUS_MOVES.checkBucket.busyFor + 1);
+
+    const gags: unknown[] = [CURIOUS_MOVES.lookAround, CURIOUS_MOVES.peekIntoBucket];
+    expect(perform.mock.calls.filter(([move]) => gags.includes(move))).toEqual([]);
   });
 });
 
