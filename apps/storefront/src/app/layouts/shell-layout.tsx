@@ -32,6 +32,7 @@ export function ShellLayout({ locale, children }: ShellLayoutProps) {
         'profile',
         'push',
         'rating',
+        'reactionNames',
         'saveToLibrary',
         'search',
         'titleImport',

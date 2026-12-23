@@ -13,6 +13,7 @@ export const NOTIFICATION_TRIGGER = {
   PERSON_NEW_WORK: 'person_new_work',
   IMPORT_REVIEW: 'import_review',
   REVIEW_REPLY: 'review_reply',
+  REVIEW_REACTION: 'review_reaction',
 } as const;
 
 export type NotificationTrigger = (typeof NOTIFICATION_TRIGGER)[keyof typeof NOTIFICATION_TRIGGER];
@@ -42,6 +43,7 @@ export interface NotificationPayload {
   showsWithoutProgress?: number;
   reviewId?: string;
   replyId?: string;
+  actorId?: string;
 }
 
 export interface ImportReviewNotice {

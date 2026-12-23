@@ -21839,13 +21839,9 @@
           "groups"
         ]
       },
-      "NotificationReplyActorDto": {
+      "NotificationActorDto": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "example": "uuid-user"
-          },
           "username": {
             "type": "string",
             "example": "andrii",
@@ -21861,7 +21857,6 @@
           }
         },
         "required": [
-          "id",
           "username",
           "avatarUrl",
           "anonymous"
@@ -21889,7 +21884,7 @@
             "description": "your_review: a reply to your review; your_reply: someone answered you in a thread"
           },
           "actor": {
-            "$ref": "#/components/schemas/NotificationReplyActorDto"
+            "$ref": "#/components/schemas/NotificationActorDto"
           },
           "othersCount": {
             "type": "number",
@@ -21928,6 +21923,72 @@
           "threadMuted"
         ]
       },
+      "NotificationReactionDto": {
+        "type": "object",
+        "properties": {
+          "reviewId": {
+            "type": "string",
+            "example": "uuid-review"
+          },
+          "replyId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Your reply that got the reaction; null when it is your review"
+          },
+          "actor": {
+            "description": "The newest person",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NotificationActorDto"
+              }
+            ]
+          },
+          "othersCount": {
+            "type": "number",
+            "example": 2,
+            "description": "Other people who reacted: only the new ones while unread, else everyone"
+          },
+          "reactions": {
+            "type": "array",
+            "maxItems": 3,
+            "example": [
+              "heart",
+              "fire"
+            ],
+            "description": "The most popular reactions of these people, the most popular first",
+            "items": {
+              "type": "string",
+              "enum": [
+                "heart",
+                "laugh",
+                "wow",
+                "sad",
+                "fire",
+                "think"
+              ]
+            }
+          },
+          "excerpt": {
+            "type": "string",
+            "nullable": true,
+            "description": "The start of your own reply, up to 140 characters; null for a review"
+          },
+          "threadMuted": {
+            "type": "boolean",
+            "example": false,
+            "description": "The viewer muted this thread; the row stays, new reactions create nothing"
+          }
+        },
+        "required": [
+          "reviewId",
+          "replyId",
+          "actor",
+          "othersCount",
+          "reactions",
+          "excerpt",
+          "threadMuted"
+        ]
+      },
       "NotificationItemDto": {
         "type": "object",
         "properties": {
@@ -21947,7 +22008,8 @@
               "premiere",
               "person_new_work",
               "import_review",
-              "review_reply"
+              "review_reply",
+              "review_reaction"
             ]
           },
           "payload": {
@@ -21996,6 +22058,14 @@
                 "$ref": "#/components/schemas/NotificationReplyDto"
               }
             ]
+          },
+          "reaction": {
+            "description": "Only for review_reaction: who reacted to your review or reply and how. One item per review or reply; createdAt does not move while the item is unread",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NotificationReactionDto"
+              }
+            ]
           }
         },
         "required": [
@@ -22020,6 +22090,12 @@
             "type": "number",
             "example": 5
           },
+          "latestUnreadAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the newest unread notification was created, on any page. Can be later than every createdAt, because an unread review_reaction item keeps its first time; null when everything is read"
+          },
           "total": {
             "type": "number",
             "example": 42
@@ -22032,6 +22108,7 @@
         "required": [
           "data",
           "unreadCount",
+          "latestUnreadAt",
           "total",
           "hasMore"
         ]
@@ -26199,6 +26276,10 @@
           "notifyDiscussions": {
             "type": "boolean",
             "example": true
+          },
+          "notifyReactions": {
+            "type": "boolean",
+            "example": true
           }
         },
         "required": [
@@ -26207,7 +26288,8 @@
           "showRatings",
           "allowFollowers",
           "autoSubscribeOnWatch",
-          "notifyDiscussions"
+          "notifyDiscussions",
+          "notifyReactions"
         ]
       },
       "ProfileDto": {
@@ -26471,6 +26553,11 @@
             "type": "boolean",
             "example": true,
             "description": "Notify when someone replies to your review or to you in a thread"
+          },
+          "notifyReactions": {
+            "type": "boolean",
+            "example": true,
+            "description": "Show in the notification center when someone reacts to your review or reply"
           }
         }
       },

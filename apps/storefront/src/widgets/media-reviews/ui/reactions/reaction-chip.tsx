@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@ratingo/web-core/lib';
+import { REACTION_EMOJI } from '@/entities/review';
 import type { Reaction } from '@/shared/api';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { formatCompactCount } from '@/shared/lib';
 import { attachLongPress } from '@/shared/ui';
-import { REACTION_EMOJI } from './reaction-emoji';
 
 export type ReactionSize = 'md' | 'sm';
 
@@ -46,7 +46,7 @@ export function ReactionChip({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [taps, setTaps] = useState(0);
   const label = interpolate(isOwnContent ? copy.chipWho : copy.chip, {
-    name: copy.names[reaction],
+    name: dict.reactionNames[reaction],
     count,
   });
 

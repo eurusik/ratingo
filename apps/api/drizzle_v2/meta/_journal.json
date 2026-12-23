@@ -498,6 +498,13 @@
       "when": 1797926923518,
       "tag": "0070_web_push",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1797946489492,
+      "tag": "0071_review_reaction_notifications",
+      "breakpoints": true
     }
   ]
 }

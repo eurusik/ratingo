@@ -75,13 +75,12 @@ export function NotificationCard({
       premiere: dict.notifications.events.premiere,
       person_new_work: dict.notifications.events.personNewWork,
       review_reply: dict.notifications.events.reviewReply,
+      review_reaction: dict.notifications.events.reviewReaction,
     }[trigger] ?? trigger;
 
   const posterUrl = thumbnailUrl(mediaSummary.poster);
   const href = (
-    mediaSummary.type === 'movie'
-      ? `/movies/${mediaSummary.slug}`
-      : `/shows/${mediaSummary.slug}`
+    mediaSummary.type === 'movie' ? `/movies/${mediaSummary.slug}` : `/shows/${mediaSummary.slug}`
   ) as Route;
 
   // Build event context: season/episode key
@@ -149,11 +148,7 @@ export function NotificationCard({
           {[triggerLabel, ...context].join(' · ')}
         </p>
 
-        {airDate && (
-          <p className="text-xs text-cinema-text-muted mt-auto">
-            {airDate}
-          </p>
-        )}
+        {airDate && <p className="text-xs text-cinema-text-muted mt-auto">{airDate}</p>}
       </div>
     </Link>
   );

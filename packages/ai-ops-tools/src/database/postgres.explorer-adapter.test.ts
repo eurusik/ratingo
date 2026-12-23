@@ -80,6 +80,7 @@ describeWithDatabase('PostgresExplorerAdapter against the migrated database as a
         'deleted_at',
         'auto_subscribe_on_watch',
         'notify_discussions',
+        'notify_reactions',
       ]);
       expect(users?.privateColumnCount).toBe(7);
       expect([...listing.privateTables].sort()).toEqual([

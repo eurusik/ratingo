@@ -35,7 +35,7 @@ describe('toReplyNotificationView', () => {
       reviewId: 'review-1',
       replyId: 'reply-1',
       reason: 'your_review',
-      actor: { id: 'andrii', username: 'andrii', avatarUrl: 'a.jpg', anonymous: false },
+      actor: { username: 'andrii', avatarUrl: 'a.jpg', anonymous: false },
       othersCount: 0,
       excerpt: 'Agree, the finale was great',
       hasSpoiler: false,
@@ -69,7 +69,7 @@ describe('toReplyNotificationView', () => {
     expect(view.hasSpoiler).toBe(true);
   });
 
-  it('shows a private replier without name or avatar', () => {
+  it('shows a private replier without id, name or avatar', () => {
     const view = toReplyNotificationView(
       'recipient',
       source({
@@ -77,7 +77,7 @@ describe('toReplyNotificationView', () => {
       }),
       group(),
     );
-    expect(view.actor).toEqual({ id: 'andrii', username: null, avatarUrl: null, anonymous: true });
+    expect(view.actor).toEqual({ username: null, avatarUrl: null, anonymous: true });
   });
 });
 

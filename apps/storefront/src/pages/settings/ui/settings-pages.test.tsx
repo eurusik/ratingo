@@ -60,6 +60,7 @@ function userWith(
         showRatings: true,
         allowFollowers: true,
         autoSubscribeOnWatch: true,
+        notifyReactions: true,
         ...privacy,
       },
     },

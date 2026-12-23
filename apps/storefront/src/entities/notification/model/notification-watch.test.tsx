@@ -140,11 +140,11 @@ describe('useWatchNotifications', () => {
 describe('useNotificationCenter', () => {
   afterEach(() => act(() => notificationArrival.forget()));
 
-  it('settles what it shows, so leaving it brings no late motion', () => {
+  it('settles a new reaction in a row that keeps its first time, so leaving it brings no late motion', () => {
     notificationArrival.observe({ ...FIRST, countOnServer: 1 });
     const shown = {
-      data: [{ createdAt: SECOND.latestUnreadAt }],
-      unreadCount: 2,
+      data: [{ createdAt: FIRST.latestUnreadAt }],
+      ...SECOND,
     } as NotificationList;
     const { unmount } = renderHook(() => useNotificationCenter(shown));
     unmount();

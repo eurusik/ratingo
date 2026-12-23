@@ -381,6 +381,7 @@ describe('AuthController.me', () => {
       allowFollowers: true,
       autoSubscribeOnWatch: true,
       notifyDiscussions: true,
+      notifyReactions: true,
     };
     const stats = { moviesRated: 5, showsRated: 2, watchlistCount: 10 };
 
@@ -414,6 +415,7 @@ describe('AuthController.me', () => {
           allowFollowers: true,
           autoSubscribeOnWatch: true,
           notifyDiscussions: true,
+          notifyReactions: true,
         },
       },
       stats,

@@ -494,7 +494,7 @@
     "read": "Read",
     "allCaughtUp": {
       "title": "All caught up",
-      "text": "New episodes, releases and replies to your reviews will show up here."
+      "text": "New episodes, releases, and replies and reactions to your reviews will show up here."
     },
     "groups": {
       "today": "Today",
@@ -524,7 +524,9 @@
       "person_new_work_more": "{status} · and {count} more",
       "person_new_work_unknown": "New project from someone you follow",
       "review_reply_review": "New reply to your review",
-      "review_reply_thread": "Someone replied to you in a thread"
+      "review_reply_thread": "Someone replied to you in a thread",
+      "review_reaction_review": "New reaction to your review",
+      "review_reaction_reply": "New reaction to your reply"
     },
     "importReview": {
       "identity": "Import",
@@ -565,9 +567,15 @@
       "repliedAlone": "replied",
       "andOthers": "and {count} more",
       "replied": "replied",
+      "reactedAlone": "reacted",
+      "reacted": "reacted",
       "reason": {
         "your_review": "to your review",
         "your_reply": "to you in a discussion"
+      },
+      "reactedTo": {
+        "your_review": "to your review",
+        "your_reply": "to your reply"
       },
       "about": {
         "your_review": "Thread under your review",
@@ -1313,14 +1321,6 @@
     "loadMoreFailed": "Couldn’t load more reviews",
     "reactions": {
       "group": "Reactions",
-      "names": {
-        "heart": "Love it",
-        "laugh": "Funny",
-        "wow": "Wow",
-        "sad": "Sad",
-        "fire": "Fire",
-        "think": "Not sure"
-      },
       "chip": "{name}, {count}",
       "chipWho": "{name}, {count}, who reacted",
       "add": "Add a reaction",
@@ -1383,6 +1383,14 @@
       "profileSoon": "Profile coming soon",
       "failed": "Couldn’t load the profile"
     }
+  },
+  "reactionNames": {
+    "heart": "Love it",
+    "laugh": "Funny",
+    "wow": "Wow",
+    "sad": "Sad",
+    "fire": "Fire",
+    "think": "Not sure"
   },
   "credits": {
     "pageTitle": "{title}: full cast and crew",
@@ -2066,6 +2074,8 @@
       "what": "What to notify about",
       "replies": "Replies",
       "repliesHint": "To your reviews and in discussions you take part in",
+      "reactions": "Reactions",
+      "reactionsHint": "To your reviews and replies. Only in the bell",
       "device": {
         "label": "Notify on this device",
         "off": "While it’s off, news waits in the bell. {night}",

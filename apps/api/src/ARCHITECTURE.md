@@ -93,7 +93,7 @@ module/
 - Profile CRUD with privacy settings
 - Public profiles with configurable visibility
 - Avatar uploads (S3 presigned URL)
-- Settings: `isProfilePublic`, `showWatchHistory`, `showRatings`, `allowFollowers`, `autoSubscribeOnWatch`, `notifyDiscussions` (reply notifications, default on)
+- Settings: `isProfilePublic`, `showWatchHistory`, `showRatings`, `allowFollowers`, `autoSubscribeOnWatch`, `notifyDiscussions` (reply notifications, default on), `notifyReactions` (reaction notifications, default on)
 - Short card about a person: `GET /users/:id/card?mediaItemId=` (name, avatar, joined date, tracked shows and movies, progress on the title; counts and progress are null when the watch history is hidden)
 
 ### UserMedia
@@ -109,7 +109,8 @@ module/
 - **New work by followed people**: the `notify-person-work` job (`USER_NOTIFICATIONS_QUEUE`, payload `{ mediaType, titleTmdbId }`) delivers `person_new_work` notifications with no subscription and the payload `{"workKind":"announced"}`. It runs only for a ready, non-deleted title that is eligible in the `catalog` context of the active policy; otherwise it does nothing and the title's events stay unclaimed for a later job. One statement claims the title's unclaimed `announced` rows of `person_work_events` (`notified_at`) and inserts one notification per follower (followed before `occurred_at`, `notify_groups` null or overlapping the event's `credit_groups`, person not adult) with `ON CONFLICT DO NOTHING`, so a failure rolls the claim back and a retry sends nothing twice. `GET me/notifications` adds `people` (up to 3 followed people with an `announced` event in the title, most popular first; each person has `groups`, the credit groups of the event limited to the roles the follow asks for, in the order acting, directing, writing, creator) and `peopleCount` to these items, read in one query per page
 - **Import review**: `import_review` notifications have no title and no subscription (`media_item_id` and `subscription_id` are null; two checks allow that only for this trigger, and `user_subscriptions` refuses the trigger). user-media sends them through `ImportReviewNotifier` from `user-actions/public` with the payload `{ importSource?, missingTitles, showsWithoutProgress }` (no `importSource` when the import mixed sources); nothing is stored when both counts are 0. The dedup index does not cover rows without a title, so user-media claims its batches before it calls the notifier (see the user-media README, «Import review»). `GET me/notifications` returns these items with `mediaSummary: null`; the list and the counts left-join `media_items`
 - **Reply notifications**: see «5. Reply notifications» under Runtime Flows
-- **Web push**: see «6. Web push» under Runtime Flows
+- **Reaction notifications**: see «6. Reaction notifications» under Runtime Flows
+- **Web push**: see «7. Web push» under Runtime Flows
 - **Action Log**: Event sourcing for all user interactions (`user_media_actions`)
 
 ### Catalog
@@ -447,7 +448,7 @@ POST /auth/refresh { refreshToken }
 
 ```
 POST /me/reviews/:id/replies  ->  ReviewRepliesService saves the reply
-         |  REPLY_NOTIFIER_PORT (reviews)  ->  notify-review-reply {replyId}
+         |  DISCUSSION_NOTIFIER_PORT (reviews)  ->  notify-review-reply {replyId}
          |  on user-notifications, job id review-reply_<replyId>
          v
 UserNotificationsWorker  ->  ReviewReplyNotifier
@@ -462,11 +463,35 @@ created_at = reply time, ON CONFLICT DO NOTHING (dedup index)
 - One row per recipient per reply; the person answered is found by `replyToUsername` in the thread, else the parent reply's author. A deleted reply or review at job time writes nothing.
 - Module direction: reviews depends on `shared/contracts` for the job, not on user-actions; user-actions reads review tables through its own adapter (`ReviewReplyContextQuery`), so there is no module cycle.
 - The list (`GET me/notifications`, `NotificationsFeedQuery`) collapses all `review_reply` rows of one thread, read or unread, into one item with the latest reply; the item is unread while any of its rows is. Totals and the unread count count these groups. Marking a grouped item read marks the whole unread thread group. Rows whose reply or review was deleted are left out.
-- Each item gets `reply` at read time: actor (a private profile is anonymous, shown as «Анонім»), `reason` (`your_review` or `your_reply`), `othersCount` in the group, and a 140-character `excerpt` that is null when the reply has a spoiler. Nothing but ids is stored, so renames, deletions and privacy changes apply at once.
+- Each item gets `reply` at read time: actor (without an id; a private profile is anonymous, shown as «Анонім»), `reason` (`your_review` or `your_reply`), `othersCount` in the group, and a 140-character `excerpt` that is null when the reply has a spoiler. Nothing but ids is stored, so renames, deletions and privacy changes apply at once.
 - Mute: `review_thread_mutes` via `PUT/DELETE /me/reviews/:id/mute`. Global switch: `users.notify_discussions` via the profile; turning it off stops new reply notifications and keeps old ones.
 - Backfill after deploy: the `backfill-review-reply-notifications` job (`{sinceDays, unreadDays}`, default 30 and 7) runs the same policy over replies of the last 30 days, with `created_at` = reply time; replies older than 7 days are stored as read. Start it with `node dist/src/scripts/enqueue-review-reply-backfill.js` on the worker. Running it again creates nothing new.
 
-### 6. Web push
+### 6. Reaction notifications
+
+```
+PUT /me/reviews/:id/reaction (or a reply's)  ->  ReviewReactionsService saves the reaction
+         |  DISCUSSION_NOTIFIER_PORT (reviews)  ->  notify-review-reaction {target, actorId}
+         |  on user-notifications, job id review-reaction_<kind>_<targetId>_<actorId>
+         v
+UserNotificationsWorker  ->  ReviewReactionNotifier
+         |  REVIEW_REACTION_CONTEXT_PORT (user-actions, reads review tables by schema)
+         |  reaction-recipient.policy: author of the review or reply
+         |    unless they reacted, muted the thread or have notify_reactions = false
+         v
+user_notifications: trigger review_reaction, payload {reviewId, replyId?, actorId},
+ON CONFLICT DO NOTHING (dedup index)
+```
+
+- The request does not wait for the queue: the reaction is saved and answered even while Redis is down (replies work the same way).
+- One stored row per person and review or reply. It is the record of who the author has already heard about, so a changed emoji or a reaction put back later never notifies twice, and people reacting at once need no counter.
+- The worker does not check that the reaction is still there. A job that skipped a removed reaction could swallow the next one, because a job with the same id is dropped while the first is active. The list hides people without a live reaction instead.
+- `NotificationsFeedQuery` collapses the rows of one review or reply into one item and leaves out people without a live reaction and deleted reviews and replies; the same rule feeds the list, the totals, the bell and the app icon number. Marking the item read marks all its rows.
+- An unread item covers only the people who are new since the last read and keeps the time of the first of them, so it does not jump up the list; `latestUnreadAt` still moves for every new person and comes with the list too, so an open center knows it has shown them. A read item covers everyone and takes the time of the newest person. Its id is always the oldest row.
+- Each item gets `reaction` at read time: the newest person (without an id; a private profile is anonymous), `othersCount`, up to three most popular reactions of the same people, and the start of the recipient's own reply. `actorId` is removed from the returned payload.
+- Reactions are never pushed: `review_reaction` is not in `PUSH_TRIGGERS`. There is no backfill.
+
+### 7. Web push
 
 ```
 PUT /me/push/device  ->  push_subscriptions (one row per browser)
@@ -480,7 +505,7 @@ push-plan.policy: at most one banner about replies and one about releases per pe
 WebPushSenderAdapter  ->  FCM, Apple, Mozilla or Windows push service
 ```
 
-- Push is a shadow of `user_notifications`: it creates nothing of its own, and the notification center works the same without it. Pushed triggers: `review_reply`, `new_season`, `new_episode`, `premiere`, `release`, `on_streaming`. The others stay in the center only.
+- Push is a shadow of `user_notifications`: it creates nothing of its own, and the notification center works the same without it. Pushed triggers: `review_reply`, `new_season`, `new_episode`, `premiere`, `release`, `on_streaming`. The others, `review_reaction` among them, stay in the center only.
 - Switched on by `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` on both the api and the worker. Without them `GET /me/push/config` returns `publicKey: null`, the web app shows nothing about push and the job is not registered. The job does not depend on `SCHEDULER_ENABLED`. A new key pair makes every device subscribe again.
 - `push_subscriptions` holds the browser endpoint and its keys, the site origin, time zone and language of the device. It is closed from `ai_explorer`. Endpoints are accepted only from known push services, because the server posts to them. A person keeps the 10 most recently opened devices.
 - Timing (`push-plan.policy.ts`): nothing from 23:00 to 8:00 in the time zone of the device opened last; a reply goes at once, or after `PUSH_REPLY_WAIT_MINUTES` on the worker (1 by default) while the site is open, which is known from `active_at`, written by `GET /me/notifications/unread-count`; the next banner of one thread comes an hour later at the earliest; releases wait until 10 minutes pass without news, 45 at most, and merge.

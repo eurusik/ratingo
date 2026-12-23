@@ -1,20 +1,17 @@
 import type { InfiniteData, Query, QueryClient } from '@tanstack/react-query';
 import { interruptFetches } from '@ratingo/web-core/query';
-import type { NotificationItem, NotificationList } from '@/shared/api';
+import type { NotificationList } from '@/shared/api';
+import { withThreadMuted } from './discussion';
 import { NOTIFICATIONS_KEY, isNotificationList } from './notification-keys';
 
 type CachedNotifications = NotificationList | InfiniteData<NotificationList>;
 
-function withThreadMuted(
+function listWithThreadMuted(
   list: NotificationList,
   reviewId: string,
   isMuted: boolean,
 ): NotificationList {
-  const update = (item: NotificationItem): NotificationItem =>
-    item.reply?.reviewId === reviewId
-      ? { ...item, reply: { ...item.reply, threadMuted: isMuted } }
-      : item;
-  return { ...list, data: list.data.map(update) };
+  return { ...list, data: list.data.map((item) => withThreadMuted(item, reviewId, isMuted)) };
 }
 
 function patchCached(
@@ -25,10 +22,10 @@ function patchCached(
   if ('pages' in cached) {
     return {
       ...cached,
-      pages: cached.pages.map((page) => withThreadMuted(page, reviewId, isMuted)),
+      pages: cached.pages.map((page) => listWithThreadMuted(page, reviewId, isMuted)),
     };
   }
-  return withThreadMuted(cached, reviewId, isMuted);
+  return listWithThreadMuted(cached, reviewId, isMuted);
 }
 
 function isLoadedList(query: Query): boolean {

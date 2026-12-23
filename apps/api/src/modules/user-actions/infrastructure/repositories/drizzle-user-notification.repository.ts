@@ -11,10 +11,13 @@ import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
 import {
-  NOTIFICATION_TRIGGER,
   type UserNotification,
   type NotificationPayload,
 } from '@/modules/user-actions/domain/entities/user-notification.entity';
+import type {
+  ReactionNotificationGroup,
+  ReactionNotificationSource,
+} from '@/modules/user-actions/domain/policies/reaction-notification-view.policy';
 import type { ReplyNotificationSource } from '@/modules/user-actions/domain/policies/reply-notification-view.policy';
 import {
   type IUserNotificationRepository,
@@ -23,6 +26,11 @@ import {
   type NotificationWithMedia,
 } from '@/modules/user-actions/domain/repositories/user-notification.repository.interface';
 
+import {
+  DISCUSSION_TRIGGERS,
+  DISCUSSION_TRIGGERS_SQL,
+  REPLY_TRIGGER_SQL,
+} from '../queries/discussion-triggers';
 import { NotificationsFeedQuery } from '../queries/notifications-feed.query';
 
 function readState(data: CreateNotificationData): {
@@ -149,7 +157,11 @@ export class DrizzleUserNotificationRepository implements IUserNotificationRepos
         return heads.flatMap((head) => {
           const row = byId.get(head.id);
           if (!row) return [];
-          const notification = { ...this.mapRow(row.notification), isRead: !head.unread };
+          const notification = {
+            ...this.mapRow(row.notification),
+            isRead: !head.unread,
+            createdAt: head.placedAt,
+          };
           return [
             {
               ...notification,
@@ -160,9 +172,9 @@ export class DrizzleUserNotificationRepository implements IUserNotificationRepos
                 slug: row.media.slug,
                 poster: ImageMapper.toPoster(row.media.posterPath),
               },
-              ...(notification.trigger === NOTIFICATION_TRIGGER.REVIEW_REPLY
+              ...(DISCUSSION_TRIGGERS.has(notification.trigger)
                 ? {
-                    replyGroup: {
+                    discussionGroup: {
                       actorIds: head.actorIds,
                       firstUnreadReplyId: head.firstUnreadReplyId,
                       threadMuted: head.threadMuted,
@@ -195,28 +207,43 @@ export class DrizzleUserNotificationRepository implements IUserNotificationRepos
     );
   }
 
+  async findReactionSources(
+    groups: ReactionNotificationGroup[],
+  ): Promise<Map<string, ReactionNotificationSource>> {
+    return withDbError(
+      'find reaction notification sources',
+      this.logger,
+      () => this.feed.reactionSources(groups),
+      { groups: groups.length },
+    );
+  }
+
   async markAsRead(notificationId: string, userId: string): Promise<boolean> {
     return withDbError(
       'mark notification as read',
       this.logger,
       async () => {
         const n = schema.userNotifications;
-        const replyTrigger = sql.raw(`'${NOTIFICATION_TRIGGER.REVIEW_REPLY}'`);
-        const sameThread = sql`(
-          ${n.trigger}::text = ${replyTrigger}
-          and ${n.isRead} = false
-          and ${n.payload}->>'reviewId' = (
-            select clicked.payload->>'reviewId'
+        const sameGroup = sql`(
+          ${n.isRead} = false
+          and exists (
+            select 1
             from ${n} clicked
             where clicked.id = ${notificationId}
               and clicked.user_id = ${userId}
-              and clicked.trigger::text = ${replyTrigger}
+              and clicked.trigger = ${n.trigger}
+              and clicked.trigger::text in (${DISCUSSION_TRIGGERS_SQL})
+              and clicked.payload->>'reviewId' = ${n.payload}->>'reviewId'
+              and (
+                clicked.trigger::text = ${REPLY_TRIGGER_SQL}
+                or clicked.payload->>'replyId' is not distinct from ${n.payload}->>'replyId'
+              )
           )
         )`;
         const result = await this.db
           .update(n)
           .set({ isRead: true, readAt: new Date() })
-          .where(and(eq(n.userId, userId), or(eq(n.id, notificationId), sameThread)))
+          .where(and(eq(n.userId, userId), or(eq(n.id, notificationId), sameGroup)))
           .returning({ id: n.id });
         return result.length > 0;
       },

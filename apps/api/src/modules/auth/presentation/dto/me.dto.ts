@@ -18,6 +18,9 @@ class PrivacyDto {
 
   @ApiProperty({ example: true })
   notifyDiscussions!: boolean;
+
+  @ApiProperty({ example: true })
+  notifyReactions!: boolean;
 }
 
 class ProfileDto {

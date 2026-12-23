@@ -74,6 +74,21 @@ export {
   type NotifyReviewReplyJobData,
 } from './review-reply-jobs';
 
+export {
+  NOTIFY_REVIEW_REACTION_JOB,
+  buildNotifyReviewReactionJobId,
+  type NotifyReviewReactionJobData,
+} from './review-reaction-jobs';
+
+export {
+  REACTION_TARGET_KIND,
+  REACTION_TYPE,
+  REACTION_TYPE_VALUES,
+  type ReactionTarget,
+  type ReactionTargetKind,
+  type ReactionType,
+} from './review-reactions';
+
 export { PAIR_METHODS, PairMethod, type PairMethodType } from './episode-pair-method';
 
 export { WATCHERS_SNAPSHOT_RETENTION } from './watchers-snapshots';

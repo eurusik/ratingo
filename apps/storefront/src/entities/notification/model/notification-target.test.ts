@@ -42,7 +42,7 @@ describe('notificationTarget', () => {
       reviewId: 'r-1',
       replyId: 'last',
       reason: 'your_review',
-      actor: { id: 'u', username: 'marta', avatarUrl: null, anonymous: false },
+      actor: { username: 'marta', avatarUrl: null, anonymous: false },
       othersCount: 0,
       excerpt: 'так',
       hasSpoiler: false,
@@ -57,6 +57,26 @@ describe('notificationTarget', () => {
     expect(hrefOf({ firstUnreadReplyId: null })).toBe(
       '/shows/vedmid/reviews#thread=r-1&reply=last',
     );
+  });
+
+  it('opens the review or the reply that got a reaction', () => {
+    const reaction: NonNullable<NotificationItem['reaction']> = {
+      reviewId: 'r-1',
+      replyId: null,
+      actor: { username: 'marta', avatarUrl: null, anonymous: false },
+      othersCount: 0,
+      reactions: ['heart'],
+      excerpt: null,
+      threadMuted: false,
+    };
+    const hrefOf = (replyId: string | null) =>
+      notificationTarget(
+        { ...base, trigger: 'review_reaction', reaction: { ...reaction, replyId } },
+        uk,
+      ).href;
+
+    expect(hrefOf(null)).toBe('/shows/vedmid/reviews#thread=r-1');
+    expect(hrefOf('a-1')).toBe('/shows/vedmid/reviews#thread=r-1&reply=a-1');
   });
 
   it('opens the import review for an import notification, with no poster', () => {
