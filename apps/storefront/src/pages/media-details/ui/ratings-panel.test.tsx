@@ -1,8 +1,18 @@
 import type { ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useAuth } from '@ratingo/web-core/auth';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import type { MovieDetailsView } from '../model/details-view';
 import { RatingsPanel } from './ratings-panel';
+
+jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
+
+beforeEach(() => {
+  jest
+    .mocked(useAuth)
+    .mockReturnValue({ isAuthenticated: false, isLoading: false } as ReturnType<typeof useAuth>);
+});
 
 const movie: MovieDetailsView = {
   type: 'movie',
@@ -22,9 +32,11 @@ const movie: MovieDetailsView = {
 
 function inUkrainian(ui: ReactNode) {
   return render(
-    <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
-      {ui}
-    </I18nProvider>,
+    <QueryClientProvider client={new QueryClient()}>
+      <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
+        {ui}
+      </I18nProvider>
+    </QueryClientProvider>,
   );
 }
 
@@ -56,5 +68,14 @@ describe('RatingsPanel', () => {
     expect(
       screen.getByText('Фільм ще не вийшов. Оцінки зʼявляться після премʼєри'),
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    [{ raters: [], ratingCount: 1 }, '1 оцінка'],
+    [{ raters: [], ratingCount: 2, averageScore: 8 }, 'глядачі 8,0'],
+  ])('shows an average only when there is one: %j', (community, text) => {
+    inUkrainian(<RatingsPanel view={{ ...movie, community }} locale="uk" />);
+
+    expect(screen.getByText(text)).toBeInTheDocument();
   });
 });

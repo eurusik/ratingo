@@ -5,7 +5,9 @@ module.exports = {
   transform: {
     '^.+\\.(t|j)s$': 'ts-jest',
   },
-  transformIgnorePatterns: ['/node_modules/(?!(nanoid|@exodus/bytes|marked)/)'],
+  transformIgnorePatterns: [
+    '/node_modules/(?!(nanoid|@exodus/bytes|marked|htmlparser2|domutils|domhandler|domelementtype|dom-serializer|entities)/)',
+  ],
   collectCoverageFrom: [
     '**/*.(t|j)s',
     '!**/main.(t|j)s',

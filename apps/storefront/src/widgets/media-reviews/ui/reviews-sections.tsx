@@ -1,12 +1,13 @@
+import type { Community } from '@/features/community-rating';
 import type { ReviewSort } from '@/shared/api';
 import { loadFirstReviewPage, loadTopReviews } from '../api/load-reviews';
-import type { CommunityScore, ReviewedMedia } from '../model/reviewed-media';
+import type { ReviewedMedia } from '../model/reviewed-media';
 import { AllReviews } from './all-reviews';
 import { MediaReviews } from './media-reviews';
 
 interface ReviewsSectionProps {
   media: ReviewedMedia;
-  community: CommunityScore;
+  community: Community;
 }
 
 export async function MediaReviewsSection({ media, community }: ReviewsSectionProps) {

@@ -6,8 +6,3 @@ export interface ReviewedMedia {
   slug: string;
   title: string;
 }
-
-export interface CommunityScore {
-  averageScore?: number;
-  ratingCount: number;
-}

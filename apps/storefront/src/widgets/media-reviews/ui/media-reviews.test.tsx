@@ -1,6 +1,13 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { EPISODE_PROGRESS_QUERY_KEY } from '@/entities/episode';
-import { libraryApi, reviewsApi, usersApi, type UserMediaState } from '@/shared/api';
+import {
+  catalogApi,
+  type MovieDetails,
+  libraryApi,
+  reviewsApi,
+  usersApi,
+  type UserMediaState,
+} from '@/shared/api';
 import { closeAuth } from '@/shared/auth';
 import { reportedReviews } from '../model/review-visibility';
 import {
@@ -17,6 +24,7 @@ import {
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('@/shared/api', () => ({
+  catalogApi: { getMovieBySlug: jest.fn() },
   libraryApi: { getMediaState: jest.fn(), getRatings: jest.fn() },
   usersApi: { getCard: jest.fn() },
   reviewsApi: {
@@ -167,6 +175,19 @@ describe('MediaReviews', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Ваша оцінка:\s+7,5/ }));
     return screen.findByRole('textbox', { name: 'Текст відгуку' });
   }
+
+  it('shows the fresh community score after publishing', async () => {
+    const text = await openComposerWithRating();
+    jest.mocked(catalogApi.getMovieBySlug).mockResolvedValue({
+      stats: { communityAverageRating: 80, communityRatingCount: 215 },
+    } as MovieDetails);
+    expect(screen.getByText('· 214 оцінок')).toBeInTheDocument();
+
+    fireEvent.change(text, { target: { value: 'Звук — окремий персонаж' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Опублікувати' }));
+
+    expect(await screen.findByText('· 215 оцінок')).toBeInTheDocument();
+  });
 
   it('puts the cursor in the review field as soon as the sheet opens', async () => {
     const text = await openComposerWithRating();

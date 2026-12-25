@@ -97,3 +97,9 @@ Other modules read where a user is in a title through this port from `user-media
 "Furthest" means where the user is now, not how much they watched: someone who watched only S2E8 is at S2E8. A title the user only planned has a state, so `getProgress` answers with no episode (show) or `watched: false` (movie). Callers decide what to show for that.
 
 Users of the port: reviews stores the author's progress when a review or reply is written (badge and spoiler level), and users builds the person card (`GET /users/:id/card`). Privacy is checked by the caller: the card and the review views hide progress when the profile is private or the watch history is hidden.
+
+## Community ratings
+
+`media_stats.community_average_rating` and `community_rating_count` are derived from `user_media_state.rating` by the stats module. A single rating emits `UserMediaRatingChangedEvent`; both import paths write many ratings at once and emit one `UserMediaRatingsImportedEvent` with the affected titles instead. Any new code that writes ratings in bulk has to emit it too, otherwise the averages go stale.
+
+The recalculation writes only the rows that differ and leaves `media_stats.updated_at` alone, because the homepage refresh picks the titles with stale stats by it. The `reconcile-community-ratings` stats job does the same for every title; it is not scheduled and is meant for one-off repairs.

@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@heroui/react';
 import { CALENDAR_QUERY_KEY } from '@/entities/episode';
+import { refreshCommunity } from '@/features/community-rating';
 import { useLibrarySave } from '@/features/save-to-library';
 import {
   LIBRARY_QUERY_KEY,
@@ -68,6 +69,7 @@ export function useRateMedia(media: RatableMedia): MediaRating {
       store.write(media.mediaItemId, saved);
       void lists.refresh();
       refreshMediaReviews(queryClient, media.mediaItemId);
+      refreshCommunity(queryClient, media.mediaItemId);
       void queryClient.invalidateQueries({ queryKey: CALENDAR_QUERY_KEY });
       track('rate_title', { rating, media_type: media.type });
       if (rating !== null) removeFromWatchlistIfNeeded(rating, before?.state);

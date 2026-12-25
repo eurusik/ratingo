@@ -3,10 +3,11 @@
 import { useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Button } from '@heroui/react';
+import type { Community } from '@/features/community-rating';
 import type { ReviewPage, ReviewSort } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { SegmentedFilter } from '@/shared/ui';
-import type { CommunityScore, ReviewedMedia } from '../model/reviewed-media';
+import type { ReviewedMedia } from '../model/reviewed-media';
 import {
   REVIEW_SORTS,
   REVIEW_SORT_PARAM,
@@ -19,7 +20,7 @@ import { ReviewsHeading } from './reviews-heading';
 
 interface AllReviewsProps {
   media: ReviewedMedia;
-  community: CommunityScore;
+  community: Community;
   initialSort: ReviewSort;
   initialPage: ReviewPage | null;
 }

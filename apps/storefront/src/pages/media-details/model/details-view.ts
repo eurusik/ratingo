@@ -1,5 +1,6 @@
 import { hasAired, toSeasons, type Season } from '@/entities/episode';
 import { ratingVerdict, type RatingSource, type RatingVerdict } from '@/entities/media';
+import { toCommunity, type Community } from '@/features/community-rating';
 import type { MediaType, MovieDetails, ReleaseKind, ShowDetails } from '@/shared/api';
 import type { Locale } from '@/shared/i18n';
 import {
@@ -16,17 +17,10 @@ import type { UpcomingKind } from './action-media';
 
 type MovieStatus = NonNullable<MovieDetails['status']>;
 export type ShowStatus = NonNullable<ShowDetails['status']>;
-type RecentRater = NonNullable<NonNullable<MovieDetails['stats']>['recentRaters']>[number];
 
 export interface ExternalRating {
   source: RatingSource;
   value: number;
-}
-
-export interface Community {
-  raters: RecentRater[];
-  ratingCount: number;
-  averageScore?: number;
 }
 
 interface DetailsBase {
@@ -82,8 +76,6 @@ export interface ShowDetailsView extends DetailsBase {
 
 export type MediaDetailsView = MovieDetailsView | ShowDetailsView;
 
-const SHOWN_RATERS = 3;
-
 function toExternalRatings(ratings: MovieDetails['externalRatings']): ExternalRating[] {
   const traktScore = positiveNumber(ratings?.trakt?.rating);
   const candidates: Array<[RatingSource, number | undefined]> = [
@@ -98,7 +90,6 @@ function toExternalRatings(ratings: MovieDetails['externalRatings']): ExternalRa
 
 function toBase(media: MovieDetails | ShowDetails, locale: Locale): DetailsBase {
   const score = scoreFromPercent(media.stats?.qualityScore);
-  const raters = media.stats?.recentRaters ?? [];
   return {
     mediaItemId: media.id,
     slug: media.slug,
@@ -118,11 +109,7 @@ function toBase(media: MovieDetails | ShowDetails, locale: Locale): DetailsBase 
     externalRatings: toExternalRatings(media.externalRatings),
     watchingNow: positiveNumber(media.stats?.liveWatchers),
     totalWatchers: positiveNumber(media.stats?.totalWatchers),
-    community: {
-      raters: raters.slice(0, SHOWN_RATERS),
-      ratingCount: Math.max(media.stats?.communityRatingCount ?? 0, raters.length),
-      averageScore: scoreFromPercent(media.stats?.communityAverageRating),
-    },
+    community: toCommunity(media.stats),
     credits: toCredits(media.credits),
     castCount: media.castCount,
     trailers: toTrailers(media.videos ?? [], media.primaryTrailer),

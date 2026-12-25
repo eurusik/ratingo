@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
 import { ACTION_CONTEXT, SAVED_ITEM_LIST, SavedItemsService } from '@/modules/user-actions/public';
@@ -24,6 +25,7 @@ import {
   USER_MEDIA_STATE_REPOSITORY,
 } from '../domain/repositories/user-media-state.repository.interface';
 
+import { announceImportedRatings } from './announce-imported-ratings';
 import { EpisodeProgressService } from './episode-progress.service';
 import { ImportCompletionService } from './import-completion.service';
 
@@ -44,6 +46,7 @@ export class LinkPendingImportsService {
     @Inject(CLOCK_PORT)
     private readonly clock: IClockPort,
     private readonly importCompletion: ImportCompletionService,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   async linkReadyMedia(media: ReadyMedia): Promise<number> {
@@ -74,6 +77,10 @@ export class LinkPendingImportsService {
       if (outcome === 'linked') linked++;
     }
 
+    await announceImportedRatings(
+      this.eventEmitter,
+      links.map(({ item, mediaItemId }) => ({ mediaItemId, rating: item.rating })),
+    );
     await this.refreshBatchCounters(affectedBatchIds);
     return linked;
   }
