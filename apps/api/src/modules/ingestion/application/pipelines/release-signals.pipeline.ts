@@ -9,6 +9,7 @@ import {
 } from '@/modules/ingestion/domain/repositories/airing-episodes.repository.interface';
 import {
   RELEASE_SIGNALS_EPISODE_LIMIT,
+  RELEASE_SIGNALS_RUN_BUDGET_MINUTES,
   RELEASE_SIGNALS_WINDOW_HOURS,
 } from '@/modules/ingestion/ingestion.constants';
 import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
@@ -17,6 +18,11 @@ import {
   type IUserSubscriptionRepository,
   USER_SUBSCRIPTION_REPOSITORY,
 } from '@/modules/user-actions/public';
+
+function closestToAirDate(episodes: AiringEpisode[], nowMs: number): AiringEpisode[] {
+  const distanceMs = ({ airDate }: AiringEpisode) => Math.abs(airDate.getTime() - nowMs);
+  return [...episodes].sort((a, b) => distanceMs(a) - distanceMs(b));
+}
 
 @Injectable()
 export class ReleaseSignalsPipeline {
@@ -36,23 +42,27 @@ export class ReleaseSignalsPipeline {
   async sample(): Promise<void> {
     const nowMs = this.clock.now().getTime();
     const windowMs = RELEASE_SIGNALS_WINDOW_HOURS * MS_PER_HOUR;
-    const episodes = await this.airingEpisodes.findFirstOfEachRelease({
+    const airing = await this.airingEpisodes.findFirstOfEachRelease({
       tmdbIds: await this.subscriptions.findTrackedShowTmdbIds(),
       from: new Date(nowMs - windowMs),
       to: new Date(nowMs + windowMs),
-      limit: RELEASE_SIGNALS_EPISODE_LIMIT,
     });
+    const episodes = closestToAirDate(airing, nowMs).slice(0, RELEASE_SIGNALS_EPISODE_LIMIT);
+    const deadlineMs = nowMs + RELEASE_SIGNALS_RUN_BUDGET_MINUTES * MS_PER_MINUTE;
 
     let sampled = 0;
+    let failed = 0;
     for (const episode of episodes) {
+      if (this.clock.now().getTime() >= deadlineMs) break;
       if (await this.sampleEpisode(episode)) sampled++;
+      else failed++;
     }
 
     this.logger.log({
       message: 'release_signals.finished',
       sampled,
-      failed: episodes.length - sampled,
-      isLimitReached: episodes.length === RELEASE_SIGNALS_EPISODE_LIMIT,
+      failed,
+      skipped: airing.length - sampled - failed,
     });
   }
 

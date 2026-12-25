@@ -15,17 +15,19 @@ describe('ReleaseSignalsPipeline', () => {
   const subscriptions = { findTrackedShowTmdbIds: jest.fn() };
   const airingEpisodes = { findFirstOfEachRelease: jest.fn() };
   const trakt = { getEpisodeActivity: jest.fn() };
+  const clock = { now: jest.fn() };
   const pipeline = new ReleaseSignalsPipeline(
     subscriptions as never,
     airingEpisodes,
     trakt as never,
-    { now: () => NOW },
+    clock,
   );
   let log: jest.SpyInstance;
   let warn: jest.SpyInstance;
 
   beforeEach(() => {
     jest.resetAllMocks();
+    clock.now.mockReturnValue(NOW);
     log = jest.spyOn(Logger.prototype, 'log').mockImplementation();
     warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
     subscriptions.findTrackedShowTmdbIds.mockResolvedValue([224377]);
@@ -57,6 +59,32 @@ describe('ReleaseSignalsPipeline', () => {
       watchers: 40,
       plays: 41,
     });
+  });
+
+  it('samples the releases closest to their air date and stops when the run takes too long', async () => {
+    const airingAt = (tmdbId: number, airDate: string) => ({
+      ...PREMIERE,
+      tmdbId,
+      airDate: new Date(airDate),
+    });
+    airingEpisodes.findFirstOfEachRelease.mockResolvedValue([
+      airingAt(1, '2026-12-24T09:00:00Z'),
+      airingAt(2, '2026-12-25T08:00:00Z'),
+      airingAt(3, '2026-12-25T09:00:00Z'),
+    ]);
+    const sampledIds: number[] = [];
+    trakt.getEpisodeActivity.mockImplementation(({ showTmdbId }: { showTmdbId: number }) => {
+      sampledIds.push(showTmdbId);
+      if (sampledIds.length === 2) clock.now.mockReturnValue(new Date('2026-12-25T08:21:00Z'));
+      return Promise.resolve({ watchingNow: 1, watchers: 1, plays: 1 });
+    });
+
+    await pipeline.sample();
+
+    expect(sampledIds).toEqual([2, 3]);
+    expect(log).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'release_signals.finished', sampled: 2, skipped: 1 }),
+    );
   });
 
   it('logs a failed sample with its reason and goes on to the next episode', async () => {

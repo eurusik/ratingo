@@ -168,7 +168,6 @@ describeWithDatabase('episode airing on a migrated database', () => {
       tmdbIds: [tmdbId],
       from: new Date('2026-12-24T09:35:00Z'),
       to: new Date('2026-12-26T09:35:00Z'),
-      limit: 10,
     });
     expect(airing).toEqual([
       { tmdbId, season: 1, episode: 1, airDate: PLACEHOLDER, airDateDayOnly: true },

@@ -2,7 +2,6 @@ export interface AiringEpisodesQuery {
   tmdbIds: number[];
   from: Date;
   to: Date;
-  limit: number;
 }
 
 export interface AiringEpisode {

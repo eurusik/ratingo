@@ -24,7 +24,7 @@ export class AiringEpisodesRepository implements IAiringEpisodesRepository {
   ) {}
 
   findFirstOfEachRelease(query: AiringEpisodesQuery): Promise<AiringEpisode[]> {
-    const { tmdbIds, from, to, limit } = query;
+    const { tmdbIds, from, to } = query;
     if (tmdbIds.length === 0) return Promise.resolve([]);
 
     return withDbError(
@@ -58,8 +58,7 @@ export class AiringEpisodesRepository implements IAiringEpisodesRepository {
             asc(schema.shows.id),
             asc(schema.seasons.number),
             asc(schema.episodes.number),
-          )
-          .limit(limit),
+          ),
       { shows: tmdbIds.length },
     );
   }
