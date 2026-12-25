@@ -39,10 +39,12 @@ function withTmdbTwin(
   twin: NormalizedEpisode,
   nowMs: number,
 ): NormalizedEpisode {
+  const { airDateDayOnly, isAirDateScheduled } = episode.airDate ? episode : twin;
   return {
     ...episode,
     ...withTmdbDetails(episode, twin, nowMs),
-    airDateDayOnly: episode.airDate ? episode.airDateDayOnly : twin.airDateDayOnly,
+    airDateDayOnly,
+    isAirDateScheduled,
   };
 }
 

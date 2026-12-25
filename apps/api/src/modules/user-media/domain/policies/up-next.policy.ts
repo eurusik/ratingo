@@ -43,7 +43,7 @@ function hasAiredEpisode(nowMs: number) {
   return (
     candidate: UpNextCandidate,
   ): candidate is UpNextCandidate & { episode: AiredUpNextEpisode } =>
-    hasEpisodeAired(candidate.episode.airDate?.getTime() ?? null, nowMs);
+    hasEpisodeAired(candidate.episode.airedFrom?.getTime() ?? null, nowMs);
 }
 
 function toUpNextItem(

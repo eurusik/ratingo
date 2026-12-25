@@ -3990,10 +3990,15 @@ export interface components {
             /** Format: date-time */
             airDate: string;
             /**
-             * @description The source gave only the air day, so airDate is midday UTC of that day and its clock time is not real.
+             * @description The source gave only the air day, so the clock time of airDate is not real.
              * @example false
              */
             airDateDayOnly: boolean;
+            /**
+             * Format: date-time
+             * @description Moment the episode counts as aired: the exact air time, or midnight in Kyiv of the air day when the source gave no time
+             */
+            airedFrom: string;
             /** @example 45 */
             runtime?: number | null;
             /** @example http://image.com/1.jpg */
@@ -4199,6 +4204,11 @@ export interface components {
             originalTitleLanguage?: string | null;
             /** Format: date-time */
             airDate?: string | null;
+            /**
+             * Format: date-time
+             * @description Moment the episode counts as aired: the exact air time, or midnight in Kyiv of the air day when the source gave no time
+             */
+            airedFrom?: string | null;
             /** @example 52 */
             runtime?: number | null;
             /** @example /path/to/still.jpg */
@@ -4770,6 +4780,11 @@ export interface components {
              * @description UTC air date of that episode
              */
             airDate: string | null;
+            /**
+             * Format: date-time
+             * @description Moment the episode counts as aired: the exact air time, or midnight in Kyiv of the air day when the source gave no time
+             */
+            airedFrom: string | null;
         };
         MeUserMediaListItemDto: {
             /** @example 5f7c9b2c-1d2e-4f3a-9c4b-8a7d6e5f4c3b */
@@ -4864,6 +4879,11 @@ export interface components {
             episode: number;
             /** Format: date-time */
             airDate: string;
+            /**
+             * Format: date-time
+             * @description Moment the episode counts as aired: the exact air time, or midnight in Kyiv of the air day when the source gave no time
+             */
+            airedFrom: string;
         };
         UpNextItemDto: {
             mediaSummary: components["schemas"]["MeUserMediaSummaryDto"];

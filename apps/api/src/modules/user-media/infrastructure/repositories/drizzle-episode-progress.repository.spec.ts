@@ -1,5 +1,7 @@
 import { PgDialect } from 'drizzle-orm/pg-core';
 
+import { episodeAiredBy } from '@/database/episode-airing-conditions';
+
 import { DrizzleEpisodeProgressRepository } from './drizzle-episode-progress.repository';
 import { DatabaseException } from '@/common/exceptions/database.exception';
 
@@ -176,10 +178,9 @@ describe('DrizzleEpisodeProgressRepository', () => {
 
       const fields = db.select.mock.calls[0][0];
       const unaired = dialect.sqlToQuery(fields.unairedCount);
-      expect(unaired.sql).toBe(
-        '(count(*) - count(*) filter (where "episodes"."air_date" <= $1))::int',
-      );
-      expect(unaired.params).toEqual([ASOF.toISOString()]);
+      const aired = dialect.sqlToQuery(episodeAiredBy(ASOF));
+      expect(unaired.sql).toBe(`(count(*) - count(*) filter (where ${aired.sql}))::int`);
+      expect(unaired.params).toEqual(aired.params);
     });
 
     it('should return zeros when the query yields no row', async () => {
@@ -357,17 +358,19 @@ describe('DrizzleEpisodeProgressRepository', () => {
         mediaItemId: 'media-1',
         seasonNumber: 1,
         episodeNumber: 3,
-        airDate: new Date('2024-01-01T00:00:00Z'),
       };
+      const airDate = new Date('2024-01-01T00:00:00Z');
 
       // Override the chain for getEpisodeMediaInfo which uses limit
-      const limitMock = jest.fn().mockResolvedValue([mockInfo]);
+      const limitMock = jest
+        .fn()
+        .mockResolvedValue([{ ...mockInfo, airDate, airDateDayOnly: false }]);
       db.whereMock.mockReturnValue({ limit: limitMock });
 
       const repo = new DrizzleEpisodeProgressRepository(db as any);
       const result = await repo.getEpisodeMediaInfo('ep-1');
 
-      expect(result).toEqual(mockInfo);
+      expect(result).toEqual({ ...mockInfo, airedFrom: airDate });
     });
 
     it('should return null when episode not found', async () => {

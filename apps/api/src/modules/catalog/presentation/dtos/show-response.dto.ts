@@ -44,6 +44,15 @@ export class EpisodeDto {
   @ApiProperty({ type: Date, required: false, nullable: true })
   airDate: Date | null;
 
+  @ApiProperty({
+    type: Date,
+    required: false,
+    nullable: true,
+    description:
+      'Moment the episode counts as aired: the exact air time, or midnight in Kyiv of the air day when the source gave no time',
+  })
+  airedFrom: Date | null;
+
   @ApiProperty({ type: Number, example: 52, required: false, nullable: true })
   runtime: number | null;
 

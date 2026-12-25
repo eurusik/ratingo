@@ -19,7 +19,7 @@ function show(id: string, overrides: Partial<UserMediaState> = {}): UserMediaSta
     updatedAt: PAST,
     mediaSummary: { id, type: 'show', title: `Show ${id}`, slug: id, poster: null },
     progressSummary: { watched: 3, total: 10 },
-    continuePoint: { season: 1, episode: 4, episodeId: `ep-${id}`, airDate: PAST },
+    continuePoint: { season: 1, episode: 4, episodeId: `ep-${id}`, airDate: PAST, airedFrom: PAST },
     ...overrides,
   };
 }
@@ -36,6 +36,7 @@ function episode(showId: string, overrides: Partial<CalendarEpisode> = {}): Cale
     title: null,
     airDate: PAST,
     airDateDayOnly: false,
+    airedFrom: overrides.airDate ?? PAST,
     seasonEpisodeCount: 8,
     showPopularity: 1,
     isTracked: true,
@@ -81,7 +82,7 @@ describe('splitWatching', () => {
 
   it('waits for shows without an aired next episode and for caught-up shows', () => {
     const upcoming = show('a', {
-      continuePoint: { season: 1, episode: 5, episodeId: 'ep', airDate: FUTURE },
+      continuePoint: { season: 1, episode: 5, episodeId: 'ep', airDate: FUTURE, airedFrom: FUTURE },
     });
     const caughtUp = show('b', { state: 'caught_up', continuePoint: null });
     const { next, waiting } = splitWatching([upcoming], [caughtUp], undefined, NOW);

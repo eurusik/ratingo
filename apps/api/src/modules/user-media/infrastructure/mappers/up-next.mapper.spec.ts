@@ -11,6 +11,7 @@ const row: UpNextRow = {
   season_number: 2,
   episode_number: 5,
   air_date_ms: '1792077960000',
+  air_date_day_only: false,
   remaining_aired: 3,
   next_air_date_ms: null,
   is_season_finale: true,
@@ -27,12 +28,26 @@ describe('toUpNextCandidate', () => {
         slug: 'show',
         poster: null,
       },
-      episode: { id: 'episode-1', season: 2, episode: 5, airDate: new Date(1_792_077_960_000) },
+      episode: {
+        id: 'episode-1',
+        season: 2,
+        episode: 5,
+        airDate: new Date(1_792_077_960_000),
+        airedFrom: new Date(1_792_077_960_000),
+      },
       remainingAired: 3,
       nextAirDate: null,
       isSeasonFinale: true,
       lastWatchedAt: new Date(1_792_000_000_000),
     });
+  });
+
+  it('opens a day-only episode at midnight in Kyiv', () => {
+    const airDateMs = String(Date.parse('2026-12-25T12:00:00Z'));
+
+    expect(
+      toUpNextCandidate({ ...row, air_date_ms: airDateMs, air_date_day_only: true }).episode,
+    ).toMatchObject({ airedFrom: new Date('2026-12-24T22:00:00Z') });
   });
 
   it('keeps an undated episode undated', () => {

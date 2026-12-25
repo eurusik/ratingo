@@ -84,6 +84,18 @@ describe('toSeasons original names', () => {
 });
 
 describe('hasAired', () => {
+  it('opens a day-only episode at its opening time, not at its placeholder hour', () => {
+    const premiere = {
+      seasonNumber: 1,
+      number: 1,
+      airDate: '2026-12-25T12:00:00.000Z',
+      airedFrom: '2026-12-24T22:00:00.000Z',
+    };
+
+    expect(hasAired(premiere, Date.parse('2026-12-25T09:35:00.000Z'))).toBe(true);
+    expect(hasAired(premiere, Date.parse('2026-12-24T21:59:00.000Z'))).toBe(false);
+  });
+
   it('treats a past air date as aired and a future one as upcoming', () => {
     expect(hasAired({ seasonNumber: 1, number: 1, airDate: '2026-11-14' }, NOW)).toBe(true);
     expect(hasAired({ seasonNumber: 1, number: 1, airDate: '2026-11-15' }, NOW)).toBe(false);

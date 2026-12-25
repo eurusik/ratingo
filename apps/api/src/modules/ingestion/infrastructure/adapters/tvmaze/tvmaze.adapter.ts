@@ -43,6 +43,7 @@ interface TvMazeEpisodeResponse {
   number: number;
   name: string;
   summary: string | null;
+  airtime: string | null;
   airstamp: string | null;
   runtime: number | null;
   image: { original: string; medium: string } | null;
@@ -90,7 +91,8 @@ export class TvMazeAdapter implements EpisodeSchedulePort {
       originalTitle: pickSourceEpisodeTitle(ep.name),
       overview: ep.summary ? ep.summary.replace(/<[^>]*>/g, '').trim() : null,
       airDate: ep.airstamp ? new Date(ep.airstamp) : null,
-      airDateDayOnly: false,
+      airDateDayOnly: !ep.airtime,
+      isAirDateScheduled: true,
       runtime: ep.runtime,
       stillPath: ep.image?.original || null,
       rating: ep.rating?.average ?? null,

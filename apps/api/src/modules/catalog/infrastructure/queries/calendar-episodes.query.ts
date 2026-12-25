@@ -13,6 +13,7 @@ import {
   type CalendarEpisodesOptions,
 } from '@/modules/catalog/domain/repositories/show.repository.interface';
 import { EvaluationContext } from '@/modules/catalog-policy/public';
+import { episodeAiredFrom } from '@/modules/shared/episode-airing';
 import { SAVED_ITEM_LIST } from '@/modules/user-actions/public';
 import { USER_MEDIA_STATE } from '@/modules/user-media/public';
 
@@ -73,15 +74,20 @@ function knownEpisodeCount(count: number | null): number | null {
   return count !== null && count > 0 ? count : null;
 }
 
-interface CalendarEpisodeRow extends Omit<CalendarEpisode, 'airDate' | 'showPopularity'> {
+interface CalendarEpisodeRow extends Omit<
+  CalendarEpisode,
+  'airDate' | 'airedFrom' | 'showPopularity'
+> {
   airDate: Date | null;
   showPopularity: number | null;
 }
 
 function toCalendarEpisode(row: CalendarEpisodeRow): CalendarEpisode {
+  const airDate = row.airDate!;
   return {
     ...row,
-    airDate: row.airDate!,
+    airDate,
+    airedFrom: episodeAiredFrom({ ...row, airDate }) ?? airDate,
     showPopularity: row.showPopularity ?? 0,
     seasonEpisodeCount: knownEpisodeCount(row.seasonEpisodeCount),
     isTracked: Boolean(row.isTracked),

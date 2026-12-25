@@ -49,6 +49,15 @@ export class LibraryContinuePointDto {
     description: 'UTC air date of that episode',
   })
   airDate!: string | null;
+
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    description:
+      'Moment the episode counts as aired: the exact air time, or midnight in Kyiv of the air day when the source gave no time',
+  })
+  airedFrom!: string | null;
 }
 
 const ME_USER_MEDIA_LIST_SORT_VALUES = Object.values(USER_MEDIA_LIST_SORT);

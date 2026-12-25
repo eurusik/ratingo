@@ -32,6 +32,13 @@ export class UpNextEpisodeDto {
 
   @ApiProperty({ type: Date })
   airDate!: Date;
+
+  @ApiProperty({
+    type: Date,
+    description:
+      'Moment the episode counts as aired: the exact air time, or midnight in Kyiv of the air day when the source gave no time',
+  })
+  airedFrom!: Date;
 }
 
 export class UpNextItemDto {

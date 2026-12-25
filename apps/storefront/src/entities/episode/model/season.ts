@@ -9,6 +9,7 @@ export interface Episode {
   originalTitle?: string;
   originalTitleLanguage?: string;
   airDate?: string;
+  airedFrom?: string;
   runtimeMinutes?: number;
   rating?: number;
   stillPath?: string;
@@ -45,6 +46,7 @@ function toEpisode(episode: ShowEpisode, seasonNumber: number): Episode {
     originalTitle: announcedTitle(episode.originalTitle),
     originalTitleLanguage: episode.originalTitleLanguage ?? undefined,
     airDate: episode.airDate ?? undefined,
+    airedFrom: episode.airedFrom ?? undefined,
     runtimeMinutes: positiveNumber(episode.runtime),
     rating: positiveNumber(episode.voteAverage),
     stillPath: episode.stillPath ?? undefined,
@@ -65,8 +67,9 @@ export function toSeasons(seasons: readonly ShowSeason[]): Season[] {
 }
 
 function airTime(episode: Episode): number | undefined {
-  if (!episode.airDate) return undefined;
-  const airedAt = Date.parse(episode.airDate);
+  const airedFrom = episode.airedFrom ?? episode.airDate;
+  if (!airedFrom) return undefined;
+  const airedAt = Date.parse(airedFrom);
   return Number.isNaN(airedAt) ? undefined : airedAt;
 }
 

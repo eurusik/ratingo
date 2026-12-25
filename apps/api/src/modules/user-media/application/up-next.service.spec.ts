@@ -12,7 +12,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 function candidate(id: string, airDate: Date | null, lastWatchedAt: Date | null): UpNextCandidate {
   return {
     mediaSummary: { id, type: MediaType.SHOW, title: id, slug: id, poster: null },
-    episode: { id: `${id}-episode`, season: 1, episode: 1, airDate },
+    episode: { id: `${id}-episode`, season: 1, episode: 1, airDate, airedFrom: airDate },
     remainingAired: 2,
     nextAirDate: null,
     isSeasonFinale: false,

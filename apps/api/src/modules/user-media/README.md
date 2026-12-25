@@ -10,14 +10,14 @@ The home-page carousel "next episode". It lists the shows the signed-in user is 
 
 - State `watching` or `caught_up` (`UP_NEXT_STATES`). Paused and dropped shows are left out, and so are deleted media items.
 - The next episode is the first unwatched one after the last watched episode, by season and episode number. Specials (season 0) are never the next episode.
-- That episode must have aired (`hasEpisodeAired`): a null air date means not aired.
+- That episode must have aired (`hasEpisodeAired` on `airedFrom`): a null air date means not aired, and a date without a known hour counts from midnight in Kyiv.
 
 ### Item fields
 
 | Field            | Meaning                                                                                                                                                                                                                                                                                                            |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `mediaSummary`   | `id`, `type`, `title`, `slug`, `poster`                                                                                                                                                                                                                                                                            |
-| `episode`        | `{ id, season, episode, airDate }` of the next episode                                                                                                                                                                                                                                                             |
+| `episode`        | `{ id, season, episode, airDate, airedFrom }` of the next episode                                                                                                                                                                                                                                                  |
 | `isNew`          | The episode aired in the last 7 days (`UP_NEXT_NEW_EPISODE_WINDOW_MS`) and after `lastWatchedAt`                                                                                                                                                                                                                   |
 | `remainingAired` | Aired unwatched episodes from this one onward (same season and a later episode, or a later season; no specials). Episodes the user skipped before it don't count, so `1` means this is the latest aired episode and the tap catches the user up to it. The state may stay `watching` because of those earlier gaps |
 | `nextAirDate`    | Air date of the first episode that has not aired yet, or null                                                                                                                                                                                                                                                      |

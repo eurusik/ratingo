@@ -35,7 +35,7 @@ paths:
 - Respect the table's soft-delete column in every read
 
 ## Dates
-- A null or undated air/release date is never "aired"; reuse `user-media/domain/policies/episode-airing.policy.ts` and `computeReleaseStatus` (`catalog/domain/utils/release-status.utils.ts`)
+- A null or undated air/release date is never "aired"; reuse `modules/shared/episode-airing` (`episodeAiredBy` from `database/episode-airing-conditions.ts` in SQL) and `computeReleaseStatus` (`catalog/domain/utils/release-status.utils.ts`)
 - Range bounds use the UTC day start, not `new Date()`
 - `updated_at` is bookkeeping, not business time — don't use it for "when did this happen" logic
 - Cron entries carry `tz`

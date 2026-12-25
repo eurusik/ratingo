@@ -43,10 +43,16 @@ export class CalendarEpisodeDto {
   @ApiProperty({
     type: Boolean,
     example: false,
-    description:
-      'The source gave only the air day, so airDate is midday UTC of that day and its clock time is not real.',
+    description: 'The source gave only the air day, so the clock time of airDate is not real.',
   })
   airDateDayOnly: boolean;
+
+  @ApiProperty({
+    type: Date,
+    description:
+      'Moment the episode counts as aired: the exact air time, or midnight in Kyiv of the air day when the source gave no time',
+  })
+  airedFrom: Date;
 
   @ApiProperty({ type: Number, example: 45, required: false, nullable: true })
   runtime: number | null;

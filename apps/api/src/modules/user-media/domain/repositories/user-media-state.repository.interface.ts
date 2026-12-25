@@ -25,6 +25,7 @@ export interface ContinuePoint {
   episode: number;
   episodeId: string;
   airDate: string | null;
+  airedFrom: string | null;
 }
 
 export const USER_MEDIA_STATE_REPOSITORY = Symbol('USER_MEDIA_STATE_REPOSITORY');

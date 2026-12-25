@@ -119,7 +119,7 @@ describe('mergeTmdbEpisodeDetails', () => {
     expect(season.episodes[0].airDate).toEqual(day('20261124'));
   });
 
-  it('marks the date day-only only when it came from TMDB', () => {
+  it('takes the day-only and scheduled marks from the source the date came from', () => {
     const evening = at('20261120', 2);
     const tmdbDay = at('20261124', 12);
     const [season] = mergeTmdbEpisodeDetails(
@@ -127,8 +127,20 @@ describe('mergeTmdbEpisodeDetails', () => {
         {
           number: 1,
           episodes: [
-            { number: 1, title: 'Pilot', airDate: evening, airDateDayOnly: false },
-            { number: 2, title: 'Finale', airDate: null, airDateDayOnly: false },
+            {
+              number: 1,
+              title: 'Pilot',
+              airDate: evening,
+              airDateDayOnly: false,
+              isAirDateScheduled: true,
+            },
+            {
+              number: 2,
+              title: 'Finale',
+              airDate: null,
+              airDateDayOnly: false,
+              isAirDateScheduled: true,
+            },
           ],
         },
       ],
@@ -145,10 +157,14 @@ describe('mergeTmdbEpisodeDetails', () => {
     );
 
     expect(
-      season.episodes.map(({ airDate, airDateDayOnly }) => ({ airDate, airDateDayOnly })),
+      season.episodes.map(({ airDate, airDateDayOnly, isAirDateScheduled }) => ({
+        airDate,
+        airDateDayOnly,
+        isAirDateScheduled,
+      })),
     ).toEqual([
-      { airDate: evening, airDateDayOnly: false },
-      { airDate: tmdbDay, airDateDayOnly: true },
+      { airDate: evening, airDateDayOnly: false, isAirDateScheduled: true },
+      { airDate: tmdbDay, airDateDayOnly: true, isAirDateScheduled: undefined },
     ]);
   });
 

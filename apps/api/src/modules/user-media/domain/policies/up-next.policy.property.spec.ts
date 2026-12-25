@@ -32,12 +32,14 @@ function candidateArb(
       slug: fc.string(),
       poster: fc.constant(null),
     }),
-    episode: fc.record({
-      id: fc.uuid(),
-      season: fc.integer({ min: 1, max: 20 }),
-      episode: fc.integer({ min: 1, max: 30 }),
-      airDate: airDateArb,
-    }),
+    episode: fc
+      .record({
+        id: fc.uuid(),
+        season: fc.integer({ min: 1, max: 20 }),
+        episode: fc.integer({ min: 1, max: 30 }),
+        airDate: airDateArb,
+      })
+      .map((episode) => ({ ...episode, airedFrom: episode.airDate })),
     remainingAired: fc.nat({ max: 200 }),
     nextAirDate: fc.option(dateAroundNowArb, { nil: null }),
     isSeasonFinale: fc.boolean(),
