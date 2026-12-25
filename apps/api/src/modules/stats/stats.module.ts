@@ -18,9 +18,9 @@ import {
 } from './application/services';
 import { CommunityRatingService } from './application/services/community-rating.service';
 import { StatsWorker } from './application/workers/stats.worker';
-import { COMMUNITY_RATING_AGGREGATION_PORT } from './domain/ports/community-rating-aggregation.port';
+import { COMMUNITY_RATING_REPOSITORY } from './domain/repositories/community-rating.repository.interface';
 import { STATS_REPOSITORY } from './domain/repositories/stats.repository.interface';
-import { CommunityRatingAggregationQuery } from './infrastructure/queries/community-rating-aggregation.query';
+import { DrizzleCommunityRatingRepository } from './infrastructure/repositories/drizzle-community-rating.repository';
 import { DrizzleStatsRepository } from './infrastructure/repositories/drizzle-stats.repository';
 import { StatsController } from './presentation/controllers/stats.controller';
 import { STATS_QUEUE } from './stats.constants';
@@ -59,8 +59,8 @@ import { STATS_QUEUE } from './stats.constants';
       useClass: DrizzleStatsRepository,
     },
     {
-      provide: COMMUNITY_RATING_AGGREGATION_PORT,
-      useClass: CommunityRatingAggregationQuery,
+      provide: COMMUNITY_RATING_REPOSITORY,
+      useClass: DrizzleCommunityRatingRepository,
     },
   ],
   exports: [TrendingSyncService, StatsQueryService, DropOffService, STATS_REPOSITORY],

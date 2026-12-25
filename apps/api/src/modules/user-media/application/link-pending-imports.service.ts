@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
 import { ACTION_CONTEXT, SAVED_ITEM_LIST, SavedItemsService } from '@/modules/user-actions/public';
@@ -13,6 +14,7 @@ import { type ImportedEpisode } from '../domain/constants/import.constants';
 import { type ImportBatch } from '../domain/entities/import-batch';
 import { type ReadyMedia } from '../domain/entities/ready-media';
 import { USER_MEDIA_STATE } from '../domain/entities/user-media-state.entity';
+import { UserMediaRatingsImportedEvent } from '../domain/events/user-media-ratings-imported.event';
 import { staleLinkingCutoffMs } from '../domain/policies/pending-link-sweep.policy';
 import {
   type IImportPendingRepository,
@@ -44,6 +46,7 @@ export class LinkPendingImportsService {
     @Inject(CLOCK_PORT)
     private readonly clock: IClockPort,
     private readonly importCompletion: ImportCompletionService,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   async linkReadyMedia(media: ReadyMedia): Promise<number> {
@@ -74,6 +77,7 @@ export class LinkPendingImportsService {
       if (outcome === 'linked') linked++;
     }
 
+    await this.announceRatings(links);
     await this.refreshBatchCounters(affectedBatchIds);
     return linked;
   }
@@ -89,6 +93,17 @@ export class LinkPendingImportsService {
     );
     await this.refreshBatchCounters(new Set(batchIds));
     return batchIds.length;
+  }
+
+  private async announceRatings(links: readonly PendingMediaLink[]): Promise<void> {
+    const ratedIds = links
+      .filter(({ item }) => item.rating !== null)
+      .map(({ mediaItemId }) => mediaItemId);
+    if (ratedIds.length === 0) return;
+    await this.eventEmitter.emitAsync(
+      UserMediaRatingsImportedEvent.eventName,
+      new UserMediaRatingsImportedEvent(ratedIds),
+    );
   }
 
   private async linkItem(link: PendingMediaLink, findBatch: BatchLookup): Promise<LinkOutcome> {

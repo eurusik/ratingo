@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 import { SavedItemsService } from '@/modules/user-actions/public';
 import { ACTION_CONTEXT } from '@/modules/user-actions/public';
@@ -13,6 +14,7 @@ import {
   mergeDuplicateEntries,
 } from '../domain/entities/external-media-entry';
 import { USER_MEDIA_STATE } from '../domain/entities/user-media-state.entity';
+import { UserMediaRatingsImportedEvent } from '../domain/events/user-media-ratings-imported.event';
 import { type IMediaLookupPort } from '../domain/ports/media-lookup.port';
 import {
   type IUserMediaStateRepository,
@@ -35,7 +37,7 @@ import { ImportPendingService } from './import-pending.service';
  *     Not-found items with an IMDB or TMDB ID are submitted for background
  *     auto-ingestion via ImportPendingService.
  *
- * No events are emitted — this is a bulk operation, not an interactive single-item flow.
+ * No per-item events are emitted: one UserMediaRatingsImportedEvent covers all imported ratings.
  */
 @Injectable()
 export class ImportMediaService {
@@ -49,6 +51,7 @@ export class ImportMediaService {
     private readonly importPendingService: ImportPendingService,
     private readonly savedItemsService: SavedItemsService,
     private readonly episodeProgress: EpisodeProgressService,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   async import(command: ImportCommand): Promise<ImportOutcome> {
@@ -88,6 +91,7 @@ export class ImportMediaService {
       dbImported = result.imported;
       dbSkipped = result.skipped;
       plannedMediaItemIds = new Set(result.plannedMediaItemIds);
+      await this.announceRatings(dbItems);
     }
 
     // Save planned (watchlist) items to for_later — non-critical, per-item isolation.
@@ -175,6 +179,17 @@ export class ImportMediaService {
       },
       ...(pendingBatch && { pendingBatch }),
     };
+  }
+
+  private async announceRatings(
+    items: ReadonlyArray<{ mediaItemId: string; rating: number | null }>,
+  ): Promise<void> {
+    const ratedIds = items.filter(({ rating }) => rating !== null).map((item) => item.mediaItemId);
+    if (ratedIds.length === 0) return;
+    await this.eventEmitter.emitAsync(
+      UserMediaRatingsImportedEvent.eventName,
+      new UserMediaRatingsImportedEvent(ratedIds),
+    );
   }
 
   private async markImportedEpisodes(

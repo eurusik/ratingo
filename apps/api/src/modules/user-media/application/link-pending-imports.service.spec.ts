@@ -7,6 +7,7 @@ import {
 } from '../domain/constants/import-pending.constants';
 import { type ImportBatch } from '../domain/entities/import-batch';
 import { type ImportPendingItem } from '../domain/entities/import-pending-item';
+import { UserMediaRatingsImportedEvent } from '../domain/events/user-media-ratings-imported.event';
 import { type IImportPendingRepository } from '../domain/repositories/import-pending.repository.interface';
 import { type IUserMediaStateRepository } from '../domain/repositories/user-media-state.repository.interface';
 
@@ -63,6 +64,7 @@ describe('LinkPendingImportsService', () => {
   let pendingRepo: jest.Mocked<IImportPendingRepository>;
   let userMediaRepo: jest.Mocked<Pick<IUserMediaStateRepository, 'bulkImport'>>;
   let savedItemsService: jest.Mocked<Pick<SavedItemsService, 'saveItem'>>;
+  let eventEmitter: { emitAsync: jest.Mock };
   let service: LinkPendingImportsService;
 
   beforeEach(() => {
@@ -99,6 +101,7 @@ describe('LinkPendingImportsService', () => {
     };
 
     episodeProgress = { markImportedEpisodes: jest.fn().mockResolvedValue(0) };
+    eventEmitter = { emitAsync: jest.fn().mockResolvedValue([]) };
     service = new LinkPendingImportsService(
       pendingRepo as any,
       userMediaRepo as any,
@@ -108,6 +111,7 @@ describe('LinkPendingImportsService', () => {
       {
         refreshBatchAndSettle: (batchId: string) => pendingRepo.updateBatchCountersAtomic(batchId),
       } as any,
+      eventEmitter as any,
     );
   });
 
@@ -194,6 +198,25 @@ describe('LinkPendingImportsService', () => {
         [expect.objectContaining({ rating: null })],
         false,
       );
+    });
+  });
+
+  describe('community ratings', () => {
+    it('announces the rated titles of all linked items together', async () => {
+      pendingRepo.findBatchById.mockResolvedValue(makeBatch());
+
+      await service.linkItems([
+        { item: makePendingItem({ id: 'item-1' }), mediaItemId: 'media-1' },
+        { item: makePendingItem({ id: 'item-2', rating: null }), mediaItemId: 'media-2' },
+        { item: makePendingItem({ id: 'item-3' }), mediaItemId: 'media-3' },
+      ]);
+
+      expect(eventEmitter.emitAsync.mock.calls).toEqual([
+        [
+          UserMediaRatingsImportedEvent.eventName,
+          new UserMediaRatingsImportedEvent(['media-1', 'media-3']),
+        ],
+      ]);
     });
   });
 

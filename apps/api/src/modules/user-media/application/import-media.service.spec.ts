@@ -2,6 +2,8 @@ import { type SavedItemsService } from '@/modules/user-actions/application/saved
 import { type IMediaLookupPort } from '../domain/ports/media-lookup.port';
 import { type IUserMediaStateRepository } from '../domain/repositories/user-media-state.repository.interface';
 
+import { UserMediaRatingsImportedEvent } from '../domain/events/user-media-ratings-imported.event';
+
 import { ImportMediaService } from './import-media.service';
 import { ImportPendingService } from './import-pending.service';
 
@@ -12,6 +14,8 @@ describe('ImportMediaService', () => {
   let importPendingService: jest.Mocked<Pick<ImportPendingService, 'createPendingBatches'>>;
   let savedItemsService: jest.Mocked<Pick<SavedItemsService, 'saveItem'>>;
   let service: ImportMediaService;
+
+  let eventEmitter: { emitAsync: jest.Mock };
 
   beforeEach(() => {
     mediaLookup = {
@@ -34,17 +38,63 @@ describe('ImportMediaService', () => {
     };
 
     episodeProgress = { markImportedEpisodes: jest.fn().mockResolvedValue(0) };
+    eventEmitter = { emitAsync: jest.fn().mockResolvedValue([]) };
     service = new ImportMediaService(
       mediaLookup as any,
       repo as any,
       importPendingService as any,
       savedItemsService as any,
       episodeProgress as any,
+      eventEmitter as any,
     );
   });
 
   afterEach(() => {
     jest.clearAllMocks();
+  });
+
+  describe('community ratings', () => {
+    const importTitles = (...ratings: Array<number | null>) => {
+      mediaLookup.findManyByImdbIds.mockResolvedValue(
+        ratings.map((_, index) => ({ id: `media-${index}`, imdbId: `tt${index}`, type: 'movie' })),
+      );
+      mediaLookup.findManyByTmdbIds.mockResolvedValue([]);
+      repo.bulkImport.mockResolvedValue({
+        imported: ratings.length,
+        skipped: 0,
+        plannedMediaItemIds: [],
+      });
+      return service.import({
+        userId: 'user-1',
+        source: 'kinobaza',
+        overwriteExisting: false,
+        items: ratings.map((rating, index) => ({
+          imdbId: `tt${index}`,
+          rating: rating ?? undefined,
+          state: 'completed' as const,
+        })),
+      });
+    };
+
+    it('announces the rated titles once, after they are saved', async () => {
+      await importTitles(80, null, 60);
+
+      expect(eventEmitter.emitAsync.mock.calls).toEqual([
+        [
+          UserMediaRatingsImportedEvent.eventName,
+          new UserMediaRatingsImportedEvent(['media-0', 'media-2']),
+        ],
+      ]);
+      expect(repo.bulkImport.mock.invocationCallOrder[0]).toBeLessThan(
+        eventEmitter.emitAsync.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('stays quiet when nothing in the file is rated', async () => {
+      await importTitles(null);
+
+      expect(eventEmitter.emitAsync).not.toHaveBeenCalled();
+    });
   });
 
   describe('all items matched by IMDB ID', () => {
