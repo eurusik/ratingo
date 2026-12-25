@@ -6,6 +6,7 @@ import { OffsetPaginationMetaDto, OffsetPaginationQueryDto, TitleSearchQuery } f
 import { ImageDto } from '@/common/dtos/image.dto';
 import { MediaType } from '@/common/enums/media-type.enum';
 import { CardMetaDto } from '@/modules/shared/cards';
+import { AIRED_FROM_DESCRIPTION } from '@/modules/shared/episode-airing';
 import { type UserListCounts } from '@/modules/user-media/domain/entities/user-list-counts.entity';
 import {
   USER_MEDIA_HISTORY_STATES,
@@ -54,8 +55,7 @@ export class LibraryContinuePointDto {
     type: String,
     format: 'date-time',
     nullable: true,
-    description:
-      'Moment the episode counts as aired: the exact air time, or midnight in Kyiv of the air day when the source gave no time',
+    description: AIRED_FROM_DESCRIPTION,
   })
   airedFrom!: string | null;
 }

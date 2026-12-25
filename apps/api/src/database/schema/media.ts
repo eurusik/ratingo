@@ -496,6 +496,24 @@ export const mediaWatchersSnapshots = pgTable(
   }),
 );
 
+export const episodeReleaseSamples = pgTable(
+  'episode_release_samples',
+  {
+    episodeId: uuid('episode_id')
+      .notNull()
+      .references(() => episodes.id, { onDelete: 'cascade' }),
+    sampledAt: timestamp('sampled_at', { withTimezone: true }).notNull(),
+    airDate: timestamp('air_date').notNull(),
+    airDateDayOnly: boolean('air_date_day_only'),
+    watchingNow: integer('watching_now'),
+    watchers: integer('watchers'),
+    plays: integer('plays'),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.episodeId, t.sampledAt] }),
+  }),
+);
+
 export const mediaWatchersSnapshotsRelations = relations(mediaWatchersSnapshots, ({ one }) => ({
   media: one(mediaItems, {
     fields: [mediaWatchersSnapshots.mediaItemId],

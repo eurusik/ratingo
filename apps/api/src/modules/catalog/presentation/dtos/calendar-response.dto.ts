@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
+import { AIRED_FROM_DESCRIPTION } from '@/modules/shared/episode-airing';
 export class CalendarEpisodeDto {
   @ApiProperty({ example: '0b6f2c1e-5d8a-4f3b-9c2e-7a1d4e6f8b90' })
   episodeId: string;
@@ -49,8 +50,7 @@ export class CalendarEpisodeDto {
 
   @ApiProperty({
     type: Date,
-    description:
-      'Moment the episode counts as aired: the exact air time, or midnight in Kyiv of the air day when the source gave no time',
+    description: AIRED_FROM_DESCRIPTION,
   })
   airedFrom: Date;
 

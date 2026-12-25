@@ -3,6 +3,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, Max, Min } from 'class-validator';
 
+import { AIRED_FROM_DESCRIPTION } from '@/modules/shared/episode-airing';
 import {
   UP_NEXT_DEFAULT_LIMIT,
   UP_NEXT_MAX_LIMIT,
@@ -35,8 +36,7 @@ export class UpNextEpisodeDto {
 
   @ApiProperty({
     type: Date,
-    description:
-      'Moment the episode counts as aired: the exact air time, or midnight in Kyiv of the air day when the source gave no time',
+    description: AIRED_FROM_DESCRIPTION,
   })
   airedFrom!: Date;
 }

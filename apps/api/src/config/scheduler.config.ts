@@ -65,7 +65,7 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     jobType: 'sample-release-signals',
     pattern: '*/15 * * * *',
     jobId: 'scheduled-release-signals',
-    description: 'Logs Trakt activity at air times; opt-in.',
+    description: 'Saves Trakt activity at air times; opt-in.',
     data: {},
     requiredEnv: TRAKT_CLIENT_ID_ENV,
     isOptIn: true,

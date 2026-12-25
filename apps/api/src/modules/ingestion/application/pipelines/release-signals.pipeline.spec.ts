@@ -4,6 +4,7 @@ import { ReleaseSignalsPipeline } from './release-signals.pipeline';
 
 const NOW = new Date('2026-12-25T08:15:00Z');
 const PREMIERE = {
+  id: 'episode-1',
   tmdbId: 224377,
   season: 1,
   episode: 1,
@@ -13,7 +14,11 @@ const PREMIERE = {
 
 describe('ReleaseSignalsPipeline', () => {
   const subscriptions = { findTrackedShowTmdbIds: jest.fn() };
-  const airingEpisodes = { findFirstOfEachRelease: jest.fn() };
+  const airingEpisodes = {
+    findFirstOfEachRelease: jest.fn(),
+    saveReleaseSamples: jest.fn(),
+    deleteReleaseSamplesBefore: jest.fn(),
+  };
   const trakt = { getEpisodeActivity: jest.fn() };
   const clock = { now: jest.fn() };
   const pipeline = new ReleaseSignalsPipeline(
@@ -23,20 +28,18 @@ describe('ReleaseSignalsPipeline', () => {
     clock,
   );
   let log: jest.SpyInstance;
-  let warn: jest.SpyInstance;
 
   beforeEach(() => {
     jest.resetAllMocks();
     clock.now.mockReturnValue(NOW);
     log = jest.spyOn(Logger.prototype, 'log').mockImplementation();
-    warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
     subscriptions.findTrackedShowTmdbIds.mockResolvedValue([224377]);
     airingEpisodes.findFirstOfEachRelease.mockResolvedValue([PREMIERE]);
   });
 
   afterEach(() => jest.restoreAllMocks());
 
-  it('logs the activity of tracked episodes airing within a day of now', async () => {
+  it('saves the activity of tracked episodes airing within a day of now', async () => {
     trakt.getEpisodeActivity.mockResolvedValue({ watchingNow: 27, watchers: 40, plays: 41 });
 
     await pipeline.sample();
@@ -48,17 +51,17 @@ describe('ReleaseSignalsPipeline', () => {
         to: new Date('2026-12-26T08:15:00Z'),
       }),
     );
-    expect(log).toHaveBeenCalledWith({
-      message: 'release_signals.sampled',
-      tmdbId: 224377,
-      episodeKey: 'S1E1',
-      airDate: '2026-12-25T12:00:00.000Z',
-      airDateDayOnly: true,
-      minutesSinceAirDate: -225,
-      watchingNow: 27,
-      watchers: 40,
-      plays: 41,
-    });
+    expect(airingEpisodes.saveReleaseSamples).toHaveBeenCalledWith([
+      {
+        episodeId: 'episode-1',
+        sampledAt: NOW,
+        airDate: PREMIERE.airDate,
+        airDateDayOnly: true,
+        watchingNow: 27,
+        watchers: 40,
+        plays: 41,
+      },
+    ]);
   });
 
   it('samples the releases closest to their air date and stops when the run takes too long', async () => {
@@ -87,10 +90,20 @@ describe('ReleaseSignalsPipeline', () => {
     );
   });
 
-  it('logs a failed sample with its reason and goes on to the next episode', async () => {
+  it('deletes samples older than thirty days even when nothing airs', async () => {
+    airingEpisodes.findFirstOfEachRelease.mockResolvedValue([]);
+
+    await pipeline.sample();
+
+    expect(airingEpisodes.deleteReleaseSamplesBefore).toHaveBeenCalledWith(
+      new Date('2026-11-25T08:15:00Z'),
+    );
+  });
+
+  it('saves nothing for a failed sample, counts it and goes on to the next episode', async () => {
     airingEpisodes.findFirstOfEachRelease.mockResolvedValue([
       PREMIERE,
-      { ...PREMIERE, tmdbId: 1399 },
+      { ...PREMIERE, id: 'episode-2', tmdbId: 1399 },
     ]);
     trakt.getEpisodeActivity
       .mockResolvedValueOnce(null)
@@ -98,9 +111,9 @@ describe('ReleaseSignalsPipeline', () => {
 
     await pipeline.sample();
 
-    expect(warn).toHaveBeenCalledWith(
-      expect.objectContaining({ tmdbId: 224377, reason: 'trakt_activity_unavailable' }),
-    );
+    expect(airingEpisodes.saveReleaseSamples).toHaveBeenCalledWith([
+      expect.objectContaining({ episodeId: 'episode-2' }),
+    ]);
     expect(log).toHaveBeenCalledWith(
       expect.objectContaining({ message: 'release_signals.finished', sampled: 1, failed: 1 }),
     );

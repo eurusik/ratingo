@@ -118,7 +118,7 @@
       "schedule": {
         "cron": "*/15 * * * *"
       },
-      "description": "Logs Trakt activity at air times; opt-in."
+      "description": "Saves Trakt activity at air times; opt-in."
     },
     {
       "job": "scheduled-snapshots",

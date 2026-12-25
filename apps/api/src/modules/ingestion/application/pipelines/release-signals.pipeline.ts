@@ -1,13 +1,14 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { MS_PER_HOUR, MS_PER_MINUTE } from '@/common/constants';
-import { formatEpisodeKey } from '@/modules/ingestion/domain/interfaces/show-sync-diff.interface';
+import { MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE } from '@/common/constants';
 import {
   AIRING_EPISODES_REPOSITORY,
   type AiringEpisode,
   type IAiringEpisodesRepository,
+  type ReleaseSample,
 } from '@/modules/ingestion/domain/repositories/airing-episodes.repository.interface';
 import {
+  RELEASE_SAMPLES_RETENTION_DAYS,
   RELEASE_SIGNALS_EPISODE_LIMIT,
   RELEASE_SIGNALS_RUN_BUDGET_MINUTES,
   RELEASE_SIGNALS_WINDOW_HOURS,
@@ -41,6 +42,10 @@ export class ReleaseSignalsPipeline {
 
   async sample(): Promise<void> {
     const nowMs = this.clock.now().getTime();
+    await this.airingEpisodes.deleteReleaseSamplesBefore(
+      new Date(nowMs - RELEASE_SAMPLES_RETENTION_DAYS * MS_PER_DAY),
+    );
+
     const windowMs = RELEASE_SIGNALS_WINDOW_HOURS * MS_PER_HOUR;
     const airing = await this.airingEpisodes.findFirstOfEachRelease({
       tmdbIds: await this.subscriptions.findTrackedShowTmdbIds(),
@@ -50,45 +55,29 @@ export class ReleaseSignalsPipeline {
     const episodes = closestToAirDate(airing, nowMs).slice(0, RELEASE_SIGNALS_EPISODE_LIMIT);
     const deadlineMs = nowMs + RELEASE_SIGNALS_RUN_BUDGET_MINUTES * MS_PER_MINUTE;
 
-    let sampled = 0;
+    const samples: ReleaseSample[] = [];
     let failed = 0;
     for (const episode of episodes) {
       if (this.clock.now().getTime() >= deadlineMs) break;
-      if (await this.sampleEpisode(episode)) sampled++;
+      const sample = await this.sampleEpisode(episode);
+      if (sample) samples.push(sample);
       else failed++;
     }
+    await this.airingEpisodes.saveReleaseSamples(samples);
 
     this.logger.log({
       message: 'release_signals.finished',
-      sampled,
+      sampled: samples.length,
       failed,
-      skipped: airing.length - sampled - failed,
+      skipped: airing.length - samples.length - failed,
     });
   }
 
-  private async sampleEpisode(airing: AiringEpisode): Promise<boolean> {
-    const { tmdbId, season, episode, airDate, airDateDayOnly } = airing;
-    const subject = { tmdbId, episodeKey: formatEpisodeKey(season, episode) };
+  private async sampleEpisode(airing: AiringEpisode): Promise<ReleaseSample | null> {
+    const { id, tmdbId, season, episode, airDate, airDateDayOnly } = airing;
     const activity = await this.trakt.getEpisodeActivity({ showTmdbId: tmdbId, season, episode });
+    if (!activity) return null;
 
-    if (!activity) {
-      this.logger.warn({
-        message: 'release_signals.sample_failed',
-        ...subject,
-        reason: 'trakt_activity_unavailable',
-      });
-      return false;
-    }
-
-    const sinceAirDateMs = this.clock.now().getTime() - airDate.getTime();
-    this.logger.log({
-      message: 'release_signals.sampled',
-      ...subject,
-      airDate: airDate.toISOString(),
-      airDateDayOnly,
-      minutesSinceAirDate: Math.round(sinceAirDateMs / MS_PER_MINUTE),
-      ...activity,
-    });
-    return true;
+    return { episodeId: id, sampledAt: this.clock.now(), airDate, airDateDayOnly, ...activity };
   }
 }

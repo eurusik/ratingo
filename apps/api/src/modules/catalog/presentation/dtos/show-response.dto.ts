@@ -2,6 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 
 import { ShowStatus } from '@/common/enums/show-status.enum';
 import { CardMetaDto } from '@/modules/shared/cards';
+import { AIRED_FROM_DESCRIPTION } from '@/modules/shared/episode-airing';
 
 import { MediaBaseDto } from './media-base.dto';
 import { ShowVerdictDto, ShowStatusHintDto } from './verdict.dto';
@@ -48,8 +49,7 @@ export class EpisodeDto {
     type: Date,
     required: false,
     nullable: true,
-    description:
-      'Moment the episode counts as aired: the exact air time, or midnight in Kyiv of the air day when the source gave no time',
+    description: AIRED_FROM_DESCRIPTION,
   })
   airedFrom: Date | null;
 

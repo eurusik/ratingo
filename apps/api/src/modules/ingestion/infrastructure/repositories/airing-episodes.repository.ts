@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, asc, eq, gt, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, gte, inArray, isNull, lt, lte, sql } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { MediaType } from '@/common/enums/media-type.enum';
@@ -12,6 +12,7 @@ import {
   type AiringEpisode,
   type AiringEpisodesQuery,
   type IAiringEpisodesRepository,
+  type ReleaseSample,
 } from '@/modules/ingestion/domain/repositories/airing-episodes.repository.interface';
 
 @Injectable()
@@ -33,6 +34,7 @@ export class AiringEpisodesRepository implements IAiringEpisodesRepository {
       () =>
         this.db
           .selectDistinctOn([schema.episodes.airDate, schema.shows.id], {
+            id: schema.episodes.id,
             tmdbId: schema.mediaItems.tmdbId,
             season: schema.seasons.number,
             episode: schema.episodes.number,
@@ -60,6 +62,25 @@ export class AiringEpisodesRepository implements IAiringEpisodesRepository {
             asc(schema.episodes.number),
           ),
       { shows: tmdbIds.length },
+    );
+  }
+
+  async saveReleaseSamples(samples: ReleaseSample[]): Promise<void> {
+    if (samples.length === 0) return;
+
+    await withDbError(
+      'save release samples',
+      this.logger,
+      () => this.db.insert(schema.episodeReleaseSamples).values(samples).onConflictDoNothing(),
+      { samples: samples.length },
+    );
+  }
+
+  async deleteReleaseSamplesBefore(cutoff: Date): Promise<void> {
+    await withDbError('delete old release samples', this.logger, () =>
+      this.db
+        .delete(schema.episodeReleaseSamples)
+        .where(lt(schema.episodeReleaseSamples.sampledAt, cutoff)),
     );
   }
 }

@@ -151,27 +151,58 @@ describeWithDatabase('episode airing on a migrated database', () => {
       .innerJoin(schema.shows, eq(schema.shows.id, schema.episodes.showId))
       .innerJoin(schema.mediaItems, eq(schema.mediaItems.id, schema.shows.mediaItemId))
       .where(and(eq(schema.shows.mediaItemId, mediaId), eq(schema.episodes.number, 1)));
-    const release = { mediaItemId: mediaId, season: 1, userIds: [viewer] };
+    const startedRelease = { mediaItemId: mediaId, season: 1, userIds: [viewer] };
     const showState = new DrizzleShowStateAdapter(db);
 
-    expect(await showState.findUsersWhoStartedRelease({ ...release, episode: 1 })).toEqual([]);
+    expect(await showState.findUsersWhoStartedRelease({ ...startedRelease, episode: 1 })).toEqual(
+      [],
+    );
     await db.insert(schema.userEpisodeProgress).values({ userId: viewer, episodeId });
-    expect(await showState.findUsersWhoStartedRelease({ ...release, episode: 1 })).toEqual([
+    expect(await showState.findUsersWhoStartedRelease({ ...startedRelease, episode: 1 })).toEqual([
       viewer,
     ]);
-    expect(await showState.findUsersWhoStartedRelease({ ...release, episode: 2 })).toEqual([]);
+    expect(await showState.findUsersWhoStartedRelease({ ...startedRelease, episode: 2 })).toEqual(
+      [],
+    );
     await db
       .delete(schema.userEpisodeProgress)
       .where(eq(schema.userEpisodeProgress.userId, viewer));
 
-    const airing = await new AiringEpisodesRepository(db).findFirstOfEachRelease({
+    const airingEpisodes = new AiringEpisodesRepository(db);
+    const airing = await airingEpisodes.findFirstOfEachRelease({
       tmdbIds: [tmdbId],
       from: new Date('2026-12-24T09:35:00Z'),
       to: new Date('2026-12-26T09:35:00Z'),
     });
-    expect(airing).toEqual([
-      { tmdbId, season: 1, episode: 1, airDate: PLACEHOLDER, airDateDayOnly: true },
-    ]);
+    const release = { airDate: PLACEHOLDER, airDateDayOnly: true };
+    expect(airing).toEqual([{ id: episodeId, tmdbId, season: 1, episode: 1, ...release }]);
+
+    const sample = {
+      episodeId,
+      sampledAt: PREMIERE_MORNING,
+      ...release,
+      watchingNow: 27,
+      watchers: null,
+      plays: null,
+    };
+    await airingEpisodes.saveReleaseSamples([sample]);
+    await airingEpisodes.saveReleaseSamples([sample]);
+    expect(
+      await db
+        .select()
+        .from(schema.episodeReleaseSamples)
+        .where(eq(schema.episodeReleaseSamples.episodeId, episodeId)),
+    ).toEqual([sample]);
+
+    const countSamples = () =>
+      db.$count(
+        schema.episodeReleaseSamples,
+        eq(schema.episodeReleaseSamples.episodeId, episodeId),
+      );
+    await airingEpisodes.deleteReleaseSamplesBefore(PREMIERE_MORNING);
+    expect(await countSamples()).toBe(1);
+    await airingEpisodes.deleteReleaseSamplesBefore(PLACEHOLDER);
+    expect(await countSamples()).toBe(0);
   });
 
   it('follows TVMaze when it moves an episode by a day and has no air time', async () => {

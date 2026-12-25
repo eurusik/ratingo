@@ -14,10 +14,10 @@ import { alsoKnownAsNote } from '../model/library-search';
 import type { LibraryActions } from '../model/library-actions';
 import { type LibraryTitle } from '../model/library-title';
 import {
+  isAired,
   remainingEpisodes,
   type FreshRow,
   type NextEpisode,
-  isAired,
   type NextRow,
   type WaitingRow,
 } from '../model/watching-sections';
