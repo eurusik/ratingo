@@ -17,6 +17,7 @@ import {
   remainingEpisodes,
   type FreshRow,
   type NextEpisode,
+  isAired,
   type NextRow,
   type WaitingRow,
 } from '../model/watching-sections';
@@ -25,10 +26,10 @@ function codeOf(episode: NextEpisode, dict: Dictionary): string {
   return episodeCode({ seasonNumber: episode.seasonNumber, number: episode.episodeNumber }, dict);
 }
 
-function relativeDay(airDate: string | undefined, now: number, locale: string): string {
+function releasedDay(airDate: string | undefined, now: number, locale: string): string {
   if (!airDate) return '';
   return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(
-    daysFromToday(airDate, now),
+    Math.min(0, daysFromToday(airDate, now)),
     'day',
   );
 }
@@ -111,7 +112,7 @@ export function FreshEpisodeRow({ row, actions, now }: RowProps<FreshRow>) {
       status={
         <RowStatus tone="new">
           {interpolate(dict.my.watching.aired, {
-            when: relativeDay(episode.airDate, now, locale),
+            when: releasedDay(episode.airDate, now, locale),
           })}
         </RowStatus>
       }
@@ -169,7 +170,7 @@ export function WaitingRowItem({ row, actions, now }: RowProps<WaitingRow>) {
   const { dict, locale } = useTranslation();
   const { title, episode } = row;
   const airDate = episode?.airDate;
-  const isUpcoming = airDate !== undefined && Date.parse(airDate) > now;
+  const isUpcoming = airDate !== undefined && !isAired(episode?.airedFrom, now);
   const date = isUpcoming ? formatShortAirDate(locale, airDate) : undefined;
   const menu = useWatchingMenu(title, actions);
 

@@ -7,6 +7,7 @@ export interface NextEpisode {
   seasonNumber: number;
   episodeNumber: number;
   airDate?: string;
+  airedFrom?: string;
 }
 
 export interface FreshRow {
@@ -39,7 +40,7 @@ export interface WatchingSections {
 
 const PREMIERE_EPISODE = 1;
 
-function isAired(airedFrom: string | null | undefined, now: number): boolean {
+export function isAired(airedFrom: string | null | undefined, now: number): boolean {
   if (!airedFrom) return false;
   const airedAt = Date.parse(airedFrom);
   return Number.isFinite(airedAt) && airedAt <= now;
@@ -72,6 +73,7 @@ function freshRow(episode: CalendarEpisode, title: LibraryTitle): FreshRow {
       seasonNumber: episode.seasonNumber,
       episodeNumber: episode.episodeNumber,
       airDate: episode.airDate,
+      airedFrom: episode.airedFrom,
     },
   };
 }
@@ -84,6 +86,7 @@ function nextEpisodeOf(item: UserMediaState): NextEpisode | undefined {
     seasonNumber: point.season,
     episodeNumber: point.episode,
     airDate: point.airDate ?? undefined,
+    airedFrom: point.airedFrom ?? undefined,
   };
 }
 
@@ -120,7 +123,7 @@ export function splitWatching(
     const canContinue =
       item.state === 'watching' &&
       episode?.episodeId !== undefined &&
-      isAired(item.continuePoint?.airedFrom, now);
+      isAired(episode.airedFrom, now);
     if (canContinue) {
       next.push({
         kind: 'next',

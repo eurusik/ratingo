@@ -9,12 +9,12 @@ import {
 import { hasEpisodeAired } from './episode-airing.policy';
 
 export function isNewEpisode(
-  airDateMs: number,
+  airedFromMs: number,
   lastWatchedAtMs: number | null,
   nowMs: number,
 ): boolean {
-  const airedWithinWindow = nowMs - airDateMs <= UP_NEXT_NEW_EPISODE_WINDOW_MS;
-  const airedAfterLastWatch = lastWatchedAtMs === null || airDateMs > lastWatchedAtMs;
+  const airedWithinWindow = nowMs - airedFromMs <= UP_NEXT_NEW_EPISODE_WINDOW_MS;
+  const airedAfterLastWatch = lastWatchedAtMs === null || airedFromMs > lastWatchedAtMs;
   return airedWithinWindow && airedAfterLastWatch;
 }
 
@@ -53,7 +53,7 @@ function toUpNextItem(
   return {
     ...candidate,
     isNew: isNewEpisode(
-      candidate.episode.airDate.getTime(),
+      candidate.episode.airedFrom.getTime(),
       candidate.lastWatchedAt?.getTime() ?? null,
       nowMs,
     ),

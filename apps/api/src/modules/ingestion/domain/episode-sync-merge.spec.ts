@@ -132,14 +132,14 @@ describe('mergeTmdbEpisodeDetails', () => {
               title: 'Pilot',
               airDate: evening,
               airDateDayOnly: false,
-              isAirDateScheduled: true,
+              replacesStoredAirDate: true,
             },
             {
               number: 2,
               title: 'Finale',
               airDate: null,
               airDateDayOnly: false,
-              isAirDateScheduled: true,
+              replacesStoredAirDate: true,
             },
           ],
         },
@@ -157,14 +157,14 @@ describe('mergeTmdbEpisodeDetails', () => {
     );
 
     expect(
-      season.episodes.map(({ airDate, airDateDayOnly, isAirDateScheduled }) => ({
+      season.episodes.map(({ airDate, airDateDayOnly, replacesStoredAirDate }) => ({
         airDate,
         airDateDayOnly,
-        isAirDateScheduled,
+        replacesStoredAirDate,
       })),
     ).toEqual([
-      { airDate: evening, airDateDayOnly: false, isAirDateScheduled: true },
-      { airDate: tmdbDay, airDateDayOnly: true, isAirDateScheduled: undefined },
+      { airDate: evening, airDateDayOnly: false, replacesStoredAirDate: true },
+      { airDate: tmdbDay, airDateDayOnly: true, replacesStoredAirDate: undefined },
     ]);
   });
 

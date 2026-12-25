@@ -24,6 +24,7 @@ import { useAuth } from '@/core/auth';
 import { useUserMediaState } from '@/core/query/user-media-state';
 import { useEpisodeProgress } from '../hooks/use-episode-progress';
 import { useCatchUp } from '../hooks/use-catch-up';
+import { episodeAiredFromMs } from '../utils/episode-airing';
 import { useEpisodeToggle } from '../hooks/use-episode-toggle';
 import { CatchUpDialog } from './catch-up-dialog';
 import { EpisodeCard } from './episode-card';
@@ -146,10 +147,9 @@ export function EpisodesSection({
     let hasUpcoming = false;
 
     for (let i = 0; i < episodes.length; i++) {
-      const airDate = episodes[i].airDate;
-      if (airDate) {
-        const airTime = new Date(airDate).getTime();
-        if (airTime <= now) {
+      const airedFromMs = episodeAiredFromMs(episodes[i]);
+      if (airedFromMs !== null) {
+        if (airedFromMs <= now) {
           lastIndex = i;
         } else {
           hasUpcoming = true;
@@ -235,6 +235,7 @@ export function EpisodesSection({
                 <EpisodeCard
                   key={episode.id || episode.number}
                   episode={episode}
+                  now={now}
                   dict={dict}
                   isWatched={episode.id ? watchedEpisodeIds.has(episode.id) : false}
                   onToggleWatched={

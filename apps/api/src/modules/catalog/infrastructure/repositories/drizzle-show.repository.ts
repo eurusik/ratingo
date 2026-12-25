@@ -64,12 +64,12 @@ interface PrunedEpisode {
   airDate: Date | null;
 }
 
-function isNotScheduled(episodes: readonly NormalizedEpisode[]): SQL {
-  const scheduled = episodes
-    .filter(({ airDate, isAirDateScheduled }) => airDate && isAirDateScheduled)
+function keepsStoredAirDate(episodes: readonly NormalizedEpisode[]): SQL {
+  const replacing = episodes
+    .filter(({ airDate, replacesStoredAirDate }) => airDate && replacesStoredAirDate)
     .map(({ number }) => sql`${number}`);
-  return scheduled.length > 0
-    ? sql`excluded.number NOT IN (${sql.join(scheduled, sql`, `)})`
+  return replacing.length > 0
+    ? sql`excluded.number NOT IN (${sql.join(replacing, sql`, `)})`
     : sql`true`;
 }
 
@@ -268,7 +268,7 @@ export class DrizzleShowRepository implements IShowRepository {
     const keepsStoredAirInstant = sql`(
       excluded.air_date_day_only
       AND ${schema.episodes.airDateDayOnly} = false
-      AND ${isNotScheduled(episodes)}
+      AND ${keepsStoredAirDate(episodes)}
       AND excluded.air_date BETWEEN ${schema.episodes.airDate} - ${SAME_AIRING_MAX_GAP}
         AND ${schema.episodes.airDate} + ${SAME_AIRING_MAX_GAP}
     )`;

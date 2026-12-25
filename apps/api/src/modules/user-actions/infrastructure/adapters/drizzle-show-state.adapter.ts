@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, desc, eq, exists, gt, isNull, lte } from 'drizzle-orm';
+import { and, desc, eq, exists, gt, inArray, isNull, lte } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { MediaType } from '@/common/enums/media-type.enum';
@@ -11,6 +12,7 @@ import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
 import { SPECIALS_SEASON_NUMBER } from '@/modules/user-actions/domain/constants/subscription.constants';
 import {
+  type EpisodeReleaseQuery,
   type IShowStatePort,
   type ShowPremiereFacts,
 } from '@/modules/user-actions/domain/ports/show-state.port';
@@ -75,6 +77,45 @@ export class DrizzleShowStateAdapter implements IShowStatePort {
         return firstOrUndefined(rows) ?? null;
       },
       { mediaItemId },
+    );
+  }
+
+  findUsersWhoStartedRelease(query: EpisodeReleaseQuery): Promise<string[]> {
+    const { mediaItemId, season, episode, userIds } = query;
+    if (userIds.length === 0) return Promise.resolve([]);
+    const releasedTogether = alias(schema.episodes, 'released_together');
+
+    return withDbError(
+      'find users who started a release',
+      this.logger,
+      async () => {
+        const rows = await this.db
+          .selectDistinct({ userId: schema.userEpisodeProgress.userId })
+          .from(schema.episodes)
+          .innerJoin(schema.seasons, eq(schema.seasons.id, schema.episodes.seasonId))
+          .innerJoin(schema.shows, eq(schema.shows.id, schema.seasons.showId))
+          .innerJoin(
+            releasedTogether,
+            and(
+              eq(releasedTogether.seasonId, schema.episodes.seasonId),
+              eq(releasedTogether.airDate, schema.episodes.airDate),
+            ),
+          )
+          .innerJoin(
+            schema.userEpisodeProgress,
+            eq(schema.userEpisodeProgress.episodeId, releasedTogether.id),
+          )
+          .where(
+            and(
+              eq(schema.shows.mediaItemId, mediaItemId),
+              eq(schema.seasons.number, season),
+              eq(schema.episodes.number, episode),
+              inArray(schema.userEpisodeProgress.userId, userIds),
+            ),
+          );
+        return rows.map(({ userId }) => userId);
+      },
+      { mediaItemId, season, episode },
     );
   }
 

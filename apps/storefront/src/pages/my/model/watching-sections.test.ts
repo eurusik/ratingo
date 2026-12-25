@@ -4,6 +4,8 @@ import { remainingEpisodes, splitWatching } from './watching-sections';
 const NOW = Date.parse('2026-11-15T12:00:00Z');
 const PAST = '2026-11-14T10:00:00Z';
 const FUTURE = '2026-11-20T10:00:00Z';
+const PLACEHOLDER_TONIGHT = '2026-11-15T17:00:00Z';
+const KYIV_MIDNIGHT = '2026-11-14T22:00:00Z';
 
 function show(id: string, overrides: Partial<UserMediaState> = {}): UserMediaState {
   return {
@@ -90,6 +92,22 @@ describe('splitWatching', () => {
     expect(next).toEqual([]);
     expect(waiting.map((row) => row.title.mediaItemId)).toEqual(['a', 'b']);
     expect(waiting[0].episode?.airDate).toBe(FUTURE);
+  });
+
+  it('opens a day-only episode before its placeholder hour', () => {
+    const dayOnly = { airDate: PLACEHOLDER_TONIGHT, airedFrom: KYIV_MIDNIGHT };
+    const { fresh, next } = splitWatching(
+      [
+        show('a'),
+        show('b', { continuePoint: { season: 1, episode: 5, episodeId: 'ep', ...dayOnly } }),
+      ],
+      [],
+      range([episode('a', dayOnly)]),
+      NOW,
+    );
+
+    expect(fresh.map((row) => row.title.mediaItemId)).toEqual(['a']);
+    expect(next.map((row) => row.title.mediaItemId)).toEqual(['b']);
   });
 
   it('counts the episodes left without going negative', () => {

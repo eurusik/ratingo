@@ -66,7 +66,7 @@ describe('TvMazeAdapter', () => {
           overview: 'Intro',
           airDate: new Date('2023-01-01T20:00:00+00:00'),
           airDateDayOnly: false,
-          isAirDateScheduled: true,
+          replacesStoredAirDate: true,
           runtime: 60,
           stillPath: 'http://image.com/1.jpg',
           rating: 8.5,

@@ -92,7 +92,7 @@ export class TvMazeAdapter implements EpisodeSchedulePort {
       overview: ep.summary ? ep.summary.replace(/<[^>]*>/g, '').trim() : null,
       airDate: ep.airstamp ? new Date(ep.airstamp) : null,
       airDateDayOnly: !ep.airtime,
-      isAirDateScheduled: true,
+      replacesStoredAirDate: true,
       runtime: ep.runtime,
       stillPath: ep.image?.original || null,
       rating: ep.rating?.average ?? null,
