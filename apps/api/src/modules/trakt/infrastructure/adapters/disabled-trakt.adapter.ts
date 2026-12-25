@@ -21,6 +21,10 @@ export class DisabledTraktRatingsAdapter implements TraktRatingsPort {
     });
   }
 
+  getEpisodeActivity(): Promise<null> {
+    return Promise.resolve(null);
+  }
+
   getMovieRatingsByTmdbId(): Promise<null> {
     return Promise.resolve(null);
   }

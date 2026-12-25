@@ -8,6 +8,8 @@ import { episodeAiredBy } from '@/database/episode-airing-conditions';
 import * as schema from '@/database/schema';
 import { DrizzleShowRepository } from '@/modules/catalog/infrastructure/repositories/drizzle-show.repository';
 import { episodeAiredFrom } from '@/modules/shared/episode-airing';
+import { AiringEpisodesRepository } from '@/modules/ingestion/infrastructure/repositories/airing-episodes.repository';
+import { DrizzleShowStateAdapter } from '@/modules/user-actions/infrastructure/adapters/drizzle-show-state.adapter';
 import { DrizzleEpisodeProgressRepository } from '@/modules/user-media/infrastructure/repositories/drizzle-episode-progress.repository';
 import { UpNextQuery } from '@/modules/user-media/infrastructure/queries/up-next.query';
 
@@ -20,12 +22,12 @@ const NEXT_WEEK = new Date('2027-01-03T17:00:00Z');
 
 interface AirDateMarks {
   airDateDayOnly: boolean;
-  isAirDateScheduled: boolean;
+  replacesStoredAirDate: boolean;
 }
 
-const TVMAZE_WITH_TIME: AirDateMarks = { airDateDayOnly: false, isAirDateScheduled: true };
-const TVMAZE_WITHOUT_TIME: AirDateMarks = { airDateDayOnly: true, isAirDateScheduled: true };
-const TMDB_DAY: AirDateMarks = { airDateDayOnly: true, isAirDateScheduled: false };
+const TVMAZE_WITH_TIME: AirDateMarks = { airDateDayOnly: false, replacesStoredAirDate: true };
+const TVMAZE_WITHOUT_TIME: AirDateMarks = { airDateDayOnly: true, replacesStoredAirDate: true };
+const TMDB_DAY: AirDateMarks = { airDateDayOnly: true, replacesStoredAirDate: false };
 
 describeWithDatabase('episode airing on a migrated database', () => {
   const tag = randomUUID().slice(0, 8);
@@ -37,7 +39,7 @@ describeWithDatabase('episode airing on a migrated database', () => {
 
   async function syncEpisodes(
     airDate: Date,
-    { airDateDayOnly, isAirDateScheduled }: AirDateMarks,
+    { airDateDayOnly, replacesStoredAirDate }: AirDateMarks,
   ): Promise<void> {
     const unusedQuery = {} as never;
     const shows = new DrizzleShowRepository(
@@ -64,9 +66,15 @@ describeWithDatabase('episode airing on a migrated database', () => {
                 title: 'The Boy Who Lived',
                 airDate,
                 airDateDayOnly,
-                isAirDateScheduled,
+                replacesStoredAirDate,
               },
-              { number: 2, title: 'TBA', airDate: NEXT_WEEK, airDateDayOnly, isAirDateScheduled },
+              {
+                number: 2,
+                title: 'TBA',
+                airDate: NEXT_WEEK,
+                airDateDayOnly,
+                replacesStoredAirDate,
+              },
             ],
           },
         ],
@@ -134,6 +142,38 @@ describeWithDatabase('episode airing on a migrated database', () => {
       expect(await storedPremiere()).toEqual({ airDate: new Date(exact), dayOnly: false });
     },
   );
+
+  it('finds who started a release and samples its first episode', async () => {
+    await syncEpisodes(PLACEHOLDER, TVMAZE_WITHOUT_TIME);
+    const [{ tmdbId, episodeId }] = await db
+      .select({ tmdbId: schema.mediaItems.tmdbId, episodeId: schema.episodes.id })
+      .from(schema.episodes)
+      .innerJoin(schema.shows, eq(schema.shows.id, schema.episodes.showId))
+      .innerJoin(schema.mediaItems, eq(schema.mediaItems.id, schema.shows.mediaItemId))
+      .where(and(eq(schema.shows.mediaItemId, mediaId), eq(schema.episodes.number, 1)));
+    const release = { mediaItemId: mediaId, season: 1, userIds: [viewer] };
+    const showState = new DrizzleShowStateAdapter(db);
+
+    expect(await showState.findUsersWhoStartedRelease({ ...release, episode: 1 })).toEqual([]);
+    await db.insert(schema.userEpisodeProgress).values({ userId: viewer, episodeId });
+    expect(await showState.findUsersWhoStartedRelease({ ...release, episode: 1 })).toEqual([
+      viewer,
+    ]);
+    expect(await showState.findUsersWhoStartedRelease({ ...release, episode: 2 })).toEqual([]);
+    await db
+      .delete(schema.userEpisodeProgress)
+      .where(eq(schema.userEpisodeProgress.userId, viewer));
+
+    const airing = await new AiringEpisodesRepository(db).findFirstOfEachRelease({
+      tmdbIds: [tmdbId],
+      from: new Date('2026-12-24T09:35:00Z'),
+      to: new Date('2026-12-26T09:35:00Z'),
+      limit: 10,
+    });
+    expect(airing).toEqual([
+      { tmdbId, season: 1, episode: 1, airDate: PLACEHOLDER, airDateDayOnly: true },
+    ]);
+  });
 
   it('follows TVMaze when it moves an episode by a day and has no air time', async () => {
     const moved = new Date('2026-12-26T17:00:00Z');

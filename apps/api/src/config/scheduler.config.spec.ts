@@ -28,6 +28,15 @@ describe('scheduler config', () => {
     expect(jobs.get('anticipatedShows')).toBe(true);
   });
 
+  it('samples release signals only when asked to', () => {
+    const withKey = { TRAKT_CLIENT_ID: 'client-id' };
+    const enabled = { SCHEDULER_INGESTION_RELEASE_SIGNALS_ENABLED: 'true' };
+
+    expect(jobsWith(withKey).get('releaseSignals')).toBe(false);
+    expect(jobsWith({ ...withKey, ...enabled }).get('releaseSignals')).toBe(true);
+    expect(jobsWith({ ...enabled, TRAKT_CLIENT_ID: '' }).get('releaseSignals')).toBe(false);
+  });
+
   it('says why each disabled job is off', () => {
     process.env = {
       ...ORIGINAL_ENV,

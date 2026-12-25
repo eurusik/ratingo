@@ -22,6 +22,7 @@ export interface ScheduledJobConfig {
   data?: Record<string, unknown>;
   description: string;
   requiredEnv?: string;
+  isOptIn?: boolean;
   disabledReason?: string;
 }
 
@@ -58,6 +59,16 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     jobId: 'scheduled-tracked-shows',
     description: 'Refreshes the shows users track, so new episodes and seasons show up.',
     data: {},
+  },
+  {
+    name: 'releaseSignals',
+    jobType: 'sample-release-signals',
+    pattern: '*/15 * * * *',
+    jobId: 'scheduled-release-signals',
+    description: 'Logs Trakt activity at air times; opt-in.',
+    data: {},
+    requiredEnv: TRAKT_CLIENT_ID_ENV,
+    isOptIn: true,
   },
   {
     name: 'snapshots',
@@ -205,7 +216,8 @@ function resolveDisabledReason(
   enabledEnv: string | undefined,
 ): string | undefined {
   if (enabledEnv === 'false') return 'turned off by its ENABLED override';
-  const { requiredEnv } = defaultJob;
+  const { requiredEnv, isOptIn } = defaultJob;
+  if (isOptIn && enabledEnv !== 'true') return 'its ENABLED override is not true';
   if (requiredEnv && !process.env[requiredEnv]?.trim()) return `${requiredEnv} is not set`;
   return undefined;
 }

@@ -33,6 +33,7 @@ import { BackfillMdblistRatingsPipeline } from './application/pipelines/backfill
 import { NewReleasesPipeline } from './application/pipelines/new-releases.pipeline';
 import { NowPlayingPipeline } from './application/pipelines/now-playing.pipeline';
 import { RefreshEpisodeTextsPipeline } from './application/pipelines/refresh-episode-texts.pipeline';
+import { ReleaseSignalsPipeline } from './application/pipelines/release-signals.pipeline';
 import { SnapshotsPipeline } from './application/pipelines/snapshots.pipeline';
 import { TitleCreditsBackfillPipeline } from './application/pipelines/title-credits-backfill.pipeline';
 import { TitleCreditsRefreshPipeline } from './application/pipelines/title-credits-refresh.pipeline';
@@ -67,6 +68,7 @@ import { SNAPSHOT_RETENTION_METRICS_PORT } from './domain/ports/snapshot-retenti
 import { TITLE_CREDITS_JOB_QUEUE_PORT } from './domain/ports/title-credits-job-queue.port';
 import { TITLE_CREDITS_SOURCE_PORT } from './domain/ports/title-credits-source.port';
 import { WEB_PAGE_CACHE_PORT } from './domain/ports/web-page-cache.port';
+import { AIRING_EPISODES_REPOSITORY } from './domain/repositories/airing-episodes.repository.interface';
 import { ALT_TITLES_BACKFILL_REPOSITORY } from './domain/repositories/alt-titles-backfill.repository.interface';
 import { ANTICIPATED_SHOWS_REPOSITORY } from './domain/repositories/anticipated-shows.repository.interface';
 import { ENGLISH_TITLES_REPOSITORY } from './domain/repositories/english-titles.repository.interface';
@@ -87,6 +89,7 @@ import { NextRevalidateAdapter } from './infrastructure/adapters/web-page-cache/
 import { AnticipatedShowsGaugeObserver } from './infrastructure/metrics/anticipated-shows-gauge.observer';
 import { OtelEpisodeAlignmentMetricsAdapter } from './infrastructure/metrics/otel-episode-alignment-metrics.adapter';
 import { OtelSnapshotRetentionMetricsAdapter } from './infrastructure/metrics/otel-snapshot-retention-metrics.adapter';
+import { AiringEpisodesRepository } from './infrastructure/repositories/airing-episodes.repository';
 import { AltTitlesBackfillRepository } from './infrastructure/repositories/alt-titles-backfill.repository';
 import { AnticipatedShowsRepository } from './infrastructure/repositories/anticipated-shows.repository';
 import { EnglishTitlesRepository } from './infrastructure/repositories/english-titles.repository';
@@ -166,6 +169,10 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
     {
       provide: UPCOMING_MOVIES_REPOSITORY,
       useClass: UpcomingMoviesRepository,
+    },
+    {
+      provide: AIRING_EPISODES_REPOSITORY,
+      useClass: AiringEpisodesRepository,
     },
     {
       provide: ANTICIPATED_SHOWS_REPOSITORY,
@@ -261,6 +268,7 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
     SnapshotsPipeline,
     TrendingPipeline,
     TrackedShowsPipeline,
+    ReleaseSignalsPipeline,
     NowPlayingPipeline,
     NewReleasesPipeline,
     UpcomingMoviesPipeline,
