@@ -64,7 +64,7 @@ export function EpisodesSection({
 
   const [isExpanded, setIsExpanded] = useState(false);
   const [hasAppliedContinue, setHasAppliedContinue] = useState(false);
-  const [now] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
 
   const continueSeason =
     continueSeasonNumber && !hasAppliedContinue
@@ -97,6 +97,11 @@ export function EpisodesSection({
     window.addEventListener('expandEpisodes', handleExpandEpisodes);
     return () => window.removeEventListener('expandEpisodes', handleExpandEpisodes);
   }, [validSeasons]);
+
+  const handleSeasonChange = (season: SeasonDto) => {
+    setSelectedSeason(season);
+    setNow(Date.now());
+  };
 
   const episodes = useMemo(() => selectedSeason?.episodes ?? [], [selectedSeason]);
 
@@ -204,7 +209,7 @@ export function EpisodesSection({
         <SeasonHeader
           seasons={validSeasons}
           selectedSeason={selectedSeason}
-          onSeasonChange={setSelectedSeason}
+          onSeasonChange={handleSeasonChange}
           isExpanded={isExpanded}
           onToggleExpand={() => setIsExpanded((prev) => !prev)}
           dict={dict}
