@@ -6,8 +6,8 @@ import { episodeProgressApi } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { showUndoToast } from '@/shared/lib';
 import type { LibraryActions } from '../model/library-actions';
-import type { FreshRow } from '../model/watching-sections';
-import { FreshEpisodeRow } from './watching-rows';
+import type { FreshRow, WaitingRow } from '../model/watching-sections';
+import { FreshEpisodeRow, WaitingRowItem } from './watching-rows';
 
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 
@@ -20,6 +20,7 @@ jest.mock('@/shared/lib', () => ({
   showUndoToast: jest.fn(),
   track: jest.fn(),
 }));
+jest.mock('@/features/media-reminder', () => ({ ReminderToggle: () => null }));
 jest.mock('@heroui/react', () => ({
   ...jest.requireActual('@heroui/react'),
   toast: Object.assign(jest.fn(), { danger: jest.fn(), close: jest.fn() }),
@@ -35,7 +36,7 @@ const ROW: FreshRow = {
   isNewSeason: false,
 };
 
-function renderRow() {
+function renderWithProviders(ui: ReactNode) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -46,7 +47,11 @@ function renderRow() {
       </I18nProvider>
     </QueryClientProvider>
   );
-  render(<FreshEpisodeRow row={ROW} actions={{} as LibraryActions} now={NOW} />, { wrapper });
+  render(ui, { wrapper });
+}
+
+function renderRow(row: FreshRow = ROW) {
+  renderWithProviders(<FreshEpisodeRow row={row} actions={{} as LibraryActions} now={NOW} />);
 }
 
 describe('FreshEpisodeRow', () => {
@@ -66,6 +71,12 @@ describe('FreshEpisodeRow', () => {
     await waitFor(() => expect(episodeProgressApi.markWatched).toHaveBeenCalledWith('episode-1'));
   });
 
+  it('never says that an open episode came out in the future', () => {
+    renderRow({ ...ROW, episode: { ...ROW.episode, airDate: '2026-12-12T12:00:00Z' } });
+
+    expect(screen.getByText(/сьогодні/i)).toBeInTheDocument();
+  });
+
   it('offers «Ще раз» when marking fails', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
     jest.mocked(episodeProgressApi.markWatched).mockRejectedValue(new Error('offline'));
@@ -79,5 +90,27 @@ describe('FreshEpisodeRow', () => {
         expect.objectContaining({ actionProps: expect.objectContaining({ children: 'Ще раз' }) }),
       ),
     );
+  });
+});
+
+describe('WaitingRowItem', () => {
+  const waitingRow = (airedFrom: string): WaitingRow => ({
+    kind: 'waiting',
+    title: ROW.title,
+    episode: { seasonNumber: 2, episodeNumber: 4, airDate: '2026-12-11T17:00:00Z', airedFrom },
+  });
+  const renderWaiting = (row: WaitingRow) =>
+    renderWithProviders(<WaitingRowItem row={row} actions={{} as LibraryActions} now={NOW} />);
+
+  it('names the date of an episode that is not open yet', () => {
+    renderWaiting(waitingRow('2026-12-11T17:00:00Z'));
+
+    expect(screen.getByText(/11 груд/)).toBeInTheDocument();
+  });
+
+  it('names no date once a day-only episode is open', () => {
+    renderWaiting(waitingRow('2026-12-10T22:00:00Z'));
+
+    expect(screen.queryByText(/11 груд/)).not.toBeInTheDocument();
   });
 });

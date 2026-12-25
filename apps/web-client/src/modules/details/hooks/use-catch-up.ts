@@ -8,6 +8,7 @@ import {
   useResetSeason,
 } from '@/core/query';
 import type { EpisodeProgressData } from './use-episode-progress';
+import { isUpcomingEpisode } from '../utils/episode-airing';
 
 type SeasonDto = components['schemas']['SeasonDto'];
 
@@ -94,7 +95,7 @@ export function useCatchUp({
         for (const season of validSeasons) {
           if (!toMark.has(season.number)) continue;
           for (const ep of season.episodes ?? []) {
-            if (ep.airDate && new Date(ep.airDate).getTime() > now) continue;
+            if (isUpcomingEpisode(ep, now)) continue;
             selectedLastSeason = season.number;
             selectedLastEpisode = ep.number;
           }

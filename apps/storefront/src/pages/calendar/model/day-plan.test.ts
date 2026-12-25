@@ -147,11 +147,11 @@ describe('episodeAction', () => {
       isTracked: true,
       airDate: '2026-11-12T12:00:00.000Z',
       airDateDayOnly: true,
+      airedFrom: '2026-11-11T22:00:00.000Z',
     });
 
     expect(episodeAction(dayOnly, earlyToday)).toBe('watch');
     expect(episodeAction(dayOnly, lateYesterday)).toBe('remind');
-    expect(episodeAction({ ...dayOnly, airDateDayOnly: false }, earlyToday)).toBe('remind');
   });
 
   it('offers to start saved premieres in “Mine” and any show in “All”', () => {

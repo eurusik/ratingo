@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { components } from '@ratingo/api-contract';
 import { useShowProgress } from '@/core/query';
+import { isUpcomingEpisode } from '../utils/episode-airing';
 
 type SeasonDto = components['schemas']['SeasonDto'];
 
@@ -62,8 +63,7 @@ export function useEpisodeProgress(
       allCount += episodes.length;
 
       for (const ep of episodes) {
-        const airDate = ep.airDate;
-        if (airDate && new Date(airDate).getTime() > now) continue;
+        if (isUpcomingEpisode(ep, now)) continue;
         airedCount++;
         if (ep.id) ids.push(ep.id);
         lastSeason = season.number;

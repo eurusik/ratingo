@@ -43,7 +43,21 @@ interface MediaRatingsPayload {
   totalWatchers: number | null;
 }
 
+export interface EpisodeReference {
+  showTmdbId: number;
+  season: number;
+  episode: number;
+}
+
+export interface EpisodeActivity {
+  watchingNow: number | null;
+  watchers: number | null;
+  plays: number | null;
+}
+
 export interface TraktRatingsPort {
+  getEpisodeActivity(reference: EpisodeReference): Promise<EpisodeActivity | null>;
+
   /**
    * Gets ratings and watchers for a movie by TMDB ID.
    *

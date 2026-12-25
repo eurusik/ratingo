@@ -9,6 +9,7 @@ import { ImageMapper } from '@/common/mappers/image.mapper';
 import { firstOrUndefined } from '@/common/utils/array.utils';
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
+import { episodeAiredBy } from '@/database/episode-airing-conditions';
 import * as schema from '@/database/schema';
 import {
   type ScopedTitleSearch,
@@ -36,6 +37,7 @@ import {
   type UpsertUserMediaStateData,
 } from '@/modules/user-media/domain/repositories/user-media-state.repository.interface';
 
+import { toContinuePoint } from '../mappers/continue-point.mapper';
 import { FavoriteUpdatesQuery } from '../queries/favorite-updates.query';
 import {
   continuePointSql,
@@ -429,7 +431,7 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
             r.progressTotal !== null && r.progressWatched !== null
               ? { watched: r.progressWatched, total: r.progressTotal }
               : null,
-          continuePoint: r.continuePoint ?? null,
+          continuePoint: toContinuePoint(r.continuePoint),
         }));
       },
       { userId },
@@ -647,7 +649,7 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
             row.progressTotal !== null && row.progressWatched !== null
               ? { watched: row.progressWatched, total: row.progressTotal }
               : null,
-          continuePoint: row.continuePoint ?? null,
+          continuePoint: toContinuePoint(row.continuePoint),
         };
       },
       { userId, mediaItemId },
@@ -718,7 +720,7 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
       JOIN ${schema.shows} sh ON sh.id = s.show_id
       WHERE sh.media_item_id = ${mediaItemId}
       AND s.number > ${SPECIALS_SEASON_NUMBER}
-      AND e.air_date <= ${asOf.toISOString()}::timestamp
+      AND ${episodeAiredBy(asOf, { airDate: sql`e.air_date`, airDateDayOnly: sql`e.air_date_day_only` })}
       AND NOT EXISTS (
         SELECT 1 FROM ${schema.userEpisodeProgress} uep
         WHERE uep.user_id = ${schema.userMediaState.userId}

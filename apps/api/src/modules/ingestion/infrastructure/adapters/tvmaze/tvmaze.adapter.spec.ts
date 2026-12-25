@@ -24,6 +24,7 @@ const episodeResponse = {
   number: 1,
   name: 'Pilot',
   summary: '<p>Intro</p>',
+  airtime: '15:00',
   airstamp: '2023-01-01T20:00:00+00:00',
   runtime: 60,
   image: { original: 'http://image.com/1.jpg' },
@@ -65,11 +66,23 @@ describe('TvMazeAdapter', () => {
           overview: 'Intro',
           airDate: new Date('2023-01-01T20:00:00+00:00'),
           airDateDayOnly: false,
+          replacesStoredAirDate: true,
           runtime: 60,
           stillPath: 'http://image.com/1.jpg',
           rating: 8.5,
         },
       ]);
+    });
+
+    it('marks an episode without an air time as day-only, because its airstamp is a placeholder', async () => {
+      const airstamp = '2026-12-25T12:00:00+00:00';
+      fetchMock
+        .mockResolvedValueOnce(ok({ id: 123 }))
+        .mockResolvedValueOnce(ok([{ ...episodeResponse, airtime: '', airstamp }]));
+
+      const [episode] = await adapter.getEpisodesByImdbId('tt13918446');
+
+      expect(episode).toMatchObject({ airDate: new Date(airstamp), airDateDayOnly: true });
     });
 
     it('returns no episodes when TVMaze does not know the show', async () => {

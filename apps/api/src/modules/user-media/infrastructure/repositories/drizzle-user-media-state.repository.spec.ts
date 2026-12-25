@@ -170,7 +170,7 @@ describe('DrizzleUserMediaStateRepository', () => {
 
       const result = await repo.findOneWithMedia('u1', 'm1');
 
-      expect(result?.continuePoint).toEqual({ season: 2, episode: 3 });
+      expect(result?.continuePoint).toEqual({ season: 2, episode: 3, airedFrom: null });
     });
 
     it('should return progressSummary when show has episodes', async () => {
@@ -508,7 +508,9 @@ describe('DrizzleUserMediaStateRepository', () => {
       expect(where).toContain('"user_media_state"."state" = $');
       expect(where).toContain('EXISTS ( SELECT 1 FROM "episodes" e');
       expect(where).toContain('AND s.number > $');
-      expect(where).toMatch(/AND e\.air_date <= \$\d+::timestamp/);
+      expect(where).toMatch(
+        /AND \(e\.air_date <= \$\d+::timestamp OR \(e\.air_date_day_only IS TRUE/,
+      );
       expect(where).toContain(
         'AND NOT EXISTS ( SELECT 1 FROM "user_episode_progress" uep WHERE uep.user_id = "user_media_state"."user_id" AND uep.episode_id = e.id )',
       );

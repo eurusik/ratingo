@@ -5,6 +5,7 @@ import { MediaPageCacheService } from '../services/media-page-cache.service';
 import { IngestionJob } from '@/modules/ingestion/ingestion.constants';
 import { Job } from 'bullmq';
 import { MediaType } from '@/common/enums/media-type.enum';
+import { ReleaseSignalsPipeline } from '../pipelines/release-signals.pipeline';
 import { SnapshotsPipeline } from '../pipelines/snapshots.pipeline';
 import { TrendingPipeline } from '../pipelines/trending.pipeline';
 import { TrackedShowsPipeline } from '../pipelines/tracked-shows.pipeline';
@@ -36,6 +37,7 @@ describe('SyncWorker', () => {
   let worker: SyncWorker;
   let syncService: any;
   let snapshotsPipeline: any;
+  let releaseSignalsPipeline: { sample: jest.Mock };
   let trendingPipeline: any;
   let trackedShowsPipeline: any;
   let nowPlayingPipeline: any;
@@ -100,6 +102,8 @@ describe('SyncWorker', () => {
       refresh: jest.fn().mockResolvedValue(undefined),
     };
 
+    releaseSignalsPipeline = { sample: jest.fn().mockResolvedValue(undefined) };
+
     anticipatedShowsPipeline = {
       sync: jest.fn().mockResolvedValue(undefined),
     };
@@ -147,6 +151,7 @@ describe('SyncWorker', () => {
       providers: [
         SyncWorker,
         { provide: SyncMediaService, useValue: syncService },
+        { provide: ReleaseSignalsPipeline, useValue: releaseSignalsPipeline },
         { provide: SnapshotsPipeline, useValue: snapshotsPipeline },
         { provide: TrendingPipeline, useValue: trendingPipeline },
         { provide: TrackedShowsPipeline, useValue: trackedShowsPipeline },
@@ -467,6 +472,12 @@ describe('SyncWorker', () => {
       await worker.process(job);
       expect(newReleasesPipeline.sync).toHaveBeenCalledWith('UA', 30);
     });
+  });
+
+  it('delegates SAMPLE_RELEASE_SIGNALS to the release signals pipeline', async () => {
+    await worker.process({ name: IngestionJob.SAMPLE_RELEASE_SIGNALS, data: {}, id: '17' } as Job);
+
+    expect(releaseSignalsPipeline.sample).toHaveBeenCalled();
   });
 
   describe('process - anticipated shows pipeline', () => {

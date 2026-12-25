@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
+import { AIRED_FROM_DESCRIPTION } from '@/modules/shared/episode-airing';
 export class CalendarEpisodeDto {
   @ApiProperty({ example: '0b6f2c1e-5d8a-4f3b-9c2e-7a1d4e6f8b90' })
   episodeId: string;
@@ -43,10 +44,15 @@ export class CalendarEpisodeDto {
   @ApiProperty({
     type: Boolean,
     example: false,
-    description:
-      'The source gave only the air day, so airDate is midday UTC of that day and its clock time is not real.',
+    description: 'The source gave only the air day, so the clock time of airDate is not real.',
   })
   airDateDayOnly: boolean;
+
+  @ApiProperty({
+    type: Date,
+    description: AIRED_FROM_DESCRIPTION,
+  })
+  airedFrom: Date;
 
   @ApiProperty({ type: Number, example: 45, required: false, nullable: true })
   runtime: number | null;

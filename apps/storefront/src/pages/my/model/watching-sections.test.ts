@@ -4,6 +4,8 @@ import { remainingEpisodes, splitWatching } from './watching-sections';
 const NOW = Date.parse('2026-11-15T12:00:00Z');
 const PAST = '2026-11-14T10:00:00Z';
 const FUTURE = '2026-11-20T10:00:00Z';
+const PLACEHOLDER_TONIGHT = '2026-11-15T17:00:00Z';
+const KYIV_MIDNIGHT = '2026-11-14T22:00:00Z';
 
 function show(id: string, overrides: Partial<UserMediaState> = {}): UserMediaState {
   return {
@@ -19,7 +21,7 @@ function show(id: string, overrides: Partial<UserMediaState> = {}): UserMediaSta
     updatedAt: PAST,
     mediaSummary: { id, type: 'show', title: `Show ${id}`, slug: id, poster: null },
     progressSummary: { watched: 3, total: 10 },
-    continuePoint: { season: 1, episode: 4, episodeId: `ep-${id}`, airDate: PAST },
+    continuePoint: { season: 1, episode: 4, episodeId: `ep-${id}`, airDate: PAST, airedFrom: PAST },
     ...overrides,
   };
 }
@@ -36,6 +38,7 @@ function episode(showId: string, overrides: Partial<CalendarEpisode> = {}): Cale
     title: null,
     airDate: PAST,
     airDateDayOnly: false,
+    airedFrom: overrides.airDate ?? PAST,
     seasonEpisodeCount: 8,
     showPopularity: 1,
     isTracked: true,
@@ -81,7 +84,7 @@ describe('splitWatching', () => {
 
   it('waits for shows without an aired next episode and for caught-up shows', () => {
     const upcoming = show('a', {
-      continuePoint: { season: 1, episode: 5, episodeId: 'ep', airDate: FUTURE },
+      continuePoint: { season: 1, episode: 5, episodeId: 'ep', airDate: FUTURE, airedFrom: FUTURE },
     });
     const caughtUp = show('b', { state: 'caught_up', continuePoint: null });
     const { next, waiting } = splitWatching([upcoming], [caughtUp], undefined, NOW);
@@ -89,6 +92,22 @@ describe('splitWatching', () => {
     expect(next).toEqual([]);
     expect(waiting.map((row) => row.title.mediaItemId)).toEqual(['a', 'b']);
     expect(waiting[0].episode?.airDate).toBe(FUTURE);
+  });
+
+  it('opens a day-only episode before its placeholder hour', () => {
+    const dayOnly = { airDate: PLACEHOLDER_TONIGHT, airedFrom: KYIV_MIDNIGHT };
+    const { fresh, next } = splitWatching(
+      [
+        show('a'),
+        show('b', { continuePoint: { season: 1, episode: 5, episodeId: 'ep', ...dayOnly } }),
+      ],
+      [],
+      range([episode('a', dayOnly)]),
+      NOW,
+    );
+
+    expect(fresh.map((row) => row.title.mediaItemId)).toEqual(['a']);
+    expect(next.map((row) => row.title.mediaItemId)).toEqual(['b']);
   });
 
   it('counts the episodes left without going negative', () => {

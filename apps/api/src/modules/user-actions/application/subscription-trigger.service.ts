@@ -11,6 +11,7 @@ import {
   SUBSCRIPTION_TRIGGER,
   type SubscriptionTrigger,
 } from '../domain/entities/user-subscription.entity';
+import { type IShowStatePort, SHOW_STATE_PORT } from '../domain/ports/show-state.port';
 import {
   type IUserNotificationRepository,
   USER_NOTIFICATION_REPOSITORY,
@@ -59,6 +60,8 @@ export class SubscriptionTriggerService {
     private readonly subscriptionRepo: IUserSubscriptionRepository,
     @Inject(USER_NOTIFICATION_REPOSITORY)
     private readonly notificationRepo: IUserNotificationRepository,
+    @Inject(SHOW_STATE_PORT)
+    private readonly showState: IShowStatePort,
     private readonly eventEmitter: EventEmitter2,
   ) {}
 
@@ -67,21 +70,21 @@ export class SubscriptionTriggerService {
       return [];
     }
 
-    const events: SubscriptionNotificationEvent[] = [];
+    const releaseEvents: SubscriptionNotificationEvent[] = [];
 
     if (diff.changes.newEpisode) {
-      const episodeEvents = await this.handleNewEpisode(diff);
-      events.push(...episodeEvents);
-      events.push(...(await this.handlePremiere(diff)));
-    }
-
-    if (diff.changes.upcomingPremiere) {
-      events.push(...(await this.handleUpcomingPremiere(diff)));
+      releaseEvents.push(...(await this.handleNewEpisode(diff)));
+      releaseEvents.push(...(await this.handlePremiere(diff)));
     }
 
     if (diff.changes.newSeason) {
-      const seasonEvents = await this.handleNewSeason(diff);
-      events.push(...seasonEvents);
+      releaseEvents.push(...(await this.handleNewSeason(diff)));
+    }
+
+    const events = await this.withoutStartedRelease(diff, releaseEvents);
+
+    if (diff.changes.upcomingPremiere) {
+      events.push(...(await this.handleUpcomingPremiere(diff)));
     }
 
     if (diff.changes.statusChanged) {
@@ -100,6 +103,33 @@ export class SubscriptionTriggerService {
     }
 
     return events;
+  }
+
+  private async withoutStartedRelease(
+    diff: ShowSyncDiff,
+    events: SubscriptionNotificationEvent[],
+  ): Promise<SubscriptionNotificationEvent[]> {
+    const { newEpisode } = diff.changes;
+    if (!newEpisode || events.length === 0) return events;
+
+    try {
+      const started = new Set(
+        await this.showState.findUsersWhoStartedRelease({
+          mediaItemId: diff.mediaItemId,
+          season: newEpisode.season,
+          episode: newEpisode.episode,
+          userIds: [...new Set(events.map(({ userId }) => userId))],
+        }),
+      );
+      return events.filter(({ userId }) => !started.has(userId));
+    } catch (error) {
+      this.logger.warn({
+        message: 'subscriptions.started_release_check.failed',
+        tmdbId: diff.tmdbId,
+        reason: errorMessage(error),
+      });
+      return events;
+    }
   }
 
   /**

@@ -25,7 +25,7 @@ export function upNextItem({
 }: ItemShape): UpNextItem {
   return {
     mediaSummary: { id, type: 'show', title, slug: `show-${id}`, poster: null },
-    episode: { id: `${id}-s${season}e${episode}`, season, episode, airDate },
+    episode: { id: `${id}-s${season}e${episode}`, season, episode, airDate, airedFrom: airDate },
     isNew,
     remainingAired,
     nextAirDate,

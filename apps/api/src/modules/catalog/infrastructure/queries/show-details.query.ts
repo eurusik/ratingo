@@ -10,6 +10,7 @@ import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
 import { type ShowDetails } from '@/modules/catalog/domain/repositories/show.repository.interface';
 import { originalTitleLanguageOf } from '@/modules/catalog/domain/utils/episode-original-title.utils';
+import { episodeAiredFrom } from '@/modules/shared/episode-airing';
 
 import {
   GenreQuery,
@@ -118,6 +119,7 @@ export class ShowDetailsQuery {
           originalTitle: schema.episodes.originalTitle,
           storedTitleLanguage: schema.episodes.originalTitleLanguage,
           airDate: schema.episodes.airDate,
+          airDateDayOnly: schema.episodes.airDateDayOnly,
           runtime: schema.episodes.runtime,
           stillPath: schema.episodes.stillPath,
           voteAverage: schema.episodes.voteAverage,
@@ -139,8 +141,9 @@ export class ShowDetailsQuery {
     // Attach episodes to seasons; override stored episodeCount with actual row count
     return seasonsData.map((season) => {
       const episodes = (episodesBySeason.get(season.number) ?? []).map(
-        ({ seasonNumber: _seasonNumber, storedTitleLanguage, ...ep }) => ({
+        ({ seasonNumber: _seasonNumber, storedTitleLanguage, airDateDayOnly, ...ep }) => ({
           ...ep,
+          airedFrom: episodeAiredFrom({ airDate: ep.airDate, airDateDayOnly }),
           originalTitleLanguage: originalTitleLanguageOf(
             ep.originalTitle,
             storedTitleLanguage,

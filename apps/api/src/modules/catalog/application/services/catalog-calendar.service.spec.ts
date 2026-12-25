@@ -23,6 +23,7 @@ const episode = (airDate: string, episodeId = 'e1'): CalendarEpisode => ({
   title: null,
   overview: null,
   airDate: new Date(airDate),
+  airedFrom: new Date(airDate),
   runtime: null,
   stillPath: null,
   seasonEpisodeCount: null,

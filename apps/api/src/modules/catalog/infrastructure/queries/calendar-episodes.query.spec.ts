@@ -64,7 +64,8 @@ describe('CalendarEpisodesQuery', () => {
       personalized: false,
     });
 
-    expect(res).toEqual([rawRow()]);
+    const row = rawRow();
+    expect(res).toEqual([{ ...row, airedFrom: row.airDate }]);
   });
 
   it('defaults missing popularity to 0 and unknown season size to null', async () => {
@@ -89,11 +90,16 @@ describe('CalendarEpisodesQuery', () => {
   });
 
   it('keeps a day-only air date flagged', async () => {
-    setup([rawRow({ airDateDayOnly: true })]);
+    const airDate = new Date('2026-12-25T12:00:00Z');
+    setup([rawRow({ airDate, airDateDayOnly: true })]);
 
     const [episode] = await query.execute(new Date(), new Date());
 
-    expect(episode.airDateDayOnly).toBe(true);
+    expect(episode).toMatchObject({
+      airDate,
+      airDateDayOnly: true,
+      airedFrom: new Date('2026-12-24T22:00:00Z'),
+    });
   });
 
   const leftJoinSql = (table: string) => {

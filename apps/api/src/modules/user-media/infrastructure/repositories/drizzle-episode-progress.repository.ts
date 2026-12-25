@@ -1,12 +1,14 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, eq, inArray, lte, ne, type SQL, sql } from 'drizzle-orm';
+import { and, eq, inArray, ne, sql } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { firstOrUndefined } from '@/common/utils/array.utils';
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
+import { episodeAiredBy } from '@/database/episode-airing-conditions';
 import * as schema from '@/database/schema';
+import { episodeAiredFrom, type EpisodeAirDate } from '@/modules/shared/episode-airing';
 import { SPECIALS_SEASON_NUMBER } from '@/modules/user-media/domain/constants/episode-progress.constants';
 import { type ImportedEpisode } from '@/modules/user-media/domain/constants/import.constants';
 import {
@@ -18,6 +20,14 @@ import {
 } from '@/modules/user-media/domain/repositories/episode-progress.repository.interface';
 
 const EPISODE_LOOKUP_CHUNK = 500;
+
+function withAiredFrom<Row extends EpisodeAirDate>({
+  airDate,
+  airDateDayOnly,
+  ...row
+}: Row): Omit<Row, keyof EpisodeAirDate> & { airedFrom: Date | null } {
+  return { ...row, airedFrom: episodeAiredFrom({ airDate, airDateDayOnly }) };
+}
 
 @Injectable()
 export class DrizzleEpisodeProgressRepository implements IEpisodeProgressRepository {
@@ -110,6 +120,7 @@ export class DrizzleEpisodeProgressRepository implements IEpisodeProgressReposit
             .select({
               episodeId: schema.episodes.id,
               airDate: schema.episodes.airDate,
+              airDateDayOnly: schema.episodes.airDateDayOnly,
               seasonNumber: schema.seasons.number,
               episodeNumber: schema.episodes.number,
             })
@@ -122,7 +133,7 @@ export class DrizzleEpisodeProgressRepository implements IEpisodeProgressReposit
                 sql`(${schema.seasons.number}, ${schema.episodes.number}) IN (${numbers})`,
               ),
             );
-          found.push(...rows);
+          found.push(...rows.map(withAiredFrom));
         }
         return found;
       },
@@ -144,7 +155,7 @@ export class DrizzleEpisodeProgressRepository implements IEpisodeProgressReposit
             and(
               eq(schema.shows.mediaItemId, mediaItemId),
               ne(schema.seasons.number, SPECIALS_SEASON_NUMBER),
-              this.airedAsOf(asOf),
+              episodeAiredBy(asOf),
             ),
           );
         return rows.map((row) => row.episodeId);
@@ -213,7 +224,7 @@ export class DrizzleEpisodeProgressRepository implements IEpisodeProgressReposit
           })
           .from(schema.seasons)
           .innerJoin(schema.episodes, eq(schema.episodes.seasonId, schema.seasons.id))
-          .where(and(eq(schema.seasons.showId, showId), this.airedAsOf(asOf)))
+          .where(and(eq(schema.seasons.showId, showId), episodeAiredBy(asOf)))
           .orderBy(schema.seasons.number, schema.episodes.number);
 
         const seasonMap = new Map<
@@ -262,7 +273,7 @@ export class DrizzleEpisodeProgressRepository implements IEpisodeProgressReposit
             .select({
               existingCount: sql<number>`count(*)::int`,
               distinctShowCount: sql<number>`count(distinct ${schema.episodes.showId})::int`,
-              unairedCount: sql<number>`(count(*) - count(*) filter (where ${this.airedAsOf(asOf)}))::int`,
+              unairedCount: sql<number>`(count(*) - count(*) filter (where ${episodeAiredBy(asOf)}))::int`,
             })
             .from(schema.episodes)
             .where(inArray(schema.episodes.id, episodeIds)),
@@ -291,6 +302,7 @@ export class DrizzleEpisodeProgressRepository implements IEpisodeProgressReposit
             seasonNumber: schema.seasons.number,
             episodeNumber: schema.episodes.number,
             airDate: schema.episodes.airDate,
+            airDateDayOnly: schema.episodes.airDateDayOnly,
           })
           .from(schema.episodes)
           .innerJoin(schema.seasons, eq(schema.episodes.seasonId, schema.seasons.id))
@@ -298,7 +310,7 @@ export class DrizzleEpisodeProgressRepository implements IEpisodeProgressReposit
           .where(eq(schema.episodes.id, episodeId))
           .limit(1);
 
-        return rows[0] ?? null;
+        return rows[0] ? withAiredFrom(rows[0]) : null;
       },
       { episodeId },
     );
@@ -354,9 +366,5 @@ export class DrizzleEpisodeProgressRepository implements IEpisodeProgressReposit
       },
       { userId, mediaItemId },
     );
-  }
-
-  private airedAsOf(asOf: Date): SQL {
-    return lte(schema.episodes.airDate, asOf);
   }
 }

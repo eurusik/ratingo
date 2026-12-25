@@ -132,6 +132,7 @@ export interface CalendarEpisode {
   overview: string | null;
   airDate: Date;
   airDateDayOnly: boolean;
+  airedFrom: Date;
   runtime: number | null;
   stillPath: string | null;
   seasonEpisodeCount: number | null;
@@ -156,6 +157,7 @@ interface EpisodeInfo {
   originalTitle: string | null;
   originalTitleLanguage: string | null;
   airDate: Date | null;
+  airedFrom: Date | null;
   runtime: number | null;
   stillPath: string | null;
   voteAverage: number | null;

@@ -2,6 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 
 import { ShowStatus } from '@/common/enums/show-status.enum';
 import { CardMetaDto } from '@/modules/shared/cards';
+import { AIRED_FROM_DESCRIPTION } from '@/modules/shared/episode-airing';
 
 import { MediaBaseDto } from './media-base.dto';
 import { ShowVerdictDto, ShowStatusHintDto } from './verdict.dto';
@@ -43,6 +44,14 @@ export class EpisodeDto {
 
   @ApiProperty({ type: Date, required: false, nullable: true })
   airDate: Date | null;
+
+  @ApiProperty({
+    type: Date,
+    required: false,
+    nullable: true,
+    description: AIRED_FROM_DESCRIPTION,
+  })
+  airedFrom: Date | null;
 
   @ApiProperty({ type: Number, example: 52, required: false, nullable: true })
   runtime: number | null;

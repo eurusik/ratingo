@@ -14,11 +14,13 @@ import { cn, resolveMediaImageUrl, IMAGE_SIZES } from '@/shared/utils';
 import { ScorePill } from '@/shared/components/score-pill';
 import { EpisodeCheckbox } from './episode-checkbox';
 import { MarkWatchedPopover } from './mark-watched-popover';
+import { isUpcomingEpisode } from '../utils/episode-airing';
 
 type EpisodeDto = components['schemas']['EpisodeDto'];
 
 export interface EpisodeCardProps {
   episode: EpisodeDto;
+  now: number;
   dict: ReturnType<typeof getDictionary>;
   /** Whether this episode is marked as watched */
   isWatched?: boolean;
@@ -44,16 +46,9 @@ function formatRuntime(minutes: number | null | undefined, label: string): strin
   return `${minutes} ${label}`;
 }
 
-/**
- * Checks if episode is upcoming (air date in future).
- */
-function isUpcoming(airDate: string | null | undefined): boolean {
-  if (!airDate) return false;
-  return new Date(airDate) > new Date();
-}
-
 export function EpisodeCard({
   episode,
+  now,
   dict,
   isWatched = false,
   onToggleWatched,
@@ -63,7 +58,7 @@ export function EpisodeCard({
   showCheckbox = false,
   shouldAnimate = false,
 }: EpisodeCardProps) {
-  const upcoming = isUpcoming(episode.airDate);
+  const upcoming = isUpcomingEpisode(episode, now);
   const title = episode.title || dict.details.showStatus.noTitle.replace('{number}', String(episode.number));
   const runtime = formatRuntime(episode.runtime, dict.details.showStatus.minutes);
   const isClickable = showCheckbox && onToggleWatched && !upcoming && !isToggling;

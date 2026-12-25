@@ -115,7 +115,7 @@ export class EpisodeProgressService {
     const found = await this.episodeProgressRepo.findEpisodesByNumbers(mediaItemId, episodes);
     const nowMs = this.clock.now().getTime();
     const aired = found.filter((episode) =>
-      hasEpisodeAired(episode.airDate?.getTime() ?? null, nowMs),
+      hasEpisodeAired(episode.airedFrom?.getTime() ?? null, nowMs),
     );
     if (aired.length === 0) return 0;
     await this.markBatchWatched(
@@ -154,7 +154,7 @@ export class EpisodeProgressService {
       );
       const watchedMs = importedWatchTimeMs(
         parsedTimeMs(sourceTime),
-        episode.airDate?.getTime() ?? null,
+        episode.airedFrom?.getTime() ?? null,
         nowMs,
       );
       if (watchedMs !== null) times.set(episode.episodeId, new Date(watchedMs));
@@ -188,7 +188,7 @@ export class EpisodeProgressService {
   }
 
   private hasAired(episode: EpisodeMediaInfo, now: Date): boolean {
-    return hasEpisodeAired(episode.airDate?.getTime() ?? null, now.getTime());
+    return hasEpisodeAired(episode.airedFrom?.getTime() ?? null, now.getTime());
   }
 
   private notAiredError(message: string): AppException {
