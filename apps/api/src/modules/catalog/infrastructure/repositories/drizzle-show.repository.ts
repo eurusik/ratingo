@@ -24,7 +24,11 @@ import {
 } from '@/modules/catalog/domain/repositories/show.repository.interface';
 import type { TrendingQueryResult } from '@/modules/catalog/domain/types/query.types';
 import { type DatabaseTransaction } from '@/modules/catalog/domain/types/transaction.type';
-import { type NormalizedSeason, SAME_AIRING_MAX_GAP_DAYS } from '@/modules/shared/contracts';
+import {
+  type NormalizedEpisode,
+  type NormalizedSeason,
+  SAME_AIRING_MAX_GAP_DAYS,
+} from '@/modules/shared/contracts';
 import { type DropOffAnalysis } from '@/modules/shared/drop-off-analyzer';
 
 import { SeasonEpisodePersistenceMapper } from '../mappers/season-episode-persistence.mapper';
@@ -58,6 +62,15 @@ interface ShowDetailsPayload {
  */
 interface PrunedEpisode {
   airDate: Date | null;
+}
+
+function keepsStoredAirDate(episodes: readonly NormalizedEpisode[]): SQL {
+  const replacing = episodes
+    .filter(({ airDate, replacesStoredAirDate }) => airDate && replacesStoredAirDate)
+    .map(({ number }) => sql`${number}`);
+  return replacing.length > 0
+    ? sql`excluded.number NOT IN (${sql.join(replacing, sql`, `)})`
+    : sql`true`;
 }
 
 @Injectable()
@@ -255,6 +268,7 @@ export class DrizzleShowRepository implements IShowRepository {
     const keepsStoredAirInstant = sql`(
       excluded.air_date_day_only
       AND ${schema.episodes.airDateDayOnly} = false
+      AND ${keepsStoredAirDate(episodes)}
       AND excluded.air_date BETWEEN ${schema.episodes.airDate} - ${SAME_AIRING_MAX_GAP}
         AND ${schema.episodes.airDate} + ${SAME_AIRING_MAX_GAP}
     )`;

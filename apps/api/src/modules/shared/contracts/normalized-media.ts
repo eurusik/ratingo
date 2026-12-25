@@ -101,6 +101,7 @@ export interface NormalizedEpisode {
   overview?: string | null;
   airDate?: Date | null;
   airDateDayOnly?: boolean;
+  replacesStoredAirDate?: boolean;
   runtime?: number | null;
   stillPath?: string | null;
   rating?: number | null;

@@ -8,7 +8,11 @@ import {
   TRAKT_BULK_CHUNK_DELAY_MS,
   MAX_SEASONS_FOR_ANALYSIS,
 } from '@/modules/trakt/domain/constants/trakt.constants';
-import { type TraktRatingsPort } from '@/modules/trakt/domain/ports/trakt-ratings.port';
+import {
+  type EpisodeActivity,
+  type EpisodeReference,
+  type TraktRatingsPort,
+} from '@/modules/trakt/domain/ports/trakt-ratings.port';
 
 import { BaseTraktHttp } from './base-trakt-http';
 import {
@@ -255,6 +259,37 @@ export class TraktRatingsAdapter extends BaseTraktHttp implements TraktRatingsPo
       this.logger.warn(
         `Failed to resolve traktId for tmdb ${tmdbId}: ${toError(error).toString()}`,
       );
+      return null;
+    }
+  }
+
+  async getEpisodeActivity({
+    showTmdbId,
+    season,
+    episode,
+  }: EpisodeReference): Promise<EpisodeActivity | null> {
+    const traktId = await this.getTraktIdByTmdbId(showTmdbId);
+    if (!traktId) return null;
+
+    const path = `/shows/${traktId}/seasons/${season}/episodes/${episode}`;
+    const [watching, stats] = await Promise.all([
+      this.fetchOrNull<TraktWatchingUser[]>(`${path}/watching`),
+      this.fetchOrNull<TraktStatsResponse>(`${path}/stats`),
+    ]);
+    if (!watching && !stats) return null;
+
+    return {
+      watchingNow: watching?.length ?? null,
+      watchers: stats?.watchers ?? null,
+      plays: stats?.plays ?? null,
+    };
+  }
+
+  private async fetchOrNull<T>(endpoint: string): Promise<T | null> {
+    try {
+      return await this.fetch<T>(endpoint);
+    } catch (error) {
+      this.logger.warn(`Trakt ${endpoint} failed: ${toError(error).toString()}`);
       return null;
     }
   }

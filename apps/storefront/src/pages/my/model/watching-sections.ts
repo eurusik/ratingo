@@ -7,6 +7,7 @@ export interface NextEpisode {
   seasonNumber: number;
   episodeNumber: number;
   airDate?: string;
+  airedFrom?: string;
 }
 
 export interface FreshRow {
@@ -39,9 +40,9 @@ export interface WatchingSections {
 
 const PREMIERE_EPISODE = 1;
 
-function isAired(airDate: string | null | undefined, now: number): boolean {
-  if (!airDate) return false;
-  const airedAt = Date.parse(airDate);
+export function isAired(airedFrom: string | null | undefined, now: number): boolean {
+  if (!airedFrom) return false;
+  const airedAt = Date.parse(airedFrom);
   return Number.isFinite(airedAt) && airedAt <= now;
 }
 
@@ -52,7 +53,7 @@ function earliestUnwatchedByShow(
   const byShow = new Map<string, CalendarEpisode>();
   const episodes = range?.days.flatMap((day) => day.episodes) ?? [];
   for (const episode of episodes) {
-    if (!episode.isTracked || episode.isWatched || !isAired(episode.airDate, now)) continue;
+    if (!episode.isTracked || episode.isWatched || !isAired(episode.airedFrom, now)) continue;
     const known = byShow.get(episode.showId);
     if (!known || Date.parse(episode.airDate) < Date.parse(known.airDate)) {
       byShow.set(episode.showId, episode);
@@ -72,6 +73,7 @@ function freshRow(episode: CalendarEpisode, title: LibraryTitle): FreshRow {
       seasonNumber: episode.seasonNumber,
       episodeNumber: episode.episodeNumber,
       airDate: episode.airDate,
+      airedFrom: episode.airedFrom,
     },
   };
 }
@@ -84,6 +86,7 @@ function nextEpisodeOf(item: UserMediaState): NextEpisode | undefined {
     seasonNumber: point.season,
     episodeNumber: point.episode,
     airDate: point.airDate ?? undefined,
+    airedFrom: point.airedFrom ?? undefined,
   };
 }
 
@@ -120,7 +123,7 @@ export function splitWatching(
     const canContinue =
       item.state === 'watching' &&
       episode?.episodeId !== undefined &&
-      isAired(episode.airDate, now);
+      isAired(episode.airedFrom, now);
     if (canContinue) {
       next.push({
         kind: 'next',

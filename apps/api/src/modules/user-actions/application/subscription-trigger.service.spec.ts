@@ -3,6 +3,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { SubscriptionTriggerService } from './subscription-trigger.service';
 import { ShowSyncDiff } from '@/modules/ingestion/domain/interfaces/show-sync-diff.interface';
 import { SUBSCRIPTION_TRIGGER } from '../domain/entities/user-subscription.entity';
+import { SHOW_STATE_PORT } from '../domain/ports/show-state.port';
 import { USER_NOTIFICATION_REPOSITORY } from '../domain/repositories/user-notification.repository.interface';
 import { USER_SUBSCRIPTION_REPOSITORY } from '../domain/repositories/user-subscription.repository.interface';
 
@@ -10,6 +11,7 @@ describe('SubscriptionTriggerService', () => {
   let service: SubscriptionTriggerService;
   let subscriptionRepo: any;
   let notificationRepo: any;
+  let showState: { findUsersWhoStartedRelease: jest.Mock };
 
   const mockDiff: ShowSyncDiff = {
     tmdbId: 12345,
@@ -44,11 +46,14 @@ describe('SubscriptionTriggerService', () => {
       createMany: jest.fn().mockResolvedValue(options.notifiedSubs?.length ?? 0),
     };
 
+    showState = { findUsersWhoStartedRelease: jest.fn().mockResolvedValue([]) };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SubscriptionTriggerService,
         { provide: USER_SUBSCRIPTION_REPOSITORY, useValue: subscriptionRepo },
         { provide: USER_NOTIFICATION_REPOSITORY, useValue: notificationRepo },
+        { provide: SHOW_STATE_PORT, useValue: showState },
         { provide: EventEmitter2, useValue: { emit: jest.fn() } },
       ],
     }).compile();
@@ -56,6 +61,35 @@ describe('SubscriptionTriggerService', () => {
     service = module.get<SubscriptionTriggerService>(SubscriptionTriggerService);
     return { service, subscriptionRepo, notificationRepo };
   };
+
+  describe('people who already started the release', () => {
+    const viewers = [
+      { id: 'sub-1', userId: 'watched', mediaItemId: 'media-123' },
+      { id: 'sub-2', userId: 'waiting', mediaItemId: 'media-123' },
+    ];
+
+    it('are not told that it is out', async () => {
+      await setup({ notifiedSubs: viewers });
+      showState.findUsersWhoStartedRelease.mockResolvedValue(['watched']);
+
+      const events = await service.handleShowDiff(mockDiff);
+
+      expect(showState.findUsersWhoStartedRelease).toHaveBeenCalledWith({
+        mediaItemId: 'media-123',
+        season: 2,
+        episode: 5,
+        userIds: ['watched', 'waiting'],
+      });
+      expect(events.map(({ userId }) => userId)).toEqual(['waiting']);
+    });
+
+    it('does not lose the notification when the check fails', async () => {
+      await setup({ notifiedSubs: viewers });
+      showState.findUsersWhoStartedRelease.mockRejectedValue(new Error('db down'));
+
+      await expect(service.handleShowDiff(mockDiff)).resolves.toHaveLength(2);
+    });
+  });
 
   describe('premiere', () => {
     const premiereDiff: ShowSyncDiff = {
@@ -300,6 +334,7 @@ describe('SubscriptionTriggerService', () => {
           SubscriptionTriggerService,
           { provide: USER_SUBSCRIPTION_REPOSITORY, useValue: notifyingSubscriptionRepo },
           { provide: USER_NOTIFICATION_REPOSITORY, useValue: stubNotificationRepo },
+          { provide: SHOW_STATE_PORT, useValue: showState },
           { provide: EventEmitter2, useValue: { emit: jest.fn() } },
         ],
       }).compile();
@@ -330,6 +365,7 @@ describe('SubscriptionTriggerService', () => {
             provide: USER_NOTIFICATION_REPOSITORY,
             useValue: { createMany: jest.fn().mockResolvedValue(0) },
           },
+          { provide: SHOW_STATE_PORT, useValue: showState },
           { provide: EventEmitter2, useValue: { emit: jest.fn() } },
         ],
       }).compile();
@@ -361,6 +397,7 @@ describe('SubscriptionTriggerService', () => {
             provide: USER_NOTIFICATION_REPOSITORY,
             useValue: { createMany: jest.fn().mockResolvedValue(0) },
           },
+          { provide: SHOW_STATE_PORT, useValue: showState },
           { provide: EventEmitter2, useValue: { emit: jest.fn() } },
         ],
       }).compile();

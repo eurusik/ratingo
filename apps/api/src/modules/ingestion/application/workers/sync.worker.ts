@@ -31,6 +31,7 @@ import { BackfillMdblistRatingsPipeline } from '../pipelines/backfill-mdblist-ra
 import { NewReleasesPipeline } from '../pipelines/new-releases.pipeline';
 import { NowPlayingPipeline } from '../pipelines/now-playing.pipeline';
 import { RefreshEpisodeTextsPipeline } from '../pipelines/refresh-episode-texts.pipeline';
+import { ReleaseSignalsPipeline } from '../pipelines/release-signals.pipeline';
 import { SnapshotsPipeline } from '../pipelines/snapshots.pipeline';
 import { TitleCreditsBackfillPipeline } from '../pipelines/title-credits-backfill.pipeline';
 import { TrackedShowsPipeline } from '../pipelines/tracked-shows.pipeline';
@@ -64,6 +65,7 @@ export class SyncWorker extends WorkerHost {
     private readonly snapshotsPipeline: SnapshotsPipeline,
     private readonly trendingPipeline: TrendingPipeline,
     private readonly trackedShowsPipeline: TrackedShowsPipeline,
+    private readonly releaseSignalsPipeline: ReleaseSignalsPipeline,
     private readonly nowPlayingPipeline: NowPlayingPipeline,
     private readonly newReleasesPipeline: NewReleasesPipeline,
     private readonly upcomingMoviesPipeline: UpcomingMoviesPipeline,
@@ -175,6 +177,10 @@ export class SyncWorker extends WorkerHost {
           break;
         case IngestionJob.SYNC_TRACKED_SHOW_BATCH:
           await this.trackedShowsPipeline.processBatch(job.data.tmdbIds!);
+          break;
+
+        case IngestionJob.SAMPLE_RELEASE_SIGNALS:
+          await this.releaseSignalsPipeline.sample();
           break;
 
         // Now playing pipeline

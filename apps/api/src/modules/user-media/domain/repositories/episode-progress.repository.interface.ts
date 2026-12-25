@@ -16,12 +16,12 @@ export interface EpisodeMediaInfo {
   mediaItemId: string;
   seasonNumber: number;
   episodeNumber: number;
-  airDate: Date | null;
+  airedFrom: Date | null;
 }
 
 export type NumberedEpisode = Pick<
   EpisodeMediaInfo,
-  'episodeId' | 'airDate' | 'seasonNumber' | 'episodeNumber'
+  'episodeId' | 'airedFrom' | 'seasonNumber' | 'episodeNumber'
 >;
 
 /** Result of validating a batch of episode IDs. */

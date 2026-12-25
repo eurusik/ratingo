@@ -1,5 +1,6 @@
 import { MediaType } from '@/common/enums/media-type.enum';
 import { ImageMapper } from '@/common/mappers/image.mapper';
+import { episodeAiredFrom } from '@/modules/shared/episode-airing';
 import { type UpNextCandidate } from '@/modules/user-media/domain/entities/up-next.entity';
 
 export type UpNextRow = {
@@ -11,6 +12,7 @@ export type UpNextRow = {
   season_number: number;
   episode_number: number;
   air_date_ms: string | null;
+  air_date_day_only: boolean | null;
   remaining_aired: number;
   next_air_date_ms: string | null;
   is_season_finale: boolean;
@@ -18,6 +20,7 @@ export type UpNextRow = {
 };
 
 export function toUpNextCandidate(row: UpNextRow): UpNextCandidate {
+  const airDate = fromEpochMs(row.air_date_ms);
   return {
     mediaSummary: {
       id: row.media_item_id,
@@ -30,7 +33,8 @@ export function toUpNextCandidate(row: UpNextRow): UpNextCandidate {
       id: row.episode_id,
       season: row.season_number,
       episode: row.episode_number,
-      airDate: fromEpochMs(row.air_date_ms),
+      airDate,
+      airedFrom: episodeAiredFrom({ airDate, airDateDayOnly: row.air_date_day_only }),
     },
     remainingAired: row.remaining_aired,
     nextAirDate: fromEpochMs(row.next_air_date_ms),

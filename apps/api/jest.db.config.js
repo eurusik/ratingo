@@ -1,7 +1,7 @@
 module.exports = {
   moduleFileExtensions: ['js', 'json', 'ts'],
   rootDir: './',
-  testRegex: 'test/(reviews|push)/.*\\.db\\.spec\\.ts$',
+  testRegex: 'test/(reviews|push|episode-airing)/.*\\.db\\.spec\\.ts$',
   transform: { '^.+\\.(t|j)s$': 'ts-jest' },
   testEnvironment: 'node',
   testTimeout: 30000,

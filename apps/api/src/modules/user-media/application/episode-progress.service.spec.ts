@@ -64,13 +64,13 @@ describe('EpisodeProgressService', () => {
     mediaItemId: 'media-1',
     seasonNumber: 1,
     episodeNumber: 1,
-    airDate: new Date('2024-01-01T00:00:00Z'),
+    airedFrom: new Date('2024-01-01T00:00:00Z'),
   };
 
-  const undatedEpisodeInfo: EpisodeMediaInfo = { ...episodeInfo, airDate: null };
+  const undatedEpisodeInfo: EpisodeMediaInfo = { ...episodeInfo, airedFrom: null };
   const upcomingEpisodeInfo: EpisodeMediaInfo = {
     ...episodeInfo,
-    airDate: new Date('2027-07-09T12:00:00Z'),
+    airedFrom: new Date('2027-07-09T12:00:00Z'),
   };
 
   beforeEach(async () => {
@@ -517,8 +517,8 @@ describe('EpisodeProgressService', () => {
       episodeId: string,
       seasonNumber: number,
       episodeNumber: number,
-      airDate: Date | null,
-    ) => ({ episodeId, seasonNumber, episodeNumber, airDate });
+      airedFrom: Date | null,
+    ) => ({ episodeId, seasonNumber, episodeNumber, airedFrom });
 
     it('marks only the episodes that have aired and returns how many', async () => {
       mockEpisodeProgressRepo.findEpisodesByNumbers.mockResolvedValue([

@@ -11,6 +11,8 @@ import { buildUpNext, compareUpNextItems, isNewEpisode } from './up-next.policy'
 const NOW = addUtcDays(utcDateFromDayId('20261211'), 0.5);
 const NOW_MS = NOW.getTime();
 const SPAN_DAYS = 210;
+const HOURS_PER_DAY = 24;
+const HOURS_FROM_KYIV_MIDNIGHT_TO_PLACEHOLDER = 19;
 
 const dateAroundNowArb = fc.date({
   min: addUtcDays(NOW, -SPAN_DAYS),
@@ -32,12 +34,19 @@ function candidateArb(
       slug: fc.string(),
       poster: fc.constant(null),
     }),
-    episode: fc.record({
-      id: fc.uuid(),
-      season: fc.integer({ min: 1, max: 20 }),
-      episode: fc.integer({ min: 1, max: 30 }),
-      airDate: airDateArb,
-    }),
+    episode: fc
+      .record({
+        id: fc.uuid(),
+        season: fc.integer({ min: 1, max: 20 }),
+        episode: fc.integer({ min: 1, max: 30 }),
+        airDate: airDateArb,
+        hoursOpenBeforeAirDate: fc.constantFrom(0, HOURS_FROM_KYIV_MIDNIGHT_TO_PLACEHOLDER),
+      })
+      .map(({ hoursOpenBeforeAirDate, ...episode }) => ({
+        ...episode,
+        airedFrom:
+          episode.airDate && addUtcDays(episode.airDate, -hoursOpenBeforeAirDate / HOURS_PER_DAY),
+      })),
     remainingAired: fc.nat({ max: 200 }),
     nextAirDate: fc.option(dateAroundNowArb, { nil: null }),
     isSeasonFinale: fc.boolean(),
@@ -68,14 +77,14 @@ describe('buildUpNext - property tests', () => {
     fc.assert(
       fc.property(candidatesArb, limitArb, (candidates, limit) => {
         const aired = candidates.filter(
-          (c) => c.episode.airDate !== null && c.episode.airDate.getTime() <= NOW_MS,
+          (c) => c.episode.airedFrom !== null && c.episode.airedFrom.getTime() <= NOW_MS,
         );
         const result = buildUpNext(candidates, NOW_MS, limit);
 
         expect(result.total).toBe(aired.length);
         expect(result.items).toHaveLength(Math.min(limit, aired.length));
         result.items.forEach((item) =>
-          expect(item.episode.airDate.getTime()).toBeLessThanOrEqual(NOW_MS),
+          expect(item.episode.airedFrom.getTime()).toBeLessThanOrEqual(NOW_MS),
         );
       }),
     );
@@ -110,7 +119,7 @@ describe('buildUpNext - property tests', () => {
     fc.assert(
       fc.property(candidatesArb, (candidates) => {
         everything(candidates).forEach((item) => {
-          const airMs = item.episode.airDate.getTime();
+          const airMs = item.episode.airedFrom.getTime();
           const lastMs = item.lastWatchedAt?.getTime() ?? null;
           const expected =
             NOW_MS - airMs <= UP_NEXT_NEW_EPISODE_WINDOW_MS && (lastMs === null || airMs > lastMs);

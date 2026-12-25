@@ -23,6 +23,8 @@ export enum IngestionJob {
   /** Batch job: syncs a chunk of tracked shows with diff detection */
   SYNC_TRACKED_SHOW_BATCH = 'sync-tracked-show-batch',
 
+  SAMPLE_RELEASE_SIGNALS = 'sample-release-signals',
+
   /** Dispatcher job: queues page jobs for trending movies and shows */
   SYNC_TRENDING_DISPATCHER = 'sync-trending-dispatcher',
   /** Page job: syncs one page of trending items */

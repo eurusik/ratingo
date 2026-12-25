@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 
 import { MediaType } from '@/common/enums/media-type.enum';
 import * as schema from '@/database/schema';
-import { type ContinuePoint } from '@/modules/user-media/domain/repositories/user-media-state.repository.interface';
+import { type ContinuePointRow } from '@/modules/user-media/infrastructure/mappers/continue-point.mapper';
 
 export const mediaSummaryColumns = {
   id: schema.mediaItems.id,
@@ -41,11 +41,11 @@ export function progressWatchedSql(userId: string) {
 }
 
 export function noContinuePointSql() {
-  return sql<ContinuePoint | null>`NULL`.as('continue_point');
+  return sql<ContinuePointRow | null>`NULL`.as('continue_point');
 }
 
 export function continuePointSql(userId: string) {
-  return sql<ContinuePoint | null>`
+  return sql<ContinuePointRow | null>`
               CASE WHEN ${schema.mediaItems.type} = ${MediaType.SHOW} THEN (
                 WITH last_watched AS (
                   SELECT s.number AS sn, e.number AS en
@@ -59,7 +59,7 @@ export function continuePointSql(userId: string) {
                   LIMIT 1
                 ),
                 next_episode AS (
-                  SELECT s.number AS season, e.number AS episode, e.id AS episode_id, to_char(e.air_date, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS air_date
+                  SELECT s.number AS season, e.number AS episode, e.id AS episode_id, to_char(e.air_date, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS air_date, e.air_date_day_only
                   FROM ${schema.episodes} e
                   JOIN ${schema.seasons} s ON s.id = e.season_id
                   JOIN ${schema.shows} sh ON sh.id = s.show_id
@@ -77,7 +77,7 @@ export function continuePointSql(userId: string) {
                   ORDER BY s.number ASC, e.number ASC
                   LIMIT 1
                 )
-                SELECT json_build_object('season', season, 'episode', episode, 'episodeId', episode_id, 'airDate', air_date) FROM next_episode
+                SELECT json_build_object('season', season, 'episode', episode, 'episodeId', episode_id, 'airDate', air_date, 'airDateDayOnly', air_date_day_only) FROM next_episode
               ) ELSE NULL END
             `.as('continue_point');
 }

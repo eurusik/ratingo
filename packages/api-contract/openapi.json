@@ -19109,7 +19109,12 @@
           "airDateDayOnly": {
             "type": "boolean",
             "example": false,
-            "description": "The source gave only the air day, so airDate is midday UTC of that day and its clock time is not real."
+            "description": "The source gave only the air day, so the clock time of airDate is not real."
+          },
+          "airedFrom": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Moment the episode counts as aired: the exact air time, or midnight in Kyiv of the air day when the source gave no time"
           },
           "runtime": {
             "type": "number",
@@ -19159,6 +19164,7 @@
           "title",
           "airDate",
           "airDateDayOnly",
+          "airedFrom",
           "seasonEpisodeCount",
           "showPopularity",
           "isTracked",
@@ -19638,6 +19644,12 @@
             "format": "date-time",
             "type": "string",
             "nullable": true
+          },
+          "airedFrom": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Moment the episode counts as aired: the exact air time, or midnight in Kyiv of the air day when the source gave no time"
           },
           "runtime": {
             "type": "number",
@@ -20973,13 +20985,20 @@
             "format": "date-time",
             "nullable": true,
             "description": "UTC air date of that episode"
+          },
+          "airedFrom": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Moment the episode counts as aired: the exact air time, or midnight in Kyiv of the air day when the source gave no time"
           }
         },
         "required": [
           "season",
           "episode",
           "episodeId",
-          "airDate"
+          "airDate",
+          "airedFrom"
         ]
       },
       "MeUserMediaListItemDto": {
@@ -21187,13 +21206,19 @@
           "airDate": {
             "format": "date-time",
             "type": "string"
+          },
+          "airedFrom": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Moment the episode counts as aired: the exact air time, or midnight in Kyiv of the air day when the source gave no time"
           }
         },
         "required": [
           "id",
           "season",
           "episode",
-          "airDate"
+          "airDate",
+          "airedFrom"
         ]
       },
       "UpNextItemDto": {

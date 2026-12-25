@@ -5,10 +5,12 @@ interface UpNextEpisode {
   season: number;
   episode: number;
   airDate: Date | null;
+  airedFrom: Date | null;
 }
 
 export interface AiredUpNextEpisode extends UpNextEpisode {
   airDate: Date;
+  airedFrom: Date;
 }
 
 export interface UpNextCandidate {

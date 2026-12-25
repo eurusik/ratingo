@@ -6,6 +6,7 @@ import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { MediaType } from '@/common/enums/media-type.enum';
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
+import { episodeAiredBy } from '@/database/episode-airing-conditions';
 import * as schema from '@/database/schema';
 import { SPECIALS_SEASON_NUMBER } from '@/modules/user-media/domain/constants/episode-progress.constants';
 import { UP_NEXT_STATES } from '@/modules/user-media/domain/constants/up-next.constants';
@@ -36,7 +37,10 @@ export class UpNextQuery implements IUpNextReaderPort {
   }
 
   private buildQuery(userId: string, now: Date) {
-    const nowUtc = sql`${now.toISOString()}::timestamp`;
+    const hasAired = episodeAiredBy(now, {
+      airDate: sql`se.air_date`,
+      airDateDayOnly: sql`se.air_date_day_only`,
+    });
     const states = sql.join(
       UP_NEXT_STATES.map((state) => sql`${state}`),
       sql`, `,
@@ -55,7 +59,7 @@ export class UpNextQuery implements IUpNextReaderPort {
       ),
       show_episodes AS MATERIALIZED (
         SELECT e.show_id, e.id, e.season_id, s.number AS season_number, e.number AS episode_number,
-          e.air_date, uep.watched_at
+          e.air_date, e.air_date_day_only, uep.watched_at
         FROM candidates c
         JOIN ${schema.episodes} e ON e.show_id = c.show_id
         JOIN ${schema.seasons} s ON s.id = e.season_id
@@ -68,15 +72,15 @@ export class UpNextQuery implements IUpNextReaderPort {
           max(ARRAY[season_number, episode_number]) FILTER (WHERE watched_at IS NOT NULL)
             AS last_watched_position,
           min(air_date) FILTER (
-            WHERE season_number > ${SPECIALS_SEASON_NUMBER} AND air_date > ${nowUtc}
+            WHERE season_number > ${SPECIALS_SEASON_NUMBER} AND NOT ${hasAired}
           ) AS next_air_date
-        FROM show_episodes
+        FROM show_episodes se
         GROUP BY show_id
       ),
       next_episodes AS MATERIALIZED (
         SELECT DISTINCT ON (se.show_id) se.show_id, se.id, se.season_id, se.season_number,
-          se.episode_number, se.air_date,
-          count(*) FILTER (WHERE se.air_date <= ${nowUtc}) OVER (PARTITION BY se.show_id)::int
+          se.episode_number, se.air_date, se.air_date_day_only,
+          count(*) FILTER (WHERE ${hasAired}) OVER (PARTITION BY se.show_id)::int
             AS remaining_aired
         FROM show_episodes se
         JOIN show_progress sp ON sp.show_id = se.show_id
@@ -91,6 +95,7 @@ export class UpNextQuery implements IUpNextReaderPort {
       SELECT c.media_item_id, c.title, c.slug, c.poster_path,
         ne.id AS episode_id, ne.season_number, ne.episode_number,
         (extract(epoch FROM ne.air_date) * 1000)::bigint AS air_date_ms,
+        ne.air_date_day_only,
         ne.remaining_aired,
         (extract(epoch FROM sp.next_air_date) * 1000)::bigint AS next_air_date_ms,
         (

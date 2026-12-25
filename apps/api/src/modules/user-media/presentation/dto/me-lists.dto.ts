@@ -6,6 +6,7 @@ import { OffsetPaginationMetaDto, OffsetPaginationQueryDto, TitleSearchQuery } f
 import { ImageDto } from '@/common/dtos/image.dto';
 import { MediaType } from '@/common/enums/media-type.enum';
 import { CardMetaDto } from '@/modules/shared/cards';
+import { AIRED_FROM_DESCRIPTION } from '@/modules/shared/episode-airing';
 import { type UserListCounts } from '@/modules/user-media/domain/entities/user-list-counts.entity';
 import {
   USER_MEDIA_HISTORY_STATES,
@@ -49,6 +50,14 @@ export class LibraryContinuePointDto {
     description: 'UTC air date of that episode',
   })
   airDate!: string | null;
+
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    description: AIRED_FROM_DESCRIPTION,
+  })
+  airedFrom!: string | null;
 }
 
 const ME_USER_MEDIA_LIST_SORT_VALUES = Object.values(USER_MEDIA_LIST_SORT);

@@ -321,6 +321,7 @@ export class FakeShowRepository implements IShowRepository {
         overview: null,
         airDate: start,
         airDateDayOnly: false,
+        airedFrom: start,
         runtime: 45,
         stillPath: null,
         seasonEpisodeCount: 8,

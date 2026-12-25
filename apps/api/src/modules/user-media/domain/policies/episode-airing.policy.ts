@@ -1,3 +1,3 @@
-export function hasEpisodeAired(airDateMs: number | null, nowMs: number): boolean {
-  return airDateMs !== null && airDateMs <= nowMs;
+export function hasEpisodeAired(airedFromMs: number | null, nowMs: number): boolean {
+  return airedFromMs !== null && airedFromMs <= nowMs;
 }

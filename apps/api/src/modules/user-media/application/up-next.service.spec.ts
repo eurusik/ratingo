@@ -9,10 +9,15 @@ import { UpNextService } from './up-next.service';
 const NOW = new Date('2026-12-11T12:00:00.000Z');
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-function candidate(id: string, airDate: Date | null, lastWatchedAt: Date | null): UpNextCandidate {
+function candidate(
+  id: string,
+  airDate: Date | null,
+  lastWatchedAt: Date | null,
+  airedFrom: Date | null = airDate,
+): UpNextCandidate {
   return {
     mediaSummary: { id, type: MediaType.SHOW, title: id, slug: id, poster: null },
-    episode: { id: `${id}-episode`, season: 1, episode: 1, airDate },
+    episode: { id: `${id}-episode`, season: 1, episode: 1, airDate, airedFrom },
     remainingAired: 2,
     nextAirDate: null,
     isSeasonFinale: false,
@@ -39,6 +44,23 @@ describe('UpNextService', () => {
     expect(reader.listCandidates).toHaveBeenCalledWith('user-1', NOW);
     expect(result.total).toBe(2);
     expect(result.items.map((item) => item.mediaSummary.id)).toEqual(['a']);
+  });
+
+  it('offers a day-only episode before its placeholder hour and not as new after a watch that day', async () => {
+    const placeholder = new Date('2026-12-11T17:00:00.000Z');
+    const kyivMidnight = new Date('2026-12-10T22:00:00.000Z');
+    const watchedThisMorning = new Date('2026-12-11T09:35:00.000Z');
+    reader.listCandidates.mockResolvedValue([
+      candidate('drop', placeholder, watchedThisMorning, kyivMidnight),
+      candidate('weekly', placeholder, new Date(NOW.getTime() - 5 * DAY_MS), kyivMidnight),
+    ]);
+
+    const { items } = await service.getUpNext('user-1', 10);
+
+    expect(items.map(({ mediaSummary, isNew }) => [mediaSummary.id, isNew])).toEqual([
+      ['weekly', true],
+      ['drop', false],
+    ]);
   });
 
   it('returns an empty list when the reader finds nothing', async () => {

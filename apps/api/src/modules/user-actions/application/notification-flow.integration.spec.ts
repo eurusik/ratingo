@@ -131,6 +131,7 @@ describe('Notification Flow Integration', () => {
     // Mock show state port (current aired state: S2E10)
     const showStatePort = {
       getLastAiredEpisodeKey: jest.fn().mockResolvedValue('S2E10'),
+      findUsersWhoStartedRelease: jest.fn().mockResolvedValue([]),
     };
 
     // Mock user preference port
