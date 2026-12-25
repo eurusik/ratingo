@@ -14,7 +14,6 @@ import { type ImportedEpisode } from '../domain/constants/import.constants';
 import { type ImportBatch } from '../domain/entities/import-batch';
 import { type ReadyMedia } from '../domain/entities/ready-media';
 import { USER_MEDIA_STATE } from '../domain/entities/user-media-state.entity';
-import { UserMediaRatingsImportedEvent } from '../domain/events/user-media-ratings-imported.event';
 import { staleLinkingCutoffMs } from '../domain/policies/pending-link-sweep.policy';
 import {
   type IImportPendingRepository,
@@ -26,6 +25,7 @@ import {
   USER_MEDIA_STATE_REPOSITORY,
 } from '../domain/repositories/user-media-state.repository.interface';
 
+import { announceImportedRatings } from './announce-imported-ratings';
 import { EpisodeProgressService } from './episode-progress.service';
 import { ImportCompletionService } from './import-completion.service';
 
@@ -77,7 +77,10 @@ export class LinkPendingImportsService {
       if (outcome === 'linked') linked++;
     }
 
-    await this.announceRatings(links);
+    await announceImportedRatings(
+      this.eventEmitter,
+      links.map(({ item, mediaItemId }) => ({ mediaItemId, rating: item.rating })),
+    );
     await this.refreshBatchCounters(affectedBatchIds);
     return linked;
   }
@@ -93,17 +96,6 @@ export class LinkPendingImportsService {
     );
     await this.refreshBatchCounters(new Set(batchIds));
     return batchIds.length;
-  }
-
-  private async announceRatings(links: readonly PendingMediaLink[]): Promise<void> {
-    const ratedIds = links
-      .filter(({ item }) => item.rating !== null)
-      .map(({ mediaItemId }) => mediaItemId);
-    if (ratedIds.length === 0) return;
-    await this.eventEmitter.emitAsync(
-      UserMediaRatingsImportedEvent.eventName,
-      new UserMediaRatingsImportedEvent(ratedIds),
-    );
   }
 
   private async linkItem(link: PendingMediaLink, findBatch: BatchLookup): Promise<LinkOutcome> {

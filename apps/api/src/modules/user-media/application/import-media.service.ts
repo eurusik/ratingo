@@ -14,13 +14,14 @@ import {
   mergeDuplicateEntries,
 } from '../domain/entities/external-media-entry';
 import { USER_MEDIA_STATE } from '../domain/entities/user-media-state.entity';
-import { UserMediaRatingsImportedEvent } from '../domain/events/user-media-ratings-imported.event';
 import { type IMediaLookupPort } from '../domain/ports/media-lookup.port';
 import {
+  type BulkImportResult,
   type IUserMediaStateRepository,
   USER_MEDIA_STATE_REPOSITORY,
 } from '../domain/repositories/user-media-state.repository.interface';
 
+import { announceImportedRatings } from './announce-imported-ratings';
 import { EpisodeProgressService } from './episode-progress.service';
 import { ImportPendingService } from './import-pending.service';
 
@@ -87,11 +88,10 @@ export class ImportMediaService {
     let plannedMediaItemIds = new Set<string>();
 
     if (dbItems.length > 0) {
-      const result = await this.repo.bulkImport(command.userId, dbItems, command.overwriteExisting);
+      const result = await this.saveStates(command, dbItems);
       dbImported = result.imported;
       dbSkipped = result.skipped;
       plannedMediaItemIds = new Set(result.plannedMediaItemIds);
-      await this.announceRatings(dbItems);
     }
 
     // Save planned (watchlist) items to for_later — non-critical, per-item isolation.
@@ -181,15 +181,15 @@ export class ImportMediaService {
     };
   }
 
-  private async announceRatings(
-    items: ReadonlyArray<{ mediaItemId: string; rating: number | null }>,
-  ): Promise<void> {
-    const ratedIds = items.filter(({ rating }) => rating !== null).map((item) => item.mediaItemId);
-    if (ratedIds.length === 0) return;
-    await this.eventEmitter.emitAsync(
-      UserMediaRatingsImportedEvent.eventName,
-      new UserMediaRatingsImportedEvent(ratedIds),
-    );
+  private async saveStates(
+    { userId, overwriteExisting }: ImportCommand,
+    items: Parameters<IUserMediaStateRepository['bulkImport']>[1],
+  ): Promise<BulkImportResult> {
+    try {
+      return await this.repo.bulkImport(userId, items, overwriteExisting);
+    } finally {
+      await announceImportedRatings(this.eventEmitter, items);
+    }
   }
 
   private async markImportedEpisodes(

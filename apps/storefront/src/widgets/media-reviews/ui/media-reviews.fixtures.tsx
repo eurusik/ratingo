@@ -78,7 +78,7 @@ export function renderReviews(initialPage: ReviewPage | null = null) {
       <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
         <MediaReviews
           media={DUNE}
-          community={{ averageScore: 8.1, ratingCount: 214 }}
+          community={{ raters: [], averageScore: 8.1, ratingCount: 214 }}
           initialPage={initialPage}
         />
         <AuthRequestProbe />

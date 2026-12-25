@@ -90,6 +90,23 @@ describe('ImportMediaService', () => {
       );
     });
 
+    it('announces the rated titles even when a later batch fails', async () => {
+      mediaLookup.findManyByImdbIds.mockResolvedValue([
+        { id: 'media-0', imdbId: 'tt0', type: 'movie' },
+      ]);
+      repo.bulkImport.mockRejectedValue(new Error('second batch failed'));
+
+      await expect(
+        service.import({
+          userId: 'user-1',
+          source: 'kinobaza',
+          overwriteExisting: false,
+          items: [{ imdbId: 'tt0', rating: 80, state: 'completed' }],
+        }),
+      ).rejects.toThrow('second batch failed');
+      expect(eventEmitter.emitAsync).toHaveBeenCalledTimes(1);
+    });
+
     it('stays quiet when nothing in the file is rated', async () => {
       await importTitles(null);
 

@@ -7,6 +7,7 @@ import { CALENDAR_QUERY_KEY } from '@/entities/episode';
 import { useLibraryListsStore, useMediaStateStore } from '@/entities/library';
 import { useAskAboutReplies } from '@/entities/push-device';
 import { refreshMediaReviewsAndWait } from '@/entities/review';
+import { refreshCommunity } from '@/features/community-rating';
 import { reviewsApi, type Review, type ReviewDraft } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { track } from '@/shared/lib';
@@ -60,6 +61,7 @@ export function usePublishReview(media: ReviewedMedia) {
       mediaState.refresh(media.mediaItemId);
       void lists.refresh();
       void queryClient.invalidateQueries({ queryKey: CALENDAR_QUERY_KEY });
+      refreshCommunity(queryClient, media.mediaItemId);
       await refreshMediaReviewsAndWait(queryClient, media.mediaItemId);
       const { saved, published } = dict.reviews.toast;
       if (!editing && askAboutReplies(published)) return;

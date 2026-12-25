@@ -2,12 +2,13 @@
 
 import { useMemo } from 'react';
 import { pluralize } from '@ratingo/web-core/lib';
+import type { Community } from '@/features/community-rating';
 import { mediaReviewsRoute } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { formatCompactCount } from '@/shared/lib';
 import { SectionFooterLink } from '@/shared/ui';
 import type { ReviewPage } from '@/shared/api';
-import type { CommunityScore, ReviewedMedia } from '../model/reviewed-media';
+import type { ReviewedMedia } from '../model/reviewed-media';
 import { TOP_REVIEWS_SHOWN } from '../model/review-queries';
 import { topOthers } from '../model/review-order';
 import { useMyReview, useTopReviews } from '../model/use-review-lists';
@@ -16,7 +17,7 @@ import { ReviewsHeading } from './reviews-heading';
 
 interface MediaReviewsProps {
   media: ReviewedMedia;
-  community: CommunityScore;
+  community: Community;
   initialPage: ReviewPage | null;
 }
 

@@ -27,9 +27,9 @@ describe('movieJsonLd', () => {
     });
   });
 
-  it('leaves the rating out when nobody on Ratingo rated the title', () => {
-    const unrated = { ...MOVIE, stats: { ...MOVIE.stats, communityRatingCount: 0 } };
-    expect(movieJsonLd(unrated as MovieDetails).aggregateRating).toBeUndefined();
+  it.each([0, 1])('leaves the rating out with only %i ratings', (communityRatingCount) => {
+    const barelyRated = { ...MOVIE, stats: { ...MOVIE.stats, communityRatingCount } };
+    expect(movieJsonLd(barelyRated as MovieDetails).aggregateRating).toBeUndefined();
   });
 
   it('lists actors in billing order and directors from the crew', () => {

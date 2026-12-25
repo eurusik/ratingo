@@ -102,4 +102,4 @@ Users of the port: reviews stores the author's progress when a review or reply i
 
 `media_stats.community_average_rating` and `community_rating_count` are derived from `user_media_state.rating` by the stats module. A single rating emits `UserMediaRatingChangedEvent`; both import paths write many ratings at once and emit one `UserMediaRatingsImportedEvent` with the affected titles instead. Any new code that writes ratings in bulk has to emit it too, otherwise the averages go stale.
 
-The recalculation writes only the rows that differ and leaves `media_stats.updated_at` alone, because the trending sync uses it as the age of the Trakt numbers. The `reconcile-community-ratings` stats job does the same for every title; it is not scheduled and is meant for one-off repairs.
+The recalculation writes only the rows that differ and leaves `media_stats.updated_at` alone, because the homepage refresh picks the titles with stale stats by it. The `reconcile-community-ratings` stats job does the same for every title; it is not scheduled and is meant for one-off repairs.

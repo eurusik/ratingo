@@ -1,10 +1,10 @@
-import type { CommunityScore, ReviewedMedia } from '@/widgets/media-reviews';
+import type { ReviewedMedia } from '@/widgets/media-reviews';
+import { toCommunity, type Community } from '@/features/community-rating';
 import type { MediaType, MovieDetails, ShowDetails } from '@/shared/api';
-import { scoreFromPercent } from '@/shared/lib';
 
 export interface ReviewsSubject {
   media: ReviewedMedia;
-  community: CommunityScore;
+  community: Community;
 }
 
 export function toReviewsSubject(
@@ -13,9 +13,6 @@ export function toReviewsSubject(
 ): ReviewsSubject {
   return {
     media: { mediaItemId: details.id, type, slug: details.slug, title: details.title },
-    community: {
-      averageScore: scoreFromPercent(details.stats?.communityAverageRating),
-      ratingCount: details.stats?.communityRatingCount ?? 0,
-    },
+    community: toCommunity(details.stats),
   };
 }

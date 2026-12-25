@@ -121,7 +121,10 @@ export function RatingsPanel({ view, locale }: { view: MediaDetailsView; locale:
         </div>
       ) : null}
       <div className={`relative mt-3 md:col-start-2 md:mt-0 ${rows.community}`}>
-        <CommunityLine community={view.community} />
+        <CommunityLine
+          title={{ mediaItemId: view.mediaItemId, type: view.type, slug: view.slug }}
+          fromPage={view.community}
+        />
       </div>
     </section>
   );
