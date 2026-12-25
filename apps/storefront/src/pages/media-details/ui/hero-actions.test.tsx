@@ -3,13 +3,16 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastProvider } from '@heroui/react/toast';
 import { useAuth } from '@ratingo/web-core/auth';
 import {
+  catalogApi,
   episodeProgressApi,
   libraryApi,
   type MediaSaveStatus,
+  type MovieDetails,
   type UserMediaState,
 } from '@/shared/api';
 import { closeAuth, useAuthRequest } from '@/shared/auth';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
+import { CommunityLine } from './community-line';
 import { HeroActions, type ActionMedia } from './hero-actions';
 
 jest.mock('@ratingo/web-core/auth', () => ({
@@ -17,6 +20,7 @@ jest.mock('@ratingo/web-core/auth', () => ({
   tokenStorage: { getRefreshToken: () => 'refresh-token' },
 }));
 jest.mock('@/shared/api', () => ({
+  catalogApi: { getMovieBySlug: jest.fn() },
   episodeProgressApi: { getShowProgress: jest.fn() },
   libraryApi: {
     getSaveStatuses: jest.fn(),
@@ -65,6 +69,7 @@ function renderActions(media: ActionMedia) {
     <QueryClientProvider client={queryClient}>
       <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
         <HeroActions media={media} />
+        <CommunityLine title={media} fromPage={{ raters: [], ratingCount: 1 }} />
         <AuthRequestProbe />
         <ToastProvider />
       </I18nProvider>
@@ -94,6 +99,20 @@ describe('HeroActions', () => {
   afterEach(() => {
     act(() => closeAuth());
     jest.clearAllMocks();
+  });
+
+  it('replaces the community numbers of the page once the viewer has rated', async () => {
+    signIn(true);
+    jest.mocked(catalogApi.getMovieBySlug).mockResolvedValue({
+      stats: { communityAverageRating: 80, communityRatingCount: 2 },
+    } as MovieDetails);
+    renderActions(DUNE);
+    expect(screen.getByText('1 оцінка')).toBeInTheDocument();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Оцінити' }));
+    fireEvent.click(await screen.findByRole('radio', { name: /Топ/ }));
+
+    expect(await screen.findByText('глядачі 8,0')).toBeInTheDocument();
   });
 
   it('rates a movie with a preset and turns the main action into the watched score', async () => {

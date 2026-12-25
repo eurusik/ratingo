@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import dynamic from 'next/dynamic';
 import { Button } from '@heroui/react';
 import { useAuth } from '@ratingo/web-core/auth';
+import type { Community } from '@/features/community-rating';
 import { useMediaState } from '@/entities/library';
 import type { Review } from '@/shared/api';
 import { DESKTOP_MEDIA_QUERY } from '@/shared/config';
@@ -17,7 +18,7 @@ import {
   reviewsBeingDeleted,
 } from '../model/review-visibility';
 import { useViewerProgress } from '../model/progress/use-viewer-progress';
-import type { CommunityScore, ReviewedMedia } from '../model/reviewed-media';
+import type { ReviewedMedia } from '../model/reviewed-media';
 import { useComposeState } from '../model/use-compose-state';
 import { useDeleteReview } from '../model/use-delete-review';
 import { useOrderedReviews } from '../model/use-ordered-reviews';
@@ -46,7 +47,7 @@ type ReviewsStatus = 'pending' | 'error' | 'success';
 
 export interface ReviewsBoardProps {
   media: ReviewedMedia;
-  community: CommunityScore;
+  community: Community;
   reviews: readonly Review[];
   total: number;
   status: ReviewsStatus;
@@ -252,7 +253,11 @@ export function ReviewsBoard({
           )}
           {footer}
         </div>
-        <CommunityAside community={community} headingLevel={isPageHeading ? 'h2' : 'h3'} />
+        <CommunityAside
+          title={media}
+          fromPage={community}
+          headingLevel={isPageHeading ? 'h2' : 'h3'}
+        />
       </section>
       <ReviewDialogs
         isPhone={!isDesktop}

@@ -274,39 +274,4 @@ export class DrizzleStatsRepository implements IStatsRepository {
       { mediaItemId, watchersCount },
     );
   }
-
-  /**
-   * Upserts community rating fields for a media item.
-   * Creates the stats row if it doesn't exist.
-   * Uses INSERT ON CONFLICT to handle missing rows.
-   */
-  async updateCommunityRating(
-    mediaItemId: string,
-    averageRating: number,
-    ratingCount: number,
-  ): Promise<void> {
-    return withDbError(
-      'upsert community rating',
-      this.logger,
-      async () => {
-        await this.db
-          .insert(schema.mediaStats)
-          .values({
-            mediaItemId,
-            communityAverageRating: averageRating,
-            communityRatingCount: ratingCount,
-            updatedAt: new Date(),
-          })
-          .onConflictDoUpdate({
-            target: schema.mediaStats.mediaItemId,
-            set: {
-              communityAverageRating: averageRating,
-              communityRatingCount: ratingCount,
-              updatedAt: new Date(),
-            },
-          });
-      },
-      { mediaItemId, averageRating, ratingCount },
-    );
-  }
 }

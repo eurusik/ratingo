@@ -1,20 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 
-import { UserMediaRatingChangedEvent } from '@/modules/user-media/public';
+import {
+  UserMediaRatingChangedEvent,
+  UserMediaRatingsImportedEvent,
+} from '@/modules/user-media/public';
 
 import { CommunityRatingService } from '../services/community-rating.service';
 
-/**
- * Listens for user rating changes and triggers community average recalculation.
- *
- * When a user rates (or clears their rating) via presets,
- * UserMediaRatingChangedEvent is emitted. This listener recalculates
- * the community average for the affected media item.
- *
- * Errors are caught and logged to prevent event handler failures
- * from propagating to the caller.
- */
 @Injectable()
 export class CommunityRatingChangedListener {
   private readonly logger = new Logger(CommunityRatingChangedListener.name);
@@ -23,13 +16,24 @@ export class CommunityRatingChangedListener {
 
   @OnEvent(UserMediaRatingChangedEvent.eventName)
   async handleRatingChanged(event: UserMediaRatingChangedEvent): Promise<void> {
+    await this.recalculate([event.mediaItemId]);
+  }
+
+  @OnEvent(UserMediaRatingsImportedEvent.eventName)
+  async handleRatingsImported(event: UserMediaRatingsImportedEvent): Promise<void> {
+    await this.recalculate(event.mediaItemIds);
+  }
+
+  private async recalculate(mediaItemIds: readonly string[]): Promise<void> {
     try {
-      await this.communityRatingService.recalculateForMediaItem(event.mediaItemId);
+      await this.communityRatingService.recalculate(mediaItemIds);
     } catch (error) {
-      this.logger.warn(
-        `Failed to recalculate community rating: media=${event.mediaItemId}`,
-        error instanceof Error ? error.message : error,
-      );
+      this.logger.error({
+        message: 'community_ratings.recalculation_failed',
+        titles: mediaItemIds.length,
+        firstMediaItemId: mediaItemIds[0],
+        error_message: error instanceof Error ? error.message : String(error),
+      });
     }
   }
 }

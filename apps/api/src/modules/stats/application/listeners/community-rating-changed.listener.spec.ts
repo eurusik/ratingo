@@ -1,64 +1,45 @@
-import { Test } from '@nestjs/testing';
+import {
+  UserMediaRatingChangedEvent,
+  UserMediaRatingsImportedEvent,
+} from '@/modules/user-media/public';
 
-import { UserMediaRatingChangedEvent } from '@/modules/user-media/domain/events/user-media-rating-changed.event';
-import { CommunityRatingService } from '../services/community-rating.service';
+import type { CommunityRatingService } from '../services/community-rating.service';
 
 import { CommunityRatingChangedListener } from './community-rating-changed.listener';
 
 describe('CommunityRatingChangedListener', () => {
+  let recalculate: jest.Mock;
   let listener: CommunityRatingChangedListener;
-  let communityRatingService: jest.Mocked<CommunityRatingService>;
 
-  beforeEach(async () => {
-    const mockCommunityRatingService = {
-      recalculateForMediaItem: jest.fn(),
-      reconcileAll: jest.fn(),
-    };
-
-    const module = await Test.createTestingModule({
-      providers: [
-        CommunityRatingChangedListener,
-        { provide: CommunityRatingService, useValue: mockCommunityRatingService },
-      ],
-    }).compile();
-
-    listener = module.get(CommunityRatingChangedListener);
-    communityRatingService = module.get(CommunityRatingService);
+  beforeEach(() => {
+    recalculate = jest.fn().mockResolvedValue(undefined);
+    listener = new CommunityRatingChangedListener({
+      recalculate,
+    } as unknown as CommunityRatingService);
   });
 
-  describe('handleRatingChanged', () => {
-    it('should call recalculateForMediaItem with correct mediaItemId', async () => {
-      const event = new UserMediaRatingChangedEvent('user-1', 'media-1', 85);
-      communityRatingService.recalculateForMediaItem.mockResolvedValue();
+  it.each([85, null])('recalculates the title after its rating becomes %s', async (rating) => {
+    await listener.handleRatingChanged(
+      new UserMediaRatingChangedEvent('user-1', 'media-1', rating),
+    );
 
-      await listener.handleRatingChanged(event);
-
-      expect(communityRatingService.recalculateForMediaItem).toHaveBeenCalledWith('media-1');
-    });
-
-    it('should call recalculateForMediaItem when rating is cleared (null)', async () => {
-      const event = new UserMediaRatingChangedEvent('user-1', 'media-1', null);
-      communityRatingService.recalculateForMediaItem.mockResolvedValue();
-
-      await listener.handleRatingChanged(event);
-
-      expect(communityRatingService.recalculateForMediaItem).toHaveBeenCalledWith('media-1');
-    });
-
-    it('should not throw when recalculation fails', async () => {
-      const event = new UserMediaRatingChangedEvent('user-1', 'media-1', 75);
-      communityRatingService.recalculateForMediaItem.mockRejectedValue(
-        new Error('DB connection failed'),
-      );
-
-      await expect(listener.handleRatingChanged(event)).resolves.not.toThrow();
-    });
-
-    it('should not throw when recalculation fails with non-Error', async () => {
-      const event = new UserMediaRatingChangedEvent('user-1', 'media-1', 75);
-      communityRatingService.recalculateForMediaItem.mockRejectedValue('string error');
-
-      await expect(listener.handleRatingChanged(event)).resolves.not.toThrow();
-    });
+    expect(recalculate).toHaveBeenCalledWith(['media-1']);
   });
+
+  it('recalculates every imported title', async () => {
+    await listener.handleRatingsImported(new UserMediaRatingsImportedEvent(['media-1', 'media-2']));
+
+    expect(recalculate).toHaveBeenCalledWith(['media-1', 'media-2']);
+  });
+
+  it.each([new Error('DB connection failed'), 'string error'])(
+    'keeps a failed recalculation away from the caller',
+    async (failure) => {
+      recalculate.mockRejectedValue(failure);
+
+      await expect(
+        listener.handleRatingsImported(new UserMediaRatingsImportedEvent(['media-1'])),
+      ).resolves.toBeUndefined();
+    },
+  );
 });

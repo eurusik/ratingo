@@ -1,8 +1,10 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { Dropdown, Label, type Key } from '@heroui/react';
 import { Ellipsis, Share, Trash2 } from 'lucide-react';
 import { useMediaState } from '@/entities/library';
+import { refreshCommunity } from '@/features/community-rating';
 import { useRemoveFromLibrary } from '@/features/remove-from-library';
 import { mediaRoute } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
@@ -24,6 +26,7 @@ export function MoreMenu({ media, className }: MoreMenuProps) {
   const { dict } = useTranslation();
   const share = useShareLink();
   const remove = useRemoveFromLibrary();
+  const queryClient = useQueryClient();
   const { mediaState } = useMediaState(media.mediaItemId);
   const label = interpolate(dict.details.more, { title: media.title });
 
@@ -31,7 +34,9 @@ export function MoreMenu({ media, className }: MoreMenuProps) {
     if (key === MENU_KEYS.share) {
       void share({ href: mediaRoute(media.type, media.slug), title: media.title });
     }
-    if (key === MENU_KEYS.remove) remove(media);
+    if (key === MENU_KEYS.remove) {
+      remove(media, { onSettled: () => refreshCommunity(queryClient, media.mediaItemId) });
+    }
   };
 
   return (

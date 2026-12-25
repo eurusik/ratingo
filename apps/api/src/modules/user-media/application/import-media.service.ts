@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 import { SavedItemsService } from '@/modules/user-actions/public';
 import { ACTION_CONTEXT } from '@/modules/user-actions/public';
@@ -15,10 +16,12 @@ import {
 import { USER_MEDIA_STATE } from '../domain/entities/user-media-state.entity';
 import { type IMediaLookupPort } from '../domain/ports/media-lookup.port';
 import {
+  type BulkImportResult,
   type IUserMediaStateRepository,
   USER_MEDIA_STATE_REPOSITORY,
 } from '../domain/repositories/user-media-state.repository.interface';
 
+import { announceImportedRatings } from './announce-imported-ratings';
 import { EpisodeProgressService } from './episode-progress.service';
 import { ImportPendingService } from './import-pending.service';
 
@@ -35,7 +38,7 @@ import { ImportPendingService } from './import-pending.service';
  *     Not-found items with an IMDB or TMDB ID are submitted for background
  *     auto-ingestion via ImportPendingService.
  *
- * No events are emitted — this is a bulk operation, not an interactive single-item flow.
+ * No per-item events are emitted: one UserMediaRatingsImportedEvent covers all imported ratings.
  */
 @Injectable()
 export class ImportMediaService {
@@ -49,6 +52,7 @@ export class ImportMediaService {
     private readonly importPendingService: ImportPendingService,
     private readonly savedItemsService: SavedItemsService,
     private readonly episodeProgress: EpisodeProgressService,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   async import(command: ImportCommand): Promise<ImportOutcome> {
@@ -84,7 +88,7 @@ export class ImportMediaService {
     let plannedMediaItemIds = new Set<string>();
 
     if (dbItems.length > 0) {
-      const result = await this.repo.bulkImport(command.userId, dbItems, command.overwriteExisting);
+      const result = await this.saveStates(command, dbItems);
       dbImported = result.imported;
       dbSkipped = result.skipped;
       plannedMediaItemIds = new Set(result.plannedMediaItemIds);
@@ -175,6 +179,17 @@ export class ImportMediaService {
       },
       ...(pendingBatch && { pendingBatch }),
     };
+  }
+
+  private async saveStates(
+    { userId, overwriteExisting }: ImportCommand,
+    items: Parameters<IUserMediaStateRepository['bulkImport']>[1],
+  ): Promise<BulkImportResult> {
+    try {
+      return await this.repo.bulkImport(userId, items, overwriteExisting);
+    } finally {
+      await announceImportedRatings(this.eventEmitter, items);
+    }
   }
 
   private async markImportedEpisodes(

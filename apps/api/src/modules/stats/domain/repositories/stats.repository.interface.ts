@@ -93,19 +93,4 @@ export interface IStatsRepository {
    * @returns {Promise<void>} Nothing
    */
   updateWatchersCount(mediaItemId: string, watchersCount: number): Promise<void>;
-
-  /**
-   * Upserts community rating fields for a media item.
-   * Creates the stats row if it doesn't exist.
-   *
-   * @param {string} mediaItemId - Internal UUID of the media item
-   * @param {number} averageRating - The community average rating (0-100)
-   * @param {number} ratingCount - The number of community ratings
-   * @returns {Promise<void>} Nothing
-   */
-  updateCommunityRating(
-    mediaItemId: string,
-    averageRating: number,
-    ratingCount: number,
-  ): Promise<void>;
 }

@@ -1,3 +1,4 @@
+import { MIN_RATINGS_FOR_AVERAGE } from '@/features/community-rating';
 import type { MovieDetails, ShowDetails } from '@/shared/api';
 import { toCredits, type CreditName } from './credits';
 
@@ -10,7 +11,7 @@ const LOWEST_RATING = 0;
 function aggregateRating(media: MovieDetails | ShowDetails): JsonLdData | undefined {
   const average = media.stats?.communityAverageRating;
   const count = media.stats?.communityRatingCount;
-  if (average == null || count == null || count <= 0) return undefined;
+  if (average == null || count == null || count < MIN_RATINGS_FOR_AVERAGE) return undefined;
   return {
     '@type': 'AggregateRating',
     ratingValue: average,
