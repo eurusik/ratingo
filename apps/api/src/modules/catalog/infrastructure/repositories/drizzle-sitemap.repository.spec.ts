@@ -20,13 +20,14 @@ const renderWhere = (where: jest.Mock) => {
 
 describe('DrizzleSitemapRepository', () => {
   const now = new Date('2026-11-17T00:00:00.000Z');
+  const criteria = { minVoteCount: 10, recentSince: new Date('2026-08-19T00:00:00.000Z') };
 
   it('returns released movies ordered by slug', async () => {
     const updatedAt = new Date('2026-01-02T03:04:05.000Z');
     const { db, where, orderBy } = buildDb(Promise.resolve([{ slug: 'dune', updatedAt }]));
     const repository = new DrizzleSitemapRepository(db as never);
 
-    const items = await repository.findReleasedMovies(now);
+    const items = await repository.findReleasedMovies(now, criteria);
 
     expect(items).toEqual([{ slug: 'dune', updatedAt }]);
     expect(orderBy).toHaveBeenCalledTimes(1);
@@ -39,7 +40,7 @@ describe('DrizzleSitemapRepository', () => {
     const { db, where } = buildDb(Promise.resolve([]));
     const repository = new DrizzleSitemapRepository(db as never);
 
-    await repository.findReadyShows();
+    await repository.findReadyShows(criteria);
 
     const { sql, params } = renderWhere(where);
     expect(sql).not.toContain('"movies"');
@@ -50,6 +51,6 @@ describe('DrizzleSitemapRepository', () => {
     const { db } = buildDb(Promise.reject(new Error('connection lost')));
     const repository = new DrizzleSitemapRepository(db as never);
 
-    await expect(repository.findReadyShows()).rejects.toBeInstanceOf(DatabaseException);
+    await expect(repository.findReadyShows(criteria)).rejects.toBeInstanceOf(DatabaseException);
   });
 });

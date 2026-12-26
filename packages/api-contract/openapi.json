@@ -2960,7 +2960,7 @@
     },
     "/api/catalog/sitemap/movies": {
       "get": {
-        "description": "Returns slug and updatedAt for all active movies. Intended for sitemap generation.",
+        "description": "Returns slug and updatedAt for released movies that have an overview, a Cyrillic title, enough votes or a recent release date. Intended for sitemap generation.",
         "operationId": "CatalogSitemapController_getMovieSitemap",
         "parameters": [],
         "responses": {
@@ -3008,7 +3008,7 @@
     },
     "/api/catalog/sitemap/shows": {
       "get": {
-        "description": "Returns slug and updatedAt for all active shows. Intended for sitemap generation.",
+        "description": "Returns slug and updatedAt for shows that have an overview, a Cyrillic title, enough votes or a recent or upcoming release date. Intended for sitemap generation.",
         "operationId": "CatalogSitemapController_getShowSitemap",
         "parameters": [],
         "responses": {

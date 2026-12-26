@@ -518,7 +518,7 @@ export interface paths {
         };
         /**
          * Movie sitemap data
-         * @description Returns slug and updatedAt for all active movies. Intended for sitemap generation.
+         * @description Returns slug and updatedAt for released movies that have an overview, a Cyrillic title, enough votes or a recent release date. Intended for sitemap generation.
          */
         get: operations["CatalogSitemapController_getMovieSitemap"];
         put?: never;
@@ -538,7 +538,7 @@ export interface paths {
         };
         /**
          * Show sitemap data
-         * @description Returns slug and updatedAt for all active shows. Intended for sitemap generation.
+         * @description Returns slug and updatedAt for shows that have an overview, a Cyrillic title, enough votes or a recent or upcoming release date. Intended for sitemap generation.
          */
         get: operations["CatalogSitemapController_getShowSitemap"];
         put?: never;
