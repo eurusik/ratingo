@@ -1,0 +1,2 @@
+export const SITEMAP_MIN_VOTE_COUNT = 10;
+export const SITEMAP_RECENT_RELEASE_DAYS = 90;

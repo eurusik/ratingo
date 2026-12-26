@@ -1,6 +1,7 @@
 import { sql, type SQL } from 'drizzle-orm';
 
 import { ENGLISH_LANGUAGE_CODE } from '@/common/constants';
+import { CYRILLIC_LETTER_CLASS } from '@/common/constants/cyrillic-script.constants';
 import {
   LATIN_CHARACTER_CLASS,
   NON_LATIN_SCRIPT_LANGUAGES,
@@ -8,6 +9,10 @@ import {
 
 export function hasNonLatinLetter(text: SQL): SQL {
   return sql`(regexp_replace(coalesce(${text}, ''), ${LATIN_CHARACTER_CLASS}, '', 'g') ~ '[[:alpha:]]')`;
+}
+
+export function hasCyrillicLetter(text: SQL): SQL {
+  return sql`(${text} ~ ${CYRILLIC_LETTER_CLASS})`;
 }
 
 export function sourceNameLanguage(name: SQL, showLanguage: SQL): SQL {

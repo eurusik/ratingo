@@ -431,6 +431,15 @@ The cast and crew endpoints use the slug and 404 rules of title details (ready, 
 
 Both episode calendars list shows that are eligible under the active policy in the `catalog` or the `upcoming` context, so a new show stays in the calendar from its premiere until it collects enough votes for `catalog`. `premieres=true` keeps only the first episode of each regular season.
 
+### Sitemap
+
+| Method | Path                      | Description                                         |
+| ------ | ------------------------- | --------------------------------------------------- |
+| `GET`  | `/catalog/sitemap/movies` | Slugs of released movies worth offering to crawlers |
+| `GET`  | `/catalog/sitemap/shows`  | Slugs of shows worth offering to crawlers           |
+
+A ready, not deleted title is listed when at least one of these holds: it has an overview, its title has a Cyrillic letter, `vote_count` is at least `SITEMAP_MIN_VOTE_COUNT` (10), or `release_date` is no older than `SITEMAP_RECENT_RELEASE_DAYS` (90) days. The date rule also keeps announced shows; movies must be released. A title that is left out only disappears from the sitemap: its page stays open and indexable. The rule is checked on a real Postgres in `test/catalog/sitemap-eligibility.db.spec.ts`.
+
 ### Search & Import
 
 | Method | Path                            | Description                             |

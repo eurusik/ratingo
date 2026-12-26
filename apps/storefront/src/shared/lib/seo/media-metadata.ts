@@ -100,7 +100,7 @@ function buildSeoDescription(
   const leadFacts = overview && facts.length > 0 ? facts : [titleFact, ...facts];
   const lead = `${leadFacts.join(DESCRIPTION_SEPARATOR)}.`;
 
-  return truncateAtWord(`${lead} ${overview || dict.watchOn}`, SEO_DESCRIPTION_MAX_LENGTH);
+  return truncateAtWord(`${lead} ${overview || dict.withoutOverview}`, SEO_DESCRIPTION_MAX_LENGTH);
 }
 
 function shareImage(media: SeoMediaItem) {

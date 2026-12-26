@@ -1,1 +1,5 @@
-export { generateSitemap } from './sitemap';
+export {
+  respondWithPagesSitemap,
+  respondWithSitemapIndex,
+  respondWithTitlesSitemap,
+} from './sitemap';

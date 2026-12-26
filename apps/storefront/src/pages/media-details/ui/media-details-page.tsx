@@ -6,7 +6,7 @@ import type { Locale } from '@/shared/i18n';
 import { JsonLd } from '@/shared/lib';
 import { pendingTitleOrRedirect } from '../api/resolve-missing-title';
 import { warnAboutUnlinkedPeople } from '../model/credits';
-import { movieJsonLd, showJsonLd, type JsonLdData } from '../model/details-seo';
+import { breadcrumbJsonLd, movieJsonLd, showJsonLd, type JsonLdData } from '../model/details-seo';
 import {
   fromMovieDetails,
   fromShowDetails,
@@ -52,6 +52,7 @@ function DetailsDocument({
   return (
     <>
       <JsonLd data={jsonLd} />
+      <JsonLd data={breadcrumbJsonLd(view)} />
       <AfterNavigationTransition>
         <MediaDetailsView view={view} locale={locale} trackingState={trackingState} />
       </AfterNavigationTransition>

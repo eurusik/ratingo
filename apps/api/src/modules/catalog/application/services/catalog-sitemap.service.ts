@@ -1,16 +1,18 @@
 import { Inject, Injectable } from '@nestjs/common';
 
+import { addUtcDays, startOfUtcDay } from '@/common/utils/date.util';
+import {
+  SITEMAP_MIN_VOTE_COUNT,
+  SITEMAP_RECENT_RELEASE_DAYS,
+} from '@/modules/catalog/domain/constants/sitemap.constants';
 import {
   type ISitemapRepository,
   SITEMAP_REPOSITORY,
+  type SitemapCriteria,
   type SitemapItem,
 } from '@/modules/catalog/domain/repositories/sitemap.repository.interface';
 import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
 
-/**
- * Provides lightweight slug + updatedAt lists for sitemap generation.
- * Returns non-deleted, fully-ingested shows and movies that are already out.
- */
 @Injectable()
 export class CatalogSitemapService {
   constructor(
@@ -21,10 +23,18 @@ export class CatalogSitemapService {
   ) {}
 
   getMovieSitemapItems(): Promise<SitemapItem[]> {
-    return this.sitemapRepository.findReleasedMovies(this.clock.now());
+    const now = this.clock.now();
+    return this.sitemapRepository.findReleasedMovies(now, this.criteriaAt(now));
   }
 
   getShowSitemapItems(): Promise<SitemapItem[]> {
-    return this.sitemapRepository.findReadyShows();
+    return this.sitemapRepository.findReadyShows(this.criteriaAt(this.clock.now()));
+  }
+
+  private criteriaAt(now: Date): SitemapCriteria {
+    return {
+      minVoteCount: SITEMAP_MIN_VOTE_COUNT,
+      recentSince: addUtcDays(startOfUtcDay(now), -SITEMAP_RECENT_RELEASE_DAYS),
+    };
   }
 }

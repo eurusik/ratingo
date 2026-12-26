@@ -3,7 +3,7 @@ import { PgDialect } from 'drizzle-orm/pg-core';
 
 import { hasNonLatinLetter as hasNonLatinLetterInText } from '@/modules/ingestion/domain/title-script';
 
-import { hasNonLatinLetter, sourceNameLanguage } from './script-conditions';
+import { hasCyrillicLetter, hasNonLatinLetter, sourceNameLanguage } from './script-conditions';
 
 const render = (condition: Parameters<PgDialect['sqlToQuery']>[0]) =>
   new PgDialect().sqlToQuery(condition);
@@ -51,6 +51,27 @@ describe('hasNonLatinLetter', () => {
       expect(hasNonLatinLetterInText(text)).toBe(expected);
     },
   );
+});
+
+describe('hasCyrillicLetter', () => {
+  const { sql: conditionSql, params } = render(hasCyrillicLetter(sql`m.title`));
+  const [cyrillicClass] = params as string[];
+
+  it('looks for one Cyrillic letter in the text', () => {
+    expect(conditionSql).toBe('(m.title ~ $1)');
+  });
+
+  it.each([
+    ['Їжак', true],
+    ['Ґ', true],
+    ['Avatar: Вогонь і попіл', true],
+    ['Tulsa King', false],
+    ['呪術廻戦', false],
+    ['1984', false],
+    ['', false],
+  ])('%p has a Cyrillic letter: %p', (text, expected) => {
+    expect(new RegExp(cyrillicClass, 'u').test(text)).toBe(expected);
+  });
 });
 
 describe('sourceNameLanguage', () => {

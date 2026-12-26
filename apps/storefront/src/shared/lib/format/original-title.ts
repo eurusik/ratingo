@@ -92,7 +92,7 @@ function isReadable(text: string, locale: Locale): boolean {
   return LETTER.test(text) && !unreadableLetter(locale).test(text);
 }
 
-function sameTitle(a: string, b: string): boolean {
+export function sameTitle(a: string, b: string): boolean {
   return a.trim().toLowerCase() === b.trim().toLowerCase();
 }
 
