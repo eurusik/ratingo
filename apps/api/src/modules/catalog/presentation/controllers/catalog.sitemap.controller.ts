@@ -26,7 +26,7 @@ export class CatalogSitemapController {
   @ApiOperation({
     summary: 'Movie sitemap data',
     description:
-      'Returns slug and updatedAt for all active movies. Intended for sitemap generation.',
+      'Returns slug and updatedAt for released movies that have an overview, a Cyrillic title, enough votes or a recent release date. Intended for sitemap generation.',
   })
   @ApiOkResponse({ type: SitemapResponseDto })
   async getMovieSitemap(): Promise<SitemapResponseDto> {
@@ -38,7 +38,7 @@ export class CatalogSitemapController {
   @ApiOperation({
     summary: 'Show sitemap data',
     description:
-      'Returns slug and updatedAt for all active shows. Intended for sitemap generation.',
+      'Returns slug and updatedAt for shows that have an overview, a Cyrillic title, enough votes or a recent or upcoming release date. Intended for sitemap generation.',
   })
   @ApiOkResponse({ type: SitemapResponseDto })
   async getShowSitemap(): Promise<SitemapResponseDto> {

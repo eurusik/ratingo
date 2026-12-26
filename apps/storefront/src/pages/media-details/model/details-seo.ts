@@ -1,12 +1,54 @@
 import { MIN_RATINGS_FOR_AVERAGE } from '@/features/community-rating';
-import type { MovieDetails, ShowDetails } from '@/shared/api';
+import type { MediaType, MovieDetails, ShowDetails } from '@/shared/api';
+import { SITE_URL, mediaRoute } from '@/shared/config';
+import { DEFAULT_LOCALE, getDictionary } from '@/shared/i18n';
+import { sameTitle } from '@/shared/lib';
 import { toCredits, type CreditName } from './credits';
+import { browseHrefFor } from './details-routes';
 
 export type JsonLdData = Record<string, unknown>;
 
 const ACTOR_LIMIT = 5;
 const RATING_SCALE = 100;
 const LOWEST_RATING = 0;
+
+const TMDB_TITLE_URLS: Record<MediaType, string> = {
+  movie: 'https://www.themoviedb.org/movie/',
+  show: 'https://www.themoviedb.org/tv/',
+};
+
+interface TitlePage {
+  type: MediaType;
+  slug: string;
+  title: string;
+}
+
+function titleUrl(type: MediaType, slug: string): string {
+  return `${SITE_URL}${mediaRoute(type, slug)}`;
+}
+
+function alternateNames({
+  title,
+  originalTitle,
+  englishTitle,
+}: MovieDetails | ShowDetails): string[] | undefined {
+  const names = [title];
+  for (const candidate of [originalTitle, englishTitle]) {
+    const name = candidate?.trim();
+    if (name && !names.some((known) => sameTitle(known, name))) names.push(name);
+  }
+  const alternates = names.slice(1);
+  return alternates.length > 0 ? alternates : undefined;
+}
+
+function identity(type: MediaType, media: MovieDetails | ShowDetails): JsonLdData {
+  return {
+    name: media.title,
+    alternateName: alternateNames(media),
+    url: titleUrl(type, media.slug),
+    sameAs: [`${TMDB_TITLE_URLS[type]}${media.tmdbId}`],
+  };
+}
 
 function aggregateRating(media: MovieDetails | ShowDetails): JsonLdData | undefined {
   const average = media.stats?.communityAverageRating;
@@ -34,7 +76,7 @@ export function movieJsonLd(movie: MovieDetails): JsonLdData {
   return {
     '@context': 'https://schema.org',
     '@type': 'Movie',
-    name: movie.title,
+    ...identity('movie', movie),
     description: movie.overview ?? undefined,
     image: movie.poster?.medium ?? movie.backdrop?.large ?? undefined,
     datePublished: movie.releaseDate || undefined,
@@ -49,7 +91,7 @@ export function showJsonLd(show: ShowDetails): JsonLdData {
   return {
     '@context': 'https://schema.org',
     '@type': 'TVSeries',
-    name: show.title,
+    ...identity('show', show),
     description: show.overview ?? undefined,
     image: show.poster?.medium ?? undefined,
     startDate: show.releaseDate || undefined,
@@ -58,5 +100,25 @@ export function showJsonLd(show: ShowDetails): JsonLdData {
     numberOfEpisodes: show.totalEpisodes ?? undefined,
     genre: (show.genres ?? []).map((genre) => genre.name),
     aggregateRating: aggregateRating(show),
+  };
+}
+
+export function breadcrumbJsonLd({ type, slug, title }: TitlePage): JsonLdData {
+  const crumbs = [
+    {
+      name: getDictionary(DEFAULT_LOCALE).details.breadcrumb[type],
+      item: `${SITE_URL}${browseHrefFor(type)}`,
+    },
+    { name: title, item: titleUrl(type, slug) },
+  ];
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map((crumb, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      ...crumb,
+    })),
   };
 }
