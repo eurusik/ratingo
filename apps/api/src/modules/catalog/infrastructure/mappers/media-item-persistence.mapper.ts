@@ -106,7 +106,6 @@ export class MediaItemPersistenceMapper {
       backdropPath: media.backdropPath,
       videos: media.videos ?? null,
       credits: media.credits,
-      watchProvidersRaw: media.watchProvidersRaw ?? null,
       releaseDate,
       updatedAt: new Date(),
       ...(media.trendingScore !== undefined && {
@@ -117,6 +116,9 @@ export class MediaItemPersistenceMapper {
       // Only update these fields if explicitly provided (not undefined)
       // This prevents overwriting existing data when sync uses fallback path
       ...(media.overview !== undefined && { overview: media.overview }),
+      ...(media.watchProvidersRaw !== undefined && {
+        watchProvidersRaw: media.watchProvidersRaw,
+      }),
       ...(media.originCountries !== undefined && { originCountries: media.originCountries }),
       ...(media.originalLanguage !== undefined && { originalLanguage: media.originalLanguage }),
       ...(media.alternativeTitles !== undefined && {

@@ -1325,8 +1325,8 @@ describe('SyncMediaService', () => {
     });
 
     it.each([
-      ['empty map', {}],
-      ['null (TMDB has no UA/US providers)', null],
+      ['empty map (TMDB answered without UA/US providers)', {}],
+      ['null (legacy raw value)', null],
     ])(
       'should still normalize with an empty map so stale offers get cleared: %s',
       async (_n, raw) => {
