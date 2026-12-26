@@ -95,7 +95,17 @@ describe('sitemap', () => {
     expect(response.status).toBe(503);
     expect(response.headers.get('Retry-After')).toBe('600');
     expect(response.headers.get('Cache-Control')).toBe('no-store');
-    expect(console.error).toHaveBeenCalledWith('Sitemap: failed to load movies', failure);
+    expect(console.error).toHaveBeenCalledWith('Sitemap: failed to build movies', failure);
+  });
+
+  it('logs why a file could not be built when a slug is broken', async () => {
+    getMedia.mockResolvedValue([{ slug: '\uD800', updatedAt }]);
+
+    expect((await respondWithSitemapFile('shows.xml')).status).toBe(503);
+    expect(console.error).toHaveBeenCalledWith(
+      'Sitemap: failed to build shows',
+      expect.any(URIError),
+    );
   });
 
   it.each([

@@ -13,11 +13,6 @@ import {
 } from '@/modules/catalog/domain/repositories/sitemap.repository.interface';
 import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
 
-/**
- * Provides lightweight slug + updatedAt lists for sitemap generation.
- * Returns non-deleted, fully-ingested shows and released movies that have something to read,
- * a Cyrillic title, enough votes or a recent release date.
- */
 @Injectable()
 export class CatalogSitemapService {
   constructor(

@@ -1,11 +1,6 @@
 import { cacheLife } from 'next/cache';
 import { BROWSE_CATEGORY_SLUGS } from '@/pages/browse';
-import {
-  configureStorefrontApi,
-  sitemapApi,
-  type SitemapItem,
-  type SitemapMediaKind,
-} from '@/shared/api';
+import { configureStorefrontApi, sitemapApi, type SitemapMediaKind } from '@/shared/api';
 import {
   BROWSE_ROUTE,
   CALENDAR_ROUTE,
@@ -27,8 +22,8 @@ const ROUTE_KINDS: Record<SitemapMediaKind, MediaKind> = { movies: 'movie', show
 
 const FILE_BUILDERS = new Map<string, () => string | Promise<string>>([
   ['pages.xml', pagesXml],
-  ['movies.xml', () => mediaXml('movies')],
-  ['shows.xml', () => mediaXml('shows')],
+  ['movies.xml', () => titlesXml('movies')],
+  ['shows.xml', () => titlesXml('shows')],
 ]);
 
 function pagesXml(): string {
@@ -36,21 +31,9 @@ function pagesXml(): string {
   return buildSitemapXml([SITE_URL, `${SITE_URL}${CALENDAR_ROUTE}`, ...browsePages]);
 }
 
-async function loadTitles(kind: SitemapMediaKind): Promise<SitemapItem[]> {
+async function buildTitlesXml(kind: SitemapMediaKind): Promise<string> {
   configureStorefrontApi();
-  try {
-    return await sitemapApi.getMedia(kind);
-  } catch (error) {
-    console.error(`Sitemap: failed to load ${kind}`, error);
-    throw error;
-  }
-}
-
-async function mediaXml(kind: SitemapMediaKind): Promise<string> {
-  'use cache';
-  cacheLife({ stale: 300, revalidate: 1800, expire: 86400 });
-
-  const items = await loadTitles(kind);
+  const items = await sitemapApi.getMedia(kind);
   if (items.length > URL_COUNT_ALERT) {
     console.error(
       `Sitemap: ${kind} has ${items.length} URLs, close to the limit of 50000 per file`,
@@ -59,6 +42,18 @@ async function mediaXml(kind: SitemapMediaKind): Promise<string> {
   return buildSitemapXml(
     items.map(({ slug }) => `${SITE_URL}${mediaRoute(ROUTE_KINDS[kind], slug)}`),
   );
+}
+
+async function titlesXml(kind: SitemapMediaKind): Promise<string> {
+  'use cache';
+  cacheLife({ stale: 300, revalidate: 1800, expire: 86400 });
+
+  try {
+    return await buildTitlesXml(kind);
+  } catch (error) {
+    console.error(`Sitemap: failed to build ${kind}`, error);
+    throw error;
+  }
 }
 
 function xmlResponse(xml: string): Response {

@@ -125,5 +125,5 @@ export {
   type SpoilerLevel,
 } from './reviews';
 export { fetchAllPages } from './pages';
-export { sitemapApi, type SitemapItem, type SitemapMediaKind } from './sitemap';
+export { sitemapApi, type SitemapMediaKind } from './sitemap';
 export { usersApi, type UserCard } from './users';
