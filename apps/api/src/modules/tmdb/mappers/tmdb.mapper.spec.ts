@@ -439,6 +439,45 @@ describe('TmdbMapper', () => {
       expect(result?.watchProvidersRaw?.['GB']).toBeUndefined();
     });
 
+    it('should leave watchProvidersRaw undefined when TMDB returns no watch/providers data', () => {
+      const { 'watch/providers': _providers, ...movieWithoutProviders } = mockMovie;
+
+      const result = TmdbMapper.toDomain(movieWithoutProviders, MediaType.MOVIE);
+
+      expect(result?.watchProvidersRaw).toBeUndefined();
+    });
+
+    it('should return an empty object when TMDB answers without UA or US watch providers', () => {
+      const movieWithOtherRegionsOnly = {
+        ...mockMovie,
+        'watch/providers': {
+          results: {
+            AR: {
+              flatrate: [{ provider_id: 1, provider_name: 'AR Provider', logo_path: '/ar.jpg' }],
+            },
+            DE: {
+              flatrate: [{ provider_id: 2, provider_name: 'DE Provider', logo_path: '/de.jpg' }],
+            },
+          },
+        },
+      };
+
+      const result = TmdbMapper.toDomain(movieWithOtherRegionsOnly, MediaType.MOVIE);
+
+      expect(result?.watchProvidersRaw).toEqual({});
+    });
+
+    it('should return an empty object when TMDB answers with empty watch provider results', () => {
+      const movieWithEmptyResults = {
+        ...mockMovie,
+        'watch/providers': { results: {} },
+      };
+
+      const result = TmdbMapper.toDomain(movieWithEmptyResults, MediaType.MOVIE);
+
+      expect(result?.watchProvidersRaw).toEqual({});
+    });
+
     it('should handle missing release dates gracefully', () => {
       const movieNoDates = { ...mockMovie, release_dates: { results: [] } };
       const result = TmdbMapper.toDomain(movieNoDates, MediaType.MOVIE);
