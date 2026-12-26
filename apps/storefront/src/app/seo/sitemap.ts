@@ -1,4 +1,5 @@
 import { cacheLife } from 'next/cache';
+import { connection } from 'next/server';
 import { BROWSE_CATEGORY_SLUGS } from '@/pages/browse';
 import { configureStorefrontApi, sitemapApi, type SitemapMediaKind } from '@/shared/api';
 import {
@@ -11,7 +12,7 @@ import {
 } from '@/shared/config';
 import { buildSitemapIndexXml, buildSitemapXml } from '@/shared/lib';
 
-const SITEMAP_FILES_ROUTE = '/sitemaps';
+const SITEMAP_FILES = ['/sitemap-pages.xml', '/sitemap-movies.xml', '/sitemap-shows.xml'];
 const URL_COUNT_ALERT = 45_000;
 const RETRY_AFTER_SECONDS = 600;
 
@@ -20,12 +21,6 @@ const FILE_CACHE_CONTROL = `public, max-age=0, s-maxage=${FILE_LIFETIME_SECONDS}
 const UNCACHED = { 'Cache-Control': 'no-store' };
 
 const ROUTE_KINDS: Record<SitemapMediaKind, MediaKind> = { movies: 'movie', shows: 'show' };
-
-const FILE_BUILDERS = new Map<string, () => string | Promise<string>>([
-  ['pages.xml', pagesXml],
-  ['movies.xml', () => cachedTitlesXml('movies')],
-  ['shows.xml', () => cachedTitlesXml('shows')],
-]);
 
 function pagesXml(): string {
   const browsePages = BROWSE_CATEGORY_SLUGS.map((slug) => `${SITE_URL}${BROWSE_ROUTE}/${slug}`);
@@ -77,18 +72,19 @@ function temporarilyUnavailable(): Response {
 
 export function respondWithSitemapIndex(): Response {
   if (!IS_PRODUCTION_SITE) return notFound();
-  const files = [...FILE_BUILDERS.keys()];
-  return xmlResponse(
-    buildSitemapIndexXml(files.map((file) => `${SITE_URL}${SITEMAP_FILES_ROUTE}/${file}`)),
-  );
+  return xmlResponse(buildSitemapIndexXml(SITEMAP_FILES.map((file) => `${SITE_URL}${file}`)));
 }
 
-export async function respondWithSitemapFile(file: string): Promise<Response> {
-  const buildFile = IS_PRODUCTION_SITE ? FILE_BUILDERS.get(file) : undefined;
-  if (!buildFile) return notFound();
+export function respondWithPagesSitemap(): Response {
+  return IS_PRODUCTION_SITE ? xmlResponse(pagesXml()) : notFound();
+}
+
+export async function respondWithTitlesSitemap(kind: SitemapMediaKind): Promise<Response> {
+  await connection();
+  if (!IS_PRODUCTION_SITE) return notFound();
 
   try {
-    return xmlResponse(await buildFile());
+    return xmlResponse(await cachedTitlesXml(kind));
   } catch {
     return temporarilyUnavailable();
   }
