@@ -4,6 +4,7 @@ export {
   ENGLISH_LANGUAGE,
   needsEnglishFallback,
   originalTitleLang,
+  sameTitle,
   secondaryTitle,
   shownOriginalTitle,
   type SecondaryTitle,

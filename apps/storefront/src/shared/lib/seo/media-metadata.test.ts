@@ -106,12 +106,12 @@ describe('createMediaMetadata', () => {
           },
           { type: 'movie' },
         ).description,
-      ).toBe('Фільм «Tenet» · 2020. Дивіться на Ratingo');
+      ).toBe('Фільм «Tenet» · 2020. Додайте його до свого списку на Ratingo.');
     });
 
     it('falls back to the media kind and title when no facts are known', () => {
       expect(createMediaMetadata({ title: 'Тед' }, { type: 'show' }).description).toBe(
-        'Серіал «Тед». Дивіться на Ratingo',
+        'Серіал «Тед». Додайте його до свого списку на Ratingo.',
       );
     });
   });
