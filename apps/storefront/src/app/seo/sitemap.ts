@@ -15,15 +15,16 @@ const SITEMAP_FILES_ROUTE = '/sitemaps';
 const URL_COUNT_ALERT = 45_000;
 const RETRY_AFTER_SECONDS = 600;
 
-const FILE_CACHE_CONTROL = 'public, max-age=0, s-maxage=1800';
+const FILE_LIFETIME_SECONDS = 1800;
+const FILE_CACHE_CONTROL = `public, max-age=0, s-maxage=${FILE_LIFETIME_SECONDS}`;
 const UNCACHED = { 'Cache-Control': 'no-store' };
 
 const ROUTE_KINDS: Record<SitemapMediaKind, MediaKind> = { movies: 'movie', shows: 'show' };
 
 const FILE_BUILDERS = new Map<string, () => string | Promise<string>>([
   ['pages.xml', pagesXml],
-  ['movies.xml', () => titlesXml('movies')],
-  ['shows.xml', () => titlesXml('shows')],
+  ['movies.xml', () => cachedTitlesXml('movies')],
+  ['shows.xml', () => cachedTitlesXml('shows')],
 ]);
 
 function pagesXml(): string {
@@ -35,18 +36,16 @@ async function buildTitlesXml(kind: SitemapMediaKind): Promise<string> {
   configureStorefrontApi();
   const items = await sitemapApi.getMedia(kind);
   if (items.length > URL_COUNT_ALERT) {
-    console.error(
-      `Sitemap: ${kind} has ${items.length} URLs, close to the limit of 50000 per file`,
-    );
+    console.error(`Sitemap: ${kind} has ${items.length} URLs, Google reads at most 50000 per file`);
   }
   return buildSitemapXml(
     items.map(({ slug }) => `${SITE_URL}${mediaRoute(ROUTE_KINDS[kind], slug)}`),
   );
 }
 
-async function titlesXml(kind: SitemapMediaKind): Promise<string> {
+async function cachedTitlesXml(kind: SitemapMediaKind): Promise<string> {
   'use cache';
-  cacheLife({ stale: 300, revalidate: 1800, expire: 86400 });
+  cacheLife({ stale: 300, revalidate: FILE_LIFETIME_SECONDS, expire: 86400 });
 
   try {
     return await buildTitlesXml(kind);
