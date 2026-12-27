@@ -13,7 +13,7 @@ const PRIMARY_BUTTON = 0;
 const HOVER_POINTERS = new Set(['mouse', 'pen']);
 const MENU_SHORTCUT_KEYS = new Set(['ArrowDown', 'ArrowUp', 'Enter', ' ']);
 
-export type MenuIntent = 'hover' | 'focus' | 'longPress' | 'shortcut';
+export type MenuIntent = 'hover' | 'focus' | 'longPress' | 'shortcut' | 'tap';
 
 interface MenuIntentOptions {
   onIntent: (intent: MenuIntent) => void;

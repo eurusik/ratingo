@@ -2,6 +2,13 @@
 
 import { Bell } from 'lucide-react';
 import { useAuth } from '@ratingo/web-core/auth';
+import {
+  isMovieWatched,
+  isSaved,
+  useMediaState,
+  useSaveStatus,
+  viewerMarkOf,
+} from '@/entities/library';
 import { ReminderToggle, type ReminderTrigger } from '@/features/media-reminder';
 import { SaveToWatchCta, WantToWatchButton } from '@/features/save-to-library';
 import { useTranslation } from '@/shared/i18n';
@@ -41,18 +48,22 @@ function UpcomingActions({ media }: { media: ActionMedia }) {
 
 function MovieActions({ media }: { media: ActionMedia }) {
   const rating = useRateMedia(media);
-  const isWatched = rating.rating !== null;
+  const { mediaState } = useMediaState(media.mediaItemId);
+  const isSavedToRewatch = isSaved(useSaveStatus(media.mediaItemId));
+  const isWatched = rating.rating !== null || isMovieWatched(viewerMarkOf(mediaState));
 
   if (rating.isResolving) return <ActionsSkeleton type="movie" />;
 
   return (
     <div className="flex items-center gap-2.5">
-      {isWatched ? null : <WantToWatchButton media={media} className="flex-1 md:flex-none" />}
+      {isWatched && !isSavedToRewatch ? null : (
+        <WantToWatchButton media={media} className="flex-1 md:flex-none" />
+      )}
       <RatingDialog
         type={media.type}
         title={media.title}
         rating={rating}
-        trigger={<RatingTrigger rating={rating} look="watched" />}
+        trigger={<RatingTrigger rating={rating} look="watched" isWatched={isWatched} />}
       />
       <DesktopMoreMenu media={media} />
     </div>

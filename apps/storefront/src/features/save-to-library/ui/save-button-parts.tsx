@@ -1,7 +1,8 @@
-import { Check, Plus } from 'lucide-react';
+import { Check, Eye, Plus, type LucideIcon } from 'lucide-react';
 import type { MediaSummary } from '@/entities/media';
 import { interpolate, type Dictionary } from '@/shared/i18n';
 import type { HomeBlock } from '@/shared/lib';
+import type { SaveButtonLook } from '../model/save-toggle';
 
 export type SaveButtonTone = 'surface' | 'overlay';
 
@@ -24,10 +25,18 @@ export function saveButtonClass(tone: SaveButtonTone): string {
   return `${ROUND_TOUCH_TARGET} ${NO_TOUCH_CALLOUT} ${SAVED_COLORS} ${TONE_CLASSES[tone]}`;
 }
 
-export function saveButtonLabel(dict: Dictionary, title: string): string {
-  return interpolate(dict.saveToLibrary.save, { title });
+const LOOK_ICONS: Record<SaveButtonLook, LucideIcon> = {
+  unsaved: Plus,
+  saved: Check,
+  watched: Eye,
+};
+
+export function saveButtonLabel(dict: Dictionary, title: string, look: SaveButtonLook): string {
+  const { save, watched } = dict.saveToLibrary;
+  return interpolate(look === 'watched' ? watched : save, { title });
 }
 
-export function SaveIcon({ saved }: { saved: boolean }) {
-  return saved ? <Check aria-hidden className="size-5" /> : <Plus aria-hidden className="size-5" />;
+export function SaveIcon({ look }: { look: SaveButtonLook }) {
+  const Icon = LOOK_ICONS[look];
+  return <Icon aria-hidden className="size-5" />;
 }

@@ -6,7 +6,7 @@ import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { OwnScoreChip } from './own-score-chip';
 
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
-jest.mock('@/shared/api', () => ({ libraryApi: { getRatings: jest.fn() } }));
+jest.mock('@/shared/api', () => ({ libraryApi: { getViewerMarks: jest.fn() } }));
 
 function renderScores(ids: string[]) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -22,23 +22,25 @@ function renderScores(ids: string[]) {
 }
 
 describe('OwnScoreChip', () => {
-  beforeEach(() => jest.mocked(libraryApi.getRatings).mockReset());
+  beforeEach(() => jest.mocked(libraryApi.getViewerMarks).mockReset());
 
   it('shows the signed-in user’s own score, loaded in one batch', async () => {
     jest.mocked(useAuth).mockReturnValue({ isAuthenticated: true } as ReturnType<typeof useAuth>);
-    jest.mocked(libraryApi.getRatings).mockResolvedValue({ 'media-1': 85 });
+    jest.mocked(libraryApi.getViewerMarks).mockResolvedValue({
+      'media-1': { rating: 85, isCompleted: true },
+    });
 
     renderScores(['media-1', 'media-2']);
 
     expect(await screen.findByText('Ваша оцінка 8,5')).toBeInTheDocument();
     expect(screen.getAllByText(/Ваша оцінка/)).toHaveLength(1);
-    expect(libraryApi.getRatings).toHaveBeenCalledWith(['media-1', 'media-2']);
+    expect(libraryApi.getViewerMarks).toHaveBeenCalledWith(['media-1', 'media-2']);
   });
 
   it('stays hidden for a guest', () => {
     jest.mocked(useAuth).mockReturnValue({ isAuthenticated: false } as ReturnType<typeof useAuth>);
     renderScores(['media-1']);
     expect(screen.queryByText(/Ваша оцінка/)).not.toBeInTheDocument();
-    expect(libraryApi.getRatings).not.toHaveBeenCalled();
+    expect(libraryApi.getViewerMarks).not.toHaveBeenCalled();
   });
 });

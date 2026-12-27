@@ -149,17 +149,17 @@ describe('UserMediaController', () => {
   });
 
   describe('batchRatings', () => {
-    it('should pass pre-validated IDs to service and return ratings map', async () => {
+    it('should pass pre-validated IDs to service and return ratings and finished titles, even unrated ones', async () => {
       const ids = ['550e8400-e29b-41d4-a716-446655440000', '7c9e6679-7425-40de-944b-e07fc1f90ae7'];
       userMediaService.findMany.mockResolvedValue([
-        { mediaItemId: ids[0], rating: 85 },
-        { mediaItemId: ids[1], rating: null },
+        { mediaItemId: ids[0], rating: 85, state: USER_MEDIA_STATE.WATCHING },
+        { mediaItemId: ids[1], rating: null, state: USER_MEDIA_STATE.COMPLETED },
       ] as any);
 
       const result = await controller.batchRatings({ id: 'u1' }, { ids } as any);
 
       expect(userMediaService.findMany).toHaveBeenCalledWith('u1', ids);
-      expect(result).toEqual({ ratings: { [ids[0]]: 85 } });
+      expect(result).toEqual({ ratings: { [ids[0]]: 85 }, completedIds: [ids[1]] });
     });
 
     it('should return empty ratings when service returns no states', async () => {
@@ -169,7 +169,7 @@ describe('UserMediaController', () => {
         ids: ['550e8400-e29b-41d4-a716-446655440000'],
       } as any);
 
-      expect(result).toEqual({ ratings: {} });
+      expect(result).toEqual({ ratings: {}, completedIds: [] });
     });
   });
 

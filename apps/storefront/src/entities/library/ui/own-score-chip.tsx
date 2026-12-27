@@ -4,7 +4,7 @@ import { Chip } from '@heroui/react';
 import { Star } from 'lucide-react';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { formatScore } from '@/shared/lib';
-import { useOwnScore } from '../model/own-score';
+import { useOwnScore } from '../model/viewer-mark';
 
 export function OwnScoreChip({ mediaItemId }: { mediaItemId: string }) {
   const { dict, locale } = useTranslation();

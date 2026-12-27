@@ -31,7 +31,7 @@ jest.mock('@/shared/auth', () => ({
 }));
 jest.mock('../api/home-rails', () => ({ loadTrendingList: jest.fn(), loadReleaseList: jest.fn() }));
 jest.mock('@/shared/api', () => ({
-  libraryApi: { getSaveStatuses: jest.fn(), getRatings: jest.fn() },
+  libraryApi: { getSaveStatuses: jest.fn(), getViewerMarks: jest.fn() },
 }));
 
 const uk = getDictionary('uk');

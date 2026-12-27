@@ -39,6 +39,11 @@ type HistoryState = NonNullable<
   NonNullable<operations['MeListsController_history']['parameters']['query']>['state']
 >;
 
+export interface ViewerMark {
+  rating: number | null;
+  isCompleted: boolean;
+}
+
 interface BatchSaveStatuses {
   statuses: Record<string, MediaSaveStatus>;
 }
@@ -78,11 +83,17 @@ export const libraryApi = {
     return result.status;
   },
 
-  async getRatings(mediaItemIds: readonly string[]): Promise<Record<string, number>> {
+  async getViewerMarks(mediaItemIds: readonly string[]): Promise<Record<string, ViewerMark>> {
     const batch = await apiGet<BatchRatings>('user-media/batch-ratings', {
       searchParams: { ids: mediaItemIds.join(',') },
     });
-    return batch.ratings;
+    const completed = new Set(batch.completedIds);
+    return Object.fromEntries(
+      mediaItemIds.map((id) => [
+        id,
+        { rating: batch.ratings[id] ?? null, isCompleted: completed.has(id) },
+      ]),
+    );
   },
 
   getMediaState(mediaItemId: string): Promise<UserMediaState | null> {
