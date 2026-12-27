@@ -21,6 +21,7 @@ import {
   SAVED_ITEM_LIST,
   type SavedItemList,
 } from '@/modules/user-actions/domain/entities/user-saved-item.entity';
+import { USER_MEDIA_STATE_VALUES, type UserMediaState } from '@/modules/user-media/public';
 
 const SAVED_ITEM_LIST_VALUES = Object.values(SAVED_ITEM_LIST);
 
@@ -148,6 +149,22 @@ export class SavedItemWithMediaResponseDto extends SavedItemResponseDto {
     type: [String],
   })
   activeSubscriptionTriggers: string[];
+
+  @ApiProperty({
+    enum: () => USER_MEDIA_STATE_VALUES,
+    example: 'completed',
+    nullable: true,
+    description: 'Library state of the title. Null when the user has none.',
+  })
+  state: UserMediaState['state'] | null;
+
+  @ApiProperty({
+    type: Number,
+    example: 80,
+    nullable: true,
+    description: 'Rating 0-100 the user gave the title',
+  })
+  rating: number | null;
 }
 
 export class PaginatedSavedItemsResponseDto {

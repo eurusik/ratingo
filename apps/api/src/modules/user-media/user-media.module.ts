@@ -23,8 +23,8 @@ import { ImportReviewService } from './application/import-review.service';
 import { LinkPendingImportsScheduler } from './application/link-pending-imports.scheduler';
 import { LinkPendingImportsService } from './application/link-pending-imports.service';
 import { LinkPendingImportsSweeper } from './application/link-pending-imports.sweeper';
-import { CaughtUpTransitionListener } from './application/listeners/caught-up-transition.listener';
 import { LinkImportListener } from './application/listeners/link-import.listener';
+import { NewEpisodeTransitionListener } from './application/listeners/new-episode-transition.listener';
 import { MeListsService } from './application/me-lists.service';
 import { ResolveImportDispatcherPipeline } from './application/pipelines/resolve-import-dispatcher.pipeline';
 import { ResolveImportItemPipeline } from './application/pipelines/resolve-import-item.pipeline';
@@ -91,7 +91,7 @@ import { UserMediaController } from './presentation/controllers/user-media.contr
     ImportCompletionService,
     FavoriteUpdatesQuery,
     ImportReviewQuery,
-    CaughtUpTransitionListener,
+    NewEpisodeTransitionListener,
     LinkImportListener,
     LinkPendingImportsService,
     LinkPendingImportsSweeper,

@@ -2,22 +2,18 @@
 
 import { Bell } from 'lucide-react';
 import { useAuth } from '@ratingo/web-core/auth';
-import {
-  isMovieWatched,
-  isSaved,
-  useMediaState,
-  useSaveStatus,
-  viewerMarkOf,
-} from '@/entities/library';
 import { ReminderToggle, type ReminderTrigger } from '@/features/media-reminder';
 import { SaveToWatchCta, WantToWatchButton } from '@/features/save-to-library';
 import { useTranslation } from '@/shared/i18n';
 import { TrackingCard } from '@/shared/ui';
 import { useRateMedia } from '../model/use-rate-media';
+import { useTitleStatus } from '../model/use-title-status';
 import type { ActionMedia } from '../model/action-media';
-import { ActionsSkeleton } from './actions-skeleton';
+import { MoreMenuSkeleton, MovieActionsSkeleton } from './actions-skeleton';
+import { GrowingSlot } from './growing-slot';
 import { RatingTrigger } from './rating-trigger';
 import { DesktopMoreMenu } from './more-menu';
+import { RewatchToggle } from './rewatch-toggle';
 import { RatingDialog } from './rating-dialog';
 import { ShowActionsSkeleton } from './show-actions-skeleton';
 import { ShowTracking } from './show-tracking';
@@ -48,24 +44,28 @@ function UpcomingActions({ media }: { media: ActionMedia }) {
 
 function MovieActions({ media }: { media: ActionMedia }) {
   const rating = useRateMedia(media);
-  const { mediaState } = useMediaState(media.mediaItemId);
-  const isSavedToRewatch = isSaved(useSaveStatus(media.mediaItemId));
-  const isWatched = rating.rating !== null || isMovieWatched(viewerMarkOf(mediaState));
-
-  if (rating.isResolving) return <ActionsSkeleton type="movie" />;
+  const status = useTitleStatus(media);
+  const isWatched = rating.rating !== null || status === 'watched';
 
   return (
-    <div className="flex items-center gap-2.5">
-      {isWatched && !isSavedToRewatch ? null : (
-        <WantToWatchButton media={media} className="flex-1 md:flex-none" />
+    <div className="flex flex-col md:flex-row md:items-center md:gap-2.5">
+      {rating.isResolving ? (
+        <MovieActionsSkeleton isWatched={isWatched} />
+      ) : (
+        <div className="flex items-center gap-2.5">
+          {isWatched ? null : <WantToWatchButton media={media} className="flex-1 md:flex-none" />}
+          <RatingDialog
+            type={media.type}
+            title={media.title}
+            rating={rating}
+            trigger={<RatingTrigger rating={rating} look="watched" isWatched={isWatched} />}
+          />
+        </div>
       )}
-      <RatingDialog
-        type={media.type}
-        title={media.title}
-        rating={rating}
-        trigger={<RatingTrigger rating={rating} look="watched" isWatched={isWatched} />}
-      />
-      <DesktopMoreMenu media={media} />
+      <GrowingSlot isOpen={isWatched} className={isWatched ? undefined : 'md:hidden'}>
+        <RewatchToggle media={media} className="mt-2.5 w-full md:mt-0 md:w-auto" />
+      </GrowingSlot>
+      {rating.isResolving ? <MoreMenuSkeleton /> : <DesktopMoreMenu media={media} />}
     </div>
   );
 }

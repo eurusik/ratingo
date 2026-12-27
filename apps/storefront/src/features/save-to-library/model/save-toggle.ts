@@ -1,7 +1,7 @@
 'use client';
 
 import { useAuth } from '@ratingo/web-core/auth';
-import { isSaved, useIsWatchedMovie, useSaveStatus } from '@/entities/library';
+import { isSaved, useSaveStatus, useWatchStatus, type WatchStatus } from '@/entities/library';
 import { useSignedInAction } from '@/shared/auth';
 import type { MediaType } from '@/shared/api';
 import type { HomeBlock } from '@/shared/lib';
@@ -22,16 +22,29 @@ export function useSaveToggle(media: Omit<SavableMedia, 'origin'>, origin?: Home
   return { saved, toggle };
 }
 
-export type SaveButtonLook = 'unsaved' | 'saved' | 'watched';
+export type SaveButtonLook = 'unsaved' | 'saved' | 'watching' | 'watched' | 'again';
+
+const LOOKS: Record<WatchStatus, Record<'saved' | 'unsaved', SaveButtonLook>> = {
+  none: { saved: 'saved', unsaved: 'unsaved' },
+  watching: { saved: 'watching', unsaved: 'watching' },
+  watched: { saved: 'again', unsaved: 'watched' },
+};
+
+const TOGGLE_LOOKS: ReadonlySet<SaveButtonLook> = new Set(['unsaved', 'saved']);
+const SELECTED_LOOKS: ReadonlySet<SaveButtonLook> = new Set(['saved', 'again']);
 
 export function useSaveButton(
   media: Omit<SavableMedia, 'origin'> & { type: MediaType },
   origin?: HomeBlock,
 ) {
   const { saved, toggle } = useSaveToggle(media, origin);
-  const isWatched = useIsWatchedMovie(media);
-  const unsavedLook: SaveButtonLook = isWatched ? 'watched' : 'unsaved';
-  const look: SaveButtonLook = saved ? 'saved' : unsavedLook;
+  const look = LOOKS[useWatchStatus(media)][saved ? 'saved' : 'unsaved'];
 
-  return { look, saved, toggle };
+  return {
+    look,
+    saved,
+    toggle,
+    isSelected: SELECTED_LOOKS.has(look),
+    opensMenuOnTap: !TOGGLE_LOOKS.has(look),
+  };
 }

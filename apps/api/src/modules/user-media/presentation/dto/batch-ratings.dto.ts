@@ -4,6 +4,10 @@ import { Transform } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, IsUUID } from 'class-validator';
 
 import { MAX_PAGE_SIZE } from '@/common/constants';
+import {
+  USER_MEDIA_STATE_VALUES,
+  type UserMediaState,
+} from '@/modules/user-media/domain/entities/user-media-state.entity';
 
 /**
  * Query DTO for batch ratings lookup.
@@ -46,4 +50,13 @@ export class BatchRatingsResponseDto {
     type: [String],
   })
   completedIds!: string[];
+
+  @ApiProperty({
+    description:
+      'Map of mediaItemId to library state. Only includes the requested titles the user has a state for.',
+    example: { 'uuid-1': 'watching', 'uuid-3': 'completed' },
+    type: 'object',
+    additionalProperties: { type: 'string', enum: USER_MEDIA_STATE_VALUES },
+  })
+  states!: Record<string, UserMediaState['state']>;
 }

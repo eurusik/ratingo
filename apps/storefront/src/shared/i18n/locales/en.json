@@ -283,6 +283,7 @@
       "sortPrefix": "Sort: ",
       "start": "Start",
       "startLabel": "Start watching: {title}",
+      "again": "Again",
       "empty": {
         "title": "Titles you want to watch will appear here",
         "text": "Tap “Want to watch” on a movie or show page — we'll tell you when it's out at home.",
@@ -676,23 +677,26 @@
     }
   },
   "saveToLibrary": {
-    "save": "Save “{title}”",
+    "save": "Want to watch “{title}”",
+    "watching": "Watching “{title}”. Open the menu",
     "watched": "“{title}” watched. Open the menu",
+    "again": "Want to watch “{title}” again. Open the menu",
     "menu": {
-      "save": "Save",
-      "unsave": "Remove from saved",
+      "unsave": "Remove from Want to watch",
       "open": "Open",
       "share": "Share",
       "failed": "Couldn’t open the menu. Try again.",
       "hint": "Long press or press Alt + ArrowDown to open menu"
     },
     "toast": {
-      "saved": "“{title}” saved",
-      "removed": "“{title}” removed",
+      "saved": "“{title}” added to Want to watch",
+      "removed": "“{title}” removed from Want to watch",
       "undo": "Undo",
-      "failed": "Could not update your saved titles. Try again."
+      "failed": "Could not update Want to watch. Try again."
     },
-    "wantToWatch": "Want to watch"
+    "wantToWatch": "Want to watch",
+    "wantToRewatch": "Want to watch again",
+    "rewatchMark": "Want to rewatch"
   },
   "rail": {
     "previous": "Previous",
@@ -964,7 +968,8 @@
       "myScoreLabel": "My score {score}. Change your score"
     },
     "start": {
-      "title": "Not watching yet?"
+      "title": "Not watching yet?",
+      "watchedTitle": "You have watched this show"
     },
     "guest": {
       "title": "Track episodes here",
@@ -1014,7 +1019,7 @@
       },
       "toast": {
         "failed": "Could not save your score. Try again.",
-        "removedFromSaved": "{emoji} {score} · removed from saved",
+        "removedFromSaved": "{emoji} {score} · removed from Want to watch",
         "undo": "Undo",
         "cleared": "Score removed"
       },

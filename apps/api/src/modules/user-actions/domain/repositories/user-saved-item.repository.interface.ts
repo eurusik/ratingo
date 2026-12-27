@@ -1,5 +1,6 @@
 import { type MediaType } from '@/common/enums/media-type.enum';
 import { type ImageData } from '@/common/types/media.types';
+import { type UserMediaState } from '@/modules/user-media/public';
 
 import { type UserSavedItem, type SavedItemList } from '../entities/user-saved-item.entity';
 
@@ -43,6 +44,8 @@ export interface SavedItemWithMedia extends UserSavedItem {
    * Empty array if no active subscriptions.
    */
   activeSubscriptionTriggers: string[];
+  state: UserMediaState['state'] | null;
+  rating: number | null;
 }
 
 /**

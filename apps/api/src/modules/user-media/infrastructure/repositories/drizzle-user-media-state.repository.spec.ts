@@ -483,7 +483,7 @@ describe('DrizzleUserMediaStateRepository', () => {
     });
   });
 
-  describe('bulkTransitionCaughtUpWithUnwatchedAiredEpisode', () => {
+  describe('bulkReturnToWatchingOnNewEpisode', () => {
     const asOf = new Date('2026-11-20T12:00:00Z');
 
     const makeUpdateDb = (returned: any[]) => {
@@ -502,7 +502,7 @@ describe('DrizzleUserMediaStateRepository', () => {
       const db = makeUpdateDb([]);
       const repo = new DrizzleUserMediaStateRepository(db as any, mockQuery);
 
-      await repo.bulkTransitionCaughtUpWithUnwatchedAiredEpisode('m1', asOf);
+      await repo.bulkReturnToWatchingOnNewEpisode('m1', 'caught_up', asOf);
 
       const where = renderWhere(db);
       expect(where).toContain('"user_media_state"."state" = $');
@@ -518,12 +518,27 @@ describe('DrizzleUserMediaStateRepository', () => {
       expect(params).toEqual(expect.arrayContaining(['m1', 'caught_up', 0, asOf.toISOString()]));
     });
 
+    it.each([
+      ['completed', true],
+      ['caught_up', false],
+    ] as const)('asks for a watched episode from %s viewers: %s', async (finishedState, asks) => {
+      const db = makeUpdateDb([]);
+      const repo = new DrizzleUserMediaStateRepository(db as any, mockQuery);
+
+      await repo.bulkReturnToWatchingOnNewEpisode('m1', finishedState, asOf);
+
+      const hasWatched = renderWhere(db).includes(
+        'EXISTS ( SELECT 1 FROM "user_episode_progress" uep JOIN "episodes" e ON e.id = uep.episode_id',
+      );
+      expect(hasWatched).toBe(asks);
+    });
+
     it('returns the moved rows mapped to domain states', async () => {
       const db = makeUpdateDb([{ id: 's1', userId: 'u1', mediaItemId: 'm1', state: 'watching' }]);
       const repo = new DrizzleUserMediaStateRepository(db as any, mockQuery);
       (repo as any).mapRow = jest.fn((r) => ({ ...r, mapped: true }));
 
-      const result = await repo.bulkTransitionCaughtUpWithUnwatchedAiredEpisode('m1', asOf);
+      const result = await repo.bulkReturnToWatchingOnNewEpisode('m1', 'caught_up', asOf);
 
       expect(db.chain.set).toHaveBeenCalledWith({ state: 'watching', updatedAt: asOf });
       expect(result).toEqual([

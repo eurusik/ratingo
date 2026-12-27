@@ -10,6 +10,7 @@ import {
   SaveIcon,
   saveButtonClass,
   saveButtonLabel,
+  saveMenuLabel,
   type SaveButtonProps,
   type SaveButtonTone,
 } from './save-button-parts';
@@ -32,9 +33,9 @@ export function SaveMenuButton({
   const { dict } = useTranslation();
   const [isMenuOpen, setIsMenuOpen] = useState(defaultOpen);
   const share = useShareLink();
-  const { look, saved, toggle } = useSaveButton(media, origin);
+  const { look, saved, isSelected, opensMenuOnTap, toggle } = useSaveButton(media, origin);
   const href = mediaRoute(media.type, media.slug);
-  const toggleLabel = saved ? dict.saveToLibrary.menu.unsave : dict.saveToLibrary.menu.save;
+  const toggleLabel = saveMenuLabel(dict, look, saved);
 
   const onMenuAction = (key: Key) => {
     if (key === MENU_KEYS.toggle) toggle();
@@ -46,8 +47,8 @@ export function SaveMenuButton({
       <ToggleButton
         autoFocus={autoFocus}
         isIconOnly
-        isSelected={saved}
-        onPress={look === 'watched' ? () => setIsMenuOpen(true) : toggle}
+        isSelected={isSelected}
+        onPress={opensMenuOnTap ? () => setIsMenuOpen(true) : toggle}
         aria-label={saveButtonLabel(dict, media.title, look)}
         className={saveButtonClass(tone)}
       >
@@ -55,9 +56,11 @@ export function SaveMenuButton({
       </ToggleButton>
       <Dropdown.Popover placement="bottom end">
         <Dropdown.Menu onAction={onMenuAction}>
-          <Dropdown.Item id={MENU_KEYS.toggle} textValue={toggleLabel}>
-            <Label>{toggleLabel}</Label>
-          </Dropdown.Item>
+          {toggleLabel ? (
+            <Dropdown.Item id={MENU_KEYS.toggle} textValue={toggleLabel}>
+              <Label>{toggleLabel}</Label>
+            </Dropdown.Item>
+          ) : null}
           <Dropdown.Item id={MENU_KEYS.open} href={href} textValue={dict.saveToLibrary.menu.open}>
             <Label>{dict.saveToLibrary.menu.open}</Label>
           </Dropdown.Item>

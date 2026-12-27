@@ -90,6 +90,10 @@ describe('HeroActions', () => {
     jest.mocked(libraryApi.getViewerMarks).mockResolvedValue({});
     jest.mocked(libraryApi.getMediaState).mockResolvedValue(null);
     jest.mocked(libraryApi.setRating).mockImplementation(async (_id, rating) => stateWith(rating));
+    jest.mocked(libraryApi.save).mockImplementation(async () => {
+      saved = FOR_LATER;
+      return saved;
+    });
     jest.mocked(libraryApi.unsave).mockImplementation(async () => {
       saved = NOT_SAVED;
       return saved;
@@ -129,27 +133,55 @@ describe('HeroActions', () => {
     ).toBeInTheDocument();
   });
 
-  it('stops offering want-to-watch for a movie watched without a rating', async () => {
+  it('offers to watch a movie again once it is watched, even without a rating', async () => {
     jest.mocked(libraryApi.getMediaState).mockResolvedValue(stateWith(null));
     signIn(true);
     renderActions(DUNE);
 
     expect(await screen.findByRole('button', { name: 'Переглянуто. Оцінити' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Хочу подивитись' })).not.toBeInTheDocument();
+
+    const again = screen.getByRole('button', { name: 'Хочу подивитись ще раз' });
+    expect(again).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(again);
+
+    await waitFor(() => expect(again).toHaveAttribute('aria-pressed', 'true'));
+    expect(libraryApi.save).toHaveBeenCalledWith('dune-id', 'for_later');
   });
 
-  it('keeps want-to-watch on for a watched movie saved to watch again', async () => {
+  it('keeps watch-again on for a watched movie saved for it and lets go on a tap', async () => {
     saved = FOR_LATER;
     jest.mocked(libraryApi.getMediaState).mockResolvedValue(stateWith(80));
     signIn(true);
     renderActions(DUNE);
 
-    const button = await screen.findByRole('button', { name: 'Хочу подивитись' });
-    expect(button).toHaveAttribute('aria-pressed', 'true');
+    const button = await screen.findByRole('button', { name: 'Хочу подивитись ще раз' });
+    await waitFor(() => expect(button).toHaveAttribute('aria-pressed', 'true'));
 
     fireEvent.click(button);
-    await waitFor(() => expect(button).not.toBeInTheDocument());
+    await waitFor(() => expect(button).toHaveAttribute('aria-pressed', 'false'));
     expect(libraryApi.unsave).toHaveBeenCalledWith('dune-id', 'for_later');
+  });
+
+  it.each([
+    ['rated before', stateWith(80)],
+    ['watched without a rating', stateWith(null)],
+  ])('keeps a movie saved to watch again when it was %s', async (_case, before) => {
+    saved = FOR_LATER;
+    jest.mocked(libraryApi.getMediaState).mockResolvedValue(before);
+    signIn(true);
+    renderActions(DUNE);
+
+    fireEvent.click(await screen.findByRole('button', { name: /^Переглянуто/ }));
+    fireEvent.click(await screen.findByRole('radio', { name: /Топ/ }));
+
+    await waitFor(() => expect(libraryApi.setRating).toHaveBeenCalledWith('dune-id', 90, 'movie'));
+    fireEvent.click(screen.getByRole('button', { name: 'Готово' }));
+    expect(
+      await screen.findByRole('button', { name: 'Переглянуто, 9,0. Змінити оцінку' }),
+    ).toBeInTheDocument();
+    expect(libraryApi.unsave).not.toHaveBeenCalled();
+    expect(saved).toEqual(FOR_LATER);
   });
 
   it('takes a rated movie out of the saved list and offers to undo', async () => {
@@ -162,7 +194,7 @@ describe('HeroActions', () => {
     fireEvent.click(await screen.findByRole('radio', { name: /Сподобалось/ }));
 
     await waitFor(() => expect(libraryApi.unsave).toHaveBeenCalledWith('dune-id', 'for_later'));
-    expect(await screen.findByText('🙂 7,5, прибрано зі збереженого')).toBeInTheDocument();
+    expect(await screen.findByText('🙂 7,5, видалено з «Хочу подивитись»')).toBeInTheDocument();
   });
 
   it('keeps the sheet open after the first pick so the score can be fine-tuned', async () => {
@@ -335,5 +367,123 @@ describe('HeroActions', () => {
       screen.getByRole('button', { name: 'Позначити переглянутою: Слуги двох господарів' }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Хочу подивитись' })).not.toBeInTheDocument();
+  });
+
+  describe('for a show the viewer has finished', () => {
+    const EPISODE = {
+      id: 'e1',
+      seasonNumber: 1,
+      number: 1,
+      title: 'Анджін',
+      airDate: '2024-02-27',
+    };
+    const TRACKED_SHOGUN: ActionMedia = {
+      ...SHOGUN,
+      showId: 'shogun-show',
+      seasons: [{ number: 1, episodes: [EPISODE] }],
+    };
+
+    const FINISHED = {
+      mediaItemId: 'shogun-id',
+      rating: null,
+      state: 'completed',
+    } as UserMediaState;
+
+    function finishedShow(watchedEpisodeIds: string[]) {
+      jest.mocked(useAuth).mockReturnValue({
+        isAuthenticated: true,
+        isLoading: false,
+        user: { id: 'user-1' },
+      } as ReturnType<typeof useAuth>);
+      jest
+        .mocked(libraryApi.getSaveStatuses)
+        .mockImplementation(async () => ({ 'shogun-id': saved }));
+      jest.mocked(libraryApi.getMediaState).mockResolvedValue(FINISHED);
+      jest.mocked(episodeProgressApi.getShowProgress).mockResolvedValue({
+        showId: 'shogun-show',
+        seasons: [
+          {
+            seasonNumber: 1,
+            watchedCount: watchedEpisodeIds.length,
+            totalCount: 1,
+            watchedEpisodeIds,
+          },
+        ],
+      });
+    }
+
+    async function findMark(state: 'shown' | 'hidden') {
+      const mark = await screen.findByText('Хочу ще раз');
+      const hidden = String(state === 'hidden');
+      await waitFor(() =>
+        expect(mark.closest('[aria-hidden]')).toHaveAttribute('aria-hidden', hidden),
+      );
+    }
+
+    async function openMore() {
+      fireEvent.click(screen.getByRole('button', { name: /Сьоґун/ }));
+      await screen.findByRole('menu');
+    }
+
+    it('saves it to watch again from the menu and shows the mark on the card', async () => {
+      finishedShow(['e1']);
+      renderActions(TRACKED_SHOGUN);
+      expect(await screen.findByRole('heading', { name: 'Сезон 1' })).toBeInTheDocument();
+      await findMark('hidden');
+
+      await openMore();
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Хочу подивитись ще раз' }));
+
+      await findMark('shown');
+      expect(libraryApi.save).toHaveBeenCalledWith('shogun-id', 'for_later');
+    });
+
+    it('lets go of it from the menu', async () => {
+      saved = FOR_LATER;
+      finishedShow(['e1']);
+      renderActions(TRACKED_SHOGUN);
+      await findMark('shown');
+
+      await openMore();
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Видалити з «Хочу подивитись»' }));
+
+      await findMark('hidden');
+      expect(libraryApi.unsave).toHaveBeenCalledWith('shogun-id', 'for_later');
+    });
+
+    it.each([
+      ['with episodes', TRACKED_SHOGUN],
+      ['without episodes', SHOGUN],
+    ])('claims nothing about a show %s until its state is here', async (_case, show) => {
+      finishedShow([]);
+      let answer = (_state: UserMediaState) => {};
+      jest.mocked(libraryApi.getMediaState).mockReturnValue(
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      );
+      renderActions(show);
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      expect(screen.queryByRole('heading', { name: 'Ще не дивитесь?' })).not.toBeInTheDocument();
+
+      await act(async () => answer(FINISHED));
+
+      expect(
+        await screen.findByRole('heading', { name: 'Серіал переглянуто' }),
+      ).toBeInTheDocument();
+    });
+
+    it('says it is watched when no episode was ever marked', async () => {
+      finishedShow([]);
+      renderActions(TRACKED_SHOGUN);
+
+      expect(
+        await screen.findByRole('heading', { name: 'Серіал переглянуто' }),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Хочу подивитись ще раз' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Хочу подивитись' })).not.toBeInTheDocument();
+    });
   });
 });

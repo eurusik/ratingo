@@ -22,7 +22,7 @@ async function renderWatchedMovie() {
   jest.mocked(libraryApi.getSaveStatuses).mockResolvedValue({});
   jest
     .mocked(libraryApi.getViewerMarks)
-    .mockResolvedValue({ 'dune-id': { rating: 80, isCompleted: true } });
+    .mockResolvedValue({ 'dune-id': { rating: 80, state: 'completed' } });
   render(
     <QueryClientProvider client={new QueryClient()}>
       <I18nProvider locale="uk" dictionary={getDictionary('uk')}>

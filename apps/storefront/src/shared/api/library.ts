@@ -41,7 +41,7 @@ type HistoryState = NonNullable<
 
 export interface ViewerMark {
   rating: number | null;
-  isCompleted: boolean;
+  state: WatchState | null;
 }
 
 interface BatchSaveStatuses {
@@ -87,11 +87,10 @@ export const libraryApi = {
     const batch = await apiGet<BatchRatings>('user-media/batch-ratings', {
       searchParams: { ids: mediaItemIds.join(',') },
     });
-    const completed = new Set(batch.completedIds);
     return Object.fromEntries(
       mediaItemIds.map((id) => [
         id,
-        { rating: batch.ratings[id] ?? null, isCompleted: completed.has(id) },
+        { rating: batch.ratings[id] ?? null, state: batch.states?.[id] ?? null },
       ]),
     );
   },

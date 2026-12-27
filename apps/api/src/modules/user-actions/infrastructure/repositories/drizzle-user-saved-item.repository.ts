@@ -250,6 +250,8 @@ export class DrizzleUserSavedItemRepository implements IUserSavedItemRepository 
               qualityScore: schema.mediaStats.qualityScore,
             },
             triggers: subscriptionTriggersSubquery.triggers,
+            state: schema.userMediaState.state,
+            rating: schema.userMediaState.rating,
             matchedAlternativeTitle: titleSearchMatchedName(effectiveSearch),
             searchRelevance: titleSearchRelevance(effectiveSearch),
           })
@@ -259,6 +261,13 @@ export class DrizzleUserSavedItemRepository implements IUserSavedItemRepository 
           .leftJoin(
             subscriptionTriggersSubquery,
             eq(subscriptionTriggersSubquery.mediaItemId, schema.userSavedItems.mediaItemId),
+          )
+          .leftJoin(
+            schema.userMediaState,
+            and(
+              eq(schema.userMediaState.userId, schema.userSavedItems.userId),
+              eq(schema.userMediaState.mediaItemId, schema.userSavedItems.mediaItemId),
+            ),
           )
           .where(where)
           .orderBy(
@@ -287,6 +296,8 @@ export class DrizzleUserSavedItemRepository implements IUserSavedItemRepository 
               : {}),
           },
           activeSubscriptionTriggers: r.triggers ?? [],
+          state: r.state,
+          rating: r.rating,
         }));
       },
       { userId, list },

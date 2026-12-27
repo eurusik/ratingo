@@ -117,10 +117,10 @@ function InstantSaveButton({
 }: InstantSaveButtonProps) {
   const { dict } = useTranslation();
   const hintId = useId();
-  const { look, saved, toggle } = useSaveButton(media, origin);
+  const { look, isSelected, opensMenuOnTap, toggle } = useSaveButton(media, origin);
   const intentHandlers = useMenuIntent({
     onIntent: onMenuIntent,
-    onActivate: look === 'watched' ? () => onMenuIntent('tap') : toggle,
+    onActivate: opensMenuOnTap ? () => onMenuIntent('tap') : toggle,
     onGestureEnd,
     pointerGestureRef,
   });
@@ -130,8 +130,8 @@ function InstantSaveButton({
       ref={buttonRef}
       type="button"
       data-slot="toggle-button"
-      data-selected={saved || undefined}
-      aria-pressed={saved}
+      data-selected={isSelected || undefined}
+      aria-pressed={isSelected}
       aria-haspopup
       aria-expanded={false}
       aria-label={saveButtonLabel(dict, media.title, look)}

@@ -192,6 +192,8 @@ class InMemorySavedItemRepository implements IUserSavedItemRepository {
         activeSubscriptionTriggers: this.subscriptionRepo
           ? await this.subscriptionRepo.findActiveTriggersForMedia(userId, item.mediaItemId)
           : [],
+        state: null,
+        rating: null,
       })),
     );
   }

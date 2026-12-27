@@ -35,13 +35,22 @@ The home-page carousel "next episode". It lists the shows the signed-in user is 
 3. On equal `lastWatchedAt` (bulk-imported history shares one `watched_at`), the show whose next episode aired later comes first.
 4. Then the media item id.
 
-`user_media_state.updated_at` is not a fallback: the caught-up listener and rating changes also move it, and it is bookkeeping, not business time.
+`user_media_state.updated_at` is not a fallback: the new-episode listener and rating changes also move it, and it is bookkeeping, not business time.
 
 ### Shape
 
 - `UpNextService` takes `now` from `CLOCK_PORT`, reads candidates through `UP_NEXT_READER_PORT` and passes them to the pure `buildUpNext`. That function filters on airing, sets `isNew`, sorts, counts `total` and cuts the page.
 - `UpNextQuery` (`infrastructure/queries/up-next.query.ts`) is one SQL statement. It reads the user's candidate shows, then reads their episodes once, with the season number and the user's watch row. From that it computes the last watched position, `lastWatchedAt`, `nextAirDate`, the next episode (`DISTINCT ON`, with `remainingAired` as a window count over the same rows) and `isSeasonFinale`. `next_episodes` is `MATERIALIZED`: inlined, the planner re-ran it once per show (about 790 ms instead of about 50 ms). The next-episode rule matches `continuePointSql`, which the "Моє" page still uses.
 - Measured on a synthetic user with 150 watching shows of about 145 episodes each (13k watch rows): about 60 ms, all index scans, no new index. A correlated subquery per show took 808 ms.
+
+## New episode of a finished show
+
+`NewEpisodeTransitionListener` listens to `SHOW_EVENTS.NEW_EPISODE` and returns a show to `watching` when an aired regular episode is still unwatched:
+
+- every `caught_up` viewer
+- a `completed` viewer only with at least one watched regular episode. An import that carries no episodes leaves the show `completed` with an empty progress, and that stays finished until the user marks episodes themselves
+
+`GET /user-media/batch-ratings` returns the library state of each requested title in `states`, so the storefront cards tell a finished show from one being watched. `completedIds` stays for older clients.
 
 ## Title search in lists: `q` on `/me/history`, `/me/caught-up`, `/me/paused`, `/me/dropped`
 

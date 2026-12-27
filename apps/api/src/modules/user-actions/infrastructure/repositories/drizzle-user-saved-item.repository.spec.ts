@@ -208,7 +208,9 @@ describe('DrizzleUserSavedItemRepository', () => {
   describe('listWithMedia', () => {
     it('should return saved items with media summary', async () => {
       const module = await setup({
-        resolveSelect: [{ item: mockSavedItemRow, media: mockMediaRow }],
+        resolveSelect: [
+          { item: mockSavedItemRow, media: mockMediaRow, state: 'completed', rating: 80 },
+        ],
       });
       repository = module.get(DrizzleUserSavedItemRepository);
 
@@ -218,6 +220,7 @@ describe('DrizzleUserSavedItemRepository', () => {
       expect(result[0].id).toBe('saved-id-1');
       expect(result[0].mediaSummary).toBeDefined();
       expect(result[0].mediaSummary.title).toBe('Inception');
+      expect(result[0]).toMatchObject({ state: 'completed', rating: 80 });
     });
 
     it('should throw DatabaseException on error', async () => {
