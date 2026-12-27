@@ -5,7 +5,7 @@ import { toast } from '@heroui/react';
 import { LIBRARY_QUERY_KEY, useLibraryListsStore, useWriteViewings } from '@/entities/library';
 import { libraryApi, type Viewing } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
-import { showUndoToast, track } from '@/shared/lib';
+import { closeUndoToast, showUndoToast, track } from '@/shared/lib';
 
 type ViewingChange =
   | { kind: 'date'; viewing: Viewing; watchedAt: string }
@@ -61,6 +61,9 @@ export function useViewingChanges(mediaItemId: string): ViewingChanges {
   return {
     pending: isPending ? variables : undefined,
     changeDate: (viewing, watchedAt) => mutate({ kind: 'date', viewing, watchedAt }),
-    remove: (viewing) => mutate({ kind: 'remove', viewing }),
+    remove: (viewing) => {
+      closeUndoToast(mediaItemId);
+      mutate({ kind: 'remove', viewing });
+    },
   };
 }

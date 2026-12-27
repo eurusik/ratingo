@@ -5,6 +5,7 @@ import { ToastProvider } from '@heroui/react/toast';
 import { useAuth } from '@ratingo/web-core/auth';
 import { libraryApi, type UserMediaState, type Viewing } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
+import { onUndoOutdated } from '@/shared/lib';
 import { MyViewings } from './my-viewings';
 
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
@@ -169,6 +170,20 @@ describe('MyViewings', () => {
       }),
     );
     expect(await screen.findByText('Вказати дату')).toBeInTheDocument();
+  });
+
+  it('takes back the undo of an earlier change when a viewing is deleted', async () => {
+    jest.mocked(libraryApi.removeViewing).mockResolvedValue([FIRST]);
+    const dropUndo = jest.fn();
+    const stopListening = onUndoOutdated(DUNE.mediaItemId, dropUndo);
+    renderViewings([SECOND, FIRST]);
+    const dialog = await openRow(/2-й перегляд/);
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Видалити перегляд' }));
+    stopListening();
+
+    expect(dropUndo).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(libraryApi.removeViewing).toHaveBeenCalledWith('dune-id', 'second'));
   });
 
   it('keeps the viewing and explains when deleting fails', async () => {

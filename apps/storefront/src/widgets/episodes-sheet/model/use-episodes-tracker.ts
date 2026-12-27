@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from '@heroui/react';
 import {
@@ -24,7 +24,7 @@ import {
 import { useLibraryListsStore, useLibraryStore, useMediaStateStore } from '@/entities/library';
 import { SUBSCRIPTIONS_KEY } from '@/entities/subscription';
 import { interpolate, useTranslation } from '@/shared/i18n';
-import { closeUndoToast, track, useClientNow } from '@/shared/lib';
+import { closeUndoToast, onUndoOutdated, track, useClientNow } from '@/shared/lib';
 
 const NOTICE_VISIBLE_MS = 8000;
 
@@ -109,7 +109,7 @@ function useViewingPass(
   }, [seasons, rewatch, watched, now]);
 }
 
-function useNotice() {
+function useNotice(mediaItemId: string) {
   const [current, setCurrent] = useState<EpisodeNotice>();
   const [isHeld, setHeld] = useState(false);
   const nextId = useRef(0);
@@ -126,10 +126,12 @@ function useNotice() {
     setCurrent({ id: nextId.current, message, undo, narrow });
   };
 
-  const clear = () => {
+  const clear = useCallback(() => {
     setHeld(false);
     setCurrent(undefined);
-  };
+  }, []);
+
+  useEffect(() => onUndoOutdated(mediaItemId, clear), [mediaItemId, clear]);
 
   return { current, show, hold: setHeld, clear };
 }
@@ -149,7 +151,7 @@ export function useEpisodesTracker({
   const progress = useShowProgress(showId);
   const { watched, rewatch, canTrack, isResolving } = progress;
   const { newIds, passSeasons, summary, newEpisode } = useViewingPass(seasons, progress, now);
-  const notice = useNotice();
+  const notice = useNotice(mediaItemId);
   const setWatched = useSetEpisodesWatched({
     showId,
     seasons,
