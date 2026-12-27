@@ -6,9 +6,9 @@ import { formatNumber, interpolate, useTranslation } from '@/shared/i18n';
 import { shownEpisodeMinutes, summaryNote } from '../model/summary-texts';
 
 export const SUMMARY_GRID =
-  'flex flex-col gap-3 md:grid md:grid-cols-[1.3fr_1fr_1fr] md:items-stretch';
+  'flex flex-col gap-3 lg:grid lg:grid-cols-[1.3fr_1fr_1fr] lg:items-stretch';
 
-export const SUMMARY_TILES = 'grid grid-cols-2 gap-2 md:contents';
+export const SUMMARY_TILES = 'grid grid-cols-2 gap-2 md:gap-3 lg:contents';
 
 export const SUMMARY_TILE = 'flex flex-col gap-1 rounded-3xl bg-surface p-4 md:p-5';
 
@@ -24,7 +24,7 @@ function Tile({ label, count, minutes, repeats }: TileProps) {
 
   return (
     <div className={SUMMARY_TILE}>
-      <dt className="flex items-baseline justify-between gap-2 text-sm font-medium text-muted tabular-nums">
+      <dt className="flex flex-wrap items-baseline justify-between gap-x-2 text-sm font-medium text-muted tabular-nums">
         {label}
         {minutes > 0 ? (
           <span className="text-[13px] font-semibold text-foreground/80 md:text-sm">
@@ -51,7 +51,7 @@ export function StatsSummary({ stats }: { stats: WatchStats }) {
 
   return (
     <div className={SUMMARY_GRID}>
-      <p className="flex flex-col gap-1 md:justify-center">
+      <p className="flex flex-col gap-1 lg:justify-center">
         <span className="text-sm font-medium text-muted">{dict.stats.watchTime}</span>
         <span className="text-[40px] leading-none font-extrabold tracking-tight tabular-nums md:text-5xl">
           {formatWatchTime(minutes, dict.stats.time, locale)}

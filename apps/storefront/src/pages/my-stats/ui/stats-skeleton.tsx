@@ -43,7 +43,7 @@ export function PeriodStatsSkeleton() {
   return (
     <div aria-hidden className={STATS_COLUMN}>
       <div className={SUMMARY_GRID}>
-        <span className="flex flex-col gap-1 md:justify-center">
+        <span className="flex flex-col gap-1 lg:justify-center">
           <Skeleton className="h-5 w-28 rounded-md" />
           <Skeleton className="h-10 w-36 rounded-md md:h-12" />
           <Skeleton className="mt-1 h-5 w-56 rounded-md" />

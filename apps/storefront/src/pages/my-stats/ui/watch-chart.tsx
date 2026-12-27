@@ -56,11 +56,11 @@ function HourMarks({ middleHours, topHours }: { middleHours: number; topHours: n
     <div
       aria-hidden
       className={cn(
-        'relative w-11 shrink-0 text-[11px] text-muted tabular-nums md:text-xs',
+        'relative min-w-11 shrink-0 text-[11px] text-muted tabular-nums md:text-xs',
         CHART_PLOT,
       )}
     >
-      <span className="absolute top-0 -translate-y-1/2">
+      <span className="block -translate-y-1/2 whitespace-nowrap">
         {interpolate(dict.stats.time.hours, { hours: formatNumber(locale, topHours) })}
       </span>
       <span className="absolute top-1/2 -translate-y-1/2">{formatNumber(locale, middleHours)}</span>
