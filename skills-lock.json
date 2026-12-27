@@ -1,0 +1,93 @@
+{
+  "skills": {
+    "clean-code": {
+      "commit": "acd750b18894b4bd03a0c929c2198336fce638d2",
+      "computedHash": "1e96c0395b0070d3e67dc77cf57c0e7c25684f2f03bb3cf8b9cee2ee11486c9c",
+      "installMode": "copy",
+      "skillPath": "SKILL.md",
+      "source": "cskwork/clean-code-skill",
+      "sourceType": "github"
+    },
+    "clean-ddd-hexagonal": {
+      "commit": "d8b6602e1a6211540ceb785b46312fb4323944c6",
+      "computedHash": "8a985ccd4691b4d3a2f95069be2302e9927ac13592b4d1906520a599a7e31b8d",
+      "installMode": "copy",
+      "skillPath": "skills/clean-ddd-hexagonal/SKILL.md",
+      "source": "ccheney/robust-skills",
+      "sourceType": "github"
+    },
+    "feature-sliced-design": {
+      "commit": "0707f9e409bffaec0a1e8ae7ed7e629b03b981c0",
+      "computedHash": "1e0cac31c1e579545f055b6585ada1a3d75ee5ed91052addc6e9a49ec63d674b",
+      "installMode": "copy",
+      "skillPath": "feature-sliced-design/SKILL.md",
+      "source": "feature-sliced/skills",
+      "sourceType": "github"
+    },
+    "heroui-react": {
+      "commit": "7de8488b8106abd05b69946556196369d17c155f",
+      "computedHash": "92d0ba29cb5e866f9174f780a452d874ed8ec890c594772664ba38ce1e61c505",
+      "installMode": "copy",
+      "skillPath": "skills/heroui-react/SKILL.md",
+      "source": "heroui-inc/heroui",
+      "sourceType": "github"
+    },
+    "next-bundle-optimizer": {
+      "commit": "cc5ee160b1c22088e4f2092b8277e603854b9e08",
+      "computedHash": "2533bd0b0834f4e7ea1c31999d82c19b6ed6fb5ae50eead35e0348b55555e7a8",
+      "installMode": "copy",
+      "skillPath": "skills/next-bundle-optimizer/SKILL.md",
+      "source": "vercel/next.js",
+      "sourceType": "github"
+    },
+    "next-cache-components-optimizer": {
+      "commit": "cc5ee160b1c22088e4f2092b8277e603854b9e08",
+      "computedHash": "fb37bb1709345039ee9e172ad97df5e80d49c6066f57ba00fb80e660fac3a85f",
+      "installMode": "copy",
+      "skillPath": "skills/next-cache-components-optimizer/SKILL.md",
+      "source": "vercel/next.js",
+      "sourceType": "github"
+    },
+    "supabase-postgres-best-practices": {
+      "commit": "c9be0e931b7930f7d02126d04774d904c381e7d7",
+      "computedHash": "3eb972c2d7c818e544e35cc33ea8d7147d4d78ae08142ef40037b0fbac7a2505",
+      "installMode": "copy",
+      "skillPath": "skills/supabase-postgres-best-practices/SKILL.md",
+      "source": "supabase/agent-skills",
+      "sourceType": "github"
+    },
+    "vercel-composition-patterns": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "b65525acaa709f7565aefd21d5def822cb4169cb1e78cd0e4fef630f084ff088",
+      "installMode": "copy",
+      "skillPath": "skills/composition-patterns/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "vercel-react-best-practices": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5b2570ca07db182833ba721f0f2c4482370a91a2d4b494050c3388fb8efe6a05",
+      "installMode": "copy",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "vercel-react-view-transitions": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "9fd42b262389ec3bf42be149437823e98263c308323e44cebf33a2fe28c4eeb4",
+      "installMode": "copy",
+      "skillPath": "skills/react-view-transitions/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "web-design-guidelines": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5994e4cfd86144903d2ba750f862b9e36af15e3297aac983679e347b99f6cb71",
+      "installMode": "copy",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

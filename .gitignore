@@ -70,6 +70,17 @@ next-env.d.ts
 .claude/skills/*
 !.claude/skills/ratingo-*/
 !.claude/skills/verify/
+!.claude/skills/clean-code/
+!.claude/skills/clean-ddd-hexagonal/
+!.claude/skills/feature-sliced-design/
+!.claude/skills/heroui-react/
+!.claude/skills/next-bundle-optimizer/
+!.claude/skills/next-cache-components-optimizer/
+!.claude/skills/supabase-postgres-best-practices/
+!.claude/skills/vercel-composition-patterns/
+!.claude/skills/vercel-react-best-practices/
+!.claude/skills/vercel-react-view-transitions/
+!.claude/skills/web-design-guidelines/
 .agents/
 
 # =============================================================================
