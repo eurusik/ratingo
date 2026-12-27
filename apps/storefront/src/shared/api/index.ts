@@ -105,6 +105,7 @@ export {
   type UpNextItem,
   type UpNextList,
   type UserMediaState,
+  type ActiveRewatch,
   type ViewerMark,
   type Viewing,
   type ViewingHistoryItem,

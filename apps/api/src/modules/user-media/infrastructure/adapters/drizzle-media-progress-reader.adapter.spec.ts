@@ -40,7 +40,10 @@ describe('DrizzleMediaProgressReaderAdapter', () => {
     });
 
     it('returns the furthest watched episode of a show being watched', async () => {
-      const db = fakeDb([[{ type: 'show', state: 'watching' }], [{ season: 2, episode: 8 }]]);
+      const db = fakeDb([
+        [{ type: 'show', state: 'watching', isRewatching: false }],
+        [{ season: 2, episode: 8 }],
+      ]);
       await expect(
         new DrizzleMediaProgressReaderAdapter(db as never).getProgress(USER, MEDIA),
       ).resolves.toEqual({ kind: 'show', season: 2, episode: 8, finished: false });
@@ -54,7 +57,10 @@ describe('DrizzleMediaProgressReaderAdapter', () => {
     });
 
     it('keeps the episode of a caught up airing show and does not call it finished', async () => {
-      const db = fakeDb([[{ type: 'show', state: 'caught_up' }], [{ season: 3, episode: 6 }]]);
+      const db = fakeDb([
+        [{ type: 'show', state: 'caught_up', isRewatching: false }],
+        [{ season: 3, episode: 6 }],
+      ]);
       await expect(
         new DrizzleMediaProgressReaderAdapter(db as never).getProgress(USER, MEDIA),
       ).resolves.toEqual({ kind: 'show', season: 3, episode: 6, finished: false });

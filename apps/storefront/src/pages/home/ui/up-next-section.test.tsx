@@ -24,6 +24,8 @@ jest.mock('@/shared/api', () => ({
     getUpNext: jest.fn(),
     pause: jest.fn(),
     resume: jest.fn(),
+    startRewatch: jest.fn(),
+    stopRewatch: jest.fn(),
   },
 }));
 jest.mock('@/shared/lib', () => ({
@@ -329,6 +331,33 @@ describe('UpNextSection', () => {
       expect(screen.queryByRole('link', { name: /Розрив/ })).not.toBeInTheDocument(),
     );
     expect(libraryApi.pause).toHaveBeenCalledWith('severance');
+  });
+
+  it('stops a rewatch from the menu, collapses the card and brings it back on undo', async () => {
+    signIn(true);
+    jest.mocked(libraryApi.stopRewatch).mockResolvedValue(undefined);
+    jest.mocked(libraryApi.startRewatch).mockResolvedValue(undefined);
+    const rewatched = { ...severance, isNew: false, rewatch: { viewingId: 'second', number: 2 } };
+    serve([rewatched, tulsa], [tulsa], [rewatched, tulsa]);
+    renderSection();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Ще дії: Розрив' }));
+    const stop = await screen.findByRole('menuitem', { name: 'Зупинити повторний перегляд' });
+    expect(screen.queryByRole('menuitem', { name: 'Покинути' })).not.toBeInTheDocument();
+    fireEvent.click(stop);
+
+    expect(lastUndoToast().message).toBe('Повторний перегляд зупинено: Розрив');
+    await waitFor(() =>
+      expect(screen.queryByRole('link', { name: /Розрив/ })).not.toBeInTheDocument(),
+    );
+    expect(libraryApi.stopRewatch).toHaveBeenCalledWith('severance', 'second');
+
+    act(() => lastUndoToast().onUndo());
+
+    expect(await screen.findByRole('link', { name: /Розрив/ })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(libraryApi.startRewatch).toHaveBeenCalledWith('severance', 'second'),
+    );
   });
 
   it('shakes on a failed mark and retries through the same card lock, even mid-shake', async () => {

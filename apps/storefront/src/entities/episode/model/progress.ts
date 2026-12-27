@@ -1,4 +1,4 @@
-import type { ShowProgress } from '@/shared/api';
+import type { ActiveRewatch, ShowProgress } from '@/shared/api';
 import { trackableEpisodes, type Episode, type Season, type TrackableEpisode } from './season';
 
 type SeasonProgress = ShowProgress['seasons'][number];
@@ -72,6 +72,31 @@ export function applyWatchChange(
 
 function countWatched(episodes: readonly TrackableEpisode[], watched: ReadonlySet<string>) {
   return episodes.filter((episode) => watched.has(episode.id)).length;
+}
+
+export function withoutEpisodes(
+  seasons: readonly Season[],
+  episodeIds: ReadonlySet<string>,
+): readonly Season[] {
+  if (episodeIds.size === 0) return seasons;
+  return seasons
+    .map((season) => ({
+      ...season,
+      episodes: season.episodes.filter(({ id }) => id === undefined || !episodeIds.has(id)),
+    }))
+    .filter((season) => season.episodes.length > 0);
+}
+
+export function restartedProgress(progress: ShowProgress, rewatch: ActiveRewatch): ShowProgress {
+  return {
+    ...progress,
+    seasons: progress.seasons.map((season) => ({
+      ...season,
+      watchedCount: 0,
+      watchedEpisodeIds: [],
+    })),
+    rewatch: { ...rewatch, newEpisodeIds: [] },
+  };
 }
 
 export function summarizeProgress(

@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
 import {
   libraryApi,
+  type ActiveRewatch,
   type MediaType,
   type UserMediaState,
   type ViewerMark,
@@ -14,7 +15,7 @@ import { MAX_IDS_PER_REQUEST, viewerMarkKey } from './library-keys';
 
 export type WatchStatus = 'none' | 'watching' | 'watched';
 
-const NO_MARK: ViewerMark = { rating: null, state: null };
+const NO_MARK: ViewerMark = { rating: null, state: null, rewatch: null };
 
 const SHOW_STATUSES: Partial<Record<WatchState, WatchStatus>> = {
   watching: 'watching',
@@ -25,13 +26,20 @@ const SHOW_STATUSES: Partial<Record<WatchState, WatchStatus>> = {
 const markLoader = createBatchLoader((ids) => libraryApi.getViewerMarks(ids), MAX_IDS_PER_REQUEST);
 
 export function viewerMarkOf(
-  mediaState: Pick<UserMediaState, 'rating' | 'state'> | null,
+  mediaState: Pick<UserMediaState, 'rating' | 'state' | 'rewatch'> | null,
 ): ViewerMark {
   if (!mediaState) return NO_MARK;
-  return { rating: mediaState.rating ?? null, state: mediaState.state };
+  return {
+    rating: mediaState.rating ?? null,
+    state: mediaState.state,
+    rewatch: mediaState.rewatch ?? null,
+  };
 }
 
-export function watchStatusOf({ rating, state }: ViewerMark, type: MediaType): WatchStatus {
+export function watchStatusOf(
+  { rating, state }: Pick<ViewerMark, 'rating' | 'state'>,
+  type: MediaType,
+): WatchStatus {
   if (type === 'show') return (state && SHOW_STATUSES[state]) ?? 'none';
   return state === 'completed' || rating !== null ? 'watched' : 'none';
 }
@@ -48,6 +56,10 @@ function useViewerMark(mediaItemId: string): ViewerMark {
 
 export function useOwnScore(mediaItemId: string): number | undefined {
   return scoreFromPercent(useViewerMark(mediaItemId).rating);
+}
+
+export function useActiveRewatch(mediaItemId: string): ActiveRewatch | null {
+  return useViewerMark(mediaItemId).rewatch;
 }
 
 export function useWatchStatus(media: { mediaItemId: string; type: MediaType }): WatchStatus {

@@ -213,7 +213,12 @@ export class MeListCountsResponseDto implements UserListCounts {
   @ApiProperty({ type: 'integer', minimum: 0, description: 'Items dropped by the user' })
   dropped!: number;
 
-  @ApiProperty({ type: 'integer', minimum: 0, description: 'Items the user completed watching' })
+  @ApiProperty({
+    type: 'integer',
+    minimum: 0,
+    description:
+      'Titles the user has seen to the end, including shows that are being watched again',
+  })
   completed!: number;
 
   @ApiProperty({

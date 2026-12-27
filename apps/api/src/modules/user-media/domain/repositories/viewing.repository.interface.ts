@@ -16,6 +16,7 @@ export interface ViewingAt extends ViewingRef {
 
 export interface NewViewing extends ViewingAt {
   dateKnown: boolean;
+  isPast: boolean;
 }
 
 export interface ViewingHistoryFilters {

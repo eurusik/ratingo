@@ -403,6 +403,7 @@ describe('HeroActions', () => {
     jest.mocked(episodeProgressApi.getShowProgress).mockResolvedValue({
       showId: 'shogun-show',
       seasons: [{ seasonNumber: 1, watchedCount: 1, totalCount: 2, watchedEpisodeIds: ['e1'] }],
+      rewatch: null,
     });
     renderActions({
       ...SHOGUN,
@@ -472,6 +473,7 @@ describe('HeroActions', () => {
             watchedEpisodeIds,
           },
         ],
+        rewatch: null,
       });
     }
 
@@ -492,7 +494,7 @@ describe('HeroActions', () => {
       finishedShow(['e1']);
       renderActions(TRACKED_SHOGUN);
       expect(await screen.findByRole('heading', { name: 'Сезон 1' })).toBeInTheDocument();
-      await findMark('hidden');
+      expect(screen.queryByText('Хочу ще раз')).not.toBeInTheDocument();
 
       await openMore();
       fireEvent.click(screen.getByRole('menuitem', { name: 'Хочу подивитись ще раз' }));

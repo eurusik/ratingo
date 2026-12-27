@@ -300,7 +300,8 @@
         }
       },
       "search": "Пошук у «Хочу подивитись»…",
-      "searchLabel": "Пошук у «Хочу подивитись»"
+      "searchLabel": "Пошук у «Хочу подивитись»",
+      "startOverLabel": "Дивитись спочатку: {title}"
     },
     "history": {
       "search": "Пошук у переглянутому…",
@@ -370,7 +371,8 @@
       "startWatching": "Почати дивитись",
       "removeFromPlan": "Видалити з «Хочу подивитись»",
       "markMovieAgain": "Переглянуто ще раз: {title}",
-      "removeViewing": "Видалити перегляд"
+      "removeViewing": "Видалити перегляд",
+      "stop": "Зупинити"
     },
     "toast": {
       "restored": "Повернуто в «Дивлюсь»: {title}",
@@ -700,12 +702,19 @@
       "watchedAgain": "Переглянуто ще раз: {title}",
       "viewingFailed": "Не вдалося оновити перегляди. Спробуйте ще раз.",
       "rate": "Оцінити",
-      "changeRating": "Змінити оцінку"
+      "changeRating": "Змінити оцінку",
+      "startedOver": "Дивитесь спочатку: {title}",
+      "rewatchStopped": "Повторний перегляд зупинено: {title}",
+      "rewatchFailed": "Не вдалося оновити повторний перегляд. Спробуйте ще раз."
     },
     "wantToWatch": "Хочу подивитись",
     "wantToRewatch": "Хочу подивитись ще раз",
     "rewatchMark": "Хочу ще раз",
-    "watchedAgain": "Переглянуто ще раз"
+    "watchedAgain": "Переглянуто ще раз",
+    "startOver": "Дивитись спочатку",
+    "stopRewatch": "Зупинити повторний перегляд",
+    "watchedNext": "Переглянуто {code}",
+    "watchedNextPending": "Переглянуто"
   },
   "rail": {
     "previous": "Попередні",
@@ -1205,7 +1214,15 @@
         "pointer": "Клік по серії відкриває опис, клік по кружечку ставить галочку. Права кнопка відкриває меню.",
         "dismiss": "Зрозуміло"
       }
-    }
+    },
+    "rewatchRemaining": {
+      "one": "{number}-й перегляд · ще {count} серія",
+      "few": "{number}-й перегляд · ще {count} серії",
+      "many": "{number}-й перегляд · ще {count} серій"
+    },
+    "newEpisode": "Нова серія: {code}",
+    "markNew": "Позначити",
+    "markNewLabel": "Позначити переглянутою нову серію {code}"
   },
   "reviews": {
     "title": "Відгуки",

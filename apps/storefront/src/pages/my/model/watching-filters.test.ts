@@ -27,7 +27,7 @@ function item(kind: WatchingKind, id: string, name?: string): WatchingItem {
       episode: { episodeId: `ep-${id}`, seasonNumber: 1, episodeNumber: 2 },
     };
   }
-  if (kind === 'next') return { kind, title: title(id, name), watched: 1, total: 4 };
+  if (kind === 'next') return { kind, title: title(id, name), watched: 1, total: 4, rewatch: null };
   return { kind, title: title(id, name) };
 }
 

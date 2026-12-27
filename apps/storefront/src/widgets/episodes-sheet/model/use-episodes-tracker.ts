@@ -11,18 +11,20 @@ import {
   summarizeProgress,
   unwatchedAired,
   unwatchedThrough,
+  withoutEpisodes,
   useSetEpisodesWatched,
   useShowProgress,
   watchedIn,
   type Episode,
   type Season,
   type ShowProgressSummary,
+  type ShowProgressView,
   type WatchChange,
 } from '@/entities/episode';
 import { useLibraryListsStore, useLibraryStore, useMediaStateStore } from '@/entities/library';
 import { SUBSCRIPTIONS_KEY } from '@/entities/subscription';
 import { interpolate, useTranslation } from '@/shared/i18n';
-import { track, useClientNow } from '@/shared/lib';
+import { closeUndoToast, track, useClientNow } from '@/shared/lib';
 
 const NOTICE_VISIBLE_MS = 8000;
 
@@ -57,6 +59,9 @@ export interface EpisodesTracker {
   now: number;
   watched: ReadonlySet<string>;
   summary: ShowProgressSummary;
+  rewatch: ShowProgressView['rewatch'];
+  passSeasons: readonly Season[];
+  newEpisode?: Episode;
   canTrack: boolean;
   isResolving: boolean;
   notice?: EpisodeNotice;
@@ -83,6 +88,25 @@ function episodeById(seasons: readonly Season[], id: string): Episode | undefine
 
 function seasonsOfEpisode(seasons: readonly Season[], episode: Episode): Season[] {
   return seasons.filter((season) => season.number === episode.seasonNumber);
+}
+
+function useViewingPass(
+  seasons: readonly Season[],
+  { rewatch, watched }: ShowProgressView,
+  now: number,
+) {
+  return useMemo(() => {
+    const newIds: ReadonlySet<string> = new Set(rewatch?.newEpisodeIds);
+    const coveredSeasons = withoutEpisodes(seasons, newIds);
+    const passSeasons = coveredSeasons.length > 0 ? coveredSeasons : seasons;
+    const newEpisodeId = unwatchedAired(seasons, watched, now).find((id) => newIds.has(id));
+    return {
+      newIds,
+      passSeasons,
+      summary: summarizeProgress(passSeasons, watched, now),
+      newEpisode: newEpisodeId === undefined ? undefined : episodeById(seasons, newEpisodeId),
+    };
+  }, [seasons, rewatch, watched, now]);
 }
 
 function useNotice() {
@@ -122,7 +146,9 @@ export function useEpisodesTracker({
   const lists = useLibraryListsStore();
   const saveStatuses = useLibraryStore();
   const queryClient = useQueryClient();
-  const { watched, canTrack, isResolving } = useShowProgress(showId);
+  const progress = useShowProgress(showId);
+  const { watched, rewatch, canTrack, isResolving } = progress;
+  const { newIds, passSeasons, summary, newEpisode } = useViewingPass(seasons, progress, now);
   const notice = useNotice();
   const setWatched = useSetEpisodesWatched({
     showId,
@@ -139,7 +165,6 @@ export function useEpisodesTracker({
       toast.danger(labels.failed);
     },
   });
-  const summary = useMemo(() => summarizeProgress(seasons, watched, now), [seasons, watched, now]);
 
   const apply = (
     action: TrackedAction,
@@ -148,6 +173,7 @@ export function useEpisodesTracker({
     narrow?: NoticeAction,
   ) => {
     if (change.episodeIds.length === 0) return;
+    closeUndoToast(mediaItemId);
     setWatched(change, () => track('episode_mark', { action, origin: 'sheet' }));
     notice.show(message, opposite(change), narrow);
   };
@@ -169,8 +195,15 @@ export function useEpisodesTracker({
     );
   };
 
+  const unwatchedOfSamePass = (scope: readonly Season[], episode: Episode) => {
+    const isNew = (id: string | undefined) => id !== undefined && newIds.has(id);
+    return unwatchedThrough(scope, episode, watched, now).filter(
+      (id) => isNew(id) === isNew(episode.id),
+    );
+  };
+
   const unwatchedIdsThrough = (episode: Episode) =>
-    unwatchedThrough(seasonsOfEpisode(seasons, episode), episode, watched, now);
+    unwatchedOfSamePass(seasonsOfEpisode(seasons, episode), episode);
 
   const rangeThrough = (episode: Episode): Episode[] =>
     unwatchedIdsThrough(episode).flatMap((id) => episodeById(seasons, id) ?? []);
@@ -240,7 +273,7 @@ export function useEpisodesTracker({
   const markThrough = (episode: Episode) =>
     apply(
       'mark_through',
-      { episodeIds: unwatchedThrough(seasons, episode, watched, now), watched: true },
+      { episodeIds: unwatchedOfSamePass(seasons, episode), watched: true },
       interpolate(labels.pickedUntil, { code: episodeCode(episode, dict) }),
     );
 
@@ -253,6 +286,9 @@ export function useEpisodesTracker({
     now,
     watched,
     summary,
+    rewatch,
+    passSeasons,
+    newEpisode,
     canTrack,
     isResolving,
     notice: notice.current,

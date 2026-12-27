@@ -6,8 +6,8 @@ import { episodeProgressApi } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { showUndoToast } from '@/shared/lib';
 import type { LibraryActions } from '../model/library-actions';
-import type { FreshRow, WaitingRow } from '../model/watching-sections';
-import { FreshEpisodeRow, WaitingRowItem } from './watching-rows';
+import type { FreshRow, NextRow, WaitingRow } from '../model/watching-sections';
+import { FreshEpisodeRow, NextEpisodeRow, WaitingRowItem } from './watching-rows';
 
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 
@@ -112,5 +112,48 @@ describe('WaitingRowItem', () => {
     renderWaiting(waitingRow('2026-12-10T22:00:00Z'));
 
     expect(screen.queryByText(/11 груд/)).not.toBeInTheDocument();
+  });
+});
+
+describe('NextEpisodeRow', () => {
+  const next: NextRow = {
+    kind: 'next',
+    title: ROW.title,
+    episode: { ...ROW.episode, episodeId: 'episode-1' },
+    watched: 5,
+    total: 7,
+    rewatch: null,
+  };
+  const REWATCH = { viewingId: 'second', number: 2 };
+  const renderNext = (row: NextRow, actions: Partial<LibraryActions> = {}) =>
+    renderWithProviders(<NextEpisodeRow row={row} actions={actions as LibraryActions} />);
+  const openMenu = async () => {
+    fireEvent.click(screen.getAllByRole('button', { name: 'Ще дії: Розрив' })[0]);
+    await screen.findByRole('menu');
+  };
+
+  it('says which viewing it is and how much of it is left', () => {
+    renderNext({ ...next, rewatch: REWATCH });
+
+    expect(screen.getByText('2-й перегляд · ще 2 серії')).toBeInTheDocument();
+  });
+
+  it('stops a rewatch instead of dropping the show', async () => {
+    const stopRewatch = jest.fn();
+    renderNext({ ...next, rewatch: REWATCH }, { stopRewatch });
+    await openMenu();
+
+    expect(screen.queryByRole('menuitem', { name: 'Покинути' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Зупинити повторний перегляд' }));
+
+    expect(stopRewatch).toHaveBeenCalledWith(ROW.title, REWATCH);
+  });
+
+  it('offers to drop a show watched for the first time', async () => {
+    renderNext(next);
+    await openMenu();
+
+    expect(screen.getByRole('menuitem', { name: 'Покинути' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: /Зупинити/ })).not.toBeInTheDocument();
   });
 });

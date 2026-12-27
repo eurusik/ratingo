@@ -12,6 +12,7 @@ import { CurrentUser } from '@/modules/auth/public';
 import { JwtAuthGuard } from '@/modules/auth/public';
 import { MeListsService } from '@/modules/user-media/application/me-lists.service';
 import { UpNextService } from '@/modules/user-media/application/up-next.service';
+import { type ActiveRewatch } from '@/modules/user-media/domain/entities/rewatch.entity';
 import { type UserMediaState } from '@/modules/user-media/domain/entities/user-media-state.entity';
 import {
   type ContinuePoint,
@@ -33,6 +34,7 @@ type UserMediaWithSummary = UserMediaState & {
   mediaSummary: UserMediaSummary;
   progressSummary?: { watched: number; total: number } | null;
   continuePoint?: ContinuePoint | null;
+  rewatch?: ActiveRewatch | null;
 };
 
 /**
@@ -69,6 +71,7 @@ export class MeListsController {
       mediaSummary: item.mediaSummary,
       progressSummary: item.progressSummary ?? null,
       continuePoint: item.continuePoint ?? null,
+      rewatch: item.rewatch ?? null,
     };
   }
 

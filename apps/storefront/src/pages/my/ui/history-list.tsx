@@ -75,13 +75,15 @@ function HistoryRowItem({ row, isOneOfSeveral, actions, status }: HistoryRowItem
   const [isRating, setIsRating] = useState(false);
   const { title } = row;
   const href = mediaRoute(title.type, title.slug);
+  const isFirstOfShow = title.type === 'show' && !isRepeat(row);
+  const removesViewing = isOneOfSeveral && !isFirstOfShow;
   const remove: RowMenuItem = {
     id: 'remove',
-    label: isOneOfSeveral ? dict.my.actions.removeViewing : dict.library.remove,
+    label: removesViewing ? dict.my.actions.removeViewing : dict.library.remove,
     swipeLabel: dict.my.actions.delete,
     icon: Trash2,
     onAction: () =>
-      isOneOfSeveral ? actions.removeViewing(row) : actions.removeFromLibrary(title, 'history'),
+      removesViewing ? actions.removeViewing(row) : actions.removeFromLibrary(title, 'history'),
   };
 
   return (
@@ -113,7 +115,7 @@ function HistoryRowItem({ row, isOneOfSeveral, actions, status }: HistoryRowItem
           { id: 'open', label: dict.my.actions.open, icon: ExternalLink, href },
         ],
         destructive: remove,
-        swipe: [remove],
+        swipe: isOneOfSeveral && isFirstOfShow ? undefined : [remove],
       }}
     />
   );

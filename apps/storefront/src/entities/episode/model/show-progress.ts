@@ -3,8 +3,13 @@
 import { useMemo } from 'react';
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
-import { episodeProgressApi, type ShowProgress } from '@/shared/api';
-import { applyWatchChange, watchedEpisodeIds, type WatchChange } from './progress';
+import { episodeProgressApi, type ActiveRewatch, type ShowProgress } from '@/shared/api';
+import {
+  applyWatchChange,
+  restartedProgress,
+  watchedEpisodeIds,
+  type WatchChange,
+} from './progress';
 import type { Season } from './season';
 import { EPISODE_PROGRESS_QUERY_KEY, UP_NEXT_QUERY_KEY } from './watch-cache';
 
@@ -16,8 +21,13 @@ function watchMutationKey(showId: string) {
   return [...EPISODE_PROGRESS_QUERY_KEY, 'watch', showId] as const;
 }
 
+export function showWatchScope(showId: string) {
+  return { id: watchMutationKey(showId).join(':') };
+}
+
 export interface ShowProgressView {
   watched: ReadonlySet<string>;
+  rewatch: ShowProgress['rewatch'];
   canTrack: boolean;
   isResolving: boolean;
 }
@@ -34,6 +44,7 @@ export function useShowProgress(showId: string | undefined): ShowProgressView {
 
   return {
     watched,
+    rewatch: data?.rewatch ?? null,
     canTrack: canTrack && data !== undefined,
     isResolving: isLoading || (canTrack && isPending),
   };
@@ -53,6 +64,35 @@ function sendWatchChange({ episodeIds, watched }: WatchChange): Promise<void> {
 
 export function setEpisodeWatched(episodeId: string, watched: boolean): Promise<void> {
   return sendWatchChange({ episodeIds: [episodeId], watched });
+}
+
+export interface ShowRestart {
+  restart: (rewatch: ActiveRewatch) => () => void;
+  hasPendingMarks: () => boolean;
+}
+
+export function useShowRestart(showId: string | undefined): ShowRestart {
+  const queryClient = useQueryClient();
+  const userId = useAuth().user?.id ?? null;
+
+  return useMemo(() => {
+    if (showId === undefined)
+      return { restart: () => () => undefined, hasPendingMarks: () => false };
+    const queryKey = showProgressKey(userId, showId);
+    const put = (progress: ShowProgress) => {
+      void queryClient.cancelQueries({ queryKey }, { revert: false });
+      queryClient.setQueryData(queryKey, progress);
+    };
+    return {
+      restart: (rewatch) => {
+        const known = queryClient.getQueryData<ShowProgress>(queryKey);
+        if (!known) return () => undefined;
+        put(restartedProgress(known, rewatch));
+        return () => put(known);
+      },
+      hasPendingMarks: () => queryClient.isMutating({ mutationKey: watchMutationKey(showId) }) > 0,
+    };
+  }, [queryClient, showId, userId]);
 }
 
 interface WatchedShow {
@@ -79,7 +119,7 @@ export function useSetEpisodesWatched({
 
   const { mutateAsync } = useMutation({
     mutationKey,
-    scope: { id: mutationKey.join(':') },
+    scope: showWatchScope(showId),
     mutationFn: sendWatchChange,
     onMutate: async (change) => {
       await queryClient.cancelQueries({ queryKey });

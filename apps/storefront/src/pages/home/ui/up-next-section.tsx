@@ -110,7 +110,7 @@ function UpNextRail({ served, total }: UpNextRailProps) {
   const now = useClientNow();
   const scroller = useRef<HTMLDivElement>(null);
   const [sheetShow, setSheetShow] = useState<SheetShow>();
-  const { cards, check, shelve, rate, release, settle } = useUpNextCards(served);
+  const { cards, check, shelve, stopRewatch, rate, release, settle } = useUpNextCards(served);
   const isEntering = useFirstAppearance(cards.length);
   const [wasReserved] = useState(() =>
     document.documentElement.classList.contains(UP_NEXT_EXPECTED_CLASS),
@@ -150,6 +150,7 @@ function UpNextRail({ served, total }: UpNextRailProps) {
                   });
                 },
                 shelve: (shelf) => shelve(item, index, shelf),
+                stopRewatch: () => stopRewatch(item, index),
               })}
               onCheck={() => check(item, index)}
               onRate={(rating) => rate(item, index, rating)}

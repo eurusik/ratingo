@@ -126,6 +126,8 @@ export function useLibraryActions(): LibraryActions {
       dropPaused: (...args) => run('dropPaused', specs.dropPaused(...args)),
       restore: (...args) => run('restore', specs.restore(...args)),
       start: (...args) => run('start', specs.start(...args)),
+      startOver: (...args) => run('startOver', specs.startOver(...args)),
+      stopRewatch: (...args) => run('stopRewatch', specs.stopRewatch(...args)),
       markMovieWatched: (...args) => run('markMovieWatched', specs.markMovieWatched(...args)),
       watchMovieAgain: (...args) => run('watchMovieAgain', specs.watchMovieAgain(...args)),
       removeViewing: (...args) => run('removeViewing', specs.removeViewing(...args)),

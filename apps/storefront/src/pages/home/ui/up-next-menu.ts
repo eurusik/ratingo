@@ -8,6 +8,7 @@ import type { RowMenu } from '@/shared/ui';
 interface MenuActions {
   markSeveral: () => void;
   shelve: (shelf: Shelf) => void;
+  stopRewatch: () => void;
 }
 
 export function upNextMenu(item: UpNextItem, dict: Dictionary, actions: MenuActions): RowMenu {
@@ -23,13 +24,25 @@ export function upNextMenu(item: UpNextItem, dict: Dictionary, actions: MenuActi
         onAction: actions.markSeveral,
       },
       { id: 'pause', label: copy.pause, icon: Pause, onAction: () => actions.shelve('paused') },
+      ...(item.rewatch
+        ? [
+            {
+              id: 'stop-rewatch',
+              label: dict.saveToLibrary.stopRewatch,
+              icon: X,
+              onAction: actions.stopRewatch,
+            },
+          ]
+        : []),
       { id: 'open', label: copy.open, icon: ExternalLink, href: mediaRoute(show.type, show.slug) },
     ],
-    destructive: {
-      id: 'drop',
-      label: copy.drop,
-      icon: X,
-      onAction: () => actions.shelve('dropped'),
-    },
+    destructive: item.rewatch
+      ? undefined
+      : {
+          id: 'drop',
+          label: copy.drop,
+          icon: X,
+          onAction: () => actions.shelve('dropped'),
+        },
   };
 }

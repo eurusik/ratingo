@@ -17,6 +17,7 @@ import {
   type SeasonProgressInfo,
 } from '../domain/repositories/episode-progress.repository.interface';
 import { EpisodeProgressService } from './episode-progress.service';
+import { RewatchesService } from './rewatches.service';
 import { UserMediaService } from './user-media.service';
 
 describe('EpisodeProgressService', () => {
@@ -58,6 +59,13 @@ describe('EpisodeProgressService', () => {
     isOngoing: jest.fn().mockResolvedValue(false),
   };
 
+  const mockRewatches = {
+    markWatched: jest.fn(),
+    markUnwatched: jest.fn(),
+    isActive: jest.fn(),
+    findProgress: jest.fn(),
+  };
+
   const episodeInfo: EpisodeMediaInfo = {
     episodeId: 'ep-1',
     showId: 'show-1',
@@ -82,6 +90,7 @@ describe('EpisodeProgressService', () => {
         { provide: UserMediaService, useValue: mockUserMediaService },
         { provide: SavedItemsService, useValue: mockSavedItemsService },
         { provide: SubscriptionsService, useValue: mockSubscriptionsService },
+        { provide: RewatchesService, useValue: mockRewatches },
         { provide: CLOCK_PORT, useValue: mockClock },
       ],
     }).compile();
@@ -89,6 +98,11 @@ describe('EpisodeProgressService', () => {
     service = module.get(EpisodeProgressService);
     jest.clearAllMocks();
     mockShowStatusPort.isOngoing.mockResolvedValue(false);
+    const allAreFirstWatches = async ({ episodeIds }: { episodeIds: string[] }) => episodeIds;
+    mockRewatches.markWatched.mockImplementation(allAreFirstWatches);
+    mockRewatches.markUnwatched.mockImplementation(allAreFirstWatches);
+    mockRewatches.isActive.mockResolvedValue(false);
+    mockRewatches.findProgress.mockResolvedValue(null);
     // Default: all episodes belong to one show and all exist
     mockEpisodeProgressRepo.validateEpisodeBatch.mockImplementation(async (ids: string[]) =>
       Promise.resolve({ existingCount: ids.length, distinctShowCount: 1, unairedCount: 0 }),
@@ -1170,8 +1184,94 @@ describe('EpisodeProgressService', () => {
 
       const result = await service.getShowProgress('user-1', 'show-1');
 
-      expect(result).toEqual(progress);
+      expect(result).toEqual({ seasons: progress, rewatch: null });
       expect(mockEpisodeProgressRepo.getShowProgress).toHaveBeenCalledWith('user-1', 'show-1', NOW);
+    });
+
+    it('answers with the progress of the rewatch and names the episodes that are new', async () => {
+      mockEpisodeProgressRepo.getShowProgress.mockResolvedValue([
+        { seasonNumber: 1, watchedCount: 2, totalCount: 2, watchedEpisodeIds: ['ep-1', 'ep-2'] },
+        { seasonNumber: 2, watchedCount: 0, totalCount: 1, watchedEpisodeIds: [] },
+      ]);
+      mockRewatches.findProgress.mockResolvedValue({
+        viewingId: 'viewing-1',
+        number: 2,
+        episodes: [
+          { episodeId: 'ep-1', seasonNumber: 1, isWatched: true },
+          { episodeId: 'ep-2', seasonNumber: 1, isWatched: false },
+        ],
+        newEpisodeIds: ['ep-3'],
+      });
+
+      const { seasons, rewatch } = await service.getShowProgress('user-1', 'show-1');
+
+      expect(seasons).toEqual([
+        { seasonNumber: 1, watchedCount: 1, totalCount: 2, watchedEpisodeIds: ['ep-1'] },
+        { seasonNumber: 2, watchedCount: 0, totalCount: 1, watchedEpisodeIds: [] },
+      ]);
+      expect(rewatch).toEqual({ viewingId: 'viewing-1', number: 2, newEpisodeIds: ['ep-3'] });
+    });
+  });
+
+  describe('while the show is watched again', () => {
+    beforeEach(() => {
+      mockEpisodeProgressRepo.getEpisodeMediaInfo.mockResolvedValue(episodeInfo);
+    });
+
+    it('leaves the first watch alone when the mark belongs to the rewatch', async () => {
+      mockRewatches.markWatched.mockResolvedValue([]);
+      mockRewatches.markUnwatched.mockResolvedValue([]);
+
+      await service.markWatched('user-1', 'ep-1');
+      await service.markBatchWatched('user-1', ['ep-1', 'ep-2']);
+      await service.markUnwatched('user-1', 'ep-1');
+      await service.markBatchUnwatched('user-1', ['ep-1', 'ep-2']);
+
+      expect(mockRewatches.markWatched).toHaveBeenCalledWith({
+        userId: 'user-1',
+        mediaItemId: 'media-1',
+        episodeIds: ['ep-1', 'ep-2'],
+      });
+      expect(mockEpisodeProgressRepo.markWatched).not.toHaveBeenCalled();
+      expect(mockEpisodeProgressRepo.markManyWatched).not.toHaveBeenCalled();
+      expect(mockEpisodeProgressRepo.markUnwatched).not.toHaveBeenCalled();
+      expect(mockEpisodeProgressRepo.markManyUnwatched).not.toHaveBeenCalled();
+      expect(mockUserMediaService.setState).not.toHaveBeenCalled();
+      expect(mockSubscriptionsService.autoSubscribeForShow).not.toHaveBeenCalled();
+    });
+
+    it('records an episode that came out after the start as a first watch and keeps the state', async () => {
+      mockRewatches.markWatched.mockResolvedValue(['ep-new']);
+      mockRewatches.isActive.mockResolvedValue(true);
+
+      await service.markBatchWatched('user-1', ['ep-1', 'ep-new']);
+
+      expect(mockEpisodeProgressRepo.markManyWatched).toHaveBeenCalledWith(
+        'user-1',
+        ['ep-new'],
+        undefined,
+      );
+      expect(mockUserMediaService.setState).not.toHaveBeenCalled();
+    });
+
+    it('keeps the state when such an episode is unmarked', async () => {
+      mockRewatches.isActive.mockResolvedValue(true);
+
+      await service.markUnwatched('user-1', 'ep-1');
+
+      expect(mockEpisodeProgressRepo.markUnwatched).toHaveBeenCalledWith('user-1', 'ep-1');
+      expect(mockUserMediaService.setState).not.toHaveBeenCalled();
+      expect(mockUserMediaService.deleteState).not.toHaveBeenCalled();
+    });
+
+    it('takes episodes from an import as the first watch', async () => {
+      mockEpisodeProgressRepo.findAiredRegularEpisodeIds.mockResolvedValue(['ep-1', 'ep-2']);
+      mockRewatches.isActive.mockResolvedValue(true);
+
+      await service.markAllAiredWatched('user-1', 'media-1');
+
+      expect(mockRewatches.markWatched).not.toHaveBeenCalled();
+      expect(mockEpisodeProgressRepo.markManyWatched).toHaveBeenCalled();
     });
   });
 });

@@ -19,6 +19,15 @@ describe('ShowActionsSkeleton', () => {
     expect(skeletonCount('watching-next')).toBe(skeletonCount('watching') + 1);
   });
 
+  it('keeps room for «Дивитись спочатку» of a watched show', () => {
+    expect(skeletonCount('watched')).toBe(skeletonCount('watching') + 1);
+    expect(skeletonCount('start-watched')).toBe(skeletonCount('start') + 1);
+  });
+
+  it('keeps room for the number of the viewing while the show is watched again', () => {
+    expect(skeletonCount('rewatching')).toBe(skeletonCount('watching') + 1);
+  });
+
   it('keeps room for the watch-again mark of a tracked show', () => {
     expect(skeletonCount('watching', true)).toBe(skeletonCount('watching') + 1);
   });

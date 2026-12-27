@@ -237,9 +237,9 @@ export class MeListsService {
    * Used to render tab badges cheaply, without fetching full list payloads.
    *
    * Uses strict state matching (not the "activity" OR-progress semantics),
-   * so buckets are mutually exclusive: a paused-with-progress item is counted
-   * ONLY in `paused`, never in `watching`. This keeps badge arithmetic
-   * intuitive and prevents overlap with the Paused/Dropped tabs.
+   * so a paused-with-progress item is counted ONLY in `paused`, never in
+   * `watching`. The one overlap: a show that is being watched again is in
+   * `watching` and still in `completed`.
    *
    * @param {string} userId - User identifier
    * @returns {Promise<UserListCounts>} Counts for each list
@@ -250,7 +250,10 @@ export class MeListsService {
         this.userMediaService.countWithMedia(userId, { states: [USER_MEDIA_STATE.WATCHING] }),
         this.userMediaService.countWithMedia(userId, { states: [USER_MEDIA_STATE.PAUSED] }),
         this.userMediaService.countWithMedia(userId, { states: [USER_MEDIA_STATE.DROPPED] }),
-        this.userMediaService.countWithMedia(userId, { states: [USER_MEDIA_STATE.COMPLETED] }),
+        this.userMediaService.countWithMedia(userId, {
+          states: [USER_MEDIA_STATE.COMPLETED],
+          withRewatchedShows: true,
+        }),
         this.userMediaService.countWithMedia(userId, { states: [USER_MEDIA_STATE.CAUGHT_UP] }),
         this.savedItemsService.countByList(userId, SAVED_ITEM_LIST.FOR_LATER),
         this.savedItemsService.countByList(userId, SAVED_ITEM_LIST.CONSIDERING),

@@ -51,7 +51,7 @@ function renderWithClient(ui: React.ReactElement, queryClient: QueryClient) {
 }
 
 function buildProgress(seasons: SeasonProgressDto[]): ShowProgressDto {
-  return { showId: SHOW_ID, seasons };
+  return { showId: SHOW_ID, seasons, rewatch: null };
 }
 
 function buildSeason(

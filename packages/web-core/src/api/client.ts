@@ -328,13 +328,11 @@ export async function apiPatchOrNull<T>(
  * @throws {ApiError} When API returns error response
  */
 export async function apiPut<T>(path: string, json?: unknown, options?: Options): Promise<T> {
-  return withRedactedErrors(() =>
-    handleResponse(
-      getClient()
-        .put(path, { json, ...options })
-        .json<ApiResponse<T>>(),
-    ),
-  );
+  return withRedactedErrors(async () => {
+    const response = await getClient().put(path, { json, ...options });
+    if (response.status === 204) return undefined as T;
+    return handleResponse(response.json<ApiResponse<T>>());
+  });
 }
 
 /**

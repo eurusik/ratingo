@@ -10,6 +10,7 @@ interface ItemShape {
   remainingAired?: number;
   isSeasonFinale?: boolean;
   nextAirDate?: string | null;
+  rewatch?: UpNextItem['rewatch'];
 }
 
 export function upNextItem({
@@ -22,11 +23,13 @@ export function upNextItem({
   remainingAired = 3,
   isSeasonFinale = false,
   nextAirDate = null,
+  rewatch = null,
 }: ItemShape): UpNextItem {
   return {
     mediaSummary: { id, type: 'show', title, slug: `show-${id}`, poster: null },
     episode: { id: `${id}-s${season}e${episode}`, season, episode, airDate, airedFrom: airDate },
     isNew,
+    rewatch,
     remainingAired,
     nextAirDate,
     isSeasonFinale,

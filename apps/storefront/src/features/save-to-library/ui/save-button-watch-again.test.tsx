@@ -51,9 +51,9 @@ describe('watching a movie again from its card', () => {
   beforeEach(() => {
     server = NOT_SAVED;
     rating = 80;
-    jest
-      .mocked(libraryApi.getViewerMarks)
-      .mockImplementation(async () => ({ 'dune-id': { rating, state: 'completed' } }));
+    jest.mocked(libraryApi.getViewerMarks).mockImplementation(async () => ({
+      'dune-id': { rating, state: 'completed', rewatch: null },
+    }));
     jest.mocked(libraryApi.getSaveStatuses).mockImplementation(async () => ({ 'dune-id': server }));
     jest.mocked(libraryApi.save).mockImplementation(async () => {
       server = FOR_LATER_ONLY;

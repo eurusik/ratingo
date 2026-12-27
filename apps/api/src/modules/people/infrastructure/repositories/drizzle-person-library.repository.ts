@@ -24,7 +24,7 @@ import {
   type PersonLibraryCreditRow,
   type UpcomingCandidateRow,
 } from '../mappers/person-library.mapper';
-import { seenStateOf } from '../queries/library-catalog.conditions';
+import { libraryState, seenStateOf } from '../queries/library-catalog.conditions';
 import { notIneligibleCatalogTitle } from '../queries/shared/catalog-eligibility.condition';
 import { readyCatalogTitleOfCredit } from '../queries/shared/catalog-title.conditions';
 import {
@@ -121,7 +121,7 @@ export class DrizzlePersonLibraryRepository implements IPersonLibraryRepository 
             mediaPosterPath: schema.mediaItems.posterPath,
             mediaReleaseDate: schema.mediaItems.releaseDate,
             isEligible: sql<boolean>`${notIneligibleCatalogTitle(this.db)}`,
-            state: schema.userMediaState.state,
+            state: libraryState,
           })
           .from(schema.personCredits)
           .leftJoin(schema.mediaItems, readyCatalogTitleOfCredit(schema.personCredits))

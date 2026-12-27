@@ -66,4 +66,13 @@ describe('cardStatus', () => {
     } as const;
     expect(cardStatus({ item, state }, NOW, dict, 'uk').text).toBe('Ще 3 серії');
   });
+
+  it('names the viewing of a show watched again', () => {
+    const rewatch = { viewingId: 'second', number: 2 };
+    const item = upNextItem({ id: 'x', remainingAired: 4, rewatch });
+    expect(cardStatus({ item }, NOW, dict, 'uk')).toEqual({
+      tone: 'default',
+      text: '2-й перегляд',
+    });
+  });
 });

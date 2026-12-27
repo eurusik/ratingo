@@ -33,6 +33,10 @@ export function cardStatus(
   const done = outcome && doneText(outcome, item.episode.season, dict);
   if (done) return { tone: 'done', text: done };
   if (item.isNew) return { tone: 'new', text: airedText(item.episode.airDate, now, dict, locale) };
+  if (item.rewatch) {
+    const { number } = item.rewatch;
+    return { tone: 'default', text: interpolate(dict.details.viewings.number, { number }) };
+  }
   const remaining = pluralize(item.remainingAired, dict.home.upNext.remaining, locale);
   return { tone: 'default', text: interpolate(remaining, { count: item.remainingAired }) };
 }

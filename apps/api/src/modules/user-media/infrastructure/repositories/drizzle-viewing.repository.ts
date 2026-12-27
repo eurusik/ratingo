@@ -1,7 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, asc, desc, eq, isNull, ne, sql, type SQL } from 'drizzle-orm';
-import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import { and, asc, desc, eq, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 
 import { MediaType } from '@/common/enums/media-type.enum';
 import { firstOrUndefined } from '@/common/utils/array.utils';
@@ -15,10 +14,7 @@ import {
   titleSearchOrder,
   titleSearchRelevance,
 } from '@/modules/shared/title-search';
-import {
-  USER_MEDIA_STATE,
-  type UserMediaState,
-} from '@/modules/user-media/domain/entities/user-media-state.entity';
+import { USER_MEDIA_STATE } from '@/modules/user-media/domain/entities/user-media-state.entity';
 import {
   type Viewing,
   type ViewingHistoryItem,
@@ -35,11 +31,14 @@ import {
 } from '@/modules/user-media/domain/repositories/viewing.repository.interface';
 
 import { toMediaSummary } from '../mappers/media-summary.mapper';
+import {
+  type Database,
+  type LibraryEntry,
+  lockLibraryEntry,
+  type Transaction,
+} from '../queries/library-entry.query';
+import { isRewatchedShowSql, listViewedEpisodesSql } from '../queries/rewatch.sql';
 import { mediaSummaryColumns } from '../queries/user-media-summary.sql';
-
-type Database = PostgresJsDatabase<typeof schema>;
-type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
-type LibraryEntry = Pick<UserMediaState, 'state' | 'rating'> & { type: string };
 
 const FINISHED = 'finished';
 
@@ -51,7 +50,7 @@ const historyFrom = sql`${schema.userViewings}
 
 const viewingNumber = sql<number>`(row_number() OVER (
   PARTITION BY ${schema.userViewings.userId}, ${schema.userViewings.mediaItemId}
-  ORDER BY ${schema.userViewings.watchedAt}, ${schema.userViewings.createdAt}, ${schema.userViewings.id}
+  ORDER BY ${schema.userViewings.isRewatch}, ${schema.userViewings.watchedAt}, ${schema.userViewings.createdAt}, ${schema.userViewings.id}
 ))::int`;
 
 const viewingColumns = {
@@ -90,7 +89,7 @@ function historyScope(userId: string, type: MediaType | undefined): SQL | undefi
   return and(
     eq(schema.userViewings.userId, userId),
     eq(schema.userViewings.status, FINISHED),
-    eq(schema.userMediaState.state, USER_MEDIA_STATE.COMPLETED),
+    or(eq(schema.userMediaState.state, USER_MEDIA_STATE.COMPLETED), isRewatchedShowSql()),
     isNull(schema.mediaItems.deletedAt),
     type ? eq(schema.mediaItems.type, type) : undefined,
   );
@@ -124,7 +123,7 @@ export class DrizzleViewingRepository implements IViewingRepository {
           .select(viewingColumns)
           .from(schema.userViewings)
           .where(finishedViewingsOf(userId, mediaItemId))
-          .orderBy(...newestFirst);
+          .orderBy(desc(viewingColumns.number));
         return rows.flatMap(toViewing);
       },
       { userId, mediaItemId },
@@ -132,22 +131,17 @@ export class DrizzleViewingRepository implements IViewingRepository {
   }
 
   async add(viewing: NewViewing): Promise<ViewingChange> {
-    const { userId, mediaItemId, viewingId, watchedAt, dateKnown } = viewing;
-    return this.changeMovie('add a viewing', viewing, async (tx, entry) => {
-      if (!entry || !isWatchedMovie(entry)) return VIEWING_CHANGE.NOT_WATCHED;
-      const added = await tx
-        .insert(schema.userViewings)
-        .values({ id: viewingId, userId, mediaItemId, isRewatch: true, watchedAt, dateKnown })
-        .onConflictDoNothing({ target: schema.userViewings.id })
-        .returning({ id: schema.userViewings.id });
-      if (added.length > 0) return VIEWING_CHANGE.DONE;
-      return (await this.exists(tx, viewing)) ? VIEWING_CHANGE.DONE : VIEWING_CHANGE.ID_TAKEN;
+    return this.changeViewings('add a viewing', viewing, async (tx, entry) => {
+      if (!entry) return VIEWING_CHANGE.NOT_WATCHED;
+      return entry.type === MediaType.SHOW
+        ? this.addToShow(tx, viewing)
+        : this.addToMovie(tx, viewing, entry);
     });
   }
 
   async changeDate(viewing: ViewingAt): Promise<ViewingChange> {
     const { userId, mediaItemId, viewingId, watchedAt } = viewing;
-    return this.changeMovie('change the date of a viewing', viewing, async (tx) => {
+    return this.changeViewings('change the date of a viewing', viewing, async (tx) => {
       const changed = await tx
         .update(schema.userViewings)
         .set({ watchedAt, dateKnown: true })
@@ -159,14 +153,14 @@ export class DrizzleViewingRepository implements IViewingRepository {
 
   async remove(viewing: ViewingRef): Promise<ViewingChange> {
     const { userId, mediaItemId, viewingId } = viewing;
-    return this.changeMovie('remove a viewing', viewing, async (tx) => {
-      if (!(await this.exists(tx, viewing))) return VIEWING_CHANGE.DONE;
-      const others = await tx
-        .select({ id: schema.userViewings.id })
-        .from(schema.userViewings)
-        .where(and(finishedViewingsOf(userId, mediaItemId), ne(schema.userViewings.id, viewingId)))
-        .limit(1);
-      if (others.length === 0) return VIEWING_CHANGE.LAST_VIEWING;
+    return this.changeViewings('remove a viewing', viewing, async (tx, entry) => {
+      const known = await this.findFinished(tx, viewing);
+      if (!known) return VIEWING_CHANGE.DONE;
+      const canRemove =
+        entry?.type === MediaType.SHOW
+          ? known.isRewatch
+          : await this.hasOtherViewing(tx, userId, mediaItemId, viewingId);
+      if (!canRemove) return VIEWING_CHANGE.LAST_VIEWING;
       await tx.delete(schema.userViewings).where(eq(schema.userViewings.id, viewingId));
       return VIEWING_CHANGE.DONE;
     });
@@ -252,7 +246,7 @@ export class DrizzleViewingRepository implements IViewingRepository {
     );
   }
 
-  private changeMovie(
+  private changeViewings(
     operation: string,
     viewing: ViewingRef,
     change: (tx: Transaction, entry: LibraryEntry | undefined) => Promise<ViewingChange>,
@@ -263,10 +257,9 @@ export class DrizzleViewingRepository implements IViewingRepository {
       this.logger,
       () =>
         this.db.transaction(async (tx) => {
-          const entry = await this.lockEntry(tx, userId, mediaItemId);
-          if (entry && entry.type !== MediaType.MOVIE) return VIEWING_CHANGE.NOT_A_MOVIE;
+          const entry = await lockLibraryEntry(tx, userId, mediaItemId);
           const outcome = await change(tx, entry);
-          if (outcome === VIEWING_CHANGE.DONE) {
+          if (outcome === VIEWING_CHANGE.DONE && entry?.type === MediaType.MOVIE) {
             await this.makeEarliestFirst(tx, userId, mediaItemId);
           }
           return outcome;
@@ -275,39 +268,67 @@ export class DrizzleViewingRepository implements IViewingRepository {
     );
   }
 
-  private async lockEntry(
+  private async addToMovie(
     tx: Transaction,
-    userId: string,
-    mediaItemId: string,
-  ): Promise<LibraryEntry | undefined> {
+    viewing: NewViewing,
+    entry: LibraryEntry,
+  ): Promise<ViewingChange> {
+    if (!isWatchedMovie(entry)) return VIEWING_CHANGE.NOT_WATCHED;
+    if (await this.insertRepeat(tx, viewing)) return VIEWING_CHANGE.DONE;
+    return this.repeated(tx, viewing);
+  }
+
+  private async addToShow(tx: Transaction, viewing: NewViewing): Promise<ViewingChange> {
+    const { userId, mediaItemId, viewingId, watchedAt, isPast } = viewing;
+    if (!isPast) return VIEWING_CHANGE.NOT_A_MOVIE;
+    if (!(await this.hasOtherViewing(tx, userId, mediaItemId, viewingId))) {
+      return VIEWING_CHANGE.NOT_WATCHED;
+    }
+    if (!(await this.insertRepeat(tx, viewing))) return this.repeated(tx, viewing);
+    await tx.execute(
+      listViewedEpisodesSql({ viewingId, mediaItemId, airedBy: watchedAt, watchedAt }),
+    );
+    return VIEWING_CHANGE.DONE;
+  }
+
+  private async insertRepeat(tx: Transaction, viewing: NewViewing): Promise<boolean> {
+    const { userId, mediaItemId, viewingId, watchedAt, dateKnown } = viewing;
+    const added = await tx
+      .insert(schema.userViewings)
+      .values({ id: viewingId, userId, mediaItemId, isRewatch: true, watchedAt, dateKnown })
+      .onConflictDoNothing({ target: schema.userViewings.id })
+      .returning({ id: schema.userViewings.id });
+    return added.length > 0;
+  }
+
+  private async repeated(tx: Transaction, viewing: ViewingRef): Promise<ViewingChange> {
+    return (await this.findFinished(tx, viewing)) ? VIEWING_CHANGE.DONE : VIEWING_CHANGE.ID_TAKEN;
+  }
+
+  private async findFinished(
+    tx: Transaction,
+    { userId, mediaItemId, viewingId }: ViewingRef,
+  ): Promise<{ isRewatch: boolean } | undefined> {
     return firstOrUndefined(
       await tx
-        .select({
-          state: schema.userMediaState.state,
-          rating: schema.userMediaState.rating,
-          type: schema.mediaItems.type,
-        })
-        .from(schema.userMediaState)
-        .innerJoin(schema.mediaItems, eq(schema.mediaItems.id, schema.userMediaState.mediaItemId))
-        .where(
-          and(
-            eq(schema.userMediaState.userId, userId),
-            eq(schema.userMediaState.mediaItemId, mediaItemId),
-          ),
-        )
-        .for('update', { of: schema.userMediaState }),
+        .select({ isRewatch: schema.userViewings.isRewatch })
+        .from(schema.userViewings)
+        .where(and(finishedViewingsOf(userId, mediaItemId), eq(schema.userViewings.id, viewingId))),
     );
   }
 
-  private async exists(
+  private async hasOtherViewing(
     tx: Transaction,
-    { userId, mediaItemId, viewingId }: ViewingRef,
+    userId: string,
+    mediaItemId: string,
+    viewingId: string,
   ): Promise<boolean> {
-    const rows = await tx
+    const others = await tx
       .select({ id: schema.userViewings.id })
       .from(schema.userViewings)
-      .where(and(finishedViewingsOf(userId, mediaItemId), eq(schema.userViewings.id, viewingId)));
-    return rows.length > 0;
+      .where(and(finishedViewingsOf(userId, mediaItemId), ne(schema.userViewings.id, viewingId)))
+      .limit(1);
+    return others.length > 0;
   }
 
   private async makeEarliestFirst(

@@ -33,7 +33,13 @@ const SECOND: Viewing = {
   dateKnown: true,
 };
 
-function renderViewings(viewings: Viewing[], state: UserMediaState['state'] | null = 'completed') {
+const ANDOR = { mediaItemId: 'andor-id', type: 'show', title: 'Андор' } as const;
+
+function renderViewings(
+  viewings: Viewing[],
+  state: UserMediaState['state'] | null = 'completed',
+  media: typeof DUNE | typeof ANDOR = DUNE,
+) {
   jest.mocked(libraryApi.getViewings).mockResolvedValue(viewings);
   jest
     .mocked(libraryApi.getMediaState)
@@ -45,7 +51,7 @@ function renderViewings(viewings: Viewing[], state: UserMediaState['state'] | nu
     <QueryClientProvider client={queryClient}>
       <AriaI18nProvider locale="uk">
         <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
-          <MyViewings media={DUNE} />
+          <MyViewings media={media} />
           <ToastProvider />
         </I18nProvider>
       </AriaI18nProvider>
@@ -177,5 +183,22 @@ describe('MyViewings', () => {
       await screen.findByText('Не вдалося оновити перегляди. Спробуйте ще раз.'),
     ).toBeInTheDocument();
     expect(rowTexts()).toHaveLength(2);
+  });
+
+  it('lists the viewings of a show while it is watched again', async () => {
+    renderViewings([SECOND, FIRST], 'watching', ANDOR);
+
+    await screen.findByText('2-й перегляд');
+    expect(rowTexts()).toHaveLength(2);
+  });
+
+  it.each([
+    ['the first viewing', /1-й перегляд/, 0],
+    ['a later viewing', /2-й перегляд/, 1],
+  ])('decides about deleting %s of a show', async (_case, row, offers) => {
+    renderViewings([SECOND, FIRST], 'completed', ANDOR);
+    const dialog = await openRow(row);
+
+    expect(dialog.queryAllByRole('button', { name: 'Видалити перегляд' })).toHaveLength(offers);
   });
 });

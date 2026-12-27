@@ -2,7 +2,15 @@
 
 import { useRef, useState } from 'react';
 import { Chip, Dropdown, Label, type Key } from '@heroui/react';
-import { ArrowUpDown, CheckCheck, ExternalLink, ListPlus, Repeat, Trash2 } from 'lucide-react';
+import {
+  ArrowUpDown,
+  CheckCheck,
+  ExternalLink,
+  ListPlus,
+  Play,
+  Repeat,
+  Trash2,
+} from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
 import { watchStatusOf } from '@/entities/library';
 import { mediaIdentity, ScoreVerdict } from '@/entities/media';
@@ -91,13 +99,11 @@ function PlanStatus({ score, isSeen }: { score?: number; isSeen: boolean }) {
 function PlanAction({
   row,
   isSeen,
-  canStart,
   actions,
   href,
 }: {
   row: PlanRow;
   isSeen: boolean;
-  canStart: boolean;
   actions: LibraryActions;
   href: string;
 }) {
@@ -124,14 +130,15 @@ function PlanAction({
     );
   }
 
-  return canStart ? (
+  const { start, startLabel, startOverLabel } = dict.my.plan;
+  return (
     <RowTextButton
-      label={interpolate(dict.my.plan.startLabel, { title })}
-      onPress={() => actions.start(row)}
+      label={interpolate(isSeen ? startOverLabel : startLabel, { title })}
+      onPress={() => (isSeen ? actions.startOver(row, randomUuid()) : actions.start(row))}
     >
-      {dict.my.plan.start}
+      {start}
     </RowTextButton>
-  ) : null;
+  );
 }
 
 function PlanRowItem({
@@ -147,23 +154,29 @@ function PlanRowItem({
   const { title } = row;
   const href = mediaRoute(title.type, title.slug);
   const isSeen = watchStatusOf(row, title.type) === 'watched';
-  const canStart = title.type === 'show' && !isSeen;
-  const startItems: RowMenuItem[] = canStart
-    ? [
-        {
-          id: 'start',
-          label: dict.my.actions.startWatching,
-          icon: ListPlus,
-          onAction: () => actions.start(row),
-        },
-        {
-          id: 'pick',
-          label: dict.my.actions.watchedUntil,
-          icon: CheckCheck,
-          href: showPickRoute(title.slug),
-        },
-      ]
-    : [];
+  const newShowItems: RowMenuItem[] = [
+    {
+      id: 'start',
+      label: dict.my.actions.startWatching,
+      icon: ListPlus,
+      onAction: () => actions.start(row),
+    },
+    {
+      id: 'pick',
+      label: dict.my.actions.watchedUntil,
+      icon: CheckCheck,
+      href: showPickRoute(title.slug),
+    },
+  ];
+  const seenShowItems: RowMenuItem[] = [
+    {
+      id: 'start-over',
+      label: dict.saveToLibrary.startOver,
+      icon: Play,
+      onAction: () => actions.startOver(row, randomUuid()),
+    },
+  ];
+  const showItems = isSeen ? seenShowItems : newShowItems;
   const remove: RowMenuItem = {
     id: 'remove',
     label: dict.my.actions.removeFromPlan,
@@ -181,13 +194,11 @@ function PlanRowItem({
       isEager={isEager}
       identity={mediaIdentity(title, dict)}
       status={<PlanStatus score={title.score} isSeen={isSeen} />}
-      action={
-        <PlanAction row={row} isSeen={isSeen} canStart={canStart} actions={actions} href={href} />
-      }
+      action={<PlanAction row={row} isSeen={isSeen} actions={actions} href={href} />}
       menu={{
         label: interpolate(dict.my.actions.more, { title: title.title }),
         items: [
-          ...startItems,
+          ...(title.type === 'show' ? showItems : []),
           { id: 'open', label: dict.my.actions.open, icon: ExternalLink, href },
         ],
         destructive: remove,

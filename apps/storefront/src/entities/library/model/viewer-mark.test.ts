@@ -45,13 +45,19 @@ describe('watchStatusOf', () => {
 
 describe('viewerMarkOf', () => {
   it('has no mark without a state', () => {
-    expect(viewerMarkOf(null)).toEqual<ViewerMark>({ rating: null, state: null });
+    expect(viewerMarkOf(null)).toEqual<ViewerMark>({
+      rating: null,
+      state: null,
+      rewatch: null,
+    });
   });
 
-  it('keeps the rating and the state', () => {
-    expect(viewerMarkOf({ rating: 80, state: 'watching' })).toEqual<ViewerMark>({
+  it('keeps the rating, the state and the rewatch', () => {
+    const rewatch = { viewingId: 'second', number: 2 };
+    expect(viewerMarkOf({ rating: 80, state: 'watching', rewatch })).toEqual<ViewerMark>({
       rating: 80,
       state: 'watching',
+      rewatch,
     });
   });
 });

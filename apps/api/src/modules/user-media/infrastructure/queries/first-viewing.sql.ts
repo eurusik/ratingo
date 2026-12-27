@@ -121,5 +121,12 @@ export function unmarkEpisodesSql(userId: string, episodeIds: readonly string[])
         OR NOT reopened.dates_known
         OR reopened.earliest_watched_at <= viewing.watched_at + ${IMPORTED_DAY_PRECISION}::interval
       )
+      AND NOT EXISTS (
+        SELECT 1 FROM ${schema.userViewings} repeat
+        WHERE repeat.user_id = viewing.user_id
+          AND repeat.media_item_id = viewing.media_item_id
+          AND repeat.is_rewatch
+          AND repeat.status <> 'stopped'
+      )
   `;
 }

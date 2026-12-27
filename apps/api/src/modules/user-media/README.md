@@ -109,7 +109,7 @@ Users of the port: reviews stores the author's progress when a review or reply i
 
 ## Viewings: `user_viewings` and `user_viewing_episodes`
 
-One row in `user_viewings` is one viewing of a movie or a show. It is the base for watching again, the history with real dates and the statistics. Movies can already be watched again (see below); rewatches of shows come with the next step. `user_media_state` stays the current state and rating, and `user_episode_progress` stays the first watch of each episode.
+One row in `user_viewings` is one viewing of a movie or a show. It is the base for watching again, the history with real dates and the statistics. `user_media_state` stays the current state and rating, and `user_episode_progress` stays the first watch of each episode.
 
 | Column       | Meaning                                                                                                  |
 | ------------ | -------------------------------------------------------------------------------------------------------- |
@@ -134,20 +134,38 @@ One row in `user_viewings` is one viewing of a movie or a show. It is the base f
 
 Migration `0073` gave every title that was already watched its first viewing. `0074` repeats that insert for the rows the old version wrote while `0073` was being deployed. An episode seen in a rewatch is kept when TMDB drops it from the show, the same as one in `user_episode_progress`.
 
-### Watching a movie again
+### The viewings of a title
 
-| Endpoint                                              | What it does                                                                                                                               |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET /user-media/:mediaItemId/viewings`               | The viewings of one title, newest first                                                                                                    |
-| `PUT /user-media/:mediaItemId/viewings/:viewingId`    | Without a date: watched again just now, and the movie leaves the saved lists. With a date: puts a viewing back, the lists stay as they are |
-| `PATCH /user-media/:mediaItemId/viewings/:viewingId`  | Changes the date and sets `date_known`                                                                                                     |
-| `DELETE /user-media/:mediaItemId/viewings/:viewingId` | Deletes one viewing. The only viewing of a movie cannot be deleted this way (409)                                                          |
-| `GET /me/viewings`                                    | The history, one row per viewing, with search and a type filter                                                                            |
+| Endpoint                                              | What it does                                                                                                                                             |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /user-media/:mediaItemId/viewings`               | The viewings of one title, newest first                                                                                                                  |
+| `PUT /user-media/:mediaItemId/viewings/:viewingId`    | Without a date (movies only): watched again just now, and the movie leaves the saved lists. With a date: puts a viewing back, the lists stay as they are |
+| `PATCH /user-media/:mediaItemId/viewings/:viewingId`  | Changes the date and sets `date_known`                                                                                                                   |
+| `DELETE /user-media/:mediaItemId/viewings/:viewingId` | Deletes one viewing. The only viewing of a movie and the first one of a show cannot be deleted this way (409)                                            |
+| `GET /me/viewings`                                    | The history, one row per viewing, with search and a type filter                                                                                          |
 
 - The client creates the viewing id, so a double tap or a retry records one viewing. An id that belongs to another title or person is refused (409)
-- The changing endpoints work for movies only and lock the library entry, so parallel changes of one title go one after another
-- `number` is not stored: it is the place of the viewing by date. After every change the earliest viewing becomes the first one (`is_rewatch = false`)
+- The changing endpoints lock the library entry, so parallel changes of one title go one after another
+- `number` is not stored. For a movie it is the place of the viewing by date, and after every change the earliest viewing becomes the first one (`is_rewatch = false`). For a show the first viewing always stays first, because its episodes live in `user_episode_progress`
+- A show can be in the history while it is not `completed` or `caught_up`: its finished viewings stay there while it is being watched again
 - A date can be from 1900 to now. A client clock may run up to a day ahead, and such a date becomes now (`viewing-date.policy.ts`)
+
+### Watching a show again
+
+| Endpoint                                                  | What it does                                                                                  |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `PUT /user-media/:mediaItemId/rewatches/:viewingId`       | Starts the show again from the first episode, or continues a stopped rewatch with the same id |
+| `POST /user-media/:mediaItemId/rewatches/:viewingId/stop` | Stops it. The show is simply watched again, the episodes seen so far are kept                 |
+| `DELETE /user-media/:mediaItemId/rewatches/:viewingId`    | Undoes the start: nothing remains of an active rewatch                                        |
+
+- Only a `completed` or `caught_up` show can be started again, and only one rewatch of a show is active at a time (409)
+- The start writes the regular episodes aired by then into `user_viewing_episodes`. The progress of the rewatch is counted by this list, so an episode that comes out later does not change it
+- While a rewatch is active the state is `watching`. That is what puts the show into «Дивлюсь» and up next, also for old versions of the site. `rewatch` in the responses says which viewing it is
+- The server decides where an episode mark goes, the client sends the same request as always. A mark of a listed episode goes to the active rewatch, any other one is a first watch in `user_episode_progress`. Imports always write the first watch
+- The rewatch finishes by itself with its last episode. Then, and when it is stopped, the state goes back to `completed` or `caught_up`, or stays `watching` when a newer episode has not been seen. A show without a single episode in `user_episode_progress`, such as an imported one, always goes back to `completed`, or up next would offer its first episode (`rewatch.policy.ts`)
+- Finishing also fills in the first watch of episodes that have none, for a show that was imported as watched without episodes. They get the date of the first viewing with `date_known = false`
+- Unmarking an episode of the last finished rewatch opens it again. A stopped one stays stopped
+- Setting the state by hand to `completed`, `caught_up` or `planned` stops the active rewatch. A pause or a drop keeps it
 - Leaving the saved lists is logged with the `rewatch` context, which only the server sets
 - `GET /me/history` stays one row per title for older clients
 
