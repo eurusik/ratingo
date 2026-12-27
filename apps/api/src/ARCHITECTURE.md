@@ -114,6 +114,7 @@ module/
 - Watch state: `planned`, `watching`, `completed`, `dropped`
 - Ratings (0-100 scale), notes, progress tracking
 - Stored in `user_media_state` table
+- Viewings with dates (`user_viewings`, `user_viewing_episodes`), see `modules/user-media/README.md`
 
 ### UserActions
 
@@ -206,6 +207,7 @@ module/
 | -------------------- | ----------------------------------- |
 | `users`              | User accounts with privacy settings |
 | `user_media_state`   | Watch state & ratings               |
+| `user_viewings`      | Each viewing of a title, with date  |
 | `user_media_actions` | Action event log                    |
 | `user_saved_items`   | Saved items projection              |
 | `user_subscriptions` | Notification subscriptions          |

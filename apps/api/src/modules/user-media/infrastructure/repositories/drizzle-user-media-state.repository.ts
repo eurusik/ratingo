@@ -40,6 +40,7 @@ import {
 
 import { toContinuePoint } from '../mappers/continue-point.mapper';
 import { FavoriteUpdatesQuery } from '../queries/favorite-updates.query';
+import { recordFirstViewings, withdrawUnwatchedMovieViewing } from '../queries/first-viewing.sql';
 import {
   continuePointSql,
   mediaSummaryColumns,
@@ -47,6 +48,9 @@ import {
   progressTotalSql,
   progressWatchedSql,
 } from '../queries/user-media-summary.sql';
+
+type Database = PostgresJsDatabase<typeof schema>;
+type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
 
 const listWithMediaFrom = sql`${schema.userMediaState} INNER JOIN ${schema.mediaItems} ON ${schema.mediaItems.id} = ${schema.userMediaState.mediaItemId}`;
 
@@ -70,7 +74,7 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
 
   constructor(
     @Inject(DATABASE_CONNECTION)
-    private readonly db: PostgresJsDatabase<typeof schema>,
+    private readonly db: Database,
     private readonly favoriteUpdatesQuery: FavoriteUpdatesQuery,
   ) {}
 
@@ -78,35 +82,7 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
     return withDbError(
       'upsert user media state',
       this.logger,
-      async () => {
-        const updateSet: Record<string, unknown> = {
-          state: data.state,
-          updatedAt: new Date(),
-        };
-
-        if (data.rating !== undefined) updateSet.rating = data.rating;
-        if (data.progress !== undefined) updateSet.progress = data.progress;
-        if (data.notes !== undefined) updateSet.notes = data.notes;
-        if (data.stateImplied !== undefined) updateSet.stateImplied = data.stateImplied;
-
-        const [row] = await this.db
-          .insert(schema.userMediaState)
-          .values({
-            userId: data.userId,
-            mediaItemId: data.mediaItemId,
-            state: data.state,
-            ...(data.rating !== undefined && { rating: data.rating }),
-            ...(data.progress !== undefined && { progress: data.progress }),
-            ...(data.notes !== undefined && { notes: data.notes }),
-            ...(data.stateImplied !== undefined && { stateImplied: data.stateImplied }),
-          })
-          .onConflictDoUpdate({
-            target: [schema.userMediaState.userId, schema.userMediaState.mediaItemId],
-            set: updateSet,
-          })
-          .returning();
-        return this.mapRow(row);
-      },
+      () => this.db.transaction((tx) => this.saveEntry(tx, data)),
       { userId: data.userId, mediaItemId: data.mediaItemId },
     );
   }
@@ -140,38 +116,37 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
           // Guard throws AppException on invariant violation; transaction auto-rolls back.
           guard(existing);
 
-          const updateSet: Record<string, unknown> = {
-            state: data.state,
-            updatedAt: new Date(),
-          };
-
-          if (data.rating !== undefined) updateSet.rating = data.rating;
-          if (data.progress !== undefined) updateSet.progress = data.progress;
-          if (data.notes !== undefined) updateSet.notes = data.notes;
-          if (data.stateImplied !== undefined) updateSet.stateImplied = data.stateImplied;
-
-          const [row] = await tx
-            .insert(schema.userMediaState)
-            .values({
-              userId: data.userId,
-              mediaItemId: data.mediaItemId,
-              state: data.state,
-              ...(data.rating !== undefined && { rating: data.rating }),
-              ...(data.progress !== undefined && { progress: data.progress }),
-              ...(data.notes !== undefined && { notes: data.notes }),
-              ...(data.stateImplied !== undefined && { stateImplied: data.stateImplied }),
-            })
-            .onConflictDoUpdate({
-              target: [schema.userMediaState.userId, schema.userMediaState.mediaItemId],
-              set: updateSet,
-            })
-            .returning();
-
-          return this.mapRow(row);
+          return this.saveEntry(tx, data);
         });
       },
       { userId: data.userId, mediaItemId: data.mediaItemId },
     );
+  }
+
+  private async saveEntry(
+    tx: Transaction,
+    data: UpsertUserMediaStateData,
+  ): Promise<UserMediaState> {
+    const { userId, mediaItemId, state } = data;
+    const provided = {
+      ...(data.rating !== undefined && { rating: data.rating }),
+      ...(data.progress !== undefined && { progress: data.progress }),
+      ...(data.notes !== undefined && { notes: data.notes }),
+      ...(data.stateImplied !== undefined && { stateImplied: data.stateImplied }),
+    };
+    const [row] = await tx
+      .insert(schema.userMediaState)
+      .values({ userId, mediaItemId, state, ...provided })
+      .onConflictDoUpdate({
+        target: [schema.userMediaState.userId, schema.userMediaState.mediaItemId],
+        set: { state, updatedAt: new Date(), ...provided },
+      })
+      .returning();
+    await withdrawUnwatchedMovieViewing(tx, userId, mediaItemId);
+    await recordFirstViewings(tx, userId, [{ mediaItemId, watchedAt: null }], {
+      isMarkedNow: true,
+    });
+    return this.mapRow(row);
   }
 
   async updateStateIfIn(
@@ -761,6 +736,7 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
       state: string;
       rating: number | null;
       notes?: string | null;
+      watchedAt: Date | null;
     }>,
     overwrite: boolean,
   ): Promise<BulkImportResult> {
@@ -774,42 +750,43 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
       await withDbError(
         'bulk import user media states',
         this.logger,
-        async () => {
-          const values = batch.map((item) => ({
-            userId,
-            mediaItemId: item.mediaItemId,
-            state: item.state as (typeof schema.userMediaState.$inferInsert)['state'],
-            rating: item.rating,
-            notes: item.notes ?? null,
-          }));
+        () =>
+          this.db.transaction(async (tx) => {
+            const values = batch.map((item) => ({
+              userId,
+              mediaItemId: item.mediaItemId,
+              state: item.state as (typeof schema.userMediaState.$inferInsert)['state'],
+              rating: item.rating,
+              notes: item.notes ?? null,
+            }));
 
-          if (!overwrite) {
-            const result = await this.db
-              .insert(schema.userMediaState)
-              .values(values)
-              .onConflictDoNothing({
-                target: [schema.userMediaState.userId, schema.userMediaState.mediaItemId],
-              })
-              .returning({
-                mediaItemId: schema.userMediaState.mediaItemId,
-                state: schema.userMediaState.state,
-              });
+            if (!overwrite) {
+              const result = await tx
+                .insert(schema.userMediaState)
+                .values(values)
+                .onConflictDoNothing({
+                  target: [schema.userMediaState.userId, schema.userMediaState.mediaItemId],
+                })
+                .returning({
+                  mediaItemId: schema.userMediaState.mediaItemId,
+                  state: schema.userMediaState.state,
+                });
 
-            imported += result.length;
-            skipped += batch.length - result.length;
-            this.collectPlanned(result, plannedMediaItemIds);
-          } else {
-            const result = await this.db
-              .insert(schema.userMediaState)
-              .values(values)
-              .onConflictDoUpdate({
-                target: [schema.userMediaState.userId, schema.userMediaState.mediaItemId],
-                set: {
-                  // Only overwrite rating when the incoming value is not null, to avoid
-                  // destroying an existing rating when a lower-priority import has no rating.
-                  rating: sql`CASE WHEN EXCLUDED.rating IS NOT NULL THEN EXCLUDED.rating ELSE ${schema.userMediaState.rating} END`,
-                  notes: sql`COALESCE(${schema.userMediaState.notes}, EXCLUDED.notes)`,
-                  state: sql`CASE
+              imported += result.length;
+              skipped += batch.length - result.length;
+              this.collectPlanned(result, plannedMediaItemIds);
+            } else {
+              const result = await tx
+                .insert(schema.userMediaState)
+                .values(values)
+                .onConflictDoUpdate({
+                  target: [schema.userMediaState.userId, schema.userMediaState.mediaItemId],
+                  set: {
+                    // Only overwrite rating when the incoming value is not null, to avoid
+                    // destroying an existing rating when a lower-priority import has no rating.
+                    rating: sql`CASE WHEN EXCLUDED.rating IS NOT NULL THEN EXCLUDED.rating ELSE ${schema.userMediaState.rating} END`,
+                    notes: sql`COALESCE(${schema.userMediaState.notes}, EXCLUDED.notes)`,
+                    state: sql`CASE
                     WHEN CASE EXCLUDED.state
                       WHEN 'planned'   THEN 1
                       WHEN 'watching'  THEN 2
@@ -830,21 +807,22 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
                     THEN EXCLUDED.state
                     ELSE ${schema.userMediaState.state}
                   END`,
-                  stateImplied: false,
-                  updatedAt: sql`NOW()`,
-                },
-              })
-              .returning({
-                mediaItemId: schema.userMediaState.mediaItemId,
-                state: schema.userMediaState.state,
-              });
+                    stateImplied: false,
+                    updatedAt: sql`NOW()`,
+                  },
+                })
+                .returning({
+                  mediaItemId: schema.userMediaState.mediaItemId,
+                  state: schema.userMediaState.state,
+                });
 
-            // All rows result in a returned row (insert or update); we count all as imported.
-            imported += result.length;
-            skipped += batch.length - result.length;
-            this.collectPlanned(result, plannedMediaItemIds);
-          }
-        },
+              // All rows result in a returned row (insert or update); we count all as imported.
+              imported += result.length;
+              skipped += batch.length - result.length;
+              this.collectPlanned(result, plannedMediaItemIds);
+            }
+            await recordFirstViewings(tx, userId, batch, { isMarkedNow: false });
+          }),
         { userId, batchOffset: i },
       );
     }

@@ -257,6 +257,7 @@ export interface IUserMediaStateRepository {
       state: string;
       rating: number | null;
       notes?: string | null;
+      watchedAt: Date | null;
     }>,
     overwrite: boolean,
   ): Promise<BulkImportResult>;

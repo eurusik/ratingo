@@ -107,6 +107,33 @@ Other modules read where a user is in a title through this port from `user-media
 
 Users of the port: reviews stores the author's progress when a review or reply is written (badge and spoiler level), and users builds the person card (`GET /users/:id/card`). Privacy is checked by the caller: the card and the review views hide progress when the profile is private or the watch history is hidden.
 
+## Viewings: `user_viewings` and `user_viewing_episodes`
+
+One row in `user_viewings` is one viewing of a movie or a show. It is the base for watching again, the history with real dates and the statistics. Nothing reads it yet: the endpoints come with the next steps. `user_media_state` stays the current state and rating, and `user_episode_progress` stays the first watch of each episode.
+
+| Column       | Meaning                                                                                                  |
+| ------------ | -------------------------------------------------------------------------------------------------------- |
+| `is_rewatch` | `false` for the first viewing. There is at most one first viewing per user and title                     |
+| `status`     | `finished`, or `active` and `stopped` for a rewatch of a show. At most one viewing per title is `active` |
+| `watched_at` | When the viewing was finished, null until then                                                           |
+| `date_known` | `false` when the date is a stand-in: an import without dates, or a title marked before viewings existed  |
+
+`user_viewing_episodes` is the list of episodes of one rewatch, with `watched_at` once seen. `user_episode_progress.date_known` says the same about a single episode. It is `false` for episodes imported without a date from now on; the ones imported earlier cannot be told apart and stay `true`.
+
+### When the first viewing appears
+
+- A movie counts as watched when it is `completed` or rated. A show counts as watched when it is `completed` or `caught_up`; a rating alone is not enough. Every write of the library state (button, rating, last episode, import) records the first viewing in the same transaction, and `ON CONFLICT DO NOTHING` keeps the one that is already there
+- The date is the one from the source, else the last watched regular episode of the show, else now
+- A new season, a pause or a drop does not touch the first viewing of a show
+
+### When it goes away
+
+- A movie stops being watched: the mark is undone, or the state changes while there is no rating
+- An episode that was part of the first viewing is unmarked: its `watched_at` is at most a day later than the viewing, or one of the two dates is not known. The day is there for imports: a source often gives only the day, and an episode watched on its premiere day is stored at its air time, hours after the viewing. Unmarking a later season or a special keeps the viewing. The progress row and the viewing go in one statement (`unmarkEpisodesSql`)
+- The title leaves the library. The foreign key points at `user_media_state` and cascades, so every viewing goes with the entry, whichever code deletes it
+
+Migration `0073` gave every title that was already watched its first viewing. The next migration of this feature repeats that insert for the rows the old version wrote while `0073` was being deployed. An episode seen in a rewatch is kept when TMDB drops it from the show, the same as one in `user_episode_progress`.
+
 ## Community ratings
 
 `media_stats.community_average_rating` and `community_rating_count` are derived from `user_media_state.rating` by the stats module. A single rating emits `UserMediaRatingChangedEvent`; both import paths write many ratings at once and emit one `UserMediaRatingsImportedEvent` with the affected titles instead. Any new code that writes ratings in bulk has to emit it too, otherwise the averages go stale.

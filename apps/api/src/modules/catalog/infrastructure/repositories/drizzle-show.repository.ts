@@ -1,6 +1,16 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, eq, inArray, isNull, notExists, notInArray, type SQL, sql } from 'drizzle-orm';
+import {
+  and,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  notExists,
+  notInArray,
+  type SQL,
+  sql,
+} from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { MediaType } from '@/common/enums/media-type.enum';
@@ -241,12 +251,25 @@ export class DrizzleShowRepository implements IShowRepository {
     return removed.map((s) => s.number);
   }
 
-  private isPrunableEpisode(drizzleTx: DrizzleTransaction): SQL {
-    return notExists(
-      drizzleTx
-        .select({ episodeId: schema.userEpisodeProgress.episodeId })
-        .from(schema.userEpisodeProgress)
-        .where(eq(schema.userEpisodeProgress.episodeId, schema.episodes.id)),
+  private isPrunableEpisode(drizzleTx: DrizzleTransaction): SQL | undefined {
+    return and(
+      notExists(
+        drizzleTx
+          .select({ episodeId: schema.userEpisodeProgress.episodeId })
+          .from(schema.userEpisodeProgress)
+          .where(eq(schema.userEpisodeProgress.episodeId, schema.episodes.id)),
+      ),
+      notExists(
+        drizzleTx
+          .select({ episodeId: schema.userViewingEpisodes.episodeId })
+          .from(schema.userViewingEpisodes)
+          .where(
+            and(
+              eq(schema.userViewingEpisodes.episodeId, schema.episodes.id),
+              isNotNull(schema.userViewingEpisodes.watchedAt),
+            ),
+          ),
+      ),
     );
   }
 
