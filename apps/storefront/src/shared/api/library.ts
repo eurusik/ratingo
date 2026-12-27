@@ -53,6 +53,10 @@ export type PastViewing = Required<components['schemas']['AddViewingDto']>;
 type TitleViewings = components['schemas']['TitleViewingsDto'];
 type ChangeViewingDate = components['schemas']['ChangeViewingDateDto'];
 export type ViewingHistoryItem = components['schemas']['ViewingHistoryItemDto'];
+export type WatchStats = components['schemas']['WatchStatsDto'];
+export type WatchStatsQuery = NonNullable<
+  operations['WatchStatsController_stats']['parameters']['query']
+>;
 type ViewingHistoryPage = components['schemas']['PaginatedViewingHistoryDto'];
 
 interface BatchSaveStatuses {
@@ -135,6 +139,10 @@ export const libraryApi = {
 
   getViewingHistory(query: Omit<LibraryPageQuery, 'sort'>): Promise<ViewingHistoryPage> {
     return apiGet<ViewingHistoryPage>('me/viewings', { searchParams: { ...query } });
+  },
+
+  getWatchStats(query: WatchStatsQuery): Promise<WatchStats> {
+    return apiGet<WatchStats>('me/watch-stats', { searchParams: { ...query } });
   },
 
   async getViewings(mediaItemId: string): Promise<Viewing[]> {

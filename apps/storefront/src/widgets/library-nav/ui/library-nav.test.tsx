@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { useUnreadNotificationCount } from '@/entities/notification';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { useMainListCount } from '../model/list-counts';
@@ -34,5 +34,20 @@ describe('LibraryNav', () => {
     ]);
     expect(links[1]).toHaveAttribute('href', '/my?list=people');
     expect(links[1]).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('names the statistics as the open page and lets the lists open as pages from there', () => {
+    jest.mocked(useUnreadNotificationCount).mockReturnValue(0);
+    jest.mocked(useMainListCount).mockReturnValue((list) => COUNTS[list]);
+    const pushState = jest.spyOn(window.history, 'pushState');
+
+    render(<LibraryNav current="stats" />, { wrapper: Wrapper });
+
+    const statistics = screen.getByRole('link', { name: 'Статистика' });
+    expect(statistics).toHaveAttribute('href', '/my/stats');
+    expect(statistics).toHaveAttribute('aria-current', 'page');
+
+    fireEvent.click(screen.getByRole('link', { name: /Дивлюсь/ }));
+    expect(pushState).not.toHaveBeenCalled();
   });
 });

@@ -211,6 +211,7 @@
       "dropped": "Dropped"
     },
     "listsLabel": "My lists",
+    "statsTitle": "Statistics",
     "failed": "Couldn't load the list",
     "loadMore": "Show more",
     "signIn": {
@@ -412,6 +413,137 @@
         "few": "{count} matches",
         "many": "{count} matches"
       }
+    }
+  },
+  "stats": {
+    "back": "Back",
+    "failedTitle": "Couldn't load your statistics",
+    "periodLabel": "Period",
+    "mode": {
+      "month": "Month",
+      "year": "Year",
+      "all": "All time"
+    },
+    "previous": {
+      "month": "Previous month",
+      "year": "Previous year"
+    },
+    "next": {
+      "month": "Next month",
+      "year": "Next year"
+    },
+    "sinceYear": "Since {year}",
+    "time": {
+      "hours": "{hours} h",
+      "minutes": "{minutes} min",
+      "hoursAndMinutes": "{hours} h {minutes} min"
+    },
+    "watchTime": "Watch time",
+    "movies": "Movies",
+    "episodes": "Episodes",
+    "repeats": "{count} of them again",
+    "movieCount": {
+      "one": "{count} movie",
+      "few": "{count} movies",
+      "many": "{count} movies"
+    },
+    "episodeCount": {
+      "one": "{count} episode",
+      "few": "{count} episodes",
+      "many": "{count} episodes"
+    },
+    "viewingCount": {
+      "one": "{count} viewing",
+      "few": "{count} viewings",
+      "many": "{count} viewings"
+    },
+    "inMonth": {
+      "m01": "in January",
+      "m02": "in February",
+      "m03": "in March",
+      "m04": "in April",
+      "m05": "in May",
+      "m06": "in June",
+      "m07": "in July",
+      "m08": "in August",
+      "m09": "in September",
+      "m10": "in October",
+      "m11": "in November",
+      "m12": "in December"
+    },
+    "inMonthOfYear": "{month} {year}",
+    "inYear": "in {year}",
+    "sameDaysOfMonth": "over the same days of {month}",
+    "sameDaysOfYear": "over the same days of {year}",
+    "comparison": {
+      "more": "{time} more than {period}",
+      "less": "{time} less than {period}",
+      "same": "About the same as {period}"
+    },
+    "wholeDays": {
+      "one": "That's {count} whole day",
+      "few": "That's {count} whole days",
+      "many": "That's {count} whole days"
+    },
+    "chart": {
+      "title": {
+        "month": "By day",
+        "year": "By month",
+        "all": "By year"
+      },
+      "most": "Most: {name}, {time}",
+      "bar": "{name}, {time}",
+      "noViews": "nothing watched",
+      "noTime": "length unknown",
+      "allAtOnce": "Everything was marked in one go, so there is nothing to show by day",
+      "allUndated": "The dates are unknown",
+      "allUntimed": "The length is unknown",
+      "open": "Open",
+      "wholeMonth": "Whole month"
+    },
+    "watched": "What you watched",
+    "longest": "Watched the longest",
+    "showAll": "Show all {count}",
+    "repeat": "again",
+    "someAtOnce": "{count} marked in one go",
+    "allAtOnce": "all marked in one go",
+    "undated": "Another {time} has no date. It is in the total, but not on the chart.",
+    "untimed": {
+      "one": "The length of {count} viewing is unknown, so it isn't in the hours.",
+      "few": "The length of {count} viewings is unknown, so they aren't in the hours.",
+      "many": "The length of {count} viewings is unknown, so they aren't in the hours."
+    },
+    "mostRewatched": "Rewatched the most",
+    "rewatchCount": {
+      "one": "Rewatched {count} time",
+      "few": "Rewatched {count} times",
+      "many": "Rewatched {count} times"
+    },
+    "empty": {
+      "newcomer": {
+        "title": "Quiet here so far",
+        "text": "Mark movies and episodes as watched and the hours will show up here."
+      },
+      "current": {
+        "title": "Nothing watched in {period} yet",
+        "text": "The hours will show up as soon as you watch something."
+      },
+      "past": {
+        "title": "Nothing watched {period}",
+        "text": "Perhaps there were other things to do."
+      },
+      "undated": {
+        "title": "The dates are unknown",
+        "text": "We know what you watched, but not when. All these hours are in the all-time statistics.",
+        "action": "Show all time"
+      },
+      "show": "Show {period}",
+      "yearName": "{year}"
+    },
+    "card": {
+      "title": "{time} watched {period}",
+      "fallbackTitle": "Statistics",
+      "fallbackText": "How much time you spent watching"
     }
   },
   "myPeople": {

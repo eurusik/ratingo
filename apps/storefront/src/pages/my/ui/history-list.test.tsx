@@ -17,6 +17,7 @@ jest.mock('@/shared/api', () => ({
 jest.mock('../model/import-review-hint-queries', () => ({
   useImportReviewSummary: () => ({ data: undefined, isLoading: false }),
 }));
+jest.mock('./stats-card', () => ({ StatsCard: () => null }));
 jest.mock('./import-review-hint', () => ({ ImportReviewHint: () => null }));
 
 function viewing(type: 'movie' | 'show', number: number, day: string): ViewingHistoryItem {

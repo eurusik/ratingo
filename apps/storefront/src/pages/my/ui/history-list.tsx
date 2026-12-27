@@ -36,6 +36,7 @@ import {
 import { ImportReviewHint } from './import-review-hint';
 import { NoTitleMatches } from './no-title-matches';
 import { RatingPicker } from './rating-picker';
+import { StatsCard } from './stats-card';
 
 function monthTitle(key: string, locale: Locale): string {
   const [year, month] = key.split('-').map(Number);
@@ -303,6 +304,7 @@ export function HistoryList({ actions }: { actions: LibraryActions }) {
   return (
     <div className="flex flex-1 flex-col gap-3">
       <ImportReviewHint />
+      <StatsCard />
       <ListSearch
         label={dict.my.history.searchLabel}
         placeholder={dict.my.history.search}

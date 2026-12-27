@@ -2,14 +2,13 @@
 
 import type { ReactNode } from 'react';
 import { useAuth } from '@ratingo/web-core/auth';
-import type { MainLibraryList } from '@/entities/library';
 import { openAuth } from '@/shared/auth';
 import { useTranslation } from '@/shared/i18n';
 import { SignInPrompt, SplitShell } from '@/shared/ui';
-import { LibraryNav } from './library-nav';
+import { LibraryNav, type LibraryNavTarget } from './library-nav';
 
 interface LibraryShellProps {
-  current: MainLibraryList | 'notifications';
+  current: LibraryNavTarget;
   header: ReactNode;
   skeleton: ReactNode;
   children: ReactNode;

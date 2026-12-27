@@ -13,6 +13,7 @@ export default function MyRouteLayout({ children }: { children: ReactNode }) {
         'rail',
         'reminder',
         'shelveShow',
+        'stats',
       ]}
     >
       {children}

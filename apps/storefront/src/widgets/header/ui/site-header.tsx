@@ -9,6 +9,7 @@ import {
   CALENDAR_ROUTE,
   HOME_ROUTE,
   MY_ROUTE,
+  MY_STATS_ROUTE,
   NAV_ROUTES,
   NOTIFICATIONS_ROUTE,
   isBrowsePath,
@@ -37,7 +38,12 @@ const LINK_CLASS =
 
 const PHONE_ACCOUNT_ROUTES = new Set([HOME_ROUTE]);
 
-const OWN_PHONE_HEADER_ROUTES = new Set([CALENDAR_ROUTE, MY_ROUTE, NOTIFICATIONS_ROUTE]);
+const OWN_PHONE_HEADER_ROUTES = new Set([
+  CALENDAR_ROUTE,
+  MY_ROUTE,
+  MY_STATS_ROUTE,
+  NOTIFICATIONS_ROUTE,
+]);
 
 function hasOwnPhoneHeader(pathname: string): boolean {
   return (

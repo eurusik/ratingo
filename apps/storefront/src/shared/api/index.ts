@@ -110,6 +110,8 @@ export {
   type Viewing,
   type ViewingHistoryItem,
   type WatchState,
+  type WatchStats,
+  type WatchStatsQuery,
 } from './library';
 export {
   reviewsApi,
