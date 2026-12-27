@@ -7,7 +7,7 @@ import {
 export type WatchMarkRow = {
   media_item_id: string;
   type: string;
-  day: string;
+  watched_at_ms: number;
   is_day_only: boolean;
   date_known: boolean;
   is_repeat: boolean;
@@ -18,15 +18,17 @@ export type WatchMarkRow = {
 
 export type TitleRewatchRow = {
   media_item_id: string;
-  day: string;
+  watched_at_ms: number;
   date_known: boolean;
 };
 
-export function toWatchMark(row: WatchMarkRow): WatchMark {
+type DayOf = (date: Date) => string;
+
+export function toWatchMark(row: WatchMarkRow, dayOf: DayOf): WatchMark {
   return {
     mediaItemId: row.media_item_id,
     type: row.type as MediaType,
-    day: row.day,
+    day: dayOf(new Date(row.watched_at_ms)),
     isDayOnly: row.is_day_only,
     isDateKnown: row.date_known,
     isRepeat: row.is_repeat,
@@ -36,10 +38,10 @@ export function toWatchMark(row: WatchMarkRow): WatchMark {
   };
 }
 
-export function toTitleRewatch(row: TitleRewatchRow): TitleRewatch {
+export function toTitleRewatch(row: TitleRewatchRow, dayOf: DayOf): TitleRewatch {
   return {
     mediaItemId: row.media_item_id,
-    day: row.day,
+    day: dayOf(new Date(row.watched_at_ms)),
     isDateKnown: row.date_known,
   };
 }

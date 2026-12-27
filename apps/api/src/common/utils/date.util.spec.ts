@@ -102,6 +102,7 @@ describe('date.util', () => {
       ['2026-06-30T21:00:00.000Z', '2026-07-01'],
     ])('gives the Kyiv day of %s', (instant, day) => {
       expect(calendarDayIn('Europe/Kyiv', new Date(instant))).toBe(day);
+      expect(calendarDayIn('Europe/Kiev', new Date(instant))).toBe(day);
     });
   });
 
