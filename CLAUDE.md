@@ -18,9 +18,27 @@ Skills in `.claude/skills` hold the procedures:
 - `ratingo-feature`: API endpoint, rule, table or module
 - `ratingo-screen`: storefront screen, sheet, tab or wizard step
 - `ratingo-scheduled-job`: job, cron or queue
+- `ratingo-source-data`: data from TMDB, Trakt, TVMaze and other sources, wrong or missing titles and episodes
 - `ratingo-review`: after every code change. Fix what it finds before moving on
 - `verify`: prove the change works on the running site, with transitions frame by frame and the iOS Simulator for new screens. Say what was not checked
 - `ratingo-release`: release or hotfix. Merging, releasing and publishing need the owner's explicit yes each time
+
+Ready-made skills, copied unchanged and pinned in `skills-lock.json`. Never edit them; update with `npx skills update --project`, then read the diff:
+- Storefront: `feature-sliced-design`, `vercel-react-best-practices`, `vercel-composition-patterns`, `vercel-react-view-transitions`, `heroui-react`, `web-design-guidelines`
+- Storefront speed, when asked: `next-cache-components-optimizer`, `next-bundle-optimizer`
+- API: `clean-ddd-hexagonal`, `supabase-postgres-best-practices`
+- Refactoring anywhere: `clean-code`
+
+They give general advice. The rules of this repository win, above all here:
+- No comments in code, also where a skill asks to document a decision there. Write it in the module README
+- Slices and modules are imported through their index or `public/`, whatever is said about barrel files. Import from `lucide-react` and `@heroui/react` as usual
+- The `widgets` layer stays. New code still goes to the page first
+- Screen movement is already built: `ForwardLink`, `BackLink`, `navigate*`, `PageTransition`, `Reveal`. Take from the view transitions skill how the API works and how to debug it, not its setup steps, `transitionTypes` on links, or its advice against `router.back()`
+- `partialPrefetching` stays off. Data on the client is TanStack Query, not SWR. No in-memory cache across requests without a bound on its size
+- Domain entities are interfaces with pure functions, not classes with base types. No CQRS, event bus or unit of work unless the task needs it
+- Tables follow the existing schema (uuid keys, Drizzle migrations). Access is limited by roles and queries, not by row-level security
+- Interface texts follow Ukrainian typography: «лапки» and sentence case, not curly quotes and Title Case
+- npm, not pnpm. Installing a tool or a dependency that a skill asks for needs the owner's yes
 
 ## Layout
 - `apps/api/` — NestJS + Fastify + Drizzle ORM + PostgreSQL + BullMQ

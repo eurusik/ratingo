@@ -7,6 +7,8 @@ description: Build or change a Storefront screen, sheet, tab or wizard step so i
 
 Rules: `.claude/rules/storefront.md` and `storefront-motion.md`. Reference: the calendar (`app/(shell)/calendar`, `src/pages/calendar`) for a tab, a title page (`src/pages/media-details`) for a pushed screen, the import wizard (`src/pages/settings`) for steps.
 
+Ready-made skills to open when the step needs them: `feature-sliced-design` for where code belongs, `heroui-react` for components, `vercel-composition-patterns` for a component with many modes, `vercel-react-view-transitions` when a transition misbehaves. Repository rules win (see `CLAUDE.md`).
+
 ## Decide first
 
 1. How do people get here and leave? A deeper screen (push), a tab or filter (in place), a step, or a sheet over the current screen

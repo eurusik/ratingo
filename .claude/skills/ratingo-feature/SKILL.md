@@ -7,6 +7,8 @@ description: Add or change behavior in the Ratingo API (endpoint, module, table,
 
 Rules: `.claude/rules/architecture.md`, `api-modules.md`, `api-data.md`, `domain-layer.md`. Reference code is listed in `architecture.md`.
 
+Ready-made skills to open when the step needs them: `clean-ddd-hexagonal` for a new boundary, `supabase-postgres-best-practices` for a table, an index or a slow query. Repository rules win (see `CLAUDE.md`).
+
 ## Before code
 
 - Read the owning module's `README.md` and its part of `apps/api/src/ARCHITECTURE.md`. Decisions and their reasons are there
@@ -31,7 +33,7 @@ Background work goes to a job: skill `ratingo-scheduled-job`.
 ## Easy to forget
 
 - A new environment variable: a config in `src/config`, `env.schema.ts` and `.env.example`. If self-hosters need it, also `apps/selfhost/src/application/resolve-settings.ts`, `apps/selfhost/src/infrastructure/service-environment.ts` and `apps/cli/src/domain/container-plan.ts`
-- A new external provider: `src/config/external-providers.catalog.ts`, then `npm run system-card:update`
+- A new external provider: skill `ratingo-source-data`, then `npm run system-card:update`
 - A new provider, queue or repository that HTTP tests reach: its fake in `test/support/e2e-testing-module.ts`
 
 ## Keep it simple
