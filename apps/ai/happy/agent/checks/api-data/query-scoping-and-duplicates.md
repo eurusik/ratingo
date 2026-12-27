@@ -8,7 +8,7 @@ triggers:
   - '\btmdbId\b'
   - 'orderBy'
   - 'deletedAt|isDeleted'
-rule: api-modules.md#Query scoping
+rule: api-data.md#Query scoping
 severity_cap: major
 ---
 

@@ -8,7 +8,7 @@ triggers:
   - '\bcount\('
   - '\.select\('
   - '\b23505\b|UNIQUE_VIOLATION'
-rule: api-modules.md#Races
+rule: api-data.md#Races
 severity_cap: major
 ---
 

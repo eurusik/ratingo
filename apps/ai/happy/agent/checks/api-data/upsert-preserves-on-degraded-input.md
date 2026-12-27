@@ -8,7 +8,7 @@ triggers:
   - '\?\?\s*0\b'
   - '\bcatch\b'
   - 'return\s+(?:0|\[\])\s*;'
-rule: api-modules.md#Upserts
+rule: api-data.md#Upserts
 severity_cap: major
 ---
 
