@@ -23,7 +23,7 @@ Skills in `.claude/skills` hold the procedures:
 - `verify`: prove the change works on the running site, with transitions frame by frame and the iOS Simulator for new screens. Say what was not checked
 - `ratingo-release`: release or hotfix. Merging, releasing and publishing need the owner's explicit yes each time
 
-Ready-made skills, copied unchanged and pinned in `skills-lock.json`. Never edit them; update with `npx skills update --project`, then read the diff:
+Ready-made skills, copied unchanged and pinned in `skills-lock.json`. Never edit them; update with `npx skills update --project`, then read the diff. One exception: `allowed-tools` is removed from `nestjs-best-practices`, because it lets Claude edit files and run commands without asking; remove it again after an update:
 - Storefront: `feature-sliced-design`, `vercel-react-best-practices`, `vercel-composition-patterns`, `vercel-react-view-transitions`, `heroui-react`, `web-design-guidelines`
 - Storefront speed, when asked: `next-cache-components-optimizer`, `next-bundle-optimizer`
 - API: `nestjs-best-practices`, `clean-ddd-hexagonal`, `drizzle-best-practices`, `supabase-postgres-best-practices`, `redis-core`, `redis-connections`, `bullmq`

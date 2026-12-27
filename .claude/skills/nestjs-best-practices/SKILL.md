@@ -1,7 +1,6 @@
 ---
 name: nestjs-best-practices
 description: Provides comprehensive NestJS best practices including modular architecture, dependency injection scoping, exception filters, DTO validation with class-validator, and Drizzle ORM integration. Use when designing NestJS modules, implementing providers, creating exception filters, validating DTOs, or integrating Drizzle ORM within NestJS applications.
-allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 ---
 
 # NestJS Best Practices
