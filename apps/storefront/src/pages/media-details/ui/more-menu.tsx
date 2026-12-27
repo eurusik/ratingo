@@ -33,7 +33,8 @@ export function MoreMenu({ media, className }: MoreMenuProps) {
   const { saved, toggle } = useSaveToggle(media);
   const label = interpolate(dict.details.more, { title: media.title });
   const status = useTitleStatus(media);
-  const hasPlanItem = media.type === 'show' && (saved ? status !== 'none' : status === 'watched');
+  const hasPlanItem =
+    media.type === 'show' && (status === 'watched' || (saved && status === 'watching'));
   const planLabel = saved ? dict.saveToLibrary.menu.unsave : dict.saveToLibrary.wantToRewatch;
 
   const onAction = (key: Key) => {

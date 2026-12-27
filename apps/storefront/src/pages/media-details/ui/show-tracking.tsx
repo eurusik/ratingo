@@ -296,6 +296,7 @@ function EpisodeTracking({ media, showId, seasons }: TrackedShow) {
   };
   const tracker = useEpisodesTracker(show);
   const wantsToRewatch = useWantsToRewatch(media);
+  const isStatusKnown = useTitleStatus(media) !== undefined;
   useRememberTracking(media.slug, seasons, tracker);
   const { dialog, open, setOpen, setPicking } = useEpisodesDialog({
     seasons,
@@ -305,7 +306,7 @@ function EpisodeTracking({ media, showId, seasons }: TrackedShow) {
 
   useEffect(() => preloadWhenIdle(EpisodesSheet.preload), []);
 
-  if (tracker.isResolving) {
+  if (tracker.isResolving || (tracker.summary.watched === 0 && !isStatusKnown)) {
     return (
       <ShowActionsSkeleton
         state={signedInTrackingState(media.trackingState)}
@@ -349,8 +350,13 @@ function EpisodeTracking({ media, showId, seasons }: TrackedShow) {
   );
 }
 
+function UntrackedShow({ media }: { media: ActionMedia }) {
+  const isStatusKnown = useTitleStatus(media) !== undefined;
+  return isStatusKnown ? <StartCard media={media} /> : <ShowActionsSkeleton state="start" />;
+}
+
 export function ShowTracking({ media }: { media: ActionMedia }) {
-  if (!media.showId || !media.seasons?.length) return <StartCard media={media} />;
+  if (!media.showId || !media.seasons?.length) return <UntrackedShow media={media} />;
   return (
     <EpisodeTracking
       key={media.showId}

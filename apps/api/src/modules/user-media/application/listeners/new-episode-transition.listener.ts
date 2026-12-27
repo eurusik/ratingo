@@ -33,9 +33,12 @@ export class NewEpisodeTransitionListener {
       const moved = await this.returnToWatching(mediaItemId, finishedState);
       if (moved.length === 0) continue;
 
-      this.logger.log(
-        `Transitioned ${moved.length} users from ${finishedState} to watching for media=${mediaItemId}`,
-      );
+      this.logger.log({
+        message: 'user_media.returned_to_watching',
+        mediaItemId,
+        previousState: finishedState,
+        viewers: moved.length,
+      });
       for (const { userId, state } of moved) {
         this.eventEmitter.emit(
           UserMediaStateChangedEvent.eventName,
@@ -56,9 +59,12 @@ export class NewEpisodeTransitionListener {
         this.clock.now(),
       );
     } catch (error) {
-      this.logger.warn(
-        `Failed to bulk transition ${finishedState} → watching for media=${mediaItemId}: ${errorMessage(error)}`,
-      );
+      this.logger.warn({
+        message: 'user_media.return_to_watching_failed',
+        mediaItemId,
+        previousState: finishedState,
+        error_message: errorMessage(error),
+      });
       return [];
     }
   }

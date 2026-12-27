@@ -383,6 +383,12 @@ describe('HeroActions', () => {
       seasons: [{ number: 1, episodes: [EPISODE] }],
     };
 
+    const FINISHED = {
+      mediaItemId: 'shogun-id',
+      rating: null,
+      state: 'completed',
+    } as UserMediaState;
+
     function finishedShow(watchedEpisodeIds: string[]) {
       jest.mocked(useAuth).mockReturnValue({
         isAuthenticated: true,
@@ -392,11 +398,7 @@ describe('HeroActions', () => {
       jest
         .mocked(libraryApi.getSaveStatuses)
         .mockImplementation(async () => ({ 'shogun-id': saved }));
-      jest.mocked(libraryApi.getMediaState).mockResolvedValue({
-        mediaItemId: 'shogun-id',
-        rating: null,
-        state: 'completed',
-      } as UserMediaState);
+      jest.mocked(libraryApi.getMediaState).mockResolvedValue(FINISHED);
       jest.mocked(episodeProgressApi.getShowProgress).mockResolvedValue({
         showId: 'shogun-show',
         seasons: [
@@ -447,6 +449,30 @@ describe('HeroActions', () => {
 
       await findMark('hidden');
       expect(libraryApi.unsave).toHaveBeenCalledWith('shogun-id', 'for_later');
+    });
+
+    it.each([
+      ['with episodes', TRACKED_SHOGUN],
+      ['without episodes', SHOGUN],
+    ])('claims nothing about a show %s until its state is here', async (_case, show) => {
+      finishedShow([]);
+      let answer = (_state: UserMediaState) => {};
+      jest.mocked(libraryApi.getMediaState).mockReturnValue(
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      );
+      renderActions(show);
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      expect(screen.queryByRole('heading', { name: 'Ще не дивитесь?' })).not.toBeInTheDocument();
+
+      await act(async () => answer(FINISHED));
+
+      expect(
+        await screen.findByRole('heading', { name: 'Серіал переглянуто' }),
+      ).toBeInTheDocument();
     });
 
     it('says it is watched when no episode was ever marked', async () => {
