@@ -5,13 +5,17 @@ Needs macOS with Xcode. Use a production build: dev mode has no service worker a
 ```bash
 npm run build --workspace=storefront && npm run start --workspace=storefront   # port 3003, with the API running
 xcrun simctl list devices available
-xcrun simctl boot "iPhone 17" && open -a Simulator
+xcrun simctl bootstatus "iPhone 17" -b && open -a Simulator   # boots it if needed and waits until it is ready
 xcrun simctl openurl booted http://localhost:3003/
 ```
 
+Right after a cold boot Safari can stay white for several seconds. Wait before you record.
+
 ## Safari and the installed app
 
-Check both. To install: Share, then "Add to Home Screen", then open the icon. The simulator cannot do this from the command line, so click it through or ask the person.
+Check both. To install on iOS 26: the ⋯ button in Safari, Share, More, "Add to Home Screen", then open the icon. `simctl` cannot tap. Use the iOS Simulator tool of the Claude app when the session has it (it taps by coordinates from a screenshot), or ask the person.
+
+Make the swipe from the left edge quick, about 0.2 s. A slow synthetic swipe can fall back in the installed app, and that is not a bug of the page.
 
 Remove the icon and the site data before you test another build on the same address. An old service worker serves old chunks and causes hydration errors that are not in your change.
 
@@ -19,11 +23,11 @@ Remove the icon and the site data before you test another build on the same addr
 
 ```bash
 xcrun simctl io booted recordVideo --codec=h264 --force /tmp/flow.mov     # stop with Ctrl+C (SIGINT)
-ffmpeg -i /tmp/flow.mov -vf "fps=30,scale=200:-1,tile=10x4" -frames:v 1 /tmp/flow.png
-ffmpeg -i /tmp/flow.mov -vf "signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=/tmp/brightness.txt" -f null -
+ffmpeg -y -i /tmp/flow.mov -vf "mpdecimate,scale=120:-1,tile=16x16" -fps_mode vfr -frames:v 1 -update 1 /tmp/flow.png
+ffmpeg -y -i /tmp/flow.mov -vf "signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=/tmp/brightness.txt" -f null -
 ```
 
-Look at the strip for blank frames and jumps. A sudden dip or peak in brightness during a slide is a blink.
+The strip keeps only frames where something changed, 256 at most, so record one path at a time. Look at it for blank frames and jumps. A sudden dip or peak in brightness during a slide is a blink.
 
 ## What to go through
 
@@ -36,6 +40,6 @@ Look at the strip for blank frames and jumps. A sudden dip or peak in brightness
 ## Known limits
 
 - Web push cannot be subscribed in the simulator. It needs a real iPhone on dev over https
-- A one or two frame grey crossfade at cold start is iOS itself
+- A grey crossfade of a few frames before the launch screen at cold start is iOS itself. A second one was seen on the launch screen about 8 seconds in; its cause is not known
 
 Shut down only the simulator you booted: `xcrun simctl shutdown "iPhone 17"`.

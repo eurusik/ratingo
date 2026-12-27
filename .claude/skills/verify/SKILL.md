@@ -35,7 +35,7 @@ node browser.cjs --guest /movies/test-movie
 ./local-stack.sh down                    # always, at the end
 ```
 
-On a Mac start the stack as in `CONTRIBUTING.md`; `browser.cjs` works there too once the API is on 3001 and the storefront on 3003.
+On a Mac start the stack as in `CONTRIBUTING.md`; `browser.cjs` and `flow.cjs` work there too once the API is on 3001 and the storefront on 3003. If Playwright has no browser yet, run `npx playwright install chromium` once.
 
 - Seeded pages: `/movies/test-movie`, `/movies/upcoming-movie`, `/shows/test-show`. Add rows with `sql` for the state your change needs
 - Open the screenshots and look at them. "No problems" only means no console errors, failed API calls or sideways scroll
