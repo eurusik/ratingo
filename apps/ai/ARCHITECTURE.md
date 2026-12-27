@@ -912,7 +912,7 @@ Before the first agent code lands:
 - fast-check tests for digest rules and budget arithmetic.
 - Golden tests for the Telegram template on green, yellow and red days.
 - Review eval set: past PRs with known issues, scored before every prompt or model change.
-- Each step follows the repo's review routine: `code-review`, `clean-code`, `clean-ddd-hexagonal`.
+- Each step follows the repo's review routine: the `ratingo-review` and `verify` skills in `.claude/skills`.
 
 ---
 

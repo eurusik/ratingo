@@ -62,6 +62,14 @@ next-env.d.ts
 .kiro/
 .claude/*
 !.claude/rules/
+!.claude/settings.json
+!.claude/agents/
+.claude/agents/*
+!.claude/agents/fullstack-code-reviewer.md
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/ratingo-*/
+!.claude/skills/verify/
 .agents/
 
 # =============================================================================
@@ -82,9 +90,6 @@ docs/sync-trending.md
 # =============================================================================
 .yarn/
 .pnpm-store/
-.agents/
-.claude/*
-!.claude/rules/
 .env*.local
 
 # =============================================================================

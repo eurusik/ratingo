@@ -9,13 +9,22 @@ Ratingo — Ukrainian-language streaming content discovery service. NPM workspac
 - Run `npm run contracts:update` after any DTO or controller change, and `npm run system-card:update` after changing a scheduled job, queue or external provider
 - Don't write comments in code or config (no inline, JSDoc, or YAML comments) — make names and structure explain the code instead. Leave existing comments alone unless you're rewriting that code
 - Use conventional commits (`feat:`, `fix:`, `refactor:`, `docs:`)
+- `apps/web-client` is legacy and will be removed: only fixes that keep `admin.ratingo.top` working. New web work goes to the storefront; never copy patterns from web-client
+- The storefront is a PWA that must feel like a native app: no screen opens, blinks or jumps without a transition (`.claude/rules/storefront-motion.md`)
+- Never edit generated files by hand: `packages/api-contract/openapi.json`, `packages/api-contract/src/api-types.ts`, Veronica's `system-card.json`
 
-## Review After Every Step
-Review the changed code before moving on and fix what the reviews find, using the user-installed skills `code-review`, `clean-code`; backend (`apps/api`) also `clean-ddd-hexagonal` and `nestjs-best-practices`; frontend (`apps/storefront`, `apps/web-client`, web packages) also `vercel-react-best-practices` and `web-design-guidelines`, plus `feature-sliced-design` for the storefront. If a skill is unavailable, review against this file and `.claude/rules`.
+## How to Work
+Skills in `.claude/skills` hold the procedures:
+- `ratingo-feature`: API endpoint, rule, table or module
+- `ratingo-screen`: storefront screen, sheet, tab or wizard step
+- `ratingo-scheduled-job`: job, cron or queue
+- `ratingo-review`: after every code change. Fix what it finds before moving on
+- `verify`: prove the change works on the running site, with transitions frame by frame and the iOS Simulator for new screens. Say what was not checked
+- `ratingo-release`: release or hotfix. Merging, releasing and publishing need the owner's explicit yes each time
 
 ## Layout
 - `apps/api/` — NestJS + Fastify + Drizzle ORM + PostgreSQL + BullMQ
-- `apps/web-client/` — Next.js 16 + React 19 + TanStack Query v5 (admin and legacy site)
+- `apps/web-client/` — Next.js 16 + React 19 + TanStack Query v5 (legacy: admin only, to be removed)
 - `apps/storefront/` — the public site: Next.js 16, FSD v2.1; rules in `.claude/rules/storefront.md`
 - `apps/pg-backup/` — daily `pg_dump` of prod to the Railway bucket
 - `apps/selfhost/` — launcher and Dockerfile of the all-in-one self-host image (Postgres, Redis, API and storefront in one container, first-run setup page); see its README

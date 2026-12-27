@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Edit(packages/api-contract/openapi.json)",
+      "Edit(packages/api-contract/src/api-types.ts)",
+      "Edit(apps/ai/veronica/src/modules/chat/domain/constants/system-card.json)"
+    ]
+  }
+}

@@ -36,7 +36,7 @@ Home installs don't send me anything. Telemetry is switched off in the self-host
 
 ## Where else AI is here
 
-The rules the model works by are public: [CLAUDE.md](CLAUDE.md) and [.claude/rules](.claude/rules). You can read exactly what it's told.
+The rules the model works by are public: [CLAUDE.md](CLAUDE.md), [.claude/rules](.claude/rules) and [.claude/skills](.claude/skills). You can read exactly what it's told.
 
 There's also [Happy](apps/ai/happy), my own AI reviewer for pull requests. It reads the PR and leaves one neutral check with what it found. Its GitHub App can only read code and write checks, so it can't approve or merge anything, and it can't even leave a review.
 
