@@ -12,6 +12,8 @@ function saved(id: string, overrides: Partial<SavedItem> = {}, summary = {}): Sa
     reasonKey: null,
     createdAt: '2026-11-01T00:00:00Z',
     activeSubscriptionTriggers: [],
+    state: null,
+    rating: null,
     mediaSummary: { id, type: 'movie', title: id, slug: id, poster: null, ...summary },
     ...overrides,
   };

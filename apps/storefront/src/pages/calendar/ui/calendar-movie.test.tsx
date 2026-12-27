@@ -65,8 +65,10 @@ describe('CalendarMovieItem', () => {
     const dune = screen.getByRole('link', { name: /Дюна/ });
     expect(dune).toHaveTextContent('Фільм · 2026');
     expect(dune).toHaveTextContent('В кіно');
-    expect(screen.getByRole('button', { name: 'Зберегти «Дюна»' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Зберегти «Аврора»' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Хочу подивитись «Дюна»' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Хочу подивитись «Аврора»' }),
+    ).not.toBeInTheDocument();
   });
 
   it('shows the movie poster, never the backdrop', () => {

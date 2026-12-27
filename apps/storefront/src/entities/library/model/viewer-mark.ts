@@ -2,11 +2,25 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
-import { libraryApi, type MediaType, type UserMediaState, type ViewerMark } from '@/shared/api';
+import {
+  libraryApi,
+  type MediaType,
+  type UserMediaState,
+  type ViewerMark,
+  type WatchState,
+} from '@/shared/api';
 import { createBatchLoader, scoreFromPercent } from '@/shared/lib';
 import { MAX_IDS_PER_REQUEST, viewerMarkKey } from './library-keys';
 
-const NO_MARK: ViewerMark = { rating: null, isCompleted: false };
+export type WatchStatus = 'none' | 'watching' | 'watched';
+
+const NO_MARK: ViewerMark = { rating: null, state: null };
+
+const SHOW_STATUSES: Partial<Record<WatchState, WatchStatus>> = {
+  watching: 'watching',
+  caught_up: 'watched',
+  completed: 'watched',
+};
 
 const markLoader = createBatchLoader((ids) => libraryApi.getViewerMarks(ids), MAX_IDS_PER_REQUEST);
 
@@ -14,19 +28,20 @@ export function viewerMarkOf(
   mediaState: Pick<UserMediaState, 'rating' | 'state'> | null,
 ): ViewerMark {
   if (!mediaState) return NO_MARK;
-  return { rating: mediaState.rating ?? null, isCompleted: mediaState.state === 'completed' };
+  return { rating: mediaState.rating ?? null, state: mediaState.state };
 }
 
-export function isMovieWatched({ rating, isCompleted }: ViewerMark): boolean {
-  return isCompleted || rating !== null;
+export function watchStatusOf({ rating, state }: ViewerMark, type: MediaType): WatchStatus {
+  if (type === 'show') return (state && SHOW_STATUSES[state]) ?? 'none';
+  return state === 'completed' || rating !== null ? 'watched' : 'none';
 }
 
-function useViewerMark(mediaItemId: string, isNeeded = true): ViewerMark {
+function useViewerMark(mediaItemId: string): ViewerMark {
   const { isAuthenticated } = useAuth();
   const { data } = useQuery({
     queryKey: viewerMarkKey(mediaItemId),
     queryFn: async () => (await markLoader.load(mediaItemId)) ?? NO_MARK,
-    enabled: isAuthenticated && isNeeded,
+    enabled: isAuthenticated,
   });
   return isAuthenticated ? (data ?? NO_MARK) : NO_MARK;
 }
@@ -35,7 +50,6 @@ export function useOwnScore(mediaItemId: string): number | undefined {
   return scoreFromPercent(useViewerMark(mediaItemId).rating);
 }
 
-export function useIsWatchedMovie(media: { mediaItemId: string; type: MediaType }): boolean {
-  const isMovie = media.type === 'movie';
-  return isMovieWatched(useViewerMark(media.mediaItemId, isMovie)) && isMovie;
+export function useWatchStatus(media: { mediaItemId: string; type: MediaType }): WatchStatus {
+  return watchStatusOf(useViewerMark(media.mediaItemId), media.type);
 }

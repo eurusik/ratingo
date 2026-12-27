@@ -61,7 +61,7 @@ export class UserMediaController {
   @ApiOkResponse({ description: 'Batch ratings', type: BatchRatingsResponseDto })
   @ApiBadRequestResponse({ description: 'Invalid UUIDs or empty list' })
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-  @ApiOperation({ summary: 'Batch fetch user ratings and finished titles (auth: Bearer)' })
+  @ApiOperation({ summary: 'Batch fetch user ratings and library states (auth: Bearer)' })
   @Get('batch-ratings')
   async batchRatings(
     @CurrentUser() user: { id: string },
@@ -80,7 +80,11 @@ export class UserMediaController {
       .filter((state) => state.state === USER_MEDIA_STATE.COMPLETED)
       .map((state) => state.mediaItemId);
 
-    return { ratings, completedIds };
+    const stateById = Object.fromEntries(
+      states.map(({ mediaItemId, state }) => [mediaItemId, state]),
+    );
+
+    return { ratings, completedIds, states: stateById };
   }
 
   /**

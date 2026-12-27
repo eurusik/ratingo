@@ -32,13 +32,16 @@ function StartSkeleton() {
   );
 }
 
-function WatchingSkeleton({ hasUpcoming }: { hasUpcoming: boolean }) {
+function WatchingSkeleton({ hasUpcoming, hasMark }: { hasUpcoming: boolean; hasMark: boolean }) {
   return (
     <div className="flex flex-col gap-2.5">
       <div className={CARD}>
-        <div className="flex min-h-tap items-center justify-between gap-2.5">
-          <Skeleton className="h-5 w-24 rounded-md" />
-          <Skeleton className="h-5 w-28 rounded-md" />
+        <div>
+          {hasMark ? <Skeleton className="mb-2 h-6 w-24 rounded-full" /> : null}
+          <div className="flex min-h-tap items-center justify-between gap-2.5">
+            <Skeleton className="h-5 w-24 rounded-md" />
+            <Skeleton className="h-5 w-28 rounded-md" />
+          </div>
         </div>
         <Skeleton className="mb-1 h-1 w-full rounded-xs" />
         <div className="flex min-h-[4.125rem] items-center gap-3">
@@ -64,9 +67,14 @@ function WatchingSkeleton({ hasUpcoming }: { hasUpcoming: boolean }) {
   );
 }
 
-export function ShowActionsSkeleton({ state }: { state: TrackingState }) {
+interface ShowActionsSkeletonProps {
+  state: TrackingState;
+  hasMark?: boolean;
+}
+
+export function ShowActionsSkeleton({ state, hasMark = false }: ShowActionsSkeletonProps) {
   if (state === 'watching' || state === 'watching-next') {
-    return <WatchingSkeleton hasUpcoming={state === 'watching-next'} />;
+    return <WatchingSkeleton hasUpcoming={state === 'watching-next'} hasMark={hasMark} />;
   }
   if (state === 'start') return <StartSkeleton />;
   return <ActionsSkeleton type="show" />;

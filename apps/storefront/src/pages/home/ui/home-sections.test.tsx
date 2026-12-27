@@ -112,7 +112,9 @@ describe('NewReleases', () => {
     renderIn(<NewReleases rail={newReleases([DUNE], [BARBIE])} />);
 
     const cinemas = screen.getByRole('list', { name: uk.home.newReleases });
-    expect(within(cinemas).getByRole('button', { name: 'Зберегти «Дюна»' })).toBeInTheDocument();
+    expect(
+      within(cinemas).getByRole('button', { name: 'Хочу подивитись «Дюна»' }),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('radio', { name: uk.home.releaseFilter.newOnDigital }));
 
@@ -430,7 +432,7 @@ describe('UpcomingMovies', () => {
   it('saves a movie from its poster without leaving the rail', () => {
     renderIn(<UpcomingMovies releases={[release]} />);
 
-    const save = screen.getByRole('button', { name: `Зберегти «${release.title}»` });
+    const save = screen.getByRole('button', { name: `Хочу подивитись «${release.title}»` });
     expect(save.closest('a')).toBeNull();
     expect(screen.getByRole('link', { name: /Месники/ })).toHaveAttribute('href', '/movies/doom');
   });

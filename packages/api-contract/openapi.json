@@ -3117,7 +3117,7 @@
             "bearer": []
           }
         ],
-        "summary": "Batch fetch user ratings and finished titles (auth: Bearer)",
+        "summary": "Batch fetch user ratings and library states (auth: Bearer)",
         "tags": [
           "Me: Library"
         ]
@@ -20437,11 +20437,31 @@
             "items": {
               "type": "string"
             }
+          },
+          "states": {
+            "type": "object",
+            "description": "Map of mediaItemId to library state. Only includes the requested titles the user has a state for.",
+            "example": {
+              "uuid-1": "watching",
+              "uuid-3": "completed"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "watching",
+                "completed",
+                "planned",
+                "dropped",
+                "paused",
+                "caught_up"
+              ]
+            }
           }
         },
         "required": [
           "ratings",
-          "completedIds"
+          "completedIds",
+          "states"
         ]
       },
       "ImportBatchStatusDto": {
@@ -22517,6 +22537,26 @@
             "items": {
               "type": "string"
             }
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "watching",
+              "completed",
+              "planned",
+              "dropped",
+              "paused",
+              "caught_up"
+            ],
+            "example": "completed",
+            "nullable": true,
+            "description": "Library state of the title. Null when the user has none."
+          },
+          "rating": {
+            "type": "number",
+            "example": 80,
+            "nullable": true,
+            "description": "Rating 0-100 the user gave the title"
           }
         },
         "required": [
@@ -22525,7 +22565,9 @@
           "list",
           "createdAt",
           "mediaSummary",
-          "activeSubscriptionTriggers"
+          "activeSubscriptionTriggers",
+          "state",
+          "rating"
         ]
       },
       "PaginatedSavedItemsResponseDto": {

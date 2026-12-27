@@ -1,7 +1,7 @@
 import { type ImageDto } from '@/common/dtos/image.dto';
 import { type MediaType } from '@/common/enums/media-type.enum';
 
-import { type UserMediaState } from '../entities/user-media-state.entity';
+import { type FinishedShowState, type UserMediaState } from '../entities/user-media-state.entity';
 
 export interface UserMediaSummary {
   id: string;
@@ -222,8 +222,9 @@ export interface IUserMediaStateRepository {
     state: UserMediaState['state'],
   ): Promise<Array<{ userId: string }>>;
 
-  bulkTransitionCaughtUpWithUnwatchedAiredEpisode(
+  bulkReturnToWatchingOnNewEpisode(
     mediaItemId: string,
+    finishedState: FinishedShowState,
     asOf: Date,
   ): Promise<UserMediaState[]>;
 

@@ -55,7 +55,9 @@ describe('CalendarEpisodeItem', () => {
       }),
     );
 
-    expect(screen.getByRole('button', { name: 'Зберегти «Новий серіал»' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Хочу подивитись «Новий серіал»' }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Почати/ })).not.toBeInTheDocument();
   });
 

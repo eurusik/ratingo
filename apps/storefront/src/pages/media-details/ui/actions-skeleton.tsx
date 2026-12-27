@@ -8,10 +8,18 @@ export function MoreMenuSkeleton() {
 export function ActionsSkeleton({ type }: { type: MediaType }) {
   if (type === 'show') return <Skeleton className="h-52 w-full rounded-3xl md:h-43.25" />;
   return (
+    <div className="flex flex-col md:flex-row md:items-center md:gap-2.5">
+      <MovieActionsSkeleton />
+      <MoreMenuSkeleton />
+    </div>
+  );
+}
+
+export function MovieActionsSkeleton({ isWatched = false }: { isWatched?: boolean }) {
+  return (
     <div className="flex items-center gap-2.5">
       <Skeleton className="h-13 min-w-0 flex-1 rounded-full md:w-51 md:flex-none" />
-      <Skeleton className="h-13 w-31 shrink-0 rounded-full" />
-      <MoreMenuSkeleton />
+      {isWatched ? null : <Skeleton className="h-13 w-31 shrink-0 rounded-full" />}
     </div>
   );
 }

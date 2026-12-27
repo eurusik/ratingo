@@ -35,5 +35,5 @@ export {
   presetForRating,
 } from './model/rating-presets';
 export { NOT_SAVED, isSaved, useLibraryStore, useSaveStatus } from './model/save-status';
-export { isMovieWatched, useIsWatchedMovie, viewerMarkOf } from './model/viewer-mark';
+export { useWatchStatus, viewerMarkOf, watchStatusOf, type WatchStatus } from './model/viewer-mark';
 export { OwnScoreChip } from './ui/own-score-chip';

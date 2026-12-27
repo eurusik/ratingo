@@ -52,3 +52,10 @@ export const USER_MEDIA_HISTORY_STATES: UserMediaHistoryState[] = [
   USER_MEDIA_STATE.PAUSED,
   USER_MEDIA_STATE.CAUGHT_UP,
 ];
+
+export const FINISHED_SHOW_STATES = [
+  USER_MEDIA_STATE.CAUGHT_UP,
+  USER_MEDIA_STATE.COMPLETED,
+] as const;
+
+export type FinishedShowState = (typeof FINISHED_SHOW_STATES)[number];

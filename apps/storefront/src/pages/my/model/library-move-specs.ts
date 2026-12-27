@@ -27,7 +27,7 @@ async function unsaveFrom(mediaItemId: string, lists: readonly SaveList[]): Prom
 function backToPlan(row: PlanRow) {
   return async () => {
     await saveTo(row.title.mediaItemId, row.lists);
-    await libraryApi.setState(row.title.mediaItemId, 'planned', row.title.type);
+    await libraryApi.setState(row.title.mediaItemId, row.state ?? 'planned', row.title.type);
   };
 }
 

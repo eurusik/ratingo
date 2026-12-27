@@ -1,9 +1,10 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { Dropdown, Label, type Key } from '@heroui/react';
-import { ArrowUpDown, CheckCheck, ExternalLink, ListPlus, Trash2 } from 'lucide-react';
+import { Chip, Dropdown, Label, type Key } from '@heroui/react';
+import { ArrowUpDown, CheckCheck, ExternalLink, ListPlus, Repeat, Trash2 } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
+import { watchStatusOf } from '@/entities/library';
 import { mediaIdentity, ScoreVerdict } from '@/entities/media';
 import { BROWSE_ROUTE, mediaRoute, showPickRoute } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
@@ -72,6 +73,59 @@ function SortMenu({ sort, onSort }: { sort: PlanSort; onSort: (sort: PlanSort) =
   );
 }
 
+function PlanStatus({ score, isSeen }: { score?: number; isSeen: boolean }) {
+  const { dict } = useTranslation();
+  if (!isSeen) return score === undefined ? null : <ScoreVerdict score={score} />;
+
+  return (
+    <span className="flex items-center gap-2">
+      {score === undefined ? null : <ScoreVerdict score={score} />}
+      <Chip size="sm" variant="soft" color="accent">
+        <Repeat aria-hidden className="size-3" />
+        <Chip.Label>{dict.my.plan.again}</Chip.Label>
+      </Chip>
+    </span>
+  );
+}
+
+function PlanAction({
+  row,
+  canStart,
+  actions,
+  href,
+}: {
+  row: PlanRow;
+  canStart: boolean;
+  actions: LibraryActions;
+  href: string;
+}) {
+  const { dict } = useTranslation();
+  const { title, type } = row.title;
+
+  if (type === 'movie') {
+    const rateLink = (
+      <ForwardLink href={href} className="text-sm font-semibold text-accent no-underline">
+        {dict.my.toast.rate}
+      </ForwardLink>
+    );
+    return (
+      <RowCheckButton
+        label={interpolate(dict.my.actions.markMovie, { title })}
+        onCheck={() => actions.markMovieWatched(row, rateLink)}
+      />
+    );
+  }
+
+  return canStart ? (
+    <RowTextButton
+      label={interpolate(dict.my.plan.startLabel, { title })}
+      onPress={() => actions.start(row)}
+    >
+      {dict.my.plan.start}
+    </RowTextButton>
+  ) : null;
+}
+
 function PlanRowItem({
   row,
   actions,
@@ -84,10 +138,10 @@ function PlanRowItem({
   const { dict } = useTranslation();
   const { title } = row;
   const href = mediaRoute(title.type, title.slug);
-  const isMovie = title.type === 'movie';
-  const showItems: RowMenuItem[] = isMovie
-    ? []
-    : [
+  const isSeen = watchStatusOf(row, title.type) === 'watched';
+  const canStart = title.type === 'show' && !isSeen;
+  const startItems: RowMenuItem[] = canStart
+    ? [
         {
           id: 'start',
           label: dict.my.actions.startWatching,
@@ -100,7 +154,8 @@ function PlanRowItem({
           icon: CheckCheck,
           href: showPickRoute(title.slug),
         },
-      ];
+      ]
+    : [];
   const remove: RowMenuItem = {
     id: 'remove',
     label: dict.my.actions.removeFromPlan,
@@ -108,12 +163,6 @@ function PlanRowItem({
     icon: Trash2,
     onAction: () => actions.removeFromPlan(row),
   };
-
-  const rateLink = (
-    <ForwardLink href={href} className="text-sm font-semibold text-accent no-underline">
-      {dict.my.toast.rate}
-    </ForwardLink>
-  );
 
   return (
     <MediaRow
@@ -123,26 +172,12 @@ function PlanRowItem({
       imageUrl={title.imageUrl}
       isEager={isEager}
       identity={mediaIdentity(title, dict)}
-      status={title.score === undefined ? null : <ScoreVerdict score={title.score} />}
-      action={
-        isMovie ? (
-          <RowCheckButton
-            label={interpolate(dict.my.actions.markMovie, { title: title.title })}
-            onCheck={() => actions.markMovieWatched(row, rateLink)}
-          />
-        ) : (
-          <RowTextButton
-            label={interpolate(dict.my.plan.startLabel, { title: title.title })}
-            onPress={() => actions.start(row)}
-          >
-            {dict.my.plan.start}
-          </RowTextButton>
-        )
-      }
+      status={<PlanStatus score={title.score} isSeen={isSeen} />}
+      action={<PlanAction row={row} canStart={canStart} actions={actions} href={href} />}
       menu={{
         label: interpolate(dict.my.actions.more, { title: title.title }),
         items: [
-          ...showItems,
+          ...startItems,
           { id: 'open', label: dict.my.actions.open, icon: ExternalLink, href },
         ],
         destructive: remove,

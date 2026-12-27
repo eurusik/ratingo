@@ -556,7 +556,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Batch fetch user ratings and finished titles (auth: Bearer) */
+        /** Batch fetch user ratings and library states (auth: Bearer) */
         get: operations["UserMediaController_batchRatings"];
         put?: never;
         post?: never;
@@ -4520,6 +4520,16 @@ export interface components {
              *     ]
              */
             completedIds: string[];
+            /**
+             * @description Map of mediaItemId to library state. Only includes the requested titles the user has a state for.
+             * @example {
+             *       "uuid-1": "watching",
+             *       "uuid-3": "completed"
+             *     }
+             */
+            states: {
+                [key: string]: "watching" | "completed" | "planned" | "dropped" | "paused" | "caught_up";
+            };
         };
         ImportBatchStatusDto: {
             /**
@@ -5443,6 +5453,17 @@ export interface components {
              *     ]
              */
             activeSubscriptionTriggers: string[];
+            /**
+             * @description Library state of the title. Null when the user has none.
+             * @example completed
+             * @enum {string|null}
+             */
+            state: "watching" | "completed" | "planned" | "dropped" | "paused" | "caught_up" | null;
+            /**
+             * @description Rating 0-100 the user gave the title
+             * @example 80
+             */
+            rating: number | null;
         };
         PaginatedSavedItemsResponseDto: {
             data: components["schemas"]["SavedItemWithMediaResponseDto"][];

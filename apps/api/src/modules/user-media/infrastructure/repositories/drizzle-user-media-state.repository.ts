@@ -20,6 +20,7 @@ import {
 } from '@/modules/shared/title-search';
 import { SPECIALS_SEASON_NUMBER } from '@/modules/user-media/domain/constants/episode-progress.constants';
 import {
+  type FinishedShowState,
   type UserMediaState,
   USER_MEDIA_STATE,
 } from '@/modules/user-media/domain/entities/user-media-state.entity';
@@ -688,12 +689,13 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
     );
   }
 
-  async bulkTransitionCaughtUpWithUnwatchedAiredEpisode(
+  async bulkReturnToWatchingOnNewEpisode(
     mediaItemId: string,
+    finishedState: FinishedShowState,
     asOf: Date,
   ): Promise<UserMediaState[]> {
     return withDbError(
-      'bulk transition caught_up to watching',
+      'bulk return finished show to watching',
       this.logger,
       async () => {
         const rows = await this.db
@@ -702,15 +704,30 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
           .where(
             and(
               eq(schema.userMediaState.mediaItemId, mediaItemId),
-              eq(schema.userMediaState.state, USER_MEDIA_STATE.CAUGHT_UP),
+              eq(schema.userMediaState.state, finishedState),
+              finishedState === USER_MEDIA_STATE.COMPLETED
+                ? this.hasWatchedEpisode(mediaItemId)
+                : undefined,
               this.hasUnwatchedAiredEpisode(mediaItemId, asOf),
             ),
           )
           .returning();
         return rows.map((r) => this.mapRow(r));
       },
-      { mediaItemId },
+      { mediaItemId, finishedState },
     );
+  }
+
+  private hasWatchedEpisode(mediaItemId: string): SQL {
+    return sql`EXISTS (
+      SELECT 1 FROM ${schema.userEpisodeProgress} uep
+      JOIN ${schema.episodes} e ON e.id = uep.episode_id
+      JOIN ${schema.seasons} s ON s.id = e.season_id
+      JOIN ${schema.shows} sh ON sh.id = s.show_id
+      WHERE uep.user_id = ${schema.userMediaState.userId}
+      AND sh.media_item_id = ${mediaItemId}
+      AND s.number > ${SPECIALS_SEASON_NUMBER}
+    )`;
   }
 
   private hasUnwatchedAiredEpisode(mediaItemId: string, asOf: Date): SQL {
