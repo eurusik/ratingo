@@ -1165,6 +1165,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/watch-stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hours, movies and episodes I watched in a period (auth: Bearer) */
+        get: operations["WatchStatsController_stats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/notifications": {
         parameters: {
             query?: never;
@@ -5284,6 +5301,89 @@ export interface components {
         PaginatedViewingHistoryDto: {
             data: components["schemas"]["ViewingHistoryItemDto"][];
             meta: components["schemas"]["OffsetPaginationMetaDto"];
+        };
+        WatchPeriodDto: {
+            /** @enum {string} */
+            mode: "month" | "year" | "all";
+            /** @description Null for all time */
+            key: string | null;
+            isCurrent: boolean;
+            /** @description Something was watched before this period */
+            hasPrevious: boolean;
+            hasNext: boolean;
+            /** @description The latest month or year with views that have a date */
+            latestWatchedKey: string | null;
+        };
+        WatchedAmountDto: {
+            count: number;
+            minutes: number;
+            /** @description How many of them were watched again */
+            repeats: number;
+        };
+        WatchTotalsDto: {
+            minutes: number;
+            movies: components["schemas"]["WatchedAmountDto"];
+            episodes: components["schemas"]["WatchedAmountDto"];
+            /** @description Movies and episodes of unknown length: counted, but not in the minutes */
+            untimed: number;
+        };
+        WatchComparisonDto: {
+            /** @description The month or year before */
+            key: string;
+            /**
+             * @description same_days while the period goes on: only the days gone by are compared
+             * @enum {string}
+             */
+            basis: "whole" | "same_days";
+            minutes: number;
+        };
+        TitleWatchTimeDto: {
+            /** Format: uuid */
+            mediaItemId: string;
+            minutes: number;
+            /** @description Episodes, or viewings of a movie */
+            count: number;
+            /** @description Only watched again, no first watch among them */
+            isRepeat: boolean;
+        };
+        WatchBucketDto: {
+            /** @description A day of the month, a month of the year or a year of all time */
+            key: string;
+            movies: number;
+            episodes: number;
+            minutes: number;
+            /** @description Filled for the days of a month, longest first */
+            titles: components["schemas"]["TitleWatchTimeDto"][];
+        };
+        PeriodTitleDto: {
+            media: components["schemas"]["MeUserMediaSummaryDto"];
+            minutes: number;
+            /** @description Episodes, or viewings of a movie */
+            count: number;
+            /** @description Only watched again, no first watch among them */
+            isRepeat: boolean;
+            /** @description Episodes marked in one go: in the total, but on no day of the month */
+            atOnceCount: number;
+        };
+        RewatchedTitleDto: {
+            media: components["schemas"]["MeUserMediaSummaryDto"];
+            /** @description Finished repeats in the period */
+            times: number;
+        };
+        WatchStatsDto: {
+            /** @description Nothing has ever been marked as watched */
+            isEmptyHistory: boolean;
+            period: components["schemas"]["WatchPeriodDto"];
+            totals: components["schemas"]["WatchTotalsDto"];
+            /** @description Null for all time and when nothing was watched before */
+            comparison: components["schemas"]["WatchComparisonDto"] | null;
+            buckets: components["schemas"]["WatchBucketDto"][];
+            /** @description Minutes of the total that no bucket has: marked in one go for a month, of unknown date for all time */
+            offChartMinutes: number;
+            /** @description Longest first: every title of a month, the first five of a year and of all time */
+            titles: components["schemas"]["PeriodTitleDto"][];
+            /** @description Empty for a month */
+            mostRewatched: components["schemas"]["RewatchedTitleDto"][];
         };
         NotificationPayloadDto: {
             /** @example 3 */
@@ -12323,6 +12423,60 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["PaginatedViewingHistoryDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    WatchStatsController_stats: {
+        parameters: {
+            query: {
+                period: "month" | "year" | "all";
+                /** @description YYYY-MM for a month, YYYY for a year, absent for all time. Left out, the latest period with views is opened */
+                at?: string;
+                /** @description IANA time zone name that days and months are counted in */
+                tz?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["WatchStatsDto"];
                     };
                 };
             };

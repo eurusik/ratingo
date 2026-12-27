@@ -169,6 +169,38 @@ Migration `0073` gave every title that was already watched its first viewing. `0
 - Leaving the saved lists is logged with the `rewatch` context, which only the server sets
 - `GET /me/history` stays one row per title for older clients
 
+## Watch statistics: `GET /me/watch-stats?period=month|year|all&at=2026-12`
+
+Hours, movies and episodes of a period, the chart, the titles behind it and what is watched again most often. There are no counters or cached totals: everything is added up from the marks on each request, so an unmarked episode or a changed date is right at once.
+
+- `at` is `YYYY-MM` for a month and `YYYY` for a year. Without it the current period is opened, or the latest one with views while the current one is empty. `latestWatchedKey` says which one that is
+- Days, months and years are counted in `tz`, the time zone of the device, the same as the history on the site. Without it that is Kyiv
+- First watches of episodes come from `user_episode_progress`, repeated ones from `user_viewing_episodes` of any rewatch, also a stopped one, and movies from finished `user_viewings`. The viewing row of a show adds no time of its own. Because of that, changing the date of a show's viewing changes the history, but not the hours
+- An episode of unknown length takes the average of its show. Without that, and for a movie of unknown length, it is counted but adds no minutes (`totals.untimed`)
+- Titles removed from the catalog are left out, specials are counted
+
+### Which day a mark belongs to
+
+A season marked with one tap shares one moment, and it was not watched in that moment. `placeMarks` (`domain/policies/watch-mark-placement.policy.ts`) decides:
+
+| Marks                                                                      | Where they count                                                                                                      |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| The date is not known                                                      | All time only                                                                                                         |
+| 4 or more episodes of one show at one moment, together longer than 4 hours | The month, the year and all time, but no day of the month                                                             |
+| The same, but the source gave only the day (midnight UTC)                  | Their day                                                                                                             |
+| A day that would be longer than 24 hours                                   | First the seasons marked at once leave it for all time only. If the rest is still longer than 24 hours, it leaves too |
+| Everything else                                                            | Their day                                                                                                             |
+
+`offChartMinutes` is the part of the total that no bucket has. A month and its bar in the year always show the same hours.
+
+### Comparison
+
+A finished period is compared with the whole one before it, a running one with the same days of it (`basis: same_days`). There is no comparison for all time and when nothing was watched before.
+
+### Shape
+
+`WatchStatsService` reads the marks through `WATCH_STATS_READER_PORT`, takes today from `CLOCK_PORT` and passes both to the pure `buildWatchStats`. `WatchStatsQuery` returns one row per title and moment for the whole history, because the default period, the arrows and the comparison all need it. Measured on a synthetic library of 15k episodes and 2k movies: about 60 ms, no new index. A month lists up to 200 titles, a year and all time the first five.
+
 ## Community ratings
 
 `media_stats.community_average_rating` and `community_rating_count` are derived from `user_media_state.rating` by the stats module. A single rating emits `UserMediaRatingChangedEvent`; both import paths write many ratings at once and emit one `UserMediaRatingsImportedEvent` with the affected titles instead. Any new code that writes ratings in bulk has to emit it too, otherwise the averages go stale.

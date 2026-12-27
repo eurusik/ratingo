@@ -32,6 +32,7 @@ import { RewatchesService } from './application/rewatches.service';
 import { UpNextService } from './application/up-next.service';
 import { UserMediaService } from './application/user-media.service';
 import { ViewingsService } from './application/viewings.service';
+import { WatchStatsService } from './application/watch-stats.service';
 import { IMPORT_PENDING_REPOSITORY } from './domain/constants/import-pending.constants';
 import { MEDIA_LOOKUP_PORT } from './domain/constants/import.constants';
 import { IMPORT_LINK_METRICS } from './domain/ports/import-link-metrics.port';
@@ -41,6 +42,7 @@ import { RATING_SYNC_PORT } from './domain/ports/rating-sync.port';
 import { SHOW_STATUS_PORT } from './domain/ports/show-status.port';
 import { TMDB_RESOLVER } from './domain/ports/tmdb-resolver.port';
 import { UP_NEXT_READER_PORT } from './domain/ports/up-next-reader.port';
+import { WATCH_STATS_READER_PORT } from './domain/ports/watch-stats-reader.port';
 import { EPISODE_PROGRESS_REPOSITORY } from './domain/repositories/episode-progress.repository.interface';
 import { IMPORT_COMPLETION_REPOSITORY } from './domain/repositories/import-completion.repository.interface';
 import { IMPORT_REVIEW_REPOSITORY } from './domain/repositories/import-review.repository.interface';
@@ -56,6 +58,7 @@ import { DrizzleImportPendingRepository } from './infrastructure/drizzle-import-
 import { FavoriteUpdatesQuery } from './infrastructure/queries/favorite-updates.query';
 import { ImportReviewQuery } from './infrastructure/queries/import-review.query';
 import { UpNextQuery } from './infrastructure/queries/up-next.query';
+import { WatchStatsQuery } from './infrastructure/queries/watch-stats.query';
 import { DrizzleEpisodeProgressRepository } from './infrastructure/repositories/drizzle-episode-progress.repository';
 import { DrizzleImportCompletionRepository } from './infrastructure/repositories/drizzle-import-completion.repository';
 import { DrizzleImportReviewRepository } from './infrastructure/repositories/drizzle-import-review.repository';
@@ -69,6 +72,7 @@ import { RewatchesController } from './presentation/controllers/rewatches.contro
 import { UserMediaController } from './presentation/controllers/user-media.controller';
 import { ViewingHistoryController } from './presentation/controllers/viewing-history.controller';
 import { ViewingsController } from './presentation/controllers/viewings.controller';
+import { WatchStatsController } from './presentation/controllers/watch-stats.controller';
 
 @Module({
   imports: [
@@ -95,6 +99,7 @@ import { ViewingsController } from './presentation/controllers/viewings.controll
     ViewingsService,
     RewatchesService,
     UpNextService,
+    WatchStatsService,
     EpisodeProgressService,
     ImportMediaService,
     ImportPendingService,
@@ -166,6 +171,10 @@ import { ViewingsController } from './presentation/controllers/viewings.controll
       useClass: UpNextQuery,
     },
     {
+      provide: WATCH_STATS_READER_PORT,
+      useClass: WatchStatsQuery,
+    },
+    {
       provide: MEDIA_PROGRESS_READER,
       useClass: DrizzleMediaProgressReaderAdapter,
     },
@@ -178,6 +187,7 @@ import { ViewingsController } from './presentation/controllers/viewings.controll
     ViewingsController,
     RewatchesController,
     ViewingHistoryController,
+    WatchStatsController,
   ),
   exports: [
     UserMediaService,
