@@ -129,7 +129,7 @@ One row in `user_viewings` is one viewing of a movie or a show. It is the base f
 ### When it goes away
 
 - A movie stops being watched: the mark is undone, or the state changes while there is no rating
-- An episode that was part of the first viewing is unmarked: its `watched_at` is not later than the viewing, or the date of the viewing is not known. Unmarking a later season or a special keeps the viewing. The progress row and the viewing go in one statement (`unmarkEpisodesSql`)
+- An episode that was part of the first viewing is unmarked: its `watched_at` is at most a day later than the viewing, or one of the two dates is not known. The day is there for imports: a source often gives only the day, and an episode watched on its premiere day is stored at its air time, hours after the viewing. Unmarking a later season or a special keeps the viewing. The progress row and the viewing go in one statement (`unmarkEpisodesSql`)
 - The title leaves the library. The foreign key points at `user_media_state` and cascades, so every viewing goes with the entry, whichever code deletes it
 
 Migration `0073` gave every title that was already watched its first viewing. The next migration of this feature repeats that insert for the rows the old version wrote while `0073` was being deployed. An episode seen in a rewatch is kept when TMDB drops it from the show, the same as one in `user_episode_progress`.

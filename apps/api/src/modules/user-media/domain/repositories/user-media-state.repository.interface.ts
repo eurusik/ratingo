@@ -249,8 +249,6 @@ export interface IUserMediaStateRepository {
    * `plannedMediaItemIds` lists the items whose persisted state after the call is `planned`
    * (rows that were inserted, or updated and still planned). Rows skipped because a state
    * already exists are NOT included.
-   *
-   * `watchedAt` is when the source says the title was watched, null when it does not know.
    */
   bulkImport(
     userId: string,

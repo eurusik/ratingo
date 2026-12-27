@@ -9,6 +9,8 @@ import {
   USER_MEDIA_STATE,
 } from '@/modules/user-media/domain/entities/user-media-state.entity';
 
+const IMPORTED_DAY_PRECISION = '1 day';
+
 type SqlExecutor = Pick<PostgresJsDatabase<typeof schema>, 'execute'>;
 
 export interface WatchedTitle {
@@ -98,9 +100,12 @@ export function unmarkEpisodesSql(userId: string, episodeIds: readonly string[])
     WITH unmarked AS (
       DELETE FROM ${schema.userEpisodeProgress} uep
       WHERE uep.user_id = ${userId} AND uep.episode_id IN (${ids})
-      RETURNING uep.episode_id, uep.watched_at
+      RETURNING uep.episode_id, uep.watched_at, uep.date_known
     ), reopened AS (
-      SELECT sh.media_item_id, min(unmarked.watched_at) AS earliest_watched_at
+      SELECT
+        sh.media_item_id,
+        min(unmarked.watched_at) AS earliest_watched_at,
+        bool_and(unmarked.date_known) AS dates_known
       FROM unmarked
       JOIN ${schema.episodes} e ON e.id = unmarked.episode_id
       JOIN ${schema.seasons} s ON s.id = e.season_id AND s.number <> ${SPECIALS_SEASON_NUMBER}
@@ -112,6 +117,10 @@ export function unmarkEpisodesSql(userId: string, episodeIds: readonly string[])
     WHERE viewing.user_id = ${userId}
       AND viewing.media_item_id = reopened.media_item_id
       AND NOT viewing.is_rewatch
-      AND (NOT viewing.date_known OR viewing.watched_at >= reopened.earliest_watched_at)
+      AND (
+        NOT viewing.date_known
+        OR NOT reopened.dates_known
+        OR reopened.earliest_watched_at <= viewing.watched_at + ${IMPORTED_DAY_PRECISION}::interval
+      )
   `;
 }

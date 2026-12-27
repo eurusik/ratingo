@@ -313,6 +313,29 @@ describeWithDatabase('the first viewing of a title on a migrated database', () =
       ]);
     });
 
+    it('drops the viewing when its last episode, moved to the air time, is unmarked', async () => {
+      const watchDay = new Date('2020-05-01T00:00:00.000Z');
+      const airedThatEvening = new Date('2020-05-01T20:00:00.000Z');
+      await importTitle(showId, watchDay);
+      await watchAt([
+        [episodes[0], new Date('2020-04-24T20:00:00.000Z')],
+        [episodes[1], airedThatEvening],
+      ]);
+
+      await progress.markUnwatched(userId, episodes[1]);
+
+      await expect(viewingsOf(showId)).resolves.toEqual([]);
+    });
+
+    it('drops a dated viewing when an episode without a date is unmarked', async () => {
+      await importTitle(showId, LONG_AGO);
+      await progress.markManyWatched(userId, episodes, new Map([[episodes[0], LONG_AGO]]));
+
+      await progress.markManyUnwatched(userId, [episodes[2]]);
+
+      await expect(viewingsOf(showId)).resolves.toEqual([]);
+    });
+
     it('drops an undated viewing when an episode is unmarked', async () => {
       await importTitle(showId, null);
       await progress.markManyWatched(userId, episodes, new Map());
