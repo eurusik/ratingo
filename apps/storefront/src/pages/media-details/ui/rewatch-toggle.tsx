@@ -10,27 +10,31 @@ import { HERO_GLASS_BUTTON } from './hero-glass';
 
 interface RewatchToggleProps {
   media: ActionMedia;
+  isCompact?: boolean;
   className?: string;
 }
 
-export function RewatchToggle({ media, className }: RewatchToggleProps) {
+export function RewatchToggle({ media, isCompact = false, className }: RewatchToggleProps) {
   const { dict } = useTranslation();
   const { saved, toggle } = useSaveToggle(media);
+  const { wantToRewatch, rewatchMark } = dict.saveToLibrary;
 
   return (
     <ToggleButton
       isSelected={saved}
       onPress={toggle}
+      aria-label={wantToRewatch}
       className={cn(
-        'h-13 touch-manipulation gap-2 rounded-full px-4.5 text-base font-semibold',
+        'touch-manipulation gap-2 rounded-full font-semibold',
+        isCompact ? 'h-12 px-4 text-[15px]' : 'h-13 px-4.5 text-base',
         saved
           ? 'data-[selected=true]:bg-accent-soft data-[selected=true]:text-accent-soft-foreground'
           : HERO_GLASS_BUTTON,
         className,
       )}
     >
-      <Repeat aria-hidden className="size-5 shrink-0" />
-      <span className="truncate">{dict.saveToLibrary.wantToRewatch}</span>
+      <Repeat aria-hidden className={cn('shrink-0', isCompact ? 'size-4.5' : 'size-5')} />
+      <span className="truncate">{isCompact ? rewatchMark : wantToRewatch}</span>
     </ToggleButton>
   );
 }

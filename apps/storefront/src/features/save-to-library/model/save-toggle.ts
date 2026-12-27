@@ -5,7 +5,8 @@ import { isSaved, useSaveStatus, useWatchStatus, type WatchStatus } from '@/enti
 import { useSignedInAction } from '@/shared/auth';
 import type { MediaType } from '@/shared/api';
 import type { HomeBlock } from '@/shared/lib';
-import { useLibrarySave, type SavableMedia } from './library-save';
+import { useLibrarySave } from './library-save';
+import type { SavableMedia } from './saved-lists';
 
 export function useSaveToggle(media: Omit<SavableMedia, 'origin'>, origin?: HomeBlock) {
   const { isAuthenticated } = useAuth();

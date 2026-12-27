@@ -1,10 +1,14 @@
-import type { UserMediaState } from '@/shared/api';
+import type { ViewingHistoryItem } from '@/shared/api';
+import { localDayKey, localMonthKey } from '@/shared/lib';
 import { titleOf, type LibraryTitle } from './library-title';
 
 export interface HistoryRow {
+  viewingId: string;
+  viewingNumber: number;
   title: LibraryTitle;
   rating: number | null;
   watchedAt: string;
+  isDateKnown: boolean;
 }
 
 export interface HistoryDay {
@@ -20,31 +24,15 @@ export interface HistoryMonth {
   days: HistoryDay[];
 }
 
-export function toHistoryRows(items: readonly UserMediaState[]): HistoryRow[] {
-  return items.flatMap((item) =>
-    item.mediaSummary
-      ? [
-          {
-            title: titleOf(item.mediaItemId, item.mediaSummary),
-            rating: item.rating,
-            watchedAt: item.updatedAt,
-          },
-        ]
-      : [],
-  );
-}
-
-function twoDigits(value: number): string {
-  return String(value).padStart(2, '0');
-}
-
-function monthKey(isoDate: string): string {
-  const date = new Date(isoDate);
-  return `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}`;
-}
-
-export function dayKey(date: Date): string {
-  return `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`;
+export function toHistoryRows(items: readonly ViewingHistoryItem[]): HistoryRow[] {
+  return items.map(({ viewing, mediaItemId, mediaSummary, rating }) => ({
+    viewingId: viewing.id,
+    viewingNumber: viewing.number,
+    title: titleOf(mediaItemId, mediaSummary),
+    rating,
+    watchedAt: viewing.watchedAt,
+    isDateKnown: viewing.dateKnown,
+  }));
 }
 
 interface RowGroup {
@@ -67,11 +55,12 @@ function groupConsecutive(
 }
 
 function countOfType(rows: readonly HistoryRow[], type: HistoryRow['title']['type']): number {
-  return rows.filter((row) => row.title.type === type).length;
+  const titles = rows.filter((row) => row.title.type === type).map((row) => row.title.mediaItemId);
+  return new Set(titles).size;
 }
 
 export function groupByDay(rows: readonly HistoryRow[]): HistoryDay[] {
-  return groupConsecutive(rows, (row) => dayKey(new Date(row.watchedAt))).map((day) => ({
+  return groupConsecutive(rows, (row) => localDayKey(new Date(row.watchedAt))).map((day) => ({
     ...day,
     movies: countOfType(day.rows, 'movie'),
     shows: countOfType(day.rows, 'show'),
@@ -79,7 +68,7 @@ export function groupByDay(rows: readonly HistoryRow[]): HistoryDay[] {
 }
 
 export function groupByMonth(rows: readonly HistoryRow[]): HistoryMonth[] {
-  return groupConsecutive(rows, (row) => monthKey(row.watchedAt)).map((month) => ({
+  return groupConsecutive(rows, (row) => localMonthKey(new Date(row.watchedAt))).map((month) => ({
     ...month,
     days: groupByDay(month.rows),
   }));

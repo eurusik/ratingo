@@ -11,11 +11,11 @@ interface TrackedMove {
 }
 
 interface LibraryMoveActions {
-  track: (mediaItemId: string, destination: Destination) => number;
-  forget: (mediaItemId: string, token: number) => void;
+  track: (rowId: string, destination: Destination) => number;
+  forget: (rowId: string, token: number) => void;
 }
 
-type IsMovedOut = (mediaItemId: string, list: LibraryList) => boolean;
+type IsMovedOut = (rowId: string, list: LibraryList) => boolean;
 
 const MoveActionsContext = createContext<LibraryMoveActions | null>(null);
 const MovedOutContext = createContext<IsMovedOut | null>(null);
@@ -24,26 +24,26 @@ export function LibraryMovesProvider({ children }: { children: ReactNode }) {
   const [moved, setMoved] = useState<ReadonlyMap<string, TrackedMove>>(new Map());
   const nextToken = useRef(0);
 
-  const track = useCallback((mediaItemId: string, destination: Destination) => {
+  const track = useCallback((rowId: string, destination: Destination) => {
     nextToken.current += 1;
     const token = nextToken.current;
-    setMoved((current) => new Map(current).set(mediaItemId, { destination, token }));
+    setMoved((current) => new Map(current).set(rowId, { destination, token }));
     return token;
   }, []);
 
-  const forget = useCallback((mediaItemId: string, token: number) => {
+  const forget = useCallback((rowId: string, token: number) => {
     setMoved((current) => {
-      if (current.get(mediaItemId)?.token !== token) return current;
+      if (current.get(rowId)?.token !== token) return current;
       const next = new Map(current);
-      next.delete(mediaItemId);
+      next.delete(rowId);
       return next;
     });
   }, []);
 
   const actions = useMemo(() => ({ track, forget }), [track, forget]);
   const isMovedOut = useCallback<IsMovedOut>(
-    (mediaItemId, list) => {
-      const move = moved.get(mediaItemId);
+    (rowId, list) => {
+      const move = moved.get(rowId);
       return move !== undefined && move.destination !== list;
     },
     [moved],

@@ -32,7 +32,7 @@ function savedTitle(
   };
 }
 
-async function renderPlan(item: SavedItem) {
+async function renderPlan(item: SavedItem, actions: Partial<LibraryActions> = {}) {
   jest.mocked(libraryApi.getSaved).mockImplementation(async (list) => ({
     data: list === 'for_later' ? [item] : [],
     meta: { count: 1, total: 1, limit: 100, offset: 0, hasMore: false },
@@ -42,7 +42,7 @@ async function renderPlan(item: SavedItem) {
     <QueryClientProvider client={queryClient}>
       <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
         <LibraryMovesProvider>
-          <PlanList actions={{} as LibraryActions} />
+          <PlanList actions={actions as LibraryActions} />
         </LibraryMovesProvider>
       </I18nProvider>
     </QueryClientProvider>,
@@ -88,11 +88,27 @@ describe('PlanList', () => {
   it.each([
     ['completed', savedTitle('movie', 'completed')],
     ['rated', savedTitle('movie', 'planned', 80)],
-  ])('marks a %s movie as one to watch again and keeps its check', async (_case, item) => {
-    await renderPlan(item);
+  ])('marks a %s movie as one to watch again and records a new viewing', async (_case, item) => {
+    const watchMovieAgain = jest.fn();
+    await renderPlan(item, { watchMovieAgain });
 
     expect(screen.getByText('Ще раз')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Переглянуто: Андор' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Переглянуто ще раз: Андор' }));
+
+    expect(watchMovieAgain).toHaveBeenCalledWith(
+      expect.objectContaining({ lists: ['for_later'] }),
+      expect.stringMatching(/^[0-9a-f-]{36}$/),
+      expect.anything(),
+    );
+  });
+
+  it('marks a movie seen for the first time as watched', async () => {
+    const markMovieWatched = jest.fn();
+    await renderPlan(savedTitle('movie', 'planned'), { markMovieWatched });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Переглянуто: Андор' }));
+
+    expect(markMovieWatched).toHaveBeenCalled();
   });
 
   it('leaves a movie that was never watched without the mark', async () => {

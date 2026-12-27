@@ -1,5 +1,6 @@
 import { Check, Eye, Play, Plus, Repeat, type LucideIcon } from 'lucide-react';
 import type { MediaSummary } from '@/entities/media';
+import type { MediaType } from '@/shared/api';
 import { interpolate, type Dictionary } from '@/shared/i18n';
 import type { HomeBlock } from '@/shared/lib';
 import type { SaveButtonLook } from '../model/save-toggle';
@@ -43,6 +44,12 @@ export function saveButtonLabel(dict: Dictionary, title: string, look: SaveButto
     again,
   };
   return interpolate(labels[look], { title });
+}
+
+const WATCHED_LOOKS: ReadonlySet<SaveButtonLook> = new Set(['watched', 'again']);
+
+export function canWatchAgain(type: MediaType, look: SaveButtonLook): boolean {
+  return type === 'movie' && WATCHED_LOOKS.has(look);
 }
 
 export function saveMenuLabel(

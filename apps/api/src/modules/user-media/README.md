@@ -109,7 +109,7 @@ Users of the port: reviews stores the author's progress when a review or reply i
 
 ## Viewings: `user_viewings` and `user_viewing_episodes`
 
-One row in `user_viewings` is one viewing of a movie or a show. It is the base for watching again, the history with real dates and the statistics. Nothing reads it yet: the endpoints come with the next steps. `user_media_state` stays the current state and rating, and `user_episode_progress` stays the first watch of each episode.
+One row in `user_viewings` is one viewing of a movie or a show. It is the base for watching again, the history with real dates and the statistics. Movies can already be watched again (see below); rewatches of shows come with the next step. `user_media_state` stays the current state and rating, and `user_episode_progress` stays the first watch of each episode.
 
 | Column       | Meaning                                                                                                  |
 | ------------ | -------------------------------------------------------------------------------------------------------- |
@@ -128,11 +128,28 @@ One row in `user_viewings` is one viewing of a movie or a show. It is the base f
 
 ### When it goes away
 
-- A movie stops being watched: the mark is undone, or the state changes while there is no rating
+- A movie stops being watched: the mark is undone, or the state changes while there is no rating. All its viewings go, the repeats included
 - An episode that was part of the first viewing is unmarked: its `watched_at` is at most a day later than the viewing, or one of the two dates is not known. The day is there for imports: a source often gives only the day, and an episode watched on its premiere day is stored at its air time, hours after the viewing. Unmarking a later season or a special keeps the viewing. The progress row and the viewing go in one statement (`unmarkEpisodesSql`)
 - The title leaves the library. The foreign key points at `user_media_state` and cascades, so every viewing goes with the entry, whichever code deletes it
 
-Migration `0073` gave every title that was already watched its first viewing. The next migration of this feature repeats that insert for the rows the old version wrote while `0073` was being deployed. An episode seen in a rewatch is kept when TMDB drops it from the show, the same as one in `user_episode_progress`.
+Migration `0073` gave every title that was already watched its first viewing. `0074` repeats that insert for the rows the old version wrote while `0073` was being deployed. An episode seen in a rewatch is kept when TMDB drops it from the show, the same as one in `user_episode_progress`.
+
+### Watching a movie again
+
+| Endpoint                                              | What it does                                                                                                                               |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /user-media/:mediaItemId/viewings`               | The viewings of one title, newest first                                                                                                    |
+| `PUT /user-media/:mediaItemId/viewings/:viewingId`    | Without a date: watched again just now, and the movie leaves the saved lists. With a date: puts a viewing back, the lists stay as they are |
+| `PATCH /user-media/:mediaItemId/viewings/:viewingId`  | Changes the date and sets `date_known`                                                                                                     |
+| `DELETE /user-media/:mediaItemId/viewings/:viewingId` | Deletes one viewing. The only viewing of a movie cannot be deleted this way (409)                                                          |
+| `GET /me/viewings`                                    | The history, one row per viewing, with search and a type filter                                                                            |
+
+- The client creates the viewing id, so a double tap or a retry records one viewing. An id that belongs to another title or person is refused (409)
+- The changing endpoints work for movies only and lock the library entry, so parallel changes of one title go one after another
+- `number` is not stored: it is the place of the viewing by date. After every change the earliest viewing becomes the first one (`is_rewatch = false`)
+- A date can be from 1900 to now. A client clock may run up to a day ahead, and such a date becomes now (`viewing-date.policy.ts`)
+- Leaving the saved lists is logged with the `rewatch` context, which only the server sets
+- `GET /me/history` stays one row per title for older clients
 
 ## Community ratings
 

@@ -99,12 +99,15 @@ export {
   type LibraryCounts,
   type LibraryPageQuery,
   type MediaSaveStatus,
+  type PastViewing,
   type SavedItem,
   type SaveList,
   type UpNextItem,
   type UpNextList,
   type UserMediaState,
   type ViewerMark,
+  type Viewing,
+  type ViewingHistoryItem,
   type WatchState,
 } from './library';
 export {

@@ -13,3 +13,4 @@ export { useIsOffline } from './network';
 export { useHasOpenOverlay } from './overlay-presence';
 export { useIsApplePlatform } from './platform';
 export { useScrollSafePress, type ScrollSafePressHandlers } from './scroll-tap-guard';
+export { randomUuid } from './random-uuid';

@@ -6,6 +6,7 @@ import {
   apiPatch,
   apiPatchOrNull,
   apiPost,
+  apiPut,
 } from '@ratingo/web-core/api';
 import type { MediaType } from './catalog';
 
@@ -44,11 +45,20 @@ export interface ViewerMark {
   state: WatchState | null;
 }
 
+export type Viewing = components['schemas']['ViewingDto'];
+export type PastViewing = Required<components['schemas']['AddViewingDto']>;
+type TitleViewings = components['schemas']['TitleViewingsDto'];
+type ChangeViewingDate = components['schemas']['ChangeViewingDateDto'];
+export type ViewingHistoryItem = components['schemas']['ViewingHistoryItemDto'];
+type ViewingHistoryPage = components['schemas']['PaginatedViewingHistoryDto'];
+
 interface BatchSaveStatuses {
   statuses: Record<string, MediaSaveStatus>;
 }
 
 const SAVE_TIMEOUT_MS = 30_000;
+
+const viewingsPath = (mediaItemId: string) => `user-media/${mediaItemId}/viewings`;
 
 export const libraryApi = {
   getUpNext(limit: number): Promise<UpNextList> {
@@ -111,6 +121,34 @@ export const libraryApi = {
 
   getHistory(query: LibraryPageQuery & { state?: HistoryState }): Promise<LibraryPage> {
     return apiGet<LibraryPage>('me/history', { searchParams: { ...query } });
+  },
+
+  getViewingHistory(query: Omit<LibraryPageQuery, 'sort'>): Promise<ViewingHistoryPage> {
+    return apiGet<ViewingHistoryPage>('me/viewings', { searchParams: { ...query } });
+  },
+
+  async getViewings(mediaItemId: string): Promise<Viewing[]> {
+    return (await apiGet<TitleViewings>(viewingsPath(mediaItemId))).viewings;
+  },
+
+  async addViewing(mediaItemId: string, viewingId: string, past?: PastViewing): Promise<Viewing[]> {
+    const path = `${viewingsPath(mediaItemId)}/${viewingId}`;
+    return (await apiPut<TitleViewings>(path, past ?? {})).viewings;
+  },
+
+  async changeViewingDate(
+    mediaItemId: string,
+    viewingId: string,
+    watchedAt: string,
+  ): Promise<Viewing[]> {
+    const path = `${viewingsPath(mediaItemId)}/${viewingId}`;
+    const body = { watchedAt } satisfies ChangeViewingDate;
+    return (await apiPatch<TitleViewings>(path, body)).viewings;
+  },
+
+  async removeViewing(mediaItemId: string, viewingId: string): Promise<Viewing[]> {
+    const path = `${viewingsPath(mediaItemId)}/${viewingId}`;
+    return (await apiDelete<TitleViewings>(path)).viewings;
   },
 
   getCaughtUp(query: LibraryPageQuery): Promise<LibraryPage> {
