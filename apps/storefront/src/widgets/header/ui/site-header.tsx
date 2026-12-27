@@ -119,7 +119,7 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="flex-1 md:hidden" />
-        <div className="hidden md:block">
+        <div className="hidden w-48 min-w-0 md:block lg:w-64 xl:w-80">
           <SearchTrigger />
         </div>
         <div className="hidden min-w-23 items-center justify-end gap-1 md:flex">
