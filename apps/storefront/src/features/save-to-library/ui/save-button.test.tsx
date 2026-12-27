@@ -516,6 +516,7 @@ describe('SaveButton', () => {
 
       fireEvent.click(button);
       expect(await menuLabels()).toEqual([
+        'Переглянуто ще раз',
         'Видалити з «Хочу подивитись»',
         'Відкрити',
         'Поділитися',

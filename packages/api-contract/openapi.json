@@ -5704,6 +5704,469 @@
         ]
       }
     },
+    "/api/user-media/{mediaItemId}/viewings": {
+      "get": {
+        "operationId": "ViewingsController_list",
+        "parameters": [
+          {
+            "name": "mediaItemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TitleViewingsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My viewings of a title, newest first (auth: Bearer)",
+        "tags": [
+          "Me: Viewings"
+        ]
+      }
+    },
+    "/api/user-media/{mediaItemId}/viewings/{viewingId}": {
+      "put": {
+        "description": "The client creates the viewing id, so repeating the request adds nothing. Without a date the movie was watched again just now, and it leaves the saved lists. With a date the saved lists stay as they are.",
+        "operationId": "ViewingsController_add",
+        "parameters": [
+          {
+            "name": "mediaItemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "viewingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddViewingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TitleViewingsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The date is not possible, or the title is a show"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The movie is not watched yet, or the id is already used"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a viewing of a movie that is already watched (auth: Bearer)",
+        "tags": [
+          "Me: Viewings"
+        ]
+      },
+      "patch": {
+        "operationId": "ViewingsController_changeDate",
+        "parameters": [
+          {
+            "name": "mediaItemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "viewingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeViewingDateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TitleViewingsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The date is not possible, or the title is a show"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Viewing not found"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the date of a movie viewing (auth: Bearer)",
+        "tags": [
+          "Me: Viewings"
+        ]
+      },
+      "delete": {
+        "description": "Deleting a viewing that is already gone succeeds.",
+        "operationId": "ViewingsController_remove",
+        "parameters": [
+          {
+            "name": "mediaItemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "viewingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TitleViewingsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The title is a show"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It is the only viewing of the movie"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete one viewing of a movie (auth: Bearer)",
+        "tags": [
+          "Me: Viewings"
+        ]
+      }
+    },
+    "/api/me/viewings": {
+      "get": {
+        "operationId": "ViewingHistoryController_history",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "description": "Filter by media type",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "movie",
+                "show"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Finds titles by their Ukrainian, original or alternative names, tolerating typos from three characters",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PaginatedViewingHistoryDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Every viewing of the titles I completed, by watch date (auth: Bearer)",
+        "tags": [
+          "Me: Viewings"
+        ]
+      }
+    },
     "/api/me/notifications": {
       "get": {
         "operationId": "NotificationsController_list",
@@ -21743,6 +22206,133 @@
         "required": [
           "shows",
           "episodes"
+        ]
+      },
+      "ViewingDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Position among the viewings of this title by date: 1 for the earliest"
+          },
+          "watchedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "dateKnown": {
+            "type": "boolean",
+            "description": "False when the exact date is not known and watchedAt is a stand-in"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "watchedAt",
+          "dateKnown"
+        ]
+      },
+      "TitleViewingsDto": {
+        "type": "object",
+        "properties": {
+          "viewings": {
+            "description": "Newest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ViewingDto"
+            }
+          }
+        },
+        "required": [
+          "viewings"
+        ]
+      },
+      "AddViewingDto": {
+        "type": "object",
+        "properties": {
+          "watchedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the movie was watched; leave out for a viewing that happened just now"
+          },
+          "dateKnown": {
+            "type": "boolean",
+            "default": true,
+            "description": "False when watchedAt is a stand-in for an unknown date"
+          }
+        }
+      },
+      "ChangeViewingDateDto": {
+        "type": "object",
+        "properties": {
+          "watchedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the title was watched; cannot be in the future"
+          }
+        },
+        "required": [
+          "watchedAt"
+        ]
+      },
+      "ViewingHistoryItemDto": {
+        "type": "object",
+        "properties": {
+          "viewing": {
+            "$ref": "#/components/schemas/ViewingDto"
+          },
+          "mediaItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "watching",
+              "completed",
+              "planned",
+              "dropped",
+              "paused",
+              "caught_up"
+            ]
+          },
+          "rating": {
+            "type": "number",
+            "nullable": true,
+            "description": "0-100 rating of the title"
+          },
+          "mediaSummary": {
+            "$ref": "#/components/schemas/MeUserMediaSummaryDto"
+          }
+        },
+        "required": [
+          "viewing",
+          "mediaItemId",
+          "state",
+          "rating",
+          "mediaSummary"
+        ]
+      },
+      "PaginatedViewingHistoryDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ViewingHistoryItemDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/OffsetPaginationMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
         ]
       },
       "NotificationPayloadDto": {

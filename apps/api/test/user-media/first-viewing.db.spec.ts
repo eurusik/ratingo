@@ -16,10 +16,12 @@ import { DrizzleUserMediaStateRepository } from '@/modules/user-media/infrastruc
 
 const DATABASE_URL = process.env.REVIEWS_DATABASE_URL;
 const describeWithDatabase = DATABASE_URL ? describe : describe.skip;
-const MIGRATION = readFileSync(
-  join(__dirname, '../../drizzle_v2/0073_user_viewings.sql'),
-  'utf8',
-).split('--> statement-breakpoint');
+const MIGRATIONS = ['0073_user_viewings', '0074_repeat_first_viewings'].map((name) => ({
+  name,
+  statements: readFileSync(join(__dirname, `../../drizzle_v2/${name}.sql`), 'utf8').split(
+    '--> statement-breakpoint',
+  ),
+}));
 const LONG_AGO = new Date('2020-05-01T20:00:00.000Z');
 const LATER = new Date('2021-06-02T20:00:00.000Z');
 const RECENTLY_MS = 60_000;
@@ -346,10 +348,10 @@ describeWithDatabase('the first viewing of a title on a migrated database', () =
     });
   });
 
-  describe('the migration', () => {
+  describe.each(MIGRATIONS)('the migration $name', ({ statements }) => {
     const migrate = async (): Promise<void> => {
       await client.begin(async (tx) => {
-        for (const statement of MIGRATION) await tx.unsafe(statement);
+        for (const statement of statements) await tx.unsafe(statement);
       });
     };
 

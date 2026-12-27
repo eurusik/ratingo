@@ -352,7 +352,9 @@
         "few": "{count} movies",
         "many": "{count} movies"
       },
-      "watchedOn": "Watched {date}"
+      "watchedOn": "Watched {date}",
+      "repeat": "Viewing {number}",
+      "repeatOn": "Viewing {number}, {date}"
     },
     "actions": {
       "more": "More actions: {title}",
@@ -366,15 +368,17 @@
       "rating": "Your rating",
       "delete": "Remove",
       "startWatching": "Start watching",
-      "removeFromPlan": "Remove from Want to watch"
+      "removeFromPlan": "Remove from Want to watch",
+      "markMovieAgain": "Watched again: {title}",
+      "removeViewing": "Delete viewing"
     },
     "toast": {
       "restored": "Back in Watching: {title}",
       "started": "Moved to Watching: {title}",
       "movieWatched": "Watched: {title} · in Watched",
       "removed": "Removed: {title}",
+      "viewingRemoved": "Viewing deleted: {title}",
       "rated": "Rated: {title}",
-      "rate": "Rate",
       "undo": "Undo",
       "failed": "Couldn't update the list. Please try again."
     },
@@ -692,11 +696,16 @@
       "saved": "“{title}” added to Want to watch",
       "removed": "“{title}” removed from Want to watch",
       "undo": "Undo",
-      "failed": "Could not update Want to watch. Try again."
+      "failed": "Could not update Want to watch. Try again.",
+      "watchedAgain": "Watched again: {title}",
+      "viewingFailed": "Couldn’t update your viewings. Please try again.",
+      "rate": "Rate",
+      "changeRating": "Change your score"
     },
     "wantToWatch": "Want to watch",
     "wantToRewatch": "Want to watch again",
-    "rewatchMark": "Want to rewatch"
+    "rewatchMark": "Want to rewatch",
+    "watchedAgain": "Watched again"
   },
   "rail": {
     "previous": "Previous",
@@ -1024,6 +1033,20 @@
         "cleared": "Score removed"
       },
       "notRated": "Not rated"
+    },
+    "viewings": {
+      "title": "My viewings",
+      "number": "Viewing {number}",
+      "setDate": "Set the date",
+      "calendar": "Viewing date",
+      "pickYear": "Choose a year",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "save": "Save",
+      "remove": "Delete viewing",
+      "removed": "Viewing deleted",
+      "undo": "Undo",
+      "failed": "Couldn’t update your viewings. Please try again."
     },
     "about": {
       "movie": "About the movie",

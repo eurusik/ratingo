@@ -18,6 +18,7 @@ import { FactsCard } from './facts-card';
 import { HeroActions, type ActionMedia } from './hero-actions';
 import { RatingsPanel } from './ratings-panel';
 import { RevealAfterSkeleton } from './reveal-after-skeleton';
+import { MyViewings } from './my-viewings';
 import { TrailersSection } from './trailers-section';
 
 function reviewedMediaOf({ mediaItemId, type, slug, title }: View): ReviewedMedia {
@@ -71,6 +72,7 @@ export function MediaDetailsView({ view, locale, trackingState }: MediaDetailsVi
       >
         <div className="md:col-span-2">
           <RatingsPanel view={view} locale={locale} />
+          {view.type === 'movie' ? <MyViewings media={reviewedMediaOf(view)} /> : null}
         </div>
         <div className="flex min-w-0 flex-col gap-7 md:gap-11">
           {view.overview ? <AboutSection type={view.type} overview={view.overview} /> : null}

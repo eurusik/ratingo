@@ -18,6 +18,7 @@ export const ACTION_CONTEXT = {
   DETAILS: 'details',
   HERO: 'hero',
   IMPORT: 'import',
+  REWATCH: 'rewatch',
 } as const;
 
 /**

@@ -5,7 +5,6 @@ import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { DEFAULT_PAGE_SIZE } from '@/common/constants';
 import { MediaType } from '@/common/enums/media-type.enum';
-import { ImageMapper } from '@/common/mappers/image.mapper';
 import { firstOrUndefined } from '@/common/utils/array.utils';
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
@@ -39,8 +38,9 @@ import {
 } from '@/modules/user-media/domain/repositories/user-media-state.repository.interface';
 
 import { toContinuePoint } from '../mappers/continue-point.mapper';
+import { toMediaSummary } from '../mappers/media-summary.mapper';
 import { FavoriteUpdatesQuery } from '../queries/favorite-updates.query';
-import { recordFirstViewings, withdrawUnwatchedMovieViewing } from '../queries/first-viewing.sql';
+import { recordFirstViewings, withdrawUnwatchedMovieViewings } from '../queries/first-viewing.sql';
 import {
   continuePointSql,
   mediaSummaryColumns,
@@ -142,7 +142,7 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
         set: { state, updatedAt: new Date(), ...provided },
       })
       .returning();
-    await withdrawUnwatchedMovieViewing(tx, userId, mediaItemId);
+    await withdrawUnwatchedMovieViewings(tx, userId, mediaItemId);
     await recordFirstViewings(tx, userId, [{ mediaItemId, watchedAt: null }], {
       isMarkedNow: true,
     });
@@ -244,7 +244,7 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
 
         return rows.map((r) => ({
           ...this.mapRow(r.state),
-          mediaSummary: this.mapMediaSummary(r.media),
+          mediaSummary: toMediaSummary(r.media),
         }));
       },
       { userId },
@@ -395,7 +395,7 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
         return rows.map((r) => ({
           ...this.mapRow(r.state),
           mediaSummary: {
-            ...this.mapMediaSummary(r.media),
+            ...toMediaSummary(r.media),
             ...(effectiveSearch
               ? {
                   matchedAlternativeTitle: r.matchedAlternativeTitle,
@@ -475,7 +475,7 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
 
         return rows.map((r) => ({
           ...this.mapRow(r.state),
-          mediaSummary: this.mapMediaSummary(r.media),
+          mediaSummary: toMediaSummary(r.media),
         }));
       },
       { userId },
@@ -620,7 +620,7 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
 
         return {
           ...this.mapRow(row.state),
-          mediaSummary: this.mapMediaSummary(row.media),
+          mediaSummary: toMediaSummary(row.media),
           progressSummary:
             row.progressTotal !== null && row.progressWatched !== null
               ? { watched: row.progressWatched, total: row.progressTotal }
@@ -851,26 +851,6 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
       stateImplied: row.stateImplied,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
-    };
-  }
-
-  private mapMediaSummary(media: {
-    id: string;
-    type: string;
-    title: string;
-    slug: string;
-    posterPath: string | null;
-    releaseDate: Date | null;
-    qualityScore: number | null;
-  }): UserMediaSummary {
-    return {
-      id: media.id,
-      type: media.type as MediaType,
-      title: media.title,
-      slug: media.slug,
-      poster: ImageMapper.toPoster(media.posterPath),
-      releaseDate: media.releaseDate,
-      qualityScore: media.qualityScore,
     };
   }
 }

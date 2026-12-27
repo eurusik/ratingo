@@ -56,6 +56,7 @@ function RateAction({ media, look }: { media: ActionMedia; look: TriggerLook }) 
   }
   return (
     <RatingDialog
+      mediaItemId={media.mediaItemId}
       type={media.type}
       title={media.title}
       rating={rating}

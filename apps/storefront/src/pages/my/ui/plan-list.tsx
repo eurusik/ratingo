@@ -8,7 +8,7 @@ import { watchStatusOf } from '@/entities/library';
 import { mediaIdentity, ScoreVerdict } from '@/entities/media';
 import { BROWSE_ROUTE, mediaRoute, showPickRoute } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
-import { useClientNow, useRevealedRows, useSearchTerm } from '@/shared/lib';
+import { randomUuid, useClientNow, useRevealedRows, useSearchTerm } from '@/shared/lib';
 import {
   FadingScrollRow,
   ForwardLink,
@@ -90,11 +90,13 @@ function PlanStatus({ score, isSeen }: { score?: number; isSeen: boolean }) {
 
 function PlanAction({
   row,
+  isSeen,
   canStart,
   actions,
   href,
 }: {
   row: PlanRow;
+  isSeen: boolean;
   canStart: boolean;
   actions: LibraryActions;
   href: string;
@@ -103,15 +105,21 @@ function PlanAction({
   const { title, type } = row.title;
 
   if (type === 'movie') {
+    const { rate, changeRating } = dict.saveToLibrary.toast;
+    const { markMovie, markMovieAgain } = dict.my.actions;
     const rateLink = (
       <ForwardLink href={href} className="text-sm font-semibold text-accent no-underline">
-        {dict.my.toast.rate}
+        {row.rating === null ? rate : changeRating}
       </ForwardLink>
     );
     return (
       <RowCheckButton
-        label={interpolate(dict.my.actions.markMovie, { title })}
-        onCheck={() => actions.markMovieWatched(row, rateLink)}
+        label={interpolate(isSeen ? markMovieAgain : markMovie, { title })}
+        onCheck={() =>
+          isSeen
+            ? actions.watchMovieAgain(row, randomUuid(), rateLink)
+            : actions.markMovieWatched(row, rateLink)
+        }
       />
     );
   }
@@ -173,7 +181,9 @@ function PlanRowItem({
       isEager={isEager}
       identity={mediaIdentity(title, dict)}
       status={<PlanStatus score={title.score} isSeen={isSeen} />}
-      action={<PlanAction row={row} canStart={canStart} actions={actions} href={href} />}
+      action={
+        <PlanAction row={row} isSeen={isSeen} canStart={canStart} actions={actions} href={href} />
+      }
       menu={{
         label: interpolate(dict.my.actions.more, { title: title.title }),
         items: [

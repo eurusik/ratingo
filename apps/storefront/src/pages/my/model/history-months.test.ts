@@ -1,24 +1,19 @@
 import fc from 'fast-check';
-import type { UserMediaState } from '@/shared/api';
+import type { ViewingHistoryItem } from '@/shared/api';
 import { groupByDay, groupByMonth, toHistoryRows } from './history-months';
 
 function watched(
   id: string,
   title: string,
-  updatedAt: string,
+  watchedAt: string,
   type: 'movie' | 'show' = 'movie',
-): UserMediaState {
+  number = 1,
+): ViewingHistoryItem {
   return {
-    id,
-    userId: 'user',
+    viewing: { id: `${id}-${number}`, number, watchedAt, dateKnown: true },
     mediaItemId: id,
     state: 'completed',
     rating: null,
-    progress: null,
-    notes: null,
-    stateImplied: false,
-    createdAt: updatedAt,
-    updatedAt,
     mediaSummary: { id, type, title, slug: id, poster: null },
   };
 }
@@ -68,6 +63,24 @@ describe('history months', () => {
         month.days.map((day) => [day.key, day.rows.length, day.movies, day.shows]),
       ),
     ).toEqual([[['2026-12-01', 3, 1, 2]], [['2026-11-28', 1, 1, 0]]]);
+  });
+
+  it('keeps each viewing of a title apart but counts the title once a day', () => {
+    const rows = toHistoryRows([
+      watched('a', 'Матриця', '2026-12-01T21:00:00', 'movie', 3),
+      watched('a', 'Матриця', '2026-12-01T09:00:00', 'movie', 2),
+      watched('a', 'Матриця', '2025-01-05T20:00:00'),
+    ]);
+
+    expect(rows.map((row) => [row.viewingId, row.viewingNumber])).toEqual([
+      ['a-3', 3],
+      ['a-2', 2],
+      ['a-1', 1],
+    ]);
+    expect(groupByDay(rows).map((day) => [day.rows.length, day.movies])).toEqual([
+      [2, 1],
+      [1, 1],
+    ]);
   });
 
   it('keeps every row of a month in exactly one of its days, all on the same date', () => {

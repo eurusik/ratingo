@@ -72,7 +72,7 @@ export async function recordFirstViewings(
   `);
 }
 
-export async function withdrawUnwatchedMovieViewing(
+export async function withdrawUnwatchedMovieViewings(
   db: SqlExecutor,
   userId: string,
   mediaItemId: string,
@@ -82,7 +82,6 @@ export async function withdrawUnwatchedMovieViewing(
     USING ${schema.userMediaState}, ${schema.mediaItems}
     WHERE viewing.user_id = ${userId}
       AND viewing.media_item_id = ${mediaItemId}
-      AND NOT viewing.is_rewatch
       AND ${schema.userMediaState.userId} = viewing.user_id
       AND ${schema.userMediaState.mediaItemId} = viewing.media_item_id
       AND ${schema.mediaItems.id} = viewing.media_item_id

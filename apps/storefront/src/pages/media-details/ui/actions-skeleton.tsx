@@ -1,4 +1,5 @@
 import { Skeleton } from '@heroui/react';
+import { cn } from '@ratingo/web-core/lib';
 import type { MediaType } from '@/shared/api';
 
 export function MoreMenuSkeleton() {
@@ -15,9 +16,14 @@ export function ActionsSkeleton({ type }: { type: MediaType }) {
   );
 }
 
-export function MovieActionsSkeleton({ isWatched = false }: { isWatched?: boolean }) {
+interface MovieActionsSkeletonProps {
+  isWatched?: boolean;
+  className?: string;
+}
+
+export function MovieActionsSkeleton({ isWatched = false, className }: MovieActionsSkeletonProps) {
   return (
-    <div className="flex items-center gap-2.5">
+    <div className={cn('flex items-center gap-2.5', className)}>
       <Skeleton className="h-13 min-w-0 flex-1 rounded-full md:w-51 md:flex-none" />
       {isWatched ? null : <Skeleton className="h-13 w-31 shrink-0 rounded-full" />}
     </div>

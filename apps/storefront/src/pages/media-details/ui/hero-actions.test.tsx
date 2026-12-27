@@ -15,6 +15,7 @@ import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { CommunityLine } from './community-line';
 import { HeroActions, type ActionMedia } from './hero-actions';
 
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('@ratingo/web-core/auth', () => ({
   useAuth: jest.fn(),
   tokenStorage: { getRefreshToken: () => 'refresh-token' },
@@ -30,6 +31,8 @@ jest.mock('@/shared/api', () => ({
     removeFromLibrary: jest.fn(),
     save: jest.fn(),
     unsave: jest.fn(),
+    addViewing: jest.fn(),
+    removeViewing: jest.fn(),
   },
 }));
 
@@ -164,24 +167,84 @@ describe('HeroActions', () => {
   });
 
   it.each([
-    ['rated before', stateWith(80)],
-    ['watched without a rating', stateWith(null)],
-  ])('keeps a movie saved to watch again when it was %s', async (_case, before) => {
+    ['rated before', stateWith(80), 'Моя оцінка 8,0. Змінити оцінку'],
+    ['watched without a rating', stateWith(null), 'Оцінити'],
+  ])('keeps a movie saved to watch again when it was %s', async (_case, before, rate) => {
     saved = FOR_LATER;
     jest.mocked(libraryApi.getMediaState).mockResolvedValue(before);
     signIn(true);
     renderActions(DUNE);
 
-    fireEvent.click(await screen.findByRole('button', { name: /^Переглянуто/ }));
+    fireEvent.click(await screen.findByRole('button', { name: rate }));
     fireEvent.click(await screen.findByRole('radio', { name: /Топ/ }));
 
     await waitFor(() => expect(libraryApi.setRating).toHaveBeenCalledWith('dune-id', 90, 'movie'));
     fireEvent.click(screen.getByRole('button', { name: 'Готово' }));
     expect(
-      await screen.findByRole('button', { name: 'Переглянуто, 9,0. Змінити оцінку' }),
+      await screen.findByRole('button', { name: 'Моя оцінка 9,0. Змінити оцінку' }),
     ).toBeInTheDocument();
     expect(libraryApi.unsave).not.toHaveBeenCalled();
     expect(saved).toEqual(FOR_LATER);
+  });
+
+  it('records a planned rewatch with one tap and opens the rating from the message', async () => {
+    saved = FOR_LATER;
+    jest.mocked(libraryApi.getMediaState).mockResolvedValue(stateWith(80));
+    jest.mocked(libraryApi.addViewing).mockImplementation(async () => {
+      saved = NOT_SAVED;
+      return [];
+    });
+    signIn(true);
+    renderActions(DUNE);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Переглянуто ще раз' }));
+
+    expect(
+      await screen.findByRole('button', { name: 'Переглянуто, 8,0. Змінити оцінку' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Переглянуто ще раз' })).not.toBeInTheDocument();
+    await waitFor(() => expect(libraryApi.addViewing).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(await screen.findByRole('link', { name: 'Змінити оцінку' }));
+    expect(await screen.findByRole('radio', { name: /Топ/ })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText('Переглянуто ще раз: Дюна')).not.toBeInTheDocument(),
+    );
+  });
+
+  it('keeps focus on the toggle when a movie joins and leaves the list to watch again', async () => {
+    jest.mocked(libraryApi.getMediaState).mockResolvedValue(stateWith(80));
+    signIn(true);
+    renderActions(DUNE);
+    const toggle = await screen.findByRole('button', { name: 'Хочу подивитись ще раз' });
+    act(() => toggle.focus());
+
+    fireEvent.click(toggle);
+    expect(await screen.findByRole('button', { name: 'Переглянуто ще раз' })).toBeInTheDocument();
+    expect(toggle).toHaveFocus();
+
+    fireEvent.click(toggle);
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Переглянуто ще раз' })).not.toBeInTheDocument(),
+    );
+    expect(toggle).toHaveFocus();
+  });
+
+  it.each([
+    ['watched', stateWith(null), true],
+    ['not watched', null, false],
+  ])('offers watching a %s movie again in the more menu: %p', async (_case, state, offered) => {
+    jest.mocked(libraryApi.getMediaState).mockResolvedValue(state);
+    signIn(true);
+    renderActions(DUNE);
+    await screen.findByRole('button', { name: /Оцінити/ });
+
+    await openMoreMenu();
+
+    await screen.findByRole('menuitem', { name: 'Поділитися' });
+    expect(screen.queryAllByRole('menuitem', { name: 'Переглянуто ще раз' })).toHaveLength(
+      offered ? 1 : 0,
+    );
   });
 
   it('takes a rated movie out of the saved list and offers to undo', async () => {

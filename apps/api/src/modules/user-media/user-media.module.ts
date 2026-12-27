@@ -30,6 +30,7 @@ import { ResolveImportDispatcherPipeline } from './application/pipelines/resolve
 import { ResolveImportItemPipeline } from './application/pipelines/resolve-import-item.pipeline';
 import { UpNextService } from './application/up-next.service';
 import { UserMediaService } from './application/user-media.service';
+import { ViewingsService } from './application/viewings.service';
 import { IMPORT_PENDING_REPOSITORY } from './domain/constants/import-pending.constants';
 import { MEDIA_LOOKUP_PORT } from './domain/constants/import.constants';
 import { IMPORT_LINK_METRICS } from './domain/ports/import-link-metrics.port';
@@ -43,6 +44,7 @@ import { EPISODE_PROGRESS_REPOSITORY } from './domain/repositories/episode-progr
 import { IMPORT_COMPLETION_REPOSITORY } from './domain/repositories/import-completion.repository.interface';
 import { IMPORT_REVIEW_REPOSITORY } from './domain/repositories/import-review.repository.interface';
 import { USER_MEDIA_STATE_REPOSITORY } from './domain/repositories/user-media-state.repository.interface';
+import { VIEWING_REPOSITORY } from './domain/repositories/viewing.repository.interface';
 import { DrizzleMediaLookupAdapter } from './infrastructure/adapters/drizzle-media-lookup.adapter';
 import { DrizzleMediaProgressReaderAdapter } from './infrastructure/adapters/drizzle-media-progress-reader.adapter';
 import { DrizzleShowStatusAdapter } from './infrastructure/adapters/drizzle-show-status.adapter';
@@ -56,10 +58,13 @@ import { DrizzleEpisodeProgressRepository } from './infrastructure/repositories/
 import { DrizzleImportCompletionRepository } from './infrastructure/repositories/drizzle-import-completion.repository';
 import { DrizzleImportReviewRepository } from './infrastructure/repositories/drizzle-import-review.repository';
 import { DrizzleUserMediaStateRepository } from './infrastructure/repositories/drizzle-user-media-state.repository';
+import { DrizzleViewingRepository } from './infrastructure/repositories/drizzle-viewing.repository';
 import { EpisodeProgressController } from './presentation/controllers/episode-progress.controller';
 import { ImportReviewController } from './presentation/controllers/import-review.controller';
 import { MeListsController } from './presentation/controllers/me-lists.controller';
 import { UserMediaController } from './presentation/controllers/user-media.controller';
+import { ViewingHistoryController } from './presentation/controllers/viewing-history.controller';
+import { ViewingsController } from './presentation/controllers/viewings.controller';
 
 @Module({
   imports: [
@@ -83,6 +88,7 @@ import { UserMediaController } from './presentation/controllers/user-media.contr
   providers: [
     UserMediaService,
     MeListsService,
+    ViewingsService,
     UpNextService,
     EpisodeProgressService,
     ImportMediaService,
@@ -109,6 +115,10 @@ import { UserMediaController } from './presentation/controllers/user-media.contr
     {
       provide: USER_MEDIA_STATE_REPOSITORY,
       useClass: DrizzleUserMediaStateRepository,
+    },
+    {
+      provide: VIEWING_REPOSITORY,
+      useClass: DrizzleViewingRepository,
     },
     {
       provide: EPISODE_PROGRESS_REPOSITORY,
@@ -156,6 +166,8 @@ import { UserMediaController } from './presentation/controllers/user-media.contr
     MeListsController,
     EpisodeProgressController,
     ImportReviewController,
+    ViewingsController,
+    ViewingHistoryController,
   ),
   exports: [
     UserMediaService,

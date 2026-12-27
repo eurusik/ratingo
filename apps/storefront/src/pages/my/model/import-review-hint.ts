@@ -7,7 +7,9 @@ export interface ImportReviewHint {
   count: number;
 }
 
-export function importReviewHint(summary: ImportReviewSummary | undefined): ImportReviewHint | null {
+export function importReviewHint(
+  summary: ImportReviewSummary | undefined,
+): ImportReviewHint | null {
   if (!summary || summary.hintDismissed) return null;
   const { missingTitles, showsWithoutProgress } = summary;
   if (missingTitles > 0 && showsWithoutProgress > 0) {

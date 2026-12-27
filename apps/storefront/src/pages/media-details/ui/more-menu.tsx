@@ -2,7 +2,7 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { Dropdown, Label, type Key } from '@heroui/react';
-import { Ellipsis, Repeat, Share, Trash2 } from 'lucide-react';
+import { Check, Ellipsis, Repeat, Share, Trash2 } from 'lucide-react';
 import { useMediaState } from '@/entities/library';
 import { refreshCommunity } from '@/features/community-rating';
 import { useRemoveFromLibrary } from '@/features/remove-from-library';
@@ -14,8 +14,14 @@ import { MORE_ICON } from '@/shared/ui';
 import type { ActionMedia } from '../model/action-media';
 import { useTitleStatus } from '../model/use-title-status';
 import { HERO_GLASS_BUTTON } from './hero-glass';
+import { useWatchMovieAgain } from './use-watch-movie-again';
 
-const MENU_KEYS = { plan: 'plan', share: 'share', remove: 'remove' } as const;
+const MENU_KEYS = {
+  watchAgain: 'watch-again',
+  plan: 'plan',
+  share: 'share',
+  remove: 'remove',
+} as const;
 
 export type MoreMenuMedia = Pick<ActionMedia, 'mediaItemId' | 'type' | 'slug' | 'title'>;
 
@@ -27,17 +33,21 @@ interface MoreMenuProps {
 export function MoreMenu({ media, className }: MoreMenuProps) {
   const { dict } = useTranslation();
   const share = useShareLink();
+  const watchAgain = useWatchMovieAgain(media);
   const remove = useRemoveFromLibrary();
   const queryClient = useQueryClient();
   const { mediaState } = useMediaState(media.mediaItemId);
   const { saved, toggle } = useSaveToggle(media);
   const label = interpolate(dict.details.more, { title: media.title });
   const status = useTitleStatus(media);
+  const canWatchAgain = media.type === 'movie' && status === 'watched';
+  const { watchedAgain } = dict.saveToLibrary;
   const hasPlanItem =
     media.type === 'show' && (status === 'watched' || (saved && status === 'watching'));
   const planLabel = saved ? dict.saveToLibrary.menu.unsave : dict.saveToLibrary.wantToRewatch;
 
   const onAction = (key: Key) => {
+    if (key === MENU_KEYS.watchAgain) watchAgain();
     if (key === MENU_KEYS.plan) toggle();
     if (key === MENU_KEYS.share) {
       void share({ href: mediaRoute(media.type, media.slug), title: media.title });
@@ -57,6 +67,12 @@ export function MoreMenu({ media, className }: MoreMenuProps) {
       </Dropdown.Trigger>
       <Dropdown.Popover placement="bottom end" className="min-w-56">
         <Dropdown.Menu aria-label={label} onAction={onAction}>
+          {canWatchAgain ? (
+            <Dropdown.Item id={MENU_KEYS.watchAgain} textValue={watchedAgain}>
+              <Check aria-hidden className="size-4.5" />
+              <Label>{watchedAgain}</Label>
+            </Dropdown.Item>
+          ) : null}
           {hasPlanItem ? (
             <Dropdown.Item id={MENU_KEYS.plan} textValue={planLabel}>
               <Repeat aria-hidden className="size-4.5" />

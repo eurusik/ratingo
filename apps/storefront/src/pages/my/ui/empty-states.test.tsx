@@ -1,7 +1,12 @@
 import type { ReactNode } from 'react';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { libraryApi, type SavedItem, type UserMediaState } from '@/shared/api';
+import {
+  libraryApi,
+  type SavedItem,
+  type UserMediaState,
+  type ViewingHistoryItem,
+} from '@/shared/api';
 import { I18nProvider, getDictionary, interpolate } from '@/shared/i18n';
 import type { LibraryActions } from '../model/library-actions';
 import { LibraryMovesProvider, useLibraryMoveActions } from '../model/library-moves';
@@ -19,6 +24,7 @@ jest.mock('@/shared/api', () => ({
   mediaImportApi: { getReviewSummary: jest.fn().mockResolvedValue({ hintDismissed: true }) },
   libraryApi: {
     getHistory: jest.fn(),
+    getViewingHistory: jest.fn(),
     getSaved: jest.fn(),
     getCounts: jest.fn(),
     getCaughtUp: jest.fn(),
@@ -42,9 +48,14 @@ const ODYSSEY = {
   mediaItemId: 'odyssey',
   state: 'completed',
   rating: 50,
-  updatedAt: '2026-11-17T18:00:00.000Z',
+  viewing: {
+    id: 'odyssey-viewing',
+    number: 1,
+    watchedAt: '2026-11-17T18:00:00.000Z',
+    dateKnown: true,
+  },
   mediaSummary: summary('Одіссея', 'movie'),
-} as unknown as UserMediaState;
+} as unknown as ViewingHistoryItem;
 
 const PITT = {
   mediaItemId: 'pitt',
@@ -92,7 +103,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(libraryApi.getCounts).mockResolvedValue({ completed: 1 } as never);
   jest
-    .mocked(libraryApi.getHistory)
+    .mocked(libraryApi.getViewingHistory)
     .mockImplementation(async ({ type, q }) =>
       page(type !== 'show' && (!q || 'Одіссея'.includes(q)) ? [ODYSSEY] : []),
     );
@@ -136,14 +147,14 @@ describe('watched titles', () => {
     await screen.findByText(interpolate(uk.my.search.noMatches, { query: 'щщщ' }));
 
     let answer: (value: never) => void = () => undefined;
-    jest.mocked(libraryApi.getHistory).mockReturnValue(
+    jest.mocked(libraryApi.getViewingHistory).mockReturnValue(
       new Promise((resolve) => {
         answer = resolve;
       }),
     );
     searchFor('Одіссея');
     await waitFor(() =>
-      expect(libraryApi.getHistory).toHaveBeenLastCalledWith(
+      expect(libraryApi.getViewingHistory).toHaveBeenLastCalledWith(
         expect.objectContaining({ q: 'Одіссея' }),
       ),
     );
@@ -151,6 +162,55 @@ describe('watched titles', () => {
 
     await act(async () => answer(page([ODYSSEY])));
     expect(await screen.findByRole('link', { name: /Одіссея/ })).toBeInTheDocument();
+  });
+
+  it('shows every viewing of a movie and numbers the repeats', async () => {
+    const again = {
+      ...ODYSSEY,
+      viewing: { ...ODYSSEY.viewing, id: 'odyssey-again', number: 2 },
+    };
+    jest.mocked(libraryApi.getViewingHistory).mockResolvedValue(page([again, ODYSSEY]));
+    renderList(<HistoryList actions={actions} />);
+
+    expect(await screen.findAllByText('Одіссея')).toHaveLength(2);
+    expect(screen.getAllByText('2-й перегляд')).toHaveLength(1);
+    expect(screen.queryByText('1-й перегляд')).not.toBeInTheDocument();
+  });
+
+  it('deletes one viewing of a movie watched twice and the whole title of one watched once', async () => {
+    const again = {
+      ...ODYSSEY,
+      viewing: { ...ODYSSEY.viewing, id: 'odyssey-again', number: 2 },
+    };
+    const dune = { ...ODYSSEY, mediaItemId: 'dune', mediaSummary: summary('Дюна', 'movie') };
+    const removal = { removeViewing: jest.fn(), removeFromLibrary: jest.fn() };
+    jest
+      .mocked(libraryApi.getViewingHistory)
+      .mockResolvedValue(
+        page([again, ODYSSEY, { ...dune, viewing: { ...dune.viewing, id: 'dune-viewing' } }]),
+      );
+    renderList(<HistoryList actions={removal as unknown as LibraryActions} />);
+    await screen.findByText('Дюна');
+
+    const deleteFromMenu = async (title: string, position: number, label: string) => {
+      const name = interpolate(uk.my.actions.more, { title });
+      const row = screen.getAllByRole('listitem').filter((item) => within(item).queryByText(title))[
+        position
+      ];
+      fireEvent.click(within(row).getAllByRole('button', { name })[0]);
+      fireEvent.click(await screen.findByRole('menuitem', { name: label }));
+    };
+    await deleteFromMenu('Одіссея', 1, uk.my.actions.removeViewing);
+    expect(removal.removeViewing).toHaveBeenCalledWith(
+      expect.objectContaining({ viewingId: 'odyssey-viewing' }),
+    );
+    expect(removal.removeFromLibrary).not.toHaveBeenCalled();
+
+    await deleteFromMenu('Дюна', 0, uk.library.remove);
+    expect(removal.removeFromLibrary).toHaveBeenCalledWith(
+      expect.objectContaining({ mediaItemId: 'dune' }),
+      'history',
+    );
   });
 });
 
