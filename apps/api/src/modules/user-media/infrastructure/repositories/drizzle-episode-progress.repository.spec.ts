@@ -11,7 +11,7 @@ describe('DrizzleEpisodeProgressRepository', () => {
   const makeDbMock = () => {
     // Create a mock that handles different query patterns:
     // - insert().values().onConflictDoNothing()
-    // - delete().where()
+    // - execute() for unmarking
     // - select().from().innerJoin().where() for getWatchedEpisodeIds
     // - select().from().innerJoin().where().orderBy() for getShowProgress
     const orderByMock = jest.fn().mockResolvedValue([]);
@@ -39,7 +39,7 @@ describe('DrizzleEpisodeProgressRepository', () => {
 
     return {
       insert: jest.fn().mockReturnValue(chain),
-      delete: jest.fn().mockReturnValue(chain),
+      execute: jest.fn().mockResolvedValue([]),
       select: jest.fn().mockReturnValue(chain),
       selectDistinct: jest.fn().mockReturnValue(selectDistinctChain),
       selectDistinctChain,
@@ -82,13 +82,12 @@ describe('DrizzleEpisodeProgressRepository', () => {
 
       await repo.markUnwatched('user-1', 'episode-1');
 
-      expect(db.delete).toHaveBeenCalled();
-      expect(db.chain.where).toHaveBeenCalled();
+      expect(dialect.sqlToQuery(db.execute.mock.calls[0][0]).params).toContain('episode-1');
     });
 
     it('should throw DatabaseException on error', async () => {
       const db = makeDbMock();
-      db.chain.where.mockRejectedValue(new Error('DB error'));
+      db.execute.mockRejectedValue(new Error('DB error'));
       const repo = new DrizzleEpisodeProgressRepository(db as any);
 
       await expect(repo.markUnwatched('user-1', 'episode-1')).rejects.toThrow(DatabaseException);
@@ -113,6 +112,19 @@ describe('DrizzleEpisodeProgressRepository', () => {
       expect(db.chain.onConflictDoNothing).toHaveBeenCalled();
     });
 
+    it('flags the episodes whose watch time the import does not know', async () => {
+      const db = makeDbMock();
+      const repo = new DrizzleEpisodeProgressRepository(db as any);
+      const watchedAt = new Date('2020-05-01T20:00:00.000Z');
+
+      await repo.markManyWatched('user-1', ['ep-1', 'ep-2'], new Map([['ep-1', watchedAt]]));
+
+      expect(db.chain.values).toHaveBeenCalledWith([
+        { userId: 'user-1', episodeId: 'ep-1', watchedAt, dateKnown: true },
+        expect.objectContaining({ episodeId: 'ep-2', dateKnown: false }),
+      ]);
+    });
+
     it('should throw DatabaseException on error', async () => {
       const db = makeDbMock();
       db.chain.onConflictDoNothing.mockRejectedValue(new Error('DB error'));
@@ -129,13 +141,12 @@ describe('DrizzleEpisodeProgressRepository', () => {
 
       await repo.markManyUnwatched('user-1', ['ep-1', 'ep-2']);
 
-      expect(db.delete).toHaveBeenCalled();
-      expect(db.chain.where).toHaveBeenCalled();
+      expect(dialect.sqlToQuery(db.execute.mock.calls[0][0]).params).toContain('ep-2');
     });
 
     it('should throw DatabaseException on error', async () => {
       const db = makeDbMock();
-      db.chain.where.mockRejectedValue(new Error('DB error'));
+      db.execute.mockRejectedValue(new Error('DB error'));
       const repo = new DrizzleEpisodeProgressRepository(db as any);
 
       await expect(repo.markManyUnwatched('user-1', ['ep-1'])).rejects.toThrow(DatabaseException);

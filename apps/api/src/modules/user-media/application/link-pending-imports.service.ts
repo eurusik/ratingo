@@ -28,6 +28,7 @@ import {
 import { announceImportedRatings } from './announce-imported-ratings';
 import { EpisodeProgressService } from './episode-progress.service';
 import { ImportCompletionService } from './import-completion.service';
+import { importedViewingTime } from './imported-viewing-time';
 
 type BatchLookup = (batchId: string) => Promise<ImportBatch | null>;
 type LinkOutcome = 'linked' | 'failed' | 'skipped';
@@ -191,7 +192,15 @@ export class LinkPendingImportsService {
     const { state, rating, notes } = item;
     const importResult = await this.userMediaRepo.bulkImport(
       userId,
-      [{ mediaItemId, state, rating, notes }],
+      [
+        {
+          mediaItemId,
+          state,
+          rating,
+          notes,
+          watchedAt: importedViewingTime(item.episodes, this.clock.now()),
+        },
+      ],
       overwriteExisting,
     );
 

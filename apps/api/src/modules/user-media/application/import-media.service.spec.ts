@@ -7,6 +7,8 @@ import { UserMediaRatingsImportedEvent } from '../domain/events/user-media-ratin
 import { ImportMediaService } from './import-media.service';
 import { ImportPendingService } from './import-pending.service';
 
+const NOW = new Date('2026-12-27T12:00:00.000Z');
+
 describe('ImportMediaService', () => {
   let episodeProgress: { markImportedEpisodes: jest.Mock };
   let mediaLookup: jest.Mocked<IMediaLookupPort>;
@@ -46,6 +48,7 @@ describe('ImportMediaService', () => {
       savedItemsService as any,
       episodeProgress as any,
       eventEmitter as any,
+      { now: () => NOW },
     );
   });
 
@@ -328,7 +331,15 @@ describe('ImportMediaService', () => {
 
       expect(repo.bulkImport).toHaveBeenCalledWith(
         'user-1',
-        [{ mediaItemId: 'media-1', state: 'watching', rating: null, notes: 'Нотатка' }],
+        [
+          {
+            mediaItemId: 'media-1',
+            state: 'watching',
+            rating: null,
+            notes: 'Нотатка',
+            watchedAt: null,
+          },
+        ],
         false,
       );
       expect(episodeProgress.markImportedEpisodes).toHaveBeenCalledWith(
@@ -364,13 +375,50 @@ describe('ImportMediaService', () => {
 
       expect(repo.bulkImport).toHaveBeenCalledWith(
         'user-1',
-        [{ mediaItemId: 'media-1', state: 'completed', rating: 90, notes: 'Нотатка' }],
+        [
+          {
+            mediaItemId: 'media-1',
+            state: 'completed',
+            rating: 90,
+            notes: 'Нотатка',
+            watchedAt: null,
+          },
+        ],
         false,
       );
       expect(episodeProgress.markImportedEpisodes).toHaveBeenCalledWith('user-1', 'media-1', [
         { season: 1, episode: 1 },
         { season: 1, episode: 2 },
       ]);
+    });
+
+    it('dates the viewing by the last watched episode in the file', async () => {
+      mediaLookup.findManyByImdbIds.mockResolvedValue([
+        { id: 'media-1', imdbId: 'tt0000001', type: 'show' },
+      ]);
+      repo.bulkImport.mockResolvedValue({ imported: 1, skipped: 0, plannedMediaItemIds: [] });
+
+      await service.import({
+        userId: 'user-1',
+        source: 'kinorium',
+        items: [
+          {
+            imdbId: 'tt0000001',
+            state: 'completed',
+            episodes: [
+              { season: 1, episode: 2, watchedAt: '2020-05-02T20:00:00.000Z' },
+              { season: 1, episode: 1, watchedAt: '2020-05-01T20:00:00.000Z' },
+            ],
+          },
+        ],
+        overwriteExisting: false,
+      });
+
+      expect(repo.bulkImport).toHaveBeenCalledWith(
+        'user-1',
+        [expect.objectContaining({ watchedAt: new Date('2020-05-02T20:00:00.000Z') })],
+        false,
+      );
     });
 
     it('passes notes and episodes of unmatched titles to the background batch', async () => {
@@ -787,6 +835,7 @@ describe('ImportMediaService', () => {
         state: 'completed',
         rating: 70,
         notes: null,
+        watchedAt: null,
       });
     });
   });

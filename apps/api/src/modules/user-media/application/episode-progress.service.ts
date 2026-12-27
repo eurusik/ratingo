@@ -34,6 +34,7 @@ import {
   type SeasonProgressInfo,
 } from '../domain/repositories/episode-progress.repository.interface';
 
+import { parsedTimeMs } from './imported-viewing-time';
 import { UserMediaService } from './user-media.service';
 
 interface WatchSyncOptions {
@@ -42,11 +43,6 @@ interface WatchSyncOptions {
 
 interface BatchWatchOptions extends WatchSyncOptions {
   watchedAt?: ReadonlyMap<string, Date>;
-}
-
-function parsedTimeMs(iso: string | undefined): number | null {
-  const ms = iso ? Date.parse(iso) : Number.NaN;
-  return Number.isNaN(ms) ? null : ms;
 }
 
 const MARK_ALL_CHUNK = 1000;

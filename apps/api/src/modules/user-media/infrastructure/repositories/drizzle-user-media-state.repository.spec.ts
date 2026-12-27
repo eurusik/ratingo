@@ -457,7 +457,9 @@ describe('DrizzleUserMediaStateRepository', () => {
         onConflictDoUpdate: jest.fn().mockReturnThis(),
         returning: jest.fn().mockResolvedValue([{ id: 's1', state: 'completed' }]),
       };
-      return { insert: jest.fn().mockReturnValue(chain), chain };
+      const db: any = { insert: jest.fn().mockReturnValue(chain), execute: jest.fn(), chain };
+      db.transaction = jest.fn((run) => run(db));
+      return db;
     };
 
     it('writes progress: null in the conflict SET when progress is explicitly null', async () => {
@@ -555,7 +557,9 @@ describe('DrizzleUserMediaStateRepository', () => {
         onConflictDoUpdate: jest.fn().mockReturnThis(),
         returning: jest.fn().mockResolvedValue(returned),
       };
-      return { insert: jest.fn().mockReturnValue(chain) };
+      const db: any = { insert: jest.fn().mockReturnValue(chain), execute: jest.fn() };
+      db.transaction = jest.fn((run) => run(db));
+      return db;
     };
 
     it('reports only inserted planned rows (skipped rows are excluded) when not overwriting', async () => {
@@ -569,9 +573,9 @@ describe('DrizzleUserMediaStateRepository', () => {
       const result = await repo.bulkImport(
         'u1',
         [
-          { mediaItemId: 'm1', state: 'planned', rating: null },
-          { mediaItemId: 'm2', state: 'planned', rating: null },
-          { mediaItemId: 'm3', state: 'completed', rating: 80 },
+          { mediaItemId: 'm1', state: 'planned', rating: null, watchedAt: null },
+          { mediaItemId: 'm2', state: 'planned', rating: null, watchedAt: null },
+          { mediaItemId: 'm3', state: 'completed', rating: 80, watchedAt: null },
         ],
         false,
       );
@@ -589,8 +593,8 @@ describe('DrizzleUserMediaStateRepository', () => {
       const result = await repo.bulkImport(
         'u1',
         [
-          { mediaItemId: 'm1', state: 'planned', rating: null },
-          { mediaItemId: 'm2', state: 'planned', rating: null },
+          { mediaItemId: 'm1', state: 'planned', rating: null, watchedAt: null },
+          { mediaItemId: 'm2', state: 'planned', rating: null, watchedAt: null },
         ],
         true,
       );
@@ -604,7 +608,15 @@ describe('DrizzleUserMediaStateRepository', () => {
 
       await repo.bulkImport(
         'u1',
-        [{ mediaItemId: 'm1', state: 'completed', rating: 90, notes: 'Коментар з Кіноріуму' }],
+        [
+          {
+            mediaItemId: 'm1',
+            state: 'completed',
+            rating: 90,
+            notes: 'Коментар з Кіноріуму',
+            watchedAt: null,
+          },
+        ],
         true,
       );
 
