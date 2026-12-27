@@ -74,6 +74,7 @@ const makeProgress = (
       ...s,
       watchedCount: s.watchedEpisodeIds.length,
     })),
+    rewatch: null,
   },
   currentSeasonProgress: seasons[0]
     ? {

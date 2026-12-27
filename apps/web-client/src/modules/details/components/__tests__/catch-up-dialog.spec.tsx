@@ -64,6 +64,7 @@ function buildProgress(
       watchedCount: s.watchedCount,
       watchedEpisodeIds: s.watchedEpisodeIds,
     })),
+    rewatch: null,
   };
 }
 
