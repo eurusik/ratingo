@@ -76,7 +76,7 @@ module/
 
 ## Reference Code
 Copy the shape of these, under `apps/api/src/modules/`:
-- Whole module: `reviews` (service with typed errors, transactional repository, query objects, BullMQ notifier behind a port, presentation mappers)
+- Whole module: `reviews` (service with typed errors, transactional repository, query objects, BullMQ notifier behind a port, presentation mappers); it exports nothing, so for a `public/` barrel look at `people`
 - Small module with one port and adapter: `entity-docs`
 - Pipeline: `ingestion/application/pipelines/release-signals.pipeline.ts` (injected clock, run budget, one summary log)
 - Worker: `user-actions/application/workers/push-delivery.worker.ts` (thin, calls one service)

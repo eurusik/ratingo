@@ -12,6 +12,11 @@ DB_USER=ratingo
 DB_NAME=ratingo_v2
 START_TIMEOUT_SECONDS=90
 
+usage() {
+  echo "Usage: $0 up [production] | down | sql [psql arguments]" >&2
+  exit 1
+}
+
 pg_bin() { find /usr/lib/postgresql -maxdepth 2 -name bin 2>/dev/null | sort -V | tail -1; }
 
 as_pg_owner() {
@@ -77,7 +82,8 @@ start_storefront() {
 }
 
 up() {
-  local mode=${1:-dev}
+  local mode=$1
+  case "$mode" in dev | production) ;; *) usage ;; esac
   require_free_port "$API_PORT"
   require_free_port "$STOREFRONT_PORT"
   local bin
@@ -115,7 +121,7 @@ down() {
     fi
   done
   redis-cli -p "$REDIS_PORT" shutdown nosave 2>/dev/null || true
-  if [ -d "$STATE/pg" ]; then
+  if [ -f "$STATE/pg/postmaster.pid" ]; then
     as_pg_owner "$(pg_bin)/pg_ctl -D $STATE/pg -m fast stop >/dev/null" || true
   fi
 }
@@ -124,8 +130,5 @@ case "${1:-}" in
   up) up "${2:-dev}" ;;
   down) down ;;
   sql) sql -d "$DB_NAME" "${@:2}" ;;
-  *)
-    echo "Usage: $0 up [production] | down | sql [psql arguments]" >&2
-    exit 1
-    ;;
+  *) usage ;;
 esac

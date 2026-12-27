@@ -17,6 +17,8 @@ Review the diff, prove each finding, fix what is proven, then check again. This 
 
 `apps/ai/happy/agent/checks/**` is the catalog of bugs this project has already had. Open each check whose `paths` match a changed file and whose `triggers` match the diff, and follow its "Report only when" and "Do not report". They cover dates and air times, races, upserts from partial data, query scoping, provider calls, BullMQ jobs, DTO input, migrations, SSR memory and cache coherence.
 
+The catalog covers mostly server code. For `apps/storefront` also go through [storefront-bugs.md](references/storefront-bugs.md).
+
 Then ask of the change itself:
 - What happens with `null`, empty, repeated, parallel and failed input?
 - Who else reads the changed value, key, column or payload?
@@ -35,7 +37,8 @@ Then ask of the change itself:
 | `0`, `[]` or a default for "the provider failed" | `null`, and keep the stored value |
 | A log line per item | Counters and one summary line |
 | API types written by hand | `components['schemas'][…]` from `@ratingo/api-contract` |
-| `next/link`, bare `router.push` | `ForwardLink`, `BackLink`, `InPlaceLink`, `navigate*` |
+| `next/link`, bare `router.push` to another screen | `ForwardLink`, `BackLink`, `InPlaceLink`, `navigate*` |
+| A private table or column left readable to the AI role | Closed in the same migration (`migrations.md`) |
 | Content that replaces a skeleton with a cut or a jump | A matching skeleton and `Reveal` |
 | New work in `apps/web-client` | The storefront; web-client is legacy |
 | A comment that explains code | A better name |

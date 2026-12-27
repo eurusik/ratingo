@@ -35,7 +35,7 @@ Production deploys from `main`. Check that the API, worker and storefront answer
 
 The version lives only in the tag and the GitHub release. Major is a redesign, minor has new features, patch has only fixes. Title `v2.27: <short>`, target `main`.
 
-Look at the last release with `gh api repos/eurusik/ratingo/releases/latest` and keep its form: English notes in short paragraphs (**fact in bold**, how it was, how it is now), a list "Also since …", the `ratingo update` line for self-hosting, then `---` and "**Коротко українською.**". Publishing starts the self-host image and the CLI builds.
+Look at the last release with `gh api repos/eurusik/ratingo/releases/latest` and keep its form: the picture on top, English notes in short paragraphs (**fact in bold**, how it was, how it is now), a list "Also since …", the `ratingo update` line for self-hosting, then `---` and "**Коротко українською.**". Publishing starts the self-host image and the CLI builds.
 
 Cloud sessions cannot create or edit a release, not even a draft (GitHub answers 403). Hand over the finished title and notes, or publish from the owner's computer after their yes.
 

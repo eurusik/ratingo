@@ -15,7 +15,7 @@ Rules: `.claude/rules/architecture.md`, `api-modules.md`, `api-data.md`, `domain
 
 ## Order
 
-1. **Schema.** `src/database/schema/*.ts`, then `npm run db:generate` in `apps/api`. Check the SQL against `migrations.md`. A new column must work while the old code still runs
+1. **Schema.** `src/database/schema/*.ts`, then `npm run db:generate` in `apps/api`. Check the SQL against `migrations.md`. A new column must work while the old code still runs. Decide whether the AI agents may read a new table or column: by default they can (see `migrations.md`)
 2. **Domain.** Types, constants and a pure function for the rule, with a spec and a property spec. No Nest, Drizzle or clock
 3. **Port.** An interface and a `Symbol` token in `domain/repositories` or `domain/ports`
 4. **Infrastructure.** Repository or adapter behind the port: `withDbError`, active policy version, media type with `tmdbId`, stable order. Providers only through `ResilientHttpClient`
@@ -27,6 +27,12 @@ Rules: `.claude/rules/architecture.md`, `api-modules.md`, `api-data.md`, `domain
 10. **Docs.** The module README, or `ARCHITECTURE.md` when it crosses modules
 
 Background work goes to a job: skill `ratingo-scheduled-job`.
+
+## Easy to forget
+
+- A new environment variable: a config in `src/config`, `env.schema.ts` and `.env.example`. If self-hosters need it, also `apps/selfhost/src/application/resolve-settings.ts`, `apps/selfhost/src/infrastructure/service-environment.ts` and `apps/cli/src/domain/container-plan.ts`
+- A new external provider: `src/config/external-providers.catalog.ts`, then `npm run system-card:update`
+- A new provider, queue or repository that HTTP tests reach: its fake in `test/support/e2e-testing-module.ts`
 
 ## Keep it simple
 

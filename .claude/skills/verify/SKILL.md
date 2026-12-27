@@ -14,9 +14,9 @@ Run a single spec while working and the area's full set once at the end, indepen
 | Area | Commands |
 | --- | --- |
 | API | `npm run lint`, `typecheck`, `test`, `lint:dead-code`, each with `--workspace=api`; `test:e2e` for HTTP behavior |
-| Database | `npm run lint:migrations --workspace=api`, plus the `db.spec` in `.claude/rules/testing.md` |
+| Database | `npm run lint:migrations --workspace=api`; with the local stack up, `REVIEWS_DATABASE_URL=postgres://ratingo@127.0.0.1:5439/ratingo_v2 npm run test:db --workspace=api` |
 | Storefront | `npm run lint`, `typecheck`, `test`, `lint:dead-code`, each with `--workspace=storefront` |
-| AI agents | `npm run lint` and `npm test` with `--workspace=@ratingo/ai-<name>` |
+| AI agents | `npm run build:packages` once, then `npm run lint`, `typecheck` and `test`, each with `--workspace=@ratingo/ai-<name>` |
 | DTO or controller | `npm run contracts:update`; commit the generated files |
 | Job, queue or provider | `npm run system-card:update`; commit the generated file |
 
@@ -48,10 +48,11 @@ Start the stack with `up production` (dev mode compiles on the first tap). Follo
 ```bash
 node flow.cjs / 'a[href="/shows/test-show"]' 'a[aria-label="Назад"]' 'nav a[href^="/calendar"]'
 node flow.cjs --slow / 'a[href="/shows/test-show"]'    # slow phone and network: shows the skeleton
+node flow.cjs --desktop / 'a[href="/shows/test-show"]'
 ```
 
 It taps each selector as an installed phone app and saves one filmstrip per step. Read the strip:
-- entering slides in from the right (`nav-forward`), back slides in from the left (`nav-back`), tabs and filters change in place
+- on a phone entering slides in from the right (`nav-forward`) and back from the left (`nav-back`); on desktop the new page rises in. Tabs and filters change in place
 - the skeleton has the shape of the content, and nothing jumps when content arrives
 - no black, white or empty frame, no moment where the tap seems ignored
 - going back restores the scroll position

@@ -23,7 +23,7 @@ All under `apps/api/src/` unless stated:
 1. `modules/shared/contracts/ingestion-jobs.ts`: job name
 2. `config/scheduler.config.ts`, `INGESTION_SCHEDULED_JOBS`: pattern, `scheduled-…` id, short description, `requiredEnv` or `isOptIn`. Update its spec
 3. `modules/ingestion/application/pipelines/<name>.pipeline.ts` with a spec
-4. `modules/ingestion/application/workers/sync.worker.ts`: the case, with a spec
+4. `modules/ingestion/application/workers/sync.worker.ts`: the case, with a spec. Items sent to the backfill queue are handled in `backfill.worker.ts`
 5. `modules/ingestion/ingestion.module.ts`: provider
 6. `ARCHITECTURE.md`: job table
 
@@ -34,6 +34,7 @@ A scheduled job in another module exports its scheduler id, pattern and descript
 - The name in `modules/shared/contracts/queues.ts` or the module's constants, with attempts, backoff, `removeOnComplete` and `removeOnFail`
 - `telemetry/monitored-queues.catalog.ts`, `telemetry/queue-metrics.module.ts`, `telemetry/queue-metrics.service.ts` and its spec
 - `offline-redis.ts`
+- A fake in `apps/api/test/support/e2e-testing-module.ts` when HTTP tests load the module
 - The queue table in `ARCHITECTURE.md`
 
 Use a new queue only when a slow or failing job would hold up others.
@@ -41,6 +42,6 @@ Use a new queue only when a slow or failing job would hold up others.
 ## Finish
 
 1. `npm run system-card:update` and commit `system-card.json`. Veronica's card has a size limit, so descriptions stay under about ten words
-2. `npm test --workspace=@ratingo/ai-veronica` and `npm test --workspace=@ratingo/ai-ops-tools`: the card size and the metrics output cap are checked there
+2. `npm test --workspace=@ratingo/ai-veronica` and `npm test --workspace=@ratingo/ai-ops-tools`: the card size (`SYSTEM_CARD_MAX_CHARS`) and the metrics output (`METRICS_OUTPUT_CAP`) are checked there. Shorten the description before you raise a limit
 3. `npm test --workspace=api -- scheduler telemetry` and the job's own specs
 4. In the PR name the schedule, the load on providers, the new environment variables and how to run the job by hand

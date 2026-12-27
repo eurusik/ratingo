@@ -23,7 +23,7 @@ Rules: `.claude/rules/storefront.md` and `storefront-motion.md`. Reference: the 
 6. **Interface.** Look for the piece in `src/shared/ui` and HeroUI before writing one. Icon buttons have a label, the tap target is at least 44 px, focus is visible
 7. **Texts.** Both `uk.json` and `en.json`, Ukrainian first, with plural forms. No text in components
 8. **Changes by the user.** Show the result at once, roll back or refetch on failure, invalidate the broad key. Example: `src/features/save-to-library`
-9. **Search engines.** A public page needs metadata and canonical; a private one is `noindex`
+9. **Search engines.** A public page needs metadata and canonical; a private route goes to `DISALLOWED_PATHS` in `src/shared/lib/seo/crawling.ts`
 
 ## Avoid
 
@@ -36,4 +36,4 @@ Rules: `.claude/rules/storefront.md` and `storefront-motion.md`. Reference: the 
 
 ## Done when
 
-`ratingo-review` has no open findings and `verify` was run with its movement part: filmstrips into the screen and back, phone and desktop, plus the iOS Simulator when a Mac is available.
+`ratingo-review` has no open findings and `verify` was run with its movement part: filmstrips into the screen and back on phone and desktop, plus the iOS Simulator when a Mac is available.
