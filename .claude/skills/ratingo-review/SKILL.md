@@ -44,7 +44,7 @@ Then ask of the change itself:
 | A comment that explains code | A better name |
 | An abstraction with one user, dead options, copied helpers | The simplest code; search for an existing helper first |
 
-Ready-made checklists for the changed part: `vercel-react-best-practices` and `web-design-guidelines` for storefront code, `supabase-postgres-best-practices` for SQL and schema, `clean-code` when the change is hard to read. Read the rules that match the diff, not all of them, and pass each finding through the gate below. The exceptions are in `CLAUDE.md`.
+Ready-made checklists for the changed part: `vercel-react-best-practices` and `web-design-guidelines` for storefront code, `nestjs-best-practices` for modules, providers and DTOs, `drizzle-best-practices` for repositories, `supabase-postgres-best-practices` for SQL and schema, `redis-core` and `redis-connections` for Redis code, `clean-code` when the change is hard to read. Read the rules that match the diff, not all of them, and pass each finding through the gate below. The exceptions are in `CLAUDE.md`.
 
 For new code compare with the reference code listed in `.claude/rules/architecture.md`.
 
