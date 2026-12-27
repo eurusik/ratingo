@@ -7,7 +7,7 @@ description: Add or change behavior in the Ratingo API (endpoint, module, table,
 
 Rules: `.claude/rules/architecture.md`, `api-modules.md`, `api-data.md`, `domain-layer.md`. Reference code is listed in `architecture.md`.
 
-Ready-made skills to open when the step needs them: `clean-ddd-hexagonal` for a new boundary, `supabase-postgres-best-practices` for a table, an index or a slow query. Repository rules win (see `CLAUDE.md`).
+Ready-made skills to open when the step needs them: `nestjs-best-practices` for a module, a provider, a guard or a DTO, `clean-ddd-hexagonal` for a new boundary, `drizzle-best-practices` for a query or a schema file, `supabase-postgres-best-practices` for a table, an index or a slow query, `redis-core` and `redis-connections` for data kept in Redis. Repository rules win (see `CLAUDE.md`).
 
 ## Before code
 
