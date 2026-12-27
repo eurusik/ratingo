@@ -5,12 +5,13 @@ import { useContentReveal } from '@/shared/lib';
 
 interface RevealProps {
   isEnabled?: boolean;
+  fromOpacity?: number;
   className?: string;
   children: ReactNode;
 }
 
-export function Reveal({ isEnabled = true, className, children }: RevealProps) {
-  const ref = useContentReveal<HTMLDivElement>(isEnabled);
+export function Reveal({ isEnabled = true, fromOpacity, className, children }: RevealProps) {
+  const ref = useContentReveal<HTMLDivElement>(isEnabled, fromOpacity);
   return (
     <div ref={ref} className={className}>
       {children}

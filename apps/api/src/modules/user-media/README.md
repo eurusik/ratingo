@@ -68,7 +68,7 @@ An import from another tracker leaves two kinds of items the user has to decide 
 | `GET /summary`                           | Exact counts of what waits (`missingTitles`, `showsWithoutProgress`, same rules and duplicates as `GET /`, no 200 cap) and `hintDismissed`, for the hint on the watched list                                                                                                         |
 | `POST /hint/dismiss`                     | Closes that hint for good: one row in `import_review_hint_dismissals` per user, repeating it does nothing                                                                                                                                                                            |
 | `POST /:itemId/dismiss`                  | Takes a missing title or a show without progress off the list without importing it; anything else answers 409                                                                                                                                                                        |
-| `POST /shows/watched` `{ itemIds }`      | Checks that every id is the user's before writing anything, then marks every aired regular episode of the eligible shows in chunks of 1000; the usual state sync makes them completed or caught up. Items that are not shows waiting for progress are skipped and counted in the log |
+| `POST /shows/watched` `{ itemIds }`      | Checks that every id is the user's before writing anything, then marks every aired regular episode of the eligible shows in chunks of 1000, with an unknown date; the usual state sync makes them completed or caught up. Items that are not shows waiting for progress are skipped and counted in the log |
 
 - `reviewed_at` on `import_pending_items` marks an item as dealt with. Match, dismiss and the shows action set it on the item and on its duplicates from re-imports of the same file: a failed item with the same IMDb id or title and year, or a done item with the same media item, whatever the status of the item itself by then.
 - Items of cancelled batches never show up and answer 404.
@@ -163,11 +163,44 @@ Migration `0073` gave every title that was already watched its first viewing. `0
 - While a rewatch is active the state is `watching`. That is what puts the show into «Дивлюсь» and up next, also for old versions of the site. `rewatch` in the responses says which viewing it is
 - The server decides where an episode mark goes, the client sends the same request as always. A mark of a listed episode goes to the active rewatch, any other one is a first watch in `user_episode_progress`. Imports always write the first watch
 - The rewatch finishes by itself with its last episode. Then, and when it is stopped, the state goes back to `completed` or `caught_up`, or stays `watching` when a newer episode has not been seen. A show without a single episode in `user_episode_progress`, such as an imported one, always goes back to `completed`, or up next would offer its first episode (`rewatch.policy.ts`)
-- Finishing also fills in the first watch of episodes that have none, for a show that was imported as watched without episodes. They get the date of the first viewing with `date_known = false`
+- Finishing also fills in the first watch of episodes that have none, for a show that was imported as watched without episodes. They get the date of the first viewing, and it counts as known only for episodes that had aired by then
 - Unmarking an episode of the last finished rewatch opens it again. A stopped one stays stopped
 - Setting the state by hand to `completed`, `caught_up` or `planned` stops the active rewatch. A pause or a drop keeps it
 - Leaving the saved lists is logged with the `rewatch` context, which only the server sets
 - `GET /me/history` stays one row per title for older clients
+
+## Watch statistics: `GET /me/watch-stats?period=month|year|all&at=2026-12`
+
+Hours, movies and episodes of a period, the chart, the titles behind it and what is watched again most often. There are no counters or cached totals: everything is added up from the marks on each request, so an unmarked episode or a changed date is right at once.
+
+- `at` is `YYYY-MM` for a month and `YYYY` for a year. Without it the current period is opened, or the latest one with views while the current one is empty. `latestWatchedKey` says which one that is
+- Days, months and years are counted in `tz`, the time zone of the device, the same as the history on the site. Without it that is Kyiv
+- First watches of episodes come from `user_episode_progress`, repeated ones from `user_viewing_episodes` of any rewatch, also a stopped one, and movies from finished `user_viewings`. The viewing row of a show adds no time of its own. Because of that, changing the date of a show's viewing changes the history, but not the hours
+- The exception is a show watched without marking its episodes, as after an import of ratings: none of its regular episodes is marked at or before its first viewing. All of them that had aired by the viewing count at the time of that viewing, as if marked with one tap, or a library full of shows would say that nothing was watched. An episode marked later, such as a new one of the next season, counts by its own mark and doesn't take the others away
+- An episode of unknown length takes the average of its show. Without that, and for a movie of unknown length, it is counted but adds no minutes (`totals.untimed`)
+- Titles removed from the catalog are left out, specials are counted
+
+### Which day a mark belongs to
+
+A season marked with one tap shares one moment, and it was not watched in that moment. `placeMarks` (`domain/policies/watch-mark-placement.policy.ts`) decides:
+
+| Marks                                                                      | Where they count                                                                                                      |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| The date is not known                                                      | All time only                                                                                                         |
+| 4 or more episodes of one show at one moment, together longer than 4 hours | The month, the year and all time, but no day of the month                                                             |
+| The same, but the source gave only the day (midnight UTC)                  | Their day                                                                                                             |
+| A day that would be longer than 24 hours                                   | First the seasons marked at once leave it for all time only. If the rest is still longer than 24 hours, it leaves too |
+| Everything else                                                            | Their day                                                                                                             |
+
+`offChartMinutes` is the part of the total that no bucket has. A month and its bar in the year always show the same hours.
+
+### Comparison
+
+A finished period is compared with the whole one before it, a running one with the same days of it (`basis: same_days`). There is no comparison for all time and when nothing was watched before.
+
+### Shape
+
+`WatchStatsService` reads the marks through `WATCH_STATS_READER_PORT`, takes today from `CLOCK_PORT` and passes both to the pure `buildWatchStats`. `WatchStatsQuery` returns one row per title and moment for the whole history, because the default period, the arrows and the comparison all need it. Measured on a synthetic library of 15k episodes and 2k movies: about 60 ms, no new index. A month lists up to 200 titles, a year and all time the first five.
 
 ## Community ratings
 

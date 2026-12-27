@@ -6366,6 +6366,106 @@
         ]
       }
     },
+    "/api/me/watch-stats": {
+      "get": {
+        "operationId": "WatchStatsController_stats",
+        "parameters": [
+          {
+            "name": "period",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "month",
+                "year",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "at",
+            "required": false,
+            "in": "query",
+            "description": "YYYY-MM for a month, YYYY for a year, absent for all time. Left out, the latest period with views is opened",
+            "schema": {
+              "example": "2026-12",
+              "type": "string"
+            }
+          },
+          {
+            "name": "tz",
+            "required": false,
+            "in": "query",
+            "description": "IANA time zone name that days and months are counted in",
+            "schema": {
+              "default": "Europe/Kyiv",
+              "example": "Europe/Kyiv",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WatchStatsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Hours, movies and episodes I watched in a period (auth: Bearer)",
+        "tags": [
+          "Me: Statistics"
+        ]
+      }
+    },
     "/api/me/notifications": {
       "get": {
         "operationId": "NotificationsController_list",
@@ -22628,6 +22728,295 @@
         "required": [
           "data",
           "meta"
+        ]
+      },
+      "WatchPeriodDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "month",
+              "year",
+              "all"
+            ]
+          },
+          "key": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null for all time"
+          },
+          "isCurrent": {
+            "type": "boolean"
+          },
+          "hasPrevious": {
+            "type": "boolean",
+            "description": "Something was watched before this period"
+          },
+          "hasNext": {
+            "type": "boolean"
+          },
+          "latestWatchedKey": {
+            "type": "string",
+            "nullable": true,
+            "description": "The latest month or year with views that have a date"
+          }
+        },
+        "required": [
+          "mode",
+          "key",
+          "isCurrent",
+          "hasPrevious",
+          "hasNext",
+          "latestWatchedKey"
+        ]
+      },
+      "WatchedAmountDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "repeats": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many of them were watched again"
+          }
+        },
+        "required": [
+          "count",
+          "minutes",
+          "repeats"
+        ]
+      },
+      "WatchTotalsDto": {
+        "type": "object",
+        "properties": {
+          "minutes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "movies": {
+            "$ref": "#/components/schemas/WatchedAmountDto"
+          },
+          "episodes": {
+            "$ref": "#/components/schemas/WatchedAmountDto"
+          },
+          "untimed": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Movies and episodes of unknown length: counted, but not in the minutes"
+          }
+        },
+        "required": [
+          "minutes",
+          "movies",
+          "episodes",
+          "untimed"
+        ]
+      },
+      "WatchComparisonDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The month or year before"
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "whole",
+              "same_days"
+            ],
+            "description": "same_days while the period goes on: only the days gone by are compared"
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "key",
+          "basis",
+          "minutes"
+        ]
+      },
+      "TitleWatchTimeDto": {
+        "type": "object",
+        "properties": {
+          "mediaItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Episodes, or viewings of a movie"
+          },
+          "isRepeat": {
+            "type": "boolean",
+            "description": "Only watched again, no first watch among them"
+          }
+        },
+        "required": [
+          "mediaItemId",
+          "minutes",
+          "count",
+          "isRepeat"
+        ]
+      },
+      "WatchBucketDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "A day of the month, a month of the year or a year of all time"
+          },
+          "movies": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "episodes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "titles": {
+            "description": "Filled for the days of a month, longest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TitleWatchTimeDto"
+            }
+          }
+        },
+        "required": [
+          "key",
+          "movies",
+          "episodes",
+          "minutes",
+          "titles"
+        ]
+      },
+      "PeriodTitleDto": {
+        "type": "object",
+        "properties": {
+          "media": {
+            "$ref": "#/components/schemas/MeUserMediaSummaryDto"
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Episodes, or viewings of a movie"
+          },
+          "isRepeat": {
+            "type": "boolean",
+            "description": "Only watched again, no first watch among them"
+          },
+          "atOnceCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Episodes marked in one go: in the total, but on no day of the month"
+          }
+        },
+        "required": [
+          "media",
+          "minutes",
+          "count",
+          "isRepeat",
+          "atOnceCount"
+        ]
+      },
+      "RewatchedTitleDto": {
+        "type": "object",
+        "properties": {
+          "media": {
+            "$ref": "#/components/schemas/MeUserMediaSummaryDto"
+          },
+          "times": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Finished repeats in the period"
+          }
+        },
+        "required": [
+          "media",
+          "times"
+        ]
+      },
+      "WatchStatsDto": {
+        "type": "object",
+        "properties": {
+          "isEmptyHistory": {
+            "type": "boolean",
+            "description": "Nothing has ever been marked as watched"
+          },
+          "period": {
+            "$ref": "#/components/schemas/WatchPeriodDto"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/WatchTotalsDto"
+          },
+          "comparison": {
+            "nullable": true,
+            "description": "Null for all time and when nothing was watched before",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WatchComparisonDto"
+              }
+            ]
+          },
+          "buckets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WatchBucketDto"
+            }
+          },
+          "offChartMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Minutes of the total that no bucket has: marked in one go for a month, of unknown date for all time"
+          },
+          "titles": {
+            "description": "Longest first: every title of a month, the first five of a year and of all time",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PeriodTitleDto"
+            }
+          },
+          "mostRewatched": {
+            "description": "Empty for a month",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RewatchedTitleDto"
+            }
+          }
+        },
+        "required": [
+          "isEmptyHistory",
+          "period",
+          "totals",
+          "comparison",
+          "buckets",
+          "offChartMinutes",
+          "titles",
+          "mostRewatched"
         ]
       },
       "NotificationPayloadDto": {

@@ -112,6 +112,7 @@ function ListSkeletonBody({ list }: { list: MainLibraryList }) {
   if (list === 'history') {
     return (
       <div className="flex flex-col gap-3">
+        <Skeleton className="h-17 rounded-[20px] md:hidden" />
         <ListSearchSkeleton />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="flex h-lh items-center text-sm md:hidden">

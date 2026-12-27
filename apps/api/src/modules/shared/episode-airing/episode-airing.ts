@@ -1,6 +1,6 @@
 import { MS_PER_DAY } from '@/common/constants';
 
-const EPISODE_DAY_TIME_ZONE = 'Europe/Kyiv';
+export const EPISODE_DAY_TIME_ZONE = 'Europe/Kyiv';
 
 export const AIRED_FROM_DESCRIPTION =
   'Moment the episode counts as aired: the exact air time, or midnight in Kyiv of the air day when the source gave no time';

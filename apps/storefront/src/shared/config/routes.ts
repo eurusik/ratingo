@@ -134,6 +134,8 @@ export const NOTIFICATION_SETTINGS_ROUTE = '/settings/notifications';
 export const PRIVACY_SETTINGS_ROUTE = '/settings/privacy';
 export const IMPORT_ROUTE = '/settings/import';
 export const IMPORT_REVIEW_ROUTE = '/settings/import/review';
+export const MY_STATS_ROUTE = `${MY_ROUTE}/stats`;
+
 export const NOTIFICATIONS_ROUTE = '/notifications';
 export const PUBLIC_PROFILE_ROUTE = '/u';
 

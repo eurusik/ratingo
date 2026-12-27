@@ -42,6 +42,7 @@ import {
 } from '../queries/library-entry.query';
 import {
   episodeRowAiredBy,
+  episodeRowAiredByStoredTime,
   listViewedEpisodesSql,
   regularEpisodesOf,
   rewatchNumberSql,
@@ -419,11 +420,14 @@ export class DrizzleRewatchRepository implements IRewatchRepository {
 
   private async fillFirstProgress(tx: Transaction, rewatch: ViewingRef, at: Date): Promise<void> {
     const { userId, mediaItemId, viewingId } = rewatch;
+    const airedByFirstViewing = episodeRowAiredByStoredTime(sql`first_viewing.watched_at`);
     await tx.execute(sql`
       INSERT INTO ${schema.userEpisodeProgress} (user_id, episode_id, watched_at, date_known)
       SELECT ${userId}::uuid, repeated.episode_id,
-        COALESCE(first_viewing.watched_at, ${at.toISOString()}::timestamptz), false
+        COALESCE(first_viewing.watched_at, ${at.toISOString()}::timestamptz),
+        COALESCE(first_viewing.date_known AND ${airedByFirstViewing}, false)
       FROM ${schema.userViewingEpisodes} repeated
+      JOIN ${schema.episodes} e ON e.id = repeated.episode_id
       LEFT JOIN ${schema.userViewings} first_viewing
         ON first_viewing.user_id = ${userId}
         AND first_viewing.media_item_id = ${mediaItemId}

@@ -624,7 +624,7 @@ describe('EpisodeProgressService', () => {
   });
 
   describe('markAllAiredWatched', () => {
-    it('marks every aired regular episode as of the clock, without subscribing', async () => {
+    it('marks every aired regular episode as of the clock with an unknown date, without subscribing', async () => {
       mockEpisodeProgressRepo.findAiredRegularEpisodeIds.mockResolvedValue(['ep-1', 'ep-2']);
       mockEpisodeProgressRepo.validateEpisodeBatch.mockResolvedValue({
         existingCount: 2,
@@ -644,7 +644,7 @@ describe('EpisodeProgressService', () => {
       expect(mockEpisodeProgressRepo.markManyWatched).toHaveBeenCalledWith(
         'user-1',
         ['ep-1', 'ep-2'],
-        undefined,
+        new Map(),
       );
       expect(mockSubscriptionsService.autoSubscribeForShow).not.toHaveBeenCalled();
     });

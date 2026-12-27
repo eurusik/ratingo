@@ -1,7 +1,7 @@
 import { sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 
 import { MediaType } from '@/common/enums/media-type.enum';
-import { episodeAiredBy } from '@/database/episode-airing-conditions';
+import { episodeAiredBy, episodeAiredByStoredTime } from '@/database/episode-airing-conditions';
 import * as schema from '@/database/schema';
 import { SPECIALS_SEASON_NUMBER } from '@/modules/user-media/domain/constants/episode-progress.constants';
 import { type ActiveRewatch } from '@/modules/user-media/domain/entities/rewatch.entity';
@@ -67,11 +67,17 @@ export function regularEpisodesOf(mediaItemId: SQLWrapper | string): SQL {
   `;
 }
 
+const EPISODE_ROW_AIR_DATE = {
+  airDate: sql`e.air_date`,
+  airDateDayOnly: sql`e.air_date_day_only`,
+};
+
 export function episodeRowAiredBy(asOf: Date): SQL {
-  return episodeAiredBy(asOf, {
-    airDate: sql`e.air_date`,
-    airDateDayOnly: sql`e.air_date_day_only`,
-  });
+  return episodeAiredBy(asOf, EPISODE_ROW_AIR_DATE);
+}
+
+export function episodeRowAiredByStoredTime(asOf: SQLWrapper): SQL {
+  return episodeAiredByStoredTime(asOf, EPISODE_ROW_AIR_DATE);
 }
 
 export function listViewedEpisodesSql({
