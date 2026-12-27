@@ -3,18 +3,28 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { I18nProvider as AriaI18nProvider, toggleButtonVariants } from '@heroui/react';
 import { ToastProvider } from '@heroui/react/toast';
 import { useAuth } from '@ratingo/web-core/auth';
-import { libraryApi } from '@/shared/api';
+import { useMediaStateStore } from '@/entities/library';
+import { libraryApi, type UserMediaState, type ViewerMark } from '@/shared/api';
 import { closeAuth, useAuthRequest } from '@/shared/auth';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import type { HomeBlock } from '@/shared/lib';
+import type { SaveButtonProps } from './save-button-parts';
 import { SaveButton } from './save-button';
 
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('@/shared/api', () => ({
-  libraryApi: { getSaveStatuses: jest.fn(), save: jest.fn(), unsave: jest.fn() },
+  libraryApi: {
+    getSaveStatuses: jest.fn(),
+    getViewerMarks: jest.fn(),
+    save: jest.fn(),
+    unsave: jest.fn(),
+  },
 }));
 
 const ANDOR = { mediaItemId: 'andor-id', title: 'Андор', type: 'show', slug: 'andor' } as const;
+const DUNE = { mediaItemId: 'dune-id', title: 'Дюна', type: 'movie', slug: 'dune' } as const;
+const WATCHED_DUNE = '«Дюна» переглянуто. Відкрити меню';
+const SAVE_DUNE = 'Зберегти «Дюна»';
 const NOT_SAVED = { isForLater: false, isConsidering: false };
 const FOR_LATER_ONLY = { isForLater: true, isConsidering: false };
 
@@ -37,7 +47,22 @@ function signIn(isAuthenticated: boolean) {
   jest.mocked(useAuth).mockReturnValue({ isAuthenticated } as ReturnType<typeof useAuth>);
 }
 
-function renderButton(origin?: HomeBlock) {
+function RatingControls() {
+  const mediaStates = useMediaStateStore();
+  const rated = { rating: 80, state: 'completed' } as UserMediaState;
+  return (
+    <>
+      <button type="button" onClick={() => mediaStates.write('dune-id', rated)}>
+        rate
+      </button>
+      <button type="button" onClick={() => mediaStates.write('dune-id', null)}>
+        forget
+      </button>
+    </>
+  );
+}
+
+function renderSaveButton(media: SaveButtonProps['media'], origin?: HomeBlock) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: 60_000 }, mutations: { retry: false } },
   });
@@ -45,12 +70,17 @@ function renderButton(origin?: HomeBlock) {
     <QueryClientProvider client={queryClient}>
       <AriaI18nProvider locale="uk">
         <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
-          <SaveButton media={ANDOR} origin={origin} />
+          <SaveButton media={media} origin={origin} />
+          <RatingControls />
           <ToastProvider />
         </I18nProvider>
       </AriaI18nProvider>
     </QueryClientProvider>,
   );
+}
+
+function renderButton(origin?: HomeBlock) {
+  renderSaveButton(ANDOR, origin);
   return screen.getByRole('button', { name: 'Зберегти «Андор»' });
 }
 
@@ -428,5 +458,101 @@ describe('SaveButton', () => {
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Скасувати' })).not.toBeInTheDocument(),
     );
+  });
+
+  describe('for a movie the viewer has watched', () => {
+    function answerWith(mark: ViewerMark) {
+      jest
+        .mocked(libraryApi.getViewerMarks)
+        .mockImplementation(async (ids) => Object.fromEntries(ids.map((id) => [id, mark])));
+      jest
+        .mocked(libraryApi.getSaveStatuses)
+        .mockImplementation(async (ids) => Object.fromEntries(ids.map((id) => [id, server])));
+    }
+
+    beforeEach(() => signIn(true));
+
+    it.each([
+      ['rated', { rating: 80, isCompleted: true }],
+      ['completed without a rating', { rating: null, isCompleted: true }],
+      ['rated while still planned', { rating: 80, isCompleted: false }],
+    ])('says it is watched instead of offering to save when it is %s', async (_case, mark) => {
+      answerWith(mark);
+      renderSaveButton(DUNE);
+
+      expect(await screen.findByRole('button', { name: WATCHED_DUNE })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: SAVE_DUNE })).not.toBeInTheDocument();
+    });
+
+    it('keeps the plus for a movie that is not watched', async () => {
+      answerWith({ rating: null, isCompleted: false });
+      renderSaveButton(DUNE);
+      await waitFor(() => expect(libraryApi.getViewerMarks).toHaveBeenCalledWith(['dune-id']));
+
+      expect(screen.getByRole('button', { name: SAVE_DUNE })).toBeInTheDocument();
+    });
+
+    it('shows the saved check when the viewer saved it to watch again', async () => {
+      answerWith({ rating: 80, isCompleted: true });
+      server = FOR_LATER_ONLY;
+      renderSaveButton(DUNE);
+
+      const button = await screen.findByRole('button', { name: SAVE_DUNE });
+      await waitFor(() => expect(button).toHaveAttribute('aria-pressed', 'true'));
+    });
+
+    it('opens the menu on a tap and saves only from there', async () => {
+      answerWith({ rating: 80, isCompleted: true });
+      renderSaveButton(DUNE);
+
+      fireEvent.click(await screen.findByRole('button', { name: WATCHED_DUNE }));
+      const save = await screen.findByRole('menuitem', { name: 'Зберегти' });
+      expect(libraryApi.save).not.toHaveBeenCalled();
+
+      fireEvent.click(save);
+      await waitFor(() => expect(libraryApi.save).toHaveBeenCalledWith('dune-id', 'for_later'));
+    });
+
+    it('opens the menu on a click after the hover swap', async () => {
+      answerWith({ rating: 80, isCompleted: true });
+      renderSaveButton(DUNE);
+      const instant = await screen.findByRole('button', { name: WATCHED_DUNE });
+      fireEvent(instant, new TestPointerEvent('pointerover', { bubbles: true }));
+      await waitFor(() => expect(instant).not.toBeInTheDocument());
+
+      fireEvent.click(screen.getByRole('button', { name: WATCHED_DUNE }));
+
+      expect(await screen.findByRole('menu')).toBeInTheDocument();
+      expect(libraryApi.save).not.toHaveBeenCalled();
+    });
+
+    it('follows a rating given or taken back elsewhere on the page', async () => {
+      answerWith({ rating: null, isCompleted: false });
+      renderSaveButton(DUNE);
+      await waitFor(() => expect(libraryApi.getViewerMarks).toHaveBeenCalled());
+
+      fireEvent.click(screen.getByRole('button', { name: 'rate' }));
+      expect(await screen.findByRole('button', { name: WATCHED_DUNE })).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'forget' }));
+      expect(await screen.findByRole('button', { name: SAVE_DUNE })).toBeInTheDocument();
+    });
+
+    it('never asks for or shows the mark on a show', async () => {
+      answerWith({ rating: 80, isCompleted: true });
+      const button = renderButton();
+      await waitFor(() => expect(libraryApi.getSaveStatuses).toHaveBeenCalled());
+
+      expect(button).toBeInTheDocument();
+      expect(libraryApi.getViewerMarks).not.toHaveBeenCalled();
+    });
+
+    it('never asks for the mark of a guest', () => {
+      signIn(false);
+      renderSaveButton(DUNE);
+
+      expect(screen.getByRole('button', { name: SAVE_DUNE })).toBeInTheDocument();
+      expect(libraryApi.getViewerMarks).not.toHaveBeenCalled();
+    });
   });
 });

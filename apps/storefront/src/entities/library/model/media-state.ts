@@ -4,7 +4,8 @@ import { useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
 import { libraryApi, type UserMediaState } from '@/shared/api';
-import { mediaStateKey, ownScoreKey } from './library-keys';
+import { mediaStateKey, viewerMarkKey } from './library-keys';
+import { viewerMarkOf } from './viewer-mark';
 
 export interface MediaStateView {
   mediaState: UserMediaState | null;
@@ -38,12 +39,13 @@ export function useMediaStateStore(): MediaStateStore {
         queryClient.getQueryData<UserMediaState | null>(mediaStateKey(mediaItemId)) ?? null,
       write: (mediaItemId, mediaState) => {
         void queryClient.cancelQueries({ queryKey: mediaStateKey(mediaItemId) }, { revert: false });
+        void queryClient.cancelQueries({ queryKey: viewerMarkKey(mediaItemId) }, { revert: false });
         queryClient.setQueryData(mediaStateKey(mediaItemId), mediaState);
-        queryClient.setQueryData(ownScoreKey(mediaItemId), mediaState?.rating ?? null);
+        queryClient.setQueryData(viewerMarkKey(mediaItemId), viewerMarkOf(mediaState));
       },
       refresh: (mediaItemId) => {
         void queryClient.invalidateQueries({ queryKey: mediaStateKey(mediaItemId) });
-        void queryClient.invalidateQueries({ queryKey: ownScoreKey(mediaItemId) });
+        void queryClient.invalidateQueries({ queryKey: viewerMarkKey(mediaItemId) });
       },
     }),
     [queryClient],

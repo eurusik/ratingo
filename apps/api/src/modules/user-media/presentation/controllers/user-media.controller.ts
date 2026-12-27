@@ -34,6 +34,7 @@ import { JwtAuthGuard } from '@/modules/auth/public';
 import { ImportMediaService } from '@/modules/user-media/application/import-media.service';
 import { ImportPendingService } from '@/modules/user-media/application/import-pending.service';
 import { UserMediaService } from '@/modules/user-media/application/user-media.service';
+import { USER_MEDIA_STATE } from '@/modules/user-media/domain/entities/user-media-state.entity';
 import { normalizeExternalRating } from '@/modules/user-media/domain/value-objects/external-rating';
 
 import { BatchRatingsQueryDto, BatchRatingsResponseDto } from '../dto/batch-ratings.dto';
@@ -57,13 +58,10 @@ export class UserMediaController {
     private readonly importPendingService: ImportPendingService,
   ) {}
 
-  /**
-   * Returns only items that have a non-null rating.
-   */
   @ApiOkResponse({ description: 'Batch ratings', type: BatchRatingsResponseDto })
   @ApiBadRequestResponse({ description: 'Invalid UUIDs or empty list' })
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-  @ApiOperation({ summary: 'Batch fetch user ratings (auth: Bearer)' })
+  @ApiOperation({ summary: 'Batch fetch user ratings and finished titles (auth: Bearer)' })
   @Get('batch-ratings')
   async batchRatings(
     @CurrentUser() user: { id: string },
@@ -78,7 +76,11 @@ export class UserMediaController {
       }
     }
 
-    return { ratings };
+    const completedIds = states
+      .filter((state) => state.state === USER_MEDIA_STATE.COMPLETED)
+      .map((state) => state.mediaItemId);
+
+    return { ratings, completedIds };
   }
 
   /**

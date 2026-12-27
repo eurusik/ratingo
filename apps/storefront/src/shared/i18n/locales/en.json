@@ -677,11 +677,13 @@
   },
   "saveToLibrary": {
     "save": "Save “{title}”",
+    "watched": "“{title}” watched. Open the menu",
     "menu": {
       "save": "Save",
       "unsave": "Remove from saved",
       "open": "Open",
       "share": "Share",
+      "failed": "Couldn’t open the menu. Try again.",
       "hint": "Long press or press Alt + ArrowDown to open menu"
     },
     "toast": {
@@ -957,6 +959,7 @@
       "rate": "Rate",
       "watched": "Watched · {score}",
       "watchedLabel": "Watched · {score}. Change your score",
+      "watchedUnrated": "Watched · Rate",
       "myScore": "My score {score}",
       "myScoreLabel": "My score {score}. Change your score"
     },

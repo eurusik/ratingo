@@ -25,6 +25,7 @@ const TRIGGER_CLASS: Record<TriggerLook, { unrated: string; rated: string }> = {
 interface RatingTriggerProps {
   rating: MediaRating;
   look: TriggerLook;
+  isWatched?: boolean;
   onPress?: () => void;
 }
 
@@ -33,8 +34,22 @@ function RatedIcon({ look, emoji }: { look: TriggerLook; emoji?: string }) {
   return <span aria-hidden>{emoji}</span>;
 }
 
-export function RatingTrigger({ rating, look, onPress }: RatingTriggerProps) {
+export function RatingTrigger({ rating, look, isWatched = false, onPress }: RatingTriggerProps) {
   const { dict, locale } = useTranslation();
+
+  if (rating.rating === null && isWatched) {
+    return (
+      <Button
+        variant="secondary"
+        aria-haspopup="dialog"
+        onPress={onPress}
+        className={WATCHED_TRIGGER}
+      >
+        <Check aria-hidden className="size-5" />
+        {dict.details.actions.watchedUnrated}
+      </Button>
+    );
+  }
 
   if (rating.rating === null) {
     return (

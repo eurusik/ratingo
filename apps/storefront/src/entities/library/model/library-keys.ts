@@ -6,8 +6,8 @@ export function saveStatusKey(mediaItemId: string) {
   return [...LIBRARY_QUERY_KEY, 'save-status', mediaItemId] as const;
 }
 
-export function ownScoreKey(mediaItemId: string) {
-  return [...LIBRARY_QUERY_KEY, 'own-score', mediaItemId] as const;
+export function viewerMarkKey(mediaItemId: string) {
+  return [...LIBRARY_QUERY_KEY, 'viewer-mark', mediaItemId] as const;
 }
 
 export function mediaStateKey(mediaItemId: string) {
