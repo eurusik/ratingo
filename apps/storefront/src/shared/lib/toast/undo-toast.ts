@@ -3,6 +3,7 @@ import { toast } from '@heroui/react';
 import { track } from '../analytics/track';
 
 const openToastByKey = new Map<string, string>();
+const listenersByKey = new Map<string, Set<() => void>>();
 
 interface UndoToast {
   key: string;
@@ -21,8 +22,7 @@ export function showUndoToast({
   onUndo,
   onKept,
 }: UndoToast): void {
-  const previous = openToastByKey.get(key);
-  if (previous) toast.close(previous);
+  closeUndoToast(key);
 
   let isUndone = false;
   const toastId = toast(message, {
@@ -48,8 +48,19 @@ export function showUndoToast({
 }
 
 export function closeUndoToast(key: string): void {
+  listenersByKey.get(key)?.forEach((listener) => listener());
   const toastId = openToastByKey.get(key);
   if (!toastId) return;
   toast.close(toastId);
   openToastByKey.delete(key);
+}
+
+export function onUndoOutdated(key: string, listener: () => void): () => void {
+  const listeners = listenersByKey.get(key) ?? new Set();
+  listeners.add(listener);
+  listenersByKey.set(key, listeners);
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0) listenersByKey.delete(key);
+  };
 }

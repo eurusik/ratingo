@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import * as postgres from 'postgres';
 
-import { DatabaseInvalidInputException } from '@/common/exceptions';
 import * as schema from '@/database/schema';
 import { type WatchMark } from '@/modules/user-media/domain/entities/watch-stats.entity';
 import { WatchStatsQuery } from '@/modules/user-media/infrastructure/queries/watch-stats.query';
@@ -12,6 +11,7 @@ const DATABASE_URL = process.env.REVIEWS_DATABASE_URL;
 const describeWithDatabase = DATABASE_URL ? describe : describe.skip;
 
 const KYIV = 'Europe/Kyiv';
+const OLD_PACIFIC = 'US/Pacific-New';
 const EVENING = '2026-12-10T19:00:00.000Z';
 const AFTER_KYIV_MIDNIGHT = '2026-12-10T22:30:00.000Z';
 const SUMMER_AFTER_KYIV_MIDNIGHT = '2026-07-10T21:30:00.000Z';
@@ -138,12 +138,15 @@ describeWithDatabase('reading watch history for statistics on a migrated databas
     expect(inLondon.marks[0].day).toBe('2026-07-10');
   });
 
-  it('refuses a time zone the database does not know', async () => {
-    await addViewing(await addMovie(100), { at: EVENING });
+  it('reads a time zone by a name the database does not have', async () => {
+    const [unknownToDatabase] =
+      await client`select count(*)::int as count from pg_timezone_names where name = ${OLD_PACIFIC}`;
+    expect(unknownToDatabase.count).toBe(0);
+    await addViewing(await addMovie(120), { at: AFTER_KYIV_MIDNIGHT });
 
-    await expect(query.readHistory(userId, 'Mars/Base')).rejects.toBeInstanceOf(
-      DatabaseInvalidInputException,
-    );
+    const { marks: read } = await query.readHistory(userId, OLD_PACIFIC);
+
+    expect(read).toEqual([expect.objectContaining({ day: '2026-12-10' })]);
   });
 
   it('recognises a date without a time and a date that is not known', async () => {

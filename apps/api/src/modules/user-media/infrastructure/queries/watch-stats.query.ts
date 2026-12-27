@@ -4,6 +4,7 @@ import { eq, inArray, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { MediaType } from '@/common/enums/media-type.enum';
+import { calendarDayFormatter } from '@/common/utils/date.util';
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
@@ -34,17 +35,18 @@ export class WatchStatsQuery implements IWatchStatsReaderPort {
   ) {}
 
   async readHistory(userId: string, timeZone: string): Promise<WatchHistory> {
+    const dayOf = calendarDayFormatter(timeZone);
     return withDbError(
       'read watch history for statistics',
       this.logger,
       async () => {
         const [marks, rewatches] = await Promise.all([
-          this.db.execute<WatchMarkRow>(watchMarksSql(userId, timeZone)),
-          this.db.execute<TitleRewatchRow>(titleRewatchesSql(userId, timeZone)),
+          this.db.execute<WatchMarkRow>(watchMarksSql(userId)),
+          this.db.execute<TitleRewatchRow>(titleRewatchesSql(userId)),
         ]);
         return {
-          marks: Array.from(marks, toWatchMark),
-          rewatches: Array.from(rewatches, toTitleRewatch),
+          marks: Array.from(marks, (row) => toWatchMark(row, dayOf)),
+          rewatches: Array.from(rewatches, (row) => toTitleRewatch(row, dayOf)),
         };
       },
       { userId },
@@ -69,8 +71,8 @@ export class WatchStatsQuery implements IWatchStatsReaderPort {
   }
 }
 
-function localDaySql(watchedAt: SQLWrapper, timeZone: string): SQL {
-  return sql`to_char(${watchedAt} AT TIME ZONE ${timeZone}, 'YYYY-MM-DD')`;
+function epochMillisSql(instant: SQLWrapper): SQL {
+  return sql`floor(extract(epoch FROM ${instant}) * 1000)::double precision`;
 }
 
 function isDayOnlySql(watchedAt: SQLWrapper): SQL {
@@ -102,7 +104,7 @@ function showsWatchedWithoutEpisodesSql(userId: string): SQL {
   `;
 }
 
-function watchMarksSql(userId: string, timeZone: string): SQL {
+function watchMarksSql(userId: string): SQL {
   return sql`
     WITH episode_marks AS (
       SELECT uep.episode_id, uep.watched_at, ${isDayOnlySql(sql`uep.watched_at`)} AS is_day_only,
@@ -145,7 +147,7 @@ function watchMarksSql(userId: string, timeZone: string): SQL {
         watched.is_repeat
     )
     SELECT mi.id AS media_item_id, mi.type,
-      ${localDaySql(sql`mark.watched_at`, timeZone)} AS day,
+      ${epochMillisSql(sql`mark.watched_at`)} AS watched_at_ms,
       mark.is_day_only,
       mark.date_known, mark.is_repeat, mark.count, mark.minutes, mark.untimed
     FROM show_marks mark
@@ -154,7 +156,7 @@ function watchMarksSql(userId: string, timeZone: string): SQL {
     WHERE mi.deleted_at IS NULL
     UNION ALL
     SELECT mi.id, mi.type,
-      ${localDaySql(sql`viewing.watched_at`, timeZone)},
+      ${epochMillisSql(sql`viewing.watched_at`)},
       ${isDayOnlySql(sql`viewing.watched_at`)},
       viewing.date_known, viewing.is_rewatch, 1,
       COALESCE(m.runtime, 0),
@@ -169,10 +171,10 @@ function watchMarksSql(userId: string, timeZone: string): SQL {
   `;
 }
 
-function titleRewatchesSql(userId: string, timeZone: string): SQL {
+function titleRewatchesSql(userId: string): SQL {
   return sql`
     SELECT viewing.media_item_id,
-      ${localDaySql(sql`viewing.watched_at`, timeZone)} AS day,
+      ${epochMillisSql(sql`viewing.watched_at`)} AS watched_at_ms,
       viewing.date_known
     FROM ${schema.userViewings} viewing
     JOIN ${schema.mediaItems} mi ON mi.id = viewing.media_item_id
