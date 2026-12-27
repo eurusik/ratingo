@@ -19,6 +19,7 @@ import {
   type WatchMarkRow,
 } from '../mappers/watch-stats.mapper';
 
+import { episodeRowAiredByStoredTime, regularEpisodesOf } from './rewatch.sql';
 import { mediaSummaryColumns } from './user-media-summary.sql';
 
 const SECONDS_PER_DAY = 86_400;
@@ -76,22 +77,51 @@ function isDayOnlySql(watchedAt: SQLWrapper): SQL {
   return sql`extract(epoch FROM ${watchedAt}) % ${sql.raw(String(SECONDS_PER_DAY))} = 0`;
 }
 
+function showsWatchedWithoutEpisodesSql(userId: string): SQL {
+  return sql`
+    SELECT listed.id AS episode_id, viewing.watched_at, false AS is_day_only,
+      viewing.date_known, false AS is_repeat
+    FROM ${schema.userViewings} viewing
+    JOIN ${schema.mediaItems} title
+      ON title.id = viewing.media_item_id AND title.type = ${MediaType.SHOW}
+    CROSS JOIN LATERAL (
+      SELECT e.id FROM ${regularEpisodesOf(sql`viewing.media_item_id`)}
+      WHERE ${episodeRowAiredByStoredTime(sql`viewing.watched_at`)}
+        AND NOT EXISTS (
+          SELECT 1 FROM ${schema.userEpisodeProgress} seen
+          WHERE seen.episode_id = e.id AND seen.user_id = ${userId}
+        )
+    ) listed
+    WHERE viewing.user_id = ${userId}
+      AND NOT viewing.is_rewatch
+      AND NOT EXISTS (
+        SELECT 1 FROM ${regularEpisodesOf(sql`viewing.media_item_id`)}
+        JOIN ${schema.userEpisodeProgress} seen ON seen.episode_id = e.id
+        WHERE seen.user_id = ${userId} AND seen.watched_at <= viewing.watched_at
+      )
+  `;
+}
+
 function watchMarksSql(userId: string, timeZone: string): SQL {
   return sql`
     WITH episode_marks AS (
-      SELECT uep.episode_id, uep.watched_at, uep.date_known, false AS is_repeat
+      SELECT uep.episode_id, uep.watched_at, ${isDayOnlySql(sql`uep.watched_at`)} AS is_day_only,
+        uep.date_known, false AS is_repeat
       FROM ${schema.userEpisodeProgress} uep
       WHERE uep.user_id = ${userId}
       UNION ALL
-      SELECT repeated.episode_id, repeated.watched_at, true, true
+      SELECT repeated.episode_id, repeated.watched_at, ${isDayOnlySql(sql`repeated.watched_at`)},
+        true, true
       FROM ${schema.userViewings} viewing
       JOIN ${schema.userViewingEpisodes} repeated ON repeated.viewing_id = viewing.id
       WHERE viewing.user_id = ${userId}
         AND viewing.is_rewatch
         AND repeated.watched_at IS NOT NULL
+      UNION ALL
+      ${showsWatchedWithoutEpisodesSql(userId)}
     ),
     watched_episodes AS MATERIALIZED (
-      SELECT e.show_id, mark.watched_at, mark.date_known, mark.is_repeat,
+      SELECT e.show_id, mark.watched_at, mark.is_day_only, mark.date_known, mark.is_repeat,
         NULLIF(e.runtime, 0) AS runtime
       FROM episode_marks mark
       JOIN ${schema.episodes} e ON e.id = mark.episode_id
@@ -104,17 +134,19 @@ function watchMarksSql(userId: string, timeZone: string): SQL {
       GROUP BY e.show_id
     ),
     show_marks AS (
-      SELECT watched.show_id, watched.watched_at, watched.date_known, watched.is_repeat,
+      SELECT watched.show_id, watched.watched_at, watched.is_day_only, watched.date_known,
+        watched.is_repeat,
         count(*)::int AS count,
         COALESCE(sum(COALESCE(watched.runtime, usual.runtime)), 0)::int AS minutes,
         (count(*) FILTER (WHERE COALESCE(watched.runtime, usual.runtime) IS NULL))::int AS untimed
       FROM watched_episodes watched
       LEFT JOIN show_runtimes usual ON usual.show_id = watched.show_id
-      GROUP BY watched.show_id, watched.watched_at, watched.date_known, watched.is_repeat
+      GROUP BY watched.show_id, watched.watched_at, watched.is_day_only, watched.date_known,
+        watched.is_repeat
     )
     SELECT mi.id AS media_item_id, mi.type,
       ${localDaySql(sql`mark.watched_at`, timeZone)} AS day,
-      ${isDayOnlySql(sql`mark.watched_at`)} AS is_day_only,
+      mark.is_day_only,
       mark.date_known, mark.is_repeat, mark.count, mark.minutes, mark.untimed
     FROM show_marks mark
     JOIN ${schema.shows} sh ON sh.id = mark.show_id

@@ -218,6 +218,95 @@ describeWithDatabase('reading watch history for statistics on a migrated databas
     },
   );
 
+  describe('a show watched without marking its episodes', () => {
+    const PREMIERE = '2020-01-01T00:00:00.000Z';
+
+    async function airOn(episodeIds: string[], airDate: string, isDayOnly = false) {
+      await client`update episodes set air_date = ${airDate}, air_date_day_only = ${isDayOnly}
+        where id in ${client(episodeIds)}`;
+    }
+
+    it('counts all its episodes at the time of the viewing', async () => {
+      const show = await addShow([50, 40, null]);
+      await airOn(show.episodes, PREMIERE);
+      await addViewing(show.id, { at: '2026-12-10T00:00:00.000Z' });
+
+      expect(await marks()).toEqual([
+        {
+          mediaItemId: show.id,
+          type: 'show',
+          day: '2026-12-10',
+          isDayOnly: false,
+          isDateKnown: true,
+          isRepeat: false,
+          count: 3,
+          minutes: 135,
+          untimed: 0,
+        },
+      ]);
+    });
+
+    it('keeps an unknown date of the viewing unknown', async () => {
+      const show = await addShow([50]);
+      await airOn(show.episodes, PREMIERE);
+      await addViewing(show.id, { at: EVENING, isDateKnown: false });
+
+      expect(await marks()).toEqual([expect.objectContaining({ count: 1, isDateKnown: false })]);
+    });
+
+    it('leaves out episodes that came out later, have no date or are specials', async () => {
+      const show = await addShow([50, 50, 50, 50, 50]);
+      const [aired, sameKyivDay, later, , nextKyivDay] = show.episodes;
+      await airOn([aired], PREMIERE);
+      await airOn([sameKyivDay], '2026-12-11T00:00:00.000Z', true);
+      await airOn([later], '2026-12-10T22:31:00.000Z');
+      await airOn([nextKyivDay], '2026-12-12T00:00:00.000Z', true);
+      await addViewing(show.id, { at: AFTER_KYIV_MIDNIGHT });
+      const special = await addShow([30], 0);
+      await airOn(special.episodes, PREMIERE);
+      await addViewing(special.id, { at: EVENING });
+
+      expect(await marks()).toEqual([expect.objectContaining({ mediaItemId: show.id, count: 2 })]);
+    });
+
+    it('counts only the marked episodes when they were marked by the viewing', async () => {
+      const show = await addShow([50, 50]);
+      await airOn(show.episodes, PREMIERE);
+      await watchEpisodes([show.episodes[0]], EVENING);
+      await addViewing(show.id, { at: EVENING });
+
+      expect(await marks()).toEqual([expect.objectContaining({ count: 1, minutes: 50 })]);
+    });
+
+    it.each([
+      ['a new episode', '2026-12-15T00:00:00.000Z'],
+      ['one of the old episodes', PREMIERE],
+    ])('keeps the rest when %s is marked later', async (_, airDate) => {
+      const show = await addShow([50, 50, 50]);
+      const [first, second, markedLater] = show.episodes;
+      await airOn([first, second], PREMIERE);
+      await airOn([markedLater], airDate);
+      await addViewing(show.id, { at: EVENING });
+      await watchEpisodes([markedLater], '2026-12-16T18:00:00.000Z');
+
+      const read = (await marks()).sort((a, b) => a.day.localeCompare(b.day));
+
+      expect(read).toEqual([
+        expect.objectContaining({ day: '2026-12-10', count: 2 }),
+        expect.objectContaining({ day: '2026-12-16', count: 1 }),
+      ]);
+    });
+
+    it('does not take the marks of another person for its own', async () => {
+      const show = await addShow([50, 50]);
+      await airOn(show.episodes, PREMIERE);
+      await addViewing(show.id, { at: EVENING });
+      await watchEpisodes(show.episodes.slice(0, 1), EVENING, { by: await addUser() });
+
+      expect(await marks()).toEqual([expect.objectContaining({ count: 2 })]);
+    });
+  });
+
   it('counts specials', async () => {
     const show = await addShow([30], 0);
     await watchEpisodes(show.episodes, EVENING);

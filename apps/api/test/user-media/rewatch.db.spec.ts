@@ -22,6 +22,7 @@ const describeWithDatabase = DATABASE_URL ? describe : describe.skip;
 const NOW = new Date('2026-12-20T18:00:00.000Z');
 const AIRED = new Date('2020-01-01T00:00:00.000Z');
 const FIRST_TIME = new Date('2021-05-01T20:00:00.000Z');
+const AIRED_AFTER_FIRST_TIME = new Date('2024-05-01T20:00:00.000Z');
 const LATER = new Date(NOW.getTime() + MS_PER_DAY);
 const NEXT_WEEK = new Date(NOW.getTime() + 7 * MS_PER_DAY);
 
@@ -348,14 +349,32 @@ describeWithDatabase('watching a show again on a migrated database', () => {
         [{ mediaItemId, state: 'completed', rating: null, watchedAt: FIRST_TIME }],
         false,
       );
+      const airedSince = await addEpisode(3, 1, AIRED_AFTER_FIRST_TIME);
+      await start();
+
+      await watchAgain([...episodes, airedSince]);
+
+      expect(await firstWatches()).toEqual(
+        new Map([
+          ...episodes.map((id) => [id, { at: FIRST_TIME, known: true }] as const),
+          [airedSince, { at: FIRST_TIME, known: false }],
+        ]),
+      );
+      expect(await stateOf()).toBe('completed');
+    });
+
+    it('keeps an unknown date of the first viewing unknown for its episodes', async () => {
+      await states.bulkImport(
+        userId,
+        [{ mediaItemId, state: 'completed', rating: null, watchedAt: null }],
+        false,
+      );
       await start();
 
       await watchAgain(episodes);
 
-      expect([...(await firstWatches()).values()]).toEqual(
-        episodes.map(() => ({ at: FIRST_TIME, known: false })),
-      );
-      expect(await stateOf()).toBe('completed');
+      const dates = [...(await firstWatches()).values()].map(({ known }) => known);
+      expect(dates).toEqual(episodes.map(() => false));
     });
 
     it('does not mix two people who watch the same show again', async () => {

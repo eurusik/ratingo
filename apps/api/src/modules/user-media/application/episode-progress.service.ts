@@ -55,6 +55,7 @@ interface ShowProgress {
 }
 
 const MARK_ALL_CHUNK = 1000;
+const DATES_NOT_KNOWN: ReadonlyMap<string, Date> = new Map();
 
 const PLAN_LISTS = [SAVED_ITEM_LIST.FOR_LATER, SAVED_ITEM_LIST.CONSIDERING] as const;
 
@@ -158,6 +159,7 @@ export class EpisodeProgressService {
       await this.markBatchWatched(userId, episodeIds.slice(i, i + MARK_ALL_CHUNK), {
         autoSubscribe: false,
         isFirstWatch: true,
+        watchedAt: DATES_NOT_KNOWN,
       });
     }
     return episodeIds.length;
