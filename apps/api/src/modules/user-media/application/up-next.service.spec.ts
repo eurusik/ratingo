@@ -22,6 +22,7 @@ function candidate(
     nextAirDate: null,
     isSeasonFinale: false,
     lastWatchedAt,
+    rewatch: null,
   };
 }
 

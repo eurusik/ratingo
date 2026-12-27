@@ -72,7 +72,7 @@ describe('EpisodeProgressController', () => {
         { seasonNumber: 1, watchedCount: 5, totalCount: 10, watchedEpisodeIds: ['ep1', 'ep2'] },
         { seasonNumber: 2, watchedCount: 0, totalCount: 8, watchedEpisodeIds: [] },
       ];
-      service.getShowProgress.mockResolvedValue(mockSeasons);
+      service.getShowProgress.mockResolvedValue({ seasons: mockSeasons, rewatch: null });
 
       const result = await controller.getShowProgress({ id: 'user-123' }, 'show-789');
 
@@ -80,17 +80,19 @@ describe('EpisodeProgressController', () => {
       expect(result).toEqual({
         showId: 'show-789',
         seasons: mockSeasons,
+        rewatch: null,
       });
     });
 
     it('should return empty seasons array when no progress exists', async () => {
-      service.getShowProgress.mockResolvedValue([]);
+      service.getShowProgress.mockResolvedValue({ seasons: [], rewatch: null });
 
       const result = await controller.getShowProgress({ id: 'user-123' }, 'show-789');
 
       expect(result).toEqual({
         showId: 'show-789',
         seasons: [],
+        rewatch: null,
       });
     });
   });

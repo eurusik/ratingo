@@ -11,9 +11,16 @@ import {
   type TrackingHints,
 } from './tracking-hint';
 
-const states = fc.constantFrom('start', 'watching', 'watching-next') as fc.Arbitrary<
-  'start' | 'watching' | 'watching-next'
->;
+const states = fc.constantFrom(
+  'start' as const,
+  'start-watched' as const,
+  'watching' as const,
+  'watching-next' as const,
+  'watched' as const,
+  'watched-next' as const,
+  'rewatching' as const,
+  'rewatching-next' as const,
+);
 const slugs = fc.stringMatching(/^[a-z0-9-]{1,24}$/);
 const hintsArbitrary: fc.Arbitrary<TrackingHints> = fc
   .uniqueArray(fc.tuple(slugs, states), { selector: ([slug]) => slug, maxLength: 15 })
@@ -112,9 +119,11 @@ describe('tracking hints', () => {
     );
   });
 
-  it('derives the state from the watched count and the next episode', () => {
-    expect(trackingStateOf(0, true)).toBe('start');
-    expect(trackingStateOf(3, false)).toBe('watching');
-    expect(trackingStateOf(3, true)).toBe('watching-next');
+  it('adds the next episode only to the cards that show it', () => {
+    expect(trackingStateOf('start', true)).toBe('start');
+    expect(trackingStateOf('start-watched', true)).toBe('start-watched');
+    expect(trackingStateOf('watching', false)).toBe('watching');
+    expect(trackingStateOf('watched', true)).toBe('watched-next');
+    expect(trackingStateOf('rewatching', true)).toBe('rewatching-next');
   });
 });

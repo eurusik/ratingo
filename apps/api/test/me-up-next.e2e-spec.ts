@@ -66,6 +66,7 @@ function candidate(
     nextAirDate: null,
     isSeasonFinale: false,
     lastWatchedAt: overrides.lastWatchedAt,
+    rewatch: null,
   };
 }
 

@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { useViewings } from '@/entities/library';
-import type { Viewing } from '@/shared/api';
+import { useMediaState, useViewings } from '@/entities/library';
+import type { MediaType, Viewing } from '@/shared/api';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { localDayKey, useClientNow, useCloseOnHide } from '@/shared/lib';
 import type { ActionMedia } from '../model/action-media';
@@ -17,6 +17,7 @@ import { ViewingDateDialog } from './viewing-date-dialog';
 
 const HEADING_ID = 'details-my-viewings';
 const ARRIVAL_MS = 300;
+const FIRST_VIEWING = 1;
 
 type ViewedMedia = Pick<ActionMedia, 'mediaItemId' | 'type' | 'title'>;
 
@@ -73,6 +74,10 @@ function useSettledIds(viewings: readonly Viewing[]): ReadonlySet<string> {
   return settledIds;
 }
 
+function canRemove(type: MediaType, viewing: Viewing, viewings: readonly Viewing[]): boolean {
+  return type === 'show' ? viewing.number > FIRST_VIEWING : viewings.length > 1;
+}
+
 function ViewingRows({ media, viewings }: { media: ViewedMedia; viewings: readonly Viewing[] }) {
   const now = useClientNow();
   const { pending, changeDate, remove } = useViewingChanges(media.mediaItemId);
@@ -125,21 +130,27 @@ function ViewingRows({ media, viewings }: { media: ViewedMedia; viewings: readon
           onOpenChange={setIsOpen}
           onDayChange={(day) => setOpened({ viewing: opened.viewing, day })}
           onSave={save}
-          onRemove={viewings.length > 1 ? removeOpened : undefined}
+          onRemove={canRemove(media.type, opened.viewing, viewings) ? removeOpened : undefined}
         />
       ) : null}
     </>
   );
 }
 
+function useCanHaveViewings(media: ViewedMedia): boolean {
+  const isWatched = useTitleStatus(media) === 'watched';
+  const { mediaState } = useMediaState(media.mediaItemId);
+  return media.type === 'show' ? mediaState !== null : isWatched;
+}
+
 export function MyViewings({ media }: { media: ViewedMedia }) {
   const { dict } = useTranslation();
-  const isWatched = useTitleStatus(media) === 'watched';
-  const viewings = useViewings(media.mediaItemId, isWatched);
+  const canHaveViewings = useCanHaveViewings(media);
+  const viewings = useViewings(media.mediaItemId, canHaveViewings);
   const hasViewings = viewings !== undefined && viewings.length > 0;
 
   return (
-    <GrowingSlot isOpen={isWatched && hasViewings}>
+    <GrowingSlot isOpen={canHaveViewings && hasViewings}>
       {hasViewings ? (
         <div className="pt-7 md:pt-12">
           <DetailsSection id={HEADING_ID} title={dict.details.viewings.title}>

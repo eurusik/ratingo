@@ -1,5 +1,7 @@
 import { type UserMediaSummary } from '../repositories/user-media-state.repository.interface';
 
+import { type ActiveRewatch } from './rewatch.entity';
+
 interface UpNextEpisode {
   id: string;
   season: number;
@@ -20,6 +22,7 @@ export interface UpNextCandidate {
   nextAirDate: Date | null;
   isSeasonFinale: boolean;
   lastWatchedAt: Date | null;
+  rewatch: ActiveRewatch | null;
 }
 
 export interface UpNextItem extends UpNextCandidate {

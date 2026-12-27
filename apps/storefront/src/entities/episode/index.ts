@@ -18,11 +18,19 @@ export {
   unwatchedAired,
   unwatchedThrough,
   watchedIn,
+  withoutEpisodes,
   type ShowProgressSummary,
   type WatchChange,
 } from './model/progress';
 export { hasAired, nextUpcoming, toSeasons, type Episode, type Season } from './model/season';
-export { setEpisodeWatched, useSetEpisodesWatched, useShowProgress } from './model/show-progress';
+export {
+  setEpisodeWatched,
+  showWatchScope,
+  useSetEpisodesWatched,
+  useShowProgress,
+  useShowRestart,
+  type ShowProgressView,
+} from './model/show-progress';
 export { showEpisodesQuery, useShowEpisodes, type ShowEpisodes } from './model/show-episodes';
 export { UP_NEXT_LIMIT, useUpNext } from './model/up-next';
 export { UP_NEXT_EXPECTED_CLASS, rememberUpNext, upNextHintScript } from './model/up-next-hint';
@@ -38,6 +46,7 @@ export {
   signedInTrackingState,
   trackingStateFor,
   trackingStateOf,
+  type ShowTracking,
   type TrackingHints,
   type TrackingState,
 } from './model/tracking-hint';

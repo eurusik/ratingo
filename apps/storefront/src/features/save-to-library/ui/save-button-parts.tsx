@@ -48,8 +48,13 @@ export function saveButtonLabel(dict: Dictionary, title: string, look: SaveButto
 
 const WATCHED_LOOKS: ReadonlySet<SaveButtonLook> = new Set(['watched', 'again']);
 
-export function canWatchAgain(type: MediaType, look: SaveButtonLook): boolean {
-  return type === 'movie' && WATCHED_LOOKS.has(look);
+export function watchAgainLabel(
+  dict: Dictionary,
+  type: MediaType,
+  look: SaveButtonLook,
+): string | undefined {
+  if (!WATCHED_LOOKS.has(look)) return undefined;
+  return type === 'movie' ? dict.saveToLibrary.watchedAgain : dict.saveToLibrary.startOver;
 }
 
 export function saveMenuLabel(

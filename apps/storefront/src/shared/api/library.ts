@@ -40,9 +40,12 @@ type HistoryState = NonNullable<
   NonNullable<operations['MeListsController_history']['parameters']['query']>['state']
 >;
 
+export type ActiveRewatch = components['schemas']['ActiveRewatchDto'];
+
 export interface ViewerMark {
   rating: number | null;
   state: WatchState | null;
+  rewatch: ActiveRewatch | null;
 }
 
 export type Viewing = components['schemas']['ViewingDto'];
@@ -59,6 +62,9 @@ interface BatchSaveStatuses {
 const SAVE_TIMEOUT_MS = 30_000;
 
 const viewingsPath = (mediaItemId: string) => `user-media/${mediaItemId}/viewings`;
+
+const rewatchPath = (mediaItemId: string, viewingId: string) =>
+  `user-media/${mediaItemId}/rewatches/${viewingId}`;
 
 export const libraryApi = {
   getUpNext(limit: number): Promise<UpNextList> {
@@ -100,7 +106,11 @@ export const libraryApi = {
     return Object.fromEntries(
       mediaItemIds.map((id) => [
         id,
-        { rating: batch.ratings[id] ?? null, state: batch.states?.[id] ?? null },
+        {
+          rating: batch.ratings[id] ?? null,
+          state: batch.states?.[id] ?? null,
+          rewatch: batch.rewatches?.[id] ?? null,
+        },
       ]),
     );
   },
@@ -149,6 +159,18 @@ export const libraryApi = {
   async removeViewing(mediaItemId: string, viewingId: string): Promise<Viewing[]> {
     const path = `${viewingsPath(mediaItemId)}/${viewingId}`;
     return (await apiDelete<TitleViewings>(path)).viewings;
+  },
+
+  startRewatch(mediaItemId: string, viewingId: string): Promise<void> {
+    return apiPut<void>(rewatchPath(mediaItemId, viewingId));
+  },
+
+  stopRewatch(mediaItemId: string, viewingId: string): Promise<void> {
+    return apiPost<void>(`${rewatchPath(mediaItemId, viewingId)}/stop`);
+  },
+
+  cancelRewatch(mediaItemId: string, viewingId: string): Promise<void> {
+    return apiDelete(rewatchPath(mediaItemId, viewingId));
   },
 
   getCaughtUp(query: LibraryPageQuery): Promise<LibraryPage> {

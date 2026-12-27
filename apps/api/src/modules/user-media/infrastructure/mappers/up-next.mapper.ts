@@ -1,6 +1,7 @@
 import { MediaType } from '@/common/enums/media-type.enum';
 import { ImageMapper } from '@/common/mappers/image.mapper';
 import { episodeAiredFrom } from '@/modules/shared/episode-airing';
+import { type ActiveRewatch } from '@/modules/user-media/domain/entities/rewatch.entity';
 import { type UpNextCandidate } from '@/modules/user-media/domain/entities/up-next.entity';
 
 export type UpNextRow = {
@@ -17,6 +18,7 @@ export type UpNextRow = {
   next_air_date_ms: string | null;
   is_season_finale: boolean;
   last_watched_at_ms: string | null;
+  rewatch: ActiveRewatch | null;
 };
 
 export function toUpNextCandidate(row: UpNextRow): UpNextCandidate {
@@ -40,6 +42,7 @@ export function toUpNextCandidate(row: UpNextRow): UpNextCandidate {
     nextAirDate: fromEpochMs(row.next_air_date_ms),
     isSeasonFinale: row.is_season_finale,
     lastWatchedAt: fromEpochMs(row.last_watched_at_ms),
+    rewatch: row.rewatch,
   };
 }
 

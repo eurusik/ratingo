@@ -55,7 +55,12 @@ export class ViewingsService {
   async watchAgain(viewing: ViewingRef): Promise<Viewing[]> {
     const { userId, mediaItemId } = viewing;
     this.assertDone(
-      await this.viewings.add({ ...viewing, watchedAt: this.clock.now(), dateKnown: true }),
+      await this.viewings.add({
+        ...viewing,
+        watchedAt: this.clock.now(),
+        dateKnown: true,
+        isPast: false,
+      }),
     );
     await this.settleAsCompleted(userId, mediaItemId);
     for (const list of Object.values(SAVED_ITEM_LIST)) {
@@ -66,7 +71,7 @@ export class ViewingsService {
 
   async addPast(viewing: ViewingRef, chosenMs: number, dateKnown: boolean): Promise<Viewing[]> {
     const watchedAt = this.possibleTime(chosenMs);
-    this.assertDone(await this.viewings.add({ ...viewing, watchedAt, dateKnown }));
+    this.assertDone(await this.viewings.add({ ...viewing, watchedAt, dateKnown, isPast: true }));
     return this.viewings.listForTitle(viewing.userId, viewing.mediaItemId);
   }
 

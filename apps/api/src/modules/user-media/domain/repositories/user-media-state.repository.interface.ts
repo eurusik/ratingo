@@ -1,6 +1,7 @@
 import { type ImageDto } from '@/common/dtos/image.dto';
 import { type MediaType } from '@/common/enums/media-type.enum';
 
+import { type ActiveRewatch } from '../entities/rewatch.entity';
 import { type FinishedShowState, type UserMediaState } from '../entities/user-media-state.entity';
 
 export interface UserMediaSummary {
@@ -43,6 +44,7 @@ export interface ListWithMediaOptions {
   sort?: UserMediaListSort;
   type?: MediaType;
   withContinuePoint?: boolean;
+  withRewatchedShows?: boolean;
   search?: string;
 }
 
@@ -170,6 +172,7 @@ export interface IUserMediaStateRepository {
         mediaSummary: UserMediaSummary;
         progressSummary?: ProgressSummary | null;
         continuePoint?: ContinuePoint | null;
+        rewatch?: ActiveRewatch | null;
       }
     >
   >;
@@ -192,6 +195,7 @@ export interface IUserMediaStateRepository {
         mediaSummary: UserMediaSummary;
         progressSummary?: ProgressSummary | null;
         continuePoint?: ContinuePoint | null;
+        rewatch?: ActiveRewatch | null;
       })
     | null
   >;

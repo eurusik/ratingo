@@ -5790,7 +5790,7 @@
     },
     "/api/user-media/{mediaItemId}/viewings/{viewingId}": {
       "put": {
-        "description": "The client creates the viewing id, so repeating the request adds nothing. Without a date the movie was watched again just now, and it leaves the saved lists. With a date the saved lists stay as they are.",
+        "description": "The client creates the viewing id, so repeating the request adds nothing. Without a date the movie was watched again just now, and it leaves the saved lists. With a date the saved lists stay as they are; a show takes only this form, because it is watched again through its rewatches.",
         "operationId": "ViewingsController_add",
         "parameters": [
           {
@@ -5847,7 +5847,7 @@
             }
           },
           "400": {
-            "description": "The date is not possible, or the title is a show"
+            "description": "The date is not possible, or a show has no date"
           },
           "401": {
             "description": "Unauthorized"
@@ -5863,7 +5863,7 @@
             }
           },
           "409": {
-            "description": "The movie is not watched yet, or the id is already used"
+            "description": "The title is not watched yet, or the id is already used"
           },
           "500": {
             "description": "Internal server error",
@@ -5881,7 +5881,7 @@
             "bearer": []
           }
         ],
-        "summary": "Add a viewing of a movie that is already watched (auth: Bearer)",
+        "summary": "Add a viewing of a title that is already watched (auth: Bearer)",
         "tags": [
           "Me: Viewings"
         ]
@@ -5943,7 +5943,7 @@
             }
           },
           "400": {
-            "description": "The date is not possible, or the title is a show"
+            "description": "The date is not possible"
           },
           "401": {
             "description": "Unauthorized"
@@ -5967,7 +5967,7 @@
             "bearer": []
           }
         ],
-        "summary": "Change the date of a movie viewing (auth: Bearer)",
+        "summary": "Change the date of a finished viewing (auth: Bearer)",
         "tags": [
           "Me: Viewings"
         ]
@@ -6020,7 +6020,14 @@
             }
           },
           "400": {
-            "description": "The title is a show"
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -6036,7 +6043,7 @@
             }
           },
           "409": {
-            "description": "It is the only viewing of the movie"
+            "description": "It is the only viewing of the movie, or the first one of the show"
           },
           "500": {
             "description": "Internal server error",
@@ -6054,9 +6061,201 @@
             "bearer": []
           }
         ],
-        "summary": "Delete one viewing of a movie (auth: Bearer)",
+        "summary": "Delete one viewing of a title (auth: Bearer)",
         "tags": [
           "Me: Viewings"
+        ]
+      }
+    },
+    "/api/user-media/{mediaItemId}/rewatches/{viewingId}": {
+      "put": {
+        "description": "The client creates the viewing id, so repeating the request starts nothing new. The id of a stopped rewatch continues it. The rewatch covers the regular episodes aired by now, and the show leaves the saved lists.",
+        "operationId": "RewatchesController_start",
+        "parameters": [
+          {
+            "name": "mediaItemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "viewingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The rewatch is going on"
+          },
+          "400": {
+            "description": "The title is a movie"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The show is not watched yet, is already being watched again, has no aired episode, or the id is already used"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Watch a show again from the first episode (auth: Bearer)",
+        "tags": [
+          "Me: Rewatches"
+        ]
+      },
+      "delete": {
+        "description": "Nothing remains of the rewatch. One that is already gone or finished stays as it is, and the request succeeds.",
+        "operationId": "RewatchesController_cancel",
+        "parameters": [
+          {
+            "name": "mediaItemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "viewingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The rewatch is gone"
+          },
+          "400": {
+            "description": "The title is a movie"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The show is not in the library"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Undo the start of a rewatch (auth: Bearer)",
+        "tags": [
+          "Me: Rewatches"
+        ]
+      }
+    },
+    "/api/user-media/{mediaItemId}/rewatches/{viewingId}/stop": {
+      "post": {
+        "description": "The show is simply watched again. The episodes seen in the rewatch are kept.",
+        "operationId": "RewatchesController_stop",
+        "parameters": [
+          {
+            "name": "mediaItemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "viewingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The rewatch is over"
+          },
+          "400": {
+            "description": "The title is a movie"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Rewatch not found"
+          },
+          "409": {
+            "description": "The show is not in the library"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Stop a rewatch before its end (auth: Bearer)",
+        "tags": [
+          "Me: Rewatches"
         ]
       }
     },
@@ -18666,6 +18865,16 @@
                 "original": "https://image.tmdb.org/t/p/original/poster.jpg"
               }
             }
+          },
+          "rewatch": {
+            "nullable": true,
+            "description": "The rewatch of the show that is going on, null when there is none",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActiveRewatchDto"
+              }
+            ]
           }
         },
         "required": [
@@ -19788,16 +19997,27 @@
             "description": "Show ID"
           },
           "seasons": {
-            "description": "Progress per season",
+            "description": "Progress per season; of the rewatch while the show is being watched again",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SeasonProgressDto"
             }
+          },
+          "rewatch": {
+            "nullable": true,
+            "description": "The rewatch that is going on, null when there is none",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ShowRewatchDto"
+              }
+            ]
           }
         },
         "required": [
           "showId",
-          "seasons"
+          "seasons",
+          "rewatch"
         ]
       },
       "ShowTrendingItemDto": {
@@ -20876,6 +21096,25 @@
           "items"
         ]
       },
+      "ActiveRewatchDto": {
+        "type": "object",
+        "properties": {
+          "viewingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 2,
+            "description": "Which viewing of the show it is: 2 for the first rewatch"
+          }
+        },
+        "required": [
+          "viewingId",
+          "number"
+        ]
+      },
       "BatchRatingsResponseDto": {
         "type": "object",
         "properties": {
@@ -20919,12 +21158,20 @@
                 "caught_up"
               ]
             }
+          },
+          "rewatches": {
+            "type": "object",
+            "description": "Map of mediaItemId to the rewatch of that show that is going on.",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ActiveRewatchDto"
+            }
           }
         },
         "required": [
           "ratings",
           "completedIds",
-          "states"
+          "states",
+          "rewatches"
         ]
       },
       "ImportBatchStatusDto": {
@@ -21581,6 +21828,16 @@
               }
             ]
           },
+          "rewatch": {
+            "nullable": true,
+            "description": "The rewatch of the show that is going on, null when there is none",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActiveRewatchDto"
+              }
+            ]
+          },
           "progressSummary": {
             "nullable": true,
             "description": "Episode progress summary (only for shows)",
@@ -21655,7 +21912,7 @@
           "completed": {
             "type": "integer",
             "minimum": 0,
-            "description": "Items the user completed watching"
+            "description": "Titles the user has seen to the end, including shows that are being watched again"
           },
           "caughtUp": {
             "type": "integer",
@@ -21753,6 +22010,16 @@
             "format": "date-time",
             "type": "string",
             "nullable": true
+          },
+          "rewatch": {
+            "nullable": true,
+            "description": "The rewatch this episode belongs to, null for a first watch",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActiveRewatchDto"
+              }
+            ]
           }
         },
         "required": [
@@ -21762,7 +22029,8 @@
           "remainingAired",
           "nextAirDate",
           "isSeasonFinale",
-          "lastWatchedAt"
+          "lastWatchedAt",
+          "rewatch"
         ]
       },
       "UpNextResponseDto": {
@@ -21935,6 +22203,33 @@
           "watchedCount",
           "totalCount",
           "watchedEpisodeIds"
+        ]
+      },
+      "ShowRewatchDto": {
+        "type": "object",
+        "properties": {
+          "viewingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 2,
+            "description": "Which viewing of the show it is: 2 for the first rewatch"
+          },
+          "newEpisodeIds": {
+            "description": "Aired episodes that are not part of the rewatch: they came out after it began and count as a first watch",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "viewingId",
+          "number",
+          "newEpisodeIds"
         ]
       },
       "ImportReviewMissingTitleDto": {

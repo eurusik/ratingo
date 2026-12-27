@@ -51,6 +51,9 @@ function candidateArb(
     nextAirDate: fc.option(dateAroundNowArb, { nil: null }),
     isSeasonFinale: fc.boolean(),
     lastWatchedAt: lastWatchedArb,
+    rewatch: fc.option(fc.record({ viewingId: fc.uuid(), number: fc.integer({ min: 2 }) }), {
+      nil: null,
+    }),
   });
 }
 
@@ -115,14 +118,16 @@ describe('buildUpNext - property tests', () => {
     );
   });
 
-  it('marks an item new exactly when its episode aired within the window and after the last watch', () => {
+  it('marks an item new exactly when it is no rewatch and its episode aired within the window and after the last watch', () => {
     fc.assert(
       fc.property(candidatesArb, (candidates) => {
         everything(candidates).forEach((item) => {
           const airMs = item.episode.airedFrom.getTime();
           const lastMs = item.lastWatchedAt?.getTime() ?? null;
           const expected =
-            NOW_MS - airMs <= UP_NEXT_NEW_EPISODE_WINDOW_MS && (lastMs === null || airMs > lastMs);
+            item.rewatch === null &&
+            NOW_MS - airMs <= UP_NEXT_NEW_EPISODE_WINDOW_MS &&
+            (lastMs === null || airMs > lastMs);
           expect(item.isNew).toBe(expected);
         });
       }),

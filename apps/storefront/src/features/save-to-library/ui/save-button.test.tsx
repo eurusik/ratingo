@@ -470,10 +470,11 @@ describe('SaveButton', () => {
   });
 
   describe('for a title the viewer has a history with', () => {
-    function answerWith(mark: ViewerMark) {
+    function answerWith(seen: Omit<ViewerMark, 'rewatch'>) {
+      const markOf = (id: string) => [id, { ...seen, rewatch: null }];
       jest
         .mocked(libraryApi.getViewerMarks)
-        .mockImplementation(async (ids) => Object.fromEntries(ids.map((id) => [id, mark])));
+        .mockImplementation(async (ids) => Object.fromEntries(ids.map(markOf)));
       jest
         .mocked(libraryApi.getSaveStatuses)
         .mockImplementation(async (ids) => Object.fromEntries(ids.map((id) => [id, server])));
@@ -486,7 +487,7 @@ describe('SaveButton', () => {
 
     beforeEach(() => signIn(true));
 
-    it.each<[string, ViewerMark]>([
+    it.each<[string, Omit<ViewerMark, 'rewatch'>]>([
       ['rated', { rating: 80, state: 'completed' }],
       ['completed without a rating', { rating: null, state: 'completed' }],
       ['rated while still planned', { rating: 80, state: 'planned' }],

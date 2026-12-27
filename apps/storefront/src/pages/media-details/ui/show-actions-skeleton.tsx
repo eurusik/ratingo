@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Skeleton } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 import type { TrackingState } from '@/entities/episode';
@@ -32,7 +33,13 @@ function StartSkeleton() {
   );
 }
 
-function WatchingSkeleton({ hasUpcoming, hasMark }: { hasUpcoming: boolean; hasMark: boolean }) {
+interface WatchingSkeletonProps {
+  hasUpcoming: boolean;
+  hasMark: boolean;
+  startOver?: ReactNode;
+}
+
+function WatchingSkeleton({ hasUpcoming, hasMark, startOver }: WatchingSkeletonProps) {
   return (
     <div className="flex flex-col gap-2.5">
       <div className={CARD}>
@@ -59,6 +66,7 @@ function WatchingSkeleton({ hasUpcoming, hasMark }: { hasUpcoming: boolean; hasM
           />
         ) : null}
       </div>
+      {startOver}
       <div className="flex items-center gap-2.5">
         <Skeleton className="h-13 w-full rounded-full md:w-32" />
         <MoreMenuSkeleton />
@@ -67,15 +75,42 @@ function WatchingSkeleton({ hasUpcoming, hasMark }: { hasUpcoming: boolean; hasM
   );
 }
 
+function StartOverSkeleton() {
+  return <Skeleton className="h-13 w-full rounded-full md:w-56" />;
+}
+
 interface ShowActionsSkeletonProps {
   state: TrackingState;
   hasMark?: boolean;
 }
 
 export function ShowActionsSkeleton({ state, hasMark = false }: ShowActionsSkeletonProps) {
-  if (state === 'watching' || state === 'watching-next') {
-    return <WatchingSkeleton hasUpcoming={state === 'watching-next'} hasMark={hasMark} />;
+  switch (state) {
+    case 'guest':
+      return <ActionsSkeleton type="show" />;
+    case 'start':
+      return <StartSkeleton />;
+    case 'start-watched':
+      return (
+        <div className="flex flex-col gap-2.5">
+          <StartSkeleton />
+          <StartOverSkeleton />
+        </div>
+      );
+    case 'watching':
+    case 'watching-next':
+      return <WatchingSkeleton hasUpcoming={state === 'watching-next'} hasMark={hasMark} />;
+    case 'watched':
+    case 'watched-next':
+      return (
+        <WatchingSkeleton
+          hasUpcoming={state === 'watched-next'}
+          hasMark={hasMark}
+          startOver={<StartOverSkeleton />}
+        />
+      );
+    case 'rewatching':
+    case 'rewatching-next':
+      return <WatchingSkeleton hasUpcoming={state === 'rewatching-next'} hasMark />;
   }
-  if (state === 'start') return <StartSkeleton />;
-  return <ActionsSkeleton type="show" />;
 }

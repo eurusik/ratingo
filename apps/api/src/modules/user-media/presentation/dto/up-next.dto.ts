@@ -9,6 +9,7 @@ import {
   UP_NEXT_MAX_LIMIT,
 } from '@/modules/user-media/domain/constants/up-next.constants';
 
+import { ActiveRewatchDto } from './active-rewatch.dto';
 import { MeUserMediaSummaryDto } from './me-lists.dto';
 
 export class UpNextQueryDto {
@@ -71,6 +72,13 @@ export class UpNextItemDto {
 
   @ApiProperty({ type: Date, nullable: true })
   lastWatchedAt!: Date | null;
+
+  @ApiProperty({
+    type: ActiveRewatchDto,
+    nullable: true,
+    description: 'The rewatch this episode belongs to, null for a first watch',
+  })
+  rewatch!: ActiveRewatchDto | null;
 }
 
 export class UpNextResponseDto {

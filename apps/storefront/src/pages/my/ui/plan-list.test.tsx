@@ -75,13 +75,23 @@ describe('PlanList', () => {
   });
 
   it.each(['caught_up', 'completed'] as const)(
-    'marks a %s show as one to watch again and never offers to start it',
+    'marks a %s show as one to watch again and starts it over',
     async (state) => {
-      await renderPlan(savedTitle('show', state));
+      const startOver = jest.fn();
+      const start = jest.fn();
+      await renderPlan(savedTitle('show', state), { startOver, start });
 
       expect(screen.getByText('Ще раз')).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /Почати/ })).not.toBeInTheDocument();
-      expect(await openMenu()).not.toContain('Почати дивитись');
+      fireEvent.click(screen.getByRole('button', { name: 'Дивитись спочатку: Андор' }));
+
+      expect(startOver).toHaveBeenCalledWith(
+        expect.objectContaining({ lists: ['for_later'] }),
+        expect.stringMatching(/^[0-9a-f-]{36}$/),
+      );
+      expect(start).not.toHaveBeenCalled();
+      const menu = await openMenu();
+      expect(menu).toContain('Дивитись спочатку');
+      expect(menu).not.toContain('Почати дивитись');
     },
   );
 

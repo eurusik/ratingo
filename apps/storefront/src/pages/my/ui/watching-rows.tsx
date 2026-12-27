@@ -7,6 +7,7 @@ import { mediaIdentity } from '@/entities/media';
 import { useMarkEpisode } from '@/features/mark-episode';
 import { ReminderToggle } from '@/features/media-reminder';
 import { mediaRoute } from '@/shared/config';
+import type { ActiveRewatch } from '@/shared/api';
 import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
 import { daysFromToday } from '@/shared/lib';
 import { MediaRow, RowCheckButton, RowStatus, type RowMenu } from '@/shared/ui';
@@ -34,7 +35,11 @@ function releasedDay(airDate: string | undefined, now: number, locale: string): 
   );
 }
 
-function useWatchingMenu(title: LibraryTitle, actions: LibraryActions): RowMenu {
+function useWatchingMenu(
+  title: LibraryTitle,
+  actions: LibraryActions,
+  rewatch: ActiveRewatch | null = null,
+): RowMenu {
   const { dict } = useTranslation();
   const pause = {
     id: 'pause',
@@ -49,12 +54,21 @@ function useWatchingMenu(title: LibraryTitle, actions: LibraryActions): RowMenu 
     isDanger: true,
     onAction: () => actions.drop(title),
   };
+  const leave = rewatch
+    ? {
+        id: 'stop-rewatch',
+        label: dict.saveToLibrary.stopRewatch,
+        swipeLabel: dict.my.actions.stop,
+        icon: X,
+        onAction: () => actions.stopRewatch(title, rewatch),
+      }
+    : drop;
 
   return {
     label: interpolate(dict.my.actions.more, { title: title.title }),
     items: [
       pause,
-      drop,
+      leave,
       {
         id: 'open',
         label: dict.my.actions.open,
@@ -68,7 +82,7 @@ function useWatchingMenu(title: LibraryTitle, actions: LibraryActions): RowMenu 
       icon: Trash2,
       onAction: () => actions.removeFromLibrary(title, 'watching'),
     },
-    swipe: [pause, drop],
+    swipe: [pause, leave],
   };
 }
 
@@ -124,11 +138,12 @@ export function FreshEpisodeRow({ row, actions, now }: RowProps<FreshRow>) {
 
 export function NextEpisodeRow({ row, actions }: Omit<RowProps<NextRow>, 'now'>) {
   const { dict, locale } = useTranslation();
-  const { title, episode } = row;
+  const { title, episode, rewatch } = row;
   const code = episode ? codeOf(episode, dict) : undefined;
   const episodeId = episode?.episodeId;
   const remaining = remainingEpisodes(row);
-  const menu = useWatchingMenu(title, actions);
+  const remainingCopy = rewatch ? dict.episodes.rewatchRemaining : dict.my.watching.remaining;
+  const menu = useWatchingMenu(title, actions, rewatch);
 
   return (
     <MediaRow
@@ -140,8 +155,9 @@ export function NextEpisodeRow({ row, actions }: Omit<RowProps<NextRow>, 'now'>)
       status={
         remaining > 0 ? (
           <RowStatus>
-            {interpolate(pluralize(remaining, dict.my.watching.remaining, locale), {
+            {interpolate(pluralize(remaining, remainingCopy, locale), {
               count: remaining,
+              number: rewatch?.number ?? 1,
             })}
           </RowStatus>
         ) : null

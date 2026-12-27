@@ -48,7 +48,12 @@ describe('ViewingsService', () => {
 
       await expect(service.watchAgain(VIEWING)).resolves.toBe(LISTED);
 
-      expect(viewings.add).toHaveBeenCalledWith({ ...VIEWING, watchedAt: NOW, dateKnown: true });
+      expect(viewings.add).toHaveBeenCalledWith({
+        ...VIEWING,
+        watchedAt: NOW,
+        dateKnown: true,
+        isPast: false,
+      });
       expect(savedItems.unsaveItem.mock.calls).toEqual(
         Object.values(SAVED_ITEM_LIST).map((list) => [
           'user-1',
@@ -102,7 +107,12 @@ describe('ViewingsService', () => {
 
       await service.addPast(VIEWING, watchedAt.getTime(), false);
 
-      expect(viewings.add).toHaveBeenCalledWith({ ...VIEWING, watchedAt, dateKnown: false });
+      expect(viewings.add).toHaveBeenCalledWith({
+        ...VIEWING,
+        watchedAt,
+        dateKnown: false,
+        isPast: true,
+      });
       expect(userMedia.setState).not.toHaveBeenCalled();
       expect(savedItems.unsaveItem).not.toHaveBeenCalled();
     });

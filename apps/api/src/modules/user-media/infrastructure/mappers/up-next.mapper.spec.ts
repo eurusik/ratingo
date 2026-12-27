@@ -15,6 +15,7 @@ const row: UpNextRow = {
   remaining_aired: 3,
   next_air_date_ms: null,
   is_season_finale: true,
+  rewatch: null,
   last_watched_at_ms: '1792000000000',
 };
 
@@ -37,6 +38,7 @@ describe('toUpNextCandidate', () => {
       },
       remainingAired: 3,
       nextAirDate: null,
+      rewatch: null,
       isSeasonFinale: true,
       lastWatchedAt: new Date(1_792_000_000_000),
     });

@@ -113,10 +113,7 @@ export class EpisodeProgressController {
     @CurrentUser() user: { id: string },
     @Param('showId', ParseUUIDPipe) showId: string,
   ): Promise<ShowProgressDto> {
-    const seasons = await this.episodeProgressService.getShowProgress(user.id, showId);
-    return {
-      showId,
-      seasons,
-    };
+    const progress = await this.episodeProgressService.getShowProgress(user.id, showId);
+    return { showId, ...progress };
   }
 }

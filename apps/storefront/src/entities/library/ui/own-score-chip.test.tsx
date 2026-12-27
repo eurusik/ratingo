@@ -27,7 +27,7 @@ describe('OwnScoreChip', () => {
   it('shows the signed-in user’s own score, loaded in one batch', async () => {
     jest.mocked(useAuth).mockReturnValue({ isAuthenticated: true } as ReturnType<typeof useAuth>);
     jest.mocked(libraryApi.getViewerMarks).mockResolvedValue({
-      'media-1': { rating: 85, state: 'completed' },
+      'media-1': { rating: 85, state: 'completed', rewatch: null },
     });
 
     renderScores(['media-1', 'media-2']);

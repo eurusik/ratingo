@@ -49,7 +49,14 @@ describeWithDatabase('viewings of a title on a migrated database', () => {
   ) => states.bulkImport(owner, [{ mediaItemId, state, rating, watchedAt }], false);
 
   async function watchAgain(watchedAt: Date, viewingId = randomUUID()): Promise<string> {
-    await viewings.add({ userId, mediaItemId: movieId, viewingId, watchedAt, dateKnown: true });
+    await viewings.add({
+      userId,
+      mediaItemId: movieId,
+      viewingId,
+      watchedAt,
+      dateKnown: true,
+      isPast: false,
+    });
     return viewingId;
   }
 
@@ -103,7 +110,14 @@ describeWithDatabase('viewings of a title on a migrated database', () => {
 
       const changes = await Promise.all(
         [SECOND_TIME, THIRD_TIME].map((watchedAt) =>
-          viewings.add({ userId, mediaItemId: movieId, viewingId, watchedAt, dateKnown: true }),
+          viewings.add({
+            userId,
+            mediaItemId: movieId,
+            viewingId,
+            watchedAt,
+            dateKnown: true,
+            isPast: false,
+          }),
         ),
       );
 
@@ -128,6 +142,7 @@ describeWithDatabase('viewings of a title on a migrated database', () => {
         viewingId: randomUUID(),
         watchedAt: SECOND_TIME,
         dateKnown: true,
+        isPast: false,
       });
 
       expect(change).toBe(VIEWING_CHANGE.NOT_WATCHED);
@@ -141,6 +156,7 @@ describeWithDatabase('viewings of a title on a migrated database', () => {
         viewingId: randomUUID(),
         watchedAt: SECOND_TIME,
         dateKnown: true,
+        isPast: false,
       });
 
       expect(change).toBe(VIEWING_CHANGE.NOT_WATCHED);
@@ -156,6 +172,7 @@ describeWithDatabase('viewings of a title on a migrated database', () => {
         viewingId: randomUUID(),
         watchedAt: SECOND_TIME,
         dateKnown: true,
+        isPast: false,
       });
 
       expect(change).toBe(VIEWING_CHANGE.NOT_A_MOVIE);
@@ -174,6 +191,7 @@ describeWithDatabase('viewings of a title on a migrated database', () => {
         viewingId: strangers.id,
         watchedAt: SECOND_TIME,
         dateKnown: true,
+        isPast: false,
       });
 
       expect(change).toBe(VIEWING_CHANGE.ID_TAKEN);

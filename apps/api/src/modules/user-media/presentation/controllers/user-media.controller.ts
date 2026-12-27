@@ -33,6 +33,7 @@ import { CurrentUser } from '@/modules/auth/public';
 import { JwtAuthGuard } from '@/modules/auth/public';
 import { ImportMediaService } from '@/modules/user-media/application/import-media.service';
 import { ImportPendingService } from '@/modules/user-media/application/import-pending.service';
+import { RewatchesService } from '@/modules/user-media/application/rewatches.service';
 import { UserMediaService } from '@/modules/user-media/application/user-media.service';
 import { USER_MEDIA_STATE } from '@/modules/user-media/domain/entities/user-media-state.entity';
 import { normalizeExternalRating } from '@/modules/user-media/domain/value-objects/external-rating';
@@ -56,6 +57,7 @@ export class UserMediaController {
     private readonly userMediaService: UserMediaService,
     private readonly importMediaService: ImportMediaService,
     private readonly importPendingService: ImportPendingService,
+    private readonly rewatchesService: RewatchesService,
   ) {}
 
   @ApiOkResponse({ description: 'Batch ratings', type: BatchRatingsResponseDto })
@@ -67,7 +69,10 @@ export class UserMediaController {
     @CurrentUser() user: { id: string },
     @Query() query: BatchRatingsQueryDto,
   ): Promise<BatchRatingsResponseDto> {
-    const states = await this.userMediaService.findMany(user.id, query.ids);
+    const [states, rewatches] = await Promise.all([
+      this.userMediaService.findMany(user.id, query.ids),
+      this.rewatchesService.findActive(user.id, query.ids),
+    ]);
 
     const ratings: Record<string, number> = {};
     for (const state of states) {
@@ -84,7 +89,7 @@ export class UserMediaController {
       states.map(({ mediaItemId, state }) => [mediaItemId, state]),
     );
 
-    return { ratings, completedIds, states: stateById };
+    return { ratings, completedIds, states: stateById, rewatches: Object.fromEntries(rewatches) };
   }
 
   /**

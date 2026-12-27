@@ -12,6 +12,9 @@ jest.mock('@/shared/api', () => ({
     startWatching: jest.fn(),
     addViewing: jest.fn(),
     removeViewing: jest.fn(),
+    startRewatch: jest.fn(),
+    stopRewatch: jest.fn(),
+    cancelRewatch: jest.fn(),
   },
 }));
 jest.mock('@/features/shelve-show', () => ({}));
@@ -107,5 +110,51 @@ describe('deleting one viewing from the history', () => {
       watchedAt: '2026-11-17T18:00:00.000Z',
       dateKnown: false,
     });
+  });
+});
+
+describe('watching a planned show from the start', () => {
+  const again = () => moveSpecs(getDictionary('uk')).startOver(planned('show', 'completed'), 'new');
+
+  beforeEach(() => jest.clearAllMocks());
+
+  it('starts a rewatch and moves the show to the ones being watched', async () => {
+    const spec = again();
+    await spec.commit();
+
+    expect(spec).toMatchObject({
+      from: 'plan',
+      to: 'watching',
+      message: 'Дивитесь спочатку: Назва',
+    });
+    expect(libraryApi.startRewatch).toHaveBeenCalledWith('title-id', 'new');
+    expect(libraryApi.startWatching).not.toHaveBeenCalled();
+  });
+
+  it('cancels it on undo and puts the show back on its lists', async () => {
+    await again().revert();
+
+    expect(libraryApi.cancelRewatch).toHaveBeenCalledWith('title-id', 'new');
+    expect(libraryApi.save).toHaveBeenCalledWith('title-id', 'for_later');
+    expect(libraryApi.setState).not.toHaveBeenCalled();
+  });
+});
+
+describe('stopping a rewatch', () => {
+  const { title } = planned('show', 'watching');
+  const stop = () =>
+    moveSpecs(getDictionary('uk')).stopRewatch(title, { viewingId: 'second', number: 2 });
+
+  beforeEach(() => jest.clearAllMocks());
+
+  it('stops that viewing and goes on with it after undo', async () => {
+    const spec = stop();
+    expect(spec.message).toBe('Повторний перегляд зупинено: Назва');
+
+    await spec.commit();
+    expect(libraryApi.stopRewatch).toHaveBeenCalledWith('title-id', 'second');
+
+    await spec.revert();
+    expect(libraryApi.startRewatch).toHaveBeenCalledWith('title-id', 'second');
   });
 });

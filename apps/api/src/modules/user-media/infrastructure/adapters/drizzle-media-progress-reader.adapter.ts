@@ -8,6 +8,7 @@ import { firstOrUndefined } from '@/common/utils/array.utils';
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
+import { ONGOING_SHOW_STATUSES } from '@/modules/user-media/domain/constants/show-status.constants';
 import {
   USER_MEDIA_HISTORY_STATES,
   USER_MEDIA_STATE,
@@ -17,6 +18,8 @@ import type {
   MediaProgress,
   TrackedTitleCounts,
 } from '@/modules/user-media/domain/ports/media-progress-reader.port';
+
+import { activeRewatchIdSql } from '../queries/rewatch.sql';
 
 @Injectable()
 export class DrizzleMediaProgressReaderAdapter implements IMediaProgressReader {
@@ -34,8 +37,14 @@ export class DrizzleMediaProgressReaderAdapter implements IMediaProgressReader {
       async () => {
         const item = firstOrUndefined(
           await this.db
-            .select({ type: schema.mediaItems.type, state: schema.userMediaState.state })
+            .select({
+              type: schema.mediaItems.type,
+              state: schema.userMediaState.state,
+              isShowOver: sql<boolean>`NOT COALESCE(${inArray(schema.shows.status, [...ONGOING_SHOW_STATUSES])}, false)`,
+              isRewatching: sql<boolean>`${activeRewatchIdSql(userId, schema.mediaItems.id)} IS NOT NULL`,
+            })
             .from(schema.mediaItems)
+            .leftJoin(schema.shows, eq(schema.shows.mediaItemId, schema.mediaItems.id))
             .leftJoin(
               schema.userMediaState,
               and(
@@ -81,7 +90,9 @@ export class DrizzleMediaProgressReaderAdapter implements IMediaProgressReader {
           kind: 'show',
           season: furthest?.season ?? null,
           episode: furthest?.episode ?? null,
-          finished: item.state === USER_MEDIA_STATE.COMPLETED,
+          finished:
+            item.state === USER_MEDIA_STATE.COMPLETED ||
+            (item.isRewatching && (item.isShowOver || !furthest)),
         };
       },
       { userId, mediaItemId },

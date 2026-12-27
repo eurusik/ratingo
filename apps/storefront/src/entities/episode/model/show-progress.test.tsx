@@ -38,6 +38,7 @@ function serverProgress(watchedEpisodeIds: string[]): ShowProgress {
         watchedEpisodeIds,
       },
     ],
+    rewatch: null,
   };
 }
 

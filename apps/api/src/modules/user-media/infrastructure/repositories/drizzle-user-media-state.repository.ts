@@ -18,7 +18,9 @@ import {
   titleSearchRelevance,
 } from '@/modules/shared/title-search';
 import { SPECIALS_SEASON_NUMBER } from '@/modules/user-media/domain/constants/episode-progress.constants';
+import { type ActiveRewatch } from '@/modules/user-media/domain/entities/rewatch.entity';
 import {
+  FINISHED_SHOW_STATES,
   type FinishedShowState,
   type UserMediaState,
   USER_MEDIA_STATE,
@@ -42,6 +44,12 @@ import { toMediaSummary } from '../mappers/media-summary.mapper';
 import { FavoriteUpdatesQuery } from '../queries/favorite-updates.query';
 import { recordFirstViewings, withdrawUnwatchedMovieViewings } from '../queries/first-viewing.sql';
 import {
+  activeRewatchIdSql,
+  activeRewatchSql,
+  isRewatchedShowSql,
+  stopActiveRewatchSql,
+} from '../queries/rewatch.sql';
+import {
   continuePointSql,
   mediaSummaryColumns,
   noContinuePointSql,
@@ -52,6 +60,11 @@ import {
 type Database = PostgresJsDatabase<typeof schema>;
 type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
 
+const STATES_THAT_END_A_REWATCH: ReadonlySet<UserMediaState['state']> = new Set([
+  ...FINISHED_SHOW_STATES,
+  USER_MEDIA_STATE.PLANNED,
+]);
+
 const listWithMediaFrom = sql`${schema.userMediaState} INNER JOIN ${schema.mediaItems} ON ${schema.mediaItems.id} = ${schema.userMediaState.mediaItemId}`;
 
 function listWithMediaScope(userId: string, options?: ListWithMediaOptions): SQL | undefined {
@@ -60,8 +73,12 @@ function listWithMediaScope(userId: string, options?: ListWithMediaOptions): SQL
     isNull(schema.mediaItems.deletedAt),
   ];
   if (options?.ratedOnly) whereParts.push(isNotNull(schema.userMediaState.rating));
-  if (options?.states?.length)
-    whereParts.push(inArray(schema.userMediaState.state, options.states));
+  if (options?.states?.length) {
+    const isInState = inArray(schema.userMediaState.state, options.states);
+    whereParts.push(
+      options.withRewatchedShows ? sql`(${isInState} OR ${isRewatchedShowSql()})` : isInState,
+    );
+  }
   if (options?.type) whereParts.push(eq(schema.mediaItems.type, options.type));
   return and(...whereParts);
 }
@@ -143,6 +160,9 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
       })
       .returning();
     await withdrawUnwatchedMovieViewings(tx, userId, mediaItemId);
+    if (STATES_THAT_END_A_REWATCH.has(state)) {
+      await tx.execute(stopActiveRewatchSql(userId, mediaItemId));
+    }
     await recordFirstViewings(tx, userId, [{ mediaItemId, watchedAt: null }], {
       isMarkedNow: true,
     });
@@ -359,6 +379,7 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
         mediaSummary: UserMediaSummary;
         progressSummary?: ProgressSummary | null;
         continuePoint?: ContinuePoint | null;
+        rewatch?: ActiveRewatch | null;
       }
     >
   > {
@@ -376,8 +397,9 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
           .select({
             state: schema.userMediaState,
             media: mediaSummaryColumns,
-            progressTotal: progressTotalSql(),
+            progressTotal: progressTotalSql(userId),
             progressWatched: progressWatchedSql(userId),
+            rewatch: activeRewatchSql(userId),
             continuePoint: options?.withContinuePoint
               ? continuePointSql(userId)
               : noContinuePointSql(),
@@ -408,6 +430,7 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
               ? { watched: r.progressWatched, total: r.progressTotal }
               : null,
           continuePoint: toContinuePoint(r.continuePoint),
+          rewatch: r.rewatch,
         }));
       },
       { userId },
@@ -585,6 +608,7 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
         mediaSummary: UserMediaSummary;
         progressSummary?: ProgressSummary | null;
         continuePoint?: ContinuePoint | null;
+        rewatch?: ActiveRewatch | null;
       })
     | null
   > {
@@ -597,8 +621,9 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
             .select({
               state: schema.userMediaState,
               media: mediaSummaryColumns,
-              progressTotal: progressTotalSql(),
+              progressTotal: progressTotalSql(userId),
               progressWatched: progressWatchedSql(userId),
+              rewatch: activeRewatchSql(userId),
               continuePoint: continuePointSql(userId),
             })
             .from(schema.userMediaState)
@@ -626,6 +651,7 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
               ? { watched: row.progressWatched, total: row.progressTotal }
               : null,
           continuePoint: toContinuePoint(row.continuePoint),
+          rewatch: row.rewatch,
         };
       },
       { userId, mediaItemId },
@@ -787,6 +813,8 @@ export class DrizzleUserMediaStateRepository implements IUserMediaStateRepositor
                     rating: sql`CASE WHEN EXCLUDED.rating IS NOT NULL THEN EXCLUDED.rating ELSE ${schema.userMediaState.rating} END`,
                     notes: sql`COALESCE(${schema.userMediaState.notes}, EXCLUDED.notes)`,
                     state: sql`CASE
+                    WHEN ${activeRewatchIdSql(schema.userMediaState.userId, schema.userMediaState.mediaItemId)} IS NOT NULL
+                    THEN ${schema.userMediaState.state}
                     WHEN CASE EXCLUDED.state
                       WHEN 'planned'   THEN 1
                       WHEN 'watching'  THEN 2
