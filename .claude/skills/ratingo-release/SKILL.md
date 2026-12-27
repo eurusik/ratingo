@@ -37,6 +37,8 @@ The version lives only in the tag and the GitHub release. Major is a redesign, m
 
 Look at the last release with `gh api repos/eurusik/ratingo/releases/latest` and keep its form: English notes in short paragraphs (**fact in bold**, how it was, how it is now), a list "Also since …", the `ratingo update` line for self-hosting, then `---` and "**Коротко українською.**". Publishing starts the self-host image and the CLI builds.
 
+Cloud sessions cannot create or edit a release, not even a draft (GitHub answers 403). Hand over the finished title and notes, or publish from the owner's computer after their yes.
+
 ## Hotfix
 
 Branch from `main`, PR to `main`, and after the merge a back-merge PR `main` → `development`.
