@@ -30,10 +30,6 @@ export class BatchRatingsQueryDto {
   ids!: string[];
 }
 
-/**
- * Response DTO for batch ratings.
- * Key = mediaItemId, Value = rating (0-100).
- */
 export class BatchRatingsResponseDto {
   @ApiProperty({
     description: 'Map of mediaItemId to user rating (0-100). Only includes items with ratings.',
@@ -42,4 +38,12 @@ export class BatchRatingsResponseDto {
     additionalProperties: { type: 'number' },
   })
   ratings!: Record<string, number>;
+
+  @ApiProperty({
+    description:
+      'The requested titles the user finished (state `completed`), including those without a rating.',
+    example: ['uuid-1', 'uuid-3'],
+    type: [String],
+  })
+  completedIds!: string[];
 }

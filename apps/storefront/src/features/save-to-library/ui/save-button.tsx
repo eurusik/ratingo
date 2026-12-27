@@ -1,8 +1,9 @@
 'use client';
 
 import { useId, useRef, useState, type ComponentType, type RefObject } from 'react';
+import { toast } from '@heroui/react';
 import { useTranslation } from '@/shared/i18n';
-import { useSaveToggle } from '../model/save-toggle';
+import { useSaveButton } from '../model/save-toggle';
 import {
   SaveIcon,
   saveButtonClass,
@@ -21,6 +22,7 @@ const OPENS_MENU: Record<MenuIntent, boolean> = {
   focus: false,
   longPress: true,
   shortcut: true,
+  tap: true,
 };
 
 interface LoadedMenuButton {
@@ -34,6 +36,7 @@ export const preloadSaveMenuButton = () =>
   import('./save-menu-button').then((module) => module.SaveMenuButton);
 
 export function SaveButton({ media, tone = 'surface', origin }: SaveButtonProps) {
+  const { dict } = useTranslation();
   const [loaded, setLoaded] = useState<LoadedMenuButton | null>(null);
   const instantButtonRef = useRef<HTMLButtonElement>(null);
   const pointerGestureRef = useRef(false);
@@ -74,8 +77,11 @@ export function SaveButton({ media, tone = 'surface', origin }: SaveButtonProps)
     wantsOpenMenu.current ||= OPENS_MENU[intent];
     if (isLoadingMenuButton.current) return;
     isLoadingMenuButton.current = true;
-    void preloadSaveMenuButton().then(showMenuButtonUnlessPressed, () => {
+    void preloadSaveMenuButton().then(showMenuButtonUnlessPressed, (error: unknown) => {
+      console.error('Loading the save menu failed', { mediaItemId: media.mediaItemId, error });
+      if (wantsOpenMenu.current) toast.danger(dict.saveToLibrary.menu.failed);
       isLoadingMenuButton.current = false;
+      wantsOpenMenu.current = false;
     });
   };
 
@@ -111,10 +117,10 @@ function InstantSaveButton({
 }: InstantSaveButtonProps) {
   const { dict } = useTranslation();
   const hintId = useId();
-  const { saved, toggle } = useSaveToggle(media, origin);
+  const { look, saved, toggle } = useSaveButton(media, origin);
   const intentHandlers = useMenuIntent({
     onIntent: onMenuIntent,
-    onActivate: toggle,
+    onActivate: look === 'watched' ? () => onMenuIntent('tap') : toggle,
     onGestureEnd,
     pointerGestureRef,
   });
@@ -128,12 +134,12 @@ function InstantSaveButton({
       aria-pressed={saved}
       aria-haspopup
       aria-expanded={false}
-      aria-label={saveButtonLabel(dict, media.title)}
+      aria-label={saveButtonLabel(dict, media.title, look)}
       aria-describedby={hintId}
       className={`${HEROUI_ICON_TOGGLE_BUTTON} ${saveButtonClass(tone)}`}
       {...intentHandlers}
     >
-      <SaveIcon saved={saved} />
+      <SaveIcon look={look} />
       <span id={hintId} hidden>
         {dict.saveToLibrary.menu.hint}
       </span>

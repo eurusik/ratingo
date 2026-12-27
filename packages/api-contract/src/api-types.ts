@@ -556,7 +556,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Batch fetch user ratings (auth: Bearer) */
+        /** Batch fetch user ratings and finished titles (auth: Bearer) */
         get: operations["UserMediaController_batchRatings"];
         put?: never;
         post?: never;
@@ -4512,6 +4512,14 @@ export interface components {
             ratings: {
                 [key: string]: number;
             };
+            /**
+             * @description The requested titles the user finished (state `completed`), including those without a rating.
+             * @example [
+             *       "uuid-1",
+             *       "uuid-3"
+             *     ]
+             */
+            completedIds: string[];
         };
         ImportBatchStatusDto: {
             /**

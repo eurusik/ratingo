@@ -1,11 +1,11 @@
 'use client';
 
-import type { Key } from 'react';
+import { useState, type Key } from 'react';
 import { Dropdown, Label, ToggleButton } from '@heroui/react';
 import { mediaRoute } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
 import { useShareLink } from '@/shared/lib';
-import { useSaveToggle } from '../model/save-toggle';
+import { useSaveButton } from '../model/save-toggle';
 import {
   SaveIcon,
   saveButtonClass,
@@ -30,8 +30,9 @@ export function SaveMenuButton({
   defaultOpen,
 }: SaveMenuButtonProps) {
   const { dict } = useTranslation();
+  const [isMenuOpen, setIsMenuOpen] = useState(defaultOpen);
   const share = useShareLink();
-  const { saved, toggle } = useSaveToggle(media, origin);
+  const { look, saved, toggle } = useSaveButton(media, origin);
   const href = mediaRoute(media.type, media.slug);
   const toggleLabel = saved ? dict.saveToLibrary.menu.unsave : dict.saveToLibrary.menu.save;
 
@@ -41,16 +42,16 @@ export function SaveMenuButton({
   };
 
   return (
-    <Dropdown trigger="longPress" defaultOpen={defaultOpen}>
+    <Dropdown trigger="longPress" isOpen={isMenuOpen} onOpenChange={setIsMenuOpen}>
       <ToggleButton
         autoFocus={autoFocus}
         isIconOnly
         isSelected={saved}
-        onPress={toggle}
-        aria-label={saveButtonLabel(dict, media.title)}
+        onPress={look === 'watched' ? () => setIsMenuOpen(true) : toggle}
+        aria-label={saveButtonLabel(dict, media.title, look)}
         className={saveButtonClass(tone)}
       >
-        <SaveIcon saved={saved} />
+        <SaveIcon look={look} />
       </ToggleButton>
       <Dropdown.Popover placement="bottom end">
         <Dropdown.Menu onAction={onMenuAction}>

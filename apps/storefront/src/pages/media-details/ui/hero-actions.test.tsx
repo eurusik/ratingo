@@ -24,7 +24,7 @@ jest.mock('@/shared/api', () => ({
   episodeProgressApi: { getShowProgress: jest.fn() },
   libraryApi: {
     getSaveStatuses: jest.fn(),
-    getRatings: jest.fn(),
+    getViewerMarks: jest.fn(),
     getMediaState: jest.fn(),
     setRating: jest.fn(),
     removeFromLibrary: jest.fn(),
@@ -87,7 +87,7 @@ describe('HeroActions', () => {
   beforeEach(() => {
     saved = NOT_SAVED;
     jest.mocked(libraryApi.getSaveStatuses).mockImplementation(async () => ({ 'dune-id': saved }));
-    jest.mocked(libraryApi.getRatings).mockResolvedValue({});
+    jest.mocked(libraryApi.getViewerMarks).mockResolvedValue({});
     jest.mocked(libraryApi.getMediaState).mockResolvedValue(null);
     jest.mocked(libraryApi.setRating).mockImplementation(async (_id, rating) => stateWith(rating));
     jest.mocked(libraryApi.unsave).mockImplementation(async () => {
@@ -129,6 +129,29 @@ describe('HeroActions', () => {
     ).toBeInTheDocument();
   });
 
+  it('stops offering want-to-watch for a movie watched without a rating', async () => {
+    jest.mocked(libraryApi.getMediaState).mockResolvedValue(stateWith(null));
+    signIn(true);
+    renderActions(DUNE);
+
+    expect(await screen.findByRole('button', { name: 'Переглянуто. Оцінити' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Хочу подивитись' })).not.toBeInTheDocument();
+  });
+
+  it('keeps want-to-watch on for a watched movie saved to watch again', async () => {
+    saved = FOR_LATER;
+    jest.mocked(libraryApi.getMediaState).mockResolvedValue(stateWith(80));
+    signIn(true);
+    renderActions(DUNE);
+
+    const button = await screen.findByRole('button', { name: 'Хочу подивитись' });
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(button);
+    await waitFor(() => expect(button).not.toBeInTheDocument());
+    expect(libraryApi.unsave).toHaveBeenCalledWith('dune-id', 'for_later');
+  });
+
   it('takes a rated movie out of the saved list and offers to undo', async () => {
     saved = FOR_LATER;
     signIn(true);
@@ -167,7 +190,7 @@ describe('HeroActions', () => {
     await waitFor(() =>
       expect(libraryApi.setRating).toHaveBeenCalledWith('dune-id', null, 'movie'),
     );
-    expect(await screen.findByRole('button', { name: 'Оцінити' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Переглянуто. Оцінити' })).toBeInTheDocument();
 
     expect(await screen.findByText('Оцінку прибрано')).toBeInTheDocument();
     const [undo] = await screen.findAllByRole('button', { name: 'Скасувати' });

@@ -104,6 +104,7 @@ export {
   type UpNextItem,
   type UpNextList,
   type UserMediaState,
+  type ViewerMark,
   type WatchState,
 } from './library';
 export {
