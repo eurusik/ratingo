@@ -50,5 +50,5 @@ LEFT JOIN LATERAL (
 	LIMIT 1
 ) last_episode ON true
 WHERE (mi."type" = 'movie' AND (ums."state" = 'completed' OR ums."rating" IS NOT NULL))
-	OR (mi."type" = 'show' AND ums."state" IN ('completed', 'caught_up'))
+	OR (mi."type" = 'show' AND ums."state"::text IN ('completed', 'caught_up'))
 ON CONFLICT ("user_id", "media_item_id") WHERE NOT "is_rewatch" DO NOTHING;
