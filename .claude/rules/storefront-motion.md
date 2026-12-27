@@ -1,0 +1,36 @@
+---
+paths:
+  - "apps/storefront/app/**"
+  - "apps/storefront/src/**"
+  - "packages/ui/src/**"
+---
+
+# Storefront Motion and PWA
+
+The storefront is installed as a PWA and must feel like a native app: every tap answers at once, and no screen appears, blinks or jumps without a transition.
+
+## Changing the screen
+- Pick the movement by meaning: `ForwardLink` pushes a deeper screen, `BackLink` returns, `InPlaceLink` changes the current screen (tabs, filters, switches). In handlers use `navigateForward`, `navigateBack`, `navigateToTab` from `@/shared/lib`. Bare `router.push` or `router.replace` is only for changing the current screen in place, as Browse does with its filters
+- Steps inside one route (wizard, review queue) use `changeStep` with `StepTransition`
+- A route under `app/(shell)/` gets push and pop from `template.tsx`; don't wrap it in `PageTransition` again
+- A poster or photo that exists on both screens is marked with `SHARED_ART_SOURCE` / `SHARED_ART_TARGET` and travels between them
+
+## Arriving content
+- Every route has a `loading.tsx` whose skeleton repeats the real layout: same bars, gaps and sizes, so nothing moves when content replaces it. Dock tab skeletons show without a delay; hiding them gave a black screen
+- Content that replaces a placeholder fades in through `Reveal` / `useContentReveal`, never with a hard cut
+- Code and data behind a tap (sheet, thread, tab) load on idle or on touch, before the tap needs them
+- Work that moves or grows the page (opening a thread, scrolling to a comment) starts after `onNavigationTransitionEnd`
+
+## Kept-alive screens
+- `cacheComponents` keeps recent screens mounted and hidden, so mount is not "a new visit": close sheets with `useCloseOnHide`, and don't tie history entries or one-time setup to the first mount
+- `partialPrefetching` stays `false`: with it the dock tabs lost their prefetch and showed a black screen
+
+## Animation
+- Move screens and large blocks only with `transform` and `opacity`; take page durations and easing from `packages/ui/src/styles/view-transitions.css`
+- Don't change the opacity of the page behind a push or pop: it reads as a blink
+- Respect `prefers-reduced-motion` in CSS and in `element.animate`
+
+## App shell
+- Bars and docks use the `safe-top` / `safe-bottom` tokens; the phone header keeps one height on every page
+- Dialogs are `ResponsiveDialog` or `Sheet`: they already handle system back, the keyboard and the bottom inset
+- The service worker, launch screen and standalone mode exist only in a production build or an installed app, so check them there (skill `verify`)

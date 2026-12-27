@@ -129,6 +129,12 @@ const jestRecommendedRulesAsErrors = Object.fromEntries(
 
 const tsconfigRootDir = path.dirname(fileURLToPath(import.meta.url));
 
+const directoriesIn = (relativePath) =>
+  fs
+    .readdirSync(path.join(tsconfigRootDir, relativePath), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+
 const nextAppPlugins = {
   'react-hooks': reactHooksPlugin,
   '@next/next': nextPlugin,
@@ -219,12 +225,7 @@ const ratingoPlugin = { rules: { 'no-deep-relative-imports': noDeepRelativeImpor
 
 const webSrcDir = 'apps/web-client/src';
 const webSrc = `./${webSrcDir}`;
-const webModules = fs
-  .readdirSync(path.join(tsconfigRootDir, webSrcDir, 'modules'), {
-    withFileTypes: true,
-  })
-  .filter((entry) => entry.isDirectory())
-  .map((entry) => entry.name);
+const webModules = directoriesIn(`${webSrcDir}/modules`);
 const webLayerZones = [
   {
     target: `${webSrc}/shared/**/*`,
@@ -283,34 +284,10 @@ const apiImportSettings = {
 // Module boundary zones: cross-module imports must go through the module's
 // public/ barrel (or the shared micro-module's index). The only exception is
 // `<module>.module.ts` — Nest module wiring imports it directly.
-const apiModules = [
-  'auth',
-  'catalog',
-  'catalog-policy',
-  'home',
-  'ingestion',
-  'insights',
-  'job-failures',
-  'journal',
-  'monitoring',
-  'provider',
-  'reviews',
-  'stats',
-  'tmdb',
-  'trakt',
-  'user-actions',
-  'user-media',
-  'users',
-];
-const sharedModules = [
-  'cards',
-  'clock',
-  'contracts',
-  'drop-off-analyzer',
-  'score-calculator',
-  'show-premiere',
-  'verdict',
-];
+const apiModulesDir = 'apps/api/src/modules';
+const sharedModulesFolder = 'shared';
+const apiModules = directoriesIn(apiModulesDir).filter((name) => name !== sharedModulesFolder);
+const sharedModules = directoriesIn(`${apiModulesDir}/${sharedModulesFolder}`);
 const domainInfrastructureZone = {
   target: './apps/api/src/modules/**/domain/**/*',
   from: [
@@ -396,7 +373,8 @@ const moduleBoundaryZones = [
     {
       target: './apps/api/src/modules/!(shared)/**/*',
       from: `./apps/api/src/modules/shared/${m}/*/**/*`,
-      message: `Import from shared/${m} (its index.ts) instead of internal files.`,
+      except: [`**/shared/${m}/domain/index.ts`],
+      message: `Import from shared/${m} (its index.ts, or domain/index.ts when it has one) instead of internal files.`,
     },
     {
       target: './apps/api/src/modules/!(shared)/**/*',

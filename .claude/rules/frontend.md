@@ -5,6 +5,8 @@ paths:
 
 # Web Client Gotchas
 
+Legacy: it serves only `admin.ratingo.top` and will be removed. Change it only to keep that working or when the task names it. New web features go to the storefront.
+
 ## API Types
 Use `import type { components } from '@ratingo/api-contract'` for all API types.
 If a type doesn't exist, run `npm run contracts:update` after backend changes.

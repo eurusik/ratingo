@@ -18,8 +18,13 @@ paths:
 - Dictionaries are `src/shared/i18n/locales/uk.json` and `en.json`: add every key to both; server code uses `getDictionary(locale)`
 - API types come from `@ratingo/api-contract`
 
+## Reference code
+- User action with an instant result: `features/save-to-library` (mutation key, optimistic store write, broad invalidation)
+- Query key factory: `entities/library/model/library-keys.ts`; request functions: `shared/api/library.ts`
+- Thin route and page slice: `app/(shell)/calendar` with `pages/calendar`
+
 ## SSR memory
-- Never give server-side queries a long `gcTime` (the server `QueryClient` lives for the process and grew prod web from 1 GB to 6 GB); don't use `Infinity` on the server
+- On the server `gcTime` is `Infinity` (the default in `@ratingo/web-core/query`, with one `QueryClient` per request). Any finite value starts a timer that keeps the whole finished render in memory; this grew prod web from 1 GB to 6 GB. A query that sets its own `gcTime` writes `isServer ? Infinity : <ms>`
 - ISR `initialData` needs `initialDataUpdatedAt`, otherwise the client treats stale data as fresh
 - Keep `next.config` cache keys and ISR variants bounded: every distinct key is held in memory or on disk, and crawlers hit them all
 

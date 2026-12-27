@@ -11,7 +11,7 @@ triggers:
   - '\b(?:updatedAt|updated_at)\b'
   - '\b(?:cron|pattern)\b\s*:'
   - '\bhasAired\b'
-rule: api-modules.md#Dates
+rule: api-data.md#Dates
 severity_cap: major
 ---
 

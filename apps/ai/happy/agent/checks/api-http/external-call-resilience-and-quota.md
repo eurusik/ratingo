@@ -10,7 +10,7 @@ triggers:
   - 'api\.trakt\.tv'
   - '\bconcurrency\b'
   - '[lL]imiter|[rR]ateLimit|RATE_LIMIT'
-rule: api-modules.md#External HTTP
+rule: api-data.md#External HTTP
 severity_cap: major
 ---
 
