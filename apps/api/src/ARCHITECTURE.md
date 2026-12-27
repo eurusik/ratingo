@@ -53,11 +53,24 @@ apps/api/src/
     ├── insights/           # Trend analytics (risers/fallers)
     ├── job-failures/       # Daily summary of failed BullMQ jobs with a classified reason
     ├── home/               # Homepage (hero block)
+    ├── people/             # Person pages and following people
+    ├── entity-docs/        # TMDB display data as one document per entity
+    ├── reviews/            # Reviews, reply threads, reactions
+    ├── journal/            # Journal posts and their admin
+    ├── provider/           # Where to watch, by region and language
+    ├── monitoring/         # Health probes such as the API key check
     ├── tmdb/               # TMDB adapter
-    └── shared/             # Shared services
+    ├── trakt/              # Trakt adapter and its shared rate limiter
+    └── shared/             # Shared micro-modules
         ├── cards/          # Card rendering service
+        ├── clock/          # CLOCK_PORT
+        ├── contracts/      # Types, queue and job names shared by modules
         ├── drop-off-analyzer/  # Show drop-off analysis
+        ├── episode-airing/     # When an episode counts as aired
+        ├── episode-text/       # Ukrainian text and placeholder rules for episodes
         ├── score-calculator/   # Ratingo Score calculation
+        ├── show-premiere/      # Whether a show has premiered
+        ├── title-search/       # Title normalization and matching
         └── verdict/        # Media verdict generation
 ```
 
@@ -242,12 +255,18 @@ Review tables (`reviews`, `review_replies`, reactions, thread mutes) are describ
 
 ### Queues
 
-| Queue                  | Purpose                          |
-| ---------------------- | -------------------------------- |
-| `ingestion`            | Movie/show import, trending sync |
-| `stats-queue`          | Stats sync, drop-off analysis    |
-| `catalog-policy-queue` | Policy evaluation, re-evaluation |
-| `title-credits`        | Full cast and crew from TMDB     |
+| Queue                  | Purpose                                          |
+| ---------------------- | ------------------------------------------------ |
+| `ingestion`            | Movie/show import, trending sync                 |
+| `backfill`             | Fast TMDB-only fill-ins, watch history imports   |
+| `ratings-backfill`     | External ratings under a small daily quota       |
+| `title-credits`        | Full cast and crew from TMDB                     |
+| `stats-queue`          | Stats sync, drop-off analysis                    |
+| `catalog-policy-queue` | Policy evaluation, re-evaluation                 |
+| `user-notifications`   | Notifications sent to users                      |
+| `push-delivery`        | Web push sending                                 |
+| `monitoring-queue`     | Health probes such as the API key check          |
+| `health`               | Redis probe of the health endpoint, runs no jobs |
 
 ### Ingestion Jobs
 

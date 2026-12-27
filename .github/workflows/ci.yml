@@ -93,7 +93,7 @@ jobs:
             storefront_image=$(match '^(apps/storefront/|packages/(api-contract|web-core|ui|node-telemetry)/|\.dockerignore$)')
             ai_core=$(match '^(packages/(ai-core|node-telemetry)/|knip\.json$)')
             ai_ops_tools=$(match '^(packages/(ai-ops-tools|ai-core|node-telemetry)/|apps/api/drizzle_v2/|knip\.json$)')
-            happy=$(match '^(apps/ai/happy/|packages/(ai-core|node-telemetry)/|knip\.json$)')
+            happy=$(match '^(apps/ai/happy/|\.claude/rules/|packages/(ai-core|node-telemetry)/|knip\.json$)')
             dume=$(match '^(apps/ai/|apps/api/(src|drizzle_v2)/|packages/(ai-core|ai-ops-tools|node-telemetry)/|knip\.json$)')
             dume_image=$(match '^(apps/ai/dume/|packages/(ai-core|ai-ops-tools|node-telemetry)/|package-lock\.json$|\.dockerignore$)')
             veronica=$(match '^(apps/ai/veronica/|apps/api/drizzle_v2/|packages/(ai-core|ai-ops-tools|node-telemetry)/|knip\.json$|\.dockerignore$)')

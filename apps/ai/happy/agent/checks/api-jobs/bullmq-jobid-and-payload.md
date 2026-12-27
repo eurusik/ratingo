@@ -12,7 +12,7 @@ triggers:
   - '\baddBulk\('
   - '\bregisterQueue\b'
   - '@Processor\b'
-rule: api-modules.md#BullMQ jobs
+rule: api-data.md#BullMQ jobs
 severity_cap: major
 ---
 

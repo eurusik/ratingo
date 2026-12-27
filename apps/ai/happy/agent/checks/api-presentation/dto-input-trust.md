@@ -13,7 +13,7 @@ triggers:
   - '\b(?:origins?|allowedOrigins|ALLOWED_ORIGINS)\b'
   - '@(?:IsArray|IsInt|IsNumber|Min|Max|ArrayMaxSize)\('
   - '\bhandleRequest\b'
-rule: api-modules.md#DTO input
+rule: api-data.md#DTO input
 severity_cap: major
 ---
 
