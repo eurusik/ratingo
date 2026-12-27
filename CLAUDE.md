@@ -23,10 +23,10 @@ Skills in `.claude/skills` hold the procedures:
 - `verify`: prove the change works on the running site, with transitions frame by frame and the iOS Simulator for new screens. Say what was not checked
 - `ratingo-release`: release or hotfix. Merging, releasing and publishing need the owner's explicit yes each time
 
-Ready-made skills, copied unchanged and pinned in `skills-lock.json`. Never edit them; update with `npx skills update --project`, then read the diff:
+Ready-made skills, copied unchanged and pinned in `skills-lock.json`. Never edit them; update with `npx skills update --project`, then read the diff. One exception: `allowed-tools` is removed from `nestjs-best-practices`, because it lets Claude edit files and run commands without asking; remove it again after an update:
 - Storefront: `feature-sliced-design`, `vercel-react-best-practices`, `vercel-composition-patterns`, `vercel-react-view-transitions`, `heroui-react`, `web-design-guidelines`
 - Storefront speed, when asked: `next-cache-components-optimizer`, `next-bundle-optimizer`
-- API: `clean-ddd-hexagonal`, `supabase-postgres-best-practices`
+- API: `nestjs-best-practices`, `clean-ddd-hexagonal`, `drizzle-best-practices`, `supabase-postgres-best-practices`, `redis-core`, `redis-connections`, `bullmq`
 - Refactoring anywhere: `clean-code`
 
 They give general advice. The rules of this repository win, above all here:
@@ -36,6 +36,12 @@ They give general advice. The rules of this repository win, above all here:
 - Screen movement is already built: `ForwardLink`, `BackLink`, `navigate*`, `PageTransition`, `Reveal`. Take from the view transitions skill how the API works and how to debug it, not its setup steps, `transitionTypes` on links, or its advice against `router.back()`
 - `partialPrefetching` stays off. Data on the client is TanStack Query, not SWR. No in-memory cache across requests without a bound on its size
 - Domain entities are interfaces with pure functions, not classes with base types. No CQRS, event bus or unit of work unless the task needs it
+- Errors in the API are only the existing `AppException` family from `common/exceptions` with an `ErrorCode`, or a domain error with a filter in `presentation/filters/`. No new classes on `HttpException`, no Result pattern, no other error or response format
+- From `nestjs-best-practices` take how Nest works (modules, provider scopes, request order, DTO validation). Its file layout, templates and samples don't fit here: modules have layers, dependencies are injected by Symbol token, services take domain types instead of DTOs, only `infrastructure/` touches Drizzle and repositories wrap calls in `withDbError()`, an update is one conditional statement
+- `PartialType`, `PickType` and `OmitType` come from `@nestjs/swagger`: the ones from `@nestjs/mapped-types` drop the fields from the API contract
+- Queues and jobs: `ratingo-scheduled-job` and `.claude/rules/api-data.md` win over `bullmq`. Workers are `@nestjs/bullmq` classes on `WorkerHost`, connections and shutdown are already wired, and queues are watched through `telemetry/`. It is wrong about priority: jobs without one run first. Its fixed `jobId` sample is a trap for repeated work: a kept completed or failed job blocks the same id, so put the run or date in it
+- Redis is reached through `ioredis` with the options from `buildRedisConnectionOptions`. Keys that BullMQ owns are never read or changed by hand. Client-side caching from `redis-connections` is not used
+- Drizzle here is 0.45 with `postgres.js`: from `drizzle-best-practices` take the "Legacy (v0.45.x)" samples, not v1. A failed query comes wrapped, so its samples with `error.code` never match: use `isUniqueViolation` and the other helpers in `common/utils/pg-error.utils.ts`. Generated migration SQL is edited before merge as `.claude/rules/migrations.md` says, and `drizzle-kit push` is not used. Request DTOs are not derived from tables
 - Tables follow the existing schema (uuid keys, Drizzle migrations). Access is limited by roles and queries, not by row-level security
 - Interface texts follow Ukrainian typography: «лапки» and sentence case, not curly quotes and Title Case
 - npm, not pnpm. Installing a tool or a dependency that a skill asks for needs the owner's yes

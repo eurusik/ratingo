@@ -5,6 +5,8 @@ description: Add, change or remove a BullMQ job, schedule or queue in the Rating
 
 # A background job
 
+`bullmq` explains BullMQ itself. This file and `CLAUDE.md` win where they differ.
+
 Reference: `ReleaseSignalsPipeline` (scheduled ingestion job) and `PushDeliveryWorker` (own queue in a module).
 
 ## Design
