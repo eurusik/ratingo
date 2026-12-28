@@ -60,7 +60,7 @@ function NoNotifications({ filter }: { filter: NotificationFilter }) {
 
   return (
     <EmptyPage
-      mascot="calm"
+      mascot="plane"
       title={filter === 'unread' ? allCaughtUp.title : empty}
       text={allCaughtUp.text}
     />

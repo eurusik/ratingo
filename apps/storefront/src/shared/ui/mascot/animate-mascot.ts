@@ -18,6 +18,8 @@ const ACTOR_LOADERS: Record<MascotPose, () => Promise<CreateActor>> = {
   joy: () => import('./poses/joy/joy-mascot').then(({ createJoyfulMascot }) => createJoyfulMascot),
   offline: () =>
     import('./poses/offline/offline-mascot').then(({ createOfflineMascot }) => createOfflineMascot),
+  plane: () =>
+    import('./poses/plane/plane-mascot').then(({ createPlaneMascot }) => createPlaneMascot),
   search: () =>
     import('./poses/search/search-mascot').then(({ createSearchMascot }) => createSearchMascot),
   sleep: () =>
