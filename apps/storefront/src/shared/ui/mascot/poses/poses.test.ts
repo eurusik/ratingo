@@ -9,10 +9,14 @@ import { createCuriousMascot } from './curious/curious-mascot';
 import { CURIOUS_MOVES } from './curious/curious-moves';
 import { createGrumpyMascot } from './grumpy/grumpy-mascot';
 import { GRUMPY_MOVES } from './grumpy/grumpy-moves';
+import { createHurryingMascot } from './hurry/hurry-mascot';
+import { HURRY_MOVES } from './hurry/hurry-moves';
 import { createJoyfulMascot } from './joy/joy-mascot';
 import { JOY_MOVES } from './joy/joy-moves';
 import { createOfflineMascot } from './offline/offline-mascot';
 import { OFFLINE_MOVES } from './offline/offline-moves';
+import { createSearchMascot } from './search/search-mascot';
+import { SEARCH_MOVES } from './search/search-moves';
 import { createSleepingMascot } from './sleep/sleep-mascot';
 import { SLEEP_MOVES } from './sleep/sleep-moves';
 import { createWavingMascot } from './wave/wave-mascot';
@@ -23,8 +27,10 @@ const CAST = {
   calm: { create: createCalmMascot, moves: CALM_MOVES },
   curious: { create: createCuriousMascot, moves: CURIOUS_MOVES },
   grumpy: { create: createGrumpyMascot, moves: GRUMPY_MOVES },
+  hurry: { create: createHurryingMascot, moves: HURRY_MOVES },
   joy: { create: createJoyfulMascot, moves: JOY_MOVES },
   offline: { create: createOfflineMascot, moves: OFFLINE_MOVES },
+  search: { create: createSearchMascot, moves: SEARCH_MOVES },
   sleep: { create: createSleepingMascot, moves: SLEEP_MOVES },
   wave: { create: createWavingMascot, moves: WAVE_MOVES },
 } as const;
@@ -44,6 +50,11 @@ function run(actor: MascotActor<string>, seconds: number) {
   for (let frame = 0; frame < seconds / FRAME; frame += 1) actor.tick(FRAME);
 }
 
+const brokenValues = (art: Element) =>
+  Array.from(art.querySelectorAll('*'))
+    .flatMap((element) => Array.from(element.attributes, ({ value }) => value))
+    .filter((value) => /NaN|undefined|Infinity/.test(value));
+
 const everyMove = (Object.keys(CAST) as PoseName[]).flatMap((pose) =>
   Object.entries(CAST[pose].moves).map(
     ([name, move]) => [pose, name, move as unknown as Move<string>] as const,
@@ -61,6 +72,7 @@ describe('mascot moves', () => {
       front: 1,
       lid: 0.5,
       doubt: pose === 'offline' ? -0.14 : 0,
+      sweep: 1,
     };
 
     for (const [key, to] of lastTarget) {
@@ -74,10 +86,7 @@ describe('mascot moves', () => {
 
     run(actor, move.length / 2);
 
-    const drawn = Array.from(art.querySelectorAll('*')).flatMap((element) =>
-      Array.from(element.attributes, ({ value }) => value),
-    );
-    expect(drawn.filter((value) => /NaN|undefined|Infinity/.test(value))).toEqual([]);
+    expect(brokenValues(art)).toEqual([]);
   });
 });
 
@@ -106,6 +115,52 @@ describe('grumpy mascot', () => {
 
     expect([...thumpedKeys]).toEqual(['tail']);
     expect(tail?.getAttribute('transform')).not.toBe(before);
+  });
+});
+
+describe('walking mascot', () => {
+  it('has its legs drawn in the still picture', () => {
+    const picture = createArt(readArt('hurry'));
+
+    const feet = ['nearFoot', 'farFoot'].map((part) =>
+      picture.querySelector(`[data-part="${part}"]`)?.getAttribute('d'),
+    );
+
+    expect(feet).toEqual([expect.stringMatching(/^M/), expect.stringMatching(/^M/)]);
+  });
+
+  it('starts from the still picture without a jump', () => {
+    const { art } = stagePose('hurry');
+
+    const turns = Array.from(art.querySelectorAll('[data-part="tail"]'), (tail) =>
+      tail.getAttribute('transform'),
+    );
+
+    expect(turns).toEqual(turns.map(() => expect.stringMatching(/^rotate\(-?0\.00 /)));
+  });
+
+  it('draws valid outlines through the whole walk', () => {
+    const { actor, art } = stagePose('hurry');
+    const broken: string[] = [];
+
+    for (let seconds = 0; seconds < 1.3; seconds += FRAME) {
+      actor.tick(FRAME);
+      broken.push(...brokenValues(art));
+    }
+
+    expect(broken).toEqual([]);
+  });
+
+  it('swaps its feet every half of the step', () => {
+    const { actor, art } = stagePose('hurry');
+    const footX = (side: string) =>
+      parseFloat(art.querySelector(`[data-part="${side}Foot"]`)?.getAttribute('d')?.slice(1) ?? '');
+    const nearLeads = footX('near') > footX('far');
+
+    run(actor, 0.6);
+
+    expect(nearLeads).toBe(true);
+    expect(footX('near')).toBeLessThan(footX('far'));
   });
 });
 
