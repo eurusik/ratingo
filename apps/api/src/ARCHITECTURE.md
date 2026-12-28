@@ -237,7 +237,7 @@ Review tables (`reviews`, `review_replies`, reactions, thread mutes) are describ
 | `moderation_appeals` | Disagreements with a decision                                  |
 | `moderation_roles`   | Moderators and editors; the admin stays in `users.role`        |
 
-They are described in `modules/fixes/README.md`. No code writes to them yet.
+They are described in `modules/fixes/README.md`. Our text lies in the ordinary columns of `media_items` and `episodes`, so every write of titles and overviews from a source goes through `SOURCE_WRITES_PORT` (`modules/shared/contracts`, implemented by the fixes module), which keeps ours in place.
 
 ### Cache Tables
 
@@ -299,6 +299,7 @@ They are described in `modules/fixes/README.md`. No code writes to them yet.
 | `SYNC_TRACKED_SHOW_BATCH`                               | Batch sync with diff detection            |
 | `SAMPLE_RELEASE_SIGNALS`                                | Save Trakt activity around air dates      |
 | `SYNC_SNAPSHOTS_DISPATCHER`                             | Batch-sync daily snapshots                |
+| `CHECK_OVERRIDES_DRIFT`                                 | Nightly: put back our overwritten texts   |
 | `BACKFILL_EPISODE_ORIGINAL_TITLES_DISPATCHER` / `_ITEM` | One-off: fill `episodes.original_title`   |
 | `BACKFILL_ENGLISH_TITLES_DISPATCHER` / `_ITEM`          | One-off: fill `media_items.english_title` |
 

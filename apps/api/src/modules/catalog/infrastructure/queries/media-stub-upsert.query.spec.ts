@@ -4,7 +4,14 @@ import { createDrizzleThenable } from '../__test__/drizzle-mock.utils';
 import { MediaType } from '@/common/enums/media-type.enum';
 import { IngestionStatus } from '@/common/enums/ingestion-status.enum';
 import { DatabaseException } from '@/common/exceptions';
+import { createPlainSourceWrites } from '@/modules/shared/contracts/source-writes.testing';
 import { PG_ERROR_CODE, DB_CONSTRAINT } from '@/common/constants/database.constants';
+
+const createQuery = (db: Record<string, unknown>) =>
+  new MediaStubUpsertQuery(
+    db as never,
+    createPlainSourceWrites({ transaction: (run) => run(db as never) }),
+  );
 
 describe('MediaStubUpsertQuery', () => {
   describe('execute', () => {
@@ -18,9 +25,7 @@ describe('MediaStubUpsertQuery', () => {
 
     it('should return id and slug on successful insert', async () => {
       const insertChain = createDrizzleThenable([{ id: 'new-id', slug: 'test-show' }]);
-      const query = new MediaStubUpsertQuery({
-        insert: jest.fn().mockReturnValue(insertChain),
-      } as any);
+      const query = createQuery({ insert: jest.fn().mockReturnValue(insertChain) });
 
       const result = await query.execute(stubPayload);
 
@@ -29,9 +34,7 @@ describe('MediaStubUpsertQuery', () => {
 
     it('should never downgrade a READY item on conflict (forced re-sync)', async () => {
       const insertChain = createDrizzleThenable([{ id: 'new-id', slug: 'test-show' }]);
-      const query = new MediaStubUpsertQuery({
-        insert: jest.fn().mockReturnValue(insertChain),
-      } as any);
+      const query = createQuery({ insert: jest.fn().mockReturnValue(insertChain) });
 
       await query.execute(stubPayload);
 
@@ -58,7 +61,7 @@ describe('MediaStubUpsertQuery', () => {
         select: jest.fn().mockReturnValue(selectChain),
       };
 
-      const query = new MediaStubUpsertQuery(mockDb as any);
+      const query = createQuery(mockDb);
 
       // Act
       const result = await query.execute(stubPayload);
@@ -89,7 +92,7 @@ describe('MediaStubUpsertQuery', () => {
         select: jest.fn().mockReturnValue(selectChain),
       };
 
-      const query = new MediaStubUpsertQuery(mockDb as any);
+      const query = createQuery(mockDb);
 
       // Act
       const result = await query.execute(stubPayload);
@@ -106,9 +109,7 @@ describe('MediaStubUpsertQuery', () => {
       });
       const insertChain = createDrizzleThenable([], otherError);
 
-      const query = new MediaStubUpsertQuery({
-        insert: jest.fn().mockReturnValue(insertChain),
-      } as any);
+      const query = createQuery({ insert: jest.fn().mockReturnValue(insertChain) });
 
       await expect(query.execute(stubPayload)).rejects.toThrow(DatabaseException);
     });
@@ -131,7 +132,7 @@ describe('MediaStubUpsertQuery', () => {
         select: jest.fn().mockReturnValue(selectChain),
       };
 
-      const query = new MediaStubUpsertQuery(mockDb as any);
+      const query = createQuery(mockDb);
 
       const result = await query.execute(stubPayload);
 
@@ -153,7 +154,7 @@ describe('MediaStubUpsertQuery', () => {
         select: jest.fn().mockReturnValue(selectChain),
       };
 
-      const query = new MediaStubUpsertQuery(mockDb as any);
+      const query = createQuery(mockDb);
 
       await expect(query.execute(stubPayload)).rejects.toThrow(DatabaseException);
     });
@@ -181,7 +182,7 @@ describe('MediaStubUpsertQuery', () => {
         select: jest.fn().mockReturnValue(selectChain),
       };
 
-      const query = new MediaStubUpsertQuery(mockDb as any);
+      const query = createQuery(mockDb);
 
       await expect(query.execute(stubPayload)).rejects.toThrow('Connection lost');
       expect(mockDb.insert).toHaveBeenCalledTimes(2);
@@ -191,9 +192,7 @@ describe('MediaStubUpsertQuery', () => {
       const genericError = new Error('Connection refused');
       const insertChain = createDrizzleThenable([], genericError);
 
-      const query = new MediaStubUpsertQuery({
-        insert: jest.fn().mockReturnValue(insertChain),
-      } as any);
+      const query = createQuery({ insert: jest.fn().mockReturnValue(insertChain) });
 
       await expect(query.execute(stubPayload)).rejects.toThrow(DatabaseException);
     });

@@ -94,7 +94,7 @@
       "schedule": {
         "cron": "0 6 * * *"
       },
-      "description": "Fetches the movies now playing in cinemas in the region."
+      "description": "Fetches movies now playing in cinemas in the region."
     },
     {
       "job": "scheduled-now-playing-flags",
@@ -102,7 +102,15 @@
       "schedule": {
         "cron": "30 6 * * *"
       },
-      "description": "Marks which catalog movies are in cinemas now; runs right after the now-playing sync."
+      "description": "Marks which catalog movies are in cinemas; runs after the now-playing sync."
+    },
+    {
+      "job": "scheduled-overrides-drift",
+      "queue": "ingestion",
+      "schedule": {
+        "cron": "40 2 * * *"
+      },
+      "description": "Restores our overwritten texts."
     },
     {
       "job": "scheduled-person-credits-cleanup",
@@ -126,7 +134,7 @@
       "schedule": {
         "cron": "30 3 * * *"
       },
-      "description": "Records daily watcher and rating snapshots for the trend charts."
+      "description": "Records daily watcher and rating snapshots for charts."
     },
     {
       "job": "scheduled-title-credits",
@@ -150,7 +158,7 @@
       "schedule": {
         "cron": "0 8,20 * * *"
       },
-      "description": "Refreshes the shows users track, so new episodes and seasons show up."
+      "description": "Refreshes tracked shows, so new episodes and seasons show up."
     },
     {
       "job": "scheduled-trending",
@@ -158,7 +166,7 @@
       "schedule": {
         "cron": "0 */4 * * *"
       },
-      "description": "Pulls trending movies and shows with their stats and rebuilds the trending lists."
+      "description": "Pulls trending movies and shows and rebuilds their lists."
     },
     {
       "job": "scheduled-upcoming-movies",

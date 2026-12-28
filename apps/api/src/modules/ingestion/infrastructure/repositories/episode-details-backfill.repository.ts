@@ -33,10 +33,13 @@ import {
 } from '@/modules/ingestion/domain/models/episode-details.model';
 import { type BackfillPage } from '@/modules/ingestion/domain/repositories/backfill-page.interface';
 import { type IEpisodeDetailsBackfillRepository } from '@/modules/ingestion/domain/repositories/episode-details-backfill.repository.interface';
+import { SOURCE_WRITES_PORT, type SourceWritesPort } from '@/modules/shared/contracts';
 
 import { episodeNeedsTmdbDetails } from '../queries/episode-details-conditions';
 
 const UPDATE_CHUNK_SIZE = 500;
+
+type DetailsTransaction = Pick<PostgresJsDatabase<typeof schema>, 'execute'>;
 
 @Injectable()
 export class EpisodeDetailsBackfillRepository implements IEpisodeDetailsBackfillRepository {
@@ -45,6 +48,8 @@ export class EpisodeDetailsBackfillRepository implements IEpisodeDetailsBackfill
   constructor(
     @Inject(DATABASE_CONNECTION)
     private readonly db: PostgresJsDatabase<typeof schema>,
+    @Inject(SOURCE_WRITES_PORT)
+    private readonly sourceWrites: SourceWritesPort,
   ) {}
 
   findCandidates({
@@ -142,33 +147,43 @@ export class EpisodeDetailsBackfillRepository implements IEpisodeDetailsBackfill
     );
   }
 
-  async updateEpisodeDetails(updates: readonly EpisodeDetailsUpdate[]): Promise<number> {
+  updateEpisodeDetails(updates: readonly EpisodeDetailsUpdate[]): Promise<number> {
+    if (updates.length === 0) return Promise.resolve(0);
+    return withDbError('update backfilled episode details', this.logger, () =>
+      this.sourceWrites.writeEpisodeChanges(updates, (tx, guarded) =>
+        this.applyUpdates(tx as DetailsTransaction, guarded),
+      ),
+    );
+  }
+
+  private async applyUpdates(
+    tx: DetailsTransaction,
+    updates: readonly EpisodeDetailsUpdate[],
+  ): Promise<number> {
     let applied = 0;
     for (let start = 0; start < updates.length; start += UPDATE_CHUNK_SIZE) {
       const chunk = updates.slice(start, start + UPDATE_CHUNK_SIZE);
-      const rows = await withDbError('update backfilled episode details', this.logger, () =>
-        this.db.execute(sql`
-          UPDATE ${schema.episodes} AS e
-          SET title = v.title,
-            overview = v.overview,
-            air_date = v.air_date,
-            runtime = v.runtime,
-            still_path = v.still_path,
-            vote_average = v.vote_average
-          FROM (VALUES ${sql.join(chunk.map(toValuesRow), sql`, `)})
-            AS v(id, title, overview, air_date, runtime, still_path, vote_average,
-              previous_title, previous_overview, previous_air_date, previous_runtime,
-              previous_still_path, previous_vote_average)
-          WHERE e.id = v.id
-            AND e.title IS NOT DISTINCT FROM v.previous_title
-            AND e.overview IS NOT DISTINCT FROM v.previous_overview
-            AND e.air_date IS NOT DISTINCT FROM v.previous_air_date
-            AND e.runtime IS NOT DISTINCT FROM v.previous_runtime
-            AND e.still_path IS NOT DISTINCT FROM v.previous_still_path
-            AND e.vote_average IS NOT DISTINCT FROM v.previous_vote_average
-          RETURNING e.id
-        `),
-      );
+      const rows = await tx.execute(sql`
+        UPDATE ${schema.episodes} AS e
+        SET title = v.title,
+          overview = v.overview,
+          air_date = v.air_date,
+          runtime = v.runtime,
+          still_path = v.still_path,
+          vote_average = v.vote_average
+        FROM (VALUES ${sql.join(chunk.map(toValuesRow), sql`, `)})
+          AS v(id, title, overview, air_date, runtime, still_path, vote_average,
+            previous_title, previous_overview, previous_air_date, previous_runtime,
+            previous_still_path, previous_vote_average)
+        WHERE e.id = v.id
+          AND e.title IS NOT DISTINCT FROM v.previous_title
+          AND e.overview IS NOT DISTINCT FROM v.previous_overview
+          AND e.air_date IS NOT DISTINCT FROM v.previous_air_date
+          AND e.runtime IS NOT DISTINCT FROM v.previous_runtime
+          AND e.still_path IS NOT DISTINCT FROM v.previous_still_path
+          AND e.vote_average IS NOT DISTINCT FROM v.previous_vote_average
+        RETURNING e.id
+      `);
       applied += rows.length;
     }
     return applied;

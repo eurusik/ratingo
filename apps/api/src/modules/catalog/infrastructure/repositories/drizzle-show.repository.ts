@@ -35,6 +35,10 @@ import {
 import type { TrendingQueryResult } from '@/modules/catalog/domain/types/query.types';
 import { type DatabaseTransaction } from '@/modules/catalog/domain/types/transaction.type';
 import {
+  coversAllSeasons,
+  isSentWithEpisodes,
+} from '@/modules/catalog/domain/utils/written-seasons.utils';
+import {
   type NormalizedEpisode,
   type NormalizedSeason,
   SAME_AIRING_MAX_GAP_DAYS,
@@ -121,7 +125,7 @@ export class DrizzleShowRepository implements IShowRepository {
 
     if (details.seasons?.length) {
       await this.upsertSeasons(drizzleTx, showId, details.seasons);
-      if (this.coversAllSeasons(details.seasons, details.totalSeasons)) {
+      if (coversAllSeasons(details.seasons, details.totalSeasons)) {
         await this.pruneStaleSeasons(
           drizzleTx,
           showId,
@@ -151,8 +155,7 @@ export class DrizzleShowRepository implements IShowRepository {
 
       await this.upsertEpisodes(drizzleTx, seasonRecord.id, showId, season.episodes);
 
-      const seasonCameWithEpisodes = season.episodes.length > 0;
-      if (seasonCameWithEpisodes) {
+      if (isSentWithEpisodes(season)) {
         const pruned = await this.deletePrunableEpisodesMissingFrom(
           drizzleTx,
           seasonRecord.id,
@@ -161,11 +164,6 @@ export class DrizzleShowRepository implements IShowRepository {
         this.logPrunedEpisodes(pruned, `season ${season.number} of show ${showId}`);
       }
     }
-  }
-
-  private coversAllSeasons(seasons: NormalizedSeason[], totalSeasons?: number | null): boolean {
-    const regularSeasonCount = seasons.filter((s) => s.number > 0).length;
-    return regularSeasonCount >= (totalSeasons ?? 0);
   }
 
   private async deletePrunableEpisodesMissingFrom(

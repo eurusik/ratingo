@@ -25,12 +25,17 @@ export function listEpisodesAfterWrite(
   written: SourceSeasons,
 ): SourceEpisode[] {
   const replacedSeasons = new Set([...written.completeSeasons, ...written.removedSeasons]);
+  const stored = new Map(storedEpisodes.map((episode) => [toAddressKey(episode), episode]));
   const writtenAddresses = new Set(written.episodes.map(toAddressKey));
   const untouched = storedEpisodes.filter(
     (episode) =>
       !replacedSeasons.has(episode.seasonNumber) && !writtenAddresses.has(toAddressKey(episode)),
   );
-  return [...untouched, ...written.episodes];
+  const sent = written.episodes.map((episode) => ({
+    ...episode,
+    airDay: episode.airDay && (stored.get(toAddressKey(episode))?.airDay ?? episode.airDay),
+  }));
+  return [...untouched, ...sent];
 }
 
 export function captureAnchor(
