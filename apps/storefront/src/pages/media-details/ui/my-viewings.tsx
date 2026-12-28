@@ -49,7 +49,7 @@ function ViewingRow({ viewing, day, isLeaving, isArriving, onOpen }: ViewingRowP
           type="button"
           aria-haspopup="dialog"
           onClick={onOpen}
-          className="flex min-h-12 w-full touch-manipulation items-center gap-2 text-start outline-none focus-visible:outline-2 focus-visible:outline-focus"
+          className="flex min-h-12 w-full cursor-pointer touch-manipulation items-center gap-2 text-start outline-none focus-visible:outline-2 focus-visible:outline-focus"
         >
           <span className="flex-1 text-sm text-muted">
             {interpolate(copy.number, { number: viewing.number })}
