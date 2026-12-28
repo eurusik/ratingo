@@ -307,7 +307,8 @@ When a detail page misses, the storefront asks `GET /catalog/titles/resolve?type
    equals the slug words (uses the `title_norm` trigram index).
 4. Otherwise `MOVIE_NOT_FOUND` / `SHOW_NOT_FOUND` (404).
 
-A `ready` answer with another slug becomes a 308 redirect in the storefront.
+A `ready` answer with another slug becomes a redirect in the storefront: a real 308 for crawlers
+(`proxy.ts`), a redirect in the browser for people.
 
 ### Hybrid Search
 
