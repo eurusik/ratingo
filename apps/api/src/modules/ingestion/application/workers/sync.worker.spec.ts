@@ -23,6 +23,7 @@ import { BackfillImdbPipeline } from '../pipelines/backfill-imdb.pipeline';
 import { BackfillMdblistRatingsPipeline } from '../pipelines/backfill-mdblist-ratings.pipeline';
 import { TitleCreditsBackfillPipeline } from '../pipelines/title-credits-backfill.pipeline';
 import { destroyTraktRateLimiter } from '@/modules/trakt/infrastructure/adapters/base-trakt-http';
+import { OverrideDriftService } from '@/modules/fixes/public';
 import {
   FollowedPeopleSyncService,
   PersonCreditsCleanupService,
@@ -57,11 +58,13 @@ describe('SyncWorker', () => {
   let followedPeopleSync: { dispatch: jest.Mock };
   let personCreditsCleanup: { evictUnfollowed: jest.Mock };
   let personStubCleanup: { deleteStubsCoveredByCredits: jest.Mock };
+  let overrideDrift: { healAll: jest.Mock };
 
   beforeEach(async () => {
     followedPeopleSync = { dispatch: jest.fn().mockResolvedValue(undefined) };
     personCreditsCleanup = { evictUnfollowed: jest.fn().mockResolvedValue(undefined) };
     personStubCleanup = { deleteStubsCoveredByCredits: jest.fn().mockResolvedValue(undefined) };
+    overrideDrift = { healAll: jest.fn().mockResolvedValue(undefined) };
     mediaPageCache = {
       invalidateAfterSync: jest.fn().mockResolvedValue(undefined),
     };
@@ -175,6 +178,7 @@ describe('SyncWorker', () => {
         { provide: FollowedPeopleSyncService, useValue: followedPeopleSync },
         { provide: PersonCreditsCleanupService, useValue: personCreditsCleanup },
         { provide: PersonStubCleanupService, useValue: personStubCleanup },
+        { provide: OverrideDriftService, useValue: overrideDrift },
       ],
     }).compile();
 
@@ -196,6 +200,12 @@ describe('SyncWorker', () => {
       expect(personCreditsCleanup.evictUnfollowed).toHaveBeenCalledTimes(1);
       expect(personStubCleanup.deleteStubsCoveredByCredits).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it('delegates the nightly check of our texts', async () => {
+    await worker.process({ name: IngestionJob.CHECK_OVERRIDES_DRIFT, data: {}, id: 'd-1' } as Job);
+
+    expect(overrideDrift.healAll).toHaveBeenCalledTimes(1);
   });
 
   describe('process - direct sync jobs', () => {

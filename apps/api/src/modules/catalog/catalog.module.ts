@@ -9,6 +9,7 @@ import { apiOnly, workerOnly } from '@/common/runtime/app-role';
 import peopleStubsConfig from '@/config/people-stubs.config';
 import schedulerConfig from '@/config/scheduler.config';
 
+import { FixesModule } from '../fixes/fixes.module';
 import { HERO_REPOSITORY } from '../home/public';
 import { CardsModule } from '../shared/cards/cards.module';
 import {
@@ -115,6 +116,7 @@ import { CatalogSitemapController } from './presentation/controllers/catalog.sit
     UserMediaModule,
     CardsModule,
     VerdictModule,
+    FixesModule,
     ConfigModule.forFeature(schedulerConfig),
     ConfigModule.forFeature(peopleStubsConfig),
     BullModule.registerQueue({

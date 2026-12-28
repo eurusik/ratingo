@@ -199,6 +199,14 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     description: 'Drops filmographies of people not followed or viewed for forty-five days.',
     data: {},
   },
+  {
+    name: 'overridesDrift',
+    jobType: 'check-overrides-drift',
+    pattern: '40 2 * * *',
+    jobId: 'scheduled-overrides-drift',
+    description: 'Puts back our texts that something wrote over.',
+    data: {},
+  },
 ];
 
 /**

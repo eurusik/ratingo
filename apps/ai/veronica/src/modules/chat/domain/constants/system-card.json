@@ -105,6 +105,14 @@
       "description": "Marks which catalog movies are in cinemas now; runs right after the now-playing sync."
     },
     {
+      "job": "scheduled-overrides-drift",
+      "queue": "ingestion",
+      "schedule": {
+        "cron": "40 2 * * *"
+      },
+      "description": "Puts back our texts that something wrote over."
+    },
+    {
       "job": "scheduled-person-credits-cleanup",
       "queue": "ingestion",
       "schedule": {

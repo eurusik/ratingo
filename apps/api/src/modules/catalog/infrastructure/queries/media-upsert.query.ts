@@ -27,15 +27,21 @@ import {
 } from '@/modules/catalog/domain/repositories/show.repository.interface';
 import { fallbackSlugsOf } from '@/modules/catalog/domain/utils/legacy-slug.utils';
 import { createRetrySlug, generateUniqueSlug } from '@/modules/catalog/domain/utils/slug.utils';
+import { toWrittenSeasons } from '@/modules/catalog/domain/utils/written-seasons.utils';
 import {
   EligibilityStatus,
   EvaluationReason,
   DEFAULT_POLICY_VERSION,
   EvaluationContext,
 } from '@/modules/catalog-policy/public';
-import type { NormalizedMedia } from '@/modules/shared/contracts';
+import {
+  SOURCE_WRITES_PORT,
+  type NormalizedMedia,
+  type SourceWritesPort,
+} from '@/modules/shared/contracts';
 
 import { MediaItemPersistenceMapper } from '../mappers/media-item-persistence.mapper';
+import { toDrizzleTx } from '../utils/drizzle-transaction';
 import { preserveTotalWatchers } from '../utils/stats-preservation.utils';
 
 @Injectable()
@@ -53,6 +59,8 @@ export class MediaUpsertQuery {
     private readonly showRepository: IShowRepository,
     @Inject(MEDIA_CREDITS_REPOSITORY)
     private readonly mediaCreditsRepository: IMediaCreditsRepository,
+    @Inject(SOURCE_WRITES_PORT)
+    private readonly sourceWrites: SourceWritesPort,
   ) {}
 
   /**
@@ -131,7 +139,13 @@ export class MediaUpsertQuery {
    * Performs the actual upsert transaction with a specific slug.
    */
   private async upsertWithSlug(media: NormalizedMedia, slug: string | undefined): Promise<void> {
-    await this.db.transaction(async (tx) => {
+    const title = {
+      type: media.type,
+      tmdbId: media.externalIds.tmdbId,
+      seasons: toWrittenSeasons(media.details),
+    };
+    await this.sourceWrites.writeTitle(title, async (sourceTx) => {
+      const tx = toDrizzleTx(sourceTx);
       const mediaId = await this.upsertMediaItem(tx, media, slug);
       await this.upsertTypeDetails(tx, mediaId, media);
       await this.genreRepository.syncGenres(tx, mediaId, media.genres);

@@ -192,7 +192,7 @@ describe('CatalogImportService', () => {
 
         expect(mediaRepository.upsertStub).toHaveBeenCalledWith(
           expect.objectContaining({
-            title: 'TMDB #123',
+            title: null,
             slug: 'tmdb-123',
           }),
         );

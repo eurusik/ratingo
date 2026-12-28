@@ -52,6 +52,14 @@ export type {
 export { SAME_AIRING_MAX_GAP_DAYS } from './episode-airing';
 
 export {
+  SOURCE_WRITES_PORT,
+  type EpisodeTextChange,
+  type SourceWritesPort,
+  type TitleWrite,
+  type WrittenSeasons,
+} from './source-writes';
+
+export {
   PERSON_CREDIT_TYPE,
   PERSON_FETCH_MODE,
   type NormalizedPerson,

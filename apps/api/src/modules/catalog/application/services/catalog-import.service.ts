@@ -138,7 +138,7 @@ export class CatalogImportService {
     const stub = await this.mediaRepository.upsertStub({
       tmdbId,
       type,
-      title: media.title || `TMDB #${tmdbId}`,
+      title: media.title || null,
       slug,
       ingestionStatus: IngestionStatus.IMPORTING,
     });

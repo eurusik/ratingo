@@ -2,7 +2,52 @@
 
 Our own titles and descriptions on top of what the sources send. An edit is a **fix**. A published fix leaves an **override**: the value the site shows until someone returns the text of the source.
 
-The module has only its domain for now: pure functions without Nest, Drizzle or a clock. Tables, sync protection and endpoints come in later changes and call these functions.
+What works now: our texts can be stored, stay on the site through every sync, and follow their episode when the source renumbers it. There are no endpoints yet, so nothing on the site creates an override.
+
+## Texts of the source and ours
+
+The site keeps reading `media_items` and `episodes` as before. Our text lies right in those columns, and the override remembers what the source says in `source_value`. So pages, search and lists need no joins, and the only danger is a write that comes from a source.
+
+Every such write goes through `SOURCE_WRITES_PORT` (`modules/shared/contracts/source-writes.ts`, implemented by `DrizzleSourceWritesAdapter`). The writer gives its SQL as a function, the adapter owns the transaction.
+
+`writeTitle` is for a sync of a whole title and for the stub of an import:
+
+1. Take the lock of the title: `pg_advisory_xact_lock` on its type and TMDB id. A lock on the row is not enough, because an import may have no row yet.
+2. A title without our texts and without fixes under review is written as usual. That is two short queries more than before.
+3. Otherwise take our texts off: the columns get the texts of the source back, so the native write works as if we had never edited anything.
+4. Run the write.
+5. Find the episodes again (see «Following an episode»), take new texts of the source into `source_value`, put ours back and move fixes under review.
+6. After the commit write logs and metrics. If one of our texts left a number that now belongs to another episode, its column gets the original title or nothing, and one more sync of the title is queued a minute later to fill it.
+
+`writeEpisodeChanges` is for updates that read episodes first and later write only the rows that haven't changed (`updateEpisodeDetails`). Our text stays in the update, so the check still passes and the other fields are saved, while the text of the source goes to `source_value`.
+
+When the source sends a new text, ours stays. `source_changed_at` is set for a moderator only when the new text is worth a look (`isNoteworthySourceChange`), such as the first Ukrainian one. An empty text never replaces what `source_value` holds.
+
+`title-writers.spec.ts` lists every file that writes to `media_items` or `episodes`. A new writer fails it until it is added. If the writer touches titles or overviews, it must use the port.
+
+A backfill copies untranslated titles into `episodes.original_title`. It skips episodes with our title, or our text would become an «original» and break the anchors.
+
+## Publishing
+
+`OverridePublishingService.publish` checks the value, then `IOverrideRepository.publish` does the rest in one transaction under the same lock: it saves the override, adds a revision and writes the text to the site. `null` returns the text of the source. Publishing what is already there does nothing.
+
+If the row at this number was made for another episode and no sync has noticed yet, the old text is hidden with the reason `anchor_mismatch` and the new one gets its own row, so two episodes never share a history.
+
+## When something writes past the port
+
+The job `check-overrides-drift` (every day at 02:40 UTC, `OverrideDriftService`) compares our texts with the columns, puts ours back and takes what it found as the new text of the source. A text whose episode can't be confirmed is left for the next sync. The same comparison runs in step 3 of every sync.
+
+`FIXES_APPLY_ENABLED=false` on the api and the worker switches the protection off: sources write over our texts, overrides stay in the database. After it is on again, the nightly check or the next sync returns ours. If a source renumbered episodes meanwhile, their anchors decide.
+
+| Signal                                           | Meaning                                                                                |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `app.overrides.active`, `app.overrides.detached` | How many of our texts are shown and hidden (worker only)                               |
+| `app.overrides.drift`                            | Our texts found overwritten and put back. Should stay at 0                             |
+| `overrides.drift_checked`                        | One line for a nightly run: `warn` when it healed something, `error` on failure        |
+| `overrides.drift_healed`                         | A sync found our texts overwritten (`warn`), or one title of the nightly run (`debug`) |
+| `overrides.source_changed`                       | The source has a new text that a moderator should see                                  |
+| `overrides.relocated`, `overrides.detached`      | Our texts moved to another number or hidden by a sync                                  |
+| `overrides.published`                            | A text was published or returned to the source                                         |
 
 ## Fields
 
@@ -44,14 +89,17 @@ Sources renumber episodes and our episode rows are deleted and created again, so
 | 10  | Titles can't be trusted, the season has the same size                                                                               | `weak_match`                   |
 | 11  | Anything else                                                                                                                       | `suspect`                      |
 
-A title can be trusted when it is not a placeholder such as «Episode 4» and one episode of the show has it. The anchor remembers in `titleIsUnique` whether that was so. A title that several episodes shared («Part 1») never says where ours went: when ours is deleted, the last one left is its namesake. The episodes to compare come from `listEpisodesAfterWrite` with titles and days as the source sent them. Database columns keep the old title when the source sends none, and rows that only a user's mark keeps alive look like real episodes, so neither can be used.
+A title can be trusted when it is not a placeholder such as «Episode 4» and one episode of the show has it. The anchor remembers in `titleIsUnique` whether that was so. A title that several episodes shared («Part 1») never says where ours went: when ours is deleted, the last one left is its namesake. The episodes to compare come from `listEpisodesAfterWrite` with titles as the source sent them: database columns keep the old title when the source sends none, and rows that only a user's mark keeps alive look like real episodes. When the source sends a day, the day of the stored row is used, because the upsert may keep an exact air time that falls on the neighbour day.
 
 `match` refreshes the anchor. `weak_match` doesn't, so small changes can't add up to another episode.
 
 Known limits, where nothing in the data of the source gives the change away and our text stays on the wrong episode:
 
 - a source swaps two episodes that both have no real titles and share one air day
-- a source deletes an episode, keeps air days on numbers, and an episode without a real title takes its number
+- a source adds or deletes an episode, keeps air days on numbers, and an episode without a real title takes its number
+- a source puts another real episode on the same number and day. This looks exactly like a renamed episode
+
+The rules were run on the episode lists of 256 shows from TVMaze, 40 of them with a real second order. A text stayed on a wrong episode only when days stayed on numbers: 22 times in Top Gear, whose episodes are called «Episode 2», and once in Survivor. Added and deleted episodes were simulated.
 
 ## Following an episode
 
@@ -65,15 +113,11 @@ Only the anchor title can say where an episode went. `planOverrideRelocation` de
 
 `planOpenFixRelocation` does the same for fixes under review. A fix is not moved onto another open fix of the same author and field. It is flagged `target_changed` instead, or `target_gone` when its episode can't be found. A later `keep` or `retarget` decision clears the flag.
 
-Moves of one plan depend on each other. They must be written together, through temporary keys, or a unique index fails in the middle of a chain.
-
-## Background updates of episodes
-
-`updateEpisodeDetails` reads episodes first and writes only the rows that haven't changed since. `divertOverridden` keeps our text in such an update and hands over the text of the source separately, so the check still passes and the other fields are saved.
+Moves of one plan depend on each other. They are written together, through temporary keys, or a unique index fails in the middle of a chain. A moved fix also gets a new `client_key`, because one request may hold fixes of both episodes that change places.
 
 ## Tables
 
-Schema: `src/database/schema/fixes.ts`. No code reads or writes these tables yet.
+Schema: `src/database/schema/fixes.ts`. The code uses the first three for now.
 
 - `catalog_overrides`: one lasting row per field of a title or an episode. It is never deleted, because the history points to it. `active` and `released` rows hold a place, so a unique index allows one of them per `target_key`, `field` and `item_key`. `detached` and `archived` rows hold no place and may lie beside them
 - `catalog_revisions`: append-only log, numbered from 1 inside each override. The address in it is a snapshot for display, so look history up by `override_id`, never by address

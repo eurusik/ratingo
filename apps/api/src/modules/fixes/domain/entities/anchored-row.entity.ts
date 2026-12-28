@@ -4,7 +4,7 @@ import type { OverrideState } from '../constants/override.constants';
 import type { EpisodeAddress } from './episode-address.entity';
 import type { EpisodeAnchor } from './episode-anchor.entity';
 
-type EpisodeFixField = typeof FixField.EPISODE_TITLE | typeof FixField.EPISODE_OVERVIEW;
+export type EpisodeFixField = typeof FixField.EPISODE_TITLE | typeof FixField.EPISODE_OVERVIEW;
 
 interface AnchoredRow {
   id: string;

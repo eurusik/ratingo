@@ -42,3 +42,5 @@ export const SourceChangeRule = { KEEP_OURS: 'keep_ours', YIELD: 'yield' } as co
 export type SourceChangeRuleType = (typeof SourceChangeRule)[keyof typeof SourceChangeRule];
 
 export const RECALL_WINDOW_MS = 10 * 60 * 1000;
+
+export const FIX_OPERATION = 'set' as const;

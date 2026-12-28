@@ -4,6 +4,18 @@ export const OverrideState = {
   DETACHED: 'detached',
   ARCHIVED: 'archived',
 } as const;
+export type OverrideStateType = (typeof OverrideState)[keyof typeof OverrideState];
+
+export const RevisionOrigin = {
+  DIRECT: 'direct',
+  RELOCATE: 'relocate',
+  DETACH: 'detach',
+  REATTACH: 'reattach',
+} as const;
+export type RevisionOriginType = (typeof RevisionOrigin)[keyof typeof RevisionOrigin];
+
+export const ValueOrigin = { SOURCE: 'source', OVERRIDE: 'override' } as const;
+export type ValueOriginType = (typeof ValueOrigin)[keyof typeof ValueOrigin];
 
 export const DetachReason = {
   TARGET_GONE: 'target_gone',

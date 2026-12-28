@@ -83,6 +83,7 @@ const sharedEnvKeys = {
     .optional(),
   PEOPLE_STUB_CLEANUP: optionalString().valid('true', 'false').optional(),
   PEOPLE_STUB_BACKFILL_ON_START: optionalString().valid('true', 'false').optional(),
+  FIXES_APPLY_ENABLED: optionalString().valid('true', 'false').optional(),
   RATINGO_PROFILE: optionalString()
     .trim()
     .lowercase()

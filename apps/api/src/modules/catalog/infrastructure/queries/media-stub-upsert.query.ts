@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, sql, type SQL } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { DB_CONSTRAINT } from '@/common/constants/database.constants';
@@ -11,8 +11,15 @@ import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
 import { type IMediaRepository } from '@/modules/catalog/domain/repositories/media.repository.interface';
 import { generateUniqueSlug } from '@/modules/catalog/domain/utils/slug.utils';
+import { SOURCE_WRITES_PORT, type SourceWritesPort } from '@/modules/shared/contracts';
+
+import { toDrizzleTx } from '../utils/drizzle-transaction';
 
 export type MediaStubPayload = Parameters<IMediaRepository['upsertStub']>[0];
+
+function toPlaceholderTitle(tmdbId: number): string {
+  return `TMDB #${tmdbId}`;
+}
 
 @Injectable()
 export class MediaStubUpsertQuery {
@@ -21,6 +28,8 @@ export class MediaStubUpsertQuery {
   constructor(
     @Inject(DATABASE_CONNECTION)
     private readonly db: PostgresJsDatabase<typeof schema>,
+    @Inject(SOURCE_WRITES_PORT)
+    private readonly sourceWrites: SourceWritesPort,
   ) {}
 
   /**
@@ -34,36 +43,11 @@ export class MediaStubUpsertQuery {
    */
   async execute(payload: MediaStubPayload): Promise<{ id: string; slug: string }> {
     try {
-      const [row] = await this.db
-        .insert(schema.mediaItems)
-        .values({
-          tmdbId: payload.tmdbId,
-          type: payload.type,
-          title: payload.title,
-          slug: payload.slug,
-          ingestionStatus: payload.ingestionStatus,
-          // minimal defaults
-          popularity: 0,
-          rating: 0,
-          voteCount: 0,
-          credits: { cast: [], crew: [] },
-          videos: null,
-          watchProvidersRaw: null,
-          overview: null,
-        })
-        .onConflictDoUpdate({
-          target: [schema.mediaItems.type, schema.mediaItems.tmdbId], // Composite key: type + tmdb_id
-          set: {
-            title: payload.title,
-            // slug intentionally omitted: preserve collision-resolved slugs (e.g., "sandwich-200")
-            // Never downgrade an already READY item (forced re-sync must not hide it)
-            ingestionStatus: sql`CASE WHEN ${schema.mediaItems.ingestionStatus} = ${IngestionStatus.READY} THEN ${schema.mediaItems.ingestionStatus} ELSE excluded.ingestion_status END`,
-            updatedAt: new Date(),
-          },
-        })
-        .returning({ id: schema.mediaItems.id, slug: schema.mediaItems.slug });
-
-      return row;
+      return await this.upsert(payload, payload.slug, {
+        // slug intentionally omitted: preserve collision-resolved slugs (e.g., "sandwich-200")
+        // Never downgrade an already READY item (forced re-sync must not hide it)
+        ingestionStatus: sql`CASE WHEN ${schema.mediaItems.ingestionStatus} = ${IngestionStatus.READY} THEN ${schema.mediaItems.ingestionStatus} ELSE excluded.ingestion_status END`,
+      });
     } catch (error: unknown) {
       const result = await this.handleSlugConflict(error, payload);
       if (result) return result;
@@ -138,33 +122,41 @@ export class MediaStubUpsertQuery {
         `using "${uniqueSlug}" for tmdbId ${payload.tmdbId}`,
     );
 
-    const [retryRow] = await this.db
-      .insert(schema.mediaItems)
-      .values({
-        tmdbId: payload.tmdbId,
-        type: payload.type,
-        title: payload.title,
-        slug: uniqueSlug,
-        ingestionStatus: payload.ingestionStatus,
-        popularity: 0,
-        rating: 0,
-        voteCount: 0,
-        credits: { cast: [], crew: [] },
-        videos: null,
-        watchProvidersRaw: null,
-        overview: null,
-      })
-      .onConflictDoUpdate({
-        target: [schema.mediaItems.type, schema.mediaItems.tmdbId],
-        set: {
-          title: payload.title,
-          slug: uniqueSlug,
-          ingestionStatus: payload.ingestionStatus,
-          updatedAt: new Date(),
-        },
-      })
-      .returning({ id: schema.mediaItems.id, slug: schema.mediaItems.slug });
+    return this.upsert(payload, uniqueSlug, {
+      slug: uniqueSlug,
+      ingestionStatus: payload.ingestionStatus,
+    });
+  }
 
-    return retryRow;
+  private upsert(
+    { tmdbId, type, title, ingestionStatus }: MediaStubPayload,
+    slug: string,
+    changes: { slug?: string; ingestionStatus: SQL | IngestionStatus },
+  ): Promise<{ id: string; slug: string }> {
+    return this.sourceWrites.writeTitle({ type, tmdbId, seasons: null }, async (tx) => {
+      const [row] = await toDrizzleTx(tx)
+        .insert(schema.mediaItems)
+        .values({
+          tmdbId,
+          type,
+          title: title ?? toPlaceholderTitle(tmdbId),
+          slug,
+          ingestionStatus,
+          // minimal defaults
+          popularity: 0,
+          rating: 0,
+          voteCount: 0,
+          credits: { cast: [], crew: [] },
+          videos: null,
+          watchProvidersRaw: null,
+          overview: null,
+        })
+        .onConflictDoUpdate({
+          target: [schema.mediaItems.type, schema.mediaItems.tmdbId], // Composite key: type + tmdb_id
+          set: { ...changes, ...(title !== null && { title }), updatedAt: new Date() },
+        })
+        .returning({ id: schema.mediaItems.id, slug: schema.mediaItems.slug });
+      return row;
+    });
   }
 }

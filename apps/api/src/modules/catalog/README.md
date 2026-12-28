@@ -142,6 +142,10 @@ Media slugs must be unique per type. The module handles collisions at multiple l
 
 Old links keep working through `GET /catalog/titles/resolve` (see [Title Resolution](#title-resolution)).
 
+### Our Titles and Descriptions
+
+`MediaUpsertQuery` and `MediaStubUpsertQuery` write through `SOURCE_WRITES_PORT`, which takes our own texts off before the write and puts them back after it (see the fixes README). A stub without a title from TMDB is created as `TMDB #{tmdbId}`; this placeholder never replaces the title of a stored row.
+
 ### Stats Preservation
 
 External APIs sometimes return 0 for watchers during outages. The module detects this and preserves the existing DB value:
