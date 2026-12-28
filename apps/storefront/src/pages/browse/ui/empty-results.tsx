@@ -13,6 +13,8 @@ import type { YearPreset } from '../model/year-presets';
 
 const MAX_SUGGESTION_CHECKS = 5;
 
+const CLOSE_TO_FILTER_CHIPS = 'pt-0 md:pt-8';
+
 interface EmptyResultsProps {
   category: BrowseCategory;
   state: BrowseState;
@@ -35,11 +37,23 @@ export function EmptyResults({ category, state, yearPresets, onChangeFilters }: 
   );
 
   if (candidates.length === 0) {
-    return <EmptyPage mascot="search" title={labels.title} text={labels.plain} />;
+    return (
+      <EmptyPage
+        className={CLOSE_TO_FILTER_CHIPS}
+        mascot="search"
+        title={labels.title}
+        text={labels.plain}
+      />
+    );
   }
 
   return (
-    <EmptyPage mascot="search" title={labels.title} text={labels.body}>
+    <EmptyPage
+      className={CLOSE_TO_FILTER_CHIPS}
+      mascot="search"
+      title={labels.title}
+      text={labels.body}
+    >
       <div aria-live="polite" className="flex min-h-14">
         {best ? (
           <Button
