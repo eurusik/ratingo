@@ -182,7 +182,7 @@ export class TmdbAdapter implements MetadataProviderPort {
           genres: [],
           videos: [],
           credits: { cast: [], crew: [] },
-          watchProvidersRaw: {},
+          watchProvidersRaw: undefined,
           isAdult: data.adult || false,
           // Preserve origin metadata even in fallback path
           originCountries: movieData.production_countries?.map((c) => c.iso_3166_1) ?? null,
@@ -237,7 +237,7 @@ export class TmdbAdapter implements MetadataProviderPort {
           genres: [],
           videos: [],
           credits: { cast: [], crew: [] },
-          watchProvidersRaw: {},
+          watchProvidersRaw: undefined,
           isAdult: data.adult || false,
           // Preserve origin metadata even in fallback path
           originCountries: showData.origin_country ?? null,

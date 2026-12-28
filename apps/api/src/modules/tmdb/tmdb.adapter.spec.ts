@@ -206,6 +206,7 @@ describe('TmdbAdapter', () => {
       expect(result?.externalIds.tmdbId).toBe(12345);
       expect(result?.type).toBe(MediaType.MOVIE);
       expect(result?.posterPath).toBe('/poster.jpg');
+      expect(result?.watchProvidersRaw).toBeUndefined();
     });
 
     it('should preserve originCountries and originalLanguage in fallback path', async () => {
@@ -323,6 +324,7 @@ describe('TmdbAdapter', () => {
       expect(result?.externalIds.tmdbId).toBe(54321);
       expect(result?.type).toBe(MediaType.SHOW);
       expect(result?.releaseDate).toEqual(new Date('2024-01-01'));
+      expect(result?.watchProvidersRaw).toBeUndefined();
     });
 
     it('should preserve originCountries and originalLanguage in fallback path', async () => {

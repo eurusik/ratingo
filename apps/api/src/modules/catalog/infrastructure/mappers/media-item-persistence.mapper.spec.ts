@@ -136,6 +136,14 @@ describe('MediaItemPersistenceMapper', () => {
 
       expect(result.releaseDate).toBeInstanceOf(Date);
     });
+
+    it('should store null watchProvidersRaw when undefined', () => {
+      const media = createBaseMedia({ watchProvidersRaw: undefined });
+
+      const result = MediaItemPersistenceMapper.toMediaItemInsert(media as any);
+
+      expect(result.watchProvidersRaw).toBeNull();
+    });
   });
 
   describe('toMediaItemUpdate', () => {
@@ -251,6 +259,34 @@ describe('MediaItemPersistenceMapper', () => {
 
       expect(result).toHaveProperty('overview');
       expect(result.overview).toBe('');
+    });
+
+    it('should NOT include watchProvidersRaw when undefined (preserve stored providers)', () => {
+      const media = createBaseMedia({ watchProvidersRaw: undefined });
+
+      const result = MediaItemPersistenceMapper.toMediaItemUpdate(media as any);
+
+      expect(result).not.toHaveProperty('watchProvidersRaw');
+    });
+
+    it('should include watchProvidersRaw when TMDB answers without UA/US providers', () => {
+      const media = createBaseMedia({ watchProvidersRaw: {} });
+
+      const result = MediaItemPersistenceMapper.toMediaItemUpdate(media as any);
+
+      expect(result).toHaveProperty('watchProvidersRaw');
+      expect(result.watchProvidersRaw).toEqual({});
+    });
+
+    it('should include watchProvidersRaw when mapped providers are present', () => {
+      const watchProvidersRaw = {
+        US: { link: 'https://www.themoviedb.org/movie/1/watch', flatrate: [] },
+      };
+      const media = createBaseMedia({ watchProvidersRaw });
+
+      const result = MediaItemPersistenceMapper.toMediaItemUpdate(media as any);
+
+      expect(result.watchProvidersRaw).toEqual(watchProvidersRaw);
     });
 
     it('should preserve existing data when sync payload is incomplete', () => {

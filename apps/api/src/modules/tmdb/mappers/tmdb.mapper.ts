@@ -524,9 +524,9 @@ export class TmdbMapper {
   /** Allowed regions for watch providers - UA primary, US fallback */
   private static readonly ALLOWED_REGIONS = [...AVAILABILITY_REGIONS];
 
-  private static extractProviders(data: TmdbMediaResponse): WatchProvidersMap | null {
+  private static extractProviders(data: TmdbMediaResponse): WatchProvidersMap | undefined {
     const results = data['watch/providers']?.results;
-    if (!results || typeof results !== 'object') return null;
+    if (!results || typeof results !== 'object') return undefined;
 
     const map: WatchProvidersMap = {};
 
@@ -544,7 +544,7 @@ export class TmdbMapper {
       };
     }
 
-    return Object.keys(map).length > 0 ? map : null;
+    return map;
   }
 
   private static mapProviderList(
