@@ -17,7 +17,7 @@ interface RewatchToggleProps {
 export function RewatchToggle({ media, isCompact = false, className }: RewatchToggleProps) {
   const { dict } = useTranslation();
   const { saved, toggle } = useSaveToggle(media);
-  const { wantToRewatch, rewatchMark } = dict.saveToLibrary;
+  const { wantToRewatch, wantToRewatchShort } = dict.saveToLibrary;
 
   return (
     <ToggleButton
@@ -28,13 +28,14 @@ export function RewatchToggle({ media, isCompact = false, className }: RewatchTo
         'touch-manipulation gap-2 rounded-full font-semibold',
         isCompact ? 'h-12 px-4 text-[15px]' : 'h-13 px-4.5 text-base',
         saved
-          ? 'data-[selected=true]:bg-accent-soft data-[selected=true]:text-accent-soft-foreground'
+          ? 'data-[selected=true]:bg-accent-soft data-[selected=true]:text-accent-soft-foreground data-[selected=true]:data-[hovered=true]:bg-accent-soft-hover'
           : HERO_GLASS_BUTTON,
         className,
       )}
     >
       <Repeat aria-hidden className={cn('shrink-0', isCompact ? 'size-4.5' : 'size-5')} />
-      <span className="truncate">{isCompact ? rewatchMark : wantToRewatch}</span>
+      {isCompact ? <span className="truncate md:hidden">{wantToRewatchShort}</span> : null}
+      <span className={cn('truncate', isCompact && 'max-md:hidden')}>{wantToRewatch}</span>
     </ToggleButton>
   );
 }

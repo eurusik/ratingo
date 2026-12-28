@@ -68,7 +68,7 @@ export function HeroBanner({ hero }: { hero: HeroMedia }) {
             onClick={() =>
               trackHomeOpen({ origin: 'home_hero', mediaType: hero.type, position: 1 })
             }
-            className="text-foreground no-underline outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus md:after:rounded-3xl"
+            className="text-foreground no-underline outline-none after:absolute after:inset-0 after:transition-colors after:content-[''] hover:after:bg-foreground/5 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus md:after:rounded-3xl"
           >
             <span className="sr-only">{dict.home.leadBadge}: </span>
             {hero.title}

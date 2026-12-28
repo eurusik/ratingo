@@ -381,6 +381,7 @@
   --accent-strong: oklch(0.51 0.19 256);
   --header-control: oklch(0.915 0.004 286);
   --header-action: var(--accent-strong);
+  --default-hover: color-mix(in oklab, var(--default) 90%, var(--default-foreground) 10%);
   scroll-padding-top: calc(5rem + var(--safe-top));
 
   @media (width >= 48rem) {
@@ -413,6 +414,10 @@
   :where(a, button):not([data-rac]):focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
+  }
+
+  :where(button:not(:disabled), summary) {
+    cursor: pointer;
   }
 
   h1,

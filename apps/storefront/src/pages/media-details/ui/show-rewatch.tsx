@@ -32,7 +32,7 @@ function useViewingMark(
   const { dict } = useTranslation();
   const wantsToRewatch = useWantsToRewatch(media);
   if (rewatch) return interpolate(dict.details.viewings.number, { number: rewatch.number });
-  return wantsToRewatch ? dict.saveToLibrary.rewatchMark : undefined;
+  return wantsToRewatch ? dict.saveToLibrary.wantToRewatch : undefined;
 }
 
 interface ViewingMarkProps {
@@ -49,7 +49,7 @@ export function ViewingMark({ media, rewatch }: ViewingMarkProps) {
     <GrowingSlot isOpen={mark !== undefined}>
       {label ? (
         <Chip size="sm" variant="soft" color="accent" className="mb-2">
-          {label === dict.saveToLibrary.rewatchMark ? (
+          {label === dict.saveToLibrary.wantToRewatch ? (
             <Repeat aria-hidden className="size-3" />
           ) : null}
           <Chip.Label>{label}</Chip.Label>

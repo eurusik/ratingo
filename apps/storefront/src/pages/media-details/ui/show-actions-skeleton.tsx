@@ -35,16 +35,16 @@ function StartSkeleton() {
 
 interface WatchingSkeletonProps {
   hasUpcoming: boolean;
-  hasMark: boolean;
+  markWidth?: string;
   startOver?: ReactNode;
 }
 
-function WatchingSkeleton({ hasUpcoming, hasMark, startOver }: WatchingSkeletonProps) {
+function WatchingSkeleton({ hasUpcoming, markWidth, startOver }: WatchingSkeletonProps) {
   return (
     <div className="flex flex-col gap-2.5">
       <div className={CARD}>
         <div>
-          {hasMark ? <Skeleton className="mb-2 h-6 w-24 rounded-full" /> : null}
+          {markWidth ? <Skeleton className={cn('mb-2 h-6 rounded-full', markWidth)} /> : null}
           <div className="flex min-h-tap items-center justify-between gap-2.5">
             <Skeleton className="h-5 w-24 rounded-md" />
             <Skeleton className="h-5 w-28 rounded-md" />
@@ -76,7 +76,7 @@ function WatchingSkeleton({ hasUpcoming, hasMark, startOver }: WatchingSkeletonP
 }
 
 function StartOverSkeleton() {
-  return <Skeleton className="h-13 w-full rounded-full md:w-56" />;
+  return <Skeleton className="h-13 w-full rounded-full md:w-48" />;
 }
 
 interface ShowActionsSkeletonProps {
@@ -99,18 +99,23 @@ export function ShowActionsSkeleton({ state, hasMark = false }: ShowActionsSkele
       );
     case 'watching':
     case 'watching-next':
-      return <WatchingSkeleton hasUpcoming={state === 'watching-next'} hasMark={hasMark} />;
+      return (
+        <WatchingSkeleton
+          hasUpcoming={state === 'watching-next'}
+          markWidth={hasMark ? 'w-24' : undefined}
+        />
+      );
     case 'watched':
     case 'watched-next':
       return (
         <WatchingSkeleton
           hasUpcoming={state === 'watched-next'}
-          hasMark={hasMark}
+          markWidth={hasMark ? 'w-36' : undefined}
           startOver={<StartOverSkeleton />}
         />
       );
     case 'rewatching':
     case 'rewatching-next':
-      return <WatchingSkeleton hasUpcoming={state === 'rewatching-next'} hasMark />;
+      return <WatchingSkeleton hasUpcoming={state === 'rewatching-next'} markWidth="w-24" />;
   }
 }

@@ -101,7 +101,7 @@ export function SiteHeader() {
           aria-label={dict.nav.home}
           translate="no"
           {...LAUNCH_TARGET_PROPS}
-          className="inline-flex min-h-tap items-center text-[20.25px] text-foreground no-underline md:text-[18px]"
+          className="inline-flex min-h-tap items-center text-[20.25px] text-foreground no-underline transition-opacity hover:opacity-85 md:text-[18px]"
           style={BRAND_LOCKUP_STYLE}
         >
           <BrandMark size={BRAND_ICON_EM} />

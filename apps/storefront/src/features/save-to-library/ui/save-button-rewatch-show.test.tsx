@@ -25,7 +25,7 @@ jest.mock('@/shared/api', () => ({
 
 const ANDOR = { mediaItemId: 'andor-id', title: 'Андор', type: 'show', slug: 'andor' } as const;
 const WATCHED = '«Андор» переглянуто. Відкрити меню';
-const PLANNED_AGAIN = 'Хочу подивитись ще раз «Андор». Відкрити меню';
+const PLANNED_AGAIN = 'Передивитись «Андор» потім. Відкрити меню';
 const WATCHING = 'Дивлюсь «Андор». Відкрити меню';
 const NOT_SAVED = { isForLater: false, isConsidering: false };
 const FOR_LATER = { isForLater: true, isConsidering: false };
@@ -109,10 +109,12 @@ describe('watching a show again from its card', () => {
     );
     renderCard();
 
-    await choose(PLANNED_AGAIN, 'Дивитись спочатку');
+    await choose(PLANNED_AGAIN, 'Дивлюсь ще раз');
 
     expect(await screen.findByRole('button', { name: WATCHING })).toBeInTheDocument();
-    expect(await screen.findByText('Дивитесь спочатку: Андор')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Дивитесь ще раз: Андор. Старі позначки збережено'),
+    ).toBeInTheDocument();
     await waitFor(() =>
       expect(libraryApi.startRewatch).toHaveBeenCalledWith('andor-id', expect.any(String)),
     );
@@ -124,7 +126,7 @@ describe('watching a show again from its card', () => {
   it('undo cancels that rewatch and puts the show back on its list', async () => {
     saved = FOR_LATER;
     renderCard();
-    await choose(PLANNED_AGAIN, 'Дивитись спочатку');
+    await choose(PLANNED_AGAIN, 'Дивлюсь ще раз');
 
     await undo();
 
@@ -139,7 +141,7 @@ describe('watching a show again from its card', () => {
     jest.mocked(libraryApi.startRewatch).mockRejectedValue(new Error('offline'));
     renderCard();
 
-    await choose(WATCHED, 'Дивитись спочатку');
+    await choose(WATCHED, 'Дивлюсь ще раз');
 
     expect(await screen.findByText(FAILED)).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: WATCHED })).toBeInTheDocument();

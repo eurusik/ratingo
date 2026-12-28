@@ -86,7 +86,7 @@ function accessibleName({ label, value }: ProfileStat, labels: StatLabels): stri
 }
 
 const LINK_CLASS =
-  'text-foreground no-underline transition-colors hover:bg-surface-tertiary focus-visible:outline-2 focus-visible:outline-focus';
+  'text-foreground no-underline transition-colors hover:bg-default-hover focus-visible:outline-2 focus-visible:outline-focus';
 
 const LAYOUT_LINK_CLASS: Record<ProfileStatsLayout, string> = {
   tiles: `@container flex min-h-26 flex-col justify-between rounded-2xl bg-surface-secondary p-3.5 ${LINK_CLASS}`,

@@ -37,7 +37,7 @@ function EpisodeTile({ release, position }: { release: EpisodeRelease; position:
       href={mediaRoute('show', release.slug)}
       arrivingTitle={release.showTitle}
       onClick={() => trackHomeOpen({ origin: 'home_episodes', mediaType: 'show', position })}
-      className="flex w-24 flex-col gap-1.5 text-foreground no-underline md:w-full md:gap-2"
+      className="flex w-24 flex-col gap-1.5 text-foreground no-underline transition-opacity hover:opacity-85 active:opacity-70 md:w-full md:gap-2"
     >
       <span {...SHARED_ART_SOURCE} className="relative">
         <MediaPoster type="show" posterUrl={release.posterUrl} size="rank" />

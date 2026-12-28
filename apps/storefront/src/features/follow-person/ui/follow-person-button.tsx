@@ -59,7 +59,11 @@ export function FollowPersonButton({
         aria-haspopup={offersSettings ? 'dialog' : undefined}
         aria-expanded={offersSettings ? isSettingsOpen : undefined}
         onPress={press}
-        className={cn(ACTION_PILL, isFollowing && 'bg-default text-foreground', className)}
+        className={cn(
+          ACTION_PILL,
+          isFollowing && 'bg-default text-foreground data-[hovered=true]:bg-default-hover',
+          className,
+        )}
       >
         <Icon aria-hidden className="size-5 shrink-0" />
         <span className="truncate">

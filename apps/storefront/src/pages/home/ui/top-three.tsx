@@ -42,7 +42,7 @@ function TopThreeCard({ media, rank }: { media: TrendingMedia; rank: number }) {
             onClick={() =>
               trackHomeOpen({ origin: 'home_top_picks', mediaType: media.type, position: rank })
             }
-            className="text-foreground no-underline outline-none after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
+            className="text-foreground no-underline outline-none after:absolute after:inset-0 after:rounded-2xl after:transition-colors after:content-[''] hover:after:bg-foreground/8 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
           >
             {media.title}
           </ForwardLink>
