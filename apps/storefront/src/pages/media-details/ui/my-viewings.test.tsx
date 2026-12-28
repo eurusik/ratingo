@@ -172,6 +172,18 @@ describe('MyViewings', () => {
     expect(await screen.findByText('Вказати дату')).toBeInTheDocument();
   });
 
+  it('takes the undo away when another viewing is opened, so it covers no button', async () => {
+    jest.mocked(libraryApi.removeViewing).mockResolvedValue([FIRST]);
+    renderViewings([SECOND, FIRST]);
+    const dialog = await openRow(/2-й перегляд/);
+    fireEvent.click(dialog.getByRole('button', { name: 'Видалити перегляд' }));
+    await screen.findByRole('button', { name: 'Скасувати' });
+
+    await openRow(/1-й перегляд/);
+
+    await waitFor(() => expect(screen.queryByText('Скасувати')).not.toBeInTheDocument());
+  });
+
   it('takes back the undo of an earlier change when a viewing is deleted', async () => {
     jest.mocked(libraryApi.removeViewing).mockResolvedValue([FIRST]);
     const dropUndo = jest.fn();

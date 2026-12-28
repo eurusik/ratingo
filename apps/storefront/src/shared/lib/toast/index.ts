@@ -1,2 +1,2 @@
 export { useShareLink } from './share-link';
-export { closeUndoToast, onUndoOutdated, showUndoToast } from './undo-toast';
+export { closeUndoToast, dismissUndoToasts, onUndoOutdated, showUndoToast } from './undo-toast';

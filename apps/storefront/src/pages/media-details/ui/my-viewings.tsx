@@ -5,7 +5,13 @@ import { ChevronRight } from 'lucide-react';
 import { useMediaState, useViewings } from '@/entities/library';
 import type { MediaType, Viewing } from '@/shared/api';
 import { interpolate, useTranslation } from '@/shared/i18n';
-import { localDayKey, useClientNow, useCloseOnHide } from '@/shared/lib';
+import {
+  dismissUndoToasts,
+  localDayKey,
+  preloadWhenIdle,
+  useClientNow,
+  useCloseOnHide,
+} from '@/shared/lib';
 import type { ActionMedia } from '../model/action-media';
 import { formatDate } from '../model/details-format';
 import { useTitleStatus } from '../model/use-title-status';
@@ -13,7 +19,7 @@ import { useViewingChanges } from '../model/use-viewing-changes';
 import { timeOnDay, viewingDay } from '../model/viewing-day';
 import { DetailsSection } from './details-section';
 import { GrowingSlot } from './growing-slot';
-import { ViewingDateDialog } from './viewing-date-dialog';
+import { ViewingDateDialog, preloadViewingCalendar } from './viewing-date-dialog';
 
 const HEADING_ID = 'details-my-viewings';
 const ARRIVAL_MS = 300;
@@ -85,6 +91,7 @@ function ViewingRows({ media, viewings }: { media: ViewedMedia; viewings: readon
   const [opened, setOpened] = useState<{ viewing: Viewing; day: string }>();
   const [isOpen, setIsOpen] = useState(false);
   useCloseOnHide(setIsOpen);
+  useEffect(() => preloadWhenIdle(preloadViewingCalendar), []);
 
   const shownDay = (viewing: Viewing): string | undefined => {
     if (pending?.kind === 'date' && pending.viewing.id === viewing.id) {
@@ -93,6 +100,7 @@ function ViewingRows({ media, viewings }: { media: ViewedMedia; viewings: readon
     return viewing.dateKnown ? viewingDay(viewing.watchedAt) : undefined;
   };
   const open = (viewing: Viewing) => {
+    dismissUndoToasts();
     setOpened({ viewing, day: shownDay(viewing) ?? viewingDay(viewing.watchedAt) });
     setIsOpen(true);
   };

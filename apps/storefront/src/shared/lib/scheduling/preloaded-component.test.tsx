@@ -54,6 +54,18 @@ describe('createPreloadedComponent', () => {
     expect(screen.getByText('Серії')).toBeInTheDocument();
   });
 
+  it('holds the place with the placeholder until the component arrives', async () => {
+    const pending = deferred<typeof Sheet>();
+    const Preloaded = createPreloadedComponent(() => pending.promise, <p>Завантаження</p>);
+
+    render(<Preloaded title="Серії" />);
+    expect(screen.getByText('Завантаження')).toBeInTheDocument();
+
+    await act(async () => pending.resolve(Sheet));
+    expect(screen.getByText('Серії')).toBeInTheDocument();
+    expect(screen.queryByText('Завантаження')).not.toBeInTheDocument();
+  });
+
   it('does not load before anything asks for it', () => {
     const { load } = setup();
 

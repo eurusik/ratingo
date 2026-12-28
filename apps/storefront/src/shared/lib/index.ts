@@ -165,4 +165,10 @@ export {
   createMediaMetadata,
   truncateAtWord,
 } from './seo';
-export { closeUndoToast, onUndoOutdated, showUndoToast, useShareLink } from './toast';
+export {
+  closeUndoToast,
+  dismissUndoToasts,
+  onUndoOutdated,
+  showUndoToast,
+  useShareLink,
+} from './toast';

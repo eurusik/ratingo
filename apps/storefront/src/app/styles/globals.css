@@ -540,6 +540,23 @@
   }
 }
 
+@media (width < 48rem) {
+  .toast-region--bottom {
+    bottom: calc(var(--tab-bar-height) + var(--safe-bottom) + 1.5rem);
+    transition: bottom 300ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  :root:has(.sheet__overlay:not([data-closed])) .toast-region--bottom {
+    bottom: calc(var(--safe-bottom) + 1rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-region--bottom {
+    transition: none;
+  }
+}
+
 [data-glass-bar] {
   transition: background-color 300ms ease-out;
 }
