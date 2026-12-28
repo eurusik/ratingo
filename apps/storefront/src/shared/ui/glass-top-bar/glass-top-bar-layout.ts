@@ -11,3 +11,7 @@ export const GLASS_BUTTON =
 export const GLASS_BUTTON_RESTING = 'bg-surface/75 backdrop-blur-xl';
 
 export const MORE_ICON = 'size-5.5';
+
+export const GLASS_BAR_PAGE_TITLE = { 'data-glass-bar-page-title': '' } as const;
+
+export const PAGE_TITLE_SELECTOR = '[data-glass-bar-page-title]';

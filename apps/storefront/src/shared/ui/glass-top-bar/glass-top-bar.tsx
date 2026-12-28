@@ -1,31 +1,40 @@
 'use client';
 
-import { useSyncExternalStore, type ReactNode } from 'react';
+import { useRef, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
 import { BackLink } from '../back-link/back-link';
 import {
   GLASS_BUTTON,
   GLASS_BUTTON_RESTING,
+  PAGE_TITLE_SELECTOR,
   TOP_BAR_FRAME,
   TOP_BAR_RESTING,
   TOP_BAR_ROW,
 } from './glass-top-bar-layout';
 
-const TITLE_SHOWN_FROM_PX = 260;
+type PageTitlePosition = 'below-bar' | 'under-bar' | 'above-bar';
 
 function subscribeToScroll(onChange: () => void): () => void {
   window.addEventListener('scroll', onChange, { passive: true });
   return () => window.removeEventListener('scroll', onChange);
 }
 
-const readNotScrolledOnServer = () => false;
+function measureTitlePosition(bar: HTMLElement | null): PageTitlePosition {
+  const title = bar?.parentElement?.querySelector(PAGE_TITLE_SELECTOR)?.getBoundingClientRect();
+  if (!bar || !title) return 'below-bar';
+  const barBottom = bar.getBoundingClientRect().bottom;
+  if (title.top >= barBottom) return 'below-bar';
+  return title.bottom > barBottom ? 'under-bar' : 'above-bar';
+}
 
-function useIsScrolledPast(offset: number): boolean {
+const positionOnServer = (): PageTitlePosition => 'below-bar';
+
+function usePageTitlePosition(bar: RefObject<HTMLElement | null>): PageTitlePosition {
   return useSyncExternalStore(
     subscribeToScroll,
-    () => window.scrollY > offset,
-    readNotScrolledOnServer,
+    () => measureTitlePosition(bar.current),
+    positionOnServer,
   );
 }
 
@@ -38,16 +47,22 @@ interface GlassTopBarProps {
 }
 
 export function GlassTopBar({ title, backHref, backLabel, resting, trailing }: GlassTopBarProps) {
-  const isScrolled = useIsScrolledPast(TITLE_SHOWN_FROM_PX);
-  const buttonClassName = cn(GLASS_BUTTON, isScrolled ? 'bg-transparent' : GLASS_BUTTON_RESTING);
+  const bar = useRef<HTMLDivElement>(null);
+  const titlePosition = usePageTitlePosition(bar);
+  const isCoveringPage = titlePosition !== 'below-bar';
+  const buttonClassName = cn(
+    GLASS_BUTTON,
+    isCoveringPage ? 'bg-transparent' : GLASS_BUTTON_RESTING,
+  );
 
   return (
     <div
+      ref={bar}
       data-top-bar
-      data-glass-bar={isScrolled || undefined}
+      data-glass-bar={isCoveringPage || undefined}
       className={cn(
         TOP_BAR_FRAME,
-        isScrolled ? 'border-separator bg-background/85 backdrop-blur-xl' : TOP_BAR_RESTING,
+        isCoveringPage ? 'border-separator bg-background/85 backdrop-blur-xl' : TOP_BAR_RESTING,
       )}
     >
       <div className={TOP_BAR_ROW}>
@@ -55,7 +70,7 @@ export function GlassTopBar({ title, backHref, backLabel, resting, trailing }: G
           <ChevronLeft aria-hidden className="size-6" />
         </BackLink>
         <div className="flex min-w-0 flex-1 justify-center">
-          {isScrolled ? (
+          {titlePosition === 'above-bar' ? (
             <span aria-hidden className="truncate text-base font-bold">
               {title}
             </span>
