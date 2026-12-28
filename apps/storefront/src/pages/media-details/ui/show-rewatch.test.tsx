@@ -7,6 +7,7 @@ import {
   type ShowProgress,
   type UserMediaState,
 } from '@/shared/api';
+import { packSeasons } from '@/entities/episode';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { HeroActions, type ActionMedia } from './hero-actions';
 
@@ -70,13 +71,14 @@ describe('watching a finished show again from its page', () => {
     watched = ['e1', 'e2'];
   };
   const renderPage = () => {
+    const { seasons = [], ...pageMedia } = SHOGUN;
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false, staleTime: 60_000 }, mutations: { retry: false } },
     });
     render(
       <QueryClientProvider client={queryClient}>
         <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
-          <HeroActions media={SHOGUN} />
+          <HeroActions media={pageMedia} packedSeasons={packSeasons(seasons)} />
           <ToastProvider />
         </I18nProvider>
       </QueryClientProvider>,

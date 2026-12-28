@@ -4,7 +4,7 @@ import {
   ReviewsBoardSkeleton,
   type ReviewedMedia,
 } from '@/widgets/media-reviews';
-import type { TrackingState } from '@/entities/episode';
+import { packSeasons, type TrackingState } from '@/entities/episode';
 import { HOME_ROUTE } from '@/shared/config';
 import { getDictionary, type Locale } from '@/shared/i18n';
 import { watchingNowLabel } from '../model/details-format';
@@ -15,7 +15,7 @@ import { CastSection } from './cast-section';
 import { DetailsHero } from './details-hero';
 import { DetailsTopBar } from './details-top-bar';
 import { FactsCard } from './facts-card';
-import { HeroActions, type ActionMedia } from './hero-actions';
+import { HeroActions, type PageMedia } from './hero-actions';
 import { RatingsPanel } from './ratings-panel';
 import { RevealAfterSkeleton } from './reveal-after-skeleton';
 import { MyViewings } from './my-viewings';
@@ -25,7 +25,7 @@ function reviewedMediaOf({ mediaItemId, type, slug, title }: View): ReviewedMedi
   return { mediaItemId, type, slug, title };
 }
 
-function actionMediaOf(view: View, trackingState: TrackingState | undefined): ActionMedia {
+function actionMediaOf(view: View, trackingState: TrackingState | undefined): PageMedia {
   if (view.type === 'movie') {
     return { ...reviewedMediaOf(view), upcoming: view.upcoming };
   }
@@ -34,7 +34,6 @@ function actionMediaOf(view: View, trackingState: TrackingState | undefined): Ac
     upcoming: view.upcoming,
     trackingState,
     showId: view.showId,
-    seasons: view.seasons,
     seasonCount: view.seasonCount,
     episodeCount: view.episodeCount,
   };
@@ -67,7 +66,12 @@ export function MediaDetailsView({ view, locale, trackingState }: MediaDetailsVi
       <DetailsHero
         view={view}
         locale={locale}
-        actions={<HeroActions media={actionMediaOf(view, trackingState)} />}
+        actions={
+          <HeroActions
+            media={actionMediaOf(view, trackingState)}
+            packedSeasons={view.type === 'show' ? packSeasons(view.seasons) : undefined}
+          />
+        }
       />
       <div
         {...DETAILS_REVEAL}

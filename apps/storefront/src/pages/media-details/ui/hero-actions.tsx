@@ -1,8 +1,10 @@
 'use client';
 
+import { useMemo } from 'react';
 import { Bell } from 'lucide-react';
 import { useAuth } from '@ratingo/web-core/auth';
 import { cn } from '@ratingo/web-core/lib';
+import { unpackSeasons, type PackedSeason } from '@/entities/episode';
 import { isSaved, useSaveStatus } from '@/entities/library';
 import { ReminderToggle, type ReminderTrigger } from '@/features/media-reminder';
 import { SaveToWatchCta, WantToWatchButton } from '@/features/save-to-library';
@@ -10,7 +12,7 @@ import { useTranslation } from '@/shared/i18n';
 import { Reveal, TrackingCard } from '@/shared/ui';
 import { useRateMedia } from '../model/use-rate-media';
 import { useTitleStatus } from '../model/use-title-status';
-import type { ActionMedia } from '../model/action-media';
+import type { ActionMedia, PageMedia } from '../model/action-media';
 import { MoreMenuSkeleton, MovieActionsSkeleton } from './actions-skeleton';
 import { GrowingSlot } from './growing-slot';
 import { RatingTrigger } from './rating-trigger';
@@ -21,7 +23,7 @@ import { ShowActionsSkeleton } from './show-actions-skeleton';
 import { ShowTracking } from './show-tracking';
 import { WatchAgainButton } from './watch-again-button';
 
-export type { ActionMedia } from '../model/action-media';
+export type { ActionMedia, PageMedia } from '../model/action-media';
 
 function upcomingReminderOf(media: ActionMedia): ReminderTrigger | undefined {
   if (media.type === 'show') return 'premiere';
@@ -152,6 +154,12 @@ function MediaActions({ media }: { media: ActionMedia }) {
   return <MovieActions media={media} />;
 }
 
-export function HeroActions({ media }: { media: ActionMedia }) {
-  return <MediaActions media={media} />;
+interface HeroActionsProps {
+  media: PageMedia;
+  packedSeasons?: PackedSeason[];
+}
+
+export function HeroActions({ media, packedSeasons }: HeroActionsProps) {
+  const seasons = useMemo(() => packedSeasons && unpackSeasons(packedSeasons), [packedSeasons]);
+  return <MediaActions media={{ ...media, seasons }} />;
 }

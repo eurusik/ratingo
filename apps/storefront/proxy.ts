@@ -1,13 +1,24 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { IS_PRODUCTION_SITE } from '@/shared/config';
+import { renamedTitlePath } from '@/app/title-redirects';
+import { IS_PRODUCTION_SITE, isPersonPath } from '@/shared/config';
 import { LOCALE_COOKIE } from '@/shared/i18n';
 import { CACHE_CONTROL_HEADER, USER_AGENT_HEADER, documentCacheControl } from '@/shared/visitor';
 
-export function proxy(request: NextRequest): NextResponse {
+const PERMANENT_REDIRECT = 308;
+
+export async function proxy(request: NextRequest): Promise<NextResponse> {
+  const { pathname } = request.nextUrl;
+  const userAgent = request.headers.get(USER_AGENT_HEADER);
+
+  const renamedPath = await renamedTitlePath({ pathname, userAgent });
+  if (renamedPath) {
+    return NextResponse.redirect(new URL(renamedPath, request.url), PERMANENT_REDIRECT);
+  }
+
   const response = NextResponse.next();
-  if (IS_PRODUCTION_SITE) {
+  if (IS_PRODUCTION_SITE && isPersonPath(pathname)) {
     const cacheControl = documentCacheControl({
-      userAgent: request.headers.get(USER_AGENT_HEADER),
+      userAgent,
       hasLocaleCookie: request.cookies.has(LOCALE_COOKIE),
     });
     response.headers.set(CACHE_CONTROL_HEADER, cacheControl);
@@ -18,7 +29,7 @@ export function proxy(request: NextRequest): NextResponse {
 export const config = {
   matcher: [
     {
-      source: '/people/:person',
+      source: '/:section(people|movies|shows)/:page',
       missing: [
         { type: 'header', key: 'rsc' },
         { type: 'header', key: 'next-router-prefetch' },
