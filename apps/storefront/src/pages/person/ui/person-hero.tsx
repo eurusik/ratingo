@@ -5,7 +5,13 @@ import { User } from 'lucide-react';
 import type { PersonPage } from '@/shared/api';
 import { DESKTOP_MEDIA_QUERY } from '@/shared/config';
 import { PERSON_ART_TARGET } from '@/shared/lib';
-import { ArrivingArt, DETAILS_HERO_ART, DETAILS_HERO_TITLE, ReturningImage } from '@/shared/ui';
+import {
+  ArrivingArt,
+  DETAILS_HERO_ART,
+  DETAILS_HERO_TITLE,
+  GLASS_BAR_PAGE_TITLE,
+  ReturningImage,
+} from '@/shared/ui';
 import type { PersonBio as Bio, PersonIdentity } from '../model/person-identity';
 import { PersonBio } from './person-bio';
 import { PersonIdentityLine } from './person-identity-line';
@@ -63,7 +69,9 @@ export function PersonHero({ person, identity, bio, back, actions, progress }: P
           <PersonPhoto profile={person.profile} />
         </div>
         <div className={PERSON_HERO_TITLE_AREA}>
-          <h1 className={DETAILS_HERO_TITLE}>{person.name}</h1>
+          <h1 {...GLASS_BAR_PAGE_TITLE} className={DETAILS_HERO_TITLE}>
+            {person.name}
+          </h1>
           <PersonIdentityLine identity={identity} />
         </div>
         {actions ? <div className={PERSON_HERO_ACTIONS_AREA}>{actions}</div> : null}

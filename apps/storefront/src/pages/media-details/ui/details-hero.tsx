@@ -10,6 +10,7 @@ import {
   DETAILS_HERO_BLEED,
   detailsHeroTitleClass,
   DownscaledBlur,
+  GLASS_BAR_PAGE_TITLE,
   ReturningImage,
 } from '@/shared/ui';
 import { watchingNowLabel } from '../model/details-format';
@@ -132,7 +133,9 @@ export function DetailsHero({ view, locale, actions }: DetailsHeroProps) {
               {...DETAILS_REVEAL}
               className="flex min-w-0 flex-col gap-2 [grid-area:title] md:gap-2.5"
             >
-              <h1 className={detailsHeroTitleClass(view.title)}>{view.title}</h1>
+              <h1 {...GLASS_BAR_PAGE_TITLE} className={detailsHeroTitleClass(view.title)}>
+                {view.title}
+              </h1>
               <SecondaryTitleLine line={view.secondaryTitle} />
             </div>
             <div {...DETAILS_REVEAL} className="min-w-0 [grid-area:meta]">
