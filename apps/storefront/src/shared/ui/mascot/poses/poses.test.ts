@@ -3,8 +3,12 @@ import path from 'node:path';
 import type { MascotActor } from '../engine/mascot-actor';
 import type { Move } from '../engine/move';
 import { createArt } from '../engine/mount-art';
+import { createBoxMascot } from './box/box-mascot';
+import { BOX_MOVES } from './box/box-moves';
 import { createCalmMascot } from './calm/calm-mascot';
 import { CALM_MOVES } from './calm/calm-moves';
+import { createCountingMascot } from './count/count-mascot';
+import { COUNT_MOVES } from './count/count-moves';
 import { createCuriousMascot } from './curious/curious-mascot';
 import { CURIOUS_MOVES } from './curious/curious-moves';
 import { createDreamingMascot } from './dream/dream-mascot';
@@ -21,6 +25,8 @@ import { createSearchMascot } from './search/search-mascot';
 import { SEARCH_MOVES } from './search/search-moves';
 import { createSleepingMascot } from './sleep/sleep-mascot';
 import { SLEEP_MOVES } from './sleep/sleep-moves';
+import { createStarMascot } from './star/star-mascot';
+import { STAR_MOVES } from './star/star-moves';
 import { createWavingMascot } from './wave/wave-mascot';
 import { WAVE_MOVES } from './wave/wave-moves';
 import { createWritingMascot } from './write/write-mascot';
@@ -28,7 +34,9 @@ import { WRITE_MOVES } from './write/write-moves';
 
 const FRAME = 1 / 60;
 const CAST = {
+  box: { create: createBoxMascot, moves: BOX_MOVES },
   calm: { create: createCalmMascot, moves: CALM_MOVES },
+  count: { create: createCountingMascot, moves: COUNT_MOVES },
   curious: { create: createCuriousMascot, moves: CURIOUS_MOVES },
   dream: { create: createDreamingMascot, moves: DREAM_MOVES },
   grumpy: { create: createGrumpyMascot, moves: GRUMPY_MOVES },
@@ -37,6 +45,7 @@ const CAST = {
   offline: { create: createOfflineMascot, moves: OFFLINE_MOVES },
   search: { create: createSearchMascot, moves: SEARCH_MOVES },
   sleep: { create: createSleepingMascot, moves: SLEEP_MOVES },
+  star: { create: createStarMascot, moves: STAR_MOVES },
   wave: { create: createWavingMascot, moves: WAVE_MOVES },
   write: { create: createWritingMascot, moves: WRITE_MOVES },
 } as const;
@@ -68,7 +77,7 @@ const everyMove = (Object.keys(CAST) as PoseName[]).flatMap((pose) =>
 );
 
 describe('mascot moves', () => {
-  it.each(everyMove)('%s returns to rest after %s', (pose, _name, move) => {
+  it.each(everyMove)('%s returns to rest after %s', (pose, name, move) => {
     const lastTarget = new Map<string, number>();
     const inOrder = [...move.tweens].sort((a, b) => a.at - b.at);
     for (const { key, to } of inOrder) lastTarget.set(key, to);
@@ -79,6 +88,7 @@ describe('mascot moves', () => {
       lid: 0.5,
       doubt: pose === 'offline' ? -0.14 : 0,
       sweep: 1,
+      paper: name === 'takeBlueTicket' ? 1 : 0,
       tongue: pose === 'write' ? 1 : 0,
     };
 

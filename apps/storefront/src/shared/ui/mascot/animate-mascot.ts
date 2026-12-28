@@ -3,7 +3,10 @@ import type { MascotStage } from './engine/start-performance';
 import { MASCOT_ART, type MascotPose } from './mascot-art';
 
 const ACTOR_LOADERS: Record<MascotPose, () => Promise<CreateActor>> = {
+  box: () => import('./poses/box/box-mascot').then(({ createBoxMascot }) => createBoxMascot),
   calm: () => import('./poses/calm/calm-mascot').then(({ createCalmMascot }) => createCalmMascot),
+  count: () =>
+    import('./poses/count/count-mascot').then(({ createCountingMascot }) => createCountingMascot),
   curious: () =>
     import('./poses/curious/curious-mascot').then(({ createCuriousMascot }) => createCuriousMascot),
   dream: () =>
@@ -19,6 +22,7 @@ const ACTOR_LOADERS: Record<MascotPose, () => Promise<CreateActor>> = {
     import('./poses/search/search-mascot').then(({ createSearchMascot }) => createSearchMascot),
   sleep: () =>
     import('./poses/sleep/sleep-mascot').then(({ createSleepingMascot }) => createSleepingMascot),
+  star: () => import('./poses/star/star-mascot').then(({ createStarMascot }) => createStarMascot),
   wave: () =>
     import('./poses/wave/wave-mascot').then(({ createWavingMascot }) => createWavingMascot),
   write: () =>

@@ -11,10 +11,20 @@ interface Seat {
 }
 
 const SEATS = {
+  box: {
+    pose: 'box',
+    opening: 'greeting',
+    className: 'w-53 [--mascot-overlap:10px] md:w-64 md:[--mascot-overlap:12px]',
+  },
   calm: {
     pose: 'calm',
     opening: 'greeting',
     className: 'w-52 [--mascot-overlap:15px] md:w-63 md:[--mascot-overlap:18px]',
+  },
+  count: {
+    pose: 'count',
+    opening: 'greeting',
+    className: 'w-40.5 [--mascot-overlap:10px] md:w-49 md:[--mascot-overlap:12px]',
   },
   curious: {
     pose: 'curious',
@@ -40,6 +50,11 @@ const SEATS = {
     pose: 'sleep',
     opening: 'greeting',
     className: 'w-49 [--mascot-overlap:13px] md:w-60 md:[--mascot-overlap:16px]',
+  },
+  star: {
+    pose: 'star',
+    opening: 'greeting',
+    className: 'w-44 [--mascot-overlap:10px] md:w-53.5 md:[--mascot-overlap:12px]',
   },
   wave: {
     pose: 'wave',
