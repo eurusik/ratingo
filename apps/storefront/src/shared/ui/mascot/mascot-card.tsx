@@ -1,5 +1,4 @@
 import type { ElementType, ReactNode } from 'react';
-import { cn } from '@ratingo/web-core/lib';
 import type { MascotOpening } from './engine/pose';
 import { Mascot } from './mascot';
 import type { MascotPose } from './mascot-art';
@@ -14,52 +13,52 @@ const SEATS = {
   box: {
     pose: 'box',
     opening: 'greeting',
-    className: 'w-53 [--mascot-overlap:10px] md:w-64 md:[--mascot-overlap:12px]',
+    className: 'w-48.5 md:w-59',
   },
   calm: {
     pose: 'calm',
     opening: 'greeting',
-    className: 'w-52 [--mascot-overlap:15px] md:w-63 md:[--mascot-overlap:18px]',
+    className: 'w-55 md:w-67',
   },
   count: {
     pose: 'count',
     opening: 'greeting',
-    className: 'w-40.5 [--mascot-overlap:10px] md:w-49 md:[--mascot-overlap:12px]',
+    className: 'w-40.5 md:w-49',
   },
   curious: {
     pose: 'curious',
     opening: 'greeting',
-    className: 'w-52 [--mascot-overlap:18px] md:w-63 md:[--mascot-overlap:22px]',
+    className: 'w-51.5 md:w-62.5',
   },
   dream: {
     pose: 'dream',
     opening: 'greeting',
-    className: 'w-36 [--mascot-overlap:14px] md:w-44 md:[--mascot-overlap:17px]',
+    className: 'w-41 md:w-50',
   },
   joy: {
     pose: 'joy',
     opening: 'entrance',
-    className: 'w-52 [--mascot-overlap:17px] md:w-63 md:[--mascot-overlap:21px]',
+    className: 'w-50.5 md:w-61.5',
   },
   search: {
     pose: 'search',
     opening: 'greeting',
-    className: 'w-36 [--mascot-overlap:11px] md:w-57 md:[--mascot-overlap:18px]',
+    className: 'w-36 md:w-60',
   },
   sleep: {
     pose: 'sleep',
     opening: 'greeting',
-    className: 'w-49 [--mascot-overlap:13px] md:w-60 md:[--mascot-overlap:16px]',
+    className: 'w-54 md:w-65.5',
   },
   star: {
     pose: 'star',
     opening: 'greeting',
-    className: 'w-44 [--mascot-overlap:10px] md:w-53.5 md:[--mascot-overlap:12px]',
+    className: 'w-47 md:w-57.5',
   },
   wave: {
     pose: 'wave',
     opening: 'greeting',
-    className: 'w-52 [--mascot-overlap:17px] md:w-63 md:[--mascot-overlap:21px]',
+    className: 'w-49.5 md:w-60',
   },
 } as const satisfies Record<string, Seat>;
 
@@ -84,11 +83,9 @@ export function MascotCard({
 
   return (
     <div className="mx-auto w-full max-w-105">
-      <Mascot
-        pose={pose}
-        opening={opening}
-        className={cn('z-1 mx-auto -mb-(--mascot-overlap)', className)}
-      />
+      <div className="relative z-1 -mb-2.5 flex min-h-(--mascot-stage,0px) items-end justify-center md:-mb-3">
+        <Mascot pose={pose} opening={opening} className={className} />
+      </div>
       <div className="rounded-[32px] bg-surface px-6 pt-8 pb-6 text-center">
         <Title className="text-xl font-extrabold tracking-tight text-balance">{title}</Title>
         {text ? (

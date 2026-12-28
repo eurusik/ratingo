@@ -278,7 +278,7 @@ describe('StatsView', () => {
     [
       'views without dates',
       nothingWatched({ latestWatchedKey: null }),
-      'Дати переглядів невідомі',
+      'Не знаємо, коли ви це дивились',
       'Показати весь час',
     ],
   ])('tells %s what is going on', async (_case, stats, title, action) => {

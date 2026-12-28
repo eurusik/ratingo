@@ -11,7 +11,7 @@ import { NO_FILTERS, type BrowseFilters, type BrowseState } from '../model/brows
 import { bestRemoval, removalsToTry } from '../model/filter-removals';
 import type { YearPreset } from '../model/year-presets';
 
-const CLOSE_TO_FILTER_CHIPS = 'pt-0 md:pt-8';
+const CLOSE_TO_FILTER_CHIPS = 'pt-0 [--mascot-stage:0px] md:pt-8';
 
 interface EmptyResultsProps {
   category: BrowseCategory;
@@ -41,7 +41,7 @@ export function EmptyResults({ category, state, yearPresets, onChangeFilters }: 
       <EmptyPage
         className={CLOSE_TO_FILTER_CHIPS}
         mascot="search"
-        title={labels.title}
+        title={labels.plainTitle}
         text={labels.plain}
       />
     );
