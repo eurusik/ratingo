@@ -14,6 +14,7 @@ export const NOTIFICATION_TRIGGER = {
   IMPORT_REVIEW: 'import_review',
   REVIEW_REPLY: 'review_reply',
   REVIEW_REACTION: 'review_reaction',
+  MODERATION: 'moderation',
 } as const;
 
 export type NotificationTrigger = (typeof NOTIFICATION_TRIGGER)[keyof typeof NOTIFICATION_TRIGGER];

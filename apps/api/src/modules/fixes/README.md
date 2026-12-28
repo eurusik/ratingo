@@ -70,3 +70,26 @@ Moves of one plan depend on each other. They must be written together, through t
 ## Background updates of episodes
 
 `updateEpisodeDetails` reads episodes first and writes only the rows that haven't changed since. `divertOverridden` keeps our text in such an update and hands over the text of the source separately, so the check still passes and the other fields are saved.
+
+## Tables
+
+Schema: `src/database/schema/fixes.ts`. No code reads or writes these tables yet.
+
+- `catalog_overrides`: one lasting row per field of a title or an episode. It is never deleted, because the history points to it. `active` and `released` rows hold a place, so a unique index allows one of them per `target_key`, `field` and `item_key`. `detached` and `archived` rows hold no place and may lie beside them
+- `catalog_revisions`: append-only log, numbered from 1 inside each override. The address in it is a snapshot for display, so look history up by `override_id`, never by address
+- `catalog_fixes`: what a person sent. `client_key` makes a repeated request harmless, and a person has one open fix per field
+- `moderation_cases`, `moderation_appeals`, `catalog_reports`, `moderation_roles`: the queue, disagreements, free-form reports and granted roles
+
+Rules held by the database, not only by code:
+
+- `catalog_overrides_value_check`: a `set` row has text exactly when it is `active` or `detached`. A clear moves the row to `released`, so an empty text can never be shown
+- `*_target_check`: a title has no season and episode number, an episode has both
+- `users` columns are `ON DELETE SET NULL`: when an account goes, the text and its history stay without the person
+
+Texts are stored in `jsonb` through `jsonbText`. The stock `jsonb()` column of Drizzle parses a string twice with `postgres.js`, so the title «1917» comes back as a number and «null» as nothing.
+
+`state`, `review_mode` and `moderation_roles.role` accept a few values the domain doesn't use yet (`draft`, `post`, `editor`). They are there so that later releases don't have to rewrite the constraints.
+
+The AI role `ai_explorer` can't read proposed texts, evidence, notes, reports or appeals. It can read published texts and labels.
+
+A notification with the trigger `moderation` may have no title. The index against repeats includes the title and treats an empty one as different each time, so a sender without a title needs its own protection.

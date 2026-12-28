@@ -225,6 +225,20 @@ Review tables (`reviews`, `review_replies`, reactions, thread mutes) are describ
 | `media_catalog_evaluations` | Evaluation results per media item     |
 | `catalog_evaluation_runs`   | Run tracking for prepare/promote flow |
 
+### Fixes and Moderation Tables
+
+| Table                | Purpose                                                        |
+| -------------------- | -------------------------------------------------------------- |
+| `catalog_overrides`  | Our own texts, the only table of these that a sync has to read |
+| `catalog_revisions`  | Log of every change of our texts                               |
+| `catalog_fixes`      | Fixes proposed or made by people                               |
+| `catalog_reports`    | «Something else is wrong» messages                             |
+| `moderation_cases`   | Queue of moderators                                            |
+| `moderation_appeals` | Disagreements with a decision                                  |
+| `moderation_roles`   | Moderators and editors; the admin stays in `users.role`        |
+
+They are described in `modules/fixes/README.md`. No code writes to them yet.
+
 ### Cache Tables
 
 | Table         | Purpose                                                                                |

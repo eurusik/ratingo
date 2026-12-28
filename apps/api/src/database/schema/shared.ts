@@ -8,3 +8,8 @@ export const tsvector = customType<{ data: string }>({
 export const bytea = customType<{ data: Buffer; driverData: Buffer }>({
   dataType: () => 'bytea',
 });
+
+export const jsonbText = customType<{ data: string; driverData: string }>({
+  dataType: () => 'jsonb',
+  toDriver: (value) => JSON.stringify(value),
+});
