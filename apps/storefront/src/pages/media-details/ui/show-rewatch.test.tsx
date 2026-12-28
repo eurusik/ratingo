@@ -42,7 +42,7 @@ const SHOGUN: ActionMedia = {
   showId: 'shogun-show',
   seasons: [{ number: 1, episodes: [episode(1, 'Анджін'), episode(2, 'Слуги')] }],
 };
-const START_OVER = 'Дивитись спочатку';
+const START_OVER = 'Дивлюсь ще раз';
 
 describe('watching a finished show again from its page', () => {
   let state: Pick<UserMediaState, 'state' | 'rewatch'>;

@@ -23,7 +23,7 @@ export function WantToWatchButton({ media, className = '' }: WantToWatchButtonPr
     <ToggleButton
       isSelected={saved}
       onPress={toggle}
-      className={`${ACTION_PILL} data-[selected=true]:bg-default data-[selected=true]:text-foreground ${className}`}
+      className={`${ACTION_PILL} data-[selected=true]:bg-default data-[selected=true]:text-foreground data-[selected=true]:data-[hovered=true]:bg-default-hover ${className}`}
     >
       <Icon aria-hidden className="size-5 shrink-0" />
       <span className="truncate">{dict.saveToLibrary.wantToWatch}</span>

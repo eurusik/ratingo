@@ -10,7 +10,7 @@ import { useScrollSafePress } from '@/shared/lib';
 import { CheckGlyph, type CheckMotion } from '@/shared/ui';
 
 const PRESSABLE_ZONE =
-  'cursor-pointer rounded-2xl transition-colors delay-0 select-none [-webkit-touch-callout:none] hover:bg-default/40 data-[pressed=true]:bg-default/55 data-[pressed=true]:delay-90';
+  'cursor-pointer rounded-2xl transition-colors delay-0 select-none [-webkit-touch-callout:none] hover:bg-default/70 data-[pressed=true]:bg-default/85 data-[pressed=true]:delay-90';
 
 const PICK_OVERLAY =
   'absolute inset-0 h-auto w-auto justify-end rounded-2xl px-0 pe-2 transform-none active:transform-none data-[pressed=true]:transform-none [--toggle-button-bg-hover:transparent] [--toggle-button-bg-pressed:transparent] [--toggle-button-bg-selected-hover:transparent] [--toggle-button-bg-selected-pressed:transparent] [--toggle-button-bg-selected:transparent] [--toggle-button-fg-selected:currentColor]';

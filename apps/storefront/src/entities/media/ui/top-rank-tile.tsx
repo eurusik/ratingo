@@ -17,7 +17,7 @@ export function TopRankTile({ media, rank, onOpen }: TopRankTileProps) {
       href={mediaRoute(media.type, media.slug)}
       arrivingTitle={media.title}
       onClick={onOpen}
-      className="flex w-24 flex-col gap-1.5 text-foreground no-underline md:w-full md:gap-2"
+      className="flex w-24 flex-col gap-1.5 text-foreground no-underline transition-opacity hover:opacity-85 active:opacity-70 md:w-full md:gap-2"
     >
       <span {...SHARED_ART_SOURCE} className="relative">
         <MediaPoster type={media.type} posterUrl={media.posterUrl} size="rank" />

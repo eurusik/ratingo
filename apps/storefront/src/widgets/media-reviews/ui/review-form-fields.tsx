@@ -75,7 +75,7 @@ function RatingPresets({ rating, look, errorId, firstPresetRef, onPick }: Rating
             id={preset.id}
             ref={index === 0 ? firstPresetRef : undefined}
             aria-label={`${name} ${score}`}
-            className={`${PRESET_CLASSES[look]} data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft data-[selected=true]:text-foreground`}
+            className={`${PRESET_CLASSES[look]} data-[hovered=true]:bg-default-hover data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft data-[selected=true]:text-foreground data-[selected=true]:data-[hovered=true]:bg-accent-soft-hover`}
           >
             <span aria-hidden className={isTiles ? 'text-2xl leading-none' : undefined}>
               {preset.emoji}
