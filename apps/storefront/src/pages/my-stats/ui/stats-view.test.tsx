@@ -260,7 +260,7 @@ describe('StatsView', () => {
     [
       'a newcomer',
       { ...nothingWatched({ latestWatchedKey: null }), isEmptyHistory: true },
-      'Тут поки тихо',
+      'Тут зʼявиться ваша статистика',
       null,
     ],
     [

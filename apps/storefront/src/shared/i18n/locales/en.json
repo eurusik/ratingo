@@ -521,8 +521,8 @@
     },
     "empty": {
       "newcomer": {
-        "title": "Quiet here so far",
-        "text": "Mark movies and episodes as watched and the hours will show up here."
+        "title": "Your stats will show up here",
+        "text": "Mark the movies and episodes you’ve watched, and we’ll count the hours. No judgment, we promise."
       },
       "current": {
         "title": "Nothing watched in {period} yet",

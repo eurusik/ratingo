@@ -14,7 +14,7 @@ export const BREATH_HEIGHT = 11;
 
 const liftWeight = (y: number) => 1 - ramp(1340, 1760, y);
 
-export const ARM_LIFT = 0.5;
+const ARM_LIFT = 0.5;
 
 function weighBody(x: number, y: number) {
   const earL = heightAboveLine(x, y, [1090, 560], [1450, 390]);
