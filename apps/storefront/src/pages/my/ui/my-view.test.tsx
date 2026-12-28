@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { MainTitleList } from '@/entities/library';
 import { openSearch } from '@/features/search';
@@ -60,10 +60,9 @@ describe('MyView for a viewer who has nothing yet', () => {
 
       expect(await screen.findByRole('heading', { name: my[list].empty.title })).toBeVisible();
       expect(screen.getByRole('heading', { level: 2, name: my.lists[list] })).toBeInTheDocument();
-      const [tabs] = screen
-        .getAllByRole('navigation', { name: my.listsLabel })
-        .filter((nav) => within(nav).queryAllByRole('link').length === 4);
-      expect(within(tabs).getByRole('link', { current: 'page' })).toHaveTextContent(my.lists[list]);
+      const [phoneTabs, sidebar] = screen.getAllByRole('link', { current: 'page' });
+      expect(phoneTabs).toHaveTextContent(my.lists[list]);
+      expect(sidebar).toHaveTextContent(my.lists[list]);
     },
   );
 

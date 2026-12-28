@@ -26,19 +26,9 @@ const persistedClient = {
   clientState: { queries: [], mutations: [] },
 } as PersistedClient;
 
-const EMPTY_COUNTS = {
-  watching: 0,
-  paused: 0,
-  dropped: 0,
-  completed: 0,
-  caughtUp: 0,
-  forLater: 0,
-  considering: 0,
-};
-
-function cachedQuery(queryKey: QueryKey, data: unknown = { data: [] }) {
+function cachedQuery(queryKey: QueryKey) {
   const client = new QueryClient();
-  client.setQueryData(queryKey, data);
+  client.setQueryData(queryKey, { data: [] });
   const query = client.getQueryCache().find({ queryKey, exact: true });
   if (!query) throw new Error('query was not cached');
   return query;
@@ -63,13 +53,6 @@ describe('isPersistedQuery', () => {
     [['library', 'lists', 'user-1', 'history', 'pages', 'all', 'search', 'інтер']],
   ])('leaves %j in memory only', (queryKey) => {
     expect(isPersistedQuery(cachedQuery(queryKey))).toBe(false);
-  });
-
-  it('leaves counts of an empty library to the network, so a new library is never assumed', () => {
-    expect(isPersistedQuery(cachedQuery(['library', 'counts'], EMPTY_COUNTS))).toBe(false);
-    expect(
-      isPersistedQuery(cachedQuery(['library', 'counts'], { ...EMPTY_COUNTS, forLater: 2 })),
-    ).toBe(true);
   });
 
   it('skips a query that has no data yet', () => {

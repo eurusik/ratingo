@@ -147,7 +147,7 @@ function Group({ group, hasTitle, listLabel, freshCount, actions, now }: GroupPr
   );
 }
 
-function NothingWatched() {
+function EmptyWatchingList() {
   const { dict } = useTranslation();
   const { title, text, action } = dict.my.watching.empty;
 
@@ -206,7 +206,7 @@ export function WatchingList({ actions, initialFilter }: WatchingListProps) {
   if (isPending) return <LibraryListSkeleton list="watching" />;
   if (isError && !isSearching) return <ListFailure onRetry={retry} />;
   if (!isSearching && items.length === 0 && !isUpdating) {
-    return <NothingWatched />;
+    return <EmptyWatchingList />;
   }
 
   const freshCount = visible.filter((item) => item.kind === 'fresh').length;
