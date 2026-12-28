@@ -83,7 +83,7 @@ export function MascotCard({
 
   return (
     <div className="mx-auto w-full max-w-105">
-      <div className="relative z-1 -mb-2.5 flex min-h-(--mascot-stage,0px) items-end justify-center md:-mb-3">
+      <div className="relative z-1 -mb-(--mascot-overlap) flex min-h-(--mascot-stage,0px) items-end justify-center [--mascot-overlap:10px] md:[--mascot-overlap:12px]">
         <Mascot pose={pose} opening={opening} className={className} />
       </div>
       <div className="rounded-[32px] bg-surface px-6 pt-8 pb-6 text-center">

@@ -534,7 +534,7 @@
       },
       "undated": {
         "title": "We don’t know when you watched these",
-        "text": "We can see what you watched, but there are no dates. All the hours are counted in all time.",
+        "text": "We can see what you watched, but there are no dates. All the hours are counted in the all-time statistics.",
         "action": "Show all time"
       },
       "show": "Show {period}",
