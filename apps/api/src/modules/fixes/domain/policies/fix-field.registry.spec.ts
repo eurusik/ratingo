@@ -7,6 +7,7 @@ import {
   findFixWarnings,
   isNoteworthySourceChange,
   isSameFixValue,
+  maxFixLength,
 } from './fix-field.registry';
 
 function problemOf(field: FixFieldType, raw: string | null): string {
@@ -51,6 +52,20 @@ describe('acceptFixValue', () => {
 
     expect(problemOf(field, 'ї'.repeat(maxLength))).toBe('accepted');
     expect(problemOf(field, 'ї'.repeat(maxLength + 1))).toBe(FixValueProblem.TOO_LONG);
+  });
+
+  it('lets a longer text of the source be corrected, but not grow', () => {
+    const { maxLength } = FIX_FIELDS[FixField.EPISODE_OVERVIEW];
+    const shown = 'ї'.repeat(maxLength + 50);
+    const correct = (length: number) => (): string | null =>
+      acceptFixValue(FixField.EPISODE_OVERVIEW, 'є'.repeat(length), shown);
+
+    expect(correct(maxLength + 50)()).toHaveLength(maxLength + 50);
+    expect(correct(maxLength + 51)).toThrow(
+      expect.objectContaining({ problem: FixValueProblem.TOO_LONG }),
+    );
+    expect(maxFixLength(FixField.EPISODE_OVERVIEW, shown)).toBe(maxLength + 50);
+    expect(maxFixLength(FixField.EPISODE_OVERVIEW, null)).toBe(maxLength);
   });
 
   it('counts an emoji as one character', () => {

@@ -1,0 +1,43 @@
+import type { MediaType } from '@/common/enums/media-type.enum';
+
+import type { RevisionOriginType } from '../constants/override.constants';
+
+import type { TextPlace } from './catalog-text.entity';
+import type { RevisionReason } from './override-revision.entity';
+
+export interface RevisionActor {
+  id: string;
+  username: string;
+  avatarUrl: string | null;
+}
+
+export interface RevisionTitle {
+  id: string;
+  type: MediaType;
+  slug: string;
+  title: string;
+  posterPath: string | null;
+}
+
+export interface RevisionRecord extends TextPlace {
+  id: string;
+  seq: number;
+  origin: RevisionOriginType;
+  title: RevisionTitle;
+  textBefore: string | null;
+  isBeforeOurs: boolean;
+  textAfter: string | null;
+  isAfterOurs: boolean;
+  actor: RevisionActor | null;
+  reason: RevisionReason | null;
+  isReverted: boolean;
+  createdAt: Date;
+}
+
+export interface RevisionDetails {
+  revision: RevisionRecord;
+  headSeq: number;
+  laterChanges: RevisionRecord[];
+  canRevert: boolean;
+  needsReason: boolean;
+}

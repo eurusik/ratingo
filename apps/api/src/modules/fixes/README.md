@@ -2,7 +2,7 @@
 
 Our own titles and descriptions on top of what the sources send. An edit is a **fix**. A published fix leaves an **override**: the value the site shows until someone returns the text of the source.
 
-What works now: our texts can be stored, stay on the site through every sync, and follow their episode when the source renumbers it. There are no endpoints yet, so nothing on the site creates an override.
+What works now: an admin edits titles and descriptions, sees every change and reverts it. Our texts stay on the site through every sync and follow their episode when the source renumbers it. Viewers can't send fixes yet.
 
 ## Texts of the source and ours
 
@@ -27,11 +27,41 @@ When the source sends a new text, ours stays. `source_changed_at` is set for a m
 
 A backfill copies untranslated titles into `episodes.original_title`. It skips episodes with our title, or our text would become an «original» and break the anchors.
 
-## Publishing
+## Direct edits
 
-`OverridePublishingService.publish` checks the value, then `IOverrideRepository.publish` does the rest in one transaction under the same lock: it saves the override, adds a revision and writes the text to the site. `null` returns the text of the source. Publishing what is already there does nothing.
+| Endpoint                                | What it does                                                         |
+| --------------------------------------- | -------------------------------------------------------------------- |
+| `GET /moderation/fix-context`           | Texts of a title or an episode, what the source says, who wrote ours |
+| `POST /moderation/direct-fixes`         | Publishes the changed fields of one form together                    |
+| `GET /moderation/revisions`             | «Зміни»: all changes, newest first, by cursor                        |
+| `GET /moderation/revisions/:id`         | One change and what a revert of it would remove                      |
+| `POST /moderation/revisions/:id/revert` | Returns the text from before a change                                |
+
+All of them are behind `AdminJwtGuard`.
+
+`IFixRepository.publishDirectly` works in one transaction under the lock of the title. For each changed field it adds a fix (`direct`, already `published`), saves the override, adds a revision and writes the text to the site. `null` returns the text of the source. A field that already shows the sent text adds nothing.
+
+The form sends back what it was opened with, so nobody overwrites what they haven't seen:
+
+- `seen`, the text of each field. Another text on the site answers 409 `VALUE_CHANGED`, also when it was a sync that changed it
+- `anchor` of the episode. When another episode has this number now, the answer is 409 `TARGET_CHANGED`
+- `clientKey`, one per form. A repeated request gets the answer of the first one
 
 If the row at this number was made for another episode and no sync has noticed yet, the old text is hidden with the reason `anchor_mismatch` and the new one gets its own row, so two episodes never share a history.
+
+A text of the source may be longer than our limit. Such a text can be corrected as long as it doesn't grow.
+
+After the commit the page of the title is refreshed on the storefront. The api needs `WEB_REVALIDATE_ORIGIN` and `WEB_REVALIDATE_SECRET` for that, the same as the worker. The person waits for it at most 2 seconds, and a failure is only logged as `fixes.page_refresh_failed`: the edit is saved, and the page shows it after its usual cache time.
+
+## Reverting
+
+A revert returns the text that was on the site before a change. Newer changes of the same text go away with it, because they were made on top of it. If there was no text of ours before, the text of the source comes back as the source has it now.
+
+The log is never rewritten. A revert is one more revision with `restores_before_seq`, and `planRewind` replays the log to find which changes are in effect. So a revert can be reverted too, and the changes it removed come back. `superseded_by_seq` marks what is not in effect now, for the list and its filter.
+
+Fixes follow their changes: a removed one becomes `reverted`, a returned one `published` again. Removing a text of another person needs a reason, an own direct edit doesn't.
+
+`expectedHeadSeq` is the number of the latest change the moderator saw. When there is a newer one, the answer is 409 `HISTORY_CHANGED`. Moves of episodes made by a sync and archived rows can't be reverted.
 
 ## When something writes past the port
 
@@ -47,7 +77,8 @@ The job `check-overrides-drift` (every day at 02:40 UTC, `OverrideDriftService`)
 | `overrides.drift_healed`                         | A sync found our texts overwritten (`warn`), or one title of the nightly run (`debug`) |
 | `overrides.source_changed`                       | The source has a new text that a moderator should see                                  |
 | `overrides.relocated`, `overrides.detached`      | Our texts moved to another number or hidden by a sync                                  |
-| `overrides.published`                            | A text was published or returned to the source                                         |
+| `overrides.published`, `overrides.reverted`      | A person published a text or reverted a change                                         |
+| `fixes.page_refresh_failed`                      | An edit is saved, but the storefront did not refresh the page (`warn`)                 |
 
 ## Fields
 
@@ -69,6 +100,7 @@ The job `check-overrides-drift` (every day at 02:40 UTC, `OverrideDriftService`)
 - nobody approves their own fix
 - rejecting and reverting need a reason, and the reason «other» needs words. Moderators revert their own direct edit without one
 - for 10 minutes the moderator who published someone's fix can recall it quietly, while it is the latest change. The fix goes back to `pending`, or to `closed` when its author has already sent a newer one
+- reverting a revert publishes the fixes it had removed
 - a granted appeal publishes a rejected or reverted fix. `canAnswerAppeal` never lets people answer their own appeal, and keeps the one who decided away from it while someone else can answer
 
 ## Which episode is it

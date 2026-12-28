@@ -3,7 +3,6 @@ import {
   DetachReason,
   OverrideState,
   RevisionOrigin,
-  ValueOrigin,
   type AnchorVerdictType,
 } from '../constants/override.constants';
 import type { OverrideRevision } from '../entities/override-revision.entity';
@@ -14,8 +13,9 @@ import type {
 } from '../entities/stored-override.entity';
 
 import { isSameFixValue } from './fix-field.registry';
-import { isLeftoverText, takeOffOurText } from './source-text.policy';
+import { isLeftoverText } from './source-text.policy';
 import { toMoveRevision } from './source-write.policy';
+import { changeValue } from './value-change.policy';
 
 type TargetKey = 'id' | 'mediaItemId' | 'entityKind' | 'field' | 'address' | 'anchor';
 
@@ -29,6 +29,7 @@ export interface Publication {
   storedText: string | null;
   value: string | null;
   actorId: string;
+  fixId: string;
   now: Date;
 }
 
@@ -46,7 +47,7 @@ interface Displacement {
 }
 
 export function planPublication(publication: Publication): PublicationPlan | null {
-  const { target, current, currentVerdict, value, actorId } = publication;
+  const { target, current, currentVerdict, value, actorId, fixId } = publication;
   const isSameEpisode = current !== null && currentVerdict !== AnchorVerdict.MISMATCH;
   const { displaced, revisions, storedText } = isSameEpisode
     ? { displaced: null, revisions: [], storedText: publication.storedText }
@@ -57,34 +58,19 @@ export function planPublication(publication: Publication): PublicationPlan | nul
     return displaced && { displaced, published: null, revisions, text: storedText };
   }
 
-  const isOurs = row.state === OverrideState.ACTIVE;
-  const sourceValue = findSourceValue(row, storedText);
-  const published: StoredOverride = {
-    ...row,
-    state: value === null ? OverrideState.RELEASED : OverrideState.ACTIVE,
+  const { override, revision, text } = changeValue(row, storedText, {
     value,
-    sourceValue,
-    sourceChangedAt: null,
-    headSeq: row.headSeq + 1,
-  };
-  const revision: OverrideRevision = {
-    overrideId: row.id,
-    mediaItemId: row.mediaItemId,
-    field: row.field,
-    address: row.address,
-    seq: published.headSeq,
-    valueBefore: isOurs ? row.value : storedText,
-    beforeOrigin: isOurs ? ValueOrigin.OVERRIDE : ValueOrigin.SOURCE,
-    valueAfter: value,
-    sourceValue,
     origin: RevisionOrigin.DIRECT,
     actorId,
-  };
+    fixId,
+    reason: null,
+    restoresBeforeSeq: null,
+  });
   return {
     displaced,
-    published,
+    published: override,
     revisions: [...revisions, revision],
-    text: value ?? sourceValue,
+    text,
   };
 }
 
@@ -97,12 +83,6 @@ function isAlreadyDone(
   return state === OverrideState.ACTIVE
     ? isShown && isSameFixValue(field, ours, value)
     : isShown || value === null;
-}
-
-function findSourceValue(row: StoredOverride, storedText: string | null): string | null {
-  return row.state === OverrideState.ACTIVE && row.value !== null
-    ? takeOffOurText({ ...row, value: row.value }, storedText).sourceValue
-    : storedText;
 }
 
 function toNewOverride(target: PublicationTarget): StoredOverride {

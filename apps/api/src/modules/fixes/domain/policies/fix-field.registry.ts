@@ -63,7 +63,15 @@ export const FIX_FIELDS: Readonly<Record<FixFieldType, FixFieldSpec>> = {
   [FixField.EPISODE_OVERVIEW]: { ...OVERVIEW, entityKind: FixEntityKind.EPISODE, maxLength: 300 },
 };
 
-export function acceptFixValue(field: FixFieldType, raw: string | null): string | null {
+export function maxFixLength(field: FixFieldType, shown: string | null): number {
+  return Math.max(FIX_FIELDS[field].maxLength, countCharacters(shown ?? ''));
+}
+
+export function acceptFixValue(
+  field: FixFieldType,
+  raw: string | null,
+  shown: string | null = null,
+): string | null {
   const spec = FIX_FIELDS[field];
   if (raw === null) {
     if (!spec.clearable) throw new InvalidFixValueError(field, FixValueProblem.NOT_CLEARABLE);
@@ -72,7 +80,7 @@ export function acceptFixValue(field: FixFieldType, raw: string | null): string 
 
   const value = spec.clean(raw);
   if (isBlank(value)) throw new InvalidFixValueError(field, FixValueProblem.EMPTY);
-  if (countCharacters(value) > spec.maxLength) {
+  if (countCharacters(value) > maxFixLength(field, shown)) {
     throw new InvalidFixValueError(field, FixValueProblem.TOO_LONG);
   }
   if (!spec.allowsContacts && hasContacts(value)) {

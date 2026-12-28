@@ -8,6 +8,7 @@ export type OverrideStateType = (typeof OverrideState)[keyof typeof OverrideStat
 
 export const RevisionOrigin = {
   DIRECT: 'direct',
+  REVERT: 'revert',
   RELOCATE: 'relocate',
   DETACH: 'detach',
   REATTACH: 'reattach',

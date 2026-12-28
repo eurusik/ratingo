@@ -42,6 +42,7 @@ function plan(over: Partial<Publication>): ReturnType<typeof planPublication> {
     storedText: 'Source',
     value: 'Нове',
     actorId: 'admin',
+    fixId: 'fix',
     now: NOW,
     ...over,
   });

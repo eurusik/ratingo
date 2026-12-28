@@ -91,6 +91,7 @@ describe('nextFixState', () => {
       { event: FixEvent.GRANT_APPEAL },
       FixState.PUBLISHED,
     ],
+    [{ ...published, state: FixState.REVERTED }, { event: FixEvent.RESTORE }, FixState.PUBLISHED],
   ];
 
   it.each(allowed)('moves %j by %j to %s', (fix, command, state) => {

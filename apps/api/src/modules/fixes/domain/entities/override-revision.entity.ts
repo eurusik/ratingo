@@ -1,6 +1,12 @@
+import type { FixReasonType } from '../constants/fix.constants';
 import type { RevisionOriginType, ValueOriginType } from '../constants/override.constants';
 
 import type { TextPlace } from './catalog-text.entity';
+
+export interface RevisionReason {
+  code: FixReasonType | null;
+  note: string | null;
+}
 
 export interface OverrideRevision extends TextPlace {
   overrideId: string;
@@ -12,4 +18,7 @@ export interface OverrideRevision extends TextPlace {
   sourceValue: string | null;
   origin: RevisionOriginType;
   actorId: string | null;
+  fixId: string | null;
+  reason: RevisionReason | null;
+  restoresBeforeSeq: number | null;
 }

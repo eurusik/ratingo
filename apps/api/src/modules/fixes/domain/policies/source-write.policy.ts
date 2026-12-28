@@ -230,6 +230,9 @@ export function toMoveRevision(
     sourceValue: override.sourceValue,
     origin,
     actorId: null,
+    fixId: null,
+    reason: null,
+    restoresBeforeSeq: null,
   };
 }
 

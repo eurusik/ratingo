@@ -109,6 +109,7 @@ const EVERY_ROLE_PROVIDERS = [
 ];
 
 const GATED_CONTROLLERS = [
+  'ModerationController',
   'IngestionController',
   'PolicyController',
   'RunController',

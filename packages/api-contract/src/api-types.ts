@@ -1439,6 +1439,97 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/moderation/fix-context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Texts of a title or an episode that can be fixed */
+        get: operations["ModerationController_describePlace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moderation/direct-fixes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish our own texts at once
+         * @description All changes are saved together or none of them.
+         */
+        post: operations["ModerationController_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moderation/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Changes of our texts, newest first */
+        get: operations["ModerationController_listRevisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moderation/revisions/{revisionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One change and what a revert of it would remove */
+        get: operations["ModerationController_describeRevision"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moderation/revisions/{revisionId}/revert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Return the text from before a change
+         * @description Newer changes of the same text go away too. The revert itself can be reverted.
+         */
+        post: operations["ModerationController_revert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ingestion/jobs/{id}": {
         parameters: {
             query?: never;
@@ -5863,6 +5954,171 @@ export interface components {
              */
             createdAt: string;
             mediaSummary: components["schemas"]["SubscriptionMediaSummaryDto"];
+        };
+        EpisodeAnchorDto: {
+            originalTitle: string | null;
+            titleIsUnique: boolean;
+            /** @example 2026-01-04 */
+            airDay: string | null;
+            seasonSize: number;
+        };
+        /** @enum {string} */
+        FixField: "media.title" | "media.overview" | "episode.title" | "episode.overview";
+        TextAuthorDto: {
+            /** @description null when the account is gone */
+            username: string | null;
+            /** Format: date-time */
+            changedAt: string;
+        };
+        FixableTextDto: {
+            field: components["schemas"]["FixField"];
+            /** @description What the site shows now */
+            text: string | null;
+            /** @description What the source says; equal to text while there is no text of ours */
+            sourceText: string | null;
+            /** @description The site shows our text instead of the source one */
+            isOurs: boolean;
+            /** @description An empty value returns the text of the source. Only our own text can be removed */
+            canClear: boolean;
+            /** @description In characters, at least as long as the text shown now */
+            maxLength: number;
+            /** @description Who made our text */
+            changedBy: components["schemas"]["TextAuthorDto"] | null;
+        };
+        FixContextDto: {
+            /** @description How the episode is recognized; send it back unchanged with the fix */
+            anchor: components["schemas"]["EpisodeAnchorDto"] | null;
+            texts: components["schemas"]["FixableTextDto"][];
+        };
+        FixedEpisodeDto: {
+            seasonNumber: number;
+            episodeNumber: number;
+            /** @description anchor from the fix context */
+            anchor: components["schemas"]["EpisodeAnchorDto"];
+        };
+        DirectChangeDto: {
+            field: components["schemas"]["FixField"];
+            /** @description text from the fix context. When the site shows another one, answer is 409 */
+            seen: string | null;
+            /** @description New text, or null to return the text of the source */
+            value: string | null;
+        };
+        DirectFixRequestDto: {
+            /**
+             * Format: uuid
+             * @description One per form, so a repeated request adds nothing
+             */
+            clientKey: string;
+            /** Format: uuid */
+            mediaItemId: string;
+            /** @description Omit to fix the title itself */
+            episode?: components["schemas"]["FixedEpisodeDto"];
+            changes: components["schemas"]["DirectChangeDto"][];
+        };
+        SavedChangeDto: {
+            field: components["schemas"]["FixField"];
+            /** Format: uuid */
+            revisionId: string;
+            /** @description Number of the change; send it as expectedHeadSeq to revert it */
+            seq: number;
+        };
+        DirectFixResponseDto: {
+            /** @description Empty when nothing has changed */
+            changes: components["schemas"]["SavedChangeDto"][];
+        };
+        /**
+         * @description direct: a person wrote the text; revert: a person returned an older one; relocate, detach, reattach: the site moved, hid or showed it again after the source renumbered episodes
+         * @enum {string}
+         */
+        RevisionOrigin: "direct" | "revert" | "relocate" | "detach" | "reattach";
+        /** @enum {string} */
+        MediaType: "movie" | "show";
+        RevisionTitleDto: {
+            /** Format: uuid */
+            id: string;
+            type: components["schemas"]["MediaType"];
+            slug: string;
+            title: string;
+            poster: components["schemas"]["ImageDto"] | null;
+        };
+        RevisionActorDto: {
+            /** Format: uuid */
+            id: string;
+            username: string;
+            avatarUrl: string | null;
+        };
+        /** @enum {string} */
+        FixReason: "official_translation" | "inaccurate" | "spoiler" | "copied_or_russian" | "other";
+        RevisionReasonDto: {
+            code?: components["schemas"]["FixReason"] | null;
+            /** @description Required for the reason «other» */
+            note?: string | null;
+        };
+        RevisionDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description direct: a person wrote the text; revert: a person returned an older one; relocate, detach, reattach: the site moved, hid or showed it again after the source renumbered episodes */
+            origin: components["schemas"]["RevisionOrigin"];
+            title: components["schemas"]["RevisionTitleDto"];
+            /** @description As it was at that moment */
+            seasonNumber: number | null;
+            episodeNumber: number | null;
+            field: components["schemas"]["FixField"];
+            textBefore: string | null;
+            /** @description false: the text before came from the source */
+            isBeforeOurs: boolean;
+            textAfter: string | null;
+            /** @description false: the text of the source was returned */
+            isAfterOurs: boolean;
+            /** @description null when the site did it itself or the account is gone */
+            actor: components["schemas"]["RevisionActorDto"] | null;
+            reason: components["schemas"]["RevisionReasonDto"] | null;
+            /** @description A later change returned the text from before this one */
+            isReverted: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        RevisionListDto: {
+            data: components["schemas"]["RevisionDto"][];
+            /** @description Pass as cursor for the next page */
+            nextCursor: string | null;
+        };
+        RevisionDetailsDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description direct: a person wrote the text; revert: a person returned an older one; relocate, detach, reattach: the site moved, hid or showed it again after the source renumbered episodes */
+            origin: components["schemas"]["RevisionOrigin"];
+            title: components["schemas"]["RevisionTitleDto"];
+            /** @description As it was at that moment */
+            seasonNumber: number | null;
+            episodeNumber: number | null;
+            field: components["schemas"]["FixField"];
+            textBefore: string | null;
+            /** @description false: the text before came from the source */
+            isBeforeOurs: boolean;
+            textAfter: string | null;
+            /** @description false: the text of the source was returned */
+            isAfterOurs: boolean;
+            /** @description null when the site did it itself or the account is gone */
+            actor: components["schemas"]["RevisionActorDto"] | null;
+            reason: components["schemas"]["RevisionReasonDto"] | null;
+            /** @description A later change returned the text from before this one */
+            isReverted: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Number of the latest change; send it as expectedHeadSeq */
+            headSeq: number;
+            /** @description Newer texts that a revert removes together with this one, oldest first */
+            laterChanges: components["schemas"]["RevisionDto"][];
+            canRevert: boolean;
+            /** @description A revert touches a text of another person, so it needs a reason */
+            needsReason: boolean;
+        };
+        RevertRequestDto: {
+            /** @description headSeq the moderator saw. A newer change answers 409 */
+            expectedHeadSeq: number;
+            /** @description Required when the change belongs to someone else (needsReason) */
+            reason?: components["schemas"]["RevisionReasonDto"];
         };
         SyncDto: {
             /**
@@ -13456,6 +13712,357 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ModerationController_describePlace: {
+        parameters: {
+            query: {
+                mediaItemId: string;
+                /** @description Both numbers for an episode, none for the title itself */
+                seasonNumber?: number;
+                episodeNumber?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["FixContextDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ModerationController_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DirectFixRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["DirectFixResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description VALUE_CHANGED: the site shows another text already. TARGET_CHANGED: another episode has this number now */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ModerationController_listRevisions: {
+        parameters: {
+            query?: {
+                filter?: "all" | "reverted";
+                /** @description Part of a title or of the name of the person who made the change */
+                search?: string;
+                /** @description nextCursor of the previous page */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["RevisionListDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ModerationController_describeRevision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                revisionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["RevisionDetailsDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ModerationController_revert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                revisionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevertRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["SavedChangeDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description HISTORY_CHANGED, ALREADY_REVERTED, CANNOT_REVERT, or TARGET_CHANGED when another episode has this number now */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Internal server error */
             500: {

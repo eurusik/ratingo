@@ -5,6 +5,7 @@ export const FixValueProblem = {
   TOO_LONG: 'too_long',
   HAS_CONTACTS: 'has_contacts',
   NOT_CLEARABLE: 'not_clearable',
+  WRONG_PLACE: 'wrong_place',
 } as const;
 export type FixValueProblemType = (typeof FixValueProblem)[keyof typeof FixValueProblem];
 
@@ -17,6 +18,24 @@ export class InvalidFixValueError extends Error {
   ) {
     super(`Value of ${field} is not accepted: ${problem}`);
     this.name = 'InvalidFixValueError';
+  }
+}
+
+export const FixConflict = {
+  VALUE_CHANGED: 'value_changed',
+  TARGET_CHANGED: 'target_changed',
+  HISTORY_CHANGED: 'history_changed',
+  ALREADY_REVERTED: 'already_reverted',
+  CANNOT_REVERT: 'cannot_revert',
+} as const;
+export type FixConflictType = (typeof FixConflict)[keyof typeof FixConflict];
+
+export class FixConflictError extends Error {
+  readonly code = 'FIX_CONFLICT';
+
+  constructor(readonly conflict: FixConflictType) {
+    super(`The change does not fit what is stored now: ${conflict}`);
+    this.name = 'FixConflictError';
   }
 }
 

@@ -3,10 +3,10 @@ import {
   FixReviewMode,
   FixState,
   RECALL_WINDOW_MS,
-  type FixReasonType,
   type FixReviewModeType,
   type FixStateType,
 } from '../constants/fix.constants';
+import type { RevisionReason } from '../entities/override-revision.entity';
 import {
   FixTransitionError,
   FixTransitionProblem,
@@ -23,6 +23,7 @@ export const FixEvent = {
   RECALL: 'recall',
   REVERT: 'revert',
   GRANT_APPEAL: 'grant_appeal',
+  RESTORE: 'restore',
 } as const;
 
 export interface DecidedFix {
@@ -33,15 +34,10 @@ export interface DecidedFix {
   decidedAt: Date | null;
 }
 
-interface FixReasonGiven {
-  code: FixReasonType | null;
-  note: string | null;
-}
-
 export type FixCommand =
   | { event: typeof FixEvent.AMEND | typeof FixEvent.WITHDRAW; actorId: string }
   | { event: typeof FixEvent.PUBLISH; actorId: string }
-  | { event: typeof FixEvent.REJECT; reason: FixReasonGiven }
+  | { event: typeof FixEvent.REJECT; reason: RevisionReason }
   | { event: typeof FixEvent.MARK_ALREADY_FIXED | typeof FixEvent.CLOSE }
   | {
       event: typeof FixEvent.RECALL;
@@ -50,8 +46,8 @@ export type FixCommand =
       isLatestChange: boolean;
       authorHasNewerFix: boolean;
     }
-  | { event: typeof FixEvent.REVERT; actorId: string; reason: FixReasonGiven }
-  | { event: typeof FixEvent.GRANT_APPEAL };
+  | { event: typeof FixEvent.REVERT; actorId: string; reason: RevisionReason }
+  | { event: typeof FixEvent.GRANT_APPEAL | typeof FixEvent.RESTORE };
 
 const ACCEPTED_STATES: Readonly<Record<FixCommand['event'], readonly FixStateType[]>> = {
   [FixEvent.AMEND]: [FixState.PENDING],
@@ -63,6 +59,7 @@ const ACCEPTED_STATES: Readonly<Record<FixCommand['event'], readonly FixStateTyp
   [FixEvent.RECALL]: [FixState.PUBLISHED],
   [FixEvent.REVERT]: [FixState.PUBLISHED],
   [FixEvent.GRANT_APPEAL]: [FixState.REJECTED, FixState.REVERTED],
+  [FixEvent.RESTORE]: [FixState.REVERTED],
 };
 
 export function initialFixState(reviewMode: FixReviewModeType): FixStateType {
@@ -82,6 +79,7 @@ export function nextFixState(fix: DecidedFix, command: FixCommand): FixStateType
       return FixState.WITHDRAWN;
     case FixEvent.PUBLISH:
     case FixEvent.GRANT_APPEAL:
+    case FixEvent.RESTORE:
       return FixState.PUBLISHED;
     case FixEvent.REJECT:
       return FixState.REJECTED;
@@ -112,11 +110,12 @@ function findProblem(fix: DecidedFix, command: FixCommand): FixTransitionProblem
     case FixEvent.MARK_ALREADY_FIXED:
     case FixEvent.CLOSE:
     case FixEvent.GRANT_APPEAL:
+    case FixEvent.RESTORE:
       return null;
   }
 }
 
-function findReasonProblem({ code, note }: FixReasonGiven): FixTransitionProblemType | null {
+function findReasonProblem({ code, note }: RevisionReason): FixTransitionProblemType | null {
   if (code === null) return FixTransitionProblem.REASON_REQUIRED;
   return code === FixReason.OTHER && !note?.trim() ? FixTransitionProblem.NOTE_REQUIRED : null;
 }
@@ -135,6 +134,9 @@ function findRecallProblem(
     : null;
 }
 
-function isOwnDirectFix(fix: DecidedFix, actorId: string): boolean {
+export function isOwnDirectFix(
+  fix: Pick<DecidedFix, 'reviewMode' | 'authorId'>,
+  actorId: string,
+): boolean {
   return fix.reviewMode === FixReviewMode.DIRECT && fix.authorId === actorId;
 }
