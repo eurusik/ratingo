@@ -19,6 +19,7 @@ export {
   isNotFoundError,
   isTimeoutError,
   mapAuthError,
+  readApiError,
   type ApiErrorDetail,
   type AuthErrorMessages,
 } from './error';

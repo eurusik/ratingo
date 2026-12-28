@@ -2,7 +2,7 @@
 
 import type { Review } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
-import { useGuardedClose } from '../lib/use-guarded-close';
+import { useGuardedClose } from '@/shared/lib';
 import { useReviewDraft } from '../model/use-review-draft';
 import { DiscardDraftDialog } from './discard-draft-dialog';
 import { InlineReviewForm } from './inline-review-form';

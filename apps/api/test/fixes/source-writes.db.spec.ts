@@ -1,6 +1,8 @@
 import { Logger } from '@nestjs/common';
 
 import { NotFoundException } from '@/common/exceptions';
+import { ErrorCode } from '@/common/enums/error-code.enum';
+import type { AppException } from '@/common/exceptions';
 import { FixField } from '@/modules/fixes/domain/constants/fix.constants';
 import {
   DetachReason,
@@ -591,15 +593,19 @@ describeWithDatabase('source writes keep our texts on a migrated database', () =
   });
 
   describe('publishing and a sync at the same time', () => {
+    const publishAgainOnConflict = async (value: string): Promise<void> => {
+      const publish = () => fixes.publish(FixField.EPISODE_OVERVIEW, value, at(4));
+      await publish().catch((error: AppException) => {
+        expect(error.code).toBe(ErrorCode.VALUE_CHANGED);
+        return publish();
+      });
+    };
+
     it.each([0, 1, 2, 3, 4, 5])('end with ours on the page, run %i', async () => {
       await fixes.startShow({ 1: [SUNDAE, HONEYDEW] });
       const changed = { 1: [SUNDAE, { ...HONEYDEW, overview: 'Marcus bakes.' }] };
 
-      await Promise.all([
-        fixes.sync(changed),
-        fixes.publish(FixField.EPISODE_OVERVIEW, OURS_4, at(4)),
-        fixes.sync(changed),
-      ]);
+      await Promise.all([fixes.sync(changed), publishAgainOnConflict(OURS_4), fixes.sync(changed)]);
 
       await expect(overviewsOf([4])).resolves.toEqual([OURS_4]);
       await expect(fixes.override(OURS_4)).resolves.toMatchObject({

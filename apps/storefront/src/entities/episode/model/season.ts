@@ -31,7 +31,7 @@ function byNumber(left: { number: number }, right: { number: number }): number {
 
 const PLACEHOLDER_TITLES = new Set(['tba', 'tbd']);
 
-function announcedTitle(title: string | null | undefined): string | undefined {
+export function announcedTitle(title: string | null | undefined): string | undefined {
   const trimmed = title?.trim();
   return trimmed && !PLACEHOLDER_TITLES.has(trimmed.toLowerCase()) ? trimmed : undefined;
 }

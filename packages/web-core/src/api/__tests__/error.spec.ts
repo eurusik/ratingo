@@ -8,7 +8,13 @@ jest.mock('ky', () => ({
 }));
 
 import { HTTPError } from 'ky';
-import { ApiError, isNoResponseError, isNotFoundError } from '../error';
+import {
+  ApiError,
+  getApiErrorCode,
+  isNoResponseError,
+  isNotFoundError,
+  readApiError,
+} from '../error';
 
 interface FakeResponse {
   status: number;
@@ -26,6 +32,36 @@ function httpError(status: number, body: string): HTTPError {
 const apiNotFoundBody = JSON.stringify({
   success: false,
   error: { code: 'RESOURCE_NOT_FOUND', message: 'Not found', statusCode: 404 },
+});
+
+describe('readApiError', () => {
+  const invalidValue = {
+    code: 'INVALID_FIX_VALUE',
+    message: 'Too long',
+    details: { field: 'media.title', problem: 'too_long' },
+  };
+
+  it('keeps the details of an ApiError', async () => {
+    const error = new ApiError('INVALID_FIX_VALUE', 400, 'Too long', invalidValue.details);
+
+    await expect(readApiError(error)).resolves.toMatchObject(invalidValue);
+  });
+
+  it('reads the code and the details from the body of an HTTPError', async () => {
+    const error = httpError(400, JSON.stringify({ success: false, error: invalidValue }));
+
+    await expect(readApiError(error)).resolves.toMatchObject(invalidValue);
+    await expect(getApiErrorCode(error)).resolves.toBe('INVALID_FIX_VALUE');
+  });
+
+  it.each([
+    ['a body that is not JSON', httpError(502, '<html>')],
+    ['an empty body', httpError(502, 'null')],
+    ['an error of another kind', new TypeError('Failed to fetch')],
+  ])('returns null for %s', async (_name, error) => {
+    await expect(readApiError(error)).resolves.toBeNull();
+    await expect(getApiErrorCode(error)).resolves.toBeNull();
+  });
 });
 
 describe('isNotFoundError', () => {

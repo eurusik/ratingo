@@ -10,6 +10,12 @@ export function isEarlierEpisode(episode: Episode, other: Episode): boolean {
   return episode.number < other.number;
 }
 
+export function latestVersionOf(seasons: readonly Season[], episode: Episode): Episode {
+  const key = episodeKey(episode);
+  const season = seasons.find(({ number }) => number === episode.seasonNumber);
+  return season?.episodes.find((candidate) => episodeKey(candidate) === key) ?? episode;
+}
+
 export function episodeNeighbours(seasons: readonly Season[], episode: Episode): EpisodeNeighbours {
   const episodes = seasons.flatMap((season) => season.episodes);
   const key = episodeKey(episode);

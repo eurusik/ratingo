@@ -86,6 +86,18 @@ export function mapAuthError(error: unknown, messages: AuthErrorMessages): strin
   return messages.unknownError;
 }
 
+export async function readApiError(error: unknown): Promise<Partial<ApiErrorDetail> | null> {
+  if (error instanceof ApiError) return error;
+  if (!(error instanceof HTTPError)) return null;
+
+  try {
+    const body = (await error.response.clone().json()) as { error?: Partial<ApiErrorDetail> } | null;
+    return body?.error ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Extracts error code from API error or HTTPError.
  *
@@ -97,20 +109,7 @@ export function mapAuthError(error: unknown, messages: AuthErrorMessages): strin
  * if (code === 'ALREADY_EXISTS') { ... }
  */
 export async function getApiErrorCode(error: unknown): Promise<string | null> {
-  if (error instanceof ApiError) {
-    return error.code;
-  }
-
-  if (error instanceof HTTPError) {
-    try {
-      const body = (await error.response.clone().json()) as { error?: Partial<ApiErrorDetail> } | null;
-      return body?.error?.code ?? null;
-    } catch {
-      return null;
-    }
-  }
-
-  return null;
+  return (await readApiError(error))?.code ?? null;
 }
 
 const FETCH_FAILURE_MESSAGES = [

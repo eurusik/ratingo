@@ -8012,6 +8012,553 @@
         ]
       }
     },
+    "/api/moderation/fix-context": {
+      "get": {
+        "operationId": "ModerationController_describePlace",
+        "parameters": [
+          {
+            "name": "mediaItemId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "seasonNumber",
+            "required": false,
+            "in": "query",
+            "description": "Both numbers for an episode, none for the title itself",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "episodeNumber",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FixContextDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Texts of a title or an episode that can be fixed",
+        "tags": [
+          "Admin: Moderation"
+        ]
+      }
+    },
+    "/api/moderation/direct-fixes": {
+      "post": {
+        "description": "All changes are saved together or none of them.",
+        "operationId": "ModerationController_publish",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DirectFixRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DirectFixResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "VALUE_CHANGED: the site shows another text already. TARGET_CHANGED: another episode has this number now"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Publish our own texts at once",
+        "tags": [
+          "Admin: Moderation"
+        ]
+      }
+    },
+    "/api/moderation/revisions": {
+      "get": {
+        "operationId": "ModerationController_listRevisions",
+        "parameters": [
+          {
+            "name": "filter",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "all",
+              "type": "string",
+              "enum": [
+                "all",
+                "reverted"
+              ]
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Part of a title or of the name of the person who made the change",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor of the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 30,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RevisionListDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Changes of our texts, newest first",
+        "tags": [
+          "Admin: Moderation"
+        ]
+      }
+    },
+    "/api/moderation/revisions/{revisionId}": {
+      "get": {
+        "operationId": "ModerationController_describeRevision",
+        "parameters": [
+          {
+            "name": "revisionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RevisionDetailsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One change and what a revert of it would remove",
+        "tags": [
+          "Admin: Moderation"
+        ]
+      }
+    },
+    "/api/moderation/revisions/{revisionId}/revert": {
+      "post": {
+        "description": "Newer changes of the same text go away too. The revert itself can be reverted.",
+        "operationId": "ModerationController_revert",
+        "parameters": [
+          {
+            "name": "revisionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevertRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SavedChangeDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "HISTORY_CHANGED, ALREADY_REVERTED, CANNOT_REVERT, or TARGET_CHANGED when another episode has this number now"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Return the text from before a change",
+        "tags": [
+          "Admin: Moderation"
+        ]
+      }
+    },
     "/api/ingestion/jobs/{id}": {
       "get": {
         "operationId": "IngestionController_getJobStatus",
@@ -24114,6 +24661,622 @@
           "isActive",
           "createdAt",
           "mediaSummary"
+        ]
+      },
+      "EpisodeAnchorDto": {
+        "type": "object",
+        "properties": {
+          "originalTitle": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 10000
+          },
+          "titleIsUnique": {
+            "type": "boolean"
+          },
+          "airDay": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-01-04"
+          },
+          "seasonSize": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "originalTitle",
+          "titleIsUnique",
+          "airDay",
+          "seasonSize"
+        ]
+      },
+      "FixField": {
+        "type": "string",
+        "enum": [
+          "media.title",
+          "media.overview",
+          "episode.title",
+          "episode.overview"
+        ]
+      },
+      "TextAuthorDto": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "nullable": true,
+            "description": "null when the account is gone"
+          },
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "changedAt"
+        ]
+      },
+      "FixableTextDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FixField"
+              }
+            ]
+          },
+          "text": {
+            "type": "string",
+            "nullable": true,
+            "description": "What the site shows now"
+          },
+          "sourceText": {
+            "type": "string",
+            "nullable": true,
+            "description": "What the source says; equal to text while there is no text of ours"
+          },
+          "isOurs": {
+            "type": "boolean",
+            "description": "The site shows our text instead of the source one"
+          },
+          "canClear": {
+            "type": "boolean",
+            "description": "An empty value returns the text of the source. Only our own text can be removed"
+          },
+          "maxLength": {
+            "type": "number",
+            "description": "In characters, at least as long as the text shown now"
+          },
+          "changedBy": {
+            "nullable": true,
+            "description": "Who made our text",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TextAuthorDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "field",
+          "text",
+          "sourceText",
+          "isOurs",
+          "canClear",
+          "maxLength",
+          "changedBy"
+        ]
+      },
+      "FixContextDto": {
+        "type": "object",
+        "properties": {
+          "anchor": {
+            "nullable": true,
+            "description": "How the episode is recognized; send it back unchanged with the fix",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EpisodeAnchorDto"
+              }
+            ]
+          },
+          "texts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FixableTextDto"
+            }
+          }
+        },
+        "required": [
+          "anchor",
+          "texts"
+        ]
+      },
+      "FixedEpisodeDto": {
+        "type": "object",
+        "properties": {
+          "seasonNumber": {
+            "type": "number"
+          },
+          "episodeNumber": {
+            "type": "number"
+          },
+          "anchor": {
+            "description": "anchor from the fix context",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EpisodeAnchorDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "seasonNumber",
+          "episodeNumber",
+          "anchor"
+        ]
+      },
+      "DirectChangeDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FixField"
+              }
+            ]
+          },
+          "seen": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 10000,
+            "description": "text from the fix context. When the site shows another one, answer is 409"
+          },
+          "value": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 10000,
+            "description": "New text, or null to return the text of the source"
+          }
+        },
+        "required": [
+          "field",
+          "seen",
+          "value"
+        ]
+      },
+      "DirectFixRequestDto": {
+        "type": "object",
+        "properties": {
+          "clientKey": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One per form, so a repeated request adds nothing"
+          },
+          "mediaItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "episode": {
+            "description": "Omit to fix the title itself",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FixedEpisodeDto"
+              }
+            ]
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DirectChangeDto"
+            }
+          }
+        },
+        "required": [
+          "clientKey",
+          "mediaItemId",
+          "changes"
+        ]
+      },
+      "SavedChangeDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FixField"
+              }
+            ]
+          },
+          "revisionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "seq": {
+            "type": "number",
+            "description": "Number of the change; send it as expectedHeadSeq to revert it"
+          }
+        },
+        "required": [
+          "field",
+          "revisionId",
+          "seq"
+        ]
+      },
+      "DirectFixResponseDto": {
+        "type": "object",
+        "properties": {
+          "changes": {
+            "description": "Empty when nothing has changed",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedChangeDto"
+            }
+          }
+        },
+        "required": [
+          "changes"
+        ]
+      },
+      "RevisionOrigin": {
+        "type": "string",
+        "enum": [
+          "direct",
+          "revert",
+          "relocate",
+          "detach",
+          "reattach"
+        ],
+        "description": "direct: a person wrote the text; revert: a person returned an older one; relocate, detach, reattach: the site moved, hid or showed it again after the source renumbered episodes"
+      },
+      "MediaType": {
+        "type": "string",
+        "enum": [
+          "movie",
+          "show"
+        ]
+      },
+      "RevisionTitleDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MediaType"
+              }
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "poster": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImageDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "slug",
+          "title",
+          "poster"
+        ]
+      },
+      "RevisionActorDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "username": {
+            "type": "string"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "avatarUrl"
+        ]
+      },
+      "FixReason": {
+        "type": "string",
+        "enum": [
+          "official_translation",
+          "inaccurate",
+          "spoiler",
+          "copied_or_russian",
+          "other"
+        ]
+      },
+      "RevisionReasonDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FixReason"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500,
+            "description": "Required for the reason «other»"
+          }
+        }
+      },
+      "RevisionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "origin": {
+            "description": "direct: a person wrote the text; revert: a person returned an older one; relocate, detach, reattach: the site moved, hid or showed it again after the source renumbered episodes",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RevisionOrigin"
+              }
+            ]
+          },
+          "title": {
+            "$ref": "#/components/schemas/RevisionTitleDto"
+          },
+          "seasonNumber": {
+            "type": "number",
+            "nullable": true,
+            "description": "As it was at that moment"
+          },
+          "episodeNumber": {
+            "type": "number",
+            "nullable": true
+          },
+          "field": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FixField"
+              }
+            ]
+          },
+          "textBefore": {
+            "type": "string",
+            "nullable": true
+          },
+          "isBeforeOurs": {
+            "type": "boolean",
+            "description": "false: the text before came from the source"
+          },
+          "textAfter": {
+            "type": "string",
+            "nullable": true
+          },
+          "isAfterOurs": {
+            "type": "boolean",
+            "description": "false: the text of the source was returned"
+          },
+          "actor": {
+            "nullable": true,
+            "description": "null when the site did it itself or the account is gone",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RevisionActorDto"
+              }
+            ]
+          },
+          "reason": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RevisionReasonDto"
+              }
+            ]
+          },
+          "isReverted": {
+            "type": "boolean",
+            "description": "A later change returned the text from before this one"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "origin",
+          "title",
+          "seasonNumber",
+          "episodeNumber",
+          "field",
+          "textBefore",
+          "isBeforeOurs",
+          "textAfter",
+          "isAfterOurs",
+          "actor",
+          "reason",
+          "isReverted",
+          "createdAt"
+        ]
+      },
+      "RevisionListDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevisionDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass as cursor for the next page"
+          }
+        },
+        "required": [
+          "data",
+          "nextCursor"
+        ]
+      },
+      "RevisionDetailsDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "origin": {
+            "description": "direct: a person wrote the text; revert: a person returned an older one; relocate, detach, reattach: the site moved, hid or showed it again after the source renumbered episodes",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RevisionOrigin"
+              }
+            ]
+          },
+          "title": {
+            "$ref": "#/components/schemas/RevisionTitleDto"
+          },
+          "seasonNumber": {
+            "type": "number",
+            "nullable": true,
+            "description": "As it was at that moment"
+          },
+          "episodeNumber": {
+            "type": "number",
+            "nullable": true
+          },
+          "field": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FixField"
+              }
+            ]
+          },
+          "textBefore": {
+            "type": "string",
+            "nullable": true
+          },
+          "isBeforeOurs": {
+            "type": "boolean",
+            "description": "false: the text before came from the source"
+          },
+          "textAfter": {
+            "type": "string",
+            "nullable": true
+          },
+          "isAfterOurs": {
+            "type": "boolean",
+            "description": "false: the text of the source was returned"
+          },
+          "actor": {
+            "nullable": true,
+            "description": "null when the site did it itself or the account is gone",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RevisionActorDto"
+              }
+            ]
+          },
+          "reason": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RevisionReasonDto"
+              }
+            ]
+          },
+          "isReverted": {
+            "type": "boolean",
+            "description": "A later change returned the text from before this one"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "headSeq": {
+            "type": "number",
+            "description": "Number of the latest change; send it as expectedHeadSeq"
+          },
+          "laterChanges": {
+            "description": "Newer texts that a revert removes together with this one, oldest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevisionDto"
+            }
+          },
+          "canRevert": {
+            "type": "boolean"
+          },
+          "needsReason": {
+            "type": "boolean",
+            "description": "A revert touches a text of another person, so it needs a reason"
+          }
+        },
+        "required": [
+          "id",
+          "origin",
+          "title",
+          "seasonNumber",
+          "episodeNumber",
+          "field",
+          "textBefore",
+          "isBeforeOurs",
+          "textAfter",
+          "isAfterOurs",
+          "actor",
+          "reason",
+          "isReverted",
+          "createdAt",
+          "headSeq",
+          "laterChanges",
+          "canRevert",
+          "needsReason"
+        ]
+      },
+      "RevertRequestDto": {
+        "type": "object",
+        "properties": {
+          "expectedHeadSeq": {
+            "type": "number",
+            "description": "headSeq the moderator saw. A newer change answers 409"
+          },
+          "reason": {
+            "description": "Required when the change belongs to someone else (needsReason)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RevisionReasonDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "expectedHeadSeq"
         ]
       },
       "SyncDto": {

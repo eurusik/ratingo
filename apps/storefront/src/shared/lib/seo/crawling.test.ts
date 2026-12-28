@@ -14,7 +14,7 @@ describe('buildRobots', () => {
     const [rule] = [buildRobots(SITE_URL, true).rules].flat();
 
     expect(rule?.disallow).toEqual(
-      expect.arrayContaining(['/auth', '/my', '/~offline', '/serwist']),
+      expect.arrayContaining(['/auth', '/my', '/moderation', '/~offline', '/serwist']),
     );
   });
 

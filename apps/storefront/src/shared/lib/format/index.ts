@@ -1,6 +1,7 @@
 export { daysFromToday } from './days-from-today';
 export { localDayKey, localMonthKey } from './local-day';
 export { initialOf } from './initial';
+export { formatMoment } from './moment';
 export {
   ENGLISH_LANGUAGE,
   needsEnglishFallback,

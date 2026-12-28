@@ -8,7 +8,6 @@ import mdblistConfig from '@/config/mdblist.config';
 import omdbConfig from '@/config/omdb.config';
 import schedulerConfig from '@/config/scheduler.config';
 import tvmazeConfig from '@/config/tvmaze.config';
-import webRevalidationConfig from '@/config/web-revalidation.config';
 
 import { CatalogModule } from '../catalog/catalog.module';
 import { CatalogPolicyModule } from '../catalog-policy/catalog-policy.module';
@@ -16,6 +15,7 @@ import { FixesModule } from '../fixes/fixes.module';
 import { PeopleModule } from '../people/people.module';
 import { ProviderModule } from '../provider/provider.module';
 import { ScoreCalculatorModule } from '../shared/score-calculator/score-calculator.module';
+import { WebPageCacheModule } from '../shared/web-page-cache';
 import { StatsModule } from '../stats/stats.module';
 import { TmdbAdapter } from '../tmdb/public';
 import { TmdbModule } from '../tmdb/tmdb.module';
@@ -68,7 +68,6 @@ import { ROTTEN_TOMATOES_RATINGS_PORT } from './domain/ports/rotten-tomatoes-rat
 import { SNAPSHOT_RETENTION_METRICS_PORT } from './domain/ports/snapshot-retention-metrics.port';
 import { TITLE_CREDITS_JOB_QUEUE_PORT } from './domain/ports/title-credits-job-queue.port';
 import { TITLE_CREDITS_SOURCE_PORT } from './domain/ports/title-credits-source.port';
-import { WEB_PAGE_CACHE_PORT } from './domain/ports/web-page-cache.port';
 import { AIRING_EPISODES_REPOSITORY } from './domain/repositories/airing-episodes.repository.interface';
 import { ALT_TITLES_BACKFILL_REPOSITORY } from './domain/repositories/alt-titles-backfill.repository.interface';
 import { ANTICIPATED_SHOWS_REPOSITORY } from './domain/repositories/anticipated-shows.repository.interface';
@@ -86,7 +85,6 @@ import { MdblistAdapter } from './infrastructure/adapters/mdblist/mdblist.adapte
 import { OmdbAdapter } from './infrastructure/adapters/omdb/omdb.adapter';
 import { BullMqTitleCreditsJobsAdapter } from './infrastructure/adapters/title-credits/bullmq-title-credits-jobs.adapter';
 import { TvMazeAdapter } from './infrastructure/adapters/tvmaze/tvmaze.adapter';
-import { NextRevalidateAdapter } from './infrastructure/adapters/web-page-cache/next-revalidate.adapter';
 import { AnticipatedShowsGaugeObserver } from './infrastructure/metrics/anticipated-shows-gauge.observer';
 import { OtelEpisodeAlignmentMetricsAdapter } from './infrastructure/metrics/otel-episode-alignment-metrics.adapter';
 import { OtelSnapshotRetentionMetricsAdapter } from './infrastructure/metrics/otel-snapshot-retention-metrics.adapter';
@@ -123,6 +121,7 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
     PeopleModule,
     ProviderModule,
     TmdbModule,
+    WebPageCacheModule,
     TraktModule,
     StatsModule,
     UserActionsModule,
@@ -132,7 +131,6 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
     ConfigModule.forFeature(mdblistConfig),
     ConfigModule.forFeature(tvmazeConfig),
     ConfigModule.forFeature(schedulerConfig),
-    ConfigModule.forFeature(webRevalidationConfig),
     BullModule.registerQueue({
       name: INGESTION_QUEUE,
       defaultJobOptions: DEFAULT_INGESTION_JOB_OPTIONS,
@@ -220,10 +218,6 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
       provide: TITLE_CREDITS_SOURCE_PORT,
       useFactory: (tmdb: TmdbAdapter) => tmdb.fullCreditsFetcher,
       inject: [TmdbAdapter],
-    },
-    {
-      provide: WEB_PAGE_CACHE_PORT,
-      useClass: NextRevalidateAdapter,
     },
     {
       provide: INGESTION_JOB_STATUS_PORT,

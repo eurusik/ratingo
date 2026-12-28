@@ -7,6 +7,7 @@ import { OverlayTriggerStateContext } from 'react-aria-components';
 export type ViewportBottomFillTone = 'panel' | 'backdrop';
 
 const PANEL_SELECTOR = '.sheet__dialog, [data-slot="drawer-dialog"], .drawer__dialog';
+const BACKDROP_SELECTOR = '.alert-dialog__backdrop, .modal__backdrop';
 const SETTLED_FRAME_COUNT = 30;
 const WAKE_EVENTS = ['scroll', 'touchmove', 'transitionrun', 'animationstart'] as const;
 
@@ -20,10 +21,8 @@ function useIsClient(): boolean {
   );
 }
 
-function fillTop(panelTop: number | null, tone: ViewportBottomFillTone): number {
-  const layoutBottom = window.innerHeight;
-  if (tone === 'backdrop' || panelTop === null) return window.scrollY + layoutBottom;
-  return window.scrollY + Math.max(layoutBottom, panelTop);
+function fillTop(panelTop: number, backdropBottom: number): number {
+  return window.scrollY + Math.max(Math.min(window.innerHeight, backdropBottom), panelTop);
 }
 
 export function ViewportBottomFill({ tone }: { tone: ViewportBottomFillTone }) {
@@ -36,19 +35,20 @@ export function ViewportBottomFill({ tone }: { tone: ViewportBottomFillTone }) {
 
   useEffect(() => {
     if (!isOpen) return;
-    const panel = markerRef.current?.closest<HTMLElement>(PANEL_SELECTOR) ?? null;
+    const marker = markerRef.current;
+    const panel = tone === 'panel' ? marker?.closest<HTMLElement>(PANEL_SELECTOR) : null;
+    const backdrop = tone === 'backdrop' ? marker?.closest<HTMLElement>(BACKDROP_SELECTOR) : null;
     let frame = 0;
     let settledFrames = 0;
     let lastTop = Number.NaN;
 
     const render = () => {
-      const panelTop = panel ? panel.getBoundingClientRect().top : null;
-      const top = fillTop(panelTop, tone);
+      const panelTop = panel?.getBoundingClientRect().top ?? 0;
+      const backdropBottom = backdrop?.getBoundingClientRect().bottom ?? window.innerHeight;
+      const top = fillTop(panelTop, backdropBottom);
       if (fillRef.current) fillRef.current.style.top = `${top}px`;
       if (edgeRef.current) {
-        const panelBelowViewport =
-          tone === 'panel' && panelTop !== null && panelTop >= window.innerHeight;
-        edgeRef.current.style.visibility = panelBelowViewport ? 'hidden' : '';
+        edgeRef.current.style.visibility = panelTop >= window.innerHeight ? 'hidden' : '';
       }
       return top;
     };

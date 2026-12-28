@@ -1,9 +1,11 @@
 import {
   isBrowsePath,
+  isModerationPath,
   isSettingsPath,
   mediaCastRoute,
   mediaCrewRoute,
   mediaReviewsRoute,
+  moderationChangeRoute,
   parseBannerHash,
   parseReviewThreadHash,
   reviewThreadRoute,
@@ -22,6 +24,17 @@ describe('isBrowsePath', () => {
     ['/', false],
   ])('treats %s as browse: %s', (pathname, expected) => {
     expect(isBrowsePath(pathname)).toBe(expected);
+  });
+});
+
+describe('moderation routes', () => {
+  it.each([
+    ['/moderation', true],
+    [moderationChangeRoute('change-1'), true],
+    ['/moderation-later', false],
+    ['/', false],
+  ])('treats %s as moderation: %s', (pathname, expected) => {
+    expect(isModerationPath(pathname)).toBe(expected);
   });
 });
 

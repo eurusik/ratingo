@@ -10,16 +10,20 @@ import * as schema from '@/database/schema';
 import { MediaStubUpsertQuery } from '@/modules/catalog/infrastructure/queries/media-stub-upsert.query';
 import { MediaUpsertQuery } from '@/modules/catalog/infrastructure/queries/media-upsert.query';
 import { DrizzleShowRepository } from '@/modules/catalog/infrastructure/repositories/drizzle-show.repository';
+import { ChangedPageService } from '@/modules/fixes/application/services/changed-page.service';
+import { DirectFixesService } from '@/modules/fixes/application/services/direct-fixes.service';
 import { OverrideDriftService } from '@/modules/fixes/application/services/override-drift.service';
-import { OverridePublishingService } from '@/modules/fixes/application/services/override-publishing.service';
+import { RevisionLogService } from '@/modules/fixes/application/services/revision-log.service';
 import { FixField, type FixFieldType } from '@/modules/fixes/domain/constants/fix.constants';
 import type { EpisodeAddress } from '@/modules/fixes/domain/entities/episode-address.entity';
 import type { TitleIdentity } from '@/modules/fixes/domain/entities/title-identity.entity';
 import { captureAnchor } from '@/modules/fixes/domain/policies/episode-anchor.policy';
-import type { OverrideTarget } from '@/modules/fixes/domain/repositories/override.repository.interface';
+import type { SavedChange } from '@/modules/fixes/domain/repositories/fix.repository.interface';
 import { toTargetKey } from '@/modules/fixes/domain/utils/target-key';
 import { DrizzleSourceWritesAdapter } from '@/modules/fixes/infrastructure/adapters/drizzle-source-writes.adapter';
+import { DrizzleFixRepository } from '@/modules/fixes/infrastructure/repositories/drizzle-fix.repository';
 import { DrizzleOverrideRepository } from '@/modules/fixes/infrastructure/repositories/drizzle-override.repository';
+import { DrizzleRevisionLogRepository } from '@/modules/fixes/infrastructure/repositories/drizzle-revision-log.repository';
 import { readCatalogTexts } from '@/modules/fixes/infrastructure/stores/catalog-texts.store';
 import { EpisodeDetailsBackfillRepository } from '@/modules/ingestion/infrastructure/repositories/episode-details-backfill.repository';
 import { EpisodeOriginalTitlesRepository } from '@/modules/ingestion/infrastructure/repositories/episode-original-titles.repository';
@@ -60,7 +64,9 @@ export class FixesDatabase {
   readonly config = { keepsOurTexts: true };
   readonly drift: number[] = [];
   readonly resyncs: TitleIdentity[] = [];
-  readonly publishing: OverridePublishingService;
+  readonly refreshedPages: string[] = [];
+  readonly directFixes: DirectFixesService;
+  readonly revisionLog: RevisionLogService;
   readonly driftCheck: OverrideDriftService;
   readonly stubs: MediaStubUpsertQuery;
   readonly episodeDetails: EpisodeDetailsBackfillRepository;
@@ -73,6 +79,7 @@ export class FixesDatabase {
   private readonly client: postgres.Sql;
   private readonly media: MediaUpsertQuery;
   private readonly createdMedia: string[] = [];
+  private readonly otherPeople: string[] = [];
 
   constructor(url: string) {
     this.client = postgres(url, { max: 4 });
@@ -83,7 +90,17 @@ export class FixesDatabase {
       requestResync: (title) => Promise.resolve(void this.resyncs.push(title)),
     });
     const overrides = new DrizzleOverrideRepository(this.db);
-    this.publishing = new OverridePublishingService(overrides, clock);
+    const fixes = new DrizzleFixRepository(this.db);
+    const pages = new ChangedPageService({
+      invalidateMediaPage: (_, slug) => Promise.resolve(void this.refreshedPages.push(slug)),
+    });
+    this.directFixes = new DirectFixesService(fixes, pages, clock);
+    this.revisionLog = new RevisionLogService(
+      new DrizzleRevisionLogRepository(this.db),
+      fixes,
+      pages,
+      clock,
+    );
     this.driftCheck = new OverrideDriftService(overrides, metrics, this.config, clock);
     this.stubs = new MediaStubUpsertQuery(this.db, this.sourceWrites);
     this.episodeDetails = new EpisodeDetailsBackfillRepository(this.db, this.sourceWrites);
@@ -114,6 +131,7 @@ export class FixesDatabase {
     this.config.keepsOurTexts = true;
     this.drift.length = 0;
     this.resyncs.length = 0;
+    this.refreshedPages.length = 0;
     await this.client`insert into users (id, email, username)
       values (${this.userId}, ${`${this.userId}@example.test`}, ${`fixes_${this.userId}`})`;
     await this.sync(seasons, over);
@@ -167,9 +185,30 @@ export class FixesDatabase {
     });
   }
 
-  publish(field: FixFieldType, value: string | null, address: EpisodeAddress | null = null) {
-    const target = { mediaItemId: this.mediaItemId, field, address } as OverrideTarget;
-    return this.publishing.publish({ target, value, actorId: this.userId });
+  async publish(
+    field: FixFieldType,
+    value: string | null,
+    address: EpisodeAddress | null = null,
+  ): Promise<SavedChange | null> {
+    const place = { mediaItemId: this.mediaItemId, address };
+    const { anchor, texts } = await this.directFixes.describe(place);
+    const seen = texts.find((text) => text.field === field)?.text ?? null;
+    const saved = await this.directFixes.publish({
+      place,
+      anchor,
+      changes: [{ field, seen, value }],
+      clientKey: randomUUID(),
+      actorId: this.userId,
+    });
+    return saved.at(0) ?? null;
+  }
+
+  async addPerson(): Promise<string> {
+    const id = randomUUID();
+    this.otherPeople.push(id);
+    await this.client`insert into users (id, email, username)
+      values (${id}, ${`${id}@example.test`}, ${`fixes_${id}`})`;
+    return id;
   }
 
   async episode({ seasonNumber, episodeNumber }: EpisodeAddress): Promise<StoredEpisodeTexts> {
@@ -235,6 +274,14 @@ export class FixesDatabase {
       .from(schema.catalogFixes)
       .where(eq(schema.catalogFixes.id, id));
     return row;
+  }
+
+  fixesOfPerson(): Promise<(typeof schema.catalogFixes.$inferSelect)[]> {
+    return this.db
+      .select()
+      .from(schema.catalogFixes)
+      .where(eq(schema.catalogFixes.authorId, this.userId))
+      .orderBy(schema.catalogFixes.createdAt, schema.catalogFixes.id);
   }
 
   async title(): Promise<{ title: string; overview: string | null }> {
@@ -320,7 +367,9 @@ export class FixesDatabase {
     for (const id of this.createdMedia.splice(0)) {
       await this.client`delete from media_items where id = ${id}`;
     }
-    await this.client`delete from users where id = ${this.userId}`;
+    for (const id of [this.userId, ...this.otherPeople.splice(0)]) {
+      await this.client`delete from users where id = ${id}`;
+    }
   }
 
   close(): Promise<void> {

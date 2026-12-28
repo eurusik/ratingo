@@ -9,7 +9,16 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function HomeRoute() {
   return (
     <RouteTranslationScope
-      namespaces={['details', 'episodes', 'home', 'library', 'rail', 'release', 'shelveShow']}
+      namespaces={[
+        'details',
+        'episodes',
+        'fixText',
+        'home',
+        'library',
+        'rail',
+        'release',
+        'shelveShow',
+      ]}
     >
       <HomePage locale={await getRequestLocale()} />
     </RouteTranslationScope>

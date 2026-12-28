@@ -53,6 +53,7 @@ export {
   PHONE_HEADER_LINE,
   PAGE_TITLE,
   SECTION_TITLE_DESKTOP,
+  SPLIT_SHELL_HEADER,
   PageHeader,
   STICKY_TOOLBAR,
   StatusBarBackdrop,
@@ -98,6 +99,7 @@ export { ReturningImage } from './returning-image/returning-image';
 export { SpoilerCover } from './spoiler-cover/spoiler-cover';
 export { ForeignText } from './foreign-text/foreign-text';
 export { ROW_STILL_HEIGHT_PX, StillFrame, type StillSize } from './still-frame/still-frame';
+export { ConfirmDialog, type ConfirmCopy } from './confirm-dialog/confirm-dialog';
 export { ResponsiveDialog } from './responsive-dialog/responsive-dialog';
 export { SECTION_COUNT, SectionHeader } from './section-header/section-header';
 export { SectionFooterLink } from './section-links/section-links';

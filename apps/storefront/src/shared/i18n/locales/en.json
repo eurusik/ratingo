@@ -753,6 +753,7 @@
     "settings": "Settings",
     "install": "Install the app",
     "installHint": "to the home screen",
+    "moderation": "Moderation",
     "admin": "Admin panel",
     "signOut": "Sign out"
   },
@@ -2773,6 +2774,202 @@
           "hint": "You may need to sign in again. We’ll offer notifications right on the home page"
         }
       ]
+    }
+  },
+  "fixText": {
+    "action": "Fix the title or description",
+    "episodeAction": "Fix the episode title or description",
+    "pickTitle": "What to fix?",
+    "noText": "Nothing yet",
+    "fields": {
+      "title": "Title",
+      "overview": "Description",
+      "episodeOverview": "About the episode"
+    },
+    "episodePlace": "Season {season}, episode {episode}",
+    "cancel": "Cancel",
+    "publish": "Publish",
+    "publishing": "Publishing…",
+    "counter": "{count} / {max}",
+    "loadFailed": "Couldn’t load the text",
+    "failed": "Couldn’t publish. Try again.",
+    "episodeMoved": "The episode numbers have just changed. Check that this is the same episode and publish again. Your text is still here.",
+    "problems": {
+      "empty": "The title can’t be empty",
+      "too_long": "The text is too long",
+      "has_contacts": "Remove links, emails and phone numbers",
+      "not_clearable": "This text came from the source, it can only be replaced"
+    },
+    "leave": {
+      "title": "Discard changes?",
+      "text": "The text you wrote will be gone.",
+      "keep": "Keep writing",
+      "confirm": "Discard"
+    },
+    "clear": {
+      "title": {
+        "title": "Remove the title?",
+        "overview": "Remove the description?"
+      },
+      "manyTitle": "Remove the title and description?",
+      "toSource": "Viewers will see the text of the source: “{text}”",
+      "toNothing": {
+        "title": "The source has no title, so the site won’t show one.",
+        "overview": "The source has no description, so the site won’t show one."
+      },
+      "manyText": "Viewers will see the texts of the source, or nothing where it has none.",
+      "keep": "Cancel",
+      "confirm": "Remove"
+    },
+    "conflict": {
+      "title": {
+        "title": "The title has changed",
+        "overview": "The description has changed"
+      },
+      "manyTitle": "The title and description have changed",
+      "text": "Someone changed the text while you were writing.",
+      "onSite": "On the site now",
+      "onSiteBy": "On the site now, {author}, {time}",
+      "onSiteAt": "On the site now, {time}",
+      "mine": "Your text",
+      "noText": "Empty",
+      "publishMine": "Publish mine",
+      "keepSite": "Keep the one on the site",
+      "editMine": "Edit my text"
+    },
+    "published": "Live on the site",
+    "revert": "Put it back",
+    "undo": {
+      "reverted": "Put back as it was",
+      "outdated": "The text has changed since. See “Changes”.",
+      "failed": "Couldn’t put it back. Try again."
+    }
+  },
+  "moderation": {
+    "title": "Moderation",
+    "sectionsLabel": "Moderation sections",
+    "back": "Back",
+    "signIn": {
+      "title": "This section is for the Ratingo team",
+      "text": "Sign in as an admin to see the changes",
+      "action": "Sign in"
+    },
+    "noAccess": {
+      "title": "Only the team can see this section",
+      "text": "Titles and descriptions of the site are edited here",
+      "action": "Go home"
+    },
+    "changes": {
+      "title": "Changes",
+      "searchLabel": "Search by show, movie or person",
+      "search": "Title or person",
+      "filterLabel": "Which changes to show",
+      "filter": {
+        "all": "All",
+        "reverted": "Reverted"
+      },
+      "loadMore": "Show more",
+      "failed": "Couldn’t load the changes",
+      "empty": {
+        "title": "No changes yet",
+        "text": "Fix a title or description on a movie or show page, and the change will appear here"
+      },
+      "noneReverted": {
+        "title": "Nothing was reverted",
+        "text": "Changes that someone put back will be here"
+      },
+      "notFound": {
+        "title": "Nothing found",
+        "text": "Try another title or name"
+      },
+      "episodePlace": "{title}, season {season}, episode {episode}",
+      "titleChange": "Title: {before} → {after}",
+      "added": {
+        "title": "Title added: {after}",
+        "overview": "Description added"
+      },
+      "changed": {
+        "title": "Title changed",
+        "overview": "Description changed"
+      },
+      "cleared": {
+        "title": "Title of the source returned",
+        "overview": "Description of the source returned"
+      },
+      "restored": {
+        "title": "Title returned: {after}",
+        "overview": "Old description returned"
+      },
+      "site": {
+        "relocate": {
+          "title": "Title moved with its episode",
+          "overview": "Description moved with its episode"
+        },
+        "detach": {
+          "title": "Title hidden, episode not recognized",
+          "overview": "Description hidden, episode not recognized"
+        },
+        "reattach": {
+          "title": "Title shown again",
+          "overview": "Description shown again"
+        }
+      },
+      "bySite": "The site",
+      "unknownAuthor": "Deleted account",
+      "byLine": "{author}, {time}",
+      "reverted": "Reverted"
+    },
+    "change": {
+      "title": "Change",
+      "backToChanges": "To all changes",
+      "failed": "Couldn’t load the change",
+      "gone": {
+        "title": "There is no such change",
+        "text": "The link may be outdated",
+        "action": "To all changes"
+      },
+      "place": "Season {season}, episode {episode}",
+      "open": "Open on the site",
+      "field": {
+        "title": "Title",
+        "overview": "Description"
+      },
+      "before": "Before",
+      "beforeFromSource": "Before, from the source",
+      "after": "After",
+      "afterFromSource": "After, from the source",
+      "noText": "Empty",
+      "reason": "Reason",
+      "revert": "Put it back",
+      "reverting": "Putting it back…",
+      "isReverted": "This change has been reverted"
+    },
+    "revert": {
+      "title": {
+        "title": "Return the old title?",
+        "overview": "Return the old description?"
+      },
+      "oneLaterTitle": "There was one more change after this one",
+      "laterTitle": "There are newer changes after this one: {count}",
+      "laterText": "If you return the old text, the newer changes will go away too.",
+      "returns": "Will return",
+      "removes": "Will go away, {author}, {time}",
+      "reasonLabel": "Why put it back?",
+      "reasons": {
+        "official_translation": "There is an official translation",
+        "inaccurate": "Inaccurate translation",
+        "spoiler": "Spoiler",
+        "copied_or_russian": "Copied or Russian text",
+        "other": "Another reason"
+      },
+      "pickReason": "Pick a reason",
+      "noteLabel": "What is wrong",
+      "noteRequired": "Write what is wrong",
+      "confirm": "Put it back",
+      "keep": "Leave as is",
+      "done": "Put back as it was",
+      "outdated": "The text has just changed. Check again.",
+      "failed": "Couldn’t put it back. Try again."
     }
   }
 }

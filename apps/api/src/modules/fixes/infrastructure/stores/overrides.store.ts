@@ -7,7 +7,6 @@ import {
   type DetachReasonType,
 } from '@/modules/fixes/domain/constants/override.constants';
 import type { EpisodeAddress } from '@/modules/fixes/domain/entities/episode-address.entity';
-import type { OverrideRevision } from '@/modules/fixes/domain/entities/override-revision.entity';
 import type {
   EpisodeTextOverride,
   MediaTextOverride,
@@ -155,24 +154,7 @@ function toMoment(date: Date | null): string | null {
   return date?.toISOString() ?? null;
 }
 
-export async function insertRevisions(
-  tx: FixesTransaction,
-  revisions: readonly OverrideRevision[],
-): Promise<void> {
-  for (let start = 0; start < revisions.length; start += SAVE_CHUNK_SIZE) {
-    await tx.insert(schema.catalogRevisions).values(
-      revisions.slice(start, start + SAVE_CHUNK_SIZE).map(({ address, ...revision }) => ({
-        ...revision,
-        ...toAddressColumns(address),
-        entityKind: address === null ? FixEntityKind.MEDIA : FixEntityKind.EPISODE,
-        op: FIX_OPERATION,
-        authorId: revision.actorId,
-      })),
-    );
-  }
-}
-
-function toAddressColumns(address: EpisodeAddress | null) {
+export function toAddressColumns(address: EpisodeAddress | null) {
   return {
     seasonNumber: address?.seasonNumber ?? null,
     episodeNumber: address?.episodeNumber ?? null,

@@ -25,6 +25,27 @@ function snapTargets(scroller: HTMLElement): number[] {
   return targets;
 }
 
+export function springSheetOpen(scroller: HTMLElement): () => void {
+  const open = Math.max(...snapTargets(scroller));
+  if (!Number.isFinite(open) || Math.abs(open - scroller.scrollTop) < OFF_TARGET_PX) {
+    return () => {};
+  }
+  scroller.setAttribute(DRAGGING_ATTRIBUTE, '');
+  const cancelSpring = animateSpring(
+    scroller.scrollTop,
+    open,
+    0,
+    (value) => {
+      scroller.scrollTop = value;
+    },
+    () => scroller.removeAttribute(DRAGGING_ATTRIBUTE),
+  );
+  return () => {
+    cancelSpring();
+    scroller.removeAttribute(DRAGGING_ATTRIBUTE);
+  };
+}
+
 function nearestTarget(targets: number[], current: number, velocity: number): number {
   if (velocity > FLICK_VELOCITY_PX_PER_MS) {
     const lower = targets.filter((target) => target < current - 0.5);

@@ -6,6 +6,7 @@ import { useAuth } from '@ratingo/web-core/auth';
 import { cn } from '@ratingo/web-core/lib';
 import { unpackSeasons, type PackedSeason } from '@/entities/episode';
 import { isSaved, useSaveStatus } from '@/entities/library';
+import { useSeasonsWithPublishedTitles } from '@/features/fix-text';
 import { ReminderToggle, type ReminderTrigger } from '@/features/media-reminder';
 import { SaveToWatchCta, WantToWatchButton } from '@/features/save-to-library';
 import { useTranslation } from '@/shared/i18n';
@@ -160,6 +161,7 @@ interface HeroActionsProps {
 }
 
 export function HeroActions({ media, packedSeasons }: HeroActionsProps) {
-  const seasons = useMemo(() => packedSeasons && unpackSeasons(packedSeasons), [packedSeasons]);
+  const pageSeasons = useMemo(() => packedSeasons && unpackSeasons(packedSeasons), [packedSeasons]);
+  const seasons = useSeasonsWithPublishedTitles(media.mediaItemId, pageSeasons);
   return <MediaActions media={{ ...media, seasons }} />;
 }

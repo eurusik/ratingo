@@ -14,6 +14,7 @@ import {
   NOTIFICATIONS_ROUTE,
   isBrowsePath,
   isMediaDetailsPath,
+  isModerationPath,
   isNavRouteActive,
   isPersonPath,
   isSettingsPath,
@@ -51,6 +52,7 @@ function hasOwnPhoneHeader(pathname: string): boolean {
     isPersonPath(pathname) ||
     isBrowsePath(pathname) ||
     isSettingsPath(pathname) ||
+    isModerationPath(pathname) ||
     OWN_PHONE_HEADER_ROUTES.has(pathname)
   );
 }

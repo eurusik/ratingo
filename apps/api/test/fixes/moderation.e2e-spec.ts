@@ -1,0 +1,336 @@
+import { randomUUID } from 'node:crypto';
+
+import type { INestApplication } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
+import * as request from 'supertest';
+
+import { MediaType } from '../../src/common/enums/media-type.enum';
+import fixesConfig from '../../src/config/fixes.config';
+import { AuthModule } from '../../src/modules/auth/auth.module';
+import { REFRESH_TOKENS_REPOSITORY } from '../../src/modules/auth/domain/repositories/refresh-tokens.repository.interface';
+import { FixField } from '../../src/modules/fixes/domain/constants/fix.constants';
+import { RevisionOrigin } from '../../src/modules/fixes/domain/constants/override.constants';
+import type { RevisionRecord } from '../../src/modules/fixes/domain/entities/revision-record.entity';
+import { FIX_REPOSITORY } from '../../src/modules/fixes/domain/repositories/fix.repository.interface';
+import { REVISION_LOG_REPOSITORY } from '../../src/modules/fixes/domain/repositories/revision-log.repository.interface';
+import { FixesModule } from '../../src/modules/fixes/fixes.module';
+import { WEB_PAGE_CACHE_PORT } from '../../src/modules/shared/web-page-cache';
+import { USERS_REPOSITORY } from '../../src/modules/users/domain/repositories/users.repository.interface';
+import { UsersModule } from '../../src/modules/users/users.module';
+import { createE2eApp, createE2eTestingModule } from '../support/e2e-testing-module';
+import { InMemoryRefreshTokensRepository, InMemoryUsersRepository } from '../users/_fakes';
+
+const BASE = '/api/moderation';
+const MEDIA_ID = randomUUID();
+const REVISION_ID = randomUUID();
+const EPISODE = { seasonNumber: 1, episodeNumber: 4 };
+const ANCHOR = {
+  originalTitle: 'Honeydew',
+  titleIsUnique: true,
+  airDay: '2026-01-04',
+  seasonSize: 8,
+};
+const TITLE = { type: MediaType.SHOW, tmdbId: 1, slug: 'the-bear' };
+const RECORD: RevisionRecord = {
+  id: REVISION_ID,
+  seq: 1,
+  origin: RevisionOrigin.DIRECT,
+  title: {
+    id: MEDIA_ID,
+    type: MediaType.SHOW,
+    slug: 'the-bear',
+    title: 'Ведмідь',
+    posterPath: null,
+  },
+  field: FixField.EPISODE_TITLE,
+  address: EPISODE,
+  textBefore: 'Honeydew',
+  isBeforeOurs: false,
+  textAfter: 'Диня',
+  isAfterOurs: true,
+  actor: null,
+  reason: null,
+  isReverted: false,
+  createdAt: new Date('2026-12-28T12:00:00Z'),
+};
+const FIX = {
+  clientKey: randomUUID(),
+  mediaItemId: MEDIA_ID,
+  episode: { ...EPISODE, anchor: ANCHOR },
+  changes: [{ field: FixField.EPISODE_TITLE, seen: 'Honeydew', value: 'Диня' }],
+};
+
+describe('Moderation e2e', () => {
+  const fixes = { describePlace: jest.fn(), publishDirectly: jest.fn(), revert: jest.fn() };
+  const log = { list: jest.fn(), findHistory: jest.fn() };
+  const pages = { invalidateMediaPage: jest.fn() };
+  let app: INestApplication;
+  let adminId: string;
+  let adminToken: string;
+  let userToken: string;
+
+  beforeAll(async () => {
+    const moduleFixture = await createE2eTestingModule(
+      { imports: [AuthModule, UsersModule, FixesModule] },
+      [fixesConfig],
+    )
+      .overrideProvider(USERS_REPOSITORY)
+      .useClass(InMemoryUsersRepository)
+      .overrideProvider(REFRESH_TOKENS_REPOSITORY)
+      .useClass(InMemoryRefreshTokensRepository)
+      .overrideProvider(FIX_REPOSITORY)
+      .useValue(fixes)
+      .overrideProvider(REVISION_LOG_REPOSITORY)
+      .useValue(log)
+      .overrideProvider(WEB_PAGE_CACHE_PORT)
+      .useValue(pages)
+      .compile();
+    app = await createE2eApp(moduleFixture);
+    userToken = await signUp('viewer');
+    adminToken = await signUp('owner', 'admin');
+  });
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+    pages.invalidateMediaPage.mockResolvedValue(undefined);
+  });
+
+  afterAll(() => app.close());
+
+  async function signUp(username: string, role?: 'admin'): Promise<string> {
+    const email = `${username}@example.test`;
+    const { body } = await request(app.getHttpServer())
+      .post('/api/auth/register')
+      .send({ email, username, password: 'S3curePassw0rd' })
+      .expect(201);
+    if (!role) return body.data.accessToken;
+    const user = await app.get<InMemoryUsersRepository>(USERS_REPOSITORY).findByEmail(email);
+    if (!user) throw new Error('The admin was not registered');
+    Object.assign(user, { role });
+    adminId = user.id;
+    return app
+      .get(JwtService)
+      .signAsync(
+        { sub: user.id, email, role },
+        { secret: app.get(ConfigService).get<string>('auth.accessTokenSecret'), expiresIn: '15m' },
+      );
+  }
+
+  const send = (method: 'get' | 'post', path: string, token = adminToken) =>
+    request(app.getHttpServer())
+      [method](`${BASE}/${path}`)
+      .set(token ? { Authorization: `Bearer ${token}` } : {});
+
+  describe('who gets in', () => {
+    it.each<['get' | 'post', string]>([
+      ['get', `fix-context?mediaItemId=${MEDIA_ID}`],
+      ['post', 'direct-fixes'],
+      ['get', 'revisions'],
+      ['get', `revisions/${REVISION_ID}`],
+      ['post', `revisions/${REVISION_ID}/revert`],
+    ])('lets only an admin %s %s', async (method, path) => {
+      await send(method, path, '').expect(401);
+      await send(method, path, userToken).expect(403);
+      expect(fixes.publishDirectly).not.toHaveBeenCalled();
+      expect(log.list).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('GET fix-context', () => {
+    it('tells what can be changed and how long it may be', async () => {
+      fixes.describePlace.mockResolvedValue({
+        anchor: ANCHOR,
+        texts: [
+          {
+            field: FixField.EPISODE_TITLE,
+            text: 'Диня',
+            sourceText: 'Honeydew',
+            isOurs: true,
+            changedBy: { username: 'owner', changedAt: RECORD.createdAt },
+          },
+        ],
+      });
+
+      const { body } = await send(
+        'get',
+        `fix-context?mediaItemId=${MEDIA_ID}&seasonNumber=1&episodeNumber=4`,
+      ).expect(200);
+
+      expect(fixes.describePlace).toHaveBeenCalledWith({ mediaItemId: MEDIA_ID, address: EPISODE });
+      expect(body.data).toEqual({
+        anchor: ANCHOR,
+        texts: [
+          {
+            field: 'episode.title',
+            text: 'Диня',
+            sourceText: 'Honeydew',
+            isOurs: true,
+            canClear: true,
+            maxLength: 150,
+            changedBy: { username: 'owner', changedAt: '2026-12-28T12:00:00.000Z' },
+          },
+        ],
+      });
+    });
+
+    it.each([
+      ['no title', ''],
+      ['an episode without a season', `mediaItemId=${MEDIA_ID}&episodeNumber=4`],
+      ['a season without an episode', `mediaItemId=${MEDIA_ID}&seasonNumber=1`],
+      ['a negative number', `mediaItemId=${MEDIA_ID}&seasonNumber=-1&episodeNumber=4`],
+    ])('refuses %s', async (_, query) => {
+      await send('get', `fix-context?${query}`).expect(400);
+      expect(fixes.describePlace).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('POST direct-fixes', () => {
+    it('publishes and answers with what to revert', async () => {
+      fixes.publishDirectly.mockResolvedValue({
+        title: TITLE,
+        changes: [
+          { field: FixField.EPISODE_TITLE, overrideId: 'row', revisionId: REVISION_ID, seq: 1 },
+        ],
+      });
+
+      const { body } = await send('post', 'direct-fixes').send(FIX).expect(200);
+
+      expect(body.data.changes).toEqual([
+        { field: 'episode.title', revisionId: REVISION_ID, seq: 1 },
+      ]);
+      expect(fixes.publishDirectly).toHaveBeenCalledWith({
+        place: { mediaItemId: MEDIA_ID, address: EPISODE },
+        anchor: ANCHOR,
+        changes: FIX.changes,
+        clientKey: FIX.clientKey,
+        actorId: adminId,
+        now: expect.any(Date),
+      });
+      expect(pages.invalidateMediaPage).toHaveBeenCalledWith('show', 'the-bear');
+    });
+
+    it.each([
+      ['no changes', { changes: [] }],
+      ['one field twice', { changes: [...FIX.changes, ...FIX.changes] }],
+      ['an unknown field', { changes: [{ field: 'slug', seen: null, value: 'x' }] }],
+      ['no shown text', { changes: [{ field: 'episode.title', value: 'Диня' }] }],
+      ['no new text', { changes: [{ field: 'episode.title', seen: 'Honeydew' }] }],
+      ['a number for a text', { changes: [{ field: 'episode.title', seen: null, value: 5 }] }],
+      ['an episode without its anchor', { episode: EPISODE }],
+      ['no form key', { clientKey: undefined }],
+    ])('refuses %s', async (_, over) => {
+      await send('post', 'direct-fixes')
+        .send({ ...FIX, ...over })
+        .expect(400);
+      expect(fixes.publishDirectly).not.toHaveBeenCalled();
+    });
+
+    it('names the problem of a text', async () => {
+      const { body } = await send('post', 'direct-fixes')
+        .send({ ...FIX, changes: [{ ...FIX.changes[0], value: ' ' }] })
+        .expect(400);
+
+      expect(body.error).toMatchObject({
+        code: 'INVALID_FIX_VALUE',
+        details: { field: 'episode.title', problem: 'empty' },
+      });
+    });
+  });
+
+  describe('GET revisions', () => {
+    it('gives a page with a cursor', async () => {
+      log.list.mockResolvedValue({ revisions: [RECORD], nextId: REVISION_ID });
+
+      const { body } = await send(
+        'get',
+        `revisions?filter=reverted&search=${encodeURIComponent(' ведмідь ')}&limit=1`,
+      ).expect(200);
+
+      expect(log.list).toHaveBeenCalledWith({
+        onlyReverted: true,
+        search: 'ведмідь',
+        afterId: null,
+        limit: 1,
+      });
+      expect(body.data.nextCursor).toBe(REVISION_ID);
+      expect(body.data.data).toEqual([
+        {
+          id: REVISION_ID,
+          origin: 'direct',
+          title: { id: MEDIA_ID, type: 'show', slug: 'the-bear', title: 'Ведмідь', poster: null },
+          seasonNumber: 1,
+          episodeNumber: 4,
+          field: 'episode.title',
+          textBefore: 'Honeydew',
+          isBeforeOurs: false,
+          textAfter: 'Диня',
+          isAfterOurs: true,
+          actor: null,
+          reason: null,
+          isReverted: false,
+          createdAt: '2026-12-28T12:00:00.000Z',
+        },
+      ]);
+    });
+
+    it('shows everything by default, also for an empty search', async () => {
+      log.list.mockResolvedValue({ revisions: [], nextId: null });
+
+      await send('get', 'revisions?search=').expect(200);
+      expect(log.list).toHaveBeenCalledWith({
+        onlyReverted: false,
+        search: null,
+        afterId: null,
+        limit: 30,
+      });
+    });
+
+    it.each(['filter=mine', 'limit=0', 'limit=101', 'cursor=5', `search=${'a'.repeat(101)}`])(
+      'refuses %s',
+      async (query) => {
+        await send('get', `revisions?${query}`).expect(400);
+      },
+    );
+  });
+
+  describe('a single revision', () => {
+    it('answers 404 for an unknown one and 400 for a broken id', async () => {
+      log.findHistory.mockResolvedValue(null);
+
+      await send('get', `revisions/${REVISION_ID}`).expect(404);
+      await send('get', 'revisions/latest').expect(400);
+    });
+
+    it('reverts with a trimmed reason', async () => {
+      const change = {
+        field: FixField.EPISODE_TITLE,
+        overrideId: 'row',
+        revisionId: randomUUID(),
+        seq: 2,
+      };
+      fixes.revert.mockResolvedValue({ title: TITLE, change });
+
+      const { body } = await send('post', `revisions/${REVISION_ID}/revert`)
+        .send({ expectedHeadSeq: 1, reason: { code: 'other', note: ' Помилка ' } })
+        .expect(200);
+
+      expect(fixes.revert).toHaveBeenCalledWith({
+        revisionId: REVISION_ID,
+        expectedHeadSeq: 1,
+        reason: { code: 'other', note: 'Помилка' },
+        actorId: adminId,
+        now: expect.any(Date),
+      });
+      expect(body.data).toEqual({ field: 'episode.title', revisionId: change.revisionId, seq: 2 });
+    });
+
+    it.each([
+      ['no number of the latest change', {}],
+      ['an unknown reason', { expectedHeadSeq: 1, reason: { code: 'boring' } }],
+    ])('does not revert with %s', async (_, body) => {
+      await send('post', `revisions/${REVISION_ID}/revert`).send(body).expect(400);
+      expect(fixes.revert).not.toHaveBeenCalled();
+    });
+  });
+});

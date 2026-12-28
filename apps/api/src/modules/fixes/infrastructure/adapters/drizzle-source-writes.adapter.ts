@@ -43,7 +43,8 @@ import {
 import { readCatalogTexts, writeCatalogTexts } from '../stores/catalog-texts.store';
 import { readEpisodesByIds, type EpisodeRow } from '../stores/episodes.store';
 import { loadOpenEpisodeFixes, saveOpenFixDecisions } from '../stores/open-fixes.store';
-import { insertRevisions, loadOverrides, saveOverrides } from '../stores/overrides.store';
+import { loadOverrides, saveOverrides } from '../stores/overrides.store';
+import { insertRevisions } from '../stores/revisions.store';
 import { findEditedTitle, findTitlesOfEpisodes, type EditedTitle } from '../stores/titles.store';
 import { lockTitle, type FixesTransaction } from '../stores/transaction';
 
