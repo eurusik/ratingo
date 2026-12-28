@@ -10,6 +10,7 @@ import {
   type MovieDetails,
   type UserMediaState,
 } from '@/shared/api';
+import { packSeasons } from '@/entities/episode';
 import { closeAuth, useAuthRequest } from '@/shared/auth';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { CommunityLine } from './community-line';
@@ -65,13 +66,14 @@ function AuthRequestProbe() {
 }
 
 function renderActions(media: ActionMedia) {
+  const { seasons, ...pageMedia } = media;
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: 60_000 }, mutations: { retry: false } },
   });
   render(
     <QueryClientProvider client={queryClient}>
       <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
-        <HeroActions media={media} />
+        <HeroActions media={pageMedia} packedSeasons={seasons && packSeasons(seasons)} />
         <CommunityLine title={media} fromPage={{ raters: [], ratingCount: 1 }} />
         <AuthRequestProbe />
         <ToastProvider />

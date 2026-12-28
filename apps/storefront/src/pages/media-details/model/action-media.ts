@@ -15,3 +15,5 @@ export interface ActionMedia {
   trackingState?: TrackingState;
   upcoming?: UpcomingKind;
 }
+
+export type PageMedia = Omit<ActionMedia, 'seasons'>;

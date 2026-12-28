@@ -22,6 +22,7 @@ export {
   type ShowProgressSummary,
   type WatchChange,
 } from './model/progress';
+export { packSeasons, unpackSeasons, type PackedSeason } from './model/packed-seasons';
 export { hasAired, nextUpcoming, toSeasons, type Episode, type Season } from './model/season';
 export {
   setEpisodeWatched,
