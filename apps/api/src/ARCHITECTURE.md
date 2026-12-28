@@ -56,6 +56,7 @@ apps/api/src/
     ├── people/             # Person pages and following people
     ├── entity-docs/        # TMDB display data as one document per entity
     ├── reviews/            # Reviews, reply threads, reactions
+    ├── fixes/              # Our edits of titles and descriptions over source data
     ├── journal/            # Journal posts and their admin
     ├── provider/           # Where to watch, by region and language
     ├── monitoring/         # Health probes such as the API key check
