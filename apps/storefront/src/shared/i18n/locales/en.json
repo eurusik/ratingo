@@ -232,7 +232,7 @@
       "empty": {
         "title": "Your shows will live here",
         "text": "Mark your first episode and the show will appear here. We’ll keep an eye out for new ones.",
-        "action": "Go to Browse"
+        "action": "Find a show"
       },
       "restoreLabel": "Bring back: {title}",
       "progressLabel": "Watched {watched} of {total}",
@@ -384,21 +384,6 @@
       "rated": "Rated: {title}",
       "undo": "Undo",
       "failed": "Couldn't update the list. Please try again."
-    },
-    "newUser": {
-      "title": "What are you watching or want to watch?",
-      "text": "Shows you're watching bring their new episodes here and to the calendar. Titles for later — we'll remind you when they're out at home.",
-      "search": "Find a movie or show…",
-      "popular": "Popular now",
-      "watching": "Watching",
-      "want": "Want",
-      "import": {
-        "title": "Move from IMDb, TMDB or Kinobaza",
-        "text": "Import ratings and lists from a CSV in a minute"
-      },
-      "watchingLabel": "Watching: {title}",
-      "wantLabel": "Want: {title}",
-      "startFailed": "Couldn't add the show. Please try again."
     },
     "titleCount": {
       "one": "{count} title",

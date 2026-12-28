@@ -6,7 +6,6 @@ import { peopleApi, type PersonFollow } from '@/shared/api';
 import { FOLLOW_MUTATION_KEY } from './follow-changes';
 import {
   useFollowedPeopleCount,
-  useFollowedPeopleTally,
   useFollowingState,
   useIsFollowingPerson,
   usePersonFollow,
@@ -130,29 +129,6 @@ describe('useFollowedPeopleCount', () => {
 
     expect(result.current).toBeUndefined();
     expect(peopleApi.getFollowedIds).not.toHaveBeenCalled();
-  });
-});
-
-describe('useFollowedPeopleTally', () => {
-  it('reports a failed read with the count still unknown', async () => {
-    signIn(true);
-    jest.mocked(peopleApi.getFollowedIds).mockRejectedValue(new Error('down'));
-    const wrapper = wrapperFor(new QueryClient({ defaultOptions: { queries: { retry: false } } }));
-
-    const { result } = renderHook(() => useFollowedPeopleTally(), { wrapper });
-
-    await waitFor(() => expect(result.current.hasFailed).toBe(true));
-    expect(result.current.count).toBeUndefined();
-  });
-
-  it('counts the followed people once they load', async () => {
-    signIn(true);
-    jest.mocked(peopleApi.getFollowedIds).mockResolvedValue([137427]);
-    const wrapper = wrapperFor(new QueryClient());
-
-    const { result } = renderHook(() => useFollowedPeopleTally(), { wrapper });
-
-    await waitFor(() => expect(result.current).toEqual({ count: 1, hasFailed: false }));
   });
 });
 

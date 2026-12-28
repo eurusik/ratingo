@@ -65,16 +65,6 @@ export function useFollowedPeopleCount(): number | undefined {
   return useFollowedIds(countIds).data;
 }
 
-export interface FollowedPeopleTally {
-  count: number | undefined;
-  hasFailed: boolean;
-}
-
-export function useFollowedPeopleTally(): FollowedPeopleTally {
-  const { data, hasFailed } = useFollowedIds(countIds);
-  return { count: data, hasFailed };
-}
-
 type PersonFollowState =
   | { status: 'loading' }
   | { status: 'not-following' }
