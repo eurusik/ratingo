@@ -35,11 +35,11 @@ export function EmptyResults({ category, state, yearPresets, onChangeFilters }: 
   );
 
   if (candidates.length === 0) {
-    return <EmptyPage mascot="curiousSmall" title={labels.title} text={labels.plain} />;
+    return <EmptyPage mascot="search" title={labels.title} text={labels.plain} />;
   }
 
   return (
-    <EmptyPage mascot="curiousSmall" title={labels.title} text={labels.body}>
+    <EmptyPage mascot="search" title={labels.title} text={labels.body}>
       <div aria-live="polite" className="flex min-h-14">
         {best ? (
           <Button

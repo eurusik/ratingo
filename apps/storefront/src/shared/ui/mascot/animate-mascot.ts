@@ -8,9 +8,13 @@ const ACTOR_LOADERS: Record<MascotPose, () => Promise<CreateActor>> = {
     import('./poses/curious/curious-mascot').then(({ createCuriousMascot }) => createCuriousMascot),
   grumpy: () =>
     import('./poses/grumpy/grumpy-mascot').then(({ createGrumpyMascot }) => createGrumpyMascot),
+  hurry: () =>
+    import('./poses/hurry/hurry-mascot').then(({ createHurryingMascot }) => createHurryingMascot),
   joy: () => import('./poses/joy/joy-mascot').then(({ createJoyfulMascot }) => createJoyfulMascot),
   offline: () =>
     import('./poses/offline/offline-mascot').then(({ createOfflineMascot }) => createOfflineMascot),
+  search: () =>
+    import('./poses/search/search-mascot').then(({ createSearchMascot }) => createSearchMascot),
   sleep: () =>
     import('./poses/sleep/sleep-mascot').then(({ createSleepingMascot }) => createSleepingMascot),
   wave: () =>

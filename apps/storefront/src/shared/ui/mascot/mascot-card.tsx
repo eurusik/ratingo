@@ -21,14 +21,15 @@ const SEATS = {
     opening: 'greeting',
     className: 'w-52 [--mascot-overlap:18px] md:w-63 md:[--mascot-overlap:22px]',
   },
-  curiousSmall: {
-    pose: 'curious',
-    className: 'w-35 [--mascot-overlap:12px] md:w-43 md:[--mascot-overlap:15px]',
-  },
   joy: {
     pose: 'joy',
     opening: 'entrance',
     className: 'w-52 [--mascot-overlap:17px] md:w-63 md:[--mascot-overlap:21px]',
+  },
+  search: {
+    pose: 'search',
+    opening: 'greeting',
+    className: 'w-46 [--mascot-overlap:14px] md:w-57 md:[--mascot-overlap:18px]',
   },
   sleep: {
     pose: 'sleep',
