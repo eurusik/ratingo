@@ -212,7 +212,7 @@ export function HistoryList({ actions }: { actions: LibraryActions }) {
     return (
       <div className="flex flex-1 flex-col gap-3">
         <ImportReviewHint />
-        <EmptyList {...dict.my.history.empty} href={IMPORT_ROUTE} />
+        <EmptyList mascot="box" {...dict.my.history.empty} href={IMPORT_ROUTE} />
       </div>
     );
   }
