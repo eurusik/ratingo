@@ -8,10 +8,10 @@ import type { BrowseCategory } from '../model/browse-category';
 import { removalLabel, useCountLabel } from '../model/browse-labels';
 import { browseCountQuery } from '../model/browse-queries';
 import { NO_FILTERS, type BrowseFilters, type BrowseState } from '../model/browse-state';
-import { bestRemoval, filterRemovals } from '../model/filter-removals';
+import { bestRemoval, removalsToTry } from '../model/filter-removals';
 import type { YearPreset } from '../model/year-presets';
 
-const MAX_SUGGESTION_CHECKS = 5;
+const CLOSE_TO_FILTER_CHIPS = 'pt-0 md:pt-8';
 
 interface EmptyResultsProps {
   category: BrowseCategory;
@@ -24,7 +24,7 @@ export function EmptyResults({ category, state, yearPresets, onChangeFilters }: 
   const { dict } = useTranslation();
   const labels = dict.browse.empty;
   const countLabel = useCountLabel(category.type);
-  const candidates = filterRemovals(state.filters).slice(0, MAX_SUGGESTION_CHECKS);
+  const candidates = removalsToTry(state.filters);
   const totals = useQueries({
     queries: candidates.map((removal) =>
       browseCountQuery(category.slug, { sort: state.sort, filters: removal.next }),
@@ -34,13 +34,27 @@ export function EmptyResults({ category, state, yearPresets, onChangeFilters }: 
     candidates.map((removal, index) => ({ removal, total: totals[index]?.data ?? 0 })),
   );
 
+  const mayHaveSuggestion = best !== undefined || totals.some(({ isPending }) => isPending);
+
   if (candidates.length === 0) {
-    return <EmptyPage mascot="search" title={labels.title} text={labels.plain} />;
+    return (
+      <EmptyPage
+        className={CLOSE_TO_FILTER_CHIPS}
+        mascot="search"
+        title={labels.title}
+        text={labels.plain}
+      />
+    );
   }
 
   return (
-    <EmptyPage mascot="search" title={labels.title} text={labels.body}>
-      <div aria-live="polite" className="flex min-h-14">
+    <EmptyPage
+      className={CLOSE_TO_FILTER_CHIPS}
+      mascot="search"
+      title={labels.title}
+      text={mayHaveSuggestion ? labels.body : labels.noSuggestion}
+    >
+      <div aria-live="polite" className={mayHaveSuggestion ? 'flex min-h-14' : 'hidden'}>
         {best ? (
           <Button
             variant="primary"

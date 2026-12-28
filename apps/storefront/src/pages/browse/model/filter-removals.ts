@@ -2,6 +2,8 @@ import type { BrowseFilters, ScoreThreshold } from './browse-state';
 import type { GenreSlug } from './genres';
 import { hasYearRange, type YearRange } from './year-presets';
 
+const MAX_REMOVALS_TO_TRY = 5;
+
 export type FilterRemoval =
   | { id: string; kind: 'genre'; genre: GenreSlug; next: BrowseFilters }
   | { id: string; kind: 'year'; range: YearRange; next: BrowseFilters }
@@ -39,6 +41,13 @@ export function filterRemovals(filters: BrowseFilters): FilterRemoval[] {
   }
 
   return removals;
+}
+
+export function removalsToTry(filters: BrowseFilters): FilterRemoval[] {
+  const removals = filterRemovals(filters);
+  const genres = removals.filter(({ kind }) => kind === 'genre');
+  const others = removals.filter(({ kind }) => kind !== 'genre');
+  return [...others, ...genres].slice(0, MAX_REMOVALS_TO_TRY);
 }
 
 export function bestRemoval(totals: readonly RemovalTotal[]): RemovalTotal | undefined {

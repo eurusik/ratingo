@@ -1020,6 +1020,7 @@
     "empty": {
       "title": "Nothing found",
       "body": "These filters together match nothing. The biggest gain:",
+      "noSuggestion": "These filters together match nothing. Try resetting them or picking others.",
       "remove": "Remove “{label}”",
       "result": "{result} will show up",
       "reset": "Reset all filters",

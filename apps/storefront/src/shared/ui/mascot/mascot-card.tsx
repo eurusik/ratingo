@@ -34,7 +34,7 @@ const SEATS = {
   search: {
     pose: 'search',
     opening: 'greeting',
-    className: 'w-46 [--mascot-overlap:14px] md:w-57 md:[--mascot-overlap:18px]',
+    className: 'w-36 [--mascot-overlap:11px] md:w-57 md:[--mascot-overlap:18px]',
   },
   sleep: {
     pose: 'sleep',
