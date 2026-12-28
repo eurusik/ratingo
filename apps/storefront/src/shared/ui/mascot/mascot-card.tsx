@@ -21,6 +21,11 @@ const SEATS = {
     opening: 'greeting',
     className: 'w-52 [--mascot-overlap:18px] md:w-63 md:[--mascot-overlap:22px]',
   },
+  dream: {
+    pose: 'dream',
+    opening: 'greeting',
+    className: 'w-36 [--mascot-overlap:14px] md:w-44 md:[--mascot-overlap:17px]',
+  },
   joy: {
     pose: 'joy',
     opening: 'entrance',

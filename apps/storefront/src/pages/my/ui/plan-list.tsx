@@ -231,7 +231,7 @@ export function PlanList({ actions }: { actions: LibraryActions }) {
   if (plan.isError && term === undefined) return failure;
 
   if (term === undefined && shownRows.length === 0 && !plan.isPlaceholderData) {
-    return <EmptyList {...dict.my.plan.empty} href={BROWSE_ROUTE} />;
+    return <EmptyList mascot="dream" {...dict.my.plan.empty} href={BROWSE_ROUTE} />;
   }
 
   const searchAllTypes = () => {

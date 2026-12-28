@@ -10,7 +10,7 @@ interface MascotSaysProps {
 export function MascotSays({ title, text, children }: MascotSaysProps) {
   return (
     <div className="flex items-end gap-4">
-      <Mascot pose="curious" isBelowFold className="w-24 shrink-0 md:w-32" />
+      <Mascot pose="write" isBelowFold className="w-28 shrink-0 md:w-44" />
       <div className="relative min-w-0 flex-1 rounded-3xl bg-surface p-4 md:max-w-105">
         <span
           aria-hidden

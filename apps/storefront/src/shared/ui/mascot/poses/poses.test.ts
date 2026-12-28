@@ -7,6 +7,8 @@ import { createCalmMascot } from './calm/calm-mascot';
 import { CALM_MOVES } from './calm/calm-moves';
 import { createCuriousMascot } from './curious/curious-mascot';
 import { CURIOUS_MOVES } from './curious/curious-moves';
+import { createDreamingMascot } from './dream/dream-mascot';
+import { DREAM_MOVES } from './dream/dream-moves';
 import { createGrumpyMascot } from './grumpy/grumpy-mascot';
 import { GRUMPY_MOVES } from './grumpy/grumpy-moves';
 import { createHurryingMascot } from './hurry/hurry-mascot';
@@ -21,11 +23,14 @@ import { createSleepingMascot } from './sleep/sleep-mascot';
 import { SLEEP_MOVES } from './sleep/sleep-moves';
 import { createWavingMascot } from './wave/wave-mascot';
 import { WAVE_MOVES } from './wave/wave-moves';
+import { createWritingMascot } from './write/write-mascot';
+import { WRITE_MOVES } from './write/write-moves';
 
 const FRAME = 1 / 60;
 const CAST = {
   calm: { create: createCalmMascot, moves: CALM_MOVES },
   curious: { create: createCuriousMascot, moves: CURIOUS_MOVES },
+  dream: { create: createDreamingMascot, moves: DREAM_MOVES },
   grumpy: { create: createGrumpyMascot, moves: GRUMPY_MOVES },
   hurry: { create: createHurryingMascot, moves: HURRY_MOVES },
   joy: { create: createJoyfulMascot, moves: JOY_MOVES },
@@ -33,6 +38,7 @@ const CAST = {
   search: { create: createSearchMascot, moves: SEARCH_MOVES },
   sleep: { create: createSleepingMascot, moves: SLEEP_MOVES },
   wave: { create: createWavingMascot, moves: WAVE_MOVES },
+  write: { create: createWritingMascot, moves: WRITE_MOVES },
 } as const;
 type PoseName = keyof typeof CAST;
 
@@ -73,6 +79,7 @@ describe('mascot moves', () => {
       lid: 0.5,
       doubt: pose === 'offline' ? -0.14 : 0,
       sweep: 1,
+      tongue: pose === 'write' ? 1 : 0,
     };
 
     for (const [key, to] of lastTarget) {
@@ -87,6 +94,16 @@ describe('mascot moves', () => {
     run(actor, move.length / 2);
 
     expect(brokenValues(art)).toEqual([]);
+  });
+});
+
+describe('still picture', () => {
+  it.each(Object.keys(CAST) as PoseName[])('has the eyes of %s drawn', (pose) => {
+    const eyes = Array.from(createArt(readArt(pose)).querySelectorAll('[data-part="eye"]'));
+
+    const empty = eyes.filter((eye) => !eye.querySelector('[d]'));
+
+    expect(empty).toEqual([]);
   });
 });
 
