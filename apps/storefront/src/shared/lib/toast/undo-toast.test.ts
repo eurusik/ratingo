@@ -1,5 +1,5 @@
 import { toast } from '@heroui/react';
-import { closeUndoToast, onUndoOutdated, showUndoToast } from './undo-toast';
+import { closeUndoToast, dismissUndoToasts, onUndoOutdated, showUndoToast } from './undo-toast';
 
 jest.mock('@heroui/react', () => ({
   toast: Object.assign(jest.fn(), { close: jest.fn() }),
@@ -15,6 +15,7 @@ describe('undo toast', () => {
 
   afterEach(() => {
     closeUndoToast('dune');
+    closeUndoToast('andor');
     jest.resetAllMocks();
   });
 
@@ -23,6 +24,19 @@ describe('undo toast', () => {
     offerUndo('dune');
 
     expect(jest.mocked(toast.close).mock.calls).toEqual([['first']]);
+  });
+
+  it('dismisses every open undo without calling the changes outdated', () => {
+    const dropUndo = jest.fn();
+    offerUndo('dune');
+    offerUndo('andor');
+    const stopListening = onUndoOutdated('dune', dropUndo);
+
+    dismissUndoToasts();
+    stopListening();
+
+    expect(jest.mocked(toast.close).mock.calls).toEqual([['first'], ['second']]);
+    expect(dropUndo).not.toHaveBeenCalled();
   });
 
   it('tells the listeners of that title only, until they stop listening', () => {

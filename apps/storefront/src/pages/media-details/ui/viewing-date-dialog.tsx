@@ -1,19 +1,17 @@
 'use client';
 
-import { useEffect } from 'react';
-import dynamic from 'next/dynamic';
 import { Skeleton } from '@heroui/react';
 import { Trash2 } from 'lucide-react';
 import { interpolate, useTranslation } from '@/shared/i18n';
-import { preloadWhenIdle } from '@/shared/lib';
+import { createPreloadedComponent } from '@/shared/lib';
 import { ResponsiveDialog, SheetAction } from '@/shared/ui';
 
-const loadCalendar = () => import('./viewing-calendar').then((module) => module.ViewingCalendar);
+const ViewingCalendar = createPreloadedComponent(
+  () => import('./viewing-calendar').then((module) => module.ViewingCalendar),
+  <Skeleton className="h-90 w-full rounded-3xl" />,
+);
 
-const ViewingCalendar = dynamic(loadCalendar, {
-  ssr: false,
-  loading: () => <Skeleton className="h-90 w-full rounded-3xl" />,
-});
+export const preloadViewingCalendar = ViewingCalendar.preload;
 
 interface ViewingDateDialogProps {
   title: string;
@@ -39,7 +37,6 @@ export function ViewingDateDialog({
   onRemove,
 }: ViewingDateDialogProps) {
   const copy = useTranslation().dict.details.viewings;
-  useEffect(() => preloadWhenIdle(loadCalendar), []);
 
   return (
     <ResponsiveDialog

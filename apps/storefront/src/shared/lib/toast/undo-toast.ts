@@ -55,6 +55,10 @@ export function closeUndoToast(key: string): void {
   openToastByKey.delete(key);
 }
 
+export function dismissUndoToasts(): void {
+  openToastByKey.forEach((toastId) => toast.close(toastId));
+}
+
 export function onUndoOutdated(key: string, listener: () => void): () => void {
   const listeners = listenersByKey.get(key) ?? new Set();
   listeners.add(listener);
