@@ -635,7 +635,7 @@
     "unread": "Notifications, {count} unread",
     "markAllRead": "Mark all as read",
     "viewAll": "All notifications",
-    "empty": "No new notifications yet.",
+    "empty": "No notifications yet",
     "failed": "Couldn't load notifications.",
     "unreadItem": "unread",
     "filter": {
