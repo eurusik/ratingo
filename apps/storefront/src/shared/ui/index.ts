@@ -47,7 +47,7 @@ export { GlassTopBar } from './glass-top-bar/glass-top-bar';
 export { GlassTopBarSkeleton } from './glass-top-bar/glass-top-bar-skeleton';
 export { HeadingCount } from './heading-count/heading-count';
 export { HighlightedText } from './highlighted-text/highlighted-text';
-export { MORE_ICON } from './glass-top-bar/glass-top-bar-layout';
+export { GLASS_BAR_PAGE_TITLE, MORE_ICON } from './glass-top-bar/glass-top-bar-layout';
 export {
   PAGE_HEADER_ROW,
   PHONE_HEADER_LINE,
