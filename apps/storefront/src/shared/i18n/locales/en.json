@@ -232,7 +232,7 @@
       "empty": {
         "title": "Your shows will live here",
         "text": "Mark your first episode and the show will appear here. We’ll keep an eye out for new ones.",
-        "action": "Go to Browse"
+        "action": "Go to search"
       },
       "restoreLabel": "Bring back: {title}",
       "progressLabel": "Watched {watched} of {total}",
@@ -287,7 +287,7 @@
       "again": "Again",
       "empty": {
         "title": "Everything for later goes here",
-        "text": "Tap “Want to watch” and we’ll tell you when it’s out at home. One day there will be enough weekends for all of it.",
+        "text": "Tap “Want to watch” and we’ll tell you when you can see it at home. You’ll find a free weekend somehow.",
         "action": "Go to Browse"
       },
       "filterEmpty": {
@@ -332,8 +332,8 @@
       "rateLabel": "Rate: {title}",
       "yourRating": "Your rating {score}",
       "empty": {
-        "title": "Everything you've watched will appear here",
-        "text": "Mark movies and finish shows. Or bring your ratings from Kinobaza, IMDb or TMDB, so you don’t have to remember it all from scratch.",
+        "title": "Everything you’ve watched will appear here",
+        "text": "Bring your ratings from Kinobaza, IMDb or TMDB so you don’t have to remember it all from scratch. Or just mark what you’ve watched.",
         "action": "Import ratings"
       },
       "filterEmpty": {
@@ -384,21 +384,6 @@
       "rated": "Rated: {title}",
       "undo": "Undo",
       "failed": "Couldn't update the list. Please try again."
-    },
-    "newUser": {
-      "title": "What are you watching or want to watch?",
-      "text": "Shows you're watching bring their new episodes here and to the calendar. Titles for later — we'll remind you when they're out at home.",
-      "search": "Find a movie or show…",
-      "popular": "Popular now",
-      "watching": "Watching",
-      "want": "Want",
-      "import": {
-        "title": "Move from IMDb, TMDB or Kinobaza",
-        "text": "Import ratings and lists from a CSV in a minute"
-      },
-      "watchingLabel": "Watching: {title}",
-      "wantLabel": "Want: {title}",
-      "startFailed": "Couldn't add the show. Please try again."
     },
     "titleCount": {
       "one": "{count} title",

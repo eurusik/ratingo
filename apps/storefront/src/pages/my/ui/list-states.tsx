@@ -182,14 +182,14 @@ export function ListFailure({ onRetry, isRetrying }: ListFailureProps) {
 }
 
 interface EmptyListProps {
-  mascot?: ComponentProps<typeof EmptyPage>['mascot'];
+  mascot: ComponentProps<typeof EmptyPage>['mascot'];
   title: string;
   text: string;
   action: string;
   href: string;
 }
 
-export function EmptyList({ mascot = 'curious', title, text, action, href }: EmptyListProps) {
+export function EmptyList({ mascot, title, text, action, href }: EmptyListProps) {
   return (
     <EmptyPage mascot={mascot} title={title} titleAs="h3" text={text}>
       <ForwardLink

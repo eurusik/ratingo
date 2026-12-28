@@ -1,7 +1,6 @@
 'use client';
 
-import { useLibraryCounts, type MainLibraryList, type MainTitleList } from '@/entities/library';
-import { useFollowedPeopleTally } from '@/entities/person';
+import type { MainLibraryList, MainTitleList } from '@/entities/library';
 import { LibraryShell, useMainListCount } from '@/widgets/library-nav';
 import { PhoneAccount } from '@/widgets/header';
 import { interpolate, useTranslation, type Dictionary, type Locale } from '@/shared/i18n';
@@ -12,11 +11,9 @@ import { useLibraryActions, type LibraryActions } from '../model/library-actions
 import { LibraryMovesProvider } from '../model/library-moves';
 import type { MyRoute } from '../model/my-route';
 import { useRefreshPeople } from '../model/people-queries';
-import { useStartsEmpty } from '../model/starts-empty';
 import { HistoryList } from './history-list';
 import { ListChips } from './list-chips';
 import { ChipsSkeleton, LibraryListSkeleton } from './list-states';
-import { NewUserStart } from './new-user-start';
 import { PeopleList } from './people-list';
 import { PlanList } from './plan-list';
 import { WatchingList } from './watching-list';
@@ -69,9 +66,6 @@ function ListHeader({ list }: { list: MainLibraryList }) {
 function Library({ list, watchingFilter }: MyRoute) {
   const actions = useLibraryActions();
   const refreshPeople = useRefreshPeople();
-  const startsEmpty = useStartsEmpty(useLibraryCounts(), useFollowedPeopleTally());
-
-  if (startsEmpty && list !== 'people') return <NewUserStart actions={actions} />;
 
   const refresh = async () => {
     await Promise.all([actions.refresh(), refreshPeople()]);
