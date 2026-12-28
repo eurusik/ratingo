@@ -57,7 +57,7 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     jobType: 'sync-tracked-shows',
     pattern: '0 8,20 * * *', // 8:00 and 20:00 UTC daily
     jobId: 'scheduled-tracked-shows',
-    description: 'Refreshes the shows users track, so new episodes and seasons show up.',
+    description: 'Refreshes tracked shows, so new episodes and seasons show up.',
     data: {},
   },
   {
@@ -75,7 +75,7 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     jobType: 'sync-snapshots',
     pattern: '30 3 * * *', // Once daily at 3:30 UTC (off-peak)
     jobId: 'scheduled-snapshots',
-    description: 'Records daily watcher and rating snapshots for the trend charts.',
+    description: 'Records daily watcher and rating snapshots for charts.',
     data: {},
     requiredEnv: TRAKT_CLIENT_ID_ENV,
   },
@@ -84,8 +84,7 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     jobType: 'sync-trending-dispatcher',
     pattern: '0 */4 * * *', // Every 4 hours
     jobId: 'scheduled-trending',
-    description:
-      'Pulls trending movies and shows with their stats and rebuilds the trending lists.',
+    description: 'Pulls trending movies and shows and rebuilds their lists.',
     data: { pages: 10, syncStats: true }, // ~200 items before Policy Engine → ~100 eligible
   },
   {
@@ -93,7 +92,7 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     jobType: 'sync-now-playing',
     pattern: '0 6 * * *', // 6:00 UTC daily
     jobId: 'scheduled-now-playing',
-    description: 'Fetches the movies now playing in cinemas in the region.',
+    description: 'Fetches movies now playing in cinemas in the region.',
     data: { region: 'UA' },
   },
   {
@@ -101,8 +100,7 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     jobType: 'update-now-playing-flags',
     pattern: '30 6 * * *', // 6:30 UTC daily (30 min after now-playing)
     jobId: 'scheduled-now-playing-flags',
-    description:
-      'Marks which catalog movies are in cinemas now; runs right after the now-playing sync.',
+    description: 'Marks which catalog movies are in cinemas; runs after the now-playing sync.',
     data: { region: 'UA' },
   },
   {
@@ -204,7 +202,7 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     jobType: 'check-overrides-drift',
     pattern: '40 2 * * *',
     jobId: 'scheduled-overrides-drift',
-    description: 'Puts back our texts that something wrote over.',
+    description: 'Restores our overwritten texts.',
     data: {},
   },
 ];

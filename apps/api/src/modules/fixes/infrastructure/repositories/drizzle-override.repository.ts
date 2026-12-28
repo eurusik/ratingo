@@ -19,11 +19,15 @@ import {
 import { toPlaceKey } from '@/modules/fixes/domain/entities/catalog-text.entity';
 import type { SourceEpisode } from '@/modules/fixes/domain/entities/episode-anchor.entity';
 import type { StoredOverride } from '@/modules/fixes/domain/entities/stored-override.entity';
-import type { StoredTitle } from '@/modules/fixes/domain/entities/title-identity.entity';
+import type {
+  StoredTitle,
+  TitleIdentity,
+} from '@/modules/fixes/domain/entities/title-identity.entity';
 import { healDriftedTexts } from '@/modules/fixes/domain/policies/drift.policy';
 import { captureAnchor, checkAnchor } from '@/modules/fixes/domain/policies/episode-anchor.policy';
 import {
   planPublication,
+  type PublicationPlan,
   type PublicationTarget,
 } from '@/modules/fixes/domain/policies/publication.policy';
 import type {
@@ -41,7 +45,7 @@ import {
   loadOverrides,
   saveOverrides,
 } from '../stores/overrides.store';
-import { lockTitle } from '../stores/transaction';
+import { lockTitle, type FixesTransaction } from '../stores/transaction';
 
 @Injectable()
 export class DrizzleOverrideRepository implements IOverrideRepository {
@@ -59,12 +63,7 @@ export class DrizzleOverrideRepository implements IOverrideRepository {
       this.logger,
       () =>
         this.db.transaction(async (tx) => {
-          const titles = await tx
-            .select({ type: schema.mediaItems.type, tmdbId: schema.mediaItems.tmdbId })
-            .from(schema.mediaItems)
-            .where(and(eq(schema.mediaItems.id, mediaItemId), isNull(schema.mediaItems.deletedAt)));
-          const title = titles.at(0);
-          if (!title) throw toNotFound(target);
+          const title = await this.findTitle(tx, target);
           await lockTitle(tx, title);
 
           const { texts, episodes } = await readCatalogTexts(tx, mediaItemId, {
@@ -90,16 +89,36 @@ export class DrizzleOverrideRepository implements IOverrideRepository {
           });
           if (plan === null) return null;
 
-          const { displaced, published, revisions, text } = plan;
-          if (displaced) await saveOverrides(tx, [displaced], now);
-          if (published && published.id === current?.id) await saveOverrides(tx, [published], now);
-          else if (published) await insertOverride(tx, published, now);
-          await insertRevisions(tx, revisions);
-          await writeCatalogTexts(tx, mediaItemId, [{ ...target, text }]);
+          await this.savePlan(tx, plan, { currentId: current?.id, now });
+          await writeCatalogTexts(tx, mediaItemId, [{ ...target, text: plan.text }]);
+          const { published } = plan;
           return published && { overrideId: published.id, seq: published.headSeq };
         }),
       { mediaItemId, field: target.field },
     );
+  }
+
+  private async findTitle(tx: FixesTransaction, target: OverrideTarget): Promise<TitleIdentity> {
+    const titles = await tx
+      .select({ type: schema.mediaItems.type, tmdbId: schema.mediaItems.tmdbId })
+      .from(schema.mediaItems)
+      .where(
+        and(eq(schema.mediaItems.id, target.mediaItemId), isNull(schema.mediaItems.deletedAt)),
+      );
+    const title = titles.at(0);
+    if (!title) throw toNotFound(target);
+    return title;
+  }
+
+  private async savePlan(
+    tx: FixesTransaction,
+    { displaced, published, revisions }: PublicationPlan,
+    { currentId, now }: { currentId: string | undefined; now: Date },
+  ): Promise<void> {
+    if (displaced) await saveOverrides(tx, [displaced], now);
+    if (published && published.id === currentId) await saveOverrides(tx, [published], now);
+    else if (published) await insertOverride(tx, published, now);
+    await insertRevisions(tx, revisions);
   }
 
   findTitlesWithOurTexts({

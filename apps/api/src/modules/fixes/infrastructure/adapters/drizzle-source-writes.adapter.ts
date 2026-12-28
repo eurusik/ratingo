@@ -71,6 +71,15 @@ function isUntouched(row: EpisodeTextRow, { previous }: EpisodeTextChange): bool
   return row.title === previous.title && row.overview === previous.overview;
 }
 
+function groupByEpisode(overrides: readonly StoredOverride[]): Map<string, StoredOverride[]> {
+  const groups = new Map<string, StoredOverride[]>();
+  for (const override of overrides) {
+    const key = toTargetKey(override.mediaItemId, override.address);
+    groups.set(key, [...(groups.get(key) ?? []), override]);
+  }
+  return groups;
+}
+
 function isDetached({ origin }: OverrideRevision): boolean {
   return origin === RevisionOrigin.DETACH;
 }
@@ -199,11 +208,7 @@ export class DrizzleSourceWritesAdapter implements SourceWritesPort {
       changes.map(({ id }) => id),
     );
     const byId = new Map(rows.map((row) => [row.id, row]));
-    const byEpisode = new Map<string, StoredOverride[]>();
-    for (const override of active) {
-      const key = toTargetKey(override.mediaItemId, override.address);
-      byEpisode.set(key, [...(byEpisode.get(key) ?? []), override]);
-    }
+    const byEpisode = groupByEpisode(active);
     const now = this.clock.now();
     for (const change of changes) {
       const row = byId.get(change.id);

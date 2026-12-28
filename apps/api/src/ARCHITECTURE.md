@@ -299,6 +299,7 @@ They are described in `modules/fixes/README.md`. Our text lies in the ordinary c
 | `SYNC_TRACKED_SHOW_BATCH`                               | Batch sync with diff detection            |
 | `SAMPLE_RELEASE_SIGNALS`                                | Save Trakt activity around air dates      |
 | `SYNC_SNAPSHOTS_DISPATCHER`                             | Batch-sync daily snapshots                |
+| `CHECK_OVERRIDES_DRIFT`                                 | Nightly: put back our overwritten texts   |
 | `BACKFILL_EPISODE_ORIGINAL_TITLES_DISPATCHER` / `_ITEM` | One-off: fill `episodes.original_title`   |
 | `BACKFILL_ENGLISH_TITLES_DISPATCHER` / `_ITEM`          | One-off: fill `media_items.english_title` |
 
