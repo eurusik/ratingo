@@ -49,20 +49,18 @@ describe('NotificationPanel', () => {
   afterEach(() => jest.clearAllMocks());
 
   it('lists the latest notifications as links and marks one read on open', async () => {
-    jest
-      .mocked(notificationsApi.list)
-      .mockResolvedValue({
-        data: [SEASON],
-        unreadCount: 1,
-        latestUnreadAt: SEASON.createdAt,
-        total: 1,
-        hasMore: false,
-      });
+    jest.mocked(notificationsApi.list).mockResolvedValue({
+      data: [SEASON],
+      unreadCount: 1,
+      latestUnreadAt: SEASON.createdAt,
+      total: 1,
+      hasMore: false,
+    });
     jest.mocked(notificationsApi.markAsRead).mockResolvedValue({ success: true });
     const onNavigate = renderPanel();
 
     const list = await screen.findByRole('list', { name: uk.notifications.title });
-    const link = within(list).getByRole('link', { name: /Ведмідь Серіал · .* Повернувся сезон 4/ });
+    const link = within(list).getByRole('link', { name: /Ведмідь Серіал · .* Вийшов сезон 4/ });
     expect(link).toHaveAttribute('href', '/shows/the-bear');
     expect(notificationsApi.list).toHaveBeenCalledWith(5);
 
@@ -84,15 +82,13 @@ describe('NotificationPanel', () => {
       createdAt: '2026-11-12T08:00:00.000Z',
       mediaSummary: null,
     };
-    jest
-      .mocked(notificationsApi.list)
-      .mockResolvedValue({
-        data: [importReview],
-        unreadCount: 1,
-        latestUnreadAt: importReview.createdAt,
-        total: 1,
-        hasMore: false,
-      });
+    jest.mocked(notificationsApi.list).mockResolvedValue({
+      data: [importReview],
+      unreadCount: 1,
+      latestUnreadAt: importReview.createdAt,
+      total: 1,
+      hasMore: false,
+    });
     jest.mocked(notificationsApi.markAsRead).mockResolvedValue({ success: true });
     renderPanel();
 
@@ -108,15 +104,13 @@ describe('NotificationPanel', () => {
   });
 
   it('says when there is nothing new', async () => {
-    jest
-      .mocked(notificationsApi.list)
-      .mockResolvedValue({
-        data: [],
-        unreadCount: 0,
-        latestUnreadAt: null,
-        total: 0,
-        hasMore: false,
-      });
+    jest.mocked(notificationsApi.list).mockResolvedValue({
+      data: [],
+      unreadCount: 0,
+      latestUnreadAt: null,
+      total: 0,
+      hasMore: false,
+    });
     renderPanel();
 
     expect(await screen.findByText(uk.notifications.empty)).toHaveAttribute('role', 'status');

@@ -51,7 +51,7 @@
       "title": "Track your shows",
       "body": "Add the shows you watch and we will show new episodes as soon as they air, and where you left off.",
       "signIn": "Sign in",
-      "find": "Find a show"
+      "find": "Go to search"
     },
     "failed": {
       "picks": "Couldn’t load the picks",
@@ -104,7 +104,7 @@
       "pause": "Pause",
       "open": "Open show",
       "drop": "Drop",
-      "caughtUpToast": "Caught up on {title}. Next episode {date}",
+      "caughtUpToast": "Caught up on {title}. Next episode {date}.",
       "caughtUpToastNoDate": "Caught up on {title}",
       "seasonDoneToast": "Season {season} done: {title}",
       "undo": "Undo",
@@ -159,7 +159,7 @@
   "search": {
     "title": "Search",
     "trigger": "Find a movie or show",
-    "placeholder": "Movie or show…",
+    "placeholder": "Find a movie or show…",
     "recent": "Recently opened",
     "clearRecent": "Clear",
     "removeRecent": "Remove “{title}” from recent",
@@ -373,6 +373,7 @@
       "removeFromPlan": "Remove from Want to watch",
       "markMovieAgain": "Watched again: {title}",
       "removeViewing": "Delete viewing",
+      "removeViewingShort": "Delete",
       "stop": "Stop"
     },
     "toast": {
@@ -535,7 +536,7 @@
     "upcoming": "Coming soon from people you follow",
     "following": "Following",
     "seen": "{seen} of {total} watched",
-    "seenInGroup": "{group} · {seen} of {total} watched",
+    "seenInGroup": "{group}: {seen} of {total} watched",
     "seenLabel": "Watched",
     "next": "Coming: “{title}”, {date}",
     "nextUndated": "Coming: “{title}”",
@@ -648,8 +649,8 @@
       "release_world": "World premiere",
       "on_streaming": "Out on digital",
       "on_streaming_us": "Out on digital in the US",
-      "new_season": "Season {season} is back",
-      "new_season_unknown": "New season coming",
+      "new_season": "Season {season} is out",
+      "new_season_unknown": "A new season is out",
       "new_episode": "Episode {code} is out",
       "premiere": "Series premiere",
       "premiere_batch": "Premiere: episodes 1–{last}",
@@ -821,7 +822,7 @@
       "viewingFailed": "Couldn’t update your viewings. Please try again.",
       "rate": "Rate",
       "changeRating": "Change your score",
-      "startedOver": "Watching again: {title}. Earlier marks are kept",
+      "startedOver": "Watching again: {title}. Earlier marks are kept.",
       "rewatchStopped": "Rewatch stopped: {title}",
       "rewatchFailed": "Couldn’t update the rewatch. Please try again."
     },
@@ -1056,7 +1057,7 @@
       "movie": "Movies",
       "show": "Shows"
     },
-    "watchingNow": "{watching} · Trakt",
+    "watchingNow": "{watching} on Trakt",
     "watchingNowLong": "{watching} on Trakt now",
     "totalWatchers": "{count} watched",
     "runtime": {
@@ -1157,7 +1158,7 @@
       },
       "toast": {
         "failed": "Could not save your score. Try again.",
-        "removedFromSaved": "{emoji} {score} · removed from Want to watch",
+        "removedFromSaved": "{emoji} {score}, removed from Want to watch",
         "undo": "Undo",
         "cleared": "Score removed"
       },
@@ -1219,13 +1220,13 @@
         "trendingNow": "Everyone's talking about it",
         "strongRatings": "More liked than not",
         "decentRatings": "Solid pick for the evening",
-        "risingHype": "Rapidly gaining interest",
+        "risingHype": "More and more people are talking about it",
         "comingToStreaming": "Coming soon to watch at home",
         "mixedReviews": "Opinions are divided",
         "belowAverage": "Lots of mixed reactions",
         "poorRatings": "Most viewers were disappointed",
         "earlyReviews": "Ratings still forming",
-        "steadyInterest": "Still popular over time",
+        "steadyInterest": "People still watch it years later",
         "classicChoice": "Time-tested choice",
         "timelessFavorite": "A classic that's still loved"
       },
@@ -1238,12 +1239,12 @@
         "decentRatings": "Solid pick for the evening",
         "longRunning": "Proven over time",
         "trendingNow": "Everyone's talking about it",
-        "risingHype": "Rapidly gaining interest",
+        "risingHype": "More and more people are talking about it",
         "earlyReviews": "Ratings still forming",
         "mixedReviews": "Opinions are divided",
-        "noConsensusYet": "Ratings still forming",
-        "steadyInterest": "Still popular over time",
-        "classicSeries": "A classic of the genre",
+        "noConsensusYet": "Ratings are still changing",
+        "steadyInterest": "People still watch it years later",
+        "classicSeries": "A classic among shows",
         "timelessFavorite": "A series that's still loved"
       }
     },
@@ -1258,12 +1259,12 @@
     "seasonTab": "Season",
     "seasonsLabel": "Seasons",
     "seasonAria": "Season {number}, {watched} of {aired}",
-    "seasonProgress": "Season {number} · {watched} of {aired}",
+    "seasonProgress": "Season {number}, {watched} of {aired}",
     "seasonWatched": "Season {number} watched",
     "seasonProgressLabel": "Episodes watched in season {number}",
-    "showProgress": "{title} · {watched} of {episodes}",
-    "showSize": "{title} · {episodes}",
-    "episodeCode": "S{season} · E{episode}",
+    "showProgress": "{title}, {watched} of {episodes}",
+    "showSize": "{title}, {episodes}",
+    "episodeCode": "S{season} E{episode}",
     "episodeShort": "E{episode}",
     "untitled": "Episode {number}",
     "dateUnknown": "Date not announced yet",
@@ -1295,7 +1296,7 @@
     },
     "notice": {
       "watched": "Watched {code}",
-      "unwatched": "Unmarked {code}",
+      "unwatched": "Unmarked: {code}",
       "range": "Marked {from}–{to}",
       "onlyThis": "Only {episode}",
       "seasonWatched": "Season {number} watched",
@@ -1336,9 +1337,9 @@
       }
     },
     "rewatchRemaining": {
-      "one": "Viewing {number} · {count} more episode",
-      "few": "Viewing {number} · {count} more episodes",
-      "many": "Viewing {number} · {count} more episodes"
+      "one": "Viewing {number}, {count} more episode",
+      "few": "Viewing {number}, {count} more episodes",
+      "many": "Viewing {number}, {count} more episodes"
     },
     "newEpisode": "New episode: {code}",
     "markNew": "Mark",
@@ -1351,7 +1352,7 @@
       "few": "All {count} reviews",
       "many": "All {count} reviews"
     },
-    "pageTitle": "Reviews · {title}",
+    "pageTitle": "Reviews: {title}",
     "metaDescription": "What Ratingo viewers say about “{title}”: reviews, ratings and replies.",
     "backToTitle": "Back to “{title}”",
     "sortLabel": "Sort",
@@ -1444,7 +1445,7 @@
       "title": "Replies {count}",
       "list": "Replies",
       "branch": "Replies to {name}",
-      "empty": "No replies yet. Start the conversation",
+      "empty": "No replies yet. Start the conversation.",
       "loadError": "Couldn’t load replies",
       "label": "Reply to {name}",
       "placeholder": "Reply to {name}…",
@@ -1490,8 +1491,8 @@
       "detailsPlaceholder": "Briefly describe the problem (optional)…",
       "pickReason": "Pick a reason so we know what to check",
       "submit": "Send report",
-      "sent": "Thanks, we’ll take a look. The review is hidden for you",
-      "already": "This review was already reported. It’s hidden for you",
+      "sent": "Thanks, we’ll take a look. The review is hidden for you.",
+      "already": "This review was already reported. It’s hidden for you.",
       "failed": "Couldn’t send the report. Try again."
     },
     "community": {
@@ -2071,13 +2072,13 @@
       "few": "{count} roles",
       "many": "{count} roles"
     },
-    "withUpcoming": "{credits} · {upcoming} soon"
+    "withUpcoming": "{credits}, {upcoming} soon"
   },
   "followPerson": {
     "follow": "Follow",
     "following": "Following",
     "hint": "We’ll tell you about this person’s next movie or show",
-    "followed": "Following. We’ll tell you about new projects",
+    "followed": "Following. We’ll tell you about new projects.",
     "configure": "Adjust",
     "since": "Following since {date}",
     "notifyAbout": "Which new projects to tell you about",
@@ -2261,7 +2262,7 @@
       "replies": "Replies",
       "repliesHint": "To your reviews and in discussions you take part in",
       "reactions": "Reactions",
-      "reactionsHint": "To your reviews and replies. Only in the bell",
+      "reactionsHint": "To your reviews and replies. Only in the bell.",
       "device": {
         "label": "Notify on this device",
         "off": "While it’s off, news waits in the bell. {night}",
@@ -2310,7 +2311,7 @@
         "hint": "Your scores on title pages and in your profile"
       },
       "allowFollowers": {
-        "label": "Allow followers",
+        "label": "Let people follow me",
         "hint": "Others can follow your ratings"
       },
       "note": "Turn off “Public profile” and the rest becomes inactive, but keeps its values.",
@@ -2424,10 +2425,10 @@
           "steps": [
             "Open {link}, go to your profile → Settings → Backup",
             "Download the backup: you get four backup_…csv files",
-            "Pick all four. We move ratings, lists, watched episodes and comments, and skip the rest ourselves"
+            "Pick all four. We move ratings, lists, watched episodes and comments, and skip the rest ourselves."
           ],
           "skipped": "We’ll skip {rows}: “won’t watch” and rows with no rating or status",
-          "empty": "This file has no titles or episodes with a status. Pick the other files from the Kinorium backup"
+          "empty": "This file has no titles or episodes with a status. Pick the other files from the Kinorium backup."
         },
         "imdb": {
           "name": "IMDb",
@@ -2485,7 +2486,7 @@
           "tooLarge": "The file is larger than 5 MB — export ratings and the list as separate files",
           "notCsv": "This isn’t a CSV file — pick the .csv export",
           "empty": "The file has no titles with an IMDb or TMDB id — check it’s a ratings or list export",
-          "notTitles": "These are favourite people, and import brings over only movies and shows, so this file is skipped. You can follow people on their pages"
+          "notTitles": "These are favourite people, and import brings over only movies and shows, so this file is skipped. You can follow people on their pages."
         },
         "readFailed": "Couldn’t read the file. Try again.",
         "footer": "Ratings go to Watched, the list goes to Want to watch",
@@ -2590,26 +2591,26 @@
           "title": "Is this it?",
           "file": "In the file: {details}",
           "rated": "rated {score}",
-          "search": "Search for the title",
+          "search": "Find a movie or show",
           "candidates": "Titles that may be this one",
           "none": "None of these",
           "noneHint": "Don’t bring this title over",
           "confirm": "Yes, this one",
           "dismiss": "Don’t bring over",
           "later": "Later",
-          "empty": "Nothing found. Try another title",
-          "searchFailed": "Search failed. Try again",
+          "empty": "Nothing found. Try another title.",
+          "searchFailed": "Search failed. Try again.",
           "failed": "Couldn’t bring it over. Try again."
         },
         "showsIntro": {
           "title": "Now the shows",
-          "text": "You rated {shows} but marked no episode in them. You probably finished them",
+          "text": "You rated {shows} but marked no episode in them. You probably finished them.",
           "all": "Watched all {count}",
           "oneByOne": "One by one"
         },
         "show": {
           "title": "Where did you stop?",
-          "rated": "You rated it {score}. The file had no episodes",
+          "rated": "You rated it {score}. The file had no episodes.",
           "unrated": "The file had no episodes",
           "watchedAll": "Watched it all",
           "watchedAllHint": "We’ll mark every episode that has aired",
@@ -2623,9 +2624,9 @@
           "title": "All reviewed",
           "text": "Nothing got lost",
           "partialTitle": "Reviewed {done} of {total}",
-          "partialText": "The rest waits in the All list. Come back when you have time",
+          "partialText": "The rest waits in the All list. Come back when you have time.",
           "postponedTitle": "Everything is left for later",
-          "postponedText": "The titles wait in the All list. Come back when you have time",
+          "postponedText": "The titles wait in the All list. Come back when you have time.",
           "open": "Open Watched"
         },
         "overview": {
@@ -2771,7 +2772,7 @@
         },
         {
           "action": "Open Ratingo from the new icon",
-          "hint": "You may need to sign in again. We’ll offer notifications right on the home page"
+          "hint": "You may need to sign in again. We’ll offer notifications right on the home page."
         }
       ]
     }

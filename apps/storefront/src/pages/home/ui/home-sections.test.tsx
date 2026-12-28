@@ -216,7 +216,7 @@ describe('NewEpisodes', () => {
 
     const link = screen.getByRole('link', { name: /Закон і порядок/ });
     expect(link).toHaveAttribute('href', '/shows/law');
-    expect(link).toHaveTextContent('С26 · Е6');
+    expect(link).toHaveTextContent('С26 Е6');
     expect(link).toHaveTextContent('Сезон 26, серія 6');
     expect(within(link).getByText(/13 лист/)).toHaveAttribute('dateTime', release.airedAt);
   });

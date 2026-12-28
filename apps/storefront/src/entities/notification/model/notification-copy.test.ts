@@ -31,7 +31,7 @@ const SHOW = {
 describe('notification status', () => {
   it('formats the episode code the way the rest of the app does', () => {
     expect(status({ trigger: 'new_episode', payload: { episodeKey: 'S4E3' } })).toBe(
-      'Вийшла серія С4 · Е3',
+      'Вийшла серія С4 Е3',
     );
   });
 
@@ -64,10 +64,8 @@ describe('notification status', () => {
   });
 
   it('names the season when it is known', () => {
-    expect(status({ trigger: 'new_season', payload: { seasonNumber: 4 } })).toBe(
-      'Повернувся сезон 4',
-    );
-    expect(status({ trigger: 'new_season' })).toBe('Повертається новий сезон');
+    expect(status({ trigger: 'new_season', payload: { seasonNumber: 4 } })).toBe('Вийшов сезон 4');
+    expect(status({ trigger: 'new_season' })).toBe('Вийшов новий сезон');
   });
 
   it('names the country of a cinema release', () => {

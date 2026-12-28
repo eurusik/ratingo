@@ -65,7 +65,7 @@ describe('toPersonRow', () => {
       href: '/people/137427-denis-villeneuve',
       name: 'Дені Вільнев',
       photoUrl: IMAGE.small,
-      identity: 'Режисура · 7 з 25 переглянуто',
+      identity: 'Режисура: 7 з 25 переглянуто',
       next: undefined,
       progress: { value: 7, max: 25, label: 'Переглянуто' },
     });
@@ -102,7 +102,7 @@ describe('toPersonRow', () => {
       mainGroupProgress: { seen: 9, total: 31, inCatalog: 31 },
     });
 
-    expect(toPersonRow(actor, uk, 'uk').identity).toBe('Акторські ролі · 9 з 31 переглянуто');
+    expect(toPersonRow(actor, uk, 'uk').identity).toBe('Акторські ролі: 9 з 31 переглянуто');
   });
 
   it('draws the initial when the person has no photo', () => {

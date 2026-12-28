@@ -13,8 +13,8 @@ const ENGLISH = {
   newEpisodes: 'New episodes',
   newReleases: 'New releases',
   release: {
-    season: 'Season {season} is back',
-    season_unknown: 'A new season is back',
+    season: 'Season {season} is out',
+    season_unknown: 'A new season is out',
     episode: 'Episode S{season} E{episode} is out',
     episodes: 'Episodes {first}–{last} of season {season} are out',
     episode_unknown: 'A new episode is out',
@@ -40,8 +40,8 @@ const UKRAINIAN: PushTexts = {
   newEpisodes: 'Нові серії',
   newReleases: 'Вийшло нове',
   release: {
-    season: 'Повернувся сезон {season}',
-    season_unknown: 'Повернувся новий сезон',
+    season: 'Вийшов сезон {season}',
+    season_unknown: 'Вийшов новий сезон',
     episode: 'Вийшла серія С{season} Е{episode}',
     episodes: 'Вийшли серії {first}–{last} сезону {season}',
     episode_unknown: 'Вийшла нова серія',

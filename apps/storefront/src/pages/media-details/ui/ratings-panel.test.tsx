@@ -57,7 +57,7 @@ describe('RatingsPanel', () => {
 
     expect(screen.queryByText('Слабко')).not.toBeInTheDocument();
     expect(
-      screen.getByText('Фільм ще не вийшов. Оцінки зʼявляться після премʼєри'),
+      screen.getByText('Фільм ще не вийшов. Оцінки зʼявляться після премʼєри.'),
     ).toBeInTheDocument();
   });
 
@@ -66,7 +66,7 @@ describe('RatingsPanel', () => {
 
     expect(screen.queryByText('Слабко')).not.toBeInTheDocument();
     expect(
-      screen.getByText('Фільм ще не вийшов. Оцінки зʼявляться після премʼєри'),
+      screen.getByText('Фільм ще не вийшов. Оцінки зʼявляться після премʼєри.'),
     ).toBeInTheDocument();
   });
 

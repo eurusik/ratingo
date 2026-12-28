@@ -119,7 +119,7 @@ describe('EpisodeDetail', () => {
     });
 
     const reveal = await screen.findByRole('button', { name: 'Спойлер, показати' });
-    expect(screen.getByText('Ви ще не дивились С1 · Е2, тому опис сховали')).toBeInTheDocument();
+    expect(screen.getByText('Ви ще не дивились С1 Е2, тому опис сховали')).toBeInTheDocument();
 
     fireEvent.click(reveal);
     expect(screen.getByText('Пором не приходить.')).not.toHaveAttribute('aria-hidden');
@@ -132,9 +132,9 @@ describe('EpisodeDetail', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Позначити переглянутою' }));
     expect(tracker.toggle).toHaveBeenCalledWith(TRACKS, true);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Наступна серія, С1 · Е3: Маяк' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Наступна серія, С1 Е3: Маяк' }));
     expect(onOpen).toHaveBeenCalledWith(LIGHTHOUSE);
-    fireEvent.click(screen.getByRole('button', { name: 'Попередня серія, С1 · Е1: Повернення' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Попередня серія, С1 Е1: Повернення' }));
     expect(onOpen).toHaveBeenCalledWith(RETURN);
 
     fireEvent.click(screen.getByRole('button', { name: 'Сезон 1' }));
