@@ -5,9 +5,11 @@ interface EmptyPageProps extends MascotCardProps {
   className?: string;
 }
 
+const STAGE = '[--mascot-stage:244px] md:[--mascot-stage:300px]';
+
 export function EmptyPage({ className, ...card }: EmptyPageProps) {
   return (
-    <div className={cn('flex flex-1 flex-col justify-center py-8', className)}>
+    <div className={cn('flex-1 pt-4 pb-8 md:pt-8', STAGE, className)}>
       <MascotCard {...card} />
     </div>
   );

@@ -63,7 +63,7 @@ describe('MissingTitleDialog', () => {
     pressTile();
 
     expect(await screen.findByRole('status')).toHaveTextContent(uk.titleImport.preparing);
-    expect(screen.getByText('Додаємо «Пожежі» до Ratingo. Це займе кілька секунд.')).toBeVisible();
+    expect(screen.getByText('Уже несемо «Пожежі». Це займе кілька секунд.')).toBeVisible();
     expect(importMedia).toHaveBeenCalledWith('movie', 46738);
     expect(window.gtag).toHaveBeenCalledWith('event', 'open_title', {
       origin: 'person',

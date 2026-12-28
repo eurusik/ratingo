@@ -132,7 +132,7 @@ export function PeopleList() {
   const { dict, locale } = useTranslation();
   const people = useFollowedPeople();
   const peopleCount = useFollowedPeopleCount();
-  const emptyList = <EmptyList {...dict.myPeople.empty} href={BROWSE_ROUTE} />;
+  const emptyList = <EmptyList mascot="star" {...dict.myPeople.empty} href={BROWSE_ROUTE} />;
 
   if (!people || people.isPending)
     return peopleCount === 0 ? emptyList : <LibraryListSkeleton list="people" />;
