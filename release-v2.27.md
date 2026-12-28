@@ -16,6 +16,7 @@
 - If you marked the episodes of a show you finished and a new one comes out, the show goes back to Watching.
 - On phones, the message with the Undo button no longer covers the bottom menu.
 - The top menu now fits the screen when you hold an iPad upright.
+- On a computer, buttons and tiles now change when you point at them, so you can see what you can click.
 - If you run your own Ratingo without HTTPS, import works there too.
 
 Your own Ratingo updates with one command:
