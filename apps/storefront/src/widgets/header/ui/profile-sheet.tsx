@@ -8,12 +8,13 @@ import {
   Globe,
   LogOut,
   Moon,
+  PencilLine,
   Settings,
   Shield,
   type LucideIcon,
 } from 'lucide-react';
 import type { MeDto } from '@ratingo/web-core/auth';
-import { ADMIN_URL, SETTINGS_ROUTE } from '@/shared/config';
+import { ADMIN_URL, MODERATION_ROUTE, SETTINGS_ROUTE } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
 import { ForwardLink, SegmentedFilter, Sheet, SheetAction } from '@/shared/ui';
 import { COLOR_THEMES, LOCALES, useProfileActions } from '../model/profile-actions';
@@ -122,6 +123,15 @@ export function ProfileSheet({ user }: { user: MeDto }) {
                 <span className="flex-1 text-start">{dict.profile.install}</span>
                 <span className="text-sm text-muted">{dict.profile.installHint}</span>
               </Button>
+            </li>
+          ) : null}
+          {actions.isAdmin ? (
+            <li>
+              <ForwardLink href={MODERATION_ROUTE} onClick={close} className={ROW_CLASS}>
+                <RowIcon icon={PencilLine} />
+                <span className="flex-1">{dict.profile.moderation}</span>
+                <ChevronRight aria-hidden className="size-[18px] text-muted" />
+              </ForwardLink>
             </li>
           ) : null}
           {actions.isAdmin ? (

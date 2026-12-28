@@ -6,14 +6,20 @@ const ALLOWED_WEB_HOSTNAMES: ReadonlySet<string> = new Set([
   'dev.ratingo.top',
 ]);
 
+const SAME_MACHINE_HOSTNAMES: ReadonlySet<string> = new Set(['127.0.0.1', 'localhost']);
+
 export const WEB_REVALIDATE_PATH = '/api/revalidate';
+
+function isAllowedOrigin({ protocol, hostname }: URL): boolean {
+  if (SAME_MACHINE_HOSTNAMES.has(hostname)) return true;
+  return protocol === 'https:' && ALLOWED_WEB_HOSTNAMES.has(hostname);
+}
 
 export function resolveRevalidateUrl(rawOrigin: string | undefined): string | null {
   if (!rawOrigin) return null;
   try {
     const parsed = new URL(rawOrigin);
-    if (parsed.protocol !== 'https:') return null;
-    if (!ALLOWED_WEB_HOSTNAMES.has(parsed.hostname)) return null;
+    if (!isAllowedOrigin(parsed)) return null;
     return `${parsed.origin}${WEB_REVALIDATE_PATH}`;
   } catch {
     return null;

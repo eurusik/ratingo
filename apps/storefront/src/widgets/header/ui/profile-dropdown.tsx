@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Dropdown, Header, Label, Separator, type Key, type Selection } from '@heroui/react';
 import type { MeDto } from '@ratingo/web-core/auth';
-import { ADMIN_URL, SETTINGS_ROUTE } from '@/shared/config';
+import { ADMIN_URL, MODERATION_ROUTE, SETTINGS_ROUTE } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
 import { COLOR_THEMES, LOCALES, useProfileActions } from '../model/profile-actions';
 import { ProfileSummary } from './profile-summary';
@@ -94,6 +94,15 @@ export function ProfileDropdown({ user }: { user: MeDto }) {
           {actions.installApp ? (
             <Dropdown.Item id="install" textValue={dict.profile.install}>
               <Label>{dict.profile.install}</Label>
+            </Dropdown.Item>
+          ) : null}
+          {actions.isAdmin ? (
+            <Dropdown.Item
+              id="moderation"
+              href={MODERATION_ROUTE}
+              textValue={dict.profile.moderation}
+            >
+              <Label>{dict.profile.moderation}</Label>
             </Dropdown.Item>
           ) : null}
           {actions.isAdmin ? (

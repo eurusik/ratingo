@@ -3,7 +3,10 @@ import { utcDateFromDayId } from '@/common/utils/date.util';
 
 import { FixField, FixReviewMode } from '../constants/fix.constants';
 import { OverrideState, RevisionOrigin } from '../constants/override.constants';
-import type { LoggedChange, OverrideHistory } from '../repositories/revision-log.repository.interface';
+import type {
+  LoggedChange,
+  OverrideHistory,
+} from '../repositories/revision-log.repository.interface';
 
 import { describeRevision } from './revision-details.policy';
 
@@ -40,7 +43,11 @@ function history(...changes: LoggedChange[]): OverrideHistory {
 
 describe('describeRevision', () => {
   it('lists newer texts that go away with this one', () => {
-    const details = describeRevision(history(change(1), change(2), change(3)), 'revision-2', 'admin');
+    const details = describeRevision(
+      history(change(1), change(2), change(3)),
+      'revision-2',
+      'admin',
+    );
 
     expect(details).toMatchObject({ headSeq: 3, canRevert: true, needsReason: false });
     expect(details?.revision.id).toBe('revision-2');
@@ -59,9 +66,15 @@ describe('describeRevision', () => {
     const foreign = change(2, { fix: { reviewMode: FixReviewMode.DIRECT, authorId: 'other' } });
     const deleted = change(2, { fix: { reviewMode: FixReviewMode.DIRECT, authorId: null } });
 
-    expect(describeRevision(history(change(1), foreign), 'revision-1', 'admin')?.needsReason).toBe(true);
-    expect(describeRevision(history(change(1), deleted), 'revision-1', 'admin')?.needsReason).toBe(true);
-    expect(describeRevision(history(foreign, change(2)), 'revision-2', 'admin')?.needsReason).toBe(false);
+    expect(describeRevision(history(change(1), foreign), 'revision-1', 'admin')?.needsReason).toBe(
+      true,
+    );
+    expect(describeRevision(history(change(1), deleted), 'revision-1', 'admin')?.needsReason).toBe(
+      true,
+    );
+    expect(describeRevision(history(foreign, change(2)), 'revision-2', 'admin')?.needsReason).toBe(
+      false,
+    );
   });
 
   it('does not offer to revert what is put aside for good, moved by the site or reverted', () => {

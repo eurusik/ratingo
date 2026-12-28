@@ -1,0 +1,87 @@
+'use client';
+
+import { useState } from 'react';
+import {
+  EpisodeStill,
+  episodeCode,
+  episodeOriginalTitle,
+  episodeTitle,
+  type Episode,
+} from '@/entities/episode';
+import type { FixField } from '@/shared/api';
+import { interpolate, useTranslation } from '@/shared/i18n';
+import { originalTitleLang } from '@/shared/lib';
+import { ForeignText } from '@/shared/ui';
+import { useFixForm, type PublishedFix } from '../model/use-fix-form';
+import { FixFormDialog } from './fix-form-dialog';
+
+const EPISODE_FIELDS = ['episode.title', 'episode.overview'] as const satisfies FixField[];
+
+function EpisodePreview({ episode }: { episode: Episode }) {
+  const { dict, locale } = useTranslation();
+  const originalTitle = episodeOriginalTitle(episode, locale);
+
+  return (
+    <div className="flex items-center gap-3.5">
+      <EpisodeStill episode={episode} badge={episodeCode(episode, dict)} size="card" />
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <p className="line-clamp-2 text-base font-bold break-words">
+          {episodeTitle(episode, dict)}
+        </p>
+        {originalTitle ? (
+          <ForeignText
+            as="p"
+            lang={originalTitleLang(episode.originalTitleLanguage)}
+            className="truncate text-sm text-muted"
+          >
+            {originalTitle}
+          </ForeignText>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export interface FixEpisodeDialogProps {
+  mediaItemId: string;
+  episode: Episode;
+  isOpen: boolean;
+  onClose: () => void;
+  onPublished: (published: PublishedFix[]) => void;
+}
+
+export function FixEpisodeDialog({
+  mediaItemId,
+  episode,
+  isOpen,
+  onClose,
+  onPublished,
+}: FixEpisodeDialogProps) {
+  const { dict } = useTranslation();
+  const [place] = useState({
+    mediaItemId,
+    episode: { seasonNumber: episode.seasonNumber, episodeNumber: episode.number },
+  });
+  const form = useFixForm({
+    place,
+    fields: EPISODE_FIELDS,
+    onPublished: (published) => {
+      onClose();
+      onPublished(published);
+    },
+  });
+
+  return (
+    <FixFormDialog
+      form={form}
+      fields={EPISODE_FIELDS}
+      isOpen={isOpen}
+      title={interpolate(dict.fixText.episodePlace, {
+        season: episode.seasonNumber,
+        episode: episode.number,
+      })}
+      preview={<EpisodePreview episode={episode} />}
+      onClose={onClose}
+    />
+  );
+}

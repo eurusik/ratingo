@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Button, ToggleButton } from '@heroui/react';
-import { Check, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Pencil, X } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
 import {
   EpisodeStill,
@@ -16,15 +16,20 @@ import {
   episodeTitle,
   hasAired,
   isOverviewSpoiler,
-  useEpisodeOverview,
   type Episode,
-  type Season,
 } from '@/entities/episode';
+import {
+  FixEpisodeDialog,
+  PublishedNotice,
+  useFixSession,
+  type PublishedFix,
+} from '@/features/fix-text';
 import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
 import { originalTitleLang } from '@/shared/lib';
 import { ForeignText } from '@/shared/ui';
 import { episodeNeighbours } from '../model/episode-neighbours';
-import type { EpisodesTracker } from '../model/use-episodes-tracker';
+import type { EpisodesShow, EpisodesTracker } from '../model/use-episodes-tracker';
+import { useShownOverview } from '../model/use-shown-overview';
 import { EpisodeOverviewBlock } from './episode-overview-block';
 import { NoticeBar } from './notice-bar';
 
@@ -32,8 +37,7 @@ type DetailLayout = 'page' | 'pane';
 
 interface EpisodeDetailProps {
   layout?: DetailLayout;
-  showSlug: string;
-  seasons: Season[];
+  show: Pick<EpisodesShow, 'mediaItemId' | 'seasons'> & { slug: string };
   episode: Episode;
   tracker: EpisodesTracker;
   onOpen: (episode: Episode) => void;
@@ -132,11 +136,12 @@ function NeighbourLink({ episode, direction, onOpen }: NeighbourLinkProps) {
 interface DetailHeaderProps {
   episode: Episode;
   layout: DetailLayout;
+  action: ReactNode;
   onBack: () => void;
   onClose: () => void;
 }
 
-function DetailHeader({ episode, layout, onBack, onClose }: DetailHeaderProps) {
+function DetailHeader({ episode, layout, action, onBack, onClose }: DetailHeaderProps) {
   const { dict } = useTranslation();
 
   if (layout === 'pane') {
@@ -145,15 +150,18 @@ function DetailHeader({ episode, layout, onBack, onClose }: DetailHeaderProps) {
         <span className="text-sm font-semibold text-muted tabular-nums">
           {episodeCode(episode, dict)}
         </span>
-        <Button
-          isIconOnly
-          variant="tertiary"
-          aria-label={dict.episodes.detail.close}
-          onPress={onBack}
-          className="size-11 rounded-full"
-        >
-          <X aria-hidden className="size-5" />
-        </Button>
+        <div className="flex gap-2">
+          {action}
+          <Button
+            isIconOnly
+            variant="tertiary"
+            aria-label={dict.episodes.detail.close}
+            onPress={onBack}
+            className="size-11 rounded-full"
+          >
+            <X aria-hidden className="size-5" />
+          </Button>
+        </div>
       </div>
     );
   }
@@ -168,22 +176,40 @@ function DetailHeader({ episode, layout, onBack, onClose }: DetailHeaderProps) {
         <ChevronLeft aria-hidden className="size-5 text-muted" />
         {interpolate(dict.episodes.season, { number: episode.seasonNumber })}
       </Button>
-      <Button
-        isIconOnly
-        variant="tertiary"
-        aria-label={dict.common.close}
-        onPress={onClose}
-        className="size-11 rounded-full"
-      >
-        <X aria-hidden className="size-5" />
-      </Button>
+      <div className="flex gap-2">
+        {action}
+        <Button
+          isIconOnly
+          variant="tertiary"
+          aria-label={dict.common.close}
+          onPress={onClose}
+          className="size-11 rounded-full"
+        >
+          <X aria-hidden className="size-5" />
+        </Button>
+      </div>
     </div>
   );
 }
 
+function FixButton({ onPress }: { onPress: () => void }) {
+  const { dict } = useTranslation();
+
+  return (
+    <Button
+      isIconOnly
+      variant="tertiary"
+      aria-label={dict.fixText.episodeAction}
+      onPress={onPress}
+      className="size-11 rounded-full"
+    >
+      <Pencil aria-hidden className="size-4.5" />
+    </Button>
+  );
+}
+
 export function EpisodeDetail({
-  showSlug,
-  seasons,
+  show,
   episode,
   tracker,
   onOpen,
@@ -195,8 +221,14 @@ export function EpisodeDetail({
   const headingId = useId();
   const sectionRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const overview = useEpisodeOverview(showSlug, episode);
-  const { previous, next } = episodeNeighbours(seasons, episode);
+  const place = {
+    mediaItemId: show.mediaItemId,
+    episode: { seasonNumber: episode.seasonNumber, episodeNumber: episode.number },
+  };
+  const overview = useShownOverview(show.slug, episode, place);
+  const fix = useFixSession(FixEpisodeDialog.preload);
+  const [published, setPublished] = useState<{ episodeKey: string; fixes: PublishedFix[] }>();
+  const { previous, next } = episodeNeighbours(show.seasons, episode);
   const isWatched = episode.id !== undefined && tracker.watched.has(episode.id);
   const canMark = episode.id !== undefined && hasAired(episode, tracker.now);
   const isNextToWatch = episode.id !== undefined && tracker.summary.next?.id === episode.id;
@@ -214,7 +246,13 @@ export function EpisodeDetail({
       aria-labelledby={headingId}
       className="flex flex-col gap-4 pb-[calc(1.5rem+var(--safe-bottom))]"
     >
-      <DetailHeader episode={episode} layout={layout} onBack={onBack} onClose={onClose} />
+      <DetailHeader
+        episode={episode}
+        layout={layout}
+        action={fix.canFix ? <FixButton onPress={fix.open} /> : null}
+        onBack={onBack}
+        onClose={onClose}
+      />
       <EpisodeStill episode={episode} badge={episodeCode(episode, dict)} size="hero" isPriority />
       <div className="flex flex-col gap-1.5">
         <div className="flex min-w-0 items-center gap-2">
@@ -250,6 +288,14 @@ export function EpisodeDetail({
           onChange={(isSelected) => tracker.toggle(episode, isSelected)}
         />
       ) : null}
+      {published?.episodeKey === key ? (
+        <PublishedNotice
+          key={`published-${fix.id}`}
+          place={place}
+          published={published.fixes}
+          onSettled={() => setPublished(undefined)}
+        />
+      ) : null}
       {layout === 'page' ? <NoticeBar tracker={tracker} className="w-full" /> : null}
       {previous || next ? (
         <nav aria-label={dict.episodes.detail.neighbours} className="grid grid-cols-2 gap-2">
@@ -258,6 +304,18 @@ export function EpisodeDetail({
           ) : null}
           {next ? <NeighbourLink episode={next} direction="next" onOpen={onOpen} /> : null}
         </nav>
+      ) : null}
+      {fix.id > 0 ? (
+        <FixEpisodeDialog
+          key={fix.id}
+          mediaItemId={show.mediaItemId}
+          episode={episode}
+          isOpen={fix.isOpen}
+          onClose={fix.close}
+          onPublished={(fixes) =>
+            setPublished(fixes.length > 0 ? { episodeKey: key, fixes } : undefined)
+          }
+        />
       ) : null}
     </section>
   );

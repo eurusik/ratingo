@@ -2,9 +2,10 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { Dropdown, Label, type Key } from '@heroui/react';
-import { Check, Ellipsis, Repeat, Share, Trash2, X } from 'lucide-react';
+import { Check, Ellipsis, Pencil, Repeat, Share, Trash2, X } from 'lucide-react';
 import { useMediaState } from '@/entities/library';
 import { refreshCommunity } from '@/features/community-rating';
+import { FixTitleDialog, useFixSession } from '@/features/fix-text';
 import { useRemoveFromLibrary } from '@/features/remove-from-library';
 import { useRewatchShow, useSaveToggle } from '@/features/save-to-library';
 import { mediaRoute } from '@/shared/config';
@@ -21,6 +22,7 @@ const MENU_KEYS = {
   watchAgain: 'watch-again',
   plan: 'plan',
   share: 'share',
+  fix: 'fix',
   remove: 'remove',
 } as const;
 
@@ -40,6 +42,7 @@ export function MoreMenu({ media, className }: MoreMenuProps) {
   const { mediaState } = useMediaState(media.mediaItemId);
   const { saved, toggle } = useSaveToggle(media);
   const { stop } = useRewatchShow(media.showId);
+  const fix = useFixSession(FixTitleDialog.preload);
   const rewatch = mediaState?.rewatch;
   const label = interpolate(dict.details.more, { title: media.title });
   const status = useTitleStatus(media);
@@ -56,52 +59,64 @@ export function MoreMenu({ media, className }: MoreMenuProps) {
     if (key === MENU_KEYS.share) {
       void share({ href: mediaRoute(media.type, media.slug), title: media.title });
     }
+    if (key === MENU_KEYS.fix) fix.open();
     if (key === MENU_KEYS.remove) {
       remove(media, { onSettled: () => refreshCommunity(queryClient, media.mediaItemId) });
     }
   };
 
   return (
-    <Dropdown>
-      <Dropdown.Trigger
-        aria-label={label}
-        className={`items-center justify-center rounded-full text-foreground outline-none focus-visible:outline-2 focus-visible:outline-focus ${className}`}
-      >
-        <Ellipsis aria-hidden className={MORE_ICON} />
-      </Dropdown.Trigger>
-      <Dropdown.Popover placement="bottom end" className="min-w-56">
-        <Dropdown.Menu aria-label={label} onAction={onAction}>
-          {canWatchAgain ? (
-            <Dropdown.Item id={MENU_KEYS.watchAgain} textValue={watchedAgain}>
-              <Check aria-hidden className="size-4.5" />
-              <Label>{watchedAgain}</Label>
+    <>
+      <Dropdown>
+        <Dropdown.Trigger
+          aria-label={label}
+          className={`items-center justify-center rounded-full text-foreground outline-none focus-visible:outline-2 focus-visible:outline-focus ${className}`}
+        >
+          <Ellipsis aria-hidden className={MORE_ICON} />
+        </Dropdown.Trigger>
+        <Dropdown.Popover placement="bottom end" className="min-w-56">
+          <Dropdown.Menu aria-label={label} onAction={onAction}>
+            {canWatchAgain ? (
+              <Dropdown.Item id={MENU_KEYS.watchAgain} textValue={watchedAgain}>
+                <Check aria-hidden className="size-4.5" />
+                <Label>{watchedAgain}</Label>
+              </Dropdown.Item>
+            ) : null}
+            {rewatch ? (
+              <Dropdown.Item id={MENU_KEYS.stopRewatch} textValue={stopRewatch}>
+                <X aria-hidden className="size-4.5" />
+                <Label>{stopRewatch}</Label>
+              </Dropdown.Item>
+            ) : null}
+            {hasPlanItem ? (
+              <Dropdown.Item id={MENU_KEYS.plan} textValue={planLabel}>
+                <Repeat aria-hidden className="size-4.5" />
+                <Label>{planLabel}</Label>
+              </Dropdown.Item>
+            ) : null}
+            <Dropdown.Item id={MENU_KEYS.share} textValue={dict.details.share}>
+              <Share aria-hidden className="size-4.5" />
+              <Label>{dict.details.share}</Label>
             </Dropdown.Item>
-          ) : null}
-          {rewatch ? (
-            <Dropdown.Item id={MENU_KEYS.stopRewatch} textValue={stopRewatch}>
-              <X aria-hidden className="size-4.5" />
-              <Label>{stopRewatch}</Label>
-            </Dropdown.Item>
-          ) : null}
-          {hasPlanItem ? (
-            <Dropdown.Item id={MENU_KEYS.plan} textValue={planLabel}>
-              <Repeat aria-hidden className="size-4.5" />
-              <Label>{planLabel}</Label>
-            </Dropdown.Item>
-          ) : null}
-          <Dropdown.Item id={MENU_KEYS.share} textValue={dict.details.share}>
-            <Share aria-hidden className="size-4.5" />
-            <Label>{dict.details.share}</Label>
-          </Dropdown.Item>
-          {mediaState ? (
-            <Dropdown.Item id={MENU_KEYS.remove} textValue={dict.library.remove} variant="danger">
-              <Trash2 aria-hidden className="size-4.5" />
-              <Label>{dict.library.remove}</Label>
-            </Dropdown.Item>
-          ) : null}
-        </Dropdown.Menu>
-      </Dropdown.Popover>
-    </Dropdown>
+            {fix.canFix ? (
+              <Dropdown.Item id={MENU_KEYS.fix} textValue={dict.fixText.action}>
+                <Pencil aria-hidden className="size-4.5" />
+                <Label>{dict.fixText.action}</Label>
+              </Dropdown.Item>
+            ) : null}
+            {mediaState ? (
+              <Dropdown.Item id={MENU_KEYS.remove} textValue={dict.library.remove} variant="danger">
+                <Trash2 aria-hidden className="size-4.5" />
+                <Label>{dict.library.remove}</Label>
+              </Dropdown.Item>
+            ) : null}
+          </Dropdown.Menu>
+        </Dropdown.Popover>
+      </Dropdown>
+      {fix.id > 0 ? (
+        <FixTitleDialog key={fix.id} media={media} isOpen={fix.isOpen} onClose={fix.close} />
+      ) : null}
+    </>
   );
 }
 

@@ -605,11 +605,7 @@ describeWithDatabase('source writes keep our texts on a migrated database', () =
       await fixes.startShow({ 1: [SUNDAE, HONEYDEW] });
       const changed = { 1: [SUNDAE, { ...HONEYDEW, overview: 'Marcus bakes.' }] };
 
-      await Promise.all([
-        fixes.sync(changed),
-        publishAgainOnConflict(OURS_4),
-        fixes.sync(changed),
-      ]);
+      await Promise.all([fixes.sync(changed), publishAgainOnConflict(OURS_4), fixes.sync(changed)]);
 
       await expect(overviewsOf([4])).resolves.toEqual([OURS_4]);
       await expect(fixes.override(OURS_4)).resolves.toMatchObject({

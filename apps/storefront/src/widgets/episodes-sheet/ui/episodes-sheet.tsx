@@ -21,7 +21,7 @@ import { scrollContainerOf } from '../lib/scroll-container';
 import { useSeasonNavigation, type SlideDirection } from '../model/season-navigation';
 import type { EpisodesShow, EpisodesTracker } from '../model/use-episodes-tracker';
 import { isSeasonComplete } from '../model/season-status';
-import { isEarlierEpisode } from '../model/episode-neighbours';
+import { isEarlierEpisode, latestVersionOf } from '../model/episode-neighbours';
 import { episodeIndexIn } from '../model/reveal-next';
 import { useOpenedEpisode, type OpenedEpisode } from '../model/use-opened-episode';
 import { useHeaderStuck } from '../model/use-header-stuck';
@@ -247,9 +247,8 @@ function SheetBody({
   const detail = openedEpisode ? (
     <EpisodeDetail
       layout={canSplit ? 'pane' : 'page'}
-      showSlug={show.slug}
-      seasons={show.seasons}
-      episode={openedEpisode}
+      show={show}
+      episode={latestVersionOf(show.seasons, openedEpisode)}
       tracker={tracker}
       onOpen={openEpisode}
       onBack={backToSeason}

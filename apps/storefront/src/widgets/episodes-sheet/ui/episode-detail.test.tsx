@@ -1,14 +1,18 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { Episode, Season } from '@/entities/episode';
-import { catalogApi, type EpisodeOverview } from '@/shared/api';
+import { useAuth } from '@ratingo/web-core/auth';
+import { catalogApi, moderationApi, type EpisodeOverview } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import type { EpisodesTracker } from '../model/use-episodes-tracker';
 import { EpisodeDetail } from './episode-detail';
 
+jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn(() => ({ isAdmin: false })) }));
+
 jest.mock('@/shared/api', () => ({
   ...jest.requireActual('@/shared/api'),
   catalogApi: { getSeasonOverviews: jest.fn() },
+  moderationApi: { getFixContext: jest.fn(), publish: jest.fn(), revert: jest.fn() },
 }));
 
 beforeAll(() => {
@@ -53,8 +57,7 @@ function renderDetail(
       <I18nProvider locale={locale} dictionary={getDictionary(locale)}>
         <EpisodeDetail
           layout={layout}
-          showSlug="quiet-shore"
-          seasons={SEASONS}
+          show={{ mediaItemId: 'm1', slug: 'quiet-shore', seasons: SEASONS }}
           episode={episode}
           tracker={fullTracker}
           {...callbacks}
@@ -195,5 +198,60 @@ describe('EpisodeDetail', () => {
     );
 
     expect(screen.queryByText('Следы на песке')).not.toBeInTheDocument();
+  });
+
+  describe('fixing the texts of the episode', () => {
+    afterEach(() => {
+      jest.mocked(useAuth).mockReturnValue({ isAdmin: false } as never);
+    });
+
+    const FIX = 'Виправити назву чи опис серії';
+    const sourceText = (field: 'episode.title' | 'episode.overview', text: string) => ({
+      field,
+      text,
+      sourceText: text,
+      isOurs: false,
+      canClear: false,
+      maxLength: 300,
+      changedBy: null,
+    });
+
+    it('is not offered to a viewer', () => {
+      overviews();
+      renderDetail(TRACKS);
+
+      expect(screen.queryByRole('button', { name: FIX })).not.toBeInTheDocument();
+    });
+
+    it('shows an admin the new overview at once and takes it back', async () => {
+      jest.mocked(useAuth).mockReturnValue({ isAdmin: true } as never);
+      overviews({ number: 2, overview: 'Lina finds footprints.', isUkrainian: false });
+      jest.mocked(moderationApi.getFixContext).mockResolvedValue({
+        anchor: { originalTitle: 'Tracks', titleIsUnique: true, airDay: null, seasonSize: 3 },
+        texts: [
+          sourceText('episode.title', 'Сліди на піску'),
+          sourceText('episode.overview', 'Lina finds footprints.'),
+        ],
+      });
+      jest.mocked(moderationApi.publish).mockResolvedValue({
+        changes: [{ field: 'episode.overview', revisionId: 'change-1', seq: 1 }],
+      });
+      jest.mocked(moderationApi.revert).mockResolvedValue({} as never);
+      renderDetail(TRACKS);
+      await screen.findByText('Lina finds footprints.');
+
+      fireEvent.click(screen.getByRole('button', { name: FIX }));
+      fireEvent.change(await screen.findByRole('textbox', { name: 'Про що серія' }), {
+        target: { value: 'Ліна знаходить сліди.' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Опублікувати' }));
+
+      expect(await screen.findByText('Уже на сайті')).toBeInTheDocument();
+      expect(screen.getByText('Ліна знаходить сліди.')).not.toHaveAttribute('lang');
+      fireEvent.click(await screen.findByRole('button', { name: 'Повернути як було' }));
+
+      expect(await screen.findByText('Lina finds footprints.')).toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByText('Уже на сайті')).not.toBeInTheDocument());
+    });
   });
 });

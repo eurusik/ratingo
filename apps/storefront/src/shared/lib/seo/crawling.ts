@@ -1,5 +1,11 @@
 import type { MetadataRoute } from 'next';
-import { MY_ROUTE, NOTIFICATIONS_ROUTE, OFFLINE_ROUTE, SETTINGS_ROUTE } from '@/shared/config';
+import {
+  MODERATION_ROUTE,
+  MY_ROUTE,
+  NOTIFICATIONS_ROUTE,
+  OFFLINE_ROUTE,
+  SETTINGS_ROUTE,
+} from '@/shared/config';
 
 const LEGACY_PRIVATE_PATHS = ['/admin', '/activity', '/saved'];
 
@@ -12,6 +18,7 @@ const DISALLOWED_PATHS = [
   SETTINGS_ROUTE,
   MY_ROUTE,
   NOTIFICATIONS_ROUTE,
+  MODERATION_ROUTE,
 ];
 
 export function buildRobots(siteUrl: string, indexingEnabled: boolean): MetadataRoute.Robots {

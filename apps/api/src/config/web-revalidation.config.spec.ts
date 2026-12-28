@@ -64,6 +64,19 @@ describe('web-revalidation.config / resolveRevalidateUrl', () => {
     expect(resolveRevalidateUrl('http://ratingo.top')).toBeNull();
   });
 
+  it.each(['http://127.0.0.1:3000', 'http://localhost:3003'])(
+    'accepts %s, where the site runs next to the API',
+    (origin) => {
+      expect(resolveRevalidateUrl(origin)).toBe(`${origin}${WEB_REVALIDATE_PATH}`);
+    },
+  );
+
+  it('rejects hosts that only look like this machine', () => {
+    expect(resolveRevalidateUrl('http://localhost.evil.example.com')).toBeNull();
+    expect(resolveRevalidateUrl('http://127.0.0.1.evil.example.com')).toBeNull();
+    expect(resolveRevalidateUrl('http://127.0.0.1@evil.example.com')).toBeNull();
+  });
+
   it('rejects hosts outside the allow-list', () => {
     expect(resolveRevalidateUrl('https://evil.example.com')).toBeNull();
     expect(resolveRevalidateUrl('https://ratingo.top.evil.example.com')).toBeNull();

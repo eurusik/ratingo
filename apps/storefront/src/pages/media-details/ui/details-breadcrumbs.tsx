@@ -1,9 +1,10 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { Breadcrumbs } from '@heroui/react';
 
 interface Crumb {
-  label: string;
+  label: ReactNode;
   href?: string;
 }
 

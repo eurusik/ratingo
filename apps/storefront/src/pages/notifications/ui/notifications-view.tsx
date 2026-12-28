@@ -29,6 +29,7 @@ import {
   SectionError,
   SegmentedFilter,
   ShowMore,
+  SPLIT_SHELL_HEADER,
   STICKY_TOOLBAR,
 } from '@/shared/ui';
 import { PullToRefresh } from '@/shared/ui/gestures';
@@ -153,7 +154,7 @@ function NotificationsHeader() {
     <PageHeader
       title={dict.notifications.title}
       titleClassName={SECTION_TITLE_DESKTOP}
-      className="md:sticky md:top-16 md:z-20 md:box-content md:pb-4 md:border-b md:border-separator md:bg-background"
+      className={SPLIT_SHELL_HEADER}
       leading={
         <BackLink
           fallbackHref={MY_ROUTE}

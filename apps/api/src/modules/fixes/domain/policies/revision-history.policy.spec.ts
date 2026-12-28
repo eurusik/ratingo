@@ -4,9 +4,7 @@ import { planRewind, type RevisionLink } from './revision-history.policy';
 
 const { DIRECT, REVERT, RELOCATE } = RevisionOrigin;
 
-function toHistory(
-  ...steps: (RevisionOriginType | [typeof REVERT, number])[]
-): RevisionLink[] {
+function toHistory(...steps: (RevisionOriginType | [typeof REVERT, number])[]): RevisionLink[] {
   return steps.map((step, index) => ({
     seq: index + 1,
     origin: Array.isArray(step) ? step[0] : step,
