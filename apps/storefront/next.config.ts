@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import type { NextConfig } from 'next';
 import { withSerwist } from '@serwist/turbopack';
+import { HTML_LIMITED_BOT_UA_RE } from 'next/dist/shared/lib/router/utils/html-bots';
 
 const DEFAULT_ADMIN_ORIGIN = 'https://admin.ratingo.top';
 const TRAILING_SLASHES = /\/+$/;
@@ -49,11 +50,17 @@ const ICON_PATHS = ['/icons/:path*', '/favicon.ico', '/manifest.webmanifest'];
 
 const DYNAMIC_PAGE_REUSE_SECONDS = process.env.NODE_ENV === 'production' ? 300 : 0;
 
+const CRAWLERS_NEEDING_METADATA_IN_HEAD = new RegExp(
+  `${HTML_LIMITED_BOT_UA_RE.source}|Googlebot`,
+  'i',
+);
+
 const nextConfig: NextConfig = {
   output: 'standalone',
   outputFileTracingRoot: path.join(__dirname, '../..'),
   reactStrictMode: true,
   env: { NEXT_PUBLIC_BUILD_REVISION: BUILD_REVISION },
+  htmlLimitedBots: CRAWLERS_NEEDING_METADATA_IN_HEAD,
   expireTime: 3600,
   cacheComponents: true,
   partialPrefetching: false,
