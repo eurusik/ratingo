@@ -10,6 +10,7 @@ interface UndoToast {
   message: string;
   description?: ReactNode;
   undoLabel: string;
+  timeout?: number;
   onUndo: () => void;
   onKept?: () => void;
 }
@@ -19,6 +20,7 @@ export function showUndoToast({
   message,
   description,
   undoLabel,
+  timeout,
   onUndo,
   onKept,
 }: UndoToast): void {
@@ -27,6 +29,7 @@ export function showUndoToast({
   let isUndone = false;
   const toastId = toast(message, {
     description,
+    ...(timeout === undefined ? {} : { timeout }),
     actionProps: {
       children: undoLabel,
       variant: 'tertiary',

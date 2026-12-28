@@ -13,6 +13,7 @@ import { useUndoPublished } from '../model/use-undo-published';
 import { fieldLabel } from './fix-fields';
 import { FixFormDialog } from './fix-form-dialog';
 
+const UNDO_TIMEOUT_MS = 8000;
 const TITLE_FIELDS = ['media.title', 'media.overview'] as const satisfies FixField[];
 
 interface PickRowProps {
@@ -58,6 +59,7 @@ function useUndoToast(place: FixPlace) {
       key: `fix-text:${place.mediaItemId}`,
       message: dict.fixText.published,
       undoLabel: dict.fixText.revert,
+      timeout: UNDO_TIMEOUT_MS,
       onUndo: () => undo.mutate(published),
     });
   };
@@ -88,7 +90,7 @@ export function FixTitleDialog({ media, isOpen, onClose }: FixTitleDialogProps) 
   return (
     <>
       <ResponsiveDialog
-        isOpen={isOpen && field === undefined}
+        isOpen={isOpen}
         onOpenChange={(open) => {
           if (!open) onClose();
         }}

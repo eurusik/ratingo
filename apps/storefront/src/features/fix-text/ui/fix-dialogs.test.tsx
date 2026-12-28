@@ -242,7 +242,8 @@ describe('fixing the texts of a title', () => {
     it('shows both texts and who wrote the other one', async () => {
       await openConflict();
 
-      expect(screen.getByText('Опис Оксани')).toBeInTheDocument();
+      const form = within(screen.getByRole('dialog', { name: MOVIE.title }));
+      expect(form.getByText('Опис Оксани')).toBeInTheDocument();
       expect(screen.getByText('Наш опис')).toBeInTheDocument();
       expect(screen.getByText(/Зараз на сайті, oksana/)).toBeInTheDocument();
       expect(onClose).not.toHaveBeenCalled();

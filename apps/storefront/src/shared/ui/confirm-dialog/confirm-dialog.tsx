@@ -1,6 +1,7 @@
 'use client';
 
 import { AlertDialog, Button } from '@heroui/react';
+import { ViewportBottomFill } from '@ratingo/ui/overlay';
 
 export interface ConfirmCopy {
   title: string;
@@ -26,6 +27,7 @@ export function ConfirmDialog({ copy, isOpen, onKeep, onConfirm }: ConfirmDialog
     >
       <AlertDialog.Container>
         <AlertDialog.Dialog className="sm:max-w-sm">
+          <ViewportBottomFill tone="backdrop" />
           <AlertDialog.Header>
             <AlertDialog.Heading>{copy.title}</AlertDialog.Heading>
           </AlertDialog.Header>

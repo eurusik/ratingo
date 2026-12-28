@@ -1,7 +1,8 @@
 'use client';
 
-import type { FormEvent, ReactNode } from 'react';
+import { useId, type FormEvent, type ReactNode } from 'react';
 import { Button, Form } from '@heroui/react';
+import { cn } from '@ratingo/web-core/lib';
 import type { FixField } from '@/shared/api';
 import { DESKTOP_MEDIA_QUERY } from '@/shared/config';
 import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
@@ -53,10 +54,12 @@ function PhoneHeader({ title, onCancel }: { title: string; onCancel: () => void 
 }
 
 function FixFormView({
+  id,
   form,
   fields,
   isDesktop,
 }: {
+  id: string;
   form: FixFormState;
   fields: readonly FixField[];
   isDesktop: boolean;
@@ -81,6 +84,7 @@ function FixFormView({
 
   return (
     <Form
+      id={id}
       onSubmit={submit}
       validationBehavior="aria"
       className="flex flex-1 flex-col gap-4.5 md:min-h-0"
@@ -102,9 +106,6 @@ function FixFormView({
           {dict.fixText.failed}
         </p>
       ) : null}
-      <SheetAction type="submit" isPending={form.isPublishing} isDisabled={!form.hasChanges}>
-        {form.isPublishing ? dict.fixText.publishing : dict.fixText.publish}
-      </SheetAction>
     </Form>
   );
 }
@@ -129,7 +130,9 @@ export function FixFormDialog({
   const { dict } = useTranslation();
   const isDesktop = useMediaQuery(DESKTOP_MEDIA_QUERY);
   const closing = useGuardedClose(form.hasChanges, onClose);
+  const formId = useId();
   const hasConflict = form.conflicts.length > 0;
+  const hasForm = !hasConflict && (!form.context.isError || form.context.data !== undefined);
   const requestClose = () => {
     if (!form.isPublishing) closing.request();
   };
@@ -144,8 +147,25 @@ export function FixFormDialog({
         title={title}
         size="full"
         isHeaderless={!isDesktop}
+        footer={
+          hasForm ? (
+            <SheetAction
+              type="submit"
+              form={formId}
+              isPending={form.isPublishing}
+              isDisabled={!form.hasChanges}
+            >
+              {form.isPublishing ? dict.fixText.publishing : dict.fixText.publish}
+            </SheetAction>
+          ) : null
+        }
       >
-        <div className="flex h-full flex-col gap-4.5 pb-[max(1rem,var(--safe-bottom))] md:pb-1">
+        <div
+          className={cn(
+            'flex h-full flex-col gap-4.5',
+            hasForm ? 'pb-1' : 'pb-[max(1rem,var(--safe-bottom))] md:pb-1',
+          )}
+        >
           {isDesktop ? null : <PhoneHeader title={title} onCancel={requestClose} />}
           {hasConflict ? (
             <Reveal key="conflict" className="flex-1">
@@ -154,7 +174,7 @@ export function FixFormDialog({
           ) : (
             <Reveal key="form" className="flex flex-1 flex-col gap-4.5">
               {preview}
-              <FixFormView form={form} fields={fields} isDesktop={isDesktop} />
+              <FixFormView id={formId} form={form} fields={fields} isDesktop={isDesktop} />
             </Reveal>
           )}
         </div>

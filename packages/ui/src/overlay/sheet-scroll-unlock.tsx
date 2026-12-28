@@ -5,7 +5,7 @@ import { OverlayTriggerStateContext } from 'react-aria-components';
 import { blurFocusedInputWithin } from './blur-focused-input';
 import { cancelPressAfterSlop, type TouchPress } from './cancel-press-on-drag';
 import { startManualScrollHandoff, type ManualScrollHandoff } from './manual-scroll-handoff';
-import { startSheetPullDown, type SheetPullDown } from './sheet-pull-down';
+import { springSheetOpen, startSheetPullDown, type SheetPullDown } from './sheet-pull-down';
 import { startSheetTopGesture, type SheetTopGesture } from './sheet-top-gesture';
 
 const FULLY_OPEN_ATTRIBUTE = 'data-fully-open';
@@ -50,8 +50,13 @@ function settleAtTop(parts: SheetParts) {
   parts.scroller.scrollTop += distanceToOpen(parts);
 }
 
-export function SheetScrollUnlock() {
+interface SheetScrollUnlockProps {
+  closeRequests?: number;
+}
+
+export function SheetScrollUnlock({ closeRequests = 0 }: SheetScrollUnlockProps) {
   const markerRef = useRef<HTMLSpanElement>(null);
+  const stopReturn = useRef<(() => void) | null>(null);
   const overlay = useContext(OverlayTriggerStateContext);
   const isOpen = overlay?.isOpen ?? true;
   const close = overlay?.close;
@@ -97,6 +102,7 @@ export function SheetScrollUnlock() {
       stopActiveGestures();
       releasing.forEach((gesture) => gesture.cancel());
       releasing = [];
+      stopReturn.current?.();
     };
 
     const onTouchStart = (event: TouchEvent) => {
@@ -192,6 +198,14 @@ export function SheetScrollUnlock() {
       sheet.content.removeAttribute(FULLY_OPEN_ATTRIBUTE);
     };
   }, [isOpen, close]);
+
+  useEffect(() => {
+    const sheet = findSheetParts(markerRef.current);
+    if (closeRequests === 0 || !isOpen || !sheet) return;
+    const stop = springSheetOpen(sheet.scroller);
+    stopReturn.current = stop;
+    return stop;
+  }, [closeRequests, isOpen]);
 
   return <span ref={markerRef} hidden />;
 }

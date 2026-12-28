@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { Sheet as HeroSheet } from '@heroui/react';
 import {
   DismissOnSystemBack,
@@ -24,16 +25,21 @@ export function Sheet({
   children,
 }: DialogSurfaceProps) {
   const { dict } = useTranslation();
+  const [closeRequests, setCloseRequests] = useState(0);
+  const changeOpen = (open: boolean) => {
+    if (!open) setCloseRequests((count) => count + 1);
+    onOpenChange?.(open);
+  };
 
   return (
-    <HeroSheet isOpen={isOpen} onOpenChange={onOpenChange}>
+    <HeroSheet isOpen={isOpen} onOpenChange={changeOpen}>
       {trigger ? <HeroSheet.Trigger>{trigger}</HeroSheet.Trigger> : null}
       <HeroSheet.Backdrop>
         <HeroSheet.Content className={size === 'full' ? 'full-height-sheet' : undefined}>
           <HeroSheet.Dialog>
             <ViewportBottomFill tone="panel" />
             <DismissOnSystemBack />
-            <SheetScrollUnlock />
+            <SheetScrollUnlock closeRequests={closeRequests} />
             <HeroSheet.Handle />
             {isHeaderless ? null : <HeroSheet.CloseTrigger aria-label={dict.common.close} />}
             <HeroSheet.Header className={isHeaderless ? 'sr-only' : undefined}>

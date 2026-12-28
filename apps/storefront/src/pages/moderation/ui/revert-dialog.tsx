@@ -57,12 +57,16 @@ function ReasonFields({
           const picked = FIX_REASONS.find((reason) => reason === value);
           if (picked) onCodeChange(picked);
         }}
-        className="gap-0 overflow-hidden rounded-2xl bg-surface"
+        className="gap-0 overflow-hidden rounded-2xl bg-surface-secondary"
       >
         {FIX_REASONS.map((reason) => (
-          <Radio key={reason} value={reason} className="border-t border-separator first:border-t-0">
+          <Radio
+            key={reason}
+            value={reason}
+            className="mt-0! border-t border-separator first:border-t-0"
+          >
             <Radio.Content className="min-h-12.5 w-full flex-row-reverse justify-between px-3.5 text-[15px]">
-              <Radio.Control>
+              <Radio.Control className="size-5.5 border-2 border-muted in-data-selected:border-transparent">
                 <Radio.Indicator />
               </Radio.Control>
               {copy.reasons[reason]}
