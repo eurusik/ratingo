@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { Skeleton, buttonVariants } from '@heroui/react';
 import { cn, pluralize } from '@ratingo/web-core/lib';
 import { interpolate, useTranslation } from '@/shared/i18n';
@@ -182,15 +182,16 @@ export function ListFailure({ onRetry, isRetrying }: ListFailureProps) {
 }
 
 interface EmptyListProps {
+  mascot?: ComponentProps<typeof EmptyPage>['mascot'];
   title: string;
   text: string;
   action: string;
   href: string;
 }
 
-export function EmptyList({ title, text, action, href }: EmptyListProps) {
+export function EmptyList({ mascot = 'curious', title, text, action, href }: EmptyListProps) {
   return (
-    <EmptyPage mascot="curious" title={title} titleAs="h3" text={text}>
+    <EmptyPage mascot={mascot} title={title} titleAs="h3" text={text}>
       <ForwardLink
         href={href}
         className={cn(buttonVariants({ variant: 'primary' }), MASCOT_CARD_ACTION)}
