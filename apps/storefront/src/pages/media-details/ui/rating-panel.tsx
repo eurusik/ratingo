@@ -86,7 +86,7 @@ export function RatingPanel({ type, title, rating, onDone }: RatingPanelProps) {
           <ToggleButton
             key={preset.id}
             id={preset.id}
-            className="h-23 w-full min-w-0 flex-col gap-1 rounded-[18px] border-2 border-transparent bg-default px-0.5 data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft data-[selected=true]:text-foreground"
+            className="h-23 w-full min-w-0 flex-col gap-1 rounded-[18px] border-2 border-transparent bg-default px-0.5 data-[hovered=true]:bg-default-hover data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft data-[selected=true]:text-foreground data-[selected=true]:data-[hovered=true]:bg-accent-soft-hover"
           >
             <span aria-hidden className="text-3xl leading-none">
               {preset.emoji}

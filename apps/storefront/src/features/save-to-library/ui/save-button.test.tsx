@@ -24,7 +24,7 @@ jest.mock('@/shared/api', () => ({
 const ANDOR = { mediaItemId: 'andor-id', title: 'Андор', type: 'show', slug: 'andor' } as const;
 const DUNE = { mediaItemId: 'dune-id', title: 'Дюна', type: 'movie', slug: 'dune' } as const;
 const WATCHED_DUNE = '«Дюна» переглянуто. Відкрити меню';
-const AGAIN_DUNE = 'Хочу подивитись ще раз «Дюна». Відкрити меню';
+const AGAIN_DUNE = 'Передивитись «Дюна» потім. Відкрити меню';
 const SAVE_DUNE = 'Хочу подивитись «Дюна»';
 const NOT_SAVED = { isForLater: false, isConsidering: false };
 const FOR_LATER_ONLY = { isForLater: true, isConsidering: false };
@@ -533,7 +533,7 @@ describe('SaveButton', () => {
       renderSaveButton(DUNE);
 
       fireEvent.click(await screen.findByRole('button', { name: WATCHED_DUNE }));
-      const save = await screen.findByRole('menuitem', { name: 'Хочу подивитись ще раз' });
+      const save = await screen.findByRole('menuitem', { name: 'Передивитись потім' });
       expect(libraryApi.save).not.toHaveBeenCalled();
 
       fireEvent.click(save);

@@ -20,7 +20,7 @@ jest.mock('@/shared/api', () => ({
 
 const DUNE = { mediaItemId: 'dune-id', title: 'Дюна', type: 'movie', slug: 'dune' } as const;
 const WATCHED_DUNE = '«Дюна» переглянуто. Відкрити меню';
-const AGAIN_DUNE = 'Хочу подивитись ще раз «Дюна». Відкрити меню';
+const AGAIN_DUNE = 'Передивитись «Дюна» потім. Відкрити меню';
 const NOT_SAVED = { isForLater: false, isConsidering: false };
 const FOR_LATER_ONLY = { isForLater: true, isConsidering: false };
 

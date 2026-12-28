@@ -144,7 +144,7 @@ describe('HeroActions', () => {
     expect(await screen.findByRole('button', { name: 'Переглянуто. Оцінити' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Хочу подивитись' })).not.toBeInTheDocument();
 
-    const again = screen.getByRole('button', { name: 'Хочу подивитись ще раз' });
+    const again = screen.getByRole('button', { name: 'Передивитись потім' });
     expect(again).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(again);
 
@@ -158,7 +158,7 @@ describe('HeroActions', () => {
     signIn(true);
     renderActions(DUNE);
 
-    const button = await screen.findByRole('button', { name: 'Хочу подивитись ще раз' });
+    const button = await screen.findByRole('button', { name: 'Передивитись потім' });
     await waitFor(() => expect(button).toHaveAttribute('aria-pressed', 'true'));
 
     fireEvent.click(button);
@@ -216,7 +216,7 @@ describe('HeroActions', () => {
     jest.mocked(libraryApi.getMediaState).mockResolvedValue(stateWith(80));
     signIn(true);
     renderActions(DUNE);
-    const toggle = await screen.findByRole('button', { name: 'Хочу подивитись ще раз' });
+    const toggle = await screen.findByRole('button', { name: 'Передивитись потім' });
     act(() => toggle.focus());
 
     fireEvent.click(toggle);
@@ -478,7 +478,7 @@ describe('HeroActions', () => {
     }
 
     async function findMark(state: 'shown' | 'hidden') {
-      const mark = await screen.findByText('Хочу ще раз');
+      const mark = await screen.findByText('Передивитись потім');
       const hidden = String(state === 'hidden');
       await waitFor(() =>
         expect(mark.closest('[aria-hidden]')).toHaveAttribute('aria-hidden', hidden),
@@ -494,10 +494,10 @@ describe('HeroActions', () => {
       finishedShow(['e1']);
       renderActions(TRACKED_SHOGUN);
       expect(await screen.findByRole('heading', { name: 'Сезон 1' })).toBeInTheDocument();
-      expect(screen.queryByText('Хочу ще раз')).not.toBeInTheDocument();
+      expect(screen.queryByText('Передивитись потім')).not.toBeInTheDocument();
 
       await openMore();
-      fireEvent.click(screen.getByRole('menuitem', { name: 'Хочу подивитись ще раз' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Передивитись потім' }));
 
       await findMark('shown');
       expect(libraryApi.save).toHaveBeenCalledWith('shogun-id', 'for_later');
@@ -547,7 +547,7 @@ describe('HeroActions', () => {
       expect(
         await screen.findByRole('heading', { name: 'Серіал переглянуто' }),
       ).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Хочу подивитись ще раз' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Передивитись потім' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Хочу подивитись' })).not.toBeInTheDocument();
     });
   });

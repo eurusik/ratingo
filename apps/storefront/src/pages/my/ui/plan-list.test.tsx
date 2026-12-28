@@ -82,7 +82,7 @@ describe('PlanList', () => {
       await renderPlan(savedTitle('show', state), { startOver, start });
 
       expect(screen.getByText('Ще раз')).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Дивитись спочатку: Андор' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Почати дивитись ще раз: Андор' }));
 
       expect(startOver).toHaveBeenCalledWith(
         expect.objectContaining({ lists: ['for_later'] }),
@@ -90,7 +90,7 @@ describe('PlanList', () => {
       );
       expect(start).not.toHaveBeenCalled();
       const menu = await openMenu();
-      expect(menu).toContain('Дивитись спочатку');
+      expect(menu).toContain('Дивлюсь ще раз');
       expect(menu).not.toContain('Почати дивитись');
     },
   );

@@ -33,12 +33,19 @@ const TONES: Record<TileTone, { circle: string; frame: string }> = {
   },
   pickable: {
     circle: 'border-transparent bg-default text-foreground',
-    frame: 'md:border-transparent md:bg-default md:text-foreground md:hover:bg-surface-tertiary',
+    frame: 'md:border-transparent md:bg-default md:text-foreground',
   },
   empty: {
     circle: 'border-separator text-muted',
     frame: 'md:border-separator md:text-muted',
   },
+};
+
+const TILE_HOVER: Record<TileTone, string> = {
+  today: 'md:hover:bg-accent-hover',
+  active: 'md:hover:bg-accent-soft-hover',
+  pickable: 'md:hover:bg-default-hover',
+  empty: '',
 };
 
 interface TileState {
@@ -196,7 +203,7 @@ export const DayTile = memo(function DayTile({
       onClick={pick}
       aria-label={label}
       aria-current={ariaCurrent(isToday, isActive)}
-      className={cn(className, TILE_FOCUS)}
+      className={cn(className, TILE_FOCUS, TILE_HOVER[tone])}
     >
       {content}
     </a>

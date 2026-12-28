@@ -302,7 +302,7 @@
       },
       "search": "Search Want to watch…",
       "searchLabel": "Search Want to watch",
-      "startOverLabel": "Watch from the start: {title}"
+      "startOverLabel": "Start watching again: {title}"
     },
     "history": {
       "search": "Search what you've watched…",
@@ -818,7 +818,7 @@
     "save": "Want to watch “{title}”",
     "watching": "Watching “{title}”. Open the menu",
     "watched": "“{title}” watched. Open the menu",
-    "again": "Want to watch “{title}” again. Open the menu",
+    "again": "Rewatch “{title}” later. Open the menu",
     "menu": {
       "unsave": "Remove from Want to watch",
       "open": "Open",
@@ -835,15 +835,15 @@
       "viewingFailed": "Couldn’t update your viewings. Please try again.",
       "rate": "Rate",
       "changeRating": "Change your score",
-      "startedOver": "Watching from the start: {title}",
+      "startedOver": "Watching again: {title}. Earlier marks are kept",
       "rewatchStopped": "Rewatch stopped: {title}",
       "rewatchFailed": "Couldn’t update the rewatch. Please try again."
     },
     "wantToWatch": "Want to watch",
-    "wantToRewatch": "Want to watch again",
-    "rewatchMark": "Want to rewatch",
+    "wantToRewatch": "Rewatch later",
+    "wantToRewatchShort": "Later",
     "watchedAgain": "Watched again",
-    "startOver": "Watch from the start",
+    "startOver": "Watching again",
     "stopRewatch": "Stop rewatching",
     "watchedNext": "Watched {code}",
     "watchedNextPending": "Watched"

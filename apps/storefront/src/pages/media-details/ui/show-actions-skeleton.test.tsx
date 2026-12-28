@@ -19,7 +19,7 @@ describe('ShowActionsSkeleton', () => {
     expect(skeletonCount('watching-next')).toBe(skeletonCount('watching') + 1);
   });
 
-  it('keeps room for «Дивитись спочатку» of a watched show', () => {
+  it('keeps room for «Дивлюсь ще раз» of a watched show', () => {
     expect(skeletonCount('watched')).toBe(skeletonCount('watching') + 1);
     expect(skeletonCount('start-watched')).toBe(skeletonCount('start') + 1);
   });

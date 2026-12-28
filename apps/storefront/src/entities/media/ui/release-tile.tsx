@@ -85,7 +85,7 @@ export function ReleaseTile({
           href={mediaRoute(media.type, media.slug)}
           arrivingTitle={media.title}
           onClick={onOpen}
-          className={TILE_BODY}
+          className={`${TILE_BODY} transition-opacity hover:opacity-85 active:opacity-70`}
         >
           {body}
         </ForwardLink>

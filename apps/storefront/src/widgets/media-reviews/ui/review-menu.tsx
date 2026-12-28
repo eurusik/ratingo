@@ -23,7 +23,7 @@ export function ReviewMenu({ review, isOwn }: { review: Review; isOwn: boolean }
     <Dropdown>
       <Dropdown.Trigger
         aria-label={label}
-        className="-me-2 flex size-11 shrink-0 items-center justify-center rounded-full text-muted focus-visible:outline-2 focus-visible:outline-focus"
+        className="-me-2 flex size-11 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-default hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus"
       >
         <Ellipsis aria-hidden className="size-5" />
       </Dropdown.Trigger>

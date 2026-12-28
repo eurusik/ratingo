@@ -25,7 +25,10 @@ export function ViewingCalendar({ day, lastDay, onChange }: ViewingCalendarProps
       className="w-full max-w-none"
     >
       <Calendar.Header>
-        <Calendar.YearPickerTrigger aria-label={pickYear}>
+        <Calendar.YearPickerTrigger
+          aria-label={pickYear}
+          className="transition-opacity hover:opacity-85"
+        >
           <Calendar.YearPickerTriggerHeading />
           <Calendar.YearPickerTriggerIndicator />
         </Calendar.YearPickerTrigger>

@@ -57,7 +57,7 @@ export function TrendingCard({
               href={mediaRoute(media.type, media.slug)}
               arrivingTitle={media.title}
               onClick={onOpen}
-              className="text-foreground no-underline outline-none after:absolute after:inset-0 after:rounded-3xl after:content-[''] focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
+              className="text-foreground no-underline outline-none after:absolute after:inset-0 after:rounded-3xl after:transition-colors after:content-[''] hover:after:bg-foreground/8 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
             >
               {media.title}
             </ForwardLink>

@@ -36,7 +36,7 @@ export function ProfileDropdown({ user }: { user: MeDto }) {
     <Dropdown isOpen={isOpen} onOpenChange={setIsOpen}>
       <Dropdown.Trigger
         aria-label={dict.header.profile}
-        className="flex size-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-focus"
+        className="flex size-11 items-center justify-center rounded-full transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-focus"
       >
         <UserAvatar user={user} />
       </Dropdown.Trigger>
