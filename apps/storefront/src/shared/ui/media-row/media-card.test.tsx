@@ -21,8 +21,8 @@ function renderCard() {
     <MediaCard
       href="/shows/severance"
       title="Розрив"
-      identity="С2 · Е3"
-      details={<span>С2 · Е3</span>}
+      identity="С2 Е3"
+      details={<span>С2 Е3</span>}
       action={<button type="button">Позначити</button>}
       menu={{
         label: 'Ще дії: Розрив',

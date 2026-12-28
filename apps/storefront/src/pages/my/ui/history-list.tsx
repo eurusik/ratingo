@@ -81,7 +81,7 @@ function HistoryRowItem({ row, isOneOfSeveral, actions, status }: HistoryRowItem
   const remove: RowMenuItem = {
     id: 'remove',
     label: removesViewing ? dict.my.actions.removeViewing : dict.library.remove,
-    swipeLabel: dict.my.actions.delete,
+    swipeLabel: removesViewing ? dict.my.actions.removeViewingShort : dict.my.actions.delete,
     icon: Trash2,
     onAction: () =>
       removesViewing ? actions.removeViewing(row) : actions.removeFromLibrary(title, 'history'),

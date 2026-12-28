@@ -16,9 +16,9 @@ const EPISODE: Episode = {
 
 const TAILWIND_SPACING_PX = 4;
 
-const MARK = 'Переглянуто, С1 · Е3: Reckoning';
-const PICK = 'С1 · Е3: Reckoning';
-const OPEN = 'Опис серії С1 · Е3: Reckoning';
+const MARK = 'Переглянуто, С1 Е3: Reckoning';
+const PICK = 'С1 Е3: Reckoning';
+const OPEN = 'Опис серії С1 Е3: Reckoning';
 
 function renderRow(props: Partial<Parameters<typeof EpisodeRow>[0]>, locale: 'uk' | 'en' = 'uk') {
   return render(

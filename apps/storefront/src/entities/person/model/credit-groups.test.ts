@@ -74,18 +74,18 @@ describe('creditGroupHint', () => {
   const en = getDictionary('en');
 
   it.each([
-    [summary('directing', 25, 2), '25 робіт · 2 скоро'],
+    [summary('directing', 25, 2), '25 робіт, 2 скоро'],
     [summary('writing', 1), '1 робота'],
-    [summary('creator', 3, 1), '3 роботи · 1 скоро'],
+    [summary('creator', 3, 1), '3 роботи, 1 скоро'],
     [summary('acting', 4), '4 ролі'],
     [summary('acting', 21), '21 роль'],
-    [summary('acting', 11, 3), '11 ролей · 3 скоро'],
+    [summary('acting', 11, 3), '11 ролей, 3 скоро'],
   ])('describes %o in Ukrainian', (group, expected) => {
     expect(creditGroupHint(group, uk, 'uk')).toBe(expected);
   });
 
   it('describes a group in English', () => {
-    expect(creditGroupHint(summary('directing', 25, 2), en, 'en')).toBe('25 titles · 2 soon');
+    expect(creditGroupHint(summary('directing', 25, 2), en, 'en')).toBe('25 titles, 2 soon');
     expect(creditGroupHint(summary('acting', 1), en, 'en')).toBe('1 role');
   });
 });

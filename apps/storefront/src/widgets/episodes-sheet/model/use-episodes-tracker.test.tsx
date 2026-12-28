@@ -120,7 +120,7 @@ describe('useEpisodesTracker', () => {
 
     act(() => result.current.toggle(SEASONS[0].episodes[1], true));
 
-    await waitFor(() => expect(result.current.notice?.message).toBe('Переглянуто С1 · Е2'));
+    await waitFor(() => expect(result.current.notice?.message).toBe('Переглянуто С1 Е2'));
     expect(result.current.notice?.narrow).toBeUndefined();
 
     act(() => result.current.undoNotice());
@@ -138,7 +138,7 @@ describe('useEpisodesTracker', () => {
     await waitFor(() => expect(server.has('s1e3')).toBe(true));
     expect(server.has('s1e1')).toBe(false);
     expect(server.has('s1e2')).toBe(false);
-    expect(result.current.notice?.message).toBe('Переглянуто С1 · Е3');
+    expect(result.current.notice?.message).toBe('Переглянуто С1 Е3');
   });
 
   it('lists the unwatched episodes a tap would mark, within the episode season', async () => {
@@ -240,7 +240,7 @@ describe('useEpisodesTracker', () => {
 
     act(() => result.current.toggle(SEASONS[0].episodes[1], false));
 
-    await waitFor(() => expect(result.current.notice?.message).toBe('Знято: С1 · Е2'));
+    await waitFor(() => expect(result.current.notice?.message).toBe('Позначку знято: С1 Е2'));
     expect(server.has('s1e2')).toBe(false);
   });
 
@@ -291,7 +291,7 @@ describe('useEpisodesTracker', () => {
 
     act(() => result.current.markThrough(SEASONS[1].episodes[0]));
 
-    await waitFor(() => expect(result.current.notice?.message).toBe('Позначено все до С2 · Е1'));
+    await waitFor(() => expect(result.current.notice?.message).toBe('Позначено все до С2 Е1'));
     expect([...server].sort()).toEqual(['s1e1', 's1e2', 's1e3', 's2e1']);
     expect(result.current.summary.next?.id).toBe('s2e2');
   });
@@ -303,7 +303,7 @@ describe('useEpisodesTracker', () => {
     const { result } = await renderTracker();
 
     act(() => result.current.toggle(SEASONS[0].episodes[0], true));
-    expect(result.current.notice?.message).toBe('Переглянуто С1 · Е1');
+    expect(result.current.notice?.message).toBe('Переглянуто С1 Е1');
 
     await waitFor(() => expect(result.current.notice).toBeUndefined());
     expect(toast.danger).toHaveBeenCalledWith(getDictionary('uk').episodes.notice.failed);

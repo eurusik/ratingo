@@ -113,7 +113,7 @@ describe('watching a show again from its card', () => {
 
     expect(await screen.findByRole('button', { name: WATCHING })).toBeInTheDocument();
     expect(
-      await screen.findByText('Дивитесь ще раз: Андор. Старі позначки збережено'),
+      await screen.findByText('Дивитесь ще раз: Андор. Старі позначки збережено.'),
     ).toBeInTheDocument();
     await waitFor(() =>
       expect(libraryApi.startRewatch).toHaveBeenCalledWith('andor-id', expect.any(String)),
@@ -173,9 +173,9 @@ describe('watching a show again from its card', () => {
     mark = REWATCHING;
     renderCard();
 
-    await choose(WATCHING, 'Переглянуто С1 · Е2');
+    await choose(WATCHING, 'Переглянуто С1 Е2');
 
-    expect(await screen.findByText('Переглянуто: Андор С1 · Е2')).toBeInTheDocument();
+    expect(await screen.findByText('Переглянуто: Андор С1 Е2')).toBeInTheDocument();
     await waitFor(() => expect(episodeProgressApi.markWatched).toHaveBeenCalledWith('episode-2'));
 
     await undo();
@@ -189,9 +189,9 @@ describe('watching a show again from its card', () => {
     jest.mocked(episodeProgressApi.markWatched).mockRejectedValue(new Error('offline'));
     renderCard();
 
-    await choose(WATCHING, 'Переглянуто С1 · Е2');
+    await choose(WATCHING, 'Переглянуто С1 Е2');
 
-    expect(await screen.findByText('Не вдалося позначити: Андор С1 · Е2')).toBeInTheDocument();
+    expect(await screen.findByText('Не вдалося позначити: Андор С1 Е2')).toBeInTheDocument();
   });
 
   it('offers neither stopping nor marking for an ordinary first watch', async () => {

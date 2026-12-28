@@ -259,7 +259,7 @@ describe('HeroActions', () => {
     fireEvent.click(await screen.findByRole('radio', { name: /Сподобалось/ }));
 
     await waitFor(() => expect(libraryApi.unsave).toHaveBeenCalledWith('dune-id', 'for_later'));
-    expect(await screen.findByText('🙂 7,5, видалено з «Хочу подивитись»')).toBeInTheDocument();
+    expect(await screen.findByText('🙂 7,5, прибрано з «Хочу подивитись»')).toBeInTheDocument();
   });
 
   it('keeps the sheet open after the first pick so the score can be fine-tuned', async () => {
@@ -512,7 +512,7 @@ describe('HeroActions', () => {
       await findMark('shown');
 
       await openMore();
-      fireEvent.click(screen.getByRole('menuitem', { name: 'Видалити з «Хочу подивитись»' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Прибрати з «Хочу подивитись»' }));
 
       await findMark('hidden');
       expect(libraryApi.unsave).toHaveBeenCalledWith('shogun-id', 'for_later');

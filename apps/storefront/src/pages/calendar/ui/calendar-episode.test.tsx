@@ -74,7 +74,7 @@ describe('CalendarEpisodeItem', () => {
     renderRow(calendarEpisode({ airDate: '2026-11-12T19:00:00.000Z', episodeNumber: 2 }));
 
     const link = screen.getByRole('link');
-    expect(link).toHaveTextContent('С1 · Е2');
+    expect(link).toHaveTextContent('С1 Е2');
     expect(link).toHaveTextContent(/О\s21:00/);
     expect(link).not.toHaveTextContent('Title');
   });

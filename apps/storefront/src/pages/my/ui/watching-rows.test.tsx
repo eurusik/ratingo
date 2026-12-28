@@ -66,7 +66,7 @@ describe('FreshEpisodeRow', () => {
     fireEvent.click(screen.getByRole('button', { name: /Позначити переглянутою: Розрив/ }));
 
     expect(showUndoToast).toHaveBeenCalledWith(
-      expect.objectContaining({ message: 'Переглянуто: Розрив С2 · Е3', undoLabel: 'Скасувати' }),
+      expect.objectContaining({ message: 'Переглянуто: Розрив С2 Е3', undoLabel: 'Скасувати' }),
     );
     await waitFor(() => expect(episodeProgressApi.markWatched).toHaveBeenCalledWith('episode-1'));
   });
@@ -86,7 +86,7 @@ describe('FreshEpisodeRow', () => {
 
     await waitFor(() =>
       expect(toast.danger).toHaveBeenCalledWith(
-        'Не вдалося позначити: Розрив С2 · Е3',
+        'Не вдалося позначити: Розрив С2 Е3',
         expect.objectContaining({ actionProps: expect.objectContaining({ children: 'Ще раз' }) }),
       ),
     );
@@ -135,7 +135,7 @@ describe('NextEpisodeRow', () => {
   it('says which viewing it is and how much of it is left', () => {
     renderNext({ ...next, rewatch: REWATCH });
 
-    expect(screen.getByText('2-й перегляд · ще 2 серії')).toBeInTheDocument();
+    expect(screen.getByText('2-й перегляд, ще 2 серії')).toBeInTheDocument();
   });
 
   it('stops a rewatch instead of dropping the show', async () => {

@@ -197,7 +197,7 @@ describe('SaveButton', () => {
     fireEvent.click(button);
 
     await waitFor(() => expect(button).toHaveAttribute('aria-pressed', 'false'));
-    expect(await screen.findByText('«Андор» видалено з «Хочу подивитись»')).toBeInTheDocument();
+    expect(await screen.findByText('«Андор» прибрано з «Хочу подивитись»')).toBeInTheDocument();
     await waitFor(() => expect(libraryApi.unsave).toHaveBeenCalledTimes(2));
     expect(jest.mocked(libraryApi.unsave).mock.calls.map(([, list]) => list)).toEqual([
       'for_later',
@@ -518,13 +518,13 @@ describe('SaveButton', () => {
       fireEvent.click(button);
       expect(await menuLabels()).toEqual([
         'Переглянуто ще раз',
-        'Видалити з «Хочу подивитись»',
+        'Прибрати з «Хочу подивитись»',
         'Відкрити',
         'Поділитися',
       ]);
       expect(libraryApi.unsave).not.toHaveBeenCalled();
 
-      fireEvent.click(screen.getByRole('menuitem', { name: 'Видалити з «Хочу подивитись»' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Прибрати з «Хочу подивитись»' }));
       await waitFor(() => expect(libraryApi.unsave).toHaveBeenCalledWith('dune-id', 'for_later'));
     });
 
@@ -583,7 +583,7 @@ describe('SaveButton', () => {
     });
 
     it.each([
-      ['saved', FOR_LATER_ONLY, ['Видалити з «Хочу подивитись»', 'Відкрити', 'Поділитися']],
+      ['saved', FOR_LATER_ONLY, ['Прибрати з «Хочу подивитись»', 'Відкрити', 'Поділитися']],
       ['not saved', NOT_SAVED, ['Відкрити', 'Поділитися']],
     ])('says a show is being watched when it is %s', async (_case, status, labels) => {
       answerWith({ rating: 80, state: 'watching' });

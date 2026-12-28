@@ -178,10 +178,10 @@ describe('watching a finished show again from its page', () => {
     jest.mocked(episodeProgressApi.markWatched).mockResolvedValue(undefined);
     renderPage();
 
-    expect(await screen.findByText('Нова серія: С1 · Е2')).toBeInTheDocument();
+    expect(await screen.findByText('Нова серія: С1 Е2')).toBeInTheDocument();
     expect(screen.getByText('0/1')).toBeInTheDocument();
     fireEvent.click(
-      screen.getByRole('button', { name: 'Позначити переглянутою нову серію С1 · Е2' }),
+      screen.getByRole('button', { name: 'Позначити переглянутою нову серію С1 Е2' }),
     );
 
     await waitFor(() => expect(episodeProgressApi.markWatched).toHaveBeenCalledWith('e2'));
