@@ -1,13 +1,20 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { Chip } from '@heroui/react';
+import { Button, Chip } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
+import { openSearch } from '@/features/search';
 import type { UserMediaState } from '@/shared/api';
-import { BROWSE_ROUTE } from '@/shared/config';
 import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
 import { useClientNow, useRevealedRows, useSearchTerm } from '@/shared/lib';
-import { EmptyPage, EmptyState, ListSearch, SegmentedFilter, ShowMore } from '@/shared/ui';
+import {
+  EmptyPage,
+  EmptyState,
+  ListSearch,
+  MASCOT_CARD_ACTION,
+  SegmentedFilter,
+  ShowMore,
+} from '@/shared/ui';
 import type { LibraryActions } from '../model/library-actions';
 import { useIsMovedOut } from '../model/library-moves';
 import { useShelfLists, useWatchingLists } from '../model/library-queries';
@@ -29,7 +36,6 @@ import {
 import { useOpeningFilter } from '../model/use-opening-filter';
 import { splitWatching, type NextRow } from '../model/watching-sections';
 import {
-  EmptyList,
   LateRows,
   LibraryListSkeleton,
   ListFailure,
@@ -141,6 +147,19 @@ function Group({ group, hasTitle, listLabel, freshCount, actions, now }: GroupPr
   );
 }
 
+function EmptyWatchingList() {
+  const { dict } = useTranslation();
+  const { title, text, action } = dict.my.watching.empty;
+
+  return (
+    <EmptyPage mascot="curious" title={title} titleAs="h3" text={text}>
+      <Button className={MASCOT_CARD_ACTION} onPress={openSearch}>
+        {action}
+      </Button>
+    </EmptyPage>
+  );
+}
+
 interface NoRowsProps {
   filter: WatchingFilter;
   term: string | undefined;
@@ -187,7 +206,7 @@ export function WatchingList({ actions, initialFilter }: WatchingListProps) {
   if (isPending) return <LibraryListSkeleton list="watching" />;
   if (isError && !isSearching) return <ListFailure onRetry={retry} />;
   if (!isSearching && items.length === 0 && !isUpdating) {
-    return <EmptyList {...dict.my.watching.empty} href={BROWSE_ROUTE} />;
+    return <EmptyWatchingList />;
   }
 
   const freshCount = visible.filter((item) => item.kind === 'fresh').length;

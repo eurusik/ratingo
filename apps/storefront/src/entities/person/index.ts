@@ -13,8 +13,6 @@ export {
   type FollowingState,
   useCanReadPeople,
   useFollowedPeopleCount,
-  useFollowedPeopleTally,
-  type FollowedPeopleTally,
   useFollowingState,
   useIsFollowingPerson,
   usePersonFollow,

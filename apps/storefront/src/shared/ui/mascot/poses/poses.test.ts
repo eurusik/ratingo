@@ -21,6 +21,9 @@ import { createJoyfulMascot } from './joy/joy-mascot';
 import { JOY_MOVES } from './joy/joy-moves';
 import { createOfflineMascot } from './offline/offline-mascot';
 import { OFFLINE_MOVES } from './offline/offline-moves';
+import { createPlaneMascot } from './plane/plane-mascot';
+import { PLANE_MOVES } from './plane/plane-moves';
+import { THROW_ARM } from './plane/plane-params';
 import { createSearchMascot } from './search/search-mascot';
 import { SEARCH_MOVES } from './search/search-moves';
 import { createSleepingMascot } from './sleep/sleep-mascot';
@@ -43,6 +46,7 @@ const CAST = {
   hurry: { create: createHurryingMascot, moves: HURRY_MOVES },
   joy: { create: createJoyfulMascot, moves: JOY_MOVES },
   offline: { create: createOfflineMascot, moves: OFFLINE_MOVES },
+  plane: { create: createPlaneMascot, moves: PLANE_MOVES },
   search: { create: createSearchMascot, moves: SEARCH_MOVES },
   sleep: { create: createSleepingMascot, moves: SLEEP_MOVES },
   star: { create: createStarMascot, moves: STAR_MOVES },
@@ -90,6 +94,9 @@ describe('mascot moves', () => {
       sweep: 1,
       paper: name === 'takeBlueTicket' ? 1 : 0,
       tongue: pose === 'write' ? 1 : 0,
+      throwArm: THROW_ARM.resting,
+      released: 1,
+      flight: 1,
     };
 
     for (const [key, to] of lastTarget) {
@@ -114,6 +121,33 @@ describe('still picture', () => {
     const empty = eyes.filter((eye) => !eye.querySelector('[d]'));
 
     expect(empty).toEqual([]);
+  });
+});
+
+describe('mascot with a paper plane', () => {
+  it('has its arms and the plane drawn in the still picture', () => {
+    const picture = createArt(readArt('plane'));
+
+    const outlines = ['throwArm', 'restArm', 'farHand', 'restHand', 'far'].map((part) =>
+      picture.querySelector(`[data-part="${part}"] [d^="M"]`),
+    );
+
+    expect(outlines).not.toContain(null);
+  });
+
+  it('starts from the still picture without a jump', () => {
+    const picture = createArt(readArt('plane'));
+    const { art } = stagePose('plane');
+    const placesOf = (root: Element) =>
+      ['farHand', 'restHand', 'far'].map((part) =>
+        root
+          .querySelector(`[data-part="${part}"]`)
+          ?.getAttribute('transform')
+          ?.match(/-?[\d.]+/g)
+          ?.map(Number),
+      );
+
+    expect(placesOf(art)).toEqual(placesOf(picture));
   });
 });
 

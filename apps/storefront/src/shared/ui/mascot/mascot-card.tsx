@@ -40,6 +40,11 @@ const SEATS = {
     opening: 'entrance',
     className: 'w-50.5 md:w-61.5',
   },
+  plane: {
+    pose: 'plane',
+    opening: 'greeting',
+    className: 'w-57 md:w-69.5',
+  },
   search: {
     pose: 'search',
     opening: 'greeting',
