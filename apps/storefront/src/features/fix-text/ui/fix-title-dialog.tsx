@@ -75,6 +75,7 @@ export function FixTitleDialog({ media, isOpen, onClose }: FixTitleDialogProps) 
   const { dict } = useTranslation();
   const [place] = useState<FixPlace>({ mediaItemId: media.mediaItemId });
   const [field, setField] = useState<FixField>();
+  const [isPickCovered, setIsPickCovered] = useState(false);
   const offerUndo = useUndoToast(place);
   const fields = field ? [field] : [];
   const form = useFixForm({
@@ -94,6 +95,7 @@ export function FixTitleDialog({ media, isOpen, onClose }: FixTitleDialogProps) 
         onOpenChange={(open) => {
           if (!open) onClose();
         }}
+        isCoveredByFullSheet={isPickCovered}
         title={dict.fixText.pickTitle}
       >
         {context.isError ? (
@@ -117,6 +119,7 @@ export function FixTitleDialog({ media, isOpen, onClose }: FixTitleDialogProps) 
         fields={fields}
         isOpen={isOpen && field !== undefined}
         title={media.title}
+        onSheetSettledOpen={() => setIsPickCovered(true)}
         onClose={onClose}
       />
     </>

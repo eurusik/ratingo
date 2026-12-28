@@ -116,6 +116,7 @@ interface FixFormDialogProps {
   isOpen: boolean;
   title: string;
   preview?: ReactNode;
+  onSheetSettledOpen?: () => void;
   onClose: () => void;
 }
 
@@ -125,6 +126,7 @@ export function FixFormDialog({
   isOpen,
   title,
   preview,
+  onSheetSettledOpen,
   onClose,
 }: FixFormDialogProps) {
   const { dict } = useTranslation();
@@ -144,6 +146,7 @@ export function FixFormDialog({
         onOpenChange={(open) => {
           if (!open) requestClose();
         }}
+        onSheetSettledOpen={onSheetSettledOpen}
         title={title}
         size="full"
         isHeaderless={!isDesktop}

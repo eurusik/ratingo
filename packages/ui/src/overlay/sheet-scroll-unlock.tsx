@@ -1,6 +1,6 @@
 'use client';
 
-import { useContext, useEffect, useRef } from 'react';
+import { useContext, useEffect, useEffectEvent, useRef } from 'react';
 import { OverlayTriggerStateContext } from 'react-aria-components';
 import { blurFocusedInputWithin } from './blur-focused-input';
 import { cancelPressAfterSlop, type TouchPress } from './cancel-press-on-drag';
@@ -52,14 +52,16 @@ function settleAtTop(parts: SheetParts) {
 
 interface SheetScrollUnlockProps {
   closeRequests?: number;
+  onSettledOpen?: () => void;
 }
 
-export function SheetScrollUnlock({ closeRequests = 0 }: SheetScrollUnlockProps) {
+export function SheetScrollUnlock({ closeRequests = 0, onSettledOpen }: SheetScrollUnlockProps) {
   const markerRef = useRef<HTMLSpanElement>(null);
   const stopReturn = useRef<(() => void) | null>(null);
   const overlay = useContext(OverlayTriggerStateContext);
   const isOpen = overlay?.isOpen ?? true;
   const close = overlay?.close;
+  const reportSettledOpen = useEffectEvent(() => onSettledOpen?.());
 
   useEffect(() => {
     const parts = () => findSheetParts(markerRef.current);
@@ -87,6 +89,7 @@ export function SheetScrollUnlock({ closeRequests = 0 }: SheetScrollUnlockProps)
       if (isOpen && distance < -SETTLED_TOP_PX) sheet.scroller.scrollTop += distance;
       const fullyOpen = isOpen && isFullyOpen(sheet);
       sheet.content.toggleAttribute(FULLY_OPEN_ATTRIBUTE, fullyOpen);
+      if (isOpen && Math.abs(distance) <= SETTLED_TOP_PX) reportSettledOpen();
     };
 
     const stopActiveGestures = () => {
