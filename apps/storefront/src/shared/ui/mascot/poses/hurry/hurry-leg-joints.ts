@@ -34,7 +34,7 @@ const INSTEP_BEND = 0.45;
 
 const TANGENT_REACH = 26;
 
-const LEG_STEPS = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
+const RADIUS_SHARES = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
 
 const ANKLE_FRONT = 6;
 
@@ -76,7 +76,7 @@ function meetingPoint(a: Vertex, towardsA: Vertex, b: Vertex, towardsB: Vertex) 
     : undefined;
 }
 
-function walk(from: Vertex, path: readonly Vertex[], distance: number): Vertex {
+function pointAlong(from: Vertex, path: readonly Vertex[], distance: number): Vertex {
   let [pen, left] = [from, distance];
   for (const next of path) {
     const length = Math.hypot(next[0] - pen[0], next[1] - pen[1]);
@@ -152,8 +152,10 @@ export function drawHip(limb: readonly Vertex[], bob: number, creaseTip: Vertex,
   const { front, back } = splitLimb(limb);
   const [groin, rump] = [firstCrossing(front, edge), firstCrossing(back, edge)];
   const round = (joint: Crossing, side: 'before' | 'after', radius: number) => {
-    const onEdge = walk(joint.point, joint.leftOnEdge[side], radius);
-    const reachable = LEG_STEPS.map((share) => walk(joint.point, joint.leftOnLine, radius * share));
+    const onEdge = pointAlong(joint.point, joint.leftOnEdge[side], radius);
+    const reachable = RADIUS_SHARES.map((share) =>
+      pointAlong(joint.point, joint.leftOnLine, radius * share),
+    );
     const outside = side === 'before' ? 1 : -1;
     const furthest = furthestOut(onEdge, joint.point, reachable, outside);
     const onLeg = reachable[furthest];
@@ -176,7 +178,7 @@ export function drawHip(limb: readonly Vertex[], bob: number, creaseTip: Vertex,
     crease: groin
       ? continueLine(
           groin.point,
-          walk(groin.point, groin.leftOnLine, TANGENT_REACH),
+          pointAlong(groin.point, groin.leftOnLine, TANGENT_REACH),
           mixVertex(groin.point, creaseTip, foldShown),
           { bend: CREASE_BEND, outside: 1, width: LINE_WIDTH * foldShown },
         )
@@ -192,7 +194,7 @@ export function drawInstep(limb: readonly Vertex[], foot: readonly Vertex[], tip
   if (!joint) return '';
   const { point, leftOnLine } = joint;
   const length = Math.hypot(tip[0] - point[0], tip[1] - point[1]);
-  return continueLine(point, walk(point, leftOnLine, TANGENT_REACH), tip, {
+  return continueLine(point, pointAlong(point, leftOnLine, TANGENT_REACH), tip, {
     bend: INSTEP_BEND,
     outside: -1,
     width: LINE_WIDTH * ramp(INSTEP_LENGTH.hidden, INSTEP_LENGTH.full, length),

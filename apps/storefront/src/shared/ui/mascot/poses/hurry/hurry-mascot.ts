@@ -81,15 +81,15 @@ const flexibility = { rest: REST, flex: POSE_FLEX };
 const hurry: Pose<HurryKey> = {
   rest: REST,
   flex: POSE_FLEX,
-  sway(params, seconds) {
+  sway(params, seconds, strength) {
     const phase = seconds / TWO_STEPS_SECONDS;
     const turn = phase * Math.PI * 2;
     params.walk = phase;
     params.bob = hipRise(phase);
-    params.carry += 0.45 * Math.sin(turn * 2 - 2.4);
-    params.stack += 0.4 * Math.sin(turn);
-    params.tail += 4 * Math.sin(turn - 0.8);
-    params.head += 1.3 * Math.sin(turn + 0.4);
+    params.carry += strength * 0.45 * Math.sin(turn * 2 - 2.4);
+    params.stack += strength * 0.4 * Math.sin(turn);
+    params.tail += strength * 4 * Math.sin(turn - 0.8);
+    params.head += strength * 1.3 * Math.sin(turn + 0.4);
   },
   assemble(art) {
     const face = findPart(art, 'face');

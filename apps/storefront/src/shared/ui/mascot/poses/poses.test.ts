@@ -50,6 +50,11 @@ function run(actor: MascotActor<string>, seconds: number) {
   for (let frame = 0; frame < seconds / FRAME; frame += 1) actor.tick(FRAME);
 }
 
+const brokenValues = (art: Element) =>
+  Array.from(art.querySelectorAll('*'))
+    .flatMap((element) => Array.from(element.attributes, ({ value }) => value))
+    .filter((value) => /NaN|undefined|Infinity/.test(value));
+
 const everyMove = (Object.keys(CAST) as PoseName[]).flatMap((pose) =>
   Object.entries(CAST[pose].moves).map(
     ([name, move]) => [pose, name, move as unknown as Move<string>] as const,
@@ -81,10 +86,7 @@ describe('mascot moves', () => {
 
     run(actor, move.length / 2);
 
-    const drawn = Array.from(art.querySelectorAll('*')).flatMap((element) =>
-      Array.from(element.attributes, ({ value }) => value),
-    );
-    expect(drawn.filter((value) => /NaN|undefined|Infinity/.test(value))).toEqual([]);
+    expect(brokenValues(art)).toEqual([]);
   });
 });
 
@@ -125,6 +127,28 @@ describe('walking mascot', () => {
     );
 
     expect(feet).toEqual([expect.stringMatching(/^M/), expect.stringMatching(/^M/)]);
+  });
+
+  it('starts from the still picture without a jump', () => {
+    const { art } = stagePose('hurry');
+
+    const turns = Array.from(art.querySelectorAll('[data-part="tail"]'), (tail) =>
+      tail.getAttribute('transform'),
+    );
+
+    expect(turns).toEqual(turns.map(() => expect.stringMatching(/^rotate\(-?0\.00 /)));
+  });
+
+  it('draws valid outlines through the whole walk', () => {
+    const { actor, art } = stagePose('hurry');
+    const broken: string[] = [];
+
+    for (let seconds = 0; seconds < 1.3; seconds += FRAME) {
+      actor.tick(FRAME);
+      broken.push(...brokenValues(art));
+    }
+
+    expect(broken).toEqual([]);
   });
 
   it('swaps its feet every half of the step', () => {
