@@ -84,26 +84,49 @@ describe('checkAnchor', () => {
     ]);
   });
 
-  it('rule 6: no titles to trust, the day is the same', () => {
+  it('rule 7: no titles to trust, the day is the same', () => {
     expect(
       check(honeydew, [episode(4, 'TBA', '2026-01-04'), episode(5, 'Pop', '2026-01-11')]),
     ).toEqual([AnchorVerdict.MATCH, null]);
   });
 
-  it('rule 7: no titles to trust, the day belongs to another episode', () => {
+  it('rule 8: no titles to trust, the day belongs to another episode', () => {
     expect(
       check(untitled, [episode(4, 'Episode 4', '2026-01-01'), episode(5, null, '2026-01-04')]),
     ).toEqual([AnchorVerdict.SUSPECT, null]);
   });
 
-  it('rule 8: a season released in one day keeps its size', () => {
+  it('rule 9: a season released in one day keeps its size', () => {
     expect(
       check(untitled, [episode(4, 'Episode 4', '2026-01-04'), episode(5, null, '2026-01-04')]),
     ).toEqual([AnchorVerdict.WEAK_MATCH, null]);
   });
 
-  it('rule 9: a season released in one day changed its size', () => {
+  it('rule 10: a season released in one day changed its size', () => {
     expect(check(untitled, [episode(4, 'Episode 4')])).toEqual([AnchorVerdict.SUSPECT, null]);
+  });
+
+  it.each(['2026-01-04', '2026-03-01'])(
+    'rule 6: an untitled episode gave its number to a known neighbour aired on %s',
+    (airDay) => {
+      expect(
+        check(
+          untitled,
+          [episode(4, 'Pop', airDay), episode(5, 'TBA', '2026-01-11')],
+          [episode(4, 'TBA', airDay), episode(5, 'Pop', '2026-01-11')],
+        ),
+      ).toEqual([AnchorVerdict.MISMATCH, null]);
+    },
+  );
+
+  it('rule 7: an untitled episode got its real title', () => {
+    expect(
+      check(
+        untitled,
+        [episode(4, 'Honeydew', '2026-01-04'), episode(5, 'Pop', '2026-01-11')],
+        [episode(4, 'TBA', '2026-01-04'), episode(5, 'Pop', '2026-01-11')],
+      ),
+    ).toEqual([AnchorVerdict.MATCH, null]);
   });
 
   it('does not trust a title that two episodes share', () => {

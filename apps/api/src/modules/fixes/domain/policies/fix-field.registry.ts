@@ -18,6 +18,7 @@ import {
   countCharacters,
   hasContacts,
   hasRussianLetters,
+  isBlank,
 } from './fix-text.policy';
 
 export interface FixFieldSpec {
@@ -70,7 +71,7 @@ export function acceptFixValue(field: FixFieldType, raw: string | null): string 
   }
 
   const value = spec.clean(raw);
-  if (value === '') throw new InvalidFixValueError(field, FixValueProblem.EMPTY);
+  if (isBlank(value)) throw new InvalidFixValueError(field, FixValueProblem.EMPTY);
   if (countCharacters(value) > spec.maxLength) {
     throw new InvalidFixValueError(field, FixValueProblem.TOO_LONG);
   }

@@ -20,16 +20,27 @@ describe('canAnswerAppeal', () => {
     const activeModeratorIds = ['olena', 'taras'];
 
     expect(
-      canAnswerAppeal({ responderId: 'olena', decidedById: 'olena', activeModeratorIds }),
+      canAnswerAppeal({
+        appealAuthorId: 'petro',
+        responderId: 'olena',
+        decidedById: 'olena',
+        activeModeratorIds,
+      }),
     ).toBe(false);
     expect(
-      canAnswerAppeal({ responderId: 'taras', decidedById: 'olena', activeModeratorIds }),
+      canAnswerAppeal({
+        appealAuthorId: 'petro',
+        responderId: 'taras',
+        decidedById: 'olena',
+        activeModeratorIds,
+      }),
     ).toBe(true);
   });
 
   it('lets the only moderator answer for their own decision', () => {
     expect(
       canAnswerAppeal({
+        appealAuthorId: 'petro',
         responderId: 'olena',
         decidedById: 'olena',
         activeModeratorIds: ['olena'],
@@ -37,9 +48,29 @@ describe('canAnswerAppeal', () => {
     ).toBe(true);
   });
 
+  it('never lets moderators answer their own appeal', () => {
+    const appeal = { appealAuthorId: 'taras', decidedById: 'olena' };
+    const activeModeratorIds = ['olena', 'taras'];
+
+    expect(canAnswerAppeal({ ...appeal, responderId: 'taras', activeModeratorIds })).toBe(false);
+    expect(canAnswerAppeal({ ...appeal, responderId: 'olena', activeModeratorIds })).toBe(true);
+    expect(
+      canAnswerAppeal({
+        ...appeal,
+        responderId: 'olena',
+        activeModeratorIds: [...activeModeratorIds, 'ivan'],
+      }),
+    ).toBe(false);
+  });
+
   it('refuses a person who is not an active moderator', () => {
     expect(
-      canAnswerAppeal({ responderId: 'guest', decidedById: 'olena', activeModeratorIds: [] }),
+      canAnswerAppeal({
+        appealAuthorId: 'petro',
+        responderId: 'guest',
+        decidedById: 'olena',
+        activeModeratorIds: [],
+      }),
     ).toBe(false);
   });
 });

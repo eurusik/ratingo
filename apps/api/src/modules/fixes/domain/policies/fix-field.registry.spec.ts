@@ -57,9 +57,12 @@ describe('acceptFixValue', () => {
     expect(problemOf(FixField.EPISODE_TITLE, '🍴'.repeat(150))).toBe('accepted');
   });
 
-  it.each(['', '   ', '\n', '\u200b'])('rejects empty text %j', (raw) => {
-    expect(problemOf(FixField.EPISODE_OVERVIEW, raw)).toBe(FixValueProblem.EMPTY);
-  });
+  it.each(['', '   ', '\n', '\u200b', '\u3164', '\u2800 \u115f', '\ufe0f', '\u0301'])(
+    'rejects text with nothing to see %j',
+    (raw) => {
+      expect(problemOf(FixField.EPISODE_OVERVIEW, raw)).toBe(FixValueProblem.EMPTY);
+    },
+  );
 
   it('lets every field but the media title go back to the source', () => {
     expect(problemOf(FixField.MEDIA_TITLE, null)).toBe(FixValueProblem.NOT_CLEARABLE);
@@ -76,6 +79,8 @@ describe('acceptFixValue', () => {
     'Дзвони +38 (067) 123-45-67',
     'Дзвони 067 123 45 67',
     'Канал t.me/kino',
+    'Канал tg://resolve?domain=kino',
+    'Дивись на кіноkino.com',
   ])('rejects contacts in an overview: %s', (raw) => {
     expect(problemOf(FixField.EPISODE_OVERVIEW, raw)).toBe(FixValueProblem.HAS_CONTACTS);
   });
@@ -89,6 +94,13 @@ describe('acceptFixValue', () => {
   ])('accepts an ordinary overview: %s', (raw) => {
     expect(problemOf(FixField.EPISODE_OVERVIEW, raw)).toBe('accepted');
   });
+
+  it.each(['?', '…', '1', '🍴', '第七話'])(
+    'accepts a title without letters of our alphabet: %s',
+    (raw) => {
+      expect(problemOf(FixField.EPISODE_TITLE, raw)).toBe('accepted');
+    },
+  );
 
   it('accepts a title that looks like an address', () => {
     expect(problemOf(FixField.EPISODE_TITLE, 'eps1.0_hellofriend.mov')).toBe('accepted');

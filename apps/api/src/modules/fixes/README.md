@@ -15,7 +15,7 @@ The module has only its domain for now: pure functions without Nest, Drizzle or 
 | `episode.title`    | 1–150, one line | yes                                 |
 | `episode.overview` | 1–300           | yes                                 |
 
-`acceptFixValue` cleans a value and throws `InvalidFixValueError` with a reason when it can't be used. `null` means «return to the source». Length is counted after cleaning, in characters, so an emoji counts as one. Overviews don't take links, emails or phone numbers. Titles do, because some episodes are really called that. Russian-only letters are a warning, not a refusal.
+`acceptFixValue` cleans a value and throws `InvalidFixValueError` with a reason when it can't be used. `null` means «return to the source». Length is counted after cleaning, in characters, so an emoji counts as one. A value of only invisible characters is empty. Overviews don't take links, emails or phone numbers. Titles do, because some episodes are really called that. Russian-only letters are a warning, not a refusal.
 
 ## States of a fix
 
@@ -24,7 +24,7 @@ The module has only its domain for now: pure functions without Nest, Drizzle or 
 - nobody approves their own fix
 - rejecting and reverting need a reason, and the reason «other» needs words. Moderators revert their own direct edit without one
 - for 10 minutes the moderator who published someone's fix can recall it quietly, while it is the latest change. The fix goes back to `pending`, or to `closed` when its author has already sent a newer one
-- a granted appeal publishes a rejected or reverted fix. `canAnswerAppeal` keeps the one who decided away from it while there is another active moderator
+- a granted appeal publishes a rejected or reverted fix. `canAnswerAppeal` never lets people answer their own appeal, and keeps the one who decided away from it while someone else can answer
 
 ## Which episode is it
 
@@ -37,10 +37,11 @@ Sources renumber episodes and our episode rows are deleted and created again, so
 | 3   | One episode has the anchor title, and it is another one                                                                                   | `mismatch`                     |
 | 4   | The anchor title is nowhere, this episode has a new title that no other episode had before the write, and only it aired on the anchor day | `match`, the source renamed it |
 | 5   | The anchor title is nowhere and this episode has another title                                                                            | `mismatch`                     |
-| 6   | Titles can't be trusted, only this episode aired on the anchor day                                                                        | `match`                        |
-| 7   | Titles can't be trusted, only another episode aired on the anchor day                                                                     | `suspect`                      |
-| 8   | Titles can't be trusted, the season has the same size                                                                                     | `weak_match`                   |
-| 9   | Anything else                                                                                                                             | `suspect`                      |
+| 6   | The anchor title can't be trusted, this episode has a title that another number had before the write                                      | `mismatch`                     |
+| 7   | Titles can't be trusted, only this episode aired on the anchor day                                                                        | `match`                        |
+| 8   | Titles can't be trusted, only another episode aired on the anchor day                                                                     | `suspect`                      |
+| 9   | Titles can't be trusted, the season has the same size                                                                                     | `weak_match`                   |
+| 10  | Anything else                                                                                                                             | `suspect`                      |
 
 A title can be trusted when it is not a placeholder such as «Episode 4» and one episode of the show has it. The episodes to compare come from `listEpisodesAfterWrite` with titles and days as the source sent them. Database columns keep the old title when the source sends none, and rows that only a user's mark keeps alive look like real episodes, so neither can be used.
 
@@ -48,7 +49,7 @@ A title can be trusted when it is not a placeholder such as «Episode 4» and on
 
 Known limits, where nothing in the data of the source gives the change away and our text stays on the wrong episode:
 
-- a source swaps episodes that have no real titles and share one air day
+- a source swaps two episodes that both have no real titles and share one air day
 - a source deletes an episode, keeps air days on numbers, and an episode without a real title takes its number
 
 ## Following an episode

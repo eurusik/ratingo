@@ -51,6 +51,8 @@ const titledChange = anyChange.map((step): Change =>
   step.kind === 'insert' ? { ...step, hasTitle: true } : step,
 );
 
+const reordering = anyChange.filter(({ kind }) => kind === 'swap' || kind === 'merge');
+
 const show = fc
   .tuple(fc.integer({ min: 2, max: 6 }), fc.integer({ min: 1, max: 5 }))
   .map((sizes): Show =>
@@ -164,6 +166,26 @@ describe('episode relocation properties', () => {
       );
     },
   );
+
+  it('never shows our text on another episode when the only untitled one changes places', () => {
+    fc.assert(
+      fc.property(show, fc.nat(), fc.boolean(), reordering, (start, pick, sameDay, step) => {
+        const count = start.flat().length;
+        const untitled = start.flat()[pick % count].identity;
+        const seasons = start.map((episodes) =>
+          episodes.map((episode) => ({
+            ...episode,
+            title: episode.identity === untitled ? 'TBA' : episode.title,
+            airDay: sameDay ? '2026-01-01' : episode.airDay,
+          })),
+        );
+        const before = listShow(seasons, false);
+        const after = listShow(applyChange(seasons, step, 0), false);
+        expectOnlyOwnEpisodes(applyPlan(placeOverrides(before), after, before), after);
+      }),
+      { numRuns: 1000 },
+    );
+  });
 
   it('keeps our text on every titled episode that still exists', () => {
     fc.assert(

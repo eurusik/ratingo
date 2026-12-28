@@ -22,15 +22,14 @@ export function canModerate(
 
 export interface AppealAnswerCheck {
   responderId: string;
+  appealAuthorId: string | null;
   decidedById: string | null;
   activeModeratorIds: readonly string[];
 }
 
 export function canAnswerAppeal(check: AppealAnswerCheck): boolean {
-  if (!check.activeModeratorIds.includes(check.responderId)) return false;
-  return check.responderId !== check.decidedById || isOnlyModerator(check);
-}
-
-function isOnlyModerator({ responderId, activeModeratorIds }: AppealAnswerCheck): boolean {
-  return activeModeratorIds.every((id) => id === responderId);
+  const { responderId, appealAuthorId, decidedById, activeModeratorIds } = check;
+  const candidates = activeModeratorIds.filter((id) => id !== appealAuthorId);
+  if (!candidates.includes(responderId)) return false;
+  return responderId !== decidedById || candidates.every((id) => id === decidedById);
 }

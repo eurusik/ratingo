@@ -89,20 +89,31 @@ export function checkAnchor(
   if (titleIsMissing && findByTitle(here.originalTitle, episodes).length === 1) {
     return { verdict: checkRenamed(anchor, here, listing), foundAt: null };
   }
+  if (cameFromElsewhere(here, listing)) return { verdict: AnchorVerdict.MISMATCH, foundAt: null };
   return { verdict: checkWithoutTitles(anchor, here, episodes), foundAt: null };
 }
 
 function checkRenamed(
   anchor: EpisodeAnchor,
   here: SourceEpisode,
-  { episodes, previousEpisodes }: EpisodeListing,
+  listing: EpisodeListing,
 ): AnchorVerdictType {
-  const cameFromElsewhere = findByTitle(here.originalTitle, previousEpisodes).some(
-    (episode) => !isSameAddress(episode, here),
-  );
-  return findOnlyAiredOn(anchor.airDay, episodes) === here && !cameFromElsewhere
+  const airedOnSameDay = findOnlyAiredOn(anchor.airDay, listing.episodes) === here;
+  return airedOnSameDay && !cameFromElsewhere(here, listing)
     ? AnchorVerdict.MATCH
     : AnchorVerdict.MISMATCH;
+}
+
+function cameFromElsewhere(
+  here: SourceEpisode,
+  { episodes, previousEpisodes }: EpisodeListing,
+): boolean {
+  const before = findByTitle(here.originalTitle, previousEpisodes);
+  return (
+    findByTitle(here.originalTitle, episodes).length === 1 &&
+    before.length > 0 &&
+    !before.some((episode) => isSameAddress(episode, here))
+  );
 }
 
 function checkWithoutTitles(
