@@ -512,6 +512,20 @@
       "when": 1798196829481,
       "tag": "0072_episode_release_samples",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1798381839669,
+      "tag": "0073_user_viewings",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1798384321905,
+      "tag": "0074_repeat_first_viewings",
+      "breakpoints": true
     }
   ]
 }

@@ -1,9 +1,9 @@
 /**
  * Aggregated counts of a user's lists that feed tab badges on the client.
  *
- * Buckets are mutually exclusive: a paused-with-progress item is counted
- * only in `paused`, never in `watching`. This keeps badge arithmetic
- * intuitive and avoids overlap with the Paused/Dropped tabs.
+ * A paused-with-progress item is counted only in `paused`, never in
+ * `watching`. The one overlap: a show that is being watched again is in
+ * `watching` and still in `completed`.
  */
 export interface UserListCounts {
   watching: number;

@@ -4,17 +4,18 @@ import { Separator } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 import {
   MAIN_LIBRARY_LISTS,
+  isMainLibraryList,
   libraryListRoute,
   showLibraryListOnPlainClick,
   type MainLibraryList,
 } from '@/entities/library';
 import { useUnreadNotificationCount } from '@/entities/notification';
-import { NOTIFICATIONS_ROUTE } from '@/shared/config';
+import { MY_STATS_ROUTE, NOTIFICATIONS_ROUTE } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { PAGE_TITLE, SideNavItem } from '@/shared/ui';
 import { useMainListCount } from '../model/list-counts';
 
-type NavTarget = MainLibraryList | 'notifications';
+export type LibraryNavTarget = MainLibraryList | 'stats' | 'notifications';
 
 function Count({ value }: { value: number | undefined }) {
   return (
@@ -22,7 +23,7 @@ function Count({ value }: { value: number | undefined }) {
   );
 }
 
-export function LibraryNav({ current }: { current: NavTarget }) {
+export function LibraryNav({ current }: { current: LibraryNavTarget }) {
   const { dict } = useTranslation();
   const countOf = useMainListCount();
   const unreadCount = useUnreadNotificationCount();
@@ -37,15 +38,21 @@ export function LibraryNav({ current }: { current: NavTarget }) {
           label={dict.my.lists[list]}
           isCurrent={current === list}
           onNavigate={
-            current === 'notifications'
-              ? undefined
-              : showLibraryListOnPlainClick(list, current === list ? 'replace' : 'push')
+            isMainLibraryList(current)
+              ? showLibraryListOnPlainClick(list, current === list ? 'replace' : 'push')
+              : undefined
           }
         >
           <Count value={countOf(list)} />
         </SideNavItem>
       ))}
       <Separator className="my-2" />
+      <SideNavItem
+        href={MY_STATS_ROUTE}
+        label={dict.my.statsTitle}
+        isCurrent={current === 'stats'}
+        isMinor
+      />
       <SideNavItem
         href={NOTIFICATIONS_ROUTE}
         label={dict.notifications.title}

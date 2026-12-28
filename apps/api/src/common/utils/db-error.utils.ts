@@ -47,7 +47,7 @@ function safeErrorMessage(error: unknown): string {
 /**
  * Maps a PostgreSQL error to a client-appropriate exception.
  * - 23505 unique violation -> 409
- * - 22P02 invalid text representation / 23503 foreign key violation -> 400
+ * - 22P02 invalid text representation / 22023 invalid parameter value / 23503 foreign key violation -> 400
  * - everything else -> 500 DatabaseException
  * All variants extend DatabaseException and keep the original error as `cause`.
  */
@@ -62,6 +62,7 @@ function toDatabaseException(
     case PG_ERROR_CODE.UNIQUE_VIOLATION:
       return new DatabaseConflictException(error, context);
     case PG_ERROR_CODE.INVALID_TEXT_REPRESENTATION:
+    case PG_ERROR_CODE.INVALID_PARAMETER_VALUE:
     case PG_ERROR_CODE.FOREIGN_KEY_VIOLATION:
       return new DatabaseInvalidInputException(error, context);
     case undefined:

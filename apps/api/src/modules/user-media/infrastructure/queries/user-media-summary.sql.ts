@@ -4,6 +4,8 @@ import { MediaType } from '@/common/enums/media-type.enum';
 import * as schema from '@/database/schema';
 import { type ContinuePointRow } from '@/modules/user-media/infrastructure/mappers/continue-point.mapper';
 
+import { activeRewatchIdSql, regularEpisodesOf } from './rewatch.sql';
+
 export const mediaSummaryColumns = {
   id: schema.mediaItems.id,
   type: schema.mediaItems.type,
@@ -14,28 +16,33 @@ export const mediaSummaryColumns = {
   qualityScore: schema.mediaStats.qualityScore,
 };
 
-export function progressTotalSql() {
+const REGULAR_EPISODES_OF_TITLE = regularEpisodesOf(schema.mediaItems.id);
+
+export function progressTotalSql(userId: string) {
   return sql<number | null>`
-              CASE WHEN ${schema.mediaItems.type} = ${MediaType.SHOW} THEN (
-                SELECT COUNT(*)::int FROM ${schema.episodes} e
-                JOIN ${schema.seasons} s ON s.id = e.season_id
-                JOIN ${schema.shows} sh ON sh.id = s.show_id
-                WHERE sh.media_item_id = ${schema.mediaItems.id}
-                AND s.number > 0
+              CASE WHEN ${schema.mediaItems.type} = ${MediaType.SHOW} THEN COALESCE(
+                (
+                  SELECT NULLIF(COUNT(*), 0)::int FROM ${schema.userViewingEpisodes} repeated
+                  WHERE repeated.viewing_id = ${activeRewatchIdSql(userId, schema.mediaItems.id)}
+                ),
+                (SELECT COUNT(*)::int FROM ${REGULAR_EPISODES_OF_TITLE})
               ) ELSE NULL END
             `.as('progress_total');
 }
 
 export function progressWatchedSql(userId: string) {
   return sql<number | null>`
-              CASE WHEN ${schema.mediaItems.type} = ${MediaType.SHOW} THEN (
-                SELECT COUNT(*)::int FROM ${schema.userEpisodeProgress} uep
-                JOIN ${schema.episodes} e ON e.id = uep.episode_id
-                JOIN ${schema.seasons} s ON s.id = e.season_id
-                JOIN ${schema.shows} sh ON sh.id = s.show_id
-                WHERE sh.media_item_id = ${schema.mediaItems.id}
-                AND uep.user_id = ${userId}
-                AND s.number > 0
+              CASE WHEN ${schema.mediaItems.type} = ${MediaType.SHOW} THEN COALESCE(
+                (
+                  SELECT COUNT(repeated.watched_at)::int FROM ${schema.userViewingEpisodes} repeated
+                  WHERE repeated.viewing_id = ${activeRewatchIdSql(userId, schema.mediaItems.id)}
+                  HAVING COUNT(*) > 0
+                ),
+                (
+                  SELECT COUNT(*)::int FROM ${REGULAR_EPISODES_OF_TITLE}
+                  JOIN ${schema.userEpisodeProgress} uep
+                    ON uep.episode_id = e.id AND uep.user_id = ${userId}
+                )
               ) ELSE NULL END
             `.as('progress_watched');
 }
@@ -47,34 +54,31 @@ export function noContinuePointSql() {
 export function continuePointSql(userId: string) {
   return sql<ContinuePointRow | null>`
               CASE WHEN ${schema.mediaItems.type} = ${MediaType.SHOW} THEN (
-                WITH last_watched AS (
-                  SELECT s.number AS sn, e.number AS en
-                  FROM ${schema.userEpisodeProgress} uep
-                  JOIN ${schema.episodes} e ON e.id = uep.episode_id
-                  JOIN ${schema.seasons} s ON s.id = e.season_id
-                  JOIN ${schema.shows} sh ON sh.id = s.show_id
-                  WHERE sh.media_item_id = ${schema.mediaItems.id}
-                  AND uep.user_id = ${userId}
-                  ORDER BY s.number DESC, e.number DESC
-                  LIMIT 1
+                WITH rewatch AS (
+                  SELECT ${activeRewatchIdSql(userId, schema.mediaItems.id)} AS id
+                ),
+                pass AS (
+                  SELECT s.number AS sn, e.number AS en, e.id, e.air_date, e.air_date_day_only,
+                    CASE WHEN rewatch.id IS NULL THEN uep.watched_at ELSE repeated.watched_at END
+                      AS watched_at
+                  FROM ${REGULAR_EPISODES_OF_TITLE}
+                  CROSS JOIN rewatch
+                  LEFT JOIN ${schema.userEpisodeProgress} uep
+                    ON uep.user_id = ${userId} AND uep.episode_id = e.id
+                  LEFT JOIN ${schema.userViewingEpisodes} repeated
+                    ON repeated.viewing_id = rewatch.id AND repeated.episode_id = e.id
+                  WHERE rewatch.id IS NULL OR repeated.episode_id IS NOT NULL
+                ),
+                last_watched AS (
+                  SELECT max(ARRAY[sn, en]) AS position FROM pass WHERE watched_at IS NOT NULL
                 ),
                 next_episode AS (
-                  SELECT s.number AS season, e.number AS episode, e.id AS episode_id, to_char(e.air_date, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS air_date, e.air_date_day_only
-                  FROM ${schema.episodes} e
-                  JOIN ${schema.seasons} s ON s.id = e.season_id
-                  JOIN ${schema.shows} sh ON sh.id = s.show_id
-                  WHERE sh.media_item_id = ${schema.mediaItems.id}
-                  AND s.number > 0
-                  AND NOT EXISTS (
-                    SELECT 1 FROM ${schema.userEpisodeProgress} uep
-                    WHERE uep.user_id = ${userId} AND uep.episode_id = e.id
-                  )
-                  AND (
-                    NOT EXISTS (SELECT 1 FROM last_watched)
-                    OR s.number > (SELECT sn FROM last_watched)
-                    OR (s.number = (SELECT sn FROM last_watched) AND e.number > (SELECT en FROM last_watched))
-                  )
-                  ORDER BY s.number ASC, e.number ASC
+                  SELECT sn AS season, en AS episode, id AS episode_id, to_char(air_date, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS air_date, air_date_day_only
+                  FROM pass
+                  CROSS JOIN last_watched
+                  WHERE pass.watched_at IS NULL
+                  AND (last_watched.position IS NULL OR ARRAY[sn, en] > last_watched.position)
+                  ORDER BY sn, en
                   LIMIT 1
                 )
                 SELECT json_build_object('season', season, 'episode', episode, 'episodeId', episode_id, 'airDate', air_date, 'airDateDayOnly', air_date_day_only) FROM next_episode

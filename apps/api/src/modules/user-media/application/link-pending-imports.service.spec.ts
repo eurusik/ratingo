@@ -153,7 +153,15 @@ describe('LinkPendingImportsService', () => {
 
       expect(userMediaRepo.bulkImport).toHaveBeenCalledWith(
         'user-42',
-        [{ mediaItemId: 'media-uuid-1', state: 'completed', rating: 80, notes: null }],
+        [
+          {
+            mediaItemId: 'media-uuid-1',
+            state: 'completed',
+            rating: 80,
+            notes: null,
+            watchedAt: null,
+          },
+        ],
         false,
       );
     });
@@ -650,13 +658,37 @@ describe('LinkPendingImportsService', () => {
 
       expect(userMediaRepo.bulkImport).toHaveBeenCalledWith(
         expect.any(String),
-        [{ mediaItemId: 'media-uuid-1', state: 'watching', rating: 80, notes: 'Сподобалось' }],
+        [
+          {
+            mediaItemId: 'media-uuid-1',
+            state: 'watching',
+            rating: 80,
+            notes: 'Сподобалось',
+            watchedAt: null,
+          },
+        ],
         false,
       );
       expect(episodeProgress.markImportedEpisodes).toHaveBeenCalledWith(
         expect.any(String),
         'media-uuid-1',
         episodes,
+      );
+    });
+
+    it('dates the viewing by the last watched episode of the linked show', async () => {
+      const item = makePendingItem({
+        episodes: [{ season: 1, episode: 1, watchedAt: '2020-05-01T20:00:00.000Z' }],
+      });
+      pendingRepo.findItemsByResolvedTmdb.mockResolvedValue([item]);
+      pendingRepo.findBatchById.mockResolvedValue(makeBatch());
+
+      await service.linkReadyMedia({ tmdbId: 550, type: 'show', mediaItemId: 'media-uuid-1' });
+
+      expect(userMediaRepo.bulkImport).toHaveBeenCalledWith(
+        expect.any(String),
+        [expect.objectContaining({ watchedAt: new Date('2020-05-01T20:00:00.000Z') })],
+        false,
       );
     });
 

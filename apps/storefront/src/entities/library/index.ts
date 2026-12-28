@@ -35,5 +35,21 @@ export {
   presetForRating,
 } from './model/rating-presets';
 export { NOT_SAVED, isSaved, useLibraryStore, useSaveStatus } from './model/save-status';
-export { isMovieWatched, useIsWatchedMovie, viewerMarkOf } from './model/viewer-mark';
+export { useNextViewingNumber, useViewings, useWriteViewings } from './model/viewings';
+export {
+  useActiveRewatch,
+  useOwnScore,
+  useWatchStatus,
+  viewerMarkOf,
+  watchStatusOf,
+  type WatchStatus,
+} from './model/viewer-mark';
+export { inWatchPeriod } from './model/watch-period-name';
+export { formatWatchTime, type WatchTimeTexts } from './model/watch-time';
+export {
+  usePrefetchWatchStats,
+  useWatchStats,
+  type WatchPeriod,
+  type WatchPeriodMode,
+} from './model/watch-stats';
 export { OwnScoreChip } from './ui/own-score-chip';

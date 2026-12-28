@@ -1,4 +1,4 @@
-import type { MediaType, SaveList, SavedItem } from '@/shared/api';
+import type { MediaType, SaveList, SavedItem, WatchState } from '@/shared/api';
 import { titleOf, type LibraryTitle } from './library-title';
 
 export const PLAN_SORTS = ['recent', 'rating', 'releaseDate'] as const;
@@ -11,6 +11,8 @@ export interface PlanRow {
   title: LibraryTitle;
   addedAt: number;
   lists: SaveList[];
+  state: WatchState | null;
+  rating: number | null;
 }
 
 function newestFirst(left: PlanRow, right: PlanRow): number {
@@ -27,6 +29,8 @@ export function mergeSaved(...lists: ReadonlyArray<readonly SavedItem[]>): PlanR
       title: known?.title ?? titleOf(item.mediaItemId, item.mediaSummary),
       addedAt: Math.max(known?.addedAt ?? addedAt, addedAt),
       lists: [...new Set([...(known?.lists ?? []), item.list])],
+      state: item.state ?? null,
+      rating: item.rating ?? null,
     });
   }
   return [...byMedia.values()].sort(newestFirst);

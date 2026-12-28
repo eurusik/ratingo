@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 
+import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
 import { SavedItemsService } from '@/modules/user-actions/public';
 import { ACTION_CONTEXT } from '@/modules/user-actions/public';
 import { SAVED_ITEM_LIST } from '@/modules/user-actions/public';
@@ -24,6 +25,7 @@ import {
 import { announceImportedRatings } from './announce-imported-ratings';
 import { EpisodeProgressService } from './episode-progress.service';
 import { ImportPendingService } from './import-pending.service';
+import { importedViewingTime } from './imported-viewing-time';
 
 /**
  * Application service for bulk-importing external media ratings and watchlists.
@@ -53,6 +55,8 @@ export class ImportMediaService {
     private readonly savedItemsService: SavedItemsService,
     private readonly episodeProgress: EpisodeProgressService,
     private readonly eventEmitter: EventEmitter2,
+    @Inject(CLOCK_PORT)
+    private readonly clock: IClockPort,
   ) {}
 
   async import(command: ImportCommand): Promise<ImportOutcome> {
@@ -76,11 +80,13 @@ export class ImportMediaService {
     }
     const toImport = Array.from(byMediaItemId.values());
 
+    const now = this.clock.now();
     const dbItems = toImport.map(({ entry, mediaItemId }) => ({
       mediaItemId,
       state: entry.state,
       rating: entry.rating ?? null,
       notes: entry.notes ?? null,
+      watchedAt: importedViewingTime(entry.episodes, now),
     }));
 
     let dbImported = 0;

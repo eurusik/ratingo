@@ -1,5 +1,6 @@
-import { Check, Eye, Plus, type LucideIcon } from 'lucide-react';
+import { Check, Eye, Play, Plus, Repeat, type LucideIcon } from 'lucide-react';
 import type { MediaSummary } from '@/entities/media';
+import type { MediaType } from '@/shared/api';
 import { interpolate, type Dictionary } from '@/shared/i18n';
 import type { HomeBlock } from '@/shared/lib';
 import type { SaveButtonLook } from '../model/save-toggle';
@@ -28,12 +29,42 @@ export function saveButtonClass(tone: SaveButtonTone): string {
 const LOOK_ICONS: Record<SaveButtonLook, LucideIcon> = {
   unsaved: Plus,
   saved: Check,
+  watching: Play,
   watched: Eye,
+  again: Repeat,
 };
 
 export function saveButtonLabel(dict: Dictionary, title: string, look: SaveButtonLook): string {
-  const { save, watched } = dict.saveToLibrary;
-  return interpolate(look === 'watched' ? watched : save, { title });
+  const { save, watching, watched, again } = dict.saveToLibrary;
+  const labels: Record<SaveButtonLook, string> = {
+    unsaved: save,
+    saved: save,
+    watching,
+    watched,
+    again,
+  };
+  return interpolate(labels[look], { title });
+}
+
+const WATCHED_LOOKS: ReadonlySet<SaveButtonLook> = new Set(['watched', 'again']);
+
+export function watchAgainLabel(
+  dict: Dictionary,
+  type: MediaType,
+  look: SaveButtonLook,
+): string | undefined {
+  if (!WATCHED_LOOKS.has(look)) return undefined;
+  return type === 'movie' ? dict.saveToLibrary.watchedAgain : dict.saveToLibrary.startOver;
+}
+
+export function saveMenuLabel(
+  dict: Dictionary,
+  look: SaveButtonLook,
+  saved: boolean,
+): string | undefined {
+  if (saved) return dict.saveToLibrary.menu.unsave;
+  if (look === 'watching') return undefined;
+  return look === 'watched' ? dict.saveToLibrary.wantToRewatch : dict.saveToLibrary.wantToWatch;
 }
 
 export function SaveIcon({ look }: { look: SaveButtonLook }) {

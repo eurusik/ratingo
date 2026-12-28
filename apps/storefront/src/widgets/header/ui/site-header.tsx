@@ -9,6 +9,7 @@ import {
   CALENDAR_ROUTE,
   HOME_ROUTE,
   MY_ROUTE,
+  MY_STATS_ROUTE,
   NAV_ROUTES,
   NOTIFICATIONS_ROUTE,
   isBrowsePath,
@@ -37,7 +38,12 @@ const LINK_CLASS =
 
 const PHONE_ACCOUNT_ROUTES = new Set([HOME_ROUTE]);
 
-const OWN_PHONE_HEADER_ROUTES = new Set([CALENDAR_ROUTE, MY_ROUTE, NOTIFICATIONS_ROUTE]);
+const OWN_PHONE_HEADER_ROUTES = new Set([
+  CALENDAR_ROUTE,
+  MY_ROUTE,
+  MY_STATS_ROUTE,
+  NOTIFICATIONS_ROUTE,
+]);
 
 function hasOwnPhoneHeader(pathname: string): boolean {
   return (
@@ -113,7 +119,7 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="flex-1 md:hidden" />
-        <div className="hidden md:block">
+        <div className="hidden w-48 min-w-0 md:block lg:w-64 xl:w-80">
           <SearchTrigger />
         </div>
         <div className="hidden min-w-23 items-center justify-end gap-1 md:flex">

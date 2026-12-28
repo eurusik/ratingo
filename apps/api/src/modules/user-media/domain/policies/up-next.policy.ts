@@ -52,11 +52,13 @@ function toUpNextItem(
 ): UpNextItem {
   return {
     ...candidate,
-    isNew: isNewEpisode(
-      candidate.episode.airedFrom.getTime(),
-      candidate.lastWatchedAt?.getTime() ?? null,
-      nowMs,
-    ),
+    isNew:
+      candidate.rewatch === null &&
+      isNewEpisode(
+        candidate.episode.airedFrom.getTime(),
+        candidate.lastWatchedAt?.getTime() ?? null,
+        nowMs,
+      ),
   };
 }
 

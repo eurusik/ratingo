@@ -1,6 +1,5 @@
 import type { Dictionary, Locale } from '@/shared/i18n';
-import { capitalizeFirst } from '@/shared/lib';
-import { dayKey } from './history-months';
+import { capitalizeFirst, localDayKey } from '@/shared/lib';
 
 export interface DayHeading {
   label: string;
@@ -14,8 +13,8 @@ function daysBefore(now: number, days: number): Date {
 }
 
 function relativeDayName(key: string, now: number, dict: Dictionary): string | undefined {
-  if (key === dayKey(daysBefore(now, 0))) return dict.my.history.today;
-  if (key === dayKey(daysBefore(now, 1))) return dict.my.history.yesterday;
+  if (key === localDayKey(daysBefore(now, 0))) return dict.my.history.today;
+  if (key === localDayKey(daysBefore(now, 1))) return dict.my.history.yesterday;
   return undefined;
 }
 

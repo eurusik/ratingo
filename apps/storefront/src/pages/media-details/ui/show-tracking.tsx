@@ -22,7 +22,7 @@ import { ReminderToggle } from '@/features/media-reminder';
 import { WantToWatchButton } from '@/features/save-to-library';
 import { formatCount, interpolate, useTranslation } from '@/shared/i18n';
 import { preloadWhenIdle } from '@/shared/lib';
-import { TrackingCard } from '@/shared/ui';
+import { Reveal, TrackingCard } from '@/shared/ui';
 import {
   EpisodesSheet,
   NoticeBar,
@@ -32,11 +32,14 @@ import {
 import { useEpisodesDialog } from '../model/use-episodes-dialog';
 import { useRememberTracking } from '../model/use-remember-tracking';
 import { useRateMedia } from '../model/use-rate-media';
+import { useTitleStatus } from '../model/use-title-status';
 import type { ActionMedia } from '../model/action-media';
 import { RatingTrigger, type TriggerLook } from './rating-trigger';
 import { DesktopMoreMenu } from './more-menu';
 import { RatingDialog } from './rating-dialog';
+import { RewatchToggle } from './rewatch-toggle';
 import { ShowActionsSkeleton } from './show-actions-skeleton';
+import { NewEpisodeSlot, StartOverSlot, ViewingMark, useWantsToRewatch } from './show-rewatch';
 
 const EPISODE_SLOT = 'flex min-h-[4.125rem] items-center gap-3';
 
@@ -52,6 +55,7 @@ function RateAction({ media, look }: { media: ActionMedia; look: TriggerLook }) 
   }
   return (
     <RatingDialog
+      mediaItemId={media.mediaItemId}
       type={media.type}
       title={media.title}
       rating={rating}
@@ -73,6 +77,7 @@ function useShowFacts(media: ActionMedia, seasons: readonly Season[] | undefined
 function StartCard({ media, onWatchedUntil }: { media: ActionMedia; onWatchedUntil?: () => void }) {
   const { dict } = useTranslation();
   const facts = useShowFacts(media, media.seasons);
+  const isWatched = useTitleStatus(media) === 'watched';
 
   return (
     <TrackingCard>
@@ -80,14 +85,18 @@ function StartCard({ media, onWatchedUntil }: { media: ActionMedia; onWatchedUnt
         <>
           <div>
             <h2 id={headingId} className="text-[17px] font-extrabold">
-              {dict.details.start.title}
+              {isWatched ? dict.details.start.watchedTitle : dict.details.start.title}
             </h2>
             {facts.length > 0 ? (
               <p className="mt-1 text-sm text-muted tabular-nums">{facts.join(' · ')}</p>
             ) : null}
           </div>
           <div className="flex flex-col gap-2.5 md:flex-row md:items-center">
-            <WantToWatchButton media={media} className="w-full md:w-auto md:flex-1" />
+            {isWatched ? (
+              <RewatchToggle media={media} className="w-full md:w-auto md:flex-1" />
+            ) : (
+              <WantToWatchButton media={media} className="w-full md:w-auto md:flex-1" />
+            )}
             <div className="flex gap-2.5">
               {onWatchedUntil ? (
                 <Button
@@ -185,7 +194,7 @@ function WatchingCard({
   onOpen: () => void;
 }) {
   const { dict, locale } = useTranslation();
-  const season = currentSeason(seasons, tracker.summary, tracker.watched, tracker.now);
+  const season = currentSeason(tracker.passSeasons, tracker.summary, tracker.watched, tracker.now);
   const { watched, aired } = seasonProgress(season, tracker.watched, tracker.now);
   const upcoming = nextUpcoming(seasons, tracker.now);
   const upcomingDate = upcoming?.airDate ? formatAirDate(locale, upcoming.airDate) : undefined;
@@ -194,22 +203,25 @@ function WatchingCard({
     <TrackingCard>
       {(headingId) => (
         <>
-          <div className="flex items-center gap-2.5">
-            <h2 id={headingId} className="min-w-0 flex-1 truncate text-[17px] font-extrabold">
-              {seasonName(season, dict)}
-            </h2>
-            <span className="text-sm font-semibold text-muted tabular-nums">
-              {watched}/{aired}
-            </span>
-            <Button
-              variant="ghost"
-              aria-haspopup="dialog"
-              onPress={onOpen}
-              className="-me-2 min-h-tap gap-0.5 px-2 text-[15px] font-semibold text-accent"
-            >
-              {dict.episodes.allEpisodes}
-              <ChevronRight aria-hidden className="size-4.5" />
-            </Button>
+          <div>
+            <ViewingMark media={media} rewatch={tracker.rewatch} />
+            <div className="flex items-center gap-2.5">
+              <h2 id={headingId} className="min-w-0 flex-1 truncate text-[17px] font-extrabold">
+                {seasonName(season, dict)}
+              </h2>
+              <span className="text-sm font-semibold text-muted tabular-nums">
+                {watched}/{aired}
+              </span>
+              <Button
+                variant="ghost"
+                aria-haspopup="dialog"
+                onPress={onOpen}
+                className="-me-2 min-h-tap gap-0.5 px-2 text-[15px] font-semibold text-accent"
+              >
+                {dict.episodes.allEpisodes}
+                <ChevronRight aria-hidden className="size-4.5" />
+              </Button>
+            </div>
           </div>
           <Meter
             aria-label={interpolate(dict.episodes.seasonProgressLabel, { number: season.number })}
@@ -221,11 +233,14 @@ function WatchingCard({
               <Meter.Fill />
             </Meter.Track>
           </Meter>
-          {tracker.summary.next ? (
-            <NextEpisode episode={tracker.summary.next} tracker={tracker} onOpen={onOpen} />
-          ) : (
-            <CaughtUp upcoming={upcoming} />
-          )}
+          <div>
+            {tracker.summary.next ? (
+              <NextEpisode episode={tracker.summary.next} tracker={tracker} onOpen={onOpen} />
+            ) : (
+              <CaughtUp upcoming={upcoming} />
+            )}
+            <NewEpisodeSlot episode={tracker.newEpisode} onMark={tracker.markOnly} />
+          </div>
           {upcoming && upcomingDate ? (
             <div className="flex items-center gap-2 border-t border-separator pt-1.5 text-[13px] text-muted">
               <CalendarClock aria-hidden className="size-4 shrink-0" />
@@ -263,7 +278,9 @@ function EpisodeTracking({ media, showId, seasons }: TrackedShow) {
     title: media.title,
   };
   const tracker = useEpisodesTracker(show);
-  useRememberTracking(media.slug, seasons, tracker);
+  const wantsToRewatch = useWantsToRewatch(media);
+  const isStatusKnown = useTitleStatus(media) !== undefined;
+  useRememberTracking(media, seasons, tracker);
   const { dialog, open, setOpen, setPicking } = useEpisodesDialog({
     seasons,
     canTrack: tracker.canTrack,
@@ -272,28 +289,39 @@ function EpisodeTracking({ media, showId, seasons }: TrackedShow) {
 
   useEffect(() => preloadWhenIdle(EpisodesSheet.preload), []);
 
-  if (tracker.isResolving) {
-    return <ShowActionsSkeleton state={signedInTrackingState(media.trackingState)} />;
+  if (tracker.isResolving || !isStatusKnown) {
+    return (
+      <ShowActionsSkeleton
+        state={signedInTrackingState(media.trackingState)}
+        hasMark={wantsToRewatch}
+      />
+    );
   }
   if (!tracker.canTrack) return <StartCard media={media} />;
 
   return (
     <>
-      {tracker.summary.watched > 0 ? (
-        <div className="flex flex-col gap-2.5">
-          <WatchingCard
-            media={media}
-            seasons={seasons}
-            tracker={tracker}
-            onOpen={() => open(false)}
-          />
+      {tracker.summary.watched > 0 || tracker.rewatch ? (
+        <Reveal key="watching" className="flex flex-col gap-2.5">
+          <div>
+            <WatchingCard
+              media={media}
+              seasons={seasons}
+              tracker={tracker}
+              onOpen={() => open(false)}
+            />
+            <StartOverSlot media={media} />
+          </div>
           <div className="flex items-center gap-2.5 *:flex-1 md:*:flex-none">
             <RateAction media={media} look="myScore" />
             <DesktopMoreMenu media={media} />
           </div>
-        </div>
+        </Reveal>
       ) : (
-        <StartCard media={media} onWatchedUntil={() => open(true)} />
+        <Reveal key="start">
+          <StartCard media={media} onWatchedUntil={() => open(true)} />
+          <StartOverSlot media={media} />
+        </Reveal>
       )}
       {dialog.hasOpened ? (
         <EpisodesSheet
@@ -311,8 +339,13 @@ function EpisodeTracking({ media, showId, seasons }: TrackedShow) {
   );
 }
 
+function UntrackedShow({ media }: { media: ActionMedia }) {
+  const isStatusKnown = useTitleStatus(media) !== undefined;
+  return isStatusKnown ? <StartCard media={media} /> : <ShowActionsSkeleton state="start" />;
+}
+
 export function ShowTracking({ media }: { media: ActionMedia }) {
-  if (!media.showId || !media.seasons?.length) return <StartCard media={media} />;
+  if (!media.showId || !media.seasons?.length) return <UntrackedShow media={media} />;
   return (
     <EpisodeTracking
       key={media.showId}

@@ -35,13 +35,22 @@ The home-page carousel "next episode". It lists the shows the signed-in user is 
 3. On equal `lastWatchedAt` (bulk-imported history shares one `watched_at`), the show whose next episode aired later comes first.
 4. Then the media item id.
 
-`user_media_state.updated_at` is not a fallback: the caught-up listener and rating changes also move it, and it is bookkeeping, not business time.
+`user_media_state.updated_at` is not a fallback: the new-episode listener and rating changes also move it, and it is bookkeeping, not business time.
 
 ### Shape
 
 - `UpNextService` takes `now` from `CLOCK_PORT`, reads candidates through `UP_NEXT_READER_PORT` and passes them to the pure `buildUpNext`. That function filters on airing, sets `isNew`, sorts, counts `total` and cuts the page.
 - `UpNextQuery` (`infrastructure/queries/up-next.query.ts`) is one SQL statement. It reads the user's candidate shows, then reads their episodes once, with the season number and the user's watch row. From that it computes the last watched position, `lastWatchedAt`, `nextAirDate`, the next episode (`DISTINCT ON`, with `remainingAired` as a window count over the same rows) and `isSeasonFinale`. `next_episodes` is `MATERIALIZED`: inlined, the planner re-ran it once per show (about 790 ms instead of about 50 ms). The next-episode rule matches `continuePointSql`, which the "Моє" page still uses.
 - Measured on a synthetic user with 150 watching shows of about 145 episodes each (13k watch rows): about 60 ms, all index scans, no new index. A correlated subquery per show took 808 ms.
+
+## New episode of a finished show
+
+`NewEpisodeTransitionListener` listens to `SHOW_EVENTS.NEW_EPISODE` and returns a show to `watching` when an aired regular episode is still unwatched:
+
+- every `caught_up` viewer
+- a `completed` viewer only with at least one watched regular episode. An import that carries no episodes leaves the show `completed` with an empty progress, and that stays finished until the user marks episodes themselves
+
+`GET /user-media/batch-ratings` returns the library state of each requested title in `states`, so the storefront cards tell a finished show from one being watched. `completedIds` stays for older clients.
 
 ## Title search in lists: `q` on `/me/history`, `/me/caught-up`, `/me/paused`, `/me/dropped`
 
@@ -59,7 +68,7 @@ An import from another tracker leaves two kinds of items the user has to decide 
 | `GET /summary`                           | Exact counts of what waits (`missingTitles`, `showsWithoutProgress`, same rules and duplicates as `GET /`, no 200 cap) and `hintDismissed`, for the hint on the watched list                                                                                                         |
 | `POST /hint/dismiss`                     | Closes that hint for good: one row in `import_review_hint_dismissals` per user, repeating it does nothing                                                                                                                                                                            |
 | `POST /:itemId/dismiss`                  | Takes a missing title or a show without progress off the list without importing it; anything else answers 409                                                                                                                                                                        |
-| `POST /shows/watched` `{ itemIds }`      | Checks that every id is the user's before writing anything, then marks every aired regular episode of the eligible shows in chunks of 1000; the usual state sync makes them completed or caught up. Items that are not shows waiting for progress are skipped and counted in the log |
+| `POST /shows/watched` `{ itemIds }`      | Checks that every id is the user's before writing anything, then marks every aired regular episode of the eligible shows in chunks of 1000, with an unknown date; the usual state sync makes them completed or caught up. Items that are not shows waiting for progress are skipped and counted in the log |
 
 - `reviewed_at` on `import_pending_items` marks an item as dealt with. Match, dismiss and the shows action set it on the item and on its duplicates from re-imports of the same file: a failed item with the same IMDb id or title and year, or a done item with the same media item, whatever the status of the item itself by then.
 - Items of cancelled batches never show up and answer 404.
@@ -97,6 +106,101 @@ Other modules read where a user is in a title through this port from `user-media
 "Furthest" means where the user is now, not how much they watched: someone who watched only S2E8 is at S2E8. A title the user only planned has a state, so `getProgress` answers with no episode (show) or `watched: false` (movie). Callers decide what to show for that.
 
 Users of the port: reviews stores the author's progress when a review or reply is written (badge and spoiler level), and users builds the person card (`GET /users/:id/card`). Privacy is checked by the caller: the card and the review views hide progress when the profile is private or the watch history is hidden.
+
+## Viewings: `user_viewings` and `user_viewing_episodes`
+
+One row in `user_viewings` is one viewing of a movie or a show. It is the base for watching again, the history with real dates and the statistics. `user_media_state` stays the current state and rating, and `user_episode_progress` stays the first watch of each episode.
+
+| Column       | Meaning                                                                                                  |
+| ------------ | -------------------------------------------------------------------------------------------------------- |
+| `is_rewatch` | `false` for the first viewing. There is at most one first viewing per user and title                     |
+| `status`     | `finished`, or `active` and `stopped` for a rewatch of a show. At most one viewing per title is `active` |
+| `watched_at` | When the viewing was finished, null until then                                                           |
+| `date_known` | `false` when the date is a stand-in: an import without dates, or a title marked before viewings existed  |
+
+`user_viewing_episodes` is the list of episodes of one rewatch, with `watched_at` once seen. `user_episode_progress.date_known` says the same about a single episode. It is `false` for episodes imported without a date from now on; the ones imported earlier cannot be told apart and stay `true`.
+
+### When the first viewing appears
+
+- A movie counts as watched when it is `completed` or rated. A show counts as watched when it is `completed` or `caught_up`; a rating alone is not enough. Every write of the library state (button, rating, last episode, import) records the first viewing in the same transaction, and `ON CONFLICT DO NOTHING` keeps the one that is already there
+- The date is the one from the source, else the last watched regular episode of the show, else now
+- A new season, a pause or a drop does not touch the first viewing of a show
+
+### When it goes away
+
+- A movie stops being watched: the mark is undone, or the state changes while there is no rating. All its viewings go, the repeats included
+- An episode that was part of the first viewing is unmarked: its `watched_at` is at most a day later than the viewing, or one of the two dates is not known. The day is there for imports: a source often gives only the day, and an episode watched on its premiere day is stored at its air time, hours after the viewing. Unmarking a later season or a special keeps the viewing. The progress row and the viewing go in one statement (`unmarkEpisodesSql`)
+- The title leaves the library. The foreign key points at `user_media_state` and cascades, so every viewing goes with the entry, whichever code deletes it
+
+Migration `0073` gave every title that was already watched its first viewing. `0074` repeats that insert for the rows the old version wrote while `0073` was being deployed. An episode seen in a rewatch is kept when TMDB drops it from the show, the same as one in `user_episode_progress`.
+
+### The viewings of a title
+
+| Endpoint                                              | What it does                                                                                                                                             |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /user-media/:mediaItemId/viewings`               | The viewings of one title, newest first                                                                                                                  |
+| `PUT /user-media/:mediaItemId/viewings/:viewingId`    | Without a date (movies only): watched again just now, and the movie leaves the saved lists. With a date: puts a viewing back, the lists stay as they are |
+| `PATCH /user-media/:mediaItemId/viewings/:viewingId`  | Changes the date and sets `date_known`                                                                                                                   |
+| `DELETE /user-media/:mediaItemId/viewings/:viewingId` | Deletes one viewing. The only viewing of a movie and the first one of a show cannot be deleted this way (409)                                            |
+| `GET /me/viewings`                                    | The history, one row per viewing, with search and a type filter                                                                                          |
+
+- The client creates the viewing id, so a double tap or a retry records one viewing. An id that belongs to another title or person is refused (409)
+- The changing endpoints lock the library entry, so parallel changes of one title go one after another
+- `number` is not stored. For a movie it is the place of the viewing by date, and after every change the earliest viewing becomes the first one (`is_rewatch = false`). For a show the first viewing always stays first, because its episodes live in `user_episode_progress`
+- A show can be in the history while it is not `completed` or `caught_up`: its finished viewings stay there while it is being watched again
+- A date can be from 1900 to now. A client clock may run up to a day ahead, and such a date becomes now (`viewing-date.policy.ts`)
+
+### Watching a show again
+
+| Endpoint                                                  | What it does                                                                                  |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `PUT /user-media/:mediaItemId/rewatches/:viewingId`       | Starts the show again from the first episode, or continues a stopped rewatch with the same id |
+| `POST /user-media/:mediaItemId/rewatches/:viewingId/stop` | Stops it. The show is simply watched again, the episodes seen so far are kept                 |
+| `DELETE /user-media/:mediaItemId/rewatches/:viewingId`    | Undoes the start: nothing remains of an active rewatch                                        |
+
+- Only a `completed` or `caught_up` show can be started again, and only one rewatch of a show is active at a time (409)
+- The start writes the regular episodes aired by then into `user_viewing_episodes`. The progress of the rewatch is counted by this list, so an episode that comes out later does not change it
+- While a rewatch is active the state is `watching`. That is what puts the show into «Дивлюсь» and up next, also for old versions of the site. `rewatch` in the responses says which viewing it is
+- The server decides where an episode mark goes, the client sends the same request as always. A mark of a listed episode goes to the active rewatch, any other one is a first watch in `user_episode_progress`. Imports always write the first watch
+- The rewatch finishes by itself with its last episode. Then, and when it is stopped, the state goes back to `completed` or `caught_up`, or stays `watching` when a newer episode has not been seen. A show without a single episode in `user_episode_progress`, such as an imported one, always goes back to `completed`, or up next would offer its first episode (`rewatch.policy.ts`)
+- Finishing also fills in the first watch of episodes that have none, for a show that was imported as watched without episodes. They get the date of the first viewing, and it counts as known only for episodes that had aired by then
+- Unmarking an episode of the last finished rewatch opens it again. A stopped one stays stopped
+- Setting the state by hand to `completed`, `caught_up` or `planned` stops the active rewatch. A pause or a drop keeps it
+- Leaving the saved lists is logged with the `rewatch` context, which only the server sets
+- `GET /me/history` stays one row per title for older clients
+
+## Watch statistics: `GET /me/watch-stats?period=month|year|all&at=2026-12`
+
+Hours, movies and episodes of a period, the chart, the titles behind it and what is watched again most often. There are no counters or cached totals: everything is added up from the marks on each request, so an unmarked episode or a changed date is right at once.
+
+- `at` is `YYYY-MM` for a month and `YYYY` for a year. Without it the current period is opened, or the latest one with views while the current one is empty. `latestWatchedKey` says which one that is
+- Days, months and years are counted in `tz`, the time zone of the device, the same as the history on the site. Without it that is Kyiv. The day is worked out in the API, not in SQL: browsers send old zone names such as `Europe/Kiev`, and the Postgres image on Railway doesn't have them
+- First watches of episodes come from `user_episode_progress`, repeated ones from `user_viewing_episodes` of any rewatch, also a stopped one, and movies from finished `user_viewings`. The viewing row of a show adds no time of its own. Because of that, changing the date of a show's viewing changes the history, but not the hours
+- The exception is a show watched without marking its episodes, as after an import of ratings: none of its regular episodes is marked at or before its first viewing. All of them that had aired by the viewing count at the time of that viewing, as if marked with one tap, or a library full of shows would say that nothing was watched. An episode marked later, such as a new one of the next season, counts by its own mark and doesn't take the others away
+- An episode of unknown length takes the average of its show. Without that, and for a movie of unknown length, it is counted but adds no minutes (`totals.untimed`)
+- Titles removed from the catalog are left out, specials are counted
+
+### Which day a mark belongs to
+
+A season marked with one tap shares one moment, and it was not watched in that moment. `placeMarks` (`domain/policies/watch-mark-placement.policy.ts`) decides:
+
+| Marks                                                                      | Where they count                                                                                                      |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| The date is not known                                                      | All time only                                                                                                         |
+| 4 or more episodes of one show at one moment, together longer than 4 hours | The month, the year and all time, but no day of the month                                                             |
+| The same, but the source gave only the day (midnight UTC)                  | Their day                                                                                                             |
+| A day that would be longer than 24 hours                                   | First the seasons marked at once leave it for all time only. If the rest is still longer than 24 hours, it leaves too |
+| Everything else                                                            | Their day                                                                                                             |
+
+`offChartMinutes` is the part of the total that no bucket has. A month and its bar in the year always show the same hours.
+
+### Comparison
+
+A finished period is compared with the whole one before it, a running one with the same days of it (`basis: same_days`). There is no comparison for all time and when nothing was watched before.
+
+### Shape
+
+`WatchStatsService` reads the marks through `WATCH_STATS_READER_PORT`, takes today from `CLOCK_PORT` and passes both to the pure `buildWatchStats`. `WatchStatsQuery` returns one row per title and moment for the whole history, because the default period, the arrows and the comparison all need it. Measured on a synthetic library of 15k episodes and 2k movies: about 60 ms, no new index. A month lists up to 200 titles, a year and all time the first five.
 
 ## Community ratings
 

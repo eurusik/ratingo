@@ -3,6 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { USER_MEDIA_STATE } from '@/modules/user-media/domain/entities/user-media-state.entity';
 import { ImportMediaService } from '@/modules/user-media/application/import-media.service';
 import { ImportPendingService } from '@/modules/user-media/application/import-pending.service';
+import { RewatchesService } from '@/modules/user-media/application/rewatches.service';
 import { UserMediaService } from '@/modules/user-media/application/user-media.service';
 
 import { UserMediaController } from './user-media.controller';
@@ -20,6 +21,10 @@ describe('UserMediaController', () => {
     removeFromLibrary: jest.fn(),
   };
 
+  const rewatchesService = {
+    findActive: jest.fn(),
+  };
+
   const importMediaService = {
     import: jest.fn(),
   };
@@ -35,6 +40,7 @@ describe('UserMediaController', () => {
       controllers: [UserMediaController],
       providers: [
         { provide: UserMediaService, useValue: userMediaService },
+        { provide: RewatchesService, useValue: rewatchesService },
         { provide: ImportMediaService, useValue: importMediaService },
         { provide: ImportPendingService, useValue: importPendingService },
       ],
@@ -42,6 +48,7 @@ describe('UserMediaController', () => {
 
     controller = module.get(UserMediaController);
     jest.clearAllMocks();
+    rewatchesService.findActive.mockResolvedValue(new Map());
   });
 
   it('getState should call service.getStateWithMedia', async () => {
@@ -149,7 +156,7 @@ describe('UserMediaController', () => {
   });
 
   describe('batchRatings', () => {
-    it('should pass pre-validated IDs to service and return ratings and finished titles, even unrated ones', async () => {
+    it('should pass pre-validated IDs to service and return ratings, finished titles and library states', async () => {
       const ids = ['550e8400-e29b-41d4-a716-446655440000', '7c9e6679-7425-40de-944b-e07fc1f90ae7'];
       userMediaService.findMany.mockResolvedValue([
         { mediaItemId: ids[0], rating: 85, state: USER_MEDIA_STATE.WATCHING },
@@ -159,7 +166,26 @@ describe('UserMediaController', () => {
       const result = await controller.batchRatings({ id: 'u1' }, { ids } as any);
 
       expect(userMediaService.findMany).toHaveBeenCalledWith('u1', ids);
-      expect(result).toEqual({ ratings: { [ids[0]]: 85 }, completedIds: [ids[1]] });
+      expect(result).toEqual({
+        ratings: { [ids[0]]: 85 },
+        completedIds: [ids[1]],
+        states: { [ids[0]]: USER_MEDIA_STATE.WATCHING, [ids[1]]: USER_MEDIA_STATE.COMPLETED },
+        rewatches: {},
+      });
+    });
+
+    it('names the shows that are being watched again', async () => {
+      const id = '550e8400-e29b-41d4-a716-446655440000';
+      const rewatch = { viewingId: '7c9e6679-7425-40de-944b-e07fc1f90ae7', number: 2 };
+      userMediaService.findMany.mockResolvedValue([
+        { mediaItemId: id, rating: null, state: USER_MEDIA_STATE.WATCHING },
+      ] as any);
+      rewatchesService.findActive.mockResolvedValue(new Map([[id, rewatch]]));
+
+      const result = await controller.batchRatings({ id: 'u1' }, { ids: [id] } as any);
+
+      expect(rewatchesService.findActive).toHaveBeenCalledWith('u1', [id]);
+      expect(result.rewatches).toEqual({ [id]: rewatch });
     });
 
     it('should return empty ratings when service returns no states', async () => {
@@ -169,7 +195,7 @@ describe('UserMediaController', () => {
         ids: ['550e8400-e29b-41d4-a716-446655440000'],
       } as any);
 
-      expect(result).toEqual({ ratings: {}, completedIds: [] });
+      expect(result).toEqual({ ratings: {}, completedIds: [], states: {}, rewatches: {} });
     });
   });
 

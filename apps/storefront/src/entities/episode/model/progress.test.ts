@@ -3,12 +3,14 @@ import type { ShowProgress } from '@/shared/api';
 import {
   applyWatchChange,
   currentSeason,
+  restartedProgress,
   seasonProgress,
   summarizeProgress,
   unwatchedAired,
   unwatchedThrough,
   watchedIn,
   watchedEpisodeIds,
+  withoutEpisodes,
 } from './progress';
 import type { Episode, Season } from './season';
 
@@ -40,6 +42,7 @@ function progressOf(...watched: string[][]): ShowProgress {
       totalCount: SEASONS[index].episodes.length,
       watchedEpisodeIds: ids,
     })),
+    rewatch: null,
   };
 }
 
@@ -191,5 +194,29 @@ describe('catch-up selections', () => {
       's2e1',
       's2e2',
     ]);
+  });
+});
+
+describe('watching again', () => {
+  it('starts every season from zero and keeps its size', () => {
+    const rewatch = { viewingId: 'second', number: 2 };
+
+    const restarted = restartedProgress(progressOf(['s1e1', 's1e2'], ['s2e1']), rewatch);
+
+    expect(watchedEpisodeIds(restarted).size).toBe(0);
+    expect(restarted.seasons.map(({ totalCount }) => totalCount)).toEqual([3, 4]);
+    expect(restarted.rewatch).toEqual({ ...rewatch, newEpisodeIds: [] });
+  });
+
+  it('leaves out the episodes that came out after the start and the seasons made of them', () => {
+    const [first, second] = SEASONS;
+    const left = withoutEpisodes(SEASONS, new Set(['s1e3', 's2e1', 's2e2', 's2e4']));
+
+    expect(left).toEqual([
+      { ...first, episodes: first.episodes.slice(0, 2) },
+      { ...second, episodes: [second.episodes[2]] },
+    ]);
+    expect(withoutEpisodes([first], new Set(['s1e1', 's1e2', 's1e3']))).toEqual([]);
+    expect(withoutEpisodes(SEASONS, new Set())).toBe(SEASONS);
   });
 });

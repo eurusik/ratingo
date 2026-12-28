@@ -7,13 +7,13 @@ export default function MyRouteLayout({ children }: { children: ReactNode }) {
       namespaces={[
         'details',
         'library',
-        'markEpisode',
         'my',
         'myPeople',
         'pullToRefresh',
         'rail',
         'reminder',
         'shelveShow',
+        'stats',
       ]}
     >
       {children}

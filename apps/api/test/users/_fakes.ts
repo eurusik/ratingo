@@ -324,13 +324,14 @@ export class InMemoryUserMediaRepository implements IUserMediaStateRepository {
     return this.upsert(data);
   }
 
-  async bulkTransitionCaughtUpWithUnwatchedAiredEpisode(
+  async bulkReturnToWatchingOnNewEpisode(
     mediaItemId: string,
+    finishedState: string,
     _asOf: Date,
   ): Promise<any[]> {
     const transitioned: any[] = [];
     for (const s of this.states) {
-      if (s.mediaItemId === mediaItemId && s.state === 'caught_up') {
+      if (s.mediaItemId === mediaItemId && s.state === finishedState) {
         s.state = 'watching';
         s.updatedAt = new Date();
         transitioned.push(s);

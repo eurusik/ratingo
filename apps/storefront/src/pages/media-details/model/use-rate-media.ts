@@ -11,9 +11,11 @@ import {
   useLibraryListsStore,
   useMediaState,
   useMediaStateStore,
+  viewerMarkOf,
+  watchStatusOf,
 } from '@/entities/library';
 import { refreshMediaReviews } from '@/entities/review';
-import { libraryApi, type MediaType, type WatchState } from '@/shared/api';
+import { libraryApi, type MediaType, type UserMediaState } from '@/shared/api';
 import { interpolate, useTranslation, type Dictionary, type Locale } from '@/shared/i18n';
 import { formatScore, scoreFromRating, showUndoToast, track } from '@/shared/lib';
 
@@ -23,8 +25,6 @@ interface RatableMedia {
   title: string;
 }
 
-const STATES_KEPT_IN_LIBRARY_ON_RATING = new Set<WatchState>(['watching', 'paused', 'caught_up']);
-
 export interface MediaRating {
   rating: number | null;
   isResolving: boolean;
@@ -32,8 +32,8 @@ export interface MediaRating {
   clear: () => void;
 }
 
-function ratingRemovesFromWatchlist(stateBefore: WatchState | undefined): boolean {
-  return !(stateBefore && STATES_KEPT_IN_LIBRARY_ON_RATING.has(stateBefore));
+function hadStartedBefore(before: UserMediaState | null, type: MediaType): boolean {
+  return before?.state === 'paused' || watchStatusOf(viewerMarkOf(before), type) !== 'none';
 }
 
 function removedFromSavedMessage(rating: number, dict: Dictionary, locale: Locale): string {
@@ -51,12 +51,6 @@ export function useRateMedia(media: RatableMedia): MediaRating {
   const { removeIfSaved } = useLibrarySave();
   const { mediaState, isResolving } = useMediaState(media.mediaItemId);
 
-  const removeFromWatchlistIfNeeded = (rating: number, stateBefore: WatchState | undefined) => {
-    if (ratingRemovesFromWatchlist(stateBefore)) {
-      removeIfSaved(media, removedFromSavedMessage(rating, dict, locale));
-    }
-  };
-
   const { mutate, isPending, variables } = useMutation({
     mutationKey: [...LIBRARY_QUERY_KEY, 'rate', media.mediaItemId],
     scope: { id: `rate:${media.mediaItemId}` },
@@ -72,7 +66,9 @@ export function useRateMedia(media: RatableMedia): MediaRating {
       refreshCommunity(queryClient, media.mediaItemId);
       void queryClient.invalidateQueries({ queryKey: CALENDAR_QUERY_KEY });
       track('rate_title', { rating, media_type: media.type });
-      if (rating !== null) removeFromWatchlistIfNeeded(rating, before?.state);
+      if (rating !== null && !hadStartedBefore(before, media.type)) {
+        removeIfSaved(media, removedFromSavedMessage(rating, dict, locale));
+      }
     },
     onError: (error) => {
       console.error('Saving a rating failed', { mediaItemId: media.mediaItemId, error });

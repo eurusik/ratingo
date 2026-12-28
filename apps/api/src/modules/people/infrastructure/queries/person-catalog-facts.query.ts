@@ -15,6 +15,7 @@ import {
 } from '@/modules/people/domain/utils/person-credit-key';
 import { utcDayOf } from '@/modules/people/domain/utils/utc-day';
 
+import { libraryState } from './library-catalog.conditions';
 import { notIneligibleCatalogTitle } from './shared/catalog-eligibility.condition';
 import { catalogTitleStatus, isReadyCatalogItem } from './shared/catalog-title.conditions';
 
@@ -101,7 +102,7 @@ export class PersonCatalogFactsQuery {
       .select({
         ...catalogFactFields,
         isEligible: sql<boolean>`${notIneligibleCatalogTitle(this.db)}`,
-        state: userMediaState.state,
+        state: libraryState,
       })
       .from(mediaItems)
       .leftJoin(mediaStats, eq(mediaStats.mediaItemId, mediaItems.id))

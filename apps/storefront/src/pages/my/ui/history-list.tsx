@@ -36,6 +36,7 @@ import {
 import { ImportReviewHint } from './import-review-hint';
 import { NoTitleMatches } from './no-title-matches';
 import { RatingPicker } from './rating-picker';
+import { StatsCard } from './stats-card';
 
 function monthTitle(key: string, locale: Locale): string {
   const [year, month] = key.split('-').map(Number);
@@ -48,23 +49,42 @@ function monthTitle(key: string, locale: Locale): string {
   return capitalizeFirst(title, locale);
 }
 
+function repeatedTitlesOf(rows: readonly HistoryRow[]): ReadonlySet<string> {
+  return new Set(rows.filter(isRepeat).map(({ title }) => title.mediaItemId));
+}
+
+function isRepeat({ viewingNumber }: HistoryRow): boolean {
+  return viewingNumber > 1;
+}
+
+function foundRowStatus(row: HistoryRow, date: string, dict: Dictionary): string {
+  const { watchedOn, repeatOn } = dict.my.history;
+  return isRepeat(row)
+    ? interpolate(repeatOn, { number: row.viewingNumber, date })
+    : interpolate(watchedOn, { date });
+}
+
 interface HistoryRowItemProps {
   row: HistoryRow;
+  isOneOfSeveral: boolean;
   actions: LibraryActions;
   status?: ReactNode;
 }
 
-function HistoryRowItem({ row, actions, status }: HistoryRowItemProps) {
+function HistoryRowItem({ row, isOneOfSeveral, actions, status }: HistoryRowItemProps) {
   const { dict } = useTranslation();
   const [isRating, setIsRating] = useState(false);
   const { title } = row;
   const href = mediaRoute(title.type, title.slug);
+  const isFirstOfShow = title.type === 'show' && !isRepeat(row);
+  const removesViewing = isOneOfSeveral && !isFirstOfShow;
   const remove: RowMenuItem = {
     id: 'remove',
-    label: dict.library.remove,
+    label: removesViewing ? dict.my.actions.removeViewing : dict.library.remove,
     swipeLabel: dict.my.actions.delete,
     icon: Trash2,
-    onAction: () => actions.removeFromLibrary(title, 'history'),
+    onAction: () =>
+      removesViewing ? actions.removeViewing(row) : actions.removeFromLibrary(title, 'history'),
   };
 
   return (
@@ -96,7 +116,7 @@ function HistoryRowItem({ row, actions, status }: HistoryRowItemProps) {
           { id: 'open', label: dict.my.actions.open, icon: ExternalLink, href },
         ],
         destructive: remove,
-        swipe: [remove],
+        swipe: isOneOfSeveral && isFirstOfShow ? undefined : [remove],
       }}
     />
   );
@@ -147,7 +167,10 @@ function useHistoryRows(filter: TypeFilter, query: string) {
   const term = useSearchTerm(query);
   const pages = useHistoryPages(filter === 'all' ? undefined : filter, term);
   const loaded = pages.data?.pages.flatMap((page) => page.rows) ?? [];
-  const rows = loaded.filter((row) => !isMovedOut(row.title.mediaItemId, 'history'));
+  const rows = loaded.filter(
+    ({ title, viewingId }) =>
+      !isMovedOut(title.mediaItemId, 'history') && !isMovedOut(viewingId, 'history'),
+  );
   const serverTotal = pages.data?.pages[0]?.total ?? loaded.length;
 
   return {
@@ -157,6 +180,7 @@ function useHistoryRows(filter: TypeFilter, query: string) {
     matches: pages.hasNextPage
       ? Math.max(0, serverTotal - (loaded.length - rows.length))
       : rows.length,
+    repeatedTitles: repeatedTitlesOf(rows),
     isUpdating: pages.isPlaceholderData,
     more: {
       hasMore: pages.hasNextPage,
@@ -220,16 +244,14 @@ export function HistoryList({ actions }: { actions: LibraryActions }) {
         <ul aria-label={dict.search.results} className="flex flex-col">
           {history.rows.map((row) => {
             const date = watchedOnDate(row.watchedAt, locale, now);
+            const status = date ? foundRowStatus(row, date, dict) : undefined;
             return (
-              <li key={row.title.mediaItemId}>
+              <li key={row.viewingId}>
                 <HistoryRowItem
                   row={row}
+                  isOneOfSeveral={history.repeatedTitles.has(row.title.mediaItemId)}
                   actions={actions}
-                  status={
-                    date ? (
-                      <RowStatus>{interpolate(dict.my.history.watchedOn, { date })}</RowStatus>
-                    ) : undefined
-                  }
+                  status={status ? <RowStatus>{status}</RowStatus> : undefined}
                 />
               </li>
             );
@@ -257,8 +279,19 @@ export function HistoryList({ actions }: { actions: LibraryActions }) {
             />
             <ul aria-labelledby={`day-${day.key}`} className="flex flex-col">
               {day.rows.map((row) => (
-                <li key={row.title.mediaItemId}>
-                  <HistoryRowItem row={row} actions={actions} />
+                <li key={row.viewingId}>
+                  <HistoryRowItem
+                    row={row}
+                    isOneOfSeveral={history.repeatedTitles.has(row.title.mediaItemId)}
+                    actions={actions}
+                    status={
+                      isRepeat(row) ? (
+                        <RowStatus>
+                          {interpolate(dict.my.history.repeat, { number: row.viewingNumber })}
+                        </RowStatus>
+                      ) : undefined
+                    }
+                  />
                 </li>
               ))}
             </ul>
@@ -271,6 +304,7 @@ export function HistoryList({ actions }: { actions: LibraryActions }) {
   return (
     <div className="flex flex-1 flex-col gap-3">
       <ImportReviewHint />
+      <StatsCard />
       <ListSearch
         label={dict.my.history.searchLabel}
         placeholder={dict.my.history.search}

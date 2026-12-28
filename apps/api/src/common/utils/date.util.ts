@@ -51,3 +51,26 @@ export function middayUtcOfCalendarDate(calendarDate: string): Date {
     ? new Date(`${calendarDate}${CALENDAR_DATE_MIDDAY_UTC}`)
     : new Date(calendarDate);
 }
+
+export function calendarDayFormatter(timeZone: string): (date: Date) => string {
+  const format = new Intl.DateTimeFormat('en', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+  return (date) => {
+    const parts = format.formatToParts(date);
+    const valueOf = (type: Intl.DateTimeFormatPartTypes) =>
+      parts.find((part) => part.type === type)?.value ?? '';
+    return `${valueOf('year')}-${valueOf('month')}-${valueOf('day')}`;
+  };
+}
+
+export function calendarDayIn(timeZone: string, date: Date): string {
+  return calendarDayFormatter(timeZone)(date);
+}
+
+export function daysInCalendarMonth(year: number, month: number): number {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}

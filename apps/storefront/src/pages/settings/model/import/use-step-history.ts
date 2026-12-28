@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react';
+import { randomUuid } from '@/shared/lib';
 import type { ImportStep } from './import-wizard';
 import { decidePop, isRunEntry, screenOf, type StepEntry } from './step-history';
 
@@ -9,10 +10,6 @@ interface StepHistoryInput {
   isDesktop: boolean;
   isImporting: boolean;
   stepBack: () => void;
-}
-
-function newRunId(): string {
-  return crypto.randomUUID();
 }
 
 function writeEntry(mode: 'push' | 'replace', entry: StepEntry): void {
@@ -39,7 +36,7 @@ export function useStepHistory({ step, isDesktop, isImporting, stepBack }: StepH
     shown.current = { step, screen };
     if (screen === undefined) return;
     if (!run.current || previous?.step === 'result') {
-      run.current = newRunId();
+      run.current = randomUuid();
       writeEntry('replace', { importRun: run.current, importScreen: screen });
       return;
     }

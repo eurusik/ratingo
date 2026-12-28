@@ -13,6 +13,7 @@ import {
   pgEnum,
   uuid,
   primaryKey,
+  foreignKey,
 } from 'drizzle-orm/pg-core';
 
 import { episodes, mediaItems } from './media';
@@ -369,6 +370,7 @@ export const userEpisodeProgress = pgTable(
       .notNull()
       .references(() => episodes.id, { onDelete: 'cascade' }),
     watchedAt: timestamp('watched_at', { withTimezone: true }).notNull().defaultNow(),
+    dateKnown: boolean('date_known').default(true).notNull(),
   },
   (t) => ({
     pk: primaryKey({ columns: [t.userId, t.episodeId] }),
@@ -389,3 +391,58 @@ export const userEpisodeProgressRelations = relations(userEpisodeProgress, ({ on
     references: [episodes.id],
   }),
 }));
+
+export const viewingStatusEnum = pgEnum('viewing_status', ['active', 'finished', 'stopped']);
+
+export const userViewings = pgTable(
+  'user_viewings',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id').notNull(),
+    mediaItemId: uuid('media_item_id').notNull(),
+    isRewatch: boolean('is_rewatch').default(false).notNull(),
+    status: viewingStatusEnum('status').default('finished').notNull(),
+    watchedAt: timestamp('watched_at', { withTimezone: true }),
+    dateKnown: boolean('date_known').default(true).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    libraryEntryFk: foreignKey({
+      name: 'user_viewings_library_entry_fk',
+      columns: [t.userId, t.mediaItemId],
+      foreignColumns: [userMediaState.userId, userMediaState.mediaItemId],
+    }).onDelete('cascade'),
+    userMediaIdx: index('user_viewings_user_media_idx').on(t.userId, t.mediaItemId),
+    oneFirstViewing: uniqueIndex('user_viewings_one_first_uniq')
+      .on(t.userId, t.mediaItemId)
+      .where(sql`NOT ${t.isRewatch}`),
+    oneActiveViewing: uniqueIndex('user_viewings_one_active_uniq')
+      .on(t.userId, t.mediaItemId)
+      .where(sql`${t.status} = 'active'`),
+    finishedHasDateCheck: check(
+      'user_viewings_finished_has_date_check',
+      sql`(${t.status} = 'finished') = (${t.watchedAt} IS NOT NULL)`,
+    ),
+    firstIsFinishedCheck: check(
+      'user_viewings_first_is_finished_check',
+      sql`${t.isRewatch} OR ${t.status} = 'finished'`,
+    ),
+  }),
+);
+
+export const userViewingEpisodes = pgTable(
+  'user_viewing_episodes',
+  {
+    viewingId: uuid('viewing_id')
+      .notNull()
+      .references(() => userViewings.id, { onDelete: 'cascade' }),
+    episodeId: uuid('episode_id')
+      .notNull()
+      .references(() => episodes.id, { onDelete: 'cascade' }),
+    watchedAt: timestamp('watched_at', { withTimezone: true }),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.viewingId, t.episodeId] }),
+    episodeIdx: index('user_viewing_episodes_episode_idx').on(t.episodeId),
+  }),
+);

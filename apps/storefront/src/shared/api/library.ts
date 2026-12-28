@@ -6,6 +6,7 @@ import {
   apiPatch,
   apiPatchOrNull,
   apiPost,
+  apiPut,
 } from '@ratingo/web-core/api';
 import type { MediaType } from './catalog';
 
@@ -39,16 +40,35 @@ type HistoryState = NonNullable<
   NonNullable<operations['MeListsController_history']['parameters']['query']>['state']
 >;
 
+export type ActiveRewatch = components['schemas']['ActiveRewatchDto'];
+
 export interface ViewerMark {
   rating: number | null;
-  isCompleted: boolean;
+  state: WatchState | null;
+  rewatch: ActiveRewatch | null;
 }
+
+export type Viewing = components['schemas']['ViewingDto'];
+export type PastViewing = Required<components['schemas']['AddViewingDto']>;
+type TitleViewings = components['schemas']['TitleViewingsDto'];
+type ChangeViewingDate = components['schemas']['ChangeViewingDateDto'];
+export type ViewingHistoryItem = components['schemas']['ViewingHistoryItemDto'];
+export type WatchStats = components['schemas']['WatchStatsDto'];
+export type WatchStatsQuery = NonNullable<
+  operations['WatchStatsController_stats']['parameters']['query']
+>;
+type ViewingHistoryPage = components['schemas']['PaginatedViewingHistoryDto'];
 
 interface BatchSaveStatuses {
   statuses: Record<string, MediaSaveStatus>;
 }
 
 const SAVE_TIMEOUT_MS = 30_000;
+
+const viewingsPath = (mediaItemId: string) => `user-media/${mediaItemId}/viewings`;
+
+const rewatchPath = (mediaItemId: string, viewingId: string) =>
+  `user-media/${mediaItemId}/rewatches/${viewingId}`;
 
 export const libraryApi = {
   getUpNext(limit: number): Promise<UpNextList> {
@@ -87,11 +107,14 @@ export const libraryApi = {
     const batch = await apiGet<BatchRatings>('user-media/batch-ratings', {
       searchParams: { ids: mediaItemIds.join(',') },
     });
-    const completed = new Set(batch.completedIds);
     return Object.fromEntries(
       mediaItemIds.map((id) => [
         id,
-        { rating: batch.ratings[id] ?? null, isCompleted: completed.has(id) },
+        {
+          rating: batch.ratings[id] ?? null,
+          state: batch.states?.[id] ?? null,
+          rewatch: batch.rewatches?.[id] ?? null,
+        },
       ]),
     );
   },
@@ -112,6 +135,50 @@ export const libraryApi = {
 
   getHistory(query: LibraryPageQuery & { state?: HistoryState }): Promise<LibraryPage> {
     return apiGet<LibraryPage>('me/history', { searchParams: { ...query } });
+  },
+
+  getViewingHistory(query: Omit<LibraryPageQuery, 'sort'>): Promise<ViewingHistoryPage> {
+    return apiGet<ViewingHistoryPage>('me/viewings', { searchParams: { ...query } });
+  },
+
+  getWatchStats(query: WatchStatsQuery): Promise<WatchStats> {
+    return apiGet<WatchStats>('me/watch-stats', { searchParams: { ...query } });
+  },
+
+  async getViewings(mediaItemId: string): Promise<Viewing[]> {
+    return (await apiGet<TitleViewings>(viewingsPath(mediaItemId))).viewings;
+  },
+
+  async addViewing(mediaItemId: string, viewingId: string, past?: PastViewing): Promise<Viewing[]> {
+    const path = `${viewingsPath(mediaItemId)}/${viewingId}`;
+    return (await apiPut<TitleViewings>(path, past ?? {})).viewings;
+  },
+
+  async changeViewingDate(
+    mediaItemId: string,
+    viewingId: string,
+    watchedAt: string,
+  ): Promise<Viewing[]> {
+    const path = `${viewingsPath(mediaItemId)}/${viewingId}`;
+    const body = { watchedAt } satisfies ChangeViewingDate;
+    return (await apiPatch<TitleViewings>(path, body)).viewings;
+  },
+
+  async removeViewing(mediaItemId: string, viewingId: string): Promise<Viewing[]> {
+    const path = `${viewingsPath(mediaItemId)}/${viewingId}`;
+    return (await apiDelete<TitleViewings>(path)).viewings;
+  },
+
+  startRewatch(mediaItemId: string, viewingId: string): Promise<void> {
+    return apiPut<void>(rewatchPath(mediaItemId, viewingId));
+  },
+
+  stopRewatch(mediaItemId: string, viewingId: string): Promise<void> {
+    return apiPost<void>(`${rewatchPath(mediaItemId, viewingId)}/stop`);
+  },
+
+  cancelRewatch(mediaItemId: string, viewingId: string): Promise<void> {
+    return apiDelete(rewatchPath(mediaItemId, viewingId));
   },
 
   getCaughtUp(query: LibraryPageQuery): Promise<LibraryPage> {

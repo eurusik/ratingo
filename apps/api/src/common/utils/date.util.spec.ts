@@ -2,6 +2,8 @@ import fc from 'fast-check';
 
 import {
   addUtcDays,
+  calendarDayIn,
+  daysInCalendarMonth,
   formatUtcDayId,
   formatUtcHourId,
   middayUtcOfCalendarDate,
@@ -90,6 +92,29 @@ describe('date.util', () => {
       expect(middayUtcOfCalendarDate('2026-11-19T01:00:00Z')).toEqual(
         new Date('2026-11-19T01:00:00Z'),
       );
+    });
+  });
+
+  describe('calendarDayIn', () => {
+    it.each([
+      ['2026-12-31T21:59:59.999Z', '2026-12-31'],
+      ['2026-12-31T22:00:00.000Z', '2027-01-01'],
+      ['2026-06-30T21:00:00.000Z', '2026-07-01'],
+    ])('gives the Kyiv day of %s', (instant, day) => {
+      expect(calendarDayIn('Europe/Kyiv', new Date(instant))).toBe(day);
+      expect(calendarDayIn('Europe/Kiev', new Date(instant))).toBe(day);
+    });
+  });
+
+  describe('daysInCalendarMonth', () => {
+    it.each([
+      [2024, 2, 29],
+      [2026, 2, 28],
+      [1900, 2, 28],
+      [2026, 4, 30],
+      [2026, 12, 31],
+    ])('counts the days of %i-%i', (year, month, days) => {
+      expect(daysInCalendarMonth(year, month)).toBe(days);
     });
   });
 });

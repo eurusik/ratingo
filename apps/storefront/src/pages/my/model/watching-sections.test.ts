@@ -119,4 +119,18 @@ describe('splitWatching', () => {
     );
     expect(remainingEpisodes(next[0])).toBe(0);
   });
+
+  it('shows a new episode of a show watched again next to the rewatch itself', () => {
+    const rewatch = { viewingId: 'second', number: 2 };
+    const { fresh, next, waiting } = splitWatching(
+      [show('a', { rewatch })],
+      [],
+      range([episode('a')]),
+      NOW,
+    );
+
+    expect(fresh.map((row) => row.episode.episodeId)).toEqual(['new-a']);
+    expect(next).toEqual([expect.objectContaining({ rewatch, episode: expect.anything() })]);
+    expect(waiting).toEqual([]);
+  });
 });

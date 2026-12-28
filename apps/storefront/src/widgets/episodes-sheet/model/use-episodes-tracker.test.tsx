@@ -4,14 +4,15 @@ import type { ReactNode } from 'react';
 import { toast } from '@heroui/react';
 import { useAuth } from '@ratingo/web-core/auth';
 import type { Season } from '@/entities/episode';
-import { episodeProgressApi } from '@/shared/api';
+import { episodeProgressApi, type ShowProgress } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
+import { showUndoToast } from '@/shared/lib';
 import { useEpisodesTracker } from './use-episodes-tracker';
 
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('@heroui/react', () => ({
   ...jest.requireActual('@heroui/react'),
-  toast: { danger: jest.fn() },
+  toast: Object.assign(jest.fn(), { danger: jest.fn(), close: jest.fn() }),
 }));
 jest.mock('@/shared/api', () => ({
   episodeProgressApi: {
@@ -45,7 +46,7 @@ const SEASONS: Season[] = [
   },
 ];
 
-function fakeServer(initiallyWatched: string[]) {
+function fakeServer(initiallyWatched: string[], rewatch: ShowProgress['rewatch'] = null) {
   const serverWatched = new Set(initiallyWatched);
   api.getShowProgress.mockImplementation(async () => ({
     showId: 'andor',
@@ -60,6 +61,7 @@ function fakeServer(initiallyWatched: string[]) {
         watchedEpisodeIds: ids,
       };
     }),
+    rewatch,
   }));
   api.markWatched.mockImplementation(async (id) => void serverWatched.add(id));
   api.markUnwatched.mockImplementation(async (id) => void serverWatched.delete(id));
@@ -203,6 +205,19 @@ describe('useEpisodesTracker', () => {
     jest.useRealTimers();
   });
 
+  it('drops its undo once another change of the show offers one', async () => {
+    fakeServer([]);
+    const { result } = await renderTracker();
+    act(() => result.current.toggle(SEASONS[0].episodes[0], true));
+    const offerUndoFor = (key: string) =>
+      act(() => showUndoToast({ key, message: 'Stopped', undoLabel: 'Undo', onUndo: jest.fn() }));
+
+    offerUndoFor('another-item');
+    expect(result.current.notice).toBeDefined();
+    offerUndoFor('andor-item');
+    expect(result.current.notice).toBeUndefined();
+  });
+
   it('fills the gap before a marked episode in its season and can keep only that one', async () => {
     const server = fakeServer([]);
     const { result } = await renderTracker();
@@ -292,5 +307,53 @@ describe('useEpisodesTracker', () => {
 
     await waitFor(() => expect(result.current.notice).toBeUndefined());
     expect(toast.danger).toHaveBeenCalledWith(getDictionary('uk').episodes.notice.failed);
+  });
+
+  describe('while the show is watched again', () => {
+    const REWATCH = { viewingId: 'second', number: 2, newEpisodeIds: ['s2e2'] };
+
+    it('counts the rewatch without the episode that came out after its start', async () => {
+      fakeServer(['s1e1'], REWATCH);
+      const { result } = await renderTracker();
+
+      expect(result.current.summary).toMatchObject({ watched: 1, aired: 4 });
+      expect(result.current.newEpisode?.id).toBe('s2e2');
+      expect(result.current.passSeasons[1].episodes.map(({ id }) => id)).toEqual(['s2e1', 's2e3']);
+    });
+
+    it('has no new episode once it is watched', async () => {
+      fakeServer(['s2e2'], REWATCH);
+      const { result } = await renderTracker();
+
+      expect(result.current.newEpisode).toBeUndefined();
+    });
+
+    it('marks the new episode alone and not the repeated ones before it', async () => {
+      const server = fakeServer([], REWATCH);
+      const { result } = await renderTracker();
+
+      act(() => result.current.toggle(SEASONS[1].episodes[1], true));
+
+      await waitFor(() => expect([...server]).toEqual(['s2e2']));
+    });
+
+    it('marks the repeated episodes up to one without the new one', async () => {
+      const server = fakeServer([], { ...REWATCH, newEpisodeIds: ['s1e2'] });
+      const { result } = await renderTracker();
+
+      act(() => result.current.markThrough(SEASONS[1].episodes[0]));
+
+      await waitFor(() => expect([...server].sort()).toEqual(['s1e1', 's1e3', 's2e1']));
+    });
+
+    it('still shows the show when every episode of it is new', async () => {
+      const newEpisodeIds = SEASONS.flatMap(({ episodes }) =>
+        episodes.flatMap(({ id }) => id ?? []),
+      );
+      fakeServer([], { ...REWATCH, newEpisodeIds });
+      const { result } = await renderTracker();
+
+      expect(result.current.passSeasons).toBe(SEASONS);
+    });
   });
 });

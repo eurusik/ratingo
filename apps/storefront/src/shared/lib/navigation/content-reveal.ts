@@ -24,7 +24,7 @@ function isScreenMoving(root: HTMLElement): boolean {
   }
 }
 
-export function useContentReveal<T extends HTMLElement>(isEnabled = true) {
+export function useContentReveal<T extends HTMLElement>(isEnabled = true, fromOpacity = 0) {
   const ref = useRef<T>(null);
   const wasServerRendered = useRef(useIsHydrating());
 
@@ -34,8 +34,11 @@ export function useContentReveal<T extends HTMLElement>(isEnabled = true) {
     if (typeof element.animate !== 'function') return;
     if (isScreenMoving(document.documentElement)) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    element.animate([{ opacity: 0 }, { opacity: 1 }], { duration: REVEAL_MS, easing: 'ease-out' });
-  }, [isEnabled]);
+    element.animate([{ opacity: fromOpacity }, { opacity: 1 }], {
+      duration: REVEAL_MS,
+      easing: 'ease-out',
+    });
+  }, [isEnabled, fromOpacity]);
 
   return ref;
 }

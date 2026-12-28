@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { toast } from '@heroui/react';
 import { libraryApi, type UserMediaState } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
-import { showUndoToast, track } from '@/shared/lib';
+import { onUndoOutdated, showUndoToast, track } from '@/shared/lib';
 import { useRemoveFromLibrary } from './remove-from-library';
 
 jest.mock('@/shared/api', () => ({
@@ -64,6 +64,17 @@ describe('useRemoveFromLibrary', () => {
     expect(queryClient.getQueryData(MEDIA_STATE_KEY)).toBeNull();
     expect(lastUndoToast().message).toBe('Прибрано з бібліотеки: Дюна');
     expect(libraryApi.removeFromLibrary).not.toHaveBeenCalled();
+  });
+
+  it('takes back the undo of an earlier change of the title', () => {
+    const { remove } = setup();
+    const dropUndo = jest.fn();
+    const stopListening = onUndoOutdated(DUNE.mediaItemId, dropUndo);
+
+    act(() => remove(DUNE));
+    stopListening();
+
+    expect(dropUndo).toHaveBeenCalledTimes(1);
   });
 
   it('removes the title and tracks it once the undo window passes', async () => {

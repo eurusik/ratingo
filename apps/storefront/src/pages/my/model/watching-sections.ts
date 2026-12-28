@@ -1,4 +1,4 @@
-import type { CalendarEpisode, CalendarRange, UserMediaState } from '@/shared/api';
+import type { ActiveRewatch, CalendarEpisode, CalendarRange, UserMediaState } from '@/shared/api';
 import { tmdbPosterUrl } from '@/shared/config';
 import { titleOf, type LibraryTitle } from './library-title';
 
@@ -24,6 +24,7 @@ export interface NextRow {
   episode?: NextEpisode;
   watched: number;
   total: number;
+  rewatch: ActiveRewatch | null;
 }
 
 export interface WaitingRow {
@@ -117,7 +118,7 @@ export function splitWatching(
     const freshEpisode = freshByShow.get(item.mediaItemId);
     if (freshEpisode) {
       fresh.push(freshRow(freshEpisode, title));
-      continue;
+      if (!item.rewatch) continue;
     }
     const episode = nextEpisodeOf(item);
     const canContinue =
@@ -131,8 +132,9 @@ export function splitWatching(
         episode,
         watched: item.progressSummary?.watched ?? 0,
         total: item.progressSummary?.total ?? 0,
+        rewatch: item.rewatch ?? null,
       });
-    } else {
+    } else if (!freshEpisode) {
       waiting.push({ kind: 'waiting', title, episode });
     }
   }

@@ -8,7 +8,7 @@ import { useLibraryListsStore, useMediaStateStore } from '@/entities/library';
 import { SUBSCRIPTIONS_KEY } from '@/entities/subscription';
 import { libraryApi } from '@/shared/api';
 import { interpolate, useTranslation } from '@/shared/i18n';
-import { showUndoToast, track } from '@/shared/lib';
+import { closeUndoToast, showUndoToast, track } from '@/shared/lib';
 
 interface RemovableMedia {
   mediaItemId: string;
@@ -82,6 +82,7 @@ export function useRemoveFromLibrary(): RemoveFromLibrary {
 
       const stopListening = onPageHide(() => void finish('keep'));
       mediaStates.write(mediaItemId, null);
+      closeUndoToast(mediaItemId);
       showUndoToast({
         key: `library-remove:${mediaItemId}`,
         message: interpolate(removed, { title }),

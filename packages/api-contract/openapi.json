@@ -3117,7 +3117,7 @@
             "bearer": []
           }
         ],
-        "summary": "Batch fetch user ratings and finished titles (auth: Bearer)",
+        "summary": "Batch fetch user ratings and library states (auth: Bearer)",
         "tags": [
           "Me: Library"
         ]
@@ -5701,6 +5701,768 @@
         "summary": "Take an item off the review list, together with its duplicates (auth: Bearer)",
         "tags": [
           "Me: Library"
+        ]
+      }
+    },
+    "/api/user-media/{mediaItemId}/viewings": {
+      "get": {
+        "operationId": "ViewingsController_list",
+        "parameters": [
+          {
+            "name": "mediaItemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TitleViewingsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My viewings of a title, newest first (auth: Bearer)",
+        "tags": [
+          "Me: Viewings"
+        ]
+      }
+    },
+    "/api/user-media/{mediaItemId}/viewings/{viewingId}": {
+      "put": {
+        "description": "The client creates the viewing id, so repeating the request adds nothing. Without a date the movie was watched again just now, and it leaves the saved lists. With a date the saved lists stay as they are; a show takes only this form, because it is watched again through its rewatches.",
+        "operationId": "ViewingsController_add",
+        "parameters": [
+          {
+            "name": "mediaItemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "viewingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddViewingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TitleViewingsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The date is not possible, or a show has no date"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The title is not watched yet, or the id is already used"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a viewing of a title that is already watched (auth: Bearer)",
+        "tags": [
+          "Me: Viewings"
+        ]
+      },
+      "patch": {
+        "operationId": "ViewingsController_changeDate",
+        "parameters": [
+          {
+            "name": "mediaItemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "viewingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeViewingDateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TitleViewingsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The date is not possible"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Viewing not found"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the date of a finished viewing (auth: Bearer)",
+        "tags": [
+          "Me: Viewings"
+        ]
+      },
+      "delete": {
+        "description": "Deleting a viewing that is already gone succeeds.",
+        "operationId": "ViewingsController_remove",
+        "parameters": [
+          {
+            "name": "mediaItemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "viewingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TitleViewingsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It is the only viewing of the movie, or the first one of the show"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete one viewing of a title (auth: Bearer)",
+        "tags": [
+          "Me: Viewings"
+        ]
+      }
+    },
+    "/api/user-media/{mediaItemId}/rewatches/{viewingId}": {
+      "put": {
+        "description": "The client creates the viewing id, so repeating the request starts nothing new. The id of a stopped rewatch continues it. The rewatch covers the regular episodes aired by now, and the show leaves the saved lists.",
+        "operationId": "RewatchesController_start",
+        "parameters": [
+          {
+            "name": "mediaItemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "viewingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The rewatch is going on"
+          },
+          "400": {
+            "description": "The title is a movie"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The show is not watched yet, is already being watched again, has no aired episode, or the id is already used"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Watch a show again from the first episode (auth: Bearer)",
+        "tags": [
+          "Me: Rewatches"
+        ]
+      },
+      "delete": {
+        "description": "Nothing remains of the rewatch. One that is already gone or finished stays as it is, and the request succeeds.",
+        "operationId": "RewatchesController_cancel",
+        "parameters": [
+          {
+            "name": "mediaItemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "viewingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The rewatch is gone"
+          },
+          "400": {
+            "description": "The title is a movie"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The show is not in the library"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Undo the start of a rewatch (auth: Bearer)",
+        "tags": [
+          "Me: Rewatches"
+        ]
+      }
+    },
+    "/api/user-media/{mediaItemId}/rewatches/{viewingId}/stop": {
+      "post": {
+        "description": "The show is simply watched again. The episodes seen in the rewatch are kept.",
+        "operationId": "RewatchesController_stop",
+        "parameters": [
+          {
+            "name": "mediaItemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "viewingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The rewatch is over"
+          },
+          "400": {
+            "description": "The title is a movie"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Rewatch not found"
+          },
+          "409": {
+            "description": "The show is not in the library"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Stop a rewatch before its end (auth: Bearer)",
+        "tags": [
+          "Me: Rewatches"
+        ]
+      }
+    },
+    "/api/me/viewings": {
+      "get": {
+        "operationId": "ViewingHistoryController_history",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "description": "Filter by media type",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "movie",
+                "show"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Finds titles by their Ukrainian, original or alternative names, tolerating typos from three characters",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PaginatedViewingHistoryDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Every viewing of the titles I completed, by watch date (auth: Bearer)",
+        "tags": [
+          "Me: Viewings"
+        ]
+      }
+    },
+    "/api/me/watch-stats": {
+      "get": {
+        "operationId": "WatchStatsController_stats",
+        "parameters": [
+          {
+            "name": "period",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "month",
+                "year",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "at",
+            "required": false,
+            "in": "query",
+            "description": "YYYY-MM for a month, YYYY for a year, absent for all time. Left out, the latest period with views is opened",
+            "schema": {
+              "example": "2026-12",
+              "type": "string"
+            }
+          },
+          {
+            "name": "tz",
+            "required": false,
+            "in": "query",
+            "description": "IANA time zone name that days and months are counted in",
+            "schema": {
+              "default": "Europe/Kyiv",
+              "example": "Europe/Kyiv",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WatchStatsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Hours, movies and episodes I watched in a period (auth: Bearer)",
+        "tags": [
+          "Me: Statistics"
         ]
       }
     },
@@ -18203,6 +18965,16 @@
                 "original": "https://image.tmdb.org/t/p/original/poster.jpg"
               }
             }
+          },
+          "rewatch": {
+            "nullable": true,
+            "description": "The rewatch of the show that is going on, null when there is none",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActiveRewatchDto"
+              }
+            ]
           }
         },
         "required": [
@@ -19325,16 +20097,27 @@
             "description": "Show ID"
           },
           "seasons": {
-            "description": "Progress per season",
+            "description": "Progress per season; of the rewatch while the show is being watched again",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SeasonProgressDto"
             }
+          },
+          "rewatch": {
+            "nullable": true,
+            "description": "The rewatch that is going on, null when there is none",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ShowRewatchDto"
+              }
+            ]
           }
         },
         "required": [
           "showId",
-          "seasons"
+          "seasons",
+          "rewatch"
         ]
       },
       "ShowTrendingItemDto": {
@@ -20413,6 +21196,25 @@
           "items"
         ]
       },
+      "ActiveRewatchDto": {
+        "type": "object",
+        "properties": {
+          "viewingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 2,
+            "description": "Which viewing of the show it is: 2 for the first rewatch"
+          }
+        },
+        "required": [
+          "viewingId",
+          "number"
+        ]
+      },
       "BatchRatingsResponseDto": {
         "type": "object",
         "properties": {
@@ -20437,11 +21239,39 @@
             "items": {
               "type": "string"
             }
+          },
+          "states": {
+            "type": "object",
+            "description": "Map of mediaItemId to library state. Only includes the requested titles the user has a state for.",
+            "example": {
+              "uuid-1": "watching",
+              "uuid-3": "completed"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "watching",
+                "completed",
+                "planned",
+                "dropped",
+                "paused",
+                "caught_up"
+              ]
+            }
+          },
+          "rewatches": {
+            "type": "object",
+            "description": "Map of mediaItemId to the rewatch of that show that is going on.",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ActiveRewatchDto"
+            }
           }
         },
         "required": [
           "ratings",
-          "completedIds"
+          "completedIds",
+          "states",
+          "rewatches"
         ]
       },
       "ImportBatchStatusDto": {
@@ -21098,6 +21928,16 @@
               }
             ]
           },
+          "rewatch": {
+            "nullable": true,
+            "description": "The rewatch of the show that is going on, null when there is none",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActiveRewatchDto"
+              }
+            ]
+          },
           "progressSummary": {
             "nullable": true,
             "description": "Episode progress summary (only for shows)",
@@ -21172,7 +22012,7 @@
           "completed": {
             "type": "integer",
             "minimum": 0,
-            "description": "Items the user completed watching"
+            "description": "Titles the user has seen to the end, including shows that are being watched again"
           },
           "caughtUp": {
             "type": "integer",
@@ -21270,6 +22110,16 @@
             "format": "date-time",
             "type": "string",
             "nullable": true
+          },
+          "rewatch": {
+            "nullable": true,
+            "description": "The rewatch this episode belongs to, null for a first watch",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActiveRewatchDto"
+              }
+            ]
           }
         },
         "required": [
@@ -21279,7 +22129,8 @@
           "remainingAired",
           "nextAirDate",
           "isSeasonFinale",
-          "lastWatchedAt"
+          "lastWatchedAt",
+          "rewatch"
         ]
       },
       "UpNextResponseDto": {
@@ -21452,6 +22303,33 @@
           "watchedCount",
           "totalCount",
           "watchedEpisodeIds"
+        ]
+      },
+      "ShowRewatchDto": {
+        "type": "object",
+        "properties": {
+          "viewingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 2,
+            "description": "Which viewing of the show it is: 2 for the first rewatch"
+          },
+          "newEpisodeIds": {
+            "description": "Aired episodes that are not part of the rewatch: they came out after it began and count as a first watch",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "viewingId",
+          "number",
+          "newEpisodeIds"
         ]
       },
       "ImportReviewMissingTitleDto": {
@@ -21723,6 +22601,422 @@
         "required": [
           "shows",
           "episodes"
+        ]
+      },
+      "ViewingDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Position among the viewings of this title by date: 1 for the earliest"
+          },
+          "watchedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "dateKnown": {
+            "type": "boolean",
+            "description": "False when the exact date is not known and watchedAt is a stand-in"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "watchedAt",
+          "dateKnown"
+        ]
+      },
+      "TitleViewingsDto": {
+        "type": "object",
+        "properties": {
+          "viewings": {
+            "description": "Newest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ViewingDto"
+            }
+          }
+        },
+        "required": [
+          "viewings"
+        ]
+      },
+      "AddViewingDto": {
+        "type": "object",
+        "properties": {
+          "watchedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the movie was watched; leave out for a viewing that happened just now"
+          },
+          "dateKnown": {
+            "type": "boolean",
+            "default": true,
+            "description": "False when watchedAt is a stand-in for an unknown date"
+          }
+        }
+      },
+      "ChangeViewingDateDto": {
+        "type": "object",
+        "properties": {
+          "watchedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the title was watched; cannot be in the future"
+          }
+        },
+        "required": [
+          "watchedAt"
+        ]
+      },
+      "ViewingHistoryItemDto": {
+        "type": "object",
+        "properties": {
+          "viewing": {
+            "$ref": "#/components/schemas/ViewingDto"
+          },
+          "mediaItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "watching",
+              "completed",
+              "planned",
+              "dropped",
+              "paused",
+              "caught_up"
+            ]
+          },
+          "rating": {
+            "type": "number",
+            "nullable": true,
+            "description": "0-100 rating of the title"
+          },
+          "mediaSummary": {
+            "$ref": "#/components/schemas/MeUserMediaSummaryDto"
+          }
+        },
+        "required": [
+          "viewing",
+          "mediaItemId",
+          "state",
+          "rating",
+          "mediaSummary"
+        ]
+      },
+      "PaginatedViewingHistoryDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ViewingHistoryItemDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/OffsetPaginationMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "WatchPeriodDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "month",
+              "year",
+              "all"
+            ]
+          },
+          "key": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null for all time"
+          },
+          "isCurrent": {
+            "type": "boolean"
+          },
+          "hasPrevious": {
+            "type": "boolean",
+            "description": "Something was watched before this period"
+          },
+          "hasNext": {
+            "type": "boolean"
+          },
+          "latestWatchedKey": {
+            "type": "string",
+            "nullable": true,
+            "description": "The latest month or year with views that have a date"
+          }
+        },
+        "required": [
+          "mode",
+          "key",
+          "isCurrent",
+          "hasPrevious",
+          "hasNext",
+          "latestWatchedKey"
+        ]
+      },
+      "WatchedAmountDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "repeats": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many of them were watched again"
+          }
+        },
+        "required": [
+          "count",
+          "minutes",
+          "repeats"
+        ]
+      },
+      "WatchTotalsDto": {
+        "type": "object",
+        "properties": {
+          "minutes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "movies": {
+            "$ref": "#/components/schemas/WatchedAmountDto"
+          },
+          "episodes": {
+            "$ref": "#/components/schemas/WatchedAmountDto"
+          },
+          "untimed": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Movies and episodes of unknown length: counted, but not in the minutes"
+          }
+        },
+        "required": [
+          "minutes",
+          "movies",
+          "episodes",
+          "untimed"
+        ]
+      },
+      "WatchComparisonDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The month or year before"
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "whole",
+              "same_days"
+            ],
+            "description": "same_days while the period goes on: only the days gone by are compared"
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "key",
+          "basis",
+          "minutes"
+        ]
+      },
+      "TitleWatchTimeDto": {
+        "type": "object",
+        "properties": {
+          "mediaItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Episodes, or viewings of a movie"
+          },
+          "isRepeat": {
+            "type": "boolean",
+            "description": "Only watched again, no first watch among them"
+          }
+        },
+        "required": [
+          "mediaItemId",
+          "minutes",
+          "count",
+          "isRepeat"
+        ]
+      },
+      "WatchBucketDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "A day of the month, a month of the year or a year of all time"
+          },
+          "movies": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "episodes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "titles": {
+            "description": "Filled for the days of a month, longest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TitleWatchTimeDto"
+            }
+          }
+        },
+        "required": [
+          "key",
+          "movies",
+          "episodes",
+          "minutes",
+          "titles"
+        ]
+      },
+      "PeriodTitleDto": {
+        "type": "object",
+        "properties": {
+          "media": {
+            "$ref": "#/components/schemas/MeUserMediaSummaryDto"
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Episodes, or viewings of a movie"
+          },
+          "isRepeat": {
+            "type": "boolean",
+            "description": "Only watched again, no first watch among them"
+          },
+          "atOnceCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Episodes marked in one go: in the total, but on no day of the month"
+          }
+        },
+        "required": [
+          "media",
+          "minutes",
+          "count",
+          "isRepeat",
+          "atOnceCount"
+        ]
+      },
+      "RewatchedTitleDto": {
+        "type": "object",
+        "properties": {
+          "media": {
+            "$ref": "#/components/schemas/MeUserMediaSummaryDto"
+          },
+          "times": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Finished repeats in the period"
+          }
+        },
+        "required": [
+          "media",
+          "times"
+        ]
+      },
+      "WatchStatsDto": {
+        "type": "object",
+        "properties": {
+          "isEmptyHistory": {
+            "type": "boolean",
+            "description": "Nothing has ever been marked as watched"
+          },
+          "period": {
+            "$ref": "#/components/schemas/WatchPeriodDto"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/WatchTotalsDto"
+          },
+          "comparison": {
+            "nullable": true,
+            "description": "Null for all time and when nothing was watched before",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WatchComparisonDto"
+              }
+            ]
+          },
+          "buckets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WatchBucketDto"
+            }
+          },
+          "offChartMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Minutes of the total that no bucket has: marked in one go for a month, of unknown date for all time"
+          },
+          "titles": {
+            "description": "Longest first: every title of a month, the first five of a year and of all time",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PeriodTitleDto"
+            }
+          },
+          "mostRewatched": {
+            "description": "Empty for a month",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RewatchedTitleDto"
+            }
+          }
+        },
+        "required": [
+          "isEmptyHistory",
+          "period",
+          "totals",
+          "comparison",
+          "buckets",
+          "offChartMinutes",
+          "titles",
+          "mostRewatched"
         ]
       },
       "NotificationPayloadDto": {
@@ -22517,6 +23811,26 @@
             "items": {
               "type": "string"
             }
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "watching",
+              "completed",
+              "planned",
+              "dropped",
+              "paused",
+              "caught_up"
+            ],
+            "example": "completed",
+            "nullable": true,
+            "description": "Library state of the title. Null when the user has none."
+          },
+          "rating": {
+            "type": "number",
+            "example": 80,
+            "nullable": true,
+            "description": "Rating 0-100 the user gave the title"
           }
         },
         "required": [
@@ -22525,7 +23839,9 @@
           "list",
           "createdAt",
           "mediaSummary",
-          "activeSubscriptionTriggers"
+          "activeSubscriptionTriggers",
+          "state",
+          "rating"
         ]
       },
       "PaginatedSavedItemsResponseDto": {

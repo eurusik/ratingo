@@ -23,6 +23,7 @@ export function ShellLayout({ locale, children }: ShellLayoutProps) {
         'errorPage',
         'followPerson',
         'header',
+        'markEpisode',
         'media',
         'nav',
         'notFound',

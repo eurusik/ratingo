@@ -1,13 +1,15 @@
 import type { ReactNode } from 'react';
 import type { LibraryList } from '@/entities/library';
 import { putOnShelf, shelvedMessage, takeOffShelf, type Shelf } from '@/features/shelve-show';
-import { libraryApi, type SaveList } from '@/shared/api';
+import { libraryApi, type ActiveRewatch, type SaveList } from '@/shared/api';
 import { interpolate, type Dictionary } from '@/shared/i18n';
+import type { HistoryRow } from './history-months';
 import type { LibraryTitle } from './library-title';
 import type { PlanRow } from './plan-order';
 
 export interface MoveSpec {
   title: LibraryTitle;
+  viewingId?: string;
   from?: LibraryList;
   to?: LibraryList;
   message: string;
@@ -27,7 +29,7 @@ async function unsaveFrom(mediaItemId: string, lists: readonly SaveList[]): Prom
 function backToPlan(row: PlanRow) {
   return async () => {
     await saveTo(row.title.mediaItemId, row.lists);
-    await libraryApi.setState(row.title.mediaItemId, 'planned', row.title.type);
+    await libraryApi.setState(row.title.mediaItemId, row.state ?? 'planned', row.title.type);
   };
 }
 
@@ -77,6 +79,43 @@ export function moveSpecs(dict: Dictionary) {
         await unsaveFrom(row.title.mediaItemId, row.lists);
       },
       revert: backToPlan(row),
+    }),
+    startOver: (row: PlanRow, viewingId: string): MoveSpec => ({
+      title: row.title,
+      from: 'plan',
+      to: 'watching',
+      message: say(dict.saveToLibrary.toast.startedOver, row.title),
+      commit: () => libraryApi.startRewatch(row.title.mediaItemId, viewingId),
+      revert: async () => {
+        await libraryApi.cancelRewatch(row.title.mediaItemId, viewingId);
+        await saveTo(row.title.mediaItemId, row.lists);
+      },
+    }),
+    stopRewatch: (title: LibraryTitle, { viewingId }: ActiveRewatch): MoveSpec => ({
+      title,
+      viewingId,
+      message: say(dict.saveToLibrary.toast.rewatchStopped, title),
+      commit: () => libraryApi.stopRewatch(title.mediaItemId, viewingId),
+      revert: () => libraryApi.startRewatch(title.mediaItemId, viewingId),
+    }),
+    watchMovieAgain: (row: PlanRow, viewingId: string, rateAction: ReactNode): MoveSpec => ({
+      title: row.title,
+      from: 'plan',
+      message: interpolate(dict.saveToLibrary.toast.watchedAgain, { title: row.title.title }),
+      description: rateAction,
+      commit: () => libraryApi.addViewing(row.title.mediaItemId, viewingId),
+      revert: async () => {
+        await libraryApi.removeViewing(row.title.mediaItemId, viewingId);
+        await saveTo(row.title.mediaItemId, row.lists);
+      },
+    }),
+    removeViewing: ({ title, viewingId, watchedAt, isDateKnown }: HistoryRow): MoveSpec => ({
+      title,
+      viewingId,
+      message: say(toast.viewingRemoved, title),
+      commit: () => libraryApi.removeViewing(title.mediaItemId, viewingId),
+      revert: () =>
+        libraryApi.addViewing(title.mediaItemId, viewingId, { watchedAt, dateKnown: isDateKnown }),
     }),
     markMovieWatched: (row: PlanRow, rateAction: ReactNode): MoveSpec => ({
       title: row.title,

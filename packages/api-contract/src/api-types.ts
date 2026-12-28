@@ -556,7 +556,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Batch fetch user ratings and finished titles (auth: Bearer) */
+        /** Batch fetch user ratings and library states (auth: Bearer) */
         get: operations["UserMediaController_batchRatings"];
         put?: never;
         post?: never;
@@ -1056,6 +1056,126 @@ export interface paths {
         put?: never;
         /** Take an item off the review list, together with its duplicates (auth: Bearer) */
         post: operations["ImportReviewController_dismiss"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/user-media/{mediaItemId}/viewings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My viewings of a title, newest first (auth: Bearer) */
+        get: operations["ViewingsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/user-media/{mediaItemId}/viewings/{viewingId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Add a viewing of a title that is already watched (auth: Bearer)
+         * @description The client creates the viewing id, so repeating the request adds nothing. Without a date the movie was watched again just now, and it leaves the saved lists. With a date the saved lists stay as they are; a show takes only this form, because it is watched again through its rewatches.
+         */
+        put: operations["ViewingsController_add"];
+        post?: never;
+        /**
+         * Delete one viewing of a title (auth: Bearer)
+         * @description Deleting a viewing that is already gone succeeds.
+         */
+        delete: operations["ViewingsController_remove"];
+        options?: never;
+        head?: never;
+        /** Change the date of a finished viewing (auth: Bearer) */
+        patch: operations["ViewingsController_changeDate"];
+        trace?: never;
+    };
+    "/api/user-media/{mediaItemId}/rewatches/{viewingId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Watch a show again from the first episode (auth: Bearer)
+         * @description The client creates the viewing id, so repeating the request starts nothing new. The id of a stopped rewatch continues it. The rewatch covers the regular episodes aired by now, and the show leaves the saved lists.
+         */
+        put: operations["RewatchesController_start"];
+        post?: never;
+        /**
+         * Undo the start of a rewatch (auth: Bearer)
+         * @description Nothing remains of the rewatch. One that is already gone or finished stays as it is, and the request succeeds.
+         */
+        delete: operations["RewatchesController_cancel"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/user-media/{mediaItemId}/rewatches/{viewingId}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop a rewatch before its end (auth: Bearer)
+         * @description The show is simply watched again. The episodes seen in the rewatch are kept.
+         */
+        post: operations["RewatchesController_stop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/viewings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every viewing of the titles I completed, by watch date (auth: Bearer) */
+        get: operations["ViewingHistoryController_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/watch-stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hours, movies and episodes I watched in a period (auth: Bearer) */
+        get: operations["WatchStatsController_stats"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3553,6 +3673,8 @@ export interface components {
              *     }
              */
             mediaSummary: Record<string, never> | null;
+            /** @description The rewatch of the show that is going on, null when there is none */
+            rewatch?: components["schemas"]["ActiveRewatchDto"] | null;
         };
         VideoDto: {
             /**
@@ -4091,8 +4213,10 @@ export interface components {
              * @example uuid-show-id
              */
             showId: string;
-            /** @description Progress per season */
+            /** @description Progress per season; of the rewatch while the show is being watched again */
             seasons: components["schemas"]["SeasonProgressDto"][];
+            /** @description The rewatch that is going on, null when there is none */
+            rewatch: components["schemas"]["ShowRewatchDto"] | null;
         };
         ShowTrendingItemDto: {
             id: string;
@@ -4501,6 +4625,15 @@ export interface components {
         SitemapResponseDto: {
             items: components["schemas"]["SitemapItemDto"][];
         };
+        ActiveRewatchDto: {
+            /** Format: uuid */
+            viewingId: string;
+            /**
+             * @description Which viewing of the show it is: 2 for the first rewatch
+             * @example 2
+             */
+            number: number;
+        };
         BatchRatingsResponseDto: {
             /**
              * @description Map of mediaItemId to user rating (0-100). Only includes items with ratings.
@@ -4520,6 +4653,20 @@ export interface components {
              *     ]
              */
             completedIds: string[];
+            /**
+             * @description Map of mediaItemId to library state. Only includes the requested titles the user has a state for.
+             * @example {
+             *       "uuid-1": "watching",
+             *       "uuid-3": "completed"
+             *     }
+             */
+            states: {
+                [key: string]: "watching" | "completed" | "planned" | "dropped" | "paused" | "caught_up";
+            };
+            /** @description Map of mediaItemId to the rewatch of that show that is going on. */
+            rewatches: {
+                [key: string]: components["schemas"]["ActiveRewatchDto"];
+            };
         };
         ImportBatchStatusDto: {
             /**
@@ -4853,6 +5000,8 @@ export interface components {
              *     }
              */
             mediaSummary: components["schemas"]["MeUserMediaSummaryDto"] | null;
+            /** @description The rewatch of the show that is going on, null when there is none */
+            rewatch?: components["schemas"]["ActiveRewatchDto"] | null;
             /** @description Episode progress summary (only for shows) */
             progressSummary?: components["schemas"]["ProgressSummaryDto"] | null;
             /** @description Next episode to watch (shows in the watching and caught-up lists) */
@@ -4869,7 +5018,7 @@ export interface components {
             paused: number;
             /** @description Items dropped by the user */
             dropped: number;
-            /** @description Items the user completed watching */
+            /** @description Titles the user has seen to the end, including shows that are being watched again */
             completed: number;
             /** @description Items caught up on (ongoing shows with all aired episodes watched) */
             caughtUp: number;
@@ -4910,6 +5059,8 @@ export interface components {
             isSeasonFinale: boolean;
             /** Format: date-time */
             lastWatchedAt: string | null;
+            /** @description The rewatch this episode belongs to, null for a first watch */
+            rewatch: components["schemas"]["ActiveRewatchDto"] | null;
         };
         UpNextResponseDto: {
             data: components["schemas"]["UpNextItemDto"][];
@@ -4995,6 +5146,17 @@ export interface components {
              *     ]
              */
             watchedEpisodeIds: string[];
+        };
+        ShowRewatchDto: {
+            /** Format: uuid */
+            viewingId: string;
+            /**
+             * @description Which viewing of the show it is: 2 for the first rewatch
+             * @example 2
+             */
+            number: number;
+            /** @description Aired episodes that are not part of the rewatch: they came out after it began and count as a first watch */
+            newEpisodeIds: string[];
         };
         ImportReviewMissingTitleDto: {
             /** Format: uuid */
@@ -5092,6 +5254,136 @@ export interface components {
              * @example 412
              */
             episodes: number;
+        };
+        ViewingDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description Position among the viewings of this title by date: 1 for the earliest */
+            number: number;
+            /** Format: date-time */
+            watchedAt: string;
+            /** @description False when the exact date is not known and watchedAt is a stand-in */
+            dateKnown: boolean;
+        };
+        TitleViewingsDto: {
+            /** @description Newest first */
+            viewings: components["schemas"]["ViewingDto"][];
+        };
+        AddViewingDto: {
+            /**
+             * Format: date-time
+             * @description When the movie was watched; leave out for a viewing that happened just now
+             */
+            watchedAt?: string;
+            /**
+             * @description False when watchedAt is a stand-in for an unknown date
+             * @default true
+             */
+            dateKnown: boolean;
+        };
+        ChangeViewingDateDto: {
+            /**
+             * Format: date-time
+             * @description When the title was watched; cannot be in the future
+             */
+            watchedAt: string;
+        };
+        ViewingHistoryItemDto: {
+            viewing: components["schemas"]["ViewingDto"];
+            /** Format: uuid */
+            mediaItemId: string;
+            /** @enum {string} */
+            state: "watching" | "completed" | "planned" | "dropped" | "paused" | "caught_up";
+            /** @description 0-100 rating of the title */
+            rating: number | null;
+            mediaSummary: components["schemas"]["MeUserMediaSummaryDto"];
+        };
+        PaginatedViewingHistoryDto: {
+            data: components["schemas"]["ViewingHistoryItemDto"][];
+            meta: components["schemas"]["OffsetPaginationMetaDto"];
+        };
+        WatchPeriodDto: {
+            /** @enum {string} */
+            mode: "month" | "year" | "all";
+            /** @description Null for all time */
+            key: string | null;
+            isCurrent: boolean;
+            /** @description Something was watched before this period */
+            hasPrevious: boolean;
+            hasNext: boolean;
+            /** @description The latest month or year with views that have a date */
+            latestWatchedKey: string | null;
+        };
+        WatchedAmountDto: {
+            count: number;
+            minutes: number;
+            /** @description How many of them were watched again */
+            repeats: number;
+        };
+        WatchTotalsDto: {
+            minutes: number;
+            movies: components["schemas"]["WatchedAmountDto"];
+            episodes: components["schemas"]["WatchedAmountDto"];
+            /** @description Movies and episodes of unknown length: counted, but not in the minutes */
+            untimed: number;
+        };
+        WatchComparisonDto: {
+            /** @description The month or year before */
+            key: string;
+            /**
+             * @description same_days while the period goes on: only the days gone by are compared
+             * @enum {string}
+             */
+            basis: "whole" | "same_days";
+            minutes: number;
+        };
+        TitleWatchTimeDto: {
+            /** Format: uuid */
+            mediaItemId: string;
+            minutes: number;
+            /** @description Episodes, or viewings of a movie */
+            count: number;
+            /** @description Only watched again, no first watch among them */
+            isRepeat: boolean;
+        };
+        WatchBucketDto: {
+            /** @description A day of the month, a month of the year or a year of all time */
+            key: string;
+            movies: number;
+            episodes: number;
+            minutes: number;
+            /** @description Filled for the days of a month, longest first */
+            titles: components["schemas"]["TitleWatchTimeDto"][];
+        };
+        PeriodTitleDto: {
+            media: components["schemas"]["MeUserMediaSummaryDto"];
+            minutes: number;
+            /** @description Episodes, or viewings of a movie */
+            count: number;
+            /** @description Only watched again, no first watch among them */
+            isRepeat: boolean;
+            /** @description Episodes marked in one go: in the total, but on no day of the month */
+            atOnceCount: number;
+        };
+        RewatchedTitleDto: {
+            media: components["schemas"]["MeUserMediaSummaryDto"];
+            /** @description Finished repeats in the period */
+            times: number;
+        };
+        WatchStatsDto: {
+            /** @description Nothing has ever been marked as watched */
+            isEmptyHistory: boolean;
+            period: components["schemas"]["WatchPeriodDto"];
+            totals: components["schemas"]["WatchTotalsDto"];
+            /** @description Null for all time and when nothing was watched before */
+            comparison: components["schemas"]["WatchComparisonDto"] | null;
+            buckets: components["schemas"]["WatchBucketDto"][];
+            /** @description Minutes of the total that no bucket has: marked in one go for a month, of unknown date for all time */
+            offChartMinutes: number;
+            /** @description Longest first: every title of a month, the first five of a year and of all time */
+            titles: components["schemas"]["PeriodTitleDto"][];
+            /** @description Empty for a month */
+            mostRewatched: components["schemas"]["RewatchedTitleDto"][];
         };
         NotificationPayloadDto: {
             /** @example 3 */
@@ -5443,6 +5735,17 @@ export interface components {
              *     ]
              */
             activeSubscriptionTriggers: string[];
+            /**
+             * @description Library state of the title. Null when the user has none.
+             * @example completed
+             * @enum {string|null}
+             */
+            state: "watching" | "completed" | "planned" | "dropped" | "paused" | "caught_up" | null;
+            /**
+             * @description Rating 0-100 the user gave the title
+             * @example 80
+             */
+            rating: number | null;
         };
         PaginatedSavedItemsResponseDto: {
             data: components["schemas"]["SavedItemWithMediaResponseDto"][];
@@ -11646,6 +11949,548 @@ export interface operations {
             };
             /** @description The item is not waiting for review */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ViewingsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mediaItemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["TitleViewingsDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ViewingsController_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mediaItemId: string;
+                viewingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddViewingDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["TitleViewingsDto"];
+                    };
+                };
+            };
+            /** @description The date is not possible, or a show has no date */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The title is not watched yet, or the id is already used */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ViewingsController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mediaItemId: string;
+                viewingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["TitleViewingsDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description It is the only viewing of the movie, or the first one of the show */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ViewingsController_changeDate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mediaItemId: string;
+                viewingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeViewingDateDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["TitleViewingsDto"];
+                    };
+                };
+            };
+            /** @description The date is not possible */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Viewing not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    RewatchesController_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mediaItemId: string;
+                viewingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rewatch is going on */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The title is a movie */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The show is not watched yet, is already being watched again, has no aired episode, or the id is already used */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    RewatchesController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mediaItemId: string;
+                viewingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rewatch is gone */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The title is a movie */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The show is not in the library */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    RewatchesController_stop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mediaItemId: string;
+                viewingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rewatch is over */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The title is a movie */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rewatch not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The show is not in the library */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ViewingHistoryController_history: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+                /** @description Filter by media type */
+                type?: "movie" | "show";
+                /** @description Finds titles by their Ukrainian, original or alternative names, tolerating typos from three characters */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["PaginatedViewingHistoryDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    WatchStatsController_stats: {
+        parameters: {
+            query: {
+                period: "month" | "year" | "all";
+                /** @description YYYY-MM for a month, YYYY for a year, absent for all time. Left out, the latest period with views is opened */
+                at?: string;
+                /** @description IANA time zone name that days and months are counted in */
+                tz?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["WatchStatsDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

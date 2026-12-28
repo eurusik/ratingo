@@ -37,7 +37,7 @@ function RatedIcon({ look, emoji }: { look: TriggerLook; emoji?: string }) {
 export function RatingTrigger({ rating, look, isWatched = false, onPress }: RatingTriggerProps) {
   const { dict, locale } = useTranslation();
 
-  if (rating.rating === null && isWatched) {
+  if (rating.rating === null && isWatched && look === 'watched') {
     return (
       <Button
         variant="secondary"

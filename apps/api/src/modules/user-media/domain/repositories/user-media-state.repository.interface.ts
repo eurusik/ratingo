@@ -1,7 +1,8 @@
 import { type ImageDto } from '@/common/dtos/image.dto';
 import { type MediaType } from '@/common/enums/media-type.enum';
 
-import { type UserMediaState } from '../entities/user-media-state.entity';
+import { type ActiveRewatch } from '../entities/rewatch.entity';
+import { type FinishedShowState, type UserMediaState } from '../entities/user-media-state.entity';
 
 export interface UserMediaSummary {
   id: string;
@@ -43,6 +44,7 @@ export interface ListWithMediaOptions {
   sort?: UserMediaListSort;
   type?: MediaType;
   withContinuePoint?: boolean;
+  withRewatchedShows?: boolean;
   search?: string;
 }
 
@@ -170,6 +172,7 @@ export interface IUserMediaStateRepository {
         mediaSummary: UserMediaSummary;
         progressSummary?: ProgressSummary | null;
         continuePoint?: ContinuePoint | null;
+        rewatch?: ActiveRewatch | null;
       }
     >
   >;
@@ -192,6 +195,7 @@ export interface IUserMediaStateRepository {
         mediaSummary: UserMediaSummary;
         progressSummary?: ProgressSummary | null;
         continuePoint?: ContinuePoint | null;
+        rewatch?: ActiveRewatch | null;
       })
     | null
   >;
@@ -222,8 +226,9 @@ export interface IUserMediaStateRepository {
     state: UserMediaState['state'],
   ): Promise<Array<{ userId: string }>>;
 
-  bulkTransitionCaughtUpWithUnwatchedAiredEpisode(
+  bulkReturnToWatchingOnNewEpisode(
     mediaItemId: string,
+    finishedState: FinishedShowState,
     asOf: Date,
   ): Promise<UserMediaState[]>;
 
@@ -256,6 +261,7 @@ export interface IUserMediaStateRepository {
       state: string;
       rating: number | null;
       notes?: string | null;
+      watchedAt: Date | null;
     }>,
     overwrite: boolean,
   ): Promise<BulkImportResult>;

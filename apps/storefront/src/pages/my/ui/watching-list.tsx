@@ -27,7 +27,7 @@ import {
   type WatchingKind,
 } from '../model/watching-filters';
 import { useOpeningFilter } from '../model/use-opening-filter';
-import { splitWatching } from '../model/watching-sections';
+import { splitWatching, type NextRow } from '../model/watching-sections';
 import {
   EmptyList,
   LateRows,
@@ -68,7 +68,10 @@ function useWatchingItems(term: string | undefined) {
     recent.data,
     now,
   );
-  const items = watchingItems(sections, {
+  const isGoingOn = ({ rewatch }: NextRow) =>
+    !rewatch || !isMovedOut(rewatch.viewingId, 'watching');
+  const shownSections = { ...sections, next: sections.next.filter(isGoingOn) };
+  const items = watchingItems(shownSections, {
     paused: shelfRows('paused', (paused.data ?? []).filter(isShownIn('paused'))),
     dropped: shelfRows('dropped', (dropped.data ?? []).filter(isShownIn('dropped'))),
   });

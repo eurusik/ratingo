@@ -24,7 +24,8 @@ jest.mock('@/shared/api', () => ({
 const ANDOR = { mediaItemId: 'andor-id', title: 'Андор', type: 'show', slug: 'andor' } as const;
 const DUNE = { mediaItemId: 'dune-id', title: 'Дюна', type: 'movie', slug: 'dune' } as const;
 const WATCHED_DUNE = '«Дюна» переглянуто. Відкрити меню';
-const SAVE_DUNE = 'Зберегти «Дюна»';
+const AGAIN_DUNE = 'Хочу подивитись ще раз «Дюна». Відкрити меню';
+const SAVE_DUNE = 'Хочу подивитись «Дюна»';
 const NOT_SAVED = { isForLater: false, isConsidering: false };
 const FOR_LATER_ONLY = { isForLater: true, isConsidering: false };
 
@@ -81,11 +82,17 @@ function renderSaveButton(media: SaveButtonProps['media'], origin?: HomeBlock) {
 
 function renderButton(origin?: HomeBlock) {
   renderSaveButton(ANDOR, origin);
-  return screen.getByRole('button', { name: 'Зберегти «Андор»' });
+  return screen.getByRole('button', { name: 'Хочу подивитись «Андор»' });
 }
 
 describe('SaveButton', () => {
   let server = NOT_SAVED;
+  let hasFakeTimers = false;
+
+  function useFakeTimers() {
+    hasFakeTimers = true;
+    jest.useFakeTimers();
+  }
 
   beforeEach(() => {
     server = NOT_SAVED;
@@ -104,6 +111,8 @@ describe('SaveButton', () => {
 
   afterEach(() => {
     act(() => closeAuth());
+    if (hasFakeTimers) act(() => jest.runOnlyPendingTimers());
+    hasFakeTimers = false;
     jest.clearAllMocks();
     jest.useRealTimers();
     Reflect.deleteProperty(window, 'PointerEvent');
@@ -117,7 +126,7 @@ describe('SaveButton', () => {
     fireEvent.click(button);
 
     await waitFor(() => expect(button).toHaveAttribute('aria-pressed', 'true'));
-    expect(await screen.findByText('«Андор» збережено')).toBeInTheDocument();
+    expect(await screen.findByText('«Андор» додано до «Хочу подивитись»')).toBeInTheDocument();
     await waitFor(() => expect(libraryApi.save).toHaveBeenCalledWith('andor-id', 'for_later'));
 
     fireEvent.click(screen.getByRole('button', { name: 'Скасувати' }));
@@ -188,7 +197,7 @@ describe('SaveButton', () => {
     fireEvent.click(button);
 
     await waitFor(() => expect(button).toHaveAttribute('aria-pressed', 'false'));
-    expect(await screen.findByText('«Андор» прибрано')).toBeInTheDocument();
+    expect(await screen.findByText('«Андор» видалено з «Хочу подивитись»')).toBeInTheDocument();
     await waitFor(() => expect(libraryApi.unsave).toHaveBeenCalledTimes(2));
     expect(jest.mocked(libraryApi.unsave).mock.calls.map(([, list]) => list)).toEqual([
       'for_later',
@@ -206,7 +215,7 @@ describe('SaveButton', () => {
     fireEvent.click(button);
 
     expect(
-      await screen.findByText('Не вдалося оновити збережене. Спробуйте ще раз.'),
+      await screen.findByText('Не вдалося оновити «Хочу подивитись». Спробуйте ще раз.'),
     ).toBeInTheDocument();
     await waitFor(() => expect(button).toHaveAttribute('aria-pressed', 'false'));
   });
@@ -228,7 +237,7 @@ describe('SaveButton', () => {
     await waitFor(() => expect(libraryApi.save).toHaveBeenCalledWith('andor-id', 'for_later'));
   });
 
-  it('opens Зберегти / Відкрити / Поділитися from the keyboard long-press shortcut', async () => {
+  it('opens Хочу подивитись / Відкрити / Поділитися from the keyboard long-press shortcut', async () => {
     signIn(true);
     const writeText = jest.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
@@ -239,7 +248,7 @@ describe('SaveButton', () => {
     const menu = await screen.findByRole('menu');
     expect(
       Array.from(menu.querySelectorAll('[role="menuitem"]'), (item) => item.textContent),
-    ).toEqual(['Зберегти', 'Відкрити', 'Поділитися']);
+    ).toEqual(['Хочу подивитись', 'Відкрити', 'Поділитися']);
     expect(screen.getByRole('menuitem', { name: 'Відкрити' })).toHaveAttribute(
       'href',
       '/shows/andor',
@@ -253,7 +262,7 @@ describe('SaveButton', () => {
 
   it('opens the menu on a long press', async () => {
     stubPointerEvents(TouchPointerEvent);
-    jest.useFakeTimers();
+    useFakeTimers();
     signIn(true);
     const button = renderButton();
 
@@ -275,7 +284,7 @@ describe('SaveButton', () => {
     fireEvent(button, new TestPointerEvent('pointerover', { bubbles: true }));
 
     await waitFor(() => expect(button).not.toBeInTheDocument());
-    const menuButton = screen.getByRole('button', { name: 'Зберегти «Андор»' });
+    const menuButton = screen.getByRole('button', { name: 'Хочу подивитись «Андор»' });
     expect(menuButton).toHaveAttribute('aria-pressed', 'true');
     expect(menuButton).toHaveAccessibleDescription(
       'Довго або звичайно натисніть комбінацію клавіш Alt і стрілка вниз, щоб відкрити меню',
@@ -290,7 +299,7 @@ describe('SaveButton', () => {
 
     await waitFor(() => expect(button).not.toBeInTheDocument());
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Зберегти «Андор»' })).toHaveFocus(),
+      expect(screen.getByRole('button', { name: 'Хочу подивитись «Андор»' })).toHaveFocus(),
     );
   });
 
@@ -362,7 +371,7 @@ describe('SaveButton', () => {
 
   it('leaves the right mouse button to the browser context menu', () => {
     stubPointerEvents(TestPointerEvent);
-    jest.useFakeTimers();
+    useFakeTimers();
     signIn(true);
     const button = renderButton();
 
@@ -396,9 +405,9 @@ describe('SaveButton', () => {
     fireEvent(button, new TestPointerEvent('pointerover', { bubbles: true }));
     await waitFor(() => expect(button).not.toBeInTheDocument());
 
-    expect(popupAttributes(screen.getByRole('button', { name: 'Зберегти «Андор»' }))).toEqual(
-      instantAttributes,
-    );
+    expect(
+      popupAttributes(screen.getByRole('button', { name: 'Хочу подивитись «Андор»' })),
+    ).toEqual(instantAttributes);
   });
 
   it('never removes a title the server already has when its status has not loaded yet', async () => {
@@ -453,29 +462,35 @@ describe('SaveButton', () => {
     fireEvent.click(button);
 
     expect(
-      await screen.findByText('Не вдалося оновити збережене. Спробуйте ще раз.'),
+      await screen.findByText('Не вдалося оновити «Хочу подивитись». Спробуйте ще раз.'),
     ).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Скасувати' })).not.toBeInTheDocument(),
     );
   });
 
-  describe('for a movie the viewer has watched', () => {
-    function answerWith(mark: ViewerMark) {
+  describe('for a title the viewer has a history with', () => {
+    function answerWith(seen: Omit<ViewerMark, 'rewatch'>) {
+      const markOf = (id: string) => [id, { ...seen, rewatch: null }];
       jest
         .mocked(libraryApi.getViewerMarks)
-        .mockImplementation(async (ids) => Object.fromEntries(ids.map((id) => [id, mark])));
+        .mockImplementation(async (ids) => Object.fromEntries(ids.map(markOf)));
       jest
         .mocked(libraryApi.getSaveStatuses)
         .mockImplementation(async (ids) => Object.fromEntries(ids.map((id) => [id, server])));
     }
 
+    async function menuLabels() {
+      await screen.findByRole('menu');
+      return screen.getAllByRole('menuitem').map((item) => item.textContent);
+    }
+
     beforeEach(() => signIn(true));
 
-    it.each([
-      ['rated', { rating: 80, isCompleted: true }],
-      ['completed without a rating', { rating: null, isCompleted: true }],
-      ['rated while still planned', { rating: 80, isCompleted: false }],
+    it.each<[string, Omit<ViewerMark, 'rewatch'>]>([
+      ['rated', { rating: 80, state: 'completed' }],
+      ['completed without a rating', { rating: null, state: 'completed' }],
+      ['rated while still planned', { rating: 80, state: 'planned' }],
     ])('says it is watched instead of offering to save when it is %s', async (_case, mark) => {
       answerWith(mark);
       renderSaveButton(DUNE);
@@ -485,28 +500,40 @@ describe('SaveButton', () => {
     });
 
     it('keeps the plus for a movie that is not watched', async () => {
-      answerWith({ rating: null, isCompleted: false });
+      answerWith({ rating: null, state: null });
       renderSaveButton(DUNE);
       await waitFor(() => expect(libraryApi.getViewerMarks).toHaveBeenCalledWith(['dune-id']));
 
       expect(screen.getByRole('button', { name: SAVE_DUNE })).toBeInTheDocument();
     });
 
-    it('shows the saved check when the viewer saved it to watch again', async () => {
-      answerWith({ rating: 80, isCompleted: true });
+    it('shows that a watched movie is saved to watch again and lets go of it from the menu', async () => {
+      answerWith({ rating: 80, state: 'completed' });
       server = FOR_LATER_ONLY;
       renderSaveButton(DUNE);
 
-      const button = await screen.findByRole('button', { name: SAVE_DUNE });
-      await waitFor(() => expect(button).toHaveAttribute('aria-pressed', 'true'));
+      const button = await screen.findByRole('button', { name: AGAIN_DUNE });
+      expect(button).toHaveAttribute('aria-pressed', 'true');
+
+      fireEvent.click(button);
+      expect(await menuLabels()).toEqual([
+        'Переглянуто ще раз',
+        'Видалити з «Хочу подивитись»',
+        'Відкрити',
+        'Поділитися',
+      ]);
+      expect(libraryApi.unsave).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Видалити з «Хочу подивитись»' }));
+      await waitFor(() => expect(libraryApi.unsave).toHaveBeenCalledWith('dune-id', 'for_later'));
     });
 
-    it('opens the menu on a tap and saves only from there', async () => {
-      answerWith({ rating: 80, isCompleted: true });
+    it('opens the menu on a tap and saves to watch again only from there', async () => {
+      answerWith({ rating: 80, state: 'completed' });
       renderSaveButton(DUNE);
 
       fireEvent.click(await screen.findByRole('button', { name: WATCHED_DUNE }));
-      const save = await screen.findByRole('menuitem', { name: 'Зберегти' });
+      const save = await screen.findByRole('menuitem', { name: 'Хочу подивитись ще раз' });
       expect(libraryApi.save).not.toHaveBeenCalled();
 
       fireEvent.click(save);
@@ -514,7 +541,7 @@ describe('SaveButton', () => {
     });
 
     it('opens the menu on a click after the hover swap', async () => {
-      answerWith({ rating: 80, isCompleted: true });
+      answerWith({ rating: 80, state: 'completed' });
       renderSaveButton(DUNE);
       const instant = await screen.findByRole('button', { name: WATCHED_DUNE });
       fireEvent(instant, new TestPointerEvent('pointerover', { bubbles: true }));
@@ -527,7 +554,7 @@ describe('SaveButton', () => {
     });
 
     it('follows a rating given or taken back elsewhere on the page', async () => {
-      answerWith({ rating: null, isCompleted: false });
+      answerWith({ rating: null, state: null });
       renderSaveButton(DUNE);
       await waitFor(() => expect(libraryApi.getViewerMarks).toHaveBeenCalled());
 
@@ -538,15 +565,6 @@ describe('SaveButton', () => {
       expect(await screen.findByRole('button', { name: SAVE_DUNE })).toBeInTheDocument();
     });
 
-    it('never asks for or shows the mark on a show', async () => {
-      answerWith({ rating: 80, isCompleted: true });
-      const button = renderButton();
-      await waitFor(() => expect(libraryApi.getSaveStatuses).toHaveBeenCalled());
-
-      expect(button).toBeInTheDocument();
-      expect(libraryApi.getViewerMarks).not.toHaveBeenCalled();
-    });
-
     it('never asks for the mark of a guest', () => {
       signIn(false);
       renderSaveButton(DUNE);
@@ -554,5 +572,41 @@ describe('SaveButton', () => {
       expect(screen.getByRole('button', { name: SAVE_DUNE })).toBeInTheDocument();
       expect(libraryApi.getViewerMarks).not.toHaveBeenCalled();
     });
+
+    it.each(['completed', 'caught_up'] as const)('shows the eye on a %s show', async (state) => {
+      answerWith({ rating: null, state });
+      renderSaveButton(ANDOR);
+
+      expect(
+        await screen.findByRole('button', { name: '«Андор» переглянуто. Відкрити меню' }),
+      ).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    it.each([
+      ['saved', FOR_LATER_ONLY, ['Видалити з «Хочу подивитись»', 'Відкрити', 'Поділитися']],
+      ['not saved', NOT_SAVED, ['Відкрити', 'Поділитися']],
+    ])('says a show is being watched when it is %s', async (_case, status, labels) => {
+      answerWith({ rating: 80, state: 'watching' });
+      server = status;
+      renderSaveButton(ANDOR);
+
+      const button = await screen.findByRole('button', { name: 'Дивлюсь «Андор». Відкрити меню' });
+      expect(button).toHaveAttribute('aria-pressed', 'false');
+
+      fireEvent.click(button);
+      expect(await menuLabels()).toEqual(labels);
+      expect(libraryApi.save).not.toHaveBeenCalled();
+    });
+
+    it.each(['paused', 'dropped', 'planned', null] as const)(
+      'keeps the plus on a rated show in the %s state',
+      async (state) => {
+        answerWith({ rating: 80, state });
+        renderSaveButton(ANDOR);
+        await waitFor(() => expect(libraryApi.getViewerMarks).toHaveBeenCalledWith(['andor-id']));
+
+        expect(screen.getByRole('button', { name: 'Хочу подивитись «Андор»' })).toBeInTheDocument();
+      },
+    );
   });
 });

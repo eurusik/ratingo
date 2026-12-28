@@ -175,12 +175,14 @@ describe('CalendarView', () => {
     expect(await screen.findByText('Дюна')).toBeInTheDocument();
     expect(screen.getAllByText('В кіно')).toHaveLength(2);
     expect(screen.getByText('Ще 3 фільми цього дня')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Зберегти «Дюна»' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Хочу подивитись «Дюна»' })).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Нагадати про вихід: Дюна' }),
     ).not.toBeInTheDocument();
     expect(screen.getByText('Аврора')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Зберегти «Аврора»' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Хочу подивитись «Аврора»' }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Фільми' })).toHaveAttribute('aria-current', 'page');
     expect(window.location.search).toBe('?type=movie');
     expect(calendarApi.getRange).toHaveBeenCalledWith(
@@ -448,7 +450,7 @@ describe('CalendarView', () => {
       expect(screen.getByText('Новий серіал')).toBeInTheDocument();
       expect(screen.getAllByText('Новий сезон')).toHaveLength(4);
       expect(screen.queryByRole('button', { name: /за популярністю/ })).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Зберегти «Трініті»' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Хочу подивитись «Трініті»' })).toBeInTheDocument();
       expect(
         screen.getByRole('button', { name: 'Почати дивитись: Повернення a' }),
       ).toBeInTheDocument();
@@ -510,7 +512,7 @@ describe('CalendarView', () => {
 
       expect(await screen.findByText('Трініті')).toBeInTheDocument();
       expect(screen.getByText('Новий серіал')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Зберегти «Трініті»' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Хочу подивитись «Трініті»' })).toBeInTheDocument();
     });
   });
 });

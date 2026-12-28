@@ -22,6 +22,7 @@ export {
   isIosDevice,
   isIosOlderThan,
   isIpad,
+  randomUuid,
   useBrowserOrigin,
   useBrowserPath,
   useHasOpenOverlay,
@@ -52,6 +53,8 @@ export {
   formatCompactCount,
   formatScore,
   initialOf,
+  localDayKey,
+  localMonthKey,
   percentFromScore,
   positiveNumber,
   scoreFromPercent,
@@ -162,4 +165,10 @@ export {
   createMediaMetadata,
   truncateAtWord,
 } from './seo';
-export { closeUndoToast, showUndoToast, useShareLink } from './toast';
+export {
+  closeUndoToast,
+  dismissUndoToasts,
+  onUndoOutdated,
+  showUndoToast,
+  useShareLink,
+} from './toast';

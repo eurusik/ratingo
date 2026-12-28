@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Skeleton } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 import type { TrackingState } from '@/entities/episode';
@@ -32,13 +33,22 @@ function StartSkeleton() {
   );
 }
 
-function WatchingSkeleton({ hasUpcoming }: { hasUpcoming: boolean }) {
+interface WatchingSkeletonProps {
+  hasUpcoming: boolean;
+  hasMark: boolean;
+  startOver?: ReactNode;
+}
+
+function WatchingSkeleton({ hasUpcoming, hasMark, startOver }: WatchingSkeletonProps) {
   return (
     <div className="flex flex-col gap-2.5">
       <div className={CARD}>
-        <div className="flex min-h-tap items-center justify-between gap-2.5">
-          <Skeleton className="h-5 w-24 rounded-md" />
-          <Skeleton className="h-5 w-28 rounded-md" />
+        <div>
+          {hasMark ? <Skeleton className="mb-2 h-6 w-24 rounded-full" /> : null}
+          <div className="flex min-h-tap items-center justify-between gap-2.5">
+            <Skeleton className="h-5 w-24 rounded-md" />
+            <Skeleton className="h-5 w-28 rounded-md" />
+          </div>
         </div>
         <Skeleton className="mb-1 h-1 w-full rounded-xs" />
         <div className="flex min-h-[4.125rem] items-center gap-3">
@@ -56,6 +66,7 @@ function WatchingSkeleton({ hasUpcoming }: { hasUpcoming: boolean }) {
           />
         ) : null}
       </div>
+      {startOver}
       <div className="flex items-center gap-2.5">
         <Skeleton className="h-13 w-full rounded-full md:w-32" />
         <MoreMenuSkeleton />
@@ -64,10 +75,42 @@ function WatchingSkeleton({ hasUpcoming }: { hasUpcoming: boolean }) {
   );
 }
 
-export function ShowActionsSkeleton({ state }: { state: TrackingState }) {
-  if (state === 'watching' || state === 'watching-next') {
-    return <WatchingSkeleton hasUpcoming={state === 'watching-next'} />;
+function StartOverSkeleton() {
+  return <Skeleton className="h-13 w-full rounded-full md:w-56" />;
+}
+
+interface ShowActionsSkeletonProps {
+  state: TrackingState;
+  hasMark?: boolean;
+}
+
+export function ShowActionsSkeleton({ state, hasMark = false }: ShowActionsSkeletonProps) {
+  switch (state) {
+    case 'guest':
+      return <ActionsSkeleton type="show" />;
+    case 'start':
+      return <StartSkeleton />;
+    case 'start-watched':
+      return (
+        <div className="flex flex-col gap-2.5">
+          <StartSkeleton />
+          <StartOverSkeleton />
+        </div>
+      );
+    case 'watching':
+    case 'watching-next':
+      return <WatchingSkeleton hasUpcoming={state === 'watching-next'} hasMark={hasMark} />;
+    case 'watched':
+    case 'watched-next':
+      return (
+        <WatchingSkeleton
+          hasUpcoming={state === 'watched-next'}
+          hasMark={hasMark}
+          startOver={<StartOverSkeleton />}
+        />
+      );
+    case 'rewatching':
+    case 'rewatching-next':
+      return <WatchingSkeleton hasUpcoming={state === 'rewatching-next'} hasMark />;
   }
-  if (state === 'start') return <StartSkeleton />;
-  return <ActionsSkeleton type="show" />;
 }

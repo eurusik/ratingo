@@ -6,6 +6,7 @@ import {
   useState,
   useSyncExternalStore,
   type ComponentType,
+  type ReactNode,
 } from 'react';
 
 export type PreloadedComponent<Props extends object> = ComponentType<Props> & {
@@ -16,6 +17,7 @@ const nothingOnServer = () => undefined;
 
 export function createPreloadedComponent<Props extends object>(
   load: () => Promise<ComponentType<Props>>,
+  placeholder: ReactNode = null,
 ): PreloadedComponent<Props> {
   let loaded: ComponentType<Props> | undefined;
   let pending: Promise<ComponentType<Props>> | undefined;
@@ -51,7 +53,7 @@ export function createPreloadedComponent<Props extends object>(
       preload().catch((error: unknown) => setFailure({ error }));
     }, []);
     if (failure) throw failure.error;
-    return component ? createElement(component, props) : null;
+    return component ? createElement(component, props) : placeholder;
   }
 
   return Object.assign(Preloaded, { preload });

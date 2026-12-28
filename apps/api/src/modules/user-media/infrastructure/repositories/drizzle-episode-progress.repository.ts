@@ -19,6 +19,8 @@ import {
   type SeasonProgressInfo,
 } from '@/modules/user-media/domain/repositories/episode-progress.repository.interface';
 
+import { unmarkEpisodesSql } from '../queries/first-viewing.sql';
+
 const EPISODE_LOOKUP_CHUNK = 500;
 
 function withAiredFrom<Row extends EpisodeAirDate>({
@@ -60,16 +62,7 @@ export class DrizzleEpisodeProgressRepository implements IEpisodeProgressReposit
     return withDbError(
       'mark episode as unwatched',
       this.logger,
-      () =>
-        this.db
-          .delete(schema.userEpisodeProgress)
-          .where(
-            and(
-              eq(schema.userEpisodeProgress.userId, userId),
-              eq(schema.userEpisodeProgress.episodeId, episodeId),
-            ),
-          )
-          .then(() => undefined),
+      () => this.db.execute(unmarkEpisodesSql(userId, [episodeId])).then(() => undefined),
       { userId, episodeId },
     );
   }
@@ -92,6 +85,7 @@ export class DrizzleEpisodeProgressRepository implements IEpisodeProgressReposit
               userId,
               episodeId,
               watchedAt: watchedAt?.get(episodeId) ?? now,
+              dateKnown: watchedAt?.has(episodeId) ?? true,
             })),
           )
           .onConflictDoNothing()
@@ -169,16 +163,7 @@ export class DrizzleEpisodeProgressRepository implements IEpisodeProgressReposit
     return withDbError(
       'mark episodes as unwatched',
       this.logger,
-      () =>
-        this.db
-          .delete(schema.userEpisodeProgress)
-          .where(
-            and(
-              eq(schema.userEpisodeProgress.userId, userId),
-              inArray(schema.userEpisodeProgress.episodeId, episodeIds),
-            ),
-          )
-          .then(() => undefined),
+      () => this.db.execute(unmarkEpisodesSql(userId, episodeIds)).then(() => undefined),
       { userId, count: episodeIds.length },
     );
   }

@@ -1,9 +1,15 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiExtraModels, ApiProperty, getSchemaPath } from '@nestjs/swagger';
 
 import { Transform } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, IsUUID } from 'class-validator';
 
 import { MAX_PAGE_SIZE } from '@/common/constants';
+import {
+  USER_MEDIA_STATE_VALUES,
+  type UserMediaState,
+} from '@/modules/user-media/domain/entities/user-media-state.entity';
+
+import { ActiveRewatchDto } from './active-rewatch.dto';
 
 /**
  * Query DTO for batch ratings lookup.
@@ -30,6 +36,7 @@ export class BatchRatingsQueryDto {
   ids!: string[];
 }
 
+@ApiExtraModels(ActiveRewatchDto)
 export class BatchRatingsResponseDto {
   @ApiProperty({
     description: 'Map of mediaItemId to user rating (0-100). Only includes items with ratings.',
@@ -46,4 +53,20 @@ export class BatchRatingsResponseDto {
     type: [String],
   })
   completedIds!: string[];
+
+  @ApiProperty({
+    description:
+      'Map of mediaItemId to library state. Only includes the requested titles the user has a state for.',
+    example: { 'uuid-1': 'watching', 'uuid-3': 'completed' },
+    type: 'object',
+    additionalProperties: { type: 'string', enum: USER_MEDIA_STATE_VALUES },
+  })
+  states!: Record<string, UserMediaState['state']>;
+
+  @ApiProperty({
+    description: 'Map of mediaItemId to the rewatch of that show that is going on.',
+    type: 'object',
+    additionalProperties: { $ref: getSchemaPath(ActiveRewatchDto) },
+  })
+  rewatches!: Record<string, ActiveRewatchDto>;
 }

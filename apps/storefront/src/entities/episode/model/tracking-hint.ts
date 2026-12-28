@@ -1,4 +1,8 @@
-export type TrackingState = 'guest' | 'start' | 'watching' | 'watching-next';
+type CardTracking = 'watching' | 'watched' | 'rewatching';
+
+export type ShowTracking = 'start' | 'start-watched' | CardTracking;
+
+export type TrackingState = 'guest' | ShowTracking | `${CardTracking}-next`;
 
 type RememberedState = Exclude<TrackingState, 'guest'>;
 
@@ -17,8 +21,13 @@ const MAX_REMEMBERED_SHOWS = 15;
 
 const CODE_BY_STATE: Record<RememberedState, string> = {
   start: 's',
+  'start-watched': 'a',
   watching: 'w',
   'watching-next': 'n',
+  watched: 'd',
+  'watched-next': 'e',
+  rewatching: 'r',
+  'rewatching-next': 'q',
 };
 
 const STATE_BY_CODE = new Map(
@@ -98,7 +107,7 @@ export function hintsChangeForSession({
   return isOtherUser || !hasHints ? 'reset' : 'keep';
 }
 
-export function trackingStateOf(watchedCount: number, hasUpcoming: boolean): RememberedState {
-  if (watchedCount === 0) return 'start';
-  return hasUpcoming ? 'watching-next' : 'watching';
+export function trackingStateOf(tracking: ShowTracking, hasUpcoming: boolean): RememberedState {
+  if (tracking === 'start' || tracking === 'start-watched') return tracking;
+  return hasUpcoming ? `${tracking}-next` : tracking;
 }

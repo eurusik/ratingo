@@ -21,10 +21,12 @@ import {
 } from '../domain/constants/episode-progress.constants';
 import { type ImportedEpisode } from '../domain/constants/import.constants';
 import { importedEpisodeKey } from '../domain/entities/external-media-entry';
+import { type RewatchProgress } from '../domain/entities/rewatch.entity';
 import { USER_MEDIA_STATE, type UserMediaState } from '../domain/entities/user-media-state.entity';
 import { hasEpisodeAired } from '../domain/policies/episode-airing.policy';
 import { isDisposableImpliedEntry } from '../domain/policies/implied-entry.policy';
 import { importedWatchTimeMs } from '../domain/policies/imported-watch-time.policy';
+import { seasonsDuringRewatch } from '../domain/policies/rewatch.policy';
 import { SHOW_STATUS_PORT, type IShowStatusPort } from '../domain/ports/show-status.port';
 import {
   EPISODE_PROGRESS_REPOSITORY,
@@ -34,6 +36,8 @@ import {
   type SeasonProgressInfo,
 } from '../domain/repositories/episode-progress.repository.interface';
 
+import { parsedTimeMs } from './imported-viewing-time';
+import { RewatchesService } from './rewatches.service';
 import { UserMediaService } from './user-media.service';
 
 interface WatchSyncOptions {
@@ -41,15 +45,17 @@ interface WatchSyncOptions {
 }
 
 interface BatchWatchOptions extends WatchSyncOptions {
+  isFirstWatch?: boolean;
   watchedAt?: ReadonlyMap<string, Date>;
 }
 
-function parsedTimeMs(iso: string | undefined): number | null {
-  const ms = iso ? Date.parse(iso) : Number.NaN;
-  return Number.isNaN(ms) ? null : ms;
+interface ShowProgress {
+  seasons: SeasonProgressInfo[];
+  rewatch: Omit<RewatchProgress, 'episodes'> | null;
 }
 
 const MARK_ALL_CHUNK = 1000;
+const DATES_NOT_KNOWN: ReadonlyMap<string, Date> = new Map();
 
 const PLAN_LISTS = [SAVED_ITEM_LIST.FOR_LATER, SAVED_ITEM_LIST.CONSIDERING] as const;
 
@@ -65,6 +71,7 @@ export class EpisodeProgressService {
     private readonly userMediaService: UserMediaService,
     private readonly savedItemsService: SavedItemsService,
     private readonly subscriptionsService: SubscriptionsService,
+    private readonly rewatchesService: RewatchesService,
     @Inject(CLOCK_PORT)
     private readonly clock: IClockPort,
   ) {}
@@ -80,6 +87,14 @@ export class EpisodeProgressService {
       throw this.notAiredError(EPISODE_PROGRESS_ERRORS.NOT_AIRED(episodeId));
     }
 
+    const { mediaItemId } = episodeInfo;
+    const firstWatches = await this.rewatchesService.markWatched({
+      userId,
+      mediaItemId,
+      episodeIds: [episodeId],
+    });
+    if (firstWatches.length === 0) return;
+
     await this.episodeProgressRepo.markWatched(userId, episodeId);
     await this.trySyncState(
       () =>
@@ -93,14 +108,19 @@ export class EpisodeProgressService {
   async markBatchWatched(
     userId: string,
     episodeIds: string[],
-    { autoSubscribe, watchedAt }: BatchWatchOptions = { autoSubscribe: true },
+    { autoSubscribe, watchedAt, isFirstWatch }: BatchWatchOptions = { autoSubscribe: true },
   ): Promise<void> {
     const uniqueIds = [...new Set(episodeIds)];
     const { showId, mediaItemId, unairedCount } = await this.validateBatchAndGetInfo(uniqueIds);
     if (unairedCount > 0) {
       throw this.notAiredError(EPISODE_PROGRESS_ERRORS.BATCH_NOT_AIRED(unairedCount));
     }
-    await this.episodeProgressRepo.markManyWatched(userId, uniqueIds, watchedAt);
+    const firstWatches = isFirstWatch
+      ? uniqueIds
+      : await this.rewatchesService.markWatched({ userId, mediaItemId, episodeIds: uniqueIds });
+    if (firstWatches.length === 0) return;
+
+    await this.episodeProgressRepo.markManyWatched(userId, firstWatches, watchedAt);
     await this.trySyncState(
       () => this.syncStateAfterWatch(userId, showId, mediaItemId, { autoSubscribe }),
       `sync state after batch watch: user=${userId}, media=${mediaItemId}`,
@@ -121,7 +141,11 @@ export class EpisodeProgressService {
     await this.markBatchWatched(
       userId,
       aired.map((episode) => episode.episodeId),
-      { autoSubscribe: false, watchedAt: this.importedWatchTimes(aired, episodes, nowMs) },
+      {
+        autoSubscribe: false,
+        isFirstWatch: true,
+        watchedAt: this.importedWatchTimes(aired, episodes, nowMs),
+      },
     );
     return aired.length;
   }
@@ -134,6 +158,8 @@ export class EpisodeProgressService {
     for (let i = 0; i < episodeIds.length; i += MARK_ALL_CHUNK) {
       await this.markBatchWatched(userId, episodeIds.slice(i, i + MARK_ALL_CHUNK), {
         autoSubscribe: false,
+        isFirstWatch: true,
+        watchedAt: DATES_NOT_KNOWN,
       });
     }
     return episodeIds.length;
@@ -164,6 +190,15 @@ export class EpisodeProgressService {
 
   async markUnwatched(userId: string, episodeId: string): Promise<void> {
     const episodeInfo = await this.episodeProgressRepo.getEpisodeMediaInfo(episodeId);
+    const firstWatches = episodeInfo
+      ? await this.rewatchesService.markUnwatched({
+          userId,
+          mediaItemId: episodeInfo.mediaItemId,
+          episodeIds: [episodeId],
+        })
+      : [episodeId];
+    if (firstWatches.length === 0) return;
+
     await this.episodeProgressRepo.markUnwatched(userId, episodeId);
     if (!episodeInfo) return;
 
@@ -176,15 +211,31 @@ export class EpisodeProgressService {
   async markBatchUnwatched(userId: string, episodeIds: string[]): Promise<void> {
     const uniqueIds = [...new Set(episodeIds)];
     const { showId, mediaItemId } = await this.validateBatchAndGetInfo(uniqueIds);
-    await this.episodeProgressRepo.markManyUnwatched(userId, uniqueIds);
+    const firstWatches = await this.rewatchesService.markUnwatched({
+      userId,
+      mediaItemId,
+      episodeIds: uniqueIds,
+    });
+    if (firstWatches.length === 0) return;
+
+    await this.episodeProgressRepo.markManyUnwatched(userId, firstWatches);
     await this.trySyncState(
       () => this.syncStateAfterUnwatch(userId, showId, mediaItemId),
       `sync state after batch unwatch: user=${userId}, media=${mediaItemId}`,
     );
   }
 
-  async getShowProgress(userId: string, showId: string): Promise<SeasonProgressInfo[]> {
-    return this.episodeProgressRepo.getShowProgress(userId, showId, this.clock.now());
+  async getShowProgress(userId: string, showId: string): Promise<ShowProgress> {
+    const [firstProgress, rewatch] = await Promise.all([
+      this.episodeProgressRepo.getShowProgress(userId, showId, this.clock.now()),
+      this.rewatchesService.findProgress(userId, showId),
+    ]);
+    if (!rewatch) return { seasons: firstProgress, rewatch: null };
+    const { viewingId, number, newEpisodeIds } = rewatch;
+    return {
+      seasons: seasonsDuringRewatch(firstProgress, rewatch),
+      rewatch: { viewingId, number, newEpisodeIds },
+    };
   }
 
   private hasAired(episode: EpisodeMediaInfo, now: Date): boolean {
@@ -249,6 +300,8 @@ export class EpisodeProgressService {
     mediaItemId: string,
     { autoSubscribe }: WatchSyncOptions,
   ): Promise<void> {
+    if (await this.rewatchesService.isActive(userId, mediaItemId)) return;
+
     const seasonProgress = await this.episodeProgressRepo.getShowProgress(
       userId,
       showId,
@@ -350,6 +403,8 @@ export class EpisodeProgressService {
     showId: string,
     mediaItemId: string,
   ): Promise<void> {
+    if (await this.rewatchesService.isActive(userId, mediaItemId)) return;
+
     const seasonProgress = await this.episodeProgressRepo.getShowProgress(
       userId,
       showId,

@@ -211,6 +211,7 @@
       "dropped": "Dropped"
     },
     "listsLabel": "My lists",
+    "statsTitle": "Statistics",
     "failed": "Couldn't load the list",
     "loadMore": "Show more",
     "signIn": {
@@ -283,6 +284,7 @@
       "sortPrefix": "Sort: ",
       "start": "Start",
       "startLabel": "Start watching: {title}",
+      "again": "Again",
       "empty": {
         "title": "Titles you want to watch will appear here",
         "text": "Tap “Want to watch” on a movie or show page — we'll tell you when it's out at home.",
@@ -299,7 +301,8 @@
         }
       },
       "search": "Search Want to watch…",
-      "searchLabel": "Search Want to watch"
+      "searchLabel": "Search Want to watch",
+      "startOverLabel": "Watch from the start: {title}"
     },
     "history": {
       "search": "Search what you've watched…",
@@ -351,7 +354,9 @@
         "few": "{count} movies",
         "many": "{count} movies"
       },
-      "watchedOn": "Watched {date}"
+      "watchedOn": "Watched {date}",
+      "repeat": "Viewing {number}",
+      "repeatOn": "Viewing {number}, {date}"
     },
     "actions": {
       "more": "More actions: {title}",
@@ -365,15 +370,18 @@
       "rating": "Your rating",
       "delete": "Remove",
       "startWatching": "Start watching",
-      "removeFromPlan": "Remove from Want to watch"
+      "removeFromPlan": "Remove from Want to watch",
+      "markMovieAgain": "Watched again: {title}",
+      "removeViewing": "Delete viewing",
+      "stop": "Stop"
     },
     "toast": {
       "restored": "Back in Watching: {title}",
       "started": "Moved to Watching: {title}",
       "movieWatched": "Watched: {title} · in Watched",
       "removed": "Removed: {title}",
+      "viewingRemoved": "Viewing deleted: {title}",
       "rated": "Rated: {title}",
-      "rate": "Rate",
       "undo": "Undo",
       "failed": "Couldn't update the list. Please try again."
     },
@@ -405,6 +413,137 @@
         "few": "{count} matches",
         "many": "{count} matches"
       }
+    }
+  },
+  "stats": {
+    "back": "Back",
+    "failedTitle": "Couldn't load your statistics",
+    "periodLabel": "Period",
+    "mode": {
+      "month": "Month",
+      "year": "Year",
+      "all": "All time"
+    },
+    "previous": {
+      "month": "Previous month",
+      "year": "Previous year"
+    },
+    "next": {
+      "month": "Next month",
+      "year": "Next year"
+    },
+    "sinceYear": "Since {year}",
+    "time": {
+      "hours": "{hours} h",
+      "minutes": "{minutes} min",
+      "hoursAndMinutes": "{hours} h {minutes} min"
+    },
+    "watchTime": "Watch time",
+    "movies": "Movies",
+    "episodes": "Episodes",
+    "repeats": "{count} of them again",
+    "movieCount": {
+      "one": "{count} movie",
+      "few": "{count} movies",
+      "many": "{count} movies"
+    },
+    "episodeCount": {
+      "one": "{count} episode",
+      "few": "{count} episodes",
+      "many": "{count} episodes"
+    },
+    "viewingCount": {
+      "one": "{count} viewing",
+      "few": "{count} viewings",
+      "many": "{count} viewings"
+    },
+    "inMonth": {
+      "m01": "in January",
+      "m02": "in February",
+      "m03": "in March",
+      "m04": "in April",
+      "m05": "in May",
+      "m06": "in June",
+      "m07": "in July",
+      "m08": "in August",
+      "m09": "in September",
+      "m10": "in October",
+      "m11": "in November",
+      "m12": "in December"
+    },
+    "inMonthOfYear": "{month} {year}",
+    "inYear": "in {year}",
+    "sameDaysOfMonth": "over the same days of {month}",
+    "sameDaysOfYear": "over the same days of {year}",
+    "comparison": {
+      "more": "{time} more than {period}",
+      "less": "{time} less than {period}",
+      "same": "About the same as {period}"
+    },
+    "wholeDays": {
+      "one": "That's {count} whole day",
+      "few": "That's {count} whole days",
+      "many": "That's {count} whole days"
+    },
+    "chart": {
+      "title": {
+        "month": "By day",
+        "year": "By month",
+        "all": "By year"
+      },
+      "most": "Most: {name}, {time}",
+      "bar": "{name}, {time}",
+      "noViews": "nothing watched",
+      "noTime": "length unknown",
+      "allAtOnce": "Everything was marked in one go, so there is nothing to show by day",
+      "allUndated": "The dates are unknown",
+      "allUntimed": "The length is unknown",
+      "open": "Open",
+      "wholeMonth": "Whole month"
+    },
+    "watched": "What you watched",
+    "longest": "Watched the longest",
+    "showAll": "Show all {count}",
+    "repeat": "again",
+    "someAtOnce": "{count} marked in one go",
+    "allAtOnce": "all marked in one go",
+    "undated": "Another {time} has no date. It is in the total, but not on the chart.",
+    "untimed": {
+      "one": "The length of {count} viewing is unknown, so it isn't in the hours.",
+      "few": "The length of {count} viewings is unknown, so they aren't in the hours.",
+      "many": "The length of {count} viewings is unknown, so they aren't in the hours."
+    },
+    "mostRewatched": "Rewatched the most",
+    "rewatchCount": {
+      "one": "Rewatched {count} time",
+      "few": "Rewatched {count} times",
+      "many": "Rewatched {count} times"
+    },
+    "empty": {
+      "newcomer": {
+        "title": "Quiet here so far",
+        "text": "Mark movies and episodes as watched and the hours will show up here."
+      },
+      "current": {
+        "title": "Nothing watched in {period} yet",
+        "text": "The hours will show up as soon as you watch something."
+      },
+      "past": {
+        "title": "Nothing watched {period}",
+        "text": "Perhaps there were other things to do."
+      },
+      "undated": {
+        "title": "The dates are unknown",
+        "text": "We know what you watched, but not when. All these hours are in the all-time statistics.",
+        "action": "Show all time"
+      },
+      "show": "Show {period}",
+      "yearName": "{year}"
+    },
+    "card": {
+      "title": "{time} watched {period}",
+      "fallbackTitle": "Statistics",
+      "fallbackText": "How much time you spent watching"
     }
   },
   "myPeople": {
@@ -676,23 +815,38 @@
     }
   },
   "saveToLibrary": {
-    "save": "Save “{title}”",
+    "save": "Want to watch “{title}”",
+    "watching": "Watching “{title}”. Open the menu",
     "watched": "“{title}” watched. Open the menu",
+    "again": "Want to watch “{title}” again. Open the menu",
     "menu": {
-      "save": "Save",
-      "unsave": "Remove from saved",
+      "unsave": "Remove from Want to watch",
       "open": "Open",
       "share": "Share",
       "failed": "Couldn’t open the menu. Try again.",
       "hint": "Long press or press Alt + ArrowDown to open menu"
     },
     "toast": {
-      "saved": "“{title}” saved",
-      "removed": "“{title}” removed",
+      "saved": "“{title}” added to Want to watch",
+      "removed": "“{title}” removed from Want to watch",
       "undo": "Undo",
-      "failed": "Could not update your saved titles. Try again."
+      "failed": "Could not update Want to watch. Try again.",
+      "watchedAgain": "Watched again: {title}",
+      "viewingFailed": "Couldn’t update your viewings. Please try again.",
+      "rate": "Rate",
+      "changeRating": "Change your score",
+      "startedOver": "Watching from the start: {title}",
+      "rewatchStopped": "Rewatch stopped: {title}",
+      "rewatchFailed": "Couldn’t update the rewatch. Please try again."
     },
-    "wantToWatch": "Want to watch"
+    "wantToWatch": "Want to watch",
+    "wantToRewatch": "Want to watch again",
+    "rewatchMark": "Want to rewatch",
+    "watchedAgain": "Watched again",
+    "startOver": "Watch from the start",
+    "stopRewatch": "Stop rewatching",
+    "watchedNext": "Watched {code}",
+    "watchedNextPending": "Watched"
   },
   "rail": {
     "previous": "Previous",
@@ -964,7 +1118,8 @@
       "myScoreLabel": "My score {score}. Change your score"
     },
     "start": {
-      "title": "Not watching yet?"
+      "title": "Not watching yet?",
+      "watchedTitle": "You have watched this show"
     },
     "guest": {
       "title": "Track episodes here",
@@ -1014,11 +1169,25 @@
       },
       "toast": {
         "failed": "Could not save your score. Try again.",
-        "removedFromSaved": "{emoji} {score} · removed from saved",
+        "removedFromSaved": "{emoji} {score} · removed from Want to watch",
         "undo": "Undo",
         "cleared": "Score removed"
       },
       "notRated": "Not rated"
+    },
+    "viewings": {
+      "title": "My viewings",
+      "number": "Viewing {number}",
+      "setDate": "Set the date",
+      "calendar": "Viewing date",
+      "pickYear": "Choose a year",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "save": "Save",
+      "remove": "Delete viewing",
+      "removed": "Viewing deleted",
+      "undo": "Undo",
+      "failed": "Couldn’t update your viewings. Please try again."
     },
     "about": {
       "movie": "About the movie",
@@ -1177,7 +1346,15 @@
         "pointer": "Click an episode to read about it, click the circle to mark it. Right-click for the menu.",
         "dismiss": "Got it"
       }
-    }
+    },
+    "rewatchRemaining": {
+      "one": "Viewing {number} · {count} more episode",
+      "few": "Viewing {number} · {count} more episodes",
+      "many": "Viewing {number} · {count} more episodes"
+    },
+    "newEpisode": "New episode: {code}",
+    "markNew": "Mark",
+    "markNewLabel": "Mark new episode {code} as watched"
   },
   "reviews": {
     "title": "Reviews",

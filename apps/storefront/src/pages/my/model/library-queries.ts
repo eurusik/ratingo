@@ -135,10 +135,9 @@ export function useHistoryPages(type: MediaType | undefined, term: string | unde
   return useInfiniteQuery({
     queryKey: [...listKey, 'pages', type ?? 'all', ...librarySearchKeyPart(term)],
     queryFn: async ({ pageParam }): Promise<HistoryPage> => {
-      const page = await libraryApi.getHistory({
+      const page = await libraryApi.getViewingHistory({
         limit: HISTORY_PAGE_SIZE,
         offset: pageParam,
-        state: 'completed',
         type,
         q: term,
       });

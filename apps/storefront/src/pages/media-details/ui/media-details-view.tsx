@@ -18,6 +18,7 @@ import { FactsCard } from './facts-card';
 import { HeroActions, type ActionMedia } from './hero-actions';
 import { RatingsPanel } from './ratings-panel';
 import { RevealAfterSkeleton } from './reveal-after-skeleton';
+import { MyViewings } from './my-viewings';
 import { TrailersSection } from './trailers-section';
 
 function reviewedMediaOf({ mediaItemId, type, slug, title }: View): ReviewedMedia {
@@ -52,7 +53,10 @@ export function MediaDetailsView({ view, locale, trackingState }: MediaDetailsVi
     <article className="flex flex-col gap-7 pb-10 md:gap-10">
       <RevealAfterSkeleton />
       <DetailsTopBar
-        media={reviewedMediaOf(view)}
+        media={{
+          ...reviewedMediaOf(view),
+          showId: view.type === 'show' ? view.showId : undefined,
+        }}
         backHref={HOME_ROUTE}
         watchingLabel={
           view.watchingNow === undefined
@@ -71,6 +75,7 @@ export function MediaDetailsView({ view, locale, trackingState }: MediaDetailsVi
       >
         <div className="md:col-span-2">
           <RatingsPanel view={view} locale={locale} />
+          <MyViewings media={reviewedMediaOf(view)} />
         </div>
         <div className="flex min-w-0 flex-col gap-7 md:gap-11">
           {view.overview ? <AboutSection type={view.type} overview={view.overview} /> : null}

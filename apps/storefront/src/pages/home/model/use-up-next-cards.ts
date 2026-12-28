@@ -3,6 +3,7 @@
 import { useCallback, useLayoutEffect, useMemo, useReducer, useRef } from 'react';
 import { episodeCode } from '@/entities/episode';
 import { useMarkEpisode, type EpisodeMark } from '@/features/mark-episode';
+import { useRewatchShow } from '@/features/save-to-library';
 import { useShelveShow, type Shelf } from '@/features/shelve-show';
 import type { UpNextItem } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
@@ -25,6 +26,7 @@ export interface UpNextCards {
   cards: ShownCard[];
   check: (item: UpNextItem, index: number) => void;
   shelve: (item: UpNextItem, index: number, shelf: Shelf) => void;
+  stopRewatch: (item: UpNextItem, index: number) => void;
   rate: (item: UpNextItem, index: number, rating: number) => void;
   release: (mediaItemId: string) => void;
   settle: (action: SettleAction) => void;
@@ -50,6 +52,7 @@ export function useUpNextCards(served: readonly UpNextItem[]): UpNextCards {
   const latestServed = useLatest(served);
   const rateShow = useRateShow();
   const shelveShow = useShelveShow();
+  const rewatchShow = useRewatchShow();
 
   const restore = useCallback(
     (mediaItemId: string) => dispatch({ type: 'restore', mediaItemId }),
@@ -113,6 +116,16 @@ export function useUpNextCards(served: readonly UpNextItem[]): UpNextCards {
     });
   };
 
+  const stopRewatch = (item: UpNextItem, index: number) => {
+    if (!item.rewatch) return;
+    const { id, title } = item.mediaSummary;
+    dispatch({ type: 'collapse', item, index });
+    rewatchShow.stop({ mediaItemId: id, title }, item.rewatch, {
+      onUndo: () => restore(id),
+      onFailed: () => restore(id),
+    });
+  };
+
   const rate = (item: UpNextItem, index: number, rating: number) => {
     const { id, title } = item.mediaSummary;
     void rateShow({ mediaItemId: id, title }, rating).then((isSaved) => {
@@ -127,5 +140,5 @@ export function useUpNextCards(served: readonly UpNextItem[]): UpNextCards {
   );
   const settle = useCallback((action: SettleAction) => dispatch(action), []);
 
-  return { cards, check, shelve, rate, release, settle };
+  return { cards, check, shelve, stopRewatch, rate, release, settle };
 }

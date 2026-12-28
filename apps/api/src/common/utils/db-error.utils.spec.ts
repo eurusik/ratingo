@@ -63,7 +63,7 @@ describe('withDbError', () => {
     expect(thrown.cause).toBe(original);
   });
 
-  it.each(['22P02', '23503'])('maps %s to 400', async (code) => {
+  it.each(['22P02', '22023', '23503'])('maps %s to 400', async (code) => {
     const thrown = await withDbError('op', logger, async () => {
       throw drizzleError({ code, message: 'pg' });
     }).catch((e) => e);

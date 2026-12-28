@@ -135,7 +135,8 @@ describeWithDatabase('the explorer adapter against hostile statements', () => {
   it('keeps working after an administrator killed the idle connection', async () => {
     await run('select 1 as warm');
     await database.admin`SELECT pg_terminate_backend(pid) FROM pg_stat_activity
-                         WHERE application_name = 'ratingo-ai-explorer'`;
+                         WHERE datname = current_database()
+                           AND application_name = 'ratingo-ai-explorer'`;
     await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
 
     const first = await outcomeOf('select 1 as after_kill');
@@ -150,7 +151,8 @@ describeWithDatabase('the explorer adapter against hostile statements', () => {
     const running = outcomeOf('select pg_sleep(3) as slept');
     await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
     await database.admin`SELECT pg_terminate_backend(pid) FROM pg_stat_activity
-                         WHERE application_name = 'ratingo-ai-explorer' AND state = 'active'`;
+                         WHERE datname = current_database()
+                           AND application_name = 'ratingo-ai-explorer' AND state = 'active'`;
 
     expect(await running).toMatch(/^unavailable:(network|connection_lost)$/);
     await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
@@ -317,7 +319,8 @@ describeWithDatabase('the explorer adapter against hostile statements', () => {
     await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
     const second = outcomeOf('select 1 as waited');
     await database.admin`SELECT pg_terminate_backend(pid) FROM pg_stat_activity
-                         WHERE application_name = 'ratingo-ai-explorer' AND state = 'active'`;
+                         WHERE datname = current_database()
+                           AND application_name = 'ratingo-ai-explorer' AND state = 'active'`;
 
     expect(await first).toMatch(/^unavailable:(network|connection_lost)$/);
     expect(await second).toBe('rows');
