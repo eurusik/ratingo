@@ -187,6 +187,36 @@ describe('episode relocation properties', () => {
     );
   });
 
+  it('never shows our text on another episode when titles repeat and days follow episodes', () => {
+    const namesakes = fc.uniqueArray(fc.nat(10), { minLength: 2, maxLength: 4 });
+    fc.assert(
+      fc.property(
+        show,
+        namesakes,
+        fc.array(anyChange, { minLength: 1, maxLength: 4 }),
+        (start, picks, steps) => {
+          let index = -1;
+          let seasons = start.map((episodes) =>
+            episodes.map((episode) => {
+              index += 1;
+              return picks.includes(index) ? { ...episode, title: 'Part 1' } : episode;
+            }),
+          );
+          let episodes = listShow(seasons, false);
+          let overrides = placeOverrides(episodes);
+          steps.forEach((step, stepNumber) => {
+            const previousEpisodes = episodes;
+            seasons = applyChange(seasons, step, stepNumber);
+            episodes = listShow(seasons, false);
+            overrides = applyPlan(overrides, episodes, previousEpisodes);
+            expectOnlyOwnEpisodes(overrides, episodes);
+          });
+        },
+      ),
+      { numRuns: 1000 },
+    );
+  });
+
   it('keeps our text on every titled episode that still exists', () => {
     fc.assert(
       fc.property(show, anyChange, (start, step) => {
@@ -221,7 +251,7 @@ describe('episode relocation properties', () => {
           authorId,
           field: FixField.EPISODE_TITLE,
           address: { seasonNumber: 1, episodeNumber },
-          anchor: { originalTitle: title, airDay: null, seasonSize: 4 },
+          anchor: { originalTitle: title, titleIsUnique: true, airDay: null, seasonSize: 4 },
         }));
         const episodes = listed.map((originalTitle, index) => ({
           seasonNumber: 1,

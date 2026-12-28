@@ -526,6 +526,13 @@
       "when": 1798384321905,
       "tag": "0074_repeat_first_viewings",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1798463664124,
+      "tag": "0075_catalog_fixes",
+      "breakpoints": true
     }
   ]
 }

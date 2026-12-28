@@ -25,6 +25,7 @@ export const users = pgTable(
     autoSubscribeOnWatch: boolean('auto_subscribe_on_watch').default(true),
     notifyDiscussions: boolean('notify_discussions').default(true).notNull(),
     notifyReactions: boolean('notify_reactions').default(true).notNull(),
+    notifyFixes: boolean('notify_fixes').default(true).notNull(),
     role: userRoleEnum('role').default('user'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
