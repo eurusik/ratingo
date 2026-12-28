@@ -8,6 +8,7 @@ import grumpyArt from './art/grumpy.svg';
 import hurryArt from './art/hurry.svg';
 import joyArt from './art/joy.svg';
 import offlineArt from './art/offline.svg';
+import planeArt from './art/plane.svg';
 import searchArt from './art/search.svg';
 import sleepArt from './art/sleep.svg';
 import starArt from './art/star.svg';
@@ -24,6 +25,7 @@ export type MascotPose =
   | 'hurry'
   | 'joy'
   | 'offline'
+  | 'plane'
   | 'search'
   | 'sleep'
   | 'star'
@@ -40,6 +42,7 @@ export const MASCOT_ART: Record<MascotPose, StaticImageData> = {
   hurry: hurryArt as StaticImageData,
   joy: joyArt as StaticImageData,
   offline: offlineArt as StaticImageData,
+  plane: planeArt as StaticImageData,
   search: searchArt as StaticImageData,
   sleep: sleepArt as StaticImageData,
   star: starArt as StaticImageData,
