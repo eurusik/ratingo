@@ -29,7 +29,12 @@ function override(
     id,
     field: FixField.EPISODE_OVERVIEW,
     address: { seasonNumber: 2, episodeNumber },
-    anchor: { originalTitle, airDay: `2026-01-0${episodeNumber}`, seasonSize: 3 },
+    anchor: {
+      originalTitle,
+      titleIsUnique: true,
+      airDay: `2026-01-0${episodeNumber}`,
+      seasonSize: 3,
+    },
     state: OverrideState.ACTIVE,
     ...overrides,
   };
@@ -57,12 +62,12 @@ describe('planOverrideRelocation', () => {
     expect(a).toEqual({
       move: OverrideMove.KEEP,
       id: 'a',
-      anchor: { originalTitle: 'Sundae', airDay: '2026-01-01', seasonSize: 2 },
+      anchor: { originalTitle: 'Sundae', titleIsUnique: true, airDay: '2026-01-01', seasonSize: 2 },
     });
   });
 
   it('does not refresh a weak match', () => {
-    const anchor = { originalTitle: null, airDay: null, seasonSize: 2 };
+    const anchor = { originalTitle: null, titleIsUnique: false, airDay: null, seasonSize: 2 };
     const { a } = plan([override('a', 1, null, { anchor })], season('Episode 1', 'Episode 2'));
 
     expect(a).toEqual({ move: OverrideMove.KEEP, id: 'a', anchor });
@@ -78,7 +83,12 @@ describe('planOverrideRelocation', () => {
       move: OverrideMove.RELOCATE,
       id: 'a',
       to: at(2),
-      anchor: { originalTitle: 'Honeydew', airDay: '2026-01-02', seasonSize: 4 },
+      anchor: {
+        originalTitle: 'Honeydew',
+        titleIsUnique: true,
+        airDay: '2026-01-02',
+        seasonSize: 4,
+      },
       leavesStaleText: true,
     });
     expect(decisions.b).toMatchObject({ move: OverrideMove.RELOCATE, to: at(3) });
@@ -135,7 +145,12 @@ describe('planOverrideRelocation', () => {
         override('gone', 3, 'Forks'),
         override('replaced', 1, 'Honeydew'),
         override('unclear', 2, null, {
-          anchor: { originalTitle: null, airDay: '2026-01-01', seasonSize: 2 },
+          anchor: {
+            originalTitle: null,
+            titleIsUnique: false,
+            airDay: '2026-01-01',
+            seasonSize: 2,
+          },
         }),
       ],
       season('Pop', 'Episode 2'),

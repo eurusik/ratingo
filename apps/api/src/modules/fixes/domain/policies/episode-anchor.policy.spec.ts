@@ -20,10 +20,12 @@ function episode(
 const FOURTH = { seasonNumber: 1, episodeNumber: 4 };
 const honeydew: EpisodeAnchor = {
   originalTitle: 'Honeydew',
+  titleIsUnique: true,
   airDay: '2026-01-04',
   seasonSize: 2,
 };
-const untitled: EpisodeAnchor = { ...honeydew, originalTitle: null };
+const untitled: EpisodeAnchor = { ...honeydew, originalTitle: null, titleIsUnique: false };
+const partOne: EpisodeAnchor = { ...honeydew, originalTitle: 'Part 1', titleIsUnique: false };
 
 function check(
   anchor: EpisodeAnchor,
@@ -37,6 +39,10 @@ function check(
 describe('checkAnchor', () => {
   it('rule 1: the episode is gone', () => {
     expect(check(honeydew, [episode(5, 'Pop')])).toEqual([AnchorVerdict.GONE, null]);
+  });
+
+  it('rule 1: the episode is gone and only its namesake is left', () => {
+    expect(check(partOne, [episode(5, 'Part 1')])).toEqual([AnchorVerdict.GONE, null]);
   });
 
   it('rule 1: the episode is gone from here but known elsewhere', () => {
@@ -55,6 +61,45 @@ describe('checkAnchor', () => {
       AnchorVerdict.MISMATCH,
       5,
     ]);
+  });
+
+  describe('when several episodes have the same title', () => {
+    const before = [episode(2, 'Part 1', '2026-01-02'), episode(4, 'Part 1', '2026-01-04')];
+
+    it.each([
+      ['another real title', 'A new one'],
+      ['no real title', 'TBA'],
+    ])('notices that ours moved and left the number and the day to one with %s', (_, title) => {
+      const after = [before[0], episode(4, title, '2026-01-04'), episode(5, 'Part 1')];
+
+      expect(check(partOne, after, before)).toEqual([AnchorVerdict.MISMATCH, null]);
+    });
+
+    it('does not take a namesake for a renamed or deleted episode', () => {
+      const after = [before[0], episode(4, 'Melon', '2026-03-01'), episode(5, 'Pop')];
+
+      expect(check(partOne, after, before)).toEqual([AnchorVerdict.MISMATCH, null]);
+    });
+
+    it('still sees that the source renamed only ours', () => {
+      const after = [before[0], episode(4, 'Melon', '2026-01-04')];
+
+      expect(check(partOne, after, before)).toEqual([AnchorVerdict.MATCH, null]);
+    });
+
+    it.each([
+      ['a titled episode', honeydew, 'Honeydew'],
+      ['an untitled episode', untitled, 'TBA'],
+    ])('notices that one of them took the place and the day of %s', (_, anchor, title) => {
+      const taken = [before[0], episode(4, title, '2026-01-04'), episode(5, 'Part 1')];
+      const after = [before[0], episode(4, 'Part 1', '2026-01-04')];
+
+      expect(check(anchor, after, taken)).toEqual([AnchorVerdict.MISMATCH, null]);
+    });
+
+    it('stays when nothing changed', () => {
+      expect(check(partOne, before, before)).toEqual([AnchorVerdict.MATCH, null]);
+    });
   });
 
   it('rule 4: the source renamed the episode', () => {
@@ -161,12 +206,13 @@ describe('anchor capture', () => {
   it('ignores placeholder titles and counts the season', () => {
     expect(
       captureAnchor(FOURTH, [episode(4, 'Episode 4', '2026-01-04'), episode(5, 'Pop')]),
-    ).toEqual({ originalTitle: null, airDay: '2026-01-04', seasonSize: 2 });
+    ).toEqual({ originalTitle: null, titleIsUnique: false, airDay: '2026-01-04', seasonSize: 2 });
   });
 
   it('keeps what it knew when the source sends less', () => {
     expect(refreshAnchor(honeydew, FOURTH, [episode(4, 'TBA')])).toEqual({
       ...honeydew,
+      titleIsUnique: true,
       seasonSize: 1,
     });
   });

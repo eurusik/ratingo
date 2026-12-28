@@ -38,8 +38,10 @@ export function captureAnchor(
   episodes: readonly SourceEpisode[],
 ): EpisodeAnchor {
   const episode = episodes.find((candidate) => isSameAddress(candidate, address));
+  const originalTitle = pickSourceEpisodeTitle(episode?.originalTitle);
   return {
-    originalTitle: pickSourceEpisodeTitle(episode?.originalTitle),
+    originalTitle,
+    titleIsUnique: findByTitle(originalTitle, episodes).length === 1,
     airDay: episode?.airDay ?? null,
     seasonSize: countSeason(address.seasonNumber, episodes),
   };
@@ -53,6 +55,7 @@ export function refreshAnchor(
   const captured = captureAnchor(address, episodes);
   return {
     originalTitle: captured.originalTitle ?? anchor.originalTitle,
+    titleIsUnique: captured.originalTitle === null ? anchor.titleIsUnique : captured.titleIsUnique,
     airDay: captured.airDay ?? anchor.airDay,
     seasonSize: captured.seasonSize,
   };
@@ -79,14 +82,15 @@ export function checkAnchor(
   const { episodes } = listing;
   const here = episodes.find((episode) => isSameAddress(episode, address)) ?? null;
   const sameTitle = findByTitle(anchor.originalTitle, episodes);
-  const foundAt = sameTitle.length === 1 ? sameTitle[0] : null;
+  const foundAt = anchor.titleIsUnique && sameTitle.length === 1 ? sameTitle[0] : null;
 
   if (here === null) return { verdict: AnchorVerdict.GONE, foundAt };
   if (foundAt !== null) {
     return { verdict: foundAt === here ? AnchorVerdict.MATCH : AnchorVerdict.MISMATCH, foundAt };
   }
-  const titleIsMissing = toTitleKey(anchor.originalTitle) !== null && sameTitle.length === 0;
-  if (titleIsMissing && findByTitle(here.originalTitle, episodes).length === 1) {
+  if (movedAway(anchor, here, listing)) return { verdict: AnchorVerdict.MISMATCH, foundAt: null };
+  const lostTitle = toTitleKey(anchor.originalTitle) !== null && !sameTitle.includes(here);
+  if (lostTitle && findByTitle(here.originalTitle, episodes).length === 1) {
     return { verdict: checkRenamed(anchor, here, listing), foundAt: null };
   }
   if (cameFromElsewhere(here, listing)) return { verdict: AnchorVerdict.MISMATCH, foundAt: null };
@@ -104,14 +108,25 @@ function checkRenamed(
     : AnchorVerdict.MISMATCH;
 }
 
+function movedAway(
+  { originalTitle }: EpisodeAnchor,
+  here: SourceEpisode,
+  { episodes, previousEpisodes }: EpisodeListing,
+): boolean {
+  const now = findByTitle(originalTitle, episodes);
+  const before = findByTitle(originalTitle, previousEpisodes);
+  return now.length > 0 && now.length >= before.length && !now.includes(here);
+}
+
 function cameFromElsewhere(
   here: SourceEpisode,
   { episodes, previousEpisodes }: EpisodeListing,
 ): boolean {
+  const now = findByTitle(here.originalTitle, episodes);
   const before = findByTitle(here.originalTitle, previousEpisodes);
   return (
-    findByTitle(here.originalTitle, episodes).length === 1 &&
     before.length > 0 &&
+    before.length >= now.length &&
     !before.some((episode) => isSameAddress(episode, here))
   );
 }

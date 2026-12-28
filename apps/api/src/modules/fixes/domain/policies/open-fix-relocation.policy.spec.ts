@@ -24,7 +24,7 @@ function fix(
     authorId,
     field: FixField.EPISODE_TITLE,
     address: { seasonNumber: 1, episodeNumber },
-    anchor: { originalTitle, airDay: null, seasonSize: 3 },
+    anchor: { originalTitle, titleIsUnique: true, airDay: null, seasonSize: 3 },
   };
 }
 

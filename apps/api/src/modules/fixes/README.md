@@ -28,22 +28,23 @@ The module has only its domain for now: pure functions without Nest, Drizzle or 
 
 ## Which episode is it
 
-Sources renumber episodes and our episode rows are deleted and created again, so neither the row id nor the number says that this is the same episode. Every override and open fix of an episode carries an **anchor**: its original title, air day and season size. After a full write of a show `checkAnchor` compares the anchor with the episodes the source sent. The first rule that fits wins:
+Sources renumber episodes and our episode rows are deleted and created again, so neither the row id nor the number says that this is the same episode. Every override and open fix of an episode carries an **anchor**: its original title, whether that title was unique, its air day and season size. After a full write of a show `checkAnchor` compares the anchor with the episodes the source sent. The first rule that fits wins:
 
-| #   | When                                                                                                                                      | Verdict                        |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| 1   | The address has no episode                                                                                                                | `gone`                         |
-| 2   | One episode of the show has the anchor title, and it is this one                                                                          | `match`                        |
-| 3   | One episode has the anchor title, and it is another one                                                                                   | `mismatch`                     |
-| 4   | The anchor title is nowhere, this episode has a new title that no other episode had before the write, and only it aired on the anchor day | `match`, the source renamed it |
-| 5   | The anchor title is nowhere and this episode has another title                                                                            | `mismatch`                     |
-| 6   | The anchor title can't be trusted, this episode has a title that another number had before the write                                      | `mismatch`                     |
-| 7   | Titles can't be trusted, only this episode aired on the anchor day                                                                        | `match`                        |
-| 8   | Titles can't be trusted, only another episode aired on the anchor day                                                                     | `suspect`                      |
-| 9   | Titles can't be trusted, the season has the same size                                                                                     | `weak_match`                   |
-| 10  | Anything else                                                                                                                             | `suspect`                      |
+| #   | When                                                                                                                                | Verdict                        |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| 1   | The address has no episode                                                                                                          | `gone`                         |
+| 2   | The anchor title was unique, one episode of the show has it now, and it is this one                                                 | `match`                        |
+| 3   | The anchor title was unique, one episode has it now, and it is another one                                                          | `mismatch`                     |
+| 4   | This episode lost the anchor title, and as many episodes have it as before the write                                                | `mismatch`, ours moved         |
+| 5   | This episode lost the anchor title and has a new one that no other number had before the write, and only it aired on the anchor day | `match`, the source renamed it |
+| 6   | This episode lost the anchor title and has another title that is the only one in the show                                           | `mismatch`                     |
+| 7   | This episode has a title that only other numbers had before the write                                                               | `mismatch`                     |
+| 8   | Titles can't be trusted, only this episode aired on the anchor day                                                                  | `match`                        |
+| 9   | Titles can't be trusted, only another episode aired on the anchor day                                                               | `suspect`                      |
+| 10  | Titles can't be trusted, the season has the same size                                                                               | `weak_match`                   |
+| 11  | Anything else                                                                                                                       | `suspect`                      |
 
-A title can be trusted when it is not a placeholder such as «Episode 4» and one episode of the show has it. The episodes to compare come from `listEpisodesAfterWrite` with titles and days as the source sent them. Database columns keep the old title when the source sends none, and rows that only a user's mark keeps alive look like real episodes, so neither can be used.
+A title can be trusted when it is not a placeholder such as «Episode 4» and one episode of the show has it. The anchor remembers in `titleIsUnique` whether that was so. A title that several episodes shared («Part 1») never says where ours went: when ours is deleted, the last one left is its namesake. The episodes to compare come from `listEpisodesAfterWrite` with titles and days as the source sent them. Database columns keep the old title when the source sends none, and rows that only a user's mark keeps alive look like real episodes, so neither can be used.
 
 `match` refreshes the anchor. `weak_match` doesn't, so small changes can't add up to another episode.
 

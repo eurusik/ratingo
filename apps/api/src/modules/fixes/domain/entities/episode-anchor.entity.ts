@@ -2,6 +2,7 @@ import type { EpisodeAddress } from './episode-address.entity';
 
 export interface EpisodeAnchor {
   originalTitle: string | null;
+  titleIsUnique: boolean;
   airDay: string | null;
   seasonSize: number;
 }
