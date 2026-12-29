@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCloseOnHide } from '@/shared/lib';
 
 const OPEN_DELAY_MS = 400;
 const CLOSE_DELAY_MS = 150;
@@ -21,6 +22,7 @@ export function useHoverIntent() {
   }, []);
 
   useEffect(() => () => clearTimeout(timer.current), []);
+  useCloseOnHide(setIsOpen);
 
   return { isOpen, enter, leave, set };
 }

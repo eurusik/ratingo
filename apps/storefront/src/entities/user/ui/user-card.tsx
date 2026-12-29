@@ -5,7 +5,7 @@ import { useAuth } from '@ratingo/web-core/auth';
 import { pluralize } from '@ratingo/web-core/lib';
 import { Tv } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
-import { ImageAvatar, SectionError } from '@/shared/ui';
+import { ImageAvatar, Reveal, SectionError } from '@/shared/ui';
 import { bannerHue, joinedSince, progressHereText } from '../model/user-card-copy';
 import { userCardQuery } from '../model/user-card-query';
 import { UserCardSkeleton } from './user-card-skeleton';
@@ -39,7 +39,7 @@ export function UserCard({ userId, mediaItemId }: { userId: string; mediaItemId?
 
   const here = progressHereText(data.progressHere, dict);
   return (
-    <div className="flex flex-col">
+    <Reveal className="flex flex-col">
       <span
         aria-hidden
         className="h-18"
@@ -83,6 +83,6 @@ export function UserCard({ userId, mediaItemId }: { userId: string; mediaItemId?
           {copy.profileSoon}
         </button>
       </div>
-    </div>
+    </Reveal>
   );
 }

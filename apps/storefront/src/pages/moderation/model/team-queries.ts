@@ -48,6 +48,7 @@ export function useAddModerator(onAdded: () => void) {
   const queryClient = useQueryClient();
   const mutation = useMutation({
     mutationFn: (username: string) => addModerator(username, asModerator),
+    networkMode: 'always',
     onSuccess: async (outcome) => {
       if (outcome.kind === 'refused') return;
       await queryClient.cancelQueries({ queryKey: TEAM_KEY });
@@ -76,6 +77,7 @@ export function useRemoveModerator() {
 
   return useMutation({
     mutationFn: (userId: string) => asModerator(() => moderationApi.removeModerator(userId)),
+    networkMode: 'always',
     onMutate: async (userId) => {
       await queryClient.cancelQueries({ queryKey: TEAM_KEY });
       const before = queryClient.getQueryData<Team>(TEAM_KEY);

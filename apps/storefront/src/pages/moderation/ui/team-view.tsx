@@ -39,7 +39,7 @@ function TeamSkeleton() {
           <li key={index} className={ROW_FRAME}>
             <span className="flex min-w-0 flex-1 items-center gap-3.5 md:gap-4.5">
               <Skeleton className="size-11 shrink-0 rounded-full" />
-              <span className="flex flex-1 flex-col gap-2">
+              <span className="flex h-[45px] flex-1 flex-col justify-evenly md:h-[47px]">
                 <Skeleton className="h-4 w-2/5 rounded-md" />
                 <Skeleton className="h-3.5 w-1/4 rounded-md" />
               </span>
@@ -210,7 +210,14 @@ export function TeamView() {
   return (
     <ModerationShell
       section="team"
-      header={{ ...header, actions: isAdmin ? <AddModerator /> : undefined }}
+      header={{
+        ...header,
+        actions: isAdmin ? (
+          <Reveal>
+            <AddModerator />
+          </Reveal>
+        ) : undefined,
+      }}
       skeleton={<TeamSkeleton />}
     >
       <Team />

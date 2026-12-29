@@ -37,6 +37,7 @@ export function useRevertRevision(onSettled: () => void) {
 
   const mutation = useMutation({
     mutationFn: revert,
+    networkMode: 'always',
     onSuccess: (outcome) => {
       if (outcome === 'reverted') toast.success(copy.done);
       else toast.danger(copy[outcome]);

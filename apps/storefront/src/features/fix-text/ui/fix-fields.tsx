@@ -105,7 +105,10 @@ export function FixFieldsSkeleton({ fields }: { fields: readonly FixField[] }) {
       <div key={field} className={cn('flex flex-col gap-2', !isTitle && 'flex-1')}>
         <span className="text-[15px] font-semibold">{fieldLabel(field, dict)}</span>
         <Skeleton
-          className={cn('w-full', isTitle ? 'h-12 rounded-xl' : 'min-h-36 flex-1 rounded-[20px]')}
+          className={cn(
+            'w-full',
+            isTitle ? 'h-12 rounded-xl' : 'min-h-36 flex-1 rounded-[20px] md:min-h-40',
+          )}
         />
       </div>
     );

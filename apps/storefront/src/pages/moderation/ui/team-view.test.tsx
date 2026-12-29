@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { ToastProvider, toast } from '@heroui/react/toast';
 import { ApiError } from '@ratingo/web-core/api';
 import { useAuth } from '@ratingo/web-core/auth';
@@ -69,6 +69,7 @@ const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Дод�
 beforeEach(() => signedInAs({ isAdmin: true }));
 
 afterEach(() => {
+  onlineManager.setOnline(true);
   act(() => toast.clear());
   jest.restoreAllMocks();
   jest.resetAllMocks();
@@ -121,6 +122,17 @@ describe('adding a moderator', () => {
     expect(screen.getByText('taras_v')).toBeInTheDocument();
   });
 
+  it('says at once that nobody was added without a connection', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    teamIs(ADMIN);
+    jest.mocked(moderationApi.addModerator).mockRejectedValue(new TypeError('Failed to fetch'));
+    fireEvent.change(await openForm(), { target: { value: 'taras_v' } });
+    act(() => onlineManager.setOnline(false));
+    submit();
+
+    expect(await screen.findByText('Не вдалося додати. Спробуйте ще раз.')).toBeInTheDocument();
+  });
+
   it('asks for a name before sending anything', async () => {
     teamIs(ADMIN);
     fireEvent.change(await openForm(), { target: { value: ' @ ' } });
@@ -148,12 +160,13 @@ describe('adding a moderator', () => {
 });
 
 describe('taking the access back', () => {
-  async function confirmRemoval() {
+  async function confirmRemoval(isOnline = true) {
     teamIs(ADMIN, member());
     renderTeam();
     fireEvent.click(await screen.findByRole('button', { name: REMOVE_TARAS }));
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('taras_v більше не зможе правити назви й описи');
+    act(() => onlineManager.setOnline(isOnline));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Забрати' }));
   }
 
@@ -165,10 +178,13 @@ describe('taking the access back', () => {
     expect(moderationApi.removeModerator).toHaveBeenCalledWith('taras');
   });
 
-  it('brings the person back when it fails', async () => {
+  it.each([
+    ['the request fails', true],
+    ['there is no connection', false],
+  ])('brings the person back when %s', async (_reason, isOnline) => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     jest.mocked(moderationApi.removeModerator).mockRejectedValue(new TypeError('Failed to fetch'));
-    await confirmRemoval();
+    await confirmRemoval(isOnline);
 
     expect(
       await screen.findByText('Не вдалося забрати доступ. Спробуйте ще раз.'),

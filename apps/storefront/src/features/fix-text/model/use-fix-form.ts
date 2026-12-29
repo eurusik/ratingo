@@ -159,7 +159,7 @@ export function useFixForm({ place, fields, onPublished }: FixFormOptions) {
     return undefined;
   };
 
-  const publishing = useMutation({ mutationFn: publish });
+  const publishing = useMutation({ mutationFn: publish, networkMode: 'always' });
 
   const send = (sent: readonly TextChange[]) => {
     setHasEpisodeMoved(false);

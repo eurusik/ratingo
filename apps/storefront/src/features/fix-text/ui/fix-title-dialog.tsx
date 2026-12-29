@@ -6,7 +6,7 @@ import { ChevronRight } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
 import type { FixField } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
-import { showUndoToast } from '@/shared/lib';
+import { showUndoToast, useContentReveal } from '@/shared/lib';
 import { ResponsiveDialog, ROW_HOVER, SectionError } from '@/shared/ui';
 import type { FixPlace } from '../model/fix-target';
 import { useFixForm, type FixFormState, type PublishedFix } from '../model/use-fix-form';
@@ -16,6 +16,15 @@ import { FixFormDialog } from './fix-form-dialog';
 
 const UNDO_TIMEOUT_MS = 8000;
 const TITLE_FIELDS = ['media.title', 'media.overview'] as const satisfies FixField[];
+
+function PickText({ children }: { children: string }) {
+  const ref = useContentReveal<HTMLSpanElement>();
+  return (
+    <span ref={ref} className="truncate text-sm text-muted">
+      {children}
+    </span>
+  );
+}
 
 interface PickRowProps {
   field: FixField;
@@ -41,7 +50,7 @@ function PickRow({ field, context, onPick }: PickRowProps) {
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-base font-semibold">{fieldLabel(field, dict)}</span>
         {context.data ? (
-          <span className="truncate text-sm text-muted">{text ?? dict.fixText.noText}</span>
+          <PickText>{text ?? dict.fixText.noText}</PickText>
         ) : (
           <span className="flex h-5 items-center">
             <Skeleton className="h-3.5 w-3/5 rounded-full" />

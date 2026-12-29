@@ -1,3 +1,4 @@
+import { Activity, type ComponentProps } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
@@ -38,17 +39,23 @@ function moveMouse(type: 'pointerover' | 'pointerout', target: Element) {
 }
 
 function renderTrigger(person: UserCardOwner, mediaItemId?: string) {
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const pageIn = (mode: ComponentProps<typeof Activity>['mode']) => (
+    <QueryClientProvider client={queryClient}>
       <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
-        <UserCardTrigger person={person} mediaItemId={mediaItemId}>
-          {person.username}
-        </UserCardTrigger>
+        <Activity mode={mode}>
+          <UserCardTrigger person={person} mediaItemId={mediaItemId}>
+            {person.username}
+          </UserCardTrigger>
+        </Activity>
       </I18nProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  const { rerender } = render(pageIn('visible'));
+  return {
+    leavePage: () => rerender(pageIn('hidden')),
+    returnToPage: () => rerender(pageIn('visible')),
+  };
 }
 
 describe('UserCardTrigger', () => {
@@ -91,6 +98,17 @@ describe('UserCardTrigger', () => {
     expect(usersApi.getCard).toHaveBeenCalledWith('oleh-id', undefined);
 
     moveMouse('pointerout', name);
+    await waitFor(() => expect(screen.queryByText('У Ratingo з березня 2026')).toBeNull());
+  });
+
+  it('stays closed when the reader comes back to a page left with an open card', async () => {
+    const { leavePage, returnToPage } = renderTrigger(OLEH);
+    moveMouse('pointerover', screen.getByRole('button', { name: 'Профіль oleh' }));
+    await screen.findByText('У Ratingo з березня 2026');
+
+    leavePage();
+    returnToPage();
+
     await waitFor(() => expect(screen.queryByText('У Ratingo з березня 2026')).toBeNull());
   });
 
