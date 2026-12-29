@@ -1,5 +1,5 @@
 import { NAV_FORWARD_TRANSITION, runNavigationTransition } from '@ratingo/ui/motion';
-import { hasSheetOnScreen, whenClosingSheetsAreGone } from './closing-sheets';
+import { hasOverlayOnScreen, whenClosingOverlaysAreGone } from './closing-overlays';
 import { waitForRouteCommit } from './route-commit';
 import { rememberScroll } from './scroll-memory';
 
@@ -7,7 +7,7 @@ interface ForwardNavigationOptions {
   keepScroll?: boolean;
 }
 
-let isWaitingForSheet = false;
+let isWaitingForOverlay = false;
 
 async function commitAtPageTop(): Promise<void> {
   await waitForRouteCommit();
@@ -27,11 +27,11 @@ export async function navigateForward(
   navigate: () => void,
   { keepScroll = false }: ForwardNavigationOptions = {},
 ): Promise<void> {
-  if (isWaitingForSheet) return;
-  if (!hasSheetOnScreen()) return pushForward(navigate, keepScroll);
+  if (isWaitingForOverlay) return;
+  if (!hasOverlayOnScreen()) return pushForward(navigate, keepScroll);
 
-  isWaitingForSheet = true;
-  await whenClosingSheetsAreGone();
-  isWaitingForSheet = false;
+  isWaitingForOverlay = true;
+  await whenClosingOverlaysAreGone();
+  isWaitingForOverlay = false;
   return pushForward(navigate, keepScroll);
 }

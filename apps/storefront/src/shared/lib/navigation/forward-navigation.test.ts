@@ -40,6 +40,21 @@ describe('navigateForward', () => {
     expect(navigate).toHaveBeenCalledTimes(1);
   });
 
+  it('waits until the menu with the tapped link has closed', async () => {
+    const menu = document.createElement('div');
+    menu.className = 'dropdown__popover';
+    document.body.append(menu);
+    const navigate = jest.fn(() => expect(document.querySelector('.dropdown__popover')).toBeNull());
+    const done = navigateForward(navigate);
+    menu.setAttribute('data-exiting', 'true');
+
+    await wait(120);
+    expect(navigate).not.toHaveBeenCalled();
+    menu.remove();
+    await done;
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
   it('does not wait for a sheet that stays open', async () => {
     openSheet();
     const navigate = jest.fn();
