@@ -30,5 +30,5 @@ export function ListSearch({ label, placeholder, value, onChange }: ListSearchPr
 }
 
 export function ListSearchSkeleton() {
-  return <Skeleton className={cn(SEARCH_HEIGHT, 'w-full rounded-full')} />;
+  return <Skeleton className={cn(SEARCH_HEIGHT, 'w-full rounded-field')} />;
 }

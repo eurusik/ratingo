@@ -254,7 +254,7 @@ describe('SearchDialog', () => {
 
     fireEvent.click(await screen.findByRole('row', { name: /^Дюна, Фільм · 2021/ }));
 
-    expect(push).toHaveBeenCalledWith('/movies/dune-2021');
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/movies/dune-2021'));
     expect(window.localStorage.getItem('ratingo:recent-titles:v1')).toContain('dune-2021');
   });
 
@@ -295,7 +295,7 @@ describe('SearchDialog', () => {
 
     fireEvent.keyDown(screen.getByRole('searchbox', { name: uk.search.title }), { key: 'Enter' });
 
-    expect(push).toHaveBeenCalledWith('/movies/dune-2021');
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/movies/dune-2021'));
   });
 
   it('does not open a stale result when Enter comes before the new results', async () => {
@@ -307,6 +307,7 @@ describe('SearchDialog', () => {
     fireEvent.keyDown(screen.getByRole('searchbox', { name: uk.search.title }), { key: 'Enter' });
 
     expect(push).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem('ratingo:recent-titles:v1')).toBe('[]');
   });
 
   it('moves between the field and the results with the arrow keys', async () => {
@@ -324,7 +325,7 @@ describe('SearchDialog', () => {
     fireEvent.keyDown(field, { key: 'ArrowDown' });
     fireEvent.keyDown(firstRow, { key: 'Enter' });
     fireEvent.keyUp(firstRow, { key: 'Enter' });
-    expect(push).toHaveBeenCalledWith('/movies/dune-2021');
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/movies/dune-2021'));
   });
 
   it('imports a TMDB title on tap and opens it when the page is ready', async () => {

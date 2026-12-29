@@ -16,7 +16,7 @@ export function RoleTint({ role }: { role: TeamRole }) {
       aria-hidden
       onAnimationEnd={() => setIsArriving(false)}
       className={cn(
-        'pointer-events-none absolute inset-0 -z-1 bg-[radial-gradient(75%_260%_at_100%_0%,var(--role),transparent)] mask-b-from-35% opacity-42 md:bg-[linear-gradient(to_left,var(--role),transparent_38%)] md:mask-none md:opacity-30',
+        'pointer-events-none absolute inset-0 -z-1 bg-[radial-gradient(75%_260%_at_100%_0%,var(--role),transparent)] mask-b-from-35% opacity-42 max-md:[@media(display-mode:browser)]:mask-t-from-50% md:bg-[linear-gradient(to_left,var(--role),transparent_38%)] md:mask-none md:opacity-30',
         ROLE_COLOR[role],
         isArriving && 'animate-fade-in motion-reduce:animate-none',
       )}

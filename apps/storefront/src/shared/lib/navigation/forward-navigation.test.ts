@@ -1,0 +1,71 @@
+import { navigateForward } from './forward-navigation';
+
+jest.mock('@ratingo/ui/motion', () => ({
+  NAV_FORWARD_TRANSITION: 'nav-forward',
+  reportNavigationStep: jest.fn(),
+  runNavigationTransition: jest.fn((_types: string[], navigate: () => void) => {
+    navigate();
+    return Promise.resolve();
+  }),
+}));
+
+function openSheet(): HTMLElement {
+  const sheet = document.createElement('div');
+  sheet.className = 'sheet__overlay';
+  document.body.append(sheet);
+  return sheet;
+}
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+describe('navigateForward', () => {
+  afterEach(() => document.body.replaceChildren());
+
+  it('opens the next screen at once when no sheet is open', () => {
+    const navigate = jest.fn();
+    void navigateForward(navigate);
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits until a closing sheet has left the screen, so a swipe back does not show it', async () => {
+    const sheet = openSheet();
+    const navigate = jest.fn(() => expect(document.querySelector('.sheet__overlay')).toBeNull());
+    const done = navigateForward(navigate);
+    sheet.setAttribute('data-closed', '');
+
+    await wait(120);
+    expect(navigate).not.toHaveBeenCalled();
+    sheet.remove();
+    await done;
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not wait for a sheet that stays open', async () => {
+    openSheet();
+    const navigate = jest.fn();
+    await navigateForward(navigate);
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes on when a sheet never finishes closing', async () => {
+    openSheet().setAttribute('data-closed', '');
+    const navigate = jest.fn();
+    await navigateForward(navigate);
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens one screen when a second link is tapped while the sheet is closing', async () => {
+    const sheet = openSheet();
+    sheet.setAttribute('data-closed', '');
+    const first = jest.fn();
+    const second = jest.fn();
+    const done = navigateForward(first);
+    await navigateForward(second);
+    sheet.remove();
+    await done;
+    await navigateForward(jest.fn());
+
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(second).not.toHaveBeenCalled();
+  });
+});
