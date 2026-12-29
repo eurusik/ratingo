@@ -16,11 +16,12 @@ const messyText = fc
         '\t',
         '\u00a0',
         '\u200b',
+        '\u200d',
         '\u2028',
         '\u0308',
         '\ud800',
       ),
-      fc.constantFrom('І', 'е', 'ї', 'a', '.', '🍴'),
+      fc.constantFrom('І', 'е', 'ї', 'a', '.', '🍴', '👩‍🚀', '🏽'),
       fc.string({ unit: 'binary' }),
     ),
     { maxLength: 40 },
@@ -42,7 +43,8 @@ describe('fix text cleaning properties', () => {
       fc.property(fields, messyText, (field, raw) => {
         const value = FIX_FIELDS[field].clean(raw);
         expect(value).toBe(value.trim());
-        expect(value).not.toMatch(/(?!\n)[\p{Cc}\p{Cf}\p{Cs}]/u);
+        const apartFromEmoji = value.replace(/(\p{Extended_Pictographic}\P{L}?)\u200d/gu, '$1');
+        expect(apartFromEmoji).not.toMatch(/(?!\n)[\p{Cc}\p{Cf}\p{Cs}]/u);
         expect(value).not.toMatch(/\n{3}/);
       }),
     );
