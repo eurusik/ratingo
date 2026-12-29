@@ -227,7 +227,11 @@ export function EpisodeDetail({
   };
   const overview = useShownOverview(show.slug, episode, place);
   const fix = useFixSession(FixEpisodeDialog.preload);
-  const [published, setPublished] = useState<{ episodeKey: string; fixes: PublishedFix[] }>();
+  const [published, setPublished] = useState<{
+    episodeKey: string;
+    fixes: PublishedFix[];
+    isFirstEver: boolean;
+  }>();
   const { previous, next } = episodeNeighbours(show.seasons, episode);
   const isWatched = episode.id !== undefined && tracker.watched.has(episode.id);
   const canMark = episode.id !== undefined && hasAired(episode, tracker.now);
@@ -293,6 +297,7 @@ export function EpisodeDetail({
           key={`published-${fix.id}`}
           place={place}
           published={published.fixes}
+          isFirstEver={published.isFirstEver}
           onSettled={() => setPublished(undefined)}
         />
       ) : null}
@@ -312,8 +317,8 @@ export function EpisodeDetail({
           episode={episode}
           isOpen={fix.isOpen}
           onClose={fix.close}
-          onPublished={(fixes) =>
-            setPublished(fixes.length > 0 ? { episodeKey: key, fixes } : undefined)
+          onPublished={(fixes, isFirstEver) =>
+            setPublished(fixes.length > 0 ? { episodeKey: key, fixes, isFirstEver } : undefined)
           }
         />
       ) : null}

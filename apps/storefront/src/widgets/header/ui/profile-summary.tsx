@@ -1,12 +1,11 @@
 import { ArrowRight, ChevronRight } from 'lucide-react';
 import type { MeDto } from '@ratingo/web-core/auth';
 import { libraryListRoute, listCount, useLibraryCounts } from '@/entities/library';
+import { RoleChip, teamRoleOf } from '@/entities/team-role';
 import type { LibraryCounts } from '@/shared/api';
 import { BROWSE_ROUTE } from '@/shared/config';
 import { useTranslation, type Dictionary } from '@/shared/i18n';
 import { ForwardLink } from '@/shared/ui';
-import { teamRoleOf } from '../model/team-role';
-import { RoleChip } from './role-chip';
 import { UserAvatar } from './user-avatar';
 
 type ProfileStatsLayout = 'tiles' | 'rows';

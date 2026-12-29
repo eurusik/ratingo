@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react
 import { ToastProvider, toast } from '@heroui/react/toast';
 import { ApiError } from '@ratingo/web-core/api';
 import { useAuth } from '@ratingo/web-core/auth';
+import { beginModeratorGuide, completeFirstFix } from '@/entities/team-role';
 import { moderationApi, type FixContext, type FixableText } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { forgetPublishedTexts, usePublishedText } from '../model/published-texts';
@@ -62,6 +63,7 @@ const PUBLISHING_FAILED = 'Не вдалося опублікувати. Спр�
 const refreshUser = jest.fn();
 const signedInAs = (canModerate: boolean) =>
   jest.mocked(useAuth).mockReturnValue({
+    user: { id: 'oksana' },
     isAuthenticated: true,
     canModerate,
     refreshUser,
@@ -135,6 +137,19 @@ describe('fixing the texts of a title', () => {
     });
     expect(screen.getByText('На сторінці: Наш опис')).toBeInTheDocument();
     expect(await screen.findByText('Уже на сайті')).toBeInTheDocument();
+  });
+
+  it('celebrates the very first fix of a new moderator once', async () => {
+    beginModeratorGuide('oksana');
+    siteHas(text('media.title'), text('media.overview'));
+    jest.mocked(moderationApi.publish).mockResolvedValue(saved('media.overview'));
+    await openOverview();
+
+    typeInto('Опис', 'Наш опис');
+    press('Опублікувати');
+
+    expect(await screen.findByText('Перша правка на сайті')).toBeInTheDocument();
+    expect(completeFirstFix('oksana')).toBe(false);
   });
 
   it('makes the lists that show the title load it again', async () => {
@@ -376,15 +391,18 @@ describe('fixing the texts of an episode', () => {
     press('Опублікувати');
 
     await waitFor(() =>
-      expect(onPublished).toHaveBeenCalledWith([
-        {
-          field: 'episode.title',
-          revisionId: 'change-1',
-          seq: 7,
-          textBefore: 'Pilot',
-          textAfter: 'Пілот',
-        },
-      ]),
+      expect(onPublished).toHaveBeenCalledWith(
+        [
+          {
+            field: 'episode.title',
+            revisionId: 'change-1',
+            seq: 7,
+            textBefore: 'Pilot',
+            textAfter: 'Пілот',
+          },
+        ],
+        false,
+      ),
     );
     expect(sentRequest(0)).toMatchObject({
       episode: { seasonNumber: 1, episodeNumber: 2, anchor: ANCHOR },

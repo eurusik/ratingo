@@ -1,6 +1,5 @@
 import type { MeDto } from '@ratingo/web-core/auth';
-import { teamRoleOf } from '../model/team-role';
-import { RoleMark } from './role-mark';
+import { RoleMark, teamRoleOf } from '@/entities/team-role';
 import { UserAvatar } from './user-avatar';
 
 interface AccountAvatarProps {

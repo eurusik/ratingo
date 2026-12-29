@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { cn } from '@ratingo/web-core/lib';
-import type { TeamRole } from '../model/team-role';
+import type { TeamRole } from '@/entities/team-role';
 
 const ROLE_COLOR: Record<TeamRole, string> = {
   admin: '[--role:var(--danger)]',

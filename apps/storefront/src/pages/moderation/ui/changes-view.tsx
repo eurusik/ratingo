@@ -27,6 +27,7 @@ import { useRevisionPages } from '../model/revision-queries';
 import { revisionAuthor, revisionPlace, revisionSummary } from '../model/revision-texts';
 import { useAskedSearch } from '../model/use-asked-search';
 import { ModerationShell, SectionChips, useSectionHeader } from './moderation-shell';
+import { StartCard } from './start-card';
 
 const FILTERS = ['all', 'reverted'] as const satisfies RevisionFilter[];
 
@@ -57,6 +58,7 @@ function ChangesSkeleton() {
   return (
     <>
       <SectionChips current="changes" />
+      <StartCard />
       <ListSearchSkeleton />
       <SegmentedFilterSkeleton widths={FILTER_WIDTHS} />
       <RowsSkeleton />
@@ -162,6 +164,7 @@ function Changes({ asked, onType }: { asked: string; onType: () => void }) {
   return (
     <>
       <SectionChips current="changes" />
+      <StartCard />
       <ListSearch
         label={copy.searchLabel}
         placeholder={copy.search}

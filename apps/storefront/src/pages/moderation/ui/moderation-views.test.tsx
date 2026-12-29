@@ -4,6 +4,9 @@ import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react
 import { ToastProvider, toast } from '@heroui/react/toast';
 import { ApiError } from '@ratingo/web-core/api';
 import { useAuth } from '@ratingo/web-core/auth';
+import { beginModeratorGuide } from '@/entities/team-role';
+import { openSearch } from '@/features/search';
+import { openModeratorHelp } from '@/features/welcome-moderator';
 import { moderationApi, usersApi, type RevisionDetails } from '@/shared/api';
 import { openAuth } from '@/shared/auth';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
@@ -18,6 +21,11 @@ jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
 }));
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
+jest.mock('@/features/search', () => ({ openSearch: jest.fn() }));
+jest.mock('@/features/welcome-moderator', () => ({
+  openModeratorHelp: jest.fn(),
+  ModeratorWelcomeDialog: { preload: () => Promise.resolve() },
+}));
 jest.mock('@/shared/auth', () => ({
   ...jest.requireActual('@/shared/auth'),
   openAuth: jest.fn(),
@@ -39,6 +47,7 @@ const signedInAs = (viewer: {
     isAdmin: false,
     canModerate: false,
     refreshUser,
+    user: { id: 'nadia' },
     isAuthenticated: true,
     isLoading: false,
     ...viewer,
@@ -61,7 +70,10 @@ function renderView(view: ReactNode) {
 
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 
-beforeEach(() => signedInAs({ canModerate: true }));
+beforeEach(() => {
+  signedInAs({ canModerate: true });
+  refreshUser.mockResolvedValue(undefined);
+});
 
 afterEach(() => {
   searchParams.current = new URLSearchParams();
@@ -80,12 +92,70 @@ describe('who sees moderation', () => {
     expect(moderationApi.listRevisions).not.toHaveBeenCalled();
   });
 
-  it('tells a viewer that the section is for the team and loads nothing', () => {
+  it('tells a viewer that the section is for the team and loads nothing', async () => {
     signedInAs({});
     renderView(<ChangeView revisionId="change-1" />);
 
-    expect(screen.getByRole('link', { name: 'На головну' })).toHaveAttribute('href', '/');
+    expect(await screen.findByRole('link', { name: 'На головну' })).toHaveAttribute('href', '/');
     expect(moderationApi.getRevision).not.toHaveBeenCalled();
+    expect(refreshUser).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks about the role again before refusing somebody who has just got it', async () => {
+    signedInAs({});
+    refreshUser.mockReturnValue(new Promise(() => {}));
+    jest.mocked(moderationApi.listRevisions).mockResolvedValue({ data: [], nextCursor: null });
+    const { rerender } = renderView(<ChangesView />);
+    expect(screen.queryByText('Цей розділ бачить лише команда')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Як це працює' })).not.toBeInTheDocument();
+
+    signedInAs({ canModerate: true });
+    rerender(<ChangesView />);
+
+    expect(await screen.findByText('Змін ще немає')).toBeInTheDocument();
+  });
+});
+
+describe('help for a new moderator', () => {
+  beforeEach(() => {
+    jest.mocked(moderationApi.listRevisions).mockResolvedValue({ data: [], nextCursor: null });
+  });
+
+  it('shows where to start until it is hidden', async () => {
+    beginModeratorGuide('nadia');
+    renderView(<ChangesView />);
+
+    expect(screen.getByRole('region', { name: 'З чого почати' })).toBeInTheDocument();
+    press('Знайти фільм або серіал');
+    expect(openSearch).toHaveBeenCalled();
+
+    press('Сховати');
+    expect(screen.queryByRole('region', { name: 'З чого почати' })).not.toBeInTheDocument();
+    await screen.findByText('Змін ще немає');
+  });
+
+  it('keeps the place of the card while the person is still loading', () => {
+    beginModeratorGuide('nadia');
+    signedInAs({ isLoading: true, isAuthenticated: false });
+    renderView(<ChangesView />);
+
+    expect(screen.getByRole('region', { name: 'З чого почати' })).toBeInTheDocument();
+  });
+
+  it('shows no card to a moderator who did not begin the guide', async () => {
+    beginModeratorGuide('another');
+    renderView(<ChangesView />);
+
+    await screen.findByText('Змін ще немає');
+    expect(screen.queryByRole('region', { name: 'З чого почати' })).not.toBeInTheDocument();
+  });
+
+  it('opens the guide again from the header', async () => {
+    renderView(<ChangesView />);
+
+    press('Як це працює');
+    expect(openModeratorHelp).toHaveBeenCalled();
+    await screen.findByText('Змін ще немає');
   });
 });
 

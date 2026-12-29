@@ -12,13 +12,13 @@ import {
   useClientNow,
   useCloseOnHide,
 } from '@/shared/lib';
+import { GrowingSlot } from '@/shared/ui';
 import type { ActionMedia } from '../model/action-media';
 import { formatDate } from '../model/details-format';
 import { useTitleStatus } from '../model/use-title-status';
 import { useViewingChanges } from '../model/use-viewing-changes';
 import { timeOnDay, viewingDay } from '../model/viewing-day';
 import { DetailsSection } from './details-section';
-import { GrowingSlot } from './growing-slot';
 import { ViewingDateDialog, preloadViewingCalendar } from './viewing-date-dialog';
 
 const HEADING_ID = 'details-my-viewings';

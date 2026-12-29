@@ -222,11 +222,16 @@ export function TeamView() {
       section="team"
       header={{
         ...header,
-        actions: isAdmin ? (
-          <Reveal className="hidden md:block">
-            <AddButton onPress={add} className="min-h-tap px-4" />
-          </Reveal>
-        ) : undefined,
+        actions: (
+          <>
+            {header.actions}
+            {isAdmin ? (
+              <Reveal className="hidden md:block">
+                <AddButton onPress={add} className="min-h-tap px-4" />
+              </Reveal>
+            ) : null}
+          </>
+        ),
       }}
       skeleton={<TeamSkeleton />}
     >

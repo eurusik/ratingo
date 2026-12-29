@@ -3,7 +3,6 @@
 import type { ReactNode } from 'react';
 import { buttonVariants } from '@heroui/react';
 import { ChevronLeft } from 'lucide-react';
-import { useAuth } from '@ratingo/web-core/auth';
 import { cn } from '@ratingo/web-core/lib';
 import { openAuth } from '@/shared/auth';
 import { HOME_ROUTE, MODERATION_ROUTE, MODERATION_TEAM_ROUTE } from '@/shared/config';
@@ -23,6 +22,8 @@ import {
   SPLIT_SHELL_HEADER,
   SplitShell,
 } from '@/shared/ui';
+import { useModerationAccess } from '../model/use-moderation-access';
+import { HelpButton } from './help-button';
 
 export type ModerationSection = 'changes' | 'team';
 
@@ -135,6 +136,7 @@ export function useSectionHeader(section: ModerationSection): ModerationHeader {
     ),
     backHref: HOME_ROUTE,
     backLabel: back,
+    actions: <HelpButton />,
   };
 }
 
@@ -147,12 +149,12 @@ interface ModerationShellProps {
 
 export function ModerationShell({ section, header, skeleton, children }: ModerationShellProps) {
   const { dict } = useTranslation();
-  const { isLoading, isAuthenticated, canModerate } = useAuth();
+  const access = useModerationAccess();
 
-  if (isLoading || canModerate) {
+  if (access === 'checking' || access === 'granted') {
     return (
       <SplitShell nav={<ModerationNav current={section} />} header={<Header {...header} />}>
-        {isLoading ? skeleton : children}
+        {access === 'checking' ? skeleton : children}
       </SplitShell>
     );
   }
@@ -160,7 +162,7 @@ export function ModerationShell({ section, header, skeleton, children }: Moderat
   return (
     <div className="flex flex-1 flex-col">
       <Header {...header} />
-      {isAuthenticated ? (
+      {access === 'refused' ? (
         <NoAccess />
       ) : (
         <SignInPrompt {...dict.moderation.signIn} onSignIn={() => openAuth({ mode: 'login' })} />

@@ -8,8 +8,9 @@ const ROLE_COLOR: Record<TeamRole, string> = {
 };
 
 const SIZE = {
-  sm: '-right-1.5 size-4.5 ring-2 [&>svg]:size-3',
-  md: '-right-1 size-5 ring-[2.5px] [&>svg]:size-3',
+  sm: '-right-1.5 -bottom-1 size-4.5 ring-2 ring-background [&>svg]:size-3',
+  md: '-right-1 -bottom-1 size-5 ring-[2.5px] ring-background [&>svg]:size-3',
+  xl: 'right-0 bottom-0 size-9 ring-4 ring-overlay [&>svg]:size-5',
 } as const;
 
 interface RoleMarkProps {
@@ -23,7 +24,7 @@ export function RoleMark({ role, size }: RoleMarkProps) {
     <span
       aria-hidden
       className={cn(
-        'absolute -bottom-1 flex items-center justify-center rounded-full text-white ring-background',
+        'absolute flex items-center justify-center rounded-full text-white',
         ROLE_COLOR[role],
         SIZE[size],
       )}

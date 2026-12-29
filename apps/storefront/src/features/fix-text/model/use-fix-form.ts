@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
+import { completeFirstFix } from '@/entities/team-role';
 import { moderationApi, type FixContext, type FixField, type FixableText } from '@/shared/api';
 import { useModeratorRequest } from '@/shared/auth';
 import { randomUuid } from '@/shared/lib';
@@ -73,11 +74,11 @@ function clientKeyFor(
 interface FixFormOptions {
   place: FixPlace;
   fields: readonly FixField[];
-  onPublished: (published: PublishedFix[]) => void;
+  onPublished: (published: PublishedFix[], isFirstEver: boolean) => void;
 }
 
 export function useFixForm({ place, fields, onPublished }: FixFormOptions) {
-  const { isAuthenticated, canModerate } = useAuth();
+  const { user, isAuthenticated, canModerate } = useAuth();
   const asModerator = useModeratorRequest();
   const [formId] = useState(randomUuid);
   const context = useQuery({
@@ -106,7 +107,7 @@ export function useFixForm({ place, fields, onPublished }: FixFormOptions) {
       })),
     );
     refreshTexts();
-    onPublished(published);
+    onPublished(published, published.length > 0 && completeFirstFix(user?.id));
   };
 
   const readTextsAgain = async (): Promise<FixContext> => {
