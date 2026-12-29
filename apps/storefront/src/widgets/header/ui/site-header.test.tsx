@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useAuth, type MeDto } from '@ratingo/web-core/auth';
+import { tokenStorage, useAuth, type MeDto } from '@ratingo/web-core/auth';
 import { openSearch } from '@/features/search';
 import { notificationsApi } from '@/shared/api';
 import { closeAuth, useAuthRequest } from '@/shared/auth';
@@ -16,7 +16,7 @@ jest.mock('next/navigation', () => ({
 }));
 jest.mock('@ratingo/web-core/auth', () => ({
   useAuth: jest.fn(),
-  tokenStorage: { hasTokens: () => false },
+  tokenStorage: { hasTokens: jest.fn(() => false) },
 }));
 jest.mock('@/features/search', () => ({
   openSearch: jest.fn(),
@@ -131,6 +131,34 @@ describe('SiteHeader', () => {
     const accountControls = screen.getByRole('button', { name: uk.header.profile }).parentElement;
     expect(accountControls).toHaveClass('hidden', 'md:flex');
     expect(screen.queryByRole('link', { name: /Сповіщення/ })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['an admin', { role: 'admin', moderation: { role: 'admin' } }, 'Профіль, роль: Адмін'],
+    [
+      'a moderator',
+      { role: 'user', moderation: { role: 'moderator' } },
+      'Профіль, роль: Модератор',
+    ],
+    ['a viewer', { role: 'user', moderation: { role: null } }, 'Профіль'],
+    ['a viewer remembered before the role existed', { role: 'user' }, 'Профіль'],
+  ])('names the role of %s on the profile button', (_, access, name) => {
+    mockSession({ ...USER, ...access } as MeDto);
+    pathname = '/browse';
+    renderHeader();
+
+    expect(screen.getByRole('button', { name })).toBeInTheDocument();
+  });
+
+  it('holds the place of the bell and the avatar on desktop for someone who is signed in', () => {
+    jest.mocked(tokenStorage.hasTokens).mockReturnValue(true);
+    mockSession(null, true);
+    pathname = '/browse';
+    renderHeader();
+
+    expect(screen.getByRole('banner').querySelectorAll('.skeleton')).toHaveLength(2);
+    expect(screen.queryByText(uk.header.signIn)).not.toBeInTheDocument();
+    jest.mocked(tokenStorage.hasTokens).mockReturnValue(false);
   });
 
   it('keeps the sign-in space but hides it while the session is being checked', () => {
