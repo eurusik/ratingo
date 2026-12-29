@@ -49,6 +49,7 @@ import { FirstRunSeedService } from './application/services/first-run-seed.servi
 import { IngestionJobStatusService } from './application/services/ingestion-job-status.service';
 import { IngestionSchedulerService } from './application/services/ingestion-scheduler.service';
 import { MediaPageCacheService } from './application/services/media-page-cache.service';
+import { SeasonLayoutService } from './application/services/season-layout.service';
 import { SnapshotRetentionService } from './application/services/snapshot-retention.service';
 import { SnapshotsService } from './application/services/snapshots.service';
 import { SyncMediaService } from './application/services/sync-media.service';
@@ -236,6 +237,7 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
       provide: EPISODE_SCHEDULE_PORT,
       useClass: TvMazeAdapter,
     },
+    SeasonLayoutService,
     TvMazeEnrichmentService,
     TvMazeScheduleService,
     EpisodeMergeService,
