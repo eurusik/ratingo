@@ -1,5 +1,11 @@
+import { Activity } from 'react';
 import { act, render, screen } from '@testing-library/react';
-import { finishReturning, markReturningHere, useRememberedState } from './view-memory';
+import {
+  finishReturning,
+  markReturningHere,
+  useForgetOnNewVisit,
+  useRememberedState,
+} from './view-memory';
 
 function Counter() {
   const [count, setCount] = useRememberedState('count', 0);
@@ -42,5 +48,42 @@ describe('useRememberedState', () => {
     markReturningHere();
     render(<Counter />);
     expect(screen.getByRole('button')).toHaveTextContent('0');
+  });
+});
+
+describe('useForgetOnNewVisit', () => {
+  function Page({ forget }: { forget: () => void }) {
+    useForgetOnNewVisit(forget);
+    return null;
+  }
+  const page = (mode: 'visible' | 'hidden', forget: () => void) => (
+    <Activity mode={mode}>
+      <Page forget={forget} />
+    </Activity>
+  );
+
+  afterEach(finishReturning);
+
+  it('forgets when a kept page is opened again by a link', () => {
+    const forget = jest.fn();
+    const { rerender } = render(page('visible', forget));
+    rerender(page('hidden', forget));
+    forget.mockClear();
+
+    rerender(page('visible', forget));
+
+    expect(forget).toHaveBeenCalledTimes(1);
+  });
+
+  it('remembers when a kept page is returned to through history', () => {
+    const forget = jest.fn();
+    const { rerender } = render(page('visible', forget));
+    rerender(page('hidden', forget));
+    forget.mockClear();
+
+    markReturningHere();
+    rerender(page('visible', forget));
+
+    expect(forget).not.toHaveBeenCalled();
   });
 });

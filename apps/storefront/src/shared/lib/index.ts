@@ -110,6 +110,7 @@ export {
   currentLocationKey,
   finishReturning,
   markReturningHere,
+  useForgetOnNewVisit,
   useRememberedState,
   PERSON_ART_SOURCE,
   PERSON_ART_TARGET,

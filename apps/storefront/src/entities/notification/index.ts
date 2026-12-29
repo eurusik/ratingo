@@ -16,6 +16,7 @@ export {
   useConfirmedUnread,
   useWatchNotifications,
 } from './model/notification-watch';
+export { unreadOrOpened, useOpenedNotifications } from './model/opened-notifications';
 export { useReadFromBanner } from './model/read-from-banner';
 export { useForgetNotificationsOnUserChange } from './model/notifications-owner';
 export { discussionThread } from './model/discussion';
