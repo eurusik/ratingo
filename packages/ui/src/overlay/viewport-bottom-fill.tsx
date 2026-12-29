@@ -25,6 +25,10 @@ function fillTop(panelTop: number, backdropBottom: number): number {
   return window.scrollY + Math.max(Math.min(window.innerHeight, backdropBottom), panelTop);
 }
 
+function reachesScreenBottom(edge: HTMLElement): boolean {
+  return edge.getBoundingClientRect().bottom > window.innerHeight - 1;
+}
+
 export function ViewportBottomFill({ tone }: { tone: ViewportBottomFillTone }) {
   const overlay = useContext(OverlayTriggerStateContext);
   const isClient = useIsClient();
@@ -47,8 +51,10 @@ export function ViewportBottomFill({ tone }: { tone: ViewportBottomFillTone }) {
       const backdropBottom = backdrop?.getBoundingClientRect().bottom ?? window.innerHeight;
       const top = fillTop(panelTop, backdropBottom);
       if (fillRef.current) fillRef.current.style.top = `${top}px`;
-      if (edgeRef.current) {
-        edgeRef.current.style.visibility = panelTop >= window.innerHeight ? 'hidden' : '';
+      const edge = edgeRef.current;
+      if (edge) {
+        const isShown = panelTop < window.innerHeight && reachesScreenBottom(edge);
+        edge.style.visibility = isShown ? '' : 'hidden';
       }
       return top;
     };
