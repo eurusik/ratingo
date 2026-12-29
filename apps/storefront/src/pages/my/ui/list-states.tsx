@@ -14,6 +14,7 @@ import {
   MASCOT_CARD_ACTION,
   MEDIA_ROW_POSTER,
   SectionError,
+  SegmentedFilterSkeleton,
   STICKY_TOOLBAR,
 } from '@/shared/ui';
 import { PeopleListSkeleton } from './people-skeleton';
@@ -102,7 +103,7 @@ function ListSkeletonBody({ list }: { list: MainLibraryList }) {
       <div className="flex flex-col gap-3">
         <ListSearchSkeleton />
         <div className="-mx-4 flex items-center gap-2 overflow-hidden px-4 md:mx-0 md:justify-between md:px-0">
-          <ChipRowSkeleton widths={TYPE_FILTER_WIDTHS} />
+          <SegmentedFilterSkeleton widths={TYPE_FILTER_WIDTHS} />
           <Skeleton className="h-11 w-44 shrink-0 rounded-full" />
         </div>
         <RowsSkeleton action="pill" />
@@ -118,7 +119,7 @@ function ListSkeletonBody({ list }: { list: MainLibraryList }) {
           <span className="flex h-lh items-center text-sm md:hidden">
             <Skeleton className="h-4 w-36 rounded-md" />
           </span>
-          <ChipRowSkeleton widths={TYPE_FILTER_WIDTHS} />
+          <SegmentedFilterSkeleton widths={TYPE_FILTER_WIDTHS} />
         </div>
         <div className="flex flex-col">
           <SectionTitleSkeleton />
@@ -132,7 +133,7 @@ function ListSkeletonBody({ list }: { list: MainLibraryList }) {
     <div className="flex flex-col gap-3">
       <ListSearchSkeleton />
       <div className="-mx-4 overflow-hidden px-4 md:mx-0 md:px-0">
-        <ChipRowSkeleton widths={WATCHING_FILTER_WIDTHS} />
+        <SegmentedFilterSkeleton widths={WATCHING_FILTER_WIDTHS} />
       </div>
       <div className="flex flex-col">
         <SectionTitleSkeleton />

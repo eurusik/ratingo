@@ -614,7 +614,8 @@
   },
   "header": {
     "signIn": "Sign in",
-    "profile": "Profile"
+    "profile": "Profile",
+    "profileWithRole": "Profile, role: {role}"
   },
   "notifications": {
     "title": "Notifications",
@@ -759,6 +760,10 @@
     "settings": "Settings",
     "install": "Install the app",
     "installHint": "to the home screen",
+    "roles": {
+      "admin": "Admin",
+      "moderator": "Moderator"
+    },
     "moderation": "Moderation",
     "admin": "Admin panel",
     "signOut": "Sign out"
