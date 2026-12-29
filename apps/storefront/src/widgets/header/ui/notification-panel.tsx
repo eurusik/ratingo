@@ -45,7 +45,7 @@ export function NotificationPanel({ unreadCount, onNavigate }: NotificationPanel
   };
 
   const open = (item: NotificationItem) => {
-    markRead(item);
+    void markRead(item);
     onNavigate();
   };
 

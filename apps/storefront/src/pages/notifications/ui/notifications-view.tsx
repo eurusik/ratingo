@@ -120,7 +120,7 @@ function NotificationList({ filter, pages, opened, onOpen }: NotificationListPro
                   now={now}
                   onOpen={(openedItem) => {
                     onOpen(openedItem);
-                    markRead(openedItem);
+                    return markRead(openedItem);
                   }}
                   onRead={markRead}
                 />

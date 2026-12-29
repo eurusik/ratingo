@@ -112,6 +112,26 @@ describe('MediaRow', () => {
     expect(menuButtons[0]).not.toHaveAttribute('aria-haspopup');
   });
 
+  it('stays the same row without buttons when its menu becomes empty', () => {
+    const rowWith = (items: RowMenu['items']) => (
+      <I18nProvider locale="uk" dictionary={uk}>
+        <MediaRow
+          href="/shows/the-bear"
+          title="Ведмідь"
+          identity="С3 Е2"
+          menu={{ label: 'Ще дії: Ведмідь', items, swipe: items }}
+        />
+      </I18nProvider>
+    );
+    const { rerender } = render(rowWith([{ id: 'read', label: 'Прочитано', icon: Pause }]));
+    const link = screen.getByRole('link');
+
+    rerender(rowWith([]));
+
+    expect(screen.getByRole('link')).toBe(link);
+    expect(screen.queryByRole('button', { hidden: true })).not.toBeInTheDocument();
+  });
+
   it('puts an event chip on the status line inside the title link', () => {
     render(
       <I18nProvider locale="uk" dictionary={uk}>

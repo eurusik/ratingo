@@ -15,7 +15,7 @@ import { UnreadDot } from './unread-dot';
 interface NotificationRowProps {
   item: NotificationItem;
   now: number;
-  onOpen: (item: NotificationItem) => void;
+  onOpen: (item: NotificationItem) => void | Promise<void>;
   menu?: RowMenu;
 }
 
@@ -24,7 +24,7 @@ export function NotificationRow({ item, now, onOpen, menu }: NotificationRowProp
   const target = notificationTarget(item, dict);
   const open = () => {
     track('notification_open', { type: item.trigger });
-    onOpen(item);
+    return onOpen(item);
   };
 
   const discussion = discussionOf(item, dict);
@@ -48,7 +48,7 @@ export function NotificationRow({ item, now, onOpen, menu }: NotificationRowProp
           {item.isRead ? null : <span className="sr-only">, {dict.notifications.unreadItem}</span>}
         </RowStatus>
       }
-      action={item.isRead ? undefined : <UnreadDot />}
+      action={<UnreadDot isRead={item.isRead} />}
       menu={menu}
     />
   );

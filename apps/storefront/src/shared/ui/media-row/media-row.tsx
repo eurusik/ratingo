@@ -83,7 +83,7 @@ interface RowContent {
   href?: string;
   rel?: string;
   prefetch?: boolean;
-  onOpen?: () => void;
+  onOpen?: () => void | Promise<void>;
   title: ReactNode;
   identity: ReactNode;
   note?: ReactNode;
@@ -196,15 +196,16 @@ export function RowWithMenu({ menu, title, identity, imageUrl, children }: RowWi
   const { dict } = useTranslation();
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   useCloseOnHide(setIsSheetOpen);
-  const [hasOpenedSheet, setHasOpenedSheet] = useState(false);
+  const [menuInSheet, setMenuInSheet] = useState<RowMenu | null>(null);
 
+  const isEmpty = menu.items.length === 0 && !menu.destructive;
   const hasMoreThanSwipe = menu.items.some((item) => !menu.swipe?.includes(item));
 
   const openSheet = () => {
-    setHasOpenedSheet(true);
+    setMenuInSheet(menu);
     setIsSheetOpen(true);
   };
-  const moreButton = (
+  const moreButton = isEmpty ? null : (
     <>
       {menu.isPhoneOnly ? null : (
         <span className="flex max-md:hidden">
@@ -229,7 +230,7 @@ export function RowWithMenu({ menu, title, identity, imageUrl, children }: RowWi
   return (
     <>
       <SwipeableRow
-        onLongPress={openSheet}
+        onLongPress={isEmpty ? undefined : openSheet}
         actions={
           <div className="flex h-full md:hidden">
             {hasMoreThanSwipe ? (
@@ -249,15 +250,15 @@ export function RowWithMenu({ menu, title, identity, imageUrl, children }: RowWi
       >
         {children(moreButton)}
       </SwipeableRow>
-      {hasOpenedSheet ? (
+      {menuInSheet ? (
         <RowSheet
           isOpen={isSheetOpen}
           onOpenChange={setIsSheetOpen}
           title={title}
           identity={identity}
           imageUrl={imageUrl}
-          items={menu.items}
-          destructive={menu.destructive}
+          items={isEmpty ? menuInSheet.items : menu.items}
+          destructive={isEmpty ? menuInSheet.destructive : menu.destructive}
         />
       ) : null}
     </>

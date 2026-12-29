@@ -51,7 +51,7 @@ interface DiscussionRowProps {
   item: NotificationItem;
   discussion: Discussion;
   now: number;
-  onOpen: () => void;
+  onOpen: () => void | Promise<void>;
   menu: RowMenu;
 }
 
@@ -124,9 +124,10 @@ export function DiscussionRow({ item, discussion, now, onOpen, menu }: Discussio
             )}
           </ForwardLink>
           <span className="grid shrink-0 place-items-center *:col-start-1 *:row-start-1">
-            {item.isRead ? null : (
-              <UnreadDot className="md:pointer-fine:group-focus-within/row:opacity-0 md:pointer-fine:group-hover/row:opacity-0" />
-            )}
+            <UnreadDot
+              isRead={item.isRead}
+              className="md:pointer-fine:group-focus-within/row:opacity-0 md:pointer-fine:group-hover/row:opacity-0"
+            />
             <span className="has-aria-expanded:opacity-100 md:pointer-coarse:hidden md:pointer-fine:opacity-0 md:pointer-fine:group-focus-within/row:opacity-100 md:pointer-fine:group-hover/row:opacity-100">
               {moreButton}
             </span>

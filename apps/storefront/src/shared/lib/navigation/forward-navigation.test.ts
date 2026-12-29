@@ -55,6 +55,35 @@ describe('navigateForward', () => {
     expect(navigate).toHaveBeenCalledTimes(1);
   });
 
+  it('waits until the change made by the tap is painted, so a swipe back does not show the old look', async () => {
+    let finishEffect = () => {};
+    const tapEffect = new Promise<void>((resolve) => {
+      finishEffect = resolve;
+    });
+    let paintedFrames = 0;
+    const navigate = jest.fn(() => expect(paintedFrames).toBeGreaterThanOrEqual(1));
+    const second = jest.fn();
+    const done = navigateForward(navigate, { tapEffect });
+
+    await wait(60);
+    await navigateForward(second);
+    expect(navigate).not.toHaveBeenCalled();
+    finishEffect();
+    await tapEffect;
+    requestAnimationFrame(() => {
+      paintedFrames += 1;
+    });
+    await done;
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(second).not.toHaveBeenCalled();
+  });
+
+  it('opens the next screen even when the change made by the tap fails', async () => {
+    const navigate = jest.fn();
+    await navigateForward(navigate, { tapEffect: Promise.reject(new Error('offline')) });
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
   it('does not wait for a sheet that stays open', async () => {
     openSheet();
     const navigate = jest.fn();

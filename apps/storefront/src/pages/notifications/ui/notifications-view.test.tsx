@@ -6,8 +6,10 @@ import { notificationsApi, type NotificationItem } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { NotificationsView } from './notifications-view';
 
+const push = jest.fn();
+
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
+  useRouter: () => ({ push, replace: jest.fn(), back: jest.fn() }),
   usePathname: () => '/notifications',
 }));
 jest.mock('@ratingo/web-core/auth', () => ({
@@ -95,6 +97,27 @@ describe('NotificationsView', () => {
     await waitFor(() => expect(screen.queryByText(/, непрочитане/)).not.toBeInTheDocument());
     expect(shownTitles()).toEqual(['/movies/dune']);
     expect(screen.queryByText(CAUGHT_UP)).not.toBeInTheDocument();
+  });
+
+  it('leaves for the next screen only after the row looks read', async () => {
+    serverHas(premiere('dune', '12'), premiere('heat', '10'));
+    openPage();
+    const link = await screen.findByRole('link', { name: /dune/ });
+    await screen.findByText('Непрочитані: 2');
+    api.markAsRead.mockImplementation(async () => {
+      serverHas(premiere('dune', '12', true), premiere('heat', '10'));
+      return {} as never;
+    });
+    push.mockImplementation(() => {
+      expect(link).not.toHaveTextContent('непрочитане');
+      expect(screen.getByText('Непрочитані: 1')).toBeInTheDocument();
+    });
+
+    fireEvent.click(link);
+    expect(push).not.toHaveBeenCalled();
+
+    await waitFor(() => expect(push).toHaveBeenCalledTimes(1));
+    expect(push.mock.results[0].type).toBe('return');
   });
 
   it('keeps an opened notification in its place when the list is loaded again', async () => {

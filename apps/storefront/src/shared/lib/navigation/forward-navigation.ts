@@ -1,13 +1,15 @@
 import { NAV_FORWARD_TRANSITION, runNavigationTransition } from '@ratingo/ui/motion';
 import { hasOverlayOnScreen, whenClosingOverlaysAreGone } from './closing-overlays';
+import { afterNextPaint } from './next-paint';
 import { waitForRouteCommit } from './route-commit';
 import { rememberScroll } from './scroll-memory';
 
 interface ForwardNavigationOptions {
   keepScroll?: boolean;
+  tapEffect?: void | Promise<void>;
 }
 
-let isWaitingForOverlay = false;
+let isWaiting = false;
 
 async function commitAtPageTop(): Promise<void> {
   await waitForRouteCommit();
@@ -25,13 +27,17 @@ function pushForward(navigate: () => void, keepScroll: boolean): Promise<void> {
 
 export async function navigateForward(
   navigate: () => void,
-  { keepScroll = false }: ForwardNavigationOptions = {},
+  { keepScroll = false, tapEffect }: ForwardNavigationOptions = {},
 ): Promise<void> {
-  if (isWaitingForOverlay) return;
-  if (!hasOverlayOnScreen()) return pushForward(navigate, keepScroll);
+  if (isWaiting) return;
+  const hasOverlay = hasOverlayOnScreen();
+  if (!hasOverlay && !tapEffect) return pushForward(navigate, keepScroll);
 
-  isWaitingForOverlay = true;
-  await whenClosingOverlaysAreGone();
-  isWaitingForOverlay = false;
+  isWaiting = true;
+  await Promise.all([
+    hasOverlay ? whenClosingOverlaysAreGone() : undefined,
+    tapEffect?.then(afterNextPaint, afterNextPaint),
+  ]);
+  isWaiting = false;
   return pushForward(navigate, keepScroll);
 }

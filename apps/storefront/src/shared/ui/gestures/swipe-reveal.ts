@@ -98,6 +98,14 @@ export function attachSwipeReveal({
     clearTimeout(peekReturnTimer);
   }
 
+  function putBackAtOnce() {
+    stopMotion();
+    row.removeAttribute(PEEKING_ATTRIBUTE);
+    row.removeAttribute(DRAGGING_ATTRIBUTE);
+    markOpen(false);
+    render(0);
+  }
+
   function settle(target: number, velocity: number) {
     stopMotion();
     row.removeAttribute(PEEKING_ATTRIBUTE);
@@ -210,7 +218,10 @@ export function attachSwipeReveal({
 
   const onContentClick = (event: MouseEvent) => {
     const closesOpenRow = !suppressNextClick && !isPressDuringPeek && isOpen();
-    if (!suppressNextClick && !closesOpenRow) return;
+    if (!suppressNextClick && !closesOpenRow) {
+      if (isPressDuringPeek) putBackAtOnce();
+      return;
+    }
     suppressNextClick = false;
     event.preventDefault();
     event.stopPropagation();
@@ -242,8 +253,7 @@ export function attachSwipeReveal({
   row.addEventListener('keydown', onEscape);
 
   const detach = () => {
-    stopMotion();
-    markOpen(false);
+    putBackAtOnce();
     content.removeEventListener('pointerdown', onPointerDown);
     content.removeEventListener('pointermove', onPointerMove);
     content.removeEventListener('pointerup', finishDrag);
