@@ -9,11 +9,18 @@ function isTyping(): boolean {
   return document.activeElement?.matches(TYPING_FIELD_SELECTOR) ?? false;
 }
 
+function viewportTopOnPage(viewport: VisualViewport): number {
+  return viewport.pageTop - window.scrollY;
+}
+
 function measureKeyboardHeight(): number {
   if (typeof window === 'undefined') return 0;
   const viewport = window.visualViewport;
   if (!viewport || viewport.scale > 1 || !isTyping()) return 0;
-  return Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop));
+  return Math.max(
+    0,
+    Math.round(window.innerHeight - viewport.height - viewportTopOnPage(viewport)),
+  );
 }
 
 function createKeyboardHeightStore() {

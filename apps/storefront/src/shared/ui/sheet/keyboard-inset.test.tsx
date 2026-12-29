@@ -9,11 +9,21 @@ function stubViewport() {
   const viewport = Object.assign(new EventTarget(), {
     height: SCREEN_HEIGHT,
     offsetTop: 0,
+    pageTop: 0,
     scale: 1,
   });
   Object.defineProperty(window, 'visualViewport', { value: viewport, configurable: true });
   Object.defineProperty(window, 'innerHeight', { value: SCREEN_HEIGHT, configurable: true });
+  Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
   return {
+    shiftFixedLayerOnly(offset: number, scrollY: number) {
+      Object.defineProperty(window, 'scrollY', { value: scrollY, configurable: true });
+      Object.assign(viewport, { offsetTop: offset, pageTop: scrollY });
+    },
+    panWithinPage(offset: number, scrollY: number) {
+      Object.defineProperty(window, 'scrollY', { value: scrollY, configurable: true });
+      Object.assign(viewport, { offsetTop: offset, pageTop: scrollY + offset });
+    },
     coverBottom(height: number) {
       viewport.height = SCREEN_HEIGHT - height;
       act(() => {
@@ -42,6 +52,7 @@ describe('useKeyboardHeight', () => {
   const original = {
     visualViewport: Object.getOwnPropertyDescriptor(window, 'visualViewport'),
     innerHeight: Object.getOwnPropertyDescriptor(window, 'innerHeight'),
+    scrollY: Object.getOwnPropertyDescriptor(window, 'scrollY'),
   };
 
   afterEach(() => {
@@ -51,6 +62,7 @@ describe('useKeyboardHeight', () => {
       Reflect.deleteProperty(window, 'visualViewport');
     }
     if (original.innerHeight) Object.defineProperty(window, 'innerHeight', original.innerHeight);
+    if (original.scrollY) Object.defineProperty(window, 'scrollY', original.scrollY);
   });
 
   it.each(['text', 'review'])('follows the keyboard while the %s field has focus', (name) => {
@@ -67,6 +79,24 @@ describe('useKeyboardHeight', () => {
     viewport.coverBottom(KEYBOARD_HEIGHT);
     focus('text');
     expect(keyboardHeight()).toBe(KEYBOARD_HEIGHT);
+  });
+
+  it('counts the whole keyboard when iOS has shifted only the fixed layer', () => {
+    const viewport = stubViewport();
+    render(<Screen />);
+    viewport.shiftFixedLayerOnly(LEFTOVER_HEIGHT, 705);
+    focus('text');
+    viewport.coverBottom(KEYBOARD_HEIGHT);
+    expect(keyboardHeight()).toBe(KEYBOARD_HEIGHT);
+  });
+
+  it('leaves out the part of the keyboard that the browser has already panned past', () => {
+    const viewport = stubViewport();
+    render(<Screen />);
+    viewport.panWithinPage(100, 705);
+    focus('text');
+    viewport.coverBottom(KEYBOARD_HEIGHT);
+    expect(keyboardHeight()).toBe(KEYBOARD_HEIGHT - 100);
   });
 
   it('ignores the height that iOS keeps after the keyboard is gone', () => {
