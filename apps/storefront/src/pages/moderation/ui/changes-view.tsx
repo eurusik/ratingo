@@ -31,7 +31,7 @@ const FILTERS = ['all', 'reverted'] as const satisfies RevisionFilter[];
 
 const SKELETON_ROWS = 8;
 
-const FILTER_WIDTHS = ['w-13', 'w-26'] as const;
+const FILTER_WIDTHS = ['w-13', 'w-25.5'] as const;
 
 function RowsSkeleton() {
   return (
