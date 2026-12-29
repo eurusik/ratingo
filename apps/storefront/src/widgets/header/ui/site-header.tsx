@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { Button, Skeleton } from '@heroui/react';
 import { useAuth } from '@ratingo/web-core/auth';
 import { cn } from '@ratingo/web-core/lib';
+import { teamRoleOf } from '@/entities/team-role';
 import { openAuth } from '@/shared/auth';
 import {
   CALENDAR_ROUTE,
@@ -29,7 +30,6 @@ import {
   InPlaceLink,
   PHONE_HEADER_LINE,
 } from '@/shared/ui';
-import { teamRoleOf } from '../model/team-role';
 import { useExpectsUser } from '../model/use-expects-user';
 import { NotificationBell } from './notification-bell';
 import { PhoneAccount } from './phone-account';

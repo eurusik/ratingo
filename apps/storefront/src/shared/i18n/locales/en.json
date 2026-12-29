@@ -2693,6 +2693,39 @@
     "iosIconHint": "To see the new icon on your Home Screen, remove Ratingo and add it again: Share → “Add to Home Screen”. Your ratings and lists are saved in your account — just sign in again.",
     "gotIt": "Got it"
   },
+  "moderatorWelcome": {
+    "greeting": {
+      "title": "Welcome, you are a moderator now",
+      "text": "{name} added you to the Ratingo team.",
+      "textWithoutName": "You are on the Ratingo team now."
+    },
+    "help": {
+      "title": "What a moderator can do",
+      "text": "A short guide to the Moderation section."
+    },
+    "now": {
+      "title": "Available now",
+      "fix": {
+        "title": "Fix titles and descriptions",
+        "text": "In movies, shows and episodes."
+      },
+      "publish": {
+        "title": "Publish right away",
+        "text": "Your text is on the site without a review."
+      },
+      "revert": {
+        "title": "Put things back",
+        "text": "Every change is in the Moderation section."
+      }
+    },
+    "later": {
+      "title": "Coming later",
+      "review": "Review viewers’ edits",
+      "reports": "Handle reports about reviews",
+      "seasons": "Fill in seasons without descriptions"
+    },
+    "showStart": "Show me where to start"
+  },
   "release": {
     "theatrical": "in theaters",
     "digital": "streaming"
@@ -2838,6 +2871,15 @@
     "lostAccess": {
       "title": "You are no longer a moderator",
       "text": "This can’t be published any more. Copy the text if you still need it."
+    },
+    "first": {
+      "title": "Your first fix is live",
+      "text": "It’s in Moderation too."
+    },
+    "hint": {
+      "title": "Fix it here",
+      "text": "Open the menu and choose “Fix the title or description”.",
+      "gotIt": "Got it"
     }
   },
   "appointModerator": {
@@ -3036,6 +3078,27 @@
         "deletedActor": "A deleted account",
         "deletedPerson": "a deleted account"
       }
+    },
+    "help": "How it works",
+    "start": {
+      "title": "Where to start",
+      "text": "This section is always in your profile.",
+      "hide": "Hide",
+      "steps": {
+        "open": {
+          "title": "Open a movie or a show",
+          "text": "An episode can be fixed in the episode list."
+        },
+        "menu": {
+          "title": "Tap “…”",
+          "text": "“Fix the title or description” is there."
+        },
+        "publish": {
+          "title": "Publish",
+          "text": "Changed your mind? Put it back in “Changes”."
+        }
+      },
+      "find": "Find a movie or a show"
     }
   },
   "userCard": {

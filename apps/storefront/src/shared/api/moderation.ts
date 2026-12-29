@@ -100,4 +100,8 @@ export const moderationApi = {
   removeModerator(userId: string): Promise<void> {
     return apiDelete(`moderation/team/moderators/${encodeURIComponent(userId)}`);
   },
+
+  markWelcomeSeen(): Promise<void> {
+    return apiPost<void>('moderation/welcome/seen');
+  },
 } as const;

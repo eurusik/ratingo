@@ -65,12 +65,15 @@ function PickRow({ field, context, onPick }: PickRowProps) {
 function useUndoToast(place: FixPlace) {
   const { dict } = useTranslation();
   const undo = useUndoPublished(place);
+  const { first } = dict.fixText;
 
-  return (published: PublishedFix[]) => {
+  return (published: PublishedFix[], isFirstEver: boolean) => {
     if (published.length === 0) return;
     showUndoToast({
       key: `fix-text:${place.mediaItemId}`,
-      message: dict.fixText.published,
+      ...(isFirstEver
+        ? { message: first.title, description: first.text }
+        : { message: dict.fixText.published }),
       undoLabel: dict.fixText.revert,
       timeout: UNDO_TIMEOUT_MS,
       onUndo: () => undo.mutate(published),
@@ -94,9 +97,9 @@ export function FixTitleDialog({ media, isOpen, onClose }: FixTitleDialogProps) 
   const form = useFixForm({
     place,
     fields,
-    onPublished: (published) => {
+    onPublished: (published, isFirstEver) => {
       onClose();
-      offerUndo(published);
+      offerUndo(published, isFirstEver);
     },
   });
   const { context } = form;

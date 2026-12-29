@@ -1,4 +1,5 @@
 export { ACTION_PILL } from './action-pill/action-pill';
+export { AnnouncementDialog } from './announcement-dialog/announcement-dialog';
 export { AppShell, MAIN_CONTENT_ID } from './app-shell/app-shell';
 export { BackdropPicture } from './backdrop-picture/backdrop-picture';
 export {
@@ -45,6 +46,7 @@ export { attachLongPress } from './gestures/long-press';
 export { GhostSelectMenu } from './ghost-select-menu/ghost-select-menu';
 export { GlassTopBar } from './glass-top-bar/glass-top-bar';
 export { GlassTopBarSkeleton } from './glass-top-bar/glass-top-bar-skeleton';
+export { GrowingSlot } from './growing-slot/growing-slot';
 export { HeadingCount } from './heading-count/heading-count';
 export { HighlightedText } from './highlighted-text/highlighted-text';
 export { GLASS_BAR_PAGE_TITLE, MORE_ICON } from './glass-top-bar/glass-top-bar-layout';

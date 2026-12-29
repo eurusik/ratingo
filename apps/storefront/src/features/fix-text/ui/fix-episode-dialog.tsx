@@ -47,7 +47,7 @@ export interface FixEpisodeDialogProps {
   episode: Episode;
   isOpen: boolean;
   onClose: () => void;
-  onPublished: (published: PublishedFix[]) => void;
+  onPublished: (published: PublishedFix[], isFirstEver: boolean) => void;
 }
 
 export function FixEpisodeDialog({
@@ -65,9 +65,9 @@ export function FixEpisodeDialog({
   const form = useFixForm({
     place,
     fields: EPISODE_FIELDS,
-    onPublished: (published) => {
+    onPublished: (published, isFirstEver) => {
       onClose();
-      onPublished(published);
+      onPublished(published, isFirstEver);
     },
   });
 

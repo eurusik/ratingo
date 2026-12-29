@@ -7,10 +7,10 @@ import { episodeCode, type Episode } from '@/entities/episode';
 import { isSaved, useSaveStatus } from '@/entities/library';
 import { useRewatchShow } from '@/features/save-to-library';
 import { interpolate, useTranslation } from '@/shared/i18n';
+import { GrowingSlot } from '@/shared/ui';
 import type { EpisodesTracker } from '@/widgets/episodes-sheet';
 import type { ActionMedia } from '../model/action-media';
 import { useTitleStatus } from '../model/use-title-status';
-import { GrowingSlot } from './growing-slot';
 import { HERO_GLASS_BUTTON } from './hero-glass';
 
 function useLastShown<T>(value: T | undefined): T | undefined {

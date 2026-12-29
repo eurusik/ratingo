@@ -45,7 +45,12 @@ describe('PublishedNotice', () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
-          <PublishedNotice place={PLACE} published={PUBLISHED} onSettled={onSettled} />
+          <PublishedNotice
+            place={PLACE}
+            published={PUBLISHED}
+            isFirstEver={false}
+            onSettled={onSettled}
+          />
           <ToastProvider />
         </I18nProvider>
       </QueryClientProvider>,
