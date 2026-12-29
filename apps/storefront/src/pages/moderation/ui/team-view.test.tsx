@@ -133,6 +133,12 @@ describe('adding a moderator', () => {
     expect(await screen.findByText('Не вдалося додати. Спробуйте ще раз.')).toBeInTheDocument();
   });
 
+  it('is not a sign-in field, so the phone offers no saved password over it', async () => {
+    teamIs(ADMIN);
+
+    expect(await openForm()).not.toHaveAttribute('name', 'username');
+  });
+
   it('asks for a name before sending anything', async () => {
     teamIs(ADMIN);
     fireEvent.change(await openForm(), { target: { value: ' @ ' } });

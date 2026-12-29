@@ -51,7 +51,7 @@ export function AddModeratorDialog({ isOpen, onClose }: AddModeratorDialogProps)
     >
       <Form id={formId} onSubmit={submit} validationBehavior="aria">
         <TextField
-          name="username"
+          name="moderator"
           value={typed}
           onChange={(value) => {
             setTyped(value);
