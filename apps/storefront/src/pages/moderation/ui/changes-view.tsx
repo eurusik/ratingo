@@ -9,7 +9,6 @@ import { moderationChangeRoute } from '@/shared/config';
 import { interpolateNodes, useTranslation } from '@/shared/i18n';
 import { formatMoment, useClientNow, useSearchTerm } from '@/shared/lib';
 import {
-  ChipRowSkeleton,
   EmptyPage,
   ListSearch,
   ListSearchSkeleton,
@@ -20,6 +19,7 @@ import {
   RowStatus,
   SectionError,
   SegmentedFilter,
+  SegmentedFilterSkeleton,
   ShowMore,
 } from '@/shared/ui';
 import { PullToRefresh } from '@/shared/ui/gestures';
@@ -31,7 +31,7 @@ const FILTERS = ['all', 'reverted'] as const satisfies RevisionFilter[];
 
 const SKELETON_ROWS = 8;
 
-const FILTER_WIDTHS = ['w-14', 'w-27'] as const;
+const FILTER_WIDTHS = ['w-13', 'w-25.5'] as const;
 
 function RowsSkeleton() {
   return (
@@ -57,7 +57,7 @@ function ChangesSkeleton() {
     <>
       <SectionChips current="changes" />
       <ListSearchSkeleton />
-      <ChipRowSkeleton widths={FILTER_WIDTHS} />
+      <SegmentedFilterSkeleton widths={FILTER_WIDTHS} />
       <RowsSkeleton />
     </>
   );
