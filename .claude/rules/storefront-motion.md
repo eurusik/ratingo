@@ -12,6 +12,7 @@ The storefront is installed as a PWA and must feel like a native app: every tap 
 ## Changing the screen
 - Pick the movement by meaning: `ForwardLink` pushes a deeper screen, `BackLink` returns, `InPlaceLink` changes the current screen (tabs, filters, switches). In handlers use `navigateForward`, `navigateBack`, `navigateToTab` from `@/shared/lib`. Bare `router.push` or `router.replace` is only for changing the current screen in place, as Browse does with its filters
 - A link inside a sheet closes the sheet in `onClick`; a menu closes itself. `navigateForward` waits until the sheet or menu has left the screen: iOS keeps a picture of the page at the moment of the push and shows it under the finger on swipe back
+- Opening a row must not change the list it was tapped in, even if the row no longer fits the filter: Safari paints that change before the push, and swipe back shows it. Keep the row until a new visit (`useForgetOnNewVisit`), as notifications do. A small change in the row itself (a dot that goes away) is fine if it takes no space, keeps the same row mounted and is painted before the push: return its promise from `onClick` of `ForwardLink`
 - Steps inside one route (wizard, review queue) use `changeStep` with `StepTransition`
 - A route under `app/(shell)/` gets push and pop from `template.tsx`; don't wrap it in `PageTransition` again
 - A poster or photo that exists on both screens is marked with `SHARED_ART_SOURCE` / `SHARED_ART_TARGET` and travels between them

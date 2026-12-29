@@ -8,14 +8,17 @@ import { cn } from '@ratingo/web-core/lib';
 import {
   NotificationRowsSkeleton,
   groupByAge,
+  unreadOrOpened,
   useMarkNotificationRead,
   useNotificationCenter,
   useNotificationPages,
+  useOpenedNotifications,
   useReadAllNotifications,
   useUnreadNotificationCount,
   type NotificationFilter,
 } from '@/entities/notification';
 import { PushOfferCard } from '@/features/turn-on-push';
+import type { NotificationItem } from '@/shared/api';
 import { LibraryShell } from '@/widgets/library-nav';
 import { MY_ROUTE, NOTIFICATION_SETTINGS_ROUTE } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
@@ -70,13 +73,14 @@ function NoNotifications({ filter }: { filter: NotificationFilter }) {
 
 type NotificationPages = ReturnType<typeof useNotificationPages>;
 
-function NotificationList({
-  filter,
-  pages,
-}: {
+interface NotificationListProps {
   filter: NotificationFilter;
   pages: NotificationPages;
-}) {
+  opened: readonly NotificationItem[];
+  onOpen: (item: NotificationItem) => void;
+}
+
+function NotificationList({ filter, pages, opened, onOpen }: NotificationListProps) {
   const { dict } = useTranslation();
   const now = useClientNow();
   const markRead = useMarkNotificationRead();
@@ -95,9 +99,8 @@ function NotificationList({
     );
   }
 
-  const items = pages.data.pages
-    .flatMap((page) => page.data)
-    .filter((item) => filter === 'all' || !item.isRead);
+  const loaded = pages.data.pages.flatMap((page) => page.data);
+  const items = filter === 'all' ? loaded : unreadOrOpened(loaded, opened);
   if (items.length === 0 && !pages.hasNextPage) {
     return <NoNotifications filter={filter} />;
   }
@@ -112,7 +115,15 @@ function NotificationList({
           <ul className="flex flex-col">
             {groupItems.map((item) => (
               <li key={item.id}>
-                <NotificationListRow item={item} now={now} onRead={markRead} />
+                <NotificationListRow
+                  item={item}
+                  now={now}
+                  onOpen={(openedItem) => {
+                    onOpen(openedItem);
+                    return markRead(openedItem);
+                  }}
+                  onRead={markRead}
+                />
               </li>
             ))}
           </ul>
@@ -192,6 +203,7 @@ function Notifications() {
   const unreadCount = useUnreadNotificationCount();
   const readAll = useReadAllNotifications();
   const pages = useNotificationPages(filter);
+  const { opened, keep, forget } = useOpenedNotifications();
   useNotificationCenter(pages.isError ? undefined : pages.data?.pages[0]);
 
   return (
@@ -211,15 +223,18 @@ function Notifications() {
             { id: 'all', label: dict.notifications.filter.all },
           ]}
           value={filter}
-          onChange={setFilter}
+          onChange={(next) => {
+            forget();
+            setFilter(next);
+          }}
           isProminent
           className="px-0"
         />
         <span className="flex-1" />
         {unreadCount > 0 ? <ReadAllButton className="md:hidden" onReadAll={readAll} /> : null}
       </div>
-      <PullToRefresh fillsHeight onRefresh={() => pages.refetch()}>
-        <NotificationList filter={filter} pages={pages} />
+      <PullToRefresh fillsHeight onRefresh={() => pages.refetch().finally(forget)}>
+        <NotificationList filter={filter} pages={pages} opened={opened} onOpen={keep} />
       </PullToRefresh>
       <p className="pt-3 text-center text-[13px] text-muted md:text-start">
         {dict.notifications.footnote}

@@ -14,8 +14,9 @@ function staysOnPage(link: HTMLAnchorElement): boolean {
   return link.pathname === window.location.pathname;
 }
 
-type ForwardLinkProps = Omit<ComponentProps<typeof Link>, 'href'> & {
+type ForwardLinkProps = Omit<ComponentProps<typeof Link>, 'href' | 'onClick'> & {
   href: string;
+  onClick?: (event: MouseEvent<HTMLAnchorElement>) => void | Promise<void>;
   arrivingTitle?: string;
 };
 
@@ -30,7 +31,7 @@ export function ForwardLink({
   const router = useRouter();
 
   const navigate = (event: MouseEvent<HTMLAnchorElement>) => {
-    onClick?.(event);
+    const tapEffect = onClick?.(event);
     if (event.defaultPrevented || !isPlainClick(event)) return;
     if (opensElsewhere(event.currentTarget)) return;
     event.preventDefault();
@@ -46,7 +47,7 @@ export function ForwardLink({
         releaseSharedArt(art);
         open({ scroll });
       },
-      { keepScroll: scroll === false },
+      { keepScroll: scroll === false, tapEffect },
     );
   };
 

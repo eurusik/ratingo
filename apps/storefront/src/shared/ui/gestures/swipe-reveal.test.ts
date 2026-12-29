@@ -273,7 +273,7 @@ describe('attachSwipeReveal', () => {
       detach();
     });
 
-    it('lets a tap mid-peek through and puts the row back', () => {
+    it('lets a tap mid-peek through and puts the row back at once, before the next screen opens', () => {
       const { row, content, peek, detach } = mountRow();
       const click = new MouseEvent('click', { bubbles: true, cancelable: true });
 
@@ -282,14 +282,23 @@ describe('attachSwipeReveal', () => {
       pointer(content, 'pointerdown', 0);
       pointer(content, 'pointerup', 0);
       content.dispatchEvent(click);
-      jest.runAllTimers();
 
       expect(click.defaultPrevented).toBe(false);
-
       expect(content.style.transform).toBe('');
       expect(row).not.toHaveAttribute('data-peeking');
       expect(row).not.toHaveAttribute('data-open');
       detach();
+    });
+
+    it('leaves no row pushed aside when the screen is hidden mid-peek', () => {
+      const { row, content, peek, detach } = mountRow();
+
+      peek();
+      jest.advanceTimersByTime(400);
+      detach();
+
+      expect(content.style.transform).toBe('');
+      expect(row).not.toHaveAttribute('data-peeking');
     });
 
     it('does not peek without actions or with reduced motion', () => {

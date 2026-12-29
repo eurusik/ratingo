@@ -37,7 +37,12 @@ export {
   restoreRememberedRailScroll,
   restoreRememberedScroll,
 } from './scroll-memory';
-export { finishReturning, markReturningHere, useRememberedState } from './view-memory';
+export {
+  finishReturning,
+  markReturningHere,
+  useForgetOnNewVisit,
+  useRememberedState,
+} from './view-memory';
 export { onNavigationTransitionEnd } from './next-paint';
 export {
   STEP_BACK_TRANSITION,

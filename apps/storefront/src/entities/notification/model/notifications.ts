@@ -2,10 +2,12 @@
 
 import { useCallback, useSyncExternalStore } from 'react';
 import {
+  notifyManager,
   useInfiniteQuery,
   useQuery,
   useQueryClient,
   type InfiniteData,
+  type QueryClient,
   type QueryKey,
 } from '@tanstack/react-query';
 import { toast } from '@heroui/react';
@@ -110,19 +112,27 @@ export function useNotificationPages(filter: NotificationFilter) {
   });
 }
 
-export function useMarkNotificationRead(): (item: NotificationItem) => void {
+function whenListsHaveRendered(): Promise<void> {
+  return new Promise((resolve) => notifyManager.schedule(resolve));
+}
+
+async function showRead(queryClient: QueryClient, id: string): Promise<void> {
+  await queryClient.cancelQueries({ queryKey: NOTIFICATIONS_KEY, predicate: isNotPaged });
+  queryClient.setQueriesData<CachedNotifications>({ queryKey: NOTIFICATIONS_KEY }, (cached) =>
+    cached === undefined ? cached : markOneCached(cached, id),
+  );
+}
+
+export function useMarkNotificationRead(): (item: NotificationItem) => Promise<void> | undefined {
   const queryClient = useQueryClient();
   const { dict } = useTranslation();
 
   return useCallback(
     (item) => {
-      if (item.isRead && !pendingReadAll.isPending()) return;
+      if (item.isRead && !pendingReadAll.isPending()) return undefined;
+      const shown = showRead(queryClient, item.id);
       void (async () => {
-        await queryClient.cancelQueries({ queryKey: NOTIFICATIONS_KEY, predicate: isNotPaged });
-        queryClient.setQueriesData<CachedNotifications>(
-          { queryKey: NOTIFICATIONS_KEY },
-          (cached) => (cached === undefined ? cached : markOneCached(cached, item.id)),
-        );
+        await shown;
         try {
           await notificationsApi.markAsRead(item.id);
           void queryClient.invalidateQueries({ queryKey: UNREAD_COUNT_KEY });
@@ -132,6 +142,7 @@ export function useMarkNotificationRead(): (item: NotificationItem) => void {
           void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
         }
       })();
+      return shown.then(whenListsHaveRendered);
     },
     [dict, queryClient],
   );

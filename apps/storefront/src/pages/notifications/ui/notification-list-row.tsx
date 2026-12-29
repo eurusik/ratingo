@@ -10,10 +10,11 @@ import type { RowMenu, RowMenuItem } from '@/shared/ui';
 interface NotificationListRowProps {
   item: NotificationItem;
   now: number;
+  onOpen: (item: NotificationItem) => void | Promise<void>;
   onRead: (item: NotificationItem) => void;
 }
 
-export function NotificationListRow({ item, now, onRead }: NotificationListRowProps) {
+export function NotificationListRow({ item, now, onOpen, onRead }: NotificationListRowProps) {
   const { dict } = useTranslation();
   const muteItemOf = useThreadMuteItem();
   const { title } = notificationTarget(item, dict);
@@ -26,15 +27,12 @@ export function NotificationListRow({ item, now, onRead }: NotificationListRowPr
   };
   const muteThread = muteItemOf(item);
   const items = [...(item.isRead ? [] : [markRead]), ...(muteThread ? [muteThread] : [])];
-  const menu: RowMenu | undefined =
-    items.length === 0
-      ? undefined
-      : {
-          label: interpolate(dict.notifications.moreLabel, { title }),
-          items,
-          swipe: items,
-          isPhoneOnly: muteThread === null,
-        };
+  const menu: RowMenu = {
+    label: interpolate(dict.notifications.moreLabel, { title }),
+    items,
+    swipe: items,
+    isPhoneOnly: muteThread === null,
+  };
 
-  return <NotificationRow item={item} now={now} onOpen={onRead} menu={menu} />;
+  return <NotificationRow item={item} now={now} onOpen={onOpen} menu={menu} />;
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { currentLocationKey } from './scroll-memory';
 
 const REMEMBERED_SLOTS = 200;
@@ -14,6 +14,10 @@ export function markReturningHere(): void {
 
 export function finishReturning(): void {
   returningTo = null;
+}
+
+function isReturningHere(): boolean {
+  return returningTo === currentLocationKey();
 }
 
 function memoryKey(slot: string): string {
@@ -31,7 +35,7 @@ function rememberSlot(key: string, value: unknown): void {
 function initialFor<T>(slot: string | undefined, initial: T): T {
   if (slot === undefined || typeof window === 'undefined') return initial;
   const key = memoryKey(slot);
-  if (returningTo === currentLocationKey() && viewStateByLocation.has(key)) {
+  if (isReturningHere() && viewStateByLocation.has(key)) {
     return viewStateByLocation.get(key) as T;
   }
   viewStateByLocation.delete(key);
@@ -50,4 +54,10 @@ export function useRememberedState<T>(
   };
 
   return [state, remember];
+}
+
+export function useForgetOnNewVisit(forget: () => void): void {
+  useLayoutEffect(() => {
+    if (!isReturningHere()) forget();
+  }, [forget]);
 }
