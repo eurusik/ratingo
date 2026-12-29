@@ -209,6 +209,29 @@ describeWithDatabase('a show that TVMaze and TMDB split differently on a migrate
     await expect(watchedTitles()).resolves.toEqual(before);
   });
 
+  it('takes watch marks along when the show moves to the TMDB seasons', async () => {
+    const tvMaze = [
+      { season: 1, episodes: 10 },
+      { season: 2, episodes: 10, firstEpisode: 131 },
+      { season: 3, episodes: 10, firstEpisode: 141 },
+    ];
+    await store(tvMaze, true);
+    const before = await watchedTitles();
+
+    await sync(tvMaze, seasons(10, 120, 10, 10));
+    const moved = await storedSizes();
+    await sync(tvMaze, seasons(10, 120, 10, 10));
+
+    expect(moved).toEqual([
+      [1, 10, 10],
+      [2, 120, 0],
+      [3, 10, 10],
+      [4, 10, 10],
+    ]);
+    await expect(storedSizes()).resolves.toEqual(moved);
+    await expect(watchedTitles()).resolves.toEqual(before);
+  });
+
   it('counts an episode seen only in a rewatch as watched', async () => {
     await store(seasons(2));
     const viewingId = randomUUID();

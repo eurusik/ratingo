@@ -7,4 +7,5 @@ export type {
   NormalizedMedia,
   NormalizedSeason,
   NormalizedEpisode,
+  RenumberedEpisode,
 } from '@/modules/shared/contracts';

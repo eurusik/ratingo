@@ -1,17 +1,16 @@
 import { ShowStatus } from '@/common/enums/show-status.enum';
 import { middayUtcOfCalendarDate } from '@/common/utils/date.util';
 
-import { alignableScheduledEpisodes, alignableTmdbEpisodes } from './alignable-episodes';
 import { SeasonLayout } from './constants/season-layout.constants';
-import { alignEpisodes } from './episode-alignment';
 import { type PlacedEpisode, type SeasonPlan } from './models/season-layout.model';
 import { chooseSeasonPlan } from './season-layout';
 import {
   airDateOf,
+  layoutFactsOf,
   numberedAirings,
+  placedEpisodes,
   type SeasonSize,
-  tmdbSeasonEpisodes,
-  tvMazeSchedule,
+  type SplitShow,
 } from './season-layout.testing';
 
 const PREMIERE = middayUtcOfCalendarDate('2015-01-05');
@@ -22,37 +21,15 @@ function size(season: number, episodes: number, firstEpisode?: number): SeasonSi
 }
 
 function placed(seasons: readonly SeasonSize[], watched = false): PlacedEpisode[] {
-  return numberedAirings(seasons).map(({ season, number, ordinal }) => ({
-    seasonNumber: season,
-    number,
-    airDate: airDateOf(ordinal, PREMIERE),
-    watched,
-  }));
+  return placedEpisodes(numberedAirings(seasons), PREMIERE, watched);
 }
 
-interface Show {
-  tvMaze: SeasonSize[];
-  tmdb: SeasonSize[];
-  contested: number[];
-  stored?: PlacedEpisode[];
-  showStatus?: ShowStatus;
+interface Show extends SplitShow {
   now?: Date;
 }
 
-function planFor({ tvMaze, tmdb, contested, stored, showStatus, now }: Show): SeasonPlan {
-  const ours = alignableScheduledEpisodes(tvMazeSchedule(tvMaze, PREMIERE));
-  const localized = tmdbSeasonEpisodes(tmdb, PREMIERE);
-  const theirs = alignableTmdbEpisodes(localized, localized);
-  return chooseSeasonPlan({
-    tvMaze: ours,
-    tmdb: theirs,
-    pairs: alignEpisodes(ours, theirs).pairs,
-    tmdbSeasons: tmdb.map(({ season }) => season),
-    contestedSeasons: contested,
-    showStatus: showStatus ?? ShowStatus.ENDED,
-    stored: stored ?? [],
-    nowMs: (now ?? NOW).getTime(),
-  });
+function planFor({ now = NOW, ...show }: Show): SeasonPlan {
+  return chooseSeasonPlan(layoutFactsOf(show, PREMIERE, now));
 }
 
 describe('chooseSeasonPlan', () => {

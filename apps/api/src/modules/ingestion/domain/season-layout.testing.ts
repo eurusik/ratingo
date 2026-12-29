@@ -1,6 +1,10 @@
+import { ShowStatus } from '@/common/enums/show-status.enum';
 import { addUtcDays } from '@/common/utils/date.util';
 
+import { alignableScheduledEpisodes, alignableTmdbEpisodes } from './alignable-episodes';
+import { alignEpisodes } from './episode-alignment';
 import { type NormalizedEpisode } from './models/normalized-media.model';
+import { type PlacedEpisode, type SeasonLayoutFacts } from './models/season-layout.model';
 import { type ScheduledEpisode } from './ports/episode-schedule.port';
 
 const DAYS_BETWEEN_EPISODES = 7;
@@ -70,4 +74,45 @@ export function tmdbSeasonEpisodes(
     ]);
   }
   return bySeason;
+}
+
+export function placedEpisodes(
+  airings: readonly NumberedAiring[],
+  premiere: Date,
+  watched = false,
+): PlacedEpisode[] {
+  return airings.map(({ season, number, ordinal }) => ({
+    seasonNumber: season,
+    number,
+    airDate: airDateOf(ordinal, premiere),
+    watched,
+  }));
+}
+
+export interface SplitShow {
+  tvMaze: readonly SeasonSize[];
+  tmdb: readonly SeasonSize[];
+  contested: readonly number[];
+  stored?: readonly PlacedEpisode[];
+  showStatus?: ShowStatus;
+}
+
+export function layoutFactsOf(
+  { tvMaze, tmdb, contested, stored = [], showStatus = ShowStatus.ENDED }: SplitShow,
+  premiere: Date,
+  now: Date,
+): SeasonLayoutFacts {
+  const ours = alignableScheduledEpisodes(tvMazeSchedule(tvMaze, premiere));
+  const localized = tmdbSeasonEpisodes(tmdb, premiere);
+  const theirs = alignableTmdbEpisodes(localized, localized);
+  return {
+    tvMaze: ours,
+    tmdb: theirs,
+    pairs: alignEpisodes(ours, theirs).pairs,
+    tmdbSeasons: tmdb.map(({ season }) => season),
+    contestedSeasons: contested,
+    showStatus,
+    stored,
+    nowMs: now.getTime(),
+  };
 }

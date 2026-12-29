@@ -37,10 +37,12 @@ import { type DatabaseTransaction } from '@/modules/catalog/domain/types/transac
 import {
   coversAllSeasons,
   isSentWithEpisodes,
+  listedAmong,
 } from '@/modules/catalog/domain/utils/written-seasons.utils';
 import {
   type NormalizedEpisode,
   type NormalizedSeason,
+  type RenumberedEpisode,
   SAME_AIRING_MAX_GAP_DAYS,
 } from '@/modules/shared/contracts';
 import { type DropOffAnalysis } from '@/modules/shared/drop-off-analyzer';
@@ -51,6 +53,7 @@ import { AnticipatedShowsQuery } from '../queries/anticipated-shows.query';
 import { CalendarEpisodesQuery } from '../queries/calendar-episodes.query';
 import { NewEpisodesQuery } from '../queries/new-episodes.query';
 import { PopularShowsQuery } from '../queries/popular-shows.query';
+import { renumberStoredEpisodes } from '../queries/renumber-episodes.query';
 import { SeasonOverviewsQuery } from '../queries/season-overviews.query';
 import { ShowDetailsQuery } from '../queries/show-details.query';
 import { TrendingShowsQuery } from '../queries/trending-shows.query';
@@ -68,6 +71,7 @@ interface ShowDetailsPayload {
   nextAirDate?: Date | null;
   status?: string | null;
   seasons?: NormalizedSeason[];
+  renumberedEpisodes?: RenumberedEpisode[];
 }
 
 /**
@@ -124,7 +128,12 @@ export class DrizzleShowRepository implements IShowRepository {
     const showId = show.id;
 
     if (details.seasons?.length) {
-      await this.upsertSeasons(drizzleTx, showId, details.seasons);
+      await this.upsertSeasons(
+        drizzleTx,
+        showId,
+        details.seasons,
+        details.renumberedEpisodes ?? [],
+      );
       if (coversAllSeasons(details.seasons, details.totalSeasons)) {
         await this.pruneStaleSeasons(
           drizzleTx,
@@ -142,7 +151,9 @@ export class DrizzleShowRepository implements IShowRepository {
     drizzleTx: DrizzleTransaction,
     showId: string,
     seasons: NormalizedSeason[],
+    renumbered: readonly RenumberedEpisode[],
   ): Promise<void> {
+    const seasonIds: string[] = [];
     for (const season of seasons) {
       const [seasonRecord] = await drizzleTx
         .insert(schema.seasons)
@@ -152,18 +163,43 @@ export class DrizzleShowRepository implements IShowRepository {
           set: SeasonEpisodePersistenceMapper.toSeasonUpdate(season),
         })
         .returning({ id: schema.seasons.id });
+      seasonIds.push(seasonRecord.id);
+    }
 
-      await this.upsertEpisodes(drizzleTx, seasonRecord.id, showId, season.episodes);
+    await this.renumberEpisodes(drizzleTx, showId, seasons, renumbered);
+
+    for (const [index, season] of seasons.entries()) {
+      const seasonId = seasonIds[index];
+      await this.upsertEpisodes(drizzleTx, seasonId, showId, season.episodes);
 
       if (isSentWithEpisodes(season)) {
         const pruned = await this.deletePrunableEpisodesMissingFrom(
           drizzleTx,
-          seasonRecord.id,
+          seasonId,
           season.episodes.map((ep) => ep.number),
         );
         this.logPrunedEpisodes(pruned, `season ${season.number} of show ${showId}`);
       }
     }
+  }
+
+  private async renumberEpisodes(
+    drizzleTx: DrizzleTransaction,
+    showId: string,
+    seasons: readonly NormalizedSeason[],
+    renumbered: readonly RenumberedEpisode[],
+  ): Promise<void> {
+    if (renumbered.length === 0) return;
+    const listed = listedAmong(seasons, renumbered);
+    const { moved, merged } = await renumberStoredEpisodes(drizzleTx, showId, listed);
+    this.logger.log({
+      message: 'Stored episodes renumbered',
+      showId,
+      moved,
+      merged,
+      withoutListedPlace: renumbered.length - listed.length,
+      changedSincePlanned: listed.length - moved - merged,
+    });
   }
 
   private async deletePrunableEpisodesMissingFrom(

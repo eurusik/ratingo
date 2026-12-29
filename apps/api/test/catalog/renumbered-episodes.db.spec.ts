@@ -1,0 +1,267 @@
+import { randomUUID } from 'node:crypto';
+
+import { drizzle } from 'drizzle-orm/postgres-js';
+import * as postgres from 'postgres';
+
+import { addUtcDays, middayUtcOfCalendarDate } from '@/common/utils/date.util';
+import * as schema from '@/database/schema';
+import { DrizzleShowRepository } from '@/modules/catalog/infrastructure/repositories/drizzle-show.repository';
+import { type RenumberedEpisode } from '@/modules/shared/contracts';
+
+const DATABASE_URL = process.env.REVIEWS_DATABASE_URL;
+const describeWithDatabase = DATABASE_URL ? describe : describe.skip;
+const PREMIERE = middayUtcOfCalendarDate('2020-01-01');
+const SEEN_FIRST = '2021-01-01T10:00:00.000Z';
+const SEEN_LATER = '2022-01-01T10:00:00.000Z';
+
+type Listing = Record<string, number>;
+
+const airedInWeek = (week: number): Date => addUtcDays(PREMIERE, week * 7);
+
+function placeOf(key: string): { seasonNumber: number; number: number } {
+  const [seasonNumber, number] = key.split('x').map(Number);
+  return { seasonNumber, number };
+}
+
+function move(from: string, to: string, week: number): RenumberedEpisode {
+  return { from: placeOf(from), to: placeOf(to), airDate: airedInWeek(week) };
+}
+
+describeWithDatabase('episodes that get new numbers on a migrated database', () => {
+  let client: postgres.Sql;
+  let users: string[];
+  let mediaItemId: string;
+  let showId: string;
+  let ids: Record<string, string>;
+
+  async function store(listing: Listing): Promise<void> {
+    ids = {};
+    for (const [key, week] of Object.entries(listing)) {
+      const { seasonNumber, number } = placeOf(key);
+      ids[key] = randomUUID();
+      await client`insert into seasons (id, show_id, number)
+        values (${randomUUID()}, ${showId}, ${seasonNumber}) on conflict do nothing`;
+      await client`insert into episodes (id, season_id, show_id, number, title, air_date)
+        select ${ids[key]}, id, ${showId}, ${number}, ${`Серія тижня ${week}`},
+          ${airedInWeek(week).toISOString()}::timestamptz at time zone 'UTC'
+        from seasons where show_id = ${showId} and number = ${seasonNumber}`;
+    }
+  }
+
+  async function sync(listing: Listing, renumberedEpisodes: RenumberedEpisode[]): Promise<void> {
+    const db = drizzle(client, { schema });
+    const unused = {} as never;
+    const shows = new DrizzleShowRepository(
+      db,
+      unused,
+      unused,
+      unused,
+      unused,
+      unused,
+      unused,
+      unused,
+    );
+    const numbers = [...new Set(Object.keys(listing).map((key) => placeOf(key).seasonNumber))];
+    await db.transaction((tx) =>
+      shows.upsertDetails(tx, mediaItemId, {
+        totalSeasons: numbers.length,
+        renumberedEpisodes,
+        seasons: numbers.map((season) => ({
+          number: season,
+          episodes: Object.entries(listing)
+            .filter(([key]) => placeOf(key).seasonNumber === season)
+            .map(([key, week]) => ({
+              number: placeOf(key).number,
+              title: `Week ${week}`,
+              airDate: airedInWeek(week),
+            })),
+        })),
+      }),
+    );
+  }
+
+  async function watch(key: string, watchedAt = SEEN_FIRST, userId = users[0]): Promise<void> {
+    await client`insert into user_episode_progress (user_id, episode_id, watched_at)
+      values (${userId}, ${ids[key]}, ${watchedAt})`;
+  }
+
+  async function startRewatch(listed: Record<string, string | null>): Promise<void> {
+    const viewingId = randomUUID();
+    await client`insert into user_media_state (user_id, media_item_id, state)
+      values (${users[0]}, ${mediaItemId}, 'completed')`;
+    await client`insert into user_viewings (id, user_id, media_item_id, is_rewatch, status)
+      values (${viewingId}, ${users[0]}, ${mediaItemId}, true, 'active')`;
+    for (const [key, watchedAt] of Object.entries(listed)) {
+      await client`insert into user_viewing_episodes (viewing_id, episode_id, watched_at)
+        values (${viewingId}, ${ids[key]}, ${watchedAt})`;
+    }
+  }
+
+  async function titles(): Promise<Record<string, string>> {
+    const rows = await client`
+      select se.number || 'x' || e.number as key, e.title from episodes e
+      join seasons se on se.id = e.season_id where e.show_id = ${showId}
+      order by se.number, e.number`;
+    return Object.fromEntries(rows.map(({ key, title }) => [key, title]));
+  }
+
+  async function marks(userId = users[0]): Promise<Record<string, string>> {
+    const rows = await client`
+      select se.number || 'x' || e.number as key, p.watched_at from user_episode_progress p
+      join episodes e on e.id = p.episode_id join seasons se on se.id = e.season_id
+      where p.user_id = ${userId} and e.show_id = ${showId} order by se.number, e.number`;
+    return Object.fromEntries(
+      rows.map(({ key, watched_at }) => [key, new Date(watched_at).toISOString()]),
+    );
+  }
+
+  async function rewatched(): Promise<Record<string, string | null>> {
+    const rows = await client`
+      select se.number || 'x' || e.number as key, v.watched_at from user_viewing_episodes v
+      join episodes e on e.id = v.episode_id join seasons se on se.id = e.season_id
+      where e.show_id = ${showId} order by se.number, e.number`;
+    return Object.fromEntries(
+      rows.map(({ key, watched_at }) => [key, watched_at && new Date(watched_at).toISOString()]),
+    );
+  }
+
+  beforeAll(() => {
+    client = postgres(DATABASE_URL as string, { max: 2 });
+  });
+
+  beforeEach(async () => {
+    users = [randomUUID(), randomUUID()];
+    mediaItemId = randomUUID();
+    showId = randomUUID();
+    for (const id of users) {
+      await client`insert into users (id, email, username, password_hash)
+        values (${id}, ${`${id}@example.com`}, ${id.slice(0, 20)}, 'unused')`;
+    }
+    await client`insert into media_items (id, type, tmdb_id, title, slug)
+      values (${mediaItemId}, 'show', ${Math.floor(Math.random() * 1_000_000_000)},
+        'Renumbered Show', ${`renumbered-${mediaItemId}`})`;
+    await client`insert into shows (id, media_item_id) values (${showId}, ${mediaItemId})`;
+  });
+
+  afterEach(async () => {
+    const [{ parked }] = await client`select count(*)::int as parked from episodes
+      where show_id = ${showId} and number < 0`;
+    expect(parked).toBe(0);
+    await client`delete from media_items where id = ${mediaItemId}`;
+    await client`delete from users where id = any(${users})`;
+  });
+
+  afterAll(async () => {
+    await client.end({ timeout: 2 });
+  });
+
+  it('carries marks and names along a chain of shifted seasons', async () => {
+    await store({ '1x1': 1, '1x2': 2, '2x1': 11, '2x2': 12 });
+    await watch('1x1');
+    await watch('2x2', SEEN_LATER);
+
+    await sync({ '1x1': 0, '2x1': 1, '2x2': 2, '3x1': 11, '3x2': 12 }, [
+      move('1x1', '2x1', 1),
+      move('1x2', '2x2', 2),
+      move('2x1', '3x1', 11),
+      move('2x2', '3x2', 12),
+    ]);
+
+    await expect(marks()).resolves.toEqual({ '2x1': SEEN_FIRST, '3x2': SEEN_LATER });
+    await expect(titles()).resolves.toEqual({
+      '1x1': 'Week 0',
+      '2x1': 'Серія тижня 1',
+      '2x2': 'Серія тижня 2',
+      '3x1': 'Серія тижня 11',
+      '3x2': 'Серія тижня 12',
+    });
+  });
+
+  it('swaps two episodes', async () => {
+    await store({ '1x1': 1, '1x2': 2 });
+    await watch('1x1');
+
+    await sync({ '1x1': 2, '1x2': 1 }, [move('1x1', '1x2', 1), move('1x2', '1x1', 2)]);
+
+    await expect(marks()).resolves.toEqual({ '1x2': SEEN_FIRST });
+    await expect(titles()).resolves.toEqual({ '1x1': 'Серія тижня 2', '1x2': 'Серія тижня 1' });
+  });
+
+  it('gives the marks to the same episode when it is already stored under the new number', async () => {
+    await store({ '1x1': 1, '1x2': 2, '2x1': 1, '2x2': 2 });
+    await watch('1x1', SEEN_LATER);
+    await watch('1x2');
+    await watch('2x1', SEEN_FIRST);
+    await watch('1x1', SEEN_LATER, users[1]);
+    await startRewatch({ '1x1': SEEN_LATER, '1x2': null, '2x1': null, '2x2': SEEN_FIRST });
+
+    await sync({ '2x1': 1, '2x2': 2 }, [move('1x1', '2x1', 1), move('1x2', '2x2', 2)]);
+
+    await expect(marks()).resolves.toEqual({ '2x1': SEEN_FIRST, '2x2': SEEN_FIRST });
+    await expect(marks(users[1])).resolves.toEqual({ '2x1': SEEN_LATER });
+    await expect(rewatched()).resolves.toEqual({ '2x1': SEEN_LATER, '2x2': SEEN_FIRST });
+    await expect(titles()).resolves.toEqual({ '2x1': 'Серія тижня 1', '2x2': 'Серія тижня 2' });
+  });
+
+  it('joins two parts that the plan lists as one episode', async () => {
+    await store({ '1x1': 1, '1x2': 1 });
+    await watch('1x1', SEEN_LATER);
+    await watch('1x2', SEEN_FIRST);
+
+    await sync({ '2x1': 1 }, [move('1x1', '2x1', 1), move('1x2', '2x1', 1)]);
+
+    await expect(marks()).resolves.toEqual({ '2x1': SEEN_LATER });
+    await expect(titles()).resolves.toEqual({ '2x1': 'Серія тижня 1' });
+  });
+
+  it('does not move the new episode when a second sync still plans the old move', async () => {
+    const moves = [move('1x1', '2x1', 1)];
+    const listing = { '1x1': 0, '2x1': 1 };
+    await store({ '1x1': 1 });
+    await watch('1x1');
+    await sync(listing, moves);
+    const [{ id }] = await client`select e.id from episodes e join seasons s on s.id = e.season_id
+      where e.show_id = ${showId} and s.number = 1 and e.number = 1`;
+    ids['1x1'] = id;
+    await watch('1x1', SEEN_LATER);
+
+    await sync(listing, moves);
+
+    await expect(marks()).resolves.toEqual({ '1x1': SEEN_LATER, '2x1': SEEN_FIRST });
+  });
+
+  it('adds the marks to a row whose own move no longer fits', async () => {
+    await store({ '1x1': 1, '2x1': 11 });
+    await watch('1x1');
+    await watch('2x1', SEEN_LATER, users[1]);
+
+    await sync({ '2x1': 1, '3x1': 11 }, [move('1x1', '2x1', 1), move('2x1', '3x1', 12)]);
+
+    await expect(marks()).resolves.toEqual({ '2x1': SEEN_FIRST });
+    await expect(marks(users[1])).resolves.toEqual({ '2x1': SEEN_LATER });
+  });
+
+  it('moves unwatched episodes too and drops the season they leave empty', async () => {
+    await store({ '1x1': 1, '1x2': 2, '4x1': 11 });
+
+    await sync({ '1x1': 1, '1x2': 2, '2x1': 11 }, [move('4x1', '2x1', 11)]);
+
+    await expect(titles()).resolves.toEqual({
+      '1x1': 'Серія тижня 1',
+      '1x2': 'Серія тижня 2',
+      '2x1': 'Серія тижня 11',
+    });
+    const seasons = await client`select number from seasons where show_id = ${showId}
+      order by number`;
+    expect(seasons.map(({ number }) => number)).toEqual([1, 2]);
+  });
+
+  it('leaves the episode when the sync does not list its new number', async () => {
+    await store({ '1x1': 1 });
+    await watch('1x1');
+
+    await sync({ '1x1': 1, '2x1': 2 }, [move('1x1', '2x7', 1)]);
+
+    await expect(marks()).resolves.toEqual({ '1x1': SEEN_FIRST });
+  });
+});

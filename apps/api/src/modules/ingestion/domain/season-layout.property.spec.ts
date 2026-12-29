@@ -1,23 +1,25 @@
 import fc from 'fast-check';
 
-import { ShowStatus } from '@/common/enums/show-status.enum';
 import { middayUtcOfCalendarDate } from '@/common/utils/date.util';
 
-import { alignableScheduledEpisodes, alignableTmdbEpisodes } from './alignable-episodes';
-import { alignEpisodes } from './episode-alignment';
-import { type PlacedEpisode, type SeasonPlan } from './models/season-layout.model';
+import { episodeKey } from './episode-key';
+import {
+  type PlacedEpisode,
+  type SeasonLayoutFacts,
+  type SeasonPlan,
+} from './models/season-layout.model';
+import { renumberedEpisodes } from './renumbered-episodes';
 import { chooseSeasonPlan } from './season-layout';
 import {
-  airDateOf,
+  layoutFactsOf,
   type NumberedAiring,
   numberedAirings,
+  placedEpisodes,
   type SeasonSize,
-  tmdbSeasonEpisodes,
-  tvMazeSchedule,
 } from './season-layout.testing';
 
 const PREMIERE = middayUtcOfCalendarDate('2005-01-05');
-const NOW_MS = middayUtcOfCalendarDate('2026-12-29').getTime();
+const NOW = middayUtcOfCalendarDate('2026-12-29');
 
 function splitAt(total: number, cuts: readonly number[]): SeasonSize[] {
   const edges = [...new Set([0, ...cuts.map((cut) => 1 + (cut % (total - 1))), total])].sort(
@@ -49,28 +51,20 @@ function shownBy(plan: SeasonPlan, tvMaze: SeasonSize[], tmdb: SeasonSize[]): Nu
 }
 
 function placedFrom(airings: readonly NumberedAiring[]): PlacedEpisode[] {
-  return airings.map(({ season, number, ordinal }) => ({
-    seasonNumber: season,
-    number,
-    airDate: airDateOf(ordinal, PREMIERE),
-    watched: false,
-  }));
+  return placedEpisodes(airings, PREMIERE);
+}
+
+function factsOf(
+  tvMaze: SeasonSize[],
+  tmdb: SeasonSize[],
+  stored: PlacedEpisode[],
+): SeasonLayoutFacts {
+  const contested = tvMaze.map(({ season }) => season).filter((season) => season > tmdb.length);
+  return layoutFactsOf({ tvMaze, tmdb, contested, stored }, PREMIERE, NOW);
 }
 
 function planFor(tvMaze: SeasonSize[], tmdb: SeasonSize[], stored: PlacedEpisode[]): SeasonPlan {
-  const ours = alignableScheduledEpisodes(tvMazeSchedule(tvMaze, PREMIERE));
-  const localized = tmdbSeasonEpisodes(tmdb, PREMIERE);
-  const theirs = alignableTmdbEpisodes(localized, localized);
-  return chooseSeasonPlan({
-    tvMaze: ours,
-    tmdb: theirs,
-    pairs: alignEpisodes(ours, theirs).pairs,
-    tmdbSeasons: tmdb.map(({ season }) => season),
-    contestedSeasons: tvMaze.map(({ season }) => season).filter((season) => season > tmdb.length),
-    showStatus: ShowStatus.ENDED,
-    stored,
-    nowMs: NOW_MS,
-  });
+  return chooseSeasonPlan(factsOf(tvMaze, tmdb, stored));
 }
 
 describe('chooseSeasonPlan properties', () => {
@@ -93,6 +87,46 @@ describe('chooseSeasonPlan properties', () => {
         const second = planFor(tvMaze, tmdb, placedFrom(shownBy(first, tvMaze, tmdb)));
 
         expect(shownBy(second, tvMaze, tmdb)).toEqual(shownBy(first, tvMaze, tmdb));
+      }),
+    );
+  });
+
+  it('sends every stored episode to the number its airing has in the plan', () => {
+    fc.assert(
+      fc.property(twoSplits, fc.boolean(), fc.nat(60), ({ tvMaze, tmdb }, storedByTmdb, kept) => {
+        const airings = numberedAirings(storedByTmdb ? tmdb : tvMaze).slice(0, kept);
+        const facts = factsOf(tvMaze, tmdb, placedFrom(airings));
+        const plan = chooseSeasonPlan(facts);
+        const shown = new Map(
+          shownBy(plan, tvMaze, tmdb).map((airing) => [airing.ordinal, airing]),
+        );
+        const moves = new Map(
+          renumberedEpisodes(plan, facts).map(({ from, to }) => [episodeKey(from), episodeKey(to)]),
+        );
+
+        for (const { season, number, ordinal } of airings) {
+          const from = episodeKey({ seasonNumber: season, number });
+          const next = shown.get(ordinal);
+          expect(moves.get(from) ?? from).toBe(
+            next && episodeKey({ seasonNumber: next.season, number: next.number }),
+          );
+        }
+      }),
+    );
+  });
+
+  it('moves nothing again once the moves are stored', () => {
+    fc.assert(
+      fc.property(twoSplits, fc.nat(60), ({ tvMaze, tmdb }, kept) => {
+        const stored = placedFrom(numberedAirings(tvMaze).slice(0, kept));
+        const facts = factsOf(tvMaze, tmdb, stored);
+        const plan = chooseSeasonPlan(facts);
+        const moves = new Map(
+          renumberedEpisodes(plan, facts).map(({ from, to }) => [episodeKey(from), to]),
+        );
+        const movedRows = stored.map((row) => ({ ...row, ...moves.get(episodeKey(row)) }));
+
+        expect(renumberedEpisodes(plan, { ...facts, stored: movedRows })).toEqual([]);
       }),
     );
   });

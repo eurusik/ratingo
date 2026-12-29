@@ -121,6 +121,17 @@ export interface NormalizedSeason {
   episodes: NormalizedEpisode[];
 }
 
+export interface EpisodePlace {
+  seasonNumber: number;
+  number: number;
+}
+
+export interface RenumberedEpisode {
+  from: EpisodePlace;
+  to: EpisodePlace;
+  airDate: Date;
+}
+
 /**
  * Normalized video payload.
  */
@@ -219,6 +230,7 @@ export interface NormalizedMedia {
     nextAirDate?: Date | null;
     status?: string | null;
     seasons?: NormalizedSeason[];
+    renumberedEpisodes?: RenumberedEpisode[];
 
     // Release dates (movies only)
     theatricalReleaseDate?: Date | null;
