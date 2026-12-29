@@ -56,6 +56,15 @@ class StatsDto {
   watchlistCount!: number;
 }
 
+class ModeratorWelcomeDto {
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Name of the admin who gave the role, null when the account is deleted',
+  })
+  grantedBy!: string | null;
+}
+
 class ModerationAccessDto {
   @ApiProperty({
     enum: Object.values(ModerationRole),
@@ -64,6 +73,13 @@ class ModerationAccessDto {
     description: 'null when the person does not moderate',
   })
   role!: ModerationRoleType | null;
+
+  @ApiProperty({
+    type: ModeratorWelcomeDto,
+    nullable: true,
+    description: 'Filled only for a moderator who has not seen the welcome yet',
+  })
+  welcome!: ModeratorWelcomeDto | null;
 }
 
 export class MeDto {
