@@ -223,13 +223,13 @@ export class AuthController {
       throw new NotFoundException('User not found');
     }
 
-    const [stats, linkedProviders, moderationRole] = await Promise.all([
+    const [stats, linkedProviders, moderation] = await Promise.all([
       this.userMediaService.getStats(dbUser.id),
       this.oauthService.getLinkedProviders(dbUser.id),
-      this.moderationRoles.findRole(dbUser.id),
+      this.moderationRoles.findAccess(dbUser.id),
     ]);
 
-    return MeMapper.toDto(dbUser, stats, linkedProviders, moderationRole);
+    return MeMapper.toDto(dbUser, stats, linkedProviders, moderation);
   }
 
   /**

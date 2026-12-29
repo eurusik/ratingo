@@ -8589,9 +8589,161 @@
         ]
       }
     },
+    "/api/moderation/team/candidates": {
+      "get": {
+        "operationId": "TeamController_searchCandidates",
+        "parameters": [
+          {
+            "name": "name",
+            "required": true,
+            "in": "query",
+            "description": "A part of the name, in any letter case",
+            "schema": {
+              "minLength": 2,
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TeamCandidatesDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MODERATION_ACCESS_REQUIRED when the person is not an admin (any more)"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Find a person by name to let them moderate",
+        "tags": [
+          "Moderation"
+        ]
+      }
+    },
+    "/api/moderation/team/history": {
+      "get": {
+        "operationId": "TeamController_listHistory",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RoleHistoryDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MODERATION_ACCESS_REQUIRED when the person is not an admin (any more)"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Who gave and took the role of a moderator",
+        "tags": [
+          "Moderation"
+        ]
+      }
+    },
     "/api/moderation/team/moderators": {
       "post": {
-        "description": "A repeated request changes nothing. Answers with the whole team.",
+        "description": "The person gets a notification. A repeated request changes nothing. Answers with the whole team.",
         "operationId": "TeamController_addModerator",
         "parameters": [],
         "requestBody": {
@@ -8654,7 +8806,7 @@
             "description": "MODERATION_ACCESS_REQUIRED when the person is not an admin (any more)"
           },
           "404": {
-            "description": "No user has this name"
+            "description": "No such user"
           },
           "409": {
             "description": "This person is an admin"
@@ -8749,6 +8901,50 @@
           }
         ],
         "summary": "Take the role of a moderator away",
+        "tags": [
+          "Moderation"
+        ]
+      }
+    },
+    "/api/moderation/welcome/seen": {
+      "post": {
+        "description": "A repeated request changes nothing. A new grant brings the welcome back.",
+        "operationId": "WelcomeController_markSeen",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more)"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Do not greet this moderator again",
         "tags": [
           "Moderation"
         ]
@@ -23815,6 +24011,13 @@
           "replyId": {
             "type": "string",
             "example": "uuid-reply"
+          },
+          "moderationEvent": {
+            "type": "string",
+            "enum": [
+              "appointed"
+            ],
+            "description": "Only for moderation: appointed when the person became a moderator"
           }
         }
       },
@@ -24082,7 +24285,8 @@
               "person_new_work",
               "import_review",
               "review_reply",
-              "review_reaction"
+              "review_reaction",
+              "moderation"
             ]
           },
           "payload": {
@@ -24104,7 +24308,7 @@
           },
           "mediaSummary": {
             "nullable": true,
-            "description": "Null for import_review, which is about an import, not a title",
+            "description": "Null for import_review and moderation, which are not about a title",
             "type": "object",
             "allOf": [
               {
@@ -25539,17 +25743,151 @@
           "members"
         ]
       },
-      "AddModeratorRequestDto": {
+      "TeamCandidateDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "username": {
+            "type": "string"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "role": {
+            "nullable": true,
+            "description": "null when the person is not in the team yet",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ModerationRole"
+              }
+            ]
+          },
+          "registeredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "reviewsCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "avatarUrl",
+          "role",
+          "registeredAt",
+          "reviewsCount"
+        ]
+      },
+      "TeamCandidatesDto": {
+        "type": "object",
+        "properties": {
+          "people": {
+            "description": "The closest names first, 10 at most",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeamCandidateDto"
+            }
+          }
+        },
+        "required": [
+          "people"
+        ]
+      },
+      "RoleAction": {
+        "type": "string",
+        "enum": [
+          "granted",
+          "revoked"
+        ]
+      },
+      "RoleEventPersonDto": {
         "type": "object",
         "properties": {
           "username": {
-            "type": "string",
-            "maxLength": 100,
-            "example": "taras_v"
+            "type": "string"
           }
         },
         "required": [
           "username"
+        ]
+      },
+      "RoleEventDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RoleAction"
+              }
+            ]
+          },
+          "person": {
+            "nullable": true,
+            "description": "Whose role changed, null when the account is deleted",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RoleEventPersonDto"
+              }
+            ]
+          },
+          "actor": {
+            "nullable": true,
+            "description": "Who changed the role, null when the account is deleted",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RoleEventPersonDto"
+              }
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "person",
+          "actor",
+          "createdAt"
+        ]
+      },
+      "RoleHistoryDto": {
+        "type": "object",
+        "properties": {
+          "events": {
+            "description": "The newest first, 30 at most",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoleEventDto"
+            }
+          }
+        },
+        "required": [
+          "events"
+        ]
+      },
+      "AddModeratorRequestDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "userId"
         ]
       },
       "SyncDto": {
@@ -29039,6 +29377,19 @@
           "newPassword"
         ]
       },
+      "ModeratorWelcomeDto": {
+        "type": "object",
+        "properties": {
+          "grantedBy": {
+            "type": "string",
+            "nullable": true,
+            "description": "Name of the admin who gave the role, null when the account is deleted"
+          }
+        },
+        "required": [
+          "grantedBy"
+        ]
+      },
       "ModerationAccessDto": {
         "type": "object",
         "properties": {
@@ -29050,10 +29401,21 @@
                 "$ref": "#/components/schemas/ModerationRole"
               }
             ]
+          },
+          "welcome": {
+            "nullable": true,
+            "description": "Filled only for a moderator who has not seen the welcome yet",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ModeratorWelcomeDto"
+              }
+            ]
           }
         },
         "required": [
-          "role"
+          "role",
+          "welcome"
         ]
       },
       "PrivacyDto": {

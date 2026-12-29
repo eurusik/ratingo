@@ -140,6 +140,12 @@ export const NOTIFICATIONS_ROUTE = '/notifications';
 export const MODERATION_ROUTE = '/moderation';
 export const MODERATION_TEAM_ROUTE = `${MODERATION_ROUTE}/team`;
 
+export const CHANGES_SEARCH_PARAM = 'search';
+
+export function moderationChangesRoute(search: string): string {
+  return `${MODERATION_ROUTE}?${CHANGES_SEARCH_PARAM}=${encodeURIComponent(search)}`;
+}
+
 export function moderationChangeRoute(revisionId: string): string {
   return `${MODERATION_ROUTE}/changes/${encodeURIComponent(revisionId)}`;
 }

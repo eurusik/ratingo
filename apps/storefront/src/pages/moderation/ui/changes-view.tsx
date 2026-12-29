@@ -25,6 +25,7 @@ import {
 import { PullToRefresh } from '@/shared/ui/gestures';
 import { useRevisionPages } from '../model/revision-queries';
 import { revisionAuthor, revisionPlace, revisionSummary } from '../model/revision-texts';
+import { useAskedSearch } from '../model/use-asked-search';
 import { ModerationShell, SectionChips, useSectionHeader } from './moderation-shell';
 
 const FILTERS = ['all', 'reverted'] as const satisfies RevisionFilter[];
@@ -150,10 +151,10 @@ function ChangeRows({
   );
 }
 
-function Changes() {
+function Changes({ asked, onType }: { asked: string; onType: () => void }) {
   const { dict } = useTranslation();
   const copy = dict.moderation.changes;
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(asked);
   const [filter, setFilter] = useState<RevisionFilter>('all');
   const term = useSearchTerm(query);
   const pages = useRevisionPages(filter, term);
@@ -165,7 +166,10 @@ function Changes() {
         label={copy.searchLabel}
         placeholder={copy.search}
         value={query}
-        onChange={setQuery}
+        onChange={(typed) => {
+          setQuery(typed);
+          onType();
+        }}
       />
       <SegmentedFilter
         label={copy.filterLabel}
@@ -193,13 +197,15 @@ function Changes() {
 }
 
 export function ChangesView() {
+  const { search, visit, forget } = useAskedSearch();
+
   return (
     <ModerationShell
       section="changes"
       header={useSectionHeader('changes')}
       skeleton={<ChangesSkeleton />}
     >
-      <Changes />
+      <Changes key={visit} asked={search} onType={forget} />
     </ModerationShell>
   );
 }

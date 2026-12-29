@@ -60,15 +60,20 @@ An admin has `users.role = 'admin'`, which only the database can give. A moderat
 | Endpoint                                     | Who   | What it does                                                   |
 | -------------------------------------------- | ----- | -------------------------------------------------------------- |
 | `GET /moderation/team`                       | team  | Admins and moderators with the number of changes each one made |
-| `POST /moderation/team/moderators`           | admin | Gives the role by username and answers with the team           |
+| `GET /moderation/team/candidates?name=`      | admin | Finds people by a part of the name, 10 at most, without email  |
+| `GET /moderation/team/history`               | admin | The last 30 grants and removals                                |
+| `POST /moderation/team/moderators`           | admin | Gives the role by user id and answers with the team            |
 | `DELETE /moderation/team/moderators/:userId` | admin | Takes the role back. A second call changes nothing             |
+| `POST /moderation/welcome/seen`              | team  | Hides the welcome of a new moderator for good                  |
 
 - `ModerationRolesPort.findRole` (`modules/shared/moderation-roles`) is the only place that decides who a person is. It reads both tables on every request, so a role works and stops working without a new sign-in. The role in the access token is not used here: it lives up to a day, and an admin who was removed could hand out access with it
 - `ModeratorJwtGuard` lets the team in, `TeamManagerJwtGuard` only admins
 - A person whose role is not enough gets 403 `MODERATION_ACCESS_REQUIRED`. The storefront then asks `GET /auth/me` again, keeps a text that was being written and turns publishing off
 - `moderation.role` in `auth/me` only decides what the site shows. It never replaces the guard
-- A username is found in any letter case. When two accounts differ only by case, the name has to be exact, so the role can't go to a namesake
-- `moderation_roles` keeps who gave the role and when. Giving and taking it are logged as `moderation.role_granted` and `moderation.role_revoked`
+- `moderation.welcome` in `auth/me` is filled for a moderator who has not seen the welcome yet and names the admin who gave the role. `moderation_roles.welcome_seen_at` keeps that it was seen, so it doesn't return on another device. A new grant brings it back. An admin is never greeted
+- The role is given by user id, never by name, so it can't go to a namesake. The search compares names in any letter case, and `_` and `%` in it are plain characters. The exact name comes first, then names that start with the text
+- `moderation_roles` keeps who gives access now, `moderation_role_events` keeps every grant and removal. Both are written in one transaction, so a repeated request leaves no second event. An event outlives the accounts and then has no names
+- A new moderator gets a notification with the trigger `moderation` and `moderationEvent: appointed` through `ModerationNotifier` (`user-actions`). It is sent after the role is saved: if it fails, the role stays and `moderation.appointment_notice_failed` is logged
 - Changes of a person who lost the role stay on the site and in «Зміни»
 
 ## Reverting

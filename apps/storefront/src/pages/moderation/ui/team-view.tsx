@@ -1,52 +1,61 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Button, Skeleton } from '@heroui/react';
-import { Plus } from 'lucide-react';
+import { ListFilter, Plus, UserMinus } from 'lucide-react';
 import { useAuth } from '@ratingo/web-core/auth';
+import { cn } from '@ratingo/web-core/lib';
+import { AddModeratorDialog, TEAM_QUERY_KEY, useTeam } from '@/features/appoint-moderator';
 import { UserCardTrigger } from '@/entities/user';
 import type { TeamMember } from '@/shared/api';
+import { moderationChangesRoute } from '@/shared/config';
 import { formatCount, interpolate, useTranslation } from '@/shared/i18n';
-import { createPreloadedComponent, preloadWhenIdle, useCloseOnHide } from '@/shared/lib';
+import { preloadWhenIdle, useCloseOnHide } from '@/shared/lib';
 import {
   ConfirmDialog,
   ImageAvatar,
   MediaRow,
   Reveal,
   ROW_FRAME,
+  RowMenuDropdown,
   RowStatus,
-  RowTextButton,
   SectionError,
 } from '@/shared/ui';
 import { PullToRefresh } from '@/shared/ui/gestures';
-import { useRemoveModerator, useTeam } from '../model/team-queries';
+import { useRemoveModerator } from '../model/team-queries';
 import { ModerationShell, SectionChips, useSectionHeader } from './moderation-shell';
+import { RoleHistory } from './role-history';
 
 const AVATAR_PIXELS = 44;
 
 const SKELETON_ROWS = 3;
 
-const AddModeratorDialog = createPreloadedComponent(() =>
-  import('./add-moderator-dialog').then((module) => module.AddModeratorDialog),
-);
+function MembersSkeleton() {
+  return (
+    <ul aria-hidden className="flex flex-col">
+      {Array.from({ length: SKELETON_ROWS }, (_, index) => (
+        <li key={index} className={ROW_FRAME}>
+          <span className="flex min-w-0 flex-1 items-center gap-3.5 md:gap-4.5">
+            <Skeleton className="size-11 shrink-0 rounded-full" />
+            <span className="flex h-[45px] flex-1 flex-col justify-evenly md:h-[47px]">
+              <Skeleton className="h-4 w-2/5 rounded-md" />
+              <Skeleton className="h-3.5 w-1/4 rounded-md" />
+            </span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function TeamSkeleton() {
+  const { isAdmin } = useAuth();
   return (
     <>
       <SectionChips current="team" />
-      <ul aria-hidden className="flex flex-col">
-        {Array.from({ length: SKELETON_ROWS }, (_, index) => (
-          <li key={index} className={ROW_FRAME}>
-            <span className="flex min-w-0 flex-1 items-center gap-3.5 md:gap-4.5">
-              <Skeleton className="size-11 shrink-0 rounded-full" />
-              <span className="flex h-[45px] flex-1 flex-col justify-evenly md:h-[47px]">
-                <Skeleton className="h-4 w-2/5 rounded-md" />
-                <Skeleton className="h-3.5 w-1/4 rounded-md" />
-              </span>
-            </span>
-          </li>
-        ))}
-      </ul>
+      {isAdmin ? <Skeleton aria-hidden className="h-12 w-full rounded-full md:hidden" /> : null}
+      <MembersSkeleton />
     </>
   );
 }
@@ -81,14 +90,28 @@ function MemberRow({ member, onRemove }: MemberRowProps) {
       }
       action={
         <>
-          {role === 'admin' ? <RowStatus>{copy.admin}</RowStatus> : null}
+          <RowStatus>{dict.appointModerator.roles[role]}</RowStatus>
           {role === 'moderator' && onRemove ? (
-            <RowTextButton
-              label={interpolate(copy.remove.label, { name: username })}
-              onPress={onRemove}
-            >
-              {copy.remove.action}
-            </RowTextButton>
+            <span className="-me-2.5 flex">
+              <RowMenuDropdown
+                label={interpolate(copy.menuFor, { name: username })}
+                items={[
+                  {
+                    id: 'changes',
+                    label: copy.showChanges,
+                    icon: ListFilter,
+                    href: moderationChangesRoute(username),
+                  },
+                  {
+                    id: 'remove',
+                    label: copy.remove.action,
+                    icon: UserMinus,
+                    isDanger: true,
+                    onAction: onRemove,
+                  },
+                ]}
+              />
+            </span>
           ) : null}
         </>
       }
@@ -126,7 +149,7 @@ function Members({ members }: { members: readonly TeamMember[] }) {
         <ConfirmDialog
           copy={{
             ...copy.remove,
-            text: interpolate(copy.remove.text, { name: asked.username }),
+            title: interpolate(copy.remove.title, { name: asked.username }),
           }}
           isOpen={isAsking}
           onKeep={() => setIsAsking(false)}
@@ -136,76 +159,63 @@ function Members({ members }: { members: readonly TeamMember[] }) {
           }}
         />
       ) : null}
+      {isAdmin ? <RoleHistory /> : null}
     </Reveal>
   );
 }
 
-function Team() {
+function MembersSection() {
   const { dict } = useTranslation();
+  const queryClient = useQueryClient();
   const team = useTeam();
 
-  if (team.isPending) return <TeamSkeleton />;
+  if (team.isPending) return <MembersSkeleton />;
+  if (!team.data) {
+    return (
+      <SectionError
+        title={dict.moderation.team.failed}
+        onRetry={() => void team.refetch()}
+        isRetrying={team.isFetching}
+        className="min-h-80"
+      />
+    );
+  }
   return (
-    <>
-      <SectionChips current="team" />
-      {team.data ? (
-        <PullToRefresh fillsHeight onRefresh={() => team.refetch()}>
-          <Members members={team.data.members} />
-        </PullToRefresh>
-      ) : (
-        <SectionError
-          title={dict.moderation.team.failed}
-          onRetry={() => void team.refetch()}
-          isRetrying={team.isFetching}
-          className="min-h-80"
-        />
-      )}
-    </>
+    <PullToRefresh
+      fillsHeight
+      onRefresh={() => queryClient.refetchQueries({ queryKey: TEAM_QUERY_KEY, type: 'active' })}
+    >
+      <Members members={team.data.members} />
+    </PullToRefresh>
   );
 }
 
-function AddModerator() {
+function AddButton({ onPress, className }: { onPress: () => void; className: string }) {
   const { dict } = useTranslation();
-  const { action } = dict.moderation.team.add;
-  const [formKey, setFormKey] = useState(0);
-  const [isOpen, setIsOpen] = useState(false);
-  useCloseOnHide(setIsOpen);
-  useEffect(() => preloadWhenIdle(AddModeratorDialog.preload), []);
-
-  const open = () => {
-    setFormKey((current) => current + 1);
-    setIsOpen(true);
-  };
-
   return (
-    <>
-      <Button
-        isIconOnly
-        variant="ghost"
-        aria-label={action}
-        onPress={open}
-        className="-me-2 size-11 rounded-full text-foreground md:hidden"
-      >
-        <Plus aria-hidden className="size-6" />
-      </Button>
-      <Button
-        variant="secondary"
-        onPress={open}
-        className="hidden h-11 rounded-full text-foreground md:inline-flex"
-      >
-        <Plus aria-hidden className="size-4.5" />
-        {action}
-      </Button>
-      {formKey > 0 ? (
-        <AddModeratorDialog key={formKey} isOpen={isOpen} onClose={() => setIsOpen(false)} />
-      ) : null}
-    </>
+    <Button
+      variant="tertiary"
+      onPress={onPress}
+      className={cn('gap-2 rounded-full font-semibold', className)}
+    >
+      <Plus aria-hidden className="size-4.5" />
+      {dict.appointModerator.search.open}
+    </Button>
   );
 }
 
 export function TeamView() {
   const { isAdmin } = useAuth();
   const header = useSectionHeader('team');
+  const [formKey, setFormKey] = useState(0);
+  const [isAdding, setIsAdding] = useState(false);
+  useCloseOnHide(setIsAdding);
+  useEffect(() => (isAdmin ? preloadWhenIdle(AddModeratorDialog.preload) : undefined), [isAdmin]);
+
+  const add = () => {
+    setFormKey((current) => current + 1);
+    setIsAdding(true);
+  };
 
   return (
     <ModerationShell
@@ -213,14 +223,19 @@ export function TeamView() {
       header={{
         ...header,
         actions: isAdmin ? (
-          <Reveal>
-            <AddModerator />
+          <Reveal className="hidden md:block">
+            <AddButton onPress={add} className="min-h-tap px-4" />
           </Reveal>
         ) : undefined,
       }}
       skeleton={<TeamSkeleton />}
     >
-      <Team />
+      <SectionChips current="team" />
+      {isAdmin ? <AddButton onPress={add} className="h-12 w-full text-[15px] md:hidden" /> : null}
+      <MembersSection />
+      {formKey > 0 ? (
+        <AddModeratorDialog key={formKey} isOpen={isAdding} onClose={() => setIsAdding(false)} />
+      ) : null}
     </ModerationShell>
   );
 }

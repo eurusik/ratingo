@@ -533,6 +533,13 @@
       "when": 1798463664124,
       "tag": "0075_catalog_fixes",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1798531590854,
+      "tag": "0076_moderation_role_events",
+      "breakpoints": true
     }
   ]
 }

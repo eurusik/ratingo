@@ -1,3 +1,4 @@
+export { useModeratorRequest, type ModeratorRequest } from './moderator-request';
 export {
   OAUTH_PROVIDERS,
   buildOAuthLinkUrl,

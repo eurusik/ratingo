@@ -298,14 +298,16 @@ describe('fixing the texts of a title', () => {
         { field: 'media.overview', seen: 'Опис Оксани', value: 'Наш опис' },
       ]);
       expect(sentRequest(1)?.clientKey).not.toBe(sentRequest(0)?.clientKey);
+      expect(screen.getByText('На сторінці: Наш опис')).toBeInTheDocument();
     });
 
-    it('leaves the text of the site', async () => {
+    it('leaves the text of the site and shows it on the page', async () => {
       await openConflict();
       press('Лишити той, що на сайті');
 
       expect(onClose).toHaveBeenCalled();
       expect(moderationApi.publish).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('На сторінці: Опис Оксани')).toBeInTheDocument();
     });
 
     it('returns to the form with the draft', async () => {

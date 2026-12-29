@@ -1,6 +1,11 @@
 import { Skeleton } from '@heroui/react';
 
-export function UserCardSkeleton({ label }: { label: string }) {
+interface UserCardSkeletonProps {
+  label: string;
+  hasAction: boolean;
+}
+
+export function UserCardSkeleton({ label, hasAction }: UserCardSkeletonProps) {
   return (
     <div role="status" aria-label={label} className="flex flex-col">
       <Skeleton className="h-18 w-full rounded-none" />
@@ -14,6 +19,7 @@ export function UserCardSkeleton({ label }: { label: string }) {
           <Skeleton className="h-[47px] w-20 rounded-xl" />
           <Skeleton className="h-[47px] w-20 rounded-xl" />
         </div>
+        {hasAction ? <Skeleton className="h-11 w-full rounded-full" /> : null}
         <Skeleton className="h-11 w-full rounded-full" />
       </div>
     </div>

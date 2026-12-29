@@ -6,6 +6,7 @@ import * as postgres from 'postgres';
 
 import * as schema from '@/database/schema';
 import { FixField } from '@/modules/fixes/domain/constants/fix.constants';
+import { RoleAction, type RoleEvent } from '@/modules/fixes/domain/entities/role-event.entity';
 import type { TeamMember } from '@/modules/fixes/domain/entities/team-member.entity';
 import { DrizzleTeamRepository } from '@/modules/fixes/infrastructure/repositories/drizzle-team.repository';
 import { ModerationRole } from '@/modules/shared/moderation-roles';
@@ -36,6 +37,7 @@ describeWithDatabase('moderation team', () => {
 
   afterEach(async () => {
     await fixes.clean();
+    await db.delete(schema.moderationRoleEvents);
     if (people.length > 0) {
       await db.delete(schema.users).where(inArray(schema.users.id, people.splice(0)));
     }
@@ -119,7 +121,9 @@ describeWithDatabase('moderation team', () => {
 
     expect(await roles.findRole(person)).toBeNull();
     expect(await membersAmong([person])).toEqual([]);
-    expect(await team.revokeModerator(person)).toBe(false);
+    expect(await team.revokeModerator({ userId: person, revokedBy: admin, now: LATER })).toBe(
+      false,
+    );
     expect(await team.grantModerator({ userId: person, grantedBy: admin, now: NOW })).toBe(true);
     expect(await roles.findRole(person)).toBe(ModerationRole.MODERATOR);
   });
@@ -129,10 +133,58 @@ describeWithDatabase('moderation team', () => {
     const person = await addPerson(`person_${randomUUID().slice(0, 8)}`);
     await team.grantModerator({ userId: person, grantedBy: admin, now: NOW });
 
-    expect(await team.revokeModerator(person)).toBe(true);
-    expect(await team.revokeModerator(person)).toBe(false);
+    expect(await team.revokeModerator({ userId: person, revokedBy: admin, now: LATER })).toBe(true);
+    expect(await team.revokeModerator({ userId: person, revokedBy: admin, now: LATER })).toBe(
+      false,
+    );
     expect(await roles.findRole(person)).toBeNull();
     expect(await db.$count(schema.users, eq(schema.users.id, person))).toBe(1);
+  });
+
+  describe('the welcome', () => {
+    async function appoint(): Promise<{ admin: string; adminName: string; person: string }> {
+      const adminName = `admin_${randomUUID().slice(0, 8)}`;
+      const admin = await addPerson(adminName, 'admin');
+      const person = await addPerson(`person_${randomUUID().slice(0, 8)}`);
+      await team.grantModerator({ userId: person, grantedBy: admin, now: NOW });
+      return { admin, adminName, person };
+    }
+
+    it('greets a new moderator until it is seen, and again after a new grant', async () => {
+      const { admin, adminName, person } = await appoint();
+      const greeted = { role: ModerationRole.MODERATOR, welcome: { grantedBy: adminName } };
+      const settled = { role: ModerationRole.MODERATOR, welcome: null };
+      expect(await roles.findAccess(person)).toEqual(greeted);
+
+      await team.markWelcomeSeen(person, LATER);
+      await team.markWelcomeSeen(person, LATER);
+      expect(await roles.findAccess(person)).toEqual(settled);
+      await team.grantModerator({ userId: person, grantedBy: admin, now: LATER });
+      expect(await roles.findAccess(person)).toEqual(settled);
+
+      await team.revokeModerator({ userId: person, revokedBy: admin, now: LATER });
+      expect(await roles.findAccess(person)).toEqual({ role: null, welcome: null });
+      await team.grantModerator({ userId: person, grantedBy: admin, now: LATER });
+      expect(await roles.findAccess(person)).toEqual(greeted);
+    });
+
+    it('does not name an admin whose account is deleted', async () => {
+      const { admin, person } = await appoint();
+      const nameless = { role: ModerationRole.MODERATOR, welcome: { grantedBy: null } };
+
+      await db.update(schema.users).set({ deletedAt: NOW }).where(eq(schema.users.id, admin));
+      expect(await roles.findAccess(person)).toEqual(nameless);
+
+      await db.delete(schema.users).where(eq(schema.users.id, admin));
+      expect(await roles.findAccess(person)).toEqual(nameless);
+    });
+
+    it('is not for a person who became an admin', async () => {
+      const { person } = await appoint();
+      await db.update(schema.users).set({ role: 'admin' }).where(eq(schema.users.id, person));
+
+      expect(await roles.findAccess(person)).toEqual({ role: ModerationRole.ADMIN, welcome: null });
+    });
   });
 
   it('reads who is an admin and forgets a deleted account', async () => {
@@ -145,23 +197,117 @@ describeWithDatabase('moderation team', () => {
     await db.update(schema.users).set({ deletedAt: NOW }).where(eq(schema.users.id, gone));
 
     expect(await roles.findRole(gone)).toBeNull();
-    expect(await team.findCandidate(username)).toBeNull();
+    expect(await team.findAccount(gone)).toBeNull();
+    expect(await team.searchCandidates(username, 10)).toEqual([]);
     expect(await membersAmong([gone])).toEqual([]);
     expect(await roles.findRole(randomUUID())).toBeNull();
   });
 
-  it('finds a person in any letter case and does not guess between two names', async () => {
-    const tag = randomUUID()
-      .slice(0, 8)
-      .replace(/[^a-z]/g, 'x');
-    const lower = await addPerson(`name_${tag}`);
-    const upper = await addPerson(`NAME_${tag}`);
-    const admin = await addPerson(`boss_${tag}`, 'admin');
+  it('tells an admin from other people', async () => {
+    const admin = await addPerson(`admin_${randomUUID().slice(0, 8)}`, 'admin');
+    const person = await addPerson(`person_${randomUUID().slice(0, 8)}`);
 
-    expect(await team.findCandidate(`NAME_${tag}`)).toEqual({ id: upper, isAdmin: false });
-    expect(await team.findCandidate(`name_${tag}`)).toEqual({ id: lower, isAdmin: false });
-    expect(await team.findCandidate(`Name_${tag}`)).toBeNull();
-    expect(await team.findCandidate(`BOSS_${tag}`)).toEqual({ id: admin, isAdmin: true });
-    expect(await team.findCandidate(`nobody_${tag}`)).toBeNull();
+    expect(await team.findAccount(admin)).toEqual({ isAdmin: true });
+    expect(await team.findAccount(person)).toEqual({ isAdmin: false });
+    expect(await team.findAccount(randomUUID())).toBeNull();
+  });
+
+  describe('the search', () => {
+    const tag = randomUUID()
+      .replace(/[^a-f]/g, 'x')
+      .slice(0, 10);
+
+    const namesFound = async (name: string, limit = 10): Promise<string[]> =>
+      (await team.searchCandidates(name, limit)).map(({ username }) => username);
+
+    it('puts the exact name first, then names that start with it, then the rest', async () => {
+      await addPerson(`a_${tag}`);
+      await addPerson(`${tag}_b`);
+      await addPerson(tag.toUpperCase());
+      await addPerson(tag);
+      await addPerson(`${tag}_a`);
+
+      const all = [tag, tag.toUpperCase(), `${tag}_a`, `${tag}_b`, `a_${tag}`];
+      expect(await namesFound(tag)).toEqual(all);
+      expect(await namesFound(tag, 2)).toEqual(all.slice(0, 2));
+      expect((await namesFound(tag.toUpperCase())).at(0)).toBe(tag.toUpperCase());
+    });
+
+    it('finds Ukrainian names in any letter case', async () => {
+      await addPerson(`Їжак_${tag}`);
+      expect(await namesFound(`їЖАК_${tag}`)).toEqual([`Їжак_${tag}`]);
+    });
+
+    it('reads special characters as they are', async () => {
+      await addPerson(`one_${tag}`);
+      await addPerson(`oneX${tag}`);
+      expect(await namesFound(`one_${tag}`)).toEqual([`one_${tag}`]);
+      expect(await namesFound(`one%${tag}`)).toEqual([]);
+      expect(await namesFound(`one\\${tag}`)).toEqual([]);
+    });
+
+    it('says who is in the team, since when a person is here and how much they wrote', async () => {
+      const admin = await addPerson(`${tag}_1`, 'admin');
+      const moderator = await addPerson(`${tag}_2`);
+      const editor = await addPerson(`${tag}_3`);
+      await team.grantModerator({ userId: moderator, grantedBy: admin, now: NOW });
+      await db.insert(schema.moderationRoles).values({ userId: editor, role: 'editor' });
+      await db.update(schema.users).set({ createdAt: NOW }).where(eq(schema.users.id, editor));
+      await fixes.startShow({ 1: [sent(1, 'Pilot')] });
+      const review = { userId: editor, mediaItemId: fixes.mediaItemId, content: 'Ок', rating: 80 };
+      await db.insert(schema.reviews).values([review, { ...review, isDeleted: true }]);
+
+      const people = await team.searchCandidates(tag, 10);
+
+      expect(people.map(({ id, role, reviewsCount }) => [id, role, reviewsCount])).toEqual([
+        [admin, ModerationRole.ADMIN, 0],
+        [moderator, ModerationRole.MODERATOR, 0],
+        [editor, null, 1],
+      ]);
+      expect(people.at(2)?.registeredAt).toEqual(NOW);
+      expect(Object.keys(people[0])).not.toContain('email');
+    });
+  });
+
+  describe('the history', () => {
+    async function historyOf(username: string): Promise<RoleEvent[]> {
+      return (await team.listRoleEvents(100)).filter(({ person }) => person?.username === username);
+    }
+
+    it('keeps every grant and every removal once, the newest first', async () => {
+      const adminName = `admin_${randomUUID().slice(0, 8)}`;
+      const personName = `person_${randomUUID().slice(0, 8)}`;
+      const admin = await addPerson(adminName, 'admin');
+      const person = await addPerson(personName);
+      const revocation = { userId: person, revokedBy: admin, now: LATER };
+
+      await team.revokeModerator(revocation);
+      await team.grantModerator({ userId: person, grantedBy: admin, now: NOW });
+      await team.grantModerator({ userId: person, grantedBy: admin, now: NOW });
+      await team.revokeModerator(revocation);
+      await team.revokeModerator(revocation);
+
+      const people = { person: { username: personName }, actor: { username: adminName } };
+      expect(await historyOf(personName)).toEqual([
+        { id: expect.any(String), action: RoleAction.REVOKED, ...people, createdAt: LATER },
+        { id: expect.any(String), action: RoleAction.GRANTED, ...people, createdAt: NOW },
+      ]);
+      expect(await team.listRoleEvents(1)).toHaveLength(1);
+    });
+
+    it('stays without names when the accounts are deleted', async () => {
+      const personName = `person_${randomUUID().slice(0, 8)}`;
+      const admin = await addPerson(`admin_${randomUUID().slice(0, 8)}`, 'admin');
+      const person = await addPerson(personName);
+      await team.grantModerator({ userId: person, grantedBy: admin, now: NOW });
+      const id = (await historyOf(personName)).at(0)?.id;
+      const event = async () => (await team.listRoleEvents(100)).find((row) => row.id === id);
+
+      await db.update(schema.users).set({ deletedAt: NOW }).where(eq(schema.users.id, admin));
+      expect(await event()).toMatchObject({ person: { username: personName }, actor: null });
+
+      await db.delete(schema.users).where(inArray(schema.users.id, [admin, person]));
+      expect(await event()).toMatchObject({ person: null, actor: null });
+    });
   });
 });

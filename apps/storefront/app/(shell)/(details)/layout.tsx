@@ -5,6 +5,7 @@ export default function DetailsRouteLayout({ children }: { children: ReactNode }
   return (
     <RouteTranslationScope
       namespaces={[
+        'appointModerator',
         'castRole',
         'details',
         'fixText',

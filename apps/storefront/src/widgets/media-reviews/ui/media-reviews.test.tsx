@@ -24,6 +24,7 @@ import {
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('@/shared/api', () => ({
+  ...jest.requireActual('@/shared/api'),
   catalogApi: { getMovieBySlug: jest.fn() },
   libraryApi: { getMediaState: jest.fn(), getViewerMarks: jest.fn() },
   usersApi: { getCard: jest.fn() },

@@ -1,7 +1,8 @@
+import type { RoleEvent } from '../entities/role-event.entity';
+import type { TeamCandidate } from '../entities/team-candidate.entity';
 import type { TeamMember } from '../entities/team-member.entity';
 
-export interface TeamCandidate {
-  id: string;
+export interface TeamAccount {
   isAdmin: boolean;
 }
 
@@ -11,11 +12,20 @@ export interface ModeratorGrant {
   now: Date;
 }
 
+export interface ModeratorRevocation {
+  userId: string;
+  revokedBy: string;
+  now: Date;
+}
+
 export interface ITeamRepository {
   list(): Promise<TeamMember[]>;
-  findCandidate(username: string): Promise<TeamCandidate | null>;
+  searchCandidates(name: string, limit: number): Promise<TeamCandidate[]>;
+  listRoleEvents(limit: number): Promise<RoleEvent[]>;
+  findAccount(userId: string): Promise<TeamAccount | null>;
   grantModerator(grant: ModeratorGrant): Promise<boolean>;
-  revokeModerator(userId: string): Promise<boolean>;
+  revokeModerator(revocation: ModeratorRevocation): Promise<boolean>;
+  markWelcomeSeen(userId: string, now: Date): Promise<void>;
 }
 
 export const TEAM_REPOSITORY = Symbol('TEAM_REPOSITORY');

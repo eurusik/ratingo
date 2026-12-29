@@ -9,10 +9,8 @@ import { notificationStatus } from '../model/notification-copy';
 import { notificationTarget } from '../model/notification-target';
 import { notificationTime } from '../model/notification-time';
 import { DiscussionRow } from './discussion-row';
-import { ImportReviewArt } from './import-review-art';
+import { NotificationArt } from './notification-art';
 import { UnreadDot } from './unread-dot';
-
-const IMPORT_REVIEW_ART = <ImportReviewArt />;
 
 interface NotificationRowProps {
   item: NotificationItem;
@@ -43,7 +41,7 @@ export function NotificationRow({ item, now, onOpen, menu }: NotificationRowProp
       title={target.title}
       identity={`${target.kind} · ${notificationTime(item.createdAt, now, locale)}`}
       imageUrl={target.posterUrl}
-      art={target.isImportReview ? IMPORT_REVIEW_ART : undefined}
+      art={target.icon ? <NotificationArt icon={target.icon} /> : undefined}
       status={
         <RowStatus>
           {notificationStatus(item, dict, locale)}

@@ -11,8 +11,10 @@ import { revision, revisionDetails } from '../model/revision.fixture';
 import { ChangeView } from './change-view';
 import { ChangesView } from './changes-view';
 
+const searchParams = { current: new URLSearchParams() };
 jest.mock('next/navigation', () => ({
   usePathname: () => '/moderation',
+  useSearchParams: () => searchParams.current,
   useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
 }));
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
@@ -46,14 +48,15 @@ function renderView(view: ReactNode) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  render(
+  const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>
       <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
-        {view}
+        {children}
         <ToastProvider />
       </I18nProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  return render(view, { wrapper });
 }
 
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
@@ -61,6 +64,7 @@ const press = (name: string) => fireEvent.click(screen.getByRole('button', { nam
 beforeEach(() => signedInAs({ canModerate: true }));
 
 afterEach(() => {
+  searchParams.current = new URLSearchParams();
   onlineManager.setOnline(true);
   act(() => toast.clear());
   jest.resetAllMocks();
@@ -103,6 +107,43 @@ describe('ChangesView', () => {
     expect(first).toHaveTextContent('Назва: Pilot → Пілот');
     expect(first).not.toHaveTextContent('Повернуто');
     expect(second).toHaveTextContent('Повернуто');
+  });
+
+  it('opens with the changes of the person picked in the team', async () => {
+    searchParams.current = new URLSearchParams({ search: 'taras_v' });
+    jest.mocked(moderationApi.listRevisions).mockResolvedValue(page('change-1'));
+    renderView(<ChangesView />);
+
+    expect(screen.getByRole('searchbox')).toHaveValue('taras_v');
+    await screen.findByRole('link', { name: /Тихий берег/ });
+    expect(moderationApi.listRevisions).toHaveBeenCalledTimes(1);
+    expect(moderationApi.listRevisions).toHaveBeenCalledWith(
+      expect.objectContaining({ search: 'taras_v' }),
+      expect.anything(),
+    );
+  });
+
+  it('shows the next picked person after the search was cleared', async () => {
+    const replaceState = jest.spyOn(window.history, 'replaceState').mockImplementation(() => {
+      searchParams.current = new URLSearchParams();
+    });
+    const pick = (search: string) => {
+      searchParams.current = new URLSearchParams({ search });
+    };
+    pick('taras_v');
+    jest.mocked(moderationApi.listRevisions).mockResolvedValue(page('change-1'));
+    const { rerender } = renderView(<ChangesView />);
+    const searchbox = () => screen.getByRole('searchbox');
+
+    fireEvent.change(searchbox(), { target: { value: '' } });
+    expect(replaceState).toHaveBeenCalledWith(null, '', '/moderation');
+    rerender(<ChangesView />);
+    expect(searchbox()).toHaveValue('');
+
+    pick('taras_v');
+    rerender(<ChangesView />);
+    expect(searchbox()).toHaveValue('taras_v');
+    replaceState.mockRestore();
   });
 
   describe('the card of the person who made the change', () => {

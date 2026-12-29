@@ -12,6 +12,7 @@ import {
 } from '../shared/contracts';
 import { ModerationRolesModule } from '../shared/moderation-roles';
 import { WebPageCacheModule } from '../shared/web-page-cache';
+import { UserActionsModule } from '../user-actions/user-actions.module';
 
 import { ChangedPageService } from './application/services/changed-page.service';
 import { DirectFixesService } from './application/services/direct-fixes.service';
@@ -34,6 +35,7 @@ import { DrizzleRevisionLogRepository } from './infrastructure/repositories/driz
 import { DrizzleTeamRepository } from './infrastructure/repositories/drizzle-team.repository';
 import { ModerationController } from './presentation/controllers/moderation.controller';
 import { TeamController } from './presentation/controllers/team.controller';
+import { WelcomeController } from './presentation/controllers/welcome.controller';
 
 @Module({
   imports: [
@@ -44,8 +46,9 @@ import { TeamController } from './presentation/controllers/team.controller';
     }),
     WebPageCacheModule,
     ModerationRolesModule,
+    UserActionsModule,
   ],
-  controllers: apiOnly(ModerationController, TeamController),
+  controllers: apiOnly(ModerationController, TeamController, WelcomeController),
   providers: [
     ...apiOnly(ChangedPageService, DirectFixesService, RevisionLogService, TeamService),
     OverrideDriftService,

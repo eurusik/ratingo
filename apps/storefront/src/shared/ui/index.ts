@@ -69,6 +69,7 @@ export {
   RowCheckButton,
   SHEET_POSTER,
   RowEvent,
+  RowMenuDropdown,
   RowStatus,
   RowTextButton,
   MEDIA_CARD_FRAME,

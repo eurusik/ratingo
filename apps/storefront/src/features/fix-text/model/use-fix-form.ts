@@ -4,12 +4,12 @@ import { useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
 import { moderationApi, type FixContext, type FixField, type FixableText } from '@/shared/api';
+import { useModeratorRequest } from '@/shared/auth';
 import { randomUuid } from '@/shared/lib';
 import { textKindOf, trimmedText, type FixPlace } from './fix-target';
 import { publishFix, type ValueProblem } from './publish-fix';
 import { rememberPublishedTexts } from './published-texts';
 import { fixContextKey, useRefreshTexts } from './refresh-texts';
-import { useModeratorRequest } from './use-moderator-request';
 
 export interface FixInput extends FixableText {
   value: string;
@@ -156,6 +156,15 @@ export function useFixForm({ place, fields, onPublished }: FixFormOptions) {
     );
     if (changedByOthers.length === 0) throw new Error('The text changed back while publishing');
     setConflicts(changedByOthers.map(({ field }) => field));
+    rememberPublishedTexts(
+      place,
+      changedByOthers.map(({ field, seen }) => ({
+        field,
+        text: seen,
+        replaced: sent.filter((change) => change.field === field).map((change) => change.seen),
+      })),
+    );
+    refreshTexts();
     return undefined;
   };
 

@@ -16,6 +16,7 @@ export { SubscriptionTriggerService } from '../application/subscription-trigger.
 export { SavedItemsService } from '../application/saved-items.service';
 export { SubscriptionsService } from '../application/subscriptions.service';
 export { ImportReviewNotifier } from '../application/import-review-notifier.service';
+export { ModerationNotifier } from '../application/moderation-notifier.service';
 
 // Domain constants
 export { SHOW_EVENTS } from '../domain/constants/events.constants';

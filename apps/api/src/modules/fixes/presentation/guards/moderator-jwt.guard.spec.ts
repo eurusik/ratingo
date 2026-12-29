@@ -9,8 +9,8 @@ import { TeamManagerJwtGuard } from './team-manager-jwt.guard';
 
 describe('moderation guards', () => {
   const findRole = jest.fn();
-  const team = new ModeratorJwtGuard({ findRole });
-  const managers = new TeamManagerJwtGuard({ findRole });
+  const team = new ModeratorJwtGuard({ findRole, findAccess: jest.fn() });
+  const managers = new TeamManagerJwtGuard({ findRole, findAccess: jest.fn() });
   const contextOf = (user?: { id: string; role: string }) =>
     ({ switchToHttp: () => ({ getRequest: () => ({ user }) }) }) as unknown as ExecutionContext;
   const refused = { code: ErrorCode.MODERATION_ACCESS_REQUIRED, status: 403 };

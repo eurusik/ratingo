@@ -43,7 +43,10 @@ export const createE2eTestingModule = (
       .overrideProvider(SIGNED_IN_DEVICES_PORT)
       .useValue({ forgetAll: () => Promise.resolve() })
       .overrideProvider(MODERATION_ROLES_PORT)
-      .useValue({ findRole: () => Promise.resolve(null) })
+      .useValue({
+        findRole: () => Promise.resolve(null),
+        findAccess: () => Promise.resolve({ role: null, welcome: null }),
+      })
       .overrideProvider(PUSH_CANDIDATE_REPOSITORY)
       .useValue({ skipTitle: () => Promise.resolve() }),
     (queueName) => new InMemoryQueue(queueName),

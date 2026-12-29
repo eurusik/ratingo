@@ -49,6 +49,7 @@ const APPEAL_SUBJECTS = ['fix'] as const;
 const APPEAL_STATES = ['open', 'granted', 'denied', 'withdrawn'] as const;
 const REPORT_STATES = ['open', 'resolved', 'dismissed'] as const;
 const GRANTED_ROLES = ['moderator', 'editor'] as const;
+const ROLE_ACTIONS = ['granted', 'revoked'] as const;
 
 interface StoredEpisodeAnchor {
   originalTitle: string | null;
@@ -333,8 +334,25 @@ export const moderationRoles = pgTable(
     role: text('role', { enum: GRANTED_ROLES }).notNull(),
     grantedBy: personColumn('granted_by'),
     grantedAt: momentColumn('granted_at').defaultNow().notNull(),
+    welcomeSeenAt: momentColumn('welcome_seen_at'),
   },
   (t) => ({
     roleCheck: check('moderation_roles_role_check', isOneOf(t.role, GRANTED_ROLES)),
+  }),
+);
+
+export const moderationRoleEvents = pgTable(
+  'moderation_role_events',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: personColumn('user_id'),
+    actorId: personColumn('actor_id'),
+    role: text('role', { enum: GRANTED_ROLES }).notNull(),
+    action: text('action', { enum: ROLE_ACTIONS }).notNull(),
+    createdAt: momentColumn('created_at').defaultNow().notNull(),
+  },
+  (t) => ({
+    roleCheck: check('moderation_role_events_role_check', isOneOf(t.role, GRANTED_ROLES)),
+    actionCheck: check('moderation_role_events_action_check', isOneOf(t.action, ROLE_ACTIONS)),
   }),
 );

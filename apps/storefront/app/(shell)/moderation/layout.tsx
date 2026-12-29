@@ -3,7 +3,9 @@ import { RouteTranslationScope } from '@/app/entrypoint';
 
 export default function ModerationRouteLayout({ children }: { children: ReactNode }) {
   return (
-    <RouteTranslationScope namespaces={['fixText', 'moderation', 'pullToRefresh', 'userCard']}>
+    <RouteTranslationScope
+      namespaces={['appointModerator', 'fixText', 'moderation', 'pullToRefresh', 'userCard']}
+    >
       {children}
     </RouteTranslationScope>
   );

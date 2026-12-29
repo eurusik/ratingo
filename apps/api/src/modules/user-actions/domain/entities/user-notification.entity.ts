@@ -24,6 +24,10 @@ export const NOTIFICATION_RELEASE_KIND = {
   DIGITAL: 'digital',
 } as const;
 
+export const MODERATION_EVENT = { APPOINTED: 'appointed' } as const;
+
+export type ModerationEvent = (typeof MODERATION_EVENT)[keyof typeof MODERATION_EVENT];
+
 export type NotificationReleaseKind =
   (typeof NOTIFICATION_RELEASE_KIND)[keyof typeof NOTIFICATION_RELEASE_KIND];
 
@@ -45,6 +49,7 @@ export interface NotificationPayload {
   reviewId?: string;
   replyId?: string;
   actorId?: string;
+  moderationEvent?: ModerationEvent;
 }
 
 export interface ImportReviewNotice {

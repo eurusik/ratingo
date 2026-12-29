@@ -1,4 +1,4 @@
-import { type ModerationRoleType } from '@/modules/shared/moderation-roles/domain';
+import { type ModerationAccess } from '@/modules/shared/moderation-roles/domain';
 import { type User } from '@/modules/users/public';
 
 import { type MeDto } from '../dto/me.dto';
@@ -20,7 +20,7 @@ export class MeMapper {
     user: User,
     stats: UserStats,
     linkedProviders: string[],
-    moderationRole: ModerationRoleType | null,
+    moderation: ModerationAccess,
   ): MeDto {
     return {
       id: user.id,
@@ -28,7 +28,7 @@ export class MeMapper {
       username: user.username,
       avatarUrl: user.avatarUrl,
       role: user.role as MeDto['role'],
-      moderation: { role: moderationRole },
+      moderation,
       hasPassword: !!user.passwordHash,
       linkedProviders,
       profile: {

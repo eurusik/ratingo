@@ -13,6 +13,7 @@ import { AutoResubscribeOnRestoreListener } from './application/listeners/auto-r
 import { AutoSubscribeOnPlanListener } from './application/listeners/auto-subscribe-on-plan.listener';
 import { AutoUnsubscribeFromShowListener } from './application/listeners/auto-unsubscribe-from-show.listener';
 import { AutoUnsubscribeOnUnplanListener } from './application/listeners/auto-unsubscribe-on-unplan.listener';
+import { ModerationNotifier } from './application/moderation-notifier.service';
 import { MovieReleaseNotificationsScheduler } from './application/movie-release-notifications.scheduler';
 import { MovieReleaseNotifier } from './application/movie-release-notifier.service';
 import { NotificationsService } from './application/notifications.service';
@@ -102,6 +103,7 @@ import {
   providers: [
     NotificationsService,
     ImportReviewNotifier,
+    ModerationNotifier,
     SavedItemsService,
     SubscriptionsService,
     SubscriptionTriggerService,
@@ -194,6 +196,7 @@ import {
   exports: [
     NotificationsService,
     ImportReviewNotifier,
+    ModerationNotifier,
     SavedItemsService,
     SubscriptionsService,
     SubscriptionTriggerService,

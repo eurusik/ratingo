@@ -260,6 +260,11 @@ export const ALLOWED_FREE_FORM_COLUMNS: readonly AllowedFreeFormColumns[] = [
     columns: ['role'],
     reason: 'role name chosen from a fixed list: moderator, editor',
   },
+  {
+    table: 'public.moderation_role_events',
+    columns: ['role', 'action'],
+    reason: 'labels from fixed lists set by the application',
+  },
 ];
 
 export const ALLOWED_DEFINER_VIEWS: readonly AllowedTable[] = [];
