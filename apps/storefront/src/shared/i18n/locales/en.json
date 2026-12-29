@@ -730,6 +730,11 @@
       "muteShort": "Turn off",
       "unmuteShort": "Turn on",
       "muteFailed": "Couldn’t change thread notifications. Try again."
+    },
+    "moderation": {
+      "appointed": "You are now a moderator",
+      "identity": "Ratingo team",
+      "status": "What you can do now"
     }
   },
   "profile": {
@@ -2830,6 +2835,47 @@
       "text": "This can’t be published any more. Copy the text if you still need it."
     }
   },
+  "appointModerator": {
+    "roles": {
+      "admin": "Admin",
+      "moderator": "Moderator"
+    },
+    "action": "Make a moderator",
+    "search": {
+      "open": "Add a moderator",
+      "text": "Find a person by their Ratingo name.",
+      "label": "Name on Ratingo",
+      "placeholder": "Name",
+      "hint": "The name is shown next to a person’s review. You can also add them from there: tap the name.",
+      "notFound": "Nobody found",
+      "notFoundText": "Check the name. The person has to sign in to Ratingo at least once.",
+      "failed": "Couldn’t search for people"
+    },
+    "person": {
+      "details": "{date} · {reviews}",
+      "reviews": {
+        "one": "{count} review",
+        "few": "{count} reviews",
+        "many": "{count} reviews"
+      },
+      "noReviews": "No reviews yet",
+      "young": "Account created {when}"
+    },
+    "confirm": {
+      "title": "Make {name} a moderator?",
+      "young": "Account created {when}. Make sure this is the right person.",
+      "canEdit": "Edits titles and descriptions without a review",
+      "canRevert": "Reverts changes, their own and others’",
+      "cannotAppoint": "Doesn’t add moderators",
+      "next": "{name} will get a notification and a hint on where to start. You can remove access at any time.",
+      "loadFailed": "Couldn’t load this person",
+      "failed": "Couldn’t save. The role hasn’t changed.",
+      "notFound": "This account no longer exists.",
+      "isAdmin": "This is an admin, they already have access.",
+      "done": "{name} is now a moderator",
+      "doneText": "The notification has been sent."
+    }
+  },
   "moderation": {
     "title": "Moderation",
     "sectionsLabel": "Moderation sections",
@@ -2960,7 +3006,6 @@
     "team": {
       "title": "Team",
       "failed": "Couldn’t load the team",
-      "admin": "Admin",
       "noChanges": "No changes yet",
       "changeCount": {
         "one": "{count} change",
@@ -2968,26 +3013,23 @@
         "many": "{count} changes"
       },
       "noModerators": "There are no moderators yet. Add a person, and they will edit titles and descriptions just like you.",
-      "add": {
-        "action": "Add a moderator",
-        "username": "Username",
-        "hint": "The one in the person’s Ratingo profile",
-        "text": "A moderator edits titles and descriptions without a review and sees all changes.",
-        "empty": "Enter a username",
-        "notFound": "There is no such user",
-        "isAdmin": "This is an admin, they already have access",
-        "failed": "Couldn’t add. Try again.",
-        "submit": "Add",
-        "done": "Moderator added"
-      },
+      "menuFor": "Actions: {name}",
+      "showChanges": "Show changes",
       "remove": {
-        "action": "Remove",
-        "label": "Remove {name} from moderators",
-        "title": "Remove access?",
-        "text": "{name} will no longer be able to edit titles and descriptions. The changes they made will stay on the site.",
+        "action": "Remove access",
+        "title": "Remove access from {name}?",
+        "text": "They will no longer be able to edit texts, on any device. The changes already on the site will stay.",
         "keep": "Keep",
         "confirm": "Remove",
         "failed": "Couldn’t remove access. Try again."
+      },
+      "history": {
+        "title": "Access history",
+        "failed": "Couldn’t load the access history",
+        "granted": "{actor} added {person}",
+        "revoked": "{actor} removed access from {person}",
+        "deletedActor": "A deleted account",
+        "deletedPerson": "a deleted account"
       }
     }
   },

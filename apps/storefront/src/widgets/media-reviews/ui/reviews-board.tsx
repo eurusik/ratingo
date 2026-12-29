@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import dynamic from 'next/dynamic';
 import { Button } from '@heroui/react';
 import { useAuth } from '@ratingo/web-core/auth';
+import { AppointFromUserCard } from '@/features/appoint-moderator';
 import type { Community } from '@/features/community-rating';
 import { useMediaState } from '@/entities/library';
 import type { Review } from '@/shared/api';
@@ -209,65 +210,71 @@ export function ReviewsBoard({
   };
 
   return (
-    <ReviewsProvider value={actions}>
-      <section
-        aria-labelledby={REVIEWS_HEADING_ID}
-        aria-busy={status === 'pending'}
-        className="flex flex-col gap-4 md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:gap-x-12"
-      >
-        <div className="flex min-w-0 flex-col gap-4">
-          {heading}
-          {hasLoadError ? <LoadError onRetry={retryFailedLoads} /> : null}
-          {status === 'pending' ? <ReviewsSkeleton /> : null}
-          {isListReady && isViewerResolving && !isDeletingMine ? <ResolvingViewerPrompt /> : null}
-          {showsViewerSlot ? (
-            <ViewerSlot
-              hasMine={ownReview !== null}
-              isEmpty={total === 0 && ordered.length === 0}
-              editing={editingInline}
-              onDoneEditing={compose.close}
-            />
-          ) : null}
-          {!isAuthResolving && viewerId === null && ordered.some(({ spoiler }) => spoiler) ? (
-            <p className="text-sm text-muted">{dict.reviews.spoiler.guestHint}</p>
-          ) : null}
-          {focused.isGone && threadFocus ? (
-            <div role="status">
-              <EmptyState
-                title={dict.reviews.replies.threadGone}
-                text={dict.reviews.replies.threadGoneText}
-                action={
-                  <Button variant="secondary" onPress={showReviews} className={EMPTY_STATE_ACTION}>
-                    {interpolate(dict.reviews.replies.threadGoneAction, { title: media.title })}
-                  </Button>
-                }
+    <AppointFromUserCard>
+      <ReviewsProvider value={actions}>
+        <section
+          aria-labelledby={REVIEWS_HEADING_ID}
+          aria-busy={status === 'pending'}
+          className="flex flex-col gap-4 md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:gap-x-12"
+        >
+          <div className="flex min-w-0 flex-col gap-4">
+            {heading}
+            {hasLoadError ? <LoadError onRetry={retryFailedLoads} /> : null}
+            {status === 'pending' ? <ReviewsSkeleton /> : null}
+            {isListReady && isViewerResolving && !isDeletingMine ? <ResolvingViewerPrompt /> : null}
+            {showsViewerSlot ? (
+              <ViewerSlot
+                hasMine={ownReview !== null}
+                isEmpty={total === 0 && ordered.length === 0}
+                editing={editingInline}
+                onDoneEditing={compose.close}
               />
-            </div>
-          ) : null}
-          {ordered.map((review) =>
-            reported.has(review.id) ? (
-              <ReportedReview key={review.id} review={review} />
-            ) : (
-              <ReviewCard key={review.id} review={review} />
-            ),
-          )}
-          {footer}
-        </div>
-        <CommunityAside
-          title={media}
-          fromPage={community}
-          headingLevel={isPageHeading ? 'h2' : 'h3'}
+            ) : null}
+            {!isAuthResolving && viewerId === null && ordered.some(({ spoiler }) => spoiler) ? (
+              <p className="text-sm text-muted">{dict.reviews.spoiler.guestHint}</p>
+            ) : null}
+            {focused.isGone && threadFocus ? (
+              <div role="status">
+                <EmptyState
+                  title={dict.reviews.replies.threadGone}
+                  text={dict.reviews.replies.threadGoneText}
+                  action={
+                    <Button
+                      variant="secondary"
+                      onPress={showReviews}
+                      className={EMPTY_STATE_ACTION}
+                    >
+                      {interpolate(dict.reviews.replies.threadGoneAction, { title: media.title })}
+                    </Button>
+                  }
+                />
+              </div>
+            ) : null}
+            {ordered.map((review) =>
+              reported.has(review.id) ? (
+                <ReportedReview key={review.id} review={review} />
+              ) : (
+                <ReviewCard key={review.id} review={review} />
+              ),
+            )}
+            {footer}
+          </div>
+          <CommunityAside
+            title={media}
+            fromPage={community}
+            headingLevel={isPageHeading ? 'h2' : 'h3'}
+          />
+        </section>
+        <ReviewDialogs
+          isPhone={!isDesktop}
+          canCompose={viewerId !== null}
+          compose={compose}
+          threadReview={threadReview}
+          onCloseThread={closeThread}
+          reportReview={reportTarget}
+          onCloseReport={closeReport}
         />
-      </section>
-      <ReviewDialogs
-        isPhone={!isDesktop}
-        canCompose={viewerId !== null}
-        compose={compose}
-        threadReview={threadReview}
-        onCloseThread={closeThread}
-        reportReview={reportTarget}
-        onCloseReport={closeReport}
-      />
-    </ReviewsProvider>
+      </ReviewsProvider>
+    </AppointFromUserCard>
   );
 }

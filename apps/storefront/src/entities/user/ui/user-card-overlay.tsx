@@ -55,7 +55,7 @@ export function UserCardOverlay({
         onPointerEnter={() => onHoverChange(true)}
         onPointerLeave={() => onHoverChange(false)}
       >
-        <UserCard userId={person.id} mediaItemId={mediaItemId} />
+        <UserCard userId={person.id} mediaItemId={mediaItemId} onActionStart={onClose} />
       </div>
     </Popover>
   );

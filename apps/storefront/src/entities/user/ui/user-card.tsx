@@ -8,6 +8,7 @@ import { useTranslation } from '@/shared/i18n';
 import { ImageAvatar, Reveal, SectionError } from '@/shared/ui';
 import { bannerHue, joinedSince, progressHereText } from '../model/user-card-copy';
 import { userCardQuery } from '../model/user-card-query';
+import { useUserCardAction } from './user-card-action';
 import { UserCardSkeleton } from './user-card-skeleton';
 
 const AVATAR_PIXELS = 64;
@@ -24,13 +25,22 @@ function Stat({ value, label }: { value: number; label: string }) {
   );
 }
 
-export function UserCard({ userId, mediaItemId }: { userId: string; mediaItemId?: string }) {
+interface UserCardProps {
+  userId: string;
+  mediaItemId?: string;
+  onActionStart?: () => void;
+}
+
+export function UserCard({ userId, mediaItemId, onActionStart }: UserCardProps) {
   const { dict, locale } = useTranslation();
   const { user: viewer } = useAuth();
   const { data, isPending, refetch } = useQuery(userCardQuery(userId, mediaItemId, viewer?.id));
+  const cardAction = useUserCardAction();
   const copy = dict.userCard;
 
-  if (isPending) return <UserCardSkeleton label={dict.common.loading} />;
+  if (isPending) {
+    return <UserCardSkeleton label={dict.common.loading} hasAction={cardAction !== null} />;
+  }
   if (!data) {
     return (
       <SectionError title={copy.failed} onRetry={() => void refetch()} className="min-h-60 p-5" />
@@ -75,6 +85,7 @@ export function UserCard({ userId, mediaItemId }: { userId: string; mediaItemId?
             {here}
           </p>
         ) : null}
+        {cardAction?.(data, () => onActionStart?.())}
         <button
           type="button"
           disabled

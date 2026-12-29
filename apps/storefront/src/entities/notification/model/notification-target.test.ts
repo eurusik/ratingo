@@ -32,7 +32,6 @@ describe('notificationTarget', () => {
       href: '/shows/vedmid',
       title: 'Ведмідь',
       kind: 'Серіал',
-      isImportReview: false,
       posterUrl: '/s.jpg',
     });
   });
@@ -79,6 +78,22 @@ describe('notificationTarget', () => {
     expect(hrefOf('a-1')).toBe('/shows/vedmid/reviews#thread=r-1&reply=a-1');
   });
 
+  it('opens moderation for a new moderator', () => {
+    const item: NotificationItem = {
+      ...base,
+      trigger: 'moderation',
+      payload: null,
+      mediaSummary: null,
+    };
+
+    expect(notificationTarget(item, uk)).toEqual({
+      href: '/moderation',
+      title: 'Ви тепер модератор',
+      kind: 'Команда Ratingo',
+      icon: 'moderation',
+    });
+  });
+
   it('opens the import review for an import notification, with no poster', () => {
     const item: NotificationItem = {
       ...base,
@@ -91,7 +106,7 @@ describe('notificationTarget', () => {
       href: IMPORT_REVIEW_ROUTE,
       title: 'Імпорт з Кіноріуму',
       kind: 'Імпорт',
-      isImportReview: true,
+      icon: 'import',
     });
   });
 });

@@ -3,10 +3,10 @@
 import { useCallback } from 'react';
 import { ErrorCode, getApiErrorCode } from '@ratingo/web-core/api';
 import { moderationApi, type FixField, type RevisionReason } from '@/shared/api';
+import { useModeratorRequest, type ModeratorRequest } from '@/shared/auth';
 import type { FixPlace } from './fix-target';
 import { rememberPublishedTexts } from './published-texts';
 import { useRefreshTexts } from './refresh-texts';
-import { useModeratorRequest, type ModeratorRequest } from './use-moderator-request';
 
 export interface RevertedFix {
   place: FixPlace;

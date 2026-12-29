@@ -8,14 +8,15 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 import { ErrorCode, getApiErrorCode } from '@ratingo/web-core/api';
-import { MODERATION_QUERY_KEY, useModeratorRequest } from '@/features/fix-text';
 import {
+  MODERATION_QUERY_KEY,
   moderationApi,
   type Revision,
   type RevisionDetails,
   type RevisionFilter,
   type RevisionPage,
 } from '@/shared/api';
+import { useModeratorRequest } from '@/shared/auth';
 
 const REVISIONS_KEY = [...MODERATION_QUERY_KEY, 'revisions'] as const;
 
