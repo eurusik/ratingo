@@ -3,6 +3,7 @@
 import { Dropdown, Label, type Key } from '@heroui/react';
 import { Ellipsis } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
+import { whenClosingOverlaysAreGone } from '@/shared/lib';
 import type { RowMenuItem } from './row-menu-item';
 
 interface RowMenuDropdownProps {
@@ -16,7 +17,11 @@ export function RowMenuDropdown({
   items,
   triggerClassName = 'size-11',
 }: RowMenuDropdownProps) {
-  const onAction = (key: Key) => items.find((item) => item.id === key)?.onAction?.();
+  const onAction = async (key: Key) => {
+    const chosen = items.find((item) => item.id === key);
+    await whenClosingOverlaysAreGone();
+    chosen?.onAction?.();
+  };
 
   return (
     <Dropdown>
@@ -30,7 +35,7 @@ export function RowMenuDropdown({
         <Ellipsis aria-hidden className="size-5" />
       </Dropdown.Trigger>
       <Dropdown.Popover placement="bottom end" className="min-w-56">
-        <Dropdown.Menu aria-label={label} onAction={onAction}>
+        <Dropdown.Menu aria-label={label} onAction={(key) => void onAction(key)}>
           {items.map((item) => (
             <Dropdown.Item
               key={item.id}

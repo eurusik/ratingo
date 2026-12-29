@@ -70,9 +70,9 @@ describe('MediaRow', () => {
     expect(screen.getByText('Серіал · 2022')).toBeInTheDocument();
   });
 
-  it('opens the row sheet without a gesture and runs the destructive action', async () => {
+  it('runs an action of the row sheet only after the sheet has closed', async () => {
     const pause = jest.fn();
-    const remove = jest.fn();
+    const remove = jest.fn(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     renderRow({
       label: 'Ще дії: Ведмідь',
       items: [
@@ -95,9 +95,28 @@ describe('MediaRow', () => {
     );
     fireEvent.click(within(dialog).getByRole('button', { name: 'Прибрати з бібліотеки' }));
 
-    expect(remove).toHaveBeenCalledTimes(1);
+    expect(remove).not.toHaveBeenCalled();
+    await waitFor(() => expect(remove).toHaveBeenCalledTimes(1));
+    expect(remove.mock.results[0].type).toBe('return');
     expect(pause).not.toHaveBeenCalled();
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('runs an action of the desktop menu only after the menu has closed', async () => {
+    const pause = jest.fn(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    renderRow({
+      label: 'Ще дії: Ведмідь',
+      items: [{ id: 'pause', label: 'Пауза', icon: Pause, onAction: pause }],
+    });
+
+    const [menuButton] = screen
+      .getAllByRole('button', { name: 'Ще дії: Ведмідь' })
+      .filter((button) => button.hasAttribute('aria-haspopup'));
+    fireEvent.click(menuButton);
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Пауза' }));
+
+    expect(pause).not.toHaveBeenCalled();
+    await waitFor(() => expect(pause).toHaveBeenCalledTimes(1));
+    expect(pause.mock.results[0].type).toBe('return');
   });
 
   it('leaves the desktop menu out when the menu is for phones only', () => {

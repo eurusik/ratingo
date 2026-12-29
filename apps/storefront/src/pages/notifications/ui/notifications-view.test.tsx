@@ -24,6 +24,21 @@ jest.mock('@/shared/api', () => ({
     markAllAsRead: jest.fn(),
   },
 }));
+jest.mock('@/shared/ui/gestures', () => ({
+  ...jest.requireActual('@/shared/ui/gestures'),
+  PullToRefresh: ({
+    onRefresh,
+    children,
+  }: {
+    onRefresh: () => Promise<unknown>;
+    children: ReactNode;
+  }) => (
+    <>
+      <button onClick={() => void onRefresh()}>Потягнути список</button>
+      {children}
+    </>
+  ),
+}));
 jest.mock('@/features/turn-on-push', () => ({ PushOfferCard: () => null }));
 jest.mock('@/widgets/library-nav', () => ({
   LibraryShell: ({ header, children }: { header: ReactNode; children: ReactNode }) => (
@@ -139,6 +154,46 @@ describe('NotificationsView', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /Прочитано/, hidden: true })[0]);
 
     await waitFor(() => expect(shownTitles()).toEqual(['/movies/heat']));
+  });
+
+  it('shows the new number of unread notifications after a pull to refresh', async () => {
+    serverHas(premiere('heat', '10'));
+    openPage();
+    await screen.findByText('Непрочитані: 1');
+
+    serverHas(premiere('dune', '12'), premiere('heat', '10'));
+    fireEvent.click(screen.getByRole('button', { name: 'Потягнути список' }));
+
+    expect(await screen.findByText('Непрочитані: 2')).toBeInTheDocument();
+    expect(shownTitles()).toEqual(['/movies/dune', '/movies/heat']);
+  });
+
+  it('offers to read everything when a pull brings the first unread notification', async () => {
+    serverHas(premiere('heat', '10', true));
+    openPage();
+    await screen.findByText(CAUGHT_UP);
+    expect(screen.queryByRole('button', { name: 'Прочитати всі' })).not.toBeInTheDocument();
+
+    serverHas(premiere('dune', '12'), premiere('heat', '10', true));
+    fireEvent.click(screen.getByRole('button', { name: 'Потягнути список' }));
+
+    expect(await screen.findAllByRole('button', { name: 'Прочитати всі' })).not.toHaveLength(0);
+  });
+
+  it('shows what a pull brought in the other list too', async () => {
+    serverHas(premiere('heat', '10'));
+    openPage();
+    await screen.findByRole('link', { name: /heat/ });
+    fireEvent.click(screen.getByRole('radio', { name: 'Усі' }));
+    await waitFor(() => expect(api.list).toHaveBeenLastCalledWith(20, 0, false));
+    fireEvent.click(screen.getByRole('radio', { name: /Непрочитані/ }));
+
+    serverHas(premiere('dune', '12'), premiere('heat', '10'));
+    fireEvent.click(screen.getByRole('button', { name: 'Потягнути список' }));
+    await screen.findByText('Непрочитані: 2');
+    fireEvent.click(screen.getByRole('radio', { name: 'Усі' }));
+
+    await waitFor(() => expect(shownTitles()).toEqual(['/movies/dune', '/movies/heat']));
   });
 
   it('forgets opened notifications when the filter changes', async () => {

@@ -6,6 +6,7 @@ export {
   useMarkNotificationRead,
   useNotificationPages,
   useReadAllNotifications,
+  useRefreshBesidesPages,
   useUnreadNotificationCount,
 } from './model/notifications';
 export {
