@@ -3,10 +3,11 @@
 import { useState } from 'react';
 import { Button, Skeleton } from '@heroui/react';
 import { ChevronRight } from 'lucide-react';
+import { cn } from '@ratingo/web-core/lib';
 import type { FixField } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { showUndoToast } from '@/shared/lib';
-import { ResponsiveDialog, SectionError } from '@/shared/ui';
+import { ResponsiveDialog, ROW_HOVER, SectionError } from '@/shared/ui';
 import type { FixPlace } from '../model/fix-target';
 import { useFixForm, type FixFormState, type PublishedFix } from '../model/use-fix-form';
 import { useUndoPublished } from '../model/use-undo-published';
@@ -32,7 +33,10 @@ function PickRow({ field, context, onPick }: PickRowProps) {
       fullWidth
       isDisabled={!context.data}
       onPress={() => onPick(field)}
-      className="h-auto min-h-16 justify-start gap-3 rounded-none px-0 py-2.5 text-start font-normal disabled:opacity-100"
+      className={cn(
+        'h-auto min-h-16 justify-start gap-3 rounded-none px-0 py-2.5 text-start font-normal disabled:opacity-100 md:w-[calc(100%+1.5rem)]',
+        ROW_HOVER,
+      )}
     >
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-base font-semibold">{fieldLabel(field, dict)}</span>
@@ -105,7 +109,7 @@ export function FixTitleDialog({ media, isOpen, onClose }: FixTitleDialogProps) 
             isRetrying={context.isFetching}
           />
         ) : (
-          <ul className="divide-y divide-separator">
+          <ul className="divide-y divide-separator md:divide-y-0">
             {TITLE_FIELDS.map((candidate) => (
               <li key={candidate}>
                 <PickRow field={candidate} context={context} onPick={setField} />
