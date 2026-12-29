@@ -1,27 +1,17 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
 import { Button, Skeleton } from '@heroui/react';
-import { tokenStorage, useAuth } from '@ratingo/web-core/auth';
+import { useAuth } from '@ratingo/web-core/auth';
 import { cn } from '@ratingo/web-core/lib';
 import { openAuth } from '@/shared/auth';
 import { useTranslation } from '@/shared/i18n';
+import { useExpectsUser } from '../model/use-expects-user';
 import { PhoneNotificationBell } from './phone-notification-bell';
 import { ProfileSheet } from './profile-sheet';
 
 const WIDTH_OF_BELL_AND_AVATAR = 'min-w-23';
 
 const BELL_AND_AVATAR = '-me-0.5 flex items-center gap-1.5';
-
-const subscribeToNothing = () => () => {};
-
-function useExpectsUser(): boolean {
-  return useSyncExternalStore(
-    subscribeToNothing,
-    () => tokenStorage.hasTokens(),
-    () => false,
-  );
-}
 
 function BellAndAvatarSkeleton() {
   return (

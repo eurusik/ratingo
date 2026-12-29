@@ -1,6 +1,6 @@
 'use client';
 
-import { ToggleButton, ToggleButtonGroup, type Key } from '@heroui/react';
+import { Skeleton, ToggleButton, ToggleButtonGroup, type Key } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 import { FadingScrollRow } from '../edge-fade/fading-scroll-row';
 
@@ -84,5 +84,15 @@ export function SegmentedFilter<T extends string>({
     >
       {group}
     </FadingScrollRow>
+  );
+}
+
+export function SegmentedFilterSkeleton({ widths }: { widths: readonly string[] }) {
+  return (
+    <span className="flex gap-1">
+      {widths.map((width) => (
+        <Skeleton key={width} className={cn('h-11 shrink-0 rounded-full', width)} />
+      ))}
+    </span>
   );
 }

@@ -614,7 +614,8 @@
   },
   "header": {
     "signIn": "Увійти",
-    "profile": "Профіль"
+    "profile": "Профіль",
+    "profileWithRole": "Профіль, роль: {role}"
   },
   "notifications": {
     "title": "Сповіщення",
@@ -754,6 +755,10 @@
     "settings": "Налаштування",
     "install": "Встановити застосунок",
     "installHint": "на головний екран",
+    "roles": {
+      "admin": "Адмін",
+      "moderator": "Модератор"
+    },
     "moderation": "Модерація",
     "admin": "Адмін-панель",
     "signOut": "Вийти"
