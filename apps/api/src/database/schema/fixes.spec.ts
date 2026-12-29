@@ -4,8 +4,8 @@ import {
   FixState,
   SourceChangeRule,
 } from '@/modules/fixes/domain/constants/fix.constants';
-import { ModerationRole } from '@/modules/fixes/domain/constants/moderation.constants';
 import { OverrideState } from '@/modules/fixes/domain/constants/override.constants';
+import { ModerationRole } from '@/modules/shared/moderation-roles/domain';
 
 import { catalogFixes, catalogOverrides, catalogRevisions, moderationRoles } from './fixes';
 

@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastProvider, toast } from '@heroui/react/toast';
 import { ApiError } from '@ratingo/web-core/api';
 import { useAuth } from '@ratingo/web-core/auth';
-import { moderationApi, type RevisionDetails } from '@/shared/api';
+import { moderationApi, usersApi, type RevisionDetails } from '@/shared/api';
 import { openAuth } from '@/shared/auth';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { revision, revisionDetails } from '../model/revision.fixture';
@@ -23,15 +23,20 @@ jest.mock('@/shared/auth', () => ({
 jest.mock('@/shared/api', () => ({
   ...jest.requireActual('@/shared/api'),
   moderationApi: { listRevisions: jest.fn(), getRevision: jest.fn(), revert: jest.fn() },
+  usersApi: { getCard: jest.fn() },
 }));
 
+const refreshUser = jest.fn();
 const signedInAs = (viewer: {
   isAdmin?: boolean;
+  canModerate?: boolean;
   isAuthenticated?: boolean;
   isLoading?: boolean;
 }) =>
   jest.mocked(useAuth).mockReturnValue({
     isAdmin: false,
+    canModerate: false,
+    refreshUser,
     isAuthenticated: true,
     isLoading: false,
     ...viewer,
@@ -53,7 +58,7 @@ function renderView(view: ReactNode) {
 
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 
-beforeEach(() => signedInAs({ isAdmin: true }));
+beforeEach(() => signedInAs({ canModerate: true }));
 
 afterEach(() => {
   act(() => toast.clear());
@@ -99,6 +104,68 @@ describe('ChangesView', () => {
     expect(second).toHaveTextContent('Повернуто');
   });
 
+  describe('the card of the person who made the change', () => {
+    const card = () => screen.findByText('У Ratingo з березня 2026', undefined, { timeout: 5_000 });
+
+    beforeEach(() => {
+      jest.spyOn(window, 'matchMedia').mockImplementation(
+        (query) =>
+          ({
+            matches: query.includes('hover: hover'),
+            addEventListener: jest.fn(),
+            removeEventListener: jest.fn(),
+          }) as unknown as MediaQueryList,
+      );
+      jest.mocked(usersApi.getCard).mockResolvedValue({
+        id: 'oksana',
+        username: 'oksana',
+        avatarUrl: null,
+        joinedAt: '2026-03-01T00:00:00.000Z',
+        tracked: null,
+        progressHere: null,
+      });
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    const pointAt = (target: Element) => {
+      const event = new MouseEvent('pointerover', { bubbles: true });
+      Object.assign(event, { pointerType: 'mouse' });
+      fireEvent(target, event);
+    };
+
+    it('opens under the mouse next to the row, outside of its link', async () => {
+      jest.mocked(moderationApi.listRevisions).mockResolvedValue(page('change-1'));
+      renderView(<ChangesView />);
+
+      pointAt(await screen.findByText('oksana'));
+
+      expect(await card()).toBeInTheDocument();
+      expect(usersApi.getCard).toHaveBeenCalledWith('oksana', 'show');
+    });
+
+    it('opens from the page of the change', async () => {
+      jest.mocked(moderationApi.getRevision).mockResolvedValue(revisionDetails());
+      renderView(<ChangeView revisionId="change-1" />);
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Профіль oksana' }));
+
+      expect(await card()).toBeInTheDocument();
+    });
+
+    it('does not open for a text that the site changed itself', async () => {
+      jest.mocked(moderationApi.listRevisions).mockResolvedValue({
+        data: [revision({ actor: null, origin: 'relocate' })],
+        nextCursor: null,
+      });
+      renderView(<ChangesView />);
+
+      pointAt(await screen.findByText('Сайт'));
+      await act(() => new Promise((resolve) => setTimeout(resolve, 600)));
+
+      expect(usersApi.getCard).not.toHaveBeenCalled();
+    });
+  });
+
   it('loads the next page after the last change of the first one', async () => {
     jest
       .mocked(moderationApi.listRevisions)
@@ -140,6 +207,29 @@ describe('ChangesView', () => {
     jest.mocked(moderationApi.listRevisions).mockResolvedValue(page('change-1'));
     press('Спробувати ще раз');
     expect(await screen.findByRole('link', { name: /Тихий берег/ })).toBeInTheDocument();
+  });
+});
+
+describe('a moderator who has lost the role', () => {
+  const REFUSED = new ApiError('MODERATION_ACCESS_REQUIRED', 403, 'Only moderators can do this');
+
+  it('asks who the person is now when the list is refused', async () => {
+    jest.mocked(moderationApi.listRevisions).mockRejectedValue(REFUSED);
+    renderView(<ChangesView />);
+
+    await waitFor(() => expect(refreshUser).toHaveBeenCalled());
+  });
+
+  it('says why the old text was not returned', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    jest.mocked(moderationApi.getRevision).mockResolvedValue(revisionDetails());
+    jest.mocked(moderationApi.revert).mockRejectedValue(REFUSED);
+    renderView(<ChangeView revisionId="change-1" />);
+    await screen.findByRole('heading', { name: 'Тихий берег' });
+    press('Повернути як було');
+
+    expect(await screen.findByText('Ви більше не модератор')).toBeInTheDocument();
+    expect(refreshUser).toHaveBeenCalledTimes(1);
   });
 });
 

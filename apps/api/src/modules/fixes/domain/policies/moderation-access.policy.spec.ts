@@ -1,4 +1,6 @@
-import { ModerationAction, ModerationRole } from '../constants/moderation.constants';
+import { ModerationRole } from '@/modules/shared/moderation-roles/domain';
+
+import { ModerationAction } from '../constants/moderation.constants';
 
 import { canAnswerAppeal, canModerate } from './moderation-access.policy';
 

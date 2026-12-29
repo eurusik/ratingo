@@ -10,14 +10,14 @@ export function joinedSince(joinedAt: string, locale: Locale, dict: Dictionary):
   }).formatToParts(Date.parse(joinedAt));
   const read = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((part) => part.type === type)?.value ?? '';
-  return interpolate(dict.reviews.person.since, { month: read('month'), year: read('year') });
+  return interpolate(dict.userCard.since, { month: read('month'), year: read('year') });
 }
 
 export function progressHereText(
   progress: UserCard['progressHere'],
   dict: Dictionary,
 ): string | null {
-  const copy = dict.reviews.person.here;
+  const copy = dict.userCard.here;
   if (!progress) return null;
   if (progress.kind === 'movie') return progress.finished ? copy.movieDone : null;
   if (progress.finished) return copy.showDone;

@@ -96,7 +96,7 @@ export function ProfileDropdown({ user }: { user: MeDto }) {
               <Label>{dict.profile.install}</Label>
             </Dropdown.Item>
           ) : null}
-          {actions.isAdmin ? (
+          {actions.canModerate ? (
             <Dropdown.Item
               id="moderation"
               href={MODERATION_ROUTE}

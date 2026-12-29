@@ -12,6 +12,7 @@ export default function DetailsRouteLayout({ children }: { children: ReactNode }
         'library',
         'reminder',
         'reviews',
+        'userCard',
       ]}
     >
       {children}

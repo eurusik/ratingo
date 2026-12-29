@@ -8,7 +8,7 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 import { ErrorCode, getApiErrorCode } from '@ratingo/web-core/api';
-import { MODERATION_QUERY_KEY } from '@/features/fix-text';
+import { MODERATION_QUERY_KEY, useModeratorRequest } from '@/features/fix-text';
 import {
   moderationApi,
   type Revision,
@@ -20,10 +20,11 @@ import {
 const REVISIONS_KEY = [...MODERATION_QUERY_KEY, 'revisions'] as const;
 
 export function useRevisionPages(filter: RevisionFilter, search: string | undefined) {
+  const asModerator = useModeratorRequest();
   return useInfiniteQuery({
     queryKey: [...REVISIONS_KEY, filter, search ?? ''],
     queryFn: ({ pageParam, signal }) =>
-      moderationApi.listRevisions({ filter, search, cursor: pageParam }, signal),
+      asModerator(() => moderationApi.listRevisions({ filter, search, cursor: pageParam }, signal)),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     placeholderData: (previous) => previous,
@@ -53,9 +54,10 @@ async function readRevision(
 
 export function useRevision(revisionId: string) {
   const queryClient = useQueryClient();
+  const asModerator = useModeratorRequest();
   const query = useQuery({
     queryKey: [...MODERATION_QUERY_KEY, 'revision', revisionId],
-    queryFn: ({ signal }) => readRevision(revisionId, signal),
+    queryFn: ({ signal }) => asModerator(() => readRevision(revisionId, signal)),
   });
   const details = query.data ?? undefined;
 

@@ -3,10 +3,11 @@
 import { useState } from 'react';
 import { Skeleton } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
+import { useUserCard } from '@/entities/user';
 import type { Revision, RevisionFilter } from '@/shared/api';
-import { HOME_ROUTE, moderationChangeRoute } from '@/shared/config';
-import { useTranslation } from '@/shared/i18n';
-import { useClientNow, useSearchTerm } from '@/shared/lib';
+import { moderationChangeRoute } from '@/shared/config';
+import { interpolateNodes, useTranslation } from '@/shared/i18n';
+import { formatMoment, useClientNow, useSearchTerm } from '@/shared/lib';
 import {
   ChipRowSkeleton,
   EmptyPage,
@@ -23,8 +24,8 @@ import {
 } from '@/shared/ui';
 import { PullToRefresh } from '@/shared/ui/gestures';
 import { useRevisionPages } from '../model/revision-queries';
-import { revisionByLine, revisionPlace, revisionSummary } from '../model/revision-texts';
-import { ModerationShell } from './moderation-shell';
+import { revisionAuthor, revisionPlace, revisionSummary } from '../model/revision-texts';
+import { ModerationShell, SectionChips, useSectionHeader } from './moderation-shell';
 
 const FILTERS = ['all', 'reverted'] as const satisfies RevisionFilter[];
 
@@ -54,6 +55,7 @@ function RowsSkeleton() {
 function ChangesSkeleton() {
   return (
     <>
+      <SectionChips current="changes" />
       <ListSearchSkeleton />
       <ChipRowSkeleton widths={FILTER_WIDTHS} />
       <RowsSkeleton />
@@ -64,16 +66,32 @@ function ChangesSkeleton() {
 function RevisionRow({ revision, now }: { revision: Revision; now: number }) {
   const { dict, locale } = useTranslation();
   const copy = dict.moderation;
+  const { hasCard, hoverProps, overlay } = useUserCard<HTMLSpanElement>(
+    revision.actor,
+    revision.title.id,
+  );
+  const author = (
+    <span
+      {...hoverProps}
+      className={hasCard ? 'hover:underline hover:underline-offset-3' : undefined}
+    >
+      {revisionAuthor(revision, copy)}
+    </span>
+  );
+  const time = formatMoment(revision.createdAt, now, locale);
 
   return (
-    <MediaRow
-      href={moderationChangeRoute(revision.id)}
-      title={revisionPlace(revision, copy)}
-      identity={<span className="line-clamp-2">{revisionSummary(revision, copy)}</span>}
-      note={revisionByLine(revision, copy, now, locale)}
-      imageUrl={revision.title.poster?.medium}
-      status={revision.isReverted ? <RowStatus>{copy.changes.reverted}</RowStatus> : undefined}
-    />
+    <>
+      <MediaRow
+        href={moderationChangeRoute(revision.id)}
+        title={revisionPlace(revision, copy)}
+        identity={<span className="line-clamp-2">{revisionSummary(revision, copy)}</span>}
+        note={time ? interpolateNodes(copy.changes.byLine, { author, time }) : author}
+        imageUrl={revision.title.poster?.medium}
+        status={revision.isReverted ? <RowStatus>{copy.changes.reverted}</RowStatus> : undefined}
+      />
+      {overlay}
+    </>
   );
 }
 
@@ -142,6 +160,7 @@ function Changes() {
 
   return (
     <>
+      <SectionChips current="changes" />
       <ListSearch
         label={copy.searchLabel}
         placeholder={copy.search}
@@ -173,15 +192,13 @@ function Changes() {
   );
 }
 
-function useChangesHeader() {
-  const { dict } = useTranslation();
-  const { changes, back } = dict.moderation;
-  return { title: changes.title, backHref: HOME_ROUTE, backLabel: back };
-}
-
 export function ChangesView() {
   return (
-    <ModerationShell header={useChangesHeader()} skeleton={<ChangesSkeleton />}>
+    <ModerationShell
+      section="changes"
+      header={useSectionHeader('changes')}
+      skeleton={<ChangesSkeleton />}
+    >
       <Changes />
     </ModerationShell>
   );
@@ -189,7 +206,11 @@ export function ChangesView() {
 
 export function ChangesViewSkeleton() {
   return (
-    <ModerationShell header={useChangesHeader()} skeleton={<ChangesSkeleton />}>
+    <ModerationShell
+      section="changes"
+      header={useSectionHeader('changes')}
+      skeleton={<ChangesSkeleton />}
+    >
       <ChangesSkeleton />
     </ModerationShell>
   );

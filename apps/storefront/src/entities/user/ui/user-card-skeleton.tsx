@@ -1,6 +1,6 @@
 import { Skeleton } from '@heroui/react';
 
-export function PersonCardSkeleton({ label }: { label: string }) {
+export function UserCardSkeleton({ label }: { label: string }) {
   return (
     <div role="status" aria-label={label} className="flex flex-col">
       <Skeleton className="h-18 w-full rounded-none" />

@@ -3,28 +3,30 @@
 import type { RefObject } from 'react';
 import { Popover } from 'react-aria-components';
 import { Sheet } from '@/shared/ui';
-import { PersonCard } from './person-card';
-import type { Person } from './person-trigger';
+import type { UserCardOwner } from '../model/user-card-owner';
+import { UserCard } from './user-card';
 
-interface PersonCardOverlayProps {
+interface UserCardOverlayProps {
   id: string;
   isOpen: boolean;
-  person: Person;
-  triggerRef: RefObject<HTMLButtonElement | null>;
+  person: UserCardOwner;
+  mediaItemId?: string;
+  triggerRef: RefObject<HTMLElement | null>;
   opensOnHover: boolean;
   onHoverChange: (isHovered: boolean) => void;
   onClose: () => void;
 }
 
-export function PersonCardOverlay({
+export function UserCardOverlay({
   id,
   isOpen,
   person,
+  mediaItemId,
   triggerRef,
   opensOnHover,
   onHoverChange,
   onClose,
-}: PersonCardOverlayProps) {
+}: UserCardOverlayProps) {
   const changeOpen = (next: boolean) => {
     if (!next) onClose();
   };
@@ -33,7 +35,7 @@ export function PersonCardOverlay({
     return (
       <Sheet isOpen={isOpen} onOpenChange={changeOpen} title={person.username} isHeaderless>
         <div className="overflow-hidden rounded-3xl bg-overlay">
-          <PersonCard userId={person.id} />
+          <UserCard userId={person.id} mediaItemId={mediaItemId} />
         </div>
       </Sheet>
     );
@@ -53,7 +55,7 @@ export function PersonCardOverlay({
         onPointerEnter={() => onHoverChange(true)}
         onPointerLeave={() => onHoverChange(false)}
       >
-        <PersonCard userId={person.id} />
+        <UserCard userId={person.id} mediaItemId={mediaItemId} />
       </div>
     </Popover>
   );

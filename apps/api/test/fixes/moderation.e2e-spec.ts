@@ -14,7 +14,9 @@ import { RevisionOrigin } from '../../src/modules/fixes/domain/constants/overrid
 import type { RevisionRecord } from '../../src/modules/fixes/domain/entities/revision-record.entity';
 import { FIX_REPOSITORY } from '../../src/modules/fixes/domain/repositories/fix.repository.interface';
 import { REVISION_LOG_REPOSITORY } from '../../src/modules/fixes/domain/repositories/revision-log.repository.interface';
+import { TEAM_REPOSITORY } from '../../src/modules/fixes/domain/repositories/team.repository.interface';
 import { FixesModule } from '../../src/modules/fixes/fixes.module';
+import { MODERATION_ROLES_PORT, ModerationRole } from '../../src/modules/shared/moderation-roles';
 import { WEB_PAGE_CACHE_PORT } from '../../src/modules/shared/web-page-cache';
 import { USERS_REPOSITORY } from '../../src/modules/users/domain/repositories/users.repository.interface';
 import { UsersModule } from '../../src/modules/users/users.module';
@@ -65,6 +67,13 @@ describe('Moderation e2e', () => {
   const fixes = { describePlace: jest.fn(), publishDirectly: jest.fn(), revert: jest.fn() };
   const log = { list: jest.fn(), findHistory: jest.fn() };
   const pages = { invalidateMediaPage: jest.fn() };
+  const roles = { findRole: jest.fn() };
+  const team = {
+    list: jest.fn(),
+    findCandidate: jest.fn(),
+    grantModerator: jest.fn(),
+    revokeModerator: jest.fn(),
+  };
   let app: INestApplication;
   let adminId: string;
   let adminToken: string;
@@ -83,6 +92,10 @@ describe('Moderation e2e', () => {
       .useValue(fixes)
       .overrideProvider(REVISION_LOG_REPOSITORY)
       .useValue(log)
+      .overrideProvider(MODERATION_ROLES_PORT)
+      .useValue(roles)
+      .overrideProvider(TEAM_REPOSITORY)
+      .useValue(team)
       .overrideProvider(WEB_PAGE_CACHE_PORT)
       .useValue(pages)
       .compile();
@@ -94,6 +107,9 @@ describe('Moderation e2e', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     pages.invalidateMediaPage.mockResolvedValue(undefined);
+    roles.findRole.mockImplementation((id: string) =>
+      Promise.resolve(id === adminId ? ModerationRole.ADMIN : null),
+    );
   });
 
   afterAll(() => app.close());
@@ -117,7 +133,7 @@ describe('Moderation e2e', () => {
       );
   }
 
-  const send = (method: 'get' | 'post', path: string, token = adminToken) =>
+  const send = (method: 'get' | 'post' | 'delete', path: string, token = adminToken) =>
     request(app.getHttpServer())
       [method](`${BASE}/${path}`)
       .set(token ? { Authorization: `Bearer ${token}` } : {});
@@ -129,11 +145,113 @@ describe('Moderation e2e', () => {
       ['get', 'revisions'],
       ['get', `revisions/${REVISION_ID}`],
       ['post', `revisions/${REVISION_ID}/revert`],
-    ])('lets only an admin %s %s', async (method, path) => {
+      ['get', 'team'],
+    ])('keeps guests and viewers from %s %s', async (method, path) => {
       await send(method, path, '').expect(401);
-      await send(method, path, userToken).expect(403);
+      const { body } = await send(method, path, userToken).expect(403);
+      expect(body.error.code).toBe('MODERATION_ACCESS_REQUIRED');
       expect(fixes.publishDirectly).not.toHaveBeenCalled();
       expect(log.list).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('a moderator', () => {
+    beforeEach(() => {
+      log.list.mockResolvedValue({ revisions: [], nextId: null });
+    });
+
+    it('gets in and out with the token issued before the role was changed', async () => {
+      roles.findRole.mockResolvedValue(ModerationRole.MODERATOR);
+      await send('get', 'revisions', userToken).expect(200);
+
+      roles.findRole.mockResolvedValue(null);
+      await send('get', 'revisions', userToken).expect(403);
+    });
+
+    it('does not get in with a token that still says admin', async () => {
+      roles.findRole.mockResolvedValue(null);
+      await send('get', 'revisions').expect(403);
+      await send('post', 'team/moderators').send({ username: 'viewer' }).expect(403);
+      await send('delete', `team/moderators/${MEDIA_ID}`).expect(403);
+
+      roles.findRole.mockResolvedValue(ModerationRole.MODERATOR);
+      await send('get', 'revisions').expect(200);
+      await send('post', 'team/moderators').send({ username: 'viewer' }).expect(403);
+      expect(team.grantModerator).not.toHaveBeenCalled();
+      expect(team.revokeModerator).not.toHaveBeenCalled();
+    });
+
+    it('sees who is in the team', async () => {
+      roles.findRole.mockResolvedValue(ModerationRole.MODERATOR);
+      team.list.mockResolvedValue([]);
+      const { body } = await send('get', 'team', userToken).expect(200);
+      expect(body.data).toEqual({ members: [] });
+    });
+
+    it.each<['post' | 'delete', string]>([
+      ['post', 'team/moderators'],
+      ['delete', `team/moderators/${MEDIA_ID}`],
+    ])('cannot %s %s', async (method, path) => {
+      roles.findRole.mockResolvedValue(ModerationRole.MODERATOR);
+      await send(method, path, '').expect(401);
+      await send(method, path, userToken).expect(403);
+      expect(team.grantModerator).not.toHaveBeenCalled();
+      expect(team.revokeModerator).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('the team', () => {
+    const PERSON_ID = randomUUID();
+    const MEMBER = {
+      id: PERSON_ID,
+      username: 'taras_v',
+      avatarUrl: null,
+      isProfilePublic: true,
+      role: ModerationRole.MODERATOR,
+      changesCount: 0,
+    };
+
+    beforeEach(() => {
+      team.list.mockResolvedValue([MEMBER]);
+    });
+
+    it('adds a moderator by name and answers with the team', async () => {
+      team.findCandidate.mockResolvedValue({ id: PERSON_ID, isAdmin: false });
+      team.grantModerator.mockResolvedValue(true);
+
+      const { body } = await send('post', 'team/moderators')
+        .send({ username: '  taras_v ' })
+        .expect(200);
+
+      expect(team.findCandidate).toHaveBeenCalledWith('taras_v');
+      expect(team.grantModerator).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: PERSON_ID, grantedBy: adminId }),
+      );
+      expect(body.data).toEqual({ members: [MEMBER] });
+    });
+
+    it('answers a repeated request the same way', async () => {
+      team.findCandidate.mockResolvedValue({ id: PERSON_ID, isAdmin: false });
+      team.grantModerator.mockResolvedValue(false);
+
+      await send('post', 'team/moderators').send({ username: 'taras_v' }).expect(200);
+    });
+
+    it('refuses an unknown name, an admin and an empty name', async () => {
+      team.findCandidate.mockResolvedValue(null);
+      await send('post', 'team/moderators').send({ username: 'nobody' }).expect(404);
+      team.findCandidate.mockResolvedValue({ id: adminId, isAdmin: true });
+      await send('post', 'team/moderators').send({ username: 'owner' }).expect(409);
+      await send('post', 'team/moderators').send({ username: '  ' }).expect(400);
+      expect(team.grantModerator).not.toHaveBeenCalled();
+    });
+
+    it('takes the role away, also twice', async () => {
+      team.revokeModerator.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+      await send('delete', `team/moderators/${PERSON_ID}`).expect(204);
+      await send('delete', `team/moderators/${PERSON_ID}`).expect(204);
+      await send('delete', 'team/moderators/not-an-id').expect(400);
+      expect(team.revokeModerator).toHaveBeenCalledTimes(2);
     });
   });
 

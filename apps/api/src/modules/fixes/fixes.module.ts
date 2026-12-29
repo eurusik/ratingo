@@ -10,17 +10,20 @@ import {
   INGESTION_QUEUE,
   SOURCE_WRITES_PORT,
 } from '../shared/contracts';
+import { ModerationRolesModule } from '../shared/moderation-roles';
 import { WebPageCacheModule } from '../shared/web-page-cache';
 
 import { ChangedPageService } from './application/services/changed-page.service';
 import { DirectFixesService } from './application/services/direct-fixes.service';
 import { OverrideDriftService } from './application/services/override-drift.service';
 import { RevisionLogService } from './application/services/revision-log.service';
+import { TeamService } from './application/services/team.service';
 import { OVERRIDE_METRICS_PORT } from './domain/ports/override-metrics.port';
 import { TITLE_RESYNC_PORT } from './domain/ports/title-resync.port';
 import { FIX_REPOSITORY } from './domain/repositories/fix.repository.interface';
 import { OVERRIDE_REPOSITORY } from './domain/repositories/override.repository.interface';
 import { REVISION_LOG_REPOSITORY } from './domain/repositories/revision-log.repository.interface';
+import { TEAM_REPOSITORY } from './domain/repositories/team.repository.interface';
 import { BullMqTitleResyncAdapter } from './infrastructure/adapters/bullmq-title-resync.adapter';
 import { DrizzleSourceWritesAdapter } from './infrastructure/adapters/drizzle-source-writes.adapter';
 import { OtelOverrideMetricsAdapter } from './infrastructure/metrics/otel-override-metrics.adapter';
@@ -28,7 +31,9 @@ import { OverridesGaugeObserver } from './infrastructure/metrics/overrides-gauge
 import { DrizzleFixRepository } from './infrastructure/repositories/drizzle-fix.repository';
 import { DrizzleOverrideRepository } from './infrastructure/repositories/drizzle-override.repository';
 import { DrizzleRevisionLogRepository } from './infrastructure/repositories/drizzle-revision-log.repository';
+import { DrizzleTeamRepository } from './infrastructure/repositories/drizzle-team.repository';
 import { ModerationController } from './presentation/controllers/moderation.controller';
+import { TeamController } from './presentation/controllers/team.controller';
 
 @Module({
   imports: [
@@ -38,14 +43,16 @@ import { ModerationController } from './presentation/controllers/moderation.cont
       defaultJobOptions: DEFAULT_INGESTION_JOB_OPTIONS,
     }),
     WebPageCacheModule,
+    ModerationRolesModule,
   ],
-  controllers: apiOnly(ModerationController),
+  controllers: apiOnly(ModerationController, TeamController),
   providers: [
-    ...apiOnly(ChangedPageService, DirectFixesService, RevisionLogService),
+    ...apiOnly(ChangedPageService, DirectFixesService, RevisionLogService, TeamService),
     OverrideDriftService,
     { provide: OVERRIDE_REPOSITORY, useClass: DrizzleOverrideRepository },
     { provide: FIX_REPOSITORY, useClass: DrizzleFixRepository },
     { provide: REVISION_LOG_REPOSITORY, useClass: DrizzleRevisionLogRepository },
+    { provide: TEAM_REPOSITORY, useClass: DrizzleTeamRepository },
     { provide: OVERRIDE_METRICS_PORT, useClass: OtelOverrideMetricsAdapter },
     { provide: TITLE_RESYNC_PORT, useClass: BullMqTitleResyncAdapter },
     { provide: SOURCE_WRITES_PORT, useClass: DrizzleSourceWritesAdapter },

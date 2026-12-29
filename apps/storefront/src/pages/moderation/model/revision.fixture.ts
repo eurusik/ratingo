@@ -1,7 +1,5 @@
 import type { Revision, RevisionDetails } from '@/shared/api';
 
-export const DECEMBER_28 = Date.parse('2026-12-28T12:00:00.000Z');
-
 export function revision(changes: Partial<Revision> = {}): Revision {
   return {
     id: 'change-1',
@@ -14,7 +12,7 @@ export function revision(changes: Partial<Revision> = {}): Revision {
     isBeforeOurs: false,
     textAfter: 'Пілот',
     isAfterOurs: true,
-    actor: { id: 'oksana', username: 'oksana', avatarUrl: null },
+    actor: { id: 'oksana', username: 'oksana', avatarUrl: null, isProfilePublic: true },
     reason: null,
     isReverted: false,
     createdAt: '2026-12-28T11:57:00.000Z',

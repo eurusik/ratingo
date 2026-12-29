@@ -1,5 +1,5 @@
 import { getDictionary } from '@/shared/i18n';
-import { joinedSince, progressHereText } from './person-card-copy';
+import { joinedSince, progressHereText } from './user-card-copy';
 
 const uk = getDictionary('uk');
 

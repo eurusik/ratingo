@@ -2,12 +2,14 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastProvider, toast } from '@heroui/react/toast';
 import { ApiError } from '@ratingo/web-core/api';
+import { useAuth } from '@ratingo/web-core/auth';
 import { moderationApi, type FixContext, type FixableText } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { forgetPublishedTexts, usePublishedText } from '../model/published-texts';
 import { FixEpisodeDialog } from './fix-episode-dialog';
 import { FixTitleDialog } from './fix-title-dialog';
 
+jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('@/shared/api', () => ({
   ...jest.requireActual('@/shared/api'),
   moderationApi: { getFixContext: jest.fn(), publish: jest.fn(), revert: jest.fn() },
@@ -54,6 +56,16 @@ const sentRequest = (call: number) => jest.mocked(moderationApi.publish).mock.ca
 function ShownOverview() {
   return <p>На сторінці: {usePublishedText(MOVIE, 'media.overview', 'Текст джерела')}</p>;
 }
+
+const refreshUser = jest.fn();
+const signedInAs = (canModerate: boolean) =>
+  jest.mocked(useAuth).mockReturnValue({
+    isAuthenticated: true,
+    canModerate,
+    refreshUser,
+  } as never);
+
+beforeEach(() => signedInAs(true));
 
 function renderWithProviders(dialog: React.ReactNode) {
   const queryClient = new QueryClient({
@@ -165,6 +177,20 @@ describe('fixing the texts of a title', () => {
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(sentRequest(1)).toEqual(sentRequest(0));
+  });
+
+  it('keeps the draft but stops publishing after the person lost the role', async () => {
+    siteHas(text('media.title'), text('media.overview'));
+    apiAnswers('MODERATION_ACCESS_REQUIRED');
+    refreshUser.mockImplementation(async () => signedInAs(false));
+    await openOverview();
+    typeInto('Опис', 'Наш опис');
+    press('Опублікувати');
+
+    expect(await screen.findByText('Ви більше не модератор')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Опис' })).toHaveValue('Наш опис');
+    expect(screen.getByRole('button', { name: 'Опублікувати' })).toBeDisabled();
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('shows what is wrong with the text next to the field', async () => {

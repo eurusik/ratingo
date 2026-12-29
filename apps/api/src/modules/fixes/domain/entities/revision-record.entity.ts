@@ -9,6 +9,7 @@ export interface RevisionActor {
   id: string;
   username: string;
   avatarUrl: string | null;
+  isProfilePublic: boolean;
 }
 
 export interface RevisionTitle {

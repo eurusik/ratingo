@@ -22,10 +22,10 @@ jest.mock('@/shared/api', () => ({
 
 const DUNE = { mediaItemId: 'dune-id', slug: 'dune-2', title: 'Дюна', type: 'movie' as const };
 
-async function openMenu(isAdmin: boolean) {
+async function openMenu(canModerate: boolean) {
   jest
     .mocked(useAuth)
-    .mockReturnValue({ isAdmin, isAuthenticated: true, isLoading: false } as never);
+    .mockReturnValue({ canModerate, isAuthenticated: true, isLoading: false } as never);
   render(
     <QueryClientProvider client={new QueryClient()}>
       <I18nProvider locale="uk" dictionary={getDictionary('uk')}>

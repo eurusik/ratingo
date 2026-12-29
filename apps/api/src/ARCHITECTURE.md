@@ -69,6 +69,7 @@ apps/api/src/
         ├── drop-off-analyzer/  # Show drop-off analysis
         ├── episode-airing/     # When an episode counts as aired
         ├── episode-text/       # Ukrainian text and placeholder rules for episodes
+        ├── moderation-roles/   # Whether a person is an admin, a moderator or neither
         ├── score-calculator/   # Ratingo Score calculation
         ├── show-premiere/      # Whether a show has premiered
         ├── title-search/       # Title normalization and matching
@@ -237,7 +238,7 @@ Review tables (`reviews`, `review_replies`, reactions, thread mutes) are describ
 | `moderation_appeals` | Disagreements with a decision                                  |
 | `moderation_roles`   | Moderators and editors; the admin stays in `users.role`        |
 
-They are described in `modules/fixes/README.md`. Our text lies in the ordinary columns of `media_items` and `episodes`, so every write of titles and overviews from a source goes through `SOURCE_WRITES_PORT` (`modules/shared/contracts`, implemented by the fixes module), which keeps ours in place.
+They are described in `modules/fixes/README.md`. Our text lies in the ordinary columns of `media_items` and `episodes`, so every write of titles and overviews from a source goes through `SOURCE_WRITES_PORT` (`modules/shared/contracts`, implemented by the fixes module), which keeps ours in place. Who may edit is decided by `ModerationRolesPort` (`modules/shared/moderation-roles`): auth uses it for `auth/me`, fixes for its guards.
 
 ### Cache Tables
 

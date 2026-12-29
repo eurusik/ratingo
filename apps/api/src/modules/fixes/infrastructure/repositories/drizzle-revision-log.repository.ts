@@ -29,7 +29,12 @@ const recordColumns = {
     title: mediaItems.title,
     posterPath: mediaItems.posterPath,
   },
-  actor: { id: users.id, username: users.username, avatarUrl: users.avatarUrl },
+  actor: {
+    id: users.id,
+    username: users.username,
+    avatarUrl: users.avatarUrl,
+    isProfilePublic: users.isProfilePublic,
+  },
 };
 
 @Injectable()

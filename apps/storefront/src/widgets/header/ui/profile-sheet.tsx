@@ -125,7 +125,7 @@ export function ProfileSheet({ user }: { user: MeDto }) {
               </Button>
             </li>
           ) : null}
-          {actions.isAdmin ? (
+          {actions.canModerate ? (
             <li>
               <ForwardLink href={MODERATION_ROUTE} onClick={close} className={ROW_CLASS}>
                 <RowIcon icon={PencilLine} />

@@ -1,5 +1,5 @@
 import type { components } from '@ratingo/api-contract';
-import { apiGet, apiPost } from '@ratingo/web-core/api';
+import { apiDelete, apiGet, apiPost } from '@ratingo/web-core/api';
 
 export type FixContext = components['schemas']['FixContextDto'];
 export type FixableText = components['schemas']['FixableTextDto'];
@@ -12,6 +12,8 @@ export type RevisionActor = components['schemas']['RevisionActorDto'];
 export type RevisionDetails = components['schemas']['RevisionDetailsDto'];
 export type RevisionPage = components['schemas']['RevisionListDto'];
 export type RevisionReason = components['schemas']['RevisionReasonDto'];
+export type TeamMember = components['schemas']['TeamMemberDto'];
+export type Team = components['schemas']['TeamDto'];
 export type RevisionFilter = 'all' | 'reverted';
 
 type DirectFixResult = components['schemas']['DirectFixResponseDto'];
@@ -71,5 +73,17 @@ export const moderationApi = {
       `moderation/revisions/${encodeURIComponent(revisionId)}/revert`,
       request,
     );
+  },
+
+  getTeam(signal?: AbortSignal): Promise<Team> {
+    return apiGet<Team>('moderation/team', { signal });
+  },
+
+  addModerator(username: string): Promise<Team> {
+    return apiPost<Team>('moderation/team/moderators', { username });
+  },
+
+  removeModerator(userId: string): Promise<void> {
+    return apiDelete(`moderation/team/moderators/${encodeURIComponent(userId)}`);
   },
 } as const;
