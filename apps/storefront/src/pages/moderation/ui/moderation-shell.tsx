@@ -90,7 +90,7 @@ function NoAccess() {
 
   return (
     <Reveal className="flex flex-1 flex-col px-4 md:px-0">
-      <EmptyPage mascot="box" title={title} text={text}>
+      <EmptyPage mascot="stamp" title={title} text={text}>
         <InPlaceLink
           href={HOME_ROUTE}
           className={cn(buttonVariants({ variant: 'primary' }), MASCOT_CARD_ACTION)}

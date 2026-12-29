@@ -99,7 +99,7 @@ function NoChanges({ filter, isSearch }: { filter: RevisionFilter; isSearch: boo
   const { dict } = useTranslation();
   const { empty, noneReverted, notFound } = dict.moderation.changes;
   if (isSearch) return <EmptyPage mascot="search" {...notFound} />;
-  return <EmptyPage mascot="calm" {...(filter === 'reverted' ? noneReverted : empty)} />;
+  return <EmptyPage mascot="stamp" {...(filter === 'reverted' ? noneReverted : empty)} />;
 }
 
 function ChangeRows({

@@ -2841,7 +2841,7 @@
     },
     "noAccess": {
       "title": "Only the team can see this section",
-      "text": "Titles and descriptions of the site are edited here",
+      "text": "This is where titles and descriptions get fixed. The rest of Ratingo is all yours.",
       "action": "Go home"
     },
     "changes": {
@@ -2857,11 +2857,11 @@
       "failed": "Couldn’t load the changes",
       "empty": {
         "title": "No changes yet",
-        "text": "Fix a title or description on a movie or show page, and the change will appear here"
+        "text": "When you fix a title or description, the change shows up here. Typos don’t leave on their own, we checked."
       },
       "noneReverted": {
         "title": "Nothing was reverted",
-        "text": "Changes that someone put back will be here"
+        "text": "When someone brings an old text back, you’ll see it here. So far every fix has held up."
       },
       "notFound": {
         "title": "Nothing found",
@@ -2910,7 +2910,7 @@
       "failed": "Couldn’t load the change",
       "gone": {
         "title": "There is no such change",
-        "text": "The link may be outdated",
+        "text": "The link may be old, or it lost a few letters on the way",
         "action": "To all changes"
       },
       "place": "Season {season}, episode {episode}",
