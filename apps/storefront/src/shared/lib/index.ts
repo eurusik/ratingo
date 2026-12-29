@@ -42,6 +42,7 @@ export {
   useInfiniteSentinel,
   useIsClamped,
   useMediaQuery,
+  useMountedOnceOpened,
   useRevealedRows,
   type RevealedRows,
 } from './layout';

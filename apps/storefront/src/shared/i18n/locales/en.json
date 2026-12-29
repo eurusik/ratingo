@@ -614,7 +614,8 @@
   },
   "header": {
     "signIn": "Sign in",
-    "profile": "Profile"
+    "profile": "Profile",
+    "profileWithRole": "Profile, role: {role}"
   },
   "notifications": {
     "title": "Notifications",
@@ -730,6 +731,11 @@
       "muteShort": "Turn off",
       "unmuteShort": "Turn on",
       "muteFailed": "Couldn’t change thread notifications. Try again."
+    },
+    "moderation": {
+      "appointed": "You are now a moderator",
+      "identity": "Ratingo team",
+      "status": "What you can do now"
     }
   },
   "profile": {
@@ -754,6 +760,10 @@
     "settings": "Settings",
     "install": "Install the app",
     "installHint": "to the home screen",
+    "roles": {
+      "admin": "Admin",
+      "moderator": "Moderator"
+    },
     "moderation": "Moderation",
     "admin": "Admin panel",
     "signOut": "Sign out"
@@ -1547,27 +1557,6 @@
       "movie": "Movie spoiler. Show",
       "unknown": "Spoiler. Show",
       "guestHint": "Sign in and we’ll hide only what you haven’t seen yet"
-    },
-    "person": {
-      "open": "Profile of {name}",
-      "since": "On Ratingo since {month} {year}",
-      "shows": {
-        "one": "show",
-        "few": "shows",
-        "many": "shows"
-      },
-      "movies": {
-        "one": "movie",
-        "few": "movies",
-        "many": "movies"
-      },
-      "here": {
-        "episode": "Now on season {season}, episode {episode} here",
-        "showDone": "Watched this whole show",
-        "movieDone": "Watched this movie"
-      },
-      "profileSoon": "Profile coming soon",
-      "failed": "Couldn’t load the profile"
     }
   },
   "reactionNames": {
@@ -2704,6 +2693,39 @@
     "iosIconHint": "To see the new icon on your Home Screen, remove Ratingo and add it again: Share → “Add to Home Screen”. Your ratings and lists are saved in your account — just sign in again.",
     "gotIt": "Got it"
   },
+  "moderatorWelcome": {
+    "greeting": {
+      "title": "Welcome, you are a moderator now",
+      "text": "{name} added you to the Ratingo team.",
+      "textWithoutName": "You are on the Ratingo team now."
+    },
+    "help": {
+      "title": "What a moderator can do",
+      "text": "A short guide to the Moderation section."
+    },
+    "now": {
+      "title": "Available now",
+      "fix": {
+        "title": "Fix titles and descriptions",
+        "text": "In movies, shows and episodes."
+      },
+      "publish": {
+        "title": "Publish right away",
+        "text": "Your text is on the site without a review."
+      },
+      "revert": {
+        "title": "Put things back",
+        "text": "Every change is in the Moderation section."
+      }
+    },
+    "later": {
+      "title": "Coming later",
+      "review": "Review viewers’ edits",
+      "reports": "Handle reports about reviews",
+      "seasons": "Fill in seasons without descriptions"
+    },
+    "showStart": "Show me where to start"
+  },
   "release": {
     "theatrical": "in theaters",
     "digital": "streaming"
@@ -2843,7 +2865,62 @@
     "undo": {
       "reverted": "Put back as it was",
       "outdated": "The text has changed since. See “Changes”.",
-      "failed": "Couldn’t put it back. Try again."
+      "failed": "Couldn’t put it back. Try again.",
+      "noAccess": "You are no longer a moderator"
+    },
+    "lostAccess": {
+      "title": "You are no longer a moderator",
+      "text": "This can’t be published any more. Copy the text if you still need it."
+    },
+    "first": {
+      "title": "Your first fix is live",
+      "text": "It’s in Moderation too."
+    },
+    "hint": {
+      "title": "Fix it here",
+      "text": "Open the menu and choose “Fix the title or description”.",
+      "gotIt": "Got it"
+    }
+  },
+  "appointModerator": {
+    "roles": {
+      "admin": "Admin",
+      "moderator": "Moderator"
+    },
+    "action": "Make a moderator",
+    "search": {
+      "open": "Add a moderator",
+      "text": "Find a person by their Ratingo name.",
+      "label": "Name on Ratingo",
+      "placeholder": "Name",
+      "hint": "The name is shown next to a person’s review. You can also add them from there: tap the name.",
+      "notFound": "Nobody found",
+      "notFoundText": "Check the name. The person has to sign in to Ratingo at least once.",
+      "failed": "Couldn’t search for people"
+    },
+    "person": {
+      "details": "{date} · {reviews}",
+      "reviews": {
+        "one": "{count} review",
+        "few": "{count} reviews",
+        "many": "{count} reviews"
+      },
+      "noReviews": "No reviews yet",
+      "young": "Account created {when}"
+    },
+    "confirm": {
+      "title": "Make {name} a moderator?",
+      "young": "Account created {when}. Make sure this is the right person.",
+      "canEdit": "Edits titles and descriptions without a review",
+      "canRevert": "Reverts changes, their own and others’",
+      "cannotAppoint": "Doesn’t add moderators",
+      "next": "{name} will get a notification and a hint on where to start. You can remove access at any time.",
+      "loadFailed": "Couldn’t load this person",
+      "failed": "Couldn’t save. The role hasn’t changed.",
+      "notFound": "This account no longer exists.",
+      "isAdmin": "This is an admin, they already have access.",
+      "done": "{name} is now a moderator",
+      "doneText": "The notification has been sent."
     }
   },
   "moderation": {
@@ -2852,12 +2929,12 @@
     "back": "Back",
     "signIn": {
       "title": "This section is for the Ratingo team",
-      "text": "Sign in as an admin to see the changes",
+      "text": "Sign in as an admin or a moderator to see the changes",
       "action": "Sign in"
     },
     "noAccess": {
       "title": "Only the team can see this section",
-      "text": "Titles and descriptions of the site are edited here",
+      "text": "This is where titles and descriptions get fixed. The rest of Ratingo is all yours.",
       "action": "Go home"
     },
     "changes": {
@@ -2873,11 +2950,11 @@
       "failed": "Couldn’t load the changes",
       "empty": {
         "title": "No changes yet",
-        "text": "Fix a title or description on a movie or show page, and the change will appear here"
+        "text": "When you fix a title or description, the change shows up here. Typos don’t leave on their own, we checked."
       },
       "noneReverted": {
         "title": "Nothing was reverted",
-        "text": "Changes that someone put back will be here"
+        "text": "When someone brings an old text back, you’ll see it here. So far every fix has held up."
       },
       "notFound": {
         "title": "Nothing found",
@@ -2926,7 +3003,7 @@
       "failed": "Couldn’t load the change",
       "gone": {
         "title": "There is no such change",
-        "text": "The link may be outdated",
+        "text": "The link may be old, or it lost a few letters on the way",
         "action": "To all changes"
       },
       "place": "Season {season}, episode {episode}",
@@ -2970,7 +3047,79 @@
       "keep": "Leave as is",
       "done": "Put back as it was",
       "outdated": "The text has just changed. Check again.",
-      "failed": "Couldn’t put it back. Try again."
+      "failed": "Couldn’t put it back. Try again.",
+      "noAccess": "You are no longer a moderator"
+    },
+    "team": {
+      "title": "Team",
+      "failed": "Couldn’t load the team",
+      "noChanges": "No changes yet",
+      "changeCount": {
+        "one": "{count} change",
+        "few": "{count} changes",
+        "many": "{count} changes"
+      },
+      "noModerators": "There are no moderators yet. Add a person, and they will edit titles and descriptions just like you.",
+      "menuFor": "Actions: {name}",
+      "showChanges": "Show changes",
+      "remove": {
+        "action": "Remove access",
+        "title": "Remove access from {name}?",
+        "text": "They will no longer be able to edit texts, on any device. The changes already on the site will stay.",
+        "keep": "Keep",
+        "confirm": "Remove",
+        "failed": "Couldn’t remove access. Try again."
+      },
+      "history": {
+        "title": "Access history",
+        "failed": "Couldn’t load the access history",
+        "granted": "{actor} added {person}",
+        "revoked": "{actor} removed access from {person}",
+        "deletedActor": "A deleted account",
+        "deletedPerson": "a deleted account"
+      }
+    },
+    "help": "How it works",
+    "start": {
+      "title": "Where to start",
+      "text": "This section is always in your profile.",
+      "hide": "Hide",
+      "steps": {
+        "open": {
+          "title": "Open a movie or a show",
+          "text": "An episode can be fixed in the episode list."
+        },
+        "menu": {
+          "title": "Tap “…”",
+          "text": "“Fix the title or description” is there."
+        },
+        "publish": {
+          "title": "Publish",
+          "text": "Changed your mind? Put it back in “Changes”."
+        }
+      },
+      "find": "Find a movie or a show"
     }
+  },
+  "userCard": {
+    "open": "Profile of {name}",
+    "since": "On Ratingo since {month} {year}",
+    "shows": {
+      "one": "show",
+      "few": "shows",
+      "many": "shows"
+    },
+    "movies": {
+      "one": "movie",
+      "few": "movies",
+      "many": "movies"
+    },
+    "here": {
+      "episode": "Now on season {season}, episode {episode} here",
+      "showDone": "Watched this whole show",
+      "movieDone": "Watched this movie"
+    },
+    "profileSoon": "Profile coming soon",
+    "failed": "Couldn’t load the profile"
   }
 }

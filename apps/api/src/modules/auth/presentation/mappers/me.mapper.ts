@@ -1,3 +1,4 @@
+import { type ModerationAccess } from '@/modules/shared/moderation-roles/domain';
 import { type User } from '@/modules/users/public';
 
 import { type MeDto } from '../dto/me.dto';
@@ -15,13 +16,19 @@ interface UserStats {
  * Maps domain User entity and stats to MeDto for the /auth/me endpoint.
  */
 export class MeMapper {
-  static toDto(user: User, stats: UserStats, linkedProviders: string[]): MeDto {
+  static toDto(
+    user: User,
+    stats: UserStats,
+    linkedProviders: string[],
+    moderation: ModerationAccess,
+  ): MeDto {
     return {
       id: user.id,
       email: user.email,
       username: user.username,
       avatarUrl: user.avatarUrl,
       role: user.role as MeDto['role'],
+      moderation,
       hasPassword: !!user.passwordHash,
       linkedProviders,
       profile: {

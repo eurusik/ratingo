@@ -3,8 +3,6 @@
 import { useCallback } from 'react';
 import { useQueryClient, type Query } from '@tanstack/react-query';
 
-export const MODERATION_QUERY_KEY = ['moderation'] as const;
-
 const FIX_CONTEXT_KEY = 'fix-context';
 
 export function fixContextKey(formId: string) {

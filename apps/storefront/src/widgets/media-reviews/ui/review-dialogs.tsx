@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
 import type { Review } from '@/shared/api';
-import { useMountedOnceOpened } from '../lib/use-mounted-once-opened';
+import { useMountedOnceOpened } from '@/shared/lib';
 import { ThreadSheet } from './thread/preloaded-threads';
 
 const ComposeSheet = dynamic(

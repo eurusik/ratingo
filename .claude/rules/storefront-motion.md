@@ -11,6 +11,7 @@ The storefront is installed as a PWA and must feel like a native app: every tap 
 
 ## Changing the screen
 - Pick the movement by meaning: `ForwardLink` pushes a deeper screen, `BackLink` returns, `InPlaceLink` changes the current screen (tabs, filters, switches). In handlers use `navigateForward`, `navigateBack`, `navigateToTab` from `@/shared/lib`. Bare `router.push` or `router.replace` is only for changing the current screen in place, as Browse does with its filters
+- A link inside a sheet closes the sheet in `onClick`; a menu closes itself. `navigateForward` waits until the sheet or menu has left the screen: iOS keeps a picture of the page at the moment of the push and shows it under the finger on swipe back
 - Steps inside one route (wizard, review queue) use `changeStep` with `StepTransition`
 - A route under `app/(shell)/` gets push and pop from `template.tsx`; don't wrap it in `PageTransition` again
 - A poster or photo that exists on both screens is marked with `SHARED_ART_SOURCE` / `SHARED_ART_TARGET` and travels between them
@@ -28,6 +29,7 @@ The storefront is installed as a PWA and must feel like a native app: every tap 
 ## Animation
 - Move screens and large blocks only with `transform` and `opacity`; take page durations and easing from `packages/ui/src/styles/view-transitions.css`
 - Don't change the opacity of the page behind a push or pop: it reads as a blink
+- Safari can freeze a CSS `opacity` animation that starts inside the arriving screen during a push: it stays dim until it ends, then jumps. Content that arrives then shows without a fade (`Reveal`) or fades frame by frame (`fadeInFrameByFrame` in `shared/ui/mascot`)
 - Respect `prefers-reduced-motion` in CSS and in `element.animate`
 
 ## App shell

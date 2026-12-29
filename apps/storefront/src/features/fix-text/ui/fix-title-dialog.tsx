@@ -3,10 +3,11 @@
 import { useState } from 'react';
 import { Button, Skeleton } from '@heroui/react';
 import { ChevronRight } from 'lucide-react';
+import { cn } from '@ratingo/web-core/lib';
 import type { FixField } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
-import { showUndoToast } from '@/shared/lib';
-import { ResponsiveDialog, SectionError } from '@/shared/ui';
+import { showUndoToast, useContentReveal } from '@/shared/lib';
+import { ResponsiveDialog, ROW_HOVER, SectionError } from '@/shared/ui';
 import type { FixPlace } from '../model/fix-target';
 import { useFixForm, type FixFormState, type PublishedFix } from '../model/use-fix-form';
 import { useUndoPublished } from '../model/use-undo-published';
@@ -15,6 +16,15 @@ import { FixFormDialog } from './fix-form-dialog';
 
 const UNDO_TIMEOUT_MS = 8000;
 const TITLE_FIELDS = ['media.title', 'media.overview'] as const satisfies FixField[];
+
+function PickText({ children }: { children: string }) {
+  const ref = useContentReveal<HTMLSpanElement>();
+  return (
+    <span ref={ref} className="truncate text-sm text-muted">
+      {children}
+    </span>
+  );
+}
 
 interface PickRowProps {
   field: FixField;
@@ -32,12 +42,15 @@ function PickRow({ field, context, onPick }: PickRowProps) {
       fullWidth
       isDisabled={!context.data}
       onPress={() => onPick(field)}
-      className="h-auto min-h-16 justify-start gap-3 rounded-none px-0 py-2.5 text-start font-normal disabled:opacity-100"
+      className={cn(
+        'h-auto min-h-16 justify-start gap-3 rounded-none px-0 py-2.5 text-start font-normal disabled:opacity-100 md:w-[calc(100%+1.5rem)]',
+        ROW_HOVER,
+      )}
     >
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-base font-semibold">{fieldLabel(field, dict)}</span>
         {context.data ? (
-          <span className="truncate text-sm text-muted">{text ?? dict.fixText.noText}</span>
+          <PickText>{text ?? dict.fixText.noText}</PickText>
         ) : (
           <span className="flex h-5 items-center">
             <Skeleton className="h-3.5 w-3/5 rounded-full" />
@@ -52,12 +65,15 @@ function PickRow({ field, context, onPick }: PickRowProps) {
 function useUndoToast(place: FixPlace) {
   const { dict } = useTranslation();
   const undo = useUndoPublished(place);
+  const { first } = dict.fixText;
 
-  return (published: PublishedFix[]) => {
+  return (published: PublishedFix[], isFirstEver: boolean) => {
     if (published.length === 0) return;
     showUndoToast({
       key: `fix-text:${place.mediaItemId}`,
-      message: dict.fixText.published,
+      ...(isFirstEver
+        ? { message: first.title, description: first.text }
+        : { message: dict.fixText.published }),
       undoLabel: dict.fixText.revert,
       timeout: UNDO_TIMEOUT_MS,
       onUndo: () => undo.mutate(published),
@@ -81,9 +97,9 @@ export function FixTitleDialog({ media, isOpen, onClose }: FixTitleDialogProps) 
   const form = useFixForm({
     place,
     fields,
-    onPublished: (published) => {
+    onPublished: (published, isFirstEver) => {
       onClose();
-      offerUndo(published);
+      offerUndo(published, isFirstEver);
     },
   });
   const { context } = form;
@@ -105,7 +121,7 @@ export function FixTitleDialog({ media, isOpen, onClose }: FixTitleDialogProps) 
             isRetrying={context.isFetching}
           />
         ) : (
-          <ul className="divide-y divide-separator">
+          <ul className="divide-y divide-separator md:divide-y-0">
             {TITLE_FIELDS.map((candidate) => (
               <li key={candidate}>
                 <PickRow field={candidate} context={context} onPick={setField} />

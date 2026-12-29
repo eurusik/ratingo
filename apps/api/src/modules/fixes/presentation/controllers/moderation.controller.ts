@@ -13,12 +13,13 @@ import {
 import {
   ApiBearerAuth,
   ApiConflictResponse,
+  ApiForbiddenResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
 
-import { AdminJwtGuard, CurrentUser } from '@/modules/auth/public';
+import { CurrentUser } from '@/modules/auth/public';
 import { DirectFixesService } from '@/modules/fixes/application/services/direct-fixes.service';
 import { RevisionLogService } from '@/modules/fixes/application/services/revision-log.service';
 
@@ -35,6 +36,7 @@ import {
   RevisionListQueryDto,
   SavedChangeDto,
 } from '../dto';
+import { ModeratorJwtGuard } from '../guards/moderator-jwt.guard';
 import {
   toFixContextDto,
   toFixPlace,
@@ -42,9 +44,12 @@ import {
   toRevisionDto,
 } from '../mappers/moderation-response.mapper';
 
-@ApiTags('Admin: Moderation')
+@ApiTags('Moderation')
 @ApiBearerAuth()
-@UseGuards(AdminJwtGuard)
+@ApiForbiddenResponse({
+  description: 'MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more)',
+})
+@UseGuards(ModeratorJwtGuard)
 @Controller('moderation')
 export class ModerationController {
   constructor(

@@ -2,7 +2,10 @@
 
 import { useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { useAuth } from '@ratingo/web-core/auth';
+import { completeFirstFix } from '@/entities/team-role';
 import { moderationApi, type FixContext, type FixField, type FixableText } from '@/shared/api';
+import { useModeratorRequest } from '@/shared/auth';
 import { randomUuid } from '@/shared/lib';
 import { textKindOf, trimmedText, type FixPlace } from './fix-target';
 import { publishFix, type ValueProblem } from './publish-fix';
@@ -71,14 +74,16 @@ function clientKeyFor(
 interface FixFormOptions {
   place: FixPlace;
   fields: readonly FixField[];
-  onPublished: (published: PublishedFix[]) => void;
+  onPublished: (published: PublishedFix[], isFirstEver: boolean) => void;
 }
 
 export function useFixForm({ place, fields, onPublished }: FixFormOptions) {
+  const { user, isAuthenticated, canModerate } = useAuth();
+  const asModerator = useModeratorRequest();
   const [formId] = useState(randomUuid);
   const context = useQuery({
     queryKey: fixContextKey(formId),
-    queryFn: ({ signal }) => moderationApi.getFixContext(place, signal),
+    queryFn: ({ signal }) => asModerator(() => moderationApi.getFixContext(place, signal)),
     staleTime: Infinity,
   });
   const refreshTexts = useRefreshTexts();
@@ -102,7 +107,7 @@ export function useFixForm({ place, fields, onPublished }: FixFormOptions) {
       })),
     );
     refreshTexts();
-    onPublished(published);
+    onPublished(published, published.length > 0 && completeFirstFix(user?.id));
   };
 
   const readTextsAgain = async (): Promise<FixContext> => {
@@ -119,7 +124,8 @@ export function useFixForm({ place, fields, onPublished }: FixFormOptions) {
       changes: sent.map(({ field, seen, value }) => ({ field, seen, value })),
     };
     lastRequest.current = clientKeyFor(JSON.stringify(request), lastRequest.current);
-    const outcome = await publishFix({ clientKey: lastRequest.current.key, ...request });
+    const { key: clientKey } = lastRequest.current;
+    const outcome = await asModerator(() => publishFix({ clientKey, ...request }));
 
     if (outcome.kind === 'published') {
       const saved = outcome.saved.flatMap(({ field, revisionId, seq }) => {
@@ -151,10 +157,19 @@ export function useFixForm({ place, fields, onPublished }: FixFormOptions) {
     );
     if (changedByOthers.length === 0) throw new Error('The text changed back while publishing');
     setConflicts(changedByOthers.map(({ field }) => field));
+    rememberPublishedTexts(
+      place,
+      changedByOthers.map(({ field, seen }) => ({
+        field,
+        text: seen,
+        replaced: sent.filter((change) => change.field === field).map((change) => change.seen),
+      })),
+    );
+    refreshTexts();
     return undefined;
   };
 
-  const publishing = useMutation({ mutationFn: publish });
+  const publishing = useMutation({ mutationFn: publish, networkMode: 'always' });
 
   const send = (sent: readonly TextChange[]) => {
     setHasEpisodeMoved(false);
@@ -170,6 +185,7 @@ export function useFixForm({ place, fields, onPublished }: FixFormOptions) {
     isAskingToClear,
     hasChanges: changes.length > 0,
     hasEpisodeMoved,
+    hasLostAccess: isAuthenticated && !canModerate,
     isPublishing: publishing.isPending,
     hasFailed: publishing.isError,
 

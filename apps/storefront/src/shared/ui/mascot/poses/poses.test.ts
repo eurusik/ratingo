@@ -28,6 +28,8 @@ import { createSearchMascot } from './search/search-mascot';
 import { SEARCH_MOVES } from './search/search-moves';
 import { createSleepingMascot } from './sleep/sleep-mascot';
 import { SLEEP_MOVES } from './sleep/sleep-moves';
+import { createStampMascot } from './stamp/stamp-mascot';
+import { STAMP_MOVES } from './stamp/stamp-moves';
 import { createStarMascot } from './star/star-mascot';
 import { STAR_MOVES } from './star/star-moves';
 import { createWavingMascot } from './wave/wave-mascot';
@@ -49,6 +51,7 @@ const CAST = {
   plane: { create: createPlaneMascot, moves: PLANE_MOVES },
   search: { create: createSearchMascot, moves: SEARCH_MOVES },
   sleep: { create: createSleepingMascot, moves: SLEEP_MOVES },
+  stamp: { create: createStampMascot, moves: STAMP_MOVES },
   star: { create: createStarMascot, moves: STAR_MOVES },
   wave: { create: createWavingMascot, moves: WAVE_MOVES },
   write: { create: createWritingMascot, moves: WRITE_MOVES },
@@ -148,6 +151,42 @@ describe('mascot with a paper plane', () => {
       );
 
     expect(placesOf(art)).toEqual(placesOf(picture));
+  });
+});
+
+describe('mascot with a stamp', () => {
+  const HELD_PARTS = ['stampBody', 'stampNeck', 'leftPalm', 'rightPalm'];
+  const STEP = 0.1;
+
+  it('starts from the still picture without a jump', () => {
+    const outlinesOf = (root: Element) =>
+      HELD_PARTS.map((part) =>
+        root
+          .querySelector(`[data-part="${part}"]`)
+          ?.getAttribute('d')
+          ?.match(/-?[\d.]+/g)
+          ?.map(Number),
+      );
+    const still = outlinesOf(createArt(readArt('stamp')));
+
+    const live = outlinesOf(stagePose('stamp').art);
+
+    expect(live).toEqual(
+      still.map((outline) => outline?.map((value): unknown => expect.closeTo(value, 0))),
+    );
+  });
+
+  it.each(['tidy', 'pat'] as const)('draws valid outlines all the way through %s', (name) => {
+    const { actor, art } = stagePose('stamp');
+    const broken: string[] = [];
+    actor.perform(STAMP_MOVES[name] as unknown as Move<string>);
+
+    for (let seconds = 0; seconds < STAMP_MOVES[name].length; seconds += STEP) {
+      actor.tick(STEP);
+      broken.push(...brokenValues(art));
+    }
+
+    expect(broken).toEqual([]);
   });
 });
 

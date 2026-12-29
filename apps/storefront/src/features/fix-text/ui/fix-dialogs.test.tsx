@@ -1,13 +1,16 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { ToastProvider, toast } from '@heroui/react/toast';
 import { ApiError } from '@ratingo/web-core/api';
+import { useAuth } from '@ratingo/web-core/auth';
+import { beginModeratorGuide, completeFirstFix } from '@/entities/team-role';
 import { moderationApi, type FixContext, type FixableText } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { forgetPublishedTexts, usePublishedText } from '../model/published-texts';
 import { FixEpisodeDialog } from './fix-episode-dialog';
 import { FixTitleDialog } from './fix-title-dialog';
 
+jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('@/shared/api', () => ({
   ...jest.requireActual('@/shared/api'),
   moderationApi: { getFixContext: jest.fn(), publish: jest.fn(), revert: jest.fn() },
@@ -55,6 +58,19 @@ function ShownOverview() {
   return <p>На сторінці: {usePublishedText(MOVIE, 'media.overview', 'Текст джерела')}</p>;
 }
 
+const PUBLISHING_FAILED = 'Не вдалося опублікувати. Спробуйте ще раз.';
+
+const refreshUser = jest.fn();
+const signedInAs = (canModerate: boolean) =>
+  jest.mocked(useAuth).mockReturnValue({
+    user: { id: 'oksana' },
+    isAuthenticated: true,
+    canModerate,
+    refreshUser,
+  } as never);
+
+beforeEach(() => signedInAs(true));
+
 function renderWithProviders(dialog: React.ReactNode) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -95,6 +111,7 @@ describe('fixing the texts of a title', () => {
   });
 
   afterEach(() => {
+    onlineManager.setOnline(true);
     act(() => {
       forgetPublishedTexts();
       toast.clear();
@@ -120,6 +137,19 @@ describe('fixing the texts of a title', () => {
     });
     expect(screen.getByText('На сторінці: Наш опис')).toBeInTheDocument();
     expect(await screen.findByText('Уже на сайті')).toBeInTheDocument();
+  });
+
+  it('celebrates the very first fix of a new moderator once', async () => {
+    beginModeratorGuide('oksana');
+    siteHas(text('media.title'), text('media.overview'));
+    jest.mocked(moderationApi.publish).mockResolvedValue(saved('media.overview'));
+    await openOverview();
+
+    typeInto('Опис', 'Наш опис');
+    press('Опублікувати');
+
+    expect(await screen.findByText('Перша правка на сайті')).toBeInTheDocument();
+    expect(completeFirstFix('oksana')).toBe(false);
   });
 
   it('makes the lists that show the title load it again', async () => {
@@ -157,14 +187,38 @@ describe('fixing the texts of a title', () => {
     typeInto('Опис', 'Наш опис');
     press('Опублікувати');
 
-    expect(
-      await screen.findByText('Не вдалося опублікувати. Спробуйте ще раз.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(PUBLISHING_FAILED)).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Опис' })).toHaveValue('Наш опис');
     press('Опублікувати');
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(sentRequest(1)).toEqual(sentRequest(0));
+  });
+
+  it('says at once that nothing was published without a connection', async () => {
+    siteHas(text('media.title'), text('media.overview'));
+    jest.mocked(moderationApi.publish).mockRejectedValue(new TypeError('Failed to fetch'));
+    await openOverview();
+    typeInto('Опис', 'Наш опис');
+    act(() => onlineManager.setOnline(false));
+    press('Опублікувати');
+
+    expect(await screen.findByText(PUBLISHING_FAILED)).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Опис' })).toHaveValue('Наш опис');
+  });
+
+  it('keeps the draft but stops publishing after the person lost the role', async () => {
+    siteHas(text('media.title'), text('media.overview'));
+    apiAnswers('MODERATION_ACCESS_REQUIRED');
+    refreshUser.mockImplementation(async () => signedInAs(false));
+    await openOverview();
+    typeInto('Опис', 'Наш опис');
+    press('Опублікувати');
+
+    expect(await screen.findByText('Ви більше не модератор')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Опис' })).toHaveValue('Наш опис');
+    expect(screen.getByRole('button', { name: 'Опублікувати' })).toBeDisabled();
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('shows what is wrong with the text next to the field', async () => {
@@ -259,14 +313,16 @@ describe('fixing the texts of a title', () => {
         { field: 'media.overview', seen: 'Опис Оксани', value: 'Наш опис' },
       ]);
       expect(sentRequest(1)?.clientKey).not.toBe(sentRequest(0)?.clientKey);
+      expect(screen.getByText('На сторінці: Наш опис')).toBeInTheDocument();
     });
 
-    it('leaves the text of the site', async () => {
+    it('leaves the text of the site and shows it on the page', async () => {
       await openConflict();
       press('Лишити той, що на сайті');
 
       expect(onClose).toHaveBeenCalled();
       expect(moderationApi.publish).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('На сторінці: Опис Оксани')).toBeInTheDocument();
     });
 
     it('returns to the form with the draft', async () => {
@@ -335,15 +391,18 @@ describe('fixing the texts of an episode', () => {
     press('Опублікувати');
 
     await waitFor(() =>
-      expect(onPublished).toHaveBeenCalledWith([
-        {
-          field: 'episode.title',
-          revisionId: 'change-1',
-          seq: 7,
-          textBefore: 'Pilot',
-          textAfter: 'Пілот',
-        },
-      ]),
+      expect(onPublished).toHaveBeenCalledWith(
+        [
+          {
+            field: 'episode.title',
+            revisionId: 'change-1',
+            seq: 7,
+            textBefore: 'Pilot',
+            textAfter: 'Пілот',
+          },
+        ],
+        false,
+      ),
     );
     expect(sentRequest(0)).toMatchObject({
       episode: { seasonNumber: 1, episodeNumber: 2, anchor: ANCHOR },

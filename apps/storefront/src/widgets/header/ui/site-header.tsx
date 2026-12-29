@@ -1,9 +1,10 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { Button } from '@heroui/react';
+import { Button, Skeleton } from '@heroui/react';
 import { useAuth } from '@ratingo/web-core/auth';
 import { cn } from '@ratingo/web-core/lib';
+import { teamRoleOf } from '@/entities/team-role';
 import { openAuth } from '@/shared/auth';
 import {
   CALENDAR_ROUTE,
@@ -29,9 +30,11 @@ import {
   InPlaceLink,
   PHONE_HEADER_LINE,
 } from '@/shared/ui';
+import { useExpectsUser } from '../model/use-expects-user';
 import { NotificationBell } from './notification-bell';
 import { PhoneAccount } from './phone-account';
 import { ProfileDropdown } from './profile-dropdown';
+import { RoleTint } from './role-tint';
 import { SearchTrigger } from './search-trigger';
 
 const LINK_CLASS =
@@ -57,10 +60,21 @@ function hasOwnPhoneHeader(pathname: string): boolean {
   );
 }
 
+function DesktopAccountSkeleton() {
+  return (
+    <>
+      <Skeleton aria-hidden className="m-1.5 size-8 rounded-full" />
+      <Skeleton aria-hidden className="m-1.5 size-8 rounded-full" />
+    </>
+  );
+}
+
 function DesktopAccount() {
   const { dict } = useTranslation();
   const { user, isLoading } = useAuth();
+  const expectsUser = useExpectsUser();
 
+  if (isLoading && expectsUser) return <DesktopAccountSkeleton />;
   if (isLoading) {
     return (
       <span aria-hidden className="invisible">
@@ -87,16 +101,18 @@ function DesktopAccount() {
 export function SiteHeader() {
   const pathname = usePathname() ?? '';
   const { dict } = useTranslation();
+  const role = teamRoleOf(useAuth().user);
   const showsAccountOnPhone = PHONE_ACCOUNT_ROUTES.has(pathname);
   const hidesOnPhone = hasOwnPhoneHeader(pathname);
 
   return (
     <header
       className={cn(
-        'pt-(--page-top) pr-safe-right pl-safe-left md:sticky md:top-0 md:z-30 md:pt-safe-top md:[view-transition-name:site-header] md:border-b md:border-separator md:bg-background/90 md:backdrop-blur-xl',
+        'relative isolate pt-(--page-top) pr-safe-right pl-safe-left md:sticky md:top-0 md:z-30 md:pt-safe-top md:[view-transition-name:site-header] md:border-b md:border-separator md:bg-background/90 md:backdrop-blur-xl',
         hidesOnPhone && 'hidden md:block',
       )}
     >
+      {role ? <RoleTint role={role} /> : null}
       <Container className={cn(PHONE_HEADER_LINE, 'gap-4 md:h-16')}>
         <InPlaceLink
           href={HOME_ROUTE}

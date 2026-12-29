@@ -1,21 +1,31 @@
 import type { ReactNode } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { ToastProvider, toast } from '@heroui/react/toast';
 import { ApiError } from '@ratingo/web-core/api';
 import { useAuth } from '@ratingo/web-core/auth';
-import { moderationApi, type RevisionDetails } from '@/shared/api';
+import { beginModeratorGuide } from '@/entities/team-role';
+import { openSearch } from '@/features/search';
+import { openModeratorHelp } from '@/features/welcome-moderator';
+import { moderationApi, usersApi, type RevisionDetails } from '@/shared/api';
 import { openAuth } from '@/shared/auth';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { revision, revisionDetails } from '../model/revision.fixture';
 import { ChangeView } from './change-view';
 import { ChangesView } from './changes-view';
 
+const searchParams = { current: new URLSearchParams() };
 jest.mock('next/navigation', () => ({
   usePathname: () => '/moderation',
+  useSearchParams: () => searchParams.current,
   useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
 }));
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
+jest.mock('@/features/search', () => ({ openSearch: jest.fn() }));
+jest.mock('@/features/welcome-moderator', () => ({
+  openModeratorHelp: jest.fn(),
+  ModeratorWelcomeDialog: { preload: () => Promise.resolve() },
+}));
 jest.mock('@/shared/auth', () => ({
   ...jest.requireActual('@/shared/auth'),
   openAuth: jest.fn(),
@@ -23,15 +33,21 @@ jest.mock('@/shared/auth', () => ({
 jest.mock('@/shared/api', () => ({
   ...jest.requireActual('@/shared/api'),
   moderationApi: { listRevisions: jest.fn(), getRevision: jest.fn(), revert: jest.fn() },
+  usersApi: { getCard: jest.fn() },
 }));
 
+const refreshUser = jest.fn();
 const signedInAs = (viewer: {
   isAdmin?: boolean;
+  canModerate?: boolean;
   isAuthenticated?: boolean;
   isLoading?: boolean;
 }) =>
   jest.mocked(useAuth).mockReturnValue({
     isAdmin: false,
+    canModerate: false,
+    refreshUser,
+    user: { id: 'nadia' },
     isAuthenticated: true,
     isLoading: false,
     ...viewer,
@@ -41,21 +57,27 @@ function renderView(view: ReactNode) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  render(
+  const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>
       <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
-        {view}
+        {children}
         <ToastProvider />
       </I18nProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  return render(view, { wrapper });
 }
 
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 
-beforeEach(() => signedInAs({ isAdmin: true }));
+beforeEach(() => {
+  signedInAs({ canModerate: true });
+  refreshUser.mockResolvedValue(undefined);
+});
 
 afterEach(() => {
+  searchParams.current = new URLSearchParams();
+  onlineManager.setOnline(true);
   act(() => toast.clear());
   jest.resetAllMocks();
 });
@@ -70,12 +92,70 @@ describe('who sees moderation', () => {
     expect(moderationApi.listRevisions).not.toHaveBeenCalled();
   });
 
-  it('tells a viewer that the section is for the team and loads nothing', () => {
+  it('tells a viewer that the section is for the team and loads nothing', async () => {
     signedInAs({});
     renderView(<ChangeView revisionId="change-1" />);
 
-    expect(screen.getByRole('link', { name: 'На головну' })).toHaveAttribute('href', '/');
+    expect(await screen.findByRole('link', { name: 'На головну' })).toHaveAttribute('href', '/');
     expect(moderationApi.getRevision).not.toHaveBeenCalled();
+    expect(refreshUser).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks about the role again before refusing somebody who has just got it', async () => {
+    signedInAs({});
+    refreshUser.mockReturnValue(new Promise(() => {}));
+    jest.mocked(moderationApi.listRevisions).mockResolvedValue({ data: [], nextCursor: null });
+    const { rerender } = renderView(<ChangesView />);
+    expect(screen.queryByText('Цей розділ бачить лише команда')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Як це працює' })).not.toBeInTheDocument();
+
+    signedInAs({ canModerate: true });
+    rerender(<ChangesView />);
+
+    expect(await screen.findByText('Змін ще немає')).toBeInTheDocument();
+  });
+});
+
+describe('help for a new moderator', () => {
+  beforeEach(() => {
+    jest.mocked(moderationApi.listRevisions).mockResolvedValue({ data: [], nextCursor: null });
+  });
+
+  it('shows where to start until it is hidden', async () => {
+    beginModeratorGuide('nadia');
+    renderView(<ChangesView />);
+
+    expect(screen.getByRole('region', { name: 'З чого почати' })).toBeInTheDocument();
+    press('Знайти фільм або серіал');
+    expect(openSearch).toHaveBeenCalled();
+
+    press('Сховати');
+    expect(screen.queryByRole('region', { name: 'З чого почати' })).not.toBeInTheDocument();
+    await screen.findByText('Змін ще немає');
+  });
+
+  it('keeps the place of the card while the person is still loading', () => {
+    beginModeratorGuide('nadia');
+    signedInAs({ isLoading: true, isAuthenticated: false });
+    renderView(<ChangesView />);
+
+    expect(screen.getByRole('region', { name: 'З чого почати' })).toBeInTheDocument();
+  });
+
+  it('shows no card to a moderator who did not begin the guide', async () => {
+    beginModeratorGuide('another');
+    renderView(<ChangesView />);
+
+    await screen.findByText('Змін ще немає');
+    expect(screen.queryByRole('region', { name: 'З чого почати' })).not.toBeInTheDocument();
+  });
+
+  it('opens the guide again from the header', async () => {
+    renderView(<ChangesView />);
+
+    press('Як це працює');
+    expect(openModeratorHelp).toHaveBeenCalled();
+    await screen.findByText('Змін ще немає');
   });
 });
 
@@ -97,6 +177,105 @@ describe('ChangesView', () => {
     expect(first).toHaveTextContent('Назва: Pilot → Пілот');
     expect(first).not.toHaveTextContent('Повернуто');
     expect(second).toHaveTextContent('Повернуто');
+  });
+
+  it('opens with the changes of the person picked in the team', async () => {
+    searchParams.current = new URLSearchParams({ search: 'taras_v' });
+    jest.mocked(moderationApi.listRevisions).mockResolvedValue(page('change-1'));
+    renderView(<ChangesView />);
+
+    expect(screen.getByRole('searchbox')).toHaveValue('taras_v');
+    await screen.findByRole('link', { name: /Тихий берег/ });
+    expect(moderationApi.listRevisions).toHaveBeenCalledTimes(1);
+    expect(moderationApi.listRevisions).toHaveBeenCalledWith(
+      expect.objectContaining({ search: 'taras_v' }),
+      expect.anything(),
+    );
+  });
+
+  it('shows the next picked person after the search was cleared', async () => {
+    const replaceState = jest.spyOn(window.history, 'replaceState').mockImplementation(() => {
+      searchParams.current = new URLSearchParams();
+    });
+    const pick = (search: string) => {
+      searchParams.current = new URLSearchParams({ search });
+    };
+    pick('taras_v');
+    jest.mocked(moderationApi.listRevisions).mockResolvedValue(page('change-1'));
+    const { rerender } = renderView(<ChangesView />);
+    const searchbox = () => screen.getByRole('searchbox');
+
+    fireEvent.change(searchbox(), { target: { value: '' } });
+    expect(replaceState).toHaveBeenCalledWith(null, '', '/moderation');
+    rerender(<ChangesView />);
+    expect(searchbox()).toHaveValue('');
+
+    pick('taras_v');
+    rerender(<ChangesView />);
+    expect(searchbox()).toHaveValue('taras_v');
+    replaceState.mockRestore();
+  });
+
+  describe('the card of the person who made the change', () => {
+    const card = () => screen.findByText('У Ratingo з березня 2026', undefined, { timeout: 5_000 });
+
+    beforeEach(() => {
+      jest.spyOn(window, 'matchMedia').mockImplementation(
+        (query) =>
+          ({
+            matches: query.includes('hover: hover'),
+            addEventListener: jest.fn(),
+            removeEventListener: jest.fn(),
+          }) as unknown as MediaQueryList,
+      );
+      jest.mocked(usersApi.getCard).mockResolvedValue({
+        id: 'oksana',
+        username: 'oksana',
+        avatarUrl: null,
+        joinedAt: '2026-03-01T00:00:00.000Z',
+        tracked: null,
+        progressHere: null,
+      });
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    const pointAt = (target: Element) => {
+      const event = new MouseEvent('pointerover', { bubbles: true });
+      Object.assign(event, { pointerType: 'mouse' });
+      fireEvent(target, event);
+    };
+
+    it('opens under the mouse next to the row, outside of its link', async () => {
+      jest.mocked(moderationApi.listRevisions).mockResolvedValue(page('change-1'));
+      renderView(<ChangesView />);
+
+      pointAt(await screen.findByText('oksana'));
+
+      expect(await card()).toBeInTheDocument();
+      expect(usersApi.getCard).toHaveBeenCalledWith('oksana', 'show');
+    });
+
+    it('opens from the page of the change', async () => {
+      jest.mocked(moderationApi.getRevision).mockResolvedValue(revisionDetails());
+      renderView(<ChangeView revisionId="change-1" />);
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Профіль oksana' }));
+
+      expect(await card()).toBeInTheDocument();
+    });
+
+    it('does not open for a text that the site changed itself', async () => {
+      jest.mocked(moderationApi.listRevisions).mockResolvedValue({
+        data: [revision({ actor: null, origin: 'relocate' })],
+        nextCursor: null,
+      });
+      renderView(<ChangesView />);
+
+      pointAt(await screen.findByText('Сайт'));
+      await act(() => new Promise((resolve) => setTimeout(resolve, 600)));
+
+      expect(usersApi.getCard).not.toHaveBeenCalled();
+    });
   });
 
   it('loads the next page after the last change of the first one', async () => {
@@ -140,6 +319,29 @@ describe('ChangesView', () => {
     jest.mocked(moderationApi.listRevisions).mockResolvedValue(page('change-1'));
     press('Спробувати ще раз');
     expect(await screen.findByRole('link', { name: /Тихий берег/ })).toBeInTheDocument();
+  });
+});
+
+describe('a moderator who has lost the role', () => {
+  const REFUSED = new ApiError('MODERATION_ACCESS_REQUIRED', 403, 'Only moderators can do this');
+
+  it('asks who the person is now when the list is refused', async () => {
+    jest.mocked(moderationApi.listRevisions).mockRejectedValue(REFUSED);
+    renderView(<ChangesView />);
+
+    await waitFor(() => expect(refreshUser).toHaveBeenCalled());
+  });
+
+  it('says why the old text was not returned', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    jest.mocked(moderationApi.getRevision).mockResolvedValue(revisionDetails());
+    jest.mocked(moderationApi.revert).mockRejectedValue(REFUSED);
+    renderView(<ChangeView revisionId="change-1" />);
+    await screen.findByRole('heading', { name: 'Тихий берег' });
+    press('Повернути як було');
+
+    expect(await screen.findByText('Ви більше не модератор')).toBeInTheDocument();
+    expect(refreshUser).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -234,10 +436,11 @@ describe('ChangeView', () => {
     expect(screen.getByRole('button', { name: 'Повернути як було' })).toBeInTheDocument();
   });
 
-  it('keeps the button when returning the text failed', async () => {
+  it.each([true, false])('keeps the button when returning failed, online: %s', async (isOnline) => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     await openChange();
     jest.mocked(moderationApi.revert).mockRejectedValue(new TypeError('Failed to fetch'));
+    act(() => onlineManager.setOnline(isOnline));
     press('Повернути як було');
 
     expect(await screen.findByText('Не вдалося повернути. Спробуйте ще раз.')).toBeInTheDocument();

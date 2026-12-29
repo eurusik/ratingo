@@ -10,6 +10,7 @@ import { TokenService } from '@/modules/auth/application/token.service';
 import { FacebookAuthGuard } from '../guards/facebook-auth.guard';
 import { GoogleAuthGuard } from '../guards/google-auth.guard';
 import { UsersService } from '@/modules/users/application/users.service';
+import { ModerationRole, MODERATION_ROLES_PORT } from '@/modules/shared/moderation-roles';
 import { UserMediaService } from '@/modules/user-media/application/user-media.service';
 import facebookConfig from '@/config/facebook.config';
 import googleConfig from '@/config/google.config';
@@ -155,6 +156,11 @@ async function buildTestModule(overrides?: {
   const jwtService = overrides?.jwtService ?? createJwtServiceMock();
   const usersService = overrides?.usersService ?? { getById: jest.fn() };
   const userMediaService = overrides?.userMediaService ?? { getStats: jest.fn() };
+  const moderationRoles = {
+    findAccess: jest
+      .fn()
+      .mockResolvedValue({ role: ModerationRole.MODERATOR, welcome: { grantedBy: 'owner' } }),
+  };
   const googleCfg = overrides?.googleCfg ?? mockGoogleConfig;
   const facebookCfg = overrides?.facebookCfg ?? mockFacebookConfig;
 
@@ -166,6 +172,7 @@ async function buildTestModule(overrides?: {
       { provide: OAuthService, useValue: oauthService },
       { provide: UsersService, useValue: usersService },
       { provide: UserMediaService, useValue: userMediaService },
+      { provide: MODERATION_ROLES_PORT, useValue: moderationRoles },
       { provide: GoogleAuthGuard, useValue: googleGuard },
       { provide: FacebookAuthGuard, useValue: facebookGuard },
       { provide: JwtService, useValue: jwtService },
@@ -400,6 +407,7 @@ describe('AuthController.me', () => {
       username: 'ratingo_fan',
       avatarUrl: null,
       role: 'user',
+      moderation: { role: 'moderator', welcome: { grantedBy: 'owner' } },
       hasPassword: true,
       linkedProviders: [],
       profile: {

@@ -45,6 +45,7 @@ interface AuthState {
   isAuthenticated: boolean;
   /** True if authenticated user has admin role. */
   isAdmin: boolean;
+  canModerate: boolean;
 }
 
 /**
@@ -160,6 +161,7 @@ export function AuthProvider({
 
   const isAuthenticated = !!user;
   const isAdmin = user?.role === 'admin';
+  const canModerate = isAdmin || Boolean(user?.moderation?.role);
 
   const restoreRememberedUser = useCallback((remembered: MeDto) => {
     setUser(remembered);
@@ -286,12 +288,13 @@ export function AuthProvider({
       isLoading,
       isAuthenticated,
       isAdmin,
+      canModerate,
       login,
       register,
       logout,
       refreshUser,
     }),
-    [user, isLoading, isAuthenticated, isAdmin, login, register, logout, refreshUser],
+    [user, isLoading, isAuthenticated, isAdmin, canModerate, login, register, logout, refreshUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -302,6 +305,7 @@ const SERVER_AUTH_STATE: AuthState = {
   isLoading: true,
   isAuthenticated: false,
   isAdmin: false,
+  canModerate: false,
 };
 
 const subscribeToNothing = () => () => {};

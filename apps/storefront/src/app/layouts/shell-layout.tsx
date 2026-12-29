@@ -25,6 +25,7 @@ export function ShellLayout({ locale, children }: ShellLayoutProps) {
         'header',
         'markEpisode',
         'media',
+        'moderatorWelcome',
         'nav',
         'notFound',
         'notifications',

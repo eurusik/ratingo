@@ -32,6 +32,7 @@ export function useUndoPublished(place: FixPlace) {
 
   return useMutation({
     mutationFn: undoAll,
+    networkMode: 'always',
     onSuccess: (outcome) => {
       const message = dict.fixText.undo[outcome];
       if (outcome === 'reverted') toast.success(message);

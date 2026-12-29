@@ -287,6 +287,7 @@ export const userNotifications = pgTable(
       reviewId?: string;
       replyId?: string;
       actorId?: string;
+      moderationEvent?: 'appointed';
     }>(),
 
     // Read status

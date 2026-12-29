@@ -25,6 +25,7 @@ export const ErrorCode = {
   HISTORY_CHANGED: 'HISTORY_CHANGED',
   ALREADY_REVERTED: 'ALREADY_REVERTED',
   CANNOT_REVERT: 'CANNOT_REVERT',
+  RESOURCE_CONFLICT: 'RESOURCE_CONFLICT',
 
   // Business rule violations (400)
   REPLY_MAX_DEPTH_EXCEEDED: 'REPLY_MAX_DEPTH_EXCEEDED',
@@ -38,6 +39,7 @@ export const ErrorCode = {
   // Auth errors
   UNAUTHORIZED: 'UNAUTHORIZED',
   FORBIDDEN: 'FORBIDDEN',
+  MODERATION_ACCESS_REQUIRED: 'MODERATION_ACCESS_REQUIRED',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

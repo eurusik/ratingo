@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Dropdown, Label, type Key } from '@heroui/react';
 import { Check, Ellipsis, Pencil, Repeat, Share, Trash2, X } from 'lucide-react';
 import { useMediaState } from '@/entities/library';
+import { finishGuideStep } from '@/entities/team-role';
 import { refreshCommunity } from '@/features/community-rating';
 import { FixTitleDialog, useFixSession } from '@/features/fix-text';
 import { useRemoveFromLibrary } from '@/features/remove-from-library';
@@ -14,6 +15,7 @@ import { useShareLink } from '@/shared/lib';
 import { MORE_ICON } from '@/shared/ui';
 import type { ActionMedia } from '../model/action-media';
 import { useTitleStatus } from '../model/use-title-status';
+import { FixHint } from './fix-hint';
 import { HERO_GLASS_BUTTON } from './hero-glass';
 import { useWatchMovieAgain } from './use-watch-movie-again';
 
@@ -67,7 +69,7 @@ export function MoreMenu({ media, className }: MoreMenuProps) {
 
   return (
     <>
-      <Dropdown>
+      <Dropdown onOpenChange={(isOpen) => isOpen && fix.canFix && finishGuideStep('hint')}>
         <Dropdown.Trigger
           aria-label={label}
           className={`items-center justify-center rounded-full text-foreground outline-none focus-visible:outline-2 focus-visible:outline-focus ${className}`}
@@ -122,6 +124,9 @@ export function MoreMenu({ media, className }: MoreMenuProps) {
 
 export function DesktopMoreMenu({ media }: { media: MoreMenuMedia }) {
   return (
-    <MoreMenu media={media} className={`hidden size-13 shrink-0 md:flex ${HERO_GLASS_BUTTON}`} />
+    <div className="relative hidden shrink-0 md:flex">
+      <MoreMenu media={media} className={`flex size-13 ${HERO_GLASS_BUTTON}`} />
+      <FixHint side="above" />
+    </div>
   );
 }

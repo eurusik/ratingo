@@ -47,6 +47,7 @@ import { OAuthService } from '@/modules/auth/application/oauth.service';
 import { TokenService } from '@/modules/auth/application/token.service';
 import { HTTP_REDIRECT_FOUND } from '@/modules/auth/auth.constants';
 import { type OAuthProvider, type OAuthUserPayload } from '@/modules/auth/domain/types';
+import { MODERATION_ROLES_PORT, type ModerationRolesPort } from '@/modules/shared/moderation-roles';
 import { UserMediaService } from '@/modules/user-media/public';
 import { type User } from '@/modules/users/public';
 import { UsersService } from '@/modules/users/public';
@@ -107,6 +108,8 @@ export class AuthController {
     private readonly oauthService: OAuthService,
     private readonly usersService: UsersService,
     private readonly userMediaService: UserMediaService,
+    @Inject(MODERATION_ROLES_PORT)
+    private readonly moderationRoles: ModerationRolesPort,
     private readonly googleAuthGuard: GoogleAuthGuard,
     private readonly facebookAuthGuard: FacebookAuthGuard,
     private readonly jwtService: JwtService,
@@ -220,12 +223,13 @@ export class AuthController {
       throw new NotFoundException('User not found');
     }
 
-    const [stats, linkedProviders] = await Promise.all([
+    const [stats, linkedProviders, moderation] = await Promise.all([
       this.userMediaService.getStats(dbUser.id),
       this.oauthService.getLinkedProviders(dbUser.id),
+      this.moderationRoles.findAccess(dbUser.id),
     ]);
 
-    return MeMapper.toDto(dbUser, stats, linkedProviders);
+    return MeMapper.toDto(dbUser, stats, linkedProviders, moderation);
   }
 
   /**

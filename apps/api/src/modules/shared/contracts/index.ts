@@ -39,6 +39,8 @@ export type {
   NormalizedVideo,
   NormalizedSeason,
   NormalizedEpisode,
+  EpisodePlace,
+  RenumberedEpisode,
   Credits,
   CastMember,
   CrewMember,

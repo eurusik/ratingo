@@ -1,7 +1,9 @@
 import { RUSSIAN_ONLY_LETTERS } from '@/modules/shared/episode-text';
 
 const LINE_BREAKS = /\r\n?|[\v\f\u0085\u2028\u2029]/g;
-const INVISIBLE = /(?![\n\t])[\p{Cc}\p{Cf}\p{Cs}]/gu;
+const EMOJI_JOINER =
+  /(?<=\p{Extended_Pictographic}(?:\ufe0f|\p{Emoji_Modifier})?)\u200d(?=\p{Extended_Pictographic})/u;
+const INVISIBLE = new RegExp(`(?![\\n\\t]|${EMOJI_JOINER.source})[\\p{Cc}\\p{Cf}\\p{Cs}]`, 'gu');
 const SPACES_IN_LINE = /[^\S\n]+/g;
 const SPACES_AROUND_BREAK = / ?\n ?/g;
 const EXTRA_BREAKS = /\n{3,}/g;

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button, Skeleton, buttonVariants } from '@heroui/react';
 import { Undo2 } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
+import { UserCardTrigger } from '@/entities/user';
 import { TextCard, textKindOf } from '@/features/fix-text';
 import type { Revision, RevisionDetails, RevisionReason } from '@/shared/api';
 import { MODERATION_ROUTE, mediaRoute, showSeasonRoute } from '@/shared/config';
@@ -28,6 +29,8 @@ import { ModerationShell } from './moderation-shell';
 import { RevertDialog } from './revert-dialog';
 
 const AVATAR_PIXELS = 40;
+
+const AUTHOR_NAME = 'block max-w-full truncate text-[15px] font-bold';
 
 const CARD_HEIGHTS = ['h-24', 'h-28'] as const;
 
@@ -92,18 +95,42 @@ function Author({ revision }: { revision: Revision }) {
   const { dict, locale } = useTranslation();
   const now = useClientNow();
   const name = revisionAuthor(revision, dict.moderation);
+  const avatar = (
+    <ImageAvatar
+      size="md"
+      name={name}
+      src={revision.actor?.avatarUrl}
+      pixels={AVATAR_PIXELS}
+      className="shrink-0"
+    />
+  );
 
   return (
     <div className="flex items-center gap-3">
-      <ImageAvatar
-        size="md"
-        name={name}
-        src={revision.actor?.avatarUrl}
-        pixels={AVATAR_PIXELS}
-        className="shrink-0"
-      />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <p className="truncate text-[15px] font-bold">{name}</p>
+      {revision.actor ? (
+        <UserCardTrigger
+          person={revision.actor}
+          mediaItemId={revision.title.id}
+          isDecorative
+          className="shrink-0 rounded-full"
+        >
+          {avatar}
+        </UserCardTrigger>
+      ) : (
+        avatar
+      )}
+      <div className="flex min-w-0 flex-1 flex-col items-start">
+        {revision.actor ? (
+          <UserCardTrigger
+            person={revision.actor}
+            mediaItemId={revision.title.id}
+            className={cn(AUTHOR_NAME, 'rounded hover:underline hover:underline-offset-3')}
+          >
+            {name}
+          </UserCardTrigger>
+        ) : (
+          <span className={AUTHOR_NAME}>{name}</span>
+        )}
         <p className="min-h-5 text-[13px] text-muted">
           {formatMoment(revision.createdAt, now, locale)}
         </p>
@@ -157,14 +184,16 @@ function ChangeGone() {
   const { title, text, action } = dict.moderation.change.gone;
 
   return (
-    <EmptyPage mascot="search" title={title} text={text}>
-      <BackLink
-        fallbackHref={MODERATION_ROUTE}
-        className={cn(buttonVariants({ variant: 'primary' }), MASCOT_CARD_ACTION)}
-      >
-        {action}
-      </BackLink>
-    </EmptyPage>
+    <Reveal className="flex flex-1 flex-col">
+      <EmptyPage mascot="stamp" title={title} text={text}>
+        <BackLink
+          fallbackHref={MODERATION_ROUTE}
+          className={cn(buttonVariants({ variant: 'primary' }), MASCOT_CARD_ACTION)}
+        >
+          {action}
+        </BackLink>
+      </EmptyPage>
+    </Reveal>
   );
 }
 
@@ -242,7 +271,7 @@ function useChangeHeader() {
 
 export function ChangeView({ revisionId }: { revisionId: string }) {
   return (
-    <ModerationShell header={useChangeHeader()} skeleton={<ChangeSkeleton />}>
+    <ModerationShell section="changes" header={useChangeHeader()} skeleton={<ChangeSkeleton />}>
       <Change revisionId={revisionId} />
     </ModerationShell>
   );
@@ -250,7 +279,7 @@ export function ChangeView({ revisionId }: { revisionId: string }) {
 
 export function ChangeViewSkeleton() {
   return (
-    <ModerationShell header={useChangeHeader()} skeleton={<ChangeSkeleton />}>
+    <ModerationShell section="changes" header={useChangeHeader()} skeleton={<ChangeSkeleton />}>
       <ChangeSkeleton />
     </ModerationShell>
   );

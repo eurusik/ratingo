@@ -3,12 +3,12 @@
 import { useState } from 'react';
 import { Skeleton } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
+import { useUserCard } from '@/entities/user';
 import type { Revision, RevisionFilter } from '@/shared/api';
-import { HOME_ROUTE, moderationChangeRoute } from '@/shared/config';
-import { useTranslation } from '@/shared/i18n';
-import { useClientNow, useSearchTerm } from '@/shared/lib';
+import { moderationChangeRoute } from '@/shared/config';
+import { interpolateNodes, useTranslation } from '@/shared/i18n';
+import { formatMoment, useClientNow, useSearchTerm } from '@/shared/lib';
 import {
-  ChipRowSkeleton,
   EmptyPage,
   ListSearch,
   ListSearchSkeleton,
@@ -19,18 +19,21 @@ import {
   RowStatus,
   SectionError,
   SegmentedFilter,
+  SegmentedFilterSkeleton,
   ShowMore,
 } from '@/shared/ui';
 import { PullToRefresh } from '@/shared/ui/gestures';
 import { useRevisionPages } from '../model/revision-queries';
-import { revisionByLine, revisionPlace, revisionSummary } from '../model/revision-texts';
-import { ModerationShell } from './moderation-shell';
+import { revisionAuthor, revisionPlace, revisionSummary } from '../model/revision-texts';
+import { useAskedSearch } from '../model/use-asked-search';
+import { ModerationShell, SectionChips, useSectionHeader } from './moderation-shell';
+import { StartCard } from './start-card';
 
 const FILTERS = ['all', 'reverted'] as const satisfies RevisionFilter[];
 
 const SKELETON_ROWS = 8;
 
-const FILTER_WIDTHS = ['w-14', 'w-27'] as const;
+const FILTER_WIDTHS = ['w-13', 'w-25.5'] as const;
 
 function RowsSkeleton() {
   return (
@@ -54,8 +57,10 @@ function RowsSkeleton() {
 function ChangesSkeleton() {
   return (
     <>
+      <SectionChips current="changes" />
+      <StartCard />
       <ListSearchSkeleton />
-      <ChipRowSkeleton widths={FILTER_WIDTHS} />
+      <SegmentedFilterSkeleton widths={FILTER_WIDTHS} />
       <RowsSkeleton />
     </>
   );
@@ -64,16 +69,32 @@ function ChangesSkeleton() {
 function RevisionRow({ revision, now }: { revision: Revision; now: number }) {
   const { dict, locale } = useTranslation();
   const copy = dict.moderation;
+  const { hasCard, hoverProps, overlay } = useUserCard<HTMLSpanElement>(
+    revision.actor,
+    revision.title.id,
+  );
+  const author = (
+    <span
+      {...hoverProps}
+      className={hasCard ? 'hover:underline hover:underline-offset-3' : undefined}
+    >
+      {revisionAuthor(revision, copy)}
+    </span>
+  );
+  const time = formatMoment(revision.createdAt, now, locale);
 
   return (
-    <MediaRow
-      href={moderationChangeRoute(revision.id)}
-      title={revisionPlace(revision, copy)}
-      identity={<span className="line-clamp-2">{revisionSummary(revision, copy)}</span>}
-      note={revisionByLine(revision, copy, now, locale)}
-      imageUrl={revision.title.poster?.medium}
-      status={revision.isReverted ? <RowStatus>{copy.changes.reverted}</RowStatus> : undefined}
-    />
+    <>
+      <MediaRow
+        href={moderationChangeRoute(revision.id)}
+        title={revisionPlace(revision, copy)}
+        identity={<span className="line-clamp-2">{revisionSummary(revision, copy)}</span>}
+        note={time ? interpolateNodes(copy.changes.byLine, { author, time }) : author}
+        imageUrl={revision.title.poster?.medium}
+        status={revision.isReverted ? <RowStatus>{copy.changes.reverted}</RowStatus> : undefined}
+      />
+      {overlay}
+    </>
   );
 }
 
@@ -81,7 +102,7 @@ function NoChanges({ filter, isSearch }: { filter: RevisionFilter; isSearch: boo
   const { dict } = useTranslation();
   const { empty, noneReverted, notFound } = dict.moderation.changes;
   if (isSearch) return <EmptyPage mascot="search" {...notFound} />;
-  return <EmptyPage mascot="calm" {...(filter === 'reverted' ? noneReverted : empty)} />;
+  return <EmptyPage mascot="stamp" {...(filter === 'reverted' ? noneReverted : empty)} />;
 }
 
 function ChangeRows({
@@ -132,21 +153,26 @@ function ChangeRows({
   );
 }
 
-function Changes() {
+function Changes({ asked, onType }: { asked: string; onType: () => void }) {
   const { dict } = useTranslation();
   const copy = dict.moderation.changes;
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(asked);
   const [filter, setFilter] = useState<RevisionFilter>('all');
   const term = useSearchTerm(query);
   const pages = useRevisionPages(filter, term);
 
   return (
     <>
+      <SectionChips current="changes" />
+      <StartCard />
       <ListSearch
         label={copy.searchLabel}
         placeholder={copy.search}
         value={query}
-        onChange={setQuery}
+        onChange={(typed) => {
+          setQuery(typed);
+          onType();
+        }}
       />
       <SegmentedFilter
         label={copy.filterLabel}
@@ -173,23 +199,27 @@ function Changes() {
   );
 }
 
-function useChangesHeader() {
-  const { dict } = useTranslation();
-  const { changes, back } = dict.moderation;
-  return { title: changes.title, backHref: HOME_ROUTE, backLabel: back };
-}
-
 export function ChangesView() {
+  const { search, visit, forget } = useAskedSearch();
+
   return (
-    <ModerationShell header={useChangesHeader()} skeleton={<ChangesSkeleton />}>
-      <Changes />
+    <ModerationShell
+      section="changes"
+      header={useSectionHeader('changes')}
+      skeleton={<ChangesSkeleton />}
+    >
+      <Changes key={visit} asked={search} onType={forget} />
     </ModerationShell>
   );
 }
 
 export function ChangesViewSkeleton() {
   return (
-    <ModerationShell header={useChangesHeader()} skeleton={<ChangesSkeleton />}>
+    <ModerationShell
+      section="changes"
+      header={useSectionHeader('changes')}
+      skeleton={<ChangesSkeleton />}
+    >
       <ChangesSkeleton />
     </ModerationShell>
   );

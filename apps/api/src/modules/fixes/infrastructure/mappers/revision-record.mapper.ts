@@ -13,7 +13,7 @@ import type {
 interface RevisionRow {
   revision: typeof schema.catalogRevisions.$inferSelect;
   title: RevisionTitle;
-  actor: RevisionActor | null;
+  actor: (Omit<RevisionActor, 'isProfilePublic'> & { isProfilePublic: boolean | null }) | null;
 }
 
 export function toRevisionRecord({ revision, title, actor }: RevisionRow): RevisionRecord {
@@ -31,7 +31,7 @@ export function toRevisionRecord({ revision, title, actor }: RevisionRow): Revis
     isBeforeOurs: revision.beforeOrigin === ValueOrigin.OVERRIDE,
     textAfter: isAfterOurs ? valueAfter : revision.sourceValue,
     isAfterOurs,
-    actor,
+    actor: actor && { ...actor, isProfilePublic: actor.isProfilePublic ?? false },
     reason:
       reasonCode === null && reasonNote === null
         ? null

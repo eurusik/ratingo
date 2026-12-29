@@ -1,13 +1,22 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { TVMAZE_NAME_MATCH_YEAR_TOLERANCE } from '@/modules/ingestion/domain/constants/episode-details.constants';
+import { alignableScheduledEpisodes } from '@/modules/ingestion/domain/alignable-episodes';
+import {
+  SPECIALS_SEASON_NUMBER,
+  TVMAZE_NAME_MATCH_YEAR_TOLERANCE,
+} from '@/modules/ingestion/domain/constants/episode-details.constants';
+import { SeasonLayout } from '@/modules/ingestion/domain/constants/season-layout.constants';
+import { type EpisodesBySeason } from '@/modules/ingestion/domain/models/episode-sources.model';
 import {
   type NormalizedMedia,
   type NormalizedSeason,
   type NormalizedEpisode,
 } from '@/modules/ingestion/domain/models/normalized-media.model';
+import {
+  type SeasonPlan,
+  type SeasonSources,
+} from '@/modules/ingestion/domain/models/season-layout.model';
 import { type TvMazeShowLookup } from '@/modules/ingestion/domain/models/tvmaze-show-lookup.model';
-import { isAnnouncedNextSeason } from '@/modules/ingestion/domain/next-season-announcement';
 import {
   EPISODE_SCHEDULE_PORT,
   type EpisodeSchedulePort,
@@ -16,14 +25,14 @@ import {
 import { seasonEpisodeCount } from '@/modules/ingestion/domain/season-episode-count';
 import { uniqueScheduledEpisodes } from '@/modules/ingestion/domain/unique-scheduled-episodes';
 
+import { type ResolvedSeasonPlan, SeasonLayoutService } from './season-layout.service';
+
 const SEASON_SKIP_REASON = {
   NOT_IN_TMDB: 'not_in_tmdb',
   YEAR_MISMATCH: 'year_mismatch',
 } as const;
 
 type SeasonSkipReason = (typeof SEASON_SKIP_REASON)[keyof typeof SEASON_SKIP_REASON];
-
-type SkippedSeasons = Record<SeasonSkipReason, number[]>;
 
 /**
  * Enriches show metadata with TVMaze episode data.
@@ -39,6 +48,7 @@ export class TvMazeEnrichmentService {
   constructor(
     @Inject(EPISODE_SCHEDULE_PORT)
     private readonly episodeSchedule: EpisodeSchedulePort,
+    private readonly seasonLayout: SeasonLayoutService,
   ) {}
 
   /**
@@ -59,16 +69,15 @@ export class TvMazeEnrichmentService {
       });
     }
 
-    const {
-      seasons: mergedSeasons,
-      acceptedEpisodes,
-      skipped,
-    } = this.mergeSeasons(
+    const contested = this.contestedSeasons(episodes, media.details?.seasons);
+    const { plan, renumbered, tmdbEpisodes } = await this.seasonPlanOf(media, episodes, contested);
+    const { seasons: mergedSeasons, acceptedEpisodes } = this.mergeSeasons(
       episodes,
-      media.details?.seasons,
-      media.details?.status ?? media.status ?? null,
+      this.withPlannedEpisodes(media.details?.seasons ?? [], plan, tmdbEpisodes),
+      this.showStatusOf(media),
+      plan,
     );
-    this.logSkippedSeasons(media, skipped);
+    this.logSeasonPlan(media, contested, plan);
     if (acceptedEpisodes.length === 0) return media;
 
     const nextAirDate = this.findNextAirDate(acceptedEpisodes);
@@ -83,6 +92,11 @@ export class TvMazeEnrichmentService {
       details: {
         ...media.details,
         seasons: mergedSeasons,
+        renumberedEpisodes: renumbered,
+        totalSeasons:
+          plan.layout === SeasonLayout.TVMAZE
+            ? mergedSeasons.filter(({ number }) => number > SPECIALS_SEASON_NUMBER).length
+            : media.details?.totalSeasons,
         totalEpisodes: tvmazeTotalEpisodes > 0 ? tvmazeTotalEpisodes : media.details?.totalEpisodes,
         // Episodes were fetched successfully, so a missing future episode means "no next
         // episode": write explicit null (pickDefined keeps null, drops undefined) so a stale
@@ -148,121 +162,147 @@ export class TvMazeEnrichmentService {
     return null;
   }
 
-  /** Merges TVMaze episodes with TMDB season metadata. */
-  private mergeSeasons(
-    scheduledEpisodes: ScheduledEpisode[],
-    tmdbSeasons: NormalizedSeason[] | undefined,
-    showStatus: string | null,
-  ): {
-    seasons: NormalizedSeason[];
-    acceptedEpisodes: NormalizedEpisode[];
-    skipped: SkippedSeasons;
-  } {
-    // Group episodes by season
-    const seasonMap = new Map<number, ScheduledEpisode[]>();
-    for (const ep of scheduledEpisodes) {
-      if (!seasonMap.has(ep.seasonNumber)) {
-        seasonMap.set(ep.seasonNumber, []);
-      }
-      seasonMap.get(ep.seasonNumber)!.push(ep);
-    }
+  private showStatusOf(media: NormalizedMedia): string | null {
+    return media.details?.status ?? media.status ?? null;
+  }
 
-    // Build TMDB lookup
-    const tmdbSeasonMap = new Map<number, NormalizedSeason>();
-    for (const s of tmdbSeasons ?? []) {
-      tmdbSeasonMap.set(s.number, s);
-    }
-
-    const merged: NormalizedSeason[] = [];
-    const usedSeasonNumbers = new Set<number>();
-    const acceptedEpisodes: NormalizedEpisode[] = [];
-    const skipped: SkippedSeasons = {
-      [SEASON_SKIP_REASON.NOT_IN_TMDB]: [],
-      [SEASON_SKIP_REASON.YEAR_MISMATCH]: [],
+  private async seasonPlanOf(
+    media: NormalizedMedia,
+    episodes: readonly ScheduledEpisode[],
+    contested: ReadonlyMap<number, SeasonSkipReason>,
+  ): Promise<ResolvedSeasonPlan> {
+    const sources: SeasonSources = {
+      tvMaze: alignableScheduledEpisodes(episodes),
+      tmdbSeasons: (media.details?.seasons ?? [])
+        .map(({ number }) => number)
+        .filter((number) => number > SPECIALS_SEASON_NUMBER),
+      contestedSeasons: [...contested.keys()].filter((number) => number > SPECIALS_SEASON_NUMBER),
+      showStatus: this.showStatusOf(media),
     };
+    return this.seasonLayout.resolve(media.externalIds.tmdbId, sources);
+  }
 
-    const latestSeasonNumber = Math.max(...seasonMap.keys());
+  private withPlannedEpisodes(
+    tmdbSeasons: readonly NormalizedSeason[],
+    plan: SeasonPlan,
+    tmdbEpisodes: EpisodesBySeason,
+  ): NormalizedSeason[] {
+    return tmdbSeasons.map((season) => {
+      const episodes = plan.tmdbSeasons.includes(season.number)
+        ? tmdbEpisodes.get(season.number)
+        : undefined;
+      return episodes?.length
+        ? { ...season, episodes: [...episodes], episodeCount: episodes.length }
+        : season;
+    });
+  }
 
-    // Merge TVMaze with TMDB metadata
-    for (const [seasonNum, episodes] of seasonMap.entries()) {
-      const skipReason = this.seasonSkipReason(seasonNum, episodes, tmdbSeasonMap, showStatus);
-      if (skipReason) {
-        skipped[skipReason].push(seasonNum);
-        continue;
-      }
-      const tmdbSeason = tmdbSeasonMap.get(seasonNum);
+  private mergeSeasons(
+    scheduledEpisodes: readonly ScheduledEpisode[],
+    tmdbSeasons: readonly NormalizedSeason[],
+    showStatus: string | null,
+    plan: SeasonPlan,
+  ): { seasons: NormalizedSeason[]; acceptedEpisodes: NormalizedEpisode[] } {
+    const tvMazeSeasons = this.bySeason(scheduledEpisodes);
+    const tmdbSeasonMap = new Map(tmdbSeasons.map((season) => [season.number, season]));
+    const latestSeasonNumber = Math.max(...tvMazeSeasons.keys());
 
-      const cleanEpisodes: NormalizedEpisode[] = episodes.map((e) => {
-        const { seasonNumber: _seasonNumber, ...rest } = e;
-        return rest;
-      });
-
-      usedSeasonNumbers.add(seasonNum);
-      acceptedEpisodes.push(...cleanEpisodes);
-      merged.push({
-        number: seasonNum,
+    const fromTvMaze = plan.tvMazeSeasons.map((number): NormalizedSeason => {
+      const episodes = (tvMazeSeasons.get(number) ?? []).map(
+        ({ seasonNumber: _seasonNumber, ...episode }) => episode,
+      );
+      const tmdbSeason = plan.seasonsStartingAlike.includes(number)
+        ? tmdbSeasonMap.get(number)
+        : undefined;
+      return {
+        number,
         tmdbId: tmdbSeason?.tmdbId,
         name: tmdbSeason?.name,
         overview: tmdbSeason?.overview,
         posterPath: tmdbSeason?.posterPath,
         airDate: tmdbSeason?.airDate,
         episodeCount: seasonEpisodeCount({
-          listedEpisodes: cleanEpisodes.length,
-          announcedEpisodes: tmdbSeason?.episodeCount,
+          listedEpisodes: episodes.length,
+          announcedEpisodes:
+            plan.layout === SeasonLayout.TVMAZE ? undefined : tmdbSeason?.episodeCount,
           showStatus,
-          isLatestSeason: seasonNum === latestSeasonNumber,
+          isLatestSeason: number === latestSeasonNumber,
         }),
-        episodes: cleanEpisodes,
-      });
-    }
+        episodes,
+      };
+    });
+    const fromTmdb = tmdbSeasons.filter(
+      ({ number }) => number <= SPECIALS_SEASON_NUMBER || plan.tmdbSeasons.includes(number),
+    );
+    return {
+      seasons: [...fromTvMaze, ...fromTmdb].sort((a, b) => a.number - b.number),
+      acceptedEpisodes: [
+        ...fromTvMaze,
+        ...fromTmdb.filter(({ number }) => number > SPECIALS_SEASON_NUMBER),
+      ].flatMap(({ episodes }) => episodes),
+    };
+  }
 
-    // Add TMDB-only seasons (e.g. Specials)
-    for (const s of tmdbSeasons ?? []) {
-      if (!usedSeasonNumbers.has(s.number)) {
-        merged.push(s);
+  private bySeason(episodes: readonly ScheduledEpisode[]): Map<number, ScheduledEpisode[]> {
+    const seasons = new Map<number, ScheduledEpisode[]>();
+    for (const episode of episodes) {
+      const season = seasons.get(episode.seasonNumber);
+      if (season) season.push(episode);
+      else seasons.set(episode.seasonNumber, [episode]);
+    }
+    return seasons;
+  }
+
+  private contestedSeasons(
+    episodes: readonly ScheduledEpisode[],
+    tmdbSeasons: readonly NormalizedSeason[] | undefined,
+  ): Map<number, SeasonSkipReason> {
+    const contested = new Map<number, SeasonSkipReason>();
+    if (!tmdbSeasons?.length) return contested;
+
+    const tmdbSeasonMap = new Map(tmdbSeasons.map((season) => [season.number, season]));
+    for (const [number, seasonEpisodes] of this.bySeason(episodes)) {
+      const tmdbSeason = tmdbSeasonMap.get(number);
+      if (!tmdbSeason) {
+        contested.set(number, SEASON_SKIP_REASON.NOT_IN_TMDB);
+        continue;
+      }
+      const tmdbYear = tmdbSeason.airDate?.getFullYear();
+      const tvmazeYear = this.earliestAirDate(seasonEpisodes)?.getFullYear();
+      if (tmdbYear && tvmazeYear && this.isYearMismatch(tmdbYear, tvmazeYear)) {
+        contested.set(number, SEASON_SKIP_REASON.YEAR_MISMATCH);
       }
     }
-
-    return { seasons: merged.sort((a, b) => a.number - b.number), acceptedEpisodes, skipped };
+    return contested;
   }
 
-  private seasonSkipReason(
-    seasonNum: number,
-    episodes: ScheduledEpisode[],
-    tmdbSeasonMap: Map<number, NormalizedSeason>,
-    showStatus: string | null,
-  ): SeasonSkipReason | null {
-    if (tmdbSeasonMap.size === 0) return null;
-
-    const tmdbSeason = tmdbSeasonMap.get(seasonNum);
-    if (!tmdbSeason) {
-      const announced = isAnnouncedNextSeason({
-        seasonNumber: seasonNum,
-        lastKnownSeasonNumber: Math.max(...tmdbSeasonMap.keys()),
-        showStatus,
-        hasDatedEpisode: episodes.some((e) => e.airDate),
-      });
-      return announced ? null : SEASON_SKIP_REASON.NOT_IN_TMDB;
+  private logSeasonPlan(
+    media: NormalizedMedia,
+    contested: ReadonlyMap<number, SeasonSkipReason>,
+    plan: SeasonPlan,
+  ): void {
+    const skipped = [...contested].filter(([number]) => !plan.tvMazeSeasons.includes(number));
+    const { tmdbId } = media.externalIds;
+    if (skipped.length === 0) {
+      if (plan.layout === SeasonLayout.TVMAZE) {
+        this.logger.log({
+          message: 'TVMaze season layout used',
+          tmdbId,
+          seasons: plan.tvMazeSeasons.length,
+        });
+      }
+      return;
     }
 
-    const tmdbYear = tmdbSeason.airDate?.getFullYear();
-    const tvmazeYear = this.earliestAirDate(episodes)?.getFullYear();
-    if (tmdbYear && tvmazeYear && this.isYearMismatch(tmdbYear, tvmazeYear)) {
-      return SEASON_SKIP_REASON.YEAR_MISMATCH;
-    }
-
-    return null;
-  }
-
-  private logSkippedSeasons(media: NormalizedMedia, skipped: SkippedSeasons): void {
-    const notInTmdb = skipped[SEASON_SKIP_REASON.NOT_IN_TMDB];
-    const yearMismatch = skipped[SEASON_SKIP_REASON.YEAR_MISMATCH];
-    const skippedCount = notInTmdb.length + yearMismatch.length;
-    if (skippedCount === 0) return;
-
+    const numbersOf = (wanted: SeasonSkipReason): number[] =>
+      skipped.filter(([, reason]) => reason === wanted).map(([number]) => number);
+    const notInTmdb = numbersOf(SEASON_SKIP_REASON.NOT_IN_TMDB);
+    const yearMismatch = numbersOf(SEASON_SKIP_REASON.YEAR_MISMATCH);
     this.logger.log({
       message: `TVMaze seasons skipped for ${media.externalIds.imdbId ?? media.title}`,
-      skippedSeasons: skippedCount,
+      tmdbId,
+      layout: plan.layout,
+      skippedSeasons: skipped.length,
       notInTmdb: notInTmdb.length,
       yearMismatch: yearMismatch.length,
       skippedSeasonNumbers: [...notInTmdb, ...yearMismatch].join(','),

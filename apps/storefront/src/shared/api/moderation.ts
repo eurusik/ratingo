@@ -1,5 +1,5 @@
 import type { components } from '@ratingo/api-contract';
-import { apiGet, apiPost } from '@ratingo/web-core/api';
+import { apiDelete, apiGet, apiPost } from '@ratingo/web-core/api';
 
 export type FixContext = components['schemas']['FixContextDto'];
 export type FixableText = components['schemas']['FixableTextDto'];
@@ -12,10 +12,18 @@ export type RevisionActor = components['schemas']['RevisionActorDto'];
 export type RevisionDetails = components['schemas']['RevisionDetailsDto'];
 export type RevisionPage = components['schemas']['RevisionListDto'];
 export type RevisionReason = components['schemas']['RevisionReasonDto'];
+export type TeamMember = components['schemas']['TeamMemberDto'];
+export type TeamCandidate = components['schemas']['TeamCandidateDto'];
+export type TeamCandidates = components['schemas']['TeamCandidatesDto'];
+export type RoleEvent = components['schemas']['RoleEventDto'];
+export type RoleHistory = components['schemas']['RoleHistoryDto'];
+export type Team = components['schemas']['TeamDto'];
 export type RevisionFilter = 'all' | 'reverted';
 
 type DirectFixResult = components['schemas']['DirectFixResponseDto'];
 type RevertRequest = components['schemas']['RevertRequestDto'];
+
+export const MODERATION_QUERY_KEY = ['moderation'] as const;
 
 const REVISIONS_PAGE_SIZE = 20;
 
@@ -71,5 +79,29 @@ export const moderationApi = {
       `moderation/revisions/${encodeURIComponent(revisionId)}/revert`,
       request,
     );
+  },
+
+  getTeam(signal?: AbortSignal): Promise<Team> {
+    return apiGet<Team>('moderation/team', { signal });
+  },
+
+  findCandidates(name: string, signal?: AbortSignal): Promise<TeamCandidates> {
+    return apiGet<TeamCandidates>('moderation/team/candidates', { searchParams: { name }, signal });
+  },
+
+  getRoleHistory(signal?: AbortSignal): Promise<RoleHistory> {
+    return apiGet<RoleHistory>('moderation/team/history', { signal });
+  },
+
+  addModerator(userId: string): Promise<Team> {
+    return apiPost<Team>('moderation/team/moderators', { userId });
+  },
+
+  removeModerator(userId: string): Promise<void> {
+    return apiDelete(`moderation/team/moderators/${encodeURIComponent(userId)}`);
+  },
+
+  markWelcomeSeen(): Promise<void> {
+    return apiPost<void>('moderation/welcome/seen');
   },
 } as const;

@@ -2,15 +2,19 @@
 
 import { useState } from 'react';
 import { Dropdown, Header, Label, Separator, type Key, type Selection } from '@heroui/react';
+import { Crown, ShieldCheck } from 'lucide-react';
 import type { MeDto } from '@ratingo/web-core/auth';
 import { ADMIN_URL, MODERATION_ROUTE, SETTINGS_ROUTE } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
 import { COLOR_THEMES, LOCALES, useProfileActions } from '../model/profile-actions';
+import { useProfileLabel } from '../model/profile-label';
+import { AccountAvatar } from './account-avatar';
 import { ProfileSummary } from './profile-summary';
-import { UserAvatar } from './user-avatar';
 
 const THEME_PREFIX = 'theme:';
 const LOCALE_PREFIX = 'locale:';
+
+const ITEM_ICON = 'size-4.5 text-muted';
 
 function pickSelected<T extends string>(
   selection: Selection,
@@ -26,6 +30,7 @@ export function ProfileDropdown({ user }: { user: MeDto }) {
   const { dict } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const actions = useProfileActions();
+  const label = useProfileLabel(user);
 
   const onAction = (key: Key) => {
     if (key === 'install') actions.installApp?.();
@@ -35,16 +40,33 @@ export function ProfileDropdown({ user }: { user: MeDto }) {
   return (
     <Dropdown isOpen={isOpen} onOpenChange={setIsOpen}>
       <Dropdown.Trigger
-        aria-label={dict.header.profile}
+        aria-label={label}
         className="flex size-11 items-center justify-center rounded-full transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-focus"
       >
-        <UserAvatar user={user} />
+        <AccountAvatar user={user} size="sm" />
       </Dropdown.Trigger>
       <Dropdown.Popover placement="bottom end" className="w-96">
         <div className="p-3">
           <ProfileSummary user={user} layout="tiles" onNavigate={() => setIsOpen(false)} />
         </div>
         <Dropdown.Menu aria-label={dict.header.profile} onAction={onAction}>
+          {actions.canModerate ? (
+            <Dropdown.Item
+              id="moderation"
+              href={MODERATION_ROUTE}
+              textValue={dict.profile.moderation}
+            >
+              <ShieldCheck aria-hidden className={ITEM_ICON} />
+              <Label>{dict.profile.moderation}</Label>
+            </Dropdown.Item>
+          ) : null}
+          {actions.isAdmin ? (
+            <Dropdown.Item id="admin" href={ADMIN_URL} textValue={dict.profile.admin}>
+              <Crown aria-hidden className={ITEM_ICON} />
+              <Label>{dict.profile.admin}</Label>
+            </Dropdown.Item>
+          ) : null}
+          {actions.canModerate ? <Separator /> : null}
           <Dropdown.Section
             selectionMode="single"
             disallowEmptySelection
@@ -94,20 +116,6 @@ export function ProfileDropdown({ user }: { user: MeDto }) {
           {actions.installApp ? (
             <Dropdown.Item id="install" textValue={dict.profile.install}>
               <Label>{dict.profile.install}</Label>
-            </Dropdown.Item>
-          ) : null}
-          {actions.isAdmin ? (
-            <Dropdown.Item
-              id="moderation"
-              href={MODERATION_ROUTE}
-              textValue={dict.profile.moderation}
-            >
-              <Label>{dict.profile.moderation}</Label>
-            </Dropdown.Item>
-          ) : null}
-          {actions.isAdmin ? (
-            <Dropdown.Item id="admin" href={ADMIN_URL} textValue={dict.profile.admin}>
-              <Label>{dict.profile.admin}</Label>
             </Dropdown.Item>
           ) : null}
           <Separator />

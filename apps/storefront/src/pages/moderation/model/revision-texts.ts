@@ -1,7 +1,6 @@
 import { textKindOf } from '@/features/fix-text';
 import type { Revision } from '@/shared/api';
-import { interpolate, type Dictionary, type Locale } from '@/shared/i18n';
-import { formatMoment } from '@/shared/lib';
+import { interpolate, type Dictionary } from '@/shared/i18n';
 
 type ModerationDictionary = Dictionary['moderation'];
 type SiteOrigin = keyof ModerationDictionary['changes']['site'];
@@ -38,15 +37,4 @@ export function revisionSummary(revision: Revision, { changes }: ModerationDicti
 export function revisionAuthor(revision: Revision, { changes }: ModerationDictionary): string {
   if (revision.actor) return revision.actor.username;
   return siteOriginOf(revision) ? changes.bySite : changes.unknownAuthor;
-}
-
-export function revisionByLine(
-  revision: Revision,
-  dict: ModerationDictionary,
-  now: number,
-  locale: Locale,
-): string {
-  const author = revisionAuthor(revision, dict);
-  const time = formatMoment(revision.createdAt, now, locale);
-  return time ? interpolate(dict.changes.byLine, { author, time }) : author;
 }

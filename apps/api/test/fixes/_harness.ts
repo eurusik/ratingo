@@ -27,7 +27,7 @@ import { DrizzleRevisionLogRepository } from '@/modules/fixes/infrastructure/rep
 import { readCatalogTexts } from '@/modules/fixes/infrastructure/stores/catalog-texts.store';
 import { EpisodeDetailsBackfillRepository } from '@/modules/ingestion/infrastructure/repositories/episode-details-backfill.repository';
 import { EpisodeOriginalTitlesRepository } from '@/modules/ingestion/infrastructure/repositories/episode-original-titles.repository';
-import type { NormalizedMedia } from '@/modules/shared/contracts';
+import type { NormalizedMedia, RenumberedEpisode } from '@/modules/shared/contracts';
 
 const NOW = new Date('2026-12-28T12:00:00Z');
 const unused = {} as never;
@@ -143,7 +143,11 @@ export class FixesDatabase {
     this.createdMedia.push(row.id);
   }
 
-  sync(seasons: SentShow, over: Partial<NormalizedMedia> = {}): Promise<void> {
+  sync(
+    seasons: SentShow,
+    over: Partial<NormalizedMedia> = {},
+    renumberedEpisodes: RenumberedEpisode[] = [],
+  ): Promise<void> {
     const numbers = Object.keys(seasons).map(Number);
     return this.media.execute({
       type: MediaType.SHOW,
@@ -159,6 +163,7 @@ export class FixesDatabase {
       credits: { cast: [], crew: [] },
       details: {
         totalSeasons: numbers.filter((number) => number > 0).length,
+        renumberedEpisodes,
         seasons: numbers.map((number) => ({
           number,
           episodes: seasons[number].map((episode) => ({
@@ -367,7 +372,7 @@ export class FixesDatabase {
     for (const id of this.createdMedia.splice(0)) {
       await this.client`delete from media_items where id = ${id}`;
     }
-    for (const id of [this.userId, ...this.otherPeople.splice(0)]) {
+    for (const id of [this.userId, ...this.otherPeople.splice(0)].filter(Boolean)) {
       await this.client`delete from users where id = ${id}`;
     }
   }

@@ -10,11 +10,27 @@ interface ListSearchProps {
   placeholder: string;
   value: string;
   onChange: (value: string) => void;
+  variant?: 'primary' | 'secondary';
+  autoFocus?: boolean;
 }
 
-export function ListSearch({ label, placeholder, value, onChange }: ListSearchProps) {
+export function ListSearch({
+  label,
+  placeholder,
+  value,
+  onChange,
+  variant = 'primary',
+  autoFocus,
+}: ListSearchProps) {
   return (
-    <SearchField aria-label={label} value={value} onChange={onChange} variant="primary" fullWidth>
+    <SearchField
+      aria-label={label}
+      value={value}
+      onChange={onChange}
+      variant={variant}
+      autoFocus={autoFocus}
+      fullWidth
+    >
       <SearchField.Group className={SEARCH_HEIGHT}>
         <SearchField.SearchIcon />
         <SearchField.Input
@@ -30,5 +46,5 @@ export function ListSearch({ label, placeholder, value, onChange }: ListSearchPr
 }
 
 export function ListSearchSkeleton() {
-  return <Skeleton className={cn(SEARCH_HEIGHT, 'w-full rounded-full')} />;
+  return <Skeleton className={cn(SEARCH_HEIGHT, 'w-full rounded-field')} />;
 }

@@ -1,7 +1,7 @@
 import type { Revision } from '@/shared/api';
 import { getDictionary } from '@/shared/i18n';
-import { revisionAuthor, revisionByLine, revisionPlace, revisionSummary } from './revision-texts';
-import { DECEMBER_28, revision } from './revision.fixture';
+import { revisionAuthor, revisionPlace, revisionSummary } from './revision-texts';
+import { revision } from './revision.fixture';
 
 const { moderation } = getDictionary('uk');
 const OVERVIEW = { field: 'episode.overview' } as const;
@@ -43,11 +43,5 @@ describe('revisionAuthor', () => {
     expect(revisionAuthor(revision(), moderation)).toBe('oksana');
     expect(revisionAuthor(revision({ actor: null }), moderation)).toBe('Видалений акаунт');
     expect(revisionAuthor(revision({ actor: null, origin: 'relocate' }), moderation)).toBe('Сайт');
-  });
-
-  it('adds the time once the clock of the device is known', () => {
-    expect(revisionByLine(revision(), moderation, DECEMBER_28, 'uk')).toBe(
-      'oksana, 3 хвилини тому',
-    );
   });
 });
