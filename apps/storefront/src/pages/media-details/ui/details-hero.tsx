@@ -8,9 +8,7 @@ import {
   BackdropPicture,
   DETAILS_HERO_ART,
   DETAILS_HERO_BLEED,
-  detailsHeroTitleClass,
   DownscaledBlur,
-  GLASS_BAR_PAGE_TITLE,
   ReturningImage,
 } from '@/shared/ui';
 import { watchingNowLabel } from '../model/details-format';
@@ -24,6 +22,7 @@ import {
   DETAILS_HERO_GRID,
   DETAILS_HERO_TEXT,
 } from './details-hero-grid';
+import { HeroTitle, TitleText } from './hero-title';
 import { IdentityLine } from './identity-line';
 import { SecondaryTitleLine } from './secondary-title-line';
 import { WatchingNowBadge } from './watching-now-badge';
@@ -109,7 +108,7 @@ export function DetailsHero({ view, locale, actions }: DetailsHeroProps) {
   const crumbs = [
     { label: dict.details.breadcrumb.browse, href: BROWSE_ROUTE },
     { label: dict.details.breadcrumb[view.type], href: browseHrefFor(view.type) },
-    { label: view.title },
+    { label: <TitleText mediaItemId={view.mediaItemId} title={view.title} /> },
   ];
 
   return (
@@ -133,9 +132,7 @@ export function DetailsHero({ view, locale, actions }: DetailsHeroProps) {
               {...DETAILS_REVEAL}
               className="flex min-w-0 flex-col gap-2 [grid-area:title] md:gap-2.5"
             >
-              <h1 {...GLASS_BAR_PAGE_TITLE} className={detailsHeroTitleClass(view.title)}>
-                {view.title}
-              </h1>
+              <HeroTitle mediaItemId={view.mediaItemId} title={view.title} />
               <SecondaryTitleLine line={view.secondaryTitle} />
             </div>
             <div {...DETAILS_REVEAL} className="min-w-0 [grid-area:meta]">

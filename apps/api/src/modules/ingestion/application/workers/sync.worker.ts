@@ -7,6 +7,7 @@ import { MediaType } from '@/common/enums/media-type.enum';
 import { WithJobLogContext } from '@/common/logging/with-job-log-context.decorator';
 import { toError } from '@/common/utils/error.utils';
 import { WORKER_CONFIG } from '@/config/queue.config';
+import { OverrideDriftService } from '@/modules/fixes/public';
 import { INGESTION_QUEUE, IngestionJob } from '@/modules/ingestion/ingestion.constants';
 import {
   FollowedPeopleSyncService,
@@ -83,6 +84,7 @@ export class SyncWorker extends WorkerHost {
     private readonly followedPeopleSync: FollowedPeopleSyncService,
     private readonly personCreditsCleanup: PersonCreditsCleanupService,
     private readonly personStubCleanup: PersonStubCleanupService,
+    private readonly overrideDrift: OverrideDriftService,
   ) {
     super();
   }
@@ -280,6 +282,10 @@ export class SyncWorker extends WorkerHost {
         case IngestionJob.CLEANUP_PERSON_CREDITS:
           await this.personCreditsCleanup.evictUnfollowed();
           await this.personStubCleanup.deleteStubsCoveredByCredits();
+          break;
+
+        case IngestionJob.CHECK_OVERRIDES_DRIFT:
+          await this.overrideDrift.healAll();
           break;
 
         default:

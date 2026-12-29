@@ -39,6 +39,8 @@ export type {
   NormalizedVideo,
   NormalizedSeason,
   NormalizedEpisode,
+  EpisodePlace,
+  RenumberedEpisode,
   Credits,
   CastMember,
   CrewMember,
@@ -50,6 +52,14 @@ export type {
   WatchProvidersMap,
 } from './normalized-media';
 export { SAME_AIRING_MAX_GAP_DAYS } from './episode-airing';
+
+export {
+  SOURCE_WRITES_PORT,
+  type EpisodeTextChange,
+  type SourceWritesPort,
+  type TitleWrite,
+  type WrittenSeasons,
+} from './source-writes';
 
 export {
   PERSON_CREDIT_TYPE,

@@ -1,5 +1,5 @@
 import type { Season } from '@/entities/episode';
-import { episodeNeighbours, isEarlierEpisode } from './episode-neighbours';
+import { episodeNeighbours, isEarlierEpisode, latestVersionOf } from './episode-neighbours';
 
 const SEASONS: Season[] = [
   {
@@ -44,5 +44,20 @@ describe('episodeNeighbours', () => {
 
   it('has no neighbours for an episode that is not in the list', () => {
     expect(episodeNeighbours(SEASONS, { seasonNumber: 9, number: 9 })).toEqual({});
+  });
+});
+
+describe('latestVersionOf', () => {
+  it('takes the fixed title of an episode that was opened before the fix', () => {
+    const opened = { seasonNumber: 1, number: 2, title: 'Стара назва' };
+    const fixed = { ...opened, title: 'Нова назва' };
+
+    expect(latestVersionOf([{ number: 1, episodes: [fixed] }], opened)).toBe(fixed);
+  });
+
+  it('keeps the opened episode when the list no longer has it', () => {
+    const opened = { seasonNumber: 9, number: 9 };
+
+    expect(latestVersionOf(SEASONS, opened)).toBe(opened);
   });
 });

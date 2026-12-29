@@ -64,10 +64,12 @@ const PERSON_NEW_WORK_TRIGGER = 'person_new_work';
 const IMPORT_REVIEW_TRIGGER = 'import_review';
 const REVIEW_REPLY_TRIGGER = 'review_reply';
 const REVIEW_REACTION_TRIGGER = 'review_reaction';
+const MODERATION_TRIGGER = 'moderation';
 const personNewWorkTriggerSql = sql.raw(`'${PERSON_NEW_WORK_TRIGGER}'`);
 const importReviewTriggerSql = sql.raw(`'${IMPORT_REVIEW_TRIGGER}'`);
 const reviewReplyTriggerSql = sql.raw(`'${REVIEW_REPLY_TRIGGER}'`);
 const reviewReactionTriggerSql = sql.raw(`'${REVIEW_REACTION_TRIGGER}'`);
+const moderationTriggerSql = sql.raw(`'${MODERATION_TRIGGER}'`);
 
 /**
  * Subscription trigger types.
@@ -88,6 +90,7 @@ export const subscriptionTriggerEnum = pgEnum('subscription_trigger', [
   IMPORT_REVIEW_TRIGGER,
   REVIEW_REPLY_TRIGGER,
   REVIEW_REACTION_TRIGGER,
+  MODERATION_TRIGGER,
 ]);
 
 /**
@@ -208,7 +211,7 @@ export const userSubscriptions = pgTable(
       .where(sql`${t.isActive} = true`),
     subscribableTriggerCheck: check(
       'user_subscriptions_subscribable_trigger_check',
-      sql`${t.trigger}::text NOT IN (${personNewWorkTriggerSql}, ${importReviewTriggerSql}, ${reviewReplyTriggerSql}, ${reviewReactionTriggerSql})`,
+      sql`${t.trigger}::text NOT IN (${personNewWorkTriggerSql}, ${importReviewTriggerSql}, ${reviewReplyTriggerSql}, ${reviewReactionTriggerSql}, ${moderationTriggerSql})`,
     ),
   }),
 );
@@ -284,6 +287,7 @@ export const userNotifications = pgTable(
       reviewId?: string;
       replyId?: string;
       actorId?: string;
+      moderationEvent?: 'appointed';
     }>(),
 
     // Read status
@@ -306,11 +310,11 @@ export const userNotifications = pgTable(
     ),
     subscriptionRequiredCheck: check(
       'user_notifications_subscription_required_check',
-      sql`${t.subscriptionId} IS NOT NULL OR ${t.trigger}::text IN (${personNewWorkTriggerSql}, ${importReviewTriggerSql}, ${reviewReplyTriggerSql}, ${reviewReactionTriggerSql})`,
+      sql`${t.subscriptionId} IS NOT NULL OR ${t.trigger}::text IN (${personNewWorkTriggerSql}, ${importReviewTriggerSql}, ${reviewReplyTriggerSql}, ${reviewReactionTriggerSql}, ${moderationTriggerSql})`,
     ),
     mediaRequiredCheck: check(
       'user_notifications_media_required_check',
-      sql`${t.mediaItemId} IS NOT NULL OR ${t.trigger}::text = ${importReviewTriggerSql}`,
+      sql`${t.mediaItemId} IS NOT NULL OR ${t.trigger}::text IN (${importReviewTriggerSql}, ${moderationTriggerSql})`,
     ),
   }),
 );

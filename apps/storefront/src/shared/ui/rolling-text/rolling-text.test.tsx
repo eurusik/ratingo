@@ -6,14 +6,14 @@ describe('RollingDigits', () => {
   afterEach(() => jest.useRealTimers());
 
   it('is plain text at rest', () => {
-    const { container } = render(<RollingDigits text="С4 · Е9" direction="up" />);
-    expect(container.firstElementChild).toHaveTextContent('С4 · Е9');
+    const { container } = render(<RollingDigits text="С4 Е9" direction="up" />);
+    expect(container.firstElementChild).toHaveTextContent('С4 Е9');
     expect(container.querySelectorAll('[aria-hidden]')).toHaveLength(0);
   });
 
   it('rolls the changed digits up with a crossfade for reduced motion, then settles', () => {
-    const { container, rerender } = render(<RollingDigits text="С4 · Е9" direction="up" />);
-    rerender(<RollingDigits text="С4 · Е10" direction="up" />);
+    const { container, rerender } = render(<RollingDigits text="С4 Е9" direction="up" />);
+    rerender(<RollingDigits text="С4 Е10" direction="up" />);
 
     const [grownSlot, leaving] = container.querySelectorAll('[aria-hidden]');
     expect(grownSlot).toBeEmptyDOMElement();
@@ -33,13 +33,13 @@ describe('RollingDigits', () => {
     act(() => {
       jest.advanceTimersByTime(1000);
     });
-    expect(container.firstElementChild).toHaveTextContent('С4 · Е10');
+    expect(container.firstElementChild).toHaveTextContent('С4 Е10');
     expect(container.querySelectorAll('[aria-hidden]')).toHaveLength(0);
   });
 
   it('rolls down when asked, as undo does', () => {
-    const { container, rerender } = render(<RollingDigits text="С4 · Е10" direction="down" />);
-    rerender(<RollingDigits text="С4 · Е9" direction="down" />);
+    const { container, rerender } = render(<RollingDigits text="С4 Е10" direction="down" />);
+    rerender(<RollingDigits text="С4 Е9" direction="down" />);
     expect(container.querySelector('[aria-hidden]')).toHaveClass(
       'motion-safe:animate-digit-out-down',
     );

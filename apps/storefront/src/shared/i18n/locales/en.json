@@ -51,7 +51,7 @@
       "title": "Track your shows",
       "body": "Add the shows you watch and we will show new episodes as soon as they air, and where you left off.",
       "signIn": "Sign in",
-      "find": "Find a show"
+      "find": "Go to search"
     },
     "failed": {
       "picks": "Couldn’t load the picks",
@@ -61,7 +61,7 @@
     },
     "outage": {
       "title": "The home page didn’t load",
-      "text": "We can’t reach the server right now. Try again in a minute.",
+      "text": "It’s us, not you. Try again in a minute.",
       "openMy": "Open My library"
     },
     "filling": {
@@ -104,7 +104,7 @@
       "pause": "Pause",
       "open": "Open show",
       "drop": "Drop",
-      "caughtUpToast": "Caught up on {title}. Next episode {date}",
+      "caughtUpToast": "Caught up on {title}. Next episode {date}.",
       "caughtUpToastNoDate": "Caught up on {title}",
       "seasonDoneToast": "Season {season} done: {title}",
       "undo": "Undo",
@@ -159,7 +159,7 @@
   "search": {
     "title": "Search",
     "trigger": "Find a movie or show",
-    "placeholder": "Movie or show…",
+    "placeholder": "Find a movie or show…",
     "recent": "Recently opened",
     "clearRecent": "Clear",
     "removeRecent": "Remove “{title}” from recent",
@@ -194,7 +194,7 @@
   },
   "titleImport": {
     "preparing": "Preparing the page…",
-    "preparingHint": "Adding “{title}” to Ratingo. It takes a few seconds.",
+    "preparingHint": "Fetching “{title}”. It takes a few seconds.",
     "failed": "Couldn’t add “{title}”.",
     "cancel": "Cancel"
   },
@@ -216,7 +216,7 @@
     "loadMore": "Show more",
     "signIn": {
       "title": "Sign in to see your library",
-      "text": "Shows you're watching, titles for later, everything you've watched and the people you follow will live here.",
+      "text": "Your shows, movies for later and the people you follow will be here.",
       "action": "Sign in"
     },
     "watching": {
@@ -230,9 +230,9 @@
       "waiting": "Caught up",
       "restore": "Bring back",
       "empty": {
-        "title": "Shows you're watching will appear here",
-        "text": "Mark the first episode on a show's page and new episodes will show up here.",
-        "action": "Go to Browse"
+        "title": "Your shows will live here",
+        "text": "Mark your first episode and the show will appear here. We’ll keep an eye out for new ones.",
+        "action": "Go to search"
       },
       "restoreLabel": "Bring back: {title}",
       "progressLabel": "Watched {watched} of {total}",
@@ -286,8 +286,8 @@
       "startLabel": "Start watching: {title}",
       "again": "Again",
       "empty": {
-        "title": "Titles you want to watch will appear here",
-        "text": "Tap “Want to watch” on a movie or show page — we'll tell you when it's out at home.",
+        "title": "Everything for later goes here",
+        "text": "Tap “Want to watch” and we’ll tell you when you can see it at home. You’ll find a free weekend somehow.",
         "action": "Go to Browse"
       },
       "filterEmpty": {
@@ -332,8 +332,8 @@
       "rateLabel": "Rate: {title}",
       "yourRating": "Your rating {score}",
       "empty": {
-        "title": "Everything you've watched will appear here",
-        "text": "A movie lands here when you mark it as watched or rate it, a show when you've watched it to the end. Or bring your ratings over from Kinobaza, IMDb or TMDB.",
+        "title": "Everything you’ve watched will appear here",
+        "text": "Bring your ratings from Kinobaza, IMDb or TMDB so you don’t have to remember it all from scratch. Or just mark what you’ve watched.",
         "action": "Import ratings"
       },
       "filterEmpty": {
@@ -373,6 +373,7 @@
       "removeFromPlan": "Remove from Want to watch",
       "markMovieAgain": "Watched again: {title}",
       "removeViewing": "Delete viewing",
+      "removeViewingShort": "Delete",
       "stop": "Stop"
     },
     "toast": {
@@ -384,21 +385,6 @@
       "rated": "Rated: {title}",
       "undo": "Undo",
       "failed": "Couldn't update the list. Please try again."
-    },
-    "newUser": {
-      "title": "What are you watching or want to watch?",
-      "text": "Shows you're watching bring their new episodes here and to the calendar. Titles for later — we'll remind you when they're out at home.",
-      "search": "Find a movie or show…",
-      "popular": "Popular now",
-      "watching": "Watching",
-      "want": "Want",
-      "import": {
-        "title": "Move from IMDb, TMDB or Kinobaza",
-        "text": "Import ratings and lists from a CSV in a minute"
-      },
-      "watchingLabel": "Watching: {title}",
-      "wantLabel": "Want: {title}",
-      "startFailed": "Couldn't add the show. Please try again."
     },
     "titleCount": {
       "one": "{count} title",
@@ -521,20 +507,20 @@
     },
     "empty": {
       "newcomer": {
-        "title": "Quiet here so far",
-        "text": "Mark movies and episodes as watched and the hours will show up here."
+        "title": "Your stats will show up here",
+        "text": "Mark the movies and episodes you’ve watched, and we’ll count the hours. No judgment, we promise."
       },
       "current": {
         "title": "Nothing watched in {period} yet",
-        "text": "The hours will show up as soon as you watch something."
+        "text": "No rush, the movies will wait. Watch something and the hours will be here."
       },
       "past": {
         "title": "Nothing watched {period}",
         "text": "Perhaps there were other things to do."
       },
       "undated": {
-        "title": "The dates are unknown",
-        "text": "We know what you watched, but not when. All these hours are in the all-time statistics.",
+        "title": "We don’t know when you watched these",
+        "text": "We can see what you watched, but there are no dates. All the hours are counted in the all-time statistics.",
         "action": "Show all time"
       },
       "show": "Show {period}",
@@ -550,14 +536,14 @@
     "upcoming": "Coming soon from people you follow",
     "following": "Following",
     "seen": "{seen} of {total} watched",
-    "seenInGroup": "{group} · {seen} of {total} watched",
+    "seenInGroup": "{group}: {seen} of {total} watched",
     "seenLabel": "Watched",
     "next": "Coming: “{title}”, {date}",
     "nextUndated": "Coming: “{title}”",
     "releaseDate": "Out {date}",
     "empty": {
       "title": "You don’t follow anyone yet",
-      "text": "Open a movie or show and pick someone from the cast or crew. Press Follow on their page, and their new projects will show up here.",
+      "text": "Press Follow on an actor’s or director’s page and their new projects will be here. It’s perfectly legal.",
       "action": "Go to Browse"
     }
   },
@@ -628,14 +614,15 @@
   },
   "header": {
     "signIn": "Sign in",
-    "profile": "Profile"
+    "profile": "Profile",
+    "profileWithRole": "Profile, role: {role}"
   },
   "notifications": {
     "title": "Notifications",
     "unread": "Notifications, {count} unread",
     "markAllRead": "Mark all as read",
     "viewAll": "All notifications",
-    "empty": "No new notifications yet.",
+    "empty": "No notifications yet",
     "failed": "Couldn't load notifications.",
     "unreadItem": "unread",
     "filter": {
@@ -650,7 +637,7 @@
     "read": "Read",
     "allCaughtUp": {
       "title": "All caught up",
-      "text": "New episodes, releases, and replies and reactions to your reviews will show up here."
+      "text": "Peace and quiet. New episodes, releases and replies to your reviews will be here."
     },
     "groups": {
       "today": "Today",
@@ -663,8 +650,8 @@
       "release_world": "World premiere",
       "on_streaming": "Out on digital",
       "on_streaming_us": "Out on digital in the US",
-      "new_season": "Season {season} is back",
-      "new_season_unknown": "New season coming",
+      "new_season": "Season {season} is out",
+      "new_season_unknown": "A new season is out",
       "new_episode": "Episode {code} is out",
       "premiere": "Series premiere",
       "premiere_batch": "Premiere: episodes 1–{last}",
@@ -744,6 +731,11 @@
       "muteShort": "Turn off",
       "unmuteShort": "Turn on",
       "muteFailed": "Couldn’t change thread notifications. Try again."
+    },
+    "moderation": {
+      "appointed": "You are now a moderator",
+      "identity": "Ratingo team",
+      "status": "What you can do now"
     }
   },
   "profile": {
@@ -768,6 +760,11 @@
     "settings": "Settings",
     "install": "Install the app",
     "installHint": "to the home screen",
+    "roles": {
+      "admin": "Admin",
+      "moderator": "Moderator"
+    },
+    "moderation": "Moderation",
     "admin": "Admin panel",
     "signOut": "Sign out"
   },
@@ -835,7 +832,7 @@
       "viewingFailed": "Couldn’t update your viewings. Please try again.",
       "rate": "Rate",
       "changeRating": "Change your score",
-      "startedOver": "Watching again: {title}. Earlier marks are kept",
+      "startedOver": "Watching again: {title}. Earlier marks are kept.",
       "rewatchStopped": "Rewatch stopped: {title}",
       "rewatchFailed": "Couldn’t update the rewatch. Please try again."
     },
@@ -893,7 +890,7 @@
   },
   "offline": {
     "title": "No internet connection",
-    "description": "We’ll open the page as soon as you’re back online.",
+    "description": "The page will open by itself once you’re back online.",
     "reload": "Reload now",
     "back": "Back",
     "restoredTitle": "You’re back online",
@@ -1018,12 +1015,14 @@
       }
     },
     "empty": {
-      "title": "Nothing found",
-      "body": "These filters together match nothing. The biggest gain:",
+      "title": "Nobody has made that yet",
+      "body": "At least not with all these filters at once. This opens up the most:",
+      "noSuggestion": "At least not with all these filters at once. Reset them or pick others.",
       "remove": "Remove “{label}”",
       "result": "{result} will show up",
       "reset": "Reset all filters",
-      "plain": "Nothing here yet. Try another collection."
+      "plain": "Try another collection.",
+      "plainTitle": "Nothing here yet"
     },
     "list": {
       "label": "{title}: list",
@@ -1068,7 +1067,7 @@
       "movie": "Movies",
       "show": "Shows"
     },
-    "watchingNow": "{watching} · Trakt",
+    "watchingNow": "{watching} on Trakt",
     "watchingNowLong": "{watching} on Trakt now",
     "totalWatchers": "{count} watched",
     "runtime": {
@@ -1169,7 +1168,7 @@
       },
       "toast": {
         "failed": "Could not save your score. Try again.",
-        "removedFromSaved": "{emoji} {score} · removed from Want to watch",
+        "removedFromSaved": "{emoji} {score}, removed from Want to watch",
         "undo": "Undo",
         "cleared": "Score removed"
       },
@@ -1231,13 +1230,13 @@
         "trendingNow": "Everyone's talking about it",
         "strongRatings": "More liked than not",
         "decentRatings": "Solid pick for the evening",
-        "risingHype": "Rapidly gaining interest",
+        "risingHype": "More and more people are talking about it",
         "comingToStreaming": "Coming soon to watch at home",
         "mixedReviews": "Opinions are divided",
         "belowAverage": "Lots of mixed reactions",
         "poorRatings": "Most viewers were disappointed",
         "earlyReviews": "Ratings still forming",
-        "steadyInterest": "Still popular over time",
+        "steadyInterest": "People still watch it years later",
         "classicChoice": "Time-tested choice",
         "timelessFavorite": "A classic that's still loved"
       },
@@ -1250,12 +1249,12 @@
         "decentRatings": "Solid pick for the evening",
         "longRunning": "Proven over time",
         "trendingNow": "Everyone's talking about it",
-        "risingHype": "Rapidly gaining interest",
+        "risingHype": "More and more people are talking about it",
         "earlyReviews": "Ratings still forming",
         "mixedReviews": "Opinions are divided",
-        "noConsensusYet": "Ratings still forming",
-        "steadyInterest": "Still popular over time",
-        "classicSeries": "A classic of the genre",
+        "noConsensusYet": "Ratings are still changing",
+        "steadyInterest": "People still watch it years later",
+        "classicSeries": "A classic among shows",
         "timelessFavorite": "A series that's still loved"
       }
     },
@@ -1270,12 +1269,12 @@
     "seasonTab": "Season",
     "seasonsLabel": "Seasons",
     "seasonAria": "Season {number}, {watched} of {aired}",
-    "seasonProgress": "Season {number} · {watched} of {aired}",
+    "seasonProgress": "Season {number}, {watched} of {aired}",
     "seasonWatched": "Season {number} watched",
     "seasonProgressLabel": "Episodes watched in season {number}",
-    "showProgress": "{title} · {watched} of {episodes}",
-    "showSize": "{title} · {episodes}",
-    "episodeCode": "S{season} · E{episode}",
+    "showProgress": "{title}, {watched} of {episodes}",
+    "showSize": "{title}, {episodes}",
+    "episodeCode": "S{season} E{episode}",
     "episodeShort": "E{episode}",
     "untitled": "Episode {number}",
     "dateUnknown": "Date not announced yet",
@@ -1307,7 +1306,7 @@
     },
     "notice": {
       "watched": "Watched {code}",
-      "unwatched": "Unmarked {code}",
+      "unwatched": "Unmarked: {code}",
       "range": "Marked {from}–{to}",
       "onlyThis": "Only {episode}",
       "seasonWatched": "Season {number} watched",
@@ -1348,9 +1347,9 @@
       }
     },
     "rewatchRemaining": {
-      "one": "Viewing {number} · {count} more episode",
-      "few": "Viewing {number} · {count} more episodes",
-      "many": "Viewing {number} · {count} more episodes"
+      "one": "Viewing {number}, {count} more episode",
+      "few": "Viewing {number}, {count} more episodes",
+      "many": "Viewing {number}, {count} more episodes"
     },
     "newEpisode": "New episode: {code}",
     "markNew": "Mark",
@@ -1363,7 +1362,7 @@
       "few": "All {count} reviews",
       "many": "All {count} reviews"
     },
-    "pageTitle": "Reviews · {title}",
+    "pageTitle": "Reviews: {title}",
     "metaDescription": "What Ratingo viewers say about “{title}”: reviews, ratings and replies.",
     "backToTitle": "Back to “{title}”",
     "sortLabel": "Sort",
@@ -1376,7 +1375,7 @@
     "loadError": "Couldn’t load reviews",
     "empty": {
       "title": "No reviews yet",
-      "text": "Be the first — help others decide whether to watch",
+      "text": "Want to go first? A couple of words is enough.",
       "action": "Write a review"
     },
     "guest": {
@@ -1456,7 +1455,7 @@
       "title": "Replies {count}",
       "list": "Replies",
       "branch": "Replies to {name}",
-      "empty": "No replies yet. Start the conversation",
+      "empty": "No replies yet. Start the conversation.",
       "loadError": "Couldn’t load replies",
       "label": "Reply to {name}",
       "placeholder": "Reply to {name}…",
@@ -1502,8 +1501,8 @@
       "detailsPlaceholder": "Briefly describe the problem (optional)…",
       "pickReason": "Pick a reason so we know what to check",
       "submit": "Send report",
-      "sent": "Thanks, we’ll take a look. The review is hidden for you",
-      "already": "This review was already reported. It’s hidden for you",
+      "sent": "Thanks, we’ll take a look. The review is hidden for you.",
+      "already": "This review was already reported. It’s hidden for you.",
       "failed": "Couldn’t send the report. Try again."
     },
     "community": {
@@ -1558,27 +1557,6 @@
       "movie": "Movie spoiler. Show",
       "unknown": "Spoiler. Show",
       "guestHint": "Sign in and we’ll hide only what you haven’t seen yet"
-    },
-    "person": {
-      "open": "Profile of {name}",
-      "since": "On Ratingo since {month} {year}",
-      "shows": {
-        "one": "show",
-        "few": "shows",
-        "many": "shows"
-      },
-      "movies": {
-        "one": "movie",
-        "few": "movies",
-        "many": "movies"
-      },
-      "here": {
-        "episode": "Now on season {season}, episode {episode} here",
-        "showDone": "Watched this whole show",
-        "movieDone": "Watched this movie"
-      },
-      "profileSoon": "Profile coming soon",
-      "failed": "Couldn’t load the profile"
     }
   },
   "reactionNames": {
@@ -2083,13 +2061,13 @@
       "few": "{count} roles",
       "many": "{count} roles"
     },
-    "withUpcoming": "{credits} · {upcoming} soon"
+    "withUpcoming": "{credits}, {upcoming} soon"
   },
   "followPerson": {
     "follow": "Follow",
     "following": "Following",
     "hint": "We’ll tell you about this person’s next movie or show",
-    "followed": "Following. We’ll tell you about new projects",
+    "followed": "Following. We’ll tell you about new projects.",
     "configure": "Adjust",
     "since": "Following since {date}",
     "notifyAbout": "Which new projects to tell you about",
@@ -2273,7 +2251,7 @@
       "replies": "Replies",
       "repliesHint": "To your reviews and in discussions you take part in",
       "reactions": "Reactions",
-      "reactionsHint": "To your reviews and replies. Only in the bell",
+      "reactionsHint": "To your reviews and replies. Only in the bell.",
       "device": {
         "label": "Notify on this device",
         "off": "While it’s off, news waits in the bell. {night}",
@@ -2322,7 +2300,7 @@
         "hint": "Your scores on title pages and in your profile"
       },
       "allowFollowers": {
-        "label": "Allow followers",
+        "label": "Let people follow me",
         "hint": "Others can follow your ratings"
       },
       "note": "Turn off “Public profile” and the rest becomes inactive, but keeps its values.",
@@ -2436,10 +2414,10 @@
           "steps": [
             "Open {link}, go to your profile → Settings → Backup",
             "Download the backup: you get four backup_…csv files",
-            "Pick all four. We move ratings, lists, watched episodes and comments, and skip the rest ourselves"
+            "Pick all four. We move ratings, lists, watched episodes and comments, and skip the rest ourselves."
           ],
           "skipped": "We’ll skip {rows}: “won’t watch” and rows with no rating or status",
-          "empty": "This file has no titles or episodes with a status. Pick the other files from the Kinorium backup"
+          "empty": "This file has no titles or episodes with a status. Pick the other files from the Kinorium backup."
         },
         "imdb": {
           "name": "IMDb",
@@ -2497,7 +2475,7 @@
           "tooLarge": "The file is larger than 5 MB — export ratings and the list as separate files",
           "notCsv": "This isn’t a CSV file — pick the .csv export",
           "empty": "The file has no titles with an IMDb or TMDB id — check it’s a ratings or list export",
-          "notTitles": "These are favourite people, and import brings over only movies and shows, so this file is skipped. You can follow people on their pages"
+          "notTitles": "These are favourite people, and import brings over only movies and shows, so this file is skipped. You can follow people on their pages."
         },
         "readFailed": "Couldn’t read the file. Try again.",
         "footer": "Ratings go to Watched, the list goes to Want to watch",
@@ -2602,26 +2580,26 @@
           "title": "Is this it?",
           "file": "In the file: {details}",
           "rated": "rated {score}",
-          "search": "Search for the title",
+          "search": "Find a movie or show",
           "candidates": "Titles that may be this one",
           "none": "None of these",
           "noneHint": "Don’t bring this title over",
           "confirm": "Yes, this one",
           "dismiss": "Don’t bring over",
           "later": "Later",
-          "empty": "Nothing found. Try another title",
-          "searchFailed": "Search failed. Try again",
+          "empty": "Nothing found. Try another title.",
+          "searchFailed": "Search failed. Try again.",
           "failed": "Couldn’t bring it over. Try again."
         },
         "showsIntro": {
           "title": "Now the shows",
-          "text": "You rated {shows} but marked no episode in them. You probably finished them",
+          "text": "You rated {shows} but marked no episode in them. You probably finished them.",
           "all": "Watched all {count}",
           "oneByOne": "One by one"
         },
         "show": {
           "title": "Where did you stop?",
-          "rated": "You rated it {score}. The file had no episodes",
+          "rated": "You rated it {score}. The file had no episodes.",
           "unrated": "The file had no episodes",
           "watchedAll": "Watched it all",
           "watchedAllHint": "We’ll mark every episode that has aired",
@@ -2635,9 +2613,9 @@
           "title": "All reviewed",
           "text": "Nothing got lost",
           "partialTitle": "Reviewed {done} of {total}",
-          "partialText": "The rest waits in the All list. Come back when you have time",
+          "partialText": "The rest waits in the All list. Come back when you have time.",
           "postponedTitle": "Everything is left for later",
-          "postponedText": "The titles wait in the All list. Come back when you have time",
+          "postponedText": "The titles wait in the All list. Come back when you have time.",
           "open": "Open Watched"
         },
         "overview": {
@@ -2715,6 +2693,39 @@
     "iosIconHint": "To see the new icon on your Home Screen, remove Ratingo and add it again: Share → “Add to Home Screen”. Your ratings and lists are saved in your account — just sign in again.",
     "gotIt": "Got it"
   },
+  "moderatorWelcome": {
+    "greeting": {
+      "title": "Welcome, you are a moderator now",
+      "text": "{name} added you to the Ratingo team.",
+      "textWithoutName": "You are on the Ratingo team now."
+    },
+    "help": {
+      "title": "What a moderator can do",
+      "text": "A short guide to the Moderation section."
+    },
+    "now": {
+      "title": "Available now",
+      "fix": {
+        "title": "Fix titles and descriptions",
+        "text": "In movies, shows and episodes."
+      },
+      "publish": {
+        "title": "Publish right away",
+        "text": "Your text is on the site without a review."
+      },
+      "revert": {
+        "title": "Put things back",
+        "text": "Every change is in the Moderation section."
+      }
+    },
+    "later": {
+      "title": "Coming later",
+      "review": "Review viewers’ edits",
+      "reports": "Handle reports about reviews",
+      "seasons": "Fill in seasons without descriptions"
+    },
+    "showStart": "Show me where to start"
+  },
   "release": {
     "theatrical": "in theaters",
     "digital": "streaming"
@@ -2783,9 +2794,332 @@
         },
         {
           "action": "Open Ratingo from the new icon",
-          "hint": "You may need to sign in again. We’ll offer notifications right on the home page"
+          "hint": "You may need to sign in again. We’ll offer notifications right on the home page."
         }
       ]
     }
+  },
+  "fixText": {
+    "action": "Fix the title or description",
+    "episodeAction": "Fix the episode title or description",
+    "pickTitle": "What to fix?",
+    "noText": "Nothing yet",
+    "fields": {
+      "title": "Title",
+      "overview": "Description",
+      "episodeOverview": "About the episode"
+    },
+    "episodePlace": "Season {season}, episode {episode}",
+    "cancel": "Cancel",
+    "publish": "Publish",
+    "publishing": "Publishing…",
+    "counter": "{count} / {max}",
+    "loadFailed": "Couldn’t load the text",
+    "failed": "Couldn’t publish. Try again.",
+    "episodeMoved": "The episode numbers have just changed. Check that this is the same episode and publish again. Your text is still here.",
+    "problems": {
+      "empty": "The title can’t be empty",
+      "too_long": "The text is too long",
+      "has_contacts": "Remove links, emails and phone numbers",
+      "not_clearable": "This text came from the source, it can only be replaced"
+    },
+    "leave": {
+      "title": "Discard changes?",
+      "text": "The text you wrote will be gone.",
+      "keep": "Keep writing",
+      "confirm": "Discard"
+    },
+    "clear": {
+      "title": {
+        "title": "Remove the title?",
+        "overview": "Remove the description?"
+      },
+      "manyTitle": "Remove the title and description?",
+      "toSource": "Viewers will see the text of the source: “{text}”",
+      "toNothing": {
+        "title": "The source has no title, so the site won’t show one.",
+        "overview": "The source has no description, so the site won’t show one."
+      },
+      "manyText": "Viewers will see the texts of the source, or nothing where it has none.",
+      "keep": "Cancel",
+      "confirm": "Remove"
+    },
+    "conflict": {
+      "title": {
+        "title": "The title has changed",
+        "overview": "The description has changed"
+      },
+      "manyTitle": "The title and description have changed",
+      "text": "Someone changed the text while you were writing.",
+      "onSite": "On the site now",
+      "onSiteBy": "On the site now, {author}, {time}",
+      "onSiteAt": "On the site now, {time}",
+      "mine": "Your text",
+      "noText": "Empty",
+      "publishMine": "Publish mine",
+      "keepSite": "Keep the one on the site",
+      "editMine": "Edit my text"
+    },
+    "published": "Live on the site",
+    "revert": "Put it back",
+    "undo": {
+      "reverted": "Put back as it was",
+      "outdated": "The text has changed since. See “Changes”.",
+      "failed": "Couldn’t put it back. Try again.",
+      "noAccess": "You are no longer a moderator"
+    },
+    "lostAccess": {
+      "title": "You are no longer a moderator",
+      "text": "This can’t be published any more. Copy the text if you still need it."
+    },
+    "first": {
+      "title": "Your first fix is live",
+      "text": "It’s in Moderation too."
+    },
+    "hint": {
+      "title": "Fix it here",
+      "text": "Open the menu and choose “Fix the title or description”.",
+      "gotIt": "Got it"
+    }
+  },
+  "appointModerator": {
+    "roles": {
+      "admin": "Admin",
+      "moderator": "Moderator"
+    },
+    "action": "Make a moderator",
+    "search": {
+      "open": "Add a moderator",
+      "text": "Find a person by their Ratingo name.",
+      "label": "Name on Ratingo",
+      "placeholder": "Name",
+      "hint": "The name is shown next to a person’s review. You can also add them from there: tap the name.",
+      "notFound": "Nobody found",
+      "notFoundText": "Check the name. The person has to sign in to Ratingo at least once.",
+      "failed": "Couldn’t search for people"
+    },
+    "person": {
+      "details": "{date} · {reviews}",
+      "reviews": {
+        "one": "{count} review",
+        "few": "{count} reviews",
+        "many": "{count} reviews"
+      },
+      "noReviews": "No reviews yet",
+      "young": "Account created {when}"
+    },
+    "confirm": {
+      "title": "Make {name} a moderator?",
+      "young": "Account created {when}. Make sure this is the right person.",
+      "canEdit": "Edits titles and descriptions without a review",
+      "canRevert": "Reverts changes, their own and others’",
+      "cannotAppoint": "Doesn’t add moderators",
+      "next": "{name} will get a notification and a hint on where to start. You can remove access at any time.",
+      "loadFailed": "Couldn’t load this person",
+      "failed": "Couldn’t save. The role hasn’t changed.",
+      "notFound": "This account no longer exists.",
+      "isAdmin": "This is an admin, they already have access.",
+      "done": "{name} is now a moderator",
+      "doneText": "The notification has been sent."
+    }
+  },
+  "moderation": {
+    "title": "Moderation",
+    "sectionsLabel": "Moderation sections",
+    "back": "Back",
+    "signIn": {
+      "title": "This section is for the Ratingo team",
+      "text": "Sign in as an admin or a moderator to see the changes",
+      "action": "Sign in"
+    },
+    "noAccess": {
+      "title": "Only the team can see this section",
+      "text": "This is where titles and descriptions get fixed. The rest of Ratingo is all yours.",
+      "action": "Go home"
+    },
+    "changes": {
+      "title": "Changes",
+      "searchLabel": "Search by show, movie or person",
+      "search": "Title or person",
+      "filterLabel": "Which changes to show",
+      "filter": {
+        "all": "All",
+        "reverted": "Reverted"
+      },
+      "loadMore": "Show more",
+      "failed": "Couldn’t load the changes",
+      "empty": {
+        "title": "No changes yet",
+        "text": "When you fix a title or description, the change shows up here. Typos don’t leave on their own, we checked."
+      },
+      "noneReverted": {
+        "title": "Nothing was reverted",
+        "text": "When someone brings an old text back, you’ll see it here. So far every fix has held up."
+      },
+      "notFound": {
+        "title": "Nothing found",
+        "text": "Try another title or name"
+      },
+      "episodePlace": "{title}, season {season}, episode {episode}",
+      "titleChange": "Title: {before} → {after}",
+      "added": {
+        "title": "Title added: {after}",
+        "overview": "Description added"
+      },
+      "changed": {
+        "title": "Title changed",
+        "overview": "Description changed"
+      },
+      "cleared": {
+        "title": "Title of the source returned",
+        "overview": "Description of the source returned"
+      },
+      "restored": {
+        "title": "Title returned: {after}",
+        "overview": "Old description returned"
+      },
+      "site": {
+        "relocate": {
+          "title": "Title moved with its episode",
+          "overview": "Description moved with its episode"
+        },
+        "detach": {
+          "title": "Title hidden, episode not recognized",
+          "overview": "Description hidden, episode not recognized"
+        },
+        "reattach": {
+          "title": "Title shown again",
+          "overview": "Description shown again"
+        }
+      },
+      "bySite": "The site",
+      "unknownAuthor": "Deleted account",
+      "byLine": "{author}, {time}",
+      "reverted": "Reverted"
+    },
+    "change": {
+      "title": "Change",
+      "backToChanges": "To all changes",
+      "failed": "Couldn’t load the change",
+      "gone": {
+        "title": "There is no such change",
+        "text": "The link may be old, or it lost a few letters on the way",
+        "action": "To all changes"
+      },
+      "place": "Season {season}, episode {episode}",
+      "open": "Open on the site",
+      "field": {
+        "title": "Title",
+        "overview": "Description"
+      },
+      "before": "Before",
+      "beforeFromSource": "Before, from the source",
+      "after": "After",
+      "afterFromSource": "After, from the source",
+      "noText": "Empty",
+      "reason": "Reason",
+      "revert": "Put it back",
+      "reverting": "Putting it back…",
+      "isReverted": "This change has been reverted"
+    },
+    "revert": {
+      "title": {
+        "title": "Return the old title?",
+        "overview": "Return the old description?"
+      },
+      "oneLaterTitle": "There was one more change after this one",
+      "laterTitle": "There are newer changes after this one: {count}",
+      "laterText": "If you return the old text, the newer changes will go away too.",
+      "returns": "Will return",
+      "removes": "Will go away, {author}, {time}",
+      "reasonLabel": "Why put it back?",
+      "reasons": {
+        "official_translation": "There is an official translation",
+        "inaccurate": "Inaccurate translation",
+        "spoiler": "Spoiler",
+        "copied_or_russian": "Copied or Russian text",
+        "other": "Another reason"
+      },
+      "pickReason": "Pick a reason",
+      "noteLabel": "What is wrong",
+      "noteRequired": "Write what is wrong",
+      "confirm": "Put it back",
+      "keep": "Leave as is",
+      "done": "Put back as it was",
+      "outdated": "The text has just changed. Check again.",
+      "failed": "Couldn’t put it back. Try again.",
+      "noAccess": "You are no longer a moderator"
+    },
+    "team": {
+      "title": "Team",
+      "failed": "Couldn’t load the team",
+      "noChanges": "No changes yet",
+      "changeCount": {
+        "one": "{count} change",
+        "few": "{count} changes",
+        "many": "{count} changes"
+      },
+      "noModerators": "There are no moderators yet. Add a person, and they will edit titles and descriptions just like you.",
+      "menuFor": "Actions: {name}",
+      "showChanges": "Show changes",
+      "remove": {
+        "action": "Remove access",
+        "title": "Remove access from {name}?",
+        "text": "They will no longer be able to edit texts, on any device. The changes already on the site will stay.",
+        "keep": "Keep",
+        "confirm": "Remove",
+        "failed": "Couldn’t remove access. Try again."
+      },
+      "history": {
+        "title": "Access history",
+        "failed": "Couldn’t load the access history",
+        "granted": "{actor} added {person}",
+        "revoked": "{actor} removed access from {person}",
+        "deletedActor": "A deleted account",
+        "deletedPerson": "a deleted account"
+      }
+    },
+    "help": "How it works",
+    "start": {
+      "title": "Where to start",
+      "text": "This section is always in your profile.",
+      "hide": "Hide",
+      "steps": {
+        "open": {
+          "title": "Open a movie or a show",
+          "text": "An episode can be fixed in the episode list."
+        },
+        "menu": {
+          "title": "Tap “…”",
+          "text": "“Fix the title or description” is there."
+        },
+        "publish": {
+          "title": "Publish",
+          "text": "Changed your mind? Put it back in “Changes”."
+        }
+      },
+      "find": "Find a movie or a show"
+    }
+  },
+  "userCard": {
+    "open": "Profile of {name}",
+    "since": "On Ratingo since {month} {year}",
+    "shows": {
+      "one": "show",
+      "few": "shows",
+      "many": "shows"
+    },
+    "movies": {
+      "one": "movie",
+      "few": "movies",
+      "many": "movies"
+    },
+    "here": {
+      "episode": "Now on season {season}, episode {episode} here",
+      "showDone": "Watched this whole show",
+      "movieDone": "Watched this movie"
+    },
+    "profileSoon": "Profile coming soon",
+    "failed": "Couldn’t load the profile"
   }
 }

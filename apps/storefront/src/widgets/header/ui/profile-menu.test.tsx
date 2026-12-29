@@ -35,25 +35,27 @@ function planCounts(forLater: number, considering: number): LibraryCounts {
 function renderMenu({
   Menu = ProfileDropdown,
   isAdmin,
+  canModerate = isAdmin,
   user = USER,
   counts = planCounts(70, 7),
 }: {
   Menu?: typeof ProfileDropdown | typeof ProfileSheet;
   isAdmin: boolean;
+  canModerate?: boolean;
   user?: MeDto;
   counts?: LibraryCounts | null;
 }) {
   jest.mocked(useLibraryCounts).mockReturnValue(counts ?? undefined);
   jest
     .mocked(useAuth)
-    .mockReturnValue({ logout, isAdmin } as unknown as ReturnType<typeof useAuth>);
+    .mockReturnValue({ logout, isAdmin, canModerate } as unknown as ReturnType<typeof useAuth>);
   jest.mocked(useColorTheme).mockReturnValue({ theme: 'dark', setTheme });
   render(
     <I18nProvider locale="uk" dictionary={uk}>
       <Menu user={user} />
     </I18nProvider>,
   );
-  fireEvent.click(screen.getByRole('button', { name: uk.header.profile }));
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${uk.header.profile}`) }));
 }
 
 describe('profile menu', () => {
@@ -91,6 +93,28 @@ describe('profile menu', () => {
     delete window.gtag;
   });
 
+  it.each([
+    ['a dropdown', ProfileDropdown, 'menuitem'],
+    ['a sheet', ProfileSheet, 'link'],
+  ] as const)(
+    'leads a moderator to moderation but not to the admin panel in %s',
+    async (_, Menu, role) => {
+      renderMenu({
+        Menu,
+        isAdmin: false,
+        canModerate: true,
+        user: { ...USER, role: 'user', moderation: { role: 'moderator', welcome: null } },
+      });
+
+      expect(await screen.findByRole(role, { name: uk.profile.moderation })).toHaveAttribute(
+        'href',
+        '/moderation',
+      );
+      expect(screen.queryByRole(role, { name: uk.profile.admin })).not.toBeInTheDocument();
+      expect(screen.getByText(uk.profile.roles.moderator)).toBeInTheDocument();
+    },
+  );
+
   it('opens a dropdown on desktop with the admin link for admins', async () => {
     renderMenu({ isAdmin: true });
 
@@ -105,6 +129,32 @@ describe('profile menu', () => {
 
     fireEvent.click(within(menu).getByRole('menuitem', { name: uk.profile.signOut }));
     expect(logout).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['sheet', ProfileSheet, 'link'],
+    ['dropdown', ProfileDropdown, 'menuitem'],
+  ] as const)('puts the admin tools first in the %s and names the role', async (_, Menu, item) => {
+    renderMenu({ Menu, isAdmin: true, user: { ...USER, role: 'admin' } });
+
+    const moderation = await screen.findByRole(item, { name: uk.profile.moderation });
+    const admin = screen.getByRole(item, { name: uk.profile.admin });
+    const theme = screen.getByText(uk.profile.theme);
+    expect(moderation.compareDocumentPosition(admin)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(admin.compareDocumentPosition(theme)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.getByText(uk.profile.roles.admin)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['sheet', ProfileSheet],
+    ['dropdown', ProfileDropdown],
+  ] as const)('shows no role and no admin tools to a viewer in the %s', async (_, Menu) => {
+    renderMenu({ Menu, isAdmin: false, user: { ...USER, role: 'user' } });
+
+    await screen.findByText('ivan@example.com');
+    expect(screen.queryByText(uk.profile.roles.admin)).not.toBeInTheDocument();
+    expect(screen.queryByText(uk.profile.moderation)).not.toBeInTheDocument();
+    expect(screen.queryByText(uk.profile.admin)).not.toBeInTheDocument();
   });
 
   it('groups thousands with a narrow no-break space and offers discovery for an empty watchlist', async () => {

@@ -1,6 +1,6 @@
 import { getDictionary } from '@/shared/i18n';
 import { countLabel, yearPresetLabel, yearRangeLabel } from './browse-labels';
-import { bestRemoval, filterRemovals } from './filter-removals';
+import { bestRemoval, filterRemovals, removalsToTry } from './filter-removals';
 import { yearPresets } from './year-presets';
 
 const uk = getDictionary('uk');
@@ -61,6 +61,25 @@ describe('filterRemovals', () => {
       minScore: 7,
     });
     expect(removals[2]?.next).toMatchObject({ minScore: undefined, genres: ['drama'] });
+  });
+});
+
+describe('removalsToTry', () => {
+  it('tries the year and the score before many genres', () => {
+    const removals = removalsToTry({
+      genres: ['drama', 'komediya', 'kryminal', 'detektyv', 'multfilm', 'simeynyy'],
+      yearFrom: 2035,
+      yearTo: 2035,
+      minScore: 8,
+    });
+
+    expect(removals.map(({ id }) => id)).toEqual([
+      'year',
+      'score',
+      'genre:drama',
+      'genre:komediya',
+      'genre:kryminal',
+    ]);
   });
 });
 

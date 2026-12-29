@@ -58,13 +58,13 @@ export interface IMediaRepository {
    * Creates a minimal stub media item (media_items only) used to start ingestion.
    * Should not fail if the item already exists – returns existing id/slug in that case.
    *
-   * @param {{ tmdbId: number; type: MediaType; title: string; slug: string; ingestionStatus: IngestionStatus }} payload - Stub payload
+   * @param {{ tmdbId: number; type: MediaType; title: string | null; slug: string; ingestionStatus: IngestionStatus }} payload - Stub payload
    * @returns {Promise<{ id: string; slug: string }>} Created or existing stub
    */
   upsertStub(payload: {
     tmdbId: number;
     type: MediaType;
-    title: string;
+    title: string | null;
     slug: string;
     ingestionStatus: IngestionStatus;
   }): Promise<{ id: string; slug: string }>;

@@ -24,11 +24,11 @@ export function StatsEmpty({ stats, now }: { stats: WatchStats; now: number }) {
   const { newcomer, undated, current, past, show, yearName } = dict.stats.empty;
 
   if (stats.isEmptyHistory || key === null) {
-    return <EmptyPage mascot="curious" titleAs="h3" {...newcomer} />;
+    return <EmptyPage mascot="count" titleAs="h3" {...newcomer} />;
   }
   if (latestWatchedKey === null) {
     return (
-      <EmptyPage mascot="curious" titleAs="h3" title={undated.title} text={undated.text}>
+      <EmptyPage mascot="count" titleAs="h3" title={undated.title} text={undated.text}>
         <ShowButton period={{ mode: 'all' }} label={undated.action} />
       </EmptyPage>
     );
@@ -44,7 +44,7 @@ export function StatsEmpty({ stats, now }: { stats: WatchStats; now: number }) {
 
   return (
     <EmptyPage
-      mascot="curious"
+      mascot="count"
       titleAs="h3"
       title={capitalizeFirst(title, locale)}
       text={isCurrent ? current.text : past.text}

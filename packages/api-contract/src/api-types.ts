@@ -1439,6 +1439,208 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/moderation/fix-context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Texts of a title or an episode that can be fixed */
+        get: operations["ModerationController_describePlace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moderation/direct-fixes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish our own texts at once
+         * @description All changes are saved together or none of them.
+         */
+        post: operations["ModerationController_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moderation/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Changes of our texts, newest first */
+        get: operations["ModerationController_listRevisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moderation/revisions/{revisionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One change and what a revert of it would remove */
+        get: operations["ModerationController_describeRevision"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moderation/revisions/{revisionId}/revert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Return the text from before a change
+         * @description Newer changes of the same text go away too. The revert itself can be reverted.
+         */
+        post: operations["ModerationController_revert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moderation/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admins and moderators */
+        get: operations["TeamController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moderation/team/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find a person by name to let them moderate */
+        get: operations["TeamController_searchCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moderation/team/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who gave and took the role of a moderator */
+        get: operations["TeamController_listHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moderation/team/moderators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Let a person moderate
+         * @description The person gets a notification. A repeated request changes nothing. Answers with the whole team.
+         */
+        post: operations["TeamController_addModerator"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moderation/team/moderators/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Take the role of a moderator away
+         * @description Works at once, also for people who are signed in. Their changes stay.
+         */
+        delete: operations["TeamController_removeModerator"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moderation/welcome/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Do not greet this moderator again
+         * @description A repeated request changes nothing. A new grant brings the welcome back.
+         */
+        post: operations["WelcomeController_markSeen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ingestion/jobs/{id}": {
         parameters: {
             query?: never;
@@ -5414,6 +5616,11 @@ export interface components {
             reviewId?: string;
             /** @example uuid-reply */
             replyId?: string;
+            /**
+             * @description Only for moderation: appointed when the person became a moderator
+             * @enum {string}
+             */
+            moderationEvent?: "appointed";
         };
         NotificationMediaSummaryDto: {
             /** @example uuid-123 */
@@ -5527,13 +5734,13 @@ export interface components {
              * @example new_season
              * @enum {string}
              */
-            trigger: "release" | "new_season" | "new_episode" | "on_streaming" | "status_changed" | "premiere" | "person_new_work" | "import_review" | "review_reply" | "review_reaction";
+            trigger: "release" | "new_season" | "new_episode" | "on_streaming" | "status_changed" | "premiere" | "person_new_work" | "import_review" | "review_reply" | "review_reaction" | "moderation";
             payload: components["schemas"]["NotificationPayloadDto"] | null;
             /** @example false */
             isRead: boolean;
             /** @example 2025-01-15T10:30:00.000Z */
             createdAt: string;
-            /** @description Null for import_review, which is about an import, not a title */
+            /** @description Null for import_review and moderation, which are not about a title */
             mediaSummary: components["schemas"]["NotificationMediaSummaryDto"] | null;
             /** @description Only for person_new_work: up to 3 followed people in this title */
             people?: components["schemas"]["NotificationPersonDto"][];
@@ -5863,6 +6070,228 @@ export interface components {
              */
             createdAt: string;
             mediaSummary: components["schemas"]["SubscriptionMediaSummaryDto"];
+        };
+        EpisodeAnchorDto: {
+            originalTitle: string | null;
+            titleIsUnique: boolean;
+            /** @example 2026-01-04 */
+            airDay: string | null;
+            seasonSize: number;
+        };
+        /** @enum {string} */
+        FixField: "media.title" | "media.overview" | "episode.title" | "episode.overview";
+        TextAuthorDto: {
+            /** @description null when the account is gone */
+            username: string | null;
+            /** Format: date-time */
+            changedAt: string;
+        };
+        FixableTextDto: {
+            field: components["schemas"]["FixField"];
+            /** @description What the site shows now */
+            text: string | null;
+            /** @description What the source says; equal to text while there is no text of ours */
+            sourceText: string | null;
+            /** @description The site shows our text instead of the source one */
+            isOurs: boolean;
+            /** @description An empty value returns the text of the source. Only our own text can be removed */
+            canClear: boolean;
+            /** @description In characters, at least as long as the text shown now */
+            maxLength: number;
+            /** @description Who made our text */
+            changedBy: components["schemas"]["TextAuthorDto"] | null;
+        };
+        FixContextDto: {
+            /** @description How the episode is recognized; send it back unchanged with the fix */
+            anchor: components["schemas"]["EpisodeAnchorDto"] | null;
+            texts: components["schemas"]["FixableTextDto"][];
+        };
+        FixedEpisodeDto: {
+            seasonNumber: number;
+            episodeNumber: number;
+            /** @description anchor from the fix context */
+            anchor: components["schemas"]["EpisodeAnchorDto"];
+        };
+        DirectChangeDto: {
+            field: components["schemas"]["FixField"];
+            /** @description text from the fix context. When the site shows another one, answer is 409 */
+            seen: string | null;
+            /** @description New text, or null to return the text of the source */
+            value: string | null;
+        };
+        DirectFixRequestDto: {
+            /**
+             * Format: uuid
+             * @description One per form, so a repeated request adds nothing
+             */
+            clientKey: string;
+            /** Format: uuid */
+            mediaItemId: string;
+            /** @description Omit to fix the title itself */
+            episode?: components["schemas"]["FixedEpisodeDto"];
+            changes: components["schemas"]["DirectChangeDto"][];
+        };
+        SavedChangeDto: {
+            field: components["schemas"]["FixField"];
+            /** Format: uuid */
+            revisionId: string;
+            /** @description Number of the change; send it as expectedHeadSeq to revert it */
+            seq: number;
+        };
+        DirectFixResponseDto: {
+            /** @description Empty when nothing has changed */
+            changes: components["schemas"]["SavedChangeDto"][];
+        };
+        /**
+         * @description direct: a person wrote the text; revert: a person returned an older one; relocate, detach, reattach: the site moved, hid or showed it again after the source renumbered episodes
+         * @enum {string}
+         */
+        RevisionOrigin: "direct" | "revert" | "relocate" | "detach" | "reattach";
+        /** @enum {string} */
+        MediaType: "movie" | "show";
+        RevisionTitleDto: {
+            /** Format: uuid */
+            id: string;
+            type: components["schemas"]["MediaType"];
+            slug: string;
+            title: string;
+            poster: components["schemas"]["ImageDto"] | null;
+        };
+        RevisionActorDto: {
+            /** Format: uuid */
+            id: string;
+            username: string;
+            avatarUrl: string | null;
+            /** @description False when the profile is private and has no card */
+            isProfilePublic: boolean;
+        };
+        /** @enum {string} */
+        FixReason: "official_translation" | "inaccurate" | "spoiler" | "copied_or_russian" | "other";
+        RevisionReasonDto: {
+            code?: components["schemas"]["FixReason"] | null;
+            /** @description Required for the reason «other» */
+            note?: string | null;
+        };
+        RevisionDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description direct: a person wrote the text; revert: a person returned an older one; relocate, detach, reattach: the site moved, hid or showed it again after the source renumbered episodes */
+            origin: components["schemas"]["RevisionOrigin"];
+            title: components["schemas"]["RevisionTitleDto"];
+            /** @description As it was at that moment */
+            seasonNumber: number | null;
+            episodeNumber: number | null;
+            field: components["schemas"]["FixField"];
+            textBefore: string | null;
+            /** @description false: the text before came from the source */
+            isBeforeOurs: boolean;
+            textAfter: string | null;
+            /** @description false: the text of the source was returned */
+            isAfterOurs: boolean;
+            /** @description null when the site did it itself or the account is gone */
+            actor: components["schemas"]["RevisionActorDto"] | null;
+            reason: components["schemas"]["RevisionReasonDto"] | null;
+            /** @description A later change returned the text from before this one */
+            isReverted: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        RevisionListDto: {
+            data: components["schemas"]["RevisionDto"][];
+            /** @description Pass as cursor for the next page */
+            nextCursor: string | null;
+        };
+        RevisionDetailsDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description direct: a person wrote the text; revert: a person returned an older one; relocate, detach, reattach: the site moved, hid or showed it again after the source renumbered episodes */
+            origin: components["schemas"]["RevisionOrigin"];
+            title: components["schemas"]["RevisionTitleDto"];
+            /** @description As it was at that moment */
+            seasonNumber: number | null;
+            episodeNumber: number | null;
+            field: components["schemas"]["FixField"];
+            textBefore: string | null;
+            /** @description false: the text before came from the source */
+            isBeforeOurs: boolean;
+            textAfter: string | null;
+            /** @description false: the text of the source was returned */
+            isAfterOurs: boolean;
+            /** @description null when the site did it itself or the account is gone */
+            actor: components["schemas"]["RevisionActorDto"] | null;
+            reason: components["schemas"]["RevisionReasonDto"] | null;
+            /** @description A later change returned the text from before this one */
+            isReverted: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Number of the latest change; send it as expectedHeadSeq */
+            headSeq: number;
+            /** @description Newer texts that a revert removes together with this one, oldest first */
+            laterChanges: components["schemas"]["RevisionDto"][];
+            canRevert: boolean;
+            /** @description A revert touches a text of another person, so it needs a reason */
+            needsReason: boolean;
+        };
+        RevertRequestDto: {
+            /** @description headSeq the moderator saw. A newer change answers 409 */
+            expectedHeadSeq: number;
+            /** @description Required when the change belongs to someone else (needsReason) */
+            reason?: components["schemas"]["RevisionReasonDto"];
+        };
+        /** @enum {string} */
+        ModerationRole: "moderator" | "admin";
+        TeamMemberDto: {
+            /** Format: uuid */
+            id: string;
+            username: string;
+            avatarUrl: string | null;
+            /** @description False when the profile is private and has no card */
+            isProfilePublic: boolean;
+            role: components["schemas"]["ModerationRole"];
+            /** @description How many changes this person made, reverts included */
+            changesCount: number;
+        };
+        TeamDto: {
+            members: components["schemas"]["TeamMemberDto"][];
+        };
+        TeamCandidateDto: {
+            /** Format: uuid */
+            id: string;
+            username: string;
+            avatarUrl: string | null;
+            /** @description null when the person is not in the team yet */
+            role: components["schemas"]["ModerationRole"] | null;
+            /** Format: date-time */
+            registeredAt: string;
+            reviewsCount: number;
+        };
+        TeamCandidatesDto: {
+            /** @description The closest names first, 10 at most */
+            people: components["schemas"]["TeamCandidateDto"][];
+        };
+        /** @enum {string} */
+        RoleAction: "granted" | "revoked";
+        RoleEventPersonDto: {
+            username: string;
+        };
+        RoleEventDto: {
+            /** Format: uuid */
+            id: string;
+            action: components["schemas"]["RoleAction"];
+            /** @description Whose role changed, null when the account is deleted */
+            person: components["schemas"]["RoleEventPersonDto"] | null;
+            /** @description Who changed the role, null when the account is deleted */
+            actor: components["schemas"]["RoleEventPersonDto"] | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        RoleHistoryDto: {
+            /** @description The newest first, 30 at most */
+            events: components["schemas"]["RoleEventDto"][];
+        };
+        AddModeratorRequestDto: {
+            /** Format: uuid */
+            userId: string;
         };
         SyncDto: {
             /**
@@ -7593,6 +8022,16 @@ export interface components {
             /** @example NewPass456 */
             newPassword: string;
         };
+        ModeratorWelcomeDto: {
+            /** @description Name of the admin who gave the role, null when the account is deleted */
+            grantedBy: string | null;
+        };
+        ModerationAccessDto: {
+            /** @description null when the person does not moderate */
+            role: components["schemas"]["ModerationRole"] | null;
+            /** @description Filled only for a moderator who has not seen the welcome yet */
+            welcome: components["schemas"]["ModeratorWelcomeDto"] | null;
+        };
         PrivacyDto: {
             /** @example true */
             isProfilePublic: boolean;
@@ -7644,6 +8083,7 @@ export interface components {
              * @enum {string}
              */
             role: "user" | "admin";
+            moderation: components["schemas"]["ModerationAccessDto"];
             profile: components["schemas"]["ProfileDto"];
             /** @description Whether the user has a password set (false for OAuth-only accounts) */
             hasPassword: boolean;
@@ -13456,6 +13896,682 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ModerationController_describePlace: {
+        parameters: {
+            query: {
+                mediaItemId: string;
+                /** @description Both numbers for an episode, none for the title itself */
+                seasonNumber?: number;
+                episodeNumber?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["FixContextDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ModerationController_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DirectFixRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["DirectFixResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description VALUE_CHANGED: the site shows another text already. TARGET_CHANGED: another episode has this number now */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ModerationController_listRevisions: {
+        parameters: {
+            query?: {
+                filter?: "all" | "reverted";
+                /** @description Part of a title or of the name of the person who made the change */
+                search?: string;
+                /** @description nextCursor of the previous page */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["RevisionListDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ModerationController_describeRevision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                revisionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["RevisionDetailsDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ModerationController_revert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                revisionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevertRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["SavedChangeDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description HISTORY_CHANGED, ALREADY_REVERTED, CANNOT_REVERT, or TARGET_CHANGED when another episode has this number now */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    TeamController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["TeamDto"];
+                    };
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    TeamController_searchCandidates: {
+        parameters: {
+            query: {
+                /** @description A part of the name, in any letter case */
+                name: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["TeamCandidatesDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description MODERATION_ACCESS_REQUIRED when the person is not an admin (any more) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    TeamController_listHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["RoleHistoryDto"];
+                    };
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description MODERATION_ACCESS_REQUIRED when the person is not an admin (any more) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    TeamController_addModerator: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddModeratorRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["TeamDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description MODERATION_ACCESS_REQUIRED when the person is not an admin (any more) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description This person is an admin */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    TeamController_removeModerator: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description MODERATION_ACCESS_REQUIRED when the person is not an admin (any more) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    WelcomeController_markSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Internal server error */
             500: {

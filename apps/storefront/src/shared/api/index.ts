@@ -86,6 +86,28 @@ export {
 } from './people';
 export { episodeProgressApi, type ShowProgress } from './episode-progress';
 export {
+  MODERATION_QUERY_KEY,
+  moderationApi,
+  type DirectFixRequest,
+  type FixableText,
+  type FixContext,
+  type FixField,
+  type FixReason,
+  type Revision,
+  type RevisionActor,
+  type RevisionDetails,
+  type RevisionFilter,
+  type RevisionPage,
+  type RevisionReason,
+  type RoleEvent,
+  type RoleHistory,
+  type SavedFix,
+  type Team,
+  type TeamCandidate,
+  type TeamCandidates,
+  type TeamMember,
+} from './moderation';
+export {
   notificationsApi,
   type NotificationItem,
   type NotificationList,

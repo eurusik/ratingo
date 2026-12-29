@@ -81,7 +81,7 @@ function HistoryRowItem({ row, isOneOfSeveral, actions, status }: HistoryRowItem
   const remove: RowMenuItem = {
     id: 'remove',
     label: removesViewing ? dict.my.actions.removeViewing : dict.library.remove,
-    swipeLabel: dict.my.actions.delete,
+    swipeLabel: removesViewing ? dict.my.actions.removeViewingShort : dict.my.actions.delete,
     icon: Trash2,
     onAction: () =>
       removesViewing ? actions.removeViewing(row) : actions.removeFromLibrary(title, 'history'),
@@ -212,7 +212,7 @@ export function HistoryList({ actions }: { actions: LibraryActions }) {
     return (
       <div className="flex flex-1 flex-col gap-3">
         <ImportReviewHint />
-        <EmptyList {...dict.my.history.empty} href={IMPORT_ROUTE} />
+        <EmptyList mascot="box" {...dict.my.history.empty} href={IMPORT_ROUTE} />
       </div>
     );
   }

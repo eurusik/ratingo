@@ -6,15 +6,15 @@ import { useAuth } from '@ratingo/web-core/auth';
 import { cn } from '@ratingo/web-core/lib';
 import { unpackSeasons, type PackedSeason } from '@/entities/episode';
 import { isSaved, useSaveStatus } from '@/entities/library';
+import { useSeasonsWithPublishedTitles } from '@/features/fix-text';
 import { ReminderToggle, type ReminderTrigger } from '@/features/media-reminder';
 import { SaveToWatchCta, WantToWatchButton } from '@/features/save-to-library';
 import { useTranslation } from '@/shared/i18n';
-import { Reveal, TrackingCard } from '@/shared/ui';
+import { GrowingSlot, Reveal, TrackingCard } from '@/shared/ui';
 import { useRateMedia } from '../model/use-rate-media';
 import { useTitleStatus } from '../model/use-title-status';
 import type { ActionMedia, PageMedia } from '../model/action-media';
 import { MoreMenuSkeleton, MovieActionsSkeleton } from './actions-skeleton';
-import { GrowingSlot } from './growing-slot';
 import { RatingTrigger } from './rating-trigger';
 import { DesktopMoreMenu } from './more-menu';
 import { RewatchToggle } from './rewatch-toggle';
@@ -160,6 +160,7 @@ interface HeroActionsProps {
 }
 
 export function HeroActions({ media, packedSeasons }: HeroActionsProps) {
-  const seasons = useMemo(() => packedSeasons && unpackSeasons(packedSeasons), [packedSeasons]);
+  const pageSeasons = useMemo(() => packedSeasons && unpackSeasons(packedSeasons), [packedSeasons]);
+  const seasons = useSeasonsWithPublishedTitles(media.mediaItemId, pageSeasons);
   return <MediaActions media={{ ...media, seasons }} />;
 }

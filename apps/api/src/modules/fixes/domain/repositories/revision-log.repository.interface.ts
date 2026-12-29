@@ -1,0 +1,34 @@
+import type { FixReviewModeType } from '../constants/fix.constants';
+import type { OverrideStateType } from '../constants/override.constants';
+import type { RevisionRecord } from '../entities/revision-record.entity';
+import type { RevisionLink } from '../policies/revision-history.policy';
+
+export interface RevisionPageQuery {
+  onlyReverted: boolean;
+  search: string | null;
+  afterId: string | null;
+  limit: number;
+}
+
+export interface RevisionPage {
+  revisions: RevisionRecord[];
+  nextId: string | null;
+}
+
+export interface LoggedChange extends RevisionLink {
+  record: RevisionRecord;
+  fix: { reviewMode: FixReviewModeType; authorId: string | null } | null;
+}
+
+export interface OverrideHistory {
+  state: OverrideStateType;
+  headSeq: number;
+  changes: LoggedChange[];
+}
+
+export interface IRevisionLogRepository {
+  list(query: RevisionPageQuery): Promise<RevisionPage>;
+  findHistory(revisionId: string): Promise<OverrideHistory | null>;
+}
+
+export const REVISION_LOG_REPOSITORY = Symbol('REVISION_LOG_REPOSITORY');

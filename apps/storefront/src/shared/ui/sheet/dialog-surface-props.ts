@@ -7,6 +7,7 @@ type SheetSize = 'content' | 'full';
 export interface DialogSurfaceProps {
   trigger?: PressableElement;
   isOpen?: boolean;
+  onSheetSettledOpen?: () => void;
   onOpenChange?: (isOpen: boolean) => void;
   title: string;
   leading?: ReactNode;
@@ -14,6 +15,7 @@ export interface DialogSurfaceProps {
   isHeaderless?: boolean;
   isWide?: boolean;
   size?: SheetSize;
+  isCoveredByFullSheet?: boolean;
   footer?: ReactNode;
   children: ReactNode;
 }

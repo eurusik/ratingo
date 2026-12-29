@@ -125,7 +125,7 @@ describe('watching a planned show from the start', () => {
     expect(spec).toMatchObject({
       from: 'plan',
       to: 'watching',
-      message: 'Дивитесь ще раз: Назва. Старі позначки збережено',
+      message: 'Дивитесь ще раз: Назва. Старі позначки збережено.',
     });
     expect(libraryApi.startRewatch).toHaveBeenCalledWith('title-id', 'new');
     expect(libraryApi.startWatching).not.toHaveBeenCalled();

@@ -10,8 +10,11 @@ export const PHONE_HEADER_LINE =
 
 export const PAGE_HEADER_ROW = `${PHONE_HEADER_LINE} gap-2 px-4 md:px-0`;
 
+export const SPLIT_SHELL_HEADER =
+  'md:sticky md:top-16 md:z-20 md:box-content md:pb-4 md:border-b md:border-separator md:bg-background';
+
 interface PageHeaderProps {
-  title: string;
+  title: ReactNode;
   titleClassName?: string;
   leading?: ReactNode;
   actions?: ReactNode;

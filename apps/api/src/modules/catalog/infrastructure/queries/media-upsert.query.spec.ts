@@ -4,6 +4,7 @@ import { MediaType } from '@/common/enums/media-type.enum';
 import { DatabaseException } from '@/common/exceptions';
 import { PG_ERROR_CODE, DB_CONSTRAINT } from '@/common/constants/database.constants';
 import { NormalizedMedia } from '@/modules/shared/contracts';
+import { createPlainSourceWrites } from '@/modules/shared/contracts/source-writes.testing';
 
 const baseMedia: NormalizedMedia = {
   type: MediaType.MOVIE,
@@ -67,6 +68,7 @@ describe('MediaUpsertQuery', () => {
         { upsertDetails: jest.fn() } as any,
         {} as any,
         creditsRepository as any,
+        createPlainSourceWrites(mockDb),
       );
 
     it('replaces the full credits inside the upsert transaction', async () => {

@@ -142,7 +142,7 @@ describe('UpNextSection', () => {
     renderSection();
 
     expect(await screen.findByRole('heading', { name: 'Дивлюсь 1 нова' })).toBeInTheDocument();
-    expect(within(cardOf('Розрив')).getByText('С2 · Е3')).toBeInTheDocument();
+    expect(within(cardOf('Розрив')).getByText('С2 Е3')).toBeInTheDocument();
     expect(within(cardOf('Король Талси')).getByText('Ще 1 серія')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Ще \d+ серіал/ })).not.toBeInTheDocument();
     expect(localStorage.getItem('ratingo:up-next')).toBe('1');
@@ -168,17 +168,17 @@ describe('UpNextSection', () => {
     renderSection();
 
     const check = await screen.findByRole('button', {
-      name: 'Позначити переглянутою: Розрив С2 · Е3',
+      name: 'Позначити переглянутою: Розрив С2 Е3',
     });
     fireEvent.click(check);
-    const locked = screen.getByRole('button', { name: 'Позначено: Розрив С2 · Е3' });
+    const locked = screen.getByRole('button', { name: 'Позначено: Розрив С2 Е3' });
     expect(locked).toBeDisabled();
     fireEvent.click(locked);
 
     expect(
       await screen.findByRole(
         'button',
-        { name: 'Позначити переглянутою: Розрив С2 · Е4' },
+        { name: 'Позначити переглянутою: Розрив С2 Е4' },
         LOCK_WAIT,
       ),
     ).toBeEnabled();
@@ -197,20 +197,20 @@ describe('UpNextSection', () => {
     renderSection();
 
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Позначити переглянутою: Розрив С2 · Е3' }),
+      await screen.findByRole('button', { name: 'Позначити переглянутою: Розрив С2 Е3' }),
     );
-    const marked = screen.getByRole('button', { name: 'Позначено: Розрив С2 · Е3' });
+    const marked = screen.getByRole('button', { name: 'Позначено: Розрив С2 Е3' });
     await new Promise((resolve) => setTimeout(resolve, 300));
-    expect(within(cardOf('Розрив')).getByText('С2 · Е3')).toBeInTheDocument();
+    expect(within(cardOf('Розрив')).getByText('С2 Е3')).toBeInTheDocument();
 
     await waitFor(() => expect(cardOf('Розрив')).toHaveTextContent('Ще 3 серії'), LOCK_WAIT);
     expect(marked).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Позначено: Розрив С2 · Е3' })).toBe(marked);
+    expect(screen.getByRole('button', { name: 'Позначено: Розрив С2 Е3' })).toBe(marked);
 
     expect(
       await screen.findByRole(
         'button',
-        { name: 'Позначити переглянутою: Розрив С2 · Е4' },
+        { name: 'Позначити переглянутою: Розрив С2 Е4' },
         LOCK_WAIT,
       ),
     ).toBeEnabled();
@@ -230,7 +230,7 @@ describe('UpNextSection', () => {
     renderSection();
 
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Позначити переглянутою: Король Талси С4 · Е10' }),
+      await screen.findByRole('button', { name: 'Позначити переглянутою: Король Талси С4 Е10' }),
     );
 
     const done = within(cardOf('Король Талси')).getByText('Сезон 4 завершено');
@@ -245,7 +245,7 @@ describe('UpNextSection', () => {
     renderSection();
 
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Позначити переглянутою: Король Талси С4 · Е8' }),
+      await screen.findByRole('button', { name: 'Позначити переглянутою: Король Талси С4 Е8' }),
     );
 
     const slot = cardOf('Король Талси');
@@ -282,7 +282,7 @@ describe('UpNextSection', () => {
     renderSection();
 
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Позначити переглянутою: Король Талси С4 · Е10' }),
+      await screen.findByRole('button', { name: 'Позначити переглянутою: Король Талси С4 Е10' }),
     );
 
     expect(lastUndoToast().message).toBe('Сезон 4 завершено: Король Талси');
@@ -298,7 +298,7 @@ describe('UpNextSection', () => {
     renderSection();
 
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Позначити переглянутою: Король Талси С4 · Е8' }),
+      await screen.findByRole('button', { name: 'Позначити переглянутою: Король Талси С4 Е8' }),
     );
     await waitFor(
       () => expect(screen.queryByRole('link', { name: /Король Талси/ })).not.toBeInTheDocument(),
@@ -368,7 +368,7 @@ describe('UpNextSection', () => {
     renderSection();
 
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Позначити переглянутою: Розрив С2 · Е3' }),
+      await screen.findByRole('button', { name: 'Позначити переглянутою: Розрив С2 Е3' }),
     );
     await waitFor(() => expect(toast.danger).toHaveBeenCalled());
     const shaking = screen.getByRole('link', { name: /Розрив/ }).parentElement!;
@@ -377,11 +377,11 @@ describe('UpNextSection', () => {
     const [, options] = jest.mocked(toast.danger).mock.calls[0]!;
     act(() => options?.actionProps?.onPress?.({} as never));
 
-    expect(screen.getByRole('button', { name: 'Позначено: Розрив С2 · Е3' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Позначено: Розрив С2 Е3' })).toBeDisabled();
     expect(
       await screen.findByRole(
         'button',
-        { name: 'Позначити переглянутою: Розрив С2 · Е4' },
+        { name: 'Позначити переглянутою: Розрив С2 Е4' },
         LOCK_WAIT,
       ),
     ).toBeEnabled();

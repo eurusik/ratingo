@@ -707,7 +707,7 @@ export class SyncMediaService {
     const stub = await this.mediaRepository.upsertStub({
       tmdbId,
       type,
-      title,
+      title: media?.title || null,
       slug,
       ingestionStatus: IngestionStatus.IMPORTING,
     });

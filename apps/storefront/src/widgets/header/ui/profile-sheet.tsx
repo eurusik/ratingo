@@ -4,21 +4,23 @@ import { useState, type ReactNode } from 'react';
 import { Button } from '@heroui/react';
 import {
   ChevronRight,
+  Crown,
   Download,
   Globe,
   LogOut,
   Moon,
   Settings,
-  Shield,
+  ShieldCheck,
   type LucideIcon,
 } from 'lucide-react';
 import type { MeDto } from '@ratingo/web-core/auth';
-import { ADMIN_URL, SETTINGS_ROUTE } from '@/shared/config';
+import { ADMIN_URL, MODERATION_ROUTE, SETTINGS_ROUTE } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
 import { ForwardLink, SegmentedFilter, Sheet, SheetAction } from '@/shared/ui';
 import { COLOR_THEMES, LOCALES, useProfileActions } from '../model/profile-actions';
+import { useProfileLabel } from '../model/profile-label';
+import { AccountAvatar } from './account-avatar';
 import { ProfileSummary } from './profile-summary';
-import { UserAvatar } from './user-avatar';
 
 const ROW_CLASS =
   'flex min-h-13 w-full items-center gap-3.5 text-base text-foreground no-underline focus-visible:outline-2 focus-visible:outline-focus';
@@ -52,16 +54,12 @@ export function ProfileSheet({ user }: { user: MeDto }) {
   const { dict } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const actions = useProfileActions();
+  const label = useProfileLabel(user);
   const close = () => setIsOpen(false);
 
   const trigger = (
-    <Button
-      isIconOnly
-      variant="ghost"
-      className="size-11 rounded-full"
-      aria-label={dict.header.profile}
-    >
-      <UserAvatar user={user} size="md" className={NEUTRAL_AVATAR} />
+    <Button isIconOnly variant="ghost" className="size-11 rounded-full" aria-label={label}>
+      <AccountAvatar user={user} size="md" className={NEUTRAL_AVATAR} />
     </Button>
   );
 
@@ -81,6 +79,24 @@ export function ProfileSheet({ user }: { user: MeDto }) {
       <div className="flex flex-col gap-2">
         <ProfileSummary user={user} layout="rows" onNavigate={close} />
         <ul className="mt-2 flex flex-col divide-y divide-separator">
+          {actions.canModerate ? (
+            <li>
+              <ForwardLink href={MODERATION_ROUTE} onClick={close} className={ROW_CLASS}>
+                <RowIcon icon={ShieldCheck} />
+                <span className="flex-1">{dict.profile.moderation}</span>
+                <ChevronRight aria-hidden className="size-[18px] text-muted" />
+              </ForwardLink>
+            </li>
+          ) : null}
+          {actions.isAdmin ? (
+            <li>
+              <a href={ADMIN_URL} className={ROW_CLASS}>
+                <RowIcon icon={Crown} />
+                <span className="flex-1">{dict.profile.admin}</span>
+                <ChevronRight aria-hidden className="size-[18px] text-muted" />
+              </a>
+            </li>
+          ) : null}
           <li>
             <SettingRow icon={Moon} label={dict.profile.theme}>
               <SegmentedFilter
@@ -122,15 +138,6 @@ export function ProfileSheet({ user }: { user: MeDto }) {
                 <span className="flex-1 text-start">{dict.profile.install}</span>
                 <span className="text-sm text-muted">{dict.profile.installHint}</span>
               </Button>
-            </li>
-          ) : null}
-          {actions.isAdmin ? (
-            <li>
-              <a href={ADMIN_URL} className={ROW_CLASS}>
-                <RowIcon icon={Shield} />
-                <span className="flex-1">{dict.profile.admin}</span>
-                <ChevronRight aria-hidden className="size-[18px] text-muted" />
-              </a>
             </li>
           ) : null}
         </ul>

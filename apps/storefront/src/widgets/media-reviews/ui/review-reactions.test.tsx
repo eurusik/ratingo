@@ -15,6 +15,7 @@ import {
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('@/shared/api', () => ({
+  ...jest.requireActual('@/shared/api'),
   libraryApi: { getMediaState: jest.fn(), getViewerMarks: jest.fn() },
   usersApi: { getCard: jest.fn() },
   reviewsApi: {
@@ -104,7 +105,7 @@ describe('reactions on a review', () => {
     expect(await screen.findByRole('button', { name: 'Подобається, 4' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Вогонь, 3' })).toBeInTheDocument();
     expect(
-      await screen.findByText('Забагато реакцій поспіль. Спробуйте за хвилину'),
+      await screen.findByText('Забагато реакцій поспіль. Спробуйте за хвилину.'),
     ).toBeInTheDocument();
     jest.mocked(console.error).mockRestore();
   });

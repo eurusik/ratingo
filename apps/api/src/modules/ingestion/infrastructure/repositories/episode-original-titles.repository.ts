@@ -38,7 +38,22 @@ function untranslatedTvMazeTitle(): SQL | undefined {
     isNull(schema.episodes.tmdbId),
     sql`NOT ${hasUkrainianEpisodeTitle(sql`${schema.episodes.title}`)}`,
     isSourceEpisodeTitle(sql`${schema.episodes.title}`),
+    isNotOurTitle(),
   );
+}
+
+function isNotOurTitle(): SQL {
+  return sql`NOT EXISTS (
+    SELECT 1
+    FROM ${schema.catalogOverrides}
+    JOIN ${schema.shows} ON ${schema.shows.mediaItemId} = ${schema.catalogOverrides.mediaItemId}
+    JOIN ${schema.seasons} ON ${schema.seasons.id} = ${schema.episodes.seasonId}
+    WHERE ${schema.shows.id} = ${schema.episodes.showId}
+      AND ${schema.catalogOverrides.state} = 'active'
+      AND ${schema.catalogOverrides.field} = 'episode.title'
+      AND ${schema.catalogOverrides.seasonNumber} = ${schema.seasons.number}
+      AND ${schema.catalogOverrides.episodeNumber} = ${schema.episodes.number}
+  )`;
 }
 
 function showOriginalLanguage(): SQL {

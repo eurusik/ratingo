@@ -137,6 +137,23 @@ export const IMPORT_REVIEW_ROUTE = '/settings/import/review';
 export const MY_STATS_ROUTE = `${MY_ROUTE}/stats`;
 
 export const NOTIFICATIONS_ROUTE = '/notifications';
+export const MODERATION_ROUTE = '/moderation';
+export const MODERATION_TEAM_ROUTE = `${MODERATION_ROUTE}/team`;
+
+export const CHANGES_SEARCH_PARAM = 'search';
+
+export function moderationChangesRoute(search: string): string {
+  return `${MODERATION_ROUTE}?${CHANGES_SEARCH_PARAM}=${encodeURIComponent(search)}`;
+}
+
+export function moderationChangeRoute(revisionId: string): string {
+  return `${MODERATION_ROUTE}/changes/${encodeURIComponent(revisionId)}`;
+}
+
+export function isModerationPath(pathname: string): boolean {
+  return pathname === MODERATION_ROUTE || pathname.startsWith(`${MODERATION_ROUTE}/`);
+}
+
 export const PUBLIC_PROFILE_ROUTE = '/u';
 
 export function publicProfileRoute(username: string): string {

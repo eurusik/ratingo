@@ -1,11 +1,12 @@
 import type { ReactNode, Ref } from 'react';
 import { cn } from '@ratingo/web-core/lib';
-import { PersonTrigger, type Person } from '../person-card/person-trigger';
+import { UserCardTrigger, type UserCardOwner } from '@/entities/user';
 import { ReviewAvatar } from '../review-avatar';
+import { useReviewsActions } from '../reviews-context';
 
 interface ReplyRowProps {
   ref?: Ref<HTMLDivElement>;
-  author: Person & { avatarUrl?: string | null };
+  author: UserCardOwner & { avatarUrl?: string | null };
   isAnswer: boolean;
   meta: ReactNode;
   className?: string;
@@ -13,6 +14,8 @@ interface ReplyRowProps {
 }
 
 export function ReplyRow({ ref, author, isAnswer, meta, className, children }: ReplyRowProps) {
+  const { mediaItemId } = useReviewsActions().media;
+
   return (
     <div
       ref={ref}
@@ -22,8 +25,9 @@ export function ReplyRow({ ref, author, isAnswer, meta, className, children }: R
         className,
       )}
     >
-      <PersonTrigger
+      <UserCardTrigger
         person={author}
+        mediaItemId={mediaItemId}
         isDecorative
         className="relative shrink-0 self-start rounded-full after:absolute after:-inset-1.5 after:content-['']"
       >
@@ -32,15 +36,16 @@ export function ReplyRow({ ref, author, isAnswer, meta, className, children }: R
           avatarUrl={author.avatarUrl}
           size={isAnswer ? 'sm' : 'md'}
         />
-      </PersonTrigger>
+      </UserCardTrigger>
       <div className="@container flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex min-w-0 items-center gap-2 text-[13px] leading-5">
-          <PersonTrigger
+          <UserCardTrigger
             person={author}
+            mediaItemId={mediaItemId}
             className="min-w-0 truncate rounded text-[15px] font-bold hover:underline hover:underline-offset-3"
           >
             {author.username}
-          </PersonTrigger>
+          </UserCardTrigger>
           {meta}
         </div>
         {children}

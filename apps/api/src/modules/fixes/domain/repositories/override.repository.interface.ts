@@ -1,0 +1,16 @@
+import type { OverrideStateType } from '../constants/override.constants';
+import type { StoredTitle } from '../entities/title-identity.entity';
+
+export interface HealedTitle {
+  healedIds: string[];
+  sourceChangedIds: string[];
+  leftForSync: number;
+}
+
+export interface IOverrideRepository {
+  findTitlesWithOurTexts(page: { after: string | null; limit: number }): Promise<StoredTitle[]>;
+  healTitle(title: StoredTitle, now: Date): Promise<HealedTitle>;
+  countByState(state: OverrideStateType): Promise<number>;
+}
+
+export const OVERRIDE_REPOSITORY = Symbol('OVERRIDE_REPOSITORY');

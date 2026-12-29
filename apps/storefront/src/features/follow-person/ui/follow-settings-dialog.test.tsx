@@ -112,7 +112,7 @@ describe('FollowSettingsDialog', () => {
       within(dialog)
         .getAllByRole('listitem')
         .map((item) => item.textContent),
-    ).toEqual(['Режисура25 робіт · 2 скоро', 'Сценарії10 робіт · 1 скоро', 'Акторські ролі4 ролі']);
+    ).toEqual(['Режисура25 робіт, 2 скоро', 'Сценарії10 робіт, 1 скоро', 'Акторські ролі4 ролі']);
     expect(within(dialog).queryByRole('switch', { name: uk.person.groups.creator })).toBeNull();
   });
 
@@ -215,11 +215,11 @@ describe('FollowSettingsDialog', () => {
     expect(within(dialog).getByRole('switch', { name: 'Режисура' })).toBeChecked();
     expect(within(dialog).getByRole('switch', { name: 'Режисура' })).toBeDisabled();
     expect(within(dialog).getByRole('switch', { name: 'Режисура' })).toHaveAccessibleDescription(
-      `25 робіт · 2 скоро ${uk.followPerson.lastRole}`,
+      `25 робіт, 2 скоро ${uk.followPerson.lastRole}`,
     );
     expect(within(dialog).getByRole('switch', { name: 'Сценарії' })).not.toBeChecked();
     expect(within(dialog).getByRole('switch', { name: 'Сценарії' })).toHaveAccessibleDescription(
-      '10 робіт · 1 скоро',
+      '10 робіт, 1 скоро',
     );
   });
 

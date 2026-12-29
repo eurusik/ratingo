@@ -95,4 +95,13 @@ describe('HistoryList', () => {
 
     expect(actions[action]).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    ['a viewing', [viewing('movie', 2, '20'), viewing('movie', 1, '02')], 'Видалити'],
+    ['the title', [viewing('movie', 1, '02')], 'Прибрати'],
+  ])('names the swipe by what it takes away: %s', async (_case, items, label) => {
+    await renderHistory(items);
+
+    expect(screen.getAllByText(label)).toHaveLength(items.length);
+  });
 });

@@ -1,0 +1,159 @@
+import { addUtcDays, middayUtcOfCalendarDate } from '@/common/utils/date.util';
+
+import { SeasonLayout } from './constants/season-layout.constants';
+import { alignEpisodes } from './episode-alignment';
+import {
+  type PlacedEpisode,
+  type SeasonLayoutFacts,
+  type SeasonPlan,
+} from './models/season-layout.model';
+import { renumberedEpisodes } from './renumbered-episodes';
+import {
+  layoutFactsOf,
+  numberedAirings,
+  placedEpisodes,
+  type SeasonSize,
+  type SplitShow,
+} from './season-layout.testing';
+
+const PREMIERE = middayUtcOfCalendarDate('2015-01-05');
+const NOW = middayUtcOfCalendarDate('2026-12-29');
+
+const TV_MAZE: SeasonSize[] = [
+  { season: 1, episodes: 4 },
+  { season: 2, episodes: 3, firstEpisode: 25 },
+  { season: 3, episodes: 3, firstEpisode: 28 },
+];
+const TMDB: SeasonSize[] = [
+  { season: 1, episodes: 4 },
+  { season: 2, episodes: 20, firstEpisode: 5 },
+  { season: 3, episodes: 3, firstEpisode: 25 },
+  { season: 4, episodes: 3, firstEpisode: 28 },
+];
+const SHOW: SplitShow = { tvMaze: TV_MAZE, tmdb: TMDB, contested: [2] };
+
+const TMDB_PLAN: SeasonPlan = {
+  layout: SeasonLayout.TMDB,
+  tvMazeSeasons: [],
+  tmdbSeasons: [1, 2, 3, 4],
+  seasonsStartingAlike: [],
+};
+const TV_MAZE_PLAN: SeasonPlan = {
+  layout: SeasonLayout.TVMAZE,
+  tvMazeSeasons: [1, 2, 3],
+  tmdbSeasons: [],
+  seasonsStartingAlike: [1],
+};
+
+function placed(seasons: readonly SeasonSize[]): PlacedEpisode[] {
+  return placedEpisodes(numberedAirings(seasons), PREMIERE);
+}
+
+function movesOf(
+  plan: SeasonPlan,
+  stored: readonly PlacedEpisode[],
+  show: SplitShow = SHOW,
+): string[] {
+  return renumberedEpisodes(plan, layoutFactsOf({ ...show, stored }, PREMIERE, NOW)).map(
+    ({ from, to }) => `${from.seasonNumber}x${from.number} > ${to.seasonNumber}x${to.number}`,
+  );
+}
+
+const SHIFTED_BY_ONE_SEASON = [
+  '2x1 > 3x1',
+  '2x2 > 3x2',
+  '2x3 > 3x3',
+  '3x1 > 4x1',
+  '3x2 > 4x2',
+  '3x3 > 4x3',
+];
+
+describe('renumberedEpisodes', () => {
+  it('follows seasons that shift by one', () => {
+    expect(movesOf(TMDB_PLAN, placed(TV_MAZE))).toEqual(SHIFTED_BY_ONE_SEASON);
+  });
+
+  it('moves nothing when the plan keeps the stored numbers', () => {
+    expect(movesOf(TV_MAZE_PLAN, placed(TV_MAZE))).toEqual([]);
+    expect(movesOf(TMDB_PLAN, placed(TMDB))).toEqual([]);
+  });
+
+  it('remembers when the stored episode aired', () => {
+    const stored = placed(TV_MAZE).slice(4, 5);
+
+    expect(
+      renumberedEpisodes(TMDB_PLAN, layoutFactsOf({ ...SHOW, stored }, PREMIERE, NOW)),
+    ).toEqual([
+      {
+        from: { seasonNumber: 2, number: 1 },
+        to: { seasonNumber: 3, number: 1 },
+        airDate: stored[0].airDate,
+      },
+    ]);
+  });
+
+  it('leaves an episode that neither source has at that time under that number', () => {
+    const unknown = placed(TV_MAZE).map((episode) => ({
+      ...episode,
+      airDate: episode.airDate && addUtcDays(episode.airDate, 3),
+    }));
+
+    expect(movesOf(TMDB_PLAN, unknown)).toEqual([]);
+  });
+
+  it('leaves an undated episode', () => {
+    const undated = placed(TV_MAZE).map((episode) => ({ ...episode, airDate: null }));
+
+    expect(movesOf(TMDB_PLAN, undated)).toEqual([]);
+  });
+
+  it('leaves an episode whose twin aired at another time', () => {
+    const facts = layoutFactsOf({ ...SHOW, stored: placed(TV_MAZE) }, PREMIERE, NOW);
+    const pairs = facts.pairs.map((pair) => ({
+      ...pair,
+      tmdb: pair.tmdb.map((episode) => ({
+        ...episode,
+        airDate: episode.airDate && addUtcDays(episode.airDate, 6),
+      })),
+    }));
+
+    expect(renumberedEpisodes(TMDB_PLAN, { ...facts, pairs })).toEqual([]);
+  });
+
+  describe('one season that both sources number alike but date six days apart', () => {
+    const season = [{ season: 1, episodes: 12 }];
+    const datedLater = (isNamed: boolean): SeasonLayoutFacts => {
+      const show = { tvMaze: season, tmdb: season, contested: [], stored: placed(season) };
+      const { tvMaze, tmdb, ...facts } = layoutFactsOf(show, PREMIERE, NOW);
+      const shifted = tmdb.map((episode, index) => ({
+        ...episode,
+        titles: isNamed ? (tvMaze.at(index + 1)?.titles ?? ['Finale']) : [],
+        airDate: episode.airDate && addUtcDays(episode.airDate, 6),
+      }));
+      return {
+        ...facts,
+        tvMaze,
+        tmdb: shifted,
+        pairs: alignEpisodes(tvMaze, shifted).pairs,
+      };
+    };
+
+    it('leaves the episodes when only the dates point at the previous number', () => {
+      expect(renumberedEpisodes(TMDB_PLAN, datedLater(false))).toEqual([]);
+    });
+
+    it('moves the episodes when their names point there too', () => {
+      const moves = renumberedEpisodes(TMDB_PLAN, datedLater(true));
+
+      expect(moves.map(({ from, to }) => from.number - to.number)).toEqual(Array(11).fill(1));
+    });
+  });
+
+  it('leaves an episode that the plan does not have', () => {
+    const onlyInTvMaze = [...TV_MAZE, { season: 4, episodes: 2, firstEpisode: 90 }];
+
+    expect(movesOf(TMDB_PLAN, placed(onlyInTvMaze), { ...SHOW, tvMaze: onlyInTvMaze })).toEqual(
+      SHIFTED_BY_ONE_SEASON,
+    );
+  });
+});

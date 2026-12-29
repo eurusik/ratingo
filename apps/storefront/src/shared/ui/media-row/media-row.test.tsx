@@ -15,7 +15,7 @@ function renderRow(menu?: RowMenu) {
       <MediaRow
         href="/shows/the-bear"
         title="Ведмідь"
-        identity="С3 · Е2"
+        identity="С3 Е2"
         status={<RowStatus>Ще 8 серій</RowStatus>}
         menu={menu}
       />
@@ -46,7 +46,7 @@ describe('MediaRow', () => {
     const link = screen.getByRole('link');
     expect(link).toHaveAttribute('href', '/shows/the-bear');
     expect(link).toHaveTextContent('Ведмідь');
-    expect(link).toHaveTextContent('С3 · Е2');
+    expect(link).toHaveTextContent('С3 Е2');
     expect(link).toHaveTextContent('Ще 8 серій');
   });
 
@@ -88,7 +88,7 @@ describe('MediaRow', () => {
     fireEvent.click(sheetButton);
 
     const dialog = await screen.findByRole('dialog', { name: 'Ведмідь' });
-    expect(dialog).toHaveTextContent('С3 · Е2');
+    expect(dialog).toHaveTextContent('С3 Е2');
     expect(within(dialog).getByRole('link', { name: 'Відкрити сторінку' })).toHaveAttribute(
       'href',
       '/shows/the-bear',
@@ -118,7 +118,7 @@ describe('MediaRow', () => {
         <MediaRow
           href="/shows/the-bear"
           title="Ведмідь"
-          identity="С3 · Е10"
+          identity="С3 Е10"
           status={<RowEvent tone="warning">Фінал сезону</RowEvent>}
         />
       </I18nProvider>,

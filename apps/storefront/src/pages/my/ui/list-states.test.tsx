@@ -40,14 +40,17 @@ describe('MatchCount', () => {
 });
 
 describe('EmptyList', () => {
-  it.each(['watching', 'plan', 'history'] as const)(
-    'sits the raccoon on the empty %s list above its way forward',
-    (list) => {
+  it.each([
+    { list: 'plan', mascot: 'dream' },
+    { list: 'history', mascot: 'box' },
+  ] as const)(
+    'sits the raccoon on the empty $list list above its way forward',
+    ({ list, mascot }) => {
       const uk = getDictionary('uk');
       const copy = uk.my[list].empty;
       const { container, getByRole } = render(
         <I18nProvider locale="uk" dictionary={uk}>
-          <EmptyList {...copy} href="/browse" />
+          <EmptyList mascot={mascot} {...copy} href="/browse" />
         </I18nProvider>,
       );
 

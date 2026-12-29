@@ -9,10 +9,25 @@ import { MediaType } from '@/common/enums/media-type.enum';
 import { ShowStatus } from '@/common/enums/show-status.enum';
 import { EpisodeScheduleUnavailableError } from '@/modules/ingestion/domain/errors/episode-schedule-unavailable.error';
 import { NormalizedMedia } from '@/modules/ingestion/domain/models/normalized-media.model';
+import {
+  EPISODE_ALIGNMENT_REPOSITORY,
+  type IEpisodeAlignmentRepository,
+} from '@/modules/ingestion/domain/repositories/episode-alignment.repository.interface';
+import { CLOCK_PORT } from '@/modules/shared/clock';
+import {
+  tmdbSeasonEpisodes,
+  tvMazeSchedule,
+} from '@/modules/ingestion/domain/season-layout.testing';
+import { SeasonLayoutService } from './season-layout.service';
+import { TmdbEpisodeSourcesService } from './tmdb-episode-sources.service';
+
+const NOW = new Date('2026-12-29T12:00:00Z');
 
 describe('TvMazeEnrichmentService', () => {
   let service: TvMazeEnrichmentService;
   let episodeSchedule: jest.Mocked<EpisodeSchedulePort>;
+  let tmdbSources: jest.Mocked<Pick<TmdbEpisodeSourcesService, 'fetchLocalized' | 'fetchEnglish'>>;
+  let placedEpisodes: jest.Mocked<Pick<IEpisodeAlignmentRepository, 'findPlacedEpisodes'>>;
 
   const mockShow: NormalizedMedia = {
     type: MediaType.SHOW,
@@ -32,6 +47,11 @@ describe('TvMazeEnrichmentService', () => {
   };
 
   beforeEach(async () => {
+    tmdbSources = {
+      fetchLocalized: jest.fn().mockResolvedValue({ episodes: new Map(), failedSeasons: [] }),
+      fetchEnglish: jest.fn().mockResolvedValue({ episodes: new Map(), failedSeasons: [] }),
+    };
+    placedEpisodes = { findPlacedEpisodes: jest.fn().mockResolvedValue([]) };
     const mockEpisodeSchedule = {
       getEpisodesByImdbId: jest.fn(),
       getEpisodesByShowName: jest.fn(),
@@ -40,7 +60,11 @@ describe('TvMazeEnrichmentService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         TvMazeEnrichmentService,
+        SeasonLayoutService,
         { provide: EPISODE_SCHEDULE_PORT, useValue: mockEpisodeSchedule },
+        { provide: TmdbEpisodeSourcesService, useValue: tmdbSources },
+        { provide: EPISODE_ALIGNMENT_REPOSITORY, useValue: placedEpisodes },
+        { provide: CLOCK_PORT, useValue: { now: () => NOW } },
       ],
     }).compile();
 
@@ -82,6 +106,126 @@ describe('TvMazeEnrichmentService', () => {
             duplicates: ['S1E11'],
           }),
         );
+      });
+    });
+
+    describe('a show that TVMaze and TMDB split differently', () => {
+      const PREMIERE = new Date('2021-04-11T12:00:00Z');
+      const tvMazeSeasons = [
+        { season: 1, episodes: 24 },
+        { season: 2, episodes: 13 },
+        { season: 3, episodes: 13 },
+        { season: 4, episodes: 13 },
+      ];
+      const tmdbSeasons = tmdbSeasonEpisodes([{ season: 1, episodes: 63 }], PREMIERE);
+      const show: NormalizedMedia = {
+        ...mockShow,
+        details: {
+          status: ShowStatus.ENDED,
+          totalSeasons: 1,
+          totalEpisodes: 63,
+          seasons: [
+            { number: 0, name: 'Specials', tmdbId: 100, episodeCount: 2, episodes: [] },
+            {
+              number: 1,
+              name: 'Season 1',
+              tmdbId: 101,
+              posterPath: '/season-1.jpg',
+              airDate: PREMIERE,
+              episodeCount: 63,
+              episodes: [],
+            },
+          ],
+        },
+      };
+      const sizesOf = (media: NormalizedMedia) =>
+        media.details?.seasons?.map(({ number, episodes }) => [number, episodes.length]);
+
+      beforeEach(() => {
+        tmdbSources.fetchLocalized.mockResolvedValue({ episodes: tmdbSeasons, failedSeasons: [] });
+        tmdbSources.fetchEnglish.mockResolvedValue({ episodes: tmdbSeasons, failedSeasons: [] });
+      });
+
+      it('keeps every episode instead of only the first TVMaze season', async () => {
+        episodeSchedule.getEpisodesByImdbId.mockResolvedValue(
+          tvMazeSchedule(tvMazeSeasons, PREMIERE),
+        );
+
+        const result = await service.enrich(show);
+
+        expect(sizesOf(result)).toEqual([
+          [0, 0],
+          [1, 24],
+          [2, 13],
+          [3, 13],
+          [4, 13],
+        ]);
+        expect(result.details).toMatchObject({ totalSeasons: 4, totalEpisodes: 63 });
+        expect(result.details?.seasons?.map(({ episodeCount }) => episodeCount)).toEqual([
+          2, 24, 13, 13, 13,
+        ]);
+        expect(result.details?.seasons?.[1]).toMatchObject({
+          name: 'Season 1',
+          tmdbId: 101,
+          posterPath: '/season-1.jpg',
+        });
+        expect(result.details?.seasons?.[2]).toMatchObject({ number: 2, tmdbId: undefined });
+      });
+
+      it('fills the TMDB season when TVMaze lists only a part of the show', async () => {
+        episodeSchedule.getEpisodesByImdbId.mockResolvedValue(
+          tvMazeSchedule(tvMazeSeasons.slice(0, 2), PREMIERE),
+        );
+
+        const result = await service.enrich(show);
+
+        expect(sizesOf(result)).toEqual([
+          [0, 0],
+          [1, 63],
+        ]);
+        expect(result.details).toMatchObject({ totalSeasons: 1, totalEpisodes: 63 });
+        expect(result.details?.lastAirDate).toEqual(tmdbSeasons.get(1)?.at(-1)?.airDate);
+      });
+
+      it.each([['fetchLocalized'], ['fetchEnglish']] as const)(
+        'fails instead of guessing when %s misses a season',
+        async (source) => {
+          tmdbSources[source].mockResolvedValue({ episodes: new Map(), failedSeasons: [1] });
+          episodeSchedule.getEpisodesByImdbId.mockResolvedValue(
+            tvMazeSchedule(tvMazeSeasons, PREMIERE),
+          );
+
+          await expect(service.enrich(show)).rejects.toThrow('choosing the season layout');
+        },
+      );
+
+      it('does not ask TMDB when both sources agree on the seasons', async () => {
+        episodeSchedule.getEpisodesByImdbId.mockResolvedValue(
+          tvMazeSchedule([{ season: 1, episodes: 63 }], PREMIERE),
+        );
+
+        const result = await service.enrich(show);
+
+        expect(sizesOf(result)).toEqual([
+          [0, 0],
+          [1, 63],
+        ]);
+        expect(tmdbSources.fetchLocalized).not.toHaveBeenCalled();
+      });
+
+      it('leaves a show with seasons numbered by year to TMDB', async () => {
+        episodeSchedule.getEpisodesByImdbId.mockResolvedValue(
+          tvMazeSchedule(
+            [
+              { season: 2021, episodes: 38 },
+              { season: 2022, episodes: 25 },
+            ],
+            PREMIERE,
+          ),
+        );
+
+        expect(await service.enrich(show)).toBe(show);
+        expect(tmdbSources.fetchLocalized).not.toHaveBeenCalled();
       });
     });
 

@@ -263,7 +263,7 @@ describe('CalendarView', () => {
     renderCalendar();
 
     const check = await screen.findByRole('button', {
-      name: 'Позначити переглянутою: Пінгвін\u00a0С2 · Е4',
+      name: 'Позначити переглянутою: Пінгвін\u00a0С2 Е4',
     });
     expect(screen.getAllByRole('button', { name: 'Мої' })[0]).toHaveAttribute(
       'aria-pressed',
@@ -305,7 +305,7 @@ describe('CalendarView', () => {
     fireEvent.click((await screen.findAllByRole('button', { name: 'Мої' }))[0]);
 
     expect(await screen.findByText('Цього тижня ваші серіали відпочивають')).toBeInTheDocument();
-    expect(await screen.findByText(/Андор С2 · Е4, 20 листопада/)).toBeInTheDocument();
+    expect(await screen.findByText(/Андор С2 Е4, 20 листопада/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Перейти до серії' }));
 

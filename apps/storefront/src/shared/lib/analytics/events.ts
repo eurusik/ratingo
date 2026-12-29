@@ -72,7 +72,6 @@ export interface AnalyticsEvents {
     code?: string;
   };
   login_failed: { method: SignInMethod; reason: string; mode?: 'login' | 'sign_up' };
-  onboarding: { step: 'shown' | 'start_show' | 'want_movie' | 'search' | 'import' };
   library_import: {
     stage: 'start' | 'success' | 'failed';
     origin?: string;

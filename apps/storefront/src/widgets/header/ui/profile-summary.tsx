@@ -1,6 +1,7 @@
 import { ArrowRight, ChevronRight } from 'lucide-react';
 import type { MeDto } from '@ratingo/web-core/auth';
 import { libraryListRoute, listCount, useLibraryCounts } from '@/entities/library';
+import { RoleChip, teamRoleOf } from '@/entities/team-role';
 import type { LibraryCounts } from '@/shared/api';
 import { BROWSE_ROUTE } from '@/shared/config';
 import { useTranslation, type Dictionary } from '@/shared/i18n';
@@ -167,6 +168,7 @@ export function ProfileSummary({
 }) {
   const { dict, locale } = useTranslation();
   const counts = useLibraryCounts();
+  const role = teamRoleOf(user);
   const labels = dict.profile.stats;
   const stats = profileStats(user.stats, counts, labels, locale);
   const Content = layout === 'tiles' ? TileContent : RowContent;
@@ -176,8 +178,11 @@ export function ProfileSummary({
       <div className="flex items-center gap-3.5">
         <UserAvatar user={user} size="lg" />
         <div className="flex min-w-0 flex-col">
-          <span translate="no" className="truncate text-lg font-extrabold">
-            {user.username}
+          <span className="flex min-w-0 items-center gap-2">
+            <span translate="no" className="truncate text-lg font-extrabold">
+              {user.username}
+            </span>
+            {role ? <RoleChip role={role} /> : null}
           </span>
           <span translate="no" className="truncate text-sm text-muted">
             {user.email}

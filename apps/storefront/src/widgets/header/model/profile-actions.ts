@@ -9,7 +9,7 @@ export const COLOR_THEMES: readonly ColorTheme[] = ['dark', 'light'];
 export const LOCALES: readonly Locale[] = ['uk', 'en'];
 
 export function useProfileActions() {
-  const { logout, isAdmin } = useAuth();
+  const { logout, isAdmin, canModerate } = useAuth();
   const { theme, setTheme } = useColorTheme();
   const { locale } = useTranslation();
   const changeLocale = useChangeLocale();
@@ -24,6 +24,7 @@ export function useProfileActions() {
     },
     installApp,
     isAdmin,
+    canModerate,
     signOut: () => {
       track('logout', {});
       void logout();

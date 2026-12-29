@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { Skeleton, buttonVariants } from '@heroui/react';
 import { cn, pluralize } from '@ratingo/web-core/lib';
 import { interpolate, useTranslation } from '@/shared/i18n';
@@ -14,6 +14,7 @@ import {
   MASCOT_CARD_ACTION,
   MEDIA_ROW_POSTER,
   SectionError,
+  SegmentedFilterSkeleton,
   STICKY_TOOLBAR,
 } from '@/shared/ui';
 import { PeopleListSkeleton } from './people-skeleton';
@@ -102,7 +103,7 @@ function ListSkeletonBody({ list }: { list: MainLibraryList }) {
       <div className="flex flex-col gap-3">
         <ListSearchSkeleton />
         <div className="-mx-4 flex items-center gap-2 overflow-hidden px-4 md:mx-0 md:justify-between md:px-0">
-          <ChipRowSkeleton widths={TYPE_FILTER_WIDTHS} />
+          <SegmentedFilterSkeleton widths={TYPE_FILTER_WIDTHS} />
           <Skeleton className="h-11 w-44 shrink-0 rounded-full" />
         </div>
         <RowsSkeleton action="pill" />
@@ -118,7 +119,7 @@ function ListSkeletonBody({ list }: { list: MainLibraryList }) {
           <span className="flex h-lh items-center text-sm md:hidden">
             <Skeleton className="h-4 w-36 rounded-md" />
           </span>
-          <ChipRowSkeleton widths={TYPE_FILTER_WIDTHS} />
+          <SegmentedFilterSkeleton widths={TYPE_FILTER_WIDTHS} />
         </div>
         <div className="flex flex-col">
           <SectionTitleSkeleton />
@@ -132,7 +133,7 @@ function ListSkeletonBody({ list }: { list: MainLibraryList }) {
     <div className="flex flex-col gap-3">
       <ListSearchSkeleton />
       <div className="-mx-4 overflow-hidden px-4 md:mx-0 md:px-0">
-        <ChipRowSkeleton widths={WATCHING_FILTER_WIDTHS} />
+        <SegmentedFilterSkeleton widths={WATCHING_FILTER_WIDTHS} />
       </div>
       <div className="flex flex-col">
         <SectionTitleSkeleton />
@@ -182,15 +183,16 @@ export function ListFailure({ onRetry, isRetrying }: ListFailureProps) {
 }
 
 interface EmptyListProps {
+  mascot: ComponentProps<typeof EmptyPage>['mascot'];
   title: string;
   text: string;
   action: string;
   href: string;
 }
 
-export function EmptyList({ title, text, action, href }: EmptyListProps) {
+export function EmptyList({ mascot, title, text, action, href }: EmptyListProps) {
   return (
-    <EmptyPage mascot="curious" title={title} titleAs="h3" text={text}>
+    <EmptyPage mascot={mascot} title={title} titleAs="h3" text={text}>
       <ForwardLink
         href={href}
         className={cn(buttonVariants({ variant: 'primary' }), MASCOT_CARD_ACTION)}

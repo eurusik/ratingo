@@ -90,6 +90,31 @@ export const ALLOWED_SENSITIVE_COLUMNS: readonly AllowedColumn[] = [
     column: 'dedupe_key',
     reason: 'event dedupe label written by the application, empty for announced work',
   },
+  {
+    table: 'public.catalog_fixes',
+    column: 'target_key',
+    reason: 'address of a title or an episode built from ids and numbers, not a credential',
+  },
+  {
+    table: 'public.catalog_fixes',
+    column: 'item_key',
+    reason: 'id of one item in a list field, empty for single fields, not a credential',
+  },
+  {
+    table: 'public.catalog_overrides',
+    column: 'target_key',
+    reason: 'address of a title or an episode built from ids and numbers, not a credential',
+  },
+  {
+    table: 'public.catalog_overrides',
+    column: 'item_key',
+    reason: 'id of one item in a list field, empty for single fields, not a credential',
+  },
+  {
+    table: 'public.catalog_revisions',
+    column: 'item_key',
+    reason: 'id of one item in a list field, empty for single fields, not a credential',
+  },
 ];
 
 export const ALLOWED_FREE_FORM_COLUMNS: readonly AllowedFreeFormColumns[] = [
@@ -161,6 +186,85 @@ export const ALLOWED_FREE_FORM_COLUMNS: readonly AllowedFreeFormColumns[] = [
     ],
     reason: 'posts written by the owner and published on the site',
   },
+  {
+    table: 'public.catalog_fixes',
+    columns: [
+      'entity_kind',
+      'target_key',
+      'anchor',
+      'field',
+      'item_key',
+      'op',
+      'base_value',
+      'base_origin',
+      'flags',
+      'state',
+      'review_mode',
+      'reason_code',
+    ],
+    reason:
+      'address of the target, labels from fixed lists and the text that was on the site; the proposed text and all notes are closed',
+  },
+  {
+    table: 'public.catalog_overrides',
+    columns: [
+      'entity_kind',
+      'target_key',
+      'anchor',
+      'field',
+      'item_key',
+      'op',
+      'value',
+      'source_value',
+      'on_source_change',
+      'state',
+      'detached_reason',
+    ],
+    reason:
+      'address of the target, labels from fixed lists and texts that are or were published on the site',
+  },
+  {
+    table: 'public.catalog_revisions',
+    columns: [
+      'entity_kind',
+      'field',
+      'item_key',
+      'op',
+      'value_before',
+      'before_origin',
+      'value_after',
+      'source_value',
+      'origin',
+      'reason_code',
+    ],
+    reason:
+      'log of texts published on the site and labels from fixed lists; the note of the moderator is closed',
+  },
+  {
+    table: 'public.catalog_reports',
+    columns: ['state', 'topic'],
+    reason: 'labels chosen by a moderator; the text of the viewer and the answer are closed',
+  },
+  {
+    table: 'public.moderation_cases',
+    columns: ['kind', 'status', 'outcome'],
+    reason: 'labels from fixed lists set by the application',
+  },
+  {
+    table: 'public.moderation_appeals',
+    columns: ['subject_kind', 'state', 'answer_code'],
+    reason: 'labels from fixed lists; the text of the viewer and the answer are closed',
+  },
+  {
+    table: 'public.moderation_roles',
+    columns: ['role'],
+    reason: 'role name chosen from a fixed list: moderator, editor',
+  },
+  {
+    table: 'public.moderation_role_events',
+    columns: ['role', 'action'],
+    reason: 'labels from fixed lists set by the application',
+  },
 ];
 
 export const ALLOWED_DEFINER_VIEWS: readonly AllowedTable[] = [];
@@ -190,4 +294,11 @@ export const CLOSED_COLUMNS: readonly { table: string; columns: readonly string[
     table: 'public.import_pending_items',
     columns: ['title', 'search_title', 'failure_reason', 'notes', 'episodes'],
   },
+  {
+    table: 'public.catalog_fixes',
+    columns: ['client_key', 'proposed_value', 'evidence_url', 'evidence_note', 'reason_note'],
+  },
+  { table: 'public.catalog_revisions', columns: ['reason_note'] },
+  { table: 'public.catalog_reports', columns: ['client_key', 'body', 'resolution_note'] },
+  { table: 'public.moderation_appeals', columns: ['body', 'evidence_url', 'answer_note'] },
 ];

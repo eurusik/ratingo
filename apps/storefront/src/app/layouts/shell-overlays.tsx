@@ -25,6 +25,7 @@ import {
   type SearchTitle,
 } from '@/features/search';
 import { PushAskCard } from '@/features/turn-on-push';
+import { ModeratorWelcome } from '@/features/welcome-moderator';
 import { WhatsNew } from '@/features/whats-new';
 import { closeAuth, hasPendingIntent, useAuthRequest } from '@/shared/auth';
 import { InstallPromptCapture } from '@/shared/lib';
@@ -113,6 +114,7 @@ export function ShellOverlays() {
       {isWarm || hasOpenedAuth ? <AuthDialog /> : null}
       {isAuthDialogPending ? <AuthDialogLoading /> : null}
       <WhatsNew />
+      <ModeratorWelcome />
       <PushAskCard />
     </>
   );

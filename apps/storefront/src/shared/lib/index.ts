@@ -42,6 +42,7 @@ export {
   useInfiniteSentinel,
   useIsClamped,
   useMediaQuery,
+  useMountedOnceOpened,
   useRevealedRows,
   type RevealedRows,
 } from './layout';
@@ -51,6 +52,7 @@ export {
   daysFromToday,
   findSearchMatch,
   formatCompactCount,
+  formatMoment,
   formatScore,
   initialOf,
   localDayKey,
@@ -125,6 +127,7 @@ export {
   navigateToTab,
   staysOnPage,
   useCloseOnHide,
+  useGuardedClose,
   useContentReveal,
   rememberTabPlace,
   tabPlace,

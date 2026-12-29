@@ -260,7 +260,7 @@ describe('StatsView', () => {
     [
       'a newcomer',
       { ...nothingWatched({ latestWatchedKey: null }), isEmptyHistory: true },
-      'Тут поки тихо',
+      'Тут зʼявиться ваша статистика',
       null,
     ],
     [
@@ -278,7 +278,7 @@ describe('StatsView', () => {
     [
       'views without dates',
       nothingWatched({ latestWatchedKey: null }),
-      'Дати переглядів невідомі',
+      'Не знаємо, коли ви це дивились',
       'Показати весь час',
     ],
   ])('tells %s what is going on', async (_case, stats, title, action) => {

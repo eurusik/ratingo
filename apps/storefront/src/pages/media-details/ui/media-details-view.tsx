@@ -82,7 +82,7 @@ export function MediaDetailsView({ view, locale, trackingState }: MediaDetailsVi
           <MyViewings media={reviewedMediaOf(view)} />
         </div>
         <div className="flex min-w-0 flex-col gap-7 md:gap-11">
-          {view.overview ? <AboutSection type={view.type} overview={view.overview} /> : null}
+          <AboutSection media={reviewedMediaOf(view)} overview={view.overview} />
           {view.trailers.length > 0 ? <TrailersSection trailers={view.trailers} /> : null}
           {view.credits.cast.length > 0 ? (
             <CastSection

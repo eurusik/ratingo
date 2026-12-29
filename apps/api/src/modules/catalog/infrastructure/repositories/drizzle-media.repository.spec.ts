@@ -15,7 +15,8 @@ import { MediaUpsertQuery } from '../queries/media-upsert.query';
 import { MediaType } from '@/common/enums/media-type.enum';
 import { IngestionStatus } from '@/common/enums/ingestion-status.enum';
 import { DatabaseException } from '@/common/exceptions';
-import { NormalizedMedia } from '@/modules/shared/contracts';
+import { NormalizedMedia, SOURCE_WRITES_PORT } from '@/modules/shared/contracts';
+import { createPlainSourceWrites } from '@/modules/shared/contracts/source-writes.testing';
 
 // Helper to create a chainable thenable for Drizzle-like fluent API
 const createThenable = (resolveWith: any = [], rejectWith?: Error, extraMethods: string[] = []) => {
@@ -89,6 +90,7 @@ describe('DrizzleMediaRepository', () => {
         { provide: SHOW_REPOSITORY, useValue: showRepo },
         { provide: MEDIA_CREDITS_REPOSITORY, useValue: { replace: jest.fn() } },
         { provide: HeroMediaQuery, useValue: heroQuery },
+        { provide: SOURCE_WRITES_PORT, useValue: createPlainSourceWrites(db) },
       ],
     }).compile();
   };

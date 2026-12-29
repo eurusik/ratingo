@@ -10,6 +10,10 @@ import {
   NOTIFICATION_PERSON_GROUP_ORDER,
   type NotificationPersonGroup,
 } from '@/modules/user-actions/domain/constants/person-work-notification.constants';
+import {
+  MODERATION_EVENT,
+  type ModerationEvent,
+} from '@/modules/user-actions/domain/entities/user-notification.entity';
 import { NOTIFICATION_REACTIONS_LIMIT } from '@/modules/user-actions/domain/policies/reaction-notification-view.policy';
 import {
   REPLY_NOTIFICATION_REASON,
@@ -83,6 +87,13 @@ export class NotificationPayloadDto {
 
   @ApiProperty({ example: 'uuid-reply', required: false })
   replyId?: string;
+
+  @ApiProperty({
+    enum: Object.values(MODERATION_EVENT),
+    required: false,
+    description: 'Only for moderation: appointed when the person became a moderator',
+  })
+  moderationEvent?: ModerationEvent;
 }
 
 export class NotificationActorDto {
@@ -234,6 +245,7 @@ export class NotificationItemDto {
       'import_review',
       'review_reply',
       'review_reaction',
+      'moderation',
     ],
   })
   trigger: string;
@@ -250,7 +262,7 @@ export class NotificationItemDto {
   @ApiProperty({
     type: NotificationMediaSummaryDto,
     nullable: true,
-    description: 'Null for import_review, which is about an import, not a title',
+    description: 'Null for import_review and moderation, which are not about a title',
   })
   mediaSummary: NotificationMediaSummaryDto | null;
 

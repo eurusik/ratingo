@@ -5,7 +5,7 @@ import { type IMediaRepository, MEDIA_REPOSITORY } from '@/modules/catalog/publi
 import {
   WEB_PAGE_CACHE_PORT,
   type WebPageCachePort,
-} from '@/modules/ingestion/domain/ports/web-page-cache.port';
+} from '@/modules/shared/web-page-cache';
 
 @Injectable()
 export class MediaPageCacheService {

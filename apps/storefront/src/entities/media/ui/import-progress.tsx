@@ -1,7 +1,8 @@
 'use client';
 
-import { Button, Spinner } from '@heroui/react';
+import { Button } from '@heroui/react';
 import { interpolate, useTranslation } from '@/shared/i18n';
+import { Mascot } from '@/shared/ui';
 import type { TitleImport } from '../model/use-title-import';
 import { MediaPoster } from './media-poster';
 
@@ -18,9 +19,9 @@ export function ImportProgress({ titleImport, backLabel, onRetry, onBack }: Impo
 
   return (
     <div className="flex flex-col items-center gap-4 py-10 text-center">
-      <MediaPoster type={title.type} posterUrl={title.posterUrl} />
       {hasFailed ? (
         <>
+          <MediaPoster type={title.type} posterUrl={title.posterUrl} />
           <p role="alert" className="text-base text-danger">
             {interpolate(dict.titleImport.failed, { title: title.title })}
           </p>
@@ -33,7 +34,7 @@ export function ImportProgress({ titleImport, backLabel, onRetry, onBack }: Impo
         </>
       ) : (
         <div className="flex flex-col items-center gap-3">
-          <Spinner size="lg" aria-hidden />
+          <Mascot pose="hurry" className="w-44 md:w-52" />
           <div role="status" className="flex flex-col items-center gap-3">
             <p className="text-lg font-semibold">{dict.titleImport.preparing}</p>
             <p className="text-sm text-muted">

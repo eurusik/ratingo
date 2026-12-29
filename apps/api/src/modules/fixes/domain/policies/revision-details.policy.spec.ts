@@ -1,0 +1,96 @@
+import { MediaType } from '@/common/enums/media-type.enum';
+import { utcDateFromDayId } from '@/common/utils/date.util';
+
+import { FixField, FixReviewMode } from '../constants/fix.constants';
+import { OverrideState, RevisionOrigin } from '../constants/override.constants';
+import type {
+  LoggedChange,
+  OverrideHistory,
+} from '../repositories/revision-log.repository.interface';
+
+import { describeRevision } from './revision-details.policy';
+
+function change(seq: number, over: Partial<LoggedChange> = {}): LoggedChange {
+  const { origin = RevisionOrigin.DIRECT } = over;
+  return {
+    seq,
+    origin,
+    restoresBeforeSeq: null,
+    fix: { reviewMode: FixReviewMode.DIRECT, authorId: 'admin' },
+    record: {
+      id: `revision-${seq}`,
+      seq,
+      origin,
+      field: FixField.MEDIA_OVERVIEW,
+      address: null,
+      title: { id: 'media', type: MediaType.SHOW, slug: 'show', title: 'Шоу', posterPath: null },
+      textBefore: null,
+      isBeforeOurs: false,
+      textAfter: `Текст ${seq}`,
+      isAfterOurs: true,
+      actor: null,
+      reason: null,
+      isReverted: false,
+      createdAt: utcDateFromDayId('20261228'),
+    },
+    ...over,
+  };
+}
+
+function history(...changes: LoggedChange[]): OverrideHistory {
+  return { state: OverrideState.ACTIVE, headSeq: changes.length, changes };
+}
+
+describe('describeRevision', () => {
+  it('lists newer texts that go away with this one', () => {
+    const details = describeRevision(
+      history(change(1), change(2), change(3)),
+      'revision-2',
+      'admin',
+    );
+
+    expect(details).toMatchObject({ headSeq: 3, canRevert: true, needsReason: false });
+    expect(details?.revision.id).toBe('revision-2');
+    expect(details?.laterChanges.map(({ id }) => id)).toEqual(['revision-3']);
+  });
+
+  it('counts a newer revert as a step, not as a text', () => {
+    const revert = change(3, { origin: RevisionOrigin.REVERT, restoresBeforeSeq: 2, fix: null });
+
+    expect(
+      describeRevision(history(change(1), change(2), revert), 'revision-1', 'admin')?.laterChanges,
+    ).toEqual([]);
+  });
+
+  it('needs a reason as soon as one of the texts belongs to somebody else', () => {
+    const foreign = change(2, { fix: { reviewMode: FixReviewMode.DIRECT, authorId: 'other' } });
+    const deleted = change(2, { fix: { reviewMode: FixReviewMode.DIRECT, authorId: null } });
+
+    expect(describeRevision(history(change(1), foreign), 'revision-1', 'admin')?.needsReason).toBe(
+      true,
+    );
+    expect(describeRevision(history(change(1), deleted), 'revision-1', 'admin')?.needsReason).toBe(
+      true,
+    );
+    expect(describeRevision(history(foreign, change(2)), 'revision-2', 'admin')?.needsReason).toBe(
+      false,
+    );
+  });
+
+  it('does not offer to revert what is put aside for good, moved by the site or reverted', () => {
+    const archived = { ...history(change(1)), state: OverrideState.ARCHIVED };
+    const moved = history(change(1), change(2, { origin: RevisionOrigin.RELOCATE, fix: null }));
+    const reverted = history(
+      change(1),
+      change(2, { origin: RevisionOrigin.REVERT, restoresBeforeSeq: 1, fix: null }),
+    );
+
+    expect(describeRevision(archived, 'revision-1', 'admin')?.canRevert).toBe(false);
+    expect(describeRevision(moved, 'revision-2', 'admin')?.canRevert).toBe(false);
+    expect(describeRevision(reverted, 'revision-1', 'admin')?.canRevert).toBe(false);
+  });
+
+  it('knows nothing about a change of another text', () => {
+    expect(describeRevision(history(change(1)), 'revision-7', 'admin')).toBeNull();
+  });
+});
