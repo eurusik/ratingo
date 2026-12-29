@@ -66,12 +66,16 @@
   height: auto;
 }
 
+:is(.modal__container, .alert-dialog__container) {
+  transition: height 250ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
 .sheet__overlay[data-position='bottom'] > .sheet__backdrop[data-stack-index='0'] {
   animation-range: entry 0% entry var(--sheet-backdrop-full-at) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .viewport-bottom-fill {
+  :is(.viewport-bottom-fill, .modal__container, .alert-dialog__container) {
     transition: none;
   }
 }
