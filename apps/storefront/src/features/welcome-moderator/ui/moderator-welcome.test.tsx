@@ -84,6 +84,13 @@ describe('ModeratorWelcome', () => {
     expect(await findGreeting()).toHaveTextContent('nadia_v додає вас до команди Ratingo.');
   });
 
+  it('gives focus to the window, not to a button in it', async () => {
+    signedInAs('oksana', { grantedBy: 'olia' });
+    renderWelcome();
+    const greeting = await findGreeting();
+    await waitFor(() => expect(greeting).toHaveFocus());
+  });
+
   it('greets without a name when the account of the admin is gone', async () => {
     signedInAs('oksana', { grantedBy: null });
     renderWelcome();

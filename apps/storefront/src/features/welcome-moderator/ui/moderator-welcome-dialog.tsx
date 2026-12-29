@@ -46,7 +46,7 @@ export function ModeratorWelcomeDialog({
         </span>
       }
       action={
-        <SheetAction autoFocus onPress={onShowStart}>
+        <SheetAction onPress={onShowStart}>
           {copy.showStart}
         </SheetAction>
       }
