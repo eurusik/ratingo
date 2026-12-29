@@ -1,5 +1,6 @@
 import { MS_PER_DAY } from '@/common/constants';
 
+import { PairMethod, type PairMethodType } from './constants/episode-alignment.constants';
 import { MAX_PAIRED_AIR_DATE_GAP_DAYS } from './constants/episode-details.constants';
 import { episodeKey } from './episode-key';
 import {
@@ -15,6 +16,11 @@ import {
   type SeasonPlan,
 } from './models/season-layout.model';
 
+const TITLE_METHODS: ReadonlySet<PairMethodType> = new Set([
+  PairMethod.DATE_TITLE,
+  PairMethod.TITLE,
+  PairMethod.SEGMENTS,
+]);
 const SAME_AIRING_GAP_MS = MAX_PAIRED_AIR_DATE_GAP_DAYS * MS_PER_DAY;
 
 type SourcePair = AlignedPair<AlignableEpisode, AlignableTmdbEpisode>;
@@ -42,6 +48,14 @@ function plannedSide(
     ours.find(({ season }) => tvMazeSeasons.includes(season)) ??
     tmdb.find(({ season }) => tmdbSeasons.includes(season))
   );
+}
+
+function onlyDatesDiffer(
+  from: PlacedEpisode,
+  to: AlignableEpisode,
+  { method }: SourcePair,
+): boolean {
+  return from.seasonNumber === to.season && !TITLE_METHODS.has(method);
 }
 
 export function displacedEpisodes(
@@ -75,7 +89,8 @@ export function renumberedEpisodes(
       const pair = listed && pairOf.get(listed);
       const planned = pair && plannedSide(plan, pair);
       if (!planned || !airedTogether(listed.airDate, episode.airDate)) return [];
-      return airedTogether(planned.airDate, episode.airDate) ? [placeOf(planned)] : [];
+      if (!airedTogether(planned.airDate, episode.airDate)) return [];
+      return onlyDatesDiffer(episode, planned, pair) ? [] : [placeOf(planned)];
     });
 
   return displacedEpisodes(plan, facts)

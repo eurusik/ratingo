@@ -1,7 +1,12 @@
 import { addUtcDays, middayUtcOfCalendarDate } from '@/common/utils/date.util';
 
 import { SeasonLayout } from './constants/season-layout.constants';
-import { type PlacedEpisode, type SeasonPlan } from './models/season-layout.model';
+import { alignEpisodes } from './episode-alignment';
+import {
+  type PlacedEpisode,
+  type SeasonLayoutFacts,
+  type SeasonPlan,
+} from './models/season-layout.model';
 import { renumberedEpisodes } from './renumbered-episodes';
 import {
   layoutFactsOf,
@@ -113,6 +118,35 @@ describe('renumberedEpisodes', () => {
     }));
 
     expect(renumberedEpisodes(TMDB_PLAN, { ...facts, pairs })).toEqual([]);
+  });
+
+  describe('one season that both sources number alike but date six days apart', () => {
+    const season = [{ season: 1, episodes: 12 }];
+    const datedLater = (isNamed: boolean): SeasonLayoutFacts => {
+      const show = { tvMaze: season, tmdb: season, contested: [], stored: placed(season) };
+      const { tvMaze, tmdb, ...facts } = layoutFactsOf(show, PREMIERE, NOW);
+      const shifted = tmdb.map((episode, index) => ({
+        ...episode,
+        titles: isNamed ? (tvMaze.at(index + 1)?.titles ?? ['Finale']) : [],
+        airDate: episode.airDate && addUtcDays(episode.airDate, 6),
+      }));
+      return {
+        ...facts,
+        tvMaze,
+        tmdb: shifted,
+        pairs: alignEpisodes(tvMaze, shifted).pairs,
+      };
+    };
+
+    it('leaves the episodes when only the dates point at the previous number', () => {
+      expect(renumberedEpisodes(TMDB_PLAN, datedLater(false))).toEqual([]);
+    });
+
+    it('moves the episodes when their names point there too', () => {
+      const moves = renumberedEpisodes(TMDB_PLAN, datedLater(true));
+
+      expect(moves.map(({ from, to }) => from.number - to.number)).toEqual(Array(11).fill(1));
+    });
   });
 
   it('leaves an episode that the plan does not have', () => {
