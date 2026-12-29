@@ -7,11 +7,13 @@ const ALLOWED_WEB_HOSTNAMES: ReadonlySet<string> = new Set([
 ]);
 
 const SAME_MACHINE_HOSTNAMES: ReadonlySet<string> = new Set(['127.0.0.1', 'localhost']);
+const PRIVATE_NETWORK_SUFFIX = '.railway.internal';
 
 export const WEB_REVALIDATE_PATH = '/api/revalidate';
 
 function isAllowedOrigin({ protocol, hostname }: URL): boolean {
   if (SAME_MACHINE_HOSTNAMES.has(hostname)) return true;
+  if (hostname.endsWith(PRIVATE_NETWORK_SUFFIX)) return true;
   return protocol === 'https:' && ALLOWED_WEB_HOSTNAMES.has(hostname);
 }
 

@@ -7,7 +7,7 @@ import { I18nProvider, getDictionary } from '@/shared/i18n';
 import type { EpisodesTracker } from '../model/use-episodes-tracker';
 import { EpisodeDetail } from './episode-detail';
 
-jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn(() => ({ isAdmin: false })) }));
+jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn(() => ({ canModerate: false })) }));
 
 jest.mock('@/shared/api', () => ({
   ...jest.requireActual('@/shared/api'),
@@ -202,7 +202,7 @@ describe('EpisodeDetail', () => {
 
   describe('fixing the texts of the episode', () => {
     afterEach(() => {
-      jest.mocked(useAuth).mockReturnValue({ isAdmin: false } as never);
+      jest.mocked(useAuth).mockReturnValue({ canModerate: false } as never);
     });
 
     const FIX = 'Виправити назву чи опис серії';
@@ -224,7 +224,7 @@ describe('EpisodeDetail', () => {
     });
 
     it('shows an admin the new overview at once and takes it back', async () => {
-      jest.mocked(useAuth).mockReturnValue({ isAdmin: true } as never);
+      jest.mocked(useAuth).mockReturnValue({ canModerate: true } as never);
       overviews({ number: 2, overview: 'Lina finds footprints.', isUkrainian: false });
       jest.mocked(moderationApi.getFixContext).mockResolvedValue({
         anchor: { originalTitle: 'Tracks', titleIsUnique: true, airDay: null, seasonSize: 3 },

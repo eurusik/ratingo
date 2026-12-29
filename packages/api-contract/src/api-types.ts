@@ -1530,6 +1530,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/moderation/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admins and moderators */
+        get: operations["TeamController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moderation/team/moderators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Let a person moderate
+         * @description A repeated request changes nothing. Answers with the whole team.
+         */
+        post: operations["TeamController_addModerator"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moderation/team/moderators/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Take the role of a moderator away
+         * @description Works at once, also for people who are signed in. Their changes stay.
+         */
+        delete: operations["TeamController_removeModerator"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ingestion/jobs/{id}": {
         parameters: {
             query?: never;
@@ -6046,6 +6103,8 @@ export interface components {
             id: string;
             username: string;
             avatarUrl: string | null;
+            /** @description False when the profile is private and has no card */
+            isProfilePublic: boolean;
         };
         /** @enum {string} */
         FixReason: "official_translation" | "inaccurate" | "spoiler" | "copied_or_russian" | "other";
@@ -6119,6 +6178,26 @@ export interface components {
             expectedHeadSeq: number;
             /** @description Required when the change belongs to someone else (needsReason) */
             reason?: components["schemas"]["RevisionReasonDto"];
+        };
+        /** @enum {string} */
+        ModerationRole: "moderator" | "admin";
+        TeamMemberDto: {
+            /** Format: uuid */
+            id: string;
+            username: string;
+            avatarUrl: string | null;
+            /** @description False when the profile is private and has no card */
+            isProfilePublic: boolean;
+            role: components["schemas"]["ModerationRole"];
+            /** @description How many changes this person made, reverts included */
+            changesCount: number;
+        };
+        TeamDto: {
+            members: components["schemas"]["TeamMemberDto"][];
+        };
+        AddModeratorRequestDto: {
+            /** @example taras_v */
+            username: string;
         };
         SyncDto: {
             /**
@@ -7849,6 +7928,10 @@ export interface components {
             /** @example NewPass456 */
             newPassword: string;
         };
+        ModerationAccessDto: {
+            /** @description null when the person does not moderate */
+            role: components["schemas"]["ModerationRole"] | null;
+        };
         PrivacyDto: {
             /** @example true */
             isProfilePublic: boolean;
@@ -7900,6 +7983,7 @@ export interface components {
              * @enum {string}
              */
             role: "user" | "admin";
+            moderation: components["schemas"]["ModerationAccessDto"];
             profile: components["schemas"]["ProfileDto"];
             /** @description Whether the user has a password set (false for OAuth-only accounts) */
             hasPassword: boolean;
@@ -13768,14 +13852,12 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Admin role required */
+            /** @description MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more) */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
+                content?: never;
             };
             /** @description Internal server error */
             500: {
@@ -13831,14 +13913,12 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Admin role required */
+            /** @description MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more) */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
+                content?: never;
             };
             /** @description VALUE_CHANGED: the site shows another text already. TARGET_CHANGED: another episode has this number now */
             409: {
@@ -13904,14 +13984,12 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Admin role required */
+            /** @description MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more) */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
+                content?: never;
             };
             /** @description Internal server error */
             500: {
@@ -13965,14 +14043,12 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Admin role required */
+            /** @description MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more) */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
+                content?: never;
             };
             /** @description Resource not found */
             404: {
@@ -14039,14 +14115,12 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Admin role required */
+            /** @description MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more) */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
+                content?: never;
             };
             /** @description Resource not found */
             404: {
@@ -14063,6 +14137,191 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    TeamController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["TeamDto"];
+                    };
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    TeamController_addModerator: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddModeratorRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["TeamDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description MODERATION_ACCESS_REQUIRED when the person is not an admin (any more) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No user has this name */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description This person is an admin */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    TeamController_removeModerator: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description MODERATION_ACCESS_REQUIRED when the person is not an admin (any more) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description Internal server error */
             500: {

@@ -8090,14 +8090,7 @@
             }
           },
           "403": {
-            "description": "Admin role required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
+            "description": "MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more)"
           },
           "500": {
             "description": "Internal server error",
@@ -8117,7 +8110,7 @@
         ],
         "summary": "Texts of a title or an episode that can be fixed",
         "tags": [
-          "Admin: Moderation"
+          "Moderation"
         ]
       }
     },
@@ -8183,14 +8176,7 @@
             }
           },
           "403": {
-            "description": "Admin role required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
+            "description": "MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more)"
           },
           "409": {
             "description": "VALUE_CHANGED: the site shows another text already. TARGET_CHANGED: another episode has this number now"
@@ -8213,7 +8199,7 @@
         ],
         "summary": "Publish our own texts at once",
         "tags": [
-          "Admin: Moderation"
+          "Moderation"
         ]
       }
     },
@@ -8312,14 +8298,7 @@
             }
           },
           "403": {
-            "description": "Admin role required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
+            "description": "MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more)"
           },
           "500": {
             "description": "Internal server error",
@@ -8339,7 +8318,7 @@
         ],
         "summary": "Changes of our texts, newest first",
         "tags": [
-          "Admin: Moderation"
+          "Moderation"
         ]
       }
     },
@@ -8403,14 +8382,7 @@
             }
           },
           "403": {
-            "description": "Admin role required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
+            "description": "MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more)"
           },
           "404": {
             "description": "Resource not found",
@@ -8440,7 +8412,7 @@
         ],
         "summary": "One change and what a revert of it would remove",
         "tags": [
-          "Admin: Moderation"
+          "Moderation"
         ]
       }
     },
@@ -8515,14 +8487,7 @@
             }
           },
           "403": {
-            "description": "Admin role required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
+            "description": "MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more)"
           },
           "404": {
             "description": "Resource not found",
@@ -8555,7 +8520,237 @@
         ],
         "summary": "Return the text from before a change",
         "tags": [
-          "Admin: Moderation"
+          "Moderation"
+        ]
+      }
+    },
+    "/api/moderation/team": {
+      "get": {
+        "operationId": "TeamController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TeamDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more)"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Admins and moderators",
+        "tags": [
+          "Moderation"
+        ]
+      }
+    },
+    "/api/moderation/team/moderators": {
+      "post": {
+        "description": "A repeated request changes nothing. Answers with the whole team.",
+        "operationId": "TeamController_addModerator",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddModeratorRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TeamDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MODERATION_ACCESS_REQUIRED when the person is not an admin (any more)"
+          },
+          "404": {
+            "description": "No user has this name"
+          },
+          "409": {
+            "description": "This person is an admin"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Let a person moderate",
+        "tags": [
+          "Moderation"
+        ]
+      }
+    },
+    "/api/moderation/team/moderators/{userId}": {
+      "delete": {
+        "description": "Works at once, also for people who are signed in. Their changes stay.",
+        "operationId": "TeamController_removeModerator",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MODERATION_ACCESS_REQUIRED when the person is not an admin (any more)"
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Take the role of a moderator away",
+        "tags": [
+          "Moderation"
         ]
       }
     },
@@ -24990,12 +25185,17 @@
           "avatarUrl": {
             "type": "string",
             "nullable": true
+          },
+          "isProfilePublic": {
+            "type": "boolean",
+            "description": "False when the profile is private and has no card"
           }
         },
         "required": [
           "id",
           "username",
-          "avatarUrl"
+          "avatarUrl",
+          "isProfilePublic"
         ]
       },
       "FixReason": {
@@ -25277,6 +25477,79 @@
         },
         "required": [
           "expectedHeadSeq"
+        ]
+      },
+      "ModerationRole": {
+        "type": "string",
+        "enum": [
+          "moderator",
+          "admin"
+        ]
+      },
+      "TeamMemberDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "username": {
+            "type": "string"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "isProfilePublic": {
+            "type": "boolean",
+            "description": "False when the profile is private and has no card"
+          },
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ModerationRole"
+              }
+            ]
+          },
+          "changesCount": {
+            "type": "number",
+            "description": "How many changes this person made, reverts included"
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "avatarUrl",
+          "isProfilePublic",
+          "role",
+          "changesCount"
+        ]
+      },
+      "TeamDto": {
+        "type": "object",
+        "properties": {
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeamMemberDto"
+            }
+          }
+        },
+        "required": [
+          "members"
+        ]
+      },
+      "AddModeratorRequestDto": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "maxLength": 100,
+            "example": "taras_v"
+          }
+        },
+        "required": [
+          "username"
         ]
       },
       "SyncDto": {
@@ -28766,6 +29039,23 @@
           "newPassword"
         ]
       },
+      "ModerationAccessDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "nullable": true,
+            "description": "null when the person does not moderate",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ModerationRole"
+              }
+            ]
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
       "PrivacyDto": {
         "type": "object",
         "properties": {
@@ -28899,6 +29189,9 @@
               "admin"
             ]
           },
+          "moderation": {
+            "$ref": "#/components/schemas/ModerationAccessDto"
+          },
           "profile": {
             "$ref": "#/components/schemas/ProfileDto"
           },
@@ -28926,6 +29219,7 @@
           "username",
           "avatarUrl",
           "role",
+          "moderation",
           "profile",
           "hasPassword",
           "linkedProviders",

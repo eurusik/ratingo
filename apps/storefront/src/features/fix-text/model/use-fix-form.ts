@@ -2,12 +2,14 @@
 
 import { useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { useAuth } from '@ratingo/web-core/auth';
 import { moderationApi, type FixContext, type FixField, type FixableText } from '@/shared/api';
 import { randomUuid } from '@/shared/lib';
 import { textKindOf, trimmedText, type FixPlace } from './fix-target';
 import { publishFix, type ValueProblem } from './publish-fix';
 import { rememberPublishedTexts } from './published-texts';
 import { fixContextKey, useRefreshTexts } from './refresh-texts';
+import { useModeratorRequest } from './use-moderator-request';
 
 export interface FixInput extends FixableText {
   value: string;
@@ -75,10 +77,12 @@ interface FixFormOptions {
 }
 
 export function useFixForm({ place, fields, onPublished }: FixFormOptions) {
+  const { isAuthenticated, canModerate } = useAuth();
+  const asModerator = useModeratorRequest();
   const [formId] = useState(randomUuid);
   const context = useQuery({
     queryKey: fixContextKey(formId),
-    queryFn: ({ signal }) => moderationApi.getFixContext(place, signal),
+    queryFn: ({ signal }) => asModerator(() => moderationApi.getFixContext(place, signal)),
     staleTime: Infinity,
   });
   const refreshTexts = useRefreshTexts();
@@ -119,7 +123,8 @@ export function useFixForm({ place, fields, onPublished }: FixFormOptions) {
       changes: sent.map(({ field, seen, value }) => ({ field, seen, value })),
     };
     lastRequest.current = clientKeyFor(JSON.stringify(request), lastRequest.current);
-    const outcome = await publishFix({ clientKey: lastRequest.current.key, ...request });
+    const { key: clientKey } = lastRequest.current;
+    const outcome = await asModerator(() => publishFix({ clientKey, ...request }));
 
     if (outcome.kind === 'published') {
       const saved = outcome.saved.flatMap(({ field, revisionId, seq }) => {
@@ -154,7 +159,7 @@ export function useFixForm({ place, fields, onPublished }: FixFormOptions) {
     return undefined;
   };
 
-  const publishing = useMutation({ mutationFn: publish });
+  const publishing = useMutation({ mutationFn: publish, networkMode: 'always' });
 
   const send = (sent: readonly TextChange[]) => {
     setHasEpisodeMoved(false);
@@ -170,6 +175,7 @@ export function useFixForm({ place, fields, onPublished }: FixFormOptions) {
     isAskingToClear,
     hasChanges: changes.length > 0,
     hasEpisodeMoved,
+    hasLostAccess: isAuthenticated && !canModerate,
     isPublishing: publishing.isPending,
     hasFailed: publishing.isError,
 

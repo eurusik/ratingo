@@ -1,4 +1,4 @@
-export { changeMetadata, changesMetadata } from './model/moderation-metadata';
+export { changeMetadata, changesMetadata, teamMetadata } from './model/moderation-metadata';
 export {
   ChangeView as ChangePage,
   ChangeViewSkeleton as ChangePageSkeleton,
@@ -7,3 +7,4 @@ export {
   ChangesView as ChangesPage,
   ChangesViewSkeleton as ChangesPageSkeleton,
 } from './ui/changes-view';
+export { TeamView as TeamPage, TeamViewSkeleton as TeamPageSkeleton } from './ui/team-view';

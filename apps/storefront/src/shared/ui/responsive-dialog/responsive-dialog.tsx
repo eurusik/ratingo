@@ -36,7 +36,7 @@ function DesktopModal({
               description={description}
             />
           </Modal.Header>
-          <Modal.Body>{children}</Modal.Body>
+          <Modal.Body className="-mx-3 px-3">{children}</Modal.Body>
           {footer ? <Modal.Footer>{footer}</Modal.Footer> : null}
         </Modal.Dialog>
       </Modal.Container>

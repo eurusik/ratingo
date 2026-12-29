@@ -99,6 +99,8 @@ export {
   type RevisionPage,
   type RevisionReason,
   type SavedFix,
+  type Team,
+  type TeamMember,
 } from './moderation';
 export {
   notificationsApi,

@@ -367,7 +367,7 @@ export class FixesDatabase {
     for (const id of this.createdMedia.splice(0)) {
       await this.client`delete from media_items where id = ${id}`;
     }
-    for (const id of [this.userId, ...this.otherPeople.splice(0)]) {
+    for (const id of [this.userId, ...this.otherPeople.splice(0)].filter(Boolean)) {
       await this.client`delete from users where id = ${id}`;
     }
   }

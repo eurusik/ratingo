@@ -8,3 +8,7 @@ export function changesMetadata(locale: Locale): Metadata {
 export function changeMetadata(locale: Locale): Metadata {
   return { title: getDictionary(locale).moderation.change.title, robots: { index: false } };
 }
+
+export function teamMetadata(locale: Locale): Metadata {
+  return { title: getDictionary(locale).moderation.team.title, robots: { index: false } };
+}

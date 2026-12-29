@@ -132,6 +132,9 @@ export class RevisionActorDto {
 
   @ApiProperty({ type: String, nullable: true })
   avatarUrl!: string | null;
+
+  @ApiProperty({ description: 'False when the profile is private and has no card' })
+  isProfilePublic!: boolean;
 }
 
 export class RevisionDto {

@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, type FormEvent, type ReactNode } from 'react';
-import { Button, Form } from '@heroui/react';
+import { Alert, Button, Form } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 import type { FixField } from '@/shared/api';
 import { DESKTOP_MEDIA_QUERY } from '@/shared/config';
@@ -53,6 +53,23 @@ function PhoneHeader({ title, onCancel }: { title: string; onCancel: () => void 
   );
 }
 
+function LostAccessNotice() {
+  const { dict } = useTranslation();
+  const { title, text } = dict.fixText.lostAccess;
+
+  return (
+    <Reveal>
+      <Alert status="warning" role="alert">
+        <Alert.Indicator />
+        <Alert.Content>
+          <Alert.Title>{title}</Alert.Title>
+          <Alert.Description>{text}</Alert.Description>
+        </Alert.Content>
+      </Alert>
+    </Reveal>
+  );
+}
+
 function FixFormView({
   id,
   form,
@@ -68,6 +85,7 @@ function FixFormView({
   const { context } = form;
 
   if (context.isError && !context.data) {
+    if (form.hasLostAccess) return <LostAccessNotice />;
     return (
       <SectionError
         title={dict.fixText.loadFailed}
@@ -101,7 +119,8 @@ function FixFormView({
           {dict.fixText.episodeMoved}
         </p>
       ) : null}
-      {form.hasFailed ? (
+      {form.hasLostAccess ? <LostAccessNotice /> : null}
+      {form.hasFailed && !form.hasLostAccess ? (
         <p role="alert" className="text-sm text-danger">
           {dict.fixText.failed}
         </p>
@@ -156,7 +175,7 @@ export function FixFormDialog({
               type="submit"
               form={formId}
               isPending={form.isPublishing}
-              isDisabled={!form.hasChanges}
+              isDisabled={!form.hasChanges || form.hasLostAccess}
             >
               {form.isPublishing ? dict.fixText.publishing : dict.fixText.publish}
             </SheetAction>

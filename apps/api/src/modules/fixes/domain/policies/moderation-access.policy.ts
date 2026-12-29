@@ -1,9 +1,6 @@
-import {
-  ModerationAction,
-  ModerationRole,
-  type ModerationActionType,
-  type ModerationRoleType,
-} from '../constants/moderation.constants';
+import { ModerationRole, type ModerationRoleType } from '@/modules/shared/moderation-roles/domain';
+
+import { ModerationAction, type ModerationActionType } from '../constants/moderation.constants';
 
 const ACTION_ROLES: Readonly<Record<ModerationActionType, readonly (ModerationRoleType | null)[]>> =
   {

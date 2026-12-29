@@ -34,7 +34,7 @@ describe('MeMapper', () => {
   const sampleLinkedProviders = ['google'];
 
   it('should map all top-level fields correctly', () => {
-    const dto = MeMapper.toDto(sampleUser, sampleStats, sampleLinkedProviders);
+    const dto = MeMapper.toDto(sampleUser, sampleStats, sampleLinkedProviders, null);
 
     expect(dto.id).toBe('u1');
     expect(dto.email).toBe('user@example.com');
@@ -46,7 +46,7 @@ describe('MeMapper', () => {
   });
 
   it('should map profile fields correctly', () => {
-    const dto = MeMapper.toDto(sampleUser, sampleStats, sampleLinkedProviders);
+    const dto = MeMapper.toDto(sampleUser, sampleStats, sampleLinkedProviders, null);
 
     expect(dto.profile).toEqual({
       bio: 'Film lover',
@@ -67,7 +67,7 @@ describe('MeMapper', () => {
   });
 
   it('should pass stats through as-is', () => {
-    const dto = MeMapper.toDto(sampleUser, sampleStats, sampleLinkedProviders);
+    const dto = MeMapper.toDto(sampleUser, sampleStats, sampleLinkedProviders, null);
 
     expect(dto.stats).toEqual(sampleStats);
   });
@@ -83,7 +83,7 @@ describe('MeMapper', () => {
       preferredRegion: null,
     };
 
-    const dto = MeMapper.toDto(userWithNulls, sampleStats, sampleLinkedProviders);
+    const dto = MeMapper.toDto(userWithNulls, sampleStats, sampleLinkedProviders, null);
 
     expect(dto.avatarUrl).toBeNull();
     expect(dto.profile.bio).toBeNull();
@@ -96,13 +96,13 @@ describe('MeMapper', () => {
   it('should map admin role correctly', () => {
     const adminUser: User = { ...sampleUser, role: 'admin' };
 
-    const dto = MeMapper.toDto(adminUser, sampleStats, sampleLinkedProviders);
+    const dto = MeMapper.toDto(adminUser, sampleStats, sampleLinkedProviders, null);
 
     expect(dto.role).toBe('admin');
   });
 
   it('should not leak sensitive fields (passwordHash, timestamps)', () => {
-    const dto = MeMapper.toDto(sampleUser, sampleStats, sampleLinkedProviders);
+    const dto = MeMapper.toDto(sampleUser, sampleStats, sampleLinkedProviders, null);
 
     expect(dto).not.toHaveProperty('passwordHash');
     expect(dto).not.toHaveProperty('createdAt');
@@ -112,21 +112,21 @@ describe('MeMapper', () => {
   it('should set hasPassword to false for OAuth-only user (no password)', () => {
     const oauthOnlyUser: User = { ...sampleUser, passwordHash: null };
 
-    const dto = MeMapper.toDto(oauthOnlyUser, sampleStats, ['google']);
+    const dto = MeMapper.toDto(oauthOnlyUser, sampleStats, ['google'], null);
 
     expect(dto.hasPassword).toBe(false);
     expect(dto.linkedProviders).toEqual(['google']);
   });
 
   it('should return empty linkedProviders when no OAuth accounts exist', () => {
-    const dto = MeMapper.toDto(sampleUser, sampleStats, []);
+    const dto = MeMapper.toDto(sampleUser, sampleStats, [], null);
 
     expect(dto.hasPassword).toBe(true);
     expect(dto.linkedProviders).toEqual([]);
   });
 
   it('should return multiple linked providers', () => {
-    const dto = MeMapper.toDto(sampleUser, sampleStats, ['google', 'github']);
+    const dto = MeMapper.toDto(sampleUser, sampleStats, ['google', 'github'], null);
 
     expect(dto.linkedProviders).toEqual(['google', 'github']);
   });

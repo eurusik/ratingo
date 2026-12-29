@@ -138,6 +138,7 @@ export const MY_STATS_ROUTE = `${MY_ROUTE}/stats`;
 
 export const NOTIFICATIONS_ROUTE = '/notifications';
 export const MODERATION_ROUTE = '/moderation';
+export const MODERATION_TEAM_ROUTE = `${MODERATION_ROUTE}/team`;
 
 export function moderationChangeRoute(revisionId: string): string {
   return `${MODERATION_ROUTE}/changes/${encodeURIComponent(revisionId)}`;

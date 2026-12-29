@@ -1547,27 +1547,6 @@
       "movie": "Movie spoiler. Show",
       "unknown": "Spoiler. Show",
       "guestHint": "Sign in and we’ll hide only what you haven’t seen yet"
-    },
-    "person": {
-      "open": "Profile of {name}",
-      "since": "On Ratingo since {month} {year}",
-      "shows": {
-        "one": "show",
-        "few": "shows",
-        "many": "shows"
-      },
-      "movies": {
-        "one": "movie",
-        "few": "movies",
-        "many": "movies"
-      },
-      "here": {
-        "episode": "Now on season {season}, episode {episode} here",
-        "showDone": "Watched this whole show",
-        "movieDone": "Watched this movie"
-      },
-      "profileSoon": "Profile coming soon",
-      "failed": "Couldn’t load the profile"
     }
   },
   "reactionNames": {
@@ -2843,7 +2822,12 @@
     "undo": {
       "reverted": "Put back as it was",
       "outdated": "The text has changed since. See “Changes”.",
-      "failed": "Couldn’t put it back. Try again."
+      "failed": "Couldn’t put it back. Try again.",
+      "noAccess": "You are no longer a moderator"
+    },
+    "lostAccess": {
+      "title": "You are no longer a moderator",
+      "text": "This can’t be published any more. Copy the text if you still need it."
     }
   },
   "moderation": {
@@ -2852,7 +2836,7 @@
     "back": "Back",
     "signIn": {
       "title": "This section is for the Ratingo team",
-      "text": "Sign in as an admin to see the changes",
+      "text": "Sign in as an admin or a moderator to see the changes",
       "action": "Sign in"
     },
     "noAccess": {
@@ -2970,7 +2954,62 @@
       "keep": "Leave as is",
       "done": "Put back as it was",
       "outdated": "The text has just changed. Check again.",
-      "failed": "Couldn’t put it back. Try again."
+      "failed": "Couldn’t put it back. Try again.",
+      "noAccess": "You are no longer a moderator"
+    },
+    "team": {
+      "title": "Team",
+      "failed": "Couldn’t load the team",
+      "admin": "Admin",
+      "noChanges": "No changes yet",
+      "changeCount": {
+        "one": "{count} change",
+        "few": "{count} changes",
+        "many": "{count} changes"
+      },
+      "noModerators": "There are no moderators yet. Add a person, and they will edit titles and descriptions just like you.",
+      "add": {
+        "action": "Add a moderator",
+        "username": "Username",
+        "hint": "The one in the person’s Ratingo profile",
+        "text": "A moderator edits titles and descriptions without a review and sees all changes.",
+        "empty": "Enter a username",
+        "notFound": "There is no such user",
+        "isAdmin": "This is an admin, they already have access",
+        "failed": "Couldn’t add. Try again.",
+        "submit": "Add",
+        "done": "Moderator added"
+      },
+      "remove": {
+        "action": "Remove",
+        "label": "Remove {name} from moderators",
+        "title": "Remove access?",
+        "text": "{name} will no longer be able to edit titles and descriptions. The changes they made will stay on the site.",
+        "keep": "Keep",
+        "confirm": "Remove",
+        "failed": "Couldn’t remove access. Try again."
+      }
     }
+  },
+  "userCard": {
+    "open": "Profile of {name}",
+    "since": "On Ratingo since {month} {year}",
+    "shows": {
+      "one": "show",
+      "few": "shows",
+      "many": "shows"
+    },
+    "movies": {
+      "one": "movie",
+      "few": "movies",
+      "many": "movies"
+    },
+    "here": {
+      "episode": "Now on season {season}, episode {episode} here",
+      "showDone": "Watched this whole show",
+      "movieDone": "Watched this movie"
+    },
+    "profileSoon": "Profile coming soon",
+    "failed": "Couldn’t load the profile"
   }
 }

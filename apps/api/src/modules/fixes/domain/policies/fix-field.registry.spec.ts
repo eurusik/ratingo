@@ -43,6 +43,14 @@ describe('acceptFixValue', () => {
     );
   });
 
+  it.each(['👩‍🚀', '👩🏽‍🚀', '👨‍👩‍👧', '❤️‍🔥'])('keeps %s in one piece', (emoji) => {
+    expect(acceptFixValue(FixField.EPISODE_TITLE, `Політ ${emoji}`)).toBe(`Політ ${emoji}`);
+  });
+
+  it('drops a joiner that joins nothing', () => {
+    expect(acceptFixValue(FixField.EPISODE_TITLE, 'Ви\u200dделки 🚀\u200d')).toBe('Виделки 🚀');
+  });
+
   it('joins a letter with its separate accent', () => {
     expect(acceptFixValue(FixField.EPISODE_TITLE, 'І\u0308жа')).toBe('Їжа');
   });

@@ -8,6 +8,7 @@ import facebookConfig from '@/config/facebook.config';
 import googleConfig from '@/config/google.config';
 import { DatabaseModule } from '@/database/database.module';
 
+import { ModerationRolesModule } from '../shared/moderation-roles';
 import { UserMediaModule } from '../user-media/user-media.module';
 import { UsersModule } from '../users/users.module';
 
@@ -90,6 +91,7 @@ const facebookStrategyProvider: Provider = {
     }),
     UsersModule,
     UserMediaModule,
+    ModerationRolesModule,
     DatabaseModule,
   ],
   providers: [

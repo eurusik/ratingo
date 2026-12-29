@@ -35,18 +35,20 @@ function planCounts(forLater: number, considering: number): LibraryCounts {
 function renderMenu({
   Menu = ProfileDropdown,
   isAdmin,
+  canModerate = isAdmin,
   user = USER,
   counts = planCounts(70, 7),
 }: {
   Menu?: typeof ProfileDropdown | typeof ProfileSheet;
   isAdmin: boolean;
+  canModerate?: boolean;
   user?: MeDto;
   counts?: LibraryCounts | null;
 }) {
   jest.mocked(useLibraryCounts).mockReturnValue(counts ?? undefined);
   jest
     .mocked(useAuth)
-    .mockReturnValue({ logout, isAdmin } as unknown as ReturnType<typeof useAuth>);
+    .mockReturnValue({ logout, isAdmin, canModerate } as unknown as ReturnType<typeof useAuth>);
   jest.mocked(useColorTheme).mockReturnValue({ theme: 'dark', setTheme });
   render(
     <I18nProvider locale="uk" dictionary={uk}>
@@ -90,6 +92,22 @@ describe('profile menu', () => {
     expect(window.gtag).toHaveBeenCalledWith('event', 'logout', {});
     delete window.gtag;
   });
+
+  it.each([
+    ['a dropdown', ProfileDropdown, 'menuitem'],
+    ['a sheet', ProfileSheet, 'link'],
+  ] as const)(
+    'leads a moderator to moderation but not to the admin panel in %s',
+    async (_, Menu, role) => {
+      renderMenu({ Menu, isAdmin: false, canModerate: true });
+
+      expect(await screen.findByRole(role, { name: uk.profile.moderation })).toHaveAttribute(
+        'href',
+        '/moderation',
+      );
+      expect(screen.queryByRole(role, { name: uk.profile.admin })).not.toBeInTheDocument();
+    },
+  );
 
   it('opens a dropdown on desktop with the admin link for admins', async () => {
     renderMenu({ isAdmin: true });

@@ -1,18 +1,14 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '@ratingo/web-core/auth';
 import { pluralize } from '@ratingo/web-core/lib';
 import { Tv } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
-import { ImageAvatar, SectionError } from '@/shared/ui';
-import {
-  bannerHue,
-  joinedSince,
-  progressHereText,
-} from '@/widgets/media-reviews/model/person-card/person-card-copy';
-import { personCardQuery } from '@/widgets/media-reviews/model/person-card/person-card-query';
-import { useReviewsActions } from '../reviews-context';
-import { PersonCardSkeleton } from './person-card-skeleton';
+import { ImageAvatar, Reveal, SectionError } from '@/shared/ui';
+import { bannerHue, joinedSince, progressHereText } from '../model/user-card-copy';
+import { userCardQuery } from '../model/user-card-query';
+import { UserCardSkeleton } from './user-card-skeleton';
 
 const AVATAR_PIXELS = 64;
 
@@ -28,15 +24,13 @@ function Stat({ value, label }: { value: number; label: string }) {
   );
 }
 
-export function PersonCard({ userId }: { userId: string }) {
+export function UserCard({ userId, mediaItemId }: { userId: string; mediaItemId?: string }) {
   const { dict, locale } = useTranslation();
-  const { media, viewerId } = useReviewsActions();
-  const { data, isPending, refetch } = useQuery(
-    personCardQuery(userId, media.mediaItemId, viewerId),
-  );
-  const copy = dict.reviews.person;
+  const { user: viewer } = useAuth();
+  const { data, isPending, refetch } = useQuery(userCardQuery(userId, mediaItemId, viewer?.id));
+  const copy = dict.userCard;
 
-  if (isPending) return <PersonCardSkeleton label={dict.common.loading} />;
+  if (isPending) return <UserCardSkeleton label={dict.common.loading} />;
   if (!data) {
     return (
       <SectionError title={copy.failed} onRetry={() => void refetch()} className="min-h-60 p-5" />
@@ -45,7 +39,7 @@ export function PersonCard({ userId }: { userId: string }) {
 
   const here = progressHereText(data.progressHere, dict);
   return (
-    <div className="flex flex-col">
+    <Reveal className="flex flex-col">
       <span
         aria-hidden
         className="h-18"
@@ -89,6 +83,6 @@ export function PersonCard({ userId }: { userId: string }) {
           {copy.profileSoon}
         </button>
       </div>
-    </div>
+    </Reveal>
   );
 }

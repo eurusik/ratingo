@@ -13,7 +13,7 @@ export interface FixSession {
 }
 
 export function useFixSession(preloadDialog: () => Promise<unknown>): FixSession {
-  const { isAdmin: canFix } = useAuth();
+  const { canModerate: canFix } = useAuth();
   const [id, setId] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
   useCloseOnHide(setIsOpen);

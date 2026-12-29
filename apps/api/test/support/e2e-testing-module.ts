@@ -12,6 +12,7 @@ import { configureHttpApp, createHttpAdapter } from '../../src/http-app.setup';
 import { SIGNED_IN_DEVICES_PORT } from '../../src/modules/auth/domain/ports/signed-in-devices.port';
 import { PUSH_CANDIDATE_REPOSITORY } from '../../src/modules/user-actions/domain/push/push-candidate.repository.interface';
 import { ClockModule } from '../../src/modules/shared/clock';
+import { MODERATION_ROLES_PORT } from '../../src/modules/shared/moderation-roles';
 import { replaceRedisWithStubs } from '../../src/offline-redis';
 
 import { InMemoryQueue } from './in-memory-queue';
@@ -41,6 +42,8 @@ export const createE2eTestingModule = (
       .useValue({})
       .overrideProvider(SIGNED_IN_DEVICES_PORT)
       .useValue({ forgetAll: () => Promise.resolve() })
+      .overrideProvider(MODERATION_ROLES_PORT)
+      .useValue({ findRole: () => Promise.resolve(null) })
       .overrideProvider(PUSH_CANDIDATE_REPOSITORY)
       .useValue({ skipTitle: () => Promise.resolve() }),
     (queueName) => new InMemoryQueue(queueName),

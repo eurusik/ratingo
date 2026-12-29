@@ -2,7 +2,7 @@
 
 Our own titles and descriptions on top of what the sources send. An edit is a **fix**. A published fix leaves an **override**: the value the site shows until someone returns the text of the source.
 
-What works now: an admin edits titles and descriptions, sees every change and reverts it. Our texts stay on the site through every sync and follow their episode when the source renumbers it. Viewers can't send fixes yet.
+What works now: an admin or a moderator edits titles and descriptions, sees every change and reverts it. An admin decides who the moderators are. Our texts stay on the site through every sync and follow their episode when the source renumbers it. Viewers can't send fixes yet.
 
 ## Texts of the source and ours
 
@@ -37,7 +37,7 @@ A backfill copies untranslated titles into `episodes.original_title`. It skips e
 | `GET /moderation/revisions/:id`         | One change and what a revert of it would remove                      |
 | `POST /moderation/revisions/:id/revert` | Returns the text from before a change                                |
 
-All of them are behind `AdminJwtGuard`.
+All of them are behind `ModeratorJwtGuard`, see «Who may edit».
 
 `IFixRepository.publishDirectly` works in one transaction under the lock of the title. For each changed field it adds a fix (`direct`, already `published`), saves the override, adds a revision and writes the text to the site. `null` returns the text of the source. A field that already shows the sent text adds nothing.
 
@@ -51,7 +51,25 @@ If the row at this number was made for another episode and no sync has noticed y
 
 A text of the source may be longer than our limit. Such a text can be corrected as long as it doesn't grow.
 
-After the commit the page of the title is refreshed on the storefront. The api needs `WEB_REVALIDATE_ORIGIN` and `WEB_REVALIDATE_SECRET` for that, the same as the worker. The person waits for it at most 2 seconds, and a failure is only logged as `fixes.page_refresh_failed`: the edit is saved, and the page shows it after its usual cache time.
+After the commit the page of the title is refreshed on the storefront. The api needs `WEB_REVALIDATE_ORIGIN` and `WEB_REVALIDATE_SECRET` for that, the same as the worker. On Railway the origin may be the private address of the storefront (`http://<service>.railway.internal:<port>`), for an environment whose public site is behind a sign-in. Plain http is accepted only for such hosts and localhost. The person waits for it at most 2 seconds, and a failure is only logged as `fixes.page_refresh_failed`: the edit is saved, and the page shows it after its usual cache time.
+
+## Who may edit
+
+An admin has `users.role = 'admin'`, which only the database can give. A moderator has a row in `moderation_roles`, given by an admin in «Команда».
+
+| Endpoint                                     | Who   | What it does                                                   |
+| -------------------------------------------- | ----- | -------------------------------------------------------------- |
+| `GET /moderation/team`                       | team  | Admins and moderators with the number of changes each one made |
+| `POST /moderation/team/moderators`           | admin | Gives the role by username and answers with the team           |
+| `DELETE /moderation/team/moderators/:userId` | admin | Takes the role back. A second call changes nothing             |
+
+- `ModerationRolesPort.findRole` (`modules/shared/moderation-roles`) is the only place that decides who a person is. It reads both tables on every request, so a role works and stops working without a new sign-in. The role in the access token is not used here: it lives up to a day, and an admin who was removed could hand out access with it
+- `ModeratorJwtGuard` lets the team in, `TeamManagerJwtGuard` only admins
+- A person whose role is not enough gets 403 `MODERATION_ACCESS_REQUIRED`. The storefront then asks `GET /auth/me` again, keeps a text that was being written and turns publishing off
+- `moderation.role` in `auth/me` only decides what the site shows. It never replaces the guard
+- A username is found in any letter case. When two accounts differ only by case, the name has to be exact, so the role can't go to a namesake
+- `moderation_roles` keeps who gave the role and when. Giving and taking it are logged as `moderation.role_granted` and `moderation.role_revoked`
+- Changes of a person who lost the role stay on the site and in «Зміни»
 
 ## Reverting
 
@@ -91,7 +109,7 @@ The job `check-overrides-drift` (every day at 02:40 UTC, `OverrideDriftService`)
 | `episode.title`    | 1–150, one line | yes                                 |
 | `episode.overview` | 1–300           | yes                                 |
 
-`acceptFixValue` cleans a value and throws `InvalidFixValueError` with a reason when it can't be used. `null` means «return to the source». Length is counted after cleaning, in characters, so an emoji counts as one. A value of only invisible characters is empty. Overviews don't take links, emails or phone numbers. Titles do, because some episodes are really called that. Russian-only letters are a warning, not a refusal.
+`acceptFixValue` cleans a value and throws `InvalidFixValueError` with a reason when it can't be used. `null` means «return to the source». Length is counted after cleaning, in characters, so a simple emoji counts as one and a composed one (👩‍🚀) by its parts. A value of only invisible characters is empty. Overviews don't take links, emails or phone numbers. Titles do, because some episodes are really called that. Russian-only letters are a warning, not a refusal.
 
 ## States of a fix
 

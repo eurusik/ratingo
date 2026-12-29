@@ -14,7 +14,7 @@ export const SPLIT_SHELL_HEADER =
   'md:sticky md:top-16 md:z-20 md:box-content md:pb-4 md:border-b md:border-separator md:bg-background';
 
 interface PageHeaderProps {
-  title: string;
+  title: ReactNode;
   titleClassName?: string;
   leading?: ReactNode;
   actions?: ReactNode;

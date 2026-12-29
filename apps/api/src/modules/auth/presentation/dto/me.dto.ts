@@ -1,5 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 
+import { ModerationRole, type ModerationRoleType } from '@/modules/shared/moderation-roles/domain';
+
 class PrivacyDto {
   @ApiProperty({ example: true })
   isProfilePublic!: boolean;
@@ -54,6 +56,16 @@ class StatsDto {
   watchlistCount!: number;
 }
 
+class ModerationAccessDto {
+  @ApiProperty({
+    enum: Object.values(ModerationRole),
+    enumName: 'ModerationRole',
+    nullable: true,
+    description: 'null when the person does not moderate',
+  })
+  role!: ModerationRoleType | null;
+}
+
 export class MeDto {
   @ApiProperty({ example: '6bd54e62-bac3-49dd-a0d4-05efd7761700' })
   id!: string;
@@ -73,6 +85,9 @@ export class MeDto {
 
   @ApiProperty({ example: 'user', enum: ['user', 'admin'] })
   role!: 'user' | 'admin';
+
+  @ApiProperty({ type: ModerationAccessDto })
+  moderation!: ModerationAccessDto;
 
   @ApiProperty({ type: ProfileDto })
   profile!: ProfileDto;

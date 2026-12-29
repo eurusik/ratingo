@@ -181,3 +181,30 @@ describe('user snapshot', () => {
     );
   });
 });
+
+describe('who may moderate', () => {
+  function RoleProbe() {
+    const { canModerate, isAdmin } = useAuth();
+    return <p>{JSON.stringify({ canModerate, isAdmin })}</p>;
+  }
+
+  beforeEach(() => {
+    localStorage.clear();
+    tokenStorage.setTokens('access', 'refresh');
+    me.mockReset();
+  });
+
+  it.each([
+    ['an admin', { role: 'admin', moderation: { role: 'admin' } }, true, true],
+    ['a moderator', { role: 'user', moderation: { role: 'moderator' } }, true, false],
+    ['a viewer', { role: 'user', moderation: { role: null } }, false, false],
+    ['a viewer remembered before the role existed', { role: 'user' }, false, false],
+  ])('%s', async (_who, user, canModerate, isAdmin) => {
+    me.mockResolvedValue({ ...remembered, ...user });
+
+    renderAuth(true, <RoleProbe />);
+    await act(async () => {});
+
+    expect(JSON.parse(shown() ?? '')).toEqual({ canModerate, isAdmin });
+  });
+});
