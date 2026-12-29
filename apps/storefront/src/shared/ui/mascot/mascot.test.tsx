@@ -1,4 +1,4 @@
-import { render, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { animateMascot } from './animate-mascot';
 import { Mascot } from './mascot';
 
@@ -11,10 +11,76 @@ function preferReducedMotion() {
   window.matchMedia = (query) => ({ ...originalMatchMedia(query), matches: true });
 }
 
+function pretendImagesAreLoaded() {
+  jest.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true);
+}
+
+const loadNever = () => new Promise<void>(() => undefined);
+
 describe('Mascot', () => {
-  beforeEach(() => mockedAnimate.mockReset().mockResolvedValue(undefined));
+  beforeEach(() => mockedAnimate.mockReset().mockImplementation(loadNever));
   afterEach(() => {
     window.matchMedia = originalMatchMedia;
+    jest.restoreAllMocks();
+  });
+
+  it('fades in when the picture arrives, not before', async () => {
+    const { container } = render(<Mascot pose="calm" opening="greeting" />);
+    const picture = container.querySelector('img') as HTMLImageElement;
+
+    expect(container.firstElementChild).toHaveClass('opacity-0');
+
+    fireEvent.load(picture);
+
+    await waitFor(() => expect(container.firstElementChild).toHaveClass('animate-fade-in'));
+  });
+
+  it('fades in when the living art arrives before the picture', async () => {
+    let mountArt: () => void = () => undefined;
+    mockedAnimate.mockReturnValue(new Promise((resolve) => (mountArt = resolve)));
+    const { container } = render(<Mascot pose="calm" opening="greeting" />);
+    expect(container.firstElementChild).toHaveClass('opacity-0');
+
+    await act(async () => mountArt());
+
+    expect(container.firstElementChild).toHaveClass('animate-fade-in');
+  });
+
+  it('fades in when the picture arrived before the page came alive', async () => {
+    pretendImagesAreLoaded();
+
+    const { container } = render(<Mascot pose="calm" opening="greeting" />);
+
+    await waitFor(() => expect(container.firstElementChild).toHaveClass('animate-fade-in'));
+  });
+
+  it('fades in once and is there at once on the next visit', async () => {
+    const { container, unmount } = render(<Mascot pose="joy" opening="entrance" />);
+    const stage = container.firstElementChild as HTMLElement;
+    const picture = container.querySelector('img') as HTMLImageElement;
+    fireEvent.load(picture);
+    await waitFor(() => expect(stage).toHaveClass('animate-fade-in'));
+
+    fireEvent.animationEnd(picture);
+    expect(stage).toHaveClass('animate-fade-in');
+
+    fireEvent.animationEnd(stage);
+    expect(stage).not.toHaveClass('animate-fade-in');
+    expect(stage).not.toHaveClass('opacity-0');
+
+    unmount();
+    const nextVisit = render(<Mascot pose="joy" opening="entrance" />);
+    expect(nextVisit.container.firstElementChild).not.toHaveClass('opacity-0');
+  });
+
+  it('waits for the new picture when the pose changes', async () => {
+    const { container, rerender } = render(<Mascot pose="calm" />);
+    fireEvent.load(container.querySelector('img') as HTMLImageElement);
+    await waitFor(() => expect(container.firstElementChild).toHaveClass('animate-fade-in'));
+
+    rerender(<Mascot pose="search" />);
+
+    expect(container.firstElementChild).toHaveClass('opacity-0');
   });
 
   it('keeps the still picture when the animation fails to load', async () => {
@@ -60,7 +126,7 @@ describe('Mascot', () => {
     },
   );
 
-  it('shows a seated mascot at once', () => {
+  it('does not hold a seated mascot back for an entrance', () => {
     const { container } = render(<Mascot pose="calm" opening="greeting" />);
 
     expect(container.querySelector('img')).not.toHaveClass('animate-mascot-reveal');
