@@ -307,6 +307,30 @@ describeWithDatabase('source writes keep our texts on a migrated database', () =
       });
     });
 
+    it('follows an episode whose watched row moves to another season with it', async () => {
+      await fixes.startShow({ 1: [SUNDAE], 2: [HONEYDEW, POP] });
+      await fixes.publish(FixField.EPISODE_OVERVIEW, OURS_4, at(4, 2));
+      await fixes.watch(at(4, 2));
+      const watchedId = await fixes.episodeId(at(4, 2));
+
+      await fixes.sync({ 1: [SUNDAE], 2: [SPECIAL], 3: [HONEYDEW, POP] }, {}, [
+        {
+          from: { seasonNumber: 2, number: 4 },
+          to: { seasonNumber: 3, number: 4 },
+          airDate: new Date(`${HONEYDEW.day}T00:00:00Z`),
+        },
+      ]);
+
+      await expect(fixes.episodeId(at(4, 3))).resolves.toBe(watchedId);
+      await expect(fixes.episode(at(4, 3))).resolves.toMatchObject({ overview: OURS_4 });
+      await expect(fixes.episode(at(4, 2))).resolves.toMatchObject({ overview: 'A special.' });
+      await expect(fixes.override(OURS_4)).resolves.toMatchObject({
+        state: OverrideState.ACTIVE,
+        seasonNumber: 3,
+        sourceValue: 'Marcus challenges himself.',
+      });
+    });
+
     it('moves an episode title and leaves the source title behind', async () => {
       await fixes.startShow({ 1: [SUNDAE, HONEYDEW, POP] });
       await fixes.publish(FixField.EPISODE_TITLE, 'Диня', at(4));

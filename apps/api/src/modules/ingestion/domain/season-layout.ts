@@ -1,9 +1,4 @@
-import { MS_PER_DAY } from '@/common/constants';
-
-import {
-  MAX_PAIRED_AIR_DATE_GAP_DAYS,
-  SPECIALS_SEASON_NUMBER,
-} from './constants/episode-details.constants';
+import { SPECIALS_SEASON_NUMBER } from './constants/episode-details.constants';
 import {
   FIRST_YEAR_NUMBERED_SEASON,
   MIN_OWN_SEASON_PAIRED_SHARE,
@@ -11,17 +6,14 @@ import {
   TOLERATED_MISSING_EPISODES,
   TOLERATED_MISSING_SHARE,
 } from './constants/season-layout.constants';
-import { episodeKey } from './episode-key';
 import { type AlignableEpisode } from './models/episode-alignment.model';
 import {
-  type PlacedEpisode,
   type SeasonLayoutFacts,
   type SeasonPlan,
   type SeasonSources,
 } from './models/season-layout.model';
 import { isAnnouncedNextSeason } from './next-season-announcement';
-
-const SAME_AIRING_GAP_MS = MAX_PAIRED_AIR_DATE_GAP_DAYS * MS_PER_DAY;
+import { displacedEpisodes } from './renumbered-episodes';
 
 interface Airing {
   aired: boolean;
@@ -148,27 +140,6 @@ function includesAiring(plan: SeasonPlan, airing: Airing): boolean {
     airing.tvMazeSeasons.some((season) => plan.tvMazeSeasons.includes(season)) ||
     airing.tmdbSeasons.some((season) => plan.tmdbSeasons.includes(season))
   );
-}
-
-function displacedEpisodes(
-  plan: SeasonPlan,
-  { tvMaze, tmdb, stored }: SeasonLayoutFacts,
-): PlacedEpisode[] {
-  const planned = new Map(
-    [
-      ...tvMaze.filter(({ season }) => plan.tvMazeSeasons.includes(season)),
-      ...tmdb.filter(({ season }) => plan.tmdbSeasons.includes(season)),
-    ].map((episode) => [
-      episodeKey({ seasonNumber: episode.season, number: episode.number }),
-      episode,
-    ]),
-  );
-  return stored.filter((episode) => {
-    const next = planned.get(episodeKey(episode));
-    if (!next) return true;
-    if (!next.airDate || !episode.airDate) return false;
-    return Math.abs(next.airDate.getTime() - episode.airDate.getTime()) > SAME_AIRING_GAP_MS;
-  });
 }
 
 function comparePlans(a: ScoredPlan, b: ScoredPlan): number {

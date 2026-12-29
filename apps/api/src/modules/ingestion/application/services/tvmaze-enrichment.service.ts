@@ -70,7 +70,7 @@ export class TvMazeEnrichmentService {
     }
 
     const contested = this.contestedSeasons(episodes, media.details?.seasons);
-    const { plan, tmdbEpisodes } = await this.seasonPlanOf(media, episodes, contested);
+    const { plan, renumbered, tmdbEpisodes } = await this.seasonPlanOf(media, episodes, contested);
     const { seasons: mergedSeasons, acceptedEpisodes } = this.mergeSeasons(
       episodes,
       this.withPlannedEpisodes(media.details?.seasons ?? [], plan, tmdbEpisodes),
@@ -92,6 +92,7 @@ export class TvMazeEnrichmentService {
       details: {
         ...media.details,
         seasons: mergedSeasons,
+        renumberedEpisodes: renumbered,
         totalSeasons:
           plan.layout === SeasonLayout.TVMAZE
             ? mergedSeasons.filter(({ number }) => number > SPECIALS_SEASON_NUMBER).length

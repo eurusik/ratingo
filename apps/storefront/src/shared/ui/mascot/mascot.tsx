@@ -1,11 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type AnimationEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { cn } from '@ratingo/web-core/lib';
 import { isOnLightConnection, prefersReducedMotion, useTrueAfterHydration } from '@/shared/lib';
 import { animateMascot } from './animate-mascot';
 import type { MascotOpening } from './engine/pose';
+import { fadeInFrameByFrame } from './fade-in';
 import { MASCOT_ART, type MascotPose } from './mascot-art';
 import { whenInSight } from './when-in-sight';
 
@@ -19,12 +20,6 @@ interface MascotProps {
 const HIDDEN_UNTIL_ENTRANCE = 'animate-mascot-reveal motion-reduce:animate-none';
 
 type Arrival = 'awaited' | 'arriving' | 'settled';
-
-const ARRIVAL_LOOK: Record<Arrival, string | undefined> = {
-  awaited: 'opacity-0',
-  arriving: 'animate-fade-in motion-reduce:animate-none',
-  settled: undefined,
-};
 
 const familiarPoses = new Set<MascotPose>();
 
@@ -43,15 +38,21 @@ function Performer({ pose, opening, isBelowFold = false, className }: MascotProp
   const pictureRef = useRef<HTMLImageElement>(null);
   const isFamiliar = useTrueAfterHydration(() => familiarPoses.has(pose));
   const [arrival, setArrival] = useState<Arrival>('awaited');
-  const markDrawn = useCallback(
-    () => setArrival((current) => (current === 'awaited' ? 'arriving' : current)),
-    [],
-  );
-  const settle = ({ target, currentTarget }: AnimationEvent) => {
-    if (target !== currentTarget) return;
+  const isSettled = isFamiliar || arrival === 'settled';
+  const isFadingIn = !isSettled && arrival === 'arriving';
+  const settle = useCallback(() => {
     familiarPoses.add(pose);
     setArrival('settled');
-  };
+  }, [pose]);
+  const markDrawn = useCallback(() => {
+    if (prefersReducedMotion()) settle();
+    else setArrival((current) => (current === 'awaited' ? 'arriving' : current));
+  }, [settle]);
+
+  useEffect(() => {
+    if (!isFadingIn || !stageRef.current) return;
+    return fadeInFrameByFrame(stageRef.current, settle);
+  }, [isFadingIn, settle]);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -83,10 +84,9 @@ function Performer({ pose, opening, isBelowFold = false, className }: MascotProp
     <div
       ref={stageRef}
       aria-hidden
-      onAnimationEnd={settle}
       className={cn(
         'relative w-70 max-w-full touch-manipulation select-none',
-        ARRIVAL_LOOK[isFamiliar ? 'settled' : arrival],
+        !isSettled && 'opacity-0',
         className,
       )}
     >

@@ -5,10 +5,13 @@ import { ExternalApiException } from '@/common/exceptions/external-api.exception
 import { alignableTmdbEpisodes } from '@/modules/ingestion/domain/alignable-episodes';
 import { alignEpisodes } from '@/modules/ingestion/domain/episode-alignment';
 import { type EpisodesBySeason } from '@/modules/ingestion/domain/models/episode-sources.model';
+import { type RenumberedEpisode } from '@/modules/ingestion/domain/models/normalized-media.model';
 import {
+  type SeasonLayoutFacts,
   type SeasonPlan,
   type SeasonSources,
 } from '@/modules/ingestion/domain/models/season-layout.model';
+import { renumberedEpisodes } from '@/modules/ingestion/domain/renumbered-episodes';
 import {
   EPISODE_ALIGNMENT_REPOSITORY,
   type IEpisodeAlignmentRepository,
@@ -24,6 +27,7 @@ import { TmdbEpisodeSourcesService } from './tmdb-episode-sources.service';
 
 export interface ResolvedSeasonPlan {
   plan: SeasonPlan;
+  renumbered: RenumberedEpisode[];
   tmdbEpisodes: EpisodesBySeason;
 }
 
@@ -39,7 +43,7 @@ export class SeasonLayoutService {
 
   async resolve(tmdbId: number, sources: SeasonSources): Promise<ResolvedSeasonPlan> {
     if (sources.contestedSeasons.every(isYearNumbered)) {
-      return { plan: sharedSeasonPlan(sources), tmdbEpisodes: new Map() };
+      return { plan: sharedSeasonPlan(sources), renumbered: [], tmdbEpisodes: new Map() };
     }
 
     const localized = await this.tmdbSources.fetchLocalized(tmdbId, sources.tmdbSeasons);
@@ -48,14 +52,19 @@ export class SeasonLayoutService {
     this.requireEverySeason(tmdbId, english.failedSeasons);
 
     const tmdb = alignableTmdbEpisodes(localized.episodes, english.episodes);
-    const plan = chooseSeasonPlan({
+    const facts: SeasonLayoutFacts = {
       ...sources,
       tmdb,
       pairs: alignEpisodes(sources.tvMaze, tmdb).pairs,
       stored: await this.repository.findPlacedEpisodes(tmdbId),
       nowMs: this.clock.now().getTime(),
-    });
-    return { plan, tmdbEpisodes: localized.episodes };
+    };
+    const plan = chooseSeasonPlan(facts);
+    return {
+      plan,
+      renumbered: renumberedEpisodes(plan, facts),
+      tmdbEpisodes: localized.episodes,
+    };
   }
 
   private requireEverySeason(tmdbId: number, failedSeasons: readonly number[]): void {

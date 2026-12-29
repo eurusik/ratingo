@@ -1,4 +1,10 @@
-import type { NormalizedMedia, NormalizedSeason, WrittenSeasons } from '@/modules/shared/contracts';
+import type {
+  EpisodePlace,
+  NormalizedMedia,
+  NormalizedSeason,
+  RenumberedEpisode,
+  WrittenSeasons,
+} from '@/modules/shared/contracts';
 
 export function coversAllSeasons(
   seasons: readonly NormalizedSeason[],
@@ -10,6 +16,22 @@ export function coversAllSeasons(
 
 export function isSentWithEpisodes({ episodes }: NormalizedSeason): boolean {
   return episodes.length > 0;
+}
+
+function placeKey({ seasonNumber, number }: EpisodePlace): string {
+  return `${seasonNumber}:${number}`;
+}
+
+export function listedAmong(
+  seasons: readonly NormalizedSeason[],
+  renumbered: readonly RenumberedEpisode[],
+): RenumberedEpisode[] {
+  const listed = new Set(
+    seasons.flatMap((season) =>
+      season.episodes.map(({ number }) => placeKey({ seasonNumber: season.number, number })),
+    ),
+  );
+  return renumbered.filter(({ to }) => listed.has(placeKey(to)));
 }
 
 export function toWrittenSeasons(details: NormalizedMedia['details']): WrittenSeasons | null {
