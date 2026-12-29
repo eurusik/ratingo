@@ -57,6 +57,15 @@
   box-shadow: var(--edge-panel-shadow);
 }
 
+.sheet__backdrop {
+  will-change: opacity;
+}
+
+:is(.modal__backdrop, .alert-dialog__backdrop) {
+  align-items: flex-start;
+  height: auto;
+}
+
 .sheet__overlay[data-position='bottom'] > .sheet__backdrop[data-stack-index='0'] {
   animation-range: entry 0% entry var(--sheet-backdrop-full-at) !important;
 }

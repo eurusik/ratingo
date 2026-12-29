@@ -1,23 +1,46 @@
 'use client';
 
-import { useEffect, useRef, useSyncExternalStore, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { revealFocusedFieldWithin } from './reveal-focused-field';
 
-function subscribeToVisualViewport(onChange: () => void) {
-  const viewport = window.visualViewport;
-  if (!viewport) return () => {};
-  viewport.addEventListener('resize', onChange);
-  viewport.addEventListener('scroll', onChange);
-  return () => {
-    viewport.removeEventListener('resize', onChange);
-    viewport.removeEventListener('scroll', onChange);
-  };
+const TYPING_FIELD_SELECTOR = ':read-write';
+
+function isTyping(): boolean {
+  return document.activeElement?.matches(TYPING_FIELD_SELECTOR) ?? false;
 }
 
-function readKeyboardHeight(): number {
+function measureKeyboardHeight(): number {
+  if (typeof window === 'undefined') return 0;
   const viewport = window.visualViewport;
-  if (!viewport || viewport.scale > 1) return 0;
+  if (!viewport || viewport.scale > 1 || !isTyping()) return 0;
   return Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop));
+}
+
+function createKeyboardHeightStore() {
+  let height = measureKeyboardHeight();
+
+  return {
+    read: () => height,
+    subscribe(onChange: () => void) {
+      const viewport = window.visualViewport;
+      if (!viewport) return () => {};
+      const measure = () => {
+        height = measureKeyboardHeight();
+        onChange();
+      };
+      const measureWhenTypingStarts = () => {
+        if (isTyping()) measure();
+      };
+      viewport.addEventListener('resize', measure);
+      viewport.addEventListener('scroll', measure);
+      document.addEventListener('focusin', measureWhenTypingStarts);
+      return () => {
+        viewport.removeEventListener('resize', measure);
+        viewport.removeEventListener('scroll', measure);
+        document.removeEventListener('focusin', measureWhenTypingStarts);
+      };
+    },
+  };
 }
 
 function readNoKeyboardOnServer(): number {
@@ -25,11 +48,8 @@ function readNoKeyboardOnServer(): number {
 }
 
 export function useKeyboardHeight(): number {
-  return useSyncExternalStore(
-    subscribeToVisualViewport,
-    readKeyboardHeight,
-    readNoKeyboardOnServer,
-  );
+  const [store] = useState(createKeyboardHeightStore);
+  return useSyncExternalStore(store.subscribe, store.read, readNoKeyboardOnServer);
 }
 
 export function KeyboardInset() {
