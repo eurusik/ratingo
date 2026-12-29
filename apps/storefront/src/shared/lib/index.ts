@@ -147,6 +147,7 @@ export {
   restoreRememberedRailScroll,
   restoreRememberedScroll,
   waitForRouteCommit,
+  whenClosingOverlaysAreGone,
 } from './navigation';
 export {
   createBatchLoader,

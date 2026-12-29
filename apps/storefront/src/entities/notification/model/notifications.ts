@@ -2,6 +2,7 @@
 
 import { useCallback, useSyncExternalStore } from 'react';
 import {
+  hashKey,
   notifyManager,
   useInfiniteQuery,
   useQuery,
@@ -110,6 +111,18 @@ export function useNotificationPages(filter: NotificationFilter) {
     staleTime: STALE_MS,
     select: isReadingAll ? markAllPagesRead : undefined,
   });
+}
+
+export function useRefreshBesidesPages(filter: NotificationFilter): () => Promise<void> {
+  const queryClient = useQueryClient();
+
+  return useCallback(() => {
+    const pagesHash = hashKey(notificationPagesKey(filter));
+    return queryClient.invalidateQueries({
+      queryKey: NOTIFICATIONS_KEY,
+      predicate: ({ queryHash }) => queryHash !== pagesHash,
+    });
+  }, [filter, queryClient]);
 }
 
 function whenListsHaveRendered(): Promise<void> {

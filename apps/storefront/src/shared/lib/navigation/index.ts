@@ -1,5 +1,6 @@
 export { BrowserBackScrollRestorer } from './browser-back-scroll';
 export { navigateBack } from './back-navigation';
+export { whenClosingOverlaysAreGone } from './closing-overlays';
 export { navigateForward } from './forward-navigation';
 export { staysOnPage } from './link-destination';
 export { navigateToTab, rememberTabPlace, tabPlace } from './tab-navigation';

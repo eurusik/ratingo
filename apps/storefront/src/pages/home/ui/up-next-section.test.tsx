@@ -326,7 +326,7 @@ describe('UpNextSection', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Ще дії: Розрив' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Поставити на паузу' }));
 
-    expect(lastUndoToast().message).toBe('На паузі: Розрив');
+    await waitFor(() => expect(lastUndoToast().message).toBe('На паузі: Розрив'));
     await waitFor(() =>
       expect(screen.queryByRole('link', { name: /Розрив/ })).not.toBeInTheDocument(),
     );
@@ -346,7 +346,9 @@ describe('UpNextSection', () => {
     expect(screen.queryByRole('menuitem', { name: 'Покинути' })).not.toBeInTheDocument();
     fireEvent.click(stop);
 
-    expect(lastUndoToast().message).toBe('Повторний перегляд зупинено: Розрив');
+    await waitFor(() =>
+      expect(lastUndoToast().message).toBe('Повторний перегляд зупинено: Розрив'),
+    );
     await waitFor(() =>
       expect(screen.queryByRole('link', { name: /Розрив/ })).not.toBeInTheDocument(),
     );

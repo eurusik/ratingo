@@ -14,6 +14,7 @@ import {
   useNotificationPages,
   useOpenedNotifications,
   useReadAllNotifications,
+  useRefreshBesidesPages,
   useUnreadNotificationCount,
   type NotificationFilter,
 } from '@/entities/notification';
@@ -203,6 +204,7 @@ function Notifications() {
   const unreadCount = useUnreadNotificationCount();
   const readAll = useReadAllNotifications();
   const pages = useNotificationPages(filter);
+  const refreshBesidesPages = useRefreshBesidesPages(filter);
   const { opened, keep, forget } = useOpenedNotifications();
   useNotificationCenter(pages.isError ? undefined : pages.data?.pages[0]);
 
@@ -233,7 +235,10 @@ function Notifications() {
         <span className="flex-1" />
         {unreadCount > 0 ? <ReadAllButton className="md:hidden" onReadAll={readAll} /> : null}
       </div>
-      <PullToRefresh fillsHeight onRefresh={() => pages.refetch().finally(forget)}>
+      <PullToRefresh
+        fillsHeight
+        onRefresh={() => pages.refetch().finally(forget).then(refreshBesidesPages)}
+      >
         <NotificationList filter={filter} pages={pages} opened={opened} onOpen={keep} />
       </PullToRefresh>
       <p className="pt-3 text-center text-[13px] text-muted md:text-start">
