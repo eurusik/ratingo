@@ -15,6 +15,17 @@ function pretendImagesAreLoaded() {
   jest.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true);
 }
 
+const stageOf = (container: HTMLElement) => container.firstElementChild as HTMLElement;
+
+const pictureOf = (container: HTMLElement) => container.querySelector('img') as HTMLImageElement;
+
+async function expectFadeIn(stage: HTMLElement) {
+  await waitFor(() => expect(Number(stage.style.opacity)).toBeGreaterThan(0), { interval: 5 });
+  expect(Number(stage.style.opacity)).toBeLessThan(1);
+  await waitFor(() => expect(stage).not.toHaveClass('opacity-0'));
+  expect(stage.style.opacity).toBe('');
+}
+
 const loadNever = () => new Promise<void>(() => undefined);
 
 describe('Mascot', () => {
@@ -26,61 +37,65 @@ describe('Mascot', () => {
 
   it('fades in when the picture arrives, not before', async () => {
     const { container } = render(<Mascot pose="calm" opening="greeting" />);
-    const picture = container.querySelector('img') as HTMLImageElement;
+    expect(stageOf(container)).toHaveClass('opacity-0');
+    expect(stageOf(container).style.opacity).toBe('');
 
-    expect(container.firstElementChild).toHaveClass('opacity-0');
+    fireEvent.load(pictureOf(container));
 
-    fireEvent.load(picture);
-
-    await waitFor(() => expect(container.firstElementChild).toHaveClass('animate-fade-in'));
+    await expectFadeIn(stageOf(container));
   });
 
   it('fades in when the living art arrives before the picture', async () => {
     let mountArt: () => void = () => undefined;
     mockedAnimate.mockReturnValue(new Promise((resolve) => (mountArt = resolve)));
-    const { container } = render(<Mascot pose="calm" opening="greeting" />);
-    expect(container.firstElementChild).toHaveClass('opacity-0');
+    const { container } = render(<Mascot pose="count" opening="greeting" />);
+    expect(stageOf(container)).toHaveClass('opacity-0');
 
     await act(async () => mountArt());
 
-    expect(container.firstElementChild).toHaveClass('animate-fade-in');
+    await expectFadeIn(stageOf(container));
   });
 
   it('fades in when the picture arrived before the page came alive', async () => {
     pretendImagesAreLoaded();
 
-    const { container } = render(<Mascot pose="calm" opening="greeting" />);
+    const { container } = render(<Mascot pose="dream" opening="greeting" />);
 
-    await waitFor(() => expect(container.firstElementChild).toHaveClass('animate-fade-in'));
+    await expectFadeIn(stageOf(container));
   });
 
-  it('fades in once and is there at once on the next visit', async () => {
-    const { container, unmount } = render(<Mascot pose="joy" opening="entrance" />);
-    const stage = container.firstElementChild as HTMLElement;
-    const picture = container.querySelector('img') as HTMLImageElement;
-    fireEvent.load(picture);
-    await waitFor(() => expect(stage).toHaveClass('animate-fade-in'));
+  it('is there at once on the next visit and does not fade again', async () => {
+    const firstVisit = render(<Mascot pose="box" opening="greeting" />);
+    fireEvent.load(pictureOf(firstVisit.container));
+    await expectFadeIn(stageOf(firstVisit.container));
+    firstVisit.unmount();
 
-    fireEvent.animationEnd(picture);
-    expect(stage).toHaveClass('animate-fade-in');
+    const { container } = render(<Mascot pose="box" opening="greeting" />);
+    expect(stageOf(container)).not.toHaveClass('opacity-0');
+    await act(async () => void fireEvent.load(pictureOf(container)));
 
-    fireEvent.animationEnd(stage);
-    expect(stage).not.toHaveClass('animate-fade-in');
-    expect(stage).not.toHaveClass('opacity-0');
-
-    unmount();
-    const nextVisit = render(<Mascot pose="joy" opening="entrance" />);
-    expect(nextVisit.container.firstElementChild).not.toHaveClass('opacity-0');
+    expect(stageOf(container).style.opacity).toBe('');
   });
 
   it('waits for the new picture when the pose changes', async () => {
-    const { container, rerender } = render(<Mascot pose="calm" />);
-    fireEvent.load(container.querySelector('img') as HTMLImageElement);
-    await waitFor(() => expect(container.firstElementChild).toHaveClass('animate-fade-in'));
+    const { container, rerender } = render(<Mascot pose="wave" />);
+    fireEvent.load(pictureOf(container));
+    await expectFadeIn(stageOf(container));
 
     rerender(<Mascot pose="search" />);
 
-    expect(container.firstElementChild).toHaveClass('opacity-0');
+    expect(stageOf(container)).toHaveClass('opacity-0');
+  });
+
+  it('appears without a fade for people who prefer reduced motion', async () => {
+    preferReducedMotion();
+    const { container } = render(<Mascot pose="star" opening="greeting" />);
+    expect(stageOf(container)).toHaveClass('opacity-0');
+
+    fireEvent.load(pictureOf(container));
+
+    await waitFor(() => expect(stageOf(container)).not.toHaveClass('opacity-0'));
+    expect(stageOf(container).style.opacity).toBe('');
   });
 
   it('keeps the still picture when the animation fails to load', async () => {
