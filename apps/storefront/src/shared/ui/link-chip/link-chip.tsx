@@ -21,6 +21,7 @@ export function LinkChip({ isCurrent, count, children, ...link }: LinkChipProps)
       className={cn(
         buttonVariants({ size: 'sm', variant: isCurrent ? 'primary' : 'outline' }),
         'min-h-tap gap-1.5 rounded-full px-4 no-underline',
+        isCurrent && 'border border-transparent',
       )}
     >
       {children}

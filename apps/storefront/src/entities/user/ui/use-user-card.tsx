@@ -1,15 +1,18 @@
 'use client';
 
-import { useId, useRef, type PointerEvent } from 'react';
-import dynamic from 'next/dynamic';
+import { useEffect, useId, useRef, type PointerEvent } from 'react';
 import { useAuth } from '@ratingo/web-core/auth';
-import { useMediaQuery, useMountedOnceOpened } from '@/shared/lib';
+import {
+  createPreloadedComponent,
+  preloadWhenIdle,
+  useMediaQuery,
+  useMountedOnceOpened,
+} from '@/shared/lib';
 import { useHoverIntent } from '../lib/use-hover-intent';
 import type { UserCardOwner } from '../model/user-card-owner';
 
-const UserCardOverlay = dynamic(
-  () => import('./user-card-overlay').then((module) => module.UserCardOverlay),
-  { ssr: false },
+const UserCardOverlay = createPreloadedComponent(() =>
+  import('./user-card-overlay').then((module) => module.UserCardOverlay),
 );
 
 const HOVER_MEDIA_QUERY = '(hover: hover) and (pointer: fine)';
@@ -25,6 +28,9 @@ export function useUserCard<Anchor extends HTMLElement>(
   const { isOpen, enter, leave, set } = useHoverIntent();
   const hasOpened = useMountedOnceOpened(isOpen);
   const owner = person?.isProfilePublic && person.id !== viewer?.id ? person : null;
+  const hasCard = owner !== null;
+
+  useEffect(() => (hasCard ? preloadWhenIdle(UserCardOverlay.preload) : undefined), [hasCard]);
 
   const onMouse = (change: () => void) => (event: PointerEvent) => {
     if (event.pointerType === 'mouse' && owner && opensOnHover) change();
@@ -32,7 +38,7 @@ export function useUserCard<Anchor extends HTMLElement>(
 
   return {
     id,
-    hasCard: owner !== null,
+    hasCard,
     isOpen,
     opensOnHover,
     set,

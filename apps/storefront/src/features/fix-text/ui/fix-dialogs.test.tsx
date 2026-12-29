@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { ToastProvider, toast } from '@heroui/react/toast';
 import { ApiError } from '@ratingo/web-core/api';
 import { useAuth } from '@ratingo/web-core/auth';
@@ -57,6 +57,8 @@ function ShownOverview() {
   return <p>На сторінці: {usePublishedText(MOVIE, 'media.overview', 'Текст джерела')}</p>;
 }
 
+const PUBLISHING_FAILED = 'Не вдалося опублікувати. Спробуйте ще раз.';
+
 const refreshUser = jest.fn();
 const signedInAs = (canModerate: boolean) =>
   jest.mocked(useAuth).mockReturnValue({
@@ -107,6 +109,7 @@ describe('fixing the texts of a title', () => {
   });
 
   afterEach(() => {
+    onlineManager.setOnline(true);
     act(() => {
       forgetPublishedTexts();
       toast.clear();
@@ -169,14 +172,24 @@ describe('fixing the texts of a title', () => {
     typeInto('Опис', 'Наш опис');
     press('Опублікувати');
 
-    expect(
-      await screen.findByText('Не вдалося опублікувати. Спробуйте ще раз.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(PUBLISHING_FAILED)).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Опис' })).toHaveValue('Наш опис');
     press('Опублікувати');
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(sentRequest(1)).toEqual(sentRequest(0));
+  });
+
+  it('says at once that nothing was published without a connection', async () => {
+    siteHas(text('media.title'), text('media.overview'));
+    jest.mocked(moderationApi.publish).mockRejectedValue(new TypeError('Failed to fetch'));
+    await openOverview();
+    typeInto('Опис', 'Наш опис');
+    act(() => onlineManager.setOnline(false));
+    press('Опублікувати');
+
+    expect(await screen.findByText(PUBLISHING_FAILED)).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Опис' })).toHaveValue('Наш опис');
   });
 
   it('keeps the draft but stops publishing after the person lost the role', async () => {

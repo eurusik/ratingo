@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { ToastProvider, toast } from '@heroui/react/toast';
 import { ApiError } from '@ratingo/web-core/api';
 import { useAuth } from '@ratingo/web-core/auth';
@@ -61,6 +61,7 @@ const press = (name: string) => fireEvent.click(screen.getByRole('button', { nam
 beforeEach(() => signedInAs({ canModerate: true }));
 
 afterEach(() => {
+  onlineManager.setOnline(true);
   act(() => toast.clear());
   jest.resetAllMocks();
 });
@@ -324,10 +325,11 @@ describe('ChangeView', () => {
     expect(screen.getByRole('button', { name: 'Повернути як було' })).toBeInTheDocument();
   });
 
-  it('keeps the button when returning the text failed', async () => {
+  it.each([true, false])('keeps the button when returning failed, online: %s', async (isOnline) => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     await openChange();
     jest.mocked(moderationApi.revert).mockRejectedValue(new TypeError('Failed to fetch'));
+    act(() => onlineManager.setOnline(isOnline));
     press('Повернути як було');
 
     expect(await screen.findByText('Не вдалося повернути. Спробуйте ще раз.')).toBeInTheDocument();
