@@ -5,6 +5,7 @@ import { type AlignableEpisode, type AlignableTmdbEpisode } from './models/episo
 import { type StoredEpisode } from './models/episode-details.model';
 import { type EpisodesBySeason, type TvMazeEpisodeText } from './models/episode-sources.model';
 import { type NormalizedSeason } from './models/normalized-media.model';
+import { type ScheduledEpisode } from './ports/episode-schedule.port';
 
 export function alignableTmdbEpisodes(
   localized: EpisodesBySeason,
@@ -45,6 +46,20 @@ export function alignableTvMazeEpisodes(seasons: readonly NormalizedSeason[]): A
           runtime: episode.runtime,
         })),
     );
+}
+
+export function alignableScheduledEpisodes(
+  episodes: readonly ScheduledEpisode[],
+): AlignableEpisode[] {
+  return episodes
+    .filter(({ seasonNumber }) => seasonNumber > SPECIALS_SEASON_NUMBER)
+    .map(({ seasonNumber, number, title, airDate, runtime }) => ({
+      season: seasonNumber,
+      number,
+      titles: [title],
+      airDate,
+      runtime,
+    }));
 }
 
 export function alignableStoredEpisodes(stored: readonly StoredEpisode[]): AlignableEpisode[] {

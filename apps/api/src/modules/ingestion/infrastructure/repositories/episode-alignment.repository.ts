@@ -13,6 +13,7 @@ import {
   type ShowEpisodeAlignment,
   type StoredShowAlignment,
 } from '@/modules/ingestion/domain/models/episode-alignment.model';
+import { type PlacedEpisode } from '@/modules/ingestion/domain/models/season-layout.model';
 import { type TvMazeShowLookup } from '@/modules/ingestion/domain/models/tvmaze-show-lookup.model';
 import { type BackfillPage } from '@/modules/ingestion/domain/repositories/backfill-page.interface';
 import {
@@ -60,6 +61,42 @@ export class EpisodeAlignmentRepository implements IEpisodeAlignmentRepository {
         .limit(1),
     );
     return rows.at(0) ?? null;
+  }
+
+  findPlacedEpisodes(tmdbId: number): Promise<PlacedEpisode[]> {
+    const progress = this.db
+      .select({ episodeId: schema.userEpisodeProgress.episodeId })
+      .from(schema.userEpisodeProgress)
+      .where(eq(schema.userEpisodeProgress.episodeId, schema.episodes.id));
+    const viewings = this.db
+      .select({ episodeId: schema.userViewingEpisodes.episodeId })
+      .from(schema.userViewingEpisodes)
+      .where(
+        and(
+          eq(schema.userViewingEpisodes.episodeId, schema.episodes.id),
+          isNotNull(schema.userViewingEpisodes.watchedAt),
+        ),
+      );
+    return withDbError('find placed episodes for season layout', this.logger, () =>
+      this.db
+        .select({
+          seasonNumber: schema.seasons.number,
+          number: schema.episodes.number,
+          airDate: schema.episodes.airDate,
+          watched: sql<boolean>`(${exists(progress)} OR ${exists(viewings)})`,
+        })
+        .from(schema.episodes)
+        .innerJoin(schema.seasons, eq(schema.seasons.id, schema.episodes.seasonId))
+        .innerJoin(schema.shows, eq(schema.shows.id, schema.episodes.showId))
+        .innerJoin(schema.mediaItems, eq(schema.mediaItems.id, schema.shows.mediaItemId))
+        .where(
+          and(
+            eq(schema.mediaItems.tmdbId, tmdbId),
+            eq(schema.mediaItems.type, MediaType.SHOW),
+            gt(schema.seasons.number, SPECIALS_SEASON_NUMBER),
+          ),
+        ),
+    );
   }
 
   find(showId: string): Promise<StoredShowAlignment | null> {
