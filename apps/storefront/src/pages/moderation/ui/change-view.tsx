@@ -184,14 +184,16 @@ function ChangeGone() {
   const { title, text, action } = dict.moderation.change.gone;
 
   return (
-    <EmptyPage mascot="search" title={title} text={text}>
-      <BackLink
-        fallbackHref={MODERATION_ROUTE}
-        className={cn(buttonVariants({ variant: 'primary' }), MASCOT_CARD_ACTION)}
-      >
-        {action}
-      </BackLink>
-    </EmptyPage>
+    <Reveal className="flex flex-1 flex-col">
+      <EmptyPage mascot="stamp" title={title} text={text}>
+        <BackLink
+          fallbackHref={MODERATION_ROUTE}
+          className={cn(buttonVariants({ variant: 'primary' }), MASCOT_CARD_ACTION)}
+        >
+          {action}
+        </BackLink>
+      </EmptyPage>
+    </Reveal>
   );
 }
 

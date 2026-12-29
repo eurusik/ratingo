@@ -11,6 +11,7 @@ import offlineArt from './art/offline.svg';
 import planeArt from './art/plane.svg';
 import searchArt from './art/search.svg';
 import sleepArt from './art/sleep.svg';
+import stampArt from './art/stamp.svg';
 import starArt from './art/star.svg';
 import waveArt from './art/wave.svg';
 import writeArt from './art/write.svg';
@@ -28,6 +29,7 @@ export type MascotPose =
   | 'plane'
   | 'search'
   | 'sleep'
+  | 'stamp'
   | 'star'
   | 'wave'
   | 'write';
@@ -45,6 +47,7 @@ export const MASCOT_ART: Record<MascotPose, StaticImageData> = {
   plane: planeArt as StaticImageData,
   search: searchArt as StaticImageData,
   sleep: sleepArt as StaticImageData,
+  stamp: stampArt as StaticImageData,
   star: starArt as StaticImageData,
   wave: waveArt as StaticImageData,
   write: writeArt as StaticImageData,

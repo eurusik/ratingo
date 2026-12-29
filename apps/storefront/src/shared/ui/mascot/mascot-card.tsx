@@ -55,6 +55,11 @@ const SEATS = {
     opening: 'greeting',
     className: 'w-54 md:w-65.5',
   },
+  stamp: {
+    pose: 'stamp',
+    opening: 'greeting',
+    className: 'w-41 md:w-50',
+  },
   star: {
     pose: 'star',
     opening: 'greeting',

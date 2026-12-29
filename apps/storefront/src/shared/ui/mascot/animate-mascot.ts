@@ -24,6 +24,8 @@ const ACTOR_LOADERS: Record<MascotPose, () => Promise<CreateActor>> = {
     import('./poses/search/search-mascot').then(({ createSearchMascot }) => createSearchMascot),
   sleep: () =>
     import('./poses/sleep/sleep-mascot').then(({ createSleepingMascot }) => createSleepingMascot),
+  stamp: () =>
+    import('./poses/stamp/stamp-mascot').then(({ createStampMascot }) => createStampMascot),
   star: () => import('./poses/star/star-mascot').then(({ createStarMascot }) => createStarMascot),
   wave: () =>
     import('./poses/wave/wave-mascot').then(({ createWavingMascot }) => createWavingMascot),
