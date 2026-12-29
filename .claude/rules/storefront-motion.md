@@ -29,6 +29,7 @@ The storefront is installed as a PWA and must feel like a native app: every tap 
 ## Animation
 - Move screens and large blocks only with `transform` and `opacity`; take page durations and easing from `packages/ui/src/styles/view-transitions.css`
 - Don't change the opacity of the page behind a push or pop: it reads as a blink
+- Safari can freeze a CSS `opacity` animation that starts inside the arriving screen during a push: it stays dim until it ends, then jumps. Content that arrives then shows without a fade (`Reveal`) or fades frame by frame (`fadeInFrameByFrame` in `shared/ui/mascot`)
 - Respect `prefers-reduced-motion` in CSS and in `element.animate`
 
 ## App shell
