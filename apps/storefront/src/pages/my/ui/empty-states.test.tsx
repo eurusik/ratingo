@@ -201,15 +201,19 @@ describe('watched titles', () => {
       fireEvent.click(await screen.findByRole('menuitem', { name: label }));
     };
     await deleteFromMenu('Одіссея', 1, uk.my.actions.removeViewing);
-    expect(removal.removeViewing).toHaveBeenCalledWith(
-      expect.objectContaining({ viewingId: 'odyssey-viewing' }),
+    await waitFor(() =>
+      expect(removal.removeViewing).toHaveBeenCalledWith(
+        expect.objectContaining({ viewingId: 'odyssey-viewing' }),
+      ),
     );
     expect(removal.removeFromLibrary).not.toHaveBeenCalled();
 
     await deleteFromMenu('Дюна', 0, uk.library.remove);
-    expect(removal.removeFromLibrary).toHaveBeenCalledWith(
-      expect.objectContaining({ mediaItemId: 'dune' }),
-      'history',
+    await waitFor(() =>
+      expect(removal.removeFromLibrary).toHaveBeenCalledWith(
+        expect.objectContaining({ mediaItemId: 'dune' }),
+        'history',
+      ),
     );
   });
 });

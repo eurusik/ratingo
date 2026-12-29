@@ -1,5 +1,6 @@
 export { BrowserBackScrollRestorer } from './browser-back-scroll';
 export { navigateBack } from './back-navigation';
+export { whenClosingOverlaysAreGone } from './closing-overlays';
 export { navigateForward } from './forward-navigation';
 export { staysOnPage } from './link-destination';
 export { navigateToTab, rememberTabPlace, tabPlace } from './tab-navigation';
@@ -37,7 +38,12 @@ export {
   restoreRememberedRailScroll,
   restoreRememberedScroll,
 } from './scroll-memory';
-export { finishReturning, markReturningHere, useRememberedState } from './view-memory';
+export {
+  finishReturning,
+  markReturningHere,
+  useForgetOnNewVisit,
+  useRememberedState,
+} from './view-memory';
 export { onNavigationTransitionEnd } from './next-paint';
 export {
   STEP_BACK_TRANSITION,

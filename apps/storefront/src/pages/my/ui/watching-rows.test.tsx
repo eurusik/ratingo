@@ -146,7 +146,7 @@ describe('NextEpisodeRow', () => {
     expect(screen.queryByRole('menuitem', { name: 'Покинути' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('menuitem', { name: 'Зупинити повторний перегляд' }));
 
-    expect(stopRewatch).toHaveBeenCalledWith(ROW.title, REWATCH);
+    await waitFor(() => expect(stopRewatch).toHaveBeenCalledWith(ROW.title, REWATCH));
   });
 
   it('offers to drop a show watched for the first time', async () => {
