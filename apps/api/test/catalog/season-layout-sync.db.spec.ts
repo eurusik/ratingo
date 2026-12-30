@@ -232,6 +232,34 @@ describeWithDatabase('a show that TVMaze and TMDB split differently on a migrate
     await expect(watchedTitles()).resolves.toEqual(before);
   });
 
+  it.each([
+    ['only there', false],
+    ['in both copies', true],
+  ])(
+    'removes duplicates stored under years and watched %s, with every mark kept (Naruto, TMDB 46260)',
+    async (_name, watchedTwice) => {
+      const years = [
+        { season: 2002, episodes: 13 },
+        { season: 2003, episodes: 51 },
+        { season: 2004, episodes: 36 },
+      ];
+      await store(seasons(52, 48), watchedTwice);
+      await store(years, true);
+      const before = [...new Set(await watchedTitles())];
+
+      await sync(years, seasons(52, 48));
+      const merged = await storedSizes();
+      await sync(years, seasons(52, 48));
+
+      expect(merged).toEqual([
+        [1, 52, 52],
+        [2, 48, 48],
+      ]);
+      await expect(storedSizes()).resolves.toEqual(merged);
+      await expect(watchedTitles()).resolves.toEqual(before);
+    },
+  );
+
   it('counts an episode seen only in a rewatch as watched', async () => {
     await store(seasons(2));
     const viewingId = randomUUID();

@@ -1,4 +1,5 @@
 import { MS_PER_DAY } from '@/common/constants';
+import { formatUtcDayId } from '@/common/utils/date.util';
 
 import { PairMethod, type PairMethodType } from './constants/episode-alignment.constants';
 import { MAX_PAIRED_AIR_DATE_GAP_DAYS } from './constants/episode-details.constants';
@@ -23,7 +24,7 @@ const TITLE_METHODS: ReadonlySet<PairMethodType> = new Set([
 ]);
 const SAME_AIRING_GAP_MS = MAX_PAIRED_AIR_DATE_GAP_DAYS * MS_PER_DAY;
 
-type SourcePair = AlignedPair<AlignableEpisode, AlignableTmdbEpisode>;
+type SourcePair = Omit<AlignedPair<AlignableEpisode, AlignableTmdbEpisode>, 'confidence'>;
 type DatedEpisode = PlacedEpisode & { airDate: Date };
 
 function placeOf({ season, number }: AlignableEpisode): EpisodeKey {
@@ -38,6 +39,40 @@ function byPlace<Episode extends AlignableEpisode>(
 
 function airedTogether(a: Date | null | undefined, b: Date | null | undefined): boolean {
   return !!a && !!b && Math.abs(a.getTime() - b.getTime()) <= SAME_AIRING_GAP_MS;
+}
+
+function airedNextToAnotherNumber(
+  listing: ReadonlyMap<string, AlignableEpisode>,
+  listed: AlignableEpisode,
+  storedAirDate: Date,
+): boolean {
+  const gapOf = ({ airDate }: AlignableEpisode): number =>
+    airDate ? Math.abs(airDate.getTime() - storedAirDate.getTime()) : Infinity;
+  const ownGap = gapOf(listed);
+  if (ownGap < MS_PER_DAY) return false;
+  return [...listing.values()].some(
+    (other) => other.season === listed.season && gapOf(other) < ownGap,
+  );
+}
+
+function lastUnpairedTwins({ tvMaze, tmdb, pairs }: SeasonLayoutFacts): SourcePair[] {
+  const paired = new Set<AlignableEpisode>(pairs.flatMap((pair) => [...pair.ours, ...pair.tmdb]));
+  const ours = tvMaze.filter((episode) => !paired.has(episode));
+  const theirs = tmdb.filter((episode) => !paired.has(episode));
+  if (ours.length !== 1 || theirs.length !== 1) return [];
+  return airedOnTheSameDay(ours[0], theirs[0])
+    ? [{ ours, tmdb: theirs, method: PairMethod.DATE }]
+    : [];
+}
+
+function pairByEpisode(pairs: readonly SourcePair[]): Map<AlignableEpisode, SourcePair> {
+  return new Map(
+    pairs.flatMap((pair) => [...pair.ours, ...pair.tmdb].map((side) => [side, pair] as const)),
+  );
+}
+
+function airedOnTheSameDay(a: AlignableEpisode, b: AlignableEpisode): boolean {
+  return !!a.airDate && !!b.airDate && formatUtcDayId(a.airDate) === formatUtcDayId(b.airDate);
 }
 
 function plannedSide(
@@ -56,6 +91,10 @@ function onlyDatesDiffer(
   { method }: SourcePair,
 ): boolean {
   return from.seasonNumber === to.season && !TITLE_METHODS.has(method);
+}
+
+function keepsSeason({ tvMazeSeasons, tmdbSeasons }: SeasonPlan, season: number): boolean {
+  return tvMazeSeasons.includes(season) || tmdbSeasons.includes(season);
 }
 
 export function displacedEpisodes(
@@ -78,20 +117,24 @@ export function renumberedEpisodes(
   plan: SeasonPlan,
   facts: SeasonLayoutFacts,
 ): RenumberedEpisode[] {
-  const pairOf = new Map<AlignableEpisode, SourcePair>(
-    facts.pairs.flatMap((pair) => [...pair.ours, ...pair.tmdb].map((side) => [side, pair])),
-  );
+  const pairs = pairByEpisode(facts.pairs);
+  const lastTwins = pairByEpisode(lastUnpairedTwins(facts));
   const listings = [byPlace(facts.tvMaze), byPlace(facts.tmdb)];
 
-  const newPlaces = (episode: PlacedEpisode): EpisodeKey[] =>
-    listings.flatMap((listing) => {
+  const newPlaces = (episode: DatedEpisode): EpisodeKey[] => {
+    const isSeasonKept = keepsSeason(plan, episode.seasonNumber);
+    return listings.flatMap((listing) => {
       const listed = listing.get(episodeKey(episode));
-      const pair = listed && pairOf.get(listed);
+      if (!listed || !airedTogether(listed.airDate, episode.airDate)) return [];
+      if (airedNextToAnotherNumber(listing, listed, episode.airDate)) return [];
+      const pair = pairs.get(listed) ?? (isSeasonKept ? undefined : lastTwins.get(listed));
       const planned = pair && plannedSide(plan, pair);
-      if (!planned || !airedTogether(listed.airDate, episode.airDate)) return [];
-      if (!airedTogether(planned.airDate, episode.airDate)) return [];
+      if (!planned) return [];
+      const isKnownByName = !isSeasonKept && TITLE_METHODS.has(pair.method);
+      if (!isKnownByName && !airedTogether(planned.airDate, episode.airDate)) return [];
       return onlyDatesDiffer(episode, planned, pair) ? [] : [placeOf(planned)];
     });
+  };
 
   return displacedEpisodes(plan, facts)
     .filter((episode): episode is DatedEpisode => episode.airDate !== null)

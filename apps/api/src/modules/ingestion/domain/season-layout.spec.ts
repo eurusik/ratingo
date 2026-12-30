@@ -3,7 +3,7 @@ import { middayUtcOfCalendarDate } from '@/common/utils/date.util';
 
 import { SeasonLayout } from './constants/season-layout.constants';
 import { type PlacedEpisode, type SeasonPlan } from './models/season-layout.model';
-import { chooseSeasonPlan } from './season-layout';
+import { chooseSeasonPlan, needsComparison } from './season-layout';
 import {
   airDateOf,
   layoutFactsOf,
@@ -169,6 +169,56 @@ describe('chooseSeasonPlan', () => {
       layout: SeasonLayout.TVMAZE,
       tvMazeSeasons: [1, 2],
       tmdbSeasons: [5],
+    });
+  });
+
+  describe('TVMaze seasons numbered by year (Naruto)', () => {
+    const years = [size(2002, 13), size(2003, 51), size(2004, 36)];
+    const show: Show = {
+      tvMaze: years,
+      tmdb: [size(1, 52), size(2, 48)],
+      contested: [2002, 2003, 2004],
+    };
+
+    it('keeps the TMDB seasons even when every watched episode is stored under a year', () => {
+      expect(planFor({ ...show, stored: placed(years, true) })).toMatchObject({
+        layout: SeasonLayout.SHARED,
+        tvMazeSeasons: [],
+        tmdbSeasons: [1, 2],
+      });
+    });
+
+    it('keeps every episode when TVMaze has a year next to its usual seasons', () => {
+      const tvMaze = [size(1, 24), size(2, 13), size(2023, 5)];
+      const mixed: Show = {
+        tvMaze,
+        tmdb: [size(1, 37), size(2, 5)],
+        contested: [2, 2023],
+        stored: placed(tvMaze, true),
+      };
+
+      expect(planFor(mixed)).toMatchObject({ tvMazeSeasons: [1, 2, 2023], tmdbSeasons: [] });
+    });
+
+    it.each([
+      ['no contested season', { ...show, contested: [] }, placed(years, true), false],
+      ['watched episodes outside the years', show, placed(show.tmdb, true), false],
+      ['unwatched episodes stored under a year', show, placed(years), false],
+      ['watched episodes stored under a year', show, placed(years, true), true],
+      [
+        'the next year that TMDB does not list yet',
+        {
+          tvMaze: [size(2023, 5), size(2024, 5)],
+          tmdb: [size(2023, 5)],
+          contested: [2024],
+          showStatus: ShowStatus.RETURNING_SERIES,
+        },
+        placed([size(2023, 5), size(2024, 5)], true),
+        false,
+      ],
+      ['a contested season without a year', { ...show, contested: [2, 2002] }, [], true],
+    ])('decides whether to compare the lists: %s', (_name, sources, stored, expected) => {
+      expect(needsComparison(layoutFactsOf(sources, PREMIERE, NOW), stored)).toBe(expected);
     });
   });
 });

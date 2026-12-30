@@ -18,7 +18,7 @@ import {
 } from '@/modules/ingestion/domain/repositories/episode-alignment.repository.interface';
 import {
   chooseSeasonPlan,
-  isYearNumbered,
+  needsComparison,
   sharedSeasonPlan,
 } from '@/modules/ingestion/domain/season-layout';
 import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
@@ -42,7 +42,9 @@ export class SeasonLayoutService {
   ) {}
 
   async resolve(tmdbId: number, sources: SeasonSources): Promise<ResolvedSeasonPlan> {
-    if (sources.contestedSeasons.every(isYearNumbered)) {
+    const stored =
+      sources.contestedSeasons.length > 0 ? await this.repository.findPlacedEpisodes(tmdbId) : [];
+    if (!needsComparison(sources, stored)) {
       return { plan: sharedSeasonPlan(sources), renumbered: [], tmdbEpisodes: new Map() };
     }
 
@@ -56,7 +58,7 @@ export class SeasonLayoutService {
       ...sources,
       tmdb,
       pairs: alignEpisodes(sources.tvMaze, tmdb).pairs,
-      stored: await this.repository.findPlacedEpisodes(tmdbId),
+      stored,
       nowMs: this.clock.now().getTime(),
     };
     const plan = chooseSeasonPlan(facts);
