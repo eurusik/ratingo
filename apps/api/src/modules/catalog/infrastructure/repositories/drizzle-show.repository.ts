@@ -1,16 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import {
-  and,
-  eq,
-  inArray,
-  isNotNull,
-  isNull,
-  notExists,
-  notInArray,
-  type SQL,
-  sql,
-} from 'drizzle-orm';
+import { and, eq, inArray, isNull, notExists, notInArray, type SQL, sql } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { MediaType } from '@/common/enums/media-type.enum';
@@ -38,6 +28,7 @@ import {
   coversAllSeasons,
   isSentWithEpisodes,
   listedAmong,
+  placesOutlivingSync,
 } from '@/modules/catalog/domain/utils/written-seasons.utils';
 import {
   type NormalizedEpisode,
@@ -55,6 +46,7 @@ import { NewEpisodesQuery } from '../queries/new-episodes.query';
 import { PopularShowsQuery } from '../queries/popular-shows.query';
 import { renumberStoredEpisodes } from '../queries/renumber-episodes.query';
 import { SeasonOverviewsQuery } from '../queries/season-overviews.query';
+import { isPrunableEpisode } from '../queries/shared/prunable-episode';
 import { ShowDetailsQuery } from '../queries/show-details.query';
 import { TrendingShowsQuery } from '../queries/trending-shows.query';
 import { toDrizzleTx, type DrizzleTransaction } from '../utils/drizzle-transaction';
@@ -191,7 +183,12 @@ export class DrizzleShowRepository implements IShowRepository {
   ): Promise<void> {
     if (renumbered.length === 0) return;
     const listed = listedAmong(seasons, renumbered);
-    const { moved, merged } = await renumberStoredEpisodes(drizzleTx, showId, listed);
+    const { moved, merged } = await renumberStoredEpisodes(
+      drizzleTx,
+      showId,
+      listed,
+      placesOutlivingSync(seasons, listed),
+    );
     this.logger.log({
       message: 'Stored episodes renumbered',
       showId,
@@ -213,7 +210,7 @@ export class DrizzleShowRepository implements IShowRepository {
         and(
           eq(schema.episodes.seasonId, seasonId),
           notInArray(schema.episodes.number, keptEpisodeNumbers),
-          this.isPrunableEpisode(drizzleTx),
+          isPrunableEpisode(drizzleTx),
         ),
       )
       .returning({ airDate: schema.episodes.airDate });
@@ -258,7 +255,7 @@ export class DrizzleShowRepository implements IShowRepository {
             schema.episodes.seasonId,
             drizzleTx.select({ id: schema.seasons.id }).from(schema.seasons).where(seasonFilter),
           ),
-          this.isPrunableEpisode(drizzleTx),
+          isPrunableEpisode(drizzleTx),
         ),
       )
       .returning({ airDate: schema.episodes.airDate });
@@ -283,28 +280,6 @@ export class DrizzleShowRepository implements IShowRepository {
       )
       .returning({ number: schema.seasons.number });
     return removed.map((s) => s.number);
-  }
-
-  private isPrunableEpisode(drizzleTx: DrizzleTransaction): SQL | undefined {
-    return and(
-      notExists(
-        drizzleTx
-          .select({ episodeId: schema.userEpisodeProgress.episodeId })
-          .from(schema.userEpisodeProgress)
-          .where(eq(schema.userEpisodeProgress.episodeId, schema.episodes.id)),
-      ),
-      notExists(
-        drizzleTx
-          .select({ episodeId: schema.userViewingEpisodes.episodeId })
-          .from(schema.userViewingEpisodes)
-          .where(
-            and(
-              eq(schema.userViewingEpisodes.episodeId, schema.episodes.id),
-              isNotNull(schema.userViewingEpisodes.watchedAt),
-            ),
-          ),
-      ),
-    );
   }
 
   /**
