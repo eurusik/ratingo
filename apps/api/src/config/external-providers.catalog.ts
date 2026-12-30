@@ -28,15 +28,14 @@ export const EXTERNAL_PROVIDERS: readonly ExternalProviderEntry[] = [
   },
   {
     apiUrl: WIKIDATA_DEFAULT_API_URL,
-    description: 'Finds the Ukrainian Wikipedia article of a person from the TMDB Wikidata id.',
+    description: "Finds a person's Ukrainian Wikipedia article.",
   },
   {
     apiUrl: UK_WIKIPEDIA_DEFAULT_URL,
-    description:
-      'Ukrainian person bios (article intro) when TMDB has none; shown with attribution.',
+    description: 'Ukrainian person bios when TMDB has none.',
   },
   {
     apiUrl: YOUTUBE_DEFAULT_URL,
-    description: 'Name of a video that a moderator adds as a trailer.',
+    description: 'Names of trailers added by moderators.',
   },
 ];
