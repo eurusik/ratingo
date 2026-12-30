@@ -3,6 +3,7 @@ import type { EpisodeAnchor } from '../entities/episode-anchor.entity';
 import type { FixPlace, PlaceTexts } from '../entities/fix-place.entity';
 import type { RevisionReason } from '../entities/override-revision.entity';
 import type { TitleIdentity } from '../entities/title-identity.entity';
+import type { ChosenImage } from '../entities/title-image.entity';
 
 export interface DirectChange {
   field: FixFieldType;
@@ -14,6 +15,7 @@ export interface DirectFixCommand {
   place: FixPlace;
   anchor: EpisodeAnchor | null;
   changes: readonly DirectChange[];
+  images: readonly ChosenImage[];
   clientKey: string;
   actorId: string;
   now: Date;

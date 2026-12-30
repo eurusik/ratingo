@@ -8,14 +8,14 @@ import {
   episodeTitle,
   type Episode,
 } from '@/entities/episode';
-import type { FixField } from '@/shared/api';
+import type { TextFixField } from '@/shared/api';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { originalTitleLang } from '@/shared/lib';
 import { ForeignText } from '@/shared/ui';
 import { useFixForm, type PublishedFix } from '../model/use-fix-form';
 import { FixFormDialog } from './fix-form-dialog';
 
-const EPISODE_FIELDS = ['episode.title', 'episode.overview'] as const satisfies FixField[];
+const EPISODE_FIELDS = ['episode.title', 'episode.overview'] as const satisfies TextFixField[];
 
 function EpisodePreview({ episode }: { episode: Episode }) {
   const { dict, locale } = useTranslation();

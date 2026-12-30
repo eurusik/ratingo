@@ -15,14 +15,17 @@ import { DirectFixesService } from '@/modules/fixes/application/services/direct-
 import { OverrideDriftService } from '@/modules/fixes/application/services/override-drift.service';
 import { RevisionLogService } from '@/modules/fixes/application/services/revision-log.service';
 import { SourceValuesService } from '@/modules/fixes/application/services/source-values.service';
+import { TitleImagesService } from '@/modules/fixes/application/services/title-images.service';
 import { FixField, type FixFieldType } from '@/modules/fixes/domain/constants/fix.constants';
 import type { EpisodeAddress } from '@/modules/fixes/domain/entities/episode-address.entity';
 import type { TitleIdentity } from '@/modules/fixes/domain/entities/title-identity.entity';
 import { captureAnchor } from '@/modules/fixes/domain/policies/episode-anchor.policy';
+import type { TitleImages } from '@/modules/fixes/domain/entities/title-image.entity';
 import type { SavedChange } from '@/modules/fixes/domain/repositories/fix.repository.interface';
 import { toTargetKey } from '@/modules/fixes/domain/utils/target-key';
 import { DrizzleSourceWritesAdapter } from '@/modules/fixes/infrastructure/adapters/drizzle-source-writes.adapter';
 import { DrizzleFixRepository } from '@/modules/fixes/infrastructure/repositories/drizzle-fix.repository';
+import { DrizzleImageRepository } from '@/modules/fixes/infrastructure/repositories/drizzle-image.repository';
 import { DrizzleOverrideRepository } from '@/modules/fixes/infrastructure/repositories/drizzle-override.repository';
 import { DrizzleRevisionLogRepository } from '@/modules/fixes/infrastructure/repositories/drizzle-revision-log.repository';
 import { readCatalogTexts } from '@/modules/fixes/infrastructure/stores/catalog-texts.store';
@@ -67,6 +70,8 @@ export class FixesDatabase {
   readonly drift: number[] = [];
   readonly resyncs: TitleIdentity[] = [];
   readonly refreshedPages: string[] = [];
+  sourceImages: TitleImages = { poster: [], backdrop: [] };
+  readonly titleImages: TitleImagesService;
   readonly directFixes: DirectFixesService;
   readonly revisionLog: RevisionLogService;
   readonly driftCheck: OverrideDriftService;
@@ -98,7 +103,12 @@ export class FixesDatabase {
     const pages = new ChangedPageService({
       invalidateMediaPage: (_, slug) => Promise.resolve(void this.refreshedPages.push(slug)),
     });
-    this.directFixes = new DirectFixesService(fixes, pages, clock);
+    this.titleImages = new TitleImagesService(
+      new DrizzleImageRepository(this.db),
+      { listImages: () => Promise.resolve(this.sourceImages) },
+      { listBlockedLanguages: () => Promise.resolve(['ru']) },
+    );
+    this.directFixes = new DirectFixesService(fixes, this.titleImages, pages, clock);
     this.revisionLog = new RevisionLogService(
       new DrizzleRevisionLogRepository(this.db),
       fixes,
@@ -202,8 +212,8 @@ export class FixesDatabase {
     address: EpisodeAddress | null = null,
   ): Promise<SavedChange | null> {
     const place = { mediaItemId: this.mediaItemId, address };
-    const { anchor, texts } = await this.directFixes.describe(place);
-    const seen = texts.find((text) => text.field === field)?.text ?? null;
+    const { anchor, texts, pictures } = await this.directFixes.describe(place);
+    const seen = [...texts, ...pictures].find((text) => text.field === field)?.text ?? null;
     const saved = await this.directFixes.publish({
       place,
       anchor,
@@ -301,6 +311,30 @@ export class FixesDatabase {
       .from(schema.mediaItems)
       .where(eq(schema.mediaItems.id, this.mediaItemId));
     return row;
+  }
+
+  async shownPictures(): Promise<{ poster: string | null; backdrop: string | null }> {
+    const { posterPath, backdropPath } = schema.mediaItems;
+    const [row] = await this.db
+      .select({ poster: posterPath, backdrop: backdropPath })
+      .from(schema.mediaItems)
+      .where(eq(schema.mediaItems.id, this.mediaItemId));
+    return row;
+  }
+
+  chosenImages(): Promise<(typeof schema.catalogImages.$inferSelect)[]> {
+    return this.db
+      .select()
+      .from(schema.catalogImages)
+      .where(eq(schema.catalogImages.mediaItemId, this.mediaItemId))
+      .orderBy(schema.catalogImages.path);
+  }
+
+  async showPosterAround(posterPath: string): Promise<void> {
+    await this.db
+      .update(schema.mediaItems)
+      .set({ posterPath })
+      .where(eq(schema.mediaItems.id, this.mediaItemId));
   }
 
   async names(): Promise<{ originalTitle: string | null; englishTitle: string | null }> {

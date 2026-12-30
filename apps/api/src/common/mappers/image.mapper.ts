@@ -21,6 +21,8 @@ const toImageData = (path: string, sizes: ImageSizes): ImageData => ({
  * Shared utility for all modules working with TMDB images.
  */
 export class ImageMapper {
+  static toPoster(path: string): ImageData;
+  static toPoster(path: string | null): ImageData | null;
   static toPoster(path: string | null): ImageData | null {
     return path ? toImageData(path, POSTER_SIZES) : null;
   }
@@ -29,6 +31,8 @@ export class ImageMapper {
     return path ? toImageData(path, PROFILE_SIZES) : null;
   }
 
+  static toBackdrop(path: string): ImageData;
+  static toBackdrop(path: string | null): ImageData | null;
   static toBackdrop(path: string | null): ImageData | null {
     return path ? toImageData(path, BACKDROP_SIZES) : null;
   }

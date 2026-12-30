@@ -6,7 +6,8 @@ import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
-import type { FixReviewModeType } from '@/modules/fixes/domain/constants/fix.constants';
+import type { FixFieldType, FixReviewModeType } from '@/modules/fixes/domain/constants/fix.constants';
+import { isPictureField } from '@/modules/fixes/domain/policies/fix-field.registry';
 import type {
   IRevisionLogRepository,
   OverrideHistory,
@@ -14,7 +15,13 @@ import type {
   RevisionPageQuery,
 } from '@/modules/fixes/domain/repositories/revision-log.repository.interface';
 
-import { toRevisionRecord } from '../mappers/revision-record.mapper';
+import {
+  listPicturesOf,
+  toRevisionPicture,
+  toRevisionRecord,
+  type RevisionRow,
+} from '../mappers/revision-record.mapper';
+import { findPictureLanguages, type PictureLanguages } from '../stores/images.store';
 
 const revision = schema.catalogRevisions;
 const { mediaItems, users, catalogOverrides, catalogFixes } = schema;
@@ -71,7 +78,9 @@ export class DrizzleRevisionLogRepository implements IRevisionLogRepository {
         .orderBy(desc(revision.createdAt), desc(revision.id))
         .limit(limit + 1),
     );
-    const revisions = rows.slice(0, limit).map(toRevisionRecord);
+    const page = rows.slice(0, limit);
+    const languages = await this.findLanguages(page);
+    const revisions = page.map((row) => toRevisionRecord(row, languages));
     return { revisions, nextId: rows.length > limit ? (revisions.at(-1)?.id ?? null) : null };
   }
 
@@ -87,7 +96,11 @@ export class DrizzleRevisionLogRepository implements IRevisionLogRepository {
         this.db
           .select({
             ...recordColumns,
-            override: { state: catalogOverrides.state, headSeq: catalogOverrides.headSeq },
+            override: {
+              state: catalogOverrides.state,
+              headSeq: catalogOverrides.headSeq,
+              sourceValue: catalogOverrides.sourceValue,
+            },
             fix: {
               id: catalogFixes.id,
               reviewMode: catalogFixes.reviewMode,
@@ -103,12 +116,17 @@ export class DrizzleRevisionLogRepository implements IRevisionLogRepository {
           .orderBy(revision.seq),
       { revisionId },
     );
-    const override = rows.at(0)?.override;
-    if (!override) return null;
+    const first = rows.at(0);
+    if (!first) return null;
+    const { sourceValue, ...override } = first.override;
+    const mediaItemId = first.title.id;
+    const isPicture = isPictureField(first.revision.field as FixFieldType);
+    const languages = await this.findLanguages(rows);
     return {
       ...override,
+      sourcePicture: isPicture ? toRevisionPicture(sourceValue, { mediaItemId, languages }) : null,
       changes: rows.map((row) => {
-        const record = toRevisionRecord(row);
+        const record = toRevisionRecord(row, languages);
         const { restoresBeforeSeq } = row.revision;
         const fix = row.fix && {
           reviewMode: row.fix.reviewMode as FixReviewModeType,
@@ -117,6 +135,12 @@ export class DrizzleRevisionLogRepository implements IRevisionLogRepository {
         return { record, seq: record.seq, origin: record.origin, restoresBeforeSeq, fix };
       }),
     };
+  }
+
+  private findLanguages(rows: readonly RevisionRow[]): Promise<PictureLanguages> {
+    return withDbError('find languages of pictures', this.logger, () =>
+      findPictureLanguages(this.db, rows.flatMap(listPicturesOf)),
+    );
   }
 
   private isOlderThan(revisionId: string): SQL {

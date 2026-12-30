@@ -6,10 +6,14 @@ export const FixField = {
   MEDIA_ORIGINAL_TITLE: 'media.originalTitle',
   MEDIA_ENGLISH_TITLE: 'media.englishTitle',
   MEDIA_OVERVIEW: 'media.overview',
+  MEDIA_POSTER: 'media.posterPath',
+  MEDIA_BACKDROP: 'media.backdropPath',
   EPISODE_TITLE: 'episode.title',
   EPISODE_OVERVIEW: 'episode.overview',
 } as const;
 export type FixFieldType = (typeof FixField)[keyof typeof FixField];
+export type PictureFixField = typeof FixField.MEDIA_POSTER | typeof FixField.MEDIA_BACKDROP;
+export type TextFixField = Exclude<FixFieldType, PictureFixField>;
 
 export const FixState = {
   PENDING: 'pending',
@@ -30,6 +34,9 @@ export const FixReason = {
   INACCURATE: 'inaccurate',
   SPOILER: 'spoiler',
   COPIED_OR_RUSSIAN: 'copied_or_russian',
+  WATERMARK_OR_FANMADE: 'watermark_or_fanmade',
+  LOW_QUALITY: 'low_quality',
+  WRONG_TITLE: 'wrong_title',
   OTHER: 'other',
 } as const;
 export type FixReasonType = (typeof FixReason)[keyof typeof FixReason];

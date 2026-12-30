@@ -8,6 +8,7 @@ import {
   InvalidEligibilityStatusError,
   InvalidBreakoutRuleError,
 } from '@/modules/catalog-policy/domain/errors';
+import type { ICatalogLanguages } from '@/modules/catalog-policy/domain/ports';
 import {
   CATALOG_POLICY_REPOSITORY,
   type ICatalogPolicyRepository,
@@ -16,7 +17,7 @@ import { type CatalogPolicy } from '@/modules/catalog-policy/domain/types/policy
 import { validatePolicyOrThrow } from '@/modules/catalog-policy/domain/validation/policy.schema';
 
 @Injectable()
-export class CatalogPolicyService {
+export class CatalogPolicyService implements ICatalogLanguages {
   private readonly logger = new Logger(CatalogPolicyService.name);
 
   constructor(
@@ -35,6 +36,11 @@ export class CatalogPolicyService {
   async getActive(): Promise<CatalogPolicy | null> {
     const policy = await this.policyRepository.findActive();
     return policy ? this.sortBreakoutRules(policy) : null;
+  }
+
+  async listBlockedLanguages(): Promise<readonly string[]> {
+    const policy = await this.policyRepository.findActive();
+    return policy?.policy.blockedLanguages ?? [];
   }
 
   async getById(id: string): Promise<CatalogPolicy | null> {

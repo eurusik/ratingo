@@ -34,7 +34,7 @@ function personCreditViewOf(
 ): PersonCreditView {
   const status = facts?.status ?? null;
   return {
-    credit,
+    credit: { ...credit, posterPath: facts?.posterPath ?? credit.posterPath },
     media:
       facts === undefined
         ? null

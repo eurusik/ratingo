@@ -1,4 +1,4 @@
-import type { FixContext, FixField } from '@/shared/api';
+import type { FixContext, TextFixField } from '@/shared/api';
 
 interface FixedEpisode {
   seasonNumber: number;
@@ -13,7 +13,7 @@ export interface FixPlace {
 export type TextKind = 'title' | 'overview';
 export type TextName = TextKind | 'originalTitle' | 'englishTitle';
 
-const TEXT_NAMES: Readonly<Record<FixField, TextName>> = {
+const TEXT_NAMES: Readonly<Record<TextFixField, TextName>> = {
   'media.title': 'title',
   'media.originalTitle': 'originalTitle',
   'media.englishTitle': 'englishTitle',
@@ -22,19 +22,19 @@ const TEXT_NAMES: Readonly<Record<FixField, TextName>> = {
   'episode.overview': 'overview',
 };
 
-export function isKnownField(field: string): field is FixField {
+export function isTextField(field: string): field is TextFixField {
   return Object.hasOwn(TEXT_NAMES, field);
 }
 
-export function textNameOf(field: FixField): TextName {
+export function textNameOf(field: TextFixField): TextName {
   return TEXT_NAMES[field];
 }
 
-export function textKindOf(field: FixField): TextKind {
+export function textKindOf(field: TextFixField): TextKind {
   return textNameOf(field) === 'overview' ? 'overview' : 'title';
 }
 
-export function siteTextOf(context: FixContext | undefined, field: FixField): string | null {
+export function siteTextOf(context: FixContext | undefined, field: TextFixField): string | null {
   return context?.texts.find((candidate) => candidate.field === field)?.text ?? null;
 }
 

@@ -93,6 +93,7 @@ export {
   type FixContext,
   type FixField,
   type FixReason,
+  type TextFixField,
   type Revision,
   type RevisionActor,
   type RevisionDetails,

@@ -14,7 +14,13 @@ import {
   ValidateIf,
 } from 'class-validator';
 
-import { FixField, type FixFieldType } from '@/modules/fixes/domain/constants/fix.constants';
+import { ImageDto } from '@/common/dtos';
+import {
+  FixField,
+  type PictureFixField,
+  type TextFixField,
+} from '@/modules/fixes/domain/constants/fix.constants';
+import { PICTURE_FIELDS, TEXT_FIELDS } from '@/modules/fixes/domain/policies/fix-field.registry';
 
 export const FIX_FIELD_VALUES = Object.values(FixField);
 export const MAX_SHOWN_TEXT_LENGTH = 10_000;
@@ -80,8 +86,8 @@ export class TextAuthorDto {
 }
 
 export class FixableTextDto {
-  @ApiProperty({ enum: FIX_FIELD_VALUES, enumName: 'FixField' })
-  field!: FixFieldType;
+  @ApiProperty({ enum: Object.keys(TEXT_FIELDS), enumName: 'TextFixField' })
+  field!: TextFixField;
 
   @ApiProperty({ type: String, nullable: true, description: 'What the site shows now' })
   text!: string | null;
@@ -108,6 +114,23 @@ export class FixableTextDto {
   changedBy!: TextAuthorDto | null;
 }
 
+export class FixablePictureDto {
+  @ApiProperty({ enum: Object.keys(PICTURE_FIELDS), enumName: 'PictureFixField' })
+  field!: PictureFixField;
+
+  @ApiProperty({ type: String, nullable: true, description: 'Send it back as seen with the fix' })
+  path!: string | null;
+
+  @ApiProperty({ type: ImageDto, nullable: true, description: 'What the site shows now' })
+  image!: ImageDto | null;
+
+  @ApiProperty({ description: 'The site shows our picture instead of the source one' })
+  isOurs!: boolean;
+
+  @ApiProperty({ type: TextAuthorDto, nullable: true, description: 'Who chose our picture' })
+  changedBy!: TextAuthorDto | null;
+}
+
 export class FixContextDto {
   @ApiProperty({
     type: EpisodeAnchorDto,
@@ -118,4 +141,7 @@ export class FixContextDto {
 
   @ApiProperty({ type: [FixableTextDto] })
   texts!: FixableTextDto[];
+
+  @ApiProperty({ type: [FixablePictureDto], description: 'Empty for an episode' })
+  pictures!: FixablePictureDto[];
 }

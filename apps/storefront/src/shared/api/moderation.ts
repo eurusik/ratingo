@@ -4,6 +4,7 @@ import { apiDelete, apiGet, apiPost } from '@ratingo/web-core/api';
 export type FixContext = components['schemas']['FixContextDto'];
 export type FixableText = components['schemas']['FixableTextDto'];
 export type FixField = components['schemas']['FixField'];
+export type TextFixField = components['schemas']['TextFixField'];
 export type FixReason = components['schemas']['FixReason'];
 export type DirectFixRequest = components['schemas']['DirectFixRequestDto'];
 export type SavedFix = components['schemas']['SavedChangeDto'];

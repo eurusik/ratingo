@@ -35,6 +35,11 @@ export {
 // Port (for cross-module DI)
 // =============================================================================
 
-export { type ICatalogPolicyEvaluator, CATALOG_POLICY_EVALUATOR } from '../domain/ports';
+export {
+  type ICatalogLanguages,
+  type ICatalogPolicyEvaluator,
+  CATALOG_LANGUAGES_PORT,
+  CATALOG_POLICY_EVALUATOR,
+} from '../domain/ports';
 
 export { CATALOG_POLICY_QUEUE } from '../catalog-policy.constants';

@@ -3,7 +3,7 @@
 import { useId, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { FieldError, Form, Input, Label, Radio, RadioGroup, TextField } from '@heroui/react';
 import { TextCard, textNameOf } from '@/features/fix-text';
-import type { FixReason, RevisionDetails, RevisionReason } from '@/shared/api';
+import type { FixReason, RevisionDetails, RevisionReason, TextFixField } from '@/shared/api';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { formatMoment, useClientNow } from '@/shared/lib';
 import { ResponsiveDialog, SheetAction } from '@/shared/ui';
@@ -137,6 +137,7 @@ function missingReasonField(code: FixReason | null, note: string): string | null
 
 interface RevertDialogProps {
   details: RevisionDetails;
+  field: TextFixField;
   isOpen: boolean;
   isPending: boolean;
   onConfirm: (reason?: RevisionReason) => void;
@@ -145,6 +146,7 @@ interface RevertDialogProps {
 
 export function RevertDialog({
   details,
+  field,
   isOpen,
   isPending,
   onConfirm,
@@ -160,7 +162,7 @@ export function RevertDialog({
   const laterCount = details.laterChanges.length;
   const laterTitle =
     laterCount === 1 ? copy.oneLaterTitle : interpolate(copy.laterTitle, { count: laterCount });
-  const title = laterCount > 0 ? laterTitle : copy.title[textNameOf(details.field)];
+  const title = laterCount > 0 ? laterTitle : copy.title[textNameOf(field)];
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

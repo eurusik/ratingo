@@ -5,8 +5,8 @@ import { Button, Skeleton, buttonVariants } from '@heroui/react';
 import { RotateCw, Undo2 } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
 import { UserCardTrigger } from '@/entities/user';
-import { TextCard, isKnownField, textNameOf } from '@/features/fix-text';
-import type { Revision, RevisionDetails, RevisionReason } from '@/shared/api';
+import { TextCard, isTextField, textNameOf } from '@/features/fix-text';
+import type { Revision, RevisionDetails, RevisionReason, TextFixField } from '@/shared/api';
 import { MODERATION_ROUTE, mediaRoute, showSeasonRoute } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { SHARED_ART_TARGET, formatMoment, useClientNow, useCloseOnHide } from '@/shared/lib';
@@ -173,14 +173,14 @@ function UnknownChange() {
   );
 }
 
-function ChangeTexts({ revision }: { revision: Revision }) {
+function ChangeTexts({ revision, field }: { revision: Revision; field: TextFixField }) {
   const { dict } = useTranslation();
   const copy = dict.moderation.change;
 
   return (
     <section aria-labelledby="changed-field" className="flex flex-col gap-3">
       <h3 id="changed-field" className="text-[15px] font-bold">
-        {copy.field[textNameOf(revision.field)]}
+        {copy.field[textNameOf(field)]}
       </h3>
       <TextCard
         label={revision.isBeforeOurs || !revision.textBefore ? copy.before : copy.beforeFromSource}
@@ -252,9 +252,13 @@ function Change({ revisionId }: { revisionId: string }) {
       <ChangedTitle revision={revision} />
       <Author revision={revision} />
       {revision.reason ? <Reason reason={revision.reason} /> : null}
-      {isKnownField(revision.field) ? <ChangeTexts revision={revision} /> : <UnknownChange />}
+      {isTextField(revision.field) ? (
+        <ChangeTexts revision={revision} field={revision.field} />
+      ) : (
+        <UnknownChange />
+      )}
       {revision.isReverted ? <RowStatus>{copy.isReverted}</RowStatus> : null}
-      {details && isKnownField(details.field) && revert.canRevert(details) ? (
+      {details && isTextField(details.field) && revert.canRevert(details) ? (
         <Reveal>
           <Button
             variant="secondary"
@@ -267,10 +271,11 @@ function Change({ revisionId }: { revisionId: string }) {
           </Button>
         </Reveal>
       ) : null}
-      {asked ? (
+      {asked && isTextField(asked.field) ? (
         <RevertDialog
           key={asked.headSeq}
           details={asked}
+          field={asked.field}
           isOpen={isAsking}
           isPending={revert.isPending}
           onConfirm={(reason) => revert.send({ details: asked, reason })}

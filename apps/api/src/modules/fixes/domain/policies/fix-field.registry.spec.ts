@@ -1,21 +1,21 @@
 import {
   FixField,
   FixWarning,
-  type FixFieldType,
   type FixWarningType,
+  type TextFixField,
 } from '../constants/fix.constants';
 import { FixValueProblem, InvalidFixValueError } from '../errors/fix.errors';
 
 import {
   acceptFixValue,
-  FIX_FIELDS,
   findFixWarnings,
   isNoteworthySourceChange,
   isSameFixValue,
   maxFixLength,
+  TEXT_FIELDS,
 } from './fix-field.registry';
 
-function problemOf(field: FixFieldType, raw: string | null): string {
+function problemOf(field: TextFixField, raw: string | null): string {
   try {
     acceptFixValue(field, raw);
   } catch (error) {
@@ -60,15 +60,15 @@ describe('acceptFixValue', () => {
     expect(acceptFixValue(FixField.EPISODE_TITLE, 'І\u0308жа')).toBe('Їжа');
   });
 
-  it.each(Object.keys(FIX_FIELDS) as FixFieldType[])('accepts %s up to its limit', (field) => {
-    const { maxLength } = FIX_FIELDS[field];
+  it.each(Object.keys(TEXT_FIELDS) as TextFixField[])('accepts %s up to its limit', (field) => {
+    const { maxLength } = TEXT_FIELDS[field];
 
     expect(problemOf(field, 'ї'.repeat(maxLength))).toBe('accepted');
     expect(problemOf(field, 'ї'.repeat(maxLength + 1))).toBe(FixValueProblem.TOO_LONG);
   });
 
   it('lets a longer text of the source be corrected, but not grow', () => {
-    const { maxLength } = FIX_FIELDS[FixField.EPISODE_OVERVIEW];
+    const { maxLength } = TEXT_FIELDS[FixField.EPISODE_OVERVIEW];
     const shown = 'ї'.repeat(maxLength + 50);
     const correct = (length: number) => (): string | null =>
       acceptFixValue(FixField.EPISODE_OVERVIEW, 'є'.repeat(length), shown);
@@ -185,6 +185,11 @@ describe('isNoteworthySourceChange', () => {
       expect(isNoteworthySourceChange(field, { previous, next: 'Вилки', ours })).toBe(false);
     },
   );
+
+  it('stays quiet about another picture of the source', () => {
+    const change = { previous: '/a.jpg', next: '/b.jpg', ours: '/ours.jpg' };
+    expect(isNoteworthySourceChange(FixField.MEDIA_POSTER, change)).toBe(false);
+  });
 
   it('stays quiet when the source repeats itself', () => {
     expect(

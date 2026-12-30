@@ -15,12 +15,15 @@ import type { FixesTransaction } from './transaction';
 
 const EPISODE_TEXTS_CHUNK_SIZE = 500;
 
-const { title, originalTitle, englishTitle, overview } = schema.mediaItems;
+const { title, originalTitle, englishTitle, overview, posterPath, backdropPath } =
+  schema.mediaItems;
 const MEDIA_COLUMNS = {
   [FixField.MEDIA_TITLE]: title,
   [FixField.MEDIA_ORIGINAL_TITLE]: originalTitle,
   [FixField.MEDIA_ENGLISH_TITLE]: englishTitle,
   [FixField.MEDIA_OVERVIEW]: overview,
+  [FixField.MEDIA_POSTER]: posterPath,
+  [FixField.MEDIA_BACKDROP]: backdropPath,
 } as const satisfies Record<MediaFixField, unknown>;
 const MEDIA_FIELDS = Object.keys(MEDIA_COLUMNS) as MediaFixField[];
 
@@ -101,6 +104,8 @@ async function writeMediaTexts(
       originalTitle: texts.get(FixField.MEDIA_ORIGINAL_TITLE),
       englishTitle: texts.get(FixField.MEDIA_ENGLISH_TITLE),
       overview: texts.get(FixField.MEDIA_OVERVIEW),
+      posterPath: texts.get(FixField.MEDIA_POSTER),
+      backdropPath: texts.get(FixField.MEDIA_BACKDROP),
       updatedAt: sql`now()`,
     })
     .where(eq(schema.mediaItems.id, mediaItemId));

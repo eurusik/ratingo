@@ -1,4 +1,4 @@
-import { isKnownField, textKindOf, textNameOf } from '@/features/fix-text';
+import { isTextField, textKindOf, textNameOf } from '@/features/fix-text';
 import type { Revision } from '@/shared/api';
 import { interpolate, type Dictionary } from '@/shared/i18n';
 
@@ -23,7 +23,7 @@ export function revisionPlace(
 
 export function revisionSummary(revision: Revision, { changes }: ModerationDictionary): string {
   const { field, origin, textBefore, textAfter, isAfterOurs } = revision;
-  if (!isKnownField(field)) return changes.unknown;
+  if (!isTextField(field)) return changes.unknown;
   const siteOrigin = siteOriginOf(revision);
   if (siteOrigin) return changes.site[siteOrigin][textKindOf(field)];
   const name = textNameOf(field);

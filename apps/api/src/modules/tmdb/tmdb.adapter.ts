@@ -45,6 +45,7 @@ import {
 import { TmdbMapper } from './mappers/tmdb.mapper';
 import { TmdbChangesFetcher } from './tmdb-changes.fetcher';
 import { TmdbFullCreditsFetcher } from './tmdb-full-credits.fetcher';
+import { TmdbImagesFetcher } from './tmdb-images.fetcher';
 import { TmdbPersonFetcher } from './tmdb-person.fetcher';
 import { TmdbTranslationsFetcher } from './tmdb-translations.fetcher';
 import type {
@@ -134,6 +135,7 @@ export class TmdbAdapter implements MetadataProviderPort {
   private readonly personFetcher = new TmdbPersonFetcher(this.httpClient, this.request);
   public readonly fullCreditsFetcher = new TmdbFullCreditsFetcher(this.httpClient, this.request);
   public readonly changesFetcher = new TmdbChangesFetcher(this.httpClient, this.request);
+  public readonly images = new TmdbImagesFetcher(this.request);
   public readonly translations = new TmdbTranslationsFetcher(this.httpClient, this.request);
 
   constructor(

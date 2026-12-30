@@ -6,6 +6,8 @@ export const FixValueProblem = {
   HAS_CONTACTS: 'has_contacts',
   NOT_CLEARABLE: 'not_clearable',
   WRONG_PLACE: 'wrong_place',
+  IMAGE_UNKNOWN: 'image_unknown',
+  LANGUAGE_BLOCKED: 'language_blocked',
 } as const;
 export type FixValueProblemType = (typeof FixValueProblem)[keyof typeof FixValueProblem];
 

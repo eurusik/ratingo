@@ -152,6 +152,19 @@ export interface TmdbTranslations {
   translations?: TmdbTranslation[];
 }
 
+export interface TmdbImage {
+  file_path: string;
+  iso_639_1: string | null;
+  width: number;
+  height: number;
+  vote_average: number;
+}
+
+export interface TmdbImagesResponse {
+  posters?: TmdbImage[];
+  backdrops?: TmdbImage[];
+}
+
 /**
  * Alternative title entry from TMDB API
  */
