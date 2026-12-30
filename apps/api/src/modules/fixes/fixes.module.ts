@@ -20,6 +20,7 @@ import { UserActionsModule } from '../user-actions/user-actions.module';
 
 import { ChangedPageService } from './application/services/changed-page.service';
 import { DirectFixesService } from './application/services/direct-fixes.service';
+import { ImageUploadsService } from './application/services/image-uploads.service';
 import { OverrideDriftService } from './application/services/override-drift.service';
 import { OwnImagesService } from './application/services/own-images.service';
 import { RevisionLogService } from './application/services/revision-log.service';
@@ -27,12 +28,15 @@ import { SourceValuesService } from './application/services/source-values.servic
 import { TeamService } from './application/services/team.service';
 import { TitleImagesService } from './application/services/title-images.service';
 import { TrailerFixesService } from './application/services/trailer-fixes.service';
+import { UnusedImagesService } from './application/services/unused-images.service';
+import { IMAGE_PROCESSOR_PORT } from './domain/ports/image-processor.port';
 import { IMAGE_STORE_PORT } from './domain/ports/image-store.port';
 import { OVERRIDE_METRICS_PORT } from './domain/ports/override-metrics.port';
 import { TITLE_IMAGES_PORT } from './domain/ports/title-images.port';
 import { TITLE_RESYNC_PORT } from './domain/ports/title-resync.port';
 import { VIDEO_LOOKUP_PORT } from './domain/ports/video-lookup.port';
 import { FIX_REPOSITORY } from './domain/repositories/fix.repository.interface';
+import { IMAGE_UPLOAD_REPOSITORY } from './domain/repositories/image-upload.repository.interface';
 import { IMAGE_REPOSITORY } from './domain/repositories/image.repository.interface';
 import { OVERRIDE_REPOSITORY } from './domain/repositories/override.repository.interface';
 import { REVISION_LOG_REPOSITORY } from './domain/repositories/revision-log.repository.interface';
@@ -41,16 +45,19 @@ import { TRAILER_REPOSITORY } from './domain/repositories/trailer.repository.int
 import { BullMqTitleResyncAdapter } from './infrastructure/adapters/bullmq-title-resync.adapter';
 import { DrizzleSourceWritesAdapter } from './infrastructure/adapters/drizzle-source-writes.adapter';
 import { createImageStore } from './infrastructure/adapters/image-store.factory';
+import { SharpImageProcessorAdapter } from './infrastructure/adapters/sharp-image-processor.adapter';
 import { TmdbTitleImagesAdapter } from './infrastructure/adapters/tmdb-title-images.adapter';
 import { YoutubeOembedAdapter } from './infrastructure/adapters/youtube-oembed.adapter';
 import { OtelOverrideMetricsAdapter } from './infrastructure/metrics/otel-override-metrics.adapter';
 import { OverridesGaugeObserver } from './infrastructure/metrics/overrides-gauge.observer';
 import { DrizzleFixRepository } from './infrastructure/repositories/drizzle-fix.repository';
+import { DrizzleImageUploadRepository } from './infrastructure/repositories/drizzle-image-upload.repository';
 import { DrizzleImageRepository } from './infrastructure/repositories/drizzle-image.repository';
 import { DrizzleOverrideRepository } from './infrastructure/repositories/drizzle-override.repository';
 import { DrizzleRevisionLogRepository } from './infrastructure/repositories/drizzle-revision-log.repository';
 import { DrizzleTeamRepository } from './infrastructure/repositories/drizzle-team.repository';
 import { DrizzleTrailerRepository } from './infrastructure/repositories/drizzle-trailer.repository';
+import { ImageUploadsController } from './presentation/controllers/image-uploads.controller';
 import { MediaImagesController } from './presentation/controllers/media-images.controller';
 import { ModerationController } from './presentation/controllers/moderation.controller';
 import { TeamController } from './presentation/controllers/team.controller';
@@ -73,6 +80,7 @@ import { WelcomeController } from './presentation/controllers/welcome.controller
     CatalogPolicyModule,
   ],
   controllers: apiOnly(
+    ImageUploadsController,
     MediaImagesController,
     ModerationController,
     TeamController,
@@ -83,24 +91,28 @@ import { WelcomeController } from './presentation/controllers/welcome.controller
     ...apiOnly(
       ChangedPageService,
       DirectFixesService,
+      ImageUploadsService,
       OwnImagesService,
       RevisionLogService,
       TeamService,
       TitleImagesService,
       TrailerFixesService,
-      {
-        provide: IMAGE_STORE_PORT,
-        useFactory: (config: MediaUploadsConfig) => createImageStore(config),
-        inject: [mediaUploadsConfig.KEY],
-      },
+      { provide: IMAGE_PROCESSOR_PORT, useClass: SharpImageProcessorAdapter },
     ),
     OverrideDriftService,
     SourceValuesService,
+    UnusedImagesService,
+    {
+      provide: IMAGE_STORE_PORT,
+      useFactory: (config: MediaUploadsConfig) => createImageStore(config),
+      inject: [mediaUploadsConfig.KEY],
+    },
     { provide: OVERRIDE_REPOSITORY, useClass: DrizzleOverrideRepository },
     { provide: FIX_REPOSITORY, useClass: DrizzleFixRepository },
     { provide: REVISION_LOG_REPOSITORY, useClass: DrizzleRevisionLogRepository },
     { provide: TEAM_REPOSITORY, useClass: DrizzleTeamRepository },
     { provide: IMAGE_REPOSITORY, useClass: DrizzleImageRepository },
+    { provide: IMAGE_UPLOAD_REPOSITORY, useClass: DrizzleImageUploadRepository },
     { provide: TRAILER_REPOSITORY, useClass: DrizzleTrailerRepository },
     { provide: VIDEO_LOOKUP_PORT, useClass: YoutubeOembedAdapter },
     { provide: TITLE_IMAGES_PORT, useClass: TmdbTitleImagesAdapter },
@@ -109,6 +121,6 @@ import { WelcomeController } from './presentation/controllers/welcome.controller
     { provide: SOURCE_WRITES_PORT, useClass: DrizzleSourceWritesAdapter },
     ...workerOnly(OverridesGaugeObserver),
   ],
-  exports: [SOURCE_WRITES_PORT, OverrideDriftService, SourceValuesService],
+  exports: [SOURCE_WRITES_PORT, OverrideDriftService, SourceValuesService, UnusedImagesService],
 })
 export class FixesModule {}

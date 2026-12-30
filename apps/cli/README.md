@@ -27,7 +27,7 @@ One level of verbs, no subcommands, no aliases. Each command is safe to run twic
 | `start`     | none           | creates the container on the first run, starts a stopped one                                                                  |
 | `stop`      | none           | stops the container                                                                                                           |
 | `update`    | none           | pulls the image; replaces the container only when the image changed; then replaces the command itself when a newer one is out |
-| `backup`    | `[folder]`     | adds one file to the folder (default: where you are)                                                                          |
+| `backup`    | `[folder]`     | adds one file to the folder (default: where you are): the database and the uploaded posters and backdrops                     |
 | `restore`   | `<file>`       | replaces the data after a confirmation; leaves the old data as a file                                                         |
 | `status`    | none           | nothing                                                                                                                       |
 | `logs`      | none           | nothing                                                                                                                       |
@@ -96,7 +96,7 @@ A pending setup page counts as ready for `start` and `status`, because the next 
 ### Safety
 
 - `restore` and `uninstall` ask first. Without a terminal, or with `--no-input`, they need `--yes`.
-- `restore` leaves the data from before in a file in the current folder and prints the command that brings it back; if that copy cannot be made it says where the file stayed inside the container. It says "done" only when the launcher logged the restore as applied, in the log of this very run, and the site came back. If it is cut short after Ratingo accepted the file, it says the restore is still scheduled for the next start.
+- `restore` leaves the data from before in a file in the current folder and prints the command that brings it back; if that copy cannot be made it says where the file stayed inside the container. It says "done" only when the launcher logged the restore as applied, in the log of this very run, and the site came back. If it is cut short after Ratingo accepted the file, it says the restore is still scheduled for the next start. Uploaded pictures are not in that file: a restore never deletes them, so they are still in the install.
 - `update` follows the image the container was created from, and never removes the old container before the new one exists: it stops it, renames it to `<name>-previous`, creates the new one and only then removes the old. If Docker cannot create or start the new one (port taken, an image with nothing to run), the old one is renamed back and, if it was running, started. A stopped install comes out of `update` running.
 - While `update` or the first `start` downloads the image, the spinner switches from "checking" to "downloading" and counts the image layers that are already here: `Downloading the new version · 7/18`. Docker prints no byte counts when its output is not a terminal, so layers are what can be counted.
 - `update` says "already the newest" only after the registry answered. Offline it says so and exits 1, unless a newer image is already on the computer.

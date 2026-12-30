@@ -41,7 +41,10 @@ const QUIET_TELEMETRY: ProcessEnvironment = {
   NEXT_TELEMETRY_DISABLED: '1',
 };
 
-export const buildApiEnvironment = (settings: SelfhostSettings): ProcessEnvironment => {
+export const buildApiEnvironment = (
+  settings: SelfhostSettings,
+  uploadsDir: string,
+): ProcessEnvironment => {
   const { secrets } = settings;
   const base: ProcessEnvironment = {
     ...QUIET_TELEMETRY,
@@ -60,6 +63,7 @@ export const buildApiEnvironment = (settings: SelfhostSettings): ProcessEnvironm
     WEB_REVALIDATE_ORIGIN: `http://${LOOPBACK}:${PUBLIC_PORT}`,
     WEB_REVALIDATE_SECRET: secrets.WEB_REVALIDATE_SECRET,
     INTERNAL_API_SECRET: internalApiSecret(settings),
+    MEDIA_UPLOADS_DIR: uploadsDir,
   };
   return OPTIONAL_API_KEYS.reduce(
     (environment, [name, key]) => withOptional(environment, name, settings[key]),

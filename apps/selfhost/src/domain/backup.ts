@@ -6,6 +6,8 @@ export const IMPORTED = 'imported';
 
 export type BackupReason = OwnBackupReason | typeof IMPORTED;
 
+export const holdsPictures = (reason: OwnBackupReason): boolean => reason === 'manual';
+
 export interface BackupFile {
   name: string;
   reason: BackupReason;

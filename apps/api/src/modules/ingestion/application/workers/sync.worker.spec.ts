@@ -23,7 +23,7 @@ import { BackfillImdbPipeline } from '../pipelines/backfill-imdb.pipeline';
 import { BackfillMdblistRatingsPipeline } from '../pipelines/backfill-mdblist-ratings.pipeline';
 import { TitleCreditsBackfillPipeline } from '../pipelines/title-credits-backfill.pipeline';
 import { destroyTraktRateLimiter } from '@/modules/trakt/infrastructure/adapters/base-trakt-http';
-import { OverrideDriftService } from '@/modules/fixes/public';
+import { OverrideDriftService, UnusedImagesService } from '@/modules/fixes/public';
 import {
   FollowedPeopleSyncService,
   PersonCreditsCleanupService,
@@ -59,12 +59,14 @@ describe('SyncWorker', () => {
   let personCreditsCleanup: { evictUnfollowed: jest.Mock };
   let personStubCleanup: { deleteStubsCoveredByCredits: jest.Mock };
   let overrideDrift: { healAll: jest.Mock };
+  let unusedImages: { clean: jest.Mock };
 
   beforeEach(async () => {
     followedPeopleSync = { dispatch: jest.fn().mockResolvedValue(undefined) };
     personCreditsCleanup = { evictUnfollowed: jest.fn().mockResolvedValue(undefined) };
     personStubCleanup = { deleteStubsCoveredByCredits: jest.fn().mockResolvedValue(undefined) };
     overrideDrift = { healAll: jest.fn().mockResolvedValue(undefined) };
+    unusedImages = { clean: jest.fn().mockResolvedValue(undefined) };
     mediaPageCache = {
       invalidateAfterSync: jest.fn().mockResolvedValue(undefined),
     };
@@ -179,6 +181,7 @@ describe('SyncWorker', () => {
         { provide: PersonCreditsCleanupService, useValue: personCreditsCleanup },
         { provide: PersonStubCleanupService, useValue: personStubCleanup },
         { provide: OverrideDriftService, useValue: overrideDrift },
+        { provide: UnusedImagesService, useValue: unusedImages },
       ],
     }).compile();
 
@@ -206,6 +209,12 @@ describe('SyncWorker', () => {
     await worker.process({ name: IngestionJob.CHECK_OVERRIDES_DRIFT, data: {}, id: 'd-1' } as Job);
 
     expect(overrideDrift.healAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('delegates the nightly cleanup of uploaded pictures', async () => {
+    await worker.process({ name: IngestionJob.CLEAN_UNUSED_IMAGES, data: {}, id: 'c-1' } as Job);
+
+    expect(unusedImages.clean).toHaveBeenCalledTimes(1);
   });
 
   describe('process - direct sync jobs', () => {

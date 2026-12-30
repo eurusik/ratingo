@@ -1,4 +1,4 @@
-import { readdir, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { IMPORTED } from '../domain/backup';
@@ -88,6 +88,8 @@ describe('BackupDir', () => {
       const backups = new BackupDir(dir, {});
       await backups.store(NAME, writeText('dump'));
       await writeFile(join(dir, 'ratingo-nightly-20261130-030000.dump.partial'), 'half');
+      await mkdir(join(dir, `${NAME}.partial.work.partial`));
+      await writeFile(join(dir, `${NAME}.partial.work.partial`, 'database.dump'), 'half');
 
       await backups.discardUnfinished();
       await new BackupDir(join(dir, 'missing'), {}).discardUnfinished();

@@ -3,6 +3,7 @@ import { type ChildProcess } from 'node:child_process';
 import { type BackupDatabase, type MigrationState } from '../application/ports';
 import { POSTGRES_DATABASE } from '../domain/runtime';
 
+import { UnreadableBackupError } from './backup-errors';
 import { captureOutput, CommandFailedError, runToCompletion } from './command';
 import { giveTo } from './files';
 import { type ImageLayout } from './layout';
@@ -13,16 +14,6 @@ import { type ServiceAccount } from './service-account';
 const STAGING_DATABASE = `${POSTGRES_DATABASE}_restoring`;
 const REPLACED_DATABASE = `${POSTGRES_DATABASE}_replaced`;
 const MIGRATIONS_TABLE = 'drizzle.__drizzle_migrations';
-
-export class UnreadableBackupError extends Error {
-  constructor(path: string, reason: string) {
-    super(
-      `Postgres could not read ${path}${reason ? ` (${reason})` : ''}. ` +
-        `Use a file made by "ratingo backup" or by pg_dump in custom format.`,
-    );
-    this.name = 'UnreadableBackupError';
-  }
-}
 
 export const CACHE_TABLES = ['entity_docs'] as const;
 

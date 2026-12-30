@@ -84,7 +84,7 @@ describe('Media images e2e', () => {
     expect(headers['cache-control']).toBeUndefined();
     expect(logged).toHaveBeenCalledWith(
       expect.objectContaining({
-        msg: 'images.read_failed',
+        message: 'images.read_failed',
         key: `media-images/w500/${FILE}`,
         reason: expect.stringContaining('EISDIR'),
       }),

@@ -76,7 +76,7 @@ describe('Moderation e2e', () => {
   const fixes = { describePlace: jest.fn(), publishDirectly: jest.fn(), revert: jest.fn() };
   const log = { list: jest.fn(), findHistory: jest.fn() };
   const pages = { invalidateMediaPage: jest.fn() };
-  const images = { findTitle: jest.fn(), findImage: jest.fn() };
+  const images = { findTitle: jest.fn(), findImage: jest.fn(), listUploads: jest.fn() };
   const imageSource = { listImages: jest.fn() };
   const trailers = { list: jest.fn(), find: jest.fn(), publish: jest.fn() };
   const videos = { findVideo: jest.fn() };
@@ -172,6 +172,7 @@ describe('Moderation e2e', () => {
     it.each<['get' | 'post', string]>([
       ['get', `fix-context?mediaItemId=${MEDIA_ID}`],
       ['get', `titles/${MEDIA_ID}/images?kind=poster`],
+      ['post', `titles/${MEDIA_ID}/images?kind=poster`],
       ['get', `titles/${MEDIA_ID}/trailers`],
       ['post', 'trailer-lookups'],
       ['post', 'trailer-fixes'],
@@ -446,6 +447,8 @@ describe('Moderation e2e', () => {
   });
 
   describe('GET titles/:mediaItemId/images', () => {
+    const SIZE = { width: 2000, height: 3000 };
+
     beforeEach(() => {
       images.findTitle.mockResolvedValue({
         type: MediaType.SHOW,
@@ -453,11 +456,12 @@ describe('Moderation e2e', () => {
         originalLanguage: 'en',
         shown: { poster: '/shown.jpg', backdrop: null },
       });
+      images.listUploads.mockResolvedValue([]);
       languages.listBlockedLanguages.mockResolvedValue(['ru']);
     });
 
     it('lists what can be chosen', async () => {
-      const size = { width: 2000, height: 3000, rating: 5 };
+      const size = { ...SIZE, rating: 5 };
       imageSource.listImages.mockResolvedValue({
         poster: [
           { path: '/en.jpg', language: 'en', ...size },
@@ -466,20 +470,32 @@ describe('Moderation e2e', () => {
         ],
         backdrop: [],
       });
+      const own = `p${'0a'.repeat(16)}.jpg`;
+      images.listUploads.mockResolvedValue([{ path: `/own/${own}`, language: null, ...SIZE }]);
 
       const { body } = await send('get', `titles/${MEDIA_ID}/images?kind=poster`).expect(200);
 
       expect(body.data).toEqual({
         current: '/shown.jpg',
         hasTmdbFailed: false,
+        canUpload: false,
+        originalLanguage: 'en',
+        blockedLanguages: ['ru'],
+        own: [
+          {
+            path: `/own/${own}`,
+            image: expect.objectContaining({ small: `/api/media-images/w342/${own}` }),
+            language: null,
+            ...SIZE,
+          },
+        ],
         tmdb: ['uk', 'en'].map((language) => ({
           path: `/${language}.jpg`,
           image: expect.objectContaining({
             small: expect.stringMatching(new RegExp(`w342/${language}\\.jpg$`)),
           }),
           language,
-          width: 2000,
-          height: 3000,
+          ...SIZE,
         })),
       });
     });
@@ -488,7 +504,15 @@ describe('Moderation e2e', () => {
       imageSource.listImages.mockRejectedValue(new Error('timeout'));
 
       const { body } = await send('get', `titles/${MEDIA_ID}/images?kind=backdrop`).expect(200);
-      expect(body.data).toEqual({ current: null, tmdb: [], hasTmdbFailed: true });
+      expect(body.data).toEqual({
+        current: null,
+        own: [],
+        tmdb: [],
+        hasTmdbFailed: true,
+        canUpload: false,
+        originalLanguage: 'en',
+        blockedLanguages: ['ru'],
+      });
     });
 
     it('refuses an unknown kind, a broken id and an unknown title', async () => {
@@ -626,6 +650,7 @@ describe('Moderation e2e', () => {
     it('publishes and answers with what to revert', async () => {
       fixes.publishDirectly.mockResolvedValue({
         title: TITLE,
+        languageChanges: [],
         changes: [
           { field: FixField.EPISODE_TITLE, overrideId: 'row', revisionId: REVISION_ID, seq: 1 },
         ],

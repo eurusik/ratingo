@@ -1,4 +1,4 @@
-import type { ImageKindType } from '../constants/image.constants';
+import type { ImageKindType, ImageOriginType } from '../constants/image.constants';
 
 import type { TitleIdentity } from './title-identity.entity';
 
@@ -15,6 +15,13 @@ export interface RatedImage extends TitleImage {
 
 export interface ChosenImage extends TitleImage {
   kind: ImageKindType;
+  origin: ImageOriginType;
+}
+
+export interface ImageLanguageChange {
+  path: string;
+  before: string | null;
+  after: string | null;
 }
 
 export type TitleImages = Readonly<Record<ImageKindType, readonly RatedImage[]>>;

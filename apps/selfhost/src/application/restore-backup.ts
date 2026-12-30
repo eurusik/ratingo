@@ -1,4 +1,9 @@
-import { type ArchivedBackup, type BackupDatabase, type RestoreRequests } from './ports';
+import {
+  type ArchivedBackup,
+  type BackupDatabase,
+  type BackupPictures,
+  type RestoreRequests,
+} from './ports';
 import { type BackupDeps, takeBackup } from './take-backup';
 
 export class UnknownBackupError extends Error {
@@ -8,8 +13,9 @@ export class UnknownBackupError extends Error {
   }
 }
 
-export interface RestoreDeps extends Omit<BackupDeps, 'database' | 'requests'> {
+export interface RestoreDeps extends Omit<BackupDeps, 'database' | 'pictures' | 'requests'> {
   database: BackupDatabase;
+  pictures: BackupPictures;
   requests: RestoreRequests;
 }
 
@@ -19,12 +25,17 @@ export type RestoreOutcome =
   | { status: 'restored'; from: ArchivedBackup; previous: ArchivedBackup | null };
 
 export const requestRestore = async (
-  { archive, database, requests }: Pick<RestoreDeps, 'archive' | 'database' | 'requests'>,
+  {
+    archive,
+    database,
+    pictures,
+    requests,
+  }: Pick<RestoreDeps, 'archive' | 'database' | 'pictures' | 'requests'>,
   name: string,
 ): Promise<ArchivedBackup> => {
   const backup = await archive.find(name);
   if (!backup) throw new UnknownBackupError(name);
-  await database.assertReadable(backup.path);
+  await pictures.withDump(backup.path, (dump) => database.assertReadable(dump));
   await requests.write(backup.name);
   return backup;
 };
@@ -40,7 +51,8 @@ export const applyRequestedRestore = async (deps: RestoreDeps): Promise<RestoreO
   const previous = (await deps.database.hasTables())
     ? (await takeBackup(deps, 'before-restore')).backup
     : null;
-  await deps.database.replaceWith(from.path);
+  await deps.pictures.bringBackFrom(from.path);
+  await deps.pictures.withDump(from.path, (dump) => deps.database.replaceWith(dump));
   await deps.requests.clear();
   return { status: 'restored', from, previous };
 };

@@ -22,6 +22,7 @@ import { Throttle } from '@nestjs/throttler';
 
 import { CurrentUser } from '@/modules/auth/public';
 import { DirectFixesService } from '@/modules/fixes/application/services/direct-fixes.service';
+import { ImageUploadsService } from '@/modules/fixes/application/services/image-uploads.service';
 import { RevisionLogService } from '@/modules/fixes/application/services/revision-log.service';
 import { TitleImagesService } from '@/modules/fixes/application/services/title-images.service';
 
@@ -63,6 +64,7 @@ export class ModerationController {
     private readonly directFixes: DirectFixesService,
     private readonly revisionLog: RevisionLogService,
     private readonly titleImages: TitleImagesService,
+    private readonly imageUploads: ImageUploadsService,
   ) {}
 
   @Get('fix-context')
@@ -80,7 +82,9 @@ export class ModerationController {
     @Param('mediaItemId', ParseUUIDPipe) mediaItemId: string,
     @Query() { kind }: TitleImagesQueryDto,
   ): Promise<TitleImagesDto> {
-    return toTitleImagesDto(kind, await this.titleImages.list(mediaItemId, kind));
+    return toTitleImagesDto(kind, await this.titleImages.list(mediaItemId, kind), {
+      canUpload: this.imageUploads.isAvailable(),
+    });
   }
 
   @Post('direct-fixes')

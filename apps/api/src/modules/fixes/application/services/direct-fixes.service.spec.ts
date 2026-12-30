@@ -22,14 +22,18 @@ const COMMAND = {
 describe('DirectFixesService', () => {
   const fixes = { describePlace: jest.fn(), publishDirectly: jest.fn(), revert: jest.fn() };
   const pages = { invalidateMediaPage: jest.fn() };
-  const images = { findTitle: jest.fn(), findImage: jest.fn() };
+  const images = { findTitle: jest.fn(), findImage: jest.fn(), listUploads: jest.fn() };
   const languages = { listBlockedLanguages: jest.fn() };
   let warn: jest.SpyInstance;
   let service: DirectFixesService;
 
   beforeEach(() => {
     jest.resetAllMocks();
-    fixes.publishDirectly.mockResolvedValue({ title: TITLE, changes: [SAVED] });
+    fixes.publishDirectly.mockResolvedValue({
+      title: TITLE,
+      changes: [SAVED],
+      languageChanges: [],
+    });
     pages.invalidateMediaPage.mockResolvedValue(undefined);
     warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
     jest.spyOn(Logger.prototype, 'log').mockImplementation();
@@ -74,12 +78,15 @@ describe('DirectFixesService', () => {
     });
 
     expect(fixes.publishDirectly).toHaveBeenCalledWith(
-      expect.objectContaining({ changes: [change], images: [{ kind: 'poster', ...image }] }),
+      expect.objectContaining({
+        changes: [change],
+        images: [{ kind: 'poster', origin: 'tmdb', ...image }],
+      }),
     );
   });
 
   it('leaves the page alone when nothing has changed', async () => {
-    fixes.publishDirectly.mockResolvedValue({ title: TITLE, changes: [] });
+    fixes.publishDirectly.mockResolvedValue({ title: TITLE, changes: [], languageChanges: [] });
 
     await expect(publish('Honeydew')).resolves.toEqual([]);
     expect(pages.invalidateMediaPage).not.toHaveBeenCalled();

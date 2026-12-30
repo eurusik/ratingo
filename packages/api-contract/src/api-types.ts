@@ -1439,6 +1439,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/moderation/titles/{mediaItemId}/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Posters or backdrops to choose from */
+        get: operations["ModerationController_listImages"];
+        put?: never;
+        /**
+         * Upload a poster or a backdrop to choose from
+         * @description Shows nothing on the site yet: publish the path of the answer as a fix. The same file gives the same path.
+         */
+        post: operations["ImageUploadsController_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/media-images/{size}/{file}": {
         parameters: {
             query?: never;
@@ -1465,23 +1486,6 @@ export interface paths {
         };
         /** Texts and pictures of a title or an episode that can be fixed */
         get: operations["ModerationController_describePlace"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/moderation/titles/{mediaItemId}/images": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Posters or backdrops to choose from */
-        get: operations["ModerationController_listImages"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6155,6 +6159,17 @@ export interface components {
             createdAt: string;
             mediaSummary: components["schemas"]["SubscriptionMediaSummaryDto"];
         };
+        /** @enum {string} */
+        ImageKind: "poster" | "backdrop";
+        UploadedImageDto: {
+            /** @description Send it as value of the fix, together with the language */
+            path: string;
+            image: components["schemas"]["ImageDto"];
+            width: number;
+            height: number;
+            /** @description The edges were cut to fit the shape */
+            wasCropped: boolean;
+        };
         EpisodeAnchorDto: {
             originalTitle: string | null;
             titleIsUnique: boolean;
@@ -6207,14 +6222,12 @@ export interface components {
             /** @description How many trailers the site shows. null for an episode, which has none */
             trailerCount: number | null;
         };
-        /** @enum {string} */
-        ImageKind: "poster" | "backdrop";
         TitleImageDto: {
             /** @description Send it as value of the fix */
             path: string;
             image: components["schemas"]["ImageDto"];
             /**
-             * @description ISO 639-1, zxx for a picture without words
+             * @description ISO 639-1, zxx for a picture without words, und for another language, null when nobody has named it
              * @example uk
              */
             language: string | null;
@@ -6224,10 +6237,18 @@ export interface components {
         TitleImagesDto: {
             /** @description Path of what the site shows now */
             current: string | null;
+            /** @description Pictures that moderators uploaded for this title, newest first */
+            own: components["schemas"]["TitleImageDto"][];
             /** @description Pictures of TMDB: the site language first, then the original one, without words, the rest */
             tmdb: components["schemas"]["TitleImageDto"][];
             /** @description TMDB did not answer, so its list is empty */
             hasTmdbFailed: boolean;
+            /** @description This server can take a picture from the person */
+            canUpload: boolean;
+            /** @example en */
+            originalLanguage: string | null;
+            /** @description Languages that this server does not accept */
+            blockedLanguages: string[];
         };
         FixedEpisodeDto: {
             seasonNumber: number;
@@ -6243,6 +6264,11 @@ export interface components {
             seen: string | null;
             /** @description New text, or path of a picture from the images of the title, or null to return what the source has */
             value: string | null;
+            /**
+             * @description Language of an uploaded picture: ISO 639-1, zxx without words, und for another one. Required for an uploaded picture, ignored for the rest
+             * @example uk
+             */
+            language?: string;
         };
         DirectFixRequestDto: {
             /**
@@ -14167,6 +14193,158 @@ export interface operations {
             };
         };
     };
+    ModerationController_listImages: {
+        parameters: {
+            query: {
+                kind: components["schemas"]["ImageKind"];
+            };
+            header?: never;
+            path: {
+                mediaItemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["TitleImagesDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ImageUploadsController_upload: {
+        parameters: {
+            query: {
+                kind: components["schemas"]["ImageKind"];
+            };
+            header?: never;
+            path: {
+                mediaItemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["UploadedImageDto"];
+                    };
+                };
+            };
+            /** @description INVALID_FIX_VALUE with a problem in details: not_image, unsupported_format, file_too_large, too_small or wrong_shape */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description FEATURE_DISABLED when this server has nowhere to keep pictures */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     MediaImagesController_read: {
         parameters: {
             query?: never;
@@ -14265,76 +14443,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Internal server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    ModerationController_listImages: {
-        parameters: {
-            query: {
-                kind: components["schemas"]["ImageKind"];
-            };
-            header?: never;
-            path: {
-                mediaItemId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: true;
-                        data: components["schemas"]["TitleImagesDto"];
-                    };
-                };
-            };
-            /** @description Validation failed or malformed input */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing or invalid access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more) */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Resource not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
             };
             /** @description Internal server error */
             500: {
