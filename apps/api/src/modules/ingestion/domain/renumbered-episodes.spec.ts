@@ -1,7 +1,9 @@
 import { addUtcDays, middayUtcOfCalendarDate } from '@/common/utils/date.util';
 
+import { PairMethod } from './constants/episode-alignment.constants';
 import { SeasonLayout } from './constants/season-layout.constants';
 import { alignEpisodes } from './episode-alignment';
+import { type AlignableTmdbEpisode } from './models/episode-alignment.model';
 import {
   type PlacedEpisode,
   type SeasonLayoutFacts,
@@ -155,5 +157,89 @@ describe('renumberedEpisodes', () => {
     expect(movesOf(TMDB_PLAN, placed(onlyInTvMaze), { ...SHOW, tvMaze: onlyInTvMaze })).toEqual(
       SHIFTED_BY_ONE_SEASON,
     );
+  });
+
+  describe('a stored season that the plan does not have, dated a week apart by the sources', () => {
+    const years = [{ season: 2002, episodes: 6 }];
+    const tmdb = [
+      { season: 1, episodes: 4 },
+      { season: 2, episodes: 2 },
+    ];
+    const plan: SeasonPlan = { ...TMDB_PLAN, tmdbSeasons: [1, 2] };
+    const factsWith = (isNamed: boolean): SeasonLayoutFacts => {
+      const show = { tvMaze: years, tmdb, contested: [2002], stored: placed(years) };
+      const facts = layoutFactsOf(show, PREMIERE, NOW);
+      const datedLater = facts.tmdb.map((episode) => ({
+        ...episode,
+        titles: isNamed ? episode.titles : [],
+        airDate: episode.airDate && addUtcDays(episode.airDate, 5),
+      }));
+      return { ...facts, tmdb: datedLater, pairs: alignEpisodes(facts.tvMaze, datedLater).pairs };
+    };
+    const targetsOf = (facts: SeasonLayoutFacts): string[] =>
+      renumberedEpisodes(plan, facts).map(({ to }) => `${to.seasonNumber}x${to.number}`);
+
+    it('moves the episodes that have the same name', () => {
+      expect(targetsOf(factsWith(true))).toEqual(['1x1', '1x2', '1x3', '1x4', '2x1', '2x2']);
+    });
+
+    it('moves a renamed episode that its neighbours leave no other place for', () => {
+      const facts = factsWith(true);
+      const tmdbWithRenamed = facts.tmdb.map((episode, index) =>
+        index === 2 ? { ...episode, titles: ['Qwertyuiop'] } : episode,
+      );
+      const { pairs } = alignEpisodes(facts.tvMaze, tmdbWithRenamed);
+
+      expect(pairs[2].method).toBe(PairMethod.ORDER);
+      expect(targetsOf({ ...facts, tmdb: tmdbWithRenamed, pairs })).toHaveLength(6);
+    });
+
+    it('leaves the episodes without a name', () => {
+      expect(targetsOf(factsWith(false))).toEqual([]);
+    });
+  });
+
+  describe('the last episode of a season that the plan does not have, named differently (Shippuden)', () => {
+    const years = [{ season: 2017, episodes: 5 }];
+    const tmdb = [{ season: 20, episodes: 5 }];
+    const plan: SeasonPlan = { ...TMDB_PLAN, tmdbSeasons: [20] };
+    const lastTargetWith = (
+      last: Partial<AlignableTmdbEpisode>,
+      more: AlignableTmdbEpisode[] = [],
+    ): string | undefined => {
+      const show = { tvMaze: years, tmdb, contested: [2017], stored: placed(years) };
+      const facts = layoutFactsOf(show, PREMIERE, NOW);
+      const renamed = [
+        ...facts.tmdb.slice(0, -1),
+        { ...facts.tmdb[4], titles: ['Qwertyuiop'], runtime: null, ...last },
+        ...more,
+      ];
+      const { pairs } = alignEpisodes(facts.tvMaze, renamed);
+      expect(pairs).toHaveLength(4);
+      return renumberedEpisodes(plan, { ...facts, tmdb: renamed, pairs })
+        .filter(({ from }) => from.number === 5)
+        .map(({ to }) => `${to.seasonNumber}x${to.number}`)[0];
+    };
+    const lastAirDate = placed(years)[4].airDate as Date;
+    const another: AlignableTmdbEpisode = {
+      tmdbEpisodeId: 1,
+      season: 20,
+      number: 6,
+      titles: ['Zxcvbnm'],
+      airDate: lastAirDate,
+      runtime: null,
+    };
+
+    it('goes to the only episode left without a pair on the same day', () => {
+      expect(lastTargetWith({})).toBe('20x5');
+    });
+
+    it('stays when two such episodes aired that day', () => {
+      expect(lastTargetWith({}, [another])).toBeUndefined();
+    });
+
+    it('stays when the remaining episode aired on another day', () => {
+      expect(lastTargetWith({ airDate: addUtcDays(lastAirDate, 1) })).toBeUndefined();
+    });
   });
 });
