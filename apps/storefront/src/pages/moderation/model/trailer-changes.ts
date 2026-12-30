@@ -1,4 +1,4 @@
-import { trailerLanguageName } from '@/entities/fix';
+import { nameOfLanguage } from '@/entities/fix';
 import type {
   LoggedTrailer,
   Revision,
@@ -40,8 +40,8 @@ export function trailerSummary(trailer: RevisionTrailer, dict: Dictionary, local
   }
   if (hasNewLanguage && !isRenamed) {
     return interpolate(copy.language, {
-      before: trailerLanguageName(before.language, dict, locale),
-      after: trailerLanguageName(after.language, dict, locale),
+      before: nameOfLanguage(before.language, 'trailer', dict, locale),
+      after: nameOfLanguage(after.language, 'trailer', dict, locale),
     });
   }
   return interpolate(copy.edited, { name });

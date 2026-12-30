@@ -2,7 +2,12 @@ import { ErrorCode, readApiError } from '@ratingo/web-core/api';
 import { moderationApi, type DirectFixRequest, type FixField, type SavedFix } from '@/shared/api';
 
 const TEXT_PROBLEMS = ['empty', 'too_long', 'has_contacts', 'not_clearable'] as const;
-const PICTURE_PROBLEMS = ['image_unknown', 'language_blocked'] as const;
+const PICTURE_PROBLEMS = [
+  'image_unknown',
+  'image_not_ready',
+  'language_blocked',
+  'language_required',
+] as const;
 
 export type TextProblem = (typeof TEXT_PROBLEMS)[number];
 export type PictureProblem = (typeof PICTURE_PROBLEMS)[number];

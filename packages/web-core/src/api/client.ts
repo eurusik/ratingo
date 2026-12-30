@@ -17,6 +17,7 @@
 
 import ky, { HTTPError, TimeoutError, type Options, type KyInstance } from 'ky';
 import { ApiError, type ApiErrorDetail } from './error';
+import { sendFile, type UploadOptions, type UploadResponse } from './send-file';
 import { refreshTokens, isRefreshEndpoint } from '../auth/refresh';
 import { tokenStorage } from '../auth/token-storage';
 
@@ -84,6 +85,22 @@ export interface ApiResponse<T> {
  */
 const retriedRequests = new WeakSet<Request>();
 
+function endSession(): void {
+  tokenStorage.clearTokens();
+  window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+}
+
+/**
+ * Only clear tokens on a definitive auth rejection from the backend.
+ * Network errors or 5xx failures are transient — leave tokens intact
+ * so the user is not logged out unnecessarily.
+ */
+function endSessionIfRefused(error: unknown): void {
+  if (error instanceof ApiError && (error.statusCode === 401 || error.statusCode === 403)) {
+    endSession();
+  }
+}
+
 /**
  * Creates configured ky instance.
  * Lazy initialized on first request.
@@ -140,15 +157,13 @@ function createClient(): KyInstance {
 
           // Don't retry refresh endpoint (prevents infinite loop)
           if (isRefreshEndpoint(request.url)) {
-            tokenStorage.clearTokens();
-            window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+            endSession();
             return response;
           }
 
           // Don't retry if already retried (prevents infinite retry loop)
           if (retriedRequests.has(request)) {
-            tokenStorage.clearTokens();
-            window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+            endSession();
             return response;
           }
 
@@ -168,16 +183,7 @@ function createClient(): KyInstance {
             // Retry the request once with new token
             return ky(newRequest);
           } catch (error) {
-            // Only clear tokens on a definitive auth rejection from the backend.
-            // Network errors or 5xx failures are transient — leave tokens intact
-            // so the user is not logged out unnecessarily.
-            if (
-              error instanceof ApiError &&
-              (error.statusCode === 401 || error.statusCode === 403)
-            ) {
-              tokenStorage.clearTokens();
-              window.dispatchEvent(new CustomEvent('auth:unauthorized'));
-            }
+            endSessionIfRefused(error);
             // For all other failures (network, 5xx, etc.) return the original
             // 401 response without clearing tokens — the user can retry on the
             // next page load once connectivity is restored.
@@ -281,6 +287,40 @@ export async function apiPost<T>(path: string, json?: unknown, options?: Options
 
     return handleResponse(response.json<ApiResponse<T>>());
   });
+}
+
+const UNKNOWN_ERROR = { code: 'UNKNOWN', message: 'Unknown error' };
+
+function readUploadResponse<T>({ status, body }: UploadResponse): T {
+  const { success, data, error } = (body ?? {}) as Partial<ApiResponse<T>>;
+  if (success && data) return data;
+  throw ApiError.fromResponse(error ?? { ...UNKNOWN_ERROR, statusCode: status });
+}
+
+async function canRenewSession(): Promise<boolean> {
+  try {
+    await refreshTokens();
+    return true;
+  } catch (error) {
+    endSessionIfRefused(error);
+    return false;
+  }
+}
+
+export async function apiUpload<T>(path: string, file: File, options?: UploadOptions): Promise<T> {
+  const { baseUrl, headers } = requireConfig();
+  const send = () => {
+    const token = tokenGetter();
+    return sendFile({
+      ...options,
+      url: `${baseUrl.replace(/\/$/, '')}/${path}`,
+      headers: { ...headers, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      file,
+    });
+  };
+  const response = await send();
+  if (response.status !== 401 || !(await canRenewSession())) return readUploadResponse<T>(response);
+  return readUploadResponse<T>(await send());
 }
 
 /**

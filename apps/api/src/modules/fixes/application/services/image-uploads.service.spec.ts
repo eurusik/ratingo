@@ -38,7 +38,7 @@ describe('ImageUploadsService', () => {
       { size: 'original', content: Buffer.from('large') },
     ]);
     uploads.registerUpload.mockImplementation(({ id, path, width, height }: NewImageUpload) =>
-      Promise.resolve({ id, path, width, height, isReady: false }),
+      Promise.resolve({ id, path, width, height }),
     );
     uploads.markReady.mockResolvedValue(true);
   });
@@ -65,7 +65,7 @@ describe('ImageUploadsService', () => {
     const order: string[] = [];
     uploads.registerUpload.mockImplementation(({ id, path, width, height }: NewImageUpload) => {
       order.push('record');
-      return Promise.resolve({ id, path, width, height, isReady: false });
+      return Promise.resolve({ id, path, width, height });
     });
     store.put.mockImplementation(({ size }: { size: string }) => {
       order.push(size);
@@ -108,13 +108,14 @@ describe('ImageUploadsService', () => {
     );
   });
 
-  it('gives the same picture for the same file without storing it again', async () => {
-    const known = { id: 'old', path: '/own/pold.jpg', width: 1000, height: 1500, isReady: true };
+  it('gives the same picture for the same file and brings back files the store has lost', async () => {
+    const name = `p${'0'.repeat(32)}.jpg`;
+    const known = { id: 'old', path: `/own/${name}`, width: 1000, height: 1500 };
     uploads.registerUpload.mockResolvedValue(known);
 
-    await expect(upload()).resolves.toMatchObject({ path: '/own/pold.jpg' });
-    expect(processor.render).not.toHaveBeenCalled();
-    expect(store.put).not.toHaveBeenCalled();
+    await expect(upload()).resolves.toMatchObject({ path: known.path });
+    expect(store.put).toHaveBeenCalledWith({ size: 'original', name }, expect.any(Buffer));
+    expect(uploads.markReady).toHaveBeenCalledWith('old', NOW);
   });
 
   it.each([

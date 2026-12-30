@@ -30,8 +30,12 @@ export function tmdbPosterUrl(
   return tmdbImageUrl(path, width);
 }
 
+export function isOwnImagePath(path: string): boolean {
+  return path.startsWith(OWN_PATH_PREFIX);
+}
+
 export function tmdbImageUrl(path: string, width: TmdbImageWidth): string {
-  if (path.startsWith(OWN_PATH_PREFIX)) {
+  if (isOwnImagePath(path)) {
     return `${OWN_IMAGE_BASE_URL}/${width}/${path.slice(OWN_PATH_PREFIX.length)}`;
   }
   return `${TMDB_IMAGE_BASE_URL}/${width}${path}`;

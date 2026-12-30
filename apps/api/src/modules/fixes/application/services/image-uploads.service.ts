@@ -124,7 +124,7 @@ export class ImageUploadsService {
       now: this.clock.now(),
     });
     const { path, width, height } = upload;
-    if (!upload.isReady) await this.storeFiles(command, upload, area);
+    await this.storeFiles(command, upload, area);
     return { path, width, height, wasCropped: isCropped };
   }
 

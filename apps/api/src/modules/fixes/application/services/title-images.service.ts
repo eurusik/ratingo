@@ -66,7 +66,7 @@ export class TitleImagesService {
     return {
       current: title.shown[kind],
       own: own.filter(({ language }) => !isBlockedLanguage(language, blockedLanguages)),
-      images: found ? arrangeImages(found[kind], { originalLanguage, blockedLanguages }) : [],
+      images: found ? arrangeImages(found[kind], { kind, originalLanguage, blockedLanguages }) : [],
       hasSourceFailed: found === null,
       originalLanguage,
       blockedLanguages: [...blockedLanguages],

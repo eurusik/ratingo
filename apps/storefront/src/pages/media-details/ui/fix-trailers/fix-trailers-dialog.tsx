@@ -11,14 +11,14 @@ import { useTranslation } from '@/shared/i18n';
 import { useMediaQuery } from '@/shared/lib';
 import { Reveal, SectionError, SheetAction } from '@/shared/ui';
 import { useDialogSteps } from '@/pages/media-details/model/fix-steps/use-dialog-steps';
-import { languageChoices } from '@/pages/media-details/model/fix-trailers/language-choices';
+import { languageChoices } from '@/pages/media-details/model/fix-language/language-choices';
 import { useSwitchTrailer } from '@/pages/media-details/model/fix-trailers/use-switch-trailer';
 import { useTitleTrailers } from '@/pages/media-details/model/fix-trailers/use-title-trailers';
 import { useTrailerForm } from '@/pages/media-details/model/fix-trailers/use-trailer-form';
 import { StepBar } from '../fix-steps/step-bar';
 import { StepScreen } from '../fix-steps/step-screen';
-import { LanguagePopoverField, LanguageStepField } from './language-field';
-import { LanguageStep } from './language-step';
+import { LanguagePopoverField, LanguageStepField } from '../fix-language/language-field';
+import { LanguageStep } from '../fix-language/language-step';
 import { LinkField, LookupState, TrailerFields } from './trailer-fields';
 import { TrailerList, TrailerListSkeleton } from './trailer-list';
 
@@ -64,7 +64,8 @@ export function FixTrailersDialog({
     },
   });
   const choices = useMemo(
-    () => (trailers ? languageChoices(trailers, dict, locale) : { frequent: [], all: [] }),
+    () =>
+      trailers ? languageChoices(trailers, 'trailer', dict, locale) : { frequent: [], all: [] },
     [trailers, dict, locale],
   );
   const isFull = trailers !== undefined && trailers.shown.length >= trailers.limit;
@@ -137,6 +138,9 @@ export function FixTrailersDialog({
     return form.hasFailed ? dict.fixText.failed : null;
   };
   const languageField = {
+    use: 'trailer' as const,
+    label: copy.languages.label,
+    hint: copy.languages.hint,
     value: form.language,
     error: form.problem === 'language_blocked' ? copy.languages.blocked : null,
     isReadOnly: form.isPublishing,

@@ -4,7 +4,7 @@ import { useId, useState } from 'react';
 import { Button, Skeleton } from '@heroui/react';
 import { EyeOff, Pencil } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
-import { TrailerFrame, TrailerLanguage } from '@/entities/fix';
+import { NamedLanguage, TrailerFrame } from '@/entities/fix';
 import type { ModeratedTrailer, TitleTrailers } from '@/shared/api';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { Reveal, RowMenuDropdown } from '@/shared/ui';
@@ -51,7 +51,11 @@ function TrailerText({ trailer, isDead }: { trailer: ModeratedTrailer; isDead?: 
       {isDead ? (
         <span className="text-[13px] whitespace-normal text-muted">{dead}</span>
       ) : (
-        <TrailerLanguage language={trailer.language} className="text-[13px] text-muted" />
+        <NamedLanguage
+          use="trailer"
+          language={trailer.language}
+          className="text-[13px] text-muted"
+        />
       )}
     </span>
   );

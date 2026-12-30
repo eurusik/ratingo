@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { Skeleton } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 import type { FixablePicture, ImageKind, TitleImage } from '@/shared/api';
@@ -38,31 +39,36 @@ export function PictureGridSkeleton({ kind }: { kind: ImageKind }) {
 
 interface PictureGridProps {
   kind: ImageKind;
+  upload: ReactNode;
   current: FixablePicture | null;
   pictures: readonly TitleImage[];
   picked?: TitleImage;
   shown: number;
   onShowMore: () => void;
   onPick: (picture: TitleImage) => void;
+  onEditCurrent?: () => void;
 }
 
 export function PictureGrid({
   kind,
+  upload,
   current,
   pictures,
   picked,
   shown,
   onShowMore,
   onPick,
+  onEditCurrent,
 }: PictureGridProps) {
   const { dict } = useTranslation();
 
   return (
     <Reveal className="flex flex-col gap-4.5">
       <ul className={GRID[kind]}>
+        {upload ? <li>{upload}</li> : null}
         {current?.image ? (
           <li>
-            <CurrentTile kind={kind} image={current.image} />
+            <CurrentTile kind={kind} image={current.image} onEdit={onEditCurrent} />
           </li>
         ) : null}
         {pictures.slice(0, shown).map((picture, index) => (

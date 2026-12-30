@@ -1,15 +1,25 @@
-import { MAX_IMAGES, MAX_IMAGES_PER_LANGUAGE } from '../constants/image.constants';
+import {
+  ImageKind,
+  type ImageKindType,
+  MAX_IMAGES,
+  MAX_IMAGES_PER_LANGUAGE,
+} from '../constants/image.constants';
 import { NO_LANGUAGE, SITE_LANGUAGE } from '../constants/language.constants';
 import type { RatedImage } from '../entities/title-image.entity';
 
+interface ImageListOptions {
+  kind: ImageKindType;
+  originalLanguage: string | null;
+  blockedLanguages: readonly string[];
+}
+
 export function arrangeImages(
   images: readonly RatedImage[],
-  {
-    originalLanguage,
-    blockedLanguages,
-  }: { originalLanguage: string | null; blockedLanguages: readonly string[] },
+  { kind, originalLanguage, blockedLanguages }: ImageListOptions,
 ): RatedImage[] {
-  const languagesFirst = [SITE_LANGUAGE, originalLanguage, NO_LANGUAGE];
+  const spokenFirst = [SITE_LANGUAGE, originalLanguage];
+  const languagesFirst =
+    kind === ImageKind.BACKDROP ? [NO_LANGUAGE, ...spokenFirst] : [...spokenFirst, NO_LANGUAGE];
   const rankOf = ({ language }: RatedImage): number => {
     const rank = languagesFirst.indexOf(language);
     return rank === -1 ? languagesFirst.length : rank;
