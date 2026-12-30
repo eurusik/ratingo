@@ -34,6 +34,21 @@ export function listedAmong(
   return renumbered.filter(({ to }) => listed.has(placeKey(to)));
 }
 
+export function placesOutlivingSync(
+  seasons: readonly NormalizedSeason[],
+  renumbered: readonly RenumberedEpisode[],
+): EpisodePlace[] {
+  const leftSeasons = new Set(renumbered.map(({ from }) => from.seasonNumber));
+  return [
+    ...renumbered.map(({ from }) => from),
+    ...seasons
+      .filter((season) => leftSeasons.has(season.number))
+      .flatMap((season) =>
+        season.episodes.map(({ number }) => ({ seasonNumber: season.number, number })),
+      ),
+  ];
+}
+
 export function toWrittenSeasons(details: NormalizedMedia['details']): WrittenSeasons | null {
   if (!details?.seasons?.length) return null;
   const { seasons, totalSeasons } = details;
