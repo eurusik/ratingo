@@ -1,6 +1,7 @@
-import type { NormalizedMedia, NormalizedSeason } from '@/modules/shared/contracts';
+import { middayUtcOfCalendarDate } from '@/common/utils/date.util';
+import type { EpisodePlace, NormalizedMedia, NormalizedSeason } from '@/modules/shared/contracts';
 
-import { toWrittenSeasons } from './written-seasons.utils';
+import { placesOutlivingSync, toWrittenSeasons } from './written-seasons.utils';
 
 const season = (number: number, episodes: number[]): NormalizedSeason =>
   ({
@@ -31,5 +32,21 @@ describe('toWrittenSeasons', () => {
     const seasons = [season(0, [1]), season(3, [1])];
     expect(toWrittenSeasons(details(seasons, 3))?.onlySeasonsLeft).toBeNull();
     expect(toWrittenSeasons(details(seasons, 1))?.onlySeasonsLeft).toEqual([0, 3]);
+  });
+});
+
+describe('placesOutlivingSync', () => {
+  it('names the moved episodes and the listed ones of the seasons they leave', () => {
+    const place = (seasonNumber: number, number: number): EpisodePlace => ({
+      seasonNumber,
+      number,
+    });
+    const moves = [
+      { from: place(2, 3), to: place(3, 1), airDate: middayUtcOfCalendarDate('2020-01-01') },
+    ];
+
+    expect(placesOutlivingSync([season(1, [1]), season(2, [1, 2]), season(3, [1])], moves)).toEqual(
+      [place(2, 3), place(2, 1), place(2, 2)],
+    );
   });
 });

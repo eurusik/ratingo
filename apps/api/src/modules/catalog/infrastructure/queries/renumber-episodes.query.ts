@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 
 import * as schema from '@/database/schema';
-import { type RenumberedEpisode } from '@/modules/shared/contracts';
+import { type EpisodePlace, type RenumberedEpisode } from '@/modules/shared/contracts';
 
 import { type DrizzleTransaction } from '../utils/drizzle-transaction';
 
@@ -45,6 +45,7 @@ async function renumberNotifiedMarkers(
   tx: DrizzleTransaction,
   showId: string,
   renumbered: readonly RenumberedEpisode[],
+  outlivingSync: readonly EpisodePlace[],
 ): Promise<void> {
   const subscriptionOfMovedEpisode = sql`
     subscription.media_item_id = show.media_item_id
@@ -73,7 +74,11 @@ async function renumberNotifiedMarkers(
       AND subscription.last_notified_season_number = move.from_season
       AND move.to_season <> move.from_season
       AND e.number = (
-        SELECT max(aired.number) FROM ${schema.episodes} aired
+        SELECT max(aired.number)
+        FROM ${schema.episodes} aired
+        JOIN jsonb_to_recordset(${JSON.stringify(outlivingSync)}::text::jsonb)
+          AS outliving("seasonNumber" int, number int)
+          ON outliving."seasonNumber" = s.number AND outliving.number = aired.number
         WHERE aired.season_id = s.id AND aired.air_date <= now() AT TIME ZONE 'UTC'
       )
   `);
@@ -162,8 +167,9 @@ export async function renumberStoredEpisodes(
   tx: DrizzleTransaction,
   showId: string,
   renumbered: readonly RenumberedEpisode[],
+  outlivingSync: readonly EpisodePlace[],
 ): Promise<RenumberedCounts> {
-  await renumberNotifiedMarkers(tx, showId, renumbered);
+  await renumberNotifiedMarkers(tx, showId, renumbered, outlivingSync);
   const parked = await parkEpisodes(tx, showId, renumbered);
   if (parked.length === 0) return { moved: 0, merged: 0 };
   const moved = await moveToFreePlaces(tx, showId, [...parked]);

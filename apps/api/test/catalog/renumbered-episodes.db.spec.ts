@@ -344,6 +344,17 @@ describeWithDatabase('episodes that get new numbers on a migrated database', () 
       await expect(toldAbout()).resolves.toEqual({ season: 2, episode: 'S2E2' });
     });
 
+    it('follows it when a later episode of that season is in no source any more', async () => {
+      await store({ '1x1': 1, '2007x1': 1, '2007x2': 2 });
+      await watch('2007x1');
+      await subscribe({ season: 2007, episode: 'S2007E1' });
+
+      await sync({ '1x1': 1 }, [move('2007x1', '1x1', 1)]);
+
+      expect(Object.keys(await titles())).toEqual(['1x1']);
+      await expect(toldAbout()).resolves.toEqual({ season: 1, episode: 'S1E1' });
+    });
+
     it('moves once along a chain of shifted seasons and not again with a second sync', async () => {
       const listing = { '1x1': 0, '2x1': 1, '3x1': 11 };
       const moves = [move('1x1', '2x1', 1), move('2x1', '3x1', 11)];

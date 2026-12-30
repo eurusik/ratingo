@@ -38,6 +38,7 @@ import {
   coversAllSeasons,
   isSentWithEpisodes,
   listedAmong,
+  placesOutlivingSync,
 } from '@/modules/catalog/domain/utils/written-seasons.utils';
 import {
   type NormalizedEpisode,
@@ -191,7 +192,12 @@ export class DrizzleShowRepository implements IShowRepository {
   ): Promise<void> {
     if (renumbered.length === 0) return;
     const listed = listedAmong(seasons, renumbered);
-    const { moved, merged } = await renumberStoredEpisodes(drizzleTx, showId, listed);
+    const { moved, merged } = await renumberStoredEpisodes(
+      drizzleTx,
+      showId,
+      listed,
+      placesOutlivingSync(seasons, listed),
+    );
     this.logger.log({
       message: 'Stored episodes renumbered',
       showId,

@@ -4,6 +4,7 @@ import { formatUtcDayId } from '@/common/utils/date.util';
 import { PairMethod, type PairMethodType } from './constants/episode-alignment.constants';
 import { MAX_PAIRED_AIR_DATE_GAP_DAYS } from './constants/episode-details.constants';
 import { episodeKey } from './episode-key';
+import { titleKeyOf } from './episode-title-match';
 import {
   type AlignableEpisode,
   type AlignableTmdbEpisode,
@@ -50,9 +51,31 @@ function airedNextToAnotherNumber(
     airDate ? Math.abs(airDate.getTime() - storedAirDate.getTime()) : Infinity;
   const ownGap = gapOf(listed);
   if (ownGap < MS_PER_DAY) return false;
-  return [...listing.values()].some(
-    (other) => other.season === listed.season && gapOf(other) < ownGap,
-  );
+  return [...listing.values()].some((other) => gapOf(other) < ownGap);
+}
+
+function namesOf({ titles }: AlignableEpisode): Set<string> {
+  return new Set(titles.flatMap((title) => titleKeyOf(title)?.key ?? []));
+}
+
+function repeatedNames(episodes: readonly AlignableEpisode[]): Set<string> {
+  const seen = new Set<string>();
+  const repeated = new Set<string>();
+  for (const name of episodes.flatMap((episode) => [...namesOf(episode)])) {
+    (seen.has(name) ? repeated : seen).add(name);
+  }
+  return repeated;
+}
+
+function shareOnlyRepeatedNames(
+  { ours, tmdb }: SourcePair,
+  repeated: ReadonlySet<string>,
+): boolean {
+  const theirNames = new Set(tmdb.flatMap((episode) => [...namesOf(episode)]));
+  const shared = ours
+    .flatMap((episode) => [...namesOf(episode)])
+    .filter((name) => theirNames.has(name));
+  return shared.length > 0 && shared.every((name) => repeated.has(name));
 }
 
 function lastUnpairedTwins({ tvMaze, tmdb, pairs }: SeasonLayoutFacts): SourcePair[] {
@@ -120,6 +143,7 @@ export function renumberedEpisodes(
   const pairs = pairByEpisode(facts.pairs);
   const lastTwins = pairByEpisode(lastUnpairedTwins(facts));
   const listings = [byPlace(facts.tvMaze), byPlace(facts.tmdb)];
+  const repeated = new Set([...repeatedNames(facts.tvMaze), ...repeatedNames(facts.tmdb)]);
 
   const newPlaces = (episode: DatedEpisode): EpisodeKey[] => {
     const isSeasonKept = keepsSeason(plan, episode.seasonNumber);
@@ -130,7 +154,8 @@ export function renumberedEpisodes(
       const pair = pairs.get(listed) ?? (isSeasonKept ? undefined : lastTwins.get(listed));
       const planned = pair && plannedSide(plan, pair);
       if (!planned) return [];
-      const isKnownByName = !isSeasonKept && TITLE_METHODS.has(pair.method);
+      const isKnownByName =
+        !isSeasonKept && TITLE_METHODS.has(pair.method) && !shareOnlyRepeatedNames(pair, repeated);
       if (!isKnownByName && !airedTogether(planned.airDate, episode.airDate)) return [];
       return onlyDatesDiffer(episode, planned, pair) ? [] : [placeOf(planned)];
     });

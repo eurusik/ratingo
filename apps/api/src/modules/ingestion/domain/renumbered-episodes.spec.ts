@@ -5,6 +5,7 @@ import { PairMethod } from './constants/episode-alignment.constants';
 import { SeasonLayout } from './constants/season-layout.constants';
 import { alignEpisodes } from './episode-alignment';
 import { type AlignableTmdbEpisode } from './models/episode-alignment.model';
+import { type RenumberedEpisode } from './models/normalized-media.model';
 import {
   type PlacedEpisode,
   type SeasonLayoutFacts,
@@ -206,6 +207,43 @@ describe('renumberedEpisodes', () => {
     });
   });
 
+  describe('a stored season that the plan does not have, with one name for several episodes', () => {
+    const years = [{ season: 2020, episodes: 3 }];
+    const plan: SeasonPlan = { ...TMDB_PLAN, tmdbSeasons: [1] };
+    const targetsWith = (titleOf: (ordinal: number) => string): string[] => {
+      const show = {
+        tvMaze: years,
+        tmdb: [{ season: 1, episodes: 2, firstEpisode: 2 }],
+        contested: [2020],
+        stored: placed(years).slice(1, 2),
+      };
+      const facts = layoutFactsOf(show, PREMIERE, NOW);
+      const tvMaze = facts.tvMaze.map((episode) => ({
+        ...episode,
+        titles: [titleOf(episode.number)],
+      }));
+      const tmdb = facts.tmdb.map((episode) => ({
+        ...episode,
+        titles: [titleOf(episode.number + 1)],
+        airDate: episode.airDate && addUtcDays(episode.airDate, 9),
+      }));
+      const { pairs } = alignEpisodes(tvMaze, tmdb);
+      return renumberedEpisodes(plan, { ...facts, tvMaze, tmdb, pairs }).map(
+        ({ from, to }) => `${from.number} > ${to.seasonNumber}x${to.number}`,
+      );
+    };
+
+    it('moves an episode whose name no other episode has', () => {
+      expect(targetsWith((ordinal) => ['Abcdefg', 'Hijklmn', 'Opqrstu'][ordinal - 1])).toEqual([
+        '2 > 1x1',
+      ]);
+    });
+
+    it('leaves an episode whose name others have too', () => {
+      expect(targetsWith(() => 'Finale')).toEqual([]);
+    });
+  });
+
   describe('the last episode of a season that the plan does not have, named differently (Shippuden)', () => {
     const years = [{ season: 2017, episodes: 5 }];
     const tmdb = [{ season: 20, episodes: 5 }];
@@ -289,6 +327,33 @@ describe('renumberedEpisodes', () => {
 
     it('leaves the episodes when a source inserted one before them since the last sync', () => {
       expect(targetsOf(5, (airDate) => addUtcDays(airDate, 1))).toEqual([]);
+    });
+
+    it('leaves an episode that aired as the first one of the next year', () => {
+      const show = {
+        tvMaze: [
+          { season: 2020, episodes: 1 },
+          { season: 2021, episodes: 1 },
+        ],
+        tmdb: [{ season: 5, episodes: 2 }],
+        contested: [2020, 2021],
+      };
+      const facts = layoutFactsOf(show, PREMIERE, NOW);
+      const inOrder = <Episode extends { airDate?: Date | null }>(
+        episodes: readonly Episode[],
+      ): Episode[] =>
+        episodes.map((episode, index) => ({ ...episode, airDate: addUtcDays(PREMIERE, index) }));
+      const tvMaze = inOrder(facts.tvMaze);
+      const tmdb = inOrder(facts.tmdb);
+      const { pairs } = alignEpisodes(tvMaze, tmdb);
+      const storedOn = (airDate: Date): PlacedEpisode[] => [
+        { seasonNumber: 2020, number: 1, airDate, watched: true },
+      ];
+      const movesFrom = (stored: PlacedEpisode[]): RenumberedEpisode[] =>
+        renumberedEpisodes(plan, { ...facts, tvMaze, tmdb, stored, pairs });
+
+      expect(movesFrom(storedOn(PREMIERE))).toHaveLength(1);
+      expect(movesFrom(storedOn(addUtcDays(PREMIERE, 1)))).toEqual([]);
     });
 
     it('moves every episode when only the hours differ', () => {
