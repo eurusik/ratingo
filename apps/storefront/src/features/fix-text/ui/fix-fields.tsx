@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import {
   Description,
   FieldError,
@@ -10,7 +11,7 @@ import {
   TextField,
 } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
-import { siteTextOf, textKindOf, textNameOf } from '@/entities/fix';
+import { FixRules, siteTextOf, textKindOf, textNameOf, type RuleTopic } from '@/entities/fix';
 import type { TextFixField } from '@/shared/api';
 import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
 import { sameTitle } from '@/shared/lib';
@@ -20,6 +21,23 @@ const NEAR_LIMIT_SHARE = 0.8;
 
 const TEXT_AREA =
   'min-h-36 w-full flex-1 resize-none rounded-[20px] px-4 py-3.5 text-base leading-normal wrap-anywhere sm:text-base md:min-h-40';
+
+const LABEL = 'text-[15px] font-semibold';
+
+function ruleTopicOf(field: TextFixField): RuleTopic | null {
+  if (field === 'media.originalTitle' || field === 'media.englishTitle') return null;
+  return textKindOf(field);
+}
+
+function FieldHeading({ topic, children }: { topic: RuleTopic | null; children: ReactNode }) {
+  if (!topic) return children;
+  return (
+    <span className="flex items-center justify-between gap-3">
+      {children}
+      <FixRules topic={topic} />
+    </span>
+  );
+}
 
 export function fieldLabel(field: TextFixField, dict: Dictionary): string {
   return field === 'episode.overview'
@@ -77,7 +95,9 @@ function FixTextField({
       fullWidth
       className={cn('gap-2', !isTitle && 'flex-1')}
     >
-      <Label className="text-[15px] font-semibold">{fieldLabel(input.field, dict)}</Label>
+      <FieldHeading topic={ruleTopicOf(input.field)}>
+        <Label className={LABEL}>{fieldLabel(input.field, dict)}</Label>
+      </FieldHeading>
       {isTitle ? (
         <Input
           variant="secondary"
@@ -123,7 +143,9 @@ export function FixFieldsSkeleton({ fields }: { fields: readonly TextFixField[] 
     const isTitle = textKindOf(field) === 'title';
     return (
       <div key={field} className={cn('flex flex-col gap-2', !isTitle && 'flex-1')}>
-        <span className="text-[15px] font-semibold">{fieldLabel(field, dict)}</span>
+        <FieldHeading topic={ruleTopicOf(field)}>
+          <span className={LABEL}>{fieldLabel(field, dict)}</span>
+        </FieldHeading>
         <Skeleton
           className={cn(
             'w-full',

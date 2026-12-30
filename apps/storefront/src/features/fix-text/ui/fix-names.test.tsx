@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { toast } from '@heroui/react/toast';
 import { forgetPublishedValues } from '@/entities/fix';
 import { moderationApi, type FixableText } from '@/shared/api';
@@ -17,6 +17,7 @@ import {
 } from './fix-dialogs.testing';
 
 jest.mock('next/navigation', () => ({
+  usePathname: () => '/movies/matrix',
   useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
 }));
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
@@ -59,6 +60,19 @@ describe('fixing the names of a title', () => {
       'На сторінці вона під назвою.',
     );
     expect(screen.queryByRole('textbox', { name: 'Назва англійською' })).not.toBeInTheDocument();
+  });
+
+  it('explains the rules of the title over the form and keeps what is typed', async () => {
+    await openNames(...names('Ведмідь', 'The Bear'));
+    typeInto('Назва', 'Ведмедик');
+    expect(screen.getAllByRole('button', { name: /^Правила/ })).toHaveLength(1);
+    press('Правила. Якою має бути назва');
+    const rules = await screen.findByRole('dialog', { name: 'Якою має бути назва' });
+    fireEvent.click(within(rules).getByRole('button', { name: 'Закрити' }));
+
+    await waitFor(() => expect(rules).not.toBeInTheDocument());
+    expect(screen.getByRole('textbox', { name: 'Назва' })).toHaveValue('Ведмедик');
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('edits the English title when the original cannot be read here', async () => {
