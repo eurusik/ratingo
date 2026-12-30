@@ -27,11 +27,7 @@ function toRows(showId: string, parked: readonly ParkedEpisode[]) {
   )`;
 }
 
-async function parkEpisodes(
-  tx: DrizzleTransaction,
-  showId: string,
-  renumbered: readonly RenumberedEpisode[],
-): Promise<ParkedEpisode[]> {
+function toMoves(renumbered: readonly RenumberedEpisode[]) {
   const moves = renumbered.map(({ from, to, airDate }, position) => ({
     position,
     from_season: from.seasonNumber,
@@ -40,13 +36,58 @@ async function parkEpisodes(
     to_number: to.number,
     air_date: airDate.toISOString(),
   }));
+  return sql`jsonb_to_recordset(${JSON.stringify(moves)}::text::jsonb)
+    AS move(position int, from_season int, from_number int, to_season int, to_number int,
+      air_date timestamp)`;
+}
+
+async function renumberNotifiedMarkers(
+  tx: DrizzleTransaction,
+  showId: string,
+  renumbered: readonly RenumberedEpisode[],
+): Promise<void> {
+  const subscriptionOfMovedEpisode = sql`
+    subscription.media_item_id = show.media_item_id
+      AND show.id = ${showId}
+      AND s.show_id = show.id
+      AND s.number = move.from_season
+      AND e.season_id = s.id
+      AND e.number = move.from_number
+      AND e.air_date = move.air_date
+  `;
+  const moved = sql`
+    ${toMoves(renumbered)}, ${schema.shows} show, ${schema.seasons} s, ${schema.episodes} e
+  `;
+  await tx.execute(sql`
+    UPDATE ${schema.userSubscriptions} AS subscription
+    SET last_notified_episode_key = 'S' || move.to_season || 'E' || move.to_number
+    FROM ${moved}
+    WHERE ${subscriptionOfMovedEpisode}
+      AND subscription.last_notified_episode_key = 'S' || move.from_season || 'E' || move.from_number
+  `);
+  await tx.execute(sql`
+    UPDATE ${schema.userSubscriptions} AS subscription
+    SET last_notified_season_number = move.to_season
+    FROM ${moved}
+    WHERE ${subscriptionOfMovedEpisode}
+      AND subscription.last_notified_season_number = move.from_season
+      AND move.to_season <> move.from_season
+      AND e.number = (
+        SELECT max(aired.number) FROM ${schema.episodes} aired
+        WHERE aired.season_id = s.id AND aired.air_date <= now() AT TIME ZONE 'UTC'
+      )
+  `);
+}
+
+async function parkEpisodes(
+  tx: DrizzleTransaction,
+  showId: string,
+  renumbered: readonly RenumberedEpisode[],
+): Promise<ParkedEpisode[]> {
   return tx.execute<ParkedEpisode>(sql`
     UPDATE ${schema.episodes} AS e
     SET number = -1 - e.number
-    FROM jsonb_to_recordset(${JSON.stringify(moves)}::text::jsonb)
-        AS move(position int, from_season int, from_number int, to_season int, to_number int,
-          air_date timestamp),
-      ${schema.seasons} s
+    FROM ${toMoves(renumbered)}, ${schema.seasons} s
     WHERE s.show_id = ${showId}
       AND s.number = move.from_season
       AND e.season_id = s.id
@@ -91,13 +132,15 @@ async function mergeIntoOccupants(
       ON occupant.season_id = place.season_id AND occupant.number = place.number
   `;
   await tx.execute(sql`
-    INSERT INTO ${schema.userEpisodeProgress} (user_id, episode_id, watched_at, date_known)
+    INSERT INTO ${schema.userEpisodeProgress} AS stored (user_id, episode_id, watched_at, date_known)
     SELECT DISTINCT ON (mark.user_id, occupant.id)
       mark.user_id, occupant.id, mark.watched_at, mark.date_known
     FROM ${twins}
     JOIN ${schema.userEpisodeProgress} mark ON mark.episode_id = place.id
-    ORDER BY mark.user_id, occupant.id, mark.watched_at
-    ON CONFLICT DO NOTHING
+    ORDER BY mark.user_id, occupant.id, mark.date_known DESC, mark.watched_at
+    ON CONFLICT (user_id, episode_id)
+      DO UPDATE SET watched_at = excluded.watched_at, date_known = excluded.date_known
+      WHERE (NOT excluded.date_known, excluded.watched_at) < (NOT stored.date_known, stored.watched_at)
   `);
   await tx.execute(sql`
     INSERT INTO ${schema.userViewingEpisodes} AS listed (viewing_id, episode_id, watched_at)
@@ -120,6 +163,7 @@ export async function renumberStoredEpisodes(
   showId: string,
   renumbered: readonly RenumberedEpisode[],
 ): Promise<RenumberedCounts> {
+  await renumberNotifiedMarkers(tx, showId, renumbered);
   const parked = await parkEpisodes(tx, showId, renumbered);
   if (parked.length === 0) return { moved: 0, merged: 0 };
   const moved = await moveToFreePlaces(tx, showId, [...parked]);

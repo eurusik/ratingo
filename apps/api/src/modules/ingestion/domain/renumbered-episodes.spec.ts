@@ -1,7 +1,10 @@
+import { MS_PER_DAY, MS_PER_HOUR } from '@/common/constants';
 import { addUtcDays, middayUtcOfCalendarDate } from '@/common/utils/date.util';
 
+import { PairMethod } from './constants/episode-alignment.constants';
 import { SeasonLayout } from './constants/season-layout.constants';
 import { alignEpisodes } from './episode-alignment';
+import { type AlignableTmdbEpisode } from './models/episode-alignment.model';
 import {
   type PlacedEpisode,
   type SeasonLayoutFacts,
@@ -155,5 +158,144 @@ describe('renumberedEpisodes', () => {
     expect(movesOf(TMDB_PLAN, placed(onlyInTvMaze), { ...SHOW, tvMaze: onlyInTvMaze })).toEqual(
       SHIFTED_BY_ONE_SEASON,
     );
+  });
+
+  describe('a stored season that the plan does not have, dated a week apart by the sources', () => {
+    const years = [{ season: 2002, episodes: 6 }];
+    const tmdb = [
+      { season: 1, episodes: 4 },
+      { season: 2, episodes: 2 },
+    ];
+    const plan: SeasonPlan = { ...TMDB_PLAN, tmdbSeasons: [1, 2] };
+    const factsWith = (isNamed: boolean): SeasonLayoutFacts => {
+      const show = { tvMaze: years, tmdb, contested: [2002], stored: placed(years) };
+      const facts = layoutFactsOf(show, PREMIERE, NOW);
+      const datedLater = facts.tmdb.map((episode) => ({
+        ...episode,
+        titles: isNamed ? episode.titles : [],
+        airDate: episode.airDate && addUtcDays(episode.airDate, 5),
+      }));
+      return { ...facts, tmdb: datedLater, pairs: alignEpisodes(facts.tvMaze, datedLater).pairs };
+    };
+    const targetsOf = (facts: SeasonLayoutFacts): string[] =>
+      renumberedEpisodes(plan, facts).map(({ to }) => `${to.seasonNumber}x${to.number}`);
+
+    it('moves the episodes that have the same name', () => {
+      expect(targetsOf(factsWith(true))).toEqual(['1x1', '1x2', '1x3', '1x4', '2x1', '2x2']);
+    });
+
+    it('leaves an episode that only its neighbours point to', () => {
+      const facts = factsWith(true);
+      const tmdbWithRenamed = facts.tmdb.map((episode, index) =>
+        index === 2 ? { ...episode, titles: ['Qwertyuiop'] } : episode,
+      );
+      const { pairs } = alignEpisodes(facts.tvMaze, tmdbWithRenamed);
+
+      expect(pairs[2].method).toBe(PairMethod.ORDER);
+      expect(targetsOf({ ...facts, tmdb: tmdbWithRenamed, pairs })).toEqual([
+        '1x1',
+        '1x2',
+        '1x4',
+        '2x1',
+        '2x2',
+      ]);
+    });
+
+    it('leaves the episodes without a name', () => {
+      expect(targetsOf(factsWith(false))).toEqual([]);
+    });
+  });
+
+  describe('the last episode of a season that the plan does not have, named differently (Shippuden)', () => {
+    const years = [{ season: 2017, episodes: 5 }];
+    const tmdb = [{ season: 20, episodes: 5 }];
+    const plan: SeasonPlan = { ...TMDB_PLAN, tmdbSeasons: [20] };
+    const lastTargetWith = (
+      last: Partial<AlignableTmdbEpisode>,
+      more: AlignableTmdbEpisode[] = [],
+    ): string | undefined => {
+      const show = { tvMaze: years, tmdb, contested: [2017], stored: placed(years) };
+      const facts = layoutFactsOf(show, PREMIERE, NOW);
+      const renamed = [
+        ...facts.tmdb.slice(0, -1),
+        { ...facts.tmdb[4], titles: ['Qwertyuiop'], runtime: null, ...last },
+        ...more,
+      ];
+      const { pairs } = alignEpisodes(facts.tvMaze, renamed);
+      expect(pairs).toHaveLength(4);
+      return renumberedEpisodes(plan, { ...facts, tmdb: renamed, pairs })
+        .filter(({ from }) => from.number === 5)
+        .map(({ to }) => `${to.seasonNumber}x${to.number}`)[0];
+    };
+    const lastAirDate = placed(years)[4].airDate as Date;
+    const oneMore: AlignableTmdbEpisode = {
+      tmdbEpisodeId: 1,
+      season: 20,
+      number: 6,
+      titles: ['Zxcvbnm'],
+      airDate: addUtcDays(lastAirDate, 40),
+      runtime: null,
+    };
+
+    it('goes to the only TMDB episode left without a pair when both aired the same day', () => {
+      expect(lastTargetWith({})).toBe('20x5');
+    });
+
+    it('stays when TMDB has one more episode without a pair, even on another day', () => {
+      expect(lastTargetWith({}, [oneMore])).toBeUndefined();
+    });
+
+    it('stays when the remaining episode aired on another day', () => {
+      expect(lastTargetWith({ airDate: addUtcDays(lastAirDate, 1) })).toBeUndefined();
+    });
+  });
+
+  describe('a daily show', () => {
+    const plan: SeasonPlan = { ...TMDB_PLAN, tmdbSeasons: [5] };
+    const daily = <Episode extends { number: number; airDate?: Date | null }>(
+      episodes: readonly Episode[],
+    ): Episode[] =>
+      episodes.map((episode) => ({
+        ...episode,
+        airDate: addUtcDays(PREMIERE, episode.number - 1),
+      }));
+    const targetsOf = (
+      storedEpisodes: number,
+      airDateOfStored: (airDate: Date) => Date = (airDate) => airDate,
+    ): string[] => {
+      const show = {
+        tvMaze: [{ season: 2, episodes: 6 }],
+        tmdb: [{ season: 5, episodes: 6 }],
+        contested: [2],
+        stored: placed([{ season: 2, episodes: storedEpisodes }]),
+      };
+      const facts = layoutFactsOf(show, PREMIERE, NOW);
+      const tvMaze = daily(facts.tvMaze);
+      const tmdb = daily(facts.tmdb);
+      const stored = daily(facts.stored).map((episode) => ({
+        ...episode,
+        airDate: episode.airDate && airDateOfStored(episode.airDate),
+      }));
+      const { pairs } = alignEpisodes(tvMaze, tmdb);
+      return renumberedEpisodes(plan, { ...facts, tvMaze, tmdb, stored, pairs }).map(
+        ({ from, to }) => `${from.number} > ${to.seasonNumber}x${to.number}`,
+      );
+    };
+    const EVERY_EPISODE = ['1 > 5x1', '2 > 5x2', '3 > 5x3', '4 > 5x4', '5 > 5x5', '6 > 5x6'];
+
+    it('moves every episode while the numbers match the dates', () => {
+      expect(targetsOf(6)).toEqual(EVERY_EPISODE);
+    });
+
+    it('leaves the episodes when a source inserted one before them since the last sync', () => {
+      expect(targetsOf(5, (airDate) => addUtcDays(airDate, 1))).toEqual([]);
+    });
+
+    it('moves every episode when only the hours differ', () => {
+      const hoursLater = (airDate: Date): Date =>
+        addUtcDays(airDate, (20 * MS_PER_HOUR) / MS_PER_DAY);
+
+      expect(targetsOf(6, hoursLater)).toEqual(EVERY_EPISODE);
+    });
   });
 });

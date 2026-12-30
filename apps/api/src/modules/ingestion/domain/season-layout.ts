@@ -8,6 +8,7 @@ import {
 } from './constants/season-layout.constants';
 import { type AlignableEpisode } from './models/episode-alignment.model';
 import {
+  type PlacedEpisode,
   type SeasonLayoutFacts,
   type SeasonPlan,
   type SeasonSources,
@@ -29,8 +30,19 @@ interface ScoredPlan {
   displacedWatched: number;
 }
 
-export function isYearNumbered(season: number): boolean {
+function isYearNumbered(season: number): boolean {
   return season >= FIRST_YEAR_NUMBERED_SEASON;
+}
+
+export function needsComparison(sources: SeasonSources, stored: readonly PlacedEpisode[]): boolean {
+  const { contestedSeasons } = sources;
+  const kept = sharedSeasonPlan(sources).tvMazeSeasons;
+  const watchedSeasons = new Set(
+    stored.filter(({ watched }) => watched).map(({ seasonNumber }) => seasonNumber),
+  );
+  return contestedSeasons.some(
+    (season) => !isYearNumbered(season) || (watchedSeasons.has(season) && !kept.includes(season)),
+  );
 }
 
 function seasonsOf(episodes: readonly AlignableEpisode[]): number[] {
@@ -107,6 +119,7 @@ function tvMazeSeasonPlan(
 }
 
 function ownContestedSeasons({ tvMaze, pairs, contestedSeasons }: SeasonLayoutFacts): number[] {
+  if (contestedSeasons.every(isYearNumbered)) return [];
   const paired = new Set(pairs.flatMap(({ ours }) => ours));
   return contestedSeasons.filter((season) => {
     const episodes = tvMaze.filter((episode) => episode.season === season);

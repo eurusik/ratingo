@@ -130,4 +130,31 @@ describe('chooseSeasonPlan properties', () => {
       }),
     );
   });
+
+  it('sends every episode stored under a year to its TMDB number', () => {
+    fc.assert(
+      fc.property(twoSplits, fc.nat(60), ({ tvMaze, tmdb }, kept) => {
+        const years = tvMaze.map((size) => ({ ...size, season: 2000 + size.season }));
+        const airings = numberedAirings(years).slice(0, kept);
+        const facts = layoutFactsOf(
+          {
+            tvMaze: years,
+            tmdb,
+            contested: years.map(({ season }) => season),
+            stored: placedEpisodes(airings, PREMIERE, true),
+          },
+          PREMIERE,
+          NOW,
+        );
+        const plan = chooseSeasonPlan(facts);
+
+        expect(plan.tvMazeSeasons).toEqual([]);
+        expect(renumberedEpisodes(plan, facts).map(({ to }) => to)).toEqual(
+          numberedAirings(tmdb)
+            .slice(0, airings.length)
+            .map(({ season, number }) => ({ seasonNumber: season, number })),
+        );
+      }),
+    );
+  });
 });
