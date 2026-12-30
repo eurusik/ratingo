@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 
-import { MAX_IMAGES, MAX_IMAGES_PER_LANGUAGE } from '../constants/image.constants';
+import { ImageKind, MAX_IMAGES, MAX_IMAGES_PER_LANGUAGE } from '../constants/image.constants';
 import { NO_LANGUAGE } from '../constants/language.constants';
 import type { RatedImage } from '../entities/title-image.entity';
 
@@ -14,7 +14,11 @@ const images: fc.Arbitrary<RatedImage[]> = fc
   .map((list) =>
     list.map((image, index) => ({ ...image, path: `/${index}.jpg`, width: 500, height: 750 })),
   );
-const options = { originalLanguage: 'ja', blockedLanguages: ['ru'] };
+const options = {
+  kind: ImageKind.POSTER,
+  originalLanguage: 'ja',
+  blockedLanguages: ['ru'],
+};
 
 describe('arrangeImages', () => {
   it('never offers a blocked language, repeats or more than the limits', () => {
@@ -33,11 +37,13 @@ describe('arrangeImages', () => {
     );
   });
 
-  it('puts the site language, the original one and pictures without words first', () => {
+  it.each([
+    { kind: ImageKind.POSTER, order: ['uk', 'ja', NO_LANGUAGE, 'en'] },
+    { kind: ImageKind.BACKDROP, order: [NO_LANGUAGE, 'uk', 'ja', 'en'] },
+  ])('puts a $kind that fits best first', ({ kind, order }) => {
     fc.assert(
       fc.property(images, (list) => {
-        const order = ['uk', 'ja', NO_LANGUAGE, 'en'];
-        const ranks = arrangeImages(list, options).map(({ language }) =>
+        const ranks = arrangeImages(list, { ...options, kind }).map(({ language }) =>
           order.indexOf(language ?? ''),
         );
         expect(ranks).toEqual([...ranks].sort((a, b) => a - b));

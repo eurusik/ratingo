@@ -62,7 +62,7 @@ After the commit the page of the title is refreshed on the storefront. The api n
 
 ## Choosing a picture
 
-`TitleImagesService` asks TMDB for the pictures of the title each time, nothing is cached. `arrangeImages` puts the site language first, then the original one, pictures without words and the rest, better rated first, at most 60 of a language and 240 in all. Languages that the active catalog policy blocks (`CATALOG_LANGUAGES_PORT`) are not offered. When TMDB doesn't answer, the list is empty and `hasTmdbFailed` is true (`fixes.title_images_failed` in the log), so the form still opens.
+`TitleImagesService` asks TMDB for the pictures of the title each time, nothing is cached. `arrangeImages` puts the posters in the site language first, then in the original one, without words and the rest; backdrops without words go first, because the title is written over them. Better rated go first, at most 60 of a language and 240 in all. Languages that the active catalog policy blocks (`CATALOG_LANGUAGES_PORT`) are not offered. When TMDB doesn't answer, the list is empty and `hasTmdbFailed` is true (`fixes.title_images_failed` in the log), so the form still opens.
 
 A chosen path is checked before it is published:
 
