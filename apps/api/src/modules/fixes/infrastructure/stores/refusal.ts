@@ -10,6 +10,7 @@ import {
   FixConflictError,
   FixTransitionError,
   FixTransitionProblem,
+  InvalidFixValueError,
   type FixConflictType,
   type FixTransitionProblemType,
 } from '@/modules/fixes/domain/errors/fix.errors';
@@ -42,7 +43,19 @@ export async function refuseInTransaction<Result>(
 
 function toRefusal(error: unknown): AppException | null {
   if (error instanceof FixConflictError) {
-    return new AppException(CONFLICT_CODES[error.conflict], error.message, HttpStatus.CONFLICT);
+    return new AppException(
+      CONFLICT_CODES[error.conflict],
+      error.message,
+      HttpStatus.CONFLICT,
+      error.problem === null ? undefined : { problem: error.problem },
+    );
+  }
+  if (error instanceof InvalidFixValueError) {
+    const { field, problem } = error;
+    return new AppException(ErrorCode.INVALID_FIX_VALUE, error.message, HttpStatus.BAD_REQUEST, {
+      field,
+      problem,
+    });
   }
   if (error instanceof FixTransitionError) {
     return REASON_PROBLEMS.includes(error.problem)

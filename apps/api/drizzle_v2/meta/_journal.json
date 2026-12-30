@@ -554,6 +554,13 @@
       "when": 1798642443243,
       "tag": "0078_catalog_images",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1798647734888,
+      "tag": "0079_media_items_source_videos",
+      "breakpoints": true
     }
   ]
 }

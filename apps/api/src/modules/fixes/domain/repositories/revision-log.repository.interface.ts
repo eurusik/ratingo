@@ -1,6 +1,7 @@
 import type { FixReviewModeType } from '../constants/fix.constants';
 import type { OverrideStateType } from '../constants/override.constants';
 import type { RevisionPicture, RevisionRecord } from '../entities/revision-record.entity';
+import type { LoggedTrailer } from '../entities/trailer.entity';
 import type { RevisionLink } from '../policies/revision-history.policy';
 
 export interface RevisionPageQuery {
@@ -25,6 +26,7 @@ export interface OverrideHistory {
   state: OverrideStateType;
   headSeq: number;
   sourcePicture: RevisionPicture | null;
+  sourceTrailer: LoggedTrailer | null;
   changes: LoggedChange[];
 }
 

@@ -1,9 +1,5 @@
-import {
-  MAX_IMAGES,
-  MAX_IMAGES_PER_LANGUAGE,
-  NO_LANGUAGE,
-  SITE_LANGUAGE,
-} from '../constants/image.constants';
+import { MAX_IMAGES, MAX_IMAGES_PER_LANGUAGE } from '../constants/image.constants';
+import { NO_LANGUAGE, SITE_LANGUAGE } from '../constants/language.constants';
 import type { RatedImage } from '../entities/title-image.entity';
 
 export function arrangeImages(

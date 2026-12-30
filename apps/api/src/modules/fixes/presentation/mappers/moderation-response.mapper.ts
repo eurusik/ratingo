@@ -39,7 +39,12 @@ export function toFixPlace({
   };
 }
 
-export function toFixContextDto({ anchor, texts, pictures }: PlaceTexts): FixContextDto {
+export function toFixContextDto({
+  anchor,
+  texts,
+  pictures,
+  trailerCount,
+}: PlaceTexts): FixContextDto {
   return {
     anchor,
     texts: texts.map((text) => ({
@@ -54,6 +59,7 @@ export function toFixContextDto({ anchor, texts, pictures }: PlaceTexts): FixCon
       isOurs,
       changedBy,
     })),
+    trailerCount,
   };
 }
 

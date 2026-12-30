@@ -9,20 +9,20 @@ export type ValueChange = Pick<
   'origin' | 'actorId' | 'fixId' | 'reason' | 'restoresBeforeSeq'
 > & { value: string | null };
 
-export interface ChangedValue {
-  override: StoredOverride;
+export interface ChangedValue<Override extends StoredOverride = StoredOverride> {
+  override: Override;
   revision: OverrideRevision;
   text: string | null;
 }
 
-export function changeValue(
-  row: StoredOverride,
+export function changeValue<Override extends StoredOverride>(
+  row: Override,
   storedText: string | null,
   { value, ...change }: ValueChange,
-): ChangedValue {
+): ChangedValue<Override> {
   const isOurs = row.value !== null;
   const sourceValue = findSourceValue(row, storedText);
-  const override: StoredOverride = {
+  const override: Override = {
     ...row,
     state: findNextState(row, value),
     value,
@@ -36,6 +36,7 @@ export function changeValue(
     mediaItemId: row.mediaItemId,
     field: row.field,
     address: row.address,
+    itemKey: row.itemKey,
     seq: override.headSeq,
     valueBefore: isOurs ? row.value : storedText,
     beforeOrigin: isOurs ? ValueOrigin.OVERRIDE : ValueOrigin.SOURCE,

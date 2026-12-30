@@ -25,4 +25,5 @@ export interface PlaceTexts {
   anchor: EpisodeAnchor | null;
   texts: PlaceText<TextFixField>[];
   pictures: PlaceText<PictureFixField>[];
+  trailerCount: number | null;
 }

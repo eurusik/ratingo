@@ -6,6 +6,7 @@ export interface HealedTitle {
   healedIds: string[];
   sourceChangedIds: string[];
   leftForSync: number;
+  needsResync: boolean;
 }
 
 export interface IOverrideRepository {

@@ -69,9 +69,12 @@ const byOksana = {
 };
 const TEXTS = [text('media.title', 'Матриця'), text('media.overview', 'Нео прокидається')];
 const siteHas = (pictures: FixablePicture[], texts: FixableText[] = TEXTS) =>
-  jest
-    .mocked(moderationApi.getFixContext)
-    .mockResolvedValueOnce({ anchor: null, texts, pictures } satisfies FixContext);
+  jest.mocked(moderationApi.getFixContext).mockResolvedValueOnce({
+    anchor: null,
+    texts,
+    pictures,
+    trailerCount: 0,
+  } satisfies FixContext);
 const siteHasPoster = (path: string | null, changes?: Partial<FixablePicture>) =>
   siteHas([picture('media.posterPath', path, changes), picture('media.backdropPath', '/b.jpg')]);
 const found = (path: string, language: string | null): TitleImage => ({

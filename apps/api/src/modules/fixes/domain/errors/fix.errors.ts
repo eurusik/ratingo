@@ -8,6 +8,14 @@ export const FixValueProblem = {
   WRONG_PLACE: 'wrong_place',
   IMAGE_UNKNOWN: 'image_unknown',
   LANGUAGE_BLOCKED: 'language_blocked',
+  LANGUAGE_REQUIRED: 'language_required',
+  NOT_YOUTUBE_LINK: 'not_youtube_link',
+  NO_VIDEO_IN_LINK: 'no_video_in_link',
+  VIDEO_UNAVAILABLE: 'video_unavailable',
+  TRAILER_EXISTS: 'trailer_exists',
+  TRAILER_HIDDEN: 'trailer_hidden',
+  TRAILER_LIMIT: 'trailer_limit',
+  TRAILER_UNKNOWN: 'trailer_unknown',
 } as const;
 export type FixValueProblemType = (typeof FixValueProblem)[keyof typeof FixValueProblem];
 
@@ -35,7 +43,10 @@ export type FixConflictType = (typeof FixConflict)[keyof typeof FixConflict];
 export class FixConflictError extends Error {
   readonly code = 'FIX_CONFLICT';
 
-  constructor(readonly conflict: FixConflictType) {
+  constructor(
+    readonly conflict: FixConflictType,
+    readonly problem: FixValueProblemType | null = null,
+  ) {
     super(`The change does not fit what is stored now: ${conflict}`);
     this.name = 'FixConflictError';
   }

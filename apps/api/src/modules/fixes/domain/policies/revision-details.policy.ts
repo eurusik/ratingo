@@ -7,7 +7,7 @@ import { isOwnDirectFix } from './fix-transition.policy';
 import { planRewind } from './revision-history.policy';
 
 export function describeRevision(
-  { state, headSeq, sourcePicture, changes }: OverrideHistory,
+  { state, headSeq, sourcePicture, sourceTrailer, changes }: OverrideHistory,
   revisionId: string,
   readerId: string,
 ): RevisionDetails | null {
@@ -15,6 +15,7 @@ export function describeRevision(
   if (!target) return null;
   const rewind = state === OverrideState.ARCHIVED ? null : planRewind(changes, target.seq);
   const cancelled = changes.filter(({ seq }) => rewind?.cancelledSeqs.includes(seq));
+  const { field, isBeforeOurs, pictureBefore, trailer } = target.record;
   return {
     revision: target.record,
     headSeq,
@@ -23,7 +24,8 @@ export function describeRevision(
       .map(({ record }) => record),
     canRevert: rewind !== null,
     needsReason: cancelled.some(({ fix }) => fix !== null && !isOwnDirectFix(fix, readerId)),
-    allowedReasons: FIX_FIELDS[target.record.field].reasons,
-    restoredPicture: target.record.isBeforeOurs ? target.record.pictureBefore : sourcePicture,
+    allowedReasons: FIX_FIELDS[field].reasons,
+    restoredPicture: isBeforeOurs ? pictureBefore : sourcePicture,
+    restoredTrailer: isBeforeOurs ? (trailer?.before ?? null) : sourceTrailer,
   };
 }

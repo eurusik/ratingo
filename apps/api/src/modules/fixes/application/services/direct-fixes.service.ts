@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import type { FixPlace, PlaceTexts } from '@/modules/fixes/domain/entities/fix-place.entity';
 import { FixValueProblem, InvalidFixValueError } from '@/modules/fixes/domain/errors/fix.errors';
-import { acceptFixValue, isPictureField } from '@/modules/fixes/domain/policies/fix-field.registry';
+import { acceptFixValue, isTextField } from '@/modules/fixes/domain/policies/fix-field.registry';
 import { listFieldsOf } from '@/modules/fixes/domain/policies/fix-target.policy';
 import {
   FIX_REPOSITORY,
@@ -63,7 +63,7 @@ function acceptChanges(place: FixPlace, changes: readonly DirectChange[]): Direc
     if (!fields.includes(field)) {
       throw toInvalidValue(field, FixValueProblem.WRONG_PLACE);
     }
-    if (isPictureField(field)) return { field, seen, value };
+    if (!isTextField(field)) return { field, seen, value };
     try {
       return { field, seen, value: acceptFixValue(field, value, seen) };
     } catch (error) {

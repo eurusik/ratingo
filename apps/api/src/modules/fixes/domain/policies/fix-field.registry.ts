@@ -13,6 +13,7 @@ import {
   type PictureFixField,
   type SourceChangeRuleType,
   type TextFixField,
+  type TrailerFixField,
 } from '../constants/fix.constants';
 import { ImageKind, type ImageKindType } from '../constants/image.constants';
 import { FixValueProblem, InvalidFixValueError } from '../errors/fix.errors';
@@ -120,9 +121,25 @@ export const PICTURE_FIELDS: Readonly<Record<PictureFixField, PictureFieldSpec>>
   [FixField.MEDIA_BACKDROP]: { ...PICTURE, imageKind: ImageKind.BACKDROP },
 };
 
+const TRAILERS: FixFieldSpec = {
+  entityKind: FixEntityKind.MEDIA,
+  clearable: true,
+  onSourceChange: SourceChangeRule.KEEP_OURS,
+  reasons: [
+    FixReason.WRONG_TITLE,
+    FixReason.NOT_OFFICIAL,
+    FixReason.VIDEO_BROKEN,
+    FixReason.COPIED_OR_RUSSIAN,
+    FixReason.OTHER,
+  ],
+  clean: (trailer) => trailer,
+  pickNoteworthy: () => null,
+};
+
 export const FIX_FIELDS: Readonly<Record<FixFieldType, FixFieldSpec>> = {
   ...TEXT_FIELDS,
   ...PICTURE_FIELDS,
+  [FixField.MEDIA_VIDEOS]: TRAILERS,
 };
 
 export function isTextField(field: FixFieldType): field is TextFixField {
@@ -131,6 +148,10 @@ export function isTextField(field: FixFieldType): field is TextFixField {
 
 export function isPictureField(field: FixFieldType): field is PictureFixField {
   return field in PICTURE_FIELDS;
+}
+
+export function isTrailerField(field: FixFieldType): field is TrailerFixField {
+  return field === FixField.MEDIA_VIDEOS;
 }
 
 export function maxFixLength(field: TextFixField, shown: string | null): number {
@@ -160,7 +181,7 @@ export function acceptFixValue(
 }
 
 export function findFixWarnings(field: FixFieldType, value: string | null): FixWarningType[] {
-  if (value === null || isPictureField(field) || !TEXT_FIELDS[field].isInUkrainian) return [];
+  if (value === null || !isTextField(field) || !TEXT_FIELDS[field].isInUkrainian) return [];
   return hasRussianLetters(value) ? [FixWarning.RUSSIAN_LETTERS] : [];
 }
 

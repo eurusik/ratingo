@@ -10,7 +10,12 @@ import type {
   RevisionRecord,
   RevisionTitle,
 } from '@/modules/fixes/domain/entities/revision-record.entity';
-import { isPictureField } from '@/modules/fixes/domain/policies/fix-field.registry';
+import {
+  isPictureField,
+  isTextField,
+  isTrailerField,
+} from '@/modules/fixes/domain/policies/fix-field.registry';
+import { describeTrailerRevision } from '@/modules/fixes/domain/policies/revision-trailer.policy';
 
 import { toPictureKey, type PictureLanguages, type PictureReference } from '../stores/images.store';
 
@@ -46,9 +51,9 @@ export function toRevisionRecord(
   const isAfterOurs = valueAfter !== null;
   const before = revision.valueBefore;
   const after = isAfterOurs ? valueAfter : revision.sourceValue;
-  const isPicture = isPictureField(field);
+  const toText = (text: string | null): string | null => (isTextField(field) ? text : null);
   const toPicture = (path: string | null): RevisionPicture | null =>
-    isPicture ? toRevisionPicture(path, { mediaItemId: title.id, languages }) : null;
+    isPictureField(field) ? toRevisionPicture(path, { mediaItemId: title.id, languages }) : null;
   return {
     id: revision.id,
     seq: revision.seq,
@@ -57,12 +62,13 @@ export function toRevisionRecord(
     field,
     address:
       seasonNumber === null || episodeNumber === null ? null : { seasonNumber, episodeNumber },
-    textBefore: isPicture ? null : before,
+    textBefore: toText(before),
     pictureBefore: toPicture(before),
     isBeforeOurs: revision.beforeOrigin === ValueOrigin.OVERRIDE,
-    textAfter: isPicture ? null : after,
+    textAfter: toText(after),
     pictureAfter: toPicture(after),
     isAfterOurs,
+    trailer: isTrailerField(field) ? describeTrailerRevision(revision) : null,
     actor: actor && { ...actor, isProfilePublic: actor.isProfilePublic ?? false },
     reason:
       reasonCode === null && reasonNote === null

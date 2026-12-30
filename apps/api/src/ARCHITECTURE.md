@@ -239,7 +239,7 @@ Review tables (`reviews`, `review_replies`, reactions, thread mutes) are describ
 | `moderation_appeals` | Disagreements with a decision                                  |
 | `moderation_roles`   | Moderators and editors; the admin stays in `users.role`        |
 
-They are described in `modules/fixes/README.md`. Our text lies in the ordinary columns of `media_items` and `episodes`, so every write of titles and overviews from a source goes through `SOURCE_WRITES_PORT` (`modules/shared/contracts`, implemented by the fixes module), which keeps ours in place. Who may edit is decided by `ModerationRolesPort` (`modules/shared/moderation-roles`): auth uses it for `auth/me`, fixes for its guards.
+They are described in `modules/fixes/README.md`. Our text lies in the ordinary columns of `media_items` and `episodes`, so every write of titles and overviews from a source goes through `SOURCE_WRITES_PORT` (`modules/shared/contracts`, implemented by the fixes module), which keeps ours in place. Trailers work the same way: `media_items.videos` is what the site shows, `media_items.source_videos` keeps the list of the source from the first edit on and is `NULL` before it. Who may edit is decided by `ModerationRolesPort` (`modules/shared/moderation-roles`): auth uses it for `auth/me`, fixes for its guards.
 
 ### Cache Tables
 

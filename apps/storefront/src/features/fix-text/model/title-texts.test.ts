@@ -4,6 +4,7 @@ import { fieldsEditedWith, titleTextSummary } from './title-texts';
 const contextWith = (texts: Partial<Record<TextFixField, string | null>>): FixContext => ({
   anchor: null,
   pictures: [],
+  trailerCount: null,
   texts: Object.entries(texts).map(([field, text]) => ({
     field: field as TextFixField,
     text,
