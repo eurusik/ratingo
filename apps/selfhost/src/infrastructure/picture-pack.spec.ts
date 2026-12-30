@@ -1,10 +1,26 @@
-import { mkdir, readdir, readFile, rm, stat, truncate, writeFile } from 'node:fs/promises';
+import { rmSync } from 'node:fs';
+import {
+  link,
+  mkdir,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+  truncate,
+  writeFile,
+} from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 import { withTempDir } from '../test-support/testing';
 
 import { UnreadableBackupError } from './backup-errors';
 import { PicturePack } from './picture-pack';
+
+jest.mock('node:fs/promises', () => {
+  const actual = jest.requireActual<typeof import('node:fs/promises')>('node:fs/promises');
+  return { ...actual, link: jest.fn(actual.link), rename: jest.fn(actual.rename) };
+});
 
 const DUMP = 'PGDMP of the database';
 const POSTER = 'media-images/w500/p1.jpg';
@@ -49,6 +65,12 @@ const dumpInside = async ({ pack, backup }: Install): Promise<string> => {
 };
 
 describe('PicturePack', () => {
+  beforeEach(() => {
+    const actual = jest.requireActual<typeof import('node:fs/promises')>('node:fs/promises');
+    jest.mocked(link).mockImplementation(actual.link);
+    jest.mocked(rename).mockImplementation(actual.rename);
+  });
+
   it('keeps the plain dump when nothing was ever uploaded', () =>
     withTempDir(async (dir) => {
       const install = await installIn(dir);
@@ -68,6 +90,31 @@ describe('PicturePack', () => {
       expect(await readFile(join(install.uploads, POSTER), 'utf8')).toBe('poster');
     }));
 
+  it('packs every picture that was there at the start, even if the site deletes it meanwhile', () =>
+    withTempDir(async (dir) => {
+      const { uploads, backup } = await installIn(dir);
+      const poster = join(uploads, POSTER);
+      await write(poster, 'poster');
+      await write(`${poster}.1.tmp`, 'half of a pic');
+      const deletePoster = () => rmSync(poster);
+
+      await new PicturePack(uploads, {}, deletePoster).addTo(backup);
+      await new PicturePack(uploads, {}).bringBackFrom(backup);
+
+      expect(await readFile(poster, 'utf8')).toBe('poster');
+      expect(await readFile(`${poster}.1.tmp`, 'utf8')).toBe('half of a pic');
+    }));
+
+  it('keeps the plain dump when the only upload is unfinished', () =>
+    withTempDir(async (dir) => {
+      const { pack, uploads, backup } = await installIn(dir);
+      await write(join(uploads, `${POSTER}.1.tmp`), 'half of a pic');
+
+      await pack.addTo(backup);
+
+      expect(await readFile(backup, 'utf8')).toBe(DUMP);
+    }));
+
   it('brings the pictures to a new install that has none', () =>
     withTempDir(async (dir) => {
       const install = await withPictures(dir);
@@ -78,6 +125,28 @@ describe('PicturePack', () => {
       expect(await readFile(join(install.uploads, POSTER), 'utf8')).toBe('poster');
       expect((await stat(join(install.uploads, BACKDROP))).size).toBe(PICTURE_BYTES);
       expect(await readdir(install.backups)).toEqual(['manual.dump']);
+    }));
+
+  it('works when backups are kept on another disk', () =>
+    withTempDir(async (dir) => {
+      const { rename: realRename } =
+        jest.requireActual<typeof import('node:fs/promises')>('node:fs/promises');
+      const crossDevice = Object.assign(new Error('cross-device link'), { code: 'EXDEV' });
+      const isOnOneDisk = (from: unknown, to: unknown) =>
+        String(from).includes('/backups/') === String(to).includes('/backups/');
+      jest.mocked(link).mockRejectedValue(crossDevice);
+      jest
+        .mocked(rename)
+        .mockImplementation((from, to) =>
+          isOnOneDisk(from, to) ? realRename(from, to) : Promise.reject(crossDevice),
+        );
+      const install = await withPictures(dir);
+      await rm(install.uploads, { recursive: true });
+
+      await install.pack.bringBackFrom(install.backup);
+
+      expect(await readFile(join(install.uploads, POSTER), 'utf8')).toBe('poster');
+      expect(await readdir(join(install.uploads, dirname(POSTER)))).toEqual(['p1.jpg']);
     }));
 
   it('repairs a damaged picture and keeps the ones uploaded after the backup', () =>
