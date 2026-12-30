@@ -14,6 +14,9 @@ import {
   type IEnglishTitlesRepository,
   type StoredEnglishTitle,
 } from '@/modules/ingestion/domain/repositories/english-titles.repository.interface';
+import { SOURCE_WRITES_PORT, type SourceWritesPort } from '@/modules/shared/contracts';
+
+type TitleTransaction = Pick<PostgresJsDatabase<typeof schema>, 'update'>;
 
 @Injectable()
 export class EnglishTitlesRepository implements IEnglishTitlesRepository {
@@ -22,6 +25,8 @@ export class EnglishTitlesRepository implements IEnglishTitlesRepository {
   constructor(
     @Inject(DATABASE_CONNECTION)
     private readonly db: PostgresJsDatabase<typeof schema>,
+    @Inject(SOURCE_WRITES_PORT)
+    private readonly sourceWrites: SourceWritesPort,
   ) {}
 
   async findCandidates({ cursor, limit }: BackfillPage): Promise<EnglishTitleCandidate[]> {
@@ -75,18 +80,20 @@ export class EnglishTitlesRepository implements IEnglishTitlesRepository {
   }
 
   async saveEnglishTitle(
-    mediaItemId: string,
+    { mediaItemId, type, tmdbId }: EnglishTitleCandidate,
     englishTitle: string | null,
     checkedAt: Date,
   ): Promise<void> {
     await withDbError('save English title', this.logger, () =>
-      this.db
-        .update(schema.mediaItems)
-        .set({
-          englishTitle: sql`COALESCE(${englishTitle}, ${schema.mediaItems.englishTitle})`,
-          englishTitleCheckedAt: checkedAt,
-        })
-        .where(eq(schema.mediaItems.id, mediaItemId)),
+      this.sourceWrites.writeTitle({ type, tmdbId, seasons: null }, async (tx) => {
+        await (tx as TitleTransaction)
+          .update(schema.mediaItems)
+          .set({
+            englishTitle: sql`COALESCE(${englishTitle}, ${schema.mediaItems.englishTitle})`,
+            englishTitleCheckedAt: checkedAt,
+          })
+          .where(eq(schema.mediaItems.id, mediaItemId));
+      }),
     );
   }
 }

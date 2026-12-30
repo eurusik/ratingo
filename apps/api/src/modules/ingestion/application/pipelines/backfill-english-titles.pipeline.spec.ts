@@ -66,16 +66,20 @@ describe('BackfillEnglishTitlesPipeline', () => {
   it('stores the English title and marks the title checked', async () => {
     getEnglishTitle.mockResolvedValue('Jujutsu Kaisen');
 
-    await pipeline.processItem({ mediaItemId: 'm1', tmdbId: 95479, type: MediaType.SHOW });
+    const title = { mediaItemId: 'm1', tmdbId: 95479, type: MediaType.SHOW };
+
+    await pipeline.processItem(title);
 
     expect(getEnglishTitle).toHaveBeenCalledWith(95479, MediaType.SHOW);
-    expect(repository.saveEnglishTitle).toHaveBeenCalledWith('m1', 'Jujutsu Kaisen', NOW);
+    expect(repository.saveEnglishTitle).toHaveBeenCalledWith(title, 'Jujutsu Kaisen', NOW);
   });
 
   it('marks a title without an English translation so a rerun skips it', async () => {
-    await pipeline.processItem({ mediaItemId: 'm2', tmdbId: 1, type: MediaType.MOVIE });
+    const title = { mediaItemId: 'm2', tmdbId: 1, type: MediaType.MOVIE };
 
-    expect(repository.saveEnglishTitle).toHaveBeenCalledWith('m2', null, NOW);
+    await pipeline.processItem(title);
+
+    expect(repository.saveEnglishTitle).toHaveBeenCalledWith(title, null, NOW);
   });
 
   it('walks every page with the last id as the cursor', async () => {

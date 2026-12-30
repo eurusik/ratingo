@@ -6,6 +6,7 @@ import { Queue } from 'bullmq';
 import { ErrorCode } from '@/common/enums/error-code.enum';
 import { ExternalApiException } from '@/common/exceptions/external-api.exception';
 import { formatUtcDayId } from '@/common/utils/date.util';
+import { SourceValuesService } from '@/modules/fixes/public';
 import {
   hasTvMazeEpisodes,
   isTvMazeNameMatch,
@@ -33,6 +34,10 @@ import { type BackfillEpisodeOriginalTitlesJobData } from '@/modules/shared/cont
 
 import { TmdbEpisodeSourcesService } from '../services/tmdb-episode-sources.service';
 
+function withSourceTitle(sourceTitle: string | undefined, titles: readonly string[]): string[] {
+  return [...new Set(sourceTitle === undefined ? titles : [sourceTitle, ...titles])];
+}
+
 @Injectable()
 export class BackfillEpisodeOriginalTitlesPipeline {
   private readonly logger = new Logger(BackfillEpisodeOriginalTitlesPipeline.name);
@@ -45,6 +50,7 @@ export class BackfillEpisodeOriginalTitlesPipeline {
     private readonly tmdbEpisodeSources: TmdbEpisodeSourcesService,
     @Inject(EPISODE_SCHEDULE_PORT)
     private readonly episodeSchedule: EpisodeSchedulePort,
+    private readonly sourceValues: SourceValuesService,
     @Inject(CLOCK_PORT)
     private readonly clock: IClockPort,
   ) {}
@@ -62,19 +68,18 @@ export class BackfillEpisodeOriginalTitlesPipeline {
       });
       if (rows.length === 0) break;
 
+      const sourceTitles = await this.sourceValues.findOriginalTitles(
+        rows.map(({ mediaItemId }) => mediaItemId),
+      );
       await this.queue.addBulk(
-        rows.map(({ showId, tmdbId, imdbId, titles, firstAirYear, originalLanguage }) => ({
+        rows.map(({ mediaItemId, titles, ...show }) => ({
           name: IngestionJob.BACKFILL_EPISODE_ORIGINAL_TITLES_ITEM,
           data: {
-            showId,
-            tmdbId,
-            imdbId,
-            titles,
-            firstAirYear,
-            originalLanguage,
+            ...show,
+            titles: withSourceTitle(sourceTitles.get(mediaItemId), titles),
           } satisfies BackfillEpisodeOriginalTitlesJobData,
           opts: {
-            jobId: buildEpisodeOriginalTitlesBackfillJobId(showId, day),
+            jobId: buildEpisodeOriginalTitlesBackfillJobId(show.showId, day),
             priority: BACKFILL_EPISODE_ORIGINAL_TITLES_JOB_PRIORITY,
           },
         })),

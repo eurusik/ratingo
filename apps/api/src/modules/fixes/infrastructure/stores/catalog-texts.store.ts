@@ -8,11 +8,21 @@ import {
   type CatalogTexts,
 } from '@/modules/fixes/domain/entities/catalog-text.entity';
 import type { SourceEpisode } from '@/modules/fixes/domain/entities/episode-anchor.entity';
+import type { MediaFixField } from '@/modules/fixes/domain/entities/stored-override.entity';
 import { toAirDay } from '@/modules/fixes/domain/utils/air-day';
 
 import type { FixesTransaction } from './transaction';
 
 const EPISODE_TEXTS_CHUNK_SIZE = 500;
+
+const { title, originalTitle, englishTitle, overview } = schema.mediaItems;
+const MEDIA_COLUMNS = {
+  [FixField.MEDIA_TITLE]: title,
+  [FixField.MEDIA_ORIGINAL_TITLE]: originalTitle,
+  [FixField.MEDIA_ENGLISH_TITLE]: englishTitle,
+  [FixField.MEDIA_OVERVIEW]: overview,
+} as const satisfies Record<MediaFixField, unknown>;
+const MEDIA_FIELDS = Object.keys(MEDIA_COLUMNS) as MediaFixField[];
 
 export interface StoredTexts {
   texts: CatalogTexts;
@@ -25,13 +35,12 @@ export async function readCatalogTexts(
   { withEpisodes }: { withEpisodes: boolean },
 ): Promise<StoredTexts> {
   const media = await tx
-    .select({ title: schema.mediaItems.title, overview: schema.mediaItems.overview })
+    .select(MEDIA_COLUMNS)
     .from(schema.mediaItems)
     .where(eq(schema.mediaItems.id, mediaItemId));
-  const mediaTexts = media.flatMap(({ title, overview }) => [
-    { field: FixField.MEDIA_TITLE, address: null, text: title },
-    { field: FixField.MEDIA_OVERVIEW, address: null, text: overview },
-  ]);
+  const mediaTexts = media.flatMap((row) =>
+    MEDIA_FIELDS.map((field) => ({ field, address: null, text: row[field] })),
+  );
   const rows = withEpisodes ? await readEpisodes(tx, mediaItemId) : [];
   const episodeTexts = rows.flatMap(({ title, overview, seasonNumber, episodeNumber }) => {
     const address = { seasonNumber, episodeNumber };
@@ -83,14 +92,15 @@ async function writeMediaTexts(
   mediaItemId: string,
   written: readonly CatalogText[],
 ): Promise<void> {
-  const title = written.find(({ field }) => field === FixField.MEDIA_TITLE);
-  const overview = written.find(({ field }) => field === FixField.MEDIA_OVERVIEW);
-  if (!title && !overview) return;
+  const texts = new Map(written.map(({ field, text }) => [field, text]));
+  if (!MEDIA_FIELDS.some((field) => texts.has(field))) return;
   await tx
     .update(schema.mediaItems)
     .set({
-      ...(title?.text && { title: title.text }),
-      ...(overview && { overview: overview.text }),
+      title: texts.get(FixField.MEDIA_TITLE) ?? undefined,
+      originalTitle: texts.get(FixField.MEDIA_ORIGINAL_TITLE),
+      englishTitle: texts.get(FixField.MEDIA_ENGLISH_TITLE),
+      overview: texts.get(FixField.MEDIA_OVERVIEW),
       updatedAt: sql`now()`,
     })
     .where(eq(schema.mediaItems.id, mediaItemId));

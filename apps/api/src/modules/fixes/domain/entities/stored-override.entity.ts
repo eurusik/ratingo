@@ -1,4 +1,4 @@
-import type { FixEntityKind, FixField } from '../constants/fix.constants';
+import type { FixEntityKind, FixFieldType } from '../constants/fix.constants';
 import type { DetachReasonType, OverrideStateType } from '../constants/override.constants';
 
 import type { EpisodeFixField } from './anchored-row.entity';
@@ -17,9 +17,11 @@ interface OverrideContent {
   headSeq: number;
 }
 
+export type MediaFixField = Exclude<FixFieldType, EpisodeFixField>;
+
 export interface MediaTextOverride extends OverrideContent {
   entityKind: typeof FixEntityKind.MEDIA;
-  field: typeof FixField.MEDIA_TITLE | typeof FixField.MEDIA_OVERVIEW;
+  field: MediaFixField;
   address: null;
   anchor: null;
 }

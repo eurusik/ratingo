@@ -105,16 +105,22 @@ The job `check-overrides-drift` (every day at 02:40 UTC, `OverrideDriftService`)
 
 ## Fields
 
-`domain/policies/fix-field.registry.ts` is the only list of editable fields. A new text field is one more entry there.
+`domain/policies/fix-field.registry.ts` is the only list of editable fields. A new text field is one more entry there, plus its column in `catalog-texts.store.ts` when it belongs to a title.
 
-| Field              | Length          | Can return to the source            |
-| ------------------ | --------------- | ----------------------------------- |
-| `media.title`      | 1–150, one line | no, a media item always has a title |
-| `media.overview`   | 1–600           | yes                                 |
-| `episode.title`    | 1–150, one line | yes                                 |
-| `episode.overview` | 1–300           | yes                                 |
+| Field                 | Length          | Can return to the source            |
+| --------------------- | --------------- | ----------------------------------- |
+| `media.title`         | 1–150, one line | no, a media item always has a title |
+| `media.originalTitle` | 1–150, one line | yes                                 |
+| `media.englishTitle`  | 1–150, one line | yes                                 |
+| `media.overview`      | 1–600           | yes                                 |
+| `episode.title`       | 1–150, one line | yes                                 |
+| `episode.overview`    | 1–300           | yes                                 |
 
-`acceptFixValue` cleans a value and throws `InvalidFixValueError` with a reason when it can't be used. `null` means «return to the source». Length is counted after cleaning, in characters, so a simple emoji counts as one and a composed one (👩‍🚀) by its parts. A value of only invisible characters is empty. Overviews don't take links, emails or phone numbers. Titles do, because some episodes are really called that. Russian-only letters are a warning, not a refusal.
+A new original or English title in the source never asks a moderator to look: only a new Ukrainian text is worth it, and these two are not expected in Ukrainian.
+
+Search on other services needs the original title that the source gave, not ours. `SourceValuesService.findOriginalTitles` returns it for titles where ours is shown, and the TVMaze jobs try it first.
+
+`acceptFixValue` cleans a value and throws `InvalidFixValueError` with a reason when it can't be used. `null` means «return to the source». Length is counted after cleaning, in characters, so a simple emoji counts as one and a composed one (👩‍🚀) by its parts. A value of only invisible characters is empty. Overviews don't take links, emails or phone numbers. Titles do, because some episodes are really called that. Russian-only letters are a warning, not a refusal, and not even a warning in an original or English title.
 
 ## States of a fix
 

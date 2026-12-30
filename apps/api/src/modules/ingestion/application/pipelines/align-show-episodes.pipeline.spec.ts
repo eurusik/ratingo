@@ -3,6 +3,7 @@ import { Test, type TestingModule } from '@nestjs/testing';
 
 import { ExternalApiException } from '@/common/exceptions/external-api.exception';
 import { formatUtcDayId } from '@/common/utils/date.util';
+import { SourceValuesService } from '@/modules/fixes/public';
 import {
   EPISODE_ALIGNMENT_VERSION,
   PairMethod,
@@ -10,7 +11,7 @@ import {
 import { buildEpisodeAlignmentJobId } from '@/modules/ingestion/domain/job-ids';
 import { type EpisodePairRecord } from '@/modules/ingestion/domain/models/episode-alignment.model';
 import { type StoredEpisode } from '@/modules/ingestion/domain/models/episode-details.model';
-import { type TvMazeShowLookup } from '@/modules/ingestion/domain/models/tvmaze-show-lookup.model';
+import { type StoredTvMazeShowLookup } from '@/modules/ingestion/domain/models/tvmaze-show-lookup.model';
 import { EPISODE_ALIGNMENT_REPOSITORY } from '@/modules/ingestion/domain/repositories/episode-alignment.repository.interface';
 import { EPISODE_DETAILS_BACKFILL_REPOSITORY } from '@/modules/ingestion/domain/repositories/episode-details-backfill.repository.interface';
 import {
@@ -26,7 +27,8 @@ import { TvMazeEnrichmentService } from '../services/tvmaze-enrichment.service';
 
 import { AlignShowEpisodesPipeline } from './align-show-episodes.pipeline';
 
-const lookup: TvMazeShowLookup = {
+const lookup: StoredTvMazeShowLookup = {
+  mediaItemId: 'media-1',
   imdbId: 'tt0206512',
   title: 'Губка Боб',
   originalTitle: 'SpongeBob SquarePants',
@@ -39,6 +41,7 @@ describe('AlignShowEpisodesPipeline', () => {
   let episodes: { findEpisodes: jest.Mock; updateEpisodeDetails: jest.Mock };
   let alignments: { findOutdated: jest.Mock; findTvMazeLookup: jest.Mock };
   let tvMaze: { findEpisodes: jest.Mock };
+  let findOriginalTitles: jest.Mock;
   let align: jest.Mock;
   let save: jest.Mock;
   let markUnaligned: jest.Mock;
@@ -54,6 +57,7 @@ describe('AlignShowEpisodesPipeline', () => {
       findTvMazeLookup: jest.fn().mockResolvedValue(lookup),
     };
     tvMaze = { findEpisodes: jest.fn().mockResolvedValue([]) };
+    findOriginalTitles = jest.fn().mockResolvedValue(new Map());
     align = jest
       .fn()
       .mockResolvedValue({ records: [], localized: new Map(), failedSeasons: [], pending: null });
@@ -69,6 +73,7 @@ describe('AlignShowEpisodesPipeline', () => {
         { provide: getQueueToken(INGESTION_QUEUE), useValue: { addBulk } },
         { provide: EpisodeAlignmentService, useValue: { align, save, markUnaligned } },
         { provide: TvMazeEnrichmentService, useValue: tvMaze },
+        { provide: SourceValuesService, useValue: { findOriginalTitles } },
         { provide: CLOCK_PORT, useValue: { now: () => now } },
       ],
     }).compile();
@@ -160,6 +165,18 @@ describe('AlignShowEpisodesPipeline', () => {
       await pipeline.processItem(job);
 
       expect(tvMaze.findEpisodes).toHaveBeenCalledWith(lookup);
+    });
+
+    it('also looks it up by the original title that a moderator replaced', async () => {
+      findOriginalTitles.mockResolvedValue(new Map([['media-1', 'Губка Боб Квадратні Штани']]));
+
+      await pipeline.processItem(job);
+
+      expect(findOriginalTitles).toHaveBeenCalledWith(['media-1']);
+      expect(tvMaze.findEpisodes).toHaveBeenCalledWith({
+        ...lookup,
+        sourceOriginalTitle: 'Губка Боб Квадратні Штани',
+      });
     });
 
     it('skips a show that is gone', async () => {

@@ -2,6 +2,7 @@ import { getQueueToken } from '@nestjs/bullmq';
 import { Test } from '@nestjs/testing';
 
 import { ExternalApiException } from '@/common/exceptions/external-api.exception';
+import { SourceValuesService } from '@/modules/fixes/public';
 import { type EpisodeMissingOriginalTitle } from '@/modules/ingestion/domain/models/episode-details.model';
 import { EPISODE_SCHEDULE_PORT } from '@/modules/ingestion/domain/ports/episode-schedule.port';
 import { EPISODE_ORIGINAL_TITLES_REPOSITORY } from '@/modules/ingestion/domain/repositories/episode-original-titles.repository.interface';
@@ -32,6 +33,7 @@ describe('BackfillEpisodeOriginalTitlesPipeline', () => {
   let getEpisodesByImdbId: jest.Mock;
   let getEpisodesByShowName: jest.Mock;
   let addBulk: jest.Mock;
+  let findOriginalTitles: jest.Mock;
 
   const job: BackfillEpisodeOriginalTitlesJobData = {
     showId: 'show-a',
@@ -72,6 +74,7 @@ describe('BackfillEpisodeOriginalTitlesPipeline', () => {
     getEpisodesByImdbId = jest.fn().mockResolvedValue([]);
     getEpisodesByShowName = jest.fn().mockResolvedValue([]);
     addBulk = jest.fn().mockResolvedValue([]);
+    findOriginalTitles = jest.fn().mockResolvedValue(new Map());
 
     const module = await Test.createTestingModule({
       providers: [
@@ -83,6 +86,7 @@ describe('BackfillEpisodeOriginalTitlesPipeline', () => {
           provide: EPISODE_SCHEDULE_PORT,
           useValue: { getEpisodesByImdbId, getEpisodesByShowName },
         },
+        { provide: SourceValuesService, useValue: { findOriginalTitles } },
         { provide: CLOCK_PORT, useValue: { now: () => NOW } },
       ],
     }).compile();
@@ -94,6 +98,7 @@ describe('BackfillEpisodeOriginalTitlesPipeline', () => {
       .mockResolvedValueOnce([
         {
           showId: 'show-a',
+          mediaItemId: 'media-a',
           tmdbId: 1418,
           imdbId: 'tt0898266',
           titles: ['The Big Bang Theory'],
@@ -122,6 +127,23 @@ describe('BackfillEpisodeOriginalTitlesPipeline', () => {
         },
         opts: expect.objectContaining({ priority: BACKFILL_EPISODE_ORIGINAL_TITLES_JOB_PRIORITY }),
       }),
+    ]);
+  });
+
+  it('searches by the original title of the source before the one a moderator wrote', async () => {
+    const candidate = { ...job, mediaItemId: 'media-a', titles: ['Our title', 'Теорія'] };
+    const untouched = { ...job, showId: 'show-b', mediaItemId: 'media-b' };
+    repository.findCandidates
+      .mockResolvedValueOnce([candidate, untouched])
+      .mockResolvedValueOnce([]);
+    findOriginalTitles.mockResolvedValue(new Map([['media-a', 'The Big Bang Theory']]));
+
+    await pipeline.dispatch();
+
+    expect(findOriginalTitles).toHaveBeenCalledWith(['media-a', 'media-b']);
+    expect(addBulk.mock.calls[0][0].map(({ data }: { data: unknown }) => data)).toEqual([
+      { ...job, titles: ['The Big Bang Theory', 'Our title', 'Теорія'] },
+      { ...job, showId: 'show-b' },
     ]);
   });
 
