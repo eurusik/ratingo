@@ -63,7 +63,7 @@ export function titleKeyOf(title: string | null | undefined): TitleKey | null {
 function partNumberOf(title: string): string | null {
   const marker = PART_NUMBER.exec(title)?.[0] ?? '';
   const numeral = NUMERAL.exec(marker)?.[0].toLowerCase();
-  return numeral ? (DIGIT_OF_WORD[numeral] ?? numeral) : null;
+  return numeral ? (DIGIT_OF_WORD[numeral] ?? String(Number(numeral))) : null;
 }
 
 export function namesOfTitle(title: string | null | undefined): string[] {

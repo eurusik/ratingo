@@ -43,6 +43,14 @@ function toMoves(renumbered: readonly RenumberedEpisode[]) {
       air_date timestamp)`;
 }
 
+function placedAmong(places: readonly EpisodePlace[]) {
+  return sql`(s.number, ${schema.episodes.number}) IN (
+    SELECT place."seasonNumber", place.number
+    FROM jsonb_to_recordset(${JSON.stringify(places)}::text::jsonb)
+      AS place("seasonNumber" int, number int)
+  )`;
+}
+
 async function renumberNotifiedMarkers(
   tx: DrizzleTransaction,
   showId: string,
@@ -75,18 +83,15 @@ async function renumberNotifiedMarkers(
     WHERE ${subscriptionOfMovedEpisode}
       AND subscription.last_notified_season_number = move.from_season
       AND move.to_season <> move.from_season
-      AND e.number = (
-        SELECT max(${schema.episodes.number})
-        FROM ${schema.episodes}
+      AND e.air_date <= now() AT TIME ZONE 'UTC'
+      AND NOT EXISTS (
+        SELECT 1 FROM ${schema.episodes}
         WHERE ${schema.episodes.seasonId} = s.id
           AND ${schema.episodes.airDate} <= now() AT TIME ZONE 'UTC'
+          AND (NOT (${isPrunableEpisode(tx)}) OR ${placedAmong(outlivingSync)})
           AND (
-            NOT (${isPrunableEpisode(tx)})
-            OR (s.number, ${schema.episodes.number}) IN (
-              SELECT "seasonNumber", number
-              FROM jsonb_to_recordset(${JSON.stringify(outlivingSync)}::text::jsonb)
-                AS place("seasonNumber" int, number int)
-            )
+            ${schema.episodes.number} > e.number
+            OR (move.to_season < move.from_season AND NOT ${placedAmong(renumbered.map(({ from }) => from))})
           )
       )
   `);

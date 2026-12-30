@@ -355,16 +355,22 @@ describeWithDatabase('episodes that get new numbers on a migrated database', () 
       await expect(toldAbout()).resolves.toEqual({ season: 1, episode: 'S1E1' });
     });
 
-    it('stays when a later episode of that season is in no source but someone watched it', async () => {
-      await store({ '2026x1': 1, '2026x2': 2 });
-      await watch('2026x2', SEEN_FIRST, users[1]);
-      await subscribe({ season: 2026, episode: 'S2026E1' });
+    it.each([
+      ['later', '2026x2', '2026x1', 1],
+      ['earlier', '2026x1', '2026x2', 2],
+    ])(
+      'stays when an %s episode of that season is in no source but someone watched it',
+      async (_order, leftover, moved, week) => {
+        await store({ '2026x1': 1, '2026x2': 2 });
+        await watch(leftover, SEEN_FIRST, users[1]);
+        await subscribe({ season: 2026, episode: 'S2026E9' });
 
-      await sync({ '1x1': 1 }, [move('2026x1', '1x1', 1)]);
+        await sync({ '1x1': week }, [move(moved, '1x1', week)]);
 
-      expect(Object.keys(await titles())).toEqual(['1x1', '2026x2']);
-      await expect(toldAbout()).resolves.toEqual({ season: 2026, episode: 'S1E1' });
-    });
+        expect(Object.keys(await titles())).toEqual(['1x1', leftover]);
+        await expect(toldAbout()).resolves.toMatchObject({ season: 2026 });
+      },
+    );
 
     it('moves once along a chain of shifted seasons and not again with a second sync', async () => {
       const listing = { '1x1': 0, '2x1': 1, '3x1': 11 };

@@ -37,6 +37,7 @@ describe('episode title match', () => {
     ['Storm: Part Two', 'Storm, pt. II'],
     ['Шторм. 1 часть', 'Шторм (1)'],
     ['Sturm, Teil I', 'Sturm (1)'],
+    ['Storm, Part 01', 'Storm (1)'],
   ])('names %p and %p the same part of a story', (one, other) => {
     expect(namesOfTitle(one)).toEqual(namesOfTitle(other));
     expect(namesOfTitle(one)).toHaveLength(2);
