@@ -221,6 +221,17 @@ Only the anchor title can say where an episode went. `planOverrideRelocation` de
 
 Moves of one plan depend on each other. They are written together, through temporary keys, or a unique index fails in the middle of a chain. A moved fix also gets a new `client_key`, because one request may hold fixes of both episodes that change places.
 
+## Pictures of our own
+
+A path in `poster_path` and `backdrop_path` is either a path of TMDB (`/abc.jpg`) or a picture that a moderator uploaded (`/own/p<32 hex>.jpg` for a poster, `/own/b<32 hex>.jpg` for a backdrop). Uploading comes later: for now the code can only show such pictures.
+
+- `ImageMapper` builds addresses from `OWN_IMAGE_BASE_URL`. Without it they are relative (`/api/media-images/...`), which works where the site forwards `/api` to this API, as in the self-host image. On Railway it is the full address, because the admin site and push messages read it too. The API and the worker need the same value
+- the storefront and `web-client` build an address from a raw path on the API address they already use
+- `GET /media-images/:size/:file` is open to everyone, has a limit of its own and answers with a file that never changes. Sizes are named as in TMDB, so `srcSet` works the same way. A missing file may be remembered for a minute, a broken store (502) is never remembered
+- `createImageStore` picks the store: a folder (`MEDIA_UPLOADS_DIR`), else the S3 bucket that avatars use, under `media-images/`, else none
+
+Once a picture like this is published, a version of the API or the site without this code shows it broken. So this part has to be in production before uploading is.
+
 ## Tables
 
 Schema: `src/database/schema/fixes.ts`. The code uses the first four for now.

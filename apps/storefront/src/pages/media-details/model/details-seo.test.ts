@@ -49,6 +49,23 @@ describe('movieJsonLd', () => {
   });
 });
 
+describe('the picture', () => {
+  const pictured = (medium: string) =>
+    ({ ...MOVIE, poster: { medium } }) as unknown as MovieDetails & ShowDetails;
+
+  it.each([
+    ['https://img.ratingo.top/tmdb/w500/a.jpg', 'https://img.ratingo.top/tmdb/w500/a.jpg'],
+    ['/api/media-images/w500/a.jpg', 'https://ratingo.top/api/media-images/w500/a.jpg'],
+  ])('has a full address: %s', (medium, address) => {
+    expect(movieJsonLd(pictured(medium)).image).toBe(address);
+    expect(showJsonLd(pictured(medium)).image).toBe(address);
+  });
+
+  it('is left out when there is none', () => {
+    expect(movieJsonLd(MOVIE).image).toBeUndefined();
+  });
+});
+
 describe('title identity', () => {
   const named = (names: Partial<MovieDetails>) => movieJsonLd({ ...MOVIE, ...names });
 
