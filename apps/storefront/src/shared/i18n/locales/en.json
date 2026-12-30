@@ -2806,8 +2806,20 @@
     "noText": "Nothing yet",
     "fields": {
       "title": "Title",
+      "originalTitle": "Original title",
+      "englishTitle": "English title",
       "overview": "Description",
       "episodeOverview": "About the episode"
+    },
+    "hints": {
+      "originalTitle": {
+        "shown": "The page shows it under the title.",
+        "same": "It matches the title now, so the page doesn’t show it separately."
+      },
+      "englishTitle": {
+        "shown": "The original is “{original}”. The page shows the English title under the title.",
+        "same": "The original is “{original}”, same as the title, so the page doesn’t show the English one."
+      }
     },
     "episodePlace": "Season {season}, episode {episode}",
     "cancel": "Cancel",
@@ -2832,9 +2844,12 @@
     "clear": {
       "title": {
         "title": "Remove the title?",
+        "originalTitle": "Remove the original title?",
+        "englishTitle": "Remove the English title?",
         "overview": "Remove the description?"
       },
       "manyTitle": "Remove the title and description?",
+      "bothTitles": "Remove both titles?",
       "toSource": "Viewers will see the text of the source: “{text}”",
       "toNothing": {
         "title": "The source has no title, so the site won’t show one.",
@@ -2847,9 +2862,12 @@
     "conflict": {
       "title": {
         "title": "The title has changed",
+        "originalTitle": "The original title has changed",
+        "englishTitle": "The English title has changed",
         "overview": "The description has changed"
       },
       "manyTitle": "The title and description have changed",
+      "bothTitles": "Both titles have changed",
       "text": "Someone changed the text while you were writing.",
       "onSite": "On the site now",
       "onSiteBy": "On the site now, {author}, {time}",
@@ -2961,21 +2979,34 @@
         "text": "Try another title or name"
       },
       "episodePlace": "{title}, season {season}, episode {episode}",
-      "titleChange": "Title: {before} → {after}",
       "added": {
         "title": "Title added: {after}",
+        "originalTitle": "Original title added: {after}",
+        "englishTitle": "English title added: {after}",
         "overview": "Description added"
       },
       "changed": {
-        "title": "Title changed",
+        "title": "Title: {before} → {after}",
+        "originalTitle": "Original title: {before} → {after}",
+        "englishTitle": "English title: {before} → {after}",
         "overview": "Description changed"
       },
       "cleared": {
         "title": "Title of the source returned",
+        "originalTitle": "Original title of the source returned",
+        "englishTitle": "English title of the source returned",
         "overview": "Description of the source returned"
+      },
+      "removed": {
+        "title": "Title removed",
+        "originalTitle": "Original title removed",
+        "englishTitle": "English title removed",
+        "overview": "Description removed"
       },
       "restored": {
         "title": "Title returned: {after}",
+        "originalTitle": "Original title returned: {after}",
+        "englishTitle": "English title returned: {after}",
         "overview": "Old description returned"
       },
       "site": {
@@ -3011,6 +3042,8 @@
       "open": "Open on the site",
       "field": {
         "title": "Title",
+        "originalTitle": "Original title",
+        "englishTitle": "English title",
         "overview": "Description"
       },
       "before": "Before",
@@ -3030,6 +3063,8 @@
     "revert": {
       "title": {
         "title": "Return the old title?",
+        "originalTitle": "Return the old original title?",
+        "englishTitle": "Return the old English title?",
         "overview": "Return the old description?"
       },
       "oneLaterTitle": "There was one more change after this one",

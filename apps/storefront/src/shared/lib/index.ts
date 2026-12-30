@@ -68,12 +68,12 @@ export {
   type SearchableText,
   type TextRange,
   ENGLISH_LANGUAGE,
+  isUnreadableTitle,
   needsEnglishFallback,
   originalTitleLang,
   sameTitle,
   secondaryTitle,
   shownOriginalTitle,
-  type SecondaryTitle,
   type TitleNames,
 } from './format';
 export { errorDigest, useLoggedError, useRefreshRetry, useRetryTransition } from './recovery';

@@ -1,13 +1,26 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
-import { ToastProvider, toast } from '@heroui/react/toast';
-import { ApiError } from '@ratingo/web-core/api';
-import { useAuth } from '@ratingo/web-core/auth';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { onlineManager } from '@tanstack/react-query';
+import { toast } from '@heroui/react/toast';
 import { beginModeratorGuide, completeFirstFix } from '@/entities/team-role';
-import { moderationApi, type FixContext, type FixableText } from '@/shared/api';
-import { I18nProvider, getDictionary } from '@/shared/i18n';
-import { forgetPublishedTexts, usePublishedText } from '../model/published-texts';
+import { moderationApi, type FixableText } from '@/shared/api';
+import { forgetPublishedTexts } from '../model/published-texts';
 import { FixEpisodeDialog } from './fix-episode-dialog';
+import {
+  ANCHOR,
+  LIBRARY_LIST,
+  MOVIE,
+  text,
+  ours,
+  siteHas,
+  apiAnswers,
+  saved,
+  sentRequest,
+  refreshUser,
+  signedInAs,
+  renderWithProviders,
+  typeInto,
+  press,
+} from './fix-dialogs.testing';
 import { FixTitleDialog } from './fix-title-dialog';
 
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
@@ -16,81 +29,9 @@ jest.mock('@/shared/api', () => ({
   moderationApi: { getFixContext: jest.fn(), publish: jest.fn(), revert: jest.fn() },
 }));
 
-const ANCHOR = { originalTitle: 'Pilot', titleIsUnique: true, airDay: '2026-01-04', seasonSize: 8 };
-const LIBRARY_LIST = ['library', 'lists', 'watching'];
-const MOVIE = { mediaItemId: 'movie', title: 'Матриця' };
-
-const text = (field: FixableText['field'], changes: Partial<FixableText> = {}): FixableText => ({
-  field,
-  text: 'Текст джерела',
-  sourceText: 'Текст джерела',
-  isOurs: false,
-  canClear: false,
-  maxLength: 150,
-  changedBy: null,
-  ...changes,
-});
-const ours = (field: FixableText['field'], value: string, author: string | null = 'oksana') =>
-  text(field, {
-    text: value,
-    isOurs: true,
-    canClear: true,
-    changedBy: { username: author, changedAt: '2026-12-28T10:00:00.000Z' },
-  });
-
-const siteHas = (...texts: FixableText[]) => {
-  const context: FixContext = {
-    anchor: texts.some(({ field }) => field.startsWith('episode')) ? ANCHOR : null,
-    texts,
-  };
-  jest.mocked(moderationApi.getFixContext).mockResolvedValueOnce(context);
-};
-const apiAnswers = (code: string, details?: unknown) =>
-  jest
-    .mocked(moderationApi.publish)
-    .mockRejectedValueOnce(new ApiError(code, 409, 'Refused', details));
-const saved = (...fields: FixableText['field'][]) => ({
-  changes: fields.map((field, index) => ({ field, revisionId: `change-${index + 1}`, seq: 7 })),
-});
-const sentRequest = (call: number) => jest.mocked(moderationApi.publish).mock.calls[call]?.[0];
-
-function ShownOverview() {
-  return <p>На сторінці: {usePublishedText(MOVIE, 'media.overview', 'Текст джерела')}</p>;
-}
-
 const PUBLISHING_FAILED = 'Не вдалося опублікувати. Спробуйте ще раз.';
 
-const refreshUser = jest.fn();
-const signedInAs = (canModerate: boolean) =>
-  jest.mocked(useAuth).mockReturnValue({
-    user: { id: 'oksana' },
-    isAuthenticated: true,
-    canModerate,
-    refreshUser,
-  } as never);
-
 beforeEach(() => signedInAs(true));
-
-function renderWithProviders(dialog: React.ReactNode) {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
-  queryClient.setQueryData(LIBRARY_LIST, ['Матриця']);
-  render(
-    <QueryClientProvider client={queryClient}>
-      <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
-        {dialog}
-        <ShownOverview />
-        <ToastProvider />
-      </I18nProvider>
-    </QueryClientProvider>,
-  );
-  return queryClient;
-}
-
-const typeInto = (label: string, value: string) =>
-  fireEvent.change(screen.getByRole('textbox', { name: label }), { target: { value } });
-const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 
 describe('fixing the texts of a title', () => {
   const onClose = jest.fn();

@@ -3,7 +3,7 @@
 import { useTranslation, interpolate } from '@/shared/i18n';
 import { formatMoment, useClientNow } from '@/shared/lib';
 import { SheetAction } from '@/shared/ui';
-import { textKindOf } from '../model/fix-target';
+import { textKindOf, textNameOf } from '../model/fix-target';
 import type { FixFormState, FixInput } from '../model/use-fix-form';
 import { fieldLabel } from './fix-fields';
 import { TextCard } from './text-card';
@@ -29,12 +29,15 @@ export function ConflictView({ form, onClose }: { form: FixFormState; onClose: (
   const [first, ...others] = form.conflicts;
   if (!first) return null;
   const hasManyTexts = others.length > 0;
+  const manyTitle = form.conflicts.every(({ field }) => textKindOf(field) === 'title')
+    ? copy.bothTitles
+    : copy.manyTitle;
 
   return (
     <div className="flex h-full flex-col gap-4.5">
       <div role="alert" className="flex flex-col gap-1">
         <h3 className="text-[22px] leading-tight font-extrabold tracking-tight">
-          {hasManyTexts ? copy.manyTitle : copy.title[textKindOf(first.field)]}
+          {hasManyTexts ? manyTitle : copy.title[textNameOf(first.field)]}
         </h3>
         <p className="text-[15px] text-muted">{copy.text}</p>
       </div>

@@ -15,19 +15,24 @@ import {
   SheetAction,
   type ConfirmCopy,
 } from '@/shared/ui';
-import { textKindOf } from '../model/fix-target';
+import { textKindOf, textNameOf } from '../model/fix-target';
 import type { FixFormState, FixInput } from '../model/use-fix-form';
 import { ConflictView } from './conflict-view';
 import { FixFields, FixFieldsSkeleton } from './fix-fields';
 
 function clearCopy(cleared: readonly FixInput[], dict: Dictionary): ConfirmCopy {
-  const { title, manyTitle, toSource, toNothing, manyText, keep, confirm } = dict.fixText.clear;
+  const { title, manyTitle, bothTitles, toSource, toNothing, manyText, keep, confirm } =
+    dict.fixText.clear;
   const [only, ...others] = cleared;
-  if (!only || others.length > 0) return { title: manyTitle, text: manyText, keep, confirm };
-  const kind = textKindOf(only.field);
+  if (!only || others.length > 0) {
+    const areTitles = cleared.every(({ field }) => textKindOf(field) === 'title');
+    return { title: areTitles ? bothTitles : manyTitle, text: manyText, keep, confirm };
+  }
   return {
-    title: title[kind],
-    text: only.sourceText ? interpolate(toSource, { text: only.sourceText }) : toNothing[kind],
+    title: title[textNameOf(only.field)],
+    text: only.sourceText
+      ? interpolate(toSource, { text: only.sourceText })
+      : toNothing[textKindOf(only.field)],
     keep,
     confirm,
   };

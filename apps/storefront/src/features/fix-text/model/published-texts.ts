@@ -65,12 +65,12 @@ export function forgetPublishedTexts(): void {
 export function usePublishedText(
   place: FixPlace,
   field: FixField,
-  pageText: string | undefined,
+  pageText: string | null | undefined,
 ): string | undefined {
   const entry = useSyncExternalStore(subscribe, readPublished, readOnServer).get(
     keyOf(place, field),
   );
-  if (!entry?.replaced.has(trimmedText(pageText))) return pageText;
+  if (!entry?.replaced.has(trimmedText(pageText))) return pageText ?? undefined;
   return entry.text ?? undefined;
 }
 

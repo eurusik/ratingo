@@ -5,6 +5,9 @@ import { UNKNOWN_FIELD, revision } from './revision.fixture';
 
 const { moderation } = getDictionary('uk');
 const OVERVIEW = { field: 'episode.overview' } as const;
+const ORIGINAL = { field: 'media.originalTitle' } as const;
+const ENGLISH = { field: 'media.englishTitle' } as const;
+const NOTHING_LEFT = { textAfter: null, isAfterOurs: false } as const;
 
 describe('revisionPlace', () => {
   it('names the episode only when an episode was changed', () => {
@@ -27,6 +30,30 @@ describe('revisionSummary', () => {
     ['our title removed', { isAfterOurs: false }, 'Повернуто назву з джерела'],
     ['a restored title', { origin: 'revert' }, 'Повернуто назву: Пілот'],
     ['a restored overview', { ...OVERVIEW, origin: 'revert' }, 'Повернуто старий опис'],
+    ['a new original title', ORIGINAL, 'Оригінальна назва: Pilot → Пілот'],
+    ['a new English title', ENGLISH, 'Назва англійською: Pilot → Пілот'],
+    ['an added English title', { ...ENGLISH, textBefore: null }, 'Додано назву англійською: Пілот'],
+    [
+      'our original title removed',
+      { ...ORIGINAL, isAfterOurs: false },
+      'Повернуто оригінальну назву з джерела',
+    ],
+    [
+      'a restored original title',
+      { ...ORIGINAL, origin: 'revert' },
+      'Повернуто оригінальну назву: Пілот',
+    ],
+    [
+      'an English title that is gone',
+      { ...ENGLISH, ...NOTHING_LEFT },
+      'Прибрано назву англійською',
+    ],
+    [
+      'a revert to no English title',
+      { ...ENGLISH, ...NOTHING_LEFT, origin: 'revert' },
+      'Прибрано назву англійською',
+    ],
+    ['an overview that is gone', { ...OVERVIEW, ...NOTHING_LEFT }, 'Прибрано опис'],
     ['a title moved by the site', { origin: 'relocate' }, 'Назву перенесено за серією'],
     [
       'an overview hidden by the site',

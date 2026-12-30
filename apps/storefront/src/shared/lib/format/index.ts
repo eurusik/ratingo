@@ -4,12 +4,12 @@ export { initialOf } from './initial';
 export { formatMoment } from './moment';
 export {
   ENGLISH_LANGUAGE,
+  isUnreadableTitle,
   needsEnglishFallback,
   originalTitleLang,
   sameTitle,
   secondaryTitle,
   shownOriginalTitle,
-  type SecondaryTitle,
   type TitleNames,
 } from './original-title';
 export { capitalizeFirst } from './text';
