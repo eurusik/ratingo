@@ -41,34 +41,24 @@ function airedTogether(a: Date | null | undefined, b: Date | null | undefined): 
   return !!a && !!b && Math.abs(a.getTime() - b.getTime()) <= SAME_AIRING_GAP_MS;
 }
 
-function aloneOnTheirDay<Episode extends AlignableEpisode>(
-  episodes: readonly Episode[],
-): Map<string, Episode> {
-  const alone = new Map<string, Episode>();
-  const crowdedDays = new Set<string>();
-  for (const episode of episodes) {
-    if (!episode.airDate) continue;
-    const day = formatUtcDayId(episode.airDate);
-    if (alone.delete(day)) crowdedDays.add(day);
-    else if (!crowdedDays.has(day)) alone.set(day, episode);
-  }
-  return alone;
-}
-
-function leftoverPairs({ tvMaze, tmdb, pairs }: SeasonLayoutFacts): SourcePair[] {
+function lastUnpairedTwins({ tvMaze, tmdb, pairs }: SeasonLayoutFacts): SourcePair[] {
   const paired = new Set<AlignableEpisode>(pairs.flatMap((pair) => [...pair.ours, ...pair.tmdb]));
-  const isLeftover = (episode: AlignableEpisode): boolean => !paired.has(episode);
-  const tmdbOfDay = aloneOnTheirDay(tmdb.filter(isLeftover));
-  return [...aloneOnTheirDay(tvMaze.filter(isLeftover))].flatMap(([day, episode]) => {
-    const twin = tmdbOfDay.get(day);
-    return twin ? [{ ours: [episode], tmdb: [twin], method: PairMethod.DATE }] : [];
-  });
+  const ours = tvMaze.filter((episode) => !paired.has(episode));
+  const theirs = tmdb.filter((episode) => !paired.has(episode));
+  if (ours.length !== 1 || theirs.length !== 1) return [];
+  return airedOnTheSameDay(ours[0], theirs[0])
+    ? [{ ours, tmdb: theirs, method: PairMethod.DATE }]
+    : [];
 }
 
 function pairByEpisode(pairs: readonly SourcePair[]): Map<AlignableEpisode, SourcePair> {
   return new Map(
     pairs.flatMap((pair) => [...pair.ours, ...pair.tmdb].map((side) => [side, pair] as const)),
   );
+}
+
+function airedOnTheSameDay(a: AlignableEpisode, b: AlignableEpisode): boolean {
+  return !!a.airDate && !!b.airDate && formatUtcDayId(a.airDate) === formatUtcDayId(b.airDate);
 }
 
 function plannedSide(
@@ -114,7 +104,7 @@ export function renumberedEpisodes(
   facts: SeasonLayoutFacts,
 ): RenumberedEpisode[] {
   const pairs = pairByEpisode(facts.pairs);
-  const leftovers = pairByEpisode(leftoverPairs(facts));
+  const lastTwins = pairByEpisode(lastUnpairedTwins(facts));
   const listings = [byPlace(facts.tvMaze), byPlace(facts.tmdb)];
 
   const newPlaces = (episode: PlacedEpisode): EpisodeKey[] => {
@@ -122,7 +112,7 @@ export function renumberedEpisodes(
     return listings.flatMap((listing) => {
       const listed = listing.get(episodeKey(episode));
       if (!listed || !airedTogether(listed.airDate, episode.airDate)) return [];
-      const pair = pairs.get(listed) ?? (isSeasonKept ? undefined : leftovers.get(listed));
+      const pair = pairs.get(listed) ?? (isSeasonKept ? undefined : lastTwins.get(listed));
       const planned = pair && plannedSide(plan, pair);
       if (!planned) return [];
       if (isSeasonKept && !airedTogether(planned.airDate, episode.airDate)) return [];

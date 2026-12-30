@@ -221,21 +221,21 @@ describe('renumberedEpisodes', () => {
         .map(({ to }) => `${to.seasonNumber}x${to.number}`)[0];
     };
     const lastAirDate = placed(years)[4].airDate as Date;
-    const another: AlignableTmdbEpisode = {
+    const oneMore: AlignableTmdbEpisode = {
       tmdbEpisodeId: 1,
       season: 20,
       number: 6,
       titles: ['Zxcvbnm'],
-      airDate: lastAirDate,
+      airDate: addUtcDays(lastAirDate, 40),
       runtime: null,
     };
 
-    it('goes to the only episode left without a pair on the same day', () => {
+    it('goes to the only TMDB episode left without a pair when both aired the same day', () => {
       expect(lastTargetWith({})).toBe('20x5');
     });
 
-    it('stays when two such episodes aired that day', () => {
-      expect(lastTargetWith({}, [another])).toBeUndefined();
+    it('stays when TMDB has one more episode without a pair, even on another day', () => {
+      expect(lastTargetWith({}, [oneMore])).toBeUndefined();
     });
 
     it('stays when the remaining episode aired on another day', () => {
