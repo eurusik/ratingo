@@ -16,6 +16,7 @@ import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { FixTitleDialog } from './fix-title-dialog';
 
 jest.mock('next/navigation', () => ({
+  usePathname: () => '/movies/matrix',
   useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
 }));
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
@@ -113,6 +114,7 @@ function PagePoster() {
 
 describe('the list of what can be fixed about a title', () => {
   const onClose = jest.fn();
+  const onFixMore = jest.fn();
 
   const openList = () =>
     render(
@@ -124,7 +126,7 @@ describe('the list of what can be fixed about a title', () => {
         }
       >
         <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
-          <FixTitleDialog media={MOVIE} isOpen onClose={onClose} />
+          <FixTitleDialog media={MOVIE} isOpen onClose={onClose} onFixMore={onFixMore} />
           <PagePoster />
           <ToastProvider />
         </I18nProvider>
@@ -251,6 +253,32 @@ describe('the list of what can be fixed about a title', () => {
         await screen.findByText(`На сторінці: ${urls('/old.jpg').medium}`),
       ).toBeInTheDocument();
       expect(moderationApi.revert).toHaveBeenCalledWith('change-1', { expectedHeadSeq: 7 });
+    });
+
+    it('leads from the notice back to the list for one more fix', async () => {
+      siteHasPoster('/old.jpg');
+      accept();
+      await openPosters();
+      await pickUkrainian();
+      press('Опублікувати');
+      fireEvent.click(await screen.findByRole('button', { name: 'Виправити ще' }));
+
+      expect(onFixMore).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(screen.queryByText('Уже на сайті')).not.toBeInTheDocument());
+      expect(moderationApi.revert).not.toHaveBeenCalled();
+    });
+
+    it('explains the rules without leaving the posters', async () => {
+      siteHasPoster('/old.jpg');
+      await openPosters();
+      press('Правила. Яким має бути постер');
+      const rules = await screen.findByRole('dialog', { name: 'Яким має бути постер' });
+      expect(within(rules).getByText('Водяні знаки, рамки, саморобки')).toBeInTheDocument();
+      fireEvent.click(within(rules).getByRole('button', { name: 'Закрити' }));
+
+      await waitFor(() => expect(rules).not.toBeInTheDocument());
+      expect(screen.getByRole('dialog', { name: 'Постер' })).toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
     });
 
     it('shows the poster of the site first and does not offer it again', async () => {

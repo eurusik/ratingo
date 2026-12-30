@@ -2706,12 +2706,12 @@
     "now": {
       "title": "Available now",
       "fix": {
-        "title": "Fix titles and descriptions",
-        "text": "In movies, shows and episodes."
+        "title": "Fix movies and shows",
+        "text": "Titles, descriptions, posters, backdrops and trailers. In episodes, titles and descriptions."
       },
       "publish": {
         "title": "Publish right away",
-        "text": "Your text is on the site without a review."
+        "text": "Your changes are on the site without a review."
       },
       "revert": {
         "title": "Put things back",
@@ -2825,6 +2825,60 @@
         "same": "The original is “{original}”, same as the title, so the page doesn’t show the English one."
       }
     },
+    "rules": {
+      "link": "Rules",
+      "good": "Good",
+      "bad": "Not good",
+      "topics": {
+        "title": {
+          "heading": "What makes a good title",
+          "good": [
+            "The official Ukrainian one: from cinemas, streaming or TV",
+            "If there is none, an exact translation of the original"
+          ],
+          "bad": [
+            "A Russian title or a translation of it",
+            "Year, quality, dubbing and other extras"
+          ]
+        },
+        "overview": {
+          "heading": "What makes a good description",
+          "good": [
+            "What it is about, in two or three sentences",
+            "The official Ukrainian description or your own words"
+          ],
+          "bad": ["Spoilers and the ending", "Text copied from another site", "Russian, ads, links"]
+        },
+        "poster": {
+          "heading": "What makes a good poster",
+          "good": [
+            "Official, for this very movie or show",
+            "The Ukrainian version, if there is one"
+          ],
+          "bad": [
+            "Watermarks, frames, fan-made art",
+            "Text in Russian",
+            "A blurred or cropped picture"
+          ]
+        },
+        "backdrop": {
+          "heading": "What makes a good backdrop",
+          "good": [
+            "An official still or artwork",
+            "The main part on top: on phones the title covers the bottom"
+          ],
+          "bad": ["Text, logos, watermarks", "A still that gives away the ending"]
+        },
+        "trailer": {
+          "heading": "What makes a good trailer",
+          "good": [
+            "An official trailer or teaser",
+            "From the channel of a studio, distributor or streaming service"
+          ],
+          "bad": ["Russian dubbing", "Reviews, reactions, fan edits"]
+        }
+      }
+    },
     "episodePlace": "Season {season}, episode {episode}",
     "back": "Back",
     "cancel": "Cancel",
@@ -2885,6 +2939,7 @@
     },
     "published": "Live on the site",
     "revert": "Put it back",
+    "fixMore": "Fix more",
     "undo": {
       "reverted": "Put back as it was",
       "outdated": "It has changed since. See “Changes”.",

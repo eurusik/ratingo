@@ -85,7 +85,7 @@ export function TitleForm({ text: field, onClose, onBack = onClose }: TitleFormP
       isOpen
       onPublished={(published, isFirstEver) => {
         onClose();
-        offerUndo(published, isFirstEver);
+        offerUndo(published, { isFirstEver });
       }}
       onBack={onBack}
       onClose={onClose}

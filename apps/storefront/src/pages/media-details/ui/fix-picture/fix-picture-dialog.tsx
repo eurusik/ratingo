@@ -3,6 +3,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import {
   FixDialog,
+  FixRules,
   LostAccessNotice,
   NO_TEXT_LANGUAGE,
   pictureKindOf,
@@ -183,7 +184,10 @@ export function FixPictureDialog({
       <div className="-mx-4 flex flex-1 flex-col overflow-x-clip px-4 md:mx-0 md:px-0">
         {step === 'grid' ? (
           <StepScreen key="grid" label={title} motion={motion} keptScroll={gridScroll}>
-            <Rule>{copy.rule[kind]}</Rule>
+            <div className="flex items-start justify-between gap-3 md:items-center">
+              <Rule>{copy.rule[kind]}</Rule>
+              <FixRules topic={kind} />
+            </div>
             {grid()}
           </StepScreen>
         ) : null}

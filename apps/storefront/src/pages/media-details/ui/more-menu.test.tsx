@@ -5,7 +5,10 @@ import { moderationApi } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { MoreMenu } from './more-menu';
 
-jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+jest.mock('next/navigation', () => ({
+  usePathname: () => '/movies/dune',
+  useRouter: () => ({ push: jest.fn() }),
+}));
 jest.mock('@ratingo/web-core/auth', () => ({
   useAuth: jest.fn(),
   tokenStorage: { getRefreshToken: () => null },

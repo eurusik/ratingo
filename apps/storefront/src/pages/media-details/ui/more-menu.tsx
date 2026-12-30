@@ -117,7 +117,13 @@ export function MoreMenu({ media, className }: MoreMenuProps) {
         </Dropdown.Popover>
       </Dropdown>
       {fix.id > 0 ? (
-        <FixTitleDialog key={fix.id} media={media} isOpen={fix.isOpen} onClose={fix.close} />
+        <FixTitleDialog
+          key={fix.id}
+          media={media}
+          isOpen={fix.isOpen}
+          onClose={fix.close}
+          onFixMore={fix.open}
+        />
       ) : null}
     </>
   );
