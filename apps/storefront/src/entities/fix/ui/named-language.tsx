@@ -11,10 +11,6 @@ export const OTHER_LANGUAGE = 'und';
 
 export type LanguageUse = keyof Dictionary['fixLanguage']['none'];
 
-export function hasLanguageFlag(language: string): boolean {
-  return language !== NO_TEXT_LANGUAGE && language !== OTHER_LANGUAGE;
-}
-
 export function nameOfLanguage(
   language: string,
   use: LanguageUse,
@@ -38,7 +34,7 @@ export function NamedLanguage({ language, use, size, className }: NamedLanguageP
 
   return (
     <span className={cn('inline-flex min-w-0 items-center gap-1.5', className)}>
-      {hasLanguageFlag(language) ? <LanguageFlag language={language} size={size} /> : null}
+      <LanguageFlag language={language} size={size} />
       <span className="truncate">{nameOfLanguage(language, use, dict, locale)}</span>
     </span>
   );

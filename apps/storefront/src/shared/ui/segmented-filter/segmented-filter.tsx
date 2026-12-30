@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { Skeleton, ToggleButton, ToggleButtonGroup, type Key } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 import { FadingScrollRow } from '../edge-fade/fading-scroll-row';
@@ -12,6 +13,7 @@ const PROMINENT_OPTION =
 interface SegmentedFilterOption<T extends string> {
   id: T;
   label: string;
+  icon?: ReactNode;
   count?: number;
 }
 
@@ -66,6 +68,7 @@ export function SegmentedFilter<T extends string>({
             isProminent && PROMINENT_OPTION,
           )}
         >
+          {option.icon}
           {option.label}
           {option.count === undefined ? null : (
             <span className="tabular-nums opacity-70">{option.count}</span>

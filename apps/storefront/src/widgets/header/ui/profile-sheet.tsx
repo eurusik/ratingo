@@ -16,7 +16,7 @@ import {
 import type { MeDto } from '@ratingo/web-core/auth';
 import { ADMIN_URL, MODERATION_ROUTE, SETTINGS_ROUTE } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
-import { ForwardLink, SegmentedFilter, Sheet, SheetAction } from '@/shared/ui';
+import { ForwardLink, LanguageFlag, SegmentedFilter, Sheet, SheetAction } from '@/shared/ui';
 import { COLOR_THEMES, LOCALES, useProfileActions } from '../model/profile-actions';
 import { useProfileLabel } from '../model/profile-label';
 import { AccountAvatar } from './account-avatar';
@@ -112,7 +112,11 @@ export function ProfileSheet({ user }: { user: MeDto }) {
             <SettingRow icon={Globe} label={dict.profile.language}>
               <SegmentedFilter
                 label={dict.profile.language}
-                options={LOCALES.map((id) => ({ id, label: dict.profile.languageNames[id] }))}
+                options={LOCALES.map((id) => ({
+                  id,
+                  label: dict.profile.languageNames[id],
+                  icon: <LanguageFlag language={id} />,
+                }))}
                 value={actions.locale}
                 onChange={actions.changeLocale}
                 className="px-0"

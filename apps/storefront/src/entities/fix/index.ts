@@ -46,7 +46,6 @@ export {
   NO_TEXT_LANGUAGE,
   NamedLanguage,
   OTHER_LANGUAGE,
-  hasLanguageFlag,
   nameOfLanguage,
   type LanguageUse,
 } from './ui/named-language';

@@ -1,6 +1,6 @@
 'use client';
 
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import {
   Autocomplete,
   Button,
@@ -15,13 +15,14 @@ import { ChevronDown } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
 import { NamedLanguage, OTHER_LANGUAGE, type LanguageUse } from '@/entities/fix';
 import { useTranslation } from '@/shared/i18n';
+import { LanguageFlag } from '@/shared/ui';
 import {
   isLanguageFound,
   type LanguageChoice,
   type LanguageChoices,
 } from '@/pages/media-details/model/fix-language/language-choices';
 import { RETURN_FOCUS } from '../fix-steps/step-screen';
-import { FlagSlot, NoLanguageFound } from './language-step';
+import { NoLanguageFound } from './language-step';
 
 const LABEL = 'text-[15px] font-semibold';
 
@@ -97,7 +98,7 @@ export function LanguageStepField({
 function LanguageItem({ language, name }: LanguageChoice) {
   return (
     <ListBox.Item id={language} textValue={name} className="min-h-10 gap-3">
-      <FlagSlot language={language} />
+      <LanguageFlag language={language} size="list" />
       <span className="truncate">{name}</span>
       <ListBox.ItemIndicator />
     </ListBox.Item>
@@ -120,6 +121,11 @@ export function LanguagePopoverField({
   onPick,
 }: LanguagePopoverFieldProps) {
   const { pick, search, frequent, all } = useTranslation().dict.fixLanguage;
+  const [isOpen, setIsOpen] = useState(false);
+  const pickOther = () => {
+    onPick(OTHER_LANGUAGE);
+    setIsOpen(false);
+  };
 
   return (
     <Autocomplete
@@ -128,6 +134,8 @@ export function LanguagePopoverField({
       isDisabled={isReadOnly}
       isInvalid={error !== null}
       placeholder={pick}
+      isOpen={isOpen}
+      onOpenChange={setIsOpen}
       value={value}
       onChange={(next) => {
         if (next !== null) onPick(String(next));
@@ -164,7 +172,7 @@ export function LanguagePopoverField({
             className="h-72 overflow-y-auto"
             renderEmptyState={() => (
               <div className="p-3">
-                <NoLanguageFound onPickOther={() => onPick(OTHER_LANGUAGE)} />
+                <NoLanguageFound onPickOther={pickOther} />
               </div>
             )}
           >

@@ -3,7 +3,7 @@
 import { Button, Dropdown, Label, ToggleButton, type Selection } from '@heroui/react';
 import { Check, ChevronDown } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
-import { NO_TEXT_LANGUAGE, hasLanguageFlag, nameOfLanguage } from '@/entities/fix';
+import { NO_TEXT_LANGUAGE, nameOfLanguage } from '@/entities/fix';
 import { useTranslation } from '@/shared/i18n';
 import { FadingScrollRow, LanguageFlag } from '@/shared/ui';
 import {
@@ -15,6 +15,8 @@ import {
 
 const ANY_LANGUAGE = 'any';
 
+const MANY_LANGUAGES = 'mul';
+
 const CHIP = 'min-h-tap shrink-0 gap-1.5 rounded-full px-4';
 
 const COUNT = 'tabular-nums opacity-70';
@@ -24,16 +26,6 @@ interface LanguageChoice {
   total: number;
   filter: Filter;
   onChange: (filter: Filter) => void;
-}
-
-function FlagSlot({ language }: { language: string | null }) {
-  return (
-    <span aria-hidden className="flex w-6 shrink-0">
-      {language && hasLanguageFlag(language) ? (
-        <LanguageFlag language={language} size="list" />
-      ) : null}
-    </span>
-  );
 }
 
 function LanguageMenu({ options, total, filter, onChange }: LanguageChoice) {
@@ -64,7 +56,7 @@ function LanguageMenu({ options, total, filter, onChange }: LanguageChoice) {
               id={language ?? ANY_LANGUAGE}
               textValue={name}
             >
-              <FlagSlot language={language} />
+              <LanguageFlag language={language ?? MANY_LANGUAGES} size="list" />
               <Label>{name}</Label>
               <span className="ms-auto text-muted tabular-nums">{count}</span>
               <Dropdown.ItemIndicator />
@@ -92,7 +84,7 @@ export function LanguageFilterStep({ options, total, filter, onChange }: Languag
               onPress={() => onChange(language)}
               className="h-13 justify-start gap-3 rounded-none px-0 text-base font-normal"
             >
-              <FlagSlot language={language} />
+              <LanguageFlag language={language ?? MANY_LANGUAGES} size="list" />
               <span className="min-w-0 flex-1 truncate text-start">
                 {language
                   ? nameOfLanguage(language, 'picture', dict, locale)
@@ -130,7 +122,7 @@ export function LanguageFilter({ withoutText, own, onOpenStep, ...choice }: Lang
       onPress={onOpenStep}
       className={cn(CHIP, language ? 'bg-accent-soft text-accent' : 'bg-default text-foreground')}
     >
-      {language && hasLanguageFlag(language) ? <LanguageFlag language={language} /> : null}
+      {language ? <LanguageFlag language={language} /> : null}
       {pickedName ?? copy.language}
       <ChevronDown aria-hidden className="size-4" />
     </Button>

@@ -3,7 +3,7 @@
 import { useId, useState } from 'react';
 import { Button } from '@heroui/react';
 import { Check } from 'lucide-react';
-import { OTHER_LANGUAGE, hasLanguageFlag } from '@/entities/fix';
+import { OTHER_LANGUAGE } from '@/entities/fix';
 import { useTranslation } from '@/shared/i18n';
 import { LanguageFlag, ListSearch } from '@/shared/ui';
 import {
@@ -11,14 +11,6 @@ import {
   type LanguageChoice,
   type LanguageChoices,
 } from '@/pages/media-details/model/fix-language/language-choices';
-
-export function FlagSlot({ language }: { language: string }) {
-  return (
-    <span aria-hidden className="flex w-6 shrink-0">
-      {hasLanguageFlag(language) ? <LanguageFlag language={language} size="list" /> : null}
-    </span>
-  );
-}
 
 export function NoLanguageFound({ onPickOther }: { onPickOther: () => void }) {
   const copy = useTranslation().dict.fixLanguage;
@@ -63,7 +55,7 @@ function LanguageRows({ title, choices, value, onPick }: LanguageRowsProps) {
               onPress={() => onPick(language)}
               className="h-13 justify-start gap-3 rounded-none px-0 text-base font-normal"
             >
-              <FlagSlot language={language} />
+              <LanguageFlag language={language} size="list" />
               <span className="min-w-0 flex-1 truncate text-start">{name}</span>
               {language === value ? <Check aria-hidden className="size-5 text-accent" /> : null}
             </Button>
@@ -87,7 +79,7 @@ export function LanguageStep({ choices, value, onPick }: LanguageStepProps) {
 
   return (
     <>
-      <div className="sticky top-0 z-10 -my-2 bg-overlay py-2">
+      <div className="sticky top-13 z-10 -m-2 bg-overlay p-2">
         <ListSearch
           label={copy.search}
           placeholder={copy.search}
