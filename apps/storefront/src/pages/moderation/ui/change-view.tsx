@@ -2,10 +2,10 @@
 
 import { useState } from 'react';
 import { Button, Skeleton, buttonVariants } from '@heroui/react';
-import { Undo2 } from 'lucide-react';
+import { RotateCw, Undo2 } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
 import { UserCardTrigger } from '@/entities/user';
-import { TextCard, textKindOf } from '@/features/fix-text';
+import { TextCard, isKnownField, textKindOf } from '@/features/fix-text';
 import type { Revision, RevisionDetails, RevisionReason } from '@/shared/api';
 import { MODERATION_ROUTE, mediaRoute, showSeasonRoute } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
@@ -31,6 +31,9 @@ import { RevertDialog } from './revert-dialog';
 const AVATAR_PIXELS = 40;
 
 const AUTHOR_NAME = 'block max-w-full truncate text-[15px] font-bold';
+
+const WIDE_ACTION =
+  'h-12 w-full gap-2 rounded-full text-[15px] font-bold text-foreground md:w-auto md:self-start md:px-6';
 
 const CARD_HEIGHTS = ['h-24', 'h-28'] as const;
 
@@ -155,6 +158,21 @@ function Reason({ reason }: { reason: RevisionReason }) {
   );
 }
 
+function UnknownChange() {
+  const { dict } = useTranslation();
+  const { text, reload } = dict.moderation.change.unknown;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-[15px] leading-normal text-muted">{text}</p>
+      <Button variant="secondary" onPress={() => window.location.reload()} className={WIDE_ACTION}>
+        <RotateCw aria-hidden className="size-4.5" />
+        {reload}
+      </Button>
+    </div>
+  );
+}
+
 function ChangeTexts({ revision }: { revision: Revision }) {
   const { dict } = useTranslation();
   const copy = dict.moderation.change;
@@ -234,15 +252,15 @@ function Change({ revisionId }: { revisionId: string }) {
       <ChangedTitle revision={revision} />
       <Author revision={revision} />
       {revision.reason ? <Reason reason={revision.reason} /> : null}
-      <ChangeTexts revision={revision} />
+      {isKnownField(revision.field) ? <ChangeTexts revision={revision} /> : <UnknownChange />}
       {revision.isReverted ? <RowStatus>{copy.isReverted}</RowStatus> : null}
-      {details && revert.canRevert(details) ? (
+      {details && isKnownField(details.field) && revert.canRevert(details) ? (
         <Reveal>
           <Button
             variant="secondary"
             isPending={revert.isPending && !isAsking}
             onPress={startRevert}
-            className="h-12 w-full gap-2 rounded-full text-[15px] font-bold text-foreground md:w-auto md:px-6"
+            className={WIDE_ACTION}
           >
             <Undo2 aria-hidden className="size-4.5" />
             {revert.isPending && !isAsking ? copy.reverting : copy.revert}

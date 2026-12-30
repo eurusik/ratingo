@@ -139,6 +139,19 @@ describe('fixing the texts of a title', () => {
     expect(await screen.findByText('Уже на сайті')).toBeInTheDocument();
   });
 
+  it('offers only the texts that it can edit when the site sends more', async () => {
+    siteHas(
+      text('media.fromTheFuture' as FixableText['field'], { text: '/own/a.jpg' }),
+      text('media.title'),
+      text('media.overview'),
+    );
+    renderWithProviders(<FixTitleDialog media={MOVIE} isOpen onClose={onClose} />);
+
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Опис/ })).toBeEnabled());
+    expect(within(screen.getByRole('dialog')).getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.queryByText('/own/a.jpg')).not.toBeInTheDocument();
+  });
+
   it('celebrates the very first fix of a new moderator once', async () => {
     beginModeratorGuide('oksana');
     siteHas(text('media.title'), text('media.overview'));
