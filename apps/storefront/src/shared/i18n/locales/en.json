@@ -2995,7 +2995,8 @@
       "bySite": "The site",
       "unknownAuthor": "Deleted account",
       "byLine": "{author}, {time}",
-      "reverted": "Reverted"
+      "reverted": "Reverted",
+      "unknown": "Reload the page to see this change"
     },
     "change": {
       "title": "Change",
@@ -3020,7 +3021,11 @@
       "reason": "Reason",
       "revert": "Put it back",
       "reverting": "Putting it back…",
-      "isReverted": "This change has been reverted"
+      "isReverted": "This change has been reverted",
+      "unknown": {
+        "text": "The site has been updated. Reload the page to see this change.",
+        "reload": "Reload"
+      }
     },
     "revert": {
       "title": {

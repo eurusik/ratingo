@@ -1,4 +1,6 @@
-import type { Revision, RevisionDetails } from '@/shared/api';
+import type { FixField, Revision, RevisionDetails } from '@/shared/api';
+
+export const UNKNOWN_FIELD = { field: 'media.fromTheFuture' as FixField };
 
 export function revision(changes: Partial<Revision> = {}): Revision {
   return {

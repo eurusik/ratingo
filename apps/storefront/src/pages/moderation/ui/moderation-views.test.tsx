@@ -7,10 +7,10 @@ import { useAuth } from '@ratingo/web-core/auth';
 import { beginModeratorGuide } from '@/entities/team-role';
 import { openSearch } from '@/features/search';
 import { openModeratorHelp } from '@/features/welcome-moderator';
-import { moderationApi, usersApi, type RevisionDetails } from '@/shared/api';
+import { moderationApi, usersApi, type RevisionDetails, type RevisionReason } from '@/shared/api';
 import { openAuth } from '@/shared/auth';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
-import { revision, revisionDetails } from '../model/revision.fixture';
+import { UNKNOWN_FIELD, revision, revisionDetails } from '../model/revision.fixture';
 import { ChangeView } from './change-view';
 import { ChangesView } from './changes-view';
 
@@ -362,6 +362,24 @@ describe('ChangeView', () => {
       'href',
       '/shows/quiet-shore?season=1',
     );
+  });
+
+  it('asks to reload the page instead of showing a change that it does not know', async () => {
+    await openChange({ ...UNKNOWN_FIELD, textBefore: '/own/a.jpg', textAfter: null });
+
+    expect(screen.getByText(/оновіть сторінку/)).toBeInTheDocument();
+    expect(screen.queryByText('/own/a.jpg')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Опис' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Повернути як було' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Оновити' })).toBeInTheDocument();
+  });
+
+  it('leaves out a reason that it has no words for', async () => {
+    const code = 'from_the_future' as RevisionReason['code'];
+    await openChange({ reason: { code, note: null } });
+
+    expect(screen.queryByText('Причина')).not.toBeInTheDocument();
+    expect(screen.queryByText(/from_the_future/)).not.toBeInTheDocument();
   });
 
   it('returns the old text at once when nothing depends on it', async () => {
