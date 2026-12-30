@@ -56,20 +56,23 @@ describe('navigateForward', () => {
     expect(openTab).toHaveBeenCalledTimes(1);
   });
 
-  it('waits until the menu with the tapped link has closed', async () => {
-    const menu = document.createElement('div');
-    menu.className = 'dropdown__popover';
-    document.body.append(menu);
-    const navigate = jest.fn(() => expect(document.querySelector('.dropdown__popover')).toBeNull());
-    const done = navigateForward(navigate);
-    menu.setAttribute('data-exiting', 'true');
+  it.each(['dropdown__popover', 'modal__backdrop', 'drawer__backdrop'])(
+    'waits until the %s with the tapped link has closed, so it does not get stuck over the page',
+    async (overlayClass) => {
+      const overlay = document.createElement('div');
+      overlay.className = overlayClass;
+      document.body.append(overlay);
+      const navigate = jest.fn(() => expect(document.querySelector(`.${overlayClass}`)).toBeNull());
+      const done = navigateForward(navigate);
+      overlay.setAttribute('data-exiting', 'true');
 
-    await wait(120);
-    expect(navigate).not.toHaveBeenCalled();
-    menu.remove();
-    await done;
-    expect(navigate).toHaveBeenCalledTimes(1);
-  });
+      await wait(120);
+      expect(navigate).not.toHaveBeenCalled();
+      overlay.remove();
+      await done;
+      expect(navigate).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('waits until the change made by the tap is painted, so a swipe back does not show the old look', async () => {
     let finishEffect = () => {};

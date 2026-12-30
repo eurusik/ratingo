@@ -1,8 +1,12 @@
 import { prefersReducedMotion } from '../layout/motion';
 import { afterNextPaint } from './next-paint';
 
-const OVERLAY_SELECTOR = '.sheet__overlay, .dropdown__popover';
-const CLOSING_OVERLAY_SELECTOR = '.sheet__overlay[data-closed], .dropdown__popover[data-exiting]';
+const EXITING_OVERLAYS = ['.dropdown__popover', '.modal__backdrop', '.drawer__backdrop'];
+const OVERLAY_SELECTOR = ['.sheet__overlay', ...EXITING_OVERLAYS].join();
+const CLOSING_OVERLAY_SELECTOR = [
+  '.sheet__overlay[data-closed]',
+  ...EXITING_OVERLAYS.map((overlay) => `${overlay}[data-exiting]`),
+].join();
 const LONGEST_CLOSING_MS = 700;
 
 function isOnScreen(selector: string): boolean {
