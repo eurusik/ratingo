@@ -1,8 +1,8 @@
 # Fixes
 
-Our own titles and descriptions on top of what the sources send. An edit is a **fix**. A published fix leaves an **override**: the value the site shows until someone returns the text of the source.
+Our own titles, descriptions and pictures on top of what the sources send. An edit is a **fix**. A published fix leaves an **override**: the value the site shows until someone returns the text of the source.
 
-What works now: an admin or a moderator edits titles and descriptions, sees every change and reverts it. An admin decides who the moderators are. Our texts stay on the site through every sync and follow their episode when the source renumbers it. Viewers can't send fixes yet.
+What works now: an admin or a moderator edits titles and descriptions, chooses another poster or backdrop of TMDB (API only for now), sees every change and reverts it. An admin decides who the moderators are. Our texts stay on the site through every sync and follow their episode when the source renumbers it. Viewers can't send fixes yet.
 
 ## Texts of the source and ours
 
@@ -25,13 +25,16 @@ When the source sends a new text, ours stays. `source_changed_at` is set for a m
 
 `title-writers.spec.ts` lists every file that writes to `media_items` or `episodes`. A new writer fails it until it is added. If the writer touches titles or overviews, it must use the port.
 
+A picture is a value like a text: the path of TMDB (`/abc.jpg`) lies in `poster_path` or `backdrop_path`, and the override remembers the path of the source. Names such as `writeTitle`, `PlaceText` and `keepsOurTexts` say «text» for both.
+
 A backfill copies untranslated titles into `episodes.original_title`. It skips episodes with our title, or our text would become an «original» and break the anchors.
 
 ## Direct edits
 
 | Endpoint                                | What it does                                                                 |
 | --------------------------------------- | ---------------------------------------------------------------------------- |
-| `GET /moderation/fix-context`           | Texts of a title or an episode, what the source says, who wrote ours         |
+| `GET /moderation/fix-context`           | Texts and pictures of a title or an episode, who wrote or chose ours         |
+| `GET /moderation/titles/:id/images`     | Posters or backdrops of TMDB to choose from (`kind`)                         |
 | `POST /moderation/direct-fixes`         | Publishes the changed fields of one form together                            |
 | `GET /moderation/revisions`             | «Зміни»: all changes, newest first, by cursor; `mediaItemId` keeps one title |
 | `GET /moderation/revisions/:id`         | One change and what a revert of it would remove                              |
@@ -52,6 +55,20 @@ If the row at this number was made for another episode and no sync has noticed y
 A text of the source may be longer than our limit. Such a text can be corrected as long as it doesn't grow.
 
 After the commit the page of the title is refreshed on the storefront. The api needs `WEB_REVALIDATE_ORIGIN` and `WEB_REVALIDATE_SECRET` for that, the same as the worker. On Railway the origin may be the private address of the storefront (`http://<service>.railway.internal:<port>`), for an environment whose public site is behind a sign-in. Plain http is accepted only for such hosts and localhost. The person waits for it at most 2 seconds, and a failure is only logged as `fixes.page_refresh_failed`: the edit is saved, and the page shows it after its usual cache time.
+
+## Choosing a picture
+
+`TitleImagesService` asks TMDB for the pictures of the title each time, nothing is cached. `arrangeImages` puts the site language first, then the original one, pictures without words and the rest, better rated first, at most 60 of a language and 240 in all. Languages that the active catalog policy blocks (`CATALOG_LANGUAGES_PORT`) are not offered. When TMDB doesn't answer, the list is empty and `hasTmdbFailed` is true (`fixes.title_images_failed` in the log), so the form still opens.
+
+A chosen path is checked before it is published:
+
+- it must be a picture of this title and of this kind, or the answer is 400 `INVALID_FIX_VALUE` with `image_unknown`. A picture chosen here before is known from `catalog_images` and needs no request to TMDB
+- its language must not be blocked now, or the problem is `language_blocked`
+- when TMDB doesn't answer, nothing is saved and the answer is 502 `TMDB_API_ERROR`
+
+`null` returns the picture of the source, and needs no check.
+
+`catalog_images` keeps the language and size of every published picture, so the journal can name the language of a picture that TMDB has deleted since. A picture of the source is not there, and its language is `null` in the journal. In the journal a picture is in `pictureBefore` and `pictureAfter`, and both texts are `null`.
 
 ## Who may edit
 
@@ -105,7 +122,7 @@ The job `check-overrides-drift` (every day at 02:40 UTC, `OverrideDriftService`)
 
 ## Fields
 
-`domain/policies/fix-field.registry.ts` is the only list of editable fields. A new text field is one more entry there, plus its column in `catalog-texts.store.ts` when it belongs to a title.
+`domain/policies/fix-field.registry.ts` is the only list of editable fields. A new text field is one more entry in `TEXT_FIELDS`, plus its column in `catalog-texts.store.ts` when it belongs to a title. Pictures are in `PICTURE_FIELDS`. The entry also lists the reasons a moderator may give for a revert.
 
 | Field                 | Length          | Can return to the source            |
 | --------------------- | --------------- | ----------------------------------- |
@@ -115,8 +132,10 @@ The job `check-overrides-drift` (every day at 02:40 UTC, `OverrideDriftService`)
 | `media.overview`      | 1–600           | yes                                 |
 | `episode.title`       | 1–150, one line | yes                                 |
 | `episode.overview`    | 1–300           | yes                                 |
+| `media.posterPath`    | path of TMDB    | yes                                 |
+| `media.backdropPath`  | path of TMDB    | yes                                 |
 
-A new original or English title in the source never asks a moderator to look: only a new Ukrainian text is worth it, and these two are not expected in Ukrainian.
+A new original or English title in the source never asks a moderator to look: only a new Ukrainian text is worth it, and these two are not expected in Ukrainian. A new picture doesn't ask either: TMDB changes its main picture often.
 
 Search on other services needs the original title that the source gave, not ours. `SourceValuesService.findOriginalTitles` returns it for titles where ours is shown, and the TVMaze jobs try it first.
 
@@ -178,11 +197,12 @@ Moves of one plan depend on each other. They are written together, through tempo
 
 ## Tables
 
-Schema: `src/database/schema/fixes.ts`. The code uses the first three for now.
+Schema: `src/database/schema/fixes.ts`. The code uses the first four for now.
 
 - `catalog_overrides`: one lasting row per field of a title or an episode. It is never deleted, because the history points to it. `active` and `released` rows hold a place, so a unique index allows one of them per `target_key`, `field` and `item_key`. `detached` and `archived` rows hold no place and may lie beside them
 - `catalog_revisions`: append-only log, numbered from 1 inside each override. The address in it is a snapshot for display, so look history up by `override_id`, never by address
 - `catalog_fixes`: what a person sent. `client_key` makes a repeated request harmless, and a person has one open fix per field
+- `catalog_images`: pictures that were chosen, one row per title, kind and path. `content_hash`, `ready_at`, `touched_at` and `removing_at` are for uploaded files, which don't exist yet
 - `moderation_cases`, `moderation_appeals`, `catalog_reports`, `moderation_roles`: the queue, disagreements, free-form reports and granted roles
 
 Rules held by the database, not only by code:

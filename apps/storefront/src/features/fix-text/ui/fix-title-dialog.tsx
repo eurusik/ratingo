@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { Button, Skeleton } from '@heroui/react';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
-import type { FixContext, FixField } from '@/shared/api';
+import type { FixContext, TextFixField } from '@/shared/api';
 import { titleChangesRoute } from '@/shared/config';
 import { useTranslation, type Locale } from '@/shared/i18n';
 import { isUnreadableTitle, secondaryTitle, showUndoToast, useContentReveal } from '@/shared/lib';
@@ -16,11 +16,11 @@ import { fieldLabel } from './fix-fields';
 import { FixFormDialog } from './fix-form-dialog';
 
 const UNDO_TIMEOUT_MS = 8000;
-const PICKED_FIELDS = ['media.title', 'media.overview'] as const satisfies FixField[];
+const PICKED_FIELDS = ['media.title', 'media.overview'] as const satisfies TextFixField[];
 
 type PickedField = (typeof PICKED_FIELDS)[number];
 
-function fieldsToFix(picked: PickedField, context: FixContext, locale: Locale): FixField[] {
+function fieldsToFix(picked: PickedField, context: FixContext, locale: Locale): TextFixField[] {
   if (picked !== 'media.title') return [picked];
   const isEnglishShown = isUnreadableTitle(siteTextOf(context, 'media.originalTitle'), locale);
   return [picked, isEnglishShown ? 'media.englishTitle' : 'media.originalTitle'];
@@ -144,7 +144,7 @@ export interface FixTitleDialogProps {
 export function FixTitleDialog({ media, isOpen, onClose }: FixTitleDialogProps) {
   const { dict, locale } = useTranslation();
   const [place] = useState<FixPlace>({ mediaItemId: media.mediaItemId });
-  const [fields, setFields] = useState<readonly FixField[]>([]);
+  const [fields, setFields] = useState<readonly TextFixField[]>([]);
   const [isPickCovered, setIsPickCovered] = useState(false);
   const offerUndo = useUndoToast(place);
   const form = useFixForm({

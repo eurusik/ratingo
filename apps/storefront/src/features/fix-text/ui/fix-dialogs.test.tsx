@@ -396,6 +396,7 @@ describe('fixing the texts of an episode', () => {
     jest.mocked(moderationApi.getFixContext).mockResolvedValueOnce({
       anchor: movedAnchor,
       texts: [text('episode.title', { text: 'Second' }), text('episode.overview')],
+      pictures: [],
     });
     apiAnswers('TARGET_CHANGED');
     press('Опублікувати');

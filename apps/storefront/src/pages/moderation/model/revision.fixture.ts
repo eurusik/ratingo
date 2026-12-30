@@ -11,8 +11,10 @@ export function revision(changes: Partial<Revision> = {}): Revision {
     episodeNumber: 2,
     field: 'episode.title',
     textBefore: 'Pilot',
+    pictureBefore: null,
     isBeforeOurs: false,
     textAfter: 'Пілот',
+    pictureAfter: null,
     isAfterOurs: true,
     actor: { id: 'oksana', username: 'oksana', avatarUrl: null, isProfilePublic: true },
     reason: null,
@@ -29,6 +31,8 @@ export function revisionDetails(changes: Partial<RevisionDetails> = {}): Revisio
     laterChanges: [],
     canRevert: true,
     needsReason: false,
+    allowedReasons: ['official_translation', 'other'],
+    restoredPicture: null,
     ...changes,
   };
 }

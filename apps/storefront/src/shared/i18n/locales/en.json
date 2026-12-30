@@ -3090,6 +3090,9 @@
         "inaccurate": "Inaccurate translation",
         "spoiler": "Spoiler",
         "copied_or_russian": "Copied or Russian text",
+        "watermark_or_fanmade": "Watermark or fan-made picture",
+        "low_quality": "Poor quality",
+        "wrong_title": "Picture of another title",
         "other": "Another reason"
       },
       "pickReason": "Pick a reason",

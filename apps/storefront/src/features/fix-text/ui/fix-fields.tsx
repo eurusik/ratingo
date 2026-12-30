@@ -10,7 +10,7 @@ import {
   TextField,
 } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
-import type { FixField } from '@/shared/api';
+import type { TextFixField } from '@/shared/api';
 import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
 import { sameTitle } from '@/shared/lib';
 import { siteTextOf, textKindOf, textNameOf } from '../model/fix-target';
@@ -21,13 +21,13 @@ const NEAR_LIMIT_SHARE = 0.8;
 const TEXT_AREA =
   'min-h-36 w-full flex-1 resize-none rounded-[20px] px-4 py-3.5 text-base leading-normal wrap-anywhere sm:text-base md:min-h-40';
 
-export function fieldLabel(field: FixField, dict: Dictionary): string {
+export function fieldLabel(field: TextFixField, dict: Dictionary): string {
   return field === 'episode.overview'
     ? dict.fixText.fields.episodeOverview
     : dict.fixText.fields[textNameOf(field)];
 }
 
-function fieldHint(field: FixField, form: FixFormState, dict: Dictionary): string | null {
+function fieldHint(field: TextFixField, form: FixFormState, dict: Dictionary): string | null {
   if (field !== 'media.originalTitle' && field !== 'media.englishTitle') return null;
   const title = siteTextOf(form.context.data, 'media.title') ?? '';
   const original = siteTextOf(form.context.data, 'media.originalTitle') ?? '';
@@ -116,7 +116,7 @@ export function FixFields({ form, autoFocus }: { form: FixFormState; autoFocus: 
   ));
 }
 
-export function FixFieldsSkeleton({ fields }: { fields: readonly FixField[] }) {
+export function FixFieldsSkeleton({ fields }: { fields: readonly TextFixField[] }) {
   const { dict } = useTranslation();
 
   return fields.map((field) => {

@@ -392,6 +392,7 @@ npm test -- --coverage src/modules/catalog-policy
 | Module      | Integration                                      |
 | ----------- | ------------------------------------------------ |
 | Ingestion   | Uses `CATALOG_POLICY_EVALUATOR` port             |
+| Fixes       | Uses `CATALOG_LANGUAGES_PORT` port               |
 | Provider    | Resolves streaming offers to canonical IDs       |
 | Public API  | Queries evaluated media by context               |
 | Auth        | `AdminJwtGuard` protects policy endpoints        |

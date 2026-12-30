@@ -45,6 +45,7 @@ export const siteHas = (...texts: FixableText[]) => {
   const context: FixContext = {
     anchor: texts.some(({ field }) => field.startsWith('episode')) ? ANCHOR : null,
     texts,
+    pictures: [],
   };
   jest.mocked(moderationApi.getFixContext).mockResolvedValueOnce(context);
 };

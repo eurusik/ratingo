@@ -10,6 +10,7 @@ import { NotFoundException } from '@/common/exceptions';
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
+import type { FixFieldType } from '@/modules/fixes/domain/constants/fix.constants';
 import {
   AnchorVerdict,
   OverrideState,
@@ -29,6 +30,7 @@ import type {
 import type { StoredOverride } from '@/modules/fixes/domain/entities/stored-override.entity';
 import { FixConflict, FixConflictError } from '@/modules/fixes/domain/errors/fix.errors';
 import { captureAnchor, checkAnchor } from '@/modules/fixes/domain/policies/episode-anchor.policy';
+import { isPictureField, isTextField } from '@/modules/fixes/domain/policies/fix-field.registry';
 import { listFieldsOf, toFixTarget } from '@/modules/fixes/domain/policies/fix-target.policy';
 import {
   planPublication,
@@ -62,6 +64,7 @@ import {
   loadFixes,
   saveFixDecisions,
 } from '../stores/fixes.store';
+import { rememberChosenImages } from '../stores/images.store';
 import { insertOverride, loadOverrides, saveOverrides } from '../stores/overrides.store';
 import { refuseInTransaction } from '../stores/refusal';
 import {
@@ -98,20 +101,20 @@ export class DrizzleFixRepository implements IFixRepository {
           async (tx) => {
             await findTitle(tx, place);
             const opened = await openPlace(tx, place);
-            const shown = listFieldsOf(place).map((field) => findShownText(opened, field));
+            const fields = listFieldsOf(place);
             const authors = await listTextAuthors(
               tx,
-              shown.flatMap(({ ours }) => ours ?? []),
+              fields.flatMap((field) => findShownText(opened, field).ours ?? []),
             );
+            const describe = <Field extends FixFieldType>(field: Field): PlaceText<Field> => {
+              const { text, sourceText, ours } = findShownText(opened, field);
+              const changedBy = (ours && authors.get(ours.id)) ?? null;
+              return { field, text, sourceText, isOurs: ours !== null, changedBy };
+            };
             return {
               anchor: captureAnchorOf(opened),
-              texts: shown.map(({ field, text, sourceText, ours }): PlaceText => ({
-                field,
-                text,
-                sourceText,
-                isOurs: ours !== null,
-                changedBy: (ours && authors.get(ours.id)) ?? null,
-              })),
+              texts: fields.filter(isTextField).map(describe),
+              pictures: fields.filter(isPictureField).map(describe),
             };
           },
           { isolationLevel: 'repeatable read', accessMode: 'read only' },
@@ -146,6 +149,13 @@ export class DrizzleFixRepository implements IFixRepository {
             changes.push(
               ...(await this.publishChange(tx, opened, change, { ...command, submissionId })),
             );
+          }
+          if (changes.length > 0) {
+            await rememberChosenImages(tx, command.images, {
+              mediaItemId: place.mediaItemId,
+              actorId,
+              now: command.now,
+            });
           }
           return { title, changes };
         }),

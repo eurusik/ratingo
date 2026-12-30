@@ -1,4 +1,4 @@
-import type { FixFieldType } from '../constants/fix.constants';
+import type { FixFieldType, PictureFixField, TextFixField } from '../constants/fix.constants';
 
 import type { EpisodeAddress } from './episode-address.entity';
 import type { EpisodeAnchor } from './episode-anchor.entity';
@@ -13,8 +13,8 @@ export interface OurTextAuthor {
   changedAt: Date;
 }
 
-export interface PlaceText {
-  field: FixFieldType;
+export interface PlaceText<Field extends FixFieldType = FixFieldType> {
+  field: Field;
   text: string | null;
   sourceText: string | null;
   isOurs: boolean;
@@ -23,5 +23,6 @@ export interface PlaceText {
 
 export interface PlaceTexts {
   anchor: EpisodeAnchor | null;
-  texts: PlaceText[];
+  texts: PlaceText<TextFixField>[];
+  pictures: PlaceText<PictureFixField>[];
 }

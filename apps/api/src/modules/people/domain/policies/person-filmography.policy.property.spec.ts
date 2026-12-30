@@ -24,7 +24,7 @@ const factsArb: fc.Arbitrary<CatalogTitleFacts> = fc.record({
   mediaItemId: fc.uuid(),
   slug: fc.constantFrom('barbie', 'fargo'),
   title: fc.constant('T'),
-  posterPath: fc.constant(null),
+  posterPath: fc.constantFrom(null, '/catalog.jpg'),
   releaseDate: fc.constant(null),
   status: fc.option(fc.constantFrom('Released', 'Post Production', 'Returning Series'), {
     nil: null,
@@ -65,6 +65,18 @@ const filterArb: fc.Arbitrary<PersonCreditsFilter> = fc.record({
 const keyOf = (view: PersonCreditView): string => personCreditKeyOf(view.credit);
 
 describe('person filmography policy (properties)', () => {
+  it('shows the poster of the catalog and falls back to the one of the credit', () => {
+    fc.assert(
+      fc.property(uniquePersonCreditsArb(5), factsArb, (credits, facts) => {
+        const byKey = new Map(credits.map((credit) => [personCreditKeyOf(credit), facts]));
+        const posters = personCreditViewsOf(credits, byKey, TODAY).map(
+          ({ credit }) => credit.posterPath,
+        );
+        expect(posters).toEqual(credits.map(({ posterPath }) => facts.posterPath ?? posterPath));
+      }),
+    );
+  });
+
   it('pages through every matching credit exactly once, undated last', () => {
     fc.assert(
       fc.property(viewsArb, filterArb, (views, filter) => {

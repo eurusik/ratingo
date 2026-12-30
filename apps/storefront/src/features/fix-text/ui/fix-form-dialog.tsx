@@ -3,7 +3,7 @@
 import { useId, type FormEvent, type ReactNode } from 'react';
 import { Alert, Button, Form } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
-import type { FixField } from '@/shared/api';
+import type { TextFixField } from '@/shared/api';
 import { DESKTOP_MEDIA_QUERY } from '@/shared/config';
 import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
 import { useGuardedClose, useMediaQuery } from '@/shared/lib';
@@ -83,7 +83,7 @@ function FixFormView({
 }: {
   id: string;
   form: FixFormState;
-  fields: readonly FixField[];
+  fields: readonly TextFixField[];
   isDesktop: boolean;
 }) {
   const { dict } = useTranslation();
@@ -136,7 +136,7 @@ function FixFormView({
 
 interface FixFormDialogProps {
   form: FixFormState;
-  fields: readonly FixField[];
+  fields: readonly TextFixField[];
   isOpen: boolean;
   title: string;
   preview?: ReactNode;
