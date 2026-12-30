@@ -1,50 +1,47 @@
 'use client';
 
-import { useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { toast } from '@heroui/react';
 import {
   FixDialog,
   FixRules,
   LostAccessNotice,
-  NO_TEXT_LANGUAGE,
   pictureKindOf,
   type FixPlace,
   type PublishedFix,
   type SiteContext,
 } from '@/entities/fix';
-import type { ImageKind, ImageUrls, PictureFixField, TitleImage } from '@/shared/api';
-import { DESKTOP_MEDIA_QUERY } from '@/shared/config';
-import { useTranslation } from '@/shared/i18n';
+import type { ImageUrls, PictureFixField, TitleImage } from '@/shared/api';
+import { DESKTOP_MEDIA_QUERY, isOwnImagePath } from '@/shared/config';
+import { interpolate, useTranslation } from '@/shared/i18n';
 import { useMediaQuery } from '@/shared/lib';
-import { SectionError, SegmentedFilterSkeleton, SheetAction } from '@/shared/ui';
+import { SheetAction } from '@/shared/ui';
+import { languageChoices } from '@/pages/media-details/model/fix-language/language-choices';
 import {
-  countInLanguage,
-  imagesInLanguage,
   languageOptions,
   type LanguageFilter as Filter,
 } from '@/pages/media-details/model/fix-picture/picture-languages';
 import { useDialogSteps } from '@/pages/media-details/model/fix-steps/use-dialog-steps';
 import { useFixPicture } from '@/pages/media-details/model/fix-picture/use-fix-picture';
+import { useOwnPicture } from '@/pages/media-details/model/fix-picture/use-own-picture';
+import { usePictureIntake } from '@/pages/media-details/model/fix-picture/use-picture-intake';
 import { useTitleImages } from '@/pages/media-details/model/fix-picture/use-title-images';
+import { LanguagePopoverField, LanguageStepField } from '../fix-language/language-field';
+import { LanguageStep } from '../fix-language/language-step';
 import { StepBar } from '../fix-steps/step-bar';
 import { StepScreen } from '../fix-steps/step-screen';
-import { LanguageFilter, LanguageStep } from './language-filter';
-import { PICTURES_AT_ONCE, PictureGrid, PictureGridSkeleton } from './picture-grid';
+import { LanguageFilterStep } from './language-filter';
+import { OwnPictureView, SendingProgress } from './own-picture-view';
+import { PICTURES_AT_ONCE } from './picture-grid';
+import { PictureGridStep } from './picture-grid-step';
 import { PictureConflict } from './picture-conflict';
+import { PictureUpload, usePictureInput } from './picture-upload';
 import { PosterPreview } from './poster-preview';
 
-type PictureStep = 'grid' | 'languages' | 'preview' | 'conflict';
-
-const FILTER_WIDTHS = ['w-20', 'w-24', 'w-32'] as const;
+type PictureStep = 'grid' | 'filter' | 'preview' | 'own' | 'language' | 'conflict';
 
 function Rule({ children }: { children: string }) {
   return <p className="text-[15px] leading-snug text-muted">{children}</p>;
-}
-
-function NoPictures({ kind, hasFilter }: { kind: ImageKind; hasFilter: boolean }) {
-  const { dict } = useTranslation();
-  const { empty } = dict.fixPicture;
-
-  return <h3 className="pt-2 text-lg font-bold">{hasFilter ? empty.language : empty[kind]}</h3>;
 }
 
 export interface FixPictureDialogProps {
@@ -75,10 +72,17 @@ export function FixPictureDialog({
   const kind = pictureKindOf(field);
   const isDesktop = useMediaQuery(DESKTOP_MEDIA_QUERY);
   const images = useTitleImages(place.mediaItemId, kind, isOpen);
-  const { step, motion, goForward, goToFirst: goToGrid } = useDialogSteps<PictureStep>('grid');
+  const {
+    step,
+    motion,
+    goForward,
+    goBack,
+    goToFirst: goToGrid,
+  } = useDialogSteps<PictureStep>('grid');
   const [filter, setFilter] = useState<Filter>(null);
   const [shown, setShown] = useState(PICTURES_AT_ONCE);
   const gridScroll = useRef(0);
+  const ownScroll = useRef(0);
   const fix = useFixPicture({
     place,
     field,
@@ -86,19 +90,41 @@ export function FixPictureDialog({
     onPublished,
     onConflict: () => goForward('conflict'),
     onPictureGone: () => void images.refetch(),
+    onLanguageChanged: () => toast.success(copy.own.languageChanged),
   });
+  const ownPicture = useOwnPicture({ mediaItemId: place.mediaItemId, kind });
+  const { own, language, sentPercent } = ownPicture;
   const { current, picked } = fix;
-  const found = images.data?.tmdb ?? [];
-  const inFilter = imagesInLanguage(found, filter);
-  const isCurrentInFilter = filter === null || inFilter.some(({ path }) => path === current?.path);
-  const choices = inFilter.filter(({ path }) => path !== current?.path);
-  const hasNothing = choices.length === 0 && !(isCurrentInFilter && current?.image);
-  const hasFailed = images.data ? images.data.hasTmdbFailed && found.length === 0 : images.isError;
-  const error = fix.problem
-    ? copy.problems[fix.problem]
-    : fix.hasFailed && !fix.hasLostAccess
-      ? dict.fixText.failed
-      : null;
+  const { data } = images;
+  const pictures = useMemo(() => (data ? [...data.own, ...data.tmdb] : []), [data]);
+  const choices = useMemo(
+    () => (data ? languageChoices(data, 'picture', dict, locale) : { frequent: [], all: [] }),
+    [data, dict, locale],
+  );
+
+  const pickFile = (file: File) => {
+    fix.pick(undefined);
+    ownScroll.current = 0;
+    void ownPicture.choose(file);
+    if (step === 'grid') goForward('own');
+  };
+  const canUpload = data?.canUpload === true;
+  const canTakeFile =
+    canUpload && !fix.hasLostAccess && !fix.isPublishing && (step === 'grid' || step === 'own');
+  const fileInput = usePictureInput(pickFile);
+  const { isDragging } = usePictureIntake({
+    isListening: isOpen && canUpload,
+    canTake: canTakeFile,
+    onFile: pickFile,
+    onNothingPasted: () => toast.danger(copy.own.nothingPasted),
+  });
+  const upload = {
+    kind,
+    canDrop: isDesktop,
+    isDragging,
+    isReturning: own !== undefined && picked === undefined,
+    onPress: fileInput.open,
+  };
 
   const changeFilter = (next: Filter) => {
     setFilter(next);
@@ -107,65 +133,64 @@ export function FixPictureDialog({
   };
   const pick = (picture: TitleImage) => {
     fix.pick(picture);
-    goForward('preview');
+    if (isOwnImagePath(picture.path)) {
+      ownScroll.current = 0;
+      ownPicture.open(picture);
+      goForward('own');
+    } else {
+      goForward('preview');
+    }
   };
+  const changeLanguage = (next: string) => {
+    ownPicture.changeLanguage(next);
+    fix.forgetResult();
+  };
+
   const languages = {
-    options: languageOptions(found, locale),
-    total: found.length,
+    options: languageOptions(pictures, locale),
+    total: pictures.length,
     filter,
     onChange: changeFilter,
   };
-  const lostAccess = fix.hasLostAccess ? <LostAccessNotice text={copy.lostAccess} /> : null;
-
-  const grid = () => {
-    if (hasFailed) {
-      return (
-        lostAccess ?? (
-          <SectionError
-            title={copy.loadFailed[kind]}
-            onRetry={() => void images.refetch()}
-            isRetrying={images.isFetching}
-          />
-        )
-      );
-    }
-    if (!images.data) {
-      return (
-        <>
-          {kind === 'poster' ? <SegmentedFilterSkeleton widths={FILTER_WIDTHS} /> : null}
-          <PictureGridSkeleton kind={kind} />
-        </>
-      );
-    }
-    return (
-      <>
-        {lostAccess}
-        {kind === 'poster' && found.length > 0 ? (
-          <LanguageFilter
-            {...languages}
-            withoutText={countInLanguage(found, NO_TEXT_LANGUAGE)}
-            onOpenStep={isDesktop ? undefined : () => goForward('languages')}
-          />
-        ) : null}
-        {hasNothing ? (
-          <NoPictures kind={kind} hasFilter={filter !== null} />
-        ) : (
-          <PictureGrid
-            key={filter}
-            kind={kind}
-            current={isCurrentInFilter ? (current ?? null) : null}
-            pictures={choices}
-            picked={picked}
-            shown={shown}
-            onShowMore={() => setShown((count) => count + PICTURES_AT_ONCE)}
-            onPick={pick}
-          />
-        )}
-      </>
-    );
+  const languageField = {
+    use: 'picture' as const,
+    label: copy.own.language,
+    value: language,
+    error: null,
+    isReadOnly: fix.isPublishing,
   };
-
-  const title = step === 'languages' ? copy.filter.pickLanguage : copy.title[kind];
+  const error = () => {
+    if (fix.problem) return copy.problems[fix.problem];
+    if (!fix.hasFailed || fix.hasLostAccess) return null;
+    return step === 'own' && ownPicture.hasUploadFailed
+      ? copy.own.sendFailed[kind]
+      : dict.fixText.failed;
+  };
+  const isUnchanged =
+    own?.status === 'saved' &&
+    own.picture.path === current?.path &&
+    own.picture.language === language;
+  const isOwnShown = own?.status === 'ready' || own?.status === 'saved';
+  const isRefused = own?.status === 'wrongFile' || own?.status === 'wrongShape';
+  const isPublishDisabled = fix.hasLostAccess || fix.problem !== undefined;
+  const lostAccess = fix.hasLostAccess ? <LostAccessNotice text={copy.lostAccess} /> : null;
+  const pictureAction = () => {
+    if (sentPercent !== undefined) {
+      return { label: copy.own.cancel, onPress: ownPicture.cancelSending };
+    }
+    return canTakeFile && own?.status !== 'saved'
+      ? { label: isDragging ? copy.own.release : copy.own.pickAnother, onPress: fileInput.open }
+      : undefined;
+  };
+  const publishLabel = () => {
+    if (sentPercent !== undefined) return interpolate(copy.own.sending, { percent: sentPercent });
+    return fix.isPublishing ? dict.fixText.publishing : dict.fixText.publish;
+  };
+  const titles: Partial<Record<PictureStep, string>> = {
+    filter: copy.filter.pickLanguage,
+    language: copy.own.language,
+  };
+  const title = titles[step] ?? copy.title[kind];
 
   return (
     <FixDialog
@@ -174,26 +199,49 @@ export function FixPictureDialog({
       isWide
       hasSteps
       isBusy={fix.isPublishing}
-      hasUnsaved={step === 'preview' || step === 'conflict'}
+      hasUnsaved={
+        step === 'preview' ||
+        step === 'conflict' ||
+        ((step === 'own' || step === 'language') && isOwnShown && !isUnchanged)
+      }
       keepsUnsavedOnBack
       leaveCopy={copy.leave}
       onSheetSettledOpen={onSheetSettledOpen}
-      onBack={step === 'grid' ? onBack : goToGrid}
+      onBack={step === 'grid' ? onBack : step === 'language' ? goBack : goToGrid}
       onClose={onClose}
     >
       <div className="-mx-4 flex flex-1 flex-col overflow-x-clip px-4 md:mx-0 md:px-0">
+        {fileInput.input}
         {step === 'grid' ? (
           <StepScreen key="grid" label={title} motion={motion} keptScroll={gridScroll}>
             <div className="flex items-start justify-between gap-3 md:items-center">
               <Rule>{copy.rule[kind]}</Rule>
               <FixRules topic={kind} />
             </div>
-            {grid()}
+            {lostAccess}
+            {fix.hasLostAccess && !data ? null : (
+              <PictureGridStep
+                kind={kind}
+                images={data}
+                pictures={pictures}
+                hasFailed={data ? data.hasTmdbFailed && !fix.hasLostAccess : images.isError}
+                isRetrying={images.isFetching}
+                current={current}
+                picked={picked}
+                languages={languages}
+                shown={shown}
+                upload={canTakeFile ? upload : null}
+                onOpenLanguages={isDesktop ? undefined : () => goForward('filter')}
+                onRetry={() => void images.refetch()}
+                onShowMore={() => setShown((count) => count + PICTURES_AT_ONCE)}
+                onPick={pick}
+              />
+            )}
           </StepScreen>
         ) : null}
-        {step === 'languages' ? (
-          <StepScreen key="languages" label={title} motion={motion}>
-            <LanguageStep
+        {step === 'filter' ? (
+          <StepScreen key="filter" label={title} motion={motion}>
+            <LanguageFilterStep
               {...languages}
               onChange={(next) => {
                 changeFilter(next);
@@ -213,15 +261,73 @@ export function FixPictureDialog({
                 {renderPagePreview(picked.image)}
               </>
             )}
-            <StepBar error={error}>
+            <StepBar error={error()}>
               <SheetAction
                 isPending={fix.isPublishing}
-                isDisabled={fix.hasLostAccess || fix.problem !== undefined}
-                onPress={fix.publish}
+                isDisabled={isPublishDisabled}
+                onPress={() => fix.publish()}
               >
-                {fix.isPublishing ? dict.fixText.publishing : dict.fixText.publish}
+                {publishLabel()}
               </SheetAction>
             </StepBar>
+          </StepScreen>
+        ) : null}
+        {step === 'own' && own ? (
+          <StepScreen key="own" label={title} motion={motion} keptScroll={ownScroll}>
+            {lostAccess}
+            <OwnPictureView
+              kind={kind}
+              own={own}
+              current={own.status === 'saved' && isUnchanged ? null : (current?.image ?? null)}
+              upload={<PictureUpload {...upload} isWide label={copy.own.pickAnother} />}
+              languageField={
+                isDesktop ? (
+                  <LanguagePopoverField
+                    {...languageField}
+                    choices={choices}
+                    onPick={changeLanguage}
+                  />
+                ) : (
+                  <LanguageStepField
+                    {...languageField}
+                    isReturning={motion === 'back'}
+                    onOpen={() => goForward('language')}
+                  />
+                )
+              }
+              renderPagePreview={renderPagePreview}
+              action={pictureAction()}
+            />
+            {own.status === 'wrongFile' ? null : (
+              <StepBar error={error()}>
+                {sentPercent === undefined ? null : <SendingProgress percent={sentPercent} />}
+                {isRefused ? (
+                  <SheetAction onPress={fileInput.open}>
+                    {isDragging ? copy.own.release : copy.own.pickAnotherPicture}
+                  </SheetAction>
+                ) : (
+                  <SheetAction
+                    isPending={fix.isPublishing}
+                    isDisabled={isPublishDisabled || !isOwnShown || !language || isUnchanged}
+                    onPress={() => fix.publish(ownPicture.prepare)}
+                  >
+                    {publishLabel()}
+                  </SheetAction>
+                )}
+              </StepBar>
+            )}
+          </StepScreen>
+        ) : null}
+        {step === 'language' ? (
+          <StepScreen key="language" label={title} motion={motion}>
+            <LanguageStep
+              choices={choices}
+              value={language}
+              onPick={(next) => {
+                changeLanguage(next);
+                goBack();
+              }}
+            />
           </StepScreen>
         ) : null}
         {step === 'conflict' && picked && current ? (
@@ -231,10 +337,10 @@ export function FixPictureDialog({
               kind={kind}
               current={current}
               picked={picked}
-              error={error}
+              error={error()}
               isPublishing={fix.isPublishing}
-              isDisabled={fix.hasLostAccess || fix.problem !== undefined}
-              onPublish={fix.publish}
+              isDisabled={isPublishDisabled}
+              onPublish={() => fix.publish()}
               onKeepSite={onClose}
               onPickAnother={goToGrid}
             />

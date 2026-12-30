@@ -1,5 +1,5 @@
 import type { components } from '@ratingo/api-contract';
-import { apiDelete, apiGet, apiPost } from '@ratingo/web-core/api';
+import { apiDelete, apiGet, apiPost, apiUpload, type UploadOptions } from '@ratingo/web-core/api';
 
 export type FixContext = components['schemas']['FixContextDto'];
 export type FixableText = components['schemas']['FixableTextDto'];
@@ -8,6 +8,7 @@ export type FixablePicture = components['schemas']['FixablePictureDto'];
 export type PictureFixField = components['schemas']['PictureFixField'];
 export type TitleImage = components['schemas']['TitleImageDto'];
 export type TitleImages = components['schemas']['TitleImagesDto'];
+export type UploadedImage = components['schemas']['UploadedImageDto'];
 export type ImageUrls = components['schemas']['ImageDto'];
 export type ImageKind = components['schemas']['ImageKind'];
 export type ModeratedTrailer = components['schemas']['ModeratedTrailerDto'];
@@ -48,6 +49,12 @@ interface FixContextQuery {
   episode?: { seasonNumber: number; episodeNumber: number };
 }
 
+interface ImageUpload {
+  mediaItemId: string;
+  kind: ImageKind;
+  file: File;
+}
+
 interface RevisionsQuery {
   filter: RevisionFilter;
   mediaItemId?: string;
@@ -71,6 +78,18 @@ export const moderationApi = {
       searchParams: { kind },
       signal,
     });
+  },
+
+  uploadImage(
+    { mediaItemId, kind, file }: ImageUpload,
+    options: UploadOptions,
+  ): Promise<UploadedImage> {
+    const title = encodeURIComponent(mediaItemId);
+    return apiUpload<UploadedImage>(
+      `moderation/titles/${title}/images?kind=${kind}`,
+      file,
+      options,
+    );
   },
 
   publish(request: DirectFixRequest): Promise<DirectFixResult> {

@@ -1,11 +1,10 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { cn } from '@ratingo/web-core/lib';
 import type { ImageKind, ImageUrls } from '@/shared/api';
 import { FixCard, type CardTone } from './fix-card';
 import { PictureFrame } from './picture-frame';
-import { PictureLanguage } from './picture-language';
+import { NamedLanguage } from './named-language';
 
 const PAIR: Record<ImageKind, string> = {
   poster: 'grid grid-cols-2 gap-3 md:max-w-100',
@@ -53,10 +52,13 @@ export function PictureCard({
             brokenText={brokenText}
             className="w-full rounded-[14px]"
           />
-          <PictureLanguage
-            language={picture.language ?? null}
-            className={cn('text-[13px] text-muted', kind === 'backdrop' && 'hidden')}
-          />
+          {kind === 'poster' && picture.language ? (
+            <NamedLanguage
+              language={picture.language}
+              use="picture"
+              className="text-[13px] text-muted"
+            />
+          ) : null}
         </div>
       ) : (
         <p className="text-[15px] leading-normal text-muted">{emptyText}</p>

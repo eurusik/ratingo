@@ -3,13 +3,14 @@
 import { Button, Dropdown, Label, ToggleButton, type Selection } from '@heroui/react';
 import { Check, ChevronDown } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
-import { NO_TEXT_LANGUAGE } from '@/entities/fix';
+import { NO_TEXT_LANGUAGE, hasLanguageFlag, nameOfLanguage } from '@/entities/fix';
 import { useTranslation } from '@/shared/i18n';
-import { languageName } from '@/shared/lib';
 import { FadingScrollRow, LanguageFlag } from '@/shared/ui';
-import type {
-  LanguageFilter as Filter,
-  LanguageOption,
+import {
+  OWN_PICTURES,
+  isLanguage,
+  type LanguageFilter as Filter,
+  type LanguageOption,
 } from '@/pages/media-details/model/fix-picture/picture-languages';
 
 const ANY_LANGUAGE = 'any';
@@ -25,14 +26,12 @@ interface LanguageChoice {
   onChange: (filter: Filter) => void;
 }
 
-function isLanguage(filter: Filter): filter is string {
-  return filter !== null && filter !== NO_TEXT_LANGUAGE;
-}
-
 function FlagSlot({ language }: { language: string | null }) {
   return (
     <span aria-hidden className="flex w-6 shrink-0">
-      {language ? <LanguageFlag language={language} size="list" /> : null}
+      {language && hasLanguageFlag(language) ? (
+        <LanguageFlag language={language} size="list" />
+      ) : null}
     </span>
   );
 }
@@ -56,7 +55,9 @@ function LanguageMenu({ options, total, filter, onChange }: LanguageChoice) {
         onSelectionChange={choose}
       >
         {[{ language: null, count: total }, ...options].map(({ language, count }) => {
-          const name = language ? languageName(language, locale) : copy.anyLanguage;
+          const name = language
+            ? nameOfLanguage(language, 'picture', dict, locale)
+            : copy.anyLanguage;
           return (
             <Dropdown.Item
               key={language ?? ANY_LANGUAGE}
@@ -75,7 +76,7 @@ function LanguageMenu({ options, total, filter, onChange }: LanguageChoice) {
   );
 }
 
-export function LanguageStep({ options, total, filter, onChange }: LanguageChoice) {
+export function LanguageFilterStep({ options, total, filter, onChange }: LanguageChoice) {
   const { dict, locale } = useTranslation();
 
   return (
@@ -93,7 +94,9 @@ export function LanguageStep({ options, total, filter, onChange }: LanguageChoic
             >
               <FlagSlot language={language} />
               <span className="min-w-0 flex-1 truncate text-start">
-                {language ? languageName(language, locale) : dict.fixPicture.filter.anyLanguage}
+                {language
+                  ? nameOfLanguage(language, 'picture', dict, locale)
+                  : dict.fixPicture.filter.anyLanguage}
               </span>
               <span className="text-muted tabular-nums">{count}</span>
               <span className="flex w-5 shrink-0 justify-end">
@@ -109,32 +112,35 @@ export function LanguageStep({ options, total, filter, onChange }: LanguageChoic
 
 interface LanguageFilterProps extends LanguageChoice {
   withoutText: number;
+  own: number;
   onOpenStep?: () => void;
 }
 
-export function LanguageFilter({ withoutText, onOpenStep, ...choice }: LanguageFilterProps) {
+export function LanguageFilter({ withoutText, own, onOpenStep, ...choice }: LanguageFilterProps) {
   const { dict, locale } = useTranslation();
   const copy = dict.fixPicture.filter;
   const { total, filter, onChange } = choice;
   const language = isLanguage(filter) ? filter : null;
+  const pickedName = language ? nameOfLanguage(language, 'picture', dict, locale) : null;
   const languageButton = (
     <Button
       variant="secondary"
       size="sm"
-      aria-label={
-        language ? `${copy.pickLanguage}: ${languageName(language, locale)}` : copy.pickLanguage
-      }
+      aria-label={pickedName ? `${copy.pickLanguage}: ${pickedName}` : copy.pickLanguage}
       onPress={onOpenStep}
       className={cn(CHIP, language ? 'bg-accent-soft text-accent' : 'bg-default text-foreground')}
     >
-      {language ? <LanguageFlag language={language} /> : null}
-      {language ? languageName(language, locale) : copy.language}
+      {language && hasLanguageFlag(language) ? <LanguageFlag language={language} /> : null}
+      {pickedName ?? copy.language}
       <ChevronDown aria-hidden className="size-4" />
     </Button>
   );
 
   return (
-    <FadingScrollRow activeKey={filter ?? ANY_LANGUAGE} contentKey={`${total}:${withoutText}`}>
+    <FadingScrollRow
+      activeKey={filter ?? ANY_LANGUAGE}
+      contentKey={`${total}:${withoutText}:${own}`}
+    >
       <div role="group" aria-label={copy.pickLanguage} className="flex w-max gap-1">
         <ToggleButton
           size="sm"
@@ -160,8 +166,19 @@ export function LanguageFilter({ withoutText, onOpenStep, ...choice }: LanguageF
             onChange={() => onChange(NO_TEXT_LANGUAGE)}
             className={CHIP}
           >
-            {copy.noText}
+            {dict.fixLanguage.none.picture}
             <span className={COUNT}>{withoutText}</span>
+          </ToggleButton>
+        ) : null}
+        {own > 0 ? (
+          <ToggleButton
+            size="sm"
+            isSelected={filter === OWN_PICTURES}
+            onChange={() => onChange(OWN_PICTURES)}
+            className={CHIP}
+          >
+            {copy.own}
+            <span className={COUNT}>{own}</span>
           </ToggleButton>
         ) : null}
       </div>

@@ -4,10 +4,10 @@ import { useState } from 'react';
 import { Button } from '@heroui/react';
 import { Check } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
-import { NO_TEXT_LANGUAGE, PictureFrame, PictureLanguage } from '@/entities/fix';
+import { NO_TEXT_LANGUAGE, NamedLanguage, PictureFrame, nameOfLanguage } from '@/entities/fix';
 import type { ImageKind, ImageUrls, TitleImage } from '@/shared/api';
+import { isOwnImagePath } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
-import { languageName } from '@/shared/lib';
 import { RETURN_FOCUS } from '../fix-steps/step-screen';
 
 const SIZES: Record<ImageKind, string> = {
@@ -17,11 +17,23 @@ const SIZES: Record<ImageKind, string> = {
 
 const TILE = 'flex w-full flex-col items-stretch gap-1.5';
 
-export function CurrentTile({ kind, image }: { kind: ImageKind; image: ImageUrls }) {
-  const { dict } = useTranslation();
+const PRESSABLE_TILE = cn(
+  TILE,
+  'h-auto rounded-[14px] bg-transparent p-0 text-start font-normal hover:bg-transparent hover:opacity-85',
+);
 
-  return (
-    <div className={TILE}>
+const CAPTION = 'text-[13px] leading-5';
+
+interface CurrentTileProps {
+  kind: ImageKind;
+  image: ImageUrls;
+  onEdit?: () => void;
+}
+
+export function CurrentTile({ kind, image, onEdit }: CurrentTileProps) {
+  const { onSite, own } = useTranslation().dict.fixPicture;
+  const content = (
+    <>
       <span className="relative block rounded-[14px] outline-2 outline-offset-2 outline-accent">
         <PictureFrame
           kind={kind}
@@ -36,26 +48,50 @@ export function CurrentTile({ kind, image }: { kind: ImageKind; image: ImageUrls
           <Check className="size-3.5" strokeWidth={3} />
         </span>
       </span>
-      <span className="truncate text-[13px] leading-5 font-semibold text-accent">
-        {dict.fixPicture.onSite}
-      </span>
-    </div>
+      <span className={cn(CAPTION, 'truncate font-semibold text-accent')}>{onSite}</span>
+    </>
+  );
+
+  return onEdit ? (
+    <Button
+      variant="ghost"
+      aria-label={`${onSite}. ${own.title[kind]}`}
+      onPress={onEdit}
+      className={PRESSABLE_TILE}
+    >
+      {content}
+    </Button>
+  ) : (
+    <div className={TILE}>{content}</div>
   );
 }
 
 function useTileLabel(kind: ImageKind, picture: TitleImage, position: number): string {
   const { dict, locale } = useTranslation();
-  const { filter, tile } = dict.fixPicture;
-  const { language, width, height } = picture;
-  const languageLabel = language === NO_TEXT_LANGUAGE ? filter.noText : null;
+  const { tile, size, own } = dict.fixPicture;
+  const { path, language, width, height } = picture;
 
   return [
     interpolate(tile[kind], { position }),
-    languageLabel ?? (language ? languageName(language, locale) : null),
-    interpolate(dict.fixPicture.size, { width, height }),
+    isOwnImagePath(path) ? own.mark : null,
+    language ? nameOfLanguage(language, 'picture', dict, locale) : null,
+    interpolate(size, { width, height }),
   ]
     .filter(Boolean)
     .join(', ');
+}
+
+function TileCaption({ kind, picture }: { kind: ImageKind; picture: TitleImage }) {
+  const { mark } = useTranslation().dict.fixPicture.own;
+  const { path, language } = picture;
+  const isPlainBackdrop = kind === 'backdrop' && language === NO_TEXT_LANGUAGE;
+
+  if (language && !isPlainBackdrop) {
+    return (
+      <NamedLanguage language={language} use="picture" className={cn(CAPTION, 'text-muted')} />
+    );
+  }
+  return isOwnImagePath(path) ? <span className={cn(CAPTION, 'text-muted')}>{mark}</span> : null;
 }
 
 interface PictureTileProps {
@@ -69,7 +105,6 @@ interface PictureTileProps {
 export function PictureTile({ kind, picture, position, isPicked, onPick }: PictureTileProps) {
   const label = useTileLabel(kind, picture, position);
   const [isBroken, setIsBroken] = useState(false);
-  const hasCaption = kind === 'poster' || picture.language !== NO_TEXT_LANGUAGE;
 
   return (
     <Button
@@ -78,10 +113,7 @@ export function PictureTile({ kind, picture, position, isPicked, onPick }: Pictu
       isDisabled={isBroken}
       onPress={() => onPick(picture)}
       {...(isPicked ? RETURN_FOCUS : {})}
-      className={cn(
-        TILE,
-        'h-auto rounded-[14px] bg-transparent p-0 text-start font-normal hover:bg-transparent hover:opacity-85',
-      )}
+      className={PRESSABLE_TILE}
     >
       <PictureFrame
         kind={kind}
@@ -90,9 +122,7 @@ export function PictureTile({ kind, picture, position, isPicked, onPick }: Pictu
         className="w-full rounded-[14px]"
         onBroken={() => setIsBroken(true)}
       />
-      {hasCaption ? (
-        <PictureLanguage language={picture.language} className="text-[13px] leading-5 text-muted" />
-      ) : null}
+      <TileCaption kind={kind} picture={picture} />
     </Button>
   );
 }

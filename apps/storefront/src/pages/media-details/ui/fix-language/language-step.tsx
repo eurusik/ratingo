@@ -3,35 +3,34 @@
 import { useId, useState } from 'react';
 import { Button } from '@heroui/react';
 import { Check } from 'lucide-react';
-import { OTHER_LANGUAGE, NO_TEXT_LANGUAGE } from '@/entities/fix';
+import { OTHER_LANGUAGE, hasLanguageFlag } from '@/entities/fix';
 import { useTranslation } from '@/shared/i18n';
 import { LanguageFlag, ListSearch } from '@/shared/ui';
 import {
   findLanguages,
   type LanguageChoice,
   type LanguageChoices,
-} from '@/pages/media-details/model/fix-trailers/language-choices';
+} from '@/pages/media-details/model/fix-language/language-choices';
 
 export function FlagSlot({ language }: { language: string }) {
-  const hasFlag = language !== NO_TEXT_LANGUAGE && language !== OTHER_LANGUAGE;
   return (
     <span aria-hidden className="flex w-6 shrink-0">
-      {hasFlag ? <LanguageFlag language={language} size="list" /> : null}
+      {hasLanguageFlag(language) ? <LanguageFlag language={language} size="list" /> : null}
     </span>
   );
 }
 
 export function NoLanguageFound({ onPickOther }: { onPickOther: () => void }) {
-  const { languages } = useTranslation().dict.fixTrailer;
+  const copy = useTranslation().dict.fixLanguage;
 
   return (
     <div className="flex flex-col items-start gap-3">
       <div role="status" className="flex flex-col gap-1">
-        <h3 className="text-lg font-bold">{languages.noneFound.title}</h3>
-        <p className="text-[15px] leading-snug text-muted">{languages.noneFound.text}</p>
+        <h3 className="text-lg font-bold">{copy.noneFound.title}</h3>
+        <p className="text-[15px] leading-snug text-muted">{copy.noneFound.text}</p>
       </div>
       <Button variant="secondary" onPress={onPickOther} className="min-h-tap font-semibold">
-        {languages.other}
+        {copy.other}
       </Button>
     </div>
   );
@@ -82,7 +81,7 @@ interface LanguageStepProps {
 }
 
 export function LanguageStep({ choices, value, onPick }: LanguageStepProps) {
-  const { languages } = useTranslation().dict.fixTrailer;
+  const copy = useTranslation().dict.fixLanguage;
   const [query, setQuery] = useState('');
   const found = query.trim() ? findLanguages(choices, query) : null;
 
@@ -90,8 +89,8 @@ export function LanguageStep({ choices, value, onPick }: LanguageStepProps) {
     <>
       <div className="sticky top-0 z-10 -my-2 bg-overlay py-2">
         <ListSearch
-          label={languages.search}
-          placeholder={languages.search}
+          label={copy.search}
+          placeholder={copy.search}
           value={query}
           onChange={setQuery}
           variant="secondary"
@@ -100,12 +99,12 @@ export function LanguageStep({ choices, value, onPick }: LanguageStepProps) {
       {found ? null : (
         <>
           <LanguageRows
-            title={languages.frequent}
+            title={copy.frequent}
             choices={choices.frequent}
             value={value}
             onPick={onPick}
           />
-          <LanguageRows title={languages.all} choices={choices.all} value={value} onPick={onPick} />
+          <LanguageRows title={copy.all} choices={choices.all} value={value} onPick={onPick} />
         </>
       )}
       {found && found.length > 0 ? (

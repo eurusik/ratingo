@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { ScrollShadow } from '@heroui/react';
 import { Play } from 'lucide-react';
-import { TrailerLanguage, trailerLanguageName } from '@/entities/fix';
+import { NamedLanguage, nameOfLanguage } from '@/entities/fix';
 import { youtubeThumbnailUrl } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { preloadWhenIdle } from '@/shared/lib';
@@ -25,7 +25,7 @@ function TrailerThumb({ trailer, onPlay }: { trailer: Trailer; onPlay: () => voi
       onClick={onPlay}
       aria-label={interpolate(dict.details.trailers.watch, {
         title: trailer.title,
-        language: trailerLanguageName(trailer.language, dict, locale),
+        language: nameOfLanguage(trailer.language, 'trailer', dict, locale),
       })}
       className="flex w-70 flex-col gap-2 rounded-2xl text-start text-foreground transition-opacity hover:opacity-85 active:opacity-70 md:w-full"
     >
@@ -47,7 +47,11 @@ function TrailerThumb({ trailer, onPlay }: { trailer: Trailer; onPlay: () => voi
       </span>
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="line-clamp-2 text-sm font-semibold break-words">{trailer.title}</span>
-        <TrailerLanguage language={trailer.language} className="text-[13px] text-muted" />
+        <NamedLanguage
+          use="trailer"
+          language={trailer.language}
+          className="text-[13px] text-muted"
+        />
       </span>
     </button>
   );

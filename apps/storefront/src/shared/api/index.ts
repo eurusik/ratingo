@@ -116,6 +116,8 @@ export {
   type TeamMember,
   type TextFixField,
   type TitleImage,
+  type TitleImages,
+  type UploadedImage,
   type TitleTrailers,
   type TrailerChangeKind,
   type TrailerFixRequest,

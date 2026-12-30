@@ -1,4 +1,4 @@
-import { NO_TEXT_LANGUAGE, OTHER_LANGUAGE, trailerLanguageName } from '@/entities/fix';
+import { NO_TEXT_LANGUAGE, OTHER_LANGUAGE, nameOfLanguage, type LanguageUse } from '@/entities/fix';
 import type { TitleTrailers } from '@/shared/api';
 import type { Dictionary, Locale } from '@/shared/i18n';
 import { ENGLISH_LANGUAGE } from '@/shared/lib';
@@ -18,16 +18,17 @@ export interface LanguageChoices {
   all: LanguageChoice[];
 }
 
-type TrailerLanguages = Pick<TitleTrailers, 'originalLanguage' | 'blockedLanguages'>;
+type TitleLanguages = Pick<TitleTrailers, 'originalLanguage' | 'blockedLanguages'>;
 
 export function languageChoices(
-  { originalLanguage, blockedLanguages }: TrailerLanguages,
+  { originalLanguage, blockedLanguages }: TitleLanguages,
+  use: LanguageUse,
   dict: Dictionary,
   locale: Locale,
 ): LanguageChoices {
   const toChoice = (language: string): LanguageChoice => ({
     language,
-    name: trailerLanguageName(language, dict, locale),
+    name: nameOfLanguage(language, use, dict, locale),
   });
   const isAllowed = (language: string | null): language is string =>
     language !== null && !blockedLanguages.includes(language);

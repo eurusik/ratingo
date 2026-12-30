@@ -2961,6 +2961,21 @@
       "gotIt": "Got it"
     }
   },
+  "fixLanguage": {
+    "pick": "Choose a language",
+    "search": "Find a language",
+    "frequent": "Most used",
+    "all": "All languages",
+    "other": "Other language",
+    "none": {
+      "trailer": "No words",
+      "picture": "No text"
+    },
+    "noneFound": {
+      "title": "No such language",
+      "text": "Check the spelling or choose “Other language”."
+    }
+  },
   "fixPicture": {
     "title": {
       "poster": "Poster",
@@ -2979,9 +2994,9 @@
     "filter": {
       "all": "All",
       "language": "Language",
-      "noText": "No text",
       "pickLanguage": "Poster language",
-      "anyLanguage": "All languages"
+      "anyLanguage": "All languages",
+      "own": "Uploaded"
     },
     "onSite": "On the site now",
     "size": "{width} × {height}",
@@ -2991,9 +3006,15 @@
     },
     "showMore": "Show more",
     "empty": {
-      "poster": "TMDB has no posters",
-      "backdrop": "TMDB has no backdrops",
-      "language": "TMDB has no poster in this language"
+      "title": {
+        "poster": "TMDB has no posters",
+        "backdrop": "TMDB has no backdrops",
+        "language": "TMDB has no poster in this language"
+      },
+      "text": {
+        "poster": "If you found an official one, upload it yourself.",
+        "backdrop": "If you found an official still, upload it yourself."
+      }
     },
     "loadFailed": {
       "poster": "Couldn’t load the posters from TMDB",
@@ -3002,6 +3023,7 @@
     "preview": {
       "posterFromTmdb": "Poster from TMDB",
       "inLists": "This is how it looks in lists",
+      "inListsShort": "In lists",
       "canReturn": "You can bring this poster back in “Changes”.",
       "pageRule": "This is how the page will look. If something important is cut off, choose another backdrop.",
       "onPhone": "On a phone",
@@ -3009,7 +3031,9 @@
     },
     "problems": {
       "image_unknown": "TMDB no longer has this picture. Choose another one.",
-      "language_blocked": "We don’t publish pictures in Russian. Choose another one."
+      "language_blocked": "We don’t publish pictures in Russian. Choose another one.",
+      "image_not_ready": "This picture has been removed. Upload it again.",
+      "language_required": "Choose the language of the words."
     },
     "leave": {
       "title": "Discard changes?",
@@ -3030,7 +3054,58 @@
       "none": "None",
       "pickAnother": "Choose another"
     },
-    "lostAccess": "This can’t be published any more."
+    "lostAccess": "This can’t be published any more.",
+    "own": {
+      "upload": "Upload your own",
+      "shape": {
+        "poster": "Vertical, 2:3",
+        "backdrop": "Horizontal, 16:9"
+      },
+      "drop": {
+        "poster": "2:3, drag or paste",
+        "backdrop": "16:9, drag or paste"
+      },
+      "release": "Drop to add",
+      "nothingPasted": "There’s no picture to paste",
+      "mark": "Uploaded",
+      "title": {
+        "poster": "Your poster",
+        "backdrop": "Your backdrop"
+      },
+      "checking": "Checking the picture…",
+      "sizeFits": "The size fits, {width} × {height}",
+      "sizeFitsCropped": "The size fits, the edges are cut a little",
+      "pickAnother": "Choose another",
+      "language": "What language are the words?",
+      "languageChanged": "Poster language changed",
+      "sending": "Uploading, {percent}%",
+      "cancel": "Cancel the upload",
+      "sendFailed": {
+        "poster": "Couldn’t upload the poster. Try again.",
+        "backdrop": "Couldn’t upload the backdrop. Try again."
+      },
+      "wrongFile": "This file doesn’t fit",
+      "refused": {
+        "unsupported_format": "It must be a JPG, PNG or WebP. Save the picture in one of these formats.",
+        "file_too_large": "It’s too large. The picture must be up to 10 MB.",
+        "not_image": "It doesn’t open. The picture must be a JPG, PNG or WebP."
+      },
+      "too_small": {
+        "title": "The picture is too small",
+        "text": "It needs at least {minWidth} × {minHeight} pixels, and this one is {width} × {height}. It would look blurry on the page."
+      },
+      "wrong_shape": {
+        "title": {
+          "poster": "This doesn’t look like a poster",
+          "backdrop": "This doesn’t look like a backdrop"
+        },
+        "text": {
+          "poster": "A poster must be vertical, 2:3. This picture is {width} × {height}.",
+          "backdrop": "A backdrop must be horizontal, 16:9. This picture is {width} × {height}."
+        }
+      },
+      "pickAnotherPicture": "Choose another"
+    }
   },
   "fixTrailer": {
     "title": "Trailers",
@@ -3087,18 +3162,8 @@
     },
     "languages": {
       "label": "What language do they speak?",
-      "pick": "Choose a language",
       "hint": "Trailers in the language of the site come first.",
-      "search": "Find a language",
-      "frequent": "Most used",
-      "all": "All languages",
-      "none": "No words",
-      "other": "Other language",
-      "blocked": "We don’t publish trailers in this language",
-      "noneFound": {
-        "title": "No such language",
-        "text": "Check the spelling or mark the trailer as “Other language”."
-      }
+      "blocked": "We don’t publish trailers in this language"
     },
     "leave": {
       "title": "Discard changes?",

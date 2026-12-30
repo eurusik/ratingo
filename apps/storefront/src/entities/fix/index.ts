@@ -42,10 +42,16 @@ export { FixCard } from './ui/fix-card';
 export { FixDialog } from './ui/fix-dialog';
 export { FixRules, type RuleTopic } from './ui/fix-rules';
 export { LostAccessNotice } from './ui/lost-access-notice';
+export {
+  NO_TEXT_LANGUAGE,
+  NamedLanguage,
+  OTHER_LANGUAGE,
+  hasLanguageFlag,
+  nameOfLanguage,
+  type LanguageUse,
+} from './ui/named-language';
 export { PictureFrame } from './ui/picture-frame';
-export { NO_TEXT_LANGUAGE, PictureLanguage } from './ui/picture-language';
 export { PictureCard, PicturePair } from './ui/picture-pair';
 export { TextCard } from './ui/text-card';
 export { TrailerFrame } from './ui/trailer-frame';
-export { OTHER_LANGUAGE, TrailerLanguage, trailerLanguageName } from './ui/trailer-language';
 export { TrailerVideo } from './ui/trailer-video';
