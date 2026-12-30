@@ -8208,6 +8208,16 @@
         "operationId": "ModerationController_listRevisions",
         "parameters": [
           {
+            "name": "mediaItemId",
+            "required": false,
+            "in": "query",
+            "description": "Only changes of this title and its episodes",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "filter",
             "required": false,
             "in": "query",

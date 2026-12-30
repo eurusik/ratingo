@@ -34,6 +34,7 @@ interface FixContextQuery {
 
 interface RevisionsQuery {
   filter: RevisionFilter;
+  mediaItemId?: string;
   search?: string;
   cursor?: string;
 }
@@ -54,13 +55,14 @@ export const moderationApi = {
   },
 
   listRevisions(
-    { filter, search, cursor }: RevisionsQuery,
+    { filter, mediaItemId, search, cursor }: RevisionsQuery,
     signal?: AbortSignal,
   ): Promise<RevisionPage> {
     return apiGet<RevisionPage>('moderation/revisions', {
       searchParams: {
         filter,
         limit: REVISIONS_PAGE_SIZE,
+        ...(mediaItemId ? { mediaItemId } : {}),
         ...(search ? { search } : {}),
         ...(cursor ? { cursor } : {}),
       },

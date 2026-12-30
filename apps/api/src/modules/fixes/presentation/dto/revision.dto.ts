@@ -41,6 +41,14 @@ const FILTER_VALUES = Object.values(RevisionFilter);
 const REASON_VALUES = Object.values(FixReason);
 
 export class RevisionListQueryDto {
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Only changes of this title and its episodes',
+  })
+  @IsOptional()
+  @IsUUID()
+  mediaItemId?: string;
+
   @ApiPropertyOptional({ enum: FILTER_VALUES, default: RevisionFilter.ALL })
   @IsOptional()
   @IsIn(FILTER_VALUES)

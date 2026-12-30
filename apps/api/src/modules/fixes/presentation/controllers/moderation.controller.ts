@@ -94,6 +94,7 @@ export class ModerationController {
   @ApiOkResponse({ type: RevisionListDto })
   async listRevisions(@Query() query: RevisionListQueryDto): Promise<RevisionListDto> {
     const { revisions, nextId } = await this.revisionLog.list({
+      mediaItemId: query.mediaItemId ?? null,
       onlyReverted: query.filter === RevisionFilter.REVERTED,
       search: query.search || null,
       afterId: query.cursor ?? null,

@@ -13,6 +13,7 @@ import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { UNKNOWN_FIELD, revision, revisionDetails } from '../model/revision.fixture';
 import { ChangeView } from './change-view';
 import { ChangesView } from './changes-view';
+import { TitleChangesView } from './title-changes-view';
 
 const searchParams = { current: new URLSearchParams() };
 jest.mock('next/navigation', () => ({
@@ -319,6 +320,59 @@ describe('ChangesView', () => {
     jest.mocked(moderationApi.listRevisions).mockResolvedValue(page('change-1'));
     press('Спробувати ще раз');
     expect(await screen.findByRole('link', { name: /Тихий берег/ })).toBeInTheDocument();
+  });
+});
+
+describe('TitleChangesView', () => {
+  const listRevisions = () => jest.mocked(moderationApi.listRevisions);
+
+  it('shows only the changes of the title it was opened from', async () => {
+    listRevisions()
+      .mockResolvedValueOnce({ data: [revision()], nextCursor: 'change-1' })
+      .mockResolvedValueOnce({ data: [revision({ id: 'change-2' })], nextCursor: null });
+    renderView(<TitleChangesView mediaItemId="quiet-shore" />);
+
+    expect(screen.getByRole('heading', { name: 'Зміни' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /Тихий берег/ })).toHaveAttribute(
+      'href',
+      '/moderation/changes/change-1',
+    );
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+
+    press('Показати ще');
+    await waitFor(() =>
+      expect(screen.getAllByRole('link', { name: /Тихий берег/ })).toHaveLength(2),
+    );
+    expect(listRevisions()).toHaveBeenLastCalledWith(
+      { filter: 'all', mediaItemId: 'quiet-shore', cursor: 'change-1' },
+      expect.anything(),
+    );
+  });
+
+  it('says that nothing has been changed yet', async () => {
+    listRevisions().mockResolvedValue({ data: [], nextCursor: null });
+    renderView(<TitleChangesView mediaItemId="quiet-shore" />);
+
+    expect(await screen.findByText('Тут ще нічого не міняли')).toBeInTheDocument();
+  });
+
+  it('never shows the changes of the previous title while the next ones load', async () => {
+    listRevisions().mockResolvedValueOnce({ data: [revision()], nextCursor: null });
+    const { rerender } = renderView(<TitleChangesView mediaItemId="quiet-shore" />);
+    await screen.findByRole('link', { name: /Тихий берег/ });
+
+    listRevisions().mockReturnValue(new Promise(() => {}));
+    rerender(<TitleChangesView mediaItemId="another" />);
+
+    expect(screen.queryByRole('link', { name: /Тихий берег/ })).not.toBeInTheDocument();
+  });
+
+  it('tells a viewer that the section is for the team and loads nothing', async () => {
+    signedInAs({});
+    renderView(<TitleChangesView mediaItemId="quiet-shore" />);
+
+    expect(await screen.findByText('Цей розділ бачить лише команда')).toBeInTheDocument();
+    expect(listRevisions()).not.toHaveBeenCalled();
   });
 });
 

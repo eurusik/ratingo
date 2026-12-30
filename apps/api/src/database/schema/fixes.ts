@@ -221,6 +221,7 @@ export const catalogRevisions = pgTable(
   (t) => ({
     overrideSeqUniq: uniqueIndex('catalog_revisions_override_seq_uniq').on(t.overrideId, t.seq),
     feedIdx: index('catalog_revisions_feed_idx').on(t.createdAt.desc(), t.id.desc()),
+    titleIdx: index('catalog_revisions_title_idx').on(t.mediaItemId, t.createdAt, t.id),
     authorIdx: index('catalog_revisions_author_idx').on(t.authorId, t.createdAt.desc()),
     fixIdx: index('catalog_revisions_fix_idx').on(t.fixId),
     targetCheck: check('catalog_revisions_target_check', isWholeTarget(t)),

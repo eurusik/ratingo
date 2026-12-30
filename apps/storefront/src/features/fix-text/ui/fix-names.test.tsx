@@ -17,6 +17,9 @@ import {
 } from './fix-dialogs.testing';
 import { FixTitleDialog } from './fix-title-dialog';
 
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
+}));
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('@/shared/api', () => ({
   ...jest.requireActual('@/shared/api'),

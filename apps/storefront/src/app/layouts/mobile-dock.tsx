@@ -134,8 +134,10 @@ export function MobileDock() {
     if (currentSection) rememberTabPlace(currentSection);
     const target =
       currentSection === route.section ? route.href : tabPlace(route.section, route.href);
-    highlight(route.section);
-    navigateToTab(target, () => router.push(target, { scroll: false }));
+    navigateToTab(target, () => {
+      highlight(route.section);
+      router.push(target, { scroll: false });
+    });
   };
 
   return (

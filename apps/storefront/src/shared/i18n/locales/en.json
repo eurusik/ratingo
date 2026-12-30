@@ -2804,6 +2804,10 @@
     "episodeAction": "Fix the episode title or description",
     "pickTitle": "What to fix?",
     "noText": "Nothing yet",
+    "changes": {
+      "title": "Changes",
+      "text": "Who changed what and when"
+    },
     "fields": {
       "title": "Title",
       "originalTitle": "Original title",
@@ -3028,6 +3032,14 @@
       "byLine": "{author}, {time}",
       "reverted": "Reverted",
       "unknown": "Reload the page to see this change"
+    },
+    "titleChanges": {
+      "title": "Changes",
+      "back": "Back",
+      "empty": {
+        "title": "Nothing has been changed here yet",
+        "text": "When someone fixes the title or description, the change will be here."
+      }
     },
     "change": {
       "title": "Change",

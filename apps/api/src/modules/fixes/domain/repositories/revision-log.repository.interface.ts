@@ -4,6 +4,7 @@ import type { RevisionRecord } from '../entities/revision-record.entity';
 import type { RevisionLink } from '../policies/revision-history.policy';
 
 export interface RevisionPageQuery {
+  mediaItemId: string | null;
   onlyReverted: boolean;
   search: string | null;
   afterId: string | null;

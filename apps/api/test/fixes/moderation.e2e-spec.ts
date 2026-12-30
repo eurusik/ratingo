@@ -447,6 +447,7 @@ describe('Moderation e2e', () => {
       ).expect(200);
 
       expect(log.list).toHaveBeenCalledWith({
+        mediaItemId: null,
         onlyReverted: true,
         search: 'ведмідь',
         afterId: null,
@@ -478,6 +479,7 @@ describe('Moderation e2e', () => {
 
       await send('get', 'revisions?search=').expect(200);
       expect(log.list).toHaveBeenCalledWith({
+        mediaItemId: null,
         onlyReverted: false,
         search: null,
         afterId: null,
@@ -485,12 +487,23 @@ describe('Moderation e2e', () => {
       });
     });
 
-    it.each(['filter=mine', 'limit=0', 'limit=101', 'cursor=5', `search=${'a'.repeat(101)}`])(
-      'refuses %s',
-      async (query) => {
-        await send('get', `revisions?${query}`).expect(400);
-      },
-    );
+    it('can show only one title', async () => {
+      log.list.mockResolvedValue({ revisions: [], nextId: null });
+
+      await send('get', `revisions?mediaItemId=${MEDIA_ID}`).expect(200);
+      expect(log.list).toHaveBeenCalledWith(expect.objectContaining({ mediaItemId: MEDIA_ID }));
+    });
+
+    it.each([
+      'filter=mine',
+      'limit=0',
+      'limit=101',
+      'cursor=5',
+      'mediaItemId=the-bear',
+      `search=${'a'.repeat(101)}`,
+    ])('refuses %s', async (query) => {
+      await send('get', `revisions?${query}`).expect(400);
+    });
   });
 
   describe('a single revision', () => {
