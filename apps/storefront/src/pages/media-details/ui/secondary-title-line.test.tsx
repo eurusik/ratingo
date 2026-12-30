@@ -1,11 +1,11 @@
 import { render, screen } from '@testing-library/react';
-import { usePublishedText } from '@/features/fix-text';
+import { usePublishedValue } from '@/entities/fix';
 import type { FixField } from '@/shared/api';
 import { I18nProvider, getDictionary, type Locale } from '@/shared/i18n';
 import type { TitleNames } from '@/shared/lib';
 import { SecondaryTitleLine } from './secondary-title-line';
 
-jest.mock('@/features/fix-text', () => ({ usePublishedText: jest.fn() }));
+jest.mock('@/entities/fix', () => ({ usePublishedValue: jest.fn() }));
 
 const AMELIE = {
   title: 'Амелі',
@@ -21,7 +21,7 @@ const ANIME = {
 
 const justPublished = (texts: Partial<Record<FixField, string | null>>) =>
   jest
-    .mocked(usePublishedText)
+    .mocked(usePublishedValue)
     .mockImplementation((_place, field, pageText) =>
       field in texts ? (texts[field] ?? undefined) : (pageText ?? undefined),
     );

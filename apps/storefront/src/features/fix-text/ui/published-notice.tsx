@@ -2,11 +2,9 @@
 
 import { Button } from '@heroui/react';
 import { Check } from 'lucide-react';
+import { useUndoPublished, type FixPlace, type PublishedFix } from '@/entities/fix';
 import { useTranslation } from '@/shared/i18n';
 import { Reveal } from '@/shared/ui';
-import type { FixPlace } from '../model/fix-target';
-import type { PublishedFix } from '../model/use-fix-form';
-import { useUndoPublished } from '../model/use-undo-published';
 
 interface PublishedNoticeProps {
   place: FixPlace;

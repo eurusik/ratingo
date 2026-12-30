@@ -37,13 +37,17 @@ export { useClientNow } from './client-now';
 export { useDebouncedValue, useSearchTerm } from './debounce';
 export { interleave } from './interleave';
 export {
+  dialogOf,
   motionScrollBehavior,
+  pixelsOf,
   prefersReducedMotion,
+  scrollContainerOf,
   useInfiniteSentinel,
   useIsClamped,
   useMediaQuery,
   useMountedOnceOpened,
   useRevealedRows,
+  viewportOf,
   type RevealedRows,
 } from './layout';
 export {
@@ -55,6 +59,7 @@ export {
   formatMoment,
   formatScore,
   initialOf,
+  languageName,
   localDayKey,
   localMonthKey,
   percentFromScore,

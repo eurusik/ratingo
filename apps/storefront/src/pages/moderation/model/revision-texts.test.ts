@@ -1,7 +1,7 @@
 import type { Revision } from '@/shared/api';
 import { getDictionary } from '@/shared/i18n';
 import { revisionAuthor, revisionPlace, revisionSummary } from './revision-texts';
-import { UNKNOWN_FIELD, revision } from './revision.fixture';
+import { POSTER_CHANGE, UNKNOWN_FIELD, revision } from './revision.fixture';
 
 const { moderation } = getDictionary('uk');
 const OVERVIEW = { field: 'episode.overview' } as const;
@@ -54,6 +54,16 @@ describe('revisionSummary', () => {
       'Прибрано назву англійською',
     ],
     ['an overview that is gone', { ...OVERVIEW, ...NOTHING_LEFT }, 'Прибрано опис'],
+    ['a new poster', POSTER_CHANGE, 'Змінено постер'],
+    ['a new backdrop', { ...POSTER_CHANGE, field: 'media.backdropPath' }, 'Змінено фон'],
+    ['a poster where there was none', { ...POSTER_CHANGE, pictureBefore: null }, 'Додано постер'],
+    ['a poster of TMDB', { ...POSTER_CHANGE, isAfterOurs: false }, 'Повернуто постер із TMDB'],
+    ['a restored poster', { ...POSTER_CHANGE, origin: 'revert' }, 'Повернуто старий постер'],
+    [
+      'a poster that is gone',
+      { ...POSTER_CHANGE, pictureAfter: null, isAfterOurs: false, origin: 'revert' },
+      'Прибрано постер',
+    ],
     ['a title moved by the site', { origin: 'relocate' }, 'Назву перенесено за серією'],
     [
       'an overview hidden by the site',

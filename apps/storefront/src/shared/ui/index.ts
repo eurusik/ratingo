@@ -81,6 +81,7 @@ export {
   type RowMenu,
   type RowMenuItem,
 } from './media-row';
+export { LanguageFlag } from './language-flag/language-flag';
 export { LinkChip } from './link-chip/link-chip';
 export { ChipNav, ChipRowSkeleton } from './chip-nav/chip-nav';
 export { FAN_HOST } from './mini-poster-fan/fan-host';

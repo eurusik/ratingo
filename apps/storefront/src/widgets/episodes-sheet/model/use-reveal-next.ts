@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, type RefObject } from 'react';
-import { dialogOf, scrollContainerOf } from '../lib/scroll-container';
+import { dialogOf, scrollContainerOf } from '@/shared/lib';
 
 const STABLE_FRAMES = 3;
 const MAX_WAIT_MS = 2000;

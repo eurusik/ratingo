@@ -1,6 +1,30 @@
-import type { FixField, Revision, RevisionDetails } from '@/shared/api';
+import type { FixField, Revision, RevisionDetails, RevisionPicture } from '@/shared/api';
 
 export const UNKNOWN_FIELD = { field: 'media.fromTheFuture' as FixField };
+
+export function revisionPicture(path: string, language: string | null = null): RevisionPicture {
+  const at = (size: string) => `https://image.tmdb.org/t/p/${size}${path}`;
+  return {
+    image: {
+      thumb: at('w154'),
+      small: at('w342'),
+      medium: at('w500'),
+      large: at('w780'),
+      original: at('original'),
+    },
+    language,
+  };
+}
+
+export const POSTER_CHANGE = {
+  field: 'media.posterPath',
+  seasonNumber: null,
+  episodeNumber: null,
+  textBefore: null,
+  textAfter: null,
+  pictureBefore: revisionPicture('/old.jpg'),
+  pictureAfter: revisionPicture('/new.jpg', 'uk'),
+} as const satisfies Partial<Revision>;
 
 export function revision(changes: Partial<Revision> = {}): Revision {
   return {

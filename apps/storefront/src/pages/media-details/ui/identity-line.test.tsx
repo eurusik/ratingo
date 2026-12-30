@@ -1,6 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import type { MovieDetailsView, ShowDetailsView } from '../model/details-view';
+import { getDictionary } from '@/shared/i18n';
 import { IdentityLine } from './identity-line';
+
+const DICT = getDictionary('uk');
 
 const movie: MovieDetailsView = {
   type: 'movie',
@@ -17,7 +20,7 @@ const movie: MovieDetailsView = {
 
 describe('IdentityLine', () => {
   it('says the release date is not known yet for an undated movie in the works', () => {
-    render(<IdentityLine view={{ ...movie, upcoming: 'undated' }} locale="uk" />);
+    render(<IdentityLine view={{ ...movie, upcoming: 'undated' }} locale="uk" dict={DICT} />);
 
     expect(screen.getByText('Дата виходу ще невідома')).toBeInTheDocument();
   });
@@ -28,7 +31,7 @@ describe('IdentityLine', () => {
       upcoming: 'dated' as const,
       upcomingRelease: { date: '2026-12-25T00:00:00.000Z', kind: 'theatrical' as const },
     };
-    render(<IdentityLine view={upcoming} locale="uk" />);
+    render(<IdentityLine view={upcoming} locale="uk" dict={DICT} />);
 
     expect(screen.getByText(/^Вихід .* · в кіно$/)).toBeInTheDocument();
     expect(screen.queryByText('Дата виходу ще невідома')).not.toBeInTheDocument();
@@ -43,6 +46,7 @@ describe('IdentityLine', () => {
         <IdentityLine
           view={{ ...show, upcoming: 'dated', premiereDate: '2027-02-10T00:00:00.000Z' }}
           locale="uk"
+          dict={DICT}
         />,
       );
 
@@ -50,13 +54,13 @@ describe('IdentityLine', () => {
     });
 
     it('says the premiere date is not known yet', () => {
-      render(<IdentityLine view={{ ...show, upcoming: 'undated' }} locale="uk" />);
+      render(<IdentityLine view={{ ...show, upcoming: 'undated' }} locale="uk" dict={DICT} />);
 
       expect(screen.getByText('Дата виходу ще невідома')).toBeInTheDocument();
     });
 
     it('shows no upcoming chip once the show is out', () => {
-      render(<IdentityLine view={show} locale="uk" />);
+      render(<IdentityLine view={show} locale="uk" dict={DICT} />);
 
       expect(screen.queryByText(/^Премʼєра /)).not.toBeInTheDocument();
       expect(screen.queryByText('Дата виходу ще невідома')).not.toBeInTheDocument();

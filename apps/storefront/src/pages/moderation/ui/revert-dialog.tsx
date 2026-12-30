@@ -2,24 +2,18 @@
 
 import { useId, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { FieldError, Form, Input, Label, Radio, RadioGroup, TextField } from '@heroui/react';
-import { TextCard, textNameOf } from '@/features/fix-text';
-import type { FixReason, RevisionDetails, RevisionReason, TextFixField } from '@/shared/api';
+import { TextCard, isPictureField, pictureKindOf } from '@/entities/fix';
+import type { FixReason, RevisionDetails, RevisionReason } from '@/shared/api';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { formatMoment, useClientNow } from '@/shared/lib';
 import { ResponsiveDialog, SheetAction } from '@/shared/ui';
-import { revisionAuthor } from '../model/revision-texts';
-
-const FIX_REASONS = [
-  'official_translation',
-  'inaccurate',
-  'spoiler',
-  'copied_or_russian',
-  'other',
-] as const satisfies FixReason[];
+import { fieldNameOf, revisionAuthor, type KnownField } from '../model/revision-texts';
+import { PictureLine } from './change-pictures';
 
 const MAX_NOTE_LENGTH = 500;
 
 interface ReasonFieldsProps {
+  reasons: readonly FixReason[];
   fieldsRef: RefObject<HTMLDivElement | null>;
   code: FixReason | null;
   note: string;
@@ -29,6 +23,7 @@ interface ReasonFieldsProps {
 }
 
 function ReasonFields({
+  reasons,
   fieldsRef,
   code,
   note,
@@ -47,6 +42,11 @@ function ReasonFields({
       <h3 id={labelId} className="text-[15px] font-bold">
         {copy.reasonLabel}
       </h3>
+      {isReasonMissing ? (
+        <p id={errorId} role="alert" className="text-sm text-danger">
+          {copy.pickReason}
+        </p>
+      ) : null}
       <RadioGroup
         aria-labelledby={labelId}
         aria-describedby={isReasonMissing ? errorId : undefined}
@@ -54,12 +54,12 @@ function ReasonFields({
         value={code}
         isInvalid={isReasonMissing}
         onChange={(value) => {
-          const picked = FIX_REASONS.find((reason) => reason === value);
+          const picked = reasons.find((reason) => reason === value);
           if (picked) onCodeChange(picked);
         }}
         className="gap-0 overflow-hidden rounded-2xl bg-surface-secondary"
       >
-        {FIX_REASONS.map((reason) => (
+        {reasons.map((reason) => (
           <Radio
             key={reason}
             value={reason}
@@ -74,11 +74,6 @@ function ReasonFields({
           </Radio>
         ))}
       </RadioGroup>
-      {isReasonMissing ? (
-        <p id={errorId} role="alert" className="text-sm text-danger">
-          {copy.pickReason}
-        </p>
-      ) : null}
       {code === null ? null : (
         <TextField
           name="note"
@@ -101,31 +96,59 @@ function ReasonFields({
   );
 }
 
-function LaterChanges({ details }: { details: RevisionDetails }) {
+interface ValuesProps {
+  details: RevisionDetails;
+  field: KnownField;
+}
+
+function ReturnedValue({ details, field }: ValuesProps) {
+  const { revert, change } = useTranslation().dict.moderation;
+
+  return isPictureField(field) ? (
+    <PictureLine
+      label={revert.returns}
+      tone="accent"
+      kind={pictureKindOf(field)}
+      picture={details.restoredPicture}
+    />
+  ) : (
+    <TextCard
+      label={revert.returns}
+      tone="accent"
+      text={details.textBefore}
+      emptyText={change.noText}
+    />
+  );
+}
+
+function LaterChanges({ details, field }: ValuesProps) {
   const { dict, locale } = useTranslation();
   const now = useClientNow();
   const { revert, change } = dict.moderation;
+  const laterText = isPictureField(field)
+    ? revert.laterText[pictureKindOf(field)]
+    : revert.laterText.text;
 
   return (
     <div className="flex flex-col gap-2.5">
-      <p className="text-[15px] text-muted">{revert.laterText}</p>
-      <TextCard
-        label={revert.returns}
-        tone="accent"
-        text={details.textBefore}
-        emptyText={change.noText}
-      />
-      {[details, ...details.laterChanges].map((later) => (
-        <TextCard
-          key={later.id}
-          label={interpolate(revert.removes, {
-            author: revisionAuthor(later, dict.moderation),
-            time: formatMoment(later.createdAt, now, locale),
-          })}
-          text={later.textAfter}
-          emptyText={change.noText}
-        />
-      ))}
+      <p className="text-[15px] text-muted">{laterText}</p>
+      <ReturnedValue details={details} field={field} />
+      {[details, ...details.laterChanges].map((later) => {
+        const label = interpolate(revert.removes, {
+          author: revisionAuthor(later, dict.moderation),
+          time: formatMoment(later.createdAt, now, locale),
+        });
+        return isPictureField(field) ? (
+          <PictureLine
+            key={later.id}
+            label={label}
+            kind={pictureKindOf(field)}
+            picture={later.pictureAfter}
+          />
+        ) : (
+          <TextCard key={later.id} label={label} text={later.textAfter} emptyText={change.noText} />
+        );
+      })}
     </div>
   );
 }
@@ -137,7 +160,7 @@ function missingReasonField(code: FixReason | null, note: string): string | null
 
 interface RevertDialogProps {
   details: RevisionDetails;
-  field: TextFixField;
+  field: KnownField;
   isOpen: boolean;
   isPending: boolean;
   onConfirm: (reason?: RevisionReason) => void;
@@ -162,7 +185,7 @@ export function RevertDialog({
   const laterCount = details.laterChanges.length;
   const laterTitle =
     laterCount === 1 ? copy.oneLaterTitle : interpolate(copy.laterTitle, { count: laterCount });
-  const title = laterCount > 0 ? laterTitle : copy.title[textNameOf(field)];
+  const title = laterCount > 0 ? laterTitle : copy.title[fieldNameOf(field)];
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -201,9 +224,13 @@ export function RevertDialog({
         validationBehavior="aria"
         className="flex flex-col gap-4.5"
       >
-        {laterCount > 0 ? <LaterChanges details={details} /> : null}
+        {laterCount > 0 ? <LaterChanges details={details} field={field} /> : null}
+        {laterCount === 0 && isPictureField(field) ? (
+          <ReturnedValue details={details} field={field} />
+        ) : null}
         {details.needsReason ? (
           <ReasonFields
+            reasons={details.allowedReasons}
             fieldsRef={reasonFields}
             code={code}
             note={note}

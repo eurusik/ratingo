@@ -15,9 +15,8 @@ import {
 } from '@/entities/episode';
 import { WIDE_DESKTOP_MEDIA_QUERY } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
-import { useMediaQuery } from '@/shared/lib';
+import { scrollContainerOf, useMediaQuery } from '@/shared/lib';
 import { ResponsiveDialog } from '@/shared/ui';
-import { scrollContainerOf } from '../lib/scroll-container';
 import { useSeasonNavigation, type SlideDirection } from '../model/season-navigation';
 import type { EpisodesShow, EpisodesTracker } from '../model/use-episodes-tracker';
 import { isSeasonComplete } from '../model/season-status';

@@ -9,14 +9,14 @@ export function fixContextKey(formId: string) {
   return [FIX_CONTEXT_KEY, formId] as const;
 }
 
-function mayShowTitles({ queryKey }: Query): boolean {
+function mayShowFixes({ queryKey }: Query): boolean {
   return queryKey[0] !== FIX_CONTEXT_KEY;
 }
 
-export function useRefreshTexts(): () => void {
+export function useRefreshSite(): () => void {
   const queryClient = useQueryClient();
 
   return useCallback(() => {
-    void queryClient.invalidateQueries({ predicate: mayShowTitles });
+    void queryClient.invalidateQueries({ predicate: mayShowFixes });
   }, [queryClient]);
 }

@@ -4,6 +4,12 @@ import { apiDelete, apiGet, apiPost } from '@ratingo/web-core/api';
 export type FixContext = components['schemas']['FixContextDto'];
 export type FixableText = components['schemas']['FixableTextDto'];
 export type FixField = components['schemas']['FixField'];
+export type FixablePicture = components['schemas']['FixablePictureDto'];
+export type PictureFixField = components['schemas']['PictureFixField'];
+export type TitleImage = components['schemas']['TitleImageDto'];
+export type TitleImages = components['schemas']['TitleImagesDto'];
+export type ImageUrls = components['schemas']['ImageDto'];
+export type ImageKind = components['schemas']['ImageKind'];
 export type TextFixField = components['schemas']['TextFixField'];
 export type FixReason = components['schemas']['FixReason'];
 export type DirectFixRequest = components['schemas']['DirectFixRequestDto'];
@@ -11,6 +17,7 @@ export type SavedFix = components['schemas']['SavedChangeDto'];
 export type Revision = components['schemas']['RevisionDto'];
 export type RevisionActor = components['schemas']['RevisionActorDto'];
 export type RevisionDetails = components['schemas']['RevisionDetailsDto'];
+export type RevisionPicture = components['schemas']['RevisionPictureDto'];
 export type RevisionPage = components['schemas']['RevisionListDto'];
 export type RevisionReason = components['schemas']['RevisionReasonDto'];
 export type TeamMember = components['schemas']['TeamMemberDto'];
@@ -47,6 +54,13 @@ export const moderationApi = {
   ): Promise<FixContext> {
     return apiGet<FixContext>('moderation/fix-context', {
       searchParams: { mediaItemId, ...episode },
+      signal,
+    });
+  },
+
+  getTitleImages(mediaItemId: string, kind: ImageKind, signal?: AbortSignal): Promise<TitleImages> {
+    return apiGet<TitleImages>(`moderation/titles/${encodeURIComponent(mediaItemId)}/images`, {
+      searchParams: { kind },
       signal,
     });
   },

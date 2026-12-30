@@ -1,20 +1,35 @@
 import { ErrorCode, readApiError } from '@ratingo/web-core/api';
 import { moderationApi, type DirectFixRequest, type FixField, type SavedFix } from '@/shared/api';
 
-const VALUE_PROBLEMS = ['empty', 'too_long', 'has_contacts', 'not_clearable'] as const;
+const TEXT_PROBLEMS = ['empty', 'too_long', 'has_contacts', 'not_clearable'] as const;
+const PICTURE_PROBLEMS = ['image_unknown', 'language_blocked'] as const;
 
-export type ValueProblem = (typeof VALUE_PROBLEMS)[number];
+export type TextProblem = (typeof TEXT_PROBLEMS)[number];
+export type PictureProblem = (typeof PICTURE_PROBLEMS)[number];
+
+interface InvalidValue {
+  field: FixField;
+  problem: TextProblem | PictureProblem;
+}
 
 export type PublishOutcome =
   | { kind: 'published'; saved: SavedFix[] }
-  | { kind: 'textChanged' }
+  | { kind: 'valueChanged' }
   | { kind: 'episodeMoved' }
-  | { kind: 'invalid'; field: FixField; problem: ValueProblem };
+  | ({ kind: 'invalid' } & InvalidValue);
 
-function invalidValueIn(details: unknown): { field: FixField; problem: ValueProblem } | null {
+export function isTextProblem(problem: string): problem is TextProblem {
+  return TEXT_PROBLEMS.some((known) => known === problem);
+}
+
+export function isPictureProblem(problem: string): problem is PictureProblem {
+  return PICTURE_PROBLEMS.some((known) => known === problem);
+}
+
+function invalidValueIn(details: unknown): InvalidValue | null {
   const { field, problem } = (details ?? {}) as { field?: FixField; problem?: string };
-  const known = VALUE_PROBLEMS.find((candidate) => candidate === problem);
-  return field && known ? { field, problem: known } : null;
+  if (!field || !problem) return null;
+  return isTextProblem(problem) || isPictureProblem(problem) ? { field, problem } : null;
 }
 
 export async function publishFix(request: DirectFixRequest): Promise<PublishOutcome> {
@@ -23,7 +38,7 @@ export async function publishFix(request: DirectFixRequest): Promise<PublishOutc
     return { kind: 'published', saved: changes };
   } catch (error) {
     const failure = await readApiError(error);
-    if (failure?.code === ErrorCode.VALUE_CHANGED) return { kind: 'textChanged' };
+    if (failure?.code === ErrorCode.VALUE_CHANGED) return { kind: 'valueChanged' };
     if (failure?.code === ErrorCode.TARGET_CHANGED) return { kind: 'episodeMoved' };
     const invalid =
       failure?.code === ErrorCode.INVALID_FIX_VALUE ? invalidValueIn(failure.details) : null;

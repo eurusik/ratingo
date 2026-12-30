@@ -59,7 +59,7 @@ describe('media image urls', () => {
     const images = loadImages('https://img.ratingo.top');
 
     expect(
-      images.tmdbPosterSrcSet('https://img.ratingo.top/tmdb/w342/poster.jpg', ['w154', 'w185']),
+      images.tmdbSrcSet('https://img.ratingo.top/tmdb/w342/poster.jpg', ['w154', 'w185']),
     ).toBe(
       'https://img.ratingo.top/tmdb/w154/poster.jpg 154w, https://img.ratingo.top/tmdb/w185/poster.jpg 185w',
     );
@@ -68,7 +68,7 @@ describe('media image urls', () => {
   it('offers direct TMDB posters in the requested widths', () => {
     const images = loadImages(undefined);
 
-    expect(images.tmdbPosterSrcSet('https://image.tmdb.org/t/p/original/poster.jpg', ['w92'])).toBe(
+    expect(images.tmdbSrcSet('https://image.tmdb.org/t/p/original/poster.jpg', ['w92'])).toBe(
       'https://image.tmdb.org/t/p/w92/poster.jpg 92w',
     );
   });
@@ -76,13 +76,23 @@ describe('media image urls', () => {
   it('offers no widths for posters TMDB does not resize', () => {
     const images = loadImages('https://img.ratingo.top');
 
-    expect(images.tmdbPosterSrcSet(TVMAZE_STILL, ['w154'])).toBeUndefined();
+    expect(images.tmdbSrcSet(TVMAZE_STILL, ['w154'])).toBeUndefined();
   });
 
   it('offers no widths without a poster', () => {
     const images = loadImages('https://img.ratingo.top');
 
-    expect(images.tmdbPosterSrcSet(undefined, ['w154'])).toBeUndefined();
+    expect(images.tmdbSrcSet(undefined, ['w154'])).toBeUndefined();
+  });
+
+  it.each([
+    ['https://image.tmdb.org/t/p/w500/poster.jpg', '/poster.jpg'],
+    ['https://img.ratingo.top/tmdb/original/poster.jpg', '/poster.jpg'],
+    [TVMAZE_STILL, undefined],
+    [undefined, undefined],
+    [null, undefined],
+  ])('finds the TMDB path in %s', (url, path) => {
+    expect(loadImages(undefined).tmdbPathOf(url)).toBe(path);
   });
 
   it('exposes the image host origin for preconnecting', () => {

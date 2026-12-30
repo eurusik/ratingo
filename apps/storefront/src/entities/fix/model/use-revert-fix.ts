@@ -5,8 +5,8 @@ import { ErrorCode, getApiErrorCode } from '@ratingo/web-core/api';
 import { moderationApi, type FixField, type RevisionReason } from '@/shared/api';
 import { useModeratorRequest, type ModeratorRequest } from '@/shared/auth';
 import type { FixPlace } from './fix-target';
-import { rememberPublishedTexts } from './published-texts';
-import { useRefreshTexts } from './refresh-texts';
+import { rememberPublishedValues } from './published-values';
+import { useRefreshSite } from './refresh-site';
 
 export interface RevertedFix {
   place: FixPlace;
@@ -14,8 +14,8 @@ export interface RevertedFix {
   revisionId: string;
   expectedHeadSeq: number;
   reason?: RevisionReason;
-  textBefore: string | null;
-  textsAfter: readonly (string | null)[];
+  valueBefore: string | null;
+  valuesAfter: readonly (string | null)[];
 }
 
 export type RevertOutcome = 'reverted' | 'outdated' | 'noAccess' | 'failed';
@@ -46,20 +46,20 @@ async function sendRevert(
 }
 
 export function useRevertFix(): (fix: RevertedFix) => Promise<RevertOutcome> {
-  const refreshTexts = useRefreshTexts();
+  const refreshSite = useRefreshSite();
   const asModerator = useModeratorRequest();
 
   return useCallback(
     async (fix: RevertedFix) => {
       const outcome = await sendRevert(fix, asModerator);
       if (outcome === 'reverted') {
-        rememberPublishedTexts(fix.place, [
-          { field: fix.field, text: fix.textBefore, replaced: fix.textsAfter },
+        rememberPublishedValues(fix.place, [
+          { field: fix.field, value: fix.valueBefore, replaced: fix.valuesAfter },
         ]);
       }
-      if (outcome === 'reverted' || outcome === 'outdated') refreshTexts();
+      if (outcome === 'reverted' || outcome === 'outdated') refreshSite();
       return outcome;
     },
-    [asModerator, refreshTexts],
+    [asModerator, refreshSite],
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { Skeleton } from '@heroui/react';
-import { usePublishedText } from '@/features/fix-text';
+import { usePublishedValue } from '@/entities/fix';
 import { useTranslation } from '@/shared/i18n';
 import { secondaryTitle, type TitleNames } from '@/shared/lib';
 import { ForeignText } from '@/shared/ui';
@@ -17,9 +17,9 @@ interface SecondaryTitleLineProps extends TitleNames {
 export function SecondaryTitleLine({ mediaItemId, ...names }: SecondaryTitleLineProps) {
   const { locale } = useTranslation();
   const place = { mediaItemId };
-  const title = usePublishedText(place, 'media.title', names.title) ?? names.title;
-  const originalTitle = usePublishedText(place, 'media.originalTitle', names.originalTitle);
-  const englishTitle = usePublishedText(place, 'media.englishTitle', names.englishTitle);
+  const title = usePublishedValue(place, 'media.title', names.title) ?? names.title;
+  const originalTitle = usePublishedValue(place, 'media.originalTitle', names.originalTitle);
+  const englishTitle = usePublishedValue(place, 'media.englishTitle', names.englishTitle);
   const line = secondaryTitle({ ...names, title, originalTitle, englishTitle }, locale);
   if (!line) return null;
   return (

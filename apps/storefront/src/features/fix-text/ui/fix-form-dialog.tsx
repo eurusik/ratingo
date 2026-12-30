@@ -1,21 +1,13 @@
 'use client';
 
 import { useId, type FormEvent, type ReactNode } from 'react';
-import { Alert, Button, Form } from '@heroui/react';
-import { cn } from '@ratingo/web-core/lib';
+import { Form } from '@heroui/react';
+import { FixDialog, LostAccessNotice, textKindOf, textNameOf } from '@/entities/fix';
 import type { TextFixField } from '@/shared/api';
 import { DESKTOP_MEDIA_QUERY } from '@/shared/config';
 import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
-import { useGuardedClose, useMediaQuery } from '@/shared/lib';
-import {
-  ConfirmDialog,
-  ResponsiveDialog,
-  Reveal,
-  SectionError,
-  SheetAction,
-  type ConfirmCopy,
-} from '@/shared/ui';
-import { textKindOf, textNameOf } from '../model/fix-target';
+import { useMediaQuery } from '@/shared/lib';
+import { ConfirmDialog, Reveal, SectionError, SheetAction, type ConfirmCopy } from '@/shared/ui';
 import type { FixFormState, FixInput } from '../model/use-fix-form';
 import { ConflictView } from './conflict-view';
 import { FixFields, FixFieldsSkeleton } from './fix-fields';
@@ -38,43 +30,6 @@ function clearCopy(cleared: readonly FixInput[], dict: Dictionary): ConfirmCopy 
   };
 }
 
-function PhoneHeader({ title, onCancel }: { title: string; onCancel: () => void }) {
-  const { dict } = useTranslation();
-
-  return (
-    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-      <Button
-        variant="ghost"
-        onPress={onCancel}
-        className="-ms-3 min-h-tap min-w-tap justify-self-start"
-      >
-        {dict.fixText.cancel}
-      </Button>
-      <span aria-hidden className="truncate text-[17px] font-bold">
-        {title}
-      </span>
-      <span aria-hidden />
-    </div>
-  );
-}
-
-function LostAccessNotice() {
-  const { dict } = useTranslation();
-  const { title, text } = dict.fixText.lostAccess;
-
-  return (
-    <Reveal>
-      <Alert status="warning" role="alert">
-        <Alert.Indicator />
-        <Alert.Content>
-          <Alert.Title>{title}</Alert.Title>
-          <Alert.Description>{text}</Alert.Description>
-        </Alert.Content>
-      </Alert>
-    </Reveal>
-  );
-}
-
 function FixFormView({
   id,
   form,
@@ -90,7 +45,7 @@ function FixFormView({
   const { context } = form;
 
   if (context.isError && !context.data) {
-    if (form.hasLostAccess) return <LostAccessNotice />;
+    if (form.hasLostAccess) return <LostAccessNotice text={dict.fixText.lostAccess.text} />;
     return (
       <SectionError
         title={dict.fixText.loadFailed}
@@ -124,7 +79,7 @@ function FixFormView({
           {dict.fixText.episodeMoved}
         </p>
       ) : null}
-      {form.hasLostAccess ? <LostAccessNotice /> : null}
+      {form.hasLostAccess ? <LostAccessNotice text={dict.fixText.lostAccess.text} /> : null}
       {form.hasFailed && !form.hasLostAccess ? (
         <p role="alert" className="text-sm text-danger">
           {dict.fixText.failed}
@@ -141,6 +96,7 @@ interface FixFormDialogProps {
   title: string;
   preview?: ReactNode;
   onSheetSettledOpen?: () => void;
+  onBack?: () => void;
   onClose: () => void;
 }
 
@@ -151,29 +107,26 @@ export function FixFormDialog({
   title,
   preview,
   onSheetSettledOpen,
+  onBack,
   onClose,
 }: FixFormDialogProps) {
   const { dict } = useTranslation();
   const isDesktop = useMediaQuery(DESKTOP_MEDIA_QUERY);
-  const closing = useGuardedClose(form.hasChanges, onClose);
   const formId = useId();
   const hasConflict = form.conflicts.length > 0;
   const hasForm = !hasConflict && (!form.context.isError || form.context.data !== undefined);
-  const requestClose = () => {
-    if (!form.isPublishing) closing.request();
-  };
 
   return (
     <>
-      <ResponsiveDialog
-        isOpen={isOpen}
-        onOpenChange={(open) => {
-          if (!open) requestClose();
-        }}
-        onSheetSettledOpen={onSheetSettledOpen}
+      <FixDialog
         title={title}
-        size="full"
-        isHeaderless={!isDesktop}
+        isOpen={isOpen}
+        isBusy={form.isPublishing}
+        hasUnsaved={form.hasChanges}
+        leaveCopy={dict.fixText.leave}
+        onSheetSettledOpen={onSheetSettledOpen}
+        onBack={onBack}
+        onClose={onClose}
         footer={
           hasForm ? (
             <SheetAction
@@ -187,31 +140,17 @@ export function FixFormDialog({
           ) : null
         }
       >
-        <div
-          className={cn(
-            'flex h-full flex-col gap-4.5',
-            hasForm ? 'pb-1' : 'pb-[max(1rem,var(--safe-bottom))] md:pb-1',
-          )}
-        >
-          {isDesktop ? null : <PhoneHeader title={title} onCancel={requestClose} />}
-          {hasConflict ? (
-            <Reveal key="conflict" className="flex-1">
-              <ConflictView form={form} onClose={onClose} />
-            </Reveal>
-          ) : (
-            <Reveal key="form" className="flex flex-1 flex-col gap-4.5">
-              {preview}
-              <FixFormView id={formId} form={form} fields={fields} isDesktop={isDesktop} />
-            </Reveal>
-          )}
-        </div>
-      </ResponsiveDialog>
-      <ConfirmDialog
-        copy={dict.fixText.leave}
-        isOpen={closing.isAsking}
-        onKeep={closing.keep}
-        onConfirm={closing.discard}
-      />
+        {hasConflict ? (
+          <Reveal key="conflict" className="flex-1">
+            <ConflictView form={form} onClose={onClose} />
+          </Reveal>
+        ) : (
+          <Reveal key="form" className="flex flex-1 flex-col gap-4.5">
+            {preview}
+            <FixFormView id={formId} form={form} fields={fields} isDesktop={isDesktop} />
+          </Reveal>
+        )}
+      </FixDialog>
       <ConfirmDialog
         copy={clearCopy(form.cleared, dict)}
         isOpen={form.isAskingToClear}

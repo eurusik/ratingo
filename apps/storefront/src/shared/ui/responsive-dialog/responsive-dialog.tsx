@@ -3,6 +3,7 @@
 import { cloneElement, useState } from 'react';
 import { Modal } from '@heroui/react';
 import { DismissOnSystemBack, ViewportBottomFill } from '@ratingo/ui/overlay';
+import { cn } from '@ratingo/web-core/lib';
 import { useTranslation } from '@/shared/i18n';
 import { DESKTOP_MEDIA_QUERY } from '@/shared/config';
 import { useMediaQuery } from '@/shared/lib';
@@ -12,22 +13,32 @@ import { SidePanel } from '../side-panel/side-panel';
 function DesktopModal({
   isOpen,
   onOpenChange,
+  onSystemBack,
   title,
   leading,
   description,
   isHeaderless = false,
   isWide = false,
+  isCovered = false,
+  isOverDialog = false,
   footer,
   children,
 }: DialogSurfaceProps) {
   const { dict } = useTranslation();
 
   return (
-    <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
-      <Modal.Container scroll="inside">
+    <Modal.Backdrop
+      isOpen={isOpen}
+      onOpenChange={onOpenChange}
+      variant={isOverDialog ? 'transparent' : 'opaque'}
+    >
+      <Modal.Container
+        scroll="inside"
+        className={cn('transition-opacity duration-150', isCovered && 'opacity-0')}
+      >
         <Modal.Dialog className={isWide ? 'max-w-2xl' : undefined}>
           <ViewportBottomFill tone="backdrop" />
-          <DismissOnSystemBack />
+          <DismissOnSystemBack onBack={onSystemBack} />
           {isHeaderless ? null : <Modal.CloseTrigger aria-label={dict.common.close} />}
           <Modal.Header className={isHeaderless ? 'sr-only' : undefined}>
             <DialogHeading

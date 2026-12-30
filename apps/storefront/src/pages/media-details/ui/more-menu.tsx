@@ -6,7 +6,7 @@ import { Check, Ellipsis, Pencil, Repeat, Share, Trash2, X } from 'lucide-react'
 import { useMediaState } from '@/entities/library';
 import { finishGuideStep } from '@/entities/team-role';
 import { refreshCommunity } from '@/features/community-rating';
-import { FixTitleDialog, useFixSession } from '@/features/fix-text';
+import { useFixSession } from '@/features/fix-text';
 import { useRemoveFromLibrary } from '@/features/remove-from-library';
 import { useRewatchShow, useSaveToggle } from '@/features/save-to-library';
 import { mediaRoute } from '@/shared/config';
@@ -17,6 +17,7 @@ import type { ActionMedia } from '../model/action-media';
 import { useTitleStatus } from '../model/use-title-status';
 import { FixHint } from './fix-hint';
 import { HERO_GLASS_BUTTON } from './hero-glass';
+import { FixTitleDialog } from './preloaded-fix-dialog';
 import { useWatchMovieAgain } from './use-watch-movie-again';
 
 const MENU_KEYS = {

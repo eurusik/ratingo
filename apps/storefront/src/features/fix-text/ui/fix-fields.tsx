@@ -10,10 +10,10 @@ import {
   TextField,
 } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
+import { siteTextOf, textKindOf, textNameOf } from '@/entities/fix';
 import type { TextFixField } from '@/shared/api';
 import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
 import { sameTitle } from '@/shared/lib';
-import { siteTextOf, textKindOf, textNameOf } from '../model/fix-target';
 import type { FixFormState, FixInput } from '../model/use-fix-form';
 
 const NEAR_LIMIT_SHARE = 0.8;
