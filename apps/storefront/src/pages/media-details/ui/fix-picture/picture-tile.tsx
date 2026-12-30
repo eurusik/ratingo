@@ -8,7 +8,7 @@ import { NO_TEXT_LANGUAGE, PictureFrame, PictureLanguage } from '@/entities/fix'
 import type { ImageKind, ImageUrls, TitleImage } from '@/shared/api';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { languageName } from '@/shared/lib';
-import { RETURN_FOCUS } from './step-screen';
+import { RETURN_FOCUS } from '../fix-steps/step-screen';
 
 const SIZES: Record<ImageKind, string> = {
   poster: '(min-width: 768px) 120px, 33vw',

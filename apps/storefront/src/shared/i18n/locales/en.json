@@ -1196,7 +1196,7 @@
     },
     "trailers": {
       "title": "Trailers",
-      "watch": "Watch: {title}"
+      "watch": "Watch: {title}, {language}"
     },
     "cast": {
       "title": "Cast",
@@ -2889,7 +2889,8 @@
       "reverted": "Put back as it was",
       "outdated": "It has changed since. See “Changes”.",
       "failed": "Couldn’t put it back. Try again.",
-      "noAccess": "You are no longer a moderator"
+      "noAccess": "You are no longer a moderator",
+      "trailerLimit": "The page already has six trailers. Hide one and try again."
     },
     "lostAccess": {
       "title": "You are no longer a moderator",
@@ -2975,6 +2976,81 @@
       "pickAnother": "Choose another"
     },
     "lostAccess": "This can’t be published any more."
+  },
+  "fixTrailer": {
+    "title": "Trailers",
+    "newTitle": "New trailer",
+    "editTitle": "Trailer",
+    "count": {
+      "one": "{count} trailer",
+      "few": "{count} trailers",
+      "many": "{count} trailers"
+    },
+    "none": "None",
+    "add": "Add a trailer",
+    "full": "The page fits six trailers. Hide one to add another.",
+    "empty": {
+      "title": "No trailers yet",
+      "text": "Find an official one on YouTube and add the link."
+    },
+    "allHidden": {
+      "title": "No trailers on the page",
+      "text": "Show a hidden one or add a new one."
+    },
+    "hidden": "Hidden",
+    "hide": "Hide",
+    "show": "Show",
+    "showOnPage": "Show on the page",
+    "edit": "Change the name or language",
+    "menuFor": "Actions: {name}",
+    "watch": "Watch: {name}",
+    "dead": "The video no longer works",
+    "switched": {
+      "hide": "Trailer hidden",
+      "show": "The trailer is back on the page"
+    },
+    "loadFailed": "Couldn’t load the trailers",
+    "failed": "Couldn’t change the trailer. Try again.",
+    "changedByOther": "Someone has just changed this trailer",
+    "changedByOtherInForm": "Someone else has just changed this trailer. Check it and publish again.",
+    "gone": "This trailer is gone",
+    "link": {
+      "label": "YouTube link",
+      "hint": "Only an official trailer, not in Russian.",
+      "alreadyShown": "This trailer is already on the page",
+      "alreadyHidden": "This trailer was hidden before",
+      "failed": "Couldn’t check the video. Try again.",
+      "problems": {
+        "not_youtube_link": "This isn’t a YouTube video. Copy the link to the trailer itself.",
+        "no_video_in_link": "This isn’t a YouTube video. Copy the link to the trailer itself.",
+        "video_unavailable": "This video was removed or can’t be shown on other sites. Find another one."
+      }
+    },
+    "name": {
+      "label": "Name",
+      "hint": "Taken from YouTube. You can remove what’s extra."
+    },
+    "languages": {
+      "label": "What language do they speak?",
+      "pick": "Choose a language",
+      "hint": "Trailers in the language of the site come first.",
+      "search": "Find a language",
+      "frequent": "Most used",
+      "all": "All languages",
+      "none": "No words",
+      "other": "Other language",
+      "blocked": "We don’t publish trailers in this language",
+      "noneFound": {
+        "title": "No such language",
+        "text": "Check the spelling or mark the trailer as “Other language”."
+      }
+    },
+    "leave": {
+      "title": "Discard changes?",
+      "text": "What you entered will be gone.",
+      "keep": "Stay",
+      "confirm": "Discard"
+    }
   },
   "appointModerator": {
     "roles": {
@@ -3095,6 +3171,16 @@
         "poster": "Old poster returned",
         "backdrop": "Old backdrop returned"
       },
+      "trailer": {
+        "added": "Trailer added: {name}",
+        "renamed": "Trailer name: {before} → {after}",
+        "language": "Trailer language: {before} → {after}",
+        "edited": "Trailer changed: {name}",
+        "hidden": "Trailer hidden: {name}",
+        "shown": "Trailer shown: {name}",
+        "returned": "Trailer returned: {name}",
+        "removed": "Trailer removed: {name}"
+      },
       "site": {
         "relocate": {
           "title": "Title moved with its episode",
@@ -3156,6 +3242,25 @@
         "poster": "TMDB no longer has a poster, so it will just be gone.",
         "backdrop": "TMDB no longer has a backdrop, so it will just be gone."
       },
+      "trailer": {
+        "heading": {
+          "added": "Added trailer",
+          "edited": "Changed trailer",
+          "hidden": "Hidden trailer",
+          "shown": "Shown trailer",
+          "returned": "Returned trailer",
+          "removed": "Removed trailer"
+        },
+        "label": {
+          "added": "Added",
+          "hidden": "Hidden",
+          "shown": "Back on the page",
+          "returned": "Returned",
+          "removed": "Removed"
+        },
+        "restoredFromSource": "This returns the trailer TMDB has now.",
+        "restoredToNothing": "TMDB no longer has this trailer, so it will just be gone."
+      },
       "reason": "Reason",
       "revert": "Put it back",
       "reverting": "Putting it back…",
@@ -3172,14 +3277,16 @@
         "englishTitle": "Return the old English title?",
         "overview": "Return the old description?",
         "poster": "Return the old poster?",
-        "backdrop": "Return the old backdrop?"
+        "backdrop": "Return the old backdrop?",
+        "trailer": "Return the trailer as it was?"
       },
       "oneLaterTitle": "There was one more change after this one",
       "laterTitle": "There are newer changes after this one: {count}",
       "laterText": {
         "text": "If you return the old text, the newer changes will go away too.",
         "poster": "If you return the old poster, the newer changes will go away too.",
-        "backdrop": "If you return the old backdrop, the newer changes will go away too."
+        "backdrop": "If you return the old backdrop, the newer changes will go away too.",
+        "trailer": "If you return the trailer, the newer changes will be gone too."
       },
       "returns": "Will return",
       "removes": "Will go away, {author}, {time}",
@@ -3196,6 +3303,13 @@
         "video_broken": "The video does not play",
         "other": "Another reason"
       },
+      "trailer": {
+        "removeTitle": "Remove the trailer?",
+        "removeReasonLabel": "Why are you removing it?",
+        "removeConfirm": "Remove",
+        "disappears": "Disappears from the page",
+        "inRussian": "In Russian"
+      },
       "pickReason": "Pick a reason",
       "noteLabel": "What is wrong",
       "noteRequired": "Write what is wrong",
@@ -3204,7 +3318,8 @@
       "done": "Put back as it was",
       "outdated": "It has just changed. Check again.",
       "failed": "Couldn’t put it back. Try again.",
-      "noAccess": "You are no longer a moderator"
+      "noAccess": "You are no longer a moderator",
+      "trailerLimit": "The page already has six trailers. Hide one and try again."
     },
     "team": {
       "title": "Team",

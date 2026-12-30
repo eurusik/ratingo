@@ -26,6 +26,7 @@ export {
   type TmdbPosterWidth,
 } from './images';
 export { SERVICE_TIME_ZONE } from './time-zone';
+export { youtubeEmbedUrl, youtubeThumbnailUrl } from './youtube';
 export {
   HOME_ROUTE,
   NAV_ROUTES,

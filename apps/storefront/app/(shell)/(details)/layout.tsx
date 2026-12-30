@@ -10,6 +10,7 @@ export default function DetailsRouteLayout({ children }: { children: ReactNode }
         'details',
         'fixPicture',
         'fixText',
+        'fixTrailer',
         'knownPeople',
         'library',
         'release',

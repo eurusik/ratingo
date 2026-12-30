@@ -8,6 +8,7 @@ export default function ModerationRouteLayout({ children }: { children: ReactNod
         'appointModerator',
         'fixPicture',
         'fixText',
+        'fixTrailer',
         'moderation',
         'pullToRefresh',
         'userCard',

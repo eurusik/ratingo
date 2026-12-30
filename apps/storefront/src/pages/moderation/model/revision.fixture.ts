@@ -1,4 +1,11 @@
-import type { FixField, Revision, RevisionDetails, RevisionPicture } from '@/shared/api';
+import type {
+  FixField,
+  LoggedTrailer,
+  Revision,
+  RevisionDetails,
+  RevisionPicture,
+  TrailerChangeKind,
+} from '@/shared/api';
 
 export const UNKNOWN_FIELD = { field: 'media.fromTheFuture' as FixField };
 
@@ -60,5 +67,21 @@ export function revisionDetails(changes: Partial<RevisionDetails> = {}): Revisio
     restoredPicture: null,
     restoredTrailer: null,
     ...changes,
+  };
+}
+
+export function trailerChange(
+  kind: TrailerChangeKind,
+  before: LoggedTrailer | null,
+  after: LoggedTrailer | null,
+): Partial<Revision> {
+  return {
+    field: 'media.videos',
+    origin: kind === 'returned' ? 'revert' : 'direct',
+    seasonNumber: null,
+    episodeNumber: null,
+    textBefore: null,
+    textAfter: null,
+    trailer: { key: 'uktrailer01', kind, before, after },
   };
 }

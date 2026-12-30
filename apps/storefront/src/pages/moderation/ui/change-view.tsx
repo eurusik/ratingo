@@ -23,9 +23,10 @@ import {
   SectionError,
 } from '@/shared/ui';
 import { useRevision } from '../model/revision-queries';
-import { isKnownField, revisionAuthor } from '../model/revision-texts';
+import { isKnownField, reasonLabel, revisionAuthor } from '../model/revision-texts';
 import { useRevertRevision } from '../model/use-revert-revision';
 import { ChangePictures, RestoredPictureNote } from './change-pictures';
+import { ChangeTrailer, RestoredTrailerNote } from './change-trailer';
 import { ModerationShell } from './moderation-shell';
 import { RevertDialog } from './revert-dialog';
 
@@ -143,10 +144,10 @@ function Author({ revision }: { revision: Revision }) {
   );
 }
 
-function Reason({ reason }: { reason: RevisionReason }) {
+function Reason({ reason, field }: { reason: RevisionReason; field: string }) {
   const { dict } = useTranslation();
-  const { change, revert } = dict.moderation;
-  const text = [reason.code ? revert.reasons[reason.code] : null, reason.note]
+  const { change } = dict.moderation;
+  const text = [reason.code ? reasonLabel(reason.code, field, dict.moderation) : null, reason.note]
     .filter(Boolean)
     .join('. ');
   if (!text) return null;
@@ -199,7 +200,8 @@ function ChangeTexts({ revision, field }: { revision: Revision; field: TextFixFi
 }
 
 function ChangedValues({ revision }: { revision: Revision }) {
-  const { field } = revision;
+  const { field, trailer } = revision;
+  if (trailer) return <ChangeTrailer trailer={trailer} />;
   if (isTextField(field)) return <ChangeTexts revision={revision} field={field} />;
   if (isPictureField(field)) return <ChangePictures revision={revision} field={field} />;
   return <UnknownChange />;
@@ -259,7 +261,7 @@ function Change({ revisionId }: { revisionId: string }) {
     <Reveal className="flex flex-col gap-4 pb-6">
       <ChangedTitle revision={revision} />
       <Author revision={revision} />
-      {revision.reason ? <Reason reason={revision.reason} /> : null}
+      {revision.reason ? <Reason reason={revision.reason} field={revision.field} /> : null}
       <ChangedValues revision={revision} />
       {revision.isReverted ? <RowStatus>{copy.isReverted}</RowStatus> : null}
       {details && isKnownField(details.field) && revert.canRevert(details) ? (
@@ -274,6 +276,7 @@ function Change({ revisionId }: { revisionId: string }) {
             {revert.isPending && !isAsking ? copy.reverting : copy.revert}
           </Button>
           <RestoredPictureNote details={details} />
+          <RestoredTrailerNote {...details} />
         </Reveal>
       ) : null}
       {asked && isKnownField(asked.field) ? (

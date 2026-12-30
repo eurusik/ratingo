@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { Skeleton } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
-import { PictureFrame } from '@/entities/fix';
+import { PictureFrame, TrailerFrame } from '@/entities/fix';
 import { useUserCard } from '@/entities/user';
 import type { Revision } from '@/shared/api';
 import { moderationChangeRoute } from '@/shared/config';
@@ -43,7 +43,10 @@ export function RevisionListSkeleton() {
   );
 }
 
-function ChangedBackdrop({ field, pictureAfter }: Revision) {
+function ChangedArt({ field, pictureAfter, trailer }: Revision) {
+  if (trailer) {
+    return <TrailerFrame videoKey={trailer.key} sizes="72px" className="w-18 rounded-lg" />;
+  }
   if (field !== 'media.backdropPath' || !pictureAfter) return null;
 
   return (
@@ -79,10 +82,10 @@ function RevisionRow({ revision, now }: { revision: Revision; now: number }) {
       <MediaRow
         href={moderationChangeRoute(revision.id)}
         title={revisionPlace(revision, copy)}
-        identity={<span className="line-clamp-2">{revisionSummary(revision, copy)}</span>}
+        identity={<span className="line-clamp-2">{revisionSummary(revision, dict, locale)}</span>}
         note={time ? interpolateNodes(copy.changes.byLine, { author, time }) : author}
         imageUrl={revision.title.poster?.medium}
-        trailingArt={<ChangedBackdrop {...revision} />}
+        trailingArt={<ChangedArt {...revision} />}
         status={revision.isReverted ? <RowStatus>{copy.changes.reverted}</RowStatus> : undefined}
       />
       {overlay}

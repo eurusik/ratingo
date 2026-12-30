@@ -3,7 +3,8 @@ import { getDictionary } from '@/shared/i18n';
 import { revisionAuthor, revisionPlace, revisionSummary } from './revision-texts';
 import { POSTER_CHANGE, UNKNOWN_FIELD, revision } from './revision.fixture';
 
-const { moderation } = getDictionary('uk');
+const uk = getDictionary('uk');
+const { moderation } = uk;
 const OVERVIEW = { field: 'episode.overview' } as const;
 const ORIGINAL = { field: 'media.originalTitle' } as const;
 const ENGLISH = { field: 'media.englishTitle' } as const;
@@ -71,14 +72,14 @@ describe('revisionSummary', () => {
       'Опис сховано, серію не впізнали',
     ],
   ])('describes %s', (_name, changes, expected) => {
-    expect(revisionSummary(revision(changes), moderation)).toBe(expected);
+    expect(revisionSummary(revision(changes), uk, 'uk')).toBe(expected);
   });
 
   it.each(['direct', 'revert', 'relocate'] as const)(
     'asks to reload the page for a field that this version does not know, origin: %s',
     (origin) => {
       const change = revision({ ...UNKNOWN_FIELD, origin, textBefore: null, textAfter: null });
-      expect(revisionSummary(change, moderation)).toBe('Щоб побачити цю зміну, оновіть сторінку');
+      expect(revisionSummary(change, uk, 'uk')).toBe('Щоб побачити цю зміну, оновіть сторінку');
     },
   );
 });

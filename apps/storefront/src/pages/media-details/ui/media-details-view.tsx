@@ -22,7 +22,7 @@ import { RevealAfterSkeleton } from './reveal-after-skeleton';
 import { MyViewings } from './my-viewings';
 import { PageHeroProvider } from './page-hero-context';
 import { PublishedBackdrop } from './published-pictures';
-import { TrailersSection } from './trailers-section';
+import { PageTrailers } from './page-trailers';
 
 function reviewedMediaOf({ mediaItemId, type, slug, title }: View): ReviewedMedia {
   return { mediaItemId, type, slug, title };
@@ -97,7 +97,7 @@ export function MediaDetailsView({ view, locale, trackingState }: MediaDetailsVi
         </div>
         <div className="flex min-w-0 flex-col gap-7 md:gap-11">
           <AboutSection media={reviewedMediaOf(view)} overview={view.overview} />
-          {view.trailers.length > 0 ? <TrailersSection trailers={view.trailers} /> : null}
+          <PageTrailers mediaItemId={view.mediaItemId} pageTrailers={view.trailers} />
           {view.credits.cast.length > 0 ? (
             <CastSection
               mediaItemId={view.mediaItemId}

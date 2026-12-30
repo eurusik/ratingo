@@ -14,22 +14,24 @@ import type { ImageKind, ImageUrls, PictureFixField, TitleImage } from '@/shared
 import { DESKTOP_MEDIA_QUERY } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
 import { useMediaQuery } from '@/shared/lib';
-import { SectionError, SegmentedFilterSkeleton } from '@/shared/ui';
+import { SectionError, SegmentedFilterSkeleton, SheetAction } from '@/shared/ui';
 import {
   countInLanguage,
   imagesInLanguage,
   languageOptions,
   type LanguageFilter as Filter,
 } from '@/pages/media-details/model/fix-picture/picture-languages';
+import { useDialogSteps } from '@/pages/media-details/model/fix-steps/use-dialog-steps';
 import { useFixPicture } from '@/pages/media-details/model/fix-picture/use-fix-picture';
-import { usePictureSteps } from '@/pages/media-details/model/fix-picture/use-picture-steps';
 import { useTitleImages } from '@/pages/media-details/model/fix-picture/use-title-images';
+import { StepBar } from '../fix-steps/step-bar';
+import { StepScreen } from '../fix-steps/step-screen';
 import { LanguageFilter, LanguageStep } from './language-filter';
 import { PICTURES_AT_ONCE, PictureGrid, PictureGridSkeleton } from './picture-grid';
 import { PictureConflict } from './picture-conflict';
 import { PosterPreview } from './poster-preview';
-import { PublishBar } from './publish-bar';
-import { StepScreen } from './step-screen';
+
+type PictureStep = 'grid' | 'languages' | 'preview' | 'conflict';
 
 const FILTER_WIDTHS = ['w-20', 'w-24', 'w-32'] as const;
 
@@ -72,7 +74,7 @@ export function FixPictureDialog({
   const kind = pictureKindOf(field);
   const isDesktop = useMediaQuery(DESKTOP_MEDIA_QUERY);
   const images = useTitleImages(place.mediaItemId, kind, isOpen);
-  const { step, motion, goForward, goToGrid } = usePictureSteps();
+  const { step, motion, goForward, goToFirst: goToGrid } = useDialogSteps<PictureStep>('grid');
   const [filter, setFilter] = useState<Filter>(null);
   const [shown, setShown] = useState(PICTURES_AT_ONCE);
   const gridScroll = useRef(0);
@@ -169,6 +171,7 @@ export function FixPictureDialog({
       title={title}
       isOpen={isOpen}
       isWide
+      hasSteps
       isBusy={fix.isPublishing}
       hasUnsaved={step === 'preview' || step === 'conflict'}
       keepsUnsavedOnBack
@@ -206,12 +209,15 @@ export function FixPictureDialog({
                 {renderPagePreview(picked.image)}
               </>
             )}
-            <PublishBar
-              error={error}
-              isPublishing={fix.isPublishing}
-              isDisabled={fix.hasLostAccess || fix.problem !== undefined}
-              onPublish={fix.publish}
-            />
+            <StepBar error={error}>
+              <SheetAction
+                isPending={fix.isPublishing}
+                isDisabled={fix.hasLostAccess || fix.problem !== undefined}
+                onPress={fix.publish}
+              >
+                {fix.isPublishing ? dict.fixText.publishing : dict.fixText.publish}
+              </SheetAction>
+            </StepBar>
           </StepScreen>
         ) : null}
         {step === 'conflict' && picked && current ? (

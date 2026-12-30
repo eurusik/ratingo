@@ -187,7 +187,7 @@ describe('the list of what can be fixed about a title', () => {
     openList();
 
     await waitFor(() => expect(screen.getByRole('button', { name: /^Опис/ })).toBeEnabled());
-    expect(within(screen.getByRole('dialog')).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(screen.getByRole('dialog')).getAllByRole('listitem')).toHaveLength(4);
     expect(screen.queryByText('Невідоме')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Постер/ })).not.toBeInTheDocument();
   });

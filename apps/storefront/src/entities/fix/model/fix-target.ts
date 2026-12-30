@@ -35,6 +35,10 @@ const PICTURE_KINDS: Readonly<Record<PictureFixField, ImageKind>> = {
   'media.backdropPath': 'backdrop',
 };
 
+export const TRAILER_FIELD = 'media.videos' satisfies FixField;
+
+export type TrailerField = typeof TRAILER_FIELD;
+
 export function isTextField(field: string): field is TextFixField {
   return Object.hasOwn(TEXT_NAMES, field);
 }
@@ -53,6 +57,10 @@ export function isPictureField(field: string): field is PictureFixField {
 
 export function pictureKindOf(field: PictureFixField): ImageKind {
   return PICTURE_KINDS[field];
+}
+
+export function isTrailerField(field: string): field is TrailerField {
+  return field === TRAILER_FIELD;
 }
 
 export function siteTextOf(context: FixContext | undefined, field: TextFixField): string | null {

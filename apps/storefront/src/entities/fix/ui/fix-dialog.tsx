@@ -45,6 +45,7 @@ interface FixDialogProps {
   title: string;
   isOpen: boolean;
   isWide?: boolean;
+  hasSteps?: boolean;
   isBusy: boolean;
   hasUnsaved: boolean;
   keepsUnsavedOnBack?: boolean;
@@ -60,6 +61,7 @@ export function FixDialog({
   title,
   isOpen,
   isWide,
+  hasSteps = false,
   isBusy,
   hasUnsaved,
   keepsUnsavedOnBack = false,
@@ -119,7 +121,7 @@ export function FixDialog({
           className={cn(
             'flex h-full flex-col gap-4.5',
             footer ? 'pb-1' : 'pb-[max(1rem,var(--safe-bottom))] md:pb-1',
-            isWide && 'md:h-[min(40rem,calc(100dvh-12rem))]',
+            hasSteps && 'md:h-[min(40rem,calc(100dvh-12rem))]',
           )}
         >
           {isDesktop ? null : (
