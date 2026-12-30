@@ -6079,7 +6079,7 @@ export interface components {
             seasonSize: number;
         };
         /** @enum {string} */
-        FixField: "media.title" | "media.overview" | "episode.title" | "episode.overview";
+        FixField: "media.title" | "media.originalTitle" | "media.englishTitle" | "media.overview" | "episode.title" | "episode.overview";
         TextAuthorDto: {
             /** @description null when the account is gone */
             username: string | null;

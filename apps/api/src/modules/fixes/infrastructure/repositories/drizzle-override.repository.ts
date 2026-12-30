@@ -1,12 +1,16 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, count, eq, exists, gt, isNull, sql } from 'drizzle-orm';
+import { and, count, eq, exists, gt, inArray, isNull, sql } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
-import { type OverrideStateType } from '@/modules/fixes/domain/constants/override.constants';
+import type { FixFieldType } from '@/modules/fixes/domain/constants/fix.constants';
+import {
+  OverrideState,
+  type OverrideStateType,
+} from '@/modules/fixes/domain/constants/override.constants';
 import type { StoredTitle } from '@/modules/fixes/domain/entities/title-identity.entity';
 import { healDriftedTexts } from '@/modules/fixes/domain/policies/drift.policy';
 import type {
@@ -85,6 +89,33 @@ export class DrizzleOverrideRepository implements IOverrideRepository {
           };
         }),
       { mediaItemId },
+    );
+  }
+
+  async findSourceValues(
+    mediaItemIds: readonly string[],
+    field: FixFieldType,
+  ): Promise<ReadonlyMap<string, string>> {
+    if (mediaItemIds.length === 0) return new Map();
+    const { mediaItemId, sourceValue, state } = schema.catalogOverrides;
+    const rows = await withDbError('find source values under our texts', this.logger, () =>
+      this.db
+        .select({ mediaItemId, sourceValue })
+        .from(schema.catalogOverrides)
+        .where(
+          and(
+            inArray(mediaItemId, [...mediaItemIds]),
+            eq(schema.catalogOverrides.field, field),
+            eq(state, OverrideState.ACTIVE),
+          ),
+        ),
+    );
+    return new Map(
+      rows.flatMap((row) =>
+        row.mediaItemId !== null && row.sourceValue !== null
+          ? [[row.mediaItemId, row.sourceValue]]
+          : [],
+      ),
     );
   }
 

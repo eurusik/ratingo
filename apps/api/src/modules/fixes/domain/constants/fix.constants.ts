@@ -3,6 +3,8 @@ export type FixEntityKindType = (typeof FixEntityKind)[keyof typeof FixEntityKin
 
 export const FixField = {
   MEDIA_TITLE: 'media.title',
+  MEDIA_ORIGINAL_TITLE: 'media.originalTitle',
+  MEDIA_ENGLISH_TITLE: 'media.englishTitle',
   MEDIA_OVERVIEW: 'media.overview',
   EPISODE_TITLE: 'episode.title',
   EPISODE_OVERVIEW: 'episode.overview',

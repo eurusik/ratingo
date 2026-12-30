@@ -13,6 +13,7 @@ import { EnglishTitleService } from './english-title.service';
 
 const NOW = new Date('2026-12-20T08:00:00.000Z');
 const DAY_MS = 24 * 60 * 60 * 1000;
+const STORED_TITLE = { mediaItemId: 'm1', type: MediaType.SHOW, tmdbId: 95479 };
 
 const media = (overrides: Partial<NormalizedMedia> = {}): NormalizedMedia =>
   ({
@@ -70,7 +71,7 @@ describe('EnglishTitleService', () => {
 
     const result = await service.attach(media());
 
-    expect(saveEnglishTitle).toHaveBeenCalledWith('m1', null, NOW);
+    expect(saveEnglishTitle).toHaveBeenCalledWith(STORED_TITLE, null, NOW);
     expect(result.englishTitle).toBeUndefined();
   });
 
@@ -118,7 +119,7 @@ describe('EnglishTitleService', () => {
     await service.attach(media());
 
     expect(getEnglishTitle).toHaveBeenCalledTimes(1);
-    expect(saveEnglishTitle).toHaveBeenCalledWith('m1', 'JUJUTSU KAISEN', NOW);
+    expect(saveEnglishTitle).toHaveBeenCalledWith(STORED_TITLE, 'JUJUTSU KAISEN', NOW);
   });
 
   it('keeps the sync going and marks nothing when the lookup fails', async () => {

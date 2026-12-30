@@ -1,4 +1,9 @@
-import { FixField, FixWarning, type FixFieldType } from '../constants/fix.constants';
+import {
+  FixField,
+  FixWarning,
+  type FixFieldType,
+  type FixWarningType,
+} from '../constants/fix.constants';
 import { FixValueProblem, InvalidFixValueError } from '../errors/fix.errors';
 
 import {
@@ -133,9 +138,17 @@ describe('acceptFixValue', () => {
 
 describe('findFixWarnings', () => {
   it('warns about letters that exist only in Russian', () => {
-    expect(findFixWarnings('Это не то')).toEqual([FixWarning.RUSSIAN_LETTERS]);
-    expect(findFixWarnings('Це не те')).toEqual([]);
-    expect(findFixWarnings(null)).toEqual([]);
+    const warningsOf = (value: string | null): FixWarningType[] =>
+      findFixWarnings(FixField.EPISODE_TITLE, value);
+
+    expect(warningsOf('Это не то')).toEqual([FixWarning.RUSSIAN_LETTERS]);
+    expect(warningsOf('Це не те')).toEqual([]);
+    expect(warningsOf(null)).toEqual([]);
+  });
+
+  it('accepts them in a title that keeps its own language', () => {
+    expect(findFixWarnings(FixField.MEDIA_ORIGINAL_TITLE, 'Съёмки')).toEqual([]);
+    expect(findFixWarnings(FixField.MEDIA_TITLE, 'Съёмки')).toEqual([FixWarning.RUSSIAN_LETTERS]);
   });
 });
 
@@ -165,6 +178,13 @@ describe('isNoteworthySourceChange', () => {
   ])('stays quiet when %s', (_, next) => {
     expect(isNoteworthySourceChange(FixField.EPISODE_TITLE, { previous, next, ours })).toBe(false);
   });
+
+  it.each([FixField.MEDIA_ORIGINAL_TITLE, FixField.MEDIA_ENGLISH_TITLE])(
+    'stays quiet about a Ukrainian %s',
+    (field) => {
+      expect(isNoteworthySourceChange(field, { previous, next: 'Вилки', ours })).toBe(false);
+    },
+  );
 
   it('stays quiet when the source repeats itself', () => {
     expect(

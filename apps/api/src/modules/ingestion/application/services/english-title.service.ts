@@ -34,7 +34,11 @@ export class EnglishTitleService {
         return media;
       }
       const englishTitle = await this.tmdbAdapter.translations.getEnglishTitle(tmdbId, media.type);
-      if (stored) await this.repository.saveEnglishTitle(stored.mediaItemId, englishTitle, now);
+      if (stored) {
+        const { mediaItemId } = stored;
+        const title = { mediaItemId, type: media.type, tmdbId };
+        await this.repository.saveEnglishTitle(title, englishTitle, now);
+      }
       return englishTitle ? { ...media, englishTitle } : media;
     } catch (err) {
       this.logger.warn({
