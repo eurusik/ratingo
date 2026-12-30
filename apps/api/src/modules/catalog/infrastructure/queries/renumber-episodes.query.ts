@@ -5,6 +5,8 @@ import { type EpisodePlace, type RenumberedEpisode } from '@/modules/shared/cont
 
 import { type DrizzleTransaction } from '../utils/drizzle-transaction';
 
+import { isPrunableEpisode } from './shared/prunable-episode';
+
 interface ParkedEpisode extends Record<string, unknown> {
   id: string;
   position: number;
@@ -74,12 +76,18 @@ async function renumberNotifiedMarkers(
       AND subscription.last_notified_season_number = move.from_season
       AND move.to_season <> move.from_season
       AND e.number = (
-        SELECT max(aired.number)
-        FROM ${schema.episodes} aired
-        JOIN jsonb_to_recordset(${JSON.stringify(outlivingSync)}::text::jsonb)
-          AS outliving("seasonNumber" int, number int)
-          ON outliving."seasonNumber" = s.number AND outliving.number = aired.number
-        WHERE aired.season_id = s.id AND aired.air_date <= now() AT TIME ZONE 'UTC'
+        SELECT max(${schema.episodes.number})
+        FROM ${schema.episodes}
+        WHERE ${schema.episodes.seasonId} = s.id
+          AND ${schema.episodes.airDate} <= now() AT TIME ZONE 'UTC'
+          AND (
+            NOT (${isPrunableEpisode(tx)})
+            OR (s.number, ${schema.episodes.number}) IN (
+              SELECT "seasonNumber", number
+              FROM jsonb_to_recordset(${JSON.stringify(outlivingSync)}::text::jsonb)
+                AS place("seasonNumber" int, number int)
+            )
+          )
       )
   `);
 }

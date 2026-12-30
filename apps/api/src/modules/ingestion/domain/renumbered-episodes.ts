@@ -4,7 +4,7 @@ import { formatUtcDayId } from '@/common/utils/date.util';
 import { PairMethod, type PairMethodType } from './constants/episode-alignment.constants';
 import { MAX_PAIRED_AIR_DATE_GAP_DAYS } from './constants/episode-details.constants';
 import { episodeKey } from './episode-key';
-import { titleKeyOf } from './episode-title-match';
+import { namesOfTitle } from './episode-title-match';
 import {
   type AlignableEpisode,
   type AlignableTmdbEpisode,
@@ -55,7 +55,7 @@ function airedNextToAnotherNumber(
 }
 
 function namesOf({ titles }: AlignableEpisode): Set<string> {
-  return new Set(titles.flatMap((title) => titleKeyOf(title)?.key ?? []));
+  return new Set(titles.flatMap(namesOfTitle));
 }
 
 function repeatedNames(episodes: readonly AlignableEpisode[]): Set<string> {

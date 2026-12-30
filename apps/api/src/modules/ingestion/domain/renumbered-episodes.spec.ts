@@ -210,10 +210,13 @@ describe('renumberedEpisodes', () => {
   describe('a stored season that the plan does not have, with one name for several episodes', () => {
     const years = [{ season: 2020, episodes: 3 }];
     const plan: SeasonPlan = { ...TMDB_PLAN, tmdbSeasons: [1] };
-    const targetsWith = (titleOf: (ordinal: number) => string): string[] => {
+    const targetsWith = (
+      titleOf: (ordinal: number) => string,
+      { tmdbTitleOf = titleOf, firstInTmdb = 2, daysLater = 9 } = {},
+    ): string[] => {
       const show = {
         tvMaze: years,
-        tmdb: [{ season: 1, episodes: 2, firstEpisode: 2 }],
+        tmdb: [{ season: 1, episodes: 4 - firstInTmdb, firstEpisode: firstInTmdb }],
         contested: [2020],
         stored: placed(years).slice(1, 2),
       };
@@ -224,8 +227,8 @@ describe('renumberedEpisodes', () => {
       }));
       const tmdb = facts.tmdb.map((episode) => ({
         ...episode,
-        titles: [titleOf(episode.number + 1)],
-        airDate: episode.airDate && addUtcDays(episode.airDate, 9),
+        titles: [tmdbTitleOf(episode.number + firstInTmdb - 1)],
+        airDate: episode.airDate && addUtcDays(episode.airDate, daysLater),
       }));
       const { pairs } = alignEpisodes(tvMaze, tmdb);
       return renumberedEpisodes(plan, { ...facts, tvMaze, tmdb, pairs }).map(
@@ -237,6 +240,21 @@ describe('renumberedEpisodes', () => {
       expect(targetsWith((ordinal) => ['Abcdefg', 'Hijklmn', 'Opqrstu'][ordinal - 1])).toEqual([
         '2 > 1x1',
       ]);
+    });
+
+    describe('that differ only by the part of the story', () => {
+      const tvMazePart = (ordinal: number): string => `Shirleyverse, Part ${ordinal}`;
+      const tmdbTitleOf = (ordinal: number): string => `Shirleyverse (${ordinal})`;
+
+      it('moves the episode to the same part', () => {
+        expect(targetsWith(tvMazePart, { tmdbTitleOf, firstInTmdb: 1, daysLater: 24 })).toEqual([
+          '2 > 1x2',
+        ]);
+      });
+
+      it('leaves the episode when its pair is another part', () => {
+        expect(targetsWith(tvMazePart, { tmdbTitleOf })).toEqual([]);
+      });
     });
 
     it('leaves an episode whose name others have too', () => {
