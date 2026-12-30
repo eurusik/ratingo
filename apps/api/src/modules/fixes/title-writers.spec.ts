@@ -15,13 +15,13 @@ const THROUGH_THE_GUARD = [
   'modules/catalog/infrastructure/queries/media-stub-upsert.query.ts',
   'modules/catalog/infrastructure/queries/media-upsert.query.ts',
   'modules/catalog/infrastructure/repositories/drizzle-show.repository.ts',
+  'modules/ingestion/infrastructure/repositories/english-titles.repository.ts',
   'modules/ingestion/infrastructure/repositories/episode-details-backfill.repository.ts',
 ];
 const THE_GUARD = ['modules/fixes/infrastructure/stores/catalog-texts.store.ts'];
 const WITHOUT_TITLES_AND_OVERVIEWS = [
   'modules/catalog/infrastructure/queries/renumber-episodes.query.ts',
   'modules/catalog/infrastructure/repositories/drizzle-media.repository.ts',
-  'modules/ingestion/infrastructure/repositories/english-titles.repository.ts',
   'modules/ingestion/infrastructure/repositories/episode-original-titles.repository.ts',
   'modules/ingestion/infrastructure/repositories/imdb-backfill.repository.ts',
   'modules/ingestion/infrastructure/repositories/rotten-tomatoes-backfill.repository.ts',

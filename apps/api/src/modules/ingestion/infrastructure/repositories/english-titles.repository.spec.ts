@@ -3,6 +3,8 @@ import { PgDialect } from 'drizzle-orm/pg-core';
 
 import { MediaType } from '@/common/enums/media-type.enum';
 import { DatabaseException } from '@/common/exceptions/database.exception';
+import { type SourceWritesPort } from '@/modules/shared/contracts';
+import { createPlainSourceWrites } from '@/modules/shared/contracts/source-writes.testing';
 
 import { EnglishTitlesRepository } from './english-titles.repository';
 
@@ -20,13 +22,15 @@ const selectDb = (rows: unknown[] | Error) => {
   return { db: { select: jest.fn().mockReturnValue(chain) }, chain };
 };
 
+const noWrites = {} as SourceWritesPort;
+
 describe('EnglishTitlesRepository', () => {
   describe('findCandidates', () => {
     it('pages unchecked live titles whose non-Latin original differs from the title', async () => {
       const rows = [{ mediaItemId: 'm2', tmdbId: 95479, type: MediaType.SHOW }];
       const { db, chain } = selectDb(rows);
 
-      const result = await new EnglishTitlesRepository(db as never).findCandidates({
+      const result = await new EnglishTitlesRepository(db as never, noWrites).findCandidates({
         cursor: 'm1',
         limit: 100,
       });
@@ -48,7 +52,7 @@ describe('EnglishTitlesRepository', () => {
       const { db } = selectDb(new Error('connection lost'));
 
       await expect(
-        new EnglishTitlesRepository(db as never).findCandidates({ limit: 100 }),
+        new EnglishTitlesRepository(db as never, noWrites).findCandidates({ limit: 100 }),
       ).rejects.toBeInstanceOf(DatabaseException);
     });
   });
@@ -64,7 +68,10 @@ describe('EnglishTitlesRepository', () => {
       const { db, chain } = selectDb([stored]);
 
       await expect(
-        new EnglishTitlesRepository(db as never).findStoredEnglishTitle(MediaType.SHOW, 95479),
+        new EnglishTitlesRepository(db as never, noWrites).findStoredEnglishTitle(
+          MediaType.SHOW,
+          95479,
+        ),
       ).resolves.toEqual(stored);
       const { sql, params } = render(chain.where.mock.calls[0][0]);
       expect(sql).toContain('"media_items"."deleted_at" is null');
@@ -75,7 +82,10 @@ describe('EnglishTitlesRepository', () => {
       const { db } = selectDb([]);
 
       await expect(
-        new EnglishTitlesRepository(db as never).findStoredEnglishTitle(MediaType.MOVIE, 1),
+        new EnglishTitlesRepository(db as never, noWrites).findStoredEnglishTitle(
+          MediaType.MOVIE,
+          1,
+        ),
       ).resolves.toBeNull();
     });
   });
@@ -87,7 +97,19 @@ describe('EnglishTitlesRepository', () => {
       const db = { update: jest.fn().mockReturnValue({ set }) };
       const checkedAt = new Date('2026-12-19T08:00:00.000Z');
 
-      await new EnglishTitlesRepository(db as never).saveEnglishTitle('m1', null, checkedAt);
+      const sourceWrites = createPlainSourceWrites({ transaction: (run) => run(db as never) });
+      const writeTitle = jest.spyOn(sourceWrites, 'writeTitle');
+
+      await new EnglishTitlesRepository({} as never, sourceWrites).saveEnglishTitle(
+        { mediaItemId: 'm1', type: MediaType.SHOW, tmdbId: 95479 },
+        null,
+        checkedAt,
+      );
+
+      expect(writeTitle).toHaveBeenCalledWith(
+        { type: MediaType.SHOW, tmdbId: 95479, seasons: null },
+        expect.any(Function),
+      );
 
       const [values] = set.mock.calls[0];
       expect(values.englishTitleCheckedAt).toBe(checkedAt);

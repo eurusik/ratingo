@@ -26,6 +26,7 @@ export interface FixFieldSpec {
   maxLength: number;
   clearable: boolean;
   allowsContacts: boolean;
+  isInUkrainian: boolean;
   onSourceChange: SourceChangeRuleType;
   clean: (raw: string) => string;
   pickNoteworthy: (sourceValue: string) => string | null;
@@ -34,13 +35,23 @@ export interface FixFieldSpec {
 const TITLE = {
   maxLength: 150,
   allowsContacts: true,
+  isInUkrainian: true,
   onSourceChange: SourceChangeRule.KEEP_OURS,
   clean: cleanSingleLine,
+} as const;
+
+const NATIVE_TITLE = {
+  ...TITLE,
+  entityKind: FixEntityKind.MEDIA,
+  clearable: true,
+  isInUkrainian: false,
+  pickNoteworthy: () => null,
 } as const;
 
 const OVERVIEW = {
   clearable: true,
   allowsContacts: false,
+  isInUkrainian: true,
   onSourceChange: SourceChangeRule.KEEP_OURS,
   clean: cleanParagraphs,
   pickNoteworthy: pickUkrainianText,
@@ -53,6 +64,8 @@ export const FIX_FIELDS: Readonly<Record<FixFieldType, FixFieldSpec>> = {
     clearable: false,
     pickNoteworthy: pickUkrainianText,
   },
+  [FixField.MEDIA_ORIGINAL_TITLE]: NATIVE_TITLE,
+  [FixField.MEDIA_ENGLISH_TITLE]: NATIVE_TITLE,
   [FixField.MEDIA_OVERVIEW]: { ...OVERVIEW, entityKind: FixEntityKind.MEDIA, maxLength: 600 },
   [FixField.EPISODE_TITLE]: {
     ...TITLE,
@@ -89,8 +102,9 @@ export function acceptFixValue(
   return value;
 }
 
-export function findFixWarnings(value: string | null): FixWarningType[] {
-  return value !== null && hasRussianLetters(value) ? [FixWarning.RUSSIAN_LETTERS] : [];
+export function findFixWarnings(field: FixFieldType, value: string | null): FixWarningType[] {
+  if (value === null || !FIX_FIELDS[field].isInUkrainian) return [];
+  return hasRussianLetters(value) ? [FixWarning.RUSSIAN_LETTERS] : [];
 }
 
 export function isSameFixValue(field: FixFieldType, a: string | null, b: string | null): boolean {

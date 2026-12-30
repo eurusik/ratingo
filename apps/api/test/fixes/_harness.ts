@@ -14,6 +14,7 @@ import { ChangedPageService } from '@/modules/fixes/application/services/changed
 import { DirectFixesService } from '@/modules/fixes/application/services/direct-fixes.service';
 import { OverrideDriftService } from '@/modules/fixes/application/services/override-drift.service';
 import { RevisionLogService } from '@/modules/fixes/application/services/revision-log.service';
+import { SourceValuesService } from '@/modules/fixes/application/services/source-values.service';
 import { FixField, type FixFieldType } from '@/modules/fixes/domain/constants/fix.constants';
 import type { EpisodeAddress } from '@/modules/fixes/domain/entities/episode-address.entity';
 import type { TitleIdentity } from '@/modules/fixes/domain/entities/title-identity.entity';
@@ -26,6 +27,7 @@ import { DrizzleOverrideRepository } from '@/modules/fixes/infrastructure/reposi
 import { DrizzleRevisionLogRepository } from '@/modules/fixes/infrastructure/repositories/drizzle-revision-log.repository';
 import { readCatalogTexts } from '@/modules/fixes/infrastructure/stores/catalog-texts.store';
 import { EpisodeDetailsBackfillRepository } from '@/modules/ingestion/infrastructure/repositories/episode-details-backfill.repository';
+import { EnglishTitlesRepository } from '@/modules/ingestion/infrastructure/repositories/english-titles.repository';
 import { EpisodeOriginalTitlesRepository } from '@/modules/ingestion/infrastructure/repositories/episode-original-titles.repository';
 import type { NormalizedMedia, RenumberedEpisode } from '@/modules/shared/contracts';
 
@@ -71,6 +73,8 @@ export class FixesDatabase {
   readonly stubs: MediaStubUpsertQuery;
   readonly episodeDetails: EpisodeDetailsBackfillRepository;
   readonly originalTitles: EpisodeOriginalTitlesRepository;
+  readonly englishTitles: EnglishTitlesRepository;
+  readonly sourceValues: SourceValuesService;
   readonly sourceWrites: DrizzleSourceWritesAdapter;
   mediaItemId = '';
   userId = '';
@@ -105,6 +109,8 @@ export class FixesDatabase {
     this.stubs = new MediaStubUpsertQuery(this.db, this.sourceWrites);
     this.episodeDetails = new EpisodeDetailsBackfillRepository(this.db, this.sourceWrites);
     this.originalTitles = new EpisodeOriginalTitlesRepository(this.db);
+    this.englishTitles = new EnglishTitlesRepository(this.db, this.sourceWrites);
+    this.sourceValues = new SourceValuesService(overrides);
     const shows = new DrizzleShowRepository(
       this.db,
       unused,
@@ -295,6 +301,22 @@ export class FixesDatabase {
       .from(schema.mediaItems)
       .where(eq(schema.mediaItems.id, this.mediaItemId));
     return row;
+  }
+
+  async names(): Promise<{ originalTitle: string | null; englishTitle: string | null }> {
+    const { originalTitle, englishTitle } = schema.mediaItems;
+    const [row] = await this.db
+      .select({ originalTitle, englishTitle })
+      .from(schema.mediaItems)
+      .where(eq(schema.mediaItems.id, this.mediaItemId));
+    return row;
+  }
+
+  async renameAround(originalTitle: string): Promise<void> {
+    await this.db
+      .update(schema.mediaItems)
+      .set({ originalTitle })
+      .where(eq(schema.mediaItems.id, this.mediaItemId));
   }
 
   overrides(): Promise<(typeof schema.catalogOverrides.$inferSelect)[]> {

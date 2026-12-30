@@ -1168,6 +1168,23 @@ describe('TvMazeEnrichmentService', () => {
       expect(episodes).toEqual([polkanEpisode]);
     });
 
+    it('tries the original title of the source before ours and never one name twice', async () => {
+      episodeSchedule.getEpisodesByShowName.mockResolvedValue([]);
+
+      await service.findEpisodes({
+        imdbId: null,
+        title: 'Наш Полкан',
+        sourceOriginalTitle: 'Полкан',
+        originalTitle: 'Наш Полкан',
+        releaseDate: new Date('2022-10-24'),
+      });
+
+      expect(episodeSchedule.getEpisodesByShowName.mock.calls).toEqual([
+        ['Полкан'],
+        ['Наш Полкан'],
+      ]);
+    });
+
     it('rejects a title match from another year', async () => {
       episodeSchedule.getEpisodesByShowName.mockResolvedValue([polkanEpisode]);
 

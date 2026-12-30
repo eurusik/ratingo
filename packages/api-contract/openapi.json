@@ -25093,6 +25093,8 @@
         "type": "string",
         "enum": [
           "media.title",
+          "media.originalTitle",
+          "media.englishTitle",
           "media.overview",
           "episode.title",
           "episode.overview"

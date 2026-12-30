@@ -93,6 +93,7 @@ export class EpisodeOriginalTitlesRepository implements IEpisodeOriginalTitlesRe
       this.db
         .select({
           showId: schema.shows.id,
+          mediaItemId: schema.mediaItems.id,
           tmdbId: schema.mediaItems.tmdbId,
           imdbId: schema.mediaItems.imdbId,
           title: schema.mediaItems.title,

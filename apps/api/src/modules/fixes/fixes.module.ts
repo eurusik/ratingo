@@ -18,6 +18,7 @@ import { ChangedPageService } from './application/services/changed-page.service'
 import { DirectFixesService } from './application/services/direct-fixes.service';
 import { OverrideDriftService } from './application/services/override-drift.service';
 import { RevisionLogService } from './application/services/revision-log.service';
+import { SourceValuesService } from './application/services/source-values.service';
 import { TeamService } from './application/services/team.service';
 import { OVERRIDE_METRICS_PORT } from './domain/ports/override-metrics.port';
 import { TITLE_RESYNC_PORT } from './domain/ports/title-resync.port';
@@ -52,6 +53,7 @@ import { WelcomeController } from './presentation/controllers/welcome.controller
   providers: [
     ...apiOnly(ChangedPageService, DirectFixesService, RevisionLogService, TeamService),
     OverrideDriftService,
+    SourceValuesService,
     { provide: OVERRIDE_REPOSITORY, useClass: DrizzleOverrideRepository },
     { provide: FIX_REPOSITORY, useClass: DrizzleFixRepository },
     { provide: REVISION_LOG_REPOSITORY, useClass: DrizzleRevisionLogRepository },
@@ -61,6 +63,6 @@ import { WelcomeController } from './presentation/controllers/welcome.controller
     { provide: SOURCE_WRITES_PORT, useClass: DrizzleSourceWritesAdapter },
     ...workerOnly(OverridesGaugeObserver),
   ],
-  exports: [SOURCE_WRITES_PORT, OverrideDriftService],
+  exports: [SOURCE_WRITES_PORT, OverrideDriftService, SourceValuesService],
 })
 export class FixesModule {}

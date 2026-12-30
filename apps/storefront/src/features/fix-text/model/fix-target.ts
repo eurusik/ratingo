@@ -14,6 +14,8 @@ export type TextKind = 'title' | 'overview';
 
 const TEXT_KINDS: Readonly<Record<FixField, TextKind>> = {
   'media.title': 'title',
+  'media.originalTitle': 'title',
+  'media.englishTitle': 'title',
   'media.overview': 'overview',
   'episode.title': 'title',
   'episode.overview': 'overview',

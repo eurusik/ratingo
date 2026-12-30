@@ -41,6 +41,7 @@ export interface EpisodeDetailsUpdate {
 }
 
 export interface EpisodeOriginalTitleCandidate extends EpisodeDetailsBackfillCandidate {
+  mediaItemId: string;
   imdbId: string | null;
   titles: string[];
   firstAirYear: number | null;
