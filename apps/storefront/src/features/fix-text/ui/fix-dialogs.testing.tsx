@@ -5,7 +5,9 @@ import { ApiError } from '@ratingo/web-core/api';
 import { useAuth } from '@ratingo/web-core/auth';
 import { moderationApi, type FixContext, type FixableText } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
-import { usePublishedText } from '../model/published-texts';
+import { useFixContext, usePublishedValue, useUndoToast } from '@/entities/fix';
+import type { TitleText } from '../model/title-texts';
+import { FixTitleTextDialog } from './fix-title-text-dialog';
 
 export const ANCHOR = {
   originalTitle: 'Pilot',
@@ -14,7 +16,7 @@ export const ANCHOR = {
   seasonSize: 8,
 };
 export const LIBRARY_LIST = ['library', 'lists', 'watching'];
-export const MOVIE = { mediaItemId: 'movie', title: 'Матриця' };
+const MOVIE = { mediaItemId: 'movie', title: 'Матриця' };
 
 export const text = (
   field: FixableText['field'],
@@ -60,7 +62,34 @@ export const sentRequest = (call: number) =>
   jest.mocked(moderationApi.publish).mock.calls[call]?.[0];
 
 function ShownOverview() {
-  return <p>На сторінці: {usePublishedText(MOVIE, 'media.overview', 'Текст джерела')}</p>;
+  return <p>На сторінці: {usePublishedValue(MOVIE, 'media.overview', 'Текст джерела')}</p>;
+}
+
+interface TitleFormProps {
+  text: TitleText;
+  onClose: () => void;
+  onBack?: () => void;
+}
+
+export function TitleForm({ text: field, onClose, onBack = onClose }: TitleFormProps) {
+  const context = useFixContext(MOVIE);
+  const offerUndo = useUndoToast(MOVIE);
+  if (!context.data) return null;
+
+  return (
+    <FixTitleTextDialog
+      place={MOVIE}
+      text={field}
+      context={context}
+      isOpen
+      onPublished={(published, isFirstEver) => {
+        onClose();
+        offerUndo(published, isFirstEver);
+      }}
+      onBack={onBack}
+      onClose={onClose}
+    />
+  );
 }
 
 export const refreshUser = jest.fn();

@@ -1,9 +1,8 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { toast } from '@heroui/react/toast';
+import { forgetPublishedValues } from '@/entities/fix';
 import { moderationApi, type FixableText } from '@/shared/api';
-import { forgetPublishedTexts } from '../model/published-texts';
 import {
-  MOVIE,
   text,
   ours,
   siteHas,
@@ -14,8 +13,8 @@ import {
   renderWithProviders,
   typeInto,
   press,
+  TitleForm,
 } from './fix-dialogs.testing';
-import { FixTitleDialog } from './fix-title-dialog';
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
@@ -33,7 +32,7 @@ describe('fixing the names of a title', () => {
 
   afterEach(() => {
     act(() => {
-      forgetPublishedTexts();
+      forgetPublishedValues();
       toast.clear();
     });
     jest.resetAllMocks();
@@ -48,19 +47,13 @@ describe('fixing the names of a title', () => {
 
   const openNames = async (...texts: FixableText[]) => {
     siteHas(...texts);
-    renderWithProviders(<FixTitleDialog media={MOVIE} isOpen onClose={onClose} />);
-    const row = await screen.findByRole('button', { name: /^Назва/ });
-    await waitFor(() => expect(row).toBeEnabled());
-    const shown = row.textContent;
-    fireEvent.click(row);
+    renderWithProviders(<TitleForm text="media.title" onClose={onClose} />);
     await screen.findByRole('textbox', { name: 'Назва' });
-    return shown;
   };
 
   it('edits the title together with the original that the page shows', async () => {
-    const row = await openNames(...names('Ведмідь', 'The Bear'));
+    await openNames(...names('Ведмідь', 'The Bear'));
 
-    expect(row).toBe('НазваВедмідь, The Bear');
     expect(screen.getByRole('textbox', { name: 'Оригінальна назва' })).toHaveValue('The Bear');
     expect(screen.getByRole('textbox', { name: 'Оригінальна назва' })).toHaveAccessibleDescription(
       'На сторінці вона під назвою.',
@@ -69,9 +62,8 @@ describe('fixing the names of a title', () => {
   });
 
   it('edits the English title when the original cannot be read here', async () => {
-    const row = await openNames(...names('Твоє імʼя', '君の名は。', 'Your Name.'));
+    await openNames(...names('Твоє імʼя', '君の名は。', 'Your Name.'));
 
-    expect(row).toBe('НазваТвоє імʼя, Your Name.');
     const english = screen.getByRole('textbox', { name: 'Назва англійською' });
     expect(english).toHaveValue('Your Name.');
     expect(english).toHaveAccessibleDescription(
@@ -81,9 +73,8 @@ describe('fixing the names of a title', () => {
   });
 
   it('says why the second name is not on the page when it matches the title', async () => {
-    const row = await openNames(...names('Захар Беркут', 'Захар Беркут', 'The Rising Hawk'));
+    await openNames(...names('Захар Беркут', 'Захар Беркут', 'The Rising Hawk'));
 
-    expect(row).toBe('НазваЗахар Беркут');
     expect(screen.getByRole('textbox', { name: 'Назва англійською' })).toHaveAccessibleDescription(
       'В оригіналі «Захар Беркут», як і в назві, тому на сторінці англійської немає.',
     );

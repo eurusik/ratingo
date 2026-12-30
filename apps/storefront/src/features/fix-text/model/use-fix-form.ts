@@ -1,27 +1,27 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
+import {
+  isTextProblem,
+  publishFix,
+  rememberPublishedValues,
+  textKindOf,
+  trimmedText,
+  useClientKey,
+  useRefreshSite,
+  type FixPlace,
+  type PublishedFix,
+  type SiteContext,
+  type TextProblem,
+} from '@/entities/fix';
 import { completeFirstFix } from '@/entities/team-role';
-import { moderationApi, type FixContext, type FixField, type FixableText } from '@/shared/api';
+import type { FixContext, FixField, FixableText } from '@/shared/api';
 import { useModeratorRequest } from '@/shared/auth';
-import { randomUuid } from '@/shared/lib';
-import { textKindOf, trimmedText, type FixPlace } from './fix-target';
-import { publishFix, type ValueProblem } from './publish-fix';
-import { rememberPublishedTexts } from './published-texts';
-import { fixContextKey, useRefreshTexts } from './refresh-texts';
 
 export interface FixInput extends FixableText {
   value: string;
-}
-
-export interface PublishedFix {
-  field: FixField;
-  revisionId: string;
-  seq: number;
-  textBefore: string | null;
-  textAfter: string | null;
 }
 
 interface TextChange {
@@ -32,7 +32,7 @@ interface TextChange {
 }
 
 type Drafts = Partial<Record<FixField, string>>;
-type Problems = Partial<Record<FixField, ValueProblem>>;
+type Problems = Partial<Record<FixField, TextProblem>>;
 
 function inputsOf(
   context: FixContext | undefined,
@@ -64,30 +64,18 @@ function problemsIn(inputs: readonly FixInput[]): Problems {
   );
 }
 
-function clientKeyFor(
-  payload: string,
-  last: { payload: string; key: string } | undefined,
-): { payload: string; key: string } {
-  return last?.payload === payload ? last : { payload, key: randomUuid() };
-}
-
 interface FixFormOptions {
   place: FixPlace;
+  context: SiteContext;
   fields: readonly FixField[];
   onPublished: (published: PublishedFix[], isFirstEver: boolean) => void;
 }
 
-export function useFixForm({ place, fields, onPublished }: FixFormOptions) {
+export function useFixForm({ place, context, fields, onPublished }: FixFormOptions) {
   const { user, isAuthenticated, canModerate } = useAuth();
   const asModerator = useModeratorRequest();
-  const [formId] = useState(randomUuid);
-  const context = useQuery({
-    queryKey: fixContextKey(formId),
-    queryFn: ({ signal }) => asModerator(() => moderationApi.getFixContext(place, signal)),
-    staleTime: Infinity,
-  });
-  const refreshTexts = useRefreshTexts();
-  const lastRequest = useRef<{ payload: string; key: string }>(undefined);
+  const refreshSite = useRefreshSite();
+  const clientKeyFor = useClientKey();
   const [drafts, setDrafts] = useState<Drafts>({});
   const [problems, setProblems] = useState<Problems>({});
   const [conflicts, setConflicts] = useState<readonly FixField[]>([]);
@@ -98,22 +86,16 @@ export function useFixForm({ place, fields, onPublished }: FixFormOptions) {
   const changes = changesIn(inputs);
 
   const finish = (sent: readonly TextChange[], published: PublishedFix[]) => {
-    rememberPublishedTexts(
+    rememberPublishedValues(
       place,
       sent.map(({ field, seen, value, sourceText }) => ({
         field,
-        text: value ?? sourceText,
+        value: value ?? sourceText,
         replaced: [seen],
       })),
     );
-    refreshTexts();
+    refreshSite();
     onPublished(published, published.length > 0 && completeFirstFix(user?.id));
-  };
-
-  const readTextsAgain = async (): Promise<FixContext> => {
-    const { data } = await context.refetch({ throwOnError: true });
-    if (!data) throw new Error('The texts of the site came back empty');
-    return data;
   };
 
   const publish = async (sent: readonly TextChange[]): Promise<void> => {
@@ -123,26 +105,26 @@ export function useFixForm({ place, fields, onPublished }: FixFormOptions) {
       ...(place.episode && anchor && { episode: { ...place.episode, anchor } }),
       changes: sent.map(({ field, seen, value }) => ({ field, seen, value })),
     };
-    lastRequest.current = clientKeyFor(JSON.stringify(request), lastRequest.current);
-    const { key: clientKey } = lastRequest.current;
+    const clientKey = clientKeyFor(request);
     const outcome = await asModerator(() => publishFix({ clientKey, ...request }));
 
     if (outcome.kind === 'published') {
       const saved = outcome.saved.flatMap(({ field, revisionId, seq }) => {
         const change = sent.find((candidate) => candidate.field === field);
         if (!change) return [];
-        const textAfter = change.value ?? change.sourceText;
-        return [{ field, revisionId, seq, textBefore: change.seen, textAfter }];
+        const valueAfter = change.value ?? change.sourceText;
+        return [{ field, revisionId, seq, valueBefore: change.seen, valueAfter }];
       });
       return finish(sent, saved);
     }
     if (outcome.kind === 'invalid') {
+      if (!isTextProblem(outcome.problem)) throw new Error('A picture problem came for a text');
       setConflicts([]);
       setProblems({ [outcome.field]: outcome.problem });
       return undefined;
     }
 
-    const current = await readTextsAgain();
+    const current = await context.readAgain();
     if (outcome.kind === 'episodeMoved') {
       setConflicts([]);
       setHasEpisodeMoved(true);
@@ -157,15 +139,15 @@ export function useFixForm({ place, fields, onPublished }: FixFormOptions) {
     );
     if (changedByOthers.length === 0) throw new Error('The text changed back while publishing');
     setConflicts(changedByOthers.map(({ field }) => field));
-    rememberPublishedTexts(
+    rememberPublishedValues(
       place,
       changedByOthers.map(({ field, seen }) => ({
         field,
-        text: seen,
+        value: seen,
         replaced: sent.filter((change) => change.field === field).map((change) => change.seen),
       })),
     );
-    refreshTexts();
+    refreshSite();
     return undefined;
   };
 

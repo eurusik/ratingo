@@ -17,9 +17,12 @@ export { DESKTOP_MEDIA_QUERY, PHONE_MEDIA_QUERY, WIDE_DESKTOP_MEDIA_QUERY } from
 export {
   IMAGE_HOST_ORIGIN,
   launchPosterUrl,
-  tmdbPosterSrcSet,
+  tmdbImageUrl,
+  tmdbPathOf,
   tmdbPosterUrl,
+  tmdbSrcSet,
   tmdbStillUrl,
+  type TmdbImageWidth,
   type TmdbPosterWidth,
 } from './images';
 export { SERVICE_TIME_ZONE } from './time-zone';

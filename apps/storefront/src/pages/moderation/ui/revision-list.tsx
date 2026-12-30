@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { Skeleton } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
+import { PictureFrame } from '@/entities/fix';
 import { useUserCard } from '@/entities/user';
 import type { Revision } from '@/shared/api';
 import { moderationChangeRoute } from '@/shared/config';
@@ -42,6 +43,20 @@ export function RevisionListSkeleton() {
   );
 }
 
+function ChangedBackdrop({ field, pictureAfter }: Revision) {
+  if (field !== 'media.backdropPath' || !pictureAfter) return null;
+
+  return (
+    <PictureFrame
+      key={pictureAfter.image.medium}
+      kind="backdrop"
+      image={pictureAfter.image}
+      sizes="72px"
+      className="w-18 rounded-lg"
+    />
+  );
+}
+
 function RevisionRow({ revision, now }: { revision: Revision; now: number }) {
   const { dict, locale } = useTranslation();
   const copy = dict.moderation;
@@ -67,6 +82,7 @@ function RevisionRow({ revision, now }: { revision: Revision; now: number }) {
         identity={<span className="line-clamp-2">{revisionSummary(revision, copy)}</span>}
         note={time ? interpolateNodes(copy.changes.byLine, { author, time }) : author}
         imageUrl={revision.title.poster?.medium}
+        trailingArt={<ChangedBackdrop {...revision} />}
         status={revision.isReverted ? <RowStatus>{copy.changes.reverted}</RowStatus> : undefined}
       />
       {overlay}

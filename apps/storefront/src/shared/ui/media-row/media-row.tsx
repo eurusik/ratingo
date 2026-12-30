@@ -89,6 +89,7 @@ interface RowContent {
   note?: ReactNode;
   imageUrl?: string;
   art?: ReactNode;
+  trailingArt?: ReactNode;
   status?: ReactNode;
   progress?: RowProgress;
   action?: ReactNode;
@@ -114,6 +115,7 @@ function RowBody({
   note,
   imageUrl,
   art,
+  trailingArt,
   status,
   progress,
   action,
@@ -155,6 +157,7 @@ function RowBody({
           </Meter>
         ) : null}
       </span>
+      {trailingArt}
     </>
   );
 

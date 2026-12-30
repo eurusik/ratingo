@@ -9,6 +9,7 @@ import type { DialogSurfaceProps } from '../sheet';
 export function SidePanel({
   isOpen,
   onOpenChange,
+  onSystemBack,
   title,
   isHeaderless = false,
   isWide = false,
@@ -26,7 +27,7 @@ export function SidePanel({
             isWide ? 'w-[66rem]' : 'w-[35rem]',
           )}
         >
-          <DismissOnSystemBack />
+          <DismissOnSystemBack onBack={onSystemBack} />
           {isHeaderless ? null : <Drawer.CloseTrigger aria-label={dict.common.close} />}
           <Drawer.Header className={isHeaderless ? 'sr-only' : 'px-5'}>
             <Drawer.Heading>{title}</Drawer.Heading>

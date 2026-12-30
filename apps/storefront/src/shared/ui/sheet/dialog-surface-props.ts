@@ -9,13 +9,15 @@ export interface DialogSurfaceProps {
   isOpen?: boolean;
   onSheetSettledOpen?: () => void;
   onOpenChange?: (isOpen: boolean) => void;
+  onSystemBack?: () => void;
   title: string;
   leading?: ReactNode;
   description?: ReactNode;
   isHeaderless?: boolean;
   isWide?: boolean;
   size?: SheetSize;
-  isCoveredByFullSheet?: boolean;
+  isCovered?: boolean;
+  isOverDialog?: boolean;
   footer?: ReactNode;
   children: ReactNode;
 }

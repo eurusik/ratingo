@@ -1,6 +1,6 @@
 'use client';
 
-import { usePublishedText } from '@/features/fix-text';
+import { usePublishedValue } from '@/entities/fix';
 import type { MediaType } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { ClampedText } from '@/shared/ui';
@@ -13,7 +13,7 @@ interface AboutSectionProps {
 
 export function AboutSection({ media, overview }: AboutSectionProps) {
   const { dict } = useTranslation();
-  const text = usePublishedText(media, 'media.overview', overview);
+  const text = usePublishedValue(media, 'media.overview', overview);
   if (!text) return null;
 
   return (

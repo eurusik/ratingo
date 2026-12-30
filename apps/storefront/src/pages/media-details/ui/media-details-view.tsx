@@ -9,6 +9,7 @@ import { HOME_ROUTE } from '@/shared/config';
 import { getDictionary, type Locale } from '@/shared/i18n';
 import { watchingNowLabel } from '../model/details-format';
 import type { MediaDetailsView as View } from '../model/details-view';
+import { toHeroView } from '../model/hero-view';
 import { DETAILS_REVEAL } from '../model/details-reveal';
 import { AboutSection } from './about-section';
 import { CastSection } from './cast-section';
@@ -19,6 +20,8 @@ import { HeroActions, type PageMedia } from './hero-actions';
 import { RatingsPanel } from './ratings-panel';
 import { RevealAfterSkeleton } from './reveal-after-skeleton';
 import { MyViewings } from './my-viewings';
+import { PageHeroProvider } from './page-hero-context';
+import { PublishedBackdrop } from './published-pictures';
 import { TrailersSection } from './trailers-section';
 
 function reviewedMediaOf({ mediaItemId, type, slug, title }: View): ReviewedMedia {
@@ -47,32 +50,43 @@ interface MediaDetailsViewProps {
 
 export function MediaDetailsView({ view, locale, trackingState }: MediaDetailsViewProps) {
   const dict = getDictionary(locale);
+  const heroView = toHeroView(view);
 
   return (
     <article className="flex flex-col gap-7 pb-10 md:gap-10">
       <RevealAfterSkeleton />
-      <DetailsTopBar
-        media={{
-          ...reviewedMediaOf(view),
-          showId: view.type === 'show' ? view.showId : undefined,
-        }}
-        backHref={HOME_ROUTE}
-        watchingLabel={
-          view.watchingNow === undefined
-            ? undefined
-            : watchingNowLabel(dict, locale, view.watchingNow)
-        }
-      />
-      <DetailsHero
-        view={view}
-        locale={locale}
-        actions={
-          <HeroActions
-            media={actionMediaOf(view, trackingState)}
-            packedSeasons={view.type === 'show' ? packSeasons(view.seasons) : undefined}
-          />
-        }
-      />
+      <PageHeroProvider view={heroView}>
+        <DetailsTopBar
+          media={{
+            ...reviewedMediaOf(view),
+            showId: view.type === 'show' ? view.showId : undefined,
+          }}
+          backHref={HOME_ROUTE}
+          watchingLabel={
+            view.watchingNow === undefined
+              ? undefined
+              : watchingNowLabel(dict, locale, view.watchingNow)
+          }
+        />
+        <DetailsHero
+          view={heroView}
+          locale={locale}
+          dict={dict}
+          backdrop={
+            <PublishedBackdrop
+              mediaItemId={view.mediaItemId}
+              url={view.backdropUrl}
+              largeUrl={view.backdropLargeUrl}
+            />
+          }
+          actions={
+            <HeroActions
+              media={actionMediaOf(view, trackingState)}
+              packedSeasons={view.type === 'show' ? packSeasons(view.seasons) : undefined}
+            />
+          }
+        />
+      </PageHeroProvider>
       <div
         {...DETAILS_REVEAL}
         className="relative flex flex-col gap-7 px-4 md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:gap-x-12 md:gap-y-12 md:px-0"

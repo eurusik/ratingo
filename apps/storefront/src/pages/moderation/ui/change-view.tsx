@@ -5,7 +5,7 @@ import { Button, Skeleton, buttonVariants } from '@heroui/react';
 import { RotateCw, Undo2 } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
 import { UserCardTrigger } from '@/entities/user';
-import { TextCard, isTextField, textNameOf } from '@/features/fix-text';
+import { TextCard, isPictureField, isTextField, textNameOf } from '@/entities/fix';
 import type { Revision, RevisionDetails, RevisionReason, TextFixField } from '@/shared/api';
 import { MODERATION_ROUTE, mediaRoute, showSeasonRoute } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
@@ -23,8 +23,9 @@ import {
   SectionError,
 } from '@/shared/ui';
 import { useRevision } from '../model/revision-queries';
-import { revisionAuthor } from '../model/revision-texts';
+import { isKnownField, revisionAuthor } from '../model/revision-texts';
 import { useRevertRevision } from '../model/use-revert-revision';
+import { ChangePictures, RestoredPictureNote } from './change-pictures';
 import { ModerationShell } from './moderation-shell';
 import { RevertDialog } from './revert-dialog';
 
@@ -197,6 +198,13 @@ function ChangeTexts({ revision, field }: { revision: Revision; field: TextFixFi
   );
 }
 
+function ChangedValues({ revision }: { revision: Revision }) {
+  const { field } = revision;
+  if (isTextField(field)) return <ChangeTexts revision={revision} field={field} />;
+  if (isPictureField(field)) return <ChangePictures revision={revision} field={field} />;
+  return <UnknownChange />;
+}
+
 function ChangeGone() {
   const { dict } = useTranslation();
   const { title, text, action } = dict.moderation.change.gone;
@@ -252,14 +260,10 @@ function Change({ revisionId }: { revisionId: string }) {
       <ChangedTitle revision={revision} />
       <Author revision={revision} />
       {revision.reason ? <Reason reason={revision.reason} /> : null}
-      {isTextField(revision.field) ? (
-        <ChangeTexts revision={revision} field={revision.field} />
-      ) : (
-        <UnknownChange />
-      )}
+      <ChangedValues revision={revision} />
       {revision.isReverted ? <RowStatus>{copy.isReverted}</RowStatus> : null}
-      {details && isTextField(details.field) && revert.canRevert(details) ? (
-        <Reveal>
+      {details && isKnownField(details.field) && revert.canRevert(details) ? (
+        <Reveal className="flex flex-col gap-2">
           <Button
             variant="secondary"
             isPending={revert.isPending && !isAsking}
@@ -269,9 +273,10 @@ function Change({ revisionId }: { revisionId: string }) {
             <Undo2 aria-hidden className="size-4.5" />
             {revert.isPending && !isAsking ? copy.reverting : copy.revert}
           </Button>
+          <RestoredPictureNote details={details} />
         </Reveal>
       ) : null}
-      {asked && isTextField(asked.field) ? (
+      {asked && isKnownField(asked.field) ? (
         <RevertDialog
           key={asked.headSeq}
           details={asked}

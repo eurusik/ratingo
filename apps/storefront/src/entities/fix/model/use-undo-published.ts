@@ -4,8 +4,7 @@ import { useRef } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from '@heroui/react';
 import { useTranslation } from '@/shared/i18n';
-import type { FixPlace } from './fix-target';
-import type { PublishedFix } from './use-fix-form';
+import type { FixPlace, PublishedFix } from './fix-target';
 import { useRevertFix, type RevertOutcome } from './use-revert-fix';
 
 export function useUndoPublished(place: FixPlace) {
@@ -14,15 +13,15 @@ export function useUndoPublished(place: FixPlace) {
   const undone = useRef(new Set<string>());
 
   const undoAll = async (published: readonly PublishedFix[]): Promise<RevertOutcome> => {
-    for (const { field, revisionId, seq, textBefore, textAfter } of published) {
+    for (const { field, revisionId, seq, valueBefore, valueAfter } of published) {
       if (undone.current.has(revisionId)) continue;
       const outcome = await revertFix({
         place,
         field,
         revisionId,
         expectedHeadSeq: seq,
-        textBefore,
-        textsAfter: [textAfter],
+        valueBefore,
+        valuesAfter: [valueAfter],
       });
       if (outcome !== 'reverted') return outcome;
       undone.current.add(revisionId);

@@ -1,4 +1,4 @@
-import type { FixContext, TextFixField } from '@/shared/api';
+import type { FixContext, FixField, ImageKind, PictureFixField, TextFixField } from '@/shared/api';
 
 interface FixedEpisode {
   seasonNumber: number;
@@ -8,6 +8,14 @@ interface FixedEpisode {
 export interface FixPlace {
   mediaItemId: string;
   episode?: FixedEpisode;
+}
+
+export interface PublishedFix {
+  field: FixField;
+  revisionId: string;
+  seq: number;
+  valueBefore: string | null;
+  valueAfter: string | null;
 }
 
 export type TextKind = 'title' | 'overview';
@@ -22,6 +30,11 @@ const TEXT_NAMES: Readonly<Record<TextFixField, TextName>> = {
   'episode.overview': 'overview',
 };
 
+const PICTURE_KINDS: Readonly<Record<PictureFixField, ImageKind>> = {
+  'media.posterPath': 'poster',
+  'media.backdropPath': 'backdrop',
+};
+
 export function isTextField(field: string): field is TextFixField {
   return Object.hasOwn(TEXT_NAMES, field);
 }
@@ -32,6 +45,14 @@ export function textNameOf(field: TextFixField): TextName {
 
 export function textKindOf(field: TextFixField): TextKind {
   return textNameOf(field) === 'overview' ? 'overview' : 'title';
+}
+
+export function isPictureField(field: string): field is PictureFixField {
+  return Object.hasOwn(PICTURE_KINDS, field);
+}
+
+export function pictureKindOf(field: PictureFixField): ImageKind {
+  return PICTURE_KINDS[field];
 }
 
 export function siteTextOf(context: FixContext | undefined, field: TextFixField): string | null {

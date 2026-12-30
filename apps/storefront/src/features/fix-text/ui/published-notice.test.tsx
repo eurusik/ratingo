@@ -3,10 +3,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastProvider, toast } from '@heroui/react/toast';
 import { ApiError } from '@ratingo/web-core/api';
 import { useAuth } from '@ratingo/web-core/auth';
+import { forgetPublishedValues, type PublishedFix } from '@/entities/fix';
 import { moderationApi } from '@/shared/api';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
-import { forgetPublishedTexts } from '../model/published-texts';
-import type { PublishedFix } from '../model/use-fix-form';
 import { PublishedNotice } from './published-notice';
 
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
@@ -21,15 +20,15 @@ const PUBLISHED: PublishedFix[] = [
     field: 'episode.title',
     revisionId: 'title-change',
     seq: 1,
-    textBefore: 'Tracks',
-    textAfter: 'Сліди',
+    valueBefore: 'Tracks',
+    valueAfter: 'Сліди',
   },
   {
     field: 'episode.overview',
     revisionId: 'overview-change',
     seq: 4,
-    textBefore: null,
-    textAfter: 'Опис',
+    valueBefore: null,
+    valueAfter: 'Опис',
   },
 ];
 
@@ -59,7 +58,7 @@ describe('PublishedNotice', () => {
 
   afterEach(() => {
     act(() => {
-      forgetPublishedTexts();
+      forgetPublishedValues();
       toast.clear();
     });
     jest.restoreAllMocks();
@@ -97,7 +96,7 @@ describe('PublishedNotice', () => {
     undo();
 
     expect(
-      await screen.findByText('Після вас текст уже змінили. Подивіться в «Змінах».'),
+      await screen.findByText('Після вас це вже змінили. Подивіться в «Змінах».'),
     ).toBeInTheDocument();
     expect(onSettled).toHaveBeenCalled();
   });

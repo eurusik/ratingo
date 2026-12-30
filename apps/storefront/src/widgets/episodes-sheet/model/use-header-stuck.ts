@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
-import { dialogOf, pixelsOf, scrollContainerOf } from '../lib/scroll-container';
+import { dialogOf, pixelsOf, scrollContainerOf } from '@/shared/lib';
 
 function isScrolledPastPadding(scroller: HTMLElement): boolean {
   return scroller.scrollTop > pixelsOf(getComputedStyle(scroller).paddingTop);

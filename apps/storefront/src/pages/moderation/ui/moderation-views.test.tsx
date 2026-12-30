@@ -10,7 +10,13 @@ import { openModeratorHelp } from '@/features/welcome-moderator';
 import { moderationApi, usersApi, type RevisionDetails, type RevisionReason } from '@/shared/api';
 import { openAuth } from '@/shared/auth';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
-import { UNKNOWN_FIELD, revision, revisionDetails } from '../model/revision.fixture';
+import {
+  POSTER_CHANGE,
+  UNKNOWN_FIELD,
+  revision,
+  revisionDetails,
+  revisionPicture,
+} from '../model/revision.fixture';
 import { ChangeView } from './change-view';
 import { ChangesView } from './changes-view';
 import { TitleChangesView } from './title-changes-view';
@@ -503,7 +509,7 @@ describe('ChangeView', () => {
     jest.mocked(moderationApi.revert).mockRejectedValue(new ApiError('HISTORY_CHANGED', 409, ''));
     press('Повернути як було');
 
-    expect(await screen.findByText('Текст щойно змінили. Перевірте ще раз.')).toBeInTheDocument();
+    expect(await screen.findByText('Це щойно змінили. Перевірте ще раз.')).toBeInTheDocument();
     await waitFor(() => expect(moderationApi.getRevision).toHaveBeenCalledTimes(2));
     expect(screen.getByRole('button', { name: 'Повернути як було' })).toBeInTheDocument();
   });
@@ -524,6 +530,62 @@ describe('ChangeView', () => {
 
     expect(screen.getByText('Цю зміну вже повернули')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Повернути як було' })).not.toBeInTheDocument();
+  });
+
+  describe('of a picture', () => {
+    const HERS = {
+      ...POSTER_CHANGE,
+      restoredPicture: POSTER_CHANGE.pictureBefore,
+      allowedReasons: ['low_quality', 'other'],
+    } satisfies Partial<RevisionDetails>;
+
+    it('shows both posters and the language of the new one', async () => {
+      await openChange(HERS);
+
+      expect(screen.getByRole('heading', { name: 'Постер' })).toBeInTheDocument();
+      expect(screen.getByText('Було, з джерела')).toBeInTheDocument();
+      expect(screen.getByText('Українська')).toBeInTheDocument();
+      expect(screen.queryByText(/який зараз на TMDB/)).not.toBeInTheDocument();
+    });
+
+    it.each([
+      [revisionPicture('/other.jpg'), 'Повернемо постер, який зараз на TMDB.'],
+      [null, 'На TMDB постера вже немає, тож він просто зникне.'],
+    ])('warns when something else than the old poster returns', async (restoredPicture, note) => {
+      await openChange({ ...HERS, restoredPicture });
+
+      expect(screen.getByText(note)).toBeInTheDocument();
+    });
+
+    it('shows what returns and offers only the reasons that fit a picture', async () => {
+      await openChange({ ...HERS, needsReason: true });
+      press('Повернути як було');
+      const dialog = within(
+        await screen.findByRole('dialog', { name: 'Повернути старий постер?' }),
+      );
+
+      expect(dialog.getByText('Повернемо')).toBeInTheDocument();
+      expect(dialog.getAllByRole('radio').map((radio) => radio.getAttribute('value'))).toEqual([
+        'low_quality',
+        'other',
+      ]);
+    });
+
+    it('lists the newer posters that go away', async () => {
+      const later = revision({
+        ...POSTER_CHANGE,
+        id: 'change-2',
+        pictureAfter: revisionPicture('/newest.jpg', 'de'),
+      });
+      await openChange({ ...HERS, laterChanges: [later] });
+      press('Повернути як було');
+      const dialog = within(
+        await screen.findByRole('dialog', { name: 'Після цієї зміни була ще одна' }),
+      );
+
+      expect(dialog.getByText(/повернути старий постер, новіші/)).toBeInTheDocument();
+      expect(dialog.getByText('Німецька')).toBeInTheDocument();
+    });
   });
 
   it('says that there is no such change', async () => {

@@ -2,13 +2,12 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { onlineManager } from '@tanstack/react-query';
 import { toast } from '@heroui/react/toast';
 import { beginModeratorGuide, completeFirstFix } from '@/entities/team-role';
-import { moderationApi, type FixableText } from '@/shared/api';
-import { forgetPublishedTexts } from '../model/published-texts';
+import { forgetPublishedValues } from '@/entities/fix';
+import { moderationApi } from '@/shared/api';
 import { FixEpisodeDialog } from './fix-episode-dialog';
 import {
   ANCHOR,
   LIBRARY_LIST,
-  MOVIE,
   text,
   ours,
   siteHas,
@@ -20,8 +19,8 @@ import {
   renderWithProviders,
   typeInto,
   press,
+  TitleForm,
 } from './fix-dialogs.testing';
-import { FixTitleDialog } from './fix-title-dialog';
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
@@ -38,14 +37,12 @@ beforeEach(() => signedInAs(true));
 
 describe('fixing the texts of a title', () => {
   const onClose = jest.fn();
+  const onBack = jest.fn();
 
   const openOverview = async () => {
     const queryClient = renderWithProviders(
-      <FixTitleDialog media={MOVIE} isOpen onClose={onClose} />,
+      <TitleForm text="media.overview" onClose={onClose} onBack={onBack} />,
     );
-    const row = await screen.findByRole('button', { name: /^Опис/ });
-    await waitFor(() => expect(row).toBeEnabled());
-    fireEvent.click(row);
     await screen.findByRole('textbox', { name: 'Опис' });
     return queryClient;
   };
@@ -57,7 +54,7 @@ describe('fixing the texts of a title', () => {
   afterEach(() => {
     onlineManager.setOnline(true);
     act(() => {
-      forgetPublishedTexts();
+      forgetPublishedValues();
       toast.clear();
     });
     jest.restoreAllMocks();
@@ -81,30 +78,6 @@ describe('fixing the texts of a title', () => {
     });
     expect(screen.getByText('На сторінці: Наш опис')).toBeInTheDocument();
     expect(await screen.findByText('Уже на сайті')).toBeInTheDocument();
-  });
-
-  it('offers only the texts that it can edit when the site sends more', async () => {
-    siteHas(
-      text('media.fromTheFuture' as FixableText['field'], { text: '/own/a.jpg' }),
-      text('media.title'),
-      text('media.overview'),
-    );
-    renderWithProviders(<FixTitleDialog media={MOVIE} isOpen onClose={onClose} />);
-
-    await waitFor(() => expect(screen.getByRole('button', { name: /^Опис/ })).toBeEnabled());
-    expect(within(screen.getByRole('dialog')).getAllByRole('listitem')).toHaveLength(3);
-    expect(screen.queryByText('/own/a.jpg')).not.toBeInTheDocument();
-  });
-
-  it('leads to the changes of this title and closes on the way', async () => {
-    siteHas(text('media.title'), text('media.overview'));
-    renderWithProviders(<FixTitleDialog media={MOVIE} isOpen onClose={onClose} />);
-
-    const changes = screen.getByRole('link', { name: /^Зміни/ });
-    expect(changes).toHaveAttribute('href', '/moderation/titles/movie');
-    fireEvent.click(changes);
-    expect(onClose).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(screen.getByRole('button', { name: /^Опис/ })).toBeEnabled());
   });
 
   it('celebrates the very first fix of a new moderator once', async () => {
@@ -230,24 +203,26 @@ describe('fixing the texts of a title', () => {
     ]);
   });
 
-  it('asks before it throws the draft away', async () => {
+  it('asks before it throws the draft away on the way back to the list', async () => {
     siteHas(text('media.title'), text('media.overview'));
     await openOverview();
     typeInto('Опис', 'Наш опис');
-    press('Скасувати');
+    press('Назад');
 
     const question = await screen.findByRole('alertdialog', { name: 'Скинути зміни?' });
-    expect(onClose).not.toHaveBeenCalled();
+    expect(onBack).not.toHaveBeenCalled();
     fireEvent.click(within(question).getByRole('button', { name: 'Скинути' }));
-    expect(onClose).toHaveBeenCalled();
+    expect(onBack).toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('closes at once when nothing was changed', async () => {
+  it('returns to the list at once when nothing was changed', async () => {
     siteHas(text('media.title'), text('media.overview'));
     await openOverview();
-    press('Скасувати');
+    press('Назад');
 
-    expect(onClose).toHaveBeenCalled();
+    expect(onBack).toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   describe('when somebody else changed the text meanwhile', () => {
@@ -264,7 +239,7 @@ describe('fixing the texts of a title', () => {
     it('shows both texts and who wrote the other one', async () => {
       await openConflict();
 
-      const form = within(screen.getByRole('dialog', { name: MOVIE.title }));
+      const form = within(screen.getByRole('dialog', { name: 'Опис' }));
       expect(form.getByText('Опис Оксани')).toBeInTheDocument();
       expect(screen.getByText('Наш опис')).toBeInTheDocument();
       expect(screen.getByText(/Зараз на сайті, oksana/)).toBeInTheDocument();
@@ -313,17 +288,6 @@ describe('fixing the texts of a title', () => {
     expect(screen.getByText('На сторінці: Наш опис')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Повернути як було' })).not.toBeInTheDocument();
   });
-
-  it('offers to load the texts again when they did not come', async () => {
-    jest.mocked(moderationApi.getFixContext).mockRejectedValueOnce(new Error('offline'));
-    renderWithProviders(<FixTitleDialog media={MOVIE} isOpen onClose={onClose} />);
-
-    expect(await screen.findByText('Не вдалося завантажити текст')).toBeInTheDocument();
-    siteHas(text('media.title', { text: 'Матриця' }), text('media.overview'));
-    press('Спробувати ще раз');
-
-    expect(await screen.findByText('Матриця')).toBeInTheDocument();
-  });
 });
 
 describe('fixing the texts of an episode', () => {
@@ -345,7 +309,7 @@ describe('fixing the texts of an episode', () => {
 
   afterEach(() => {
     act(() => {
-      forgetPublishedTexts();
+      forgetPublishedValues();
       toast.clear();
     });
     jest.resetAllMocks();
@@ -365,8 +329,8 @@ describe('fixing the texts of an episode', () => {
             field: 'episode.title',
             revisionId: 'change-1',
             seq: 7,
-            textBefore: 'Pilot',
-            textAfter: 'Пілот',
+            valueBefore: 'Pilot',
+            valueAfter: 'Пілот',
           },
         ],
         false,

@@ -1,8 +1,5 @@
-export { isTextField, textKindOf, textNameOf, type FixPlace } from './model/fix-target';
-export { usePublishedText, useSeasonsWithPublishedTitles } from './model/published-texts';
-export type { PublishedFix } from './model/use-fix-form';
+export { useSeasonsWithPublishedTitles } from './model/seasons-with-published-titles';
+export { titleTextSummary, type TitleText } from './model/title-texts';
 export { useFixSession } from './model/use-fix-session';
-export { useRevertFix, type RevertOutcome } from './model/use-revert-fix';
-export { FixEpisodeDialog, FixTitleDialog } from './ui/preloaded-dialogs';
+export { FixEpisodeDialog, FixTitleTextDialog } from './ui/preloaded-dialogs';
 export { PublishedNotice } from './ui/published-notice';
-export { TextCard } from './ui/text-card';

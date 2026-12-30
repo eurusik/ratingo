@@ -2800,7 +2800,7 @@
     }
   },
   "fixText": {
-    "action": "Fix the title or description",
+    "action": "Fix",
     "episodeAction": "Fix the episode title or description",
     "pickTitle": "What to fix?",
     "noText": "Nothing yet",
@@ -2826,6 +2826,7 @@
       }
     },
     "episodePlace": "Season {season}, episode {episode}",
+    "back": "Back",
     "cancel": "Cancel",
     "publish": "Publish",
     "publishing": "Publishing…",
@@ -2886,7 +2887,7 @@
     "revert": "Put it back",
     "undo": {
       "reverted": "Put back as it was",
-      "outdated": "The text has changed since. See “Changes”.",
+      "outdated": "It has changed since. See “Changes”.",
       "failed": "Couldn’t put it back. Try again.",
       "noAccess": "You are no longer a moderator"
     },
@@ -2900,9 +2901,80 @@
     },
     "hint": {
       "title": "Fix it here",
-      "text": "Open the menu and choose “Fix the title or description”.",
+      "text": "Open the menu and choose “Fix”.",
       "gotIt": "Got it"
     }
+  },
+  "fixPicture": {
+    "title": {
+      "poster": "Poster",
+      "backdrop": "Backdrop"
+    },
+    "row": {
+      "fromTmdb": "From TMDB",
+      "changed": "Changed {time}",
+      "changedBy": "Changed {time}, {author}",
+      "none": "None"
+    },
+    "rule": {
+      "poster": "Only an official poster, no watermarks or fan art.",
+      "backdrop": "Only an official still without words. The site writes the title over it."
+    },
+    "filter": {
+      "all": "All",
+      "language": "Language",
+      "noText": "No text",
+      "pickLanguage": "Poster language",
+      "anyLanguage": "All languages"
+    },
+    "onSite": "On the site now",
+    "size": "{width} × {height}",
+    "tile": {
+      "poster": "Poster {position}",
+      "backdrop": "Backdrop {position}"
+    },
+    "showMore": "Show more",
+    "empty": {
+      "poster": "TMDB has no posters",
+      "backdrop": "TMDB has no backdrops",
+      "language": "TMDB has no poster in this language"
+    },
+    "loadFailed": {
+      "poster": "Couldn’t load the posters from TMDB",
+      "backdrop": "Couldn’t load the backdrops from TMDB"
+    },
+    "preview": {
+      "posterFromTmdb": "Poster from TMDB",
+      "inLists": "This is how it looks in lists",
+      "canReturn": "You can bring this poster back in “Changes”.",
+      "pageRule": "This is how the page will look. If something important is cut off, choose another backdrop.",
+      "onPhone": "On a phone",
+      "onDesktop": "On a computer"
+    },
+    "problems": {
+      "image_unknown": "TMDB no longer has this picture. Choose another one.",
+      "language_blocked": "We don’t publish pictures in Russian. Choose another one."
+    },
+    "leave": {
+      "title": "Discard changes?",
+      "text": "Your choice will be gone.",
+      "keep": "Stay",
+      "confirm": "Discard"
+    },
+    "conflict": {
+      "title": {
+        "poster": "The poster has changed",
+        "backdrop": "The backdrop has changed"
+      },
+      "text": "Someone changed it while you were choosing.",
+      "mine": {
+        "poster": "Your poster",
+        "backdrop": "Your backdrop"
+      },
+      "none": "None",
+      "pickAnother": "Choose another"
+    },
+    "lostAccess": "This can’t be published any more."
   },
   "appointModerator": {
     "roles": {
@@ -2972,11 +3044,11 @@
       "failed": "Couldn’t load the changes",
       "empty": {
         "title": "No changes yet",
-        "text": "When you fix a title or description, the change shows up here. Typos don’t leave on their own, we checked."
+        "text": "When you fix a title, description or poster, the change shows up here. Typos don’t leave on their own, we checked."
       },
       "noneReverted": {
         "title": "Nothing was reverted",
-        "text": "When someone brings an old text back, you’ll see it here. So far every fix has held up."
+        "text": "When someone puts something back, you’ll see it here. So far every fix has held up."
       },
       "notFound": {
         "title": "Nothing found",
@@ -2987,31 +3059,41 @@
         "title": "Title added: {after}",
         "originalTitle": "Original title added: {after}",
         "englishTitle": "English title added: {after}",
-        "overview": "Description added"
+        "overview": "Description added",
+        "poster": "Poster added",
+        "backdrop": "Backdrop added"
       },
       "changed": {
         "title": "Title: {before} → {after}",
         "originalTitle": "Original title: {before} → {after}",
         "englishTitle": "English title: {before} → {after}",
-        "overview": "Description changed"
+        "overview": "Description changed",
+        "poster": "Poster changed",
+        "backdrop": "Backdrop changed"
       },
       "cleared": {
         "title": "Title of the source returned",
         "originalTitle": "Original title of the source returned",
         "englishTitle": "English title of the source returned",
-        "overview": "Description of the source returned"
+        "overview": "Description of the source returned",
+        "poster": "Poster from TMDB returned",
+        "backdrop": "Backdrop from TMDB returned"
       },
       "removed": {
         "title": "Title removed",
         "originalTitle": "Original title removed",
         "englishTitle": "English title removed",
-        "overview": "Description removed"
+        "overview": "Description removed",
+        "poster": "Poster removed",
+        "backdrop": "Backdrop removed"
       },
       "restored": {
         "title": "Title returned: {after}",
         "originalTitle": "Original title returned: {after}",
         "englishTitle": "English title returned: {after}",
-        "overview": "Old description returned"
+        "overview": "Old description returned",
+        "poster": "Old poster returned",
+        "backdrop": "Old backdrop returned"
       },
       "site": {
         "relocate": {
@@ -3038,7 +3120,7 @@
       "back": "Back",
       "empty": {
         "title": "Nothing has been changed here yet",
-        "text": "When someone fixes the title or description, the change will be here."
+        "text": "When someone fixes something, the change will be here."
       }
     },
     "change": {
@@ -3063,6 +3145,17 @@
       "after": "After",
       "afterFromSource": "After, from the source",
       "noText": "Empty",
+      "noPictureBefore": "There was none",
+      "noPictureAfter": "None",
+      "pictureGone": "This picture is gone",
+      "restoredFromSource": {
+        "poster": "This returns the poster TMDB has now.",
+        "backdrop": "This returns the backdrop TMDB has now."
+      },
+      "restoredToNothing": {
+        "poster": "TMDB no longer has a poster, so it will just be gone.",
+        "backdrop": "TMDB no longer has a backdrop, so it will just be gone."
+      },
       "reason": "Reason",
       "revert": "Put it back",
       "reverting": "Putting it back…",
@@ -3077,11 +3170,17 @@
         "title": "Return the old title?",
         "originalTitle": "Return the old original title?",
         "englishTitle": "Return the old English title?",
-        "overview": "Return the old description?"
+        "overview": "Return the old description?",
+        "poster": "Return the old poster?",
+        "backdrop": "Return the old backdrop?"
       },
       "oneLaterTitle": "There was one more change after this one",
       "laterTitle": "There are newer changes after this one: {count}",
-      "laterText": "If you return the old text, the newer changes will go away too.",
+      "laterText": {
+        "text": "If you return the old text, the newer changes will go away too.",
+        "poster": "If you return the old poster, the newer changes will go away too.",
+        "backdrop": "If you return the old backdrop, the newer changes will go away too."
+      },
       "returns": "Will return",
       "removes": "Will go away, {author}, {time}",
       "reasonLabel": "Why put it back?",
@@ -3090,9 +3189,9 @@
         "inaccurate": "Inaccurate translation",
         "spoiler": "Spoiler",
         "copied_or_russian": "Copied or Russian text",
-        "watermark_or_fanmade": "Watermark or fan-made picture",
+        "watermark_or_fanmade": "Watermark or fan-made",
         "low_quality": "Poor quality",
-        "wrong_title": "Picture of another title",
+        "wrong_title": "From another movie or show",
         "other": "Another reason"
       },
       "pickReason": "Pick a reason",
@@ -3101,7 +3200,7 @@
       "confirm": "Put it back",
       "keep": "Leave as is",
       "done": "Put back as it was",
-      "outdated": "The text has just changed. Check again.",
+      "outdated": "It has just changed. Check again.",
       "failed": "Couldn’t put it back. Try again.",
       "noAccess": "You are no longer a moderator"
     },
@@ -3146,7 +3245,7 @@
         },
         "menu": {
           "title": "Tap “…”",
-          "text": "“Fix the title or description” is there."
+          "text": "“Fix” is there."
         },
         "publish": {
           "title": "Publish",
