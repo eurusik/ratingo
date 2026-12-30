@@ -41,6 +41,20 @@ function airedTogether(a: Date | null | undefined, b: Date | null | undefined): 
   return !!a && !!b && Math.abs(a.getTime() - b.getTime()) <= SAME_AIRING_GAP_MS;
 }
 
+function airedNextToAnotherNumber(
+  listing: ReadonlyMap<string, AlignableEpisode>,
+  listed: AlignableEpisode,
+  storedAirDate: Date,
+): boolean {
+  const gapOf = ({ airDate }: AlignableEpisode): number =>
+    airDate ? Math.abs(airDate.getTime() - storedAirDate.getTime()) : Infinity;
+  const ownGap = gapOf(listed);
+  if (ownGap < MS_PER_DAY) return false;
+  return [...listing.values()].some(
+    (other) => other.season === listed.season && gapOf(other) < ownGap,
+  );
+}
+
 function lastUnpairedTwins({ tvMaze, tmdb, pairs }: SeasonLayoutFacts): SourcePair[] {
   const paired = new Set<AlignableEpisode>(pairs.flatMap((pair) => [...pair.ours, ...pair.tmdb]));
   const ours = tvMaze.filter((episode) => !paired.has(episode));
@@ -107,15 +121,17 @@ export function renumberedEpisodes(
   const lastTwins = pairByEpisode(lastUnpairedTwins(facts));
   const listings = [byPlace(facts.tvMaze), byPlace(facts.tmdb)];
 
-  const newPlaces = (episode: PlacedEpisode): EpisodeKey[] => {
+  const newPlaces = (episode: DatedEpisode): EpisodeKey[] => {
     const isSeasonKept = keepsSeason(plan, episode.seasonNumber);
     return listings.flatMap((listing) => {
       const listed = listing.get(episodeKey(episode));
       if (!listed || !airedTogether(listed.airDate, episode.airDate)) return [];
+      if (airedNextToAnotherNumber(listing, listed, episode.airDate)) return [];
       const pair = pairs.get(listed) ?? (isSeasonKept ? undefined : lastTwins.get(listed));
       const planned = pair && plannedSide(plan, pair);
       if (!planned) return [];
-      if (isSeasonKept && !airedTogether(planned.airDate, episode.airDate)) return [];
+      const isKnownByName = !isSeasonKept && TITLE_METHODS.has(pair.method);
+      if (!isKnownByName && !airedTogether(planned.airDate, episode.airDate)) return [];
       return onlyDatesDiffer(episode, planned, pair) ? [] : [placeOf(planned)];
     });
   };

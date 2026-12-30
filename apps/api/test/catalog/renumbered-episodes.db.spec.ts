@@ -85,6 +85,22 @@ describeWithDatabase('episodes that get new numbers on a migrated database', () 
       values (${userId}, ${ids[key]}, ${watchedAt})`;
   }
 
+  async function subscribe(told: { season: number; episode: string }): Promise<void> {
+    await client`insert into user_subscriptions
+      (user_id, media_item_id, trigger, last_notified_season_number)
+      values (${users[0]}, ${mediaItemId}, 'new_season', ${told.season})`;
+    await client`insert into user_subscriptions
+      (user_id, media_item_id, trigger, last_notified_episode_key)
+      values (${users[0]}, ${mediaItemId}, 'new_episode', ${told.episode})`;
+  }
+
+  async function toldAbout(): Promise<{ season: number; episode: string }> {
+    const [told] = await client`select max(last_notified_season_number) as season,
+      max(last_notified_episode_key) as episode
+      from user_subscriptions where media_item_id = ${mediaItemId}`;
+    return { season: told.season, episode: told.episode };
+  }
+
   async function startRewatch(listed: Record<string, string | null>): Promise<void> {
     const viewingId = randomUUID();
     await client`insert into user_media_state (user_id, media_item_id, state)
@@ -210,8 +226,37 @@ describeWithDatabase('episodes that get new numbers on a migrated database', () 
 
     await sync({ '2x1': 1 }, [move('1x1', '2x1', 1), move('1x2', '2x1', 1)]);
 
-    await expect(marks()).resolves.toEqual({ '2x1': SEEN_LATER });
+    await expect(marks()).resolves.toEqual({ '2x1': SEEN_FIRST });
     await expect(titles()).resolves.toEqual({ '2x1': 'Серія тижня 1' });
+  });
+
+  it('keeps the earlier date when both copies of an episode are watched', async () => {
+    await store({ '1x1': 1, '1x2': 2, '2x1': 1, '2x2': 2 });
+    await watch('1x1', SEEN_FIRST);
+    await watch('2x1', SEEN_LATER);
+    await watch('1x2', SEEN_LATER);
+    await watch('2x2', SEEN_FIRST);
+
+    await sync({ '2x1': 1, '2x2': 2 }, [move('1x1', '2x1', 1), move('1x2', '2x2', 2)]);
+
+    await expect(marks()).resolves.toEqual({ '2x1': SEEN_FIRST, '2x2': SEEN_FIRST });
+  });
+
+  it('keeps the known date when the other copy has only a guessed one', async () => {
+    await store({ '1x1': 1, '1x2': 2, '2x1': 1, '2x2': 2 });
+    await watch('1x1', SEEN_LATER);
+    await watch('2x1', SEEN_FIRST);
+    await watch('1x2', SEEN_FIRST);
+    await watch('2x2', SEEN_LATER);
+    await client`update user_episode_progress set date_known = false
+      where episode_id in (${ids['2x1']}, ${ids['1x2']})`;
+
+    await sync({ '2x1': 1, '2x2': 2 }, [move('1x1', '2x1', 1), move('1x2', '2x2', 2)]);
+
+    await expect(marks()).resolves.toEqual({ '2x1': SEEN_LATER, '2x2': SEEN_LATER });
+    const [{ known }] = await client`select bool_and(date_known) as known
+      from user_episode_progress where user_id = ${users[0]}`;
+    expect(known).toBe(true);
   });
 
   it('does not move the new episode when a second sync still plans the old move', async () => {
@@ -263,5 +308,71 @@ describeWithDatabase('episodes that get new numbers on a migrated database', () 
     await sync({ '1x1': 1, '2x1': 2 }, [move('1x1', '2x7', 1)]);
 
     await expect(marks()).resolves.toEqual({ '1x1': SEEN_FIRST });
+  });
+
+  describe('what subscribers were already told about', () => {
+    const NOT_AIRED_YET = 5000;
+
+    it('follows the last aired episode into a later season', async () => {
+      await store({ '1x1': 1, '1x2': 2, '1x3': 3, '1x4': NOT_AIRED_YET });
+      await subscribe({ season: 1, episode: 'S1E3' });
+
+      await sync({ '1x1': 1, '2x1': 2, '3x1': 3, '4x1': NOT_AIRED_YET }, [
+        move('1x2', '2x1', 2),
+        move('1x3', '3x1', 3),
+        move('1x4', '4x1', NOT_AIRED_YET),
+      ]);
+
+      await expect(toldAbout()).resolves.toEqual({ season: 3, episode: 'S3E1' });
+    });
+
+    it('follows it from a year season to the usual one where it is stored already', async () => {
+      await store({ '1x1': 1, '1x2': 2, '2007x1': 1, '2007x2': 2 });
+      await subscribe({ season: 2007, episode: 'S2007E2' });
+
+      await sync({ '1x1': 1, '1x2': 2 }, [move('2007x1', '1x1', 1), move('2007x2', '1x2', 2)]);
+
+      await expect(toldAbout()).resolves.toEqual({ season: 1, episode: 'S1E2' });
+    });
+
+    it('stays with a season whose last aired episode stays', async () => {
+      await store({ '2x1': 1, '2x2': 2 });
+      await subscribe({ season: 2, episode: 'S2E2' });
+
+      await sync({ '1x1': 1, '2x2': 2 }, [move('2x1', '1x1', 1)]);
+
+      await expect(toldAbout()).resolves.toEqual({ season: 2, episode: 'S2E2' });
+    });
+
+    it('moves once along a chain of shifted seasons and not again with a second sync', async () => {
+      const listing = { '1x1': 0, '2x1': 1, '3x1': 11 };
+      const moves = [move('1x1', '2x1', 1), move('2x1', '3x1', 11)];
+      await store({ '1x1': 1, '2x1': 11 });
+      await subscribe({ season: 1, episode: 'S1E1' });
+
+      await sync(listing, moves);
+      await sync(listing, moves);
+
+      await expect(toldAbout()).resolves.toEqual({ season: 2, episode: 'S2E1' });
+    });
+
+    it('leaves the subscribers of another show', async () => {
+      const otherId = randomUUID();
+      await client`insert into media_items (id, type, tmdb_id, title, slug)
+        values (${otherId}, 'show', ${Math.floor(Math.random() * 1_000_000_000)},
+          'Other Show', ${`other-${otherId}`})`;
+      await client`insert into user_subscriptions
+        (user_id, media_item_id, trigger, last_notified_season_number, last_notified_episode_key)
+        values (${users[0]}, ${otherId}, 'new_season', 1, 'S1E1')`;
+      await store({ '1x1': 1 });
+
+      await sync({ '2x1': 1 }, [move('1x1', '2x1', 1)]);
+
+      const [other] = await client`select last_notified_season_number as season,
+        last_notified_episode_key as episode
+        from user_subscriptions where media_item_id = ${otherId}`;
+      await client`delete from media_items where id = ${otherId}`;
+      expect({ ...other }).toEqual({ season: 1, episode: 'S1E1' });
+    });
   });
 });

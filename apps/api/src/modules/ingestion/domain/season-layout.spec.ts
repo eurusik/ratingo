@@ -188,14 +188,16 @@ describe('chooseSeasonPlan', () => {
       });
     });
 
-    it('does not count a year as a season of the show when other seasons are contested too', () => {
+    it('keeps every episode when TVMaze has a year next to its usual seasons', () => {
+      const tvMaze = [size(1, 24), size(2, 13), size(2023, 5)];
       const mixed: Show = {
-        tvMaze: [size(1, 24), size(2, 13), size(2023, 5)],
+        tvMaze,
         tmdb: [size(1, 37), size(2, 5)],
         contested: [2, 2023],
+        stored: placed(tvMaze, true),
       };
 
-      expect(planFor(mixed).tvMazeSeasons).not.toContain(2023);
+      expect(planFor(mixed)).toMatchObject({ tvMazeSeasons: [1, 2, 2023], tmdbSeasons: [] });
     });
 
     it.each([
@@ -203,6 +205,17 @@ describe('chooseSeasonPlan', () => {
       ['watched episodes outside the years', show, placed(show.tmdb, true), false],
       ['unwatched episodes stored under a year', show, placed(years), false],
       ['watched episodes stored under a year', show, placed(years, true), true],
+      [
+        'the next year that TMDB does not list yet',
+        {
+          tvMaze: [size(2023, 5), size(2024, 5)],
+          tmdb: [size(2023, 5)],
+          contested: [2024],
+          showStatus: ShowStatus.RETURNING_SERIES,
+        },
+        placed([size(2023, 5), size(2024, 5)], true),
+        false,
+      ],
       ['a contested season without a year', { ...show, contested: [2, 2002] }, [], true],
     ])('decides whether to compare the lists: %s', (_name, sources, stored, expected) => {
       expect(needsComparison(layoutFactsOf(sources, PREMIERE, NOW), stored)).toBe(expected);
