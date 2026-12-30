@@ -150,6 +150,10 @@ export function isPictureField(field: FixFieldType): field is PictureFixField {
   return field in PICTURE_FIELDS;
 }
 
+export function toPictureField(kind: ImageKindType): PictureFixField {
+  return kind === ImageKind.POSTER ? FixField.MEDIA_POSTER : FixField.MEDIA_BACKDROP;
+}
+
 export function isTrailerField(field: FixFieldType): field is TrailerFixField {
   return field === FixField.MEDIA_VIDEOS;
 }

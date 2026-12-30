@@ -2,6 +2,7 @@ import {
   type ArchivedBackup,
   type BackupArchive,
   type BackupDatabase,
+  type BackupPictures,
   type RestoreRequests,
   type WriteDump,
 } from '../application/ports';
@@ -66,6 +67,12 @@ const fakeDatabase = (
   ...overrides,
 });
 
+const fakePictures = (): Record<keyof BackupPictures, jest.Mock> => ({
+  addTo: jest.fn().mockResolvedValue(undefined),
+  withDump: jest.fn(async (path: string, use: (dumpPath: string) => Promise<void>) => use(path)),
+  bringBackFrom: jest.fn().mockResolvedValue(undefined),
+});
+
 export const backupDepsAt = (now: Date, nightlyBackups = 2) => {
   const archive = new InMemoryArchive();
   const database = fakeDatabase();
@@ -73,6 +80,7 @@ export const backupDepsAt = (now: Date, nightlyBackups = 2) => {
   return {
     archive,
     database,
+    pictures: fakePictures(),
     requests,
     retention: retentionFor(nightlyBackups),
     now: () => now,

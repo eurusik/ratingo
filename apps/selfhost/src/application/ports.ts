@@ -41,6 +41,12 @@ export interface BackupDatabase {
   recoverInterruptedReplace(): Promise<boolean>;
 }
 
+export interface BackupPictures {
+  addTo(dumpPath: string): Promise<void>;
+  withDump(backupPath: string, use: (dumpPath: string) => Promise<void>): Promise<void>;
+  bringBackFrom(backupPath: string): Promise<void>;
+}
+
 export interface RestoreRequests {
   read(): Promise<string | null>;
   write(backupName: string): Promise<void>;

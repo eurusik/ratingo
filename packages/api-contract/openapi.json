@@ -8012,6 +8012,224 @@
         ]
       }
     },
+    "/api/moderation/titles/{mediaItemId}/images": {
+      "post": {
+        "description": "Shows nothing on the site yet: publish the path of the answer as a fix. The same file gives the same path.",
+        "operationId": "ImageUploadsController_upload",
+        "parameters": [
+          {
+            "name": "mediaItemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ImageKind"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UploadedImageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_FIX_VALUE with a problem in details: not_image, unsupported_format, file_too_large, too_small or wrong_shape"
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more)"
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "FEATURE_DISABLED when this server has nowhere to keep pictures"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Upload a poster or a backdrop to choose from",
+        "tags": [
+          "Moderation"
+        ]
+      },
+      "get": {
+        "operationId": "ModerationController_listImages",
+        "parameters": [
+          {
+            "name": "mediaItemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ImageKind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TitleImagesDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more)"
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Posters or backdrops to choose from",
+        "tags": [
+          "Moderation"
+        ]
+      }
+    },
     "/api/media-images/{size}/{file}": {
       "get": {
         "operationId": "MediaImagesController_read",
@@ -8169,108 +8387,6 @@
           }
         ],
         "summary": "Texts and pictures of a title or an episode that can be fixed",
-        "tags": [
-          "Moderation"
-        ]
-      }
-    },
-    "/api/moderation/titles/{mediaItemId}/images": {
-      "get": {
-        "operationId": "ModerationController_listImages",
-        "parameters": [
-          {
-            "name": "mediaItemId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "kind",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "$ref": "#/components/schemas/ImageKind"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/TitleImagesDto"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation failed or malformed input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid access token",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more)"
-          },
-          "404": {
-            "description": "Resource not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Posters or backdrops to choose from",
         "tags": [
           "Moderation"
         ]
@@ -25496,6 +25612,42 @@
           "mediaSummary"
         ]
       },
+      "ImageKind": {
+        "type": "string",
+        "enum": [
+          "poster",
+          "backdrop"
+        ]
+      },
+      "UploadedImageDto": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Send it as value of the fix, together with the language"
+          },
+          "image": {
+            "$ref": "#/components/schemas/ImageDto"
+          },
+          "width": {
+            "type": "number"
+          },
+          "height": {
+            "type": "number"
+          },
+          "wasCropped": {
+            "type": "boolean",
+            "description": "The edges were cut to fit the shape"
+          }
+        },
+        "required": [
+          "path",
+          "image",
+          "width",
+          "height",
+          "wasCropped"
+        ]
+      },
       "EpisodeAnchorDto": {
         "type": "object",
         "properties": {
@@ -25699,13 +25851,6 @@
           "trailerCount"
         ]
       },
-      "ImageKind": {
-        "type": "string",
-        "enum": [
-          "poster",
-          "backdrop"
-        ]
-      },
       "TitleImageDto": {
         "type": "object",
         "properties": {
@@ -25720,7 +25865,7 @@
             "type": "string",
             "nullable": true,
             "example": "uk",
-            "description": "ISO 639-1, zxx for a picture without words"
+            "description": "ISO 639-1, zxx for a picture without words, und for another language, null when nobody has named it"
           },
           "width": {
             "type": "number"
@@ -25745,6 +25890,13 @@
             "nullable": true,
             "description": "Path of what the site shows now"
           },
+          "own": {
+            "description": "Pictures that moderators uploaded for this title, newest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TitleImageDto"
+            }
+          },
           "tmdb": {
             "description": "Pictures of TMDB: the site language first, then the original one, without words, the rest",
             "type": "array",
@@ -25755,12 +25907,32 @@
           "hasTmdbFailed": {
             "type": "boolean",
             "description": "TMDB did not answer, so its list is empty"
+          },
+          "canUpload": {
+            "type": "boolean",
+            "description": "This server can take a picture from the person"
+          },
+          "originalLanguage": {
+            "type": "string",
+            "nullable": true,
+            "example": "en"
+          },
+          "blockedLanguages": {
+            "description": "Languages that this server does not accept",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
           "current",
+          "own",
           "tmdb",
-          "hasTmdbFailed"
+          "hasTmdbFailed",
+          "canUpload",
+          "originalLanguage",
+          "blockedLanguages"
         ]
       },
       "FixedEpisodeDto": {
@@ -25822,6 +25994,12 @@
             "nullable": true,
             "maxLength": 10000,
             "description": "New text, or path of a picture from the images of the title, or null to return what the source has"
+          },
+          "language": {
+            "type": "string",
+            "example": "uk",
+            "maxLength": 3,
+            "description": "Language of an uploaded picture: ISO 639-1, zxx without words, und for another one. Required for an uploaded picture, ignored for the rest"
           }
         },
         "required": [

@@ -78,6 +78,8 @@ export enum IngestionJob {
   BACKFILL_TITLE_CREDITS_DISPATCHER = 'backfill-title-credits-dispatcher',
 
   CHECK_OVERRIDES_DRIFT = 'check-overrides-drift',
+
+  CLEAN_UNUSED_IMAGES = 'clean-unused-images',
 }
 
 export const UpcomingMoviesRefreshScope = {

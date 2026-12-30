@@ -1,5 +1,6 @@
 import { ImageMapper } from '@/common/mappers/image.mapper';
 import type { ImageData } from '@/common/types';
+import type { SavedUpload } from '@/modules/fixes/application/services/image-uploads.service';
 import type { ImageChoice } from '@/modules/fixes/application/services/title-images.service';
 import type { FixFieldType } from '@/modules/fixes/domain/constants/fix.constants';
 import { ImageKind, type ImageKindType } from '@/modules/fixes/domain/constants/image.constants';
@@ -9,6 +10,7 @@ import type {
   RevisionPicture,
   RevisionRecord,
 } from '@/modules/fixes/domain/entities/revision-record.entity';
+import type { TitleImage } from '@/modules/fixes/domain/entities/title-image.entity';
 import {
   isPictureField,
   maxFixLength,
@@ -22,7 +24,9 @@ import type {
   RevisionDetailsDto,
   RevisionDto,
   RevisionPictureDto,
+  TitleImageDto,
   TitleImagesDto,
+  UploadedImageDto,
 } from '../dto';
 
 export function toFixPlace({
@@ -65,19 +69,32 @@ export function toFixContextDto({
 
 export function toTitleImagesDto(
   kind: ImageKindType,
-  { current, images, hasSourceFailed }: ImageChoice,
+  { current, own, images, hasSourceFailed, originalLanguage, blockedLanguages }: ImageChoice,
+  { canUpload }: { canUpload: boolean },
 ): TitleImagesDto {
+  const toDto = ({ path, language, width, height }: TitleImage): TitleImageDto => ({
+    path,
+    image: toImage(kind, path),
+    language,
+    width,
+    height,
+  });
   return {
     current,
-    tmdb: images.map(({ path, language, width, height }) => ({
-      path,
-      image: toImage(kind, path),
-      language,
-      width,
-      height,
-    })),
+    own: own.map(toDto),
+    tmdb: images.map(toDto),
     hasTmdbFailed: hasSourceFailed,
+    canUpload,
+    originalLanguage,
+    blockedLanguages,
   };
+}
+
+export function toUploadedImageDto(
+  kind: ImageKindType,
+  { path, width, height, wasCropped }: SavedUpload,
+): UploadedImageDto {
+  return { path, image: toImage(kind, path), width, height, wasCropped };
 }
 
 export function toRevisionDto({

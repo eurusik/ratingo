@@ -94,7 +94,15 @@ const POSTERS = [
 const tmdbHas = (tmdb: TitleImage[], hasTmdbFailed = false) =>
   jest
     .mocked(moderationApi.getTitleImages)
-    .mockResolvedValue({ current: null, tmdb, hasTmdbFailed });
+    .mockResolvedValue({
+      current: null,
+      own: [],
+      tmdb,
+      hasTmdbFailed,
+      canUpload: false,
+      originalLanguage: 'en',
+      blockedLanguages: ['ru'],
+    });
 const refuse = (code: string, details?: unknown) =>
   jest
     .mocked(moderationApi.publish)

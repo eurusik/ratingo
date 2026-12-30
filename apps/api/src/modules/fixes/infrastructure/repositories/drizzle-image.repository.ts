@@ -1,17 +1,24 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, isNull } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
-import { ImageKind, type ImageKindType } from '@/modules/fixes/domain/constants/image.constants';
+import {
+  ImageKind,
+  ImageOrigin,
+  MAX_IMAGES,
+  type ImageKindType,
+} from '@/modules/fixes/domain/constants/image.constants';
 import type {
   IllustratedTitle,
   TitleImage,
 } from '@/modules/fixes/domain/entities/title-image.entity';
 import type { IImageRepository } from '@/modules/fixes/domain/repositories/image.repository.interface';
+
+import { isImageUsable } from '../stores/images.store';
 
 @Injectable()
 export class DrizzleImageRepository implements IImageRepository {
@@ -62,10 +69,34 @@ export class DrizzleImageRepository implements IImageRepository {
               eq(schema.catalogImages.mediaItemId, mediaItemId),
               eq(schema.catalogImages.kind, kind),
               eq(schema.catalogImages.path, path),
+              isImageUsable,
             ),
           ),
       { mediaItemId, kind },
     );
     return rows.at(0) ?? null;
+  }
+
+  listUploads(mediaItemId: string, kind: ImageKindType): Promise<TitleImage[]> {
+    const { id, path, language, width, height, createdAt } = schema.catalogImages;
+    return withDbError(
+      'list uploaded images of a title',
+      this.logger,
+      () =>
+        this.db
+          .select({ path, language, width, height })
+          .from(schema.catalogImages)
+          .where(
+            and(
+              eq(schema.catalogImages.mediaItemId, mediaItemId),
+              eq(schema.catalogImages.kind, kind),
+              eq(schema.catalogImages.origin, ImageOrigin.UPLOAD),
+              isImageUsable,
+            ),
+          )
+          .orderBy(desc(createdAt), desc(id))
+          .limit(MAX_IMAGES),
+      { mediaItemId, kind },
+    );
   }
 }

@@ -302,6 +302,7 @@ They are described in `modules/fixes/README.md`. Our text lies in the ordinary c
 | `SAMPLE_RELEASE_SIGNALS`                                | Save Trakt activity around air dates      |
 | `SYNC_SNAPSHOTS_DISPATCHER`                             | Batch-sync daily snapshots                |
 | `CHECK_OVERRIDES_DRIFT`                                 | Nightly: put back our overwritten texts   |
+| `CLEAN_UNUSED_IMAGES`                                   | Nightly: delete uploads nobody published  |
 | `BACKFILL_EPISODE_ORIGINAL_TITLES_DISPATCHER` / `_ITEM` | One-off: fill `episodes.original_title`   |
 | `BACKFILL_ENGLISH_TITLES_DISPATCHER` / `_ITEM`          | One-off: fill `media_items.english_title` |
 

@@ -169,6 +169,14 @@
       "description": "Pulls trending movies and shows and rebuilds their lists."
     },
     {
+      "job": "scheduled-unused-images",
+      "queue": "ingestion",
+      "schedule": {
+        "cron": "10 3 * * *"
+      },
+      "description": "Deletes uploaded pictures nobody published."
+    },
+    {
       "job": "scheduled-upcoming-movies",
       "queue": "ingestion",
       "schedule": {

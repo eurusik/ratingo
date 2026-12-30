@@ -16,6 +16,7 @@ const TITLE = {
   originalLanguage: 'en',
   shown: { poster: '/shown.jpg', backdrop: null },
 };
+const OWN = `/own/p${'0a'.repeat(16)}.jpg`;
 const DOWN = new TmdbApiException('timeout');
 
 function image(path: string, language: string): RatedImage {
@@ -23,7 +24,7 @@ function image(path: string, language: string): RatedImage {
 }
 
 describe('TitleImagesService', () => {
-  const images = { findTitle: jest.fn(), findImage: jest.fn() };
+  const images = { findTitle: jest.fn(), findImage: jest.fn(), listUploads: jest.fn() };
   const source = { listImages: jest.fn() };
   const languages = { listBlockedLanguages: jest.fn() };
   const service = new TitleImagesService(images, source, languages);
@@ -34,6 +35,7 @@ describe('TitleImagesService', () => {
     warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
     images.findTitle.mockResolvedValue(TITLE);
     images.findImage.mockResolvedValue(null);
+    images.listUploads.mockResolvedValue([]);
     languages.listBlockedLanguages.mockResolvedValue(['ru']);
     source.listImages.mockResolvedValue({
       poster: [image('/en.jpg', 'en'), image('/ru.jpg', 'ru'), image('/uk.jpg', 'uk')],
@@ -43,8 +45,10 @@ describe('TitleImagesService', () => {
 
   afterAll(() => jest.restoreAllMocks());
 
-  const choose = (path: string | null, field: string = FixField.MEDIA_POSTER) =>
-    service.choose(MEDIA_ID, [{ field: field as never, seen: '/shown.jpg', value: path }]);
+  const choose = (path: string | null, field: string = FixField.MEDIA_POSTER, language?: string) =>
+    service.choose(MEDIA_ID, [
+      { field: field as never, seen: '/shown.jpg', value: path, language },
+    ]);
 
   describe('the list', () => {
     it('starts with the site language and leaves out blocked ones', async () => {
@@ -59,12 +63,27 @@ describe('TitleImagesService', () => {
 
       await expect(service.list(MEDIA_ID, ImageKind.BACKDROP)).resolves.toEqual({
         current: null,
+        own: [],
         images: [],
         hasSourceFailed: true,
+        originalLanguage: TITLE.originalLanguage,
+        blockedLanguages: ['ru'],
       });
       expect(warn).toHaveBeenCalledWith(
         expect.objectContaining({ mediaItemId: MEDIA_ID, reason: DOWN.message }),
       );
+    });
+
+    it('has the uploaded ones too, also when nobody has named their language yet', async () => {
+      images.listUploads.mockResolvedValue([
+        { ...image(OWN, 'uk'), language: null },
+        image('/own/ru.jpg', 'ru'),
+      ]);
+
+      const { own } = await service.list(MEDIA_ID, ImageKind.POSTER);
+
+      expect(images.listUploads).toHaveBeenCalledWith(MEDIA_ID, 'poster');
+      expect(own.map(({ path }) => path)).toEqual([OWN]);
     });
 
     it('answers 404 for an unknown title without asking the source', async () => {
@@ -80,7 +99,14 @@ describe('TitleImagesService', () => {
   describe('the choice', () => {
     it('takes a picture of the title with its language and size', async () => {
       await expect(choose('/uk.jpg')).resolves.toEqual([
-        { kind: 'poster', path: '/uk.jpg', language: 'uk', width: 2000, height: 3000 },
+        {
+          kind: 'poster',
+          origin: 'tmdb',
+          path: '/uk.jpg',
+          language: 'uk',
+          width: 2000,
+          height: 3000,
+        },
       ]);
     });
 
@@ -116,6 +142,41 @@ describe('TitleImagesService', () => {
       source.listImages.mockRejectedValue(DOWN);
 
       await expect(choose('/uk.jpg')).rejects.toMatchObject({ code: ErrorCode.TMDB_API_ERROR });
+    });
+
+    it('takes an uploaded picture with the language the person named', async () => {
+      images.findImage.mockResolvedValue({ ...image(OWN, 'uk'), language: null });
+
+      await expect(choose(OWN, FixField.MEDIA_POSTER, 'de')).resolves.toEqual([
+        { kind: 'poster', origin: 'upload', path: OWN, language: 'de', width: 2000, height: 3000 },
+      ]);
+      expect(source.listImages).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['without a language', undefined, 'language_required'],
+      ['with a strange language', 'Deutsch', 'language_required'],
+      ['with a blocked language', 'ru', 'language_blocked'],
+    ])('refuses an uploaded picture %s', async (_, language, problem) => {
+      images.findImage.mockResolvedValue(image(OWN, 'uk'));
+
+      await expect(choose(OWN, FixField.MEDIA_POSTER, language)).rejects.toMatchObject({
+        code: ErrorCode.INVALID_FIX_VALUE,
+        details: { problem },
+      });
+    });
+
+    it('refuses an uploaded picture that is gone or belongs elsewhere', async () => {
+      await expect(choose(OWN, FixField.MEDIA_POSTER, 'uk')).rejects.toMatchObject({
+        details: { problem: 'image_not_ready' },
+      });
+      expect(source.listImages).not.toHaveBeenCalled();
+    });
+
+    it('takes the language of a TMDB picture from TMDB, whatever was sent', async () => {
+      await expect(choose('/uk.jpg', FixField.MEDIA_POSTER, 'de')).resolves.toMatchObject([
+        { language: 'uk' },
+      ]);
     });
 
     it('has nothing to check for a text or a return to the source', async () => {

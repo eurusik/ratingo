@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import type { FixPlace, PlaceTexts } from '@/modules/fixes/domain/entities/fix-place.entity';
-import { FixValueProblem, InvalidFixValueError } from '@/modules/fixes/domain/errors/fix.errors';
+import { FixValueProblem } from '@/modules/fixes/domain/errors/fix.errors';
 import { acceptFixValue, isTextField } from '@/modules/fixes/domain/policies/fix-field.registry';
 import { listFieldsOf } from '@/modules/fixes/domain/policies/fix-target.policy';
 import {
@@ -13,7 +13,7 @@ import {
 } from '@/modules/fixes/domain/repositories/fix.repository.interface';
 import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
 
-import { toInvalidValue } from '../errors/invalid-fix-value.exception';
+import { refuseBadValue, toInvalidValue } from '../errors/invalid-fix-value.exception';
 
 import { ChangedPageService } from './changed-page.service';
 import { TitleImagesService } from './title-images.service';
@@ -38,12 +38,23 @@ export class DirectFixesService {
   async publish(command: Omit<DirectFixCommand, 'now' | 'images'>): Promise<SavedChange[]> {
     const { place } = command;
     const accepted = acceptChanges(place, command.changes);
-    const { title, changes } = await this.fixes.publishDirectly({
+    const { title, changes, languageChanges } = await this.fixes.publishDirectly({
       ...command,
       changes: accepted,
       images: await this.titleImages.choose(place.mediaItemId, accepted),
       now: this.clock.now(),
     });
+    for (const { path, before, after } of languageChanges) {
+      if (before === null) continue;
+      this.logger.log({
+        message: 'images.language_changed',
+        mediaItemId: place.mediaItemId,
+        path,
+        before,
+        after,
+        actorId: command.actorId,
+      });
+    }
     if (changes.length > 0) {
       this.logger.log({
         message: 'overrides.published',
@@ -59,16 +70,12 @@ export class DirectFixesService {
 
 function acceptChanges(place: FixPlace, changes: readonly DirectChange[]): DirectChange[] {
   const fields = listFieldsOf(place);
-  return changes.map(({ field, seen, value }) => {
+  return changes.map((change) => {
+    const { field, seen, value } = change;
     if (!fields.includes(field)) {
       throw toInvalidValue(field, FixValueProblem.WRONG_PLACE);
     }
-    if (!isTextField(field)) return { field, seen, value };
-    try {
-      return { field, seen, value: acceptFixValue(field, value, seen) };
-    } catch (error) {
-      if (error instanceof InvalidFixValueError) throw toInvalidValue(field, error.problem);
-      throw error;
-    }
+    if (!isTextField(field)) return change;
+    return { field, seen, value: refuseBadValue(() => acceptFixValue(field, value, seen)) };
   });
 }

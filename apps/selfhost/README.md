@@ -73,14 +73,14 @@ When the container starts as root, `/data` is handed to uid 1000 (`node`, overri
 
 ## Backups
 
-A backup is one file: a `pg_dump` of the database in custom format, in `/data/backups`, readable only by the service user. It holds accounts, libraries, progress and ratings, and no API keys: those stay in `/data/settings.json`. The cached TMDB documents (`entity_docs`: person biographies and filmographies) are left out, only their table is kept, so a restored install starts with an empty cache and fills it again as people open pages (each first view asks TMDB once) and at the daily check of followed people.
+A backup is one file: a `pg_dump` of the database in custom format, in `/data/backups`, readable only by the service user. When posters or backdrops were uploaded, `ratingo backup` makes a tar archive of that dump (`database.dump`) and the pictures (`uploads/`), still named `.dump`, because this is the file people take to another machine. The other backups hold only the database: the pictures lie in `/data/uploads` on the same disk, and a published one is never deleted. It holds accounts, libraries, progress and ratings, and no API keys: those stay in `/data/settings.json`. The cached TMDB documents (`entity_docs`: person biographies and filmographies) are left out, only their table is kept, so a restored install starts with an empty cache and fills it again as people open pages (each first view asks TMDB once) and at the daily check of followed people.
 
 | File                                      | Made                                                         | Kept   |
 | ----------------------------------------- | ------------------------------------------------------------ | ------ |
 | `ratingo-nightly-20261201-030405.dump`    | once the newest backup is a day old, checked every hour      | last 7 |
 | `ratingo-before-update-<time>.dump`       | at start, when the image has migrations the database lacks   | last 3 |
 | `ratingo-before-restore-<time>.dump`      | at start, right before a requested restore replaces the data | last 2 |
-| `ratingo-manual-<time>.dump`              | by `ratingo backup`                                          | all    |
+| `ratingo-manual-<time>.dump`              | by `ratingo backup`, with the uploaded pictures              | all    |
 | any other `*.dump` copied into the folder | by you                                                       | all    |
 
 Times in the names are UTC. `RATINGO_NIGHTLY_BACKUPS` sets how many nightly files to keep; `0` turns the nightly backup off. A failed nightly backup is logged as `backup.failed` and tried again within the hour (`backup.still_failing` while it keeps failing). Older files are removed only after a new one is written, and never the file a pending restore points at.
@@ -88,7 +88,7 @@ Times in the names are UTC. `RATINGO_NIGHTLY_BACKUPS` sets how many nightly file
 The image has a `ratingo` command:
 
 ```
-docker exec ratingo ratingo backup            # save the database now
+docker exec ratingo ratingo backup            # save the database and pictures now
 docker exec ratingo ratingo backups           # list what is saved
 docker exec ratingo ratingo restore <name>    # bring one back on the next start
 docker restart ratingo
@@ -97,14 +97,15 @@ docker restart ratingo
 `restore` checks that Postgres can read the file and writes its name to `/data/restore-request`; nothing changes until the restart. On that start the launcher:
 
 1. saves the current data as a `before-restore` file;
-2. restores the backup into a separate database, `ratingo_restoring`;
-3. only when that finished, renames the live database to `ratingo_replaced`, the restored one to `ratingo`, and drops the old one.
+2. unpacks the pictures, if the backup has any, and moves them into `/data/uploads`. Pictures that are already there and not in the backup stay;
+3. restores the backup into a separate database, `ratingo_restoring`;
+4. only when that finished, renames the live database to `ratingo_replaced`, the restored one to `ratingo`, and drops the old one.
 
 A file that fails to restore leaves the data as it was: `restore.failed` is logged and the request is dropped. `ratingo backup` waits for the API, so it cannot run in the middle of a restore. A stop in the middle keeps the request, so the next start does it again. If the stop lands between the two renames, the next start finds no `ratingo` database and puts `ratingo_replaced` back before anything else (`restore.interrupted_swap_undone`).
 
 Migrations run after a restore, so a backup from an older version is brought up to date. A backup from a newer version than the image is not supported, and a copied-in dump has to come from Postgres 18 (`pg_dump --format=custom`).
 
-To move an install: `docker cp ratingo:/data/backups/<name> .` on the old machine; on the new one finish the setup page, `docker cp <name> ratingo:/data/backups/`, `ratingo restore <name>`, restart. Sign-ins made on the old machine end, because each install has its own secrets.
+To move an install: `docker cp ratingo:/data/backups/<name> .` on the old machine; on the new one finish the setup page, `docker cp <name> ratingo:/data/backups/`, `ratingo restore <name>`, restart. Take the file of `ratingo backup`: a nightly one comes without the uploaded pictures. Sign-ins made on the old machine end, because each install has its own secrets.
 
 Redis holds only queues and caches and is not backed up.
 

@@ -251,7 +251,7 @@ export class Stack {
       command: 'node',
       args: [this.layout.apiEntry],
       cwd: this.layout.apiDir,
-      env: buildApiEnvironment(settings),
+      env: buildApiEnvironment(settings, this.layout.uploadsDir),
       ...this.account,
     });
     await waitUntilReady(

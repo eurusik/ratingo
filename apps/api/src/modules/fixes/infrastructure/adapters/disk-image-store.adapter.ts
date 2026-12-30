@@ -1,29 +1,65 @@
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 
 import { Logger } from '@nestjs/common';
 
-import { ErrorCode } from '@/common/enums/error-code.enum';
-import { ExternalApiException } from '@/common/exceptions';
 import type { OwnImageFile } from '@/modules/fixes/domain/entities/own-image-file.entity';
 import type { IImageStorePort } from '@/modules/fixes/domain/ports/image-store.port';
 
 import { toImageKey } from './image-key';
+import { reportStoreFailure } from './image-store-failure';
 
 export class DiskImageStoreAdapter implements IImageStorePort {
+  readonly isEnabled = true;
   private readonly logger = new Logger(DiskImageStoreAdapter.name);
 
   constructor(private readonly directory: string) {}
 
-  async read(file: OwnImageFile): Promise<Buffer | null> {
+  read(file: OwnImageFile): Promise<Buffer | null> {
+    return this.attempt('read', file, async (path) => {
+      try {
+        return await readFile(path);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+        throw error;
+      }
+    });
+  }
+
+  put(file: OwnImageFile, content: Buffer): Promise<void> {
+    return this.attempt('put', file, async (path) => {
+      const draft = `${path}.${randomUUID()}.tmp`;
+      await mkdir(dirname(path), { recursive: true });
+      try {
+        await writeFile(draft, content);
+        await rename(draft, path);
+      } catch (error) {
+        await rm(draft, { force: true });
+        throw error;
+      }
+    });
+  }
+
+  remove(file: OwnImageFile): Promise<void> {
+    return this.attempt('remove', file, (path) => rm(path, { force: true }));
+  }
+
+  private async attempt<Result>(
+    action: string,
+    file: OwnImageFile,
+    work: (path: string) => Promise<Result>,
+  ): Promise<Result> {
     const key = toImageKey(file);
     try {
-      return await readFile(join(this.directory, key));
+      return await work(join(this.directory, key));
     } catch (error) {
-      const { code, message } = error as NodeJS.ErrnoException;
-      if (code === 'ENOENT') return null;
-      this.logger.error({ msg: 'images.read_failed', store: 'disk', key, reason: message });
-      throw new ExternalApiException(ErrorCode.EXTERNAL_API_ERROR, 'Image storage unavailable');
+      throw reportStoreFailure(this.logger, {
+        action,
+        store: 'disk',
+        key,
+        reason: (error as Error).message,
+      });
     }
   }
 }

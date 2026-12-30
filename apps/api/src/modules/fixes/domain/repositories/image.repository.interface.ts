@@ -8,6 +8,7 @@ export interface IImageRepository {
     kind: ImageKindType;
     path: string;
   }): Promise<TitleImage | null>;
+  listUploads(mediaItemId: string, kind: ImageKindType): Promise<TitleImage[]>;
 }
 
 export const IMAGE_REPOSITORY = Symbol('IMAGE_REPOSITORY');
