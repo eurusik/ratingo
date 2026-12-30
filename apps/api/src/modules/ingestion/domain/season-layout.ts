@@ -34,14 +34,15 @@ function isYearNumbered(season: number): boolean {
   return season >= FIRST_YEAR_NUMBERED_SEASON;
 }
 
-export function needsComparison(
-  { contestedSeasons }: SeasonSources,
-  stored: readonly PlacedEpisode[],
-): boolean {
+export function needsComparison(sources: SeasonSources, stored: readonly PlacedEpisode[]): boolean {
+  const { contestedSeasons } = sources;
+  const kept = sharedSeasonPlan(sources).tvMazeSeasons;
   const watchedSeasons = new Set(
     stored.filter(({ watched }) => watched).map(({ seasonNumber }) => seasonNumber),
   );
-  return contestedSeasons.some((season) => !isYearNumbered(season) || watchedSeasons.has(season));
+  return contestedSeasons.some(
+    (season) => !isYearNumbered(season) || (watchedSeasons.has(season) && !kept.includes(season)),
+  );
 }
 
 function seasonsOf(episodes: readonly AlignableEpisode[]): number[] {
@@ -118,9 +119,9 @@ function tvMazeSeasonPlan(
 }
 
 function ownContestedSeasons({ tvMaze, pairs, contestedSeasons }: SeasonLayoutFacts): number[] {
+  if (contestedSeasons.every(isYearNumbered)) return [];
   const paired = new Set(pairs.flatMap(({ ours }) => ours));
   return contestedSeasons.filter((season) => {
-    if (isYearNumbered(season)) return false;
     const episodes = tvMaze.filter((episode) => episode.season === season);
     const pairedCount = episodes.filter((episode) => paired.has(episode)).length;
     return pairedCount > 0 && pairedCount >= episodes.length * MIN_OWN_SEASON_PAIRED_SHARE;
