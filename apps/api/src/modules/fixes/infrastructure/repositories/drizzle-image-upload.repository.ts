@@ -48,8 +48,8 @@ export class DrizzleImageUploadRepository implements IImageUploadRepository {
           .returning(),
       { mediaItemId: upload.mediaItemId, kind: upload.kind },
     );
-    const { id, path, width, height, readyAt } = rows[0];
-    return { id, path, width, height, isReady: readyAt !== null };
+    const { id, path, width, height } = rows[0];
+    return { id, path, width, height };
   }
 
   async markReady(id: string, now: Date): Promise<boolean> {

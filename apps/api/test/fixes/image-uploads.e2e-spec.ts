@@ -71,7 +71,7 @@ describe('Image uploads e2e', () => {
     uploads.registerUpload
       .mockReset()
       .mockImplementation(({ id, path, width, height }: NewImageUpload) =>
-        Promise.resolve({ id, path, width, height, isReady: false }),
+        Promise.resolve({ id, path, width, height }),
       );
     uploads.markReady.mockReset().mockResolvedValue(true);
   });

@@ -25,7 +25,6 @@ export interface ImageRendition {
 export interface ImageUpload extends ImageSize {
   id: string;
   path: string;
-  isReady: boolean;
 }
 
 export interface NewImageUpload extends ImageSize {

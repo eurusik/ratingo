@@ -245,7 +245,7 @@ Once a picture like this is published, a version of the API or the site without 
 2. `decideImageShape` wants at least 500×750 for a poster and 1280×720 for a backdrop (`too_small`). Up to 10% off the shape is cut from the edges, and `wasCropped` says so when more than 1% went. Anything further off is `wrong_shape`.
 3. The row in `catalog_images` comes first, found by the hash of the file. The same file for the same title gives the same path, also when two people send it at once.
 4. `SharpImageProcessorAdapter` turns the picture upright, puts black under transparent parts, drops all metadata, a place of shooting too, and makes the sizes of TMDB as JPEG. The original is never stored.
-5. After all sizes are stored the row gets `ready_at`. A row without it can't be published and is finished by the next try.
+5. After all sizes are stored the row gets `ready_at`. A row without it can't be published and is finished by the next try. The files are stored on every upload, so sending the same file again repairs a picture whose files are gone, as after a restore of the database alone.
 
 At most 2 uploads run at once in a process, the next one gets 429, because one picture may take 150 MB of memory. A person may send 10 a minute.
 

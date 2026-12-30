@@ -1,6 +1,7 @@
 import { Test } from '@nestjs/testing';
 
 import { MediaType } from '@/common/enums/media-type.enum';
+import { SourceValuesService } from '@/modules/fixes/public';
 import { type NormalizedMedia } from '@/modules/ingestion/domain/models/normalized-media.model';
 import {
   ENGLISH_TITLES_REPOSITORY,
@@ -37,8 +38,10 @@ describe('EnglishTitleService', () => {
   let findStoredEnglishTitle: jest.Mock;
   let saveEnglishTitle: jest.Mock;
   let getEnglishTitle: jest.Mock;
+  let sourceTitles: Map<string, string>;
 
   beforeEach(async () => {
+    sourceTitles = new Map();
     findStoredEnglishTitle = jest.fn().mockResolvedValue(null);
     saveEnglishTitle = jest.fn().mockResolvedValue(undefined);
     getEnglishTitle = jest.fn().mockResolvedValue('JUJUTSU KAISEN');
@@ -50,6 +53,10 @@ describe('EnglishTitleService', () => {
           useValue: { findStoredEnglishTitle, saveEnglishTitle },
         },
         { provide: TmdbAdapter, useValue: { translations: { getEnglishTitle } } },
+        {
+          provide: SourceValuesService,
+          useValue: { findOriginalTitles: () => Promise.resolve(sourceTitles) },
+        },
         { provide: CLOCK_PORT, useValue: { now: () => NOW } },
       ],
     }).compile();
@@ -105,6 +112,28 @@ describe('EnglishTitleService', () => {
 
     expect(getEnglishTitle).not.toHaveBeenCalled();
     expect(saveEnglishTitle).not.toHaveBeenCalled();
+  });
+
+  describe('when a moderator changed the original title', () => {
+    beforeEach(() => {
+      findStoredEnglishTitle.mockResolvedValue(stored({ originalTitle: 'Наша', checkedAt: NOW }));
+    });
+
+    it('asks TMDB nothing while its own original is the checked one', async () => {
+      sourceTitles.set('m1', '呪術廻戦');
+
+      await service.attach(media());
+
+      expect(getEnglishTitle).not.toHaveBeenCalled();
+    });
+
+    it('asks again when TMDB has another original now', async () => {
+      sourceTitles.set('m1', '呪術');
+
+      await service.attach(media());
+
+      expect(getEnglishTitle).toHaveBeenCalledTimes(1);
+    });
   });
 
   it.each([
