@@ -4,6 +4,7 @@ import { ConfigModule } from '@nestjs/config';
 
 import { apiOnly, workerOnly } from '@/common/runtime/app-role';
 import fixesConfig from '@/config/fixes.config';
+import mediaUploadsConfig, { type MediaUploadsConfig } from '@/config/media-uploads.config';
 import youtubeConfig from '@/config/youtube.config';
 
 import { CatalogPolicyModule } from '../catalog-policy/catalog-policy.module';
@@ -20,11 +21,13 @@ import { UserActionsModule } from '../user-actions/user-actions.module';
 import { ChangedPageService } from './application/services/changed-page.service';
 import { DirectFixesService } from './application/services/direct-fixes.service';
 import { OverrideDriftService } from './application/services/override-drift.service';
+import { OwnImagesService } from './application/services/own-images.service';
 import { RevisionLogService } from './application/services/revision-log.service';
 import { SourceValuesService } from './application/services/source-values.service';
 import { TeamService } from './application/services/team.service';
 import { TitleImagesService } from './application/services/title-images.service';
 import { TrailerFixesService } from './application/services/trailer-fixes.service';
+import { IMAGE_STORE_PORT } from './domain/ports/image-store.port';
 import { OVERRIDE_METRICS_PORT } from './domain/ports/override-metrics.port';
 import { TITLE_IMAGES_PORT } from './domain/ports/title-images.port';
 import { TITLE_RESYNC_PORT } from './domain/ports/title-resync.port';
@@ -37,6 +40,7 @@ import { TEAM_REPOSITORY } from './domain/repositories/team.repository.interface
 import { TRAILER_REPOSITORY } from './domain/repositories/trailer.repository.interface';
 import { BullMqTitleResyncAdapter } from './infrastructure/adapters/bullmq-title-resync.adapter';
 import { DrizzleSourceWritesAdapter } from './infrastructure/adapters/drizzle-source-writes.adapter';
+import { createImageStore } from './infrastructure/adapters/image-store.factory';
 import { TmdbTitleImagesAdapter } from './infrastructure/adapters/tmdb-title-images.adapter';
 import { YoutubeOembedAdapter } from './infrastructure/adapters/youtube-oembed.adapter';
 import { OtelOverrideMetricsAdapter } from './infrastructure/metrics/otel-override-metrics.adapter';
@@ -47,6 +51,7 @@ import { DrizzleOverrideRepository } from './infrastructure/repositories/drizzle
 import { DrizzleRevisionLogRepository } from './infrastructure/repositories/drizzle-revision-log.repository';
 import { DrizzleTeamRepository } from './infrastructure/repositories/drizzle-team.repository';
 import { DrizzleTrailerRepository } from './infrastructure/repositories/drizzle-trailer.repository';
+import { MediaImagesController } from './presentation/controllers/media-images.controller';
 import { ModerationController } from './presentation/controllers/moderation.controller';
 import { TeamController } from './presentation/controllers/team.controller';
 import { TrailersController } from './presentation/controllers/trailers.controller';
@@ -55,6 +60,7 @@ import { WelcomeController } from './presentation/controllers/welcome.controller
 @Module({
   imports: [
     ConfigModule.forFeature(fixesConfig),
+    ConfigModule.forFeature(mediaUploadsConfig),
     ConfigModule.forFeature(youtubeConfig),
     BullModule.registerQueue({
       name: INGESTION_QUEUE,
@@ -66,15 +72,27 @@ import { WelcomeController } from './presentation/controllers/welcome.controller
     TmdbModule,
     CatalogPolicyModule,
   ],
-  controllers: apiOnly(ModerationController, TeamController, TrailersController, WelcomeController),
+  controllers: apiOnly(
+    MediaImagesController,
+    ModerationController,
+    TeamController,
+    TrailersController,
+    WelcomeController,
+  ),
   providers: [
     ...apiOnly(
       ChangedPageService,
       DirectFixesService,
+      OwnImagesService,
       RevisionLogService,
       TeamService,
       TitleImagesService,
       TrailerFixesService,
+      {
+        provide: IMAGE_STORE_PORT,
+        useFactory: (config: MediaUploadsConfig) => createImageStore(config),
+        inject: [mediaUploadsConfig.KEY],
+      },
     ),
     OverrideDriftService,
     SourceValuesService,

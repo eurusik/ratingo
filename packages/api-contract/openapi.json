@@ -8012,6 +8012,66 @@
         ]
       }
     },
+    "/api/media-images/{size}/{file}": {
+      "get": {
+        "operationId": "MediaImagesController_read",
+        "parameters": [
+          {
+            "name": "size",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "w342",
+              "type": "string"
+            }
+          },
+          {
+            "name": "file",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "p550e8400e29b41d4a716446655440000.jpg",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The picture",
+            "content": {
+              "image/jpeg": {}
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such picture or size"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A poster or backdrop that moderators uploaded",
+        "tags": [
+          "Public: Media images"
+        ]
+      }
+    },
     "/api/moderation/fix-context": {
       "get": {
         "operationId": "ModerationController_describePlace",
