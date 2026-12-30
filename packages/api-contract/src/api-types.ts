@@ -1638,6 +1638,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/moderation/titles/{mediaItemId}/trailers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trailers of a title, shown and hidden */
+        get: operations["TrailersController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moderation/trailer-lookups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Find a video by its link before it is added */
+        post: operations["TrailersController_lookUp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moderation/trailer-fixes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add, rename, hide or show one trailer at once */
+        post: operations["TrailersController_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/moderation/welcome/seen": {
         parameters: {
             query?: never;
@@ -3922,16 +3973,15 @@ export interface components {
              */
             official: boolean;
             /**
-             * @description ISO 639-1 language code
+             * @description ISO 639-1, zxx for a video without words, und for a language not in the list
              * @example en
-             * @enum {string}
              */
-            language: "en" | "uk";
+            language: string;
             /**
-             * @description ISO 3166-1 alpha-2 country code
+             * @description ISO 3166-1 alpha-2; not known for a trailer added by a moderator
              * @example US
              */
-            country: string;
+            country?: string;
         };
         CastMemberDto: {
             /**
@@ -6137,6 +6187,8 @@ export interface components {
             texts: components["schemas"]["FixableTextDto"][];
             /** @description Empty for an episode */
             pictures: components["schemas"]["FixablePictureDto"][];
+            /** @description How many trailers the site shows. null for an episode, which has none */
+            trailerCount: number | null;
         };
         /** @enum {string} */
         ImageKind: "poster" | "backdrop";
@@ -6167,7 +6219,7 @@ export interface components {
             anchor: components["schemas"]["EpisodeAnchorDto"];
         };
         /** @enum {string} */
-        FixField: "media.title" | "media.originalTitle" | "media.englishTitle" | "media.overview" | "media.posterPath" | "media.backdropPath" | "episode.title" | "episode.overview";
+        FixField: "media.title" | "media.originalTitle" | "media.englishTitle" | "media.overview" | "media.posterPath" | "media.backdropPath" | "media.videos" | "episode.title" | "episode.overview";
         DirectChangeDto: {
             field: components["schemas"]["FixField"];
             /** @description text or path from the fix context. When the site shows another one, answer is 409 */
@@ -6221,6 +6273,31 @@ export interface components {
              */
             language: string | null;
         };
+        /**
+         * @description returned: the trailer is again what the source has, or gone if it has none
+         * @enum {string}
+         */
+        TrailerChangeKind: "added" | "edited" | "hidden" | "shown" | "returned";
+        LoggedTrailerDto: {
+            name: string;
+            /**
+             * @description ISO 639-1, zxx for a video without words, und for a language not in the list
+             * @example uk
+             */
+            language: string;
+            isHidden: boolean;
+        };
+        RevisionTrailerDto: {
+            /**
+             * @description Id of the video on YouTube
+             * @example dQw4w9WgXcQ
+             */
+            key: string;
+            /** @description returned: the trailer is again what the source has, or gone if it has none */
+            kind: components["schemas"]["TrailerChangeKind"];
+            before: components["schemas"]["LoggedTrailerDto"] | null;
+            after: components["schemas"]["LoggedTrailerDto"] | null;
+        };
         RevisionActorDto: {
             /** Format: uuid */
             id: string;
@@ -6230,7 +6307,7 @@ export interface components {
             isProfilePublic: boolean;
         };
         /** @enum {string} */
-        FixReason: "official_translation" | "inaccurate" | "spoiler" | "copied_or_russian" | "watermark_or_fanmade" | "low_quality" | "wrong_title" | "other";
+        FixReason: "official_translation" | "inaccurate" | "spoiler" | "copied_or_russian" | "watermark_or_fanmade" | "low_quality" | "wrong_title" | "not_official" | "video_broken" | "other";
         RevisionReasonDto: {
             code?: components["schemas"]["FixReason"] | null;
             /** @description Required for the reason «other» */
@@ -6256,6 +6333,8 @@ export interface components {
             pictureAfter: components["schemas"]["RevisionPictureDto"] | null;
             /** @description false: the text of the source was returned */
             isAfterOurs: boolean;
+            /** @description Only for a trailer; both texts are null then */
+            trailer: components["schemas"]["RevisionTrailerDto"] | null;
             /** @description null when the site did it itself or the account is gone */
             actor: components["schemas"]["RevisionActorDto"] | null;
             reason: components["schemas"]["RevisionReasonDto"] | null;
@@ -6289,6 +6368,8 @@ export interface components {
             pictureAfter: components["schemas"]["RevisionPictureDto"] | null;
             /** @description false: the text of the source was returned */
             isAfterOurs: boolean;
+            /** @description Only for a trailer; both texts are null then */
+            trailer: components["schemas"]["RevisionTrailerDto"] | null;
             /** @description null when the site did it itself or the account is gone */
             actor: components["schemas"]["RevisionActorDto"] | null;
             reason: components["schemas"]["RevisionReasonDto"] | null;
@@ -6307,6 +6388,8 @@ export interface components {
             allowedReasons: components["schemas"]["FixReason"][];
             /** @description The picture that a revert returns. null for a text or when the source has none */
             restoredPicture: components["schemas"]["RevisionPictureDto"] | null;
+            /** @description The trailer that a revert returns. null for another field or when the title had no such trailer */
+            restoredTrailer: components["schemas"]["LoggedTrailerDto"] | null;
         };
         RevertRequestDto: {
             /** @description headSeq the moderator saw. A newer change answers 409 */
@@ -6368,6 +6451,89 @@ export interface components {
         AddModeratorRequestDto: {
             /** Format: uuid */
             userId: string;
+        };
+        ModeratedTrailerDto: {
+            /**
+             * @description Id of the video on YouTube
+             * @example dQw4w9WgXcQ
+             */
+            key: string;
+            name: string;
+            /**
+             * @description ISO 639-1, zxx for a video without words, und for a language not in the list
+             * @example uk
+             */
+            language: string;
+            /** @description A moderator added it; the source did not have it then */
+            isAdded: boolean;
+            /** @description Our name or language differs from the one of the source */
+            isEdited: boolean;
+            /** @description Send it as expectedHeadSeq with a change of this trailer */
+            headSeq: number;
+            /** @description Who changed it last */
+            changedBy: components["schemas"]["TextAuthorDto"] | null;
+        };
+        TitleTrailersDto: {
+            /** @description In the order of the site */
+            shown: components["schemas"]["ModeratedTrailerDto"][];
+            hidden: components["schemas"]["ModeratedTrailerDto"][];
+            /** @description How many trailers the site can show */
+            limit: number;
+            /** @example en */
+            originalLanguage: string | null;
+            /** @description Languages that this server does not accept */
+            blockedLanguages: string[];
+        };
+        TrailerLookupRequestDto: {
+            /** Format: uuid */
+            mediaItemId: string;
+            /** @example https://youtu.be/dQw4w9WgXcQ */
+            url: string;
+        };
+        /**
+         * @description new: can be added. shown, hidden: the title already has this video
+         * @enum {string}
+         */
+        TrailerStatus: "new" | "shown" | "hidden";
+        TrailerLookupDto: {
+            /** @description Id of the video on YouTube; send it with the fix */
+            key: string;
+            /** @description Name on YouTube, or ours when the title already has the video */
+            name: string;
+            /** @description null when it could not be guessed */
+            language: string | null;
+            /** @description new: can be added. shown, hidden: the title already has this video */
+            status: components["schemas"]["TrailerStatus"];
+            /** @description Send it as expectedHeadSeq with the fix */
+            headSeq: number;
+        };
+        /** @enum {string} */
+        TrailerAction: "add" | "edit" | "hide" | "show";
+        TrailerFixRequestDto: {
+            /**
+             * Format: uuid
+             * @description One per form, so a repeated request adds nothing
+             */
+            clientKey: string;
+            /** Format: uuid */
+            mediaItemId: string;
+            /** @example dQw4w9WgXcQ */
+            key: string;
+            /** @description headSeq the moderator saw. A newer change answers 409 */
+            expectedHeadSeq: number;
+            action: components["schemas"]["TrailerAction"];
+            /** @description For add and edit, at most 150 characters after trimming */
+            name?: string;
+            /**
+             * @description For add and edit. ISO 639-1, zxx for a video without words, und for a language not in the list
+             * @example uk
+             */
+            language?: string;
+        };
+        TrailerFixResponseDto: {
+            /** @description null: nothing has changed */
+            change: components["schemas"]["SavedChangeDto"] | null;
+            trailers: components["schemas"]["TitleTrailersDto"];
         };
         PolicyDto: {
             /**
@@ -14678,6 +14844,203 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    TrailersController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mediaItemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["TitleTrailersDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    TrailersController_lookUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrailerLookupRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["TrailerLookupDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    TrailersController_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrailerFixRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["TrailerFixResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description HISTORY_CHANGED: someone has changed this trailer already */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Internal server error */
             500: {

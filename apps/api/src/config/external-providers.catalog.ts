@@ -4,6 +4,7 @@ import { TMDB_DEFAULT_API_URL } from './tmdb.config';
 import { TRAKT_DEFAULT_API_URL } from './trakt.config';
 import { TVMAZE_DEFAULT_API_URL } from './tvmaze.config';
 import { UK_WIKIPEDIA_DEFAULT_URL, WIKIDATA_DEFAULT_API_URL } from './wikimedia.config';
+import { YOUTUBE_DEFAULT_URL } from './youtube.config';
 
 export interface ExternalProviderEntry {
   apiUrl: string;
@@ -33,5 +34,9 @@ export const EXTERNAL_PROVIDERS: readonly ExternalProviderEntry[] = [
     apiUrl: UK_WIKIPEDIA_DEFAULT_URL,
     description:
       'Ukrainian person bios (article intro) when TMDB has none; shown with attribution.',
+  },
+  {
+    apiUrl: YOUTUBE_DEFAULT_URL,
+    description: 'Name of a video that a moderator adds as a trailer.',
   },
 ];

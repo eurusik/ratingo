@@ -1,11 +1,15 @@
-import { and, eq, exists, inArray, sql } from 'drizzle-orm';
+import { and, eq, exists, inArray, isNull, sql } from 'drizzle-orm';
 
+import { ErrorCode } from '@/common/enums/error-code.enum';
+import { NotFoundException } from '@/common/exceptions';
 import * as schema from '@/database/schema';
 import { FixEntityKind } from '@/modules/fixes/domain/constants/fix.constants';
+import type { FixPlace } from '@/modules/fixes/domain/entities/fix-place.entity';
 import type {
   StoredTitle,
   TitleIdentity,
 } from '@/modules/fixes/domain/entities/title-identity.entity';
+import type { ChangedTitle } from '@/modules/fixes/domain/repositories/fix.repository.interface';
 
 import { isWaitingForReview } from './open-fixes.store';
 import { isPlacedOrDetached } from './overrides.store';
@@ -61,4 +65,27 @@ export function findTitlesOfEpisodes(
     .innerJoin(schema.mediaItems, eq(schema.mediaItems.id, schema.shows.mediaItemId))
     .where(inArray(schema.episodes.id, [...episodeIds]))
     .orderBy(schema.mediaItems.tmdbId);
+}
+
+export async function findTitle(tx: FixesTransaction, place: FixPlace): Promise<ChangedTitle> {
+  const titles = await tx
+    .select({
+      type: schema.mediaItems.type,
+      tmdbId: schema.mediaItems.tmdbId,
+      slug: schema.mediaItems.slug,
+    })
+    .from(schema.mediaItems)
+    .where(and(eq(schema.mediaItems.id, place.mediaItemId), isNull(schema.mediaItems.deletedAt)));
+  const title = titles.at(0);
+  if (!title) throw toPlaceNotFound(place);
+  return title;
+}
+
+export function toPlaceNotFound({ mediaItemId, address }: FixPlace): NotFoundException {
+  return address === null
+    ? new NotFoundException(ErrorCode.MEDIA_NOT_FOUND, 'Media not found', { mediaItemId })
+    : new NotFoundException(ErrorCode.RESOURCE_NOT_FOUND, 'Episode not found', {
+        mediaItemId,
+        ...address,
+      });
 }

@@ -28,6 +28,7 @@ import {
 } from '@/modules/fixes/domain/constants/override.constants';
 
 import { FIX_FIELD_VALUES } from './fix-context.dto';
+import { LoggedTrailerDto, RevisionTrailerDto } from './trailer.dto';
 
 export const RevisionFilter = { ALL: 'all', REVERTED: 'reverted' } as const;
 export type RevisionFilterType = (typeof RevisionFilter)[keyof typeof RevisionFilter];
@@ -201,6 +202,13 @@ export class RevisionDto {
   isAfterOurs!: boolean;
 
   @ApiProperty({
+    type: RevisionTrailerDto,
+    nullable: true,
+    description: 'Only for a trailer; both texts are null then',
+  })
+  trailer!: RevisionTrailerDto | null;
+
+  @ApiProperty({
     type: RevisionActorDto,
     nullable: true,
     description: 'null when the site did it itself or the account is gone',
@@ -255,4 +263,12 @@ export class RevisionDetailsDto extends RevisionDto {
     description: 'The picture that a revert returns. null for a text or when the source has none',
   })
   restoredPicture!: RevisionPictureDto | null;
+
+  @ApiProperty({
+    type: LoggedTrailerDto,
+    nullable: true,
+    description:
+      'The trailer that a revert returns. null for another field or when the title had no such trailer',
+  })
+  restoredTrailer!: LoggedTrailerDto | null;
 }

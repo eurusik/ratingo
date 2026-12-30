@@ -233,6 +233,7 @@ describe('EpisodeDetail', () => {
           sourceText('episode.overview', 'Lina finds footprints.'),
         ],
         pictures: [],
+        trailerCount: null,
       });
       jest.mocked(moderationApi.publish).mockResolvedValue({
         changes: [{ field: 'episode.overview', revisionId: 'change-1', seq: 1 }],

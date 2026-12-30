@@ -29,7 +29,10 @@ export interface NewDirectFix {
   id: string;
   submissionId: string;
   clientKey: string;
-  target: Pick<StoredOverride, 'mediaItemId' | 'entityKind' | 'field' | 'address' | 'anchor'>;
+  target: Pick<
+    StoredOverride,
+    'mediaItemId' | 'entityKind' | 'field' | 'itemKey' | 'address' | 'anchor'
+  >;
   value: string | null;
   base: { value: string | null; origin: ValueOriginType };
   actorId: string;

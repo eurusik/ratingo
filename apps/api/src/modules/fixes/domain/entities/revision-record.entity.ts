@@ -5,6 +5,7 @@ import type { RevisionOriginType } from '../constants/override.constants';
 
 import type { TextPlace } from './catalog-text.entity';
 import type { RevisionReason } from './override-revision.entity';
+import type { LoggedTrailer, RevisionTrailer } from './trailer.entity';
 
 export interface RevisionActor {
   id: string;
@@ -37,6 +38,7 @@ export interface RevisionRecord extends TextPlace {
   textAfter: string | null;
   pictureAfter: RevisionPicture | null;
   isAfterOurs: boolean;
+  trailer: RevisionTrailer | null;
   actor: RevisionActor | null;
   reason: RevisionReason | null;
   isReverted: boolean;
@@ -51,4 +53,5 @@ export interface RevisionDetails {
   needsReason: boolean;
   allowedReasons: readonly FixReasonType[];
   restoredPicture: RevisionPicture | null;
+  restoredTrailer: LoggedTrailer | null;
 }

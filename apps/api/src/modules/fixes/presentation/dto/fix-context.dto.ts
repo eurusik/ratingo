@@ -144,4 +144,11 @@ export class FixContextDto {
 
   @ApiProperty({ type: [FixablePictureDto], description: 'Empty for an episode' })
   pictures!: FixablePictureDto[];
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'How many trailers the site shows. null for an episode, which has none',
+  })
+  trailerCount!: number | null;
 }

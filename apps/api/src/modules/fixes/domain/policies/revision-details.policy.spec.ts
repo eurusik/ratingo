@@ -3,6 +3,7 @@ import { utcDateFromDayId } from '@/common/utils/date.util';
 
 import { FixField, FixReason, FixReviewMode } from '../constants/fix.constants';
 import { OverrideState, RevisionOrigin } from '../constants/override.constants';
+import { TrailerChangeKind } from '../constants/trailer.constants';
 import type {
   LoggedChange,
   OverrideHistory,
@@ -30,6 +31,7 @@ function change(seq: number, over: Partial<LoggedChange> = {}): LoggedChange {
       textAfter: `Текст ${seq}`,
       pictureAfter: null,
       isAfterOurs: true,
+      trailer: null,
       actor: null,
       reason: null,
       isReverted: false,
@@ -40,7 +42,13 @@ function change(seq: number, over: Partial<LoggedChange> = {}): LoggedChange {
 }
 
 function history(...changes: LoggedChange[]): OverrideHistory {
-  return { state: OverrideState.ACTIVE, headSeq: changes.length, sourcePicture: null, changes };
+  return {
+    state: OverrideState.ACTIVE,
+    headSeq: changes.length,
+    sourcePicture: null,
+    sourceTrailer: null,
+    changes,
+  };
 }
 
 describe('describeRevision', () => {
@@ -69,6 +77,31 @@ describe('describeRevision', () => {
       restoredPicture: null,
       allowedReasons: expect.not.arrayContaining([FixReason.WATERMARK_OR_FANMADE]),
     });
+  });
+
+  it('shows the trailer that a revert returns', () => {
+    const ours = { name: 'Офіційний трейлер', language: 'uk', isHidden: false };
+    const sourceTrailer = { name: 'Official Trailer', language: 'en', isHidden: false };
+    const toTrailerChange = (seq: number, isBeforeOurs: boolean): LoggedChange => {
+      const logged = change(seq);
+      const trailer = {
+        key: 'dQw4w9WgXcQ',
+        kind: TrailerChangeKind.EDITED,
+        before: isBeforeOurs ? ours : sourceTrailer,
+        after: ours,
+      };
+      const field = FixField.MEDIA_VIDEOS;
+      return { ...logged, record: { ...logged.record, field, isBeforeOurs, trailer } };
+    };
+    const log = history(toTrailerChange(1, false), toTrailerChange(2, true));
+
+    expect(describeRevision({ ...log, sourceTrailer }, 'revision-1', 'admin')).toMatchObject({
+      restoredTrailer: sourceTrailer,
+      restoredPicture: null,
+      allowedReasons: expect.arrayContaining([FixReason.NOT_OFFICIAL, FixReason.VIDEO_BROKEN]),
+    });
+    expect(describeRevision(log, 'revision-1', 'admin')?.restoredTrailer).toBeNull();
+    expect(describeRevision(log, 'revision-2', 'admin')?.restoredTrailer).toEqual(ours);
   });
 
   it('lists newer texts that go away with this one', () => {

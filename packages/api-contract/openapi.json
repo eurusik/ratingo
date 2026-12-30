@@ -9018,6 +9018,273 @@
         ]
       }
     },
+    "/api/moderation/titles/{mediaItemId}/trailers": {
+      "get": {
+        "operationId": "TrailersController_list",
+        "parameters": [
+          {
+            "name": "mediaItemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TitleTrailersDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more)"
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Trailers of a title, shown and hidden",
+        "tags": [
+          "Moderation"
+        ]
+      }
+    },
+    "/api/moderation/trailer-lookups": {
+      "post": {
+        "operationId": "TrailersController_lookUp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrailerLookupRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TrailerLookupDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more)"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Find a video by its link before it is added",
+        "tags": [
+          "Moderation"
+        ]
+      }
+    },
+    "/api/moderation/trailer-fixes": {
+      "post": {
+        "operationId": "TrailersController_publish",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrailerFixRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TrailerFixResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more)"
+          },
+          "409": {
+            "description": "HISTORY_CHANGED: someone has changed this trailer already"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add, rename, hide or show one trailer at once",
+        "tags": [
+          "Moderation"
+        ]
+      }
+    },
     "/api/moderation/welcome/seen": {
       "post": {
         "description": "A repeated request changes nothing. A new grant brings the welcome back.",
@@ -20081,17 +20348,13 @@
           },
           "language": {
             "type": "string",
-            "enum": [
-              "en",
-              "uk"
-            ],
             "example": "en",
-            "description": "ISO 639-1 language code"
+            "description": "ISO 639-1, zxx for a video without words, und for a language not in the list"
           },
           "country": {
             "type": "string",
             "example": "US",
-            "description": "ISO 3166-1 alpha-2 country code"
+            "description": "ISO 3166-1 alpha-2; not known for a trailer added by a moderator"
           }
         },
         "required": [
@@ -20100,8 +20363,7 @@
           "site",
           "type",
           "official",
-          "language",
-          "country"
+          "language"
         ]
       },
       "CastMemberDto": {
@@ -25363,12 +25625,18 @@
             "items": {
               "$ref": "#/components/schemas/FixablePictureDto"
             }
+          },
+          "trailerCount": {
+            "type": "number",
+            "nullable": true,
+            "description": "How many trailers the site shows. null for an episode, which has none"
           }
         },
         "required": [
           "anchor",
           "texts",
-          "pictures"
+          "pictures",
+          "trailerCount"
         ]
       },
       "ImageKind": {
@@ -25468,6 +25736,7 @@
           "media.overview",
           "media.posterPath",
           "media.backdropPath",
+          "media.videos",
           "episode.title",
           "episode.overview"
         ]
@@ -25648,6 +25917,80 @@
           "language"
         ]
       },
+      "TrailerChangeKind": {
+        "type": "string",
+        "enum": [
+          "added",
+          "edited",
+          "hidden",
+          "shown",
+          "returned"
+        ],
+        "description": "returned: the trailer is again what the source has, or gone if it has none"
+      },
+      "LoggedTrailerDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string",
+            "example": "uk",
+            "description": "ISO 639-1, zxx for a video without words, und for a language not in the list"
+          },
+          "isHidden": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "language",
+          "isHidden"
+        ]
+      },
+      "RevisionTrailerDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "dQw4w9WgXcQ",
+            "description": "Id of the video on YouTube"
+          },
+          "kind": {
+            "description": "returned: the trailer is again what the source has, or gone if it has none",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TrailerChangeKind"
+              }
+            ]
+          },
+          "before": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LoggedTrailerDto"
+              }
+            ]
+          },
+          "after": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LoggedTrailerDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "before",
+          "after"
+        ]
+      },
       "RevisionActorDto": {
         "type": "object",
         "properties": {
@@ -25684,6 +26027,8 @@
           "watermark_or_fanmade",
           "low_quality",
           "wrong_title",
+          "not_official",
+          "video_broken",
           "other"
         ]
       },
@@ -25776,6 +26121,16 @@
             "type": "boolean",
             "description": "false: the text of the source was returned"
           },
+          "trailer": {
+            "nullable": true,
+            "description": "Only for a trailer; both texts are null then",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RevisionTrailerDto"
+              }
+            ]
+          },
           "actor": {
             "nullable": true,
             "description": "null when the site did it itself or the account is gone",
@@ -25817,6 +26172,7 @@
           "textAfter",
           "pictureAfter",
           "isAfterOurs",
+          "trailer",
           "actor",
           "reason",
           "isReverted",
@@ -25913,6 +26269,16 @@
             "type": "boolean",
             "description": "false: the text of the source was returned"
           },
+          "trailer": {
+            "nullable": true,
+            "description": "Only for a trailer; both texts are null then",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RevisionTrailerDto"
+              }
+            ]
+          },
           "actor": {
             "nullable": true,
             "description": "null when the site did it itself or the account is gone",
@@ -25974,6 +26340,16 @@
                 "$ref": "#/components/schemas/RevisionPictureDto"
               }
             ]
+          },
+          "restoredTrailer": {
+            "nullable": true,
+            "description": "The trailer that a revert returns. null for another field or when the title had no such trailer",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LoggedTrailerDto"
+              }
+            ]
           }
         },
         "required": [
@@ -25989,6 +26365,7 @@
           "textAfter",
           "pictureAfter",
           "isAfterOurs",
+          "trailer",
           "actor",
           "reason",
           "isReverted",
@@ -25998,7 +26375,8 @@
           "canRevert",
           "needsReason",
           "allowedReasons",
-          "restoredPicture"
+          "restoredPicture",
+          "restoredTrailer"
         ]
       },
       "RevertRequestDto": {
@@ -26226,6 +26604,237 @@
         },
         "required": [
           "userId"
+        ]
+      },
+      "ModeratedTrailerDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "dQw4w9WgXcQ",
+            "description": "Id of the video on YouTube"
+          },
+          "name": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string",
+            "example": "uk",
+            "description": "ISO 639-1, zxx for a video without words, und for a language not in the list"
+          },
+          "isAdded": {
+            "type": "boolean",
+            "description": "A moderator added it; the source did not have it then"
+          },
+          "isEdited": {
+            "type": "boolean",
+            "description": "Our name or language differs from the one of the source"
+          },
+          "headSeq": {
+            "type": "number",
+            "description": "Send it as expectedHeadSeq with a change of this trailer"
+          },
+          "changedBy": {
+            "nullable": true,
+            "description": "Who changed it last",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TextAuthorDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "language",
+          "isAdded",
+          "isEdited",
+          "headSeq",
+          "changedBy"
+        ]
+      },
+      "TitleTrailersDto": {
+        "type": "object",
+        "properties": {
+          "shown": {
+            "description": "In the order of the site",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModeratedTrailerDto"
+            }
+          },
+          "hidden": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModeratedTrailerDto"
+            }
+          },
+          "limit": {
+            "type": "number",
+            "description": "How many trailers the site can show"
+          },
+          "originalLanguage": {
+            "type": "string",
+            "nullable": true,
+            "example": "en"
+          },
+          "blockedLanguages": {
+            "description": "Languages that this server does not accept",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "shown",
+          "hidden",
+          "limit",
+          "originalLanguage",
+          "blockedLanguages"
+        ]
+      },
+      "TrailerLookupRequestDto": {
+        "type": "object",
+        "properties": {
+          "mediaItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 300,
+            "example": "https://youtu.be/dQw4w9WgXcQ"
+          }
+        },
+        "required": [
+          "mediaItemId",
+          "url"
+        ]
+      },
+      "TrailerStatus": {
+        "type": "string",
+        "enum": [
+          "new",
+          "shown",
+          "hidden"
+        ],
+        "description": "new: can be added. shown, hidden: the title already has this video"
+      },
+      "TrailerLookupDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Id of the video on YouTube; send it with the fix"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name on YouTube, or ours when the title already has the video"
+          },
+          "language": {
+            "type": "string",
+            "nullable": true,
+            "description": "null when it could not be guessed"
+          },
+          "status": {
+            "description": "new: can be added. shown, hidden: the title already has this video",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TrailerStatus"
+              }
+            ]
+          },
+          "headSeq": {
+            "type": "number",
+            "description": "Send it as expectedHeadSeq with the fix"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "language",
+          "status",
+          "headSeq"
+        ]
+      },
+      "TrailerAction": {
+        "type": "string",
+        "enum": [
+          "add",
+          "edit",
+          "hide",
+          "show"
+        ]
+      },
+      "TrailerFixRequestDto": {
+        "type": "object",
+        "properties": {
+          "clientKey": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One per form, so a repeated request adds nothing"
+          },
+          "mediaItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "key": {
+            "type": "string",
+            "example": "dQw4w9WgXcQ"
+          },
+          "expectedHeadSeq": {
+            "type": "number",
+            "description": "headSeq the moderator saw. A newer change answers 409"
+          },
+          "action": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TrailerAction"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "For add and edit, at most 150 characters after trimming"
+          },
+          "language": {
+            "type": "string",
+            "example": "uk",
+            "description": "For add and edit. ISO 639-1, zxx for a video without words, und for a language not in the list"
+          }
+        },
+        "required": [
+          "clientKey",
+          "mediaItemId",
+          "key",
+          "expectedHeadSeq",
+          "action"
+        ]
+      },
+      "TrailerFixResponseDto": {
+        "type": "object",
+        "properties": {
+          "change": {
+            "nullable": true,
+            "description": "null: nothing has changed",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SavedChangeDto"
+              }
+            ]
+          },
+          "trailers": {
+            "$ref": "#/components/schemas/TitleTrailersDto"
+          }
+        },
+        "required": [
+          "change",
+          "trailers"
         ]
       },
       "PolicyDto": {

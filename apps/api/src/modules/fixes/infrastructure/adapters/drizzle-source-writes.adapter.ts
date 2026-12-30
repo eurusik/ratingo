@@ -43,9 +43,10 @@ import {
 import { readCatalogTexts, writeCatalogTexts } from '../stores/catalog-texts.store';
 import { readEpisodesByIds, type EpisodeRow } from '../stores/episodes.store';
 import { loadOpenEpisodeFixes, saveOpenFixDecisions } from '../stores/open-fixes.store';
-import { loadOverrides, saveOverrides } from '../stores/overrides.store';
+import { loadOverrides, loadTrailerOverrides, saveOverrides } from '../stores/overrides.store';
 import { insertRevisions } from '../stores/revisions.store';
 import { findEditedTitle, findTitlesOfEpisodes, type EditedTitle } from '../stores/titles.store';
+import { putBackOurTrailers, takeOffOurTrailers } from '../stores/trailers.store';
 import { lockTitle, type FixesTransaction } from '../stores/transaction';
 
 type EpisodeTextRow = Pick<EpisodeRow, 'title' | 'overview'>;
@@ -147,6 +148,8 @@ export class DrizzleSourceWritesAdapter implements SourceWritesPort {
     const before = await readCatalogTexts(tx, mediaItemId, { withEpisodes });
     const takenOff = takeOffOurTexts(overrides, before.texts);
     await writeCatalogTexts(tx, mediaItemId, takenOff.written);
+    const hasTrailers = (await loadTrailerOverrides(tx, mediaItemId)).length > 0;
+    if (hasTrailers) await takeOffOurTrailers(tx, mediaItemId);
 
     const result = await write(tx);
 
@@ -163,6 +166,7 @@ export class DrizzleSourceWritesAdapter implements SourceWritesPort {
     await saveOverrides(tx, settled.overrides, now);
     await insertRevisions(tx, settled.revisions);
     await writeCatalogTexts(tx, mediaItemId, settled.written);
+    if (hasTrailers) await putBackOurTrailers(tx, mediaItemId, now);
     if (hasOpenFixes && listing) {
       const openFixes = await loadOpenEpisodeFixes(tx, mediaItemId);
       await saveOpenFixDecisions(tx, mediaItemId, planOpenFixRelocation(openFixes, listing));

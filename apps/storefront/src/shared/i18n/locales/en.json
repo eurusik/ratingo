@@ -3192,6 +3192,8 @@
         "watermark_or_fanmade": "Watermark or fan-made",
         "low_quality": "Poor quality",
         "wrong_title": "From another movie or show",
+        "not_official": "Not an official trailer",
+        "video_broken": "The video does not play",
         "other": "Another reason"
       },
       "pickReason": "Pick a reason",

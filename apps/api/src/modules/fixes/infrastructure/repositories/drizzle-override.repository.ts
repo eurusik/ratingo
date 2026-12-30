@@ -20,6 +20,7 @@ import type {
 
 import { readCatalogTexts, writeCatalogTexts } from '../stores/catalog-texts.store';
 import { loadOverrides, saveOverrides } from '../stores/overrides.store';
+import { healTrailers } from '../stores/trailers.store';
 import { lockTitle } from '../stores/transaction';
 
 @Injectable()
@@ -82,10 +83,12 @@ export class DrizzleOverrideRepository implements IOverrideRepository {
           const healed = healDriftedTexts(overrides, texts, episodes, now);
           await saveOverrides(tx, healed.overrides, now);
           await writeCatalogTexts(tx, mediaItemId, healed.written);
+          const healedTrailerIds = await healTrailers(tx, mediaItemId);
           return {
-            healedIds: healed.overrides.map(({ id }) => id),
+            healedIds: [...healed.overrides.map(({ id }) => id), ...healedTrailerIds],
             sourceChangedIds: healed.sourceChangedIds,
             leftForSync: healed.leftForSync,
+            needsResync: healedTrailerIds.length > 0,
           };
         }),
       { mediaItemId },

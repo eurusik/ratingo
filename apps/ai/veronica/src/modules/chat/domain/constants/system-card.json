@@ -259,6 +259,10 @@
     {
       "host": "uk.wikipedia.org",
       "description": "Ukrainian person bios (article intro) when TMDB has none; shown with attribution."
+    },
+    {
+      "host": "www.youtube.com",
+      "description": "Name of a video that a moderator adds as a trailer."
     }
   ]
 }

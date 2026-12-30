@@ -40,6 +40,7 @@ export function revision(changes: Partial<Revision> = {}): Revision {
     textAfter: 'Пілот',
     pictureAfter: null,
     isAfterOurs: true,
+    trailer: null,
     actor: { id: 'oksana', username: 'oksana', avatarUrl: null, isProfilePublic: true },
     reason: null,
     isReverted: false,
@@ -57,6 +58,7 @@ export function revisionDetails(changes: Partial<RevisionDetails> = {}): Revisio
     needsReason: false,
     allowedReasons: ['official_translation', 'other'],
     restoredPicture: null,
+    restoredTrailer: null,
     ...changes,
   };
 }

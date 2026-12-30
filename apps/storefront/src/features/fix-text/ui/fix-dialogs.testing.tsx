@@ -48,6 +48,7 @@ export const siteHas = (...texts: FixableText[]) => {
     anchor: texts.some(({ field }) => field.startsWith('episode')) ? ANCHOR : null,
     texts,
     pictures: [],
+    trailerCount: null,
   };
   jest.mocked(moderationApi.getFixContext).mockResolvedValueOnce(context);
 };

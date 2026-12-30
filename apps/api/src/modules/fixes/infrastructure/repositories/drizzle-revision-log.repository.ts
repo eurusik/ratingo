@@ -6,8 +6,16 @@ import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
-import type { FixFieldType, FixReviewModeType } from '@/modules/fixes/domain/constants/fix.constants';
-import { isPictureField } from '@/modules/fixes/domain/policies/fix-field.registry';
+import type {
+  FixFieldType,
+  FixReviewModeType,
+} from '@/modules/fixes/domain/constants/fix.constants';
+import { isPictureField, isTrailerField } from '@/modules/fixes/domain/policies/fix-field.registry';
+import { toLoggedTrailerOf } from '@/modules/fixes/domain/policies/revision-trailer.policy';
+import {
+  readSourceTrailer,
+  toYoutubeKey,
+} from '@/modules/fixes/domain/policies/trailer-list.policy';
 import type {
   IRevisionLogRepository,
   OverrideHistory,
@@ -101,6 +109,7 @@ export class DrizzleRevisionLogRepository implements IRevisionLogRepository {
               headSeq: catalogOverrides.headSeq,
               sourceValue: catalogOverrides.sourceValue,
             },
+            sourceVideos: mediaItems.sourceVideos,
             fix: {
               id: catalogFixes.id,
               reviewMode: catalogFixes.reviewMode,
@@ -120,11 +129,17 @@ export class DrizzleRevisionLogRepository implements IRevisionLogRepository {
     if (!first) return null;
     const { sourceValue, ...override } = first.override;
     const mediaItemId = first.title.id;
-    const isPicture = isPictureField(first.revision.field as FixFieldType);
+    const field = first.revision.field as FixFieldType;
+    const youtubeKey = toYoutubeKey(first.revision.itemKey);
     const languages = await this.findLanguages(rows);
     return {
       ...override,
-      sourcePicture: isPicture ? toRevisionPicture(sourceValue, { mediaItemId, languages }) : null,
+      sourcePicture: isPictureField(field)
+        ? toRevisionPicture(sourceValue, { mediaItemId, languages })
+        : null,
+      sourceTrailer: isTrailerField(field)
+        ? toLoggedTrailerOf(readSourceTrailer(first.sourceVideos ?? [], youtubeKey))
+        : null,
       changes: rows.map((row) => {
         const record = toRevisionRecord(row, languages);
         const { restoresBeforeSeq } = row.revision;

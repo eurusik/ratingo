@@ -1,8 +1,8 @@
 # Fixes
 
-Our own titles, descriptions and pictures on top of what the sources send. An edit is a **fix**. A published fix leaves an **override**: the value the site shows until someone returns the text of the source.
+Our own titles, descriptions, pictures and trailers on top of what the sources send. An edit is a **fix**. A published fix leaves an **override**: the value the site shows until someone returns the text of the source.
 
-What works now: an admin or a moderator edits titles and descriptions, chooses another poster or backdrop of TMDB (API only for now), sees every change and reverts it. An admin decides who the moderators are. Our texts stay on the site through every sync and follow their episode when the source renumbers it. Viewers can't send fixes yet.
+What works now: an admin or a moderator edits titles and descriptions, chooses another poster or backdrop of TMDB, adds, renames and hides trailers (API only for now), sees every change and reverts it. An admin decides who the moderators are. Our texts stay on the site through every sync and follow their episode when the source renumbers it. Viewers can't send fixes yet.
 
 ## Texts of the source and ours
 
@@ -36,6 +36,9 @@ A backfill copies untranslated titles into `episodes.original_title`. It skips e
 | `GET /moderation/fix-context`           | Texts and pictures of a title or an episode, who wrote or chose ours         |
 | `GET /moderation/titles/:id/images`     | Posters or backdrops of TMDB to choose from (`kind`)                         |
 | `POST /moderation/direct-fixes`         | Publishes the changed fields of one form together                            |
+| `GET /moderation/titles/:id/trailers`   | Trailers of a title, shown and hidden                                        |
+| `POST /moderation/trailer-lookups`      | Finds a video on YouTube by its link before it is added                      |
+| `POST /moderation/trailer-fixes`        | Adds, renames, hides or shows one trailer                                    |
 | `GET /moderation/revisions`             | «Зміни»: all changes, newest first, by cursor; `mediaItemId` keeps one title |
 | `GET /moderation/revisions/:id`         | One change and what a revert of it would remove                              |
 | `POST /moderation/revisions/:id/revert` | Returns the text from before a change                                        |
@@ -69,6 +72,27 @@ A chosen path is checked before it is published:
 `null` returns the picture of the source, and needs no check.
 
 `catalog_images` keeps the language and size of every published picture, so the journal can name the language of a picture that TMDB has deleted since. A picture of the source is not there, and its language is `null` in the journal. In the journal a picture is in `pictureBefore` and `pictureAfter`, and both texts are `null`.
+
+## Trailers
+
+A title has a list of trailers in `media_items.videos`, and TMDB may send another list at any time. So an override is about one video, not about the list: `field = 'media.videos'`, `item_key = 'youtube:<id>'`, and the value is a JSON text with the name, the language, `isAdded` and `isHidden` (`encodeTrailer`, always in one order, so equal trailers are equal texts). Two people can edit two trailers of one title without a conflict.
+
+`media_items.source_videos` keeps the list of the source. It is `NULL` until someone edits a trailer of the title, and `videos` stays exactly what the source sent. After that `videos` is always computed by `materializeTrailers`:
+
+- a trailer with our edit gets our name and language or is not shown, an added one joins the list
+- the site language goes first, then the original one, then the rest. Within a language the order of the source stays, added ones go last
+- at most 6 (`MAX_SHOWN_TRAILERS`). When the source sends too many, its own go away first, never an added one
+- an edit of a trailer that the source has dropped does nothing until the source has it again. An added one stays
+
+A sync works on the list of the source: `takeOffOurTrailers` puts `source_videos` back before the write, `putBackOurTrailers` saves what the write left as the new `source_videos` and computes `videos` again. Trailer overrides never go through the code for texts (`loadOverrides` leaves them out, `loadTrailerOverrides` reads only them).
+
+When something writes `videos` past the port, nobody can tell which part of the list is new. The nightly check puts back the list computed from the last known `source_videos` and queues a sync of the title for a fresh one.
+
+A new video is found by its link. `parseYoutubeLink` takes only the id from it, and the server asks YouTube by that id (`VIDEO_LOOKUP_PORT`, oEmbed, no key), so an address from a person is never opened. The answers 400, 401, 403 and 404 mean that the video can't be shown on our site: `INVALID_FIX_VALUE` with `video_unavailable`. Anything else is 502 `EXTERNAL_API_ERROR` and `fixes.video_lookup_failed` in the log. A video is checked once more when it is added. The link of a video that the title already has answers with its status, and YouTube isn't asked. `YOUTUBE_URL` points the server at another address for local checks.
+
+`expectedHeadSeq` protects one trailer: 0 for one without a history, else `headSeq` from the list or the lookup. A newer change answers 409 `HISTORY_CHANGED`. A change that would make 7 trailers is refused with `trailer_limit`. A revert that would do that answers 409 `CANNOT_REVERT` with the same problem in `details`.
+
+In the journal a trailer is in `trailer`, and both texts are `null`. `kind` says what happened: `added`, `edited`, `hidden`, `shown` or `returned`.
 
 ## Who may edit
 
@@ -119,10 +143,11 @@ The job `check-overrides-drift` (every day at 02:40 UTC, `OverrideDriftService`)
 | `overrides.relocated`, `overrides.detached`      | Our texts moved to another number or hidden by a sync                                  |
 | `overrides.published`, `overrides.reverted`      | A person published a text or reverted a change                                         |
 | `fixes.page_refresh_failed`                      | An edit is saved, but the storefront did not refresh the page (`warn`)                 |
+| `fixes.video_lookup_failed`                      | YouTube did not answer about a video, so it could not be added (`warn`)                |
 
 ## Fields
 
-`domain/policies/fix-field.registry.ts` is the only list of editable fields. A new text field is one more entry in `TEXT_FIELDS`, plus its column in `catalog-texts.store.ts` when it belongs to a title. Pictures are in `PICTURE_FIELDS`. The entry also lists the reasons a moderator may give for a revert.
+`domain/policies/fix-field.registry.ts` is the only list of editable fields. A new text field is one more entry in `TEXT_FIELDS`, plus its column in `catalog-texts.store.ts` when it belongs to a title. Pictures are in `PICTURE_FIELDS`, a trailer has its own entry. The entry also lists the reasons a moderator may give for a revert.
 
 | Field                 | Length          | Can return to the source            |
 | --------------------- | --------------- | ----------------------------------- |
@@ -134,6 +159,7 @@ The job `check-overrides-drift` (every day at 02:40 UTC, `OverrideDriftService`)
 | `episode.overview`    | 1–300           | yes                                 |
 | `media.posterPath`    | path of TMDB    | yes                                 |
 | `media.backdropPath`  | path of TMDB    | yes                                 |
+| `media.videos`        | name 1–150      | yes, one trailer at a time          |
 
 A new original or English title in the source never asks a moderator to look: only a new Ukrainian text is worth it, and these two are not expected in Ukrainian. A new picture doesn't ask either: TMDB changes its main picture often.
 

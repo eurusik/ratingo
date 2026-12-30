@@ -16,10 +16,12 @@ import { OverrideDriftService } from '@/modules/fixes/application/services/overr
 import { RevisionLogService } from '@/modules/fixes/application/services/revision-log.service';
 import { SourceValuesService } from '@/modules/fixes/application/services/source-values.service';
 import { TitleImagesService } from '@/modules/fixes/application/services/title-images.service';
+import { TrailerFixesService } from '@/modules/fixes/application/services/trailer-fixes.service';
 import { FixField, type FixFieldType } from '@/modules/fixes/domain/constants/fix.constants';
 import type { EpisodeAddress } from '@/modules/fixes/domain/entities/episode-address.entity';
 import type { TitleIdentity } from '@/modules/fixes/domain/entities/title-identity.entity';
 import { captureAnchor } from '@/modules/fixes/domain/policies/episode-anchor.policy';
+import type { SourceVideo } from '@/modules/fixes/domain/entities/trailer.entity';
 import type { TitleImages } from '@/modules/fixes/domain/entities/title-image.entity';
 import type { SavedChange } from '@/modules/fixes/domain/repositories/fix.repository.interface';
 import { toTargetKey } from '@/modules/fixes/domain/utils/target-key';
@@ -28,6 +30,7 @@ import { DrizzleFixRepository } from '@/modules/fixes/infrastructure/repositorie
 import { DrizzleImageRepository } from '@/modules/fixes/infrastructure/repositories/drizzle-image.repository';
 import { DrizzleOverrideRepository } from '@/modules/fixes/infrastructure/repositories/drizzle-override.repository';
 import { DrizzleRevisionLogRepository } from '@/modules/fixes/infrastructure/repositories/drizzle-revision-log.repository';
+import { DrizzleTrailerRepository } from '@/modules/fixes/infrastructure/repositories/drizzle-trailer.repository';
 import { readCatalogTexts } from '@/modules/fixes/infrastructure/stores/catalog-texts.store';
 import { EpisodeDetailsBackfillRepository } from '@/modules/ingestion/infrastructure/repositories/episode-details-backfill.repository';
 import { EnglishTitlesRepository } from '@/modules/ingestion/infrastructure/repositories/english-titles.repository';
@@ -72,6 +75,7 @@ export class FixesDatabase {
   readonly refreshedPages: string[] = [];
   sourceImages: TitleImages = { poster: [], backdrop: [] };
   readonly titleImages: TitleImagesService;
+  readonly trailerFixes: TrailerFixesService;
   readonly directFixes: DirectFixesService;
   readonly revisionLog: RevisionLogService;
   readonly driftCheck: OverrideDriftService;
@@ -95,9 +99,17 @@ export class FixesDatabase {
     this.db = drizzle(this.client, { schema });
     const clock = { now: () => NOW };
     const metrics = { recordDrift: (count: number) => void this.drift.push(count) };
-    this.sourceWrites = new DrizzleSourceWritesAdapter(this.db, this.config, clock, metrics, {
-      requestResync: (title) => Promise.resolve(void this.resyncs.push(title)),
-    });
+    const resync = {
+      requestResync: (title: TitleIdentity) => Promise.resolve(void this.resyncs.push(title)),
+    };
+    const languages = { listBlockedLanguages: () => Promise.resolve(['ru']) };
+    this.sourceWrites = new DrizzleSourceWritesAdapter(
+      this.db,
+      this.config,
+      clock,
+      metrics,
+      resync,
+    );
     const overrides = new DrizzleOverrideRepository(this.db);
     const fixes = new DrizzleFixRepository(this.db);
     const pages = new ChangedPageService({
@@ -106,7 +118,14 @@ export class FixesDatabase {
     this.titleImages = new TitleImagesService(
       new DrizzleImageRepository(this.db),
       { listImages: () => Promise.resolve(this.sourceImages) },
-      { listBlockedLanguages: () => Promise.resolve(['ru']) },
+      languages,
+    );
+    this.trailerFixes = new TrailerFixesService(
+      new DrizzleTrailerRepository(this.db),
+      { findVideo: (key) => Promise.resolve({ name: `Video ${key}` }) },
+      languages,
+      pages,
+      clock,
     );
     this.directFixes = new DirectFixesService(fixes, this.titleImages, pages, clock);
     this.revisionLog = new RevisionLogService(
@@ -115,7 +134,7 @@ export class FixesDatabase {
       pages,
       clock,
     );
-    this.driftCheck = new OverrideDriftService(overrides, metrics, this.config, clock);
+    this.driftCheck = new OverrideDriftService(overrides, metrics, resync, this.config, clock);
     this.stubs = new MediaStubUpsertQuery(this.db, this.sourceWrites);
     this.episodeDetails = new EpisodeDetailsBackfillRepository(this.db, this.sourceWrites);
     this.originalTitles = new EpisodeOriginalTitlesRepository(this.db);
@@ -320,6 +339,22 @@ export class FixesDatabase {
       .from(schema.mediaItems)
       .where(eq(schema.mediaItems.id, this.mediaItemId));
     return row;
+  }
+
+  async storedVideos(): Promise<{ videos: SourceVideo[] | null; source: SourceVideo[] | null }> {
+    const { videos, sourceVideos } = schema.mediaItems;
+    const [row] = await this.db
+      .select({ videos, source: sourceVideos })
+      .from(schema.mediaItems)
+      .where(eq(schema.mediaItems.id, this.mediaItemId));
+    return row;
+  }
+
+  async writeVideosAround(videos: SourceVideo[]): Promise<void> {
+    await this.db
+      .update(schema.mediaItems)
+      .set({ videos })
+      .where(eq(schema.mediaItems.id, this.mediaItemId));
   }
 
   chosenImages(): Promise<(typeof schema.catalogImages.$inferSelect)[]> {
