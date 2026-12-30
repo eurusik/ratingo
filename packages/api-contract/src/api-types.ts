@@ -14041,6 +14041,8 @@ export interface operations {
     ModerationController_listRevisions: {
         parameters: {
             query?: {
+                /** @description Only changes of this title and its episodes */
+                mediaItemId?: string;
                 filter?: "all" | "reverted";
                 /** @description Part of a title or of the name of the person who made the change */
                 search?: string;

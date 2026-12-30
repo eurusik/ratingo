@@ -11,6 +11,10 @@ interface ForwardNavigationOptions {
 
 let isWaiting = false;
 
+export function isForwardNavigationWaiting(): boolean {
+  return isWaiting;
+}
+
 async function commitAtPageTop(): Promise<void> {
   await waitForRouteCommit();
   window.scrollTo(0, 0);

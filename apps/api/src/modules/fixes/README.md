@@ -29,13 +29,13 @@ A backfill copies untranslated titles into `episodes.original_title`. It skips e
 
 ## Direct edits
 
-| Endpoint                                | What it does                                                         |
-| --------------------------------------- | -------------------------------------------------------------------- |
-| `GET /moderation/fix-context`           | Texts of a title or an episode, what the source says, who wrote ours |
-| `POST /moderation/direct-fixes`         | Publishes the changed fields of one form together                    |
-| `GET /moderation/revisions`             | «Зміни»: all changes, newest first, by cursor                        |
-| `GET /moderation/revisions/:id`         | One change and what a revert of it would remove                      |
-| `POST /moderation/revisions/:id/revert` | Returns the text from before a change                                |
+| Endpoint                                | What it does                                                                 |
+| --------------------------------------- | ---------------------------------------------------------------------------- |
+| `GET /moderation/fix-context`           | Texts of a title or an episode, what the source says, who wrote ours         |
+| `POST /moderation/direct-fixes`         | Publishes the changed fields of one form together                            |
+| `GET /moderation/revisions`             | «Зміни»: all changes, newest first, by cursor; `mediaItemId` keeps one title |
+| `GET /moderation/revisions/:id`         | One change and what a revert of it would remove                              |
+| `POST /moderation/revisions/:id/revert` | Returns the text from before a change                                        |
 
 All of them are behind `ModeratorJwtGuard`, see «Who may edit».
 

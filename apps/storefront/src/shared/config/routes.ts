@@ -150,6 +150,10 @@ export function moderationChangeRoute(revisionId: string): string {
   return `${MODERATION_ROUTE}/changes/${encodeURIComponent(revisionId)}`;
 }
 
+export function titleChangesRoute(mediaItemId: string): string {
+  return `${MODERATION_ROUTE}/titles/${encodeURIComponent(mediaItemId)}`;
+}
+
 export function isModerationPath(pathname: string): boolean {
   return pathname === MODERATION_ROUTE || pathname.startsWith(`${MODERATION_ROUTE}/`);
 }

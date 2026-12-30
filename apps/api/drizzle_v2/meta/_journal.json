@@ -540,6 +540,13 @@
       "when": 1798531590854,
       "tag": "0076_moderation_role_events",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1798640482056,
+      "tag": "0077_catalog_revisions_title_idx",
+      "breakpoints": true
     }
   ]
 }

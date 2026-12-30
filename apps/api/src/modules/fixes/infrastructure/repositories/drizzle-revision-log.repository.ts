@@ -46,7 +46,13 @@ export class DrizzleRevisionLogRepository implements IRevisionLogRepository {
     private readonly db: PostgresJsDatabase<typeof schema>,
   ) {}
 
-  async list({ onlyReverted, search, afterId, limit }: RevisionPageQuery): Promise<RevisionPage> {
+  async list({
+    mediaItemId,
+    onlyReverted,
+    search,
+    afterId,
+    limit,
+  }: RevisionPageQuery): Promise<RevisionPage> {
     const rows = await withDbError('list changes of our texts', this.logger, () =>
       this.db
         .select(recordColumns)
@@ -56,6 +62,7 @@ export class DrizzleRevisionLogRepository implements IRevisionLogRepository {
         .where(
           and(
             isNull(mediaItems.deletedAt),
+            mediaItemId === null ? undefined : eq(revision.mediaItemId, mediaItemId),
             onlyReverted ? isNotNull(revision.supersededBySeq) : undefined,
             search === null ? undefined : mentions(search),
             afterId === null ? undefined : this.isOlderThan(afterId),

@@ -1,3 +1,4 @@
+import { isForwardNavigationWaiting } from './forward-navigation';
 import { arriveOnNextRouteCommit } from './route-commit';
 import { currentLocationKey, rememberScroll, takeRememberedScroll } from './scroll-memory';
 
@@ -14,6 +15,7 @@ export function tabPlace(section: string, fallback: string): string {
 }
 
 export function navigateToTab(target: string, navigate: () => void): void {
+  if (isForwardNavigationWaiting()) return;
   rememberScroll();
   arriveOnNextRouteCommit({
     scrollY: takeRememberedScroll(target) ?? 0,

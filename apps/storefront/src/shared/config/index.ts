@@ -79,4 +79,5 @@ export {
   showPickRoute,
   showSeasonRoute,
   type MediaKind,
+  titleChangesRoute,
 } from './routes';

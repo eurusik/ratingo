@@ -20,12 +20,20 @@ import { useModeratorRequest } from '@/shared/auth';
 
 const REVISIONS_KEY = [...MODERATION_QUERY_KEY, 'revisions'] as const;
 
-export function useRevisionPages(filter: RevisionFilter, search: string | undefined) {
+interface RevisionList {
+  filter: RevisionFilter;
+  mediaItemId?: string;
+  search?: string;
+}
+
+export type RevisionPages = ReturnType<typeof useRevisionPages>;
+
+export function useRevisionPages(list: RevisionList) {
   const asModerator = useModeratorRequest();
   return useInfiniteQuery({
-    queryKey: [...REVISIONS_KEY, filter, search ?? ''],
+    queryKey: [...REVISIONS_KEY, list],
     queryFn: ({ pageParam, signal }) =>
-      asModerator(() => moderationApi.listRevisions({ filter, search, cursor: pageParam }, signal)),
+      asModerator(() => moderationApi.listRevisions({ ...list, cursor: pageParam }, signal)),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     placeholderData: (previous) => previous,

@@ -23,6 +23,9 @@ import {
 } from './fix-dialogs.testing';
 import { FixTitleDialog } from './fix-title-dialog';
 
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
+}));
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('@/shared/api', () => ({
   ...jest.requireActual('@/shared/api'),
@@ -89,8 +92,19 @@ describe('fixing the texts of a title', () => {
     renderWithProviders(<FixTitleDialog media={MOVIE} isOpen onClose={onClose} />);
 
     await waitFor(() => expect(screen.getByRole('button', { name: /^Опис/ })).toBeEnabled());
-    expect(within(screen.getByRole('dialog')).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(screen.getByRole('dialog')).getAllByRole('listitem')).toHaveLength(3);
     expect(screen.queryByText('/own/a.jpg')).not.toBeInTheDocument();
+  });
+
+  it('leads to the changes of this title and closes on the way', async () => {
+    siteHas(text('media.title'), text('media.overview'));
+    renderWithProviders(<FixTitleDialog media={MOVIE} isOpen onClose={onClose} />);
+
+    const changes = screen.getByRole('link', { name: /^Зміни/ });
+    expect(changes).toHaveAttribute('href', '/moderation/titles/movie');
+    fireEvent.click(changes);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Опис/ })).toBeEnabled());
   });
 
   it('celebrates the very first fix of a new moderator once', async () => {

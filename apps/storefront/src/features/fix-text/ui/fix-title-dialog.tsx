@@ -1,13 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button, Skeleton } from '@heroui/react';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
 import type { FixContext, FixField } from '@/shared/api';
+import { titleChangesRoute } from '@/shared/config';
 import { useTranslation, type Locale } from '@/shared/i18n';
 import { isUnreadableTitle, secondaryTitle, showUndoToast, useContentReveal } from '@/shared/lib';
-import { ResponsiveDialog, ROW_HOVER, SectionError } from '@/shared/ui';
+import { ForwardLink, ResponsiveDialog, ROW_HOVER, SectionError } from '@/shared/ui';
 import { siteTextOf, type FixPlace } from '../model/fix-target';
 import { useFixForm, type FixFormState, type PublishedFix } from '../model/use-fix-form';
 import { useUndoPublished } from '../model/use-undo-published';
@@ -48,6 +49,42 @@ function PickText({ children }: { children: string }) {
   );
 }
 
+const PICK_ROW = cn(
+  'flex h-auto min-h-16 items-center justify-start gap-3 rounded-none px-0 py-2.5 text-start font-normal disabled:opacity-100 md:w-[calc(100%+1.5rem)]',
+  ROW_HOVER,
+);
+
+function PickLabel({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-base font-semibold">{title}</span>
+        {children}
+      </span>
+      <ChevronRight aria-hidden className="mx-0! size-4.5 shrink-0 text-muted" />
+    </>
+  );
+}
+
+function ChangesRow({ mediaItemId, onOpen }: { mediaItemId: string; onOpen: () => void }) {
+  const { title, text } = useTranslation().dict.fixText.changes;
+
+  return (
+    <ForwardLink
+      href={titleChangesRoute(mediaItemId)}
+      onClick={onOpen}
+      className={cn(
+        PICK_ROW,
+        'text-foreground no-underline outline-none focus-visible:outline-2 focus-visible:outline-focus',
+      )}
+    >
+      <PickLabel title={title}>
+        <span className="truncate text-sm text-muted">{text}</span>
+      </PickLabel>
+    </ForwardLink>
+  );
+}
+
 interface PickRowProps {
   field: PickedField;
   context: FixFormState['context'];
@@ -64,13 +101,9 @@ function PickRow({ field, context, onPick }: PickRowProps) {
       fullWidth
       isDisabled={!context.data}
       onPress={() => onPick(field)}
-      className={cn(
-        'h-auto min-h-16 justify-start gap-3 rounded-none px-0 py-2.5 text-start font-normal disabled:opacity-100 md:w-[calc(100%+1.5rem)]',
-        ROW_HOVER,
-      )}
+      className={PICK_ROW}
     >
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-base font-semibold">{fieldLabel(field, dict)}</span>
+      <PickLabel title={fieldLabel(field, dict)}>
         {context.data ? (
           <PickText>{text ?? dict.fixText.noText}</PickText>
         ) : (
@@ -78,8 +111,7 @@ function PickRow({ field, context, onPick }: PickRowProps) {
             <Skeleton className="h-3.5 w-3/5 rounded-full" />
           </span>
         )}
-      </span>
-      <ChevronRight aria-hidden className="size-4.5 shrink-0 text-muted" />
+      </PickLabel>
     </Button>
   );
 }
@@ -151,6 +183,9 @@ export function FixTitleDialog({ media, isOpen, onClose }: FixTitleDialogProps) 
                 <PickRow field={candidate} context={context} onPick={pick} />
               </li>
             ))}
+            <li>
+              <ChangesRow mediaItemId={media.mediaItemId} onOpen={onClose} />
+            </li>
           </ul>
         )}
       </ResponsiveDialog>

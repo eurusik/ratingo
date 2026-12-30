@@ -12,3 +12,7 @@ export function changeMetadata(locale: Locale): Metadata {
 export function teamMetadata(locale: Locale): Metadata {
   return { title: getDictionary(locale).moderation.team.title, robots: { index: false } };
 }
+
+export function titleChangesMetadata(locale: Locale): Metadata {
+  return { title: getDictionary(locale).moderation.titleChanges.title, robots: { index: false } };
+}
