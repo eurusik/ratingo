@@ -5,7 +5,7 @@ import { Button, Skeleton, buttonVariants } from '@heroui/react';
 import { RotateCw, Undo2 } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
 import { UserCardTrigger } from '@/entities/user';
-import { TextCard, isKnownField, textKindOf } from '@/features/fix-text';
+import { TextCard, isKnownField, textNameOf } from '@/features/fix-text';
 import type { Revision, RevisionDetails, RevisionReason } from '@/shared/api';
 import { MODERATION_ROUTE, mediaRoute, showSeasonRoute } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
@@ -180,7 +180,7 @@ function ChangeTexts({ revision }: { revision: Revision }) {
   return (
     <section aria-labelledby="changed-field" className="flex flex-col gap-3">
       <h3 id="changed-field" className="text-[15px] font-bold">
-        {copy.field[textKindOf(revision.field)]}
+        {copy.field[textNameOf(revision.field)]}
       </h3>
       <TextCard
         label={revision.isBeforeOurs || !revision.textBefore ? copy.before : copy.beforeFromSource}

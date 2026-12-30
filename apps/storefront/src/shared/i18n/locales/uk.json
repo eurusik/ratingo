@@ -2806,8 +2806,20 @@
     "noText": "Поки немає",
     "fields": {
       "title": "Назва",
+      "originalTitle": "Оригінальна назва",
+      "englishTitle": "Назва англійською",
       "overview": "Опис",
       "episodeOverview": "Про що серія"
+    },
+    "hints": {
+      "originalTitle": {
+        "shown": "На сторінці вона під назвою.",
+        "same": "Зараз збігається з назвою, тому на сторінці її окремо немає."
+      },
+      "englishTitle": {
+        "shown": "В оригіналі «{original}». На сторінці під назвою стоїть англійська.",
+        "same": "В оригіналі «{original}», як і в назві, тому на сторінці англійської немає."
+      }
     },
     "episodePlace": "Сезон {season}, серія {episode}",
     "cancel": "Скасувати",
@@ -2832,9 +2844,12 @@
     "clear": {
       "title": {
         "title": "Прибрати назву?",
+        "originalTitle": "Прибрати оригінальну назву?",
+        "englishTitle": "Прибрати назву англійською?",
         "overview": "Прибрати опис?"
       },
       "manyTitle": "Прибрати назву й опис?",
+      "bothTitles": "Прибрати обидві назви?",
       "toSource": "Глядачі побачать текст джерела: «{text}»",
       "toNothing": {
         "title": "Своєї назви в джерела немає, на сайті її не буде.",
@@ -2847,9 +2862,12 @@
     "conflict": {
       "title": {
         "title": "Назва вже інша",
+        "originalTitle": "Оригінальна назва вже інша",
+        "englishTitle": "Назва англійською вже інша",
         "overview": "Опис уже інший"
       },
       "manyTitle": "Назва й опис уже інші",
+      "bothTitles": "Обидві назви вже інші",
       "text": "Поки ви писали, текст змінили.",
       "onSite": "Зараз на сайті",
       "onSiteBy": "Зараз на сайті, {author}, {time}",
@@ -2961,21 +2979,34 @@
         "text": "Спробуйте іншу назву або імʼя"
       },
       "episodePlace": "{title}, сезон {season}, серія {episode}",
-      "titleChange": "Назва: {before} → {after}",
       "added": {
         "title": "Додано назву: {after}",
+        "originalTitle": "Додано оригінальну назву: {after}",
+        "englishTitle": "Додано назву англійською: {after}",
         "overview": "Додано опис"
       },
       "changed": {
-        "title": "Змінено назву",
+        "title": "Назва: {before} → {after}",
+        "originalTitle": "Оригінальна назва: {before} → {after}",
+        "englishTitle": "Назва англійською: {before} → {after}",
         "overview": "Змінено опис"
       },
       "cleared": {
         "title": "Повернуто назву з джерела",
+        "originalTitle": "Повернуто оригінальну назву з джерела",
+        "englishTitle": "Повернуто назву англійською з джерела",
         "overview": "Повернуто опис із джерела"
+      },
+      "removed": {
+        "title": "Прибрано назву",
+        "originalTitle": "Прибрано оригінальну назву",
+        "englishTitle": "Прибрано назву англійською",
+        "overview": "Прибрано опис"
       },
       "restored": {
         "title": "Повернуто назву: {after}",
+        "originalTitle": "Повернуто оригінальну назву: {after}",
+        "englishTitle": "Повернуто назву англійською: {after}",
         "overview": "Повернуто старий опис"
       },
       "site": {
@@ -3011,6 +3042,8 @@
       "open": "Відкрити на сайті",
       "field": {
         "title": "Назва",
+        "originalTitle": "Оригінальна назва",
+        "englishTitle": "Назва англійською",
         "overview": "Опис"
       },
       "before": "Було",
@@ -3030,6 +3063,8 @@
     "revert": {
       "title": {
         "title": "Повернути стару назву?",
+        "originalTitle": "Повернути стару оригінальну назву?",
+        "englishTitle": "Повернути стару назву англійською?",
         "overview": "Повернути старий опис?"
       },
       "oneLaterTitle": "Після цієї зміни була ще одна",

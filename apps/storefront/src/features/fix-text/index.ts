@@ -1,4 +1,4 @@
-export { isKnownField, textKindOf, type FixPlace } from './model/fix-target';
+export { isKnownField, textKindOf, textNameOf, type FixPlace } from './model/fix-target';
 export { usePublishedText, useSeasonsWithPublishedTitles } from './model/published-texts';
 export type { PublishedFix } from './model/use-fix-form';
 export { useFixSession } from './model/use-fix-session';

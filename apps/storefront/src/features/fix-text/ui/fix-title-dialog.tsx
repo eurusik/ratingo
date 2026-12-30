@@ -4,18 +4,40 @@ import { useState } from 'react';
 import { Button, Skeleton } from '@heroui/react';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
-import type { FixField } from '@/shared/api';
-import { useTranslation } from '@/shared/i18n';
-import { showUndoToast, useContentReveal } from '@/shared/lib';
+import type { FixContext, FixField } from '@/shared/api';
+import { useTranslation, type Locale } from '@/shared/i18n';
+import { isUnreadableTitle, secondaryTitle, showUndoToast, useContentReveal } from '@/shared/lib';
 import { ResponsiveDialog, ROW_HOVER, SectionError } from '@/shared/ui';
-import type { FixPlace } from '../model/fix-target';
+import { siteTextOf, type FixPlace } from '../model/fix-target';
 import { useFixForm, type FixFormState, type PublishedFix } from '../model/use-fix-form';
 import { useUndoPublished } from '../model/use-undo-published';
 import { fieldLabel } from './fix-fields';
 import { FixFormDialog } from './fix-form-dialog';
 
 const UNDO_TIMEOUT_MS = 8000;
-const TITLE_FIELDS = ['media.title', 'media.overview'] as const satisfies FixField[];
+const PICKED_FIELDS = ['media.title', 'media.overview'] as const satisfies FixField[];
+
+type PickedField = (typeof PICKED_FIELDS)[number];
+
+function fieldsToFix(picked: PickedField, context: FixContext, locale: Locale): FixField[] {
+  if (picked !== 'media.title') return [picked];
+  const isEnglishShown = isUnreadableTitle(siteTextOf(context, 'media.originalTitle'), locale);
+  return [picked, isEnglishShown ? 'media.englishTitle' : 'media.originalTitle'];
+}
+
+function shownTextOf(picked: PickedField, context: FixContext, locale: Locale) {
+  const text = siteTextOf(context, picked);
+  if (picked !== 'media.title' || !text) return text;
+  const second = secondaryTitle(
+    {
+      title: text,
+      originalTitle: siteTextOf(context, 'media.originalTitle'),
+      englishTitle: siteTextOf(context, 'media.englishTitle'),
+    },
+    locale,
+  );
+  return second ? `${text}, ${second.text}` : text;
+}
 
 function PickText({ children }: { children: string }) {
   const ref = useContentReveal<HTMLSpanElement>();
@@ -27,14 +49,14 @@ function PickText({ children }: { children: string }) {
 }
 
 interface PickRowProps {
-  field: FixField;
+  field: PickedField;
   context: FixFormState['context'];
-  onPick: (field: FixField) => void;
+  onPick: (field: PickedField) => void;
 }
 
 function PickRow({ field, context, onPick }: PickRowProps) {
-  const { dict } = useTranslation();
-  const text = context.data?.texts.find((candidate) => candidate.field === field)?.text;
+  const { dict, locale } = useTranslation();
+  const text = context.data && shownTextOf(field, context.data, locale);
 
   return (
     <Button
@@ -88,12 +110,11 @@ export interface FixTitleDialogProps {
 }
 
 export function FixTitleDialog({ media, isOpen, onClose }: FixTitleDialogProps) {
-  const { dict } = useTranslation();
+  const { dict, locale } = useTranslation();
   const [place] = useState<FixPlace>({ mediaItemId: media.mediaItemId });
-  const [field, setField] = useState<FixField>();
+  const [fields, setFields] = useState<readonly FixField[]>([]);
   const [isPickCovered, setIsPickCovered] = useState(false);
   const offerUndo = useUndoToast(place);
-  const fields = field ? [field] : [];
   const form = useFixForm({
     place,
     fields,
@@ -103,6 +124,9 @@ export function FixTitleDialog({ media, isOpen, onClose }: FixTitleDialogProps) 
     },
   });
   const { context } = form;
+  const pick = (picked: PickedField) => {
+    if (context.data) setFields(fieldsToFix(picked, context.data, locale));
+  };
 
   return (
     <>
@@ -122,9 +146,9 @@ export function FixTitleDialog({ media, isOpen, onClose }: FixTitleDialogProps) 
           />
         ) : (
           <ul className="divide-y divide-separator md:divide-y-0">
-            {TITLE_FIELDS.map((candidate) => (
+            {PICKED_FIELDS.map((candidate) => (
               <li key={candidate}>
-                <PickRow field={candidate} context={context} onPick={setField} />
+                <PickRow field={candidate} context={context} onPick={pick} />
               </li>
             ))}
           </ul>
@@ -133,7 +157,7 @@ export function FixTitleDialog({ media, isOpen, onClose }: FixTitleDialogProps) 
       <FixFormDialog
         form={form}
         fields={fields}
-        isOpen={isOpen && field !== undefined}
+        isOpen={isOpen && fields.length > 0}
         title={media.title}
         onSheetSettledOpen={() => setIsPickCovered(true)}
         onClose={onClose}

@@ -1,4 +1,4 @@
-import { isKnownField, textKindOf } from '@/features/fix-text';
+import { isKnownField, textKindOf, textNameOf } from '@/features/fix-text';
 import type { Revision } from '@/shared/api';
 import { interpolate, type Dictionary } from '@/shared/i18n';
 
@@ -24,15 +24,14 @@ export function revisionPlace(
 export function revisionSummary(revision: Revision, { changes }: ModerationDictionary): string {
   const { field, origin, textBefore, textAfter, isAfterOurs } = revision;
   if (!isKnownField(field)) return changes.unknown;
-  const kind = textKindOf(field);
   const siteOrigin = siteOriginOf(revision);
-  if (siteOrigin) return changes.site[siteOrigin][kind];
-  const after = textAfter ?? '';
-  if (origin === 'revert') return interpolate(changes.restored[kind], { after });
-  if (!isAfterOurs) return changes.cleared[kind];
-  if (!textBefore) return interpolate(changes.added[kind], { after });
-  if (kind === 'overview' || !textAfter) return changes.changed[kind];
-  return interpolate(changes.titleChange, { before: textBefore, after: textAfter });
+  if (siteOrigin) return changes.site[siteOrigin][textKindOf(field)];
+  const name = textNameOf(field);
+  if (!textAfter) return changes.removed[name];
+  if (origin === 'revert') return interpolate(changes.restored[name], { after: textAfter });
+  if (!isAfterOurs) return changes.cleared[name];
+  if (!textBefore) return interpolate(changes.added[name], { after: textAfter });
+  return interpolate(changes.changed[name], { before: textBefore, after: textAfter });
 }
 
 export function revisionAuthor(revision: Revision, { changes }: ModerationDictionary): string {

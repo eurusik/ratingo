@@ -3,6 +3,8 @@ import type { Locale } from '@/shared/i18n';
 import {
   originalTitleLang,
   readableScriptsFor,
+  isUnreadableTitle,
+  needsEnglishFallback,
   secondaryTitle,
   shownOriginalTitle,
 } from './original-title';
@@ -217,6 +219,26 @@ describe('secondaryTitle edge cases', () => {
     expect(
       secondaryTitle({ title: 'Амелі', originalTitle: 'Amélie', originalLanguage: 'fr' }, 'uk'),
     ).toEqual({ text: 'Amélie', lang: 'fr' });
+  });
+});
+
+describe('isUnreadableTitle', () => {
+  it('is true only for a text with letters outside the reader’s scripts', () => {
+    expect(isUnreadableTitle('呪術廻戦', 'uk')).toBe(true);
+    expect(isUnreadableTitle('Захар Беркут', 'uk')).toBe(true);
+    expect(isUnreadableTitle('Amélie', 'uk')).toBe(false);
+  });
+
+  it('is false when there is no title', () => {
+    expect(isUnreadableTitle(undefined, 'uk')).toBe(false);
+    expect(isUnreadableTitle(null, 'uk')).toBe(false);
+    expect(isUnreadableTitle('   ', 'uk')).toBe(false);
+  });
+
+  it('asks for the English title only when the original differs from the title', () => {
+    const original = { originalTitle: 'Захар Беркут' };
+    expect(needsEnglishFallback({ title: 'Захар Беркут', ...original }, 'uk')).toBe(false);
+    expect(needsEnglishFallback({ title: 'Беркут', ...original }, 'uk')).toBe(true);
   });
 });
 

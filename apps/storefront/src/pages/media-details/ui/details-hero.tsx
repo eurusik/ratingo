@@ -133,7 +133,13 @@ export function DetailsHero({ view, locale, actions }: DetailsHeroProps) {
               className="flex min-w-0 flex-col gap-2 [grid-area:title] md:gap-2.5"
             >
               <HeroTitle mediaItemId={view.mediaItemId} title={view.title} />
-              <SecondaryTitleLine line={view.secondaryTitle} />
+              <SecondaryTitleLine
+                mediaItemId={view.mediaItemId}
+                title={view.title}
+                originalTitle={view.originalTitle}
+                originalLanguage={view.originalLanguage}
+                englishTitle={view.englishTitle}
+              />
             </div>
             <div {...DETAILS_REVEAL} className="min-w-0 [grid-area:meta]">
               <IdentityLine view={view} locale={locale} />
