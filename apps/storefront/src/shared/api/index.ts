@@ -96,6 +96,8 @@ export {
   type FixReason,
   type ImageKind,
   type ImageUrls,
+  type LoggedTrailer,
+  type ModeratedTrailer,
   type PictureFixField,
   type Revision,
   type RevisionActor,
@@ -104,6 +106,7 @@ export {
   type RevisionPage,
   type RevisionPicture,
   type RevisionReason,
+  type RevisionTrailer,
   type RoleEvent,
   type RoleHistory,
   type SavedFix,
@@ -113,6 +116,11 @@ export {
   type TeamMember,
   type TextFixField,
   type TitleImage,
+  type TitleTrailers,
+  type TrailerChangeKind,
+  type TrailerFixRequest,
+  type TrailerFixResult,
+  type TrailerLookup,
 } from './moderation';
 export {
   notificationsApi,

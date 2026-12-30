@@ -2,17 +2,27 @@
 
 import { useId, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { FieldError, Form, Input, Label, Radio, RadioGroup, TextField } from '@heroui/react';
-import { TextCard, isPictureField, pictureKindOf } from '@/entities/fix';
+import {
+  TextCard,
+  isPictureField,
+  isTextField,
+  isTrailerField,
+  pictureKindOf,
+} from '@/entities/fix';
 import type { FixReason, RevisionDetails, RevisionReason } from '@/shared/api';
-import { interpolate, useTranslation } from '@/shared/i18n';
+import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
 import { formatMoment, useClientNow } from '@/shared/lib';
 import { ResponsiveDialog, SheetAction } from '@/shared/ui';
-import { fieldNameOf, revisionAuthor, type KnownField } from '../model/revision-texts';
+import { fieldNameOf, reasonLabel, revisionAuthor, type KnownField } from '../model/revision-texts';
+import { trailerRevertOf, trailerSummary } from '../model/trailer-changes';
 import { PictureLine } from './change-pictures';
+import { TrailerLine } from './change-trailer';
 
 const MAX_NOTE_LENGTH = 500;
 
 interface ReasonFieldsProps {
+  label: string;
+  field: KnownField;
   reasons: readonly FixReason[];
   fieldsRef: RefObject<HTMLDivElement | null>;
   code: FixReason | null;
@@ -23,6 +33,8 @@ interface ReasonFieldsProps {
 }
 
 function ReasonFields({
+  label,
+  field,
   reasons,
   fieldsRef,
   code,
@@ -40,7 +52,7 @@ function ReasonFields({
   return (
     <div ref={fieldsRef} className="flex flex-col gap-3">
       <h3 id={labelId} className="text-[15px] font-bold">
-        {copy.reasonLabel}
+        {label}
       </h3>
       {isReasonMissing ? (
         <p id={errorId} role="alert" className="text-sm text-danger">
@@ -69,7 +81,7 @@ function ReasonFields({
               <Radio.Control className="size-5.5 border-2 border-muted in-data-selected:border-transparent">
                 <Radio.Indicator />
               </Radio.Control>
-              {copy.reasons[reason]}
+              {reasonLabel(reason, field, dict.moderation)}
             </Radio.Content>
           </Radio>
         ))}
@@ -104,6 +116,17 @@ interface ValuesProps {
 function ReturnedValue({ details, field }: ValuesProps) {
   const { revert, change } = useTranslation().dict.moderation;
 
+  if (isTrailerField(field)) {
+    const { isRemoval, trailer } = trailerRevertOf(details);
+    return trailer ? (
+      <TrailerLine
+        label={isRemoval ? revert.trailer.disappears : revert.returns}
+        tone={isRemoval ? undefined : 'accent'}
+        videoKey={trailer.key}
+        text={trailer.name}
+      />
+    ) : null;
+  }
   return isPictureField(field) ? (
     <PictureLine
       label={revert.returns}
@@ -121,23 +144,39 @@ function ReturnedValue({ details, field }: ValuesProps) {
   );
 }
 
+function laterTextOf(
+  field: KnownField,
+  copy: Dictionary['moderation']['revert']['laterText'],
+): string {
+  if (isTrailerField(field)) return copy.trailer;
+  return isPictureField(field) ? copy[pictureKindOf(field)] : copy.text;
+}
+
 function LaterChanges({ details, field }: ValuesProps) {
   const { dict, locale } = useTranslation();
   const now = useClientNow();
   const { revert, change } = dict.moderation;
-  const laterText = isPictureField(field)
-    ? revert.laterText[pictureKindOf(field)]
-    : revert.laterText.text;
 
   return (
     <div className="flex flex-col gap-2.5">
-      <p className="text-[15px] text-muted">{laterText}</p>
+      <p className="text-[15px] text-muted">{laterTextOf(field, revert.laterText)}</p>
       <ReturnedValue details={details} field={field} />
       {[details, ...details.laterChanges].map((later) => {
         const label = interpolate(revert.removes, {
           author: revisionAuthor(later, dict.moderation),
           time: formatMoment(later.createdAt, now, locale),
         });
+        if (isTrailerField(field)) {
+          const { trailer } = later;
+          return trailer ? (
+            <TrailerLine
+              key={later.id}
+              label={label}
+              videoKey={trailer.key}
+              text={trailerSummary(trailer, dict, locale)}
+            />
+          ) : null;
+        }
         return isPictureField(field) ? (
           <PictureLine
             key={later.id}
@@ -185,7 +224,10 @@ export function RevertDialog({
   const laterCount = details.laterChanges.length;
   const laterTitle =
     laterCount === 1 ? copy.oneLaterTitle : interpolate(copy.laterTitle, { count: laterCount });
-  const title = laterCount > 0 ? laterTitle : copy.title[fieldNameOf(field)];
+  const isRemoval = laterCount === 0 && isTrailerField(field) && trailerRevertOf(details).isRemoval;
+  const titleOfChange = isTrailerField(field) ? copy.title.trailer : copy.title[fieldNameOf(field)];
+  const oneChangeTitle = isRemoval ? copy.trailer.removeTitle : titleOfChange;
+  const title = laterCount > 0 ? laterTitle : oneChangeTitle;
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -210,7 +252,7 @@ export function RevertDialog({
       footer={
         <div className="flex w-full flex-col gap-2">
           <SheetAction type="submit" form={formId} isPending={isPending}>
-            {copy.confirm}
+            {isRemoval ? copy.trailer.removeConfirm : copy.confirm}
           </SheetAction>
           <SheetAction variant="ghost" isDisabled={isPending} onPress={onClose}>
             {copy.keep}
@@ -225,11 +267,13 @@ export function RevertDialog({
         className="flex flex-col gap-4.5"
       >
         {laterCount > 0 ? <LaterChanges details={details} field={field} /> : null}
-        {laterCount === 0 && isPictureField(field) ? (
+        {laterCount === 0 && !isTextField(field) ? (
           <ReturnedValue details={details} field={field} />
         ) : null}
         {details.needsReason ? (
           <ReasonFields
+            label={isRemoval ? copy.trailer.removeReasonLabel : copy.reasonLabel}
+            field={field}
             reasons={details.allowedReasons}
             fieldsRef={reasonFields}
             code={code}

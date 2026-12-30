@@ -16,17 +16,22 @@ import {
 import { FixTitleTextDialog, titleTextSummary, type TitleText } from '@/features/fix-text';
 import type { FixablePicture, ImageKind, PictureFixField } from '@/shared/api';
 import { DESKTOP_MEDIA_QUERY, titleChangesRoute } from '@/shared/config';
-import { interpolate, useTranslation } from '@/shared/i18n';
+import { formatCount, interpolate, useTranslation } from '@/shared/i18n';
 import { formatMoment, useClientNow, useContentReveal, useMediaQuery } from '@/shared/lib';
 import { ForwardLink, ResponsiveDialog, ROW_HOVER, SectionError } from '@/shared/ui';
+import { useTitleTrailers } from '../model/fix-trailers/use-title-trailers';
 import { BackdropPagePreview } from './backdrop-page-preview';
 import { FixPictureDialog } from './fix-picture/preloaded-dialog';
+import { FixTrailersDialog } from './fix-trailers/preloaded-dialog';
 import { usePageHero } from './page-hero-context';
 
 const TEXTS = ['media.title', 'media.overview'] as const satisfies TitleText[];
 const PICTURES = ['media.posterPath', 'media.backdropPath'] as const satisfies PictureFixField[];
 
-type Picked = { kind: 'text'; field: TitleText } | { kind: 'picture'; field: PictureFixField };
+type Picked =
+  | { kind: 'text'; field: TitleText }
+  | { kind: 'picture'; field: PictureFixField }
+  | { kind: 'trailers' };
 
 const PICK_ROW = cn(
   'flex h-auto min-h-16 items-center justify-start gap-3 rounded-none px-0 py-2.5 text-start font-normal disabled:opacity-100 md:w-[calc(100%+1.5rem)]',
@@ -174,6 +179,40 @@ function PictureRow({ field, context, onPick }: PickRowProps<PictureFixField>) {
   );
 }
 
+interface TrailersRowProps {
+  mediaItemId: string;
+  context: SiteContext;
+  onPick: () => void;
+}
+
+function TrailersRow({ mediaItemId, context, onPick }: TrailersRowProps) {
+  const { dict, locale } = useTranslation();
+  const { title, count: forms, none } = dict.fixTrailer;
+  const { data: trailers } = useTitleTrailers(mediaItemId, false);
+  const count = trailers?.shown.length ?? context.data?.trailerCount;
+  if (context.data && count == null) return null;
+
+  return (
+    <li>
+      <Button
+        variant="ghost"
+        fullWidth
+        isDisabled={!context.data}
+        onPress={onPick}
+        className={PICK_ROW}
+      >
+        <RowLabel title={title}>
+          {context.data && count != null ? (
+            <RowText>{count === 0 ? none : formatCount(count, forms, locale)}</RowText>
+          ) : (
+            <RowTextSkeleton />
+          )}
+        </RowLabel>
+      </Button>
+    </li>
+  );
+}
+
 export interface FixTitleDialogProps {
   media: { mediaItemId: string };
   isOpen: boolean;
@@ -197,18 +236,17 @@ export function FixTitleDialog({ media, isOpen, onClose }: FixTitleDialogProps) 
   };
   const surface = {
     place,
-    context,
     isOpen: isOpen && isFormOpen,
     onSheetSettledOpen: () => setIsFormSettled(true),
-    onPublished: (published: PublishedFix[], isFirstEver: boolean) => {
-      onClose();
-      offerUndo(published, isFirstEver);
-    },
     onBack: () => {
       setIsFormOpen(false);
       setIsFormSettled(false);
     },
     onClose,
+  };
+  const closeAndOfferUndo = (published: PublishedFix[], isFirstEver: boolean) => {
+    onClose();
+    offerUndo(published, isFirstEver);
   };
 
   return (
@@ -246,6 +284,11 @@ export function FixTitleDialog({ media, isOpen, onClose }: FixTitleDialogProps) 
                 onPick={() => open({ kind: 'picture', field })}
               />
             ))}
+            <TrailersRow
+              mediaItemId={media.mediaItemId}
+              context={context}
+              onPick={() => open({ kind: 'trailers' })}
+            />
             <li>
               <ChangesRow mediaItemId={media.mediaItemId} onOpen={onClose} />
             </li>
@@ -253,17 +296,28 @@ export function FixTitleDialog({ media, isOpen, onClose }: FixTitleDialogProps) 
         )}
       </ResponsiveDialog>
       {form?.picked.kind === 'text' ? (
-        <FixTitleTextDialog key={form.id} text={form.picked.field} {...surface} />
+        <FixTitleTextDialog
+          key={form.id}
+          text={form.picked.field}
+          context={context}
+          onPublished={closeAndOfferUndo}
+          {...surface}
+        />
       ) : null}
       {form?.picked.kind === 'picture' ? (
         <FixPictureDialog
           key={form.id}
           field={form.picked.field}
+          context={context}
+          onPublished={closeAndOfferUndo}
           renderPagePreview={(image) =>
             hero ? <BackdropPagePreview view={hero} image={image} /> : null
           }
           {...surface}
         />
+      ) : null}
+      {form?.picked.kind === 'trailers' ? (
+        <FixTrailersDialog key={form.id} offerUndo={offerUndo} {...surface} />
       ) : null}
     </>
   );

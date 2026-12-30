@@ -1,6 +1,8 @@
 export {
+  TRAILER_FIELD,
   isPictureField,
   isTextField,
+  isTrailerField,
   pictureKindOf,
   siteTextOf,
   textKindOf,
@@ -9,6 +11,7 @@ export {
   type FixPlace,
   type PublishedFix,
   type TextName,
+  type TrailerField,
 } from './model/fix-target';
 export {
   isPictureProblem,
@@ -42,3 +45,6 @@ export { PictureFrame } from './ui/picture-frame';
 export { NO_TEXT_LANGUAGE, PictureLanguage } from './ui/picture-language';
 export { PictureCard, PicturePair } from './ui/picture-pair';
 export { TextCard } from './ui/text-card';
+export { TrailerFrame } from './ui/trailer-frame';
+export { OTHER_LANGUAGE, TrailerLanguage, trailerLanguageName } from './ui/trailer-language';
+export { TrailerVideo } from './ui/trailer-video';

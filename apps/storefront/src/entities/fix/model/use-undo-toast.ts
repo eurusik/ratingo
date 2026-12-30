@@ -10,9 +10,9 @@ const UNDO_TIMEOUT_MS = 8000;
 export function useUndoToast(place: FixPlace) {
   const { dict } = useTranslation();
   const undo = useUndoPublished(place);
-  const { first, published: message, revert: undoLabel } = dict.fixText;
+  const { first, published: onSite, revert: undoLabel } = dict.fixText;
 
-  return (published: readonly PublishedFix[], isFirstEver: boolean) => {
+  return (published: readonly PublishedFix[], isFirstEver: boolean, message = onSite) => {
     if (published.length === 0) return;
     showUndoToast({
       key: `fix:${place.mediaItemId}`,
