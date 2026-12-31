@@ -71,7 +71,7 @@ describeWithDatabase('pictures on a migrated database', () => {
     return revisions;
   };
 
-  it('shows our poster and remembers what was chosen and what the source had', async () => {
+  it('shows our poster and remembers what was chosen and what it replaced', async () => {
     await publishPoster('/uk.jpg');
 
     await expect(fixes.shownPictures()).resolves.toEqual({
@@ -82,6 +82,7 @@ describeWithDatabase('pictures on a migrated database', () => {
       { field: MEDIA_POSTER, value: '/uk.jpg', sourceValue: '/en.jpg', state: 'active' },
     ]);
     await expect(fixes.chosenImages()).resolves.toMatchObject([
+      { kind: 'poster', origin: 'tmdb', path: '/en.jpg', language: 'en' },
       {
         kind: 'poster',
         origin: 'tmdb',
@@ -173,7 +174,7 @@ describeWithDatabase('pictures on a migrated database', () => {
       restoredPicture: { path: '/uk.jpg', language: 'uk' },
     });
     await expect(describe(first.revisionId)).resolves.toMatchObject({
-      restoredPicture: { path: '/en.jpg', language: null },
+      restoredPicture: { path: '/en.jpg', language: 'en' },
       laterChanges: [{ pictureAfter: { path: '/uk2.jpg', language: 'uk' }, textAfter: null }],
     });
 
@@ -196,7 +197,7 @@ describeWithDatabase('pictures on a migrated database', () => {
         field: MEDIA_POSTER,
         textBefore: null,
         textAfter: null,
-        pictureBefore: { path: '/en.jpg', language: null },
+        pictureBefore: { path: '/en.jpg', language: 'en' },
         pictureAfter: { path: '/uk.jpg', language: 'uk' },
         isBeforeOurs: false,
         isAfterOurs: true,
@@ -211,17 +212,17 @@ describeWithDatabase('pictures on a migrated database', () => {
     fixes.sourceImages = { poster: [], backdrop: [] };
 
     await expect(send(MEDIA_POSTER, form)).resolves.toEqual(first);
-    await expect(fixes.chosenImages()).resolves.toHaveLength(1);
+    await expect(fixes.chosenImages()).resolves.toHaveLength(2);
     await expect(fixes.fixesOfPerson()).resolves.toHaveLength(1);
   });
 
   it('saves nothing when the poster has changed meanwhile', async () => {
     await publishPoster('/uk.jpg');
 
-    await expect(
-      send(MEDIA_POSTER, { seen: '/en.jpg', value: '/uk2.jpg' }),
-    ).rejects.toMatchObject({ code: ErrorCode.VALUE_CHANGED });
-    await expect(fixes.chosenImages()).resolves.toHaveLength(1);
+    await expect(send(MEDIA_POSTER, { seen: '/en.jpg', value: '/uk2.jpg' })).rejects.toMatchObject({
+      code: ErrorCode.VALUE_CHANGED,
+    });
+    await expect(fixes.chosenImages()).resolves.toHaveLength(2);
   });
 
   it('changes nothing when the shown poster is chosen', async () => {
@@ -235,7 +236,7 @@ describeWithDatabase('pictures on a migrated database', () => {
     await publishPoster('/uk.jpg');
 
     const chosen = await fixes.chosenImages();
-    expect(chosen.map(({ path }) => path)).toEqual(['/uk.jpg', '/uk2.jpg']);
+    expect(chosen.map(({ path }) => path)).toEqual(['/en.jpg', '/uk.jpg', '/uk2.jpg']);
   });
 
   it('refuses a picture of another title and of the other kind', async () => {
