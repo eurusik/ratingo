@@ -35,6 +35,8 @@ export type TeamCandidates = components['schemas']['TeamCandidatesDto'];
 export type RoleEvent = components['schemas']['RoleEventDto'];
 export type RoleHistory = components['schemas']['RoleHistoryDto'];
 export type Team = components['schemas']['TeamDto'];
+export type TitleRefresh = components['schemas']['TitleRefreshDto'];
+export type TitleRefreshStatus = components['schemas']['TitleRefreshStatus'];
 export type RevisionFilter = 'all' | 'reverted';
 
 type DirectFixResult = components['schemas']['DirectFixResponseDto'];
@@ -94,6 +96,14 @@ export const moderationApi = {
 
   publish(request: DirectFixRequest): Promise<DirectFixResult> {
     return apiPost<DirectFixResult>('moderation/direct-fixes', request);
+  },
+
+  startTitleRefresh(mediaItemId: string): Promise<TitleRefresh> {
+    return apiPost<TitleRefresh>(`moderation/titles/${encodeURIComponent(mediaItemId)}/refresh`);
+  },
+
+  getTitleRefresh(refreshId: string): Promise<TitleRefresh> {
+    return apiGet<TitleRefresh>(`moderation/title-refreshes/${encodeURIComponent(refreshId)}`);
   },
 
   getTitleTrailers(mediaItemId: string, signal?: AbortSignal): Promise<TitleTrailers> {

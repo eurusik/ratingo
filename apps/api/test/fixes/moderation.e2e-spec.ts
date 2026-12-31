@@ -16,6 +16,7 @@ import { TITLE_IMAGES_PORT } from '../../src/modules/fixes/domain/ports/title-im
 import { FIX_REPOSITORY } from '../../src/modules/fixes/domain/repositories/fix.repository.interface';
 import { IMAGE_REPOSITORY } from '../../src/modules/fixes/domain/repositories/image.repository.interface';
 import { REVISION_LOG_REPOSITORY } from '../../src/modules/fixes/domain/repositories/revision-log.repository.interface';
+import { TITLE_REPOSITORY } from '../../src/modules/fixes/domain/repositories/title.repository.interface';
 import { TEAM_REPOSITORY } from '../../src/modules/fixes/domain/repositories/team.repository.interface';
 import { CATALOG_LANGUAGES_PORT } from '../../src/modules/catalog-policy/public';
 import { VIDEO_LOOKUP_PORT } from '../../src/modules/fixes/domain/ports/video-lookup.port';
@@ -32,6 +33,7 @@ import { InMemoryRefreshTokensRepository, InMemoryUsersRepository } from '../use
 const BASE = '/api/moderation';
 const MEDIA_ID = randomUUID();
 const REVISION_ID = randomUUID();
+const REFRESH_ID = 'refresh_show_1_1798718465000';
 const EPISODE = { seasonNumber: 1, episodeNumber: 4 };
 const ANCHOR = {
   originalTitle: 'Honeydew',
@@ -92,6 +94,7 @@ describe('Moderation e2e', () => {
     markWelcomeSeen: jest.fn(),
   };
   const notifications = { create: jest.fn() };
+  const titles = { findReady: jest.fn() };
   let app: INestApplication;
   let adminId: string;
   let adminToken: string;
@@ -112,6 +115,8 @@ describe('Moderation e2e', () => {
       .useValue(log)
       .overrideProvider(IMAGE_REPOSITORY)
       .useValue(images)
+      .overrideProvider(TITLE_REPOSITORY)
+      .useValue(titles)
       .overrideProvider(TITLE_IMAGES_PORT)
       .useValue(imageSource)
       .overrideProvider(TRAILER_REPOSITORY)
@@ -174,6 +179,8 @@ describe('Moderation e2e', () => {
       ['get', `titles/${MEDIA_ID}/images?kind=poster`],
       ['post', `titles/${MEDIA_ID}/images?kind=poster`],
       ['get', `titles/${MEDIA_ID}/trailers`],
+      ['post', `titles/${MEDIA_ID}/refresh`],
+      ['get', `title-refreshes/${REFRESH_ID}`],
       ['post', 'trailer-lookups'],
       ['post', 'trailer-fixes'],
       ['post', 'direct-fixes'],
@@ -191,6 +198,36 @@ describe('Moderation e2e', () => {
       expect(imageSource.listImages).not.toHaveBeenCalled();
       expect(trailers.publish).not.toHaveBeenCalled();
       expect(videos.findVideo).not.toHaveBeenCalled();
+      expect(titles.findReady).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('refreshing a title', () => {
+    it('answers at once and tells how it is going by the id', async () => {
+      titles.findReady.mockResolvedValue({ type: MediaType.SHOW, tmdbId: 1 });
+
+      const { body } = await send('post', `titles/${MEDIA_ID}/refresh`).expect(202);
+
+      expect(titles.findReady).toHaveBeenCalledWith(MEDIA_ID);
+      expect(body.data).toEqual({
+        refreshId: expect.stringMatching(/^refresh_show_1_\d{13}$/),
+        status: 'running',
+      });
+      const answer = await send('get', `title-refreshes/${body.data.refreshId}`).expect(200);
+      expect(answer.body.data).toEqual(body.data);
+    });
+
+    it('does not start for a title that is not on the site', async () => {
+      titles.findReady.mockResolvedValue(null);
+
+      const { body } = await send('post', `titles/${MEDIA_ID}/refresh`).expect(404);
+      expect(body.error.code).toBe('MEDIA_NOT_FOUND');
+      await send('post', 'titles/not-an-id/refresh').expect(400);
+    });
+
+    it('knows neither an old refresh nor a job of another kind', async () => {
+      await send('get', `title-refreshes/${REFRESH_ID}`).expect(404);
+      await send('get', 'title-refreshes/sync-show_1').expect(400);
     });
   });
 

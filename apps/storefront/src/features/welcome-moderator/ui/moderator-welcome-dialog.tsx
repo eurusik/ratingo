@@ -48,7 +48,9 @@ export function ModeratorWelcomeDialog({
         </span>
       }
       action={
-        <SheetAction onPress={onShowStart}>{isNews ? copy.news.tryIt : copy.showStart}</SheetAction>
+        <SheetAction onPress={isNews ? onDismiss : onShowStart}>
+          {isNews ? copy.news.gotIt : copy.showStart}
+        </SheetAction>
       }
     >
       {isNews ? <ModerationNews /> : <ModeratorAbilities />}

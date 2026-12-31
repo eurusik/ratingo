@@ -2705,26 +2705,14 @@
     },
     "news": {
       "title": "New in moderation",
-      "text": "You can fix more now. It works the same way: “…”, then “Fix”.",
+      "text": "No more waiting for a page to update by itself.",
       "items": {
-        "pictures": {
-          "title": "Poster and backdrop",
-          "text": "Pick them from TMDB or upload your own"
-        },
-        "trailers": {
-          "title": "Trailers",
-          "text": "Add them from YouTube and hide the extra ones"
-        },
-        "originalTitle": {
-          "title": "Original title",
-          "text": "And the English one, if the original is in another language"
-        },
-        "changes": {
-          "title": "Changes of a movie or a show",
-          "text": "See who edited and when. Something off? Put it back."
+        "refresh": {
+          "title": "Refresh data",
+          "text": "Tap “…” on a movie or show page. Your edits stay."
         }
       },
-      "tryIt": "Try it"
+      "gotIt": "Got it"
     },
     "now": {
       "title": "Available now",
@@ -2735,6 +2723,10 @@
       "publish": {
         "title": "Publish right away",
         "text": "Changes go live without a review. We trust you."
+      },
+      "refresh": {
+        "title": "Refresh data",
+        "text": "New episodes, trailers and ratings show up in a few seconds."
       },
       "revert": {
         "title": "Put things back",
@@ -2820,6 +2812,42 @@
           "hint": "You may need to sign in again. We’ll offer notifications right on the home page."
         }
       ]
+    }
+  },
+  "refreshTitle": {
+    "action": "Refresh data",
+    "hint": "Your edits stay",
+    "busy": "Refreshing…",
+    "running": "Refreshing…",
+    "longWait": "We’ll tell you when it’s done",
+    "updated": "Data refreshed",
+    "same": "Nothing new",
+    "failed": "Couldn’t refresh",
+    "kept": "The page hasn’t changed",
+    "retry": "Try again",
+    "gone": {
+      "movie": "This movie is no longer on TMDB",
+      "show": "This show is no longer on TMDB"
+    },
+    "changes": {
+      "newEpisodes": {
+        "one": "{count} new episode",
+        "few": "{count} new episodes",
+        "many": "{count} new episodes"
+      },
+      "newTrailer": "a trailer",
+      "newTrailers": {
+        "one": "{count} trailer",
+        "few": "{count} trailers",
+        "many": "{count} trailers"
+      },
+      "ratings": "ratings",
+      "dates": "dates",
+      "names": "the title",
+      "overview": "the description",
+      "pictures": "pictures",
+      "people": "cast and crew",
+      "episodes": "episodes"
     }
   },
   "fixText": {

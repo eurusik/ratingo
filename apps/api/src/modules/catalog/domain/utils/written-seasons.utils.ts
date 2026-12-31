@@ -5,6 +5,11 @@ import type {
   RenumberedEpisode,
   WrittenSeasons,
 } from '@/modules/shared/contracts';
+import { episodeAiredFrom } from '@/modules/shared/episode-airing';
+
+export interface UnlistedEpisodesHandling {
+  keepsUnlisted: boolean;
+}
 
 export function coversAllSeasons(
   seasons: readonly NormalizedSeason[],
@@ -49,7 +54,10 @@ export function placesOutlivingSync(
   ];
 }
 
-export function toWrittenSeasons(details: NormalizedMedia['details']): WrittenSeasons | null {
+export function toWrittenSeasons(
+  details: NormalizedMedia['details'],
+  { keepsUnlisted }: UnlistedEpisodesHandling = { keepsUnlisted: false },
+): WrittenSeasons | null {
   if (!details?.seasons?.length) return null;
   const { seasons, totalSeasons } = details;
   return {
@@ -61,9 +69,57 @@ export function toWrittenSeasons(details: NormalizedMedia['details']): WrittenSe
         airDate: airDate ?? null,
       })),
     ),
-    completeSeasons: seasons.filter(isSentWithEpisodes).map((season) => season.number),
-    onlySeasonsLeft: coversAllSeasons(seasons, totalSeasons)
-      ? seasons.map((season) => season.number)
-      : null,
+    completeSeasons: keepsUnlisted
+      ? []
+      : seasons.filter(isSentWithEpisodes).map((season) => season.number),
+    onlySeasonsLeft:
+      !keepsUnlisted && coversAllSeasons(seasons, totalSeasons)
+        ? seasons.map((season) => season.number)
+        : null,
   };
+}
+
+function airedAmong(seasons: readonly NormalizedSeason[], asOf: Date): EpisodePlace[] {
+  return seasons.flatMap(({ number: seasonNumber, episodes }) =>
+    episodes
+      .filter(({ airDate, airDateDayOnly }) => {
+        const airedFrom = episodeAiredFrom({
+          airDate: airDate ?? null,
+          airDateDayOnly: airDateDayOnly ?? null,
+        });
+        return airedFrom !== null && airedFrom <= asOf;
+      })
+      .map(({ number }) => ({ seasonNumber, number })),
+  );
+}
+
+export function losesAiredEpisodes(
+  details: NormalizedMedia['details'],
+  storedAired: readonly EpisodePlace[],
+  asOf: Date,
+): boolean {
+  const written = toWrittenSeasons(details);
+  if (!details?.seasons || !written) return false;
+  const { completeSeasons, onlySeasonsLeft } = written;
+  const isReplaced = (season: number): boolean =>
+    completeSeasons.includes(season) ||
+    (onlySeasonsLeft !== null && !onlySeasonsLeft.includes(season));
+  const moves = listedAmong(details.seasons, details.renumberedEpisodes ?? []);
+  const staying = new Set([
+    ...written.episodes.map(({ seasonNumber, episodeNumber }) =>
+      placeKey({ seasonNumber, number: episodeNumber }),
+    ),
+    ...moves.map(({ from }) => placeKey(from)),
+  ]);
+  const alreadyStored = new Set([
+    ...storedAired.map(placeKey),
+    ...moves.map(({ to }) => placeKey(to)),
+  ]);
+  const lost = storedAired.filter(
+    (place) => isReplaced(place.seasonNumber) && !staying.has(placeKey(place)),
+  );
+  const gained = airedAmong(details.seasons, asOf).filter(
+    (place) => !alreadyStored.has(placeKey(place)),
+  );
+  return lost.length > gained.length;
 }

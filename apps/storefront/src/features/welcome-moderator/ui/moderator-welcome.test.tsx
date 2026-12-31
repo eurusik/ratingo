@@ -30,7 +30,7 @@ const GREETING = 'Вітаємо в команді!';
 const SHOW_START = 'Показати, з чого почати';
 
 const NEWS = 'Нове в модерації';
-const TRY_IT = 'Спробувати';
+const GOT_IT = 'Зрозуміло';
 
 const refreshUser = jest.fn();
 const signedInAs = (id: string, welcome: { grantedBy: string | null } | null, canModerate = true) =>
@@ -256,9 +256,7 @@ describe('ModeratorWelcome', () => {
       renderWelcome();
 
       const news = await findNews();
-      ['Постер і фон', 'Трейлери', 'Оригінальна назва', 'Зміни фільму чи серіалу'].forEach((name) =>
-        expect(news).toHaveTextContent(name),
-      );
+      expect(news).toHaveTextContent('Оновити дані');
     });
 
     it('is saved as seen when closed and does not begin the guide of a newcomer', async () => {
@@ -275,18 +273,18 @@ describe('ModeratorWelcome', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
-    it('leads to the card that shows where to start', async () => {
+    it('closes in place when it is clear', async () => {
       mockPathname = '/my';
       signedInWithNews();
       renderWelcome();
       await findNews();
 
-      press(TRY_IT);
+      press(GOT_IT);
 
       await expectClosed();
-      expect(mockRouter.push).toHaveBeenCalledWith('/moderation');
+      expect(mockRouter.push).not.toHaveBeenCalled();
       expect(moderationApi.markWelcomeSeen).toHaveBeenCalledTimes(1);
-      expect(screen.getByText('Картка є')).toBeInTheDocument();
+      expect(screen.queryByText('Картка є')).not.toBeInTheDocument();
     });
 
     it('gives way to the welcome, so a newcomer sees one window', async () => {

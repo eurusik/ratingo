@@ -46,6 +46,32 @@ describe('RollingDigits', () => {
   });
 });
 
+describe('RollingDigits with a changed word', () => {
+  const animate = jest.fn();
+  beforeAll(() => {
+    Object.defineProperty(HTMLElement.prototype, 'animate', { value: animate, configurable: true });
+  });
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('stays inside the line of text and changes its width smoothly', () => {
+    const { container, rerender } = render(<RollingDigits text="1 сезон" direction="up" />);
+    rerender(<RollingDigits text="2 сезони" direction="up" />);
+
+    const frame = container.firstElementChild!;
+    expect(frame).toHaveClass('inline-block', 'whitespace-nowrap');
+    expect(frame.querySelector('[aria-hidden]')).toHaveTextContent('1 сезон');
+    expect(frame.querySelector('[aria-hidden]')).toHaveClass('absolute');
+    expect(animate).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(container.firstElementChild).toHaveTextContent('2 сезони');
+    expect(container.querySelectorAll('[aria-hidden]')).toHaveLength(0);
+  });
+});
+
 describe('RollingLine', () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());

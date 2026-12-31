@@ -40,6 +40,8 @@ A backfill copies untranslated titles into `episodes.original_title`. It skips e
 | `GET /moderation/titles/:id/trailers`   | Trailers of a title, shown and hidden                                        |
 | `POST /moderation/trailer-lookups`      | Finds a video on YouTube by its link before it is added                      |
 | `POST /moderation/trailer-fixes`        | Adds, renames, hides or shows one trailer                                    |
+| `POST /moderation/titles/:id/refresh`   | Starts taking fresh data of a title from its sources                         |
+| `GET /moderation/title-refreshes/:id`   | How that refresh is going                                                    |
 | `GET /moderation/revisions`             | «Зміни»: all changes, newest first, by cursor; `mediaItemId` keeps one title |
 | `GET /moderation/revisions/:id`         | One change and what a revert of it would remove                              |
 | `POST /moderation/revisions/:id/revert` | Returns the text from before a change                                        |
@@ -59,6 +61,18 @@ If the row at this number was made for another episode and no sync has noticed y
 A text of the source may be longer than our limit. Such a text can be corrected as long as it doesn't grow.
 
 After the commit the page of the title is refreshed on the storefront. The api needs `WEB_REVALIDATE_ORIGIN` and `WEB_REVALIDATE_SECRET` for that, the same as the worker. On Railway the origin may be the private address of the storefront (`http://<service>.railway.internal:<port>`), for an environment whose public site is behind a sign-in. Plain http is accepted only for such hosts and localhost. The person waits for it at most 2 seconds, and a failure is only logged as `fixes.page_refresh_failed`: the edit is saved, and the page shows it after its usual cache time.
+
+## Refreshing a title
+
+«Оновити дані» runs the usual sync of one title right away. Most old films and ended shows are in no schedule, so for them this is the only way to get new data.
+
+- `POST` answers 202 with `refreshId`, and the storefront asks for the status by it: `running`, `updated`, `not_on_source` (TMDB no longer has the title, nothing was changed) or `failed`. A finished run is kept for about an hour, after that its id answers 404
+- The job has its own queue, `title-refresh`, one at a time. In `ingestion` it would wait for a batch of tracked shows, up to five minutes
+- Two people who refresh one title share one run and one id (BullMQ `deduplication`). The next refresh after it has finished is a new run
+- There are no retries: the person sees the failure and presses again
+- Our texts, pictures and trailers stay, because the sync writes through `SOURCE_WRITES_PORT`. With `FIXES_APPLY_ENABLED=false` nothing protects them, so the job fails before it touches the title
+- A refresh never leaves a show with fewer aired episodes, see «Fewer episodes than stored» in the catalog README
+- It adds nothing to «Зміни». The log line `fixes.title_refresh.requested` says who asked, `ingestion.title_refresh.finished` and `ingestion.title_refresh.failed` say how it ended
 
 ## Choosing a picture
 

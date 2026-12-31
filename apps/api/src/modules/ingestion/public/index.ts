@@ -33,6 +33,7 @@ export {
   BACKFILL_QUEUE,
   RATINGS_BACKFILL_QUEUE,
   TITLE_CREDITS_QUEUE,
+  TITLE_REFRESH_QUEUE,
   IngestionJob,
   DEFAULT_INGESTION_JOB_OPTIONS,
 } from '@/modules/shared/contracts';

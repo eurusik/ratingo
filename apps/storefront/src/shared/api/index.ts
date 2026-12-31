@@ -118,6 +118,8 @@ export {
   type TitleImage,
   type TitleImages,
   type UploadedImage,
+  type TitleRefresh,
+  type TitleRefreshStatus,
   type TitleTrailers,
   type TrailerChangeKind,
   type TrailerFixRequest,

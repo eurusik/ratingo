@@ -358,7 +358,18 @@ describe('DrizzleMediaRepository', () => {
 
       await repository.upsert(baseMedia);
 
-      expect(execute).toHaveBeenCalledWith(baseMedia);
+      expect(execute).toHaveBeenCalledWith(baseMedia, undefined);
+    });
+
+    it('should pass the upsert options to MediaUpsertQuery', async () => {
+      const module = await setup();
+      repository = module.get(DrizzleMediaRepository);
+      const execute = jest.spyOn(module.get(MediaUpsertQuery), 'execute').mockResolvedValue();
+      const options = { keepsEpisodesAiredBy: new Date('2026-12-31T12:00:00Z') };
+
+      await repository.upsert(baseMedia, options);
+
+      expect(execute).toHaveBeenCalledWith(baseMedia, options);
     });
   });
 });

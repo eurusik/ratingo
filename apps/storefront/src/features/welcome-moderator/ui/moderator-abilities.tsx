@@ -1,10 +1,20 @@
-import { Flag, Inbox, ListChecks, PencilLine, RotateCcw, Zap, type LucideIcon } from 'lucide-react';
+import {
+  Flag,
+  Inbox,
+  ListChecks,
+  PencilLine,
+  RefreshCw,
+  RotateCcw,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
 import { HighlightList } from '@/shared/ui';
 
 const NOW = [
   { key: 'fix', icon: PencilLine, tone: 'bg-accent' },
   { key: 'publish', icon: Zap, tone: 'bg-green-600' },
+  { key: 'refresh', icon: RefreshCw, tone: 'bg-amber-500' },
   { key: 'revert', icon: RotateCcw, tone: 'bg-violet-600' },
 ] as const satisfies { key: string; icon: LucideIcon; tone: string }[];
 

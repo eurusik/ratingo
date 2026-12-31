@@ -22,6 +22,8 @@ export const USER_NOTIFICATIONS_QUEUE = 'user-notifications';
 
 export const TITLE_CREDITS_QUEUE = 'title-credits';
 
+export const TITLE_REFRESH_QUEUE = 'title-refresh';
+
 /**
  * Shared default job options for both ingestion and backfill queues.
  * Backfill queue overrides `removeOnComplete` for higher observability.
@@ -36,4 +38,12 @@ export const DEFAULT_INGESTION_JOB_OPTIONS = {
 export const TITLE_CREDITS_JOB_OPTIONS = {
   ...DEFAULT_INGESTION_JOB_OPTIONS,
   removeOnFail: 500,
+} as const;
+
+const TITLE_REFRESH_RESULT_LIFETIME = { age: 3600, count: 1000 } as const;
+
+export const TITLE_REFRESH_JOB_OPTIONS = {
+  attempts: 1,
+  removeOnComplete: TITLE_REFRESH_RESULT_LIFETIME,
+  removeOnFail: TITLE_REFRESH_RESULT_LIFETIME,
 } as const;

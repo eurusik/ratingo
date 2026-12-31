@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { ScrollShadow } from '@heroui/react';
 import { Play } from 'lucide-react';
@@ -8,9 +8,10 @@ import { NamedLanguage, nameOfLanguage } from '@/entities/fix';
 import { youtubeThumbnailUrl } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { preloadWhenIdle } from '@/shared/lib';
-import { ReturningImage } from '@/shared/ui';
+import { Reveal, ReturningImage } from '@/shared/ui';
 import type { Trailer } from '../model/trailers';
 import { DetailsSection } from './details-section';
+import { useIsRefreshArriving } from './refresh/page-refresh';
 
 const loadTrailerPlayer = () => import('./trailer-player').then((module) => module.TrailerPlayer);
 
@@ -57,11 +58,29 @@ function TrailerThumb({ trailer, onPlay }: { trailer: Trailer; onPlay: () => voi
   );
 }
 
+function TrailerCard(props: { trailer: Trailer; onPlay: () => void }) {
+  const isArriving = useIsRefreshArriving();
+  const [isNew] = useState(isArriving);
+  return (
+    <Reveal isEnabled={isNew}>
+      <TrailerThumb {...props} />
+    </Reveal>
+  );
+}
+
 export function TrailersSection({ trailers }: { trailers: Trailer[] }) {
   const { dict } = useTranslation();
   const [selected, setSelected] = useState<Trailer | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  const rail = useRef<HTMLDivElement>(null);
+  const firstKey = trailers[0]?.key;
+  const lastFirstKey = useRef(firstKey);
   useEffect(() => preloadWhenIdle(loadTrailerPlayer), []);
+  useLayoutEffect(() => {
+    if (lastFirstKey.current === firstKey) return;
+    lastFirstKey.current = firstKey;
+    rail.current?.scrollTo?.({ left: 0 });
+  }, [firstKey]);
 
   const play = (trailer: Trailer) => {
     setSelected(trailer);
@@ -71,6 +90,7 @@ export function TrailersSection({ trailers }: { trailers: Trailer[] }) {
   return (
     <DetailsSection id="details-trailers" title={dict.details.trailers.title}>
       <ScrollShadow
+        ref={rail}
         orientation="horizontal"
         visibility="none"
         hideScrollBar
@@ -79,7 +99,7 @@ export function TrailersSection({ trailers }: { trailers: Trailer[] }) {
         <ul className="flex w-max gap-2.5 px-4 md:grid md:w-full md:grid-cols-2 md:gap-4 md:px-0 xl:grid-cols-3">
           {trailers.map((trailer) => (
             <li key={trailer.key} className="snap-start">
-              <TrailerThumb trailer={trailer} onPlay={() => play(trailer)} />
+              <TrailerCard trailer={trailer} onPlay={() => play(trailer)} />
             </li>
           ))}
         </ul>

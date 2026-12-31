@@ -20,7 +20,10 @@ jest.mock('@/shared/api', () => ({
     getViewerMarks: jest.fn(async () => ({})),
     getMediaState: jest.fn(async () => null),
   },
-  moderationApi: { getFixContext: jest.fn(() => new Promise(() => {})) },
+  moderationApi: {
+    getFixContext: jest.fn(() => new Promise(() => {})),
+    startTitleRefresh: jest.fn(() => new Promise(() => {})),
+  },
 }));
 
 const DUNE = { mediaItemId: 'dune-id', slug: 'dune-2', title: 'Дюна', type: 'movie' as const };
@@ -56,5 +59,24 @@ describe('fixing a title from its menu', () => {
     await openMenu(false);
 
     expect(screen.queryByRole('menuitem', { name: 'Виправити' })).not.toBeInTheDocument();
+  });
+});
+
+describe('refreshing a title from its menu', () => {
+  it('is not offered to a viewer', async () => {
+    await openMenu(false);
+
+    expect(screen.queryByRole('menuitem', { name: /^Оновити дані/ })).not.toBeInTheDocument();
+  });
+
+  it('starts the refresh and shows that it runs', async () => {
+    await openMenu(true);
+    const item = screen.getByRole('menuitem', { name: /^Оновити дані/ });
+    expect(item).toHaveTextContent('Ваші правки лишаться');
+    fireEvent.click(item);
+
+    expect(moderationApi.startTitleRefresh).toHaveBeenCalledWith('dune-id');
+    fireEvent.click(await screen.findByRole('button', { name: 'Ще дії: Дюна' }));
+    expect(await screen.findByText('Оновлюємо…')).toBeInTheDocument();
   });
 });

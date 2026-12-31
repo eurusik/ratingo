@@ -100,6 +100,10 @@ export const WORKER_CONFIG = {
     },
   },
 
+  titleRefresh: {
+    lockDuration: 120_000,
+  },
+
   /**
    * Catalog policy queue worker config.
    * Jobs: re-evaluate-all, evaluate-catalog-item, watchdog

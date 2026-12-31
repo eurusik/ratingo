@@ -4,6 +4,7 @@ import { ForwardLink } from '@/shared/ui';
 import type { CreditName } from '../model/credits';
 import { formatDate, formatMoney } from '../model/details-format';
 import type { MediaDetailsView } from '../model/details-view';
+import { FreshText } from './refresh/fresh-text';
 
 const FACTS_HEADING_ID = 'details-facts';
 
@@ -89,7 +90,9 @@ function FactRow({ fact }: { fact: Fact }) {
   return (
     <div className={FACT_ROW}>
       <dt className="flex-1 text-sm text-muted">{fact.label}</dt>
-      <dd className="text-end text-sm font-semibold tabular-nums">{fact.value}</dd>
+      <dd className="text-end text-sm font-semibold tabular-nums">
+        {fact.value ? <FreshText text={fact.value} /> : null}
+      </dd>
     </div>
   );
 }

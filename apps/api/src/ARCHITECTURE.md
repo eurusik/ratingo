@@ -280,6 +280,7 @@ They are described in `modules/fixes/README.md`. Our text lies in the ordinary c
 | `backfill`             | Fast TMDB-only fill-ins, watch history imports   |
 | `ratings-backfill`     | External ratings under a small daily quota       |
 | `title-credits`        | Full cast and crew from TMDB                     |
+| `title-refresh`        | One title at a time, when a moderator asks       |
 | `stats-queue`          | Stats sync, drop-off analysis                    |
 | `catalog-policy-queue` | Policy evaluation, re-evaluation                 |
 | `user-notifications`   | Notifications sent to users                      |
@@ -292,6 +293,7 @@ They are described in `modules/fixes/README.md`. Our text lies in the ordinary c
 | Job                                                     | Purpose                                   |
 | ------------------------------------------------------- | ----------------------------------------- |
 | `SYNC_MOVIE` / `SYNC_SHOW`                              | Single item sync                          |
+| `REFRESH_TITLE`                                         | The same sync asked by a moderator        |
 | `SYNC_TRENDING_DISPATCHER`                              | Queue trending page jobs                  |
 | `SYNC_TRENDING_PAGE`                                    | Sync one page of trending                 |
 | `SYNC_TRENDING_STATS`                                   | Sync Trakt stats after trending           |
