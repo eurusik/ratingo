@@ -54,7 +54,8 @@ export class DirectChangeDto {
     type: String,
     nullable: true,
     maxLength: MAX_SHOWN_TEXT_LENGTH,
-    description: 'text from the fix context. When the site shows another one, answer is 409',
+    description:
+      'text or path from the fix context. When the site shows another one, answer is 409',
   })
   @ValidateIf(({ seen }: DirectChangeDto) => seen !== null)
   @IsString()
@@ -65,7 +66,8 @@ export class DirectChangeDto {
     type: String,
     nullable: true,
     maxLength: MAX_SHOWN_TEXT_LENGTH,
-    description: 'New text, or null to return the text of the source',
+    description:
+      'New text, or path of a picture from the images of the title, or null to return what the source has',
   })
   @ValidateIf(({ value }: DirectChangeDto) => value !== null)
   @IsString()

@@ -1,4 +1,37 @@
-import type { Revision, RevisionDetails } from '@/shared/api';
+import type {
+  FixField,
+  LoggedTrailer,
+  Revision,
+  RevisionDetails,
+  RevisionPicture,
+  TrailerChangeKind,
+} from '@/shared/api';
+
+export const UNKNOWN_FIELD = { field: 'media.fromTheFuture' as FixField };
+
+export function revisionPicture(path: string, language: string | null = null): RevisionPicture {
+  const at = (size: string) => `https://image.tmdb.org/t/p/${size}${path}`;
+  return {
+    image: {
+      thumb: at('w154'),
+      small: at('w342'),
+      medium: at('w500'),
+      large: at('w780'),
+      original: at('original'),
+    },
+    language,
+  };
+}
+
+export const POSTER_CHANGE = {
+  field: 'media.posterPath',
+  seasonNumber: null,
+  episodeNumber: null,
+  textBefore: null,
+  textAfter: null,
+  pictureBefore: revisionPicture('/old.jpg'),
+  pictureAfter: revisionPicture('/new.jpg', 'uk'),
+} as const satisfies Partial<Revision>;
 
 export function revision(changes: Partial<Revision> = {}): Revision {
   return {
@@ -9,9 +42,12 @@ export function revision(changes: Partial<Revision> = {}): Revision {
     episodeNumber: 2,
     field: 'episode.title',
     textBefore: 'Pilot',
+    pictureBefore: null,
     isBeforeOurs: false,
     textAfter: 'Пілот',
+    pictureAfter: null,
     isAfterOurs: true,
+    trailer: null,
     actor: { id: 'oksana', username: 'oksana', avatarUrl: null, isProfilePublic: true },
     reason: null,
     isReverted: false,
@@ -27,6 +63,25 @@ export function revisionDetails(changes: Partial<RevisionDetails> = {}): Revisio
     laterChanges: [],
     canRevert: true,
     needsReason: false,
+    allowedReasons: ['official_translation', 'other'],
+    restoredPicture: null,
+    restoredTrailer: null,
     ...changes,
+  };
+}
+
+export function trailerChange(
+  kind: TrailerChangeKind,
+  before: LoggedTrailer | null,
+  after: LoggedTrailer | null,
+): Partial<Revision> {
+  return {
+    field: 'media.videos',
+    origin: kind === 'returned' ? 'revert' : 'direct',
+    seasonNumber: null,
+    episodeNumber: null,
+    textBefore: null,
+    textAfter: null,
+    trailer: { key: 'uktrailer01', kind, before, after },
   };
 }

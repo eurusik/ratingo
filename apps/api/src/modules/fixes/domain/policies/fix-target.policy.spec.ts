@@ -10,7 +10,14 @@ const episode = { mediaItemId: 'media', address };
 
 describe('listFieldsOf', () => {
   it('offers fields of the title or of the episode, never both', () => {
-    expect(listFieldsOf(movie)).toEqual([FixField.MEDIA_TITLE, FixField.MEDIA_OVERVIEW]);
+    expect(listFieldsOf(movie)).toEqual([
+      FixField.MEDIA_TITLE,
+      FixField.MEDIA_ORIGINAL_TITLE,
+      FixField.MEDIA_ENGLISH_TITLE,
+      FixField.MEDIA_OVERVIEW,
+      FixField.MEDIA_POSTER,
+      FixField.MEDIA_BACKDROP,
+    ]);
     expect(listFieldsOf(episode)).toEqual([FixField.EPISODE_TITLE, FixField.EPISODE_OVERVIEW]);
   });
 });
@@ -35,6 +42,7 @@ describe('toFixTarget', () => {
   it.each([
     ['an episode field of a title', movie, FixField.EPISODE_TITLE],
     ['a title field of an episode', episode, FixField.MEDIA_TITLE],
+    ['a poster of an episode', episode, FixField.MEDIA_POSTER],
   ])('refuses %s', (_, place, field) => {
     expect(() => toFixTarget(place, field, { id: 'new', anchor })).toThrow(
       expect.objectContaining({ problem: FixValueProblem.WRONG_PLACE }),

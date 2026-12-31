@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 
 import { NotFoundException } from '@/common/exceptions';
 import { ErrorCode } from '@/common/enums/error-code.enum';
+import { MediaType } from '@/common/enums/media-type.enum';
 import type { AppException } from '@/common/exceptions';
 import { FixField } from '@/modules/fixes/domain/constants/fix.constants';
 import {
@@ -115,6 +116,106 @@ describeWithDatabase('source writes keep our texts on a migrated database', () =
       await expect(fixes.title()).resolves.toMatchObject({ title: 'Renamed' });
       await expect(overviewsOf([3])).resolves.toEqual(['Changed.']);
       await expect(fixes.overrides()).resolves.toEqual([]);
+    });
+  });
+
+  describe('the original and the English title', () => {
+    const FROM_TMDB = { originalTitle: 'Shingeki', englishTitle: null };
+
+    const saveEnglish = (englishTitle: string | null): Promise<void> => {
+      const { mediaItemId, tmdbId } = fixes;
+      const title = { mediaItemId, tmdbId, type: MediaType.SHOW };
+      return fixes.englishTitles.saveEnglishTitle(title, englishTitle, new Date());
+    };
+
+    beforeEach(() => fixes.startShow({ 1: [SUNDAE] }, FROM_TMDB));
+
+    it('stay ours through a full sync, an import stub and a title backfill', async () => {
+      await fixes.publish(FixField.MEDIA_ORIGINAL_TITLE, '進撃の巨人');
+      await fixes.publish(FixField.MEDIA_ENGLISH_TITLE, 'Attack on Titan');
+
+      await fixes.sync({ 1: [SUNDAE] }, { originalTitle: 'Shingeki no', englishTitle: 'AoT' });
+      await fixes.stub('Атака титанів', `source-show-${fixes.tmdbId}`);
+      await saveEnglish('Attack');
+
+      await expect(fixes.names()).resolves.toEqual({
+        originalTitle: '進撃の巨人',
+        englishTitle: 'Attack on Titan',
+      });
+      await expect(fixes.override('進撃の巨人')).resolves.toMatchObject({
+        sourceValue: 'Shingeki no',
+        sourceChangedAt: null,
+      });
+      await expect(fixes.override('Attack on Titan')).resolves.toMatchObject({
+        sourceValue: 'Attack',
+      });
+      await expect(fixes.title()).resolves.toMatchObject({ title: 'Атака титанів' });
+      expect(fixes.drift).toEqual([]);
+    });
+
+    it('return to an empty title when the source has none', async () => {
+      await fixes.publish(FixField.MEDIA_ENGLISH_TITLE, 'Attack on Titan');
+      await fixes.sync({ 1: [SUNDAE] }, FROM_TMDB);
+      await saveEnglish(null);
+
+      await fixes.publish(FixField.MEDIA_ENGLISH_TITLE, null);
+
+      await expect(fixes.names()).resolves.toEqual(FROM_TMDB);
+      await fixes.sync({ 1: [SUNDAE] }, { ...FROM_TMDB, englishTitle: 'AoT' });
+      await expect(fixes.names()).resolves.toMatchObject({ englishTitle: 'AoT' });
+    });
+
+    it('change nothing else on the title when one of them is published', async () => {
+      await fixes.publish(FixField.MEDIA_ORIGINAL_TITLE, '進撃の巨人');
+
+      await expect(fixes.title()).resolves.toEqual({
+        title: 'Source show',
+        overview: 'Source overview',
+      });
+      await expect(fixes.names()).resolves.toEqual({
+        originalTitle: '進撃の巨人',
+        englishTitle: null,
+      });
+    });
+
+    it('come back at night when something wrote past the guard', async () => {
+      await fixes.publish(FixField.MEDIA_ORIGINAL_TITLE, '進撃の巨人');
+      await fixes.renameAround('Shingeki no');
+
+      await fixes.driftCheck.healAll();
+
+      await expect(fixes.names()).resolves.toMatchObject({ originalTitle: '進撃の巨人' });
+      await expect(fixes.override('進撃の巨人')).resolves.toMatchObject({
+        sourceValue: 'Shingeki no',
+      });
+    });
+
+    it.each([0, 1, 2, 3])('stay ours when the backfill runs at the same time, run %i', async () => {
+      await Promise.all([
+        saveEnglish('Attack'),
+        fixes.publish(FixField.MEDIA_ORIGINAL_TITLE, '進撃の巨人'),
+        fixes.sync({ 1: [SUNDAE] }, FROM_TMDB),
+      ]);
+
+      await expect(fixes.names()).resolves.toEqual({
+        originalTitle: '進撃の巨人',
+        englishTitle: 'Attack',
+      });
+    });
+
+    it('leave the title of the source for searching only while ours is shown', async () => {
+      const find = async () => [
+        ...(await fixes.sourceValues.findOriginalTitles([fixes.mediaItemId])),
+      ];
+      await expect(find()).resolves.toEqual([]);
+
+      await fixes.publish(FixField.MEDIA_ORIGINAL_TITLE, '進撃の巨人');
+      await fixes.publish(FixField.MEDIA_ENGLISH_TITLE, 'Attack on Titan');
+      await expect(find()).resolves.toEqual([[fixes.mediaItemId, 'Shingeki']]);
+
+      await fixes.publish(FixField.MEDIA_ORIGINAL_TITLE, null);
+      await expect(find()).resolves.toEqual([]);
+      await expect(fixes.sourceValues.findOriginalTitles([])).resolves.toEqual(new Map());
     });
   });
 

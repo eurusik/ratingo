@@ -1,10 +1,8 @@
-import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { ErrorCode } from '@/common/enums/error-code.enum';
-import { AppException } from '@/common/exceptions';
 import type { FixPlace, PlaceTexts } from '@/modules/fixes/domain/entities/fix-place.entity';
-import { InvalidFixValueError } from '@/modules/fixes/domain/errors/fix.errors';
-import { acceptFixValue } from '@/modules/fixes/domain/policies/fix-field.registry';
+import { FixValueProblem, InvalidFixValueError } from '@/modules/fixes/domain/errors/fix.errors';
+import { acceptFixValue, isTextField } from '@/modules/fixes/domain/policies/fix-field.registry';
 import { listFieldsOf } from '@/modules/fixes/domain/policies/fix-target.policy';
 import {
   FIX_REPOSITORY,
@@ -15,7 +13,10 @@ import {
 } from '@/modules/fixes/domain/repositories/fix.repository.interface';
 import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
 
+import { toInvalidValue } from '../errors/invalid-fix-value.exception';
+
 import { ChangedPageService } from './changed-page.service';
+import { TitleImagesService } from './title-images.service';
 
 @Injectable()
 export class DirectFixesService {
@@ -24,6 +25,7 @@ export class DirectFixesService {
   constructor(
     @Inject(FIX_REPOSITORY)
     private readonly fixes: IFixRepository,
+    private readonly titleImages: TitleImagesService,
     private readonly changedPage: ChangedPageService,
     @Inject(CLOCK_PORT)
     private readonly clock: IClockPort,
@@ -33,11 +35,13 @@ export class DirectFixesService {
     return this.fixes.describePlace(place);
   }
 
-  async publish(command: Omit<DirectFixCommand, 'now'>): Promise<SavedChange[]> {
+  async publish(command: Omit<DirectFixCommand, 'now' | 'images'>): Promise<SavedChange[]> {
     const { place } = command;
+    const accepted = acceptChanges(place, command.changes);
     const { title, changes } = await this.fixes.publishDirectly({
       ...command,
-      changes: acceptChanges(place, command.changes),
+      changes: accepted,
+      images: await this.titleImages.choose(place.mediaItemId, accepted),
       now: this.clock.now(),
     });
     if (changes.length > 0) {
@@ -57,8 +61,9 @@ function acceptChanges(place: FixPlace, changes: readonly DirectChange[]): Direc
   const fields = listFieldsOf(place);
   return changes.map(({ field, seen, value }) => {
     if (!fields.includes(field)) {
-      throw toInvalidValue(field, 'wrong_place');
+      throw toInvalidValue(field, FixValueProblem.WRONG_PLACE);
     }
+    if (!isTextField(field)) return { field, seen, value };
     try {
       return { field, seen, value: acceptFixValue(field, value, seen) };
     } catch (error) {
@@ -66,13 +71,4 @@ function acceptChanges(place: FixPlace, changes: readonly DirectChange[]): Direc
       throw error;
     }
   });
-}
-
-function toInvalidValue(field: string, problem: string): AppException {
-  return new AppException(
-    ErrorCode.INVALID_FIX_VALUE,
-    `Value of ${field} is not accepted: ${problem}`,
-    HttpStatus.BAD_REQUEST,
-    { field, problem },
-  );
 }

@@ -8012,6 +8012,66 @@
         ]
       }
     },
+    "/api/media-images/{size}/{file}": {
+      "get": {
+        "operationId": "MediaImagesController_read",
+        "parameters": [
+          {
+            "name": "size",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "w342",
+              "type": "string"
+            }
+          },
+          {
+            "name": "file",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "p550e8400e29b41d4a716446655440000.jpg",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The picture",
+            "content": {
+              "image/jpeg": {}
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such picture or size"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A poster or backdrop that moderators uploaded",
+        "tags": [
+          "Public: Media images"
+        ]
+      }
+    },
     "/api/moderation/fix-context": {
       "get": {
         "operationId": "ModerationController_describePlace",
@@ -8108,7 +8168,109 @@
             "bearer": []
           }
         ],
-        "summary": "Texts of a title or an episode that can be fixed",
+        "summary": "Texts and pictures of a title or an episode that can be fixed",
+        "tags": [
+          "Moderation"
+        ]
+      }
+    },
+    "/api/moderation/titles/{mediaItemId}/images": {
+      "get": {
+        "operationId": "ModerationController_listImages",
+        "parameters": [
+          {
+            "name": "mediaItemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ImageKind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TitleImagesDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more)"
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Posters or backdrops to choose from",
         "tags": [
           "Moderation"
         ]
@@ -8116,7 +8278,7 @@
     },
     "/api/moderation/direct-fixes": {
       "post": {
-        "description": "All changes are saved together or none of them.",
+        "description": "All changes are saved together or none of them. A picture must be one of the images of the title.",
         "operationId": "ModerationController_publish",
         "parameters": [],
         "requestBody": {
@@ -8197,7 +8359,7 @@
             "bearer": []
           }
         ],
-        "summary": "Publish our own texts at once",
+        "summary": "Publish our own texts and pictures at once",
         "tags": [
           "Moderation"
         ]
@@ -8207,6 +8369,16 @@
       "get": {
         "operationId": "ModerationController_listRevisions",
         "parameters": [
+          {
+            "name": "mediaItemId",
+            "required": false,
+            "in": "query",
+            "description": "Only changes of this title and its episodes",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
           {
             "name": "filter",
             "required": false,
@@ -8906,6 +9078,273 @@
         ]
       }
     },
+    "/api/moderation/titles/{mediaItemId}/trailers": {
+      "get": {
+        "operationId": "TrailersController_list",
+        "parameters": [
+          {
+            "name": "mediaItemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TitleTrailersDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more)"
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Trailers of a title, shown and hidden",
+        "tags": [
+          "Moderation"
+        ]
+      }
+    },
+    "/api/moderation/trailer-lookups": {
+      "post": {
+        "operationId": "TrailersController_lookUp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrailerLookupRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TrailerLookupDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more)"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Find a video by its link before it is added",
+        "tags": [
+          "Moderation"
+        ]
+      }
+    },
+    "/api/moderation/trailer-fixes": {
+      "post": {
+        "operationId": "TrailersController_publish",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrailerFixRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TrailerFixResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more)"
+          },
+          "409": {
+            "description": "HISTORY_CHANGED: someone has changed this trailer already"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add, rename, hide or show one trailer at once",
+        "tags": [
+          "Moderation"
+        ]
+      }
+    },
     "/api/moderation/welcome/seen": {
       "post": {
         "description": "A repeated request changes nothing. A new grant brings the welcome back.",
@@ -8947,1330 +9386,6 @@
         "summary": "Do not greet this moderator again",
         "tags": [
           "Moderation"
-        ]
-      }
-    },
-    "/api/ingestion/jobs/{id}": {
-      "get": {
-        "operationId": "IngestionController_getJobStatus",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Ingestion job status",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "properties": {
-                        "id": {
-                          "type": "string"
-                        },
-                        "status": {
-                          "type": "string",
-                          "enum": [
-                            "queued",
-                            "processing",
-                            "ready",
-                            "failed"
-                          ]
-                        },
-                        "errorMessage": {
-                          "type": "string",
-                          "nullable": true
-                        },
-                        "updatedAt": {
-                          "type": "string",
-                          "format": "date-time",
-                          "nullable": true
-                        },
-                        "slug": {
-                          "type": "string",
-                          "nullable": true,
-                          "description": "Media slug (available when status is ready)"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation failed or malformed input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid access token",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Admin role required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Get ingestion job status",
-        "tags": [
-          "Admin: Ingestion"
-        ]
-      }
-    },
-    "/api/ingestion/sync": {
-      "post": {
-        "operationId": "IngestionController_sync",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SyncDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "202": {
-            "description": ""
-          },
-          "400": {
-            "description": "Validation failed or malformed input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid access token",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Admin role required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Manually trigger sync for a specific media item",
-        "tags": [
-          "Admin: Ingestion"
-        ]
-      }
-    },
-    "/api/ingestion/trending": {
-      "post": {
-        "description": "Syncs trending content from TMDB using dispatcher pattern. Queues page jobs for movies and shows. With syncStats=true (default), also updates Trakt stats after ingestion.",
-        "operationId": "IngestionController_syncTrending",
-        "parameters": [
-          {
-            "name": "pages",
-            "required": false,
-            "in": "query",
-            "description": "Number of pages to fetch in dispatcher mode (20 items per page)",
-            "schema": {
-              "minimum": 1,
-              "maximum": 50,
-              "example": 5,
-              "type": "number"
-            }
-          },
-          {
-            "name": "type",
-            "required": false,
-            "in": "query",
-            "description": "Media type filter — sync only movies or only shows",
-            "schema": {
-              "example": "movie",
-              "type": "string",
-              "enum": [
-                "movie",
-                "show"
-              ]
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Single page number (legacy mode)",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "syncStats",
-            "required": false,
-            "in": "query",
-            "description": "Sync Trakt stats after ingestion (default: true)",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "force",
-            "required": false,
-            "in": "query",
-            "description": "Bypass dedupe",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SyncTrendingDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "202": {
-            "description": ""
-          },
-          "400": {
-            "description": "Validation failed or malformed input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid access token",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Admin role required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Trigger sync for trending movies and shows",
-        "tags": [
-          "Admin: Ingestion"
-        ]
-      }
-    },
-    "/api/ingestion/movies/now-playing": {
-      "post": {
-        "description": "Fetches now playing movies from TMDB and queues them for sync. Does NOT update isNowPlaying flags - use /ingestion/movies/now-playing-flags for that.",
-        "operationId": "IngestionController_syncNowPlaying",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SyncNowPlayingDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "202": {
-            "description": ""
-          },
-          "400": {
-            "description": "Validation failed or malformed input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid access token",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Admin role required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Sync movies currently in theaters (ingestion only)",
-        "tags": [
-          "Admin: Ingestion"
-        ]
-      }
-    },
-    "/api/ingestion/movies/now-playing-flags": {
-      "post": {
-        "description": "Updates isNowPlaying flags based on current TMDB now_playing list. Run this AFTER now-playing sync has completed.",
-        "operationId": "IngestionController_updateNowPlayingFlags",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SyncNowPlayingDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "202": {
-            "description": ""
-          },
-          "400": {
-            "description": "Validation failed or malformed input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid access token",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Admin role required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Update isNowPlaying flags for movies",
-        "tags": [
-          "Admin: Ingestion"
-        ]
-      }
-    },
-    "/api/ingestion/movies/new-releases": {
-      "post": {
-        "description": "Fetches movies released in theaters within the specified period and syncs them.",
-        "operationId": "IngestionController_syncNewReleases",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SyncNewReleasesDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "202": {
-            "description": ""
-          },
-          "400": {
-            "description": "Validation failed or malformed input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid access token",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Admin role required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Sync new theatrical movie releases",
-        "tags": [
-          "Admin: Ingestion"
-        ]
-      }
-    },
-    "/api/ingestion/snapshots": {
-      "post": {
-        "description": "Updates daily watcher counts for all media items from Trakt.",
-        "operationId": "IngestionController_syncSnapshots",
-        "parameters": [
-          {
-            "name": "region",
-            "required": false,
-            "in": "query",
-            "description": "Region code for snapshots",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "force",
-            "required": false,
-            "in": "query",
-            "description": "Bypass daily deduplication",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "202": {
-            "description": ""
-          },
-          "400": {
-            "description": "Validation failed or malformed input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid access token",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Admin role required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Trigger daily watchers snapshots sync",
-        "tags": [
-          "Admin: Ingestion"
-        ]
-      }
-    },
-    "/api/ingestion/shows/tracked": {
-      "post": {
-        "description": "Syncs shows that have active subscriptions. Detects new episodes/seasons and triggers notifications.",
-        "operationId": "IngestionController_syncTrackedShows",
-        "parameters": [
-          {
-            "name": "force",
-            "required": false,
-            "in": "query",
-            "description": "Bypass hourly deduplication",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "202": {
-            "description": ""
-          },
-          "400": {
-            "description": "Validation failed or malformed input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid access token",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Admin role required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Trigger tracked shows sync",
-        "tags": [
-          "Admin: Ingestion"
-        ]
-      }
-    },
-    "/api/ingestion/backfill/imdb": {
-      "post": {
-        "description": "Finds all shows with missing IMDb ID and performs full re-sync. This fetches external_ids from TMDB (including imdb_id), then enriches each show with Trakt stats (watchers, ratings) and OMDb ratings (IMDb, Rotten Tomatoes, Metacritic). Use when shows were imported before external_ids fetching was implemented.",
-        "operationId": "IngestionController_backfillImdb",
-        "parameters": [
-          {
-            "name": "force",
-            "required": false,
-            "in": "query",
-            "description": "Bypass daily deduplication",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Backfill job queued",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/IngestionJobResponseDto"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation failed or malformed input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid access token",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Admin role required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Re-sync shows missing IMDb ID",
-        "tags": [
-          "Admin: Ingestion"
-        ]
-      }
-    },
-    "/api/ingestion/backfill/alt-titles": {
-      "post": {
-        "description": "Finds all media items with missing alternative titles and fetches them from TMDB. Uses dedicated lightweight TMDB endpoints — no Trakt, OMDb, or TVMaze calls. One-time operation; future syncs populate alt titles automatically.",
-        "operationId": "IngestionController_backfillAltTitles",
-        "parameters": [
-          {
-            "name": "force",
-            "required": false,
-            "in": "query",
-            "description": "Bypass daily deduplication (allows re-running within the same UTC day)",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Backfill job queued",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/IngestionJobResponseDto"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation failed or malformed input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid access token",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Admin role required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Backfill alternative titles from TMDB",
-        "tags": [
-          "Admin: Ingestion"
-        ]
-      }
-    },
-    "/api/ingestion/backfill/episode-details": {
-      "post": {
-        "description": "Finds shows with episodes that lack a Ukrainian title or overview, an air date, a runtime, a still or a rating, and fills them from TMDB, one request per 20 seasons, plus one for English titles when TMDB numbers a season differently. Ukrainian TMDB texts replace English ones; the other fields are filled only where empty. Also dates undated seasons by their first episode. No Trakt, OMDb or TVMaze calls.",
-        "operationId": "IngestionController_backfillEpisodeDetails",
-        "parameters": [
-          {
-            "name": "force",
-            "required": false,
-            "in": "query",
-            "description": "Bypass daily deduplication (allows re-running within the same UTC day)",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "202": {
-            "description": "Backfill job queued",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/IngestionJobResponseDto"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation failed or malformed input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid access token",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Admin role required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Backfill episode details from TMDB",
-        "tags": [
-          "Admin: Ingestion"
-        ]
-      }
-    },
-    "/api/ingestion/backfill/episode-alignment": {
-      "post": {
-        "description": "Queues every show with TVMaze episodes whose stored TVMaze-to-TMDB episode pairs are missing or come from an older algorithm. Each job aligns the show by its TVMaze titles, stores the pairs, and rewrites title, overview and TMDB still from the new pairs, falling back to the TVMaze text where no pair is confident. Runs on the ingestion queue (TVMaze and TMDB calls). Rerunning only picks up shows still without a current alignment.",
-        "operationId": "IngestionController_alignEpisodes",
-        "parameters": [
-          {
-            "name": "force",
-            "required": false,
-            "in": "query",
-            "description": "Bypass daily deduplication (allows re-running within the same UTC day)",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "202": {
-            "description": "Alignment job queued",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/IngestionJobResponseDto"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation failed or malformed input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid access token",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Admin role required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Align TVMaze episodes with TMDB for shows without a current alignment",
-        "tags": [
-          "Admin: Ingestion"
-        ]
-      }
-    },
-    "/api/ingestion/backfill/episode-original-titles": {
-      "post": {
-        "description": "One-off backfill for stored episodes without an original name. Episodes that came from TVMaze take the TVMaze name by season and number; episodes that came from TMDB take the English TMDB name by episode id. Fills only empty values, so rerunning changes nothing. Runs on the ingestion queue at low priority (TVMaze and TMDB calls).",
-        "operationId": "IngestionController_backfillEpisodeOriginalTitles",
-        "parameters": [
-          {
-            "name": "force",
-            "required": false,
-            "in": "query",
-            "description": "Bypass daily deduplication (allows re-running within the same UTC day)",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "202": {
-            "description": "Backfill job queued",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/IngestionJobResponseDto"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation failed or malformed input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid access token",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Admin role required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Backfill original episode names",
-        "tags": [
-          "Admin: Ingestion"
-        ]
-      }
-    },
-    "/api/ingestion/backfill/english-titles": {
-      "post": {
-        "description": "One-off backfill for titles whose original title has non-Latin letters and no stored English title. Each item reads the English TMDB translation, keeps a stored value when TMDB has none, and marks the title checked so a rerun skips it. Runs on the ingestion queue at low priority (one TMDB call per title).",
-        "operationId": "IngestionController_backfillEnglishTitles",
-        "parameters": [
-          {
-            "name": "force",
-            "required": false,
-            "in": "query",
-            "description": "Bypass daily deduplication (allows re-running within the same UTC day)",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "202": {
-            "description": "Backfill job queued",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/IngestionJobResponseDto"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation failed or malformed input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid access token",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Admin role required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Backfill English titles",
-        "tags": [
-          "Admin: Ingestion"
-        ]
-      }
-    },
-    "/api/ingestion/backfill/mdblist-ratings": {
-      "post": {
-        "description": "Admin-only. Finds media items where either Rotten Tomatoes critics score or audience score is missing, or whose last MDBList check is older than the refresh window (rtFetchedAt > 90 days), and fetches critics + audience ratings from MDBList. Complements OMDb, which frequently omits RT values. Item jobs run on a dedicated rate-limited queue; dispatcher enforces an app-side daily cap of 900 items per run to fit the MDBList free-tier budget (1000 req/day; worker limiter ~40/hour).",
-        "operationId": "IngestionController_backfillMdblistRatings",
-        "parameters": [
-          {
-            "name": "force",
-            "required": false,
-            "in": "query",
-            "description": "Bypass daily deduplication (allows re-running within the same UTC day)",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Backfill job queued",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/IngestionJobResponseDto"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation failed or malformed input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid bearer token"
-          },
-          "403": {
-            "description": "Authenticated user does not have admin role"
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Backfill Rotten Tomatoes ratings from MDBList (admin-only)",
-        "tags": [
-          "Admin: Ingestion"
         ]
       }
     },
@@ -12144,6 +11259,1330 @@
         "summary": "Debug resolution",
         "tags": [
           "Admin: Providers"
+        ]
+      }
+    },
+    "/api/ingestion/jobs/{id}": {
+      "get": {
+        "operationId": "IngestionController_getJobStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ingestion job status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "queued",
+                            "processing",
+                            "ready",
+                            "failed"
+                          ]
+                        },
+                        "errorMessage": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "slug": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Media slug (available when status is ready)"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get ingestion job status",
+        "tags": [
+          "Admin: Ingestion"
+        ]
+      }
+    },
+    "/api/ingestion/sync": {
+      "post": {
+        "operationId": "IngestionController_sync",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Manually trigger sync for a specific media item",
+        "tags": [
+          "Admin: Ingestion"
+        ]
+      }
+    },
+    "/api/ingestion/trending": {
+      "post": {
+        "description": "Syncs trending content from TMDB using dispatcher pattern. Queues page jobs for movies and shows. With syncStats=true (default), also updates Trakt stats after ingestion.",
+        "operationId": "IngestionController_syncTrending",
+        "parameters": [
+          {
+            "name": "pages",
+            "required": false,
+            "in": "query",
+            "description": "Number of pages to fetch in dispatcher mode (20 items per page)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "example": 5,
+              "type": "number"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "description": "Media type filter — sync only movies or only shows",
+            "schema": {
+              "example": "movie",
+              "type": "string",
+              "enum": [
+                "movie",
+                "show"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Single page number (legacy mode)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "syncStats",
+            "required": false,
+            "in": "query",
+            "description": "Sync Trakt stats after ingestion (default: true)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "force",
+            "required": false,
+            "in": "query",
+            "description": "Bypass dedupe",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncTrendingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Trigger sync for trending movies and shows",
+        "tags": [
+          "Admin: Ingestion"
+        ]
+      }
+    },
+    "/api/ingestion/movies/now-playing": {
+      "post": {
+        "description": "Fetches now playing movies from TMDB and queues them for sync. Does NOT update isNowPlaying flags - use /ingestion/movies/now-playing-flags for that.",
+        "operationId": "IngestionController_syncNowPlaying",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncNowPlayingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sync movies currently in theaters (ingestion only)",
+        "tags": [
+          "Admin: Ingestion"
+        ]
+      }
+    },
+    "/api/ingestion/movies/now-playing-flags": {
+      "post": {
+        "description": "Updates isNowPlaying flags based on current TMDB now_playing list. Run this AFTER now-playing sync has completed.",
+        "operationId": "IngestionController_updateNowPlayingFlags",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncNowPlayingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update isNowPlaying flags for movies",
+        "tags": [
+          "Admin: Ingestion"
+        ]
+      }
+    },
+    "/api/ingestion/movies/new-releases": {
+      "post": {
+        "description": "Fetches movies released in theaters within the specified period and syncs them.",
+        "operationId": "IngestionController_syncNewReleases",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncNewReleasesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sync new theatrical movie releases",
+        "tags": [
+          "Admin: Ingestion"
+        ]
+      }
+    },
+    "/api/ingestion/snapshots": {
+      "post": {
+        "description": "Updates daily watcher counts for all media items from Trakt.",
+        "operationId": "IngestionController_syncSnapshots",
+        "parameters": [
+          {
+            "name": "region",
+            "required": false,
+            "in": "query",
+            "description": "Region code for snapshots",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "force",
+            "required": false,
+            "in": "query",
+            "description": "Bypass daily deduplication",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Trigger daily watchers snapshots sync",
+        "tags": [
+          "Admin: Ingestion"
+        ]
+      }
+    },
+    "/api/ingestion/shows/tracked": {
+      "post": {
+        "description": "Syncs shows that have active subscriptions. Detects new episodes/seasons and triggers notifications.",
+        "operationId": "IngestionController_syncTrackedShows",
+        "parameters": [
+          {
+            "name": "force",
+            "required": false,
+            "in": "query",
+            "description": "Bypass hourly deduplication",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Trigger tracked shows sync",
+        "tags": [
+          "Admin: Ingestion"
+        ]
+      }
+    },
+    "/api/ingestion/backfill/imdb": {
+      "post": {
+        "description": "Finds all shows with missing IMDb ID and performs full re-sync. This fetches external_ids from TMDB (including imdb_id), then enriches each show with Trakt stats (watchers, ratings) and OMDb ratings (IMDb, Rotten Tomatoes, Metacritic). Use when shows were imported before external_ids fetching was implemented.",
+        "operationId": "IngestionController_backfillImdb",
+        "parameters": [
+          {
+            "name": "force",
+            "required": false,
+            "in": "query",
+            "description": "Bypass daily deduplication",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Backfill job queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/IngestionJobResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Re-sync shows missing IMDb ID",
+        "tags": [
+          "Admin: Ingestion"
+        ]
+      }
+    },
+    "/api/ingestion/backfill/alt-titles": {
+      "post": {
+        "description": "Finds all media items with missing alternative titles and fetches them from TMDB. Uses dedicated lightweight TMDB endpoints — no Trakt, OMDb, or TVMaze calls. One-time operation; future syncs populate alt titles automatically.",
+        "operationId": "IngestionController_backfillAltTitles",
+        "parameters": [
+          {
+            "name": "force",
+            "required": false,
+            "in": "query",
+            "description": "Bypass daily deduplication (allows re-running within the same UTC day)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Backfill job queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/IngestionJobResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Backfill alternative titles from TMDB",
+        "tags": [
+          "Admin: Ingestion"
+        ]
+      }
+    },
+    "/api/ingestion/backfill/episode-details": {
+      "post": {
+        "description": "Finds shows with episodes that lack a Ukrainian title or overview, an air date, a runtime, a still or a rating, and fills them from TMDB, one request per 20 seasons, plus one for English titles when TMDB numbers a season differently. Ukrainian TMDB texts replace English ones; the other fields are filled only where empty. Also dates undated seasons by their first episode. No Trakt, OMDb or TVMaze calls.",
+        "operationId": "IngestionController_backfillEpisodeDetails",
+        "parameters": [
+          {
+            "name": "force",
+            "required": false,
+            "in": "query",
+            "description": "Bypass daily deduplication (allows re-running within the same UTC day)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Backfill job queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/IngestionJobResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Backfill episode details from TMDB",
+        "tags": [
+          "Admin: Ingestion"
+        ]
+      }
+    },
+    "/api/ingestion/backfill/episode-alignment": {
+      "post": {
+        "description": "Queues every show with TVMaze episodes whose stored TVMaze-to-TMDB episode pairs are missing or come from an older algorithm. Each job aligns the show by its TVMaze titles, stores the pairs, and rewrites title, overview and TMDB still from the new pairs, falling back to the TVMaze text where no pair is confident. Runs on the ingestion queue (TVMaze and TMDB calls). Rerunning only picks up shows still without a current alignment.",
+        "operationId": "IngestionController_alignEpisodes",
+        "parameters": [
+          {
+            "name": "force",
+            "required": false,
+            "in": "query",
+            "description": "Bypass daily deduplication (allows re-running within the same UTC day)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Alignment job queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/IngestionJobResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Align TVMaze episodes with TMDB for shows without a current alignment",
+        "tags": [
+          "Admin: Ingestion"
+        ]
+      }
+    },
+    "/api/ingestion/backfill/episode-original-titles": {
+      "post": {
+        "description": "One-off backfill for stored episodes without an original name. Episodes that came from TVMaze take the TVMaze name by season and number; episodes that came from TMDB take the English TMDB name by episode id. Fills only empty values, so rerunning changes nothing. Runs on the ingestion queue at low priority (TVMaze and TMDB calls).",
+        "operationId": "IngestionController_backfillEpisodeOriginalTitles",
+        "parameters": [
+          {
+            "name": "force",
+            "required": false,
+            "in": "query",
+            "description": "Bypass daily deduplication (allows re-running within the same UTC day)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Backfill job queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/IngestionJobResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Backfill original episode names",
+        "tags": [
+          "Admin: Ingestion"
+        ]
+      }
+    },
+    "/api/ingestion/backfill/english-titles": {
+      "post": {
+        "description": "One-off backfill for titles whose original title has non-Latin letters and no stored English title. Each item reads the English TMDB translation, keeps a stored value when TMDB has none, and marks the title checked so a rerun skips it. Runs on the ingestion queue at low priority (one TMDB call per title).",
+        "operationId": "IngestionController_backfillEnglishTitles",
+        "parameters": [
+          {
+            "name": "force",
+            "required": false,
+            "in": "query",
+            "description": "Bypass daily deduplication (allows re-running within the same UTC day)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Backfill job queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/IngestionJobResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Backfill English titles",
+        "tags": [
+          "Admin: Ingestion"
+        ]
+      }
+    },
+    "/api/ingestion/backfill/mdblist-ratings": {
+      "post": {
+        "description": "Admin-only. Finds media items where either Rotten Tomatoes critics score or audience score is missing, or whose last MDBList check is older than the refresh window (rtFetchedAt > 90 days), and fetches critics + audience ratings from MDBList. Complements OMDb, which frequently omits RT values. Item jobs run on a dedicated rate-limited queue; dispatcher enforces an app-side daily cap of 900 items per run to fit the MDBList free-tier budget (1000 req/day; worker limiter ~40/hour).",
+        "operationId": "IngestionController_backfillMdblistRatings",
+        "parameters": [
+          {
+            "name": "force",
+            "required": false,
+            "in": "query",
+            "description": "Bypass daily deduplication (allows re-running within the same UTC day)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Backfill job queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/IngestionJobResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token"
+          },
+          "403": {
+            "description": "Authenticated user does not have admin role"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Backfill Rotten Tomatoes ratings from MDBList (admin-only)",
+        "tags": [
+          "Admin: Ingestion"
         ]
       }
     },
@@ -19969,17 +20408,13 @@
           },
           "language": {
             "type": "string",
-            "enum": [
-              "en",
-              "uk"
-            ],
             "example": "en",
-            "description": "ISO 639-1 language code"
+            "description": "ISO 639-1, zxx for a video without words, und for a language not in the list"
           },
           "country": {
             "type": "string",
             "example": "US",
-            "description": "ISO 3166-1 alpha-2 country code"
+            "description": "ISO 3166-1 alpha-2; not known for a trailer added by a moderator"
           }
         },
         "required": [
@@ -19988,8 +20423,7 @@
           "site",
           "type",
           "official",
-          "language",
-          "country"
+          "language"
         ]
       },
       "CastMemberDto": {
@@ -25089,10 +25523,12 @@
           "seasonSize"
         ]
       },
-      "FixField": {
+      "TextFixField": {
         "type": "string",
         "enum": [
           "media.title",
+          "media.originalTitle",
+          "media.englishTitle",
           "media.overview",
           "episode.title",
           "episode.overview"
@@ -25122,7 +25558,7 @@
           "field": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/FixField"
+                "$ref": "#/components/schemas/TextFixField"
               }
             ]
           },
@@ -25169,6 +25605,61 @@
           "changedBy"
         ]
       },
+      "PictureFixField": {
+        "type": "string",
+        "enum": [
+          "media.posterPath",
+          "media.backdropPath"
+        ]
+      },
+      "FixablePictureDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PictureFixField"
+              }
+            ]
+          },
+          "path": {
+            "type": "string",
+            "nullable": true,
+            "description": "Send it back as seen with the fix"
+          },
+          "image": {
+            "nullable": true,
+            "description": "What the site shows now",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImageDto"
+              }
+            ]
+          },
+          "isOurs": {
+            "type": "boolean",
+            "description": "The site shows our picture instead of the source one"
+          },
+          "changedBy": {
+            "nullable": true,
+            "description": "Who chose our picture",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TextAuthorDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "field",
+          "path",
+          "image",
+          "isOurs",
+          "changedBy"
+        ]
+      },
       "FixContextDto": {
         "type": "object",
         "properties": {
@@ -25187,11 +25678,89 @@
             "items": {
               "$ref": "#/components/schemas/FixableTextDto"
             }
+          },
+          "pictures": {
+            "description": "Empty for an episode",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FixablePictureDto"
+            }
+          },
+          "trailerCount": {
+            "type": "number",
+            "nullable": true,
+            "description": "How many trailers the site shows. null for an episode, which has none"
           }
         },
         "required": [
           "anchor",
-          "texts"
+          "texts",
+          "pictures",
+          "trailerCount"
+        ]
+      },
+      "ImageKind": {
+        "type": "string",
+        "enum": [
+          "poster",
+          "backdrop"
+        ]
+      },
+      "TitleImageDto": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Send it as value of the fix"
+          },
+          "image": {
+            "$ref": "#/components/schemas/ImageDto"
+          },
+          "language": {
+            "type": "string",
+            "nullable": true,
+            "example": "uk",
+            "description": "ISO 639-1, zxx for a picture without words"
+          },
+          "width": {
+            "type": "number"
+          },
+          "height": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "path",
+          "image",
+          "language",
+          "width",
+          "height"
+        ]
+      },
+      "TitleImagesDto": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "type": "string",
+            "nullable": true,
+            "description": "Path of what the site shows now"
+          },
+          "tmdb": {
+            "description": "Pictures of TMDB: the site language first, then the original one, without words, the rest",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TitleImageDto"
+            }
+          },
+          "hasTmdbFailed": {
+            "type": "boolean",
+            "description": "TMDB did not answer, so its list is empty"
+          }
+        },
+        "required": [
+          "current",
+          "tmdb",
+          "hasTmdbFailed"
         ]
       },
       "FixedEpisodeDto": {
@@ -25218,6 +25787,20 @@
           "anchor"
         ]
       },
+      "FixField": {
+        "type": "string",
+        "enum": [
+          "media.title",
+          "media.originalTitle",
+          "media.englishTitle",
+          "media.overview",
+          "media.posterPath",
+          "media.backdropPath",
+          "media.videos",
+          "episode.title",
+          "episode.overview"
+        ]
+      },
       "DirectChangeDto": {
         "type": "object",
         "properties": {
@@ -25232,13 +25815,13 @@
             "type": "string",
             "nullable": true,
             "maxLength": 10000,
-            "description": "text from the fix context. When the site shows another one, answer is 409"
+            "description": "text or path from the fix context. When the site shows another one, answer is 409"
           },
           "value": {
             "type": "string",
             "nullable": true,
             "maxLength": 10000,
-            "description": "New text, or null to return the text of the source"
+            "description": "New text, or path of a picture from the images of the title, or null to return what the source has"
           }
         },
         "required": [
@@ -25376,6 +25959,98 @@
           "poster"
         ]
       },
+      "RevisionPictureDto": {
+        "type": "object",
+        "properties": {
+          "image": {
+            "$ref": "#/components/schemas/ImageDto"
+          },
+          "language": {
+            "type": "string",
+            "nullable": true,
+            "example": "uk",
+            "description": "ISO 639-1, zxx for a picture without words, null when it is not known"
+          }
+        },
+        "required": [
+          "image",
+          "language"
+        ]
+      },
+      "TrailerChangeKind": {
+        "type": "string",
+        "enum": [
+          "added",
+          "edited",
+          "hidden",
+          "shown",
+          "returned"
+        ],
+        "description": "returned: the trailer is again what the source has, or gone if it has none"
+      },
+      "LoggedTrailerDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string",
+            "example": "uk",
+            "description": "ISO 639-1, zxx for a video without words, und for a language not in the list"
+          },
+          "isHidden": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "language",
+          "isHidden"
+        ]
+      },
+      "RevisionTrailerDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "dQw4w9WgXcQ",
+            "description": "Id of the video on YouTube"
+          },
+          "kind": {
+            "description": "returned: the trailer is again what the source has, or gone if it has none",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TrailerChangeKind"
+              }
+            ]
+          },
+          "before": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LoggedTrailerDto"
+              }
+            ]
+          },
+          "after": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LoggedTrailerDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "before",
+          "after"
+        ]
+      },
       "RevisionActorDto": {
         "type": "object",
         "properties": {
@@ -25409,6 +26084,11 @@
           "inaccurate",
           "spoiler",
           "copied_or_russian",
+          "watermark_or_fanmade",
+          "low_quality",
+          "wrong_title",
+          "not_official",
+          "video_broken",
           "other"
         ]
       },
@@ -25469,6 +26149,16 @@
             "type": "string",
             "nullable": true
           },
+          "pictureBefore": {
+            "nullable": true,
+            "description": "Only for a picture",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RevisionPictureDto"
+              }
+            ]
+          },
           "isBeforeOurs": {
             "type": "boolean",
             "description": "false: the text before came from the source"
@@ -25477,9 +26167,29 @@
             "type": "string",
             "nullable": true
           },
+          "pictureAfter": {
+            "nullable": true,
+            "description": "Only for a picture",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RevisionPictureDto"
+              }
+            ]
+          },
           "isAfterOurs": {
             "type": "boolean",
             "description": "false: the text of the source was returned"
+          },
+          "trailer": {
+            "nullable": true,
+            "description": "Only for a trailer; both texts are null then",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RevisionTrailerDto"
+              }
+            ]
           },
           "actor": {
             "nullable": true,
@@ -25517,9 +26227,12 @@
           "episodeNumber",
           "field",
           "textBefore",
+          "pictureBefore",
           "isBeforeOurs",
           "textAfter",
+          "pictureAfter",
           "isAfterOurs",
+          "trailer",
           "actor",
           "reason",
           "isReverted",
@@ -25584,6 +26297,16 @@
             "type": "string",
             "nullable": true
           },
+          "pictureBefore": {
+            "nullable": true,
+            "description": "Only for a picture",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RevisionPictureDto"
+              }
+            ]
+          },
           "isBeforeOurs": {
             "type": "boolean",
             "description": "false: the text before came from the source"
@@ -25592,9 +26315,29 @@
             "type": "string",
             "nullable": true
           },
+          "pictureAfter": {
+            "nullable": true,
+            "description": "Only for a picture",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RevisionPictureDto"
+              }
+            ]
+          },
           "isAfterOurs": {
             "type": "boolean",
             "description": "false: the text of the source was returned"
+          },
+          "trailer": {
+            "nullable": true,
+            "description": "Only for a trailer; both texts are null then",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RevisionTrailerDto"
+              }
+            ]
           },
           "actor": {
             "nullable": true,
@@ -25640,6 +26383,33 @@
           "needsReason": {
             "type": "boolean",
             "description": "A revert touches a text of another person, so it needs a reason"
+          },
+          "allowedReasons": {
+            "type": "array",
+            "description": "Reasons that fit this field, in the order to offer them",
+            "items": {
+              "$ref": "#/components/schemas/FixReason"
+            }
+          },
+          "restoredPicture": {
+            "nullable": true,
+            "description": "The picture that a revert returns. null for a text or when the source has none",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RevisionPictureDto"
+              }
+            ]
+          },
+          "restoredTrailer": {
+            "nullable": true,
+            "description": "The trailer that a revert returns. null for another field or when the title had no such trailer",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LoggedTrailerDto"
+              }
+            ]
           }
         },
         "required": [
@@ -25650,9 +26420,12 @@
           "episodeNumber",
           "field",
           "textBefore",
+          "pictureBefore",
           "isBeforeOurs",
           "textAfter",
+          "pictureAfter",
           "isAfterOurs",
+          "trailer",
           "actor",
           "reason",
           "isReverted",
@@ -25660,7 +26433,10 @@
           "headSeq",
           "laterChanges",
           "canRevert",
-          "needsReason"
+          "needsReason",
+          "allowedReasons",
+          "restoredPicture",
+          "restoredTrailer"
         ]
       },
       "RevertRequestDto": {
@@ -25890,123 +26666,235 @@
           "userId"
         ]
       },
-      "SyncDto": {
+      "ModeratedTrailerDto": {
         "type": "object",
         "properties": {
-          "tmdbId": {
-            "type": "number",
-            "example": 550,
-            "description": "TMDB ID of the media"
-          },
-          "type": {
+          "key": {
             "type": "string",
-            "enum": [
-              "movie",
-              "show"
-            ],
-            "example": "movie"
+            "example": "dQw4w9WgXcQ",
+            "description": "Id of the video on YouTube"
           },
-          "force": {
+          "name": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string",
+            "example": "uk",
+            "description": "ISO 639-1, zxx for a video without words, und for a language not in the list"
+          },
+          "isAdded": {
             "type": "boolean",
-            "example": false,
-            "description": "Force re-sync even if media already exists",
-            "default": false
+            "description": "A moderator added it; the source did not have it then"
+          },
+          "isEdited": {
+            "type": "boolean",
+            "description": "Our name or language differs from the one of the source"
+          },
+          "headSeq": {
+            "type": "number",
+            "description": "Send it as expectedHeadSeq with a change of this trailer"
+          },
+          "changedBy": {
+            "nullable": true,
+            "description": "Who changed it last",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TextAuthorDto"
+              }
+            ]
           }
         },
         "required": [
-          "tmdbId",
-          "type"
+          "key",
+          "name",
+          "language",
+          "isAdded",
+          "isEdited",
+          "headSeq",
+          "changedBy"
         ]
       },
-      "SyncTrendingDto": {
+      "TitleTrailersDto": {
         "type": "object",
         "properties": {
-          "pages": {
+          "shown": {
+            "description": "In the order of the site",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModeratedTrailerDto"
+            }
+          },
+          "hidden": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModeratedTrailerDto"
+            }
+          },
+          "limit": {
             "type": "number",
-            "example": 5,
-            "description": "Number of pages to sync (20 items per page). Use this for dispatcher mode.",
-            "default": 5
+            "description": "How many trailers the site can show"
           },
-          "page": {
-            "type": "number",
-            "example": 1,
-            "description": "Single page number (deprecated, use pages instead)"
-          },
-          "syncStats": {
-            "type": "boolean",
-            "example": true,
-            "description": "Also sync Trakt stats after ingestion",
-            "default": true
-          },
-          "type": {
+          "originalLanguage": {
             "type": "string",
-            "enum": [
-              "movie",
-              "show"
-            ],
-            "description": "Sync only specific media type (movie or show). Only for legacy single-page mode."
-          }
-        }
-      },
-      "SyncNowPlayingDto": {
-        "type": "object",
-        "properties": {
-          "region": {
-            "type": "string",
-            "example": "UA",
-            "description": "Region code (ISO 3166-1)",
-            "default": "UA"
-          }
-        }
-      },
-      "SyncNewReleasesDto": {
-        "type": "object",
-        "properties": {
-          "region": {
-            "type": "string",
-            "example": "US",
-            "description": "Region code (ISO 3166-1)",
-            "default": "US"
+            "nullable": true,
+            "example": "en"
           },
-          "daysBack": {
-            "type": "number",
-            "example": 30,
-            "description": "Days to look back",
-            "default": 30
-          },
-          "force": {
-            "type": "boolean",
-            "example": false,
-            "description": "Force re-sync even if job already exists for today",
-            "default": false
-          }
-        }
-      },
-      "IngestionJobResponseDto": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "example": "queued"
-          },
-          "jobId": {
-            "type": "string",
-            "example": "backfill_alt_titles_20260223"
-          },
-          "jobType": {
-            "type": "string",
-            "example": "BACKFILL_ALT_TITLES_DISPATCHER"
-          },
-          "force": {
-            "type": "boolean",
-            "example": false
+          "blockedLanguages": {
+            "description": "Languages that this server does not accept",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
+          "shown",
+          "hidden",
+          "limit",
+          "originalLanguage",
+          "blockedLanguages"
+        ]
+      },
+      "TrailerLookupRequestDto": {
+        "type": "object",
+        "properties": {
+          "mediaItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 300,
+            "example": "https://youtu.be/dQw4w9WgXcQ"
+          }
+        },
+        "required": [
+          "mediaItemId",
+          "url"
+        ]
+      },
+      "TrailerStatus": {
+        "type": "string",
+        "enum": [
+          "new",
+          "shown",
+          "hidden"
+        ],
+        "description": "new: can be added. shown, hidden: the title already has this video"
+      },
+      "TrailerLookupDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Id of the video on YouTube; send it with the fix"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name on YouTube, or ours when the title already has the video"
+          },
+          "language": {
+            "type": "string",
+            "nullable": true,
+            "description": "null when it could not be guessed"
+          },
+          "status": {
+            "description": "new: can be added. shown, hidden: the title already has this video",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TrailerStatus"
+              }
+            ]
+          },
+          "headSeq": {
+            "type": "number",
+            "description": "Send it as expectedHeadSeq with the fix"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "language",
           "status",
-          "jobId",
-          "jobType",
-          "force"
+          "headSeq"
+        ]
+      },
+      "TrailerAction": {
+        "type": "string",
+        "enum": [
+          "add",
+          "edit",
+          "hide",
+          "show"
+        ]
+      },
+      "TrailerFixRequestDto": {
+        "type": "object",
+        "properties": {
+          "clientKey": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One per form, so a repeated request adds nothing"
+          },
+          "mediaItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "key": {
+            "type": "string",
+            "example": "dQw4w9WgXcQ"
+          },
+          "expectedHeadSeq": {
+            "type": "number",
+            "description": "headSeq the moderator saw. A newer change answers 409"
+          },
+          "action": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TrailerAction"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "For add and edit, at most 150 characters after trimming"
+          },
+          "language": {
+            "type": "string",
+            "example": "uk",
+            "description": "For add and edit. ISO 639-1, zxx for a video without words, und for a language not in the list"
+          }
+        },
+        "required": [
+          "clientKey",
+          "mediaItemId",
+          "key",
+          "expectedHeadSeq",
+          "action"
+        ]
+      },
+      "TrailerFixResponseDto": {
+        "type": "object",
+        "properties": {
+          "change": {
+            "nullable": true,
+            "description": "null: nothing has changed",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SavedChangeDto"
+              }
+            ]
+          },
+          "trailers": {
+            "$ref": "#/components/schemas/TitleTrailersDto"
+          }
+        },
+        "required": [
+          "change",
+          "trailers"
         ]
       },
       "PolicyDto": {
@@ -27804,6 +28692,125 @@
           "tmdbProviderId",
           "region",
           "found"
+        ]
+      },
+      "SyncDto": {
+        "type": "object",
+        "properties": {
+          "tmdbId": {
+            "type": "number",
+            "example": 550,
+            "description": "TMDB ID of the media"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "movie",
+              "show"
+            ],
+            "example": "movie"
+          },
+          "force": {
+            "type": "boolean",
+            "example": false,
+            "description": "Force re-sync even if media already exists",
+            "default": false
+          }
+        },
+        "required": [
+          "tmdbId",
+          "type"
+        ]
+      },
+      "SyncTrendingDto": {
+        "type": "object",
+        "properties": {
+          "pages": {
+            "type": "number",
+            "example": 5,
+            "description": "Number of pages to sync (20 items per page). Use this for dispatcher mode.",
+            "default": 5
+          },
+          "page": {
+            "type": "number",
+            "example": 1,
+            "description": "Single page number (deprecated, use pages instead)"
+          },
+          "syncStats": {
+            "type": "boolean",
+            "example": true,
+            "description": "Also sync Trakt stats after ingestion",
+            "default": true
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "movie",
+              "show"
+            ],
+            "description": "Sync only specific media type (movie or show). Only for legacy single-page mode."
+          }
+        }
+      },
+      "SyncNowPlayingDto": {
+        "type": "object",
+        "properties": {
+          "region": {
+            "type": "string",
+            "example": "UA",
+            "description": "Region code (ISO 3166-1)",
+            "default": "UA"
+          }
+        }
+      },
+      "SyncNewReleasesDto": {
+        "type": "object",
+        "properties": {
+          "region": {
+            "type": "string",
+            "example": "US",
+            "description": "Region code (ISO 3166-1)",
+            "default": "US"
+          },
+          "daysBack": {
+            "type": "number",
+            "example": 30,
+            "description": "Days to look back",
+            "default": 30
+          },
+          "force": {
+            "type": "boolean",
+            "example": false,
+            "description": "Force re-sync even if job already exists for today",
+            "default": false
+          }
+        }
+      },
+      "IngestionJobResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "queued"
+          },
+          "jobId": {
+            "type": "string",
+            "example": "backfill_alt_titles_20260223"
+          },
+          "jobType": {
+            "type": "string",
+            "example": "BACKFILL_ALT_TITLES_DISPATCHER"
+          },
+          "force": {
+            "type": "boolean",
+            "example": false
+          }
+        },
+        "required": [
+          "status",
+          "jobId",
+          "jobType",
+          "force"
         ]
       },
       "PersonBiographySource": {

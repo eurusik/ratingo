@@ -3,13 +3,19 @@ import { pickUkrainianEpisodeTitle, pickUkrainianText } from '@/modules/shared/e
 import {
   FixEntityKind,
   FixField,
+  FixReason,
   FixWarning,
   SourceChangeRule,
   type FixEntityKindType,
   type FixFieldType,
+  type FixReasonType,
   type FixWarningType,
+  type PictureFixField,
   type SourceChangeRuleType,
+  type TextFixField,
+  type TrailerFixField,
 } from '../constants/fix.constants';
+import { ImageKind, type ImageKindType } from '../constants/image.constants';
 import { FixValueProblem, InvalidFixValueError } from '../errors/fix.errors';
 
 import {
@@ -23,36 +29,83 @@ import {
 
 export interface FixFieldSpec {
   entityKind: FixEntityKindType;
-  maxLength: number;
   clearable: boolean;
-  allowsContacts: boolean;
   onSourceChange: SourceChangeRuleType;
+  reasons: readonly FixReasonType[];
   clean: (raw: string) => string;
   pickNoteworthy: (sourceValue: string) => string | null;
 }
 
+export interface TextFieldSpec extends FixFieldSpec {
+  maxLength: number;
+  allowsContacts: boolean;
+  isInUkrainian: boolean;
+}
+
+export interface PictureFieldSpec extends FixFieldSpec {
+  imageKind: ImageKindType;
+}
+
+const TEXT = {
+  onSourceChange: SourceChangeRule.KEEP_OURS,
+  reasons: [
+    FixReason.OFFICIAL_TRANSLATION,
+    FixReason.INACCURATE,
+    FixReason.SPOILER,
+    FixReason.COPIED_OR_RUSSIAN,
+    FixReason.OTHER,
+  ],
+} as const;
+
 const TITLE = {
+  ...TEXT,
   maxLength: 150,
   allowsContacts: true,
-  onSourceChange: SourceChangeRule.KEEP_OURS,
+  isInUkrainian: true,
   clean: cleanSingleLine,
 } as const;
 
+const NATIVE_TITLE = {
+  ...TITLE,
+  entityKind: FixEntityKind.MEDIA,
+  clearable: true,
+  isInUkrainian: false,
+  pickNoteworthy: () => null,
+} as const;
+
 const OVERVIEW = {
+  ...TEXT,
   clearable: true,
   allowsContacts: false,
-  onSourceChange: SourceChangeRule.KEEP_OURS,
+  isInUkrainian: true,
   clean: cleanParagraphs,
   pickNoteworthy: pickUkrainianText,
 } as const;
 
-export const FIX_FIELDS: Readonly<Record<FixFieldType, FixFieldSpec>> = {
+const PICTURE = {
+  entityKind: FixEntityKind.MEDIA,
+  clearable: true,
+  onSourceChange: SourceChangeRule.KEEP_OURS,
+  reasons: [
+    FixReason.WATERMARK_OR_FANMADE,
+    FixReason.LOW_QUALITY,
+    FixReason.WRONG_TITLE,
+    FixReason.COPIED_OR_RUSSIAN,
+    FixReason.OTHER,
+  ],
+  clean: (path: string) => path,
+  pickNoteworthy: () => null,
+} as const;
+
+export const TEXT_FIELDS: Readonly<Record<TextFixField, TextFieldSpec>> = {
   [FixField.MEDIA_TITLE]: {
     ...TITLE,
     entityKind: FixEntityKind.MEDIA,
     clearable: false,
     pickNoteworthy: pickUkrainianText,
   },
+  [FixField.MEDIA_ORIGINAL_TITLE]: NATIVE_TITLE,
+  [FixField.MEDIA_ENGLISH_TITLE]: NATIVE_TITLE,
   [FixField.MEDIA_OVERVIEW]: { ...OVERVIEW, entityKind: FixEntityKind.MEDIA, maxLength: 600 },
   [FixField.EPISODE_TITLE]: {
     ...TITLE,
@@ -63,16 +116,54 @@ export const FIX_FIELDS: Readonly<Record<FixFieldType, FixFieldSpec>> = {
   [FixField.EPISODE_OVERVIEW]: { ...OVERVIEW, entityKind: FixEntityKind.EPISODE, maxLength: 300 },
 };
 
-export function maxFixLength(field: FixFieldType, shown: string | null): number {
-  return Math.max(FIX_FIELDS[field].maxLength, countCharacters(shown ?? ''));
+export const PICTURE_FIELDS: Readonly<Record<PictureFixField, PictureFieldSpec>> = {
+  [FixField.MEDIA_POSTER]: { ...PICTURE, imageKind: ImageKind.POSTER },
+  [FixField.MEDIA_BACKDROP]: { ...PICTURE, imageKind: ImageKind.BACKDROP },
+};
+
+const TRAILERS: FixFieldSpec = {
+  entityKind: FixEntityKind.MEDIA,
+  clearable: true,
+  onSourceChange: SourceChangeRule.KEEP_OURS,
+  reasons: [
+    FixReason.WRONG_TITLE,
+    FixReason.NOT_OFFICIAL,
+    FixReason.VIDEO_BROKEN,
+    FixReason.COPIED_OR_RUSSIAN,
+    FixReason.OTHER,
+  ],
+  clean: (trailer) => trailer,
+  pickNoteworthy: () => null,
+};
+
+export const FIX_FIELDS: Readonly<Record<FixFieldType, FixFieldSpec>> = {
+  ...TEXT_FIELDS,
+  ...PICTURE_FIELDS,
+  [FixField.MEDIA_VIDEOS]: TRAILERS,
+};
+
+export function isTextField(field: FixFieldType): field is TextFixField {
+  return field in TEXT_FIELDS;
+}
+
+export function isPictureField(field: FixFieldType): field is PictureFixField {
+  return field in PICTURE_FIELDS;
+}
+
+export function isTrailerField(field: FixFieldType): field is TrailerFixField {
+  return field === FixField.MEDIA_VIDEOS;
+}
+
+export function maxFixLength(field: TextFixField, shown: string | null): number {
+  return Math.max(TEXT_FIELDS[field].maxLength, countCharacters(shown ?? ''));
 }
 
 export function acceptFixValue(
-  field: FixFieldType,
+  field: TextFixField,
   raw: string | null,
   shown: string | null = null,
 ): string | null {
-  const spec = FIX_FIELDS[field];
+  const spec = TEXT_FIELDS[field];
   if (raw === null) {
     if (!spec.clearable) throw new InvalidFixValueError(field, FixValueProblem.NOT_CLEARABLE);
     return null;
@@ -89,8 +180,9 @@ export function acceptFixValue(
   return value;
 }
 
-export function findFixWarnings(value: string | null): FixWarningType[] {
-  return value !== null && hasRussianLetters(value) ? [FixWarning.RUSSIAN_LETTERS] : [];
+export function findFixWarnings(field: FixFieldType, value: string | null): FixWarningType[] {
+  if (value === null || !isTextField(field) || !TEXT_FIELDS[field].isInUkrainian) return [];
+  return hasRussianLetters(value) ? [FixWarning.RUSSIAN_LETTERS] : [];
 }
 
 export function isSameFixValue(field: FixFieldType, a: string | null, b: string | null): boolean {

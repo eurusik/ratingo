@@ -5,7 +5,7 @@ import { MediaType } from '@/common/enums/media-type.enum';
 import { OverrideDriftService } from './override-drift.service';
 
 const NOW = new Date('2026-12-28T02:40:00Z');
-const UNCHANGED = { healedIds: [], sourceChangedIds: [], leftForSync: 0 };
+const UNCHANGED = { healedIds: [], sourceChangedIds: [], leftForSync: 0, needsResync: false };
 
 const titles = (count: number, from = 0) =>
   Array.from({ length: count }, (_, index) => ({
@@ -17,6 +17,7 @@ const titles = (count: number, from = 0) =>
 describe('OverrideDriftService', () => {
   const overrides = { findTitlesWithOurTexts: jest.fn(), healTitle: jest.fn() };
   const metrics = { recordDrift: jest.fn() };
+  const resync = { requestResync: jest.fn() };
   const config = { keepsOurTexts: true };
   let logged: Record<'error' | 'warn' | 'log', jest.SpyInstance>;
   let service: OverrideDriftService;
@@ -30,7 +31,9 @@ describe('OverrideDriftService', () => {
       warn: jest.spyOn(Logger.prototype, 'warn').mockImplementation(),
       log: jest.spyOn(Logger.prototype, 'log').mockImplementation(),
     };
-    service = new OverrideDriftService(overrides as never, metrics, config, { now: () => NOW });
+    service = new OverrideDriftService(overrides as never, metrics, resync, config, {
+      now: () => NOW,
+    });
   });
 
   afterEach(() => jest.restoreAllMocks());
@@ -86,6 +89,20 @@ describe('OverrideDriftService', () => {
 
     const lines = Object.entries(logged).flatMap(([name, spy]) => spy.mock.calls.map(() => name));
     expect(lines).toEqual([level]);
+  });
+
+  it('asks for a sync of a title whose list was put back from an old copy', async () => {
+    const page = titles(2);
+    overrides.findTitlesWithOurTexts.mockResolvedValueOnce(page);
+    overrides.healTitle.mockResolvedValueOnce({
+      ...UNCHANGED,
+      healedIds: ['a'],
+      needsResync: true,
+    });
+
+    await service.healAll();
+
+    expect(resync.requestResync.mock.calls).toEqual([[page[0]]]);
   });
 
   it('does nothing while keeping our texts is switched off', async () => {

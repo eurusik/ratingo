@@ -2,9 +2,9 @@ import * as fc from 'fast-check';
 
 import { FixField } from '../constants/fix.constants';
 
-import { FIX_FIELDS, isSameFixValue } from './fix-field.registry';
+import { FIX_FIELDS, isSameFixValue, isTextField } from './fix-field.registry';
 
-const fields = fc.constantFrom(...Object.values(FixField));
+const fields = fc.constantFrom(...Object.values(FixField).filter(isTextField));
 const messyText = fc
   .array(
     fc.oneof(

@@ -27,13 +27,21 @@ const TVMAZE_IMAGE_URL = /^https:\/\/(static\.tvmaze\.com|img\.ratingo\.top\/tvm
 const ANALYTICS_URL =
   /^https:\/\/(.*\.(google-analytics|analytics\.google|googletagmanager)\.com|va\.vercel-scripts\.com)\/.*/i;
 const API_PATH_PREFIX = '/api/';
+const OWN_IMAGE_PATH_PREFIX = '/api/media-images/';
+
+const isOwnImageRequest: RouteMatchCallback = ({ url }) =>
+  url.pathname.startsWith(OWN_IMAGE_PATH_PREFIX);
 
 const isCrossOriginApiRequest: RouteMatchCallback = ({ url, sameOrigin }) =>
   !sameOrigin && url.pathname.startsWith(API_PATH_PREFIX);
 
 const isDocumentRequest = ({ request }: { request: Request }) => request.destination === 'document';
 
-function imageCacheRoute(matcher: RegExp, cacheName: string, maxEntries: number): RuntimeCaching {
+function imageCacheRoute(
+  matcher: RegExp | RouteMatchCallback,
+  cacheName: string,
+  maxEntries: number,
+): RuntimeCaching {
   return {
     matcher,
     handler: new CacheFirst({
@@ -58,6 +66,7 @@ const serwist = new Serwist({
   runtimeCaching: [
     imageCacheRoute(TMDB_IMAGE_URL, 'tmdb-images', 200),
     imageCacheRoute(TVMAZE_IMAGE_URL, 'tvmaze-images', 100),
+    imageCacheRoute(isOwnImageRequest, 'own-images', 200),
     { matcher: ANALYTICS_URL, handler: new NetworkOnly() },
     { matcher: isCrossOriginApiRequest, handler: new NetworkOnly() },
     ...defaultCache,

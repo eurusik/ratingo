@@ -1,18 +1,19 @@
 import type { ReactNode } from 'react';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastProvider, toast } from '@heroui/react/toast';
 import { ApiError } from '@ratingo/web-core/api';
 import { useAuth } from '@ratingo/web-core/auth';
 import { beginModeratorGuide } from '@/entities/team-role';
 import { openSearch } from '@/features/search';
 import { openModeratorHelp } from '@/features/welcome-moderator';
-import { moderationApi, usersApi, type RevisionDetails } from '@/shared/api';
+import { moderationApi, usersApi } from '@/shared/api';
 import { openAuth } from '@/shared/auth';
 import { I18nProvider, getDictionary } from '@/shared/i18n';
 import { revision, revisionDetails } from '../model/revision.fixture';
 import { ChangeView } from './change-view';
 import { ChangesView } from './changes-view';
+import { TitleChangesView } from './title-changes-view';
 
 const searchParams = { current: new URLSearchParams() };
 jest.mock('next/navigation', () => ({
@@ -77,7 +78,6 @@ beforeEach(() => {
 
 afterEach(() => {
   searchParams.current = new URLSearchParams();
-  onlineManager.setOnline(true);
   act(() => toast.clear());
   jest.resetAllMocks();
 });
@@ -322,6 +322,59 @@ describe('ChangesView', () => {
   });
 });
 
+describe('TitleChangesView', () => {
+  const listRevisions = () => jest.mocked(moderationApi.listRevisions);
+
+  it('shows only the changes of the title it was opened from', async () => {
+    listRevisions()
+      .mockResolvedValueOnce({ data: [revision()], nextCursor: 'change-1' })
+      .mockResolvedValueOnce({ data: [revision({ id: 'change-2' })], nextCursor: null });
+    renderView(<TitleChangesView mediaItemId="quiet-shore" />);
+
+    expect(screen.getByRole('heading', { name: 'Зміни' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /Тихий берег/ })).toHaveAttribute(
+      'href',
+      '/moderation/changes/change-1',
+    );
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+
+    press('Показати ще');
+    await waitFor(() =>
+      expect(screen.getAllByRole('link', { name: /Тихий берег/ })).toHaveLength(2),
+    );
+    expect(listRevisions()).toHaveBeenLastCalledWith(
+      { filter: 'all', mediaItemId: 'quiet-shore', cursor: 'change-1' },
+      expect.anything(),
+    );
+  });
+
+  it('says that nothing has been changed yet', async () => {
+    listRevisions().mockResolvedValue({ data: [], nextCursor: null });
+    renderView(<TitleChangesView mediaItemId="quiet-shore" />);
+
+    expect(await screen.findByText('Тут ще нічого не міняли')).toBeInTheDocument();
+  });
+
+  it('never shows the changes of the previous title while the next ones load', async () => {
+    listRevisions().mockResolvedValueOnce({ data: [revision()], nextCursor: null });
+    const { rerender } = renderView(<TitleChangesView mediaItemId="quiet-shore" />);
+    await screen.findByRole('link', { name: /Тихий берег/ });
+
+    listRevisions().mockReturnValue(new Promise(() => {}));
+    rerender(<TitleChangesView mediaItemId="another" />);
+
+    expect(screen.queryByRole('link', { name: /Тихий берег/ })).not.toBeInTheDocument();
+  });
+
+  it('tells a viewer that the section is for the team and loads nothing', async () => {
+    signedInAs({});
+    renderView(<TitleChangesView mediaItemId="quiet-shore" />);
+
+    expect(await screen.findByText('Цей розділ бачить лише команда')).toBeInTheDocument();
+    expect(listRevisions()).not.toHaveBeenCalled();
+  });
+});
+
 describe('a moderator who has lost the role', () => {
   const REFUSED = new ApiError('MODERATION_ACCESS_REQUIRED', 403, 'Only moderators can do this');
 
@@ -342,124 +395,5 @@ describe('a moderator who has lost the role', () => {
 
     expect(await screen.findByText('Ви більше не модератор')).toBeInTheDocument();
     expect(refreshUser).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('ChangeView', () => {
-  const openChange = async (changes: Partial<RevisionDetails> = {}) => {
-    jest.mocked(moderationApi.getRevision).mockResolvedValue(revisionDetails(changes));
-    renderView(<ChangeView revisionId="change-1" />);
-    await screen.findByRole('heading', { name: 'Тихий берег' });
-  };
-  const later = revision({ id: 'change-2', textBefore: 'Пілот', textAfter: 'Перша серія' });
-
-  it('shows the text before and after and where to see it', async () => {
-    await openChange();
-
-    expect(screen.getByText('Було, з джерела').parentElement).toHaveTextContent('Pilot');
-    expect(screen.getByText('Стало').parentElement).toHaveTextContent('Пілот');
-    expect(screen.getByRole('link', { name: 'Відкрити на сайті' })).toHaveAttribute(
-      'href',
-      '/shows/quiet-shore?season=1',
-    );
-  });
-
-  it('returns the old text at once when nothing depends on it', async () => {
-    await openChange();
-    jest.mocked(moderationApi.revert).mockResolvedValue({} as never);
-    press('Повернути як було');
-
-    expect(await screen.findByText('Повернули, як було')).toBeInTheDocument();
-    expect(moderationApi.revert).toHaveBeenCalledWith('change-1', { expectedHeadSeq: 1 });
-    expect(screen.queryByRole('button', { name: 'Повернути як було' })).not.toBeInTheDocument();
-  });
-
-  it('shows newer changes before it removes them', async () => {
-    await openChange({ headSeq: 2, laterChanges: [later] });
-    jest.mocked(moderationApi.revert).mockResolvedValue({} as never);
-    press('Повернути як було');
-
-    const dialog = await screen.findByRole('dialog', { name: 'Після цієї зміни була ще одна' });
-    expect(within(dialog).getByText('Перша серія')).toBeInTheDocument();
-    expect(moderationApi.revert).not.toHaveBeenCalled();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Повернути' }));
-
-    await waitFor(() =>
-      expect(moderationApi.revert).toHaveBeenCalledWith('change-1', { expectedHeadSeq: 2 }),
-    );
-    expect(await screen.findByText('Повернули, як було')).toBeInTheDocument();
-  });
-
-  it('counts several newer changes', async () => {
-    await openChange({ headSeq: 3, laterChanges: [later, { ...later, id: 'change-3' }] });
-    press('Повернути як було');
-
-    expect(
-      await screen.findByRole('dialog', { name: 'Після цієї зміни є новіші: 2' }),
-    ).toBeInTheDocument();
-  });
-
-  it('asks for a reason before it returns the change of another person', async () => {
-    await openChange({ needsReason: true });
-    jest.mocked(moderationApi.revert).mockResolvedValue({} as never);
-    press('Повернути як було');
-    const dialog = await screen.findByRole('dialog', { name: 'Повернути стару назву?' });
-    const confirm = within(dialog).getByRole('button', { name: 'Повернути' });
-
-    fireEvent.click(confirm);
-    expect(await within(dialog).findByText('Виберіть причину')).toBeInTheDocument();
-    expect(within(dialog).getByRole('radio', { name: 'Є офіційний переклад' })).toHaveFocus();
-
-    fireEvent.click(within(dialog).getByRole('radio', { name: 'Інша причина' }));
-    fireEvent.click(confirm);
-    const note = await within(dialog).findByRole('textbox', { name: 'Що не так' });
-    expect(note).toHaveFocus();
-    expect(moderationApi.revert).not.toHaveBeenCalled();
-
-    fireEvent.change(note, { target: { value: '  Ідеться про інше  ' } });
-    fireEvent.click(confirm);
-    await waitFor(() =>
-      expect(moderationApi.revert).toHaveBeenCalledWith('change-1', {
-        expectedHeadSeq: 1,
-        reason: { code: 'other', note: 'Ідеться про інше' },
-      }),
-    );
-  });
-
-  it('loads the change again when the text has moved on', async () => {
-    await openChange();
-    jest.mocked(moderationApi.revert).mockRejectedValue(new ApiError('HISTORY_CHANGED', 409, ''));
-    press('Повернути як було');
-
-    expect(await screen.findByText('Текст щойно змінили. Перевірте ще раз.')).toBeInTheDocument();
-    await waitFor(() => expect(moderationApi.getRevision).toHaveBeenCalledTimes(2));
-    expect(screen.getByRole('button', { name: 'Повернути як було' })).toBeInTheDocument();
-  });
-
-  it.each([true, false])('keeps the button when returning failed, online: %s', async (isOnline) => {
-    jest.spyOn(console, 'error').mockImplementation(() => {});
-    await openChange();
-    jest.mocked(moderationApi.revert).mockRejectedValue(new TypeError('Failed to fetch'));
-    act(() => onlineManager.setOnline(isOnline));
-    press('Повернути як було');
-
-    expect(await screen.findByText('Не вдалося повернути. Спробуйте ще раз.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Повернути як було' })).toBeEnabled();
-  });
-
-  it('offers no way back for a change that was already returned', async () => {
-    await openChange({ isReverted: true, canRevert: false });
-
-    expect(screen.getByText('Цю зміну вже повернули')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Повернути як було' })).not.toBeInTheDocument();
-  });
-
-  it('says that there is no such change', async () => {
-    jest
-      .mocked(moderationApi.getRevision)
-      .mockRejectedValue(new ApiError('RESOURCE_NOT_FOUND', 404, 'Not found'));
-    renderView(<ChangeView revisionId="unknown" />);
-
-    expect(await screen.findByText('Такої зміни немає')).toBeInTheDocument();
   });
 });

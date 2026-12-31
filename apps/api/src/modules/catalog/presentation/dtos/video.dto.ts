@@ -1,6 +1,6 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
-import { VideoSiteEnum, VideoTypeEnum, VideoLanguageEnum } from '@/common/enums/video.enum';
+import { VideoSiteEnum, VideoTypeEnum } from '@/common/enums/video.enum';
 
 export class VideoDto {
   @ApiProperty({ example: 'dQw4w9WgXcQ', description: 'YouTube video key' })
@@ -19,12 +19,14 @@ export class VideoDto {
   official: boolean;
 
   @ApiProperty({
-    enum: VideoLanguageEnum,
-    example: VideoLanguageEnum.EN,
-    description: 'ISO 639-1 language code',
+    example: 'en',
+    description: 'ISO 639-1, zxx for a video without words, und for a language not in the list',
   })
-  language: VideoLanguageEnum;
+  language: string;
 
-  @ApiProperty({ example: 'US', description: 'ISO 3166-1 alpha-2 country code' })
-  country: string;
+  @ApiPropertyOptional({
+    example: 'US',
+    description: 'ISO 3166-1 alpha-2; not known for a trailer added by a moderator',
+  })
+  country?: string;
 }

@@ -1196,7 +1196,7 @@
     },
     "trailers": {
       "title": "Trailers",
-      "watch": "Watch: {title}"
+      "watch": "Watch: {title}, {language}"
     },
     "cast": {
       "title": "Cast",
@@ -2800,16 +2800,33 @@
     }
   },
   "fixText": {
-    "action": "Fix the title or description",
+    "action": "Fix",
     "episodeAction": "Fix the episode title or description",
     "pickTitle": "What to fix?",
     "noText": "Nothing yet",
+    "changes": {
+      "title": "Changes",
+      "text": "Who changed what and when"
+    },
     "fields": {
       "title": "Title",
+      "originalTitle": "Original title",
+      "englishTitle": "English title",
       "overview": "Description",
       "episodeOverview": "About the episode"
     },
+    "hints": {
+      "originalTitle": {
+        "shown": "The page shows it under the title.",
+        "same": "It matches the title now, so the page doesn’t show it separately."
+      },
+      "englishTitle": {
+        "shown": "The original is “{original}”. The page shows the English title under the title.",
+        "same": "The original is “{original}”, same as the title, so the page doesn’t show the English one."
+      }
+    },
     "episodePlace": "Season {season}, episode {episode}",
+    "back": "Back",
     "cancel": "Cancel",
     "publish": "Publish",
     "publishing": "Publishing…",
@@ -2832,9 +2849,12 @@
     "clear": {
       "title": {
         "title": "Remove the title?",
+        "originalTitle": "Remove the original title?",
+        "englishTitle": "Remove the English title?",
         "overview": "Remove the description?"
       },
       "manyTitle": "Remove the title and description?",
+      "bothTitles": "Remove both titles?",
       "toSource": "Viewers will see the text of the source: “{text}”",
       "toNothing": {
         "title": "The source has no title, so the site won’t show one.",
@@ -2847,9 +2867,12 @@
     "conflict": {
       "title": {
         "title": "The title has changed",
+        "originalTitle": "The original title has changed",
+        "englishTitle": "The English title has changed",
         "overview": "The description has changed"
       },
       "manyTitle": "The title and description have changed",
+      "bothTitles": "Both titles have changed",
       "text": "Someone changed the text while you were writing.",
       "onSite": "On the site now",
       "onSiteBy": "On the site now, {author}, {time}",
@@ -2864,9 +2887,10 @@
     "revert": "Put it back",
     "undo": {
       "reverted": "Put back as it was",
-      "outdated": "The text has changed since. See “Changes”.",
+      "outdated": "It has changed since. See “Changes”.",
       "failed": "Couldn’t put it back. Try again.",
-      "noAccess": "You are no longer a moderator"
+      "noAccess": "You are no longer a moderator",
+      "trailerLimit": "The page already has six trailers. Hide one and try again."
     },
     "lostAccess": {
       "title": "You are no longer a moderator",
@@ -2878,8 +2902,154 @@
     },
     "hint": {
       "title": "Fix it here",
-      "text": "Open the menu and choose “Fix the title or description”.",
+      "text": "Open the menu and choose “Fix”.",
       "gotIt": "Got it"
+    }
+  },
+  "fixPicture": {
+    "title": {
+      "poster": "Poster",
+      "backdrop": "Backdrop"
+    },
+    "row": {
+      "fromTmdb": "From TMDB",
+      "changed": "Changed {time}",
+      "changedBy": "Changed {time}, {author}",
+      "none": "None"
+    },
+    "rule": {
+      "poster": "Only an official poster, no watermarks or fan art.",
+      "backdrop": "Only an official still without words. The site writes the title over it."
+    },
+    "filter": {
+      "all": "All",
+      "language": "Language",
+      "noText": "No text",
+      "pickLanguage": "Poster language",
+      "anyLanguage": "All languages"
+    },
+    "onSite": "On the site now",
+    "size": "{width} × {height}",
+    "tile": {
+      "poster": "Poster {position}",
+      "backdrop": "Backdrop {position}"
+    },
+    "showMore": "Show more",
+    "empty": {
+      "poster": "TMDB has no posters",
+      "backdrop": "TMDB has no backdrops",
+      "language": "TMDB has no poster in this language"
+    },
+    "loadFailed": {
+      "poster": "Couldn’t load the posters from TMDB",
+      "backdrop": "Couldn’t load the backdrops from TMDB"
+    },
+    "preview": {
+      "posterFromTmdb": "Poster from TMDB",
+      "inLists": "This is how it looks in lists",
+      "canReturn": "You can bring this poster back in “Changes”.",
+      "pageRule": "This is how the page will look. If something important is cut off, choose another backdrop.",
+      "onPhone": "On a phone",
+      "onDesktop": "On a computer"
+    },
+    "problems": {
+      "image_unknown": "TMDB no longer has this picture. Choose another one.",
+      "language_blocked": "We don’t publish pictures in Russian. Choose another one."
+    },
+    "leave": {
+      "title": "Discard changes?",
+      "text": "Your choice will be gone.",
+      "keep": "Stay",
+      "confirm": "Discard"
+    },
+    "conflict": {
+      "title": {
+        "poster": "The poster has changed",
+        "backdrop": "The backdrop has changed"
+      },
+      "text": "Someone changed it while you were choosing.",
+      "mine": {
+        "poster": "Your poster",
+        "backdrop": "Your backdrop"
+      },
+      "none": "None",
+      "pickAnother": "Choose another"
+    },
+    "lostAccess": "This can’t be published any more."
+  },
+  "fixTrailer": {
+    "title": "Trailers",
+    "newTitle": "New trailer",
+    "editTitle": "Trailer",
+    "count": {
+      "one": "{count} trailer",
+      "few": "{count} trailers",
+      "many": "{count} trailers"
+    },
+    "none": "None",
+    "add": "Add a trailer",
+    "full": "The page fits six trailers. Hide one to add another.",
+    "empty": {
+      "title": "No trailers yet",
+      "text": "Find an official one on YouTube and add the link."
+    },
+    "allHidden": {
+      "title": "No trailers on the page",
+      "text": "Show a hidden one or add a new one."
+    },
+    "hidden": "Hidden",
+    "hide": "Hide",
+    "show": "Show",
+    "showOnPage": "Show on the page",
+    "edit": "Change the name or language",
+    "menuFor": "Actions: {name}",
+    "watch": "Watch: {name}",
+    "dead": "The video no longer works",
+    "switched": {
+      "hide": "Trailer hidden",
+      "show": "The trailer is back on the page"
+    },
+    "loadFailed": "Couldn’t load the trailers",
+    "failed": "Couldn’t change the trailer. Try again.",
+    "changedByOther": "Someone has just changed this trailer",
+    "changedByOtherInForm": "Someone else has just changed this trailer. Check it and publish again.",
+    "gone": "This trailer is gone",
+    "link": {
+      "label": "YouTube link",
+      "hint": "Only an official trailer, not in Russian.",
+      "alreadyShown": "This trailer is already on the page",
+      "alreadyHidden": "This trailer was hidden before",
+      "failed": "Couldn’t check the video. Try again.",
+      "problems": {
+        "not_youtube_link": "This isn’t a YouTube video. Copy the link to the trailer itself.",
+        "no_video_in_link": "This isn’t a YouTube video. Copy the link to the trailer itself.",
+        "video_unavailable": "This video was removed or can’t be shown on other sites. Find another one."
+      }
+    },
+    "name": {
+      "label": "Name",
+      "hint": "Taken from YouTube. You can remove what’s extra."
+    },
+    "languages": {
+      "label": "What language do they speak?",
+      "pick": "Choose a language",
+      "hint": "Trailers in the language of the site come first.",
+      "search": "Find a language",
+      "frequent": "Most used",
+      "all": "All languages",
+      "none": "No words",
+      "other": "Other language",
+      "blocked": "We don’t publish trailers in this language",
+      "noneFound": {
+        "title": "No such language",
+        "text": "Check the spelling or mark the trailer as “Other language”."
+      }
+    },
+    "leave": {
+      "title": "Discard changes?",
+      "text": "What you entered will be gone.",
+      "keep": "Stay",
+      "confirm": "Discard"
     }
   },
   "appointModerator": {
@@ -2950,33 +3120,66 @@
       "failed": "Couldn’t load the changes",
       "empty": {
         "title": "No changes yet",
-        "text": "When you fix a title or description, the change shows up here. Typos don’t leave on their own, we checked."
+        "text": "When you fix a title, description or poster, the change shows up here. Typos don’t leave on their own, we checked."
       },
       "noneReverted": {
         "title": "Nothing was reverted",
-        "text": "When someone brings an old text back, you’ll see it here. So far every fix has held up."
+        "text": "When someone puts something back, you’ll see it here. So far every fix has held up."
       },
       "notFound": {
         "title": "Nothing found",
         "text": "Try another title or name"
       },
       "episodePlace": "{title}, season {season}, episode {episode}",
-      "titleChange": "Title: {before} → {after}",
       "added": {
         "title": "Title added: {after}",
-        "overview": "Description added"
+        "originalTitle": "Original title added: {after}",
+        "englishTitle": "English title added: {after}",
+        "overview": "Description added",
+        "poster": "Poster added",
+        "backdrop": "Backdrop added"
       },
       "changed": {
-        "title": "Title changed",
-        "overview": "Description changed"
+        "title": "Title: {before} → {after}",
+        "originalTitle": "Original title: {before} → {after}",
+        "englishTitle": "English title: {before} → {after}",
+        "overview": "Description changed",
+        "poster": "Poster changed",
+        "backdrop": "Backdrop changed"
       },
       "cleared": {
         "title": "Title of the source returned",
-        "overview": "Description of the source returned"
+        "originalTitle": "Original title of the source returned",
+        "englishTitle": "English title of the source returned",
+        "overview": "Description of the source returned",
+        "poster": "Poster from TMDB returned",
+        "backdrop": "Backdrop from TMDB returned"
+      },
+      "removed": {
+        "title": "Title removed",
+        "originalTitle": "Original title removed",
+        "englishTitle": "English title removed",
+        "overview": "Description removed",
+        "poster": "Poster removed",
+        "backdrop": "Backdrop removed"
       },
       "restored": {
         "title": "Title returned: {after}",
-        "overview": "Old description returned"
+        "originalTitle": "Original title returned: {after}",
+        "englishTitle": "English title returned: {after}",
+        "overview": "Old description returned",
+        "poster": "Old poster returned",
+        "backdrop": "Old backdrop returned"
+      },
+      "trailer": {
+        "added": "Trailer added: {name}",
+        "renamed": "Trailer name: {before} → {after}",
+        "language": "Trailer language: {before} → {after}",
+        "edited": "Trailer changed: {name}",
+        "hidden": "Trailer hidden: {name}",
+        "shown": "Trailer shown: {name}",
+        "returned": "Trailer returned: {name}",
+        "removed": "Trailer removed: {name}"
       },
       "site": {
         "relocate": {
@@ -2995,7 +3198,16 @@
       "bySite": "The site",
       "unknownAuthor": "Deleted account",
       "byLine": "{author}, {time}",
-      "reverted": "Reverted"
+      "reverted": "Reverted",
+      "unknown": "Reload the page to see this change"
+    },
+    "titleChanges": {
+      "title": "Changes",
+      "back": "Back",
+      "empty": {
+        "title": "Nothing has been changed here yet",
+        "text": "When someone fixes something, the change will be here."
+      }
     },
     "change": {
       "title": "Change",
@@ -3010,6 +3222,8 @@
       "open": "Open on the site",
       "field": {
         "title": "Title",
+        "originalTitle": "Original title",
+        "englishTitle": "English title",
         "overview": "Description"
       },
       "before": "Before",
@@ -3017,19 +3231,63 @@
       "after": "After",
       "afterFromSource": "After, from the source",
       "noText": "Empty",
+      "noPictureBefore": "There was none",
+      "noPictureAfter": "None",
+      "pictureGone": "This picture is gone",
+      "restoredFromSource": {
+        "poster": "This returns the poster TMDB has now.",
+        "backdrop": "This returns the backdrop TMDB has now."
+      },
+      "restoredToNothing": {
+        "poster": "TMDB no longer has a poster, so it will just be gone.",
+        "backdrop": "TMDB no longer has a backdrop, so it will just be gone."
+      },
+      "trailer": {
+        "heading": {
+          "added": "Added trailer",
+          "edited": "Changed trailer",
+          "hidden": "Hidden trailer",
+          "shown": "Shown trailer",
+          "returned": "Returned trailer",
+          "removed": "Removed trailer"
+        },
+        "label": {
+          "added": "Added",
+          "hidden": "Hidden",
+          "shown": "Back on the page",
+          "returned": "Returned",
+          "removed": "Removed"
+        },
+        "restoredFromSource": "This returns the trailer TMDB has now.",
+        "restoredToNothing": "TMDB no longer has this trailer, so it will just be gone."
+      },
       "reason": "Reason",
       "revert": "Put it back",
       "reverting": "Putting it back…",
-      "isReverted": "This change has been reverted"
+      "isReverted": "This change has been reverted",
+      "unknown": {
+        "text": "The site has been updated. Reload the page to see this change.",
+        "reload": "Reload"
+      }
     },
     "revert": {
       "title": {
         "title": "Return the old title?",
-        "overview": "Return the old description?"
+        "originalTitle": "Return the old original title?",
+        "englishTitle": "Return the old English title?",
+        "overview": "Return the old description?",
+        "poster": "Return the old poster?",
+        "backdrop": "Return the old backdrop?",
+        "trailer": "Return the trailer as it was?"
       },
       "oneLaterTitle": "There was one more change after this one",
       "laterTitle": "There are newer changes after this one: {count}",
-      "laterText": "If you return the old text, the newer changes will go away too.",
+      "laterText": {
+        "text": "If you return the old text, the newer changes will go away too.",
+        "poster": "If you return the old poster, the newer changes will go away too.",
+        "backdrop": "If you return the old backdrop, the newer changes will go away too.",
+        "trailer": "If you return the trailer, the newer changes will be gone too."
+      },
       "returns": "Will return",
       "removes": "Will go away, {author}, {time}",
       "reasonLabel": "Why put it back?",
@@ -3038,7 +3296,19 @@
         "inaccurate": "Inaccurate translation",
         "spoiler": "Spoiler",
         "copied_or_russian": "Copied or Russian text",
+        "watermark_or_fanmade": "Watermark or fan-made",
+        "low_quality": "Poor quality",
+        "wrong_title": "From another movie or show",
+        "not_official": "Not an official trailer",
+        "video_broken": "The video does not play",
         "other": "Another reason"
+      },
+      "trailer": {
+        "removeTitle": "Remove the trailer?",
+        "removeReasonLabel": "Why are you removing it?",
+        "removeConfirm": "Remove",
+        "disappears": "Disappears from the page",
+        "inRussian": "In Russian"
       },
       "pickReason": "Pick a reason",
       "noteLabel": "What is wrong",
@@ -3046,9 +3316,10 @@
       "confirm": "Put it back",
       "keep": "Leave as is",
       "done": "Put back as it was",
-      "outdated": "The text has just changed. Check again.",
+      "outdated": "It has just changed. Check again.",
       "failed": "Couldn’t put it back. Try again.",
-      "noAccess": "You are no longer a moderator"
+      "noAccess": "You are no longer a moderator",
+      "trailerLimit": "The page already has six trailers. Hide one and try again."
     },
     "team": {
       "title": "Team",
@@ -3091,7 +3362,7 @@
         },
         "menu": {
           "title": "Tap “…”",
-          "text": "“Fix the title or description” is there."
+          "text": "“Fix” is there."
         },
         "publish": {
           "title": "Publish",

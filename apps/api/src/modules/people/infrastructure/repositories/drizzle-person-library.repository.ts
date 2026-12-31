@@ -199,7 +199,9 @@ export class DrizzlePersonLibraryRepository implements IPersonLibraryRepository 
             creditGroups: schema.personCredits.creditGroups,
             character: schema.personCredits.character,
             title: schema.personCredits.title,
-            posterPath: schema.personCredits.posterPath,
+            posterPath: sql<
+              string | null
+            >`coalesce(${schema.mediaItems.posterPath}, ${schema.personCredits.posterPath})`,
             releaseDate: schema.personCredits.releaseDate,
             popularity: schema.personCredits.popularity,
             mediaItemId: schema.mediaItems.id,

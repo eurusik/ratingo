@@ -3,13 +3,26 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from '@heroui/react';
-import { useRevertFix, type RevertOutcome } from '@/features/fix-text';
-import type { RevisionDetails, RevisionReason } from '@/shared/api';
+import { isPictureField, useRevertFix, type RevertOutcome } from '@/entities/fix';
+import type { Revision, RevisionDetails, RevisionPicture, RevisionReason } from '@/shared/api';
+import { tmdbPathOf } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
 
 interface RevertRequest {
   details: RevisionDetails;
   reason?: RevisionReason;
+}
+
+function pathOf(picture: RevisionPicture | null): string | null {
+  return tmdbPathOf(picture?.image.original) ?? null;
+}
+
+function valueReturnedBy({ field, textBefore, restoredPicture }: RevisionDetails): string | null {
+  return isPictureField(field) ? pathOf(restoredPicture) : textBefore;
+}
+
+function valueSetBy({ field, textAfter, pictureAfter }: Revision): string | null {
+  return isPictureField(field) ? pathOf(pictureAfter) : textAfter;
 }
 
 export function useRevertRevision(onSettled: () => void) {
@@ -28,8 +41,8 @@ export function useRevertRevision(onSettled: () => void) {
       revisionId: details.id,
       expectedHeadSeq: details.headSeq,
       reason,
-      textBefore: details.textBefore,
-      textsAfter: [details, ...laterChanges].map(({ textAfter }) => textAfter),
+      valueBefore: valueReturnedBy(details),
+      valuesAfter: [details, ...laterChanges].map(valueSetBy),
     });
     if (outcome === 'reverted') setRevertedHeadSeq(details.headSeq);
     return outcome;

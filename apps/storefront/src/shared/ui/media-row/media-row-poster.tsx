@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from 'react';
 import { cn } from '@ratingo/web-core/lib';
-import { tmdbPosterSrcSet, type TmdbPosterWidth } from '@/shared/config';
+import { tmdbSrcSet, type TmdbPosterWidth } from '@/shared/config';
 import { useTrueAfterHydration } from '@/shared/lib';
 import { ReturningImage } from '../returning-image/returning-image';
 import { MEDIA_ROW_POSTER } from './media-row-layout';
@@ -36,7 +36,7 @@ function PosterImage({ src, isEager }: { src: string; isEager: boolean }) {
       <ReturningImage
         unoptimized
         src={src}
-        srcSet={tmdbPosterSrcSet(src, ROW_POSTER_WIDTHS)}
+        srcSet={tmdbSrcSet(src, ROW_POSTER_WIDTHS)}
         sizes={ROW_POSTER_SIZES}
         alt=""
         width={128}

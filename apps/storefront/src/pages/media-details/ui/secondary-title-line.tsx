@@ -1,12 +1,26 @@
+'use client';
+
 import { Skeleton } from '@heroui/react';
-import type { SecondaryTitle } from '@/shared/lib';
+import { usePublishedValue } from '@/entities/fix';
+import { useTranslation } from '@/shared/i18n';
+import { secondaryTitle, type TitleNames } from '@/shared/lib';
 import { ForeignText } from '@/shared/ui';
 
 const SECONDARY_TITLE_BOX = '-mt-1 text-[15px] leading-snug md:-mt-1.5 md:text-xl';
 
 export const SECONDARY_TITLE_LAYOUT = `${SECONDARY_TITLE_BOX} line-clamp-2 font-medium text-balance wrap-anywhere`;
 
-export function SecondaryTitleLine({ line }: { line?: SecondaryTitle }) {
+interface SecondaryTitleLineProps extends TitleNames {
+  mediaItemId: string;
+}
+
+export function SecondaryTitleLine({ mediaItemId, ...names }: SecondaryTitleLineProps) {
+  const { locale } = useTranslation();
+  const place = { mediaItemId };
+  const title = usePublishedValue(place, 'media.title', names.title) ?? names.title;
+  const originalTitle = usePublishedValue(place, 'media.originalTitle', names.originalTitle);
+  const englishTitle = usePublishedValue(place, 'media.englishTitle', names.englishTitle);
+  const line = secondaryTitle({ ...names, title, originalTitle, englishTitle }, locale);
   if (!line) return null;
   return (
     <ForeignText

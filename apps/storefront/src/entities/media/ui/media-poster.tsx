@@ -1,6 +1,6 @@
 import { Clapperboard, Tv } from 'lucide-react';
 import type { MediaType } from '@/shared/api';
-import { DESKTOP_MEDIA_QUERY, tmdbPosterSrcSet, type TmdbPosterWidth } from '@/shared/config';
+import { DESKTOP_MEDIA_QUERY, tmdbSrcSet, type TmdbPosterWidth } from '@/shared/config';
 import { ReturningImage } from '@/shared/ui';
 
 type PosterSize = 'row' | 'list' | 'rank' | 'grid';
@@ -83,7 +83,7 @@ export function MediaPoster({
   return (
     <ReturningImage
       src={posterUrl}
-      srcSet={tmdbPosterSrcSet(posterUrl, srcWidths)}
+      srcSet={tmdbSrcSet(posterUrl, srcWidths)}
       sizes={sizes}
       alt=""
       width={width}

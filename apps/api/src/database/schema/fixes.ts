@@ -50,6 +50,8 @@ const APPEAL_STATES = ['open', 'granted', 'denied', 'withdrawn'] as const;
 const REPORT_STATES = ['open', 'resolved', 'dismissed'] as const;
 const GRANTED_ROLES = ['moderator', 'editor'] as const;
 const ROLE_ACTIONS = ['granted', 'revoked'] as const;
+const IMAGE_KINDS = ['poster', 'backdrop'] as const;
+const IMAGE_ORIGINS = ['tmdb', 'upload'] as const;
 
 interface StoredEpisodeAnchor {
   originalTitle: string | null;
@@ -221,6 +223,7 @@ export const catalogRevisions = pgTable(
   (t) => ({
     overrideSeqUniq: uniqueIndex('catalog_revisions_override_seq_uniq').on(t.overrideId, t.seq),
     feedIdx: index('catalog_revisions_feed_idx').on(t.createdAt.desc(), t.id.desc()),
+    titleIdx: index('catalog_revisions_title_idx').on(t.mediaItemId, t.createdAt, t.id),
     authorIdx: index('catalog_revisions_author_idx').on(t.authorId, t.createdAt.desc()),
     fixIdx: index('catalog_revisions_fix_idx').on(t.fixId),
     targetCheck: check('catalog_revisions_target_check', isWholeTarget(t)),
@@ -230,6 +233,44 @@ export const catalogRevisions = pgTable(
       isOneOf(t.beforeOrigin, VALUE_ORIGINS),
     ),
     originCheck: check('catalog_revisions_origin_check', isOneOf(t.origin, REVISION_ORIGINS)),
+  }),
+);
+
+export const catalogImages = pgTable(
+  'catalog_images',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    mediaItemId: uuid('media_item_id')
+      .references(() => mediaItems.id, { onDelete: 'cascade' })
+      .notNull(),
+    kind: text('kind', { enum: IMAGE_KINDS }).notNull(),
+    origin: text('origin', { enum: IMAGE_ORIGINS }).notNull(),
+    path: text('path').notNull(),
+    language: text('language'),
+    width: integer('width').notNull(),
+    height: integer('height').notNull(),
+    contentHash: text('content_hash'),
+    addedBy: personColumn('added_by'),
+    readyAt: momentColumn('ready_at'),
+    publishedAt: momentColumn('published_at'),
+    touchedAt: momentColumn('touched_at').defaultNow().notNull(),
+    removingAt: momentColumn('removing_at'),
+    createdAt: momentColumn('created_at').defaultNow().notNull(),
+  },
+  (t) => ({
+    pathUniq: uniqueIndex('catalog_images_path_uniq').on(t.mediaItemId, t.kind, t.path),
+    hashUniq: uniqueIndex('catalog_images_hash_uniq')
+      .on(t.mediaItemId, t.kind, t.contentHash)
+      .where(sql`${t.contentHash} IS NOT NULL AND ${t.removingAt} IS NULL`),
+    unusedIdx: index('catalog_images_unused_idx')
+      .on(t.touchedAt)
+      .where(sql`${t.publishedAt} IS NULL`),
+    kindCheck: check('catalog_images_kind_check', isOneOf(t.kind, IMAGE_KINDS)),
+    originCheck: check('catalog_images_origin_check', isOneOf(t.origin, IMAGE_ORIGINS)),
+    uploadCheck: check(
+      'catalog_images_upload_check',
+      sql`(${t.origin} = 'upload') = (${t.contentHash} IS NOT NULL)`,
+    ),
   }),
 );
 

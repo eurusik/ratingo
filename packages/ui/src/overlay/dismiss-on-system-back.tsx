@@ -1,6 +1,6 @@
 'use client';
 
-import { useContext, useEffect } from 'react';
+import { useContext, useEffect, useEffectEvent, useState } from 'react';
 import { OverlayTriggerStateContext } from 'react-aria-components';
 
 interface CloseWatcherInstance {
@@ -14,19 +14,28 @@ function findCloseWatcher(): CloseWatcherConstructor | undefined {
   return (globalThis as { CloseWatcher?: CloseWatcherConstructor }).CloseWatcher;
 }
 
-export function DismissOnSystemBack() {
+interface DismissOnSystemBackProps {
+  onBack?: () => void;
+}
+
+export function DismissOnSystemBack({ onBack }: DismissOnSystemBackProps) {
   const overlay = useContext(OverlayTriggerStateContext);
   const isOpen = overlay?.isOpen ?? false;
-  const close = overlay?.close;
+  const [handledBacks, setHandledBacks] = useState(0);
+  const goBack = useEffectEvent(() => {
+    setHandledBacks((count) => count + 1);
+    if (onBack) onBack();
+    else overlay?.close();
+  });
 
   useEffect(() => {
     const CloseWatcher = findCloseWatcher();
-    if (!isOpen || !close || !CloseWatcher) return;
+    if (!isOpen || !CloseWatcher) return;
 
     const watcher = new CloseWatcher();
-    watcher.onclose = close;
+    watcher.onclose = () => goBack();
     return () => watcher.destroy();
-  }, [isOpen, close]);
+  }, [isOpen, handledBacks]);
 
   return null;
 }

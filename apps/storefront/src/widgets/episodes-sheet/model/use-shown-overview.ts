@@ -1,7 +1,7 @@
 'use client';
 
 import { useEpisodeOverview, type Episode, type EpisodeOverviewState } from '@/entities/episode';
-import { usePublishedText, type FixPlace } from '@/features/fix-text';
+import { usePublishedValue, type FixPlace } from '@/entities/fix';
 
 export function useShownOverview(
   showSlug: string,
@@ -10,7 +10,7 @@ export function useShownOverview(
 ): EpisodeOverviewState {
   const state = useEpisodeOverview(showSlug, episode);
   const loaded = state.overview?.overview;
-  const text = usePublishedText(place, 'episode.overview', loaded);
+  const text = usePublishedValue(place, 'episode.overview', loaded);
   if (state.isLoading || state.isFailed || text === loaded) return state;
 
   return {

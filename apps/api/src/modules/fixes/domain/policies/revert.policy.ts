@@ -17,8 +17,8 @@ export interface RevertibleChange extends RevisionLink {
   replacedText: string | null;
 }
 
-export interface Revert {
-  override: StoredOverride;
+export interface Revert<Override extends StoredOverride = StoredOverride> {
+  override: Override;
   storedText: string | null;
   history: readonly RevertibleChange[];
   seq: number;
@@ -27,7 +27,9 @@ export interface Revert {
   reason: RevisionReason;
 }
 
-export interface RevertPlan extends ChangedValue {
+export interface RevertPlan<
+  Override extends StoredOverride = StoredOverride,
+> extends ChangedValue<Override> {
   rewind: Rewind;
 }
 
@@ -37,7 +39,9 @@ export interface RewoundFix {
   isOwn: boolean;
 }
 
-export function planRevert(revert: Revert): RevertPlan {
+export function planRevert<Override extends StoredOverride>(
+  revert: Revert<Override>,
+): RevertPlan<Override> {
   const { override, storedText, history, seq, actorId, reason } = revert;
   if (override.headSeq !== revert.expectedHeadSeq) {
     throw new FixConflictError(FixConflict.HISTORY_CHANGED);

@@ -5,6 +5,7 @@ import { toAddressKey, type EpisodeAddress } from './episode-address.entity';
 export interface TextPlace {
   field: FixFieldType;
   address: EpisodeAddress | null;
+  itemKey?: string;
 }
 
 export interface CatalogText extends TextPlace {

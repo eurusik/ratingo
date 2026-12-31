@@ -1439,6 +1439,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/media-images/{size}/{file}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A poster or backdrop that moderators uploaded */
+        get: operations["MediaImagesController_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/moderation/fix-context": {
         parameters: {
             query?: never;
@@ -1446,8 +1463,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Texts of a title or an episode that can be fixed */
+        /** Texts and pictures of a title or an episode that can be fixed */
         get: operations["ModerationController_describePlace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moderation/titles/{mediaItemId}/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Posters or backdrops to choose from */
+        get: operations["ModerationController_listImages"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1466,8 +1500,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Publish our own texts at once
-         * @description All changes are saved together or none of them.
+         * Publish our own texts and pictures at once
+         * @description All changes are saved together or none of them. A picture must be one of the images of the title.
          */
         post: operations["ModerationController_publish"];
         delete?: never;
@@ -1621,6 +1655,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/moderation/titles/{mediaItemId}/trailers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trailers of a title, shown and hidden */
+        get: operations["TrailersController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moderation/trailer-lookups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Find a video by its link before it is added */
+        post: operations["TrailersController_lookUp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moderation/trailer-fixes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add, rename, hide or show one trailer at once */
+        post: operations["TrailersController_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/moderation/welcome/seen": {
         parameters: {
             query?: never;
@@ -1635,300 +1720,6 @@ export interface paths {
          * @description A repeated request changes nothing. A new grant brings the welcome back.
          */
         post: operations["WelcomeController_markSeen"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ingestion/jobs/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get ingestion job status */
-        get: operations["IngestionController_getJobStatus"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ingestion/sync": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Manually trigger sync for a specific media item */
-        post: operations["IngestionController_sync"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ingestion/trending": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Trigger sync for trending movies and shows
-         * @description Syncs trending content from TMDB using dispatcher pattern. Queues page jobs for movies and shows. With syncStats=true (default), also updates Trakt stats after ingestion.
-         */
-        post: operations["IngestionController_syncTrending"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ingestion/movies/now-playing": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Sync movies currently in theaters (ingestion only)
-         * @description Fetches now playing movies from TMDB and queues them for sync. Does NOT update isNowPlaying flags - use /ingestion/movies/now-playing-flags for that.
-         */
-        post: operations["IngestionController_syncNowPlaying"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ingestion/movies/now-playing-flags": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Update isNowPlaying flags for movies
-         * @description Updates isNowPlaying flags based on current TMDB now_playing list. Run this AFTER now-playing sync has completed.
-         */
-        post: operations["IngestionController_updateNowPlayingFlags"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ingestion/movies/new-releases": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Sync new theatrical movie releases
-         * @description Fetches movies released in theaters within the specified period and syncs them.
-         */
-        post: operations["IngestionController_syncNewReleases"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ingestion/snapshots": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Trigger daily watchers snapshots sync
-         * @description Updates daily watcher counts for all media items from Trakt.
-         */
-        post: operations["IngestionController_syncSnapshots"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ingestion/shows/tracked": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Trigger tracked shows sync
-         * @description Syncs shows that have active subscriptions. Detects new episodes/seasons and triggers notifications.
-         */
-        post: operations["IngestionController_syncTrackedShows"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ingestion/backfill/imdb": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Re-sync shows missing IMDb ID
-         * @description Finds all shows with missing IMDb ID and performs full re-sync. This fetches external_ids from TMDB (including imdb_id), then enriches each show with Trakt stats (watchers, ratings) and OMDb ratings (IMDb, Rotten Tomatoes, Metacritic). Use when shows were imported before external_ids fetching was implemented.
-         */
-        post: operations["IngestionController_backfillImdb"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ingestion/backfill/alt-titles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Backfill alternative titles from TMDB
-         * @description Finds all media items with missing alternative titles and fetches them from TMDB. Uses dedicated lightweight TMDB endpoints — no Trakt, OMDb, or TVMaze calls. One-time operation; future syncs populate alt titles automatically.
-         */
-        post: operations["IngestionController_backfillAltTitles"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ingestion/backfill/episode-details": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Backfill episode details from TMDB
-         * @description Finds shows with episodes that lack a Ukrainian title or overview, an air date, a runtime, a still or a rating, and fills them from TMDB, one request per 20 seasons, plus one for English titles when TMDB numbers a season differently. Ukrainian TMDB texts replace English ones; the other fields are filled only where empty. Also dates undated seasons by their first episode. No Trakt, OMDb or TVMaze calls.
-         */
-        post: operations["IngestionController_backfillEpisodeDetails"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ingestion/backfill/episode-alignment": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Align TVMaze episodes with TMDB for shows without a current alignment
-         * @description Queues every show with TVMaze episodes whose stored TVMaze-to-TMDB episode pairs are missing or come from an older algorithm. Each job aligns the show by its TVMaze titles, stores the pairs, and rewrites title, overview and TMDB still from the new pairs, falling back to the TVMaze text where no pair is confident. Runs on the ingestion queue (TVMaze and TMDB calls). Rerunning only picks up shows still without a current alignment.
-         */
-        post: operations["IngestionController_alignEpisodes"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ingestion/backfill/episode-original-titles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Backfill original episode names
-         * @description One-off backfill for stored episodes without an original name. Episodes that came from TVMaze take the TVMaze name by season and number; episodes that came from TMDB take the English TMDB name by episode id. Fills only empty values, so rerunning changes nothing. Runs on the ingestion queue at low priority (TVMaze and TMDB calls).
-         */
-        post: operations["IngestionController_backfillEpisodeOriginalTitles"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ingestion/backfill/english-titles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Backfill English titles
-         * @description One-off backfill for titles whose original title has non-Latin letters and no stored English title. Each item reads the English TMDB translation, keeps a stored value when TMDB has none, and marks the title checked so a rerun skips it. Runs on the ingestion queue at low priority (one TMDB call per title).
-         */
-        post: operations["IngestionController_backfillEnglishTitles"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ingestion/backfill/mdblist-ratings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Backfill Rotten Tomatoes ratings from MDBList (admin-only)
-         * @description Admin-only. Finds media items where either Rotten Tomatoes critics score or audience score is missing, or whose last MDBList check is older than the refresh window (rtFetchedAt > 90 days), and fetches critics + audience ratings from MDBList. Complements OMDb, which frequently omits RT values. Item jobs run on a dedicated rate-limited queue; dispatcher enforces an app-side daily cap of 900 items per run to fit the MDBList free-tier budget (1000 req/day; worker limiter ~40/hour).
-         */
-        post: operations["IngestionController_backfillMdblistRatings"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2261,6 +2052,300 @@ export interface paths {
         get: operations["ProvidersController_resolveProvider"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingestion/jobs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get ingestion job status */
+        get: operations["IngestionController_getJobStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingestion/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Manually trigger sync for a specific media item */
+        post: operations["IngestionController_sync"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingestion/trending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trigger sync for trending movies and shows
+         * @description Syncs trending content from TMDB using dispatcher pattern. Queues page jobs for movies and shows. With syncStats=true (default), also updates Trakt stats after ingestion.
+         */
+        post: operations["IngestionController_syncTrending"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingestion/movies/now-playing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sync movies currently in theaters (ingestion only)
+         * @description Fetches now playing movies from TMDB and queues them for sync. Does NOT update isNowPlaying flags - use /ingestion/movies/now-playing-flags for that.
+         */
+        post: operations["IngestionController_syncNowPlaying"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingestion/movies/now-playing-flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Update isNowPlaying flags for movies
+         * @description Updates isNowPlaying flags based on current TMDB now_playing list. Run this AFTER now-playing sync has completed.
+         */
+        post: operations["IngestionController_updateNowPlayingFlags"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingestion/movies/new-releases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sync new theatrical movie releases
+         * @description Fetches movies released in theaters within the specified period and syncs them.
+         */
+        post: operations["IngestionController_syncNewReleases"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingestion/snapshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trigger daily watchers snapshots sync
+         * @description Updates daily watcher counts for all media items from Trakt.
+         */
+        post: operations["IngestionController_syncSnapshots"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingestion/shows/tracked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trigger tracked shows sync
+         * @description Syncs shows that have active subscriptions. Detects new episodes/seasons and triggers notifications.
+         */
+        post: operations["IngestionController_syncTrackedShows"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingestion/backfill/imdb": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Re-sync shows missing IMDb ID
+         * @description Finds all shows with missing IMDb ID and performs full re-sync. This fetches external_ids from TMDB (including imdb_id), then enriches each show with Trakt stats (watchers, ratings) and OMDb ratings (IMDb, Rotten Tomatoes, Metacritic). Use when shows were imported before external_ids fetching was implemented.
+         */
+        post: operations["IngestionController_backfillImdb"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingestion/backfill/alt-titles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Backfill alternative titles from TMDB
+         * @description Finds all media items with missing alternative titles and fetches them from TMDB. Uses dedicated lightweight TMDB endpoints — no Trakt, OMDb, or TVMaze calls. One-time operation; future syncs populate alt titles automatically.
+         */
+        post: operations["IngestionController_backfillAltTitles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingestion/backfill/episode-details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Backfill episode details from TMDB
+         * @description Finds shows with episodes that lack a Ukrainian title or overview, an air date, a runtime, a still or a rating, and fills them from TMDB, one request per 20 seasons, plus one for English titles when TMDB numbers a season differently. Ukrainian TMDB texts replace English ones; the other fields are filled only where empty. Also dates undated seasons by their first episode. No Trakt, OMDb or TVMaze calls.
+         */
+        post: operations["IngestionController_backfillEpisodeDetails"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingestion/backfill/episode-alignment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Align TVMaze episodes with TMDB for shows without a current alignment
+         * @description Queues every show with TVMaze episodes whose stored TVMaze-to-TMDB episode pairs are missing or come from an older algorithm. Each job aligns the show by its TVMaze titles, stores the pairs, and rewrites title, overview and TMDB still from the new pairs, falling back to the TVMaze text where no pair is confident. Runs on the ingestion queue (TVMaze and TMDB calls). Rerunning only picks up shows still without a current alignment.
+         */
+        post: operations["IngestionController_alignEpisodes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingestion/backfill/episode-original-titles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Backfill original episode names
+         * @description One-off backfill for stored episodes without an original name. Episodes that came from TVMaze take the TVMaze name by season and number; episodes that came from TMDB take the English TMDB name by episode id. Fills only empty values, so rerunning changes nothing. Runs on the ingestion queue at low priority (TVMaze and TMDB calls).
+         */
+        post: operations["IngestionController_backfillEpisodeOriginalTitles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingestion/backfill/english-titles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Backfill English titles
+         * @description One-off backfill for titles whose original title has non-Latin letters and no stored English title. Each item reads the English TMDB translation, keeps a stored value when TMDB has none, and marks the title checked so a rerun skips it. Runs on the ingestion queue at low priority (one TMDB call per title).
+         */
+        post: operations["IngestionController_backfillEnglishTitles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingestion/backfill/mdblist-ratings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Backfill Rotten Tomatoes ratings from MDBList (admin-only)
+         * @description Admin-only. Finds media items where either Rotten Tomatoes critics score or audience score is missing, or whose last MDBList check is older than the refresh window (rtFetchedAt > 90 days), and fetches critics + audience ratings from MDBList. Complements OMDb, which frequently omits RT values. Item jobs run on a dedicated rate-limited queue; dispatcher enforces an app-side daily cap of 900 items per run to fit the MDBList free-tier budget (1000 req/day; worker limiter ~40/hour).
+         */
+        post: operations["IngestionController_backfillMdblistRatings"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3905,16 +3990,15 @@ export interface components {
              */
             official: boolean;
             /**
-             * @description ISO 639-1 language code
+             * @description ISO 639-1, zxx for a video without words, und for a language not in the list
              * @example en
-             * @enum {string}
              */
-            language: "en" | "uk";
+            language: string;
             /**
-             * @description ISO 3166-1 alpha-2 country code
+             * @description ISO 3166-1 alpha-2; not known for a trailer added by a moderator
              * @example US
              */
-            country: string;
+            country?: string;
         };
         CastMemberDto: {
             /**
@@ -6079,7 +6163,7 @@ export interface components {
             seasonSize: number;
         };
         /** @enum {string} */
-        FixField: "media.title" | "media.overview" | "episode.title" | "episode.overview";
+        TextFixField: "media.title" | "media.originalTitle" | "media.englishTitle" | "media.overview" | "episode.title" | "episode.overview";
         TextAuthorDto: {
             /** @description null when the account is gone */
             username: string | null;
@@ -6087,7 +6171,7 @@ export interface components {
             changedAt: string;
         };
         FixableTextDto: {
-            field: components["schemas"]["FixField"];
+            field: components["schemas"]["TextFixField"];
             /** @description What the site shows now */
             text: string | null;
             /** @description What the source says; equal to text while there is no text of ours */
@@ -6101,10 +6185,49 @@ export interface components {
             /** @description Who made our text */
             changedBy: components["schemas"]["TextAuthorDto"] | null;
         };
+        /** @enum {string} */
+        PictureFixField: "media.posterPath" | "media.backdropPath";
+        FixablePictureDto: {
+            field: components["schemas"]["PictureFixField"];
+            /** @description Send it back as seen with the fix */
+            path: string | null;
+            /** @description What the site shows now */
+            image: components["schemas"]["ImageDto"] | null;
+            /** @description The site shows our picture instead of the source one */
+            isOurs: boolean;
+            /** @description Who chose our picture */
+            changedBy: components["schemas"]["TextAuthorDto"] | null;
+        };
         FixContextDto: {
             /** @description How the episode is recognized; send it back unchanged with the fix */
             anchor: components["schemas"]["EpisodeAnchorDto"] | null;
             texts: components["schemas"]["FixableTextDto"][];
+            /** @description Empty for an episode */
+            pictures: components["schemas"]["FixablePictureDto"][];
+            /** @description How many trailers the site shows. null for an episode, which has none */
+            trailerCount: number | null;
+        };
+        /** @enum {string} */
+        ImageKind: "poster" | "backdrop";
+        TitleImageDto: {
+            /** @description Send it as value of the fix */
+            path: string;
+            image: components["schemas"]["ImageDto"];
+            /**
+             * @description ISO 639-1, zxx for a picture without words
+             * @example uk
+             */
+            language: string | null;
+            width: number;
+            height: number;
+        };
+        TitleImagesDto: {
+            /** @description Path of what the site shows now */
+            current: string | null;
+            /** @description Pictures of TMDB: the site language first, then the original one, without words, the rest */
+            tmdb: components["schemas"]["TitleImageDto"][];
+            /** @description TMDB did not answer, so its list is empty */
+            hasTmdbFailed: boolean;
         };
         FixedEpisodeDto: {
             seasonNumber: number;
@@ -6112,11 +6235,13 @@ export interface components {
             /** @description anchor from the fix context */
             anchor: components["schemas"]["EpisodeAnchorDto"];
         };
+        /** @enum {string} */
+        FixField: "media.title" | "media.originalTitle" | "media.englishTitle" | "media.overview" | "media.posterPath" | "media.backdropPath" | "media.videos" | "episode.title" | "episode.overview";
         DirectChangeDto: {
             field: components["schemas"]["FixField"];
-            /** @description text from the fix context. When the site shows another one, answer is 409 */
+            /** @description text or path from the fix context. When the site shows another one, answer is 409 */
             seen: string | null;
-            /** @description New text, or null to return the text of the source */
+            /** @description New text, or path of a picture from the images of the title, or null to return what the source has */
             value: string | null;
         };
         DirectFixRequestDto: {
@@ -6157,6 +6282,39 @@ export interface components {
             title: string;
             poster: components["schemas"]["ImageDto"] | null;
         };
+        RevisionPictureDto: {
+            image: components["schemas"]["ImageDto"];
+            /**
+             * @description ISO 639-1, zxx for a picture without words, null when it is not known
+             * @example uk
+             */
+            language: string | null;
+        };
+        /**
+         * @description returned: the trailer is again what the source has, or gone if it has none
+         * @enum {string}
+         */
+        TrailerChangeKind: "added" | "edited" | "hidden" | "shown" | "returned";
+        LoggedTrailerDto: {
+            name: string;
+            /**
+             * @description ISO 639-1, zxx for a video without words, und for a language not in the list
+             * @example uk
+             */
+            language: string;
+            isHidden: boolean;
+        };
+        RevisionTrailerDto: {
+            /**
+             * @description Id of the video on YouTube
+             * @example dQw4w9WgXcQ
+             */
+            key: string;
+            /** @description returned: the trailer is again what the source has, or gone if it has none */
+            kind: components["schemas"]["TrailerChangeKind"];
+            before: components["schemas"]["LoggedTrailerDto"] | null;
+            after: components["schemas"]["LoggedTrailerDto"] | null;
+        };
         RevisionActorDto: {
             /** Format: uuid */
             id: string;
@@ -6166,7 +6324,7 @@ export interface components {
             isProfilePublic: boolean;
         };
         /** @enum {string} */
-        FixReason: "official_translation" | "inaccurate" | "spoiler" | "copied_or_russian" | "other";
+        FixReason: "official_translation" | "inaccurate" | "spoiler" | "copied_or_russian" | "watermark_or_fanmade" | "low_quality" | "wrong_title" | "not_official" | "video_broken" | "other";
         RevisionReasonDto: {
             code?: components["schemas"]["FixReason"] | null;
             /** @description Required for the reason «other» */
@@ -6183,11 +6341,17 @@ export interface components {
             episodeNumber: number | null;
             field: components["schemas"]["FixField"];
             textBefore: string | null;
+            /** @description Only for a picture */
+            pictureBefore: components["schemas"]["RevisionPictureDto"] | null;
             /** @description false: the text before came from the source */
             isBeforeOurs: boolean;
             textAfter: string | null;
+            /** @description Only for a picture */
+            pictureAfter: components["schemas"]["RevisionPictureDto"] | null;
             /** @description false: the text of the source was returned */
             isAfterOurs: boolean;
+            /** @description Only for a trailer; both texts are null then */
+            trailer: components["schemas"]["RevisionTrailerDto"] | null;
             /** @description null when the site did it itself or the account is gone */
             actor: components["schemas"]["RevisionActorDto"] | null;
             reason: components["schemas"]["RevisionReasonDto"] | null;
@@ -6212,11 +6376,17 @@ export interface components {
             episodeNumber: number | null;
             field: components["schemas"]["FixField"];
             textBefore: string | null;
+            /** @description Only for a picture */
+            pictureBefore: components["schemas"]["RevisionPictureDto"] | null;
             /** @description false: the text before came from the source */
             isBeforeOurs: boolean;
             textAfter: string | null;
+            /** @description Only for a picture */
+            pictureAfter: components["schemas"]["RevisionPictureDto"] | null;
             /** @description false: the text of the source was returned */
             isAfterOurs: boolean;
+            /** @description Only for a trailer; both texts are null then */
+            trailer: components["schemas"]["RevisionTrailerDto"] | null;
             /** @description null when the site did it itself or the account is gone */
             actor: components["schemas"]["RevisionActorDto"] | null;
             reason: components["schemas"]["RevisionReasonDto"] | null;
@@ -6231,6 +6401,12 @@ export interface components {
             canRevert: boolean;
             /** @description A revert touches a text of another person, so it needs a reason */
             needsReason: boolean;
+            /** @description Reasons that fit this field, in the order to offer them */
+            allowedReasons: components["schemas"]["FixReason"][];
+            /** @description The picture that a revert returns. null for a text or when the source has none */
+            restoredPicture: components["schemas"]["RevisionPictureDto"] | null;
+            /** @description The trailer that a revert returns. null for another field or when the title had no such trailer */
+            restoredTrailer: components["schemas"]["LoggedTrailerDto"] | null;
         };
         RevertRequestDto: {
             /** @description headSeq the moderator saw. A newer change answers 409 */
@@ -6293,85 +6469,88 @@ export interface components {
             /** Format: uuid */
             userId: string;
         };
-        SyncDto: {
+        ModeratedTrailerDto: {
             /**
-             * @description TMDB ID of the media
-             * @example 550
+             * @description Id of the video on YouTube
+             * @example dQw4w9WgXcQ
              */
-            tmdbId: number;
+            key: string;
+            name: string;
             /**
-             * @example movie
-             * @enum {string}
+             * @description ISO 639-1, zxx for a video without words, und for a language not in the list
+             * @example uk
              */
-            type: "movie" | "show";
-            /**
-             * @description Force re-sync even if media already exists
-             * @default false
-             * @example false
-             */
-            force: boolean;
+            language: string;
+            /** @description A moderator added it; the source did not have it then */
+            isAdded: boolean;
+            /** @description Our name or language differs from the one of the source */
+            isEdited: boolean;
+            /** @description Send it as expectedHeadSeq with a change of this trailer */
+            headSeq: number;
+            /** @description Who changed it last */
+            changedBy: components["schemas"]["TextAuthorDto"] | null;
         };
-        SyncTrendingDto: {
-            /**
-             * @description Number of pages to sync (20 items per page). Use this for dispatcher mode.
-             * @default 5
-             * @example 5
-             */
-            pages: number;
-            /**
-             * @description Single page number (deprecated, use pages instead)
-             * @example 1
-             */
-            page?: number;
-            /**
-             * @description Also sync Trakt stats after ingestion
-             * @default true
-             * @example true
-             */
-            syncStats: boolean;
-            /**
-             * @description Sync only specific media type (movie or show). Only for legacy single-page mode.
-             * @enum {string}
-             */
-            type?: "movie" | "show";
+        TitleTrailersDto: {
+            /** @description In the order of the site */
+            shown: components["schemas"]["ModeratedTrailerDto"][];
+            hidden: components["schemas"]["ModeratedTrailerDto"][];
+            /** @description How many trailers the site can show */
+            limit: number;
+            /** @example en */
+            originalLanguage: string | null;
+            /** @description Languages that this server does not accept */
+            blockedLanguages: string[];
         };
-        SyncNowPlayingDto: {
-            /**
-             * @description Region code (ISO 3166-1)
-             * @default UA
-             * @example UA
-             */
-            region: string;
+        TrailerLookupRequestDto: {
+            /** Format: uuid */
+            mediaItemId: string;
+            /** @example https://youtu.be/dQw4w9WgXcQ */
+            url: string;
         };
-        SyncNewReleasesDto: {
-            /**
-             * @description Region code (ISO 3166-1)
-             * @default US
-             * @example US
-             */
-            region: string;
-            /**
-             * @description Days to look back
-             * @default 30
-             * @example 30
-             */
-            daysBack: number;
-            /**
-             * @description Force re-sync even if job already exists for today
-             * @default false
-             * @example false
-             */
-            force: boolean;
+        /**
+         * @description new: can be added. shown, hidden: the title already has this video
+         * @enum {string}
+         */
+        TrailerStatus: "new" | "shown" | "hidden";
+        TrailerLookupDto: {
+            /** @description Id of the video on YouTube; send it with the fix */
+            key: string;
+            /** @description Name on YouTube, or ours when the title already has the video */
+            name: string;
+            /** @description null when it could not be guessed */
+            language: string | null;
+            /** @description new: can be added. shown, hidden: the title already has this video */
+            status: components["schemas"]["TrailerStatus"];
+            /** @description Send it as expectedHeadSeq with the fix */
+            headSeq: number;
         };
-        IngestionJobResponseDto: {
-            /** @example queued */
-            status: string;
-            /** @example backfill_alt_titles_20260223 */
-            jobId: string;
-            /** @example BACKFILL_ALT_TITLES_DISPATCHER */
-            jobType: string;
-            /** @example false */
-            force: boolean;
+        /** @enum {string} */
+        TrailerAction: "add" | "edit" | "hide" | "show";
+        TrailerFixRequestDto: {
+            /**
+             * Format: uuid
+             * @description One per form, so a repeated request adds nothing
+             */
+            clientKey: string;
+            /** Format: uuid */
+            mediaItemId: string;
+            /** @example dQw4w9WgXcQ */
+            key: string;
+            /** @description headSeq the moderator saw. A newer change answers 409 */
+            expectedHeadSeq: number;
+            action: components["schemas"]["TrailerAction"];
+            /** @description For add and edit, at most 150 characters after trimming */
+            name?: string;
+            /**
+             * @description For add and edit. ISO 639-1, zxx for a video without words, und for a language not in the list
+             * @example uk
+             */
+            language?: string;
+        };
+        TrailerFixResponseDto: {
+            /** @description null: nothing has changed */
+            change: components["schemas"]["SavedChangeDto"] | null;
+            trailers: components["schemas"]["TitleTrailersDto"];
         };
         PolicyDto: {
             /**
@@ -7478,6 +7657,86 @@ export interface components {
              * @example region
              */
             source?: string;
+        };
+        SyncDto: {
+            /**
+             * @description TMDB ID of the media
+             * @example 550
+             */
+            tmdbId: number;
+            /**
+             * @example movie
+             * @enum {string}
+             */
+            type: "movie" | "show";
+            /**
+             * @description Force re-sync even if media already exists
+             * @default false
+             * @example false
+             */
+            force: boolean;
+        };
+        SyncTrendingDto: {
+            /**
+             * @description Number of pages to sync (20 items per page). Use this for dispatcher mode.
+             * @default 5
+             * @example 5
+             */
+            pages: number;
+            /**
+             * @description Single page number (deprecated, use pages instead)
+             * @example 1
+             */
+            page?: number;
+            /**
+             * @description Also sync Trakt stats after ingestion
+             * @default true
+             * @example true
+             */
+            syncStats: boolean;
+            /**
+             * @description Sync only specific media type (movie or show). Only for legacy single-page mode.
+             * @enum {string}
+             */
+            type?: "movie" | "show";
+        };
+        SyncNowPlayingDto: {
+            /**
+             * @description Region code (ISO 3166-1)
+             * @default UA
+             * @example UA
+             */
+            region: string;
+        };
+        SyncNewReleasesDto: {
+            /**
+             * @description Region code (ISO 3166-1)
+             * @default US
+             * @example US
+             */
+            region: string;
+            /**
+             * @description Days to look back
+             * @default 30
+             * @example 30
+             */
+            daysBack: number;
+            /**
+             * @description Force re-sync even if job already exists for today
+             * @default false
+             * @example false
+             */
+            force: boolean;
+        };
+        IngestionJobResponseDto: {
+            /** @example queued */
+            status: string;
+            /** @example backfill_alt_titles_20260223 */
+            jobId: string;
+            /** @example BACKFILL_ALT_TITLES_DISPATCHER */
+            jobType: string;
+            /** @example false */
+            force: boolean;
         };
         /**
          * @description Where the biography text comes from; wikipedia text is CC BY-SA and must be shown with attribution and a link to biographySourceUrl. Null when there is no biography
@@ -13908,6 +14167,54 @@ export interface operations {
             };
         };
     };
+    MediaImagesController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                size: string;
+                file: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The picture */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description There is no such picture or size */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     ModerationController_describePlace: {
         parameters: {
             query: {
@@ -13958,6 +14265,76 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ModerationController_listImages: {
+        parameters: {
+            query: {
+                kind: components["schemas"]["ImageKind"];
+            };
+            header?: never;
+            path: {
+                mediaItemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["TitleImagesDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description Internal server error */
             500: {
@@ -14041,6 +14418,8 @@ export interface operations {
     ModerationController_listRevisions: {
         parameters: {
             query?: {
+                /** @description Only changes of this title and its episodes */
+                mediaItemId?: string;
                 filter?: "all" | "reverted";
                 /** @description Part of a title or of the name of the person who made the change */
                 search?: string;
@@ -14542,20 +14921,107 @@ export interface operations {
             };
         };
     };
-    WelcomeController_markSeen: {
+    TrailersController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mediaItemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["TitleTrailersDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    TrailersController_lookUp: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrailerLookupRequestDto"];
+            };
+        };
         responses: {
-            204: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["TrailerLookupDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description Missing or invalid access token */
             401: {
@@ -14584,18 +15050,19 @@ export interface operations {
             };
         };
     };
-    IngestionController_getJobStatus: {
+    TrailersController_publish: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                id: string;
-            };
+            path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrailerFixRequestDto"];
+            };
+        };
         responses: {
-            /** @description Ingestion job status */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -14604,16 +15071,7 @@ export interface operations {
                     "application/json": {
                         /** @enum {boolean} */
                         success: true;
-                        data: {
-                            id?: string;
-                            /** @enum {string} */
-                            status?: "queued" | "processing" | "ready" | "failed";
-                            errorMessage?: string | null;
-                            /** Format: date-time */
-                            updatedAt?: string | null;
-                            /** @description Media slug (available when status is ready) */
-                            slug?: string | null;
-                        };
+                        data: components["schemas"]["TrailerFixResponseDto"];
                     };
                 };
             };
@@ -14635,23 +15093,19 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Admin role required */
+            /** @description MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more) */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
+                content?: never;
             };
-            /** @description Resource not found */
-            404: {
+            /** @description HISTORY_CHANGED: someone has changed this trailer already */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
+                content?: never;
             };
             /** @description Internal server error */
             500: {
@@ -14664,34 +15118,21 @@ export interface operations {
             };
         };
     };
-    IngestionController_sync: {
+    WelcomeController_markSeen: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SyncDto"];
-            };
-        };
+        requestBody?: never;
         responses: {
-            202: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Validation failed or malformed input */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
             /** @description Missing or invalid access token */
             401: {
                 headers: {
@@ -14701,799 +15142,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Admin role required */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Internal server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    IngestionController_syncTrending: {
-        parameters: {
-            query?: {
-                /** @description Number of pages to fetch in dispatcher mode (20 items per page) */
-                pages?: number;
-                /** @description Media type filter — sync only movies or only shows */
-                type?: "movie" | "show";
-                /** @description Single page number (legacy mode) */
-                page?: string;
-                /** @description Sync Trakt stats after ingestion (default: true) */
-                syncStats?: string;
-                /** @description Bypass dedupe */
-                force?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SyncTrendingDto"];
-            };
-        };
-        responses: {
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation failed or malformed input */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing or invalid access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Admin role required */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Internal server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    IngestionController_syncNowPlaying: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SyncNowPlayingDto"];
-            };
-        };
-        responses: {
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation failed or malformed input */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing or invalid access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Admin role required */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Internal server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    IngestionController_updateNowPlayingFlags: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SyncNowPlayingDto"];
-            };
-        };
-        responses: {
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation failed or malformed input */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing or invalid access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Admin role required */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Internal server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    IngestionController_syncNewReleases: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SyncNewReleasesDto"];
-            };
-        };
-        responses: {
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation failed or malformed input */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing or invalid access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Admin role required */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Internal server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    IngestionController_syncSnapshots: {
-        parameters: {
-            query?: {
-                /** @description Region code for snapshots */
-                region?: string;
-                /** @description Bypass daily deduplication */
-                force?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation failed or malformed input */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing or invalid access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Admin role required */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Internal server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    IngestionController_syncTrackedShows: {
-        parameters: {
-            query?: {
-                /** @description Bypass hourly deduplication */
-                force?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation failed or malformed input */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing or invalid access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Admin role required */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Internal server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    IngestionController_backfillImdb: {
-        parameters: {
-            query?: {
-                /** @description Bypass daily deduplication */
-                force?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Backfill job queued */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: true;
-                        data: components["schemas"]["IngestionJobResponseDto"];
-                    };
-                };
-            };
-            /** @description Validation failed or malformed input */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing or invalid access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Admin role required */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Internal server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    IngestionController_backfillAltTitles: {
-        parameters: {
-            query?: {
-                /** @description Bypass daily deduplication (allows re-running within the same UTC day) */
-                force?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Backfill job queued */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: true;
-                        data: components["schemas"]["IngestionJobResponseDto"];
-                    };
-                };
-            };
-            /** @description Validation failed or malformed input */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing or invalid access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Admin role required */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Internal server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    IngestionController_backfillEpisodeDetails: {
-        parameters: {
-            query?: {
-                /** @description Bypass daily deduplication (allows re-running within the same UTC day) */
-                force?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Backfill job queued */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: true;
-                        data: components["schemas"]["IngestionJobResponseDto"];
-                    };
-                };
-            };
-            /** @description Validation failed or malformed input */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing or invalid access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Admin role required */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Internal server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    IngestionController_alignEpisodes: {
-        parameters: {
-            query?: {
-                /** @description Bypass daily deduplication (allows re-running within the same UTC day) */
-                force?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Alignment job queued */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: true;
-                        data: components["schemas"]["IngestionJobResponseDto"];
-                    };
-                };
-            };
-            /** @description Validation failed or malformed input */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing or invalid access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Admin role required */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Internal server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    IngestionController_backfillEpisodeOriginalTitles: {
-        parameters: {
-            query?: {
-                /** @description Bypass daily deduplication (allows re-running within the same UTC day) */
-                force?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Backfill job queued */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: true;
-                        data: components["schemas"]["IngestionJobResponseDto"];
-                    };
-                };
-            };
-            /** @description Validation failed or malformed input */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing or invalid access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Admin role required */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Internal server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    IngestionController_backfillEnglishTitles: {
-        parameters: {
-            query?: {
-                /** @description Bypass daily deduplication (allows re-running within the same UTC day) */
-                force?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Backfill job queued */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: true;
-                        data: components["schemas"]["IngestionJobResponseDto"];
-                    };
-                };
-            };
-            /** @description Validation failed or malformed input */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing or invalid access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Admin role required */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Internal server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    IngestionController_backfillMdblistRatings: {
-        parameters: {
-            query?: {
-                /** @description Bypass daily deduplication (allows re-running within the same UTC day) */
-                force?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Backfill job queued */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: true;
-                        data: components["schemas"]["IngestionJobResponseDto"];
-                    };
-                };
-            };
-            /** @description Validation failed or malformed input */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing or invalid bearer token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Authenticated user does not have admin role */
+            /** @description MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -16763,6 +16412,933 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    IngestionController_getJobStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ingestion job status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: {
+                            id?: string;
+                            /** @enum {string} */
+                            status?: "queued" | "processing" | "ready" | "failed";
+                            errorMessage?: string | null;
+                            /** Format: date-time */
+                            updatedAt?: string | null;
+                            /** @description Media slug (available when status is ready) */
+                            slug?: string | null;
+                        };
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    IngestionController_sync: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncDto"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    IngestionController_syncTrending: {
+        parameters: {
+            query?: {
+                /** @description Number of pages to fetch in dispatcher mode (20 items per page) */
+                pages?: number;
+                /** @description Media type filter — sync only movies or only shows */
+                type?: "movie" | "show";
+                /** @description Single page number (legacy mode) */
+                page?: string;
+                /** @description Sync Trakt stats after ingestion (default: true) */
+                syncStats?: string;
+                /** @description Bypass dedupe */
+                force?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncTrendingDto"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    IngestionController_syncNowPlaying: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncNowPlayingDto"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    IngestionController_updateNowPlayingFlags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncNowPlayingDto"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    IngestionController_syncNewReleases: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncNewReleasesDto"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    IngestionController_syncSnapshots: {
+        parameters: {
+            query?: {
+                /** @description Region code for snapshots */
+                region?: string;
+                /** @description Bypass daily deduplication */
+                force?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    IngestionController_syncTrackedShows: {
+        parameters: {
+            query?: {
+                /** @description Bypass hourly deduplication */
+                force?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    IngestionController_backfillImdb: {
+        parameters: {
+            query?: {
+                /** @description Bypass daily deduplication */
+                force?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Backfill job queued */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["IngestionJobResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    IngestionController_backfillAltTitles: {
+        parameters: {
+            query?: {
+                /** @description Bypass daily deduplication (allows re-running within the same UTC day) */
+                force?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Backfill job queued */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["IngestionJobResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    IngestionController_backfillEpisodeDetails: {
+        parameters: {
+            query?: {
+                /** @description Bypass daily deduplication (allows re-running within the same UTC day) */
+                force?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Backfill job queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["IngestionJobResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    IngestionController_alignEpisodes: {
+        parameters: {
+            query?: {
+                /** @description Bypass daily deduplication (allows re-running within the same UTC day) */
+                force?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Alignment job queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["IngestionJobResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    IngestionController_backfillEpisodeOriginalTitles: {
+        parameters: {
+            query?: {
+                /** @description Bypass daily deduplication (allows re-running within the same UTC day) */
+                force?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Backfill job queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["IngestionJobResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    IngestionController_backfillEnglishTitles: {
+        parameters: {
+            query?: {
+                /** @description Bypass daily deduplication (allows re-running within the same UTC day) */
+                force?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Backfill job queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["IngestionJobResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    IngestionController_backfillMdblistRatings: {
+        parameters: {
+            query?: {
+                /** @description Bypass daily deduplication (allows re-running within the same UTC day) */
+                force?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Backfill job queued */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["IngestionJobResponseDto"];
+                    };
+                };
+            };
+            /** @description Validation failed or malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or invalid bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authenticated user does not have admin role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Internal server error */
             500: {

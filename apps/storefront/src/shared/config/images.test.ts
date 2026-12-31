@@ -5,7 +5,11 @@ const ORIGINAL_ENV = process.env;
 const TVMAZE_STILL = 'https://static.tvmaze.com/uploads/images/original_untouched/614/1535845.jpg';
 
 function loadImages(proxyOrigin?: string): typeof import('./images') {
-  process.env = { ...ORIGINAL_ENV, NEXT_PUBLIC_IMAGE_PROXY_ORIGIN: proxyOrigin };
+  process.env = {
+    ...ORIGINAL_ENV,
+    NEXT_PUBLIC_API_URL: 'https://api.ratingo.top',
+    NEXT_PUBLIC_IMAGE_PROXY_ORIGIN: proxyOrigin,
+  };
   let images: typeof import('./images') | undefined;
   jest.isolateModules(() => {
     images = jest.requireActual<typeof import('./images')>('./images');
@@ -59,7 +63,7 @@ describe('media image urls', () => {
     const images = loadImages('https://img.ratingo.top');
 
     expect(
-      images.tmdbPosterSrcSet('https://img.ratingo.top/tmdb/w342/poster.jpg', ['w154', 'w185']),
+      images.tmdbSrcSet('https://img.ratingo.top/tmdb/w342/poster.jpg', ['w154', 'w185']),
     ).toBe(
       'https://img.ratingo.top/tmdb/w154/poster.jpg 154w, https://img.ratingo.top/tmdb/w185/poster.jpg 185w',
     );
@@ -68,7 +72,7 @@ describe('media image urls', () => {
   it('offers direct TMDB posters in the requested widths', () => {
     const images = loadImages(undefined);
 
-    expect(images.tmdbPosterSrcSet('https://image.tmdb.org/t/p/original/poster.jpg', ['w92'])).toBe(
+    expect(images.tmdbSrcSet('https://image.tmdb.org/t/p/original/poster.jpg', ['w92'])).toBe(
       'https://image.tmdb.org/t/p/w92/poster.jpg 92w',
     );
   });
@@ -76,13 +80,50 @@ describe('media image urls', () => {
   it('offers no widths for posters TMDB does not resize', () => {
     const images = loadImages('https://img.ratingo.top');
 
-    expect(images.tmdbPosterSrcSet(TVMAZE_STILL, ['w154'])).toBeUndefined();
+    expect(images.tmdbSrcSet(TVMAZE_STILL, ['w154'])).toBeUndefined();
   });
 
   it('offers no widths without a poster', () => {
     const images = loadImages('https://img.ratingo.top');
 
-    expect(images.tmdbPosterSrcSet(undefined, ['w154'])).toBeUndefined();
+    expect(images.tmdbSrcSet(undefined, ['w154'])).toBeUndefined();
+  });
+
+  it.each([
+    ['https://image.tmdb.org/t/p/w500/poster.jpg', '/poster.jpg'],
+    ['https://img.ratingo.top/tmdb/original/poster.jpg', '/poster.jpg'],
+    [TVMAZE_STILL, undefined],
+    [undefined, undefined],
+    [null, undefined],
+  ])('finds the TMDB path in %s', (url, path) => {
+    expect(loadImages(undefined).tmdbPathOf(url)).toBe(path);
+  });
+
+  describe('pictures that moderators uploaded', () => {
+    const FILE = `p${'0a'.repeat(16)}.jpg`;
+    const OWN = 'https://api.ratingo.top/api/media-images';
+
+    it('come from our API, past the image proxy', () => {
+      const images = loadImages('https://img.ratingo.top');
+
+      expect(images.tmdbPosterUrl(`/own/${FILE}`, 'w342')).toBe(`${OWN}/w342/${FILE}`);
+      expect(images.tmdbImageUrl(`/own/${FILE}`, 'w1280')).toBe(`${OWN}/w1280/${FILE}`);
+    });
+
+    it.each([OWN, '/api/media-images'])('are offered in the requested widths from %s', (base) => {
+      const images = loadImages(undefined);
+
+      expect(images.tmdbSrcSet(`${base}/original/${FILE}`, ['w92', 'w154'])).toBe(
+        `${base}/w92/${FILE} 92w, ${base}/w154/${FILE} 154w`,
+      );
+      expect(images.launchPosterUrl(`${base}/w500/${FILE}`)).toBe(`${base}/w780/${FILE}`);
+    });
+
+    it('are known by the same path the API stores', () => {
+      expect(loadImages(undefined).tmdbPathOf(`/api/media-images/w500/${FILE}`)).toBe(
+        `/own/${FILE}`,
+      );
+    });
   });
 
   it('exposes the image host origin for preconnecting', () => {

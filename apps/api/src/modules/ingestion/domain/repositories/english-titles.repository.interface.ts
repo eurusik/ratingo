@@ -19,7 +19,7 @@ export interface IEnglishTitlesRepository {
   findCandidates(page: BackfillPage): Promise<EnglishTitleCandidate[]>;
   findStoredEnglishTitle(type: MediaType, tmdbId: number): Promise<StoredEnglishTitle | null>;
   saveEnglishTitle(
-    mediaItemId: string,
+    title: EnglishTitleCandidate,
     englishTitle: string | null,
     checkedAt: Date,
   ): Promise<void>;

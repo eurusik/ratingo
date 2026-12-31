@@ -95,6 +95,7 @@ describe('EpisodeOriginalTitlesRepository', () => {
       const chain = selectChain([
         {
           showId: 's2',
+          mediaItemId: 'm2',
           tmdbId: 1418,
           imdbId: 'tt0898266',
           title: 'Теорія великого вибуху',
@@ -113,6 +114,7 @@ describe('EpisodeOriginalTitlesRepository', () => {
       expect(rows).toEqual([
         {
           showId: 's2',
+          mediaItemId: 'm2',
           tmdbId: 1418,
           imdbId: 'tt0898266',
           originalLanguage: 'en',

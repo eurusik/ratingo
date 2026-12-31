@@ -115,6 +115,11 @@ export const ALLOWED_SENSITIVE_COLUMNS: readonly AllowedColumn[] = [
     column: 'item_key',
     reason: 'id of one item in a list field, empty for single fields, not a credential',
   },
+  {
+    table: 'public.catalog_images',
+    column: 'content_hash',
+    reason: 'hash of a poster or backdrop file shown on the site, not a credential',
+  },
 ];
 
 export const ALLOWED_FREE_FORM_COLUMNS: readonly AllowedFreeFormColumns[] = [
@@ -239,6 +244,12 @@ export const ALLOWED_FREE_FORM_COLUMNS: readonly AllowedFreeFormColumns[] = [
     ],
     reason:
       'log of texts published on the site and labels from fixed lists; the note of the moderator is closed',
+  },
+  {
+    table: 'public.catalog_images',
+    columns: ['kind', 'origin', 'path', 'language', 'content_hash'],
+    reason:
+      'labels from fixed lists, the language code, the path of a picture shown on the site and the hash of its file',
   },
   {
     table: 'public.catalog_reports',

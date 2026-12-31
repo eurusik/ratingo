@@ -4,11 +4,7 @@
  */
 
 import { type AvailabilityRegion } from '@/common/constants/region.constants';
-import {
-  type VideoSiteEnum,
-  type VideoTypeEnum,
-  type VideoLanguageEnum,
-} from '@/common/enums/video.enum';
+import { type VideoSiteEnum, type VideoTypeEnum } from '@/common/enums/video.enum';
 
 /**
  * Genre information for media items.
@@ -84,8 +80,8 @@ export interface VideoData {
   site: VideoSiteEnum;
   type: VideoTypeEnum;
   official: boolean;
-  language: VideoLanguageEnum;
-  country: string;
+  language: string;
+  country?: string;
 }
 
 /**

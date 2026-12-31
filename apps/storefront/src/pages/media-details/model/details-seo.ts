@@ -69,6 +69,10 @@ function people(credited: CreditName[]): JsonLdData[] | undefined {
     : undefined;
 }
 
+function absoluteImage(url: string | null | undefined): string | undefined {
+  return url?.startsWith('/') ? `${SITE_URL}${url}` : (url ?? undefined);
+}
+
 export function movieJsonLd(movie: MovieDetails): JsonLdData {
   const credits = toCredits(movie.credits);
   const actors = credits.cast.slice(0, ACTOR_LIMIT);
@@ -78,7 +82,7 @@ export function movieJsonLd(movie: MovieDetails): JsonLdData {
     '@type': 'Movie',
     ...identity('movie', movie),
     description: movie.overview ?? undefined,
-    image: movie.poster?.medium ?? movie.backdrop?.large ?? undefined,
+    image: absoluteImage(movie.poster?.medium ?? movie.backdrop?.large),
     datePublished: movie.releaseDate || undefined,
     genre: (movie.genres ?? []).map((genre) => genre.name),
     aggregateRating: aggregateRating(movie),
@@ -93,7 +97,7 @@ export function showJsonLd(show: ShowDetails): JsonLdData {
     '@type': 'TVSeries',
     ...identity('show', show),
     description: show.overview ?? undefined,
-    image: show.poster?.medium ?? undefined,
+    image: absoluteImage(show.poster?.medium),
     startDate: show.releaseDate || undefined,
     endDate: show.lastAirDate ?? undefined,
     numberOfSeasons: show.totalSeasons ?? undefined,

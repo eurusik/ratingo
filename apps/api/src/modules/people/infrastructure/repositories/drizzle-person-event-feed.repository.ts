@@ -51,7 +51,7 @@ export class DrizzlePersonEventFeedRepository implements IPersonEventFeedReposit
             title: sql<string>`coalesce(${personWorkEvents.title}, ${mediaItems.title}, '')`,
             posterPath: sql<
               string | null
-            >`coalesce(${personWorkEvents.posterPath}, ${mediaItems.posterPath})`,
+            >`coalesce(${mediaItems.posterPath}, ${personWorkEvents.posterPath})`,
             releaseDate: personWorkEvents.releaseDate,
             titleStatus: sql<
               string | null

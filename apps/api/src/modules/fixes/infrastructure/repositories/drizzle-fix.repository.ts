@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, eq, isNull } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { ErrorCode } from '@/common/enums/error-code.enum';
@@ -10,6 +9,7 @@ import { NotFoundException } from '@/common/exceptions';
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
+import type { FixFieldType } from '@/modules/fixes/domain/constants/fix.constants';
 import {
   AnchorVerdict,
   OverrideState,
@@ -29,6 +29,11 @@ import type {
 import type { StoredOverride } from '@/modules/fixes/domain/entities/stored-override.entity';
 import { FixConflict, FixConflictError } from '@/modules/fixes/domain/errors/fix.errors';
 import { captureAnchor, checkAnchor } from '@/modules/fixes/domain/policies/episode-anchor.policy';
+import {
+  isPictureField,
+  isTextField,
+  isTrailerField,
+} from '@/modules/fixes/domain/policies/fix-field.registry';
 import { listFieldsOf, toFixTarget } from '@/modules/fixes/domain/policies/fix-target.policy';
 import {
   planPublication,
@@ -39,8 +44,13 @@ import {
   planRevert,
   type RevertPlan,
 } from '@/modules/fixes/domain/policies/revert.policy';
+import {
+  followSource,
+  readStoredTrailer,
+  requireRoomForReturned,
+} from '@/modules/fixes/domain/policies/trailer-change.policy';
+import { listTrailers, toYoutubeKey } from '@/modules/fixes/domain/policies/trailer-list.policy';
 import type {
-  ChangedTitle,
   DirectChange,
   DirectFixCommand,
   IFixRepository,
@@ -62,6 +72,7 @@ import {
   loadFixes,
   saveFixDecisions,
 } from '../stores/fixes.store';
+import { rememberChosenImages } from '../stores/images.store';
 import { insertOverride, loadOverrides, saveOverrides } from '../stores/overrides.store';
 import { refuseInTransaction } from '../stores/refusal';
 import {
@@ -73,11 +84,21 @@ import {
   markRewound,
   type StoredRevision,
 } from '../stores/revisions.store';
+import { findTitle, toPlaceNotFound } from '../stores/titles.store';
+import { readTrailers, showTrailers, toTrailerSources } from '../stores/trailers.store';
 import { lockTitle, type FixesTransaction } from '../stores/transaction';
 
 interface Place extends FixPlace {
   stored: StoredTexts;
   overrides: readonly StoredOverride[];
+}
+
+interface FoundRevert {
+  mediaItemId: string;
+  overrideId: string;
+  history: readonly StoredRevision[];
+  seq: number;
+  command: RevertCommand;
 }
 
 @Injectable()
@@ -98,20 +119,22 @@ export class DrizzleFixRepository implements IFixRepository {
           async (tx) => {
             await findTitle(tx, place);
             const opened = await openPlace(tx, place);
-            const shown = listFieldsOf(place).map((field) => findShownText(opened, field));
+            const fields = listFieldsOf(place);
             const authors = await listTextAuthors(
               tx,
-              shown.flatMap(({ ours }) => ours ?? []),
+              fields.flatMap((field) => findShownText(opened, field).ours ?? []),
             );
+            const describe = <Field extends FixFieldType>(field: Field): PlaceText<Field> => {
+              const { text, sourceText, ours } = findShownText(opened, field);
+              const changedBy = (ours && authors.get(ours.id)) ?? null;
+              return { field, text, sourceText, isOurs: ours !== null, changedBy };
+            };
             return {
               anchor: captureAnchorOf(opened),
-              texts: shown.map(({ field, text, sourceText, ours }): PlaceText => ({
-                field,
-                text,
-                sourceText,
-                isOurs: ours !== null,
-                changedBy: (ours && authors.get(ours.id)) ?? null,
-              })),
+              texts: fields.filter(isTextField).map(describe),
+              pictures: fields.filter(isPictureField).map(describe),
+              trailerCount:
+                place.address === null ? await countShownTrailers(tx, place.mediaItemId) : null,
             };
           },
           { isolationLevel: 'repeatable read', accessMode: 'read only' },
@@ -147,6 +170,13 @@ export class DrizzleFixRepository implements IFixRepository {
               ...(await this.publishChange(tx, opened, change, { ...command, submissionId })),
             );
           }
+          if (changes.length > 0) {
+            await rememberChosenImages(tx, command.images, {
+              mediaItemId: place.mediaItemId,
+              actorId,
+              now: command.now,
+            });
+          }
           return { title, changes };
         }),
       { ...place },
@@ -165,25 +195,59 @@ export class DrizzleFixRepository implements IFixRepository {
           const title = await findTitle(tx, { mediaItemId: found.mediaItemId, address: null });
           await lockTitle(tx, title);
 
-          const overrides = await loadOverrides(tx, found.mediaItemId);
-          const override = overrides.find(({ id }) => id === found.overrideId);
-          if (!override) throw new FixConflictError(FixConflict.CANNOT_REVERT);
-          const history = await loadHistory(tx, override.id);
+          const history = await loadHistory(tx, found.overrideId);
           const target = history.find(({ id }) => id === revisionId);
           if (!target) throw toRevisionNotFound(revisionId);
-
-          const isShown = override.state !== OverrideState.DETACHED;
-          const plan = planRevert({
-            ...command,
-            override,
-            storedText: isShown ? await this.readShownText(tx, override) : null,
-            history,
-            seq: target.seq,
-          });
-          return { title, change: await this.saveRevert(tx, plan, { history, isShown, command }) };
+          const revert = { ...found, history, seq: target.seq, command };
+          const change = isTrailerField(found.field)
+            ? await this.revertTrailer(tx, revert)
+            : await this.revertText(tx, revert);
+          return { title, change };
         }),
       { revisionId },
     );
+  }
+
+  private async revertText(
+    tx: FixesTransaction,
+    { mediaItemId, overrideId, history, seq, command }: FoundRevert,
+  ): Promise<SavedChange> {
+    const overrides = await loadOverrides(tx, mediaItemId);
+    const override = overrides.find(({ id }) => id === overrideId);
+    if (!override) throw new FixConflictError(FixConflict.CANNOT_REVERT);
+    const isShown = override.state !== OverrideState.DETACHED;
+    const storedText = isShown ? await this.readShownText(tx, override) : null;
+    const plan = planRevert({ ...command, override, storedText, history, seq });
+    const saved = await this.saveRevert(tx, plan, { history, command });
+    if (isShown) {
+      const { field, address } = override;
+      await writeCatalogTexts(tx, mediaItemId, [{ field, address, text: plan.text }]);
+    }
+    return saved;
+  }
+
+  private async revertTrailer(
+    tx: FixesTransaction,
+    { mediaItemId, overrideId, history, seq, command }: FoundRevert,
+  ): Promise<SavedChange> {
+    const before = await readTrailers(tx, mediaItemId);
+    const stored = before.overrides.find(({ id }) => id === overrideId);
+    if (!stored) throw new FixConflictError(FixConflict.CANNOT_REVERT);
+    const override = followSource(stored, before.source);
+    const storedText = readStoredTrailer(override, before.source);
+    const plan = planRevert({ ...command, override, storedText, history, seq });
+    const after = {
+      ...before,
+      overrides: before.overrides.map((row) => (row.id === overrideId ? plan.override : row)),
+    };
+    requireRoomForReturned(
+      toTrailerSources(before),
+      toTrailerSources(after),
+      toYoutubeKey(override.itemKey),
+    );
+    const saved = await this.saveRevert(tx, plan, { history, command });
+    await showTrailers(tx, mediaItemId, after);
+    return saved;
   }
 
   private async publishChange(
@@ -258,12 +322,8 @@ export class DrizzleFixRepository implements IFixRepository {
 
   private async saveRevert(
     tx: FixesTransaction,
-    { override, revision, text, rewind }: RevertPlan,
-    {
-      history,
-      isShown,
-      command,
-    }: { history: readonly StoredRevision[]; isShown: boolean; command: RevertCommand },
+    { override, revision, rewind }: RevertPlan,
+    { history, command }: Pick<FoundRevert, 'history' | 'command'>,
   ): Promise<SavedChange> {
     const { actorId, reason, now } = command;
     const fixIdsOf = (seqs: readonly number[]) =>
@@ -278,26 +338,12 @@ export class DrizzleFixRepository implements IFixRepository {
     const [saved] = await insertRevisions(tx, [revision]);
     await markRewound(tx, { overrideId: override.id, seq: revision.seq }, rewind);
     await saveFixDecisions(tx, decisions, { actorId, reason, now });
-    if (isShown) {
-      const { field, address, mediaItemId } = override;
-      await writeCatalogTexts(tx, mediaItemId, [{ field, address, text }]);
-    }
     return saved;
   }
 }
 
-async function findTitle(tx: FixesTransaction, place: FixPlace): Promise<ChangedTitle> {
-  const titles = await tx
-    .select({
-      type: schema.mediaItems.type,
-      tmdbId: schema.mediaItems.tmdbId,
-      slug: schema.mediaItems.slug,
-    })
-    .from(schema.mediaItems)
-    .where(and(eq(schema.mediaItems.id, place.mediaItemId), isNull(schema.mediaItems.deletedAt)));
-  const title = titles.at(0);
-  if (!title) throw toPlaceNotFound(place);
-  return title;
+async function countShownTrailers(tx: FixesTransaction, mediaItemId: string): Promise<number> {
+  return listTrailers(toTrailerSources(await readTrailers(tx, mediaItemId))).shown.length;
 }
 
 async function openPlace(tx: FixesTransaction, place: FixPlace): Promise<Place> {
@@ -346,15 +392,6 @@ function checkPlace(
     ? AnchorVerdict.MATCH
     : checkAnchor(current.anchor, current.address, { episodes, previousEpisodes: episodes })
         .verdict;
-}
-
-function toPlaceNotFound({ mediaItemId, address }: FixPlace): NotFoundException {
-  return address === null
-    ? new NotFoundException(ErrorCode.MEDIA_NOT_FOUND, 'Media not found', { mediaItemId })
-    : new NotFoundException(ErrorCode.RESOURCE_NOT_FOUND, 'Episode not found', {
-        mediaItemId,
-        ...address,
-      });
 }
 
 function toRevisionNotFound(revisionId: string): NotFoundException {

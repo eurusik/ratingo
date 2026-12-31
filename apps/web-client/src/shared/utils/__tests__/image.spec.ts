@@ -31,6 +31,12 @@ describe('resolveMediaImageUrl', () => {
       expect(resolveMediaImageUrl(railwayUrl)).toBe(railwayUrl);
     });
 
+    it('takes pictures that moderators uploaded from the API', () => {
+      expect(resolveMediaImageUrl('/own/p0a.jpg', IMAGE_SIZES.W92)).toBe(
+        'http://localhost:3001/api/media-images/w92/p0a.jpg',
+      );
+    });
+
     it('returns any full http URL as-is', () => {
       const url = 'https://example.com/image.jpg';
       expect(resolveMediaImageUrl(url)).toBe(url);

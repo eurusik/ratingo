@@ -31,6 +31,7 @@ import {
   WatchdogHandler,
 } from './application/workers/handlers';
 import { CATALOG_POLICY_QUEUE } from './catalog-policy.constants';
+import { CATALOG_LANGUAGES_PORT } from './domain/ports/catalog-languages.port';
 import { CATALOG_POLICY_EVALUATOR } from './domain/ports/catalog-policy-evaluator.port';
 import { EVALUATION_RETENTION_METRICS_PORT } from './domain/ports/evaluation-retention-metrics.port';
 import {
@@ -119,6 +120,7 @@ import { PolicyController, RunController, DryRunController } from './presentatio
       provide: CATALOG_POLICY_EVALUATOR,
       useExisting: CatalogEvaluationService,
     },
+    { provide: CATALOG_LANGUAGES_PORT, useExisting: CatalogPolicyService },
     PolicyActivationService,
     DiffService,
     DryRunService,
@@ -138,6 +140,7 @@ import { PolicyController, RunController, DryRunController } from './presentatio
   exports: [
     // Export port token for other modules (preferred way)
     CATALOG_POLICY_EVALUATOR,
+    CATALOG_LANGUAGES_PORT,
     // Export services for internal use and backward compatibility
     CatalogPolicyService,
     CatalogEvaluationService,

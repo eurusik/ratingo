@@ -40,7 +40,7 @@ async function openMenu(canModerate: boolean) {
 describe('fixing a title from its menu', () => {
   it('is offered to an admin and opens the choice of the text', async () => {
     await openMenu(true);
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Виправити назву чи опис' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Виправити' }));
 
     expect(await screen.findByRole('dialog', { name: 'Що виправити?' })).toBeInTheDocument();
     expect(moderationApi.getFixContext).toHaveBeenCalledWith(
@@ -52,8 +52,6 @@ describe('fixing a title from its menu', () => {
   it('is not offered to a viewer', async () => {
     await openMenu(false);
 
-    expect(
-      screen.queryByRole('menuitem', { name: 'Виправити назву чи опис' }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Виправити' })).not.toBeInTheDocument();
   });
 });

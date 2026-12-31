@@ -9,6 +9,7 @@
  */
 
 import type { components } from '@ratingo/api-contract';
+import { getApiUrl } from '@/core/config';
 
 type ImageSet = Pick<components['schemas']['ImageDto'], 'thumb' | 'small'>;
 
@@ -25,6 +26,8 @@ const TVMAZE_IMAGE_ORIGIN = 'https://static.tvmaze.com/uploads/images/';
 const TVMAZE_IMAGE_PROXY = IMAGE_PROXY_ORIGIN
   ? `${IMAGE_PROXY_ORIGIN}/tvmaze/`
   : null;
+
+const OWN_PATH_PREFIX = '/own/';
 
 /** Common image sizes (TMDB-specific, TVMaze images don't use size prefixes) */
 export const IMAGE_SIZES = {
@@ -67,6 +70,9 @@ export function resolveMediaImageUrl(
   }
   // Other full URLs (Railway, etc.) - return as-is
   if (path.startsWith('http')) return path;
+  if (path.startsWith(OWN_PATH_PREFIX)) {
+    return getApiUrl(`/media-images/${size}/${path.slice(OWN_PATH_PREFIX.length)}`);
+  }
   // TMDB path - build full URL
   return `${MEDIA_IMAGE_BASE}/${size}${path}`;
 }

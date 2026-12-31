@@ -1,11 +1,17 @@
 import { formatReleaseDate } from '@/entities/media';
-import { formatCount, getDictionary, interpolate, type Locale } from '@/shared/i18n';
+import { formatCount, interpolate, type Locale } from '@/shared/i18n';
 import { formatRuntime } from '../model/details-format';
-import type { MediaDetailsView } from '../model/details-view';
+import type { HeroView } from '../model/hero-view';
+import type { HeroDictionary } from '../model/hero-dictionary';
 import { ShowStatusChip, UpcomingReleaseChip } from './status-chip';
 
-function lengthOf(view: MediaDetailsView, locale: Locale): string | undefined {
-  const dict = getDictionary(locale).details;
+interface IdentityLineProps {
+  view: HeroView;
+  locale: Locale;
+  dict: HeroDictionary;
+}
+
+function lengthOf({ view, locale, dict: { details: dict } }: IdentityLineProps) {
   if (view.type === 'movie') {
     return view.runtimeMinutes === undefined ? undefined : formatRuntime(view.runtimeMinutes, dict);
   }
@@ -14,8 +20,7 @@ function lengthOf(view: MediaDetailsView, locale: Locale): string | undefined {
     : formatCount(view.seasonCount, dict.seasons, locale);
 }
 
-function datedUpcomingLabel(view: MediaDetailsView, locale: Locale): string | undefined {
-  const dict = getDictionary(locale);
+function datedUpcomingLabel({ view, locale, dict }: IdentityLineProps): string | undefined {
   if (view.type === 'show') {
     if (!view.premiereDate) return undefined;
     const date = formatReleaseDate(locale, view.premiereDate);
@@ -29,15 +34,16 @@ function datedUpcomingLabel(view: MediaDetailsView, locale: Locale): string | un
   return `${date} · ${dict.release[release.kind]}`;
 }
 
-function upcomingLabel(view: MediaDetailsView, locale: Locale): string | undefined {
-  if (view.upcoming === 'undated') return getDictionary(locale).details.upcoming.dateUnknown;
-  return view.upcoming === 'dated' ? datedUpcomingLabel(view, locale) : undefined;
+function upcomingLabel(props: IdentityLineProps): string | undefined {
+  const { view, dict } = props;
+  if (view.upcoming === 'undated') return dict.details.upcoming.dateUnknown;
+  return view.upcoming === 'dated' ? datedUpcomingLabel(props) : undefined;
 }
 
-export function IdentityLine({ view, locale }: { view: MediaDetailsView; locale: Locale }) {
-  const dict = getDictionary(locale).details;
-  const upcoming = upcomingLabel(view, locale);
-  const facts = [view.year, lengthOf(view, locale)].filter(Boolean).join(' · ');
+export function IdentityLine(props: IdentityLineProps) {
+  const { view, dict } = props;
+  const upcoming = upcomingLabel(props);
+  const facts = [view.year, lengthOf(props)].filter(Boolean).join(' · ');
   const showStatus = view.type === 'show' ? view.status : undefined;
   const genres = view.genres.join(', ');
 
@@ -54,7 +60,7 @@ export function IdentityLine({ view, locale }: { view: MediaDetailsView; locale:
         {genres ? <span className="text-foreground/70">{genres}</span> : null}
       </p>
       {showStatus ? (
-        <ShowStatusChip status={showStatus} label={dict.showStatus[showStatus]} />
+        <ShowStatusChip status={showStatus} label={dict.details.showStatus[showStatus]} />
       ) : null}
       {upcoming ? <UpcomingReleaseChip label={upcoming} /> : null}
     </div>

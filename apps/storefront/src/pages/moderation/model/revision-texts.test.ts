@@ -1,10 +1,14 @@
 import type { Revision } from '@/shared/api';
 import { getDictionary } from '@/shared/i18n';
 import { revisionAuthor, revisionPlace, revisionSummary } from './revision-texts';
-import { revision } from './revision.fixture';
+import { POSTER_CHANGE, UNKNOWN_FIELD, revision } from './revision.fixture';
 
-const { moderation } = getDictionary('uk');
+const uk = getDictionary('uk');
+const { moderation } = uk;
 const OVERVIEW = { field: 'episode.overview' } as const;
+const ORIGINAL = { field: 'media.originalTitle' } as const;
+const ENGLISH = { field: 'media.englishTitle' } as const;
+const NOTHING_LEFT = { textAfter: null, isAfterOurs: false } as const;
 
 describe('revisionPlace', () => {
   it('names the episode only when an episode was changed', () => {
@@ -27,6 +31,40 @@ describe('revisionSummary', () => {
     ['our title removed', { isAfterOurs: false }, 'Повернуто назву з джерела'],
     ['a restored title', { origin: 'revert' }, 'Повернуто назву: Пілот'],
     ['a restored overview', { ...OVERVIEW, origin: 'revert' }, 'Повернуто старий опис'],
+    ['a new original title', ORIGINAL, 'Оригінальна назва: Pilot → Пілот'],
+    ['a new English title', ENGLISH, 'Назва англійською: Pilot → Пілот'],
+    ['an added English title', { ...ENGLISH, textBefore: null }, 'Додано назву англійською: Пілот'],
+    [
+      'our original title removed',
+      { ...ORIGINAL, isAfterOurs: false },
+      'Повернуто оригінальну назву з джерела',
+    ],
+    [
+      'a restored original title',
+      { ...ORIGINAL, origin: 'revert' },
+      'Повернуто оригінальну назву: Пілот',
+    ],
+    [
+      'an English title that is gone',
+      { ...ENGLISH, ...NOTHING_LEFT },
+      'Прибрано назву англійською',
+    ],
+    [
+      'a revert to no English title',
+      { ...ENGLISH, ...NOTHING_LEFT, origin: 'revert' },
+      'Прибрано назву англійською',
+    ],
+    ['an overview that is gone', { ...OVERVIEW, ...NOTHING_LEFT }, 'Прибрано опис'],
+    ['a new poster', POSTER_CHANGE, 'Змінено постер'],
+    ['a new backdrop', { ...POSTER_CHANGE, field: 'media.backdropPath' }, 'Змінено фон'],
+    ['a poster where there was none', { ...POSTER_CHANGE, pictureBefore: null }, 'Додано постер'],
+    ['a poster of TMDB', { ...POSTER_CHANGE, isAfterOurs: false }, 'Повернуто постер із TMDB'],
+    ['a restored poster', { ...POSTER_CHANGE, origin: 'revert' }, 'Повернуто старий постер'],
+    [
+      'a poster that is gone',
+      { ...POSTER_CHANGE, pictureAfter: null, isAfterOurs: false, origin: 'revert' },
+      'Прибрано постер',
+    ],
     ['a title moved by the site', { origin: 'relocate' }, 'Назву перенесено за серією'],
     [
       'an overview hidden by the site',
@@ -34,8 +72,16 @@ describe('revisionSummary', () => {
       'Опис сховано, серію не впізнали',
     ],
   ])('describes %s', (_name, changes, expected) => {
-    expect(revisionSummary(revision(changes), moderation)).toBe(expected);
+    expect(revisionSummary(revision(changes), uk, 'uk')).toBe(expected);
   });
+
+  it.each(['direct', 'revert', 'relocate'] as const)(
+    'asks to reload the page for a field that this version does not know, origin: %s',
+    (origin) => {
+      const change = revision({ ...UNKNOWN_FIELD, origin, textBefore: null, textAfter: null });
+      expect(revisionSummary(change, uk, 'uk')).toBe('Щоб побачити цю зміну, оновіть сторінку');
+    },
+  );
 });
 
 describe('revisionAuthor', () => {

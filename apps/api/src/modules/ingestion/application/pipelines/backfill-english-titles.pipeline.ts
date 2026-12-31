@@ -62,9 +62,10 @@ export class BackfillEnglishTitlesPipeline {
     this.logger.log({ message: 'English titles backfill dispatched', queued });
   }
 
-  async processItem({ mediaItemId, tmdbId, type }: BackfillEnglishTitleJobData): Promise<void> {
+  async processItem(title: BackfillEnglishTitleJobData): Promise<void> {
+    const { mediaItemId, tmdbId, type } = title;
     const englishTitle = await this.tmdbAdapter.translations.getEnglishTitle(tmdbId, type);
-    await this.repository.saveEnglishTitle(mediaItemId, englishTitle, this.clock.now());
+    await this.repository.saveEnglishTitle(title, englishTitle, this.clock.now());
     this.logger.debug({
       message: 'English title backfilled',
       mediaItemId,
