@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { Fragment, useEffect } from 'react';
 import { Button, Meter, Skeleton } from '@heroui/react';
 import { CalendarClock, Check, ChevronRight, Flag } from 'lucide-react';
 import {
@@ -36,6 +36,7 @@ import { useTitleStatus } from '../model/use-title-status';
 import type { ActionMedia } from '../model/action-media';
 import { RatingTrigger, type TriggerLook } from './rating-trigger';
 import { DesktopMoreMenu } from './more-menu';
+import { FreshNumber, FreshText } from './refresh/fresh-text';
 import { RatingDialog } from './rating-dialog';
 import { RewatchToggle } from './rewatch-toggle';
 import { ShowActionsSkeleton } from './show-actions-skeleton';
@@ -64,14 +65,54 @@ function RateAction({ media, look }: { media: ActionMedia; look: TriggerLook }) 
   );
 }
 
-function useShowFacts(media: ActionMedia, seasons: readonly Season[] | undefined) {
+interface ShowFact {
+  key: string;
+  value: number;
+  text: string;
+}
+
+function useShowFacts(media: ActionMedia, seasons: readonly Season[] | undefined): ShowFact[] {
   const { dict, locale } = useTranslation();
   const runtime = seasons ? typicalRuntime(seasons) : undefined;
-  return [
-    media.seasonCount && formatCount(media.seasonCount, dict.details.seasons, locale),
-    media.episodeCount && formatCount(media.episodeCount, dict.details.episodes, locale),
-    runtime && interpolate(dict.episodes.perEpisode, { minutes: runtime }),
-  ].filter(Boolean);
+  const { seasonCount, episodeCount } = media;
+  const facts: (ShowFact | undefined)[] = [
+    seasonCount
+      ? {
+          key: 'seasons',
+          value: seasonCount,
+          text: formatCount(seasonCount, dict.details.seasons, locale),
+        }
+      : undefined,
+    episodeCount
+      ? {
+          key: 'episodes',
+          value: episodeCount,
+          text: formatCount(episodeCount, dict.details.episodes, locale),
+        }
+      : undefined,
+    runtime
+      ? {
+          key: 'runtime',
+          value: runtime,
+          text: interpolate(dict.episodes.perEpisode, { minutes: runtime }),
+        }
+      : undefined,
+  ];
+  return facts.filter((fact) => fact !== undefined);
+}
+
+function ShowFacts({ facts }: { facts: ShowFact[] }) {
+  if (facts.length === 0) return null;
+  return (
+    <p className="mt-1 text-sm text-muted tabular-nums">
+      {facts.map(({ key, value, text }, index) => (
+        <Fragment key={key}>
+          {index > 0 ? ' · ' : null}
+          <FreshNumber value={value} text={text} />
+        </Fragment>
+      ))}
+    </p>
+  );
 }
 
 function StartCard({ media, onWatchedUntil }: { media: ActionMedia; onWatchedUntil?: () => void }) {
@@ -87,9 +128,7 @@ function StartCard({ media, onWatchedUntil }: { media: ActionMedia; onWatchedUnt
             <h2 id={headingId} className="text-[17px] font-extrabold">
               {isWatched ? dict.details.start.watchedTitle : dict.details.start.title}
             </h2>
-            {facts.length > 0 ? (
-              <p className="mt-1 text-sm text-muted tabular-nums">{facts.join(' · ')}</p>
-            ) : null}
+            <ShowFacts facts={facts} />
           </div>
           <div className="flex flex-col gap-2.5 md:flex-row md:items-center">
             {isWatched ? (
@@ -210,7 +249,7 @@ function WatchingCard({
                 {seasonName(season, dict)}
               </h2>
               <span className="text-sm font-semibold text-muted tabular-nums">
-                {watched}/{aired}
+                <FreshText text={`${watched}/${aired}`} />
               </span>
               <Button
                 variant="ghost"

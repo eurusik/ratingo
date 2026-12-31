@@ -392,7 +392,7 @@ describe('HeroActions', () => {
     renderActions(SHOGUN);
 
     expect(await screen.findByRole('heading', { name: 'Ще не дивитесь?' })).toBeInTheDocument();
-    expect(screen.getByText('2 сезони · 20 серій')).toBeInTheDocument();
+    expect(screen.getByText('20 серій').closest('p')).toHaveTextContent('2 сезони · 20 серій');
     expect(screen.getByRole('button', { name: 'Хочу подивитись' })).toBeInTheDocument();
   });
 

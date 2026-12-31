@@ -1,13 +1,12 @@
-import { Clapperboard, History, Image, Languages, type LucideIcon } from 'lucide-react';
+import { RefreshCw, type LucideIcon } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
 import { HighlightList } from '@/shared/ui';
 
-const NEWS = [
-  { key: 'pictures', icon: Image, tone: 'bg-accent' },
-  { key: 'trailers', icon: Clapperboard, tone: 'bg-green-600' },
-  { key: 'originalTitle', icon: Languages, tone: 'bg-violet-600' },
-  { key: 'changes', icon: History, tone: 'bg-amber-500' },
-] as const satisfies { key: string; icon: LucideIcon; tone: string }[];
+const NEWS = [{ key: 'refresh', icon: RefreshCw, tone: 'bg-accent' }] as const satisfies {
+  key: string;
+  icon: LucideIcon;
+  tone: string;
+}[];
 
 export function ModerationNews() {
   const { dict } = useTranslation();
