@@ -9,9 +9,11 @@ const backHandlers: Array<() => void> = [];
 const releaseWaiters = new Set<() => void>();
 let writtenDepth = 0;
 let homePath = '';
-let isTraversing = false;
+let traversedDistance = 0;
 let isListening = false;
+let isSteppingBack = false;
 let isShownByBrowser = false;
+const overlayTraversals = new WeakSet<Event>();
 
 function wantedDepth(): number {
   return [...wantedByOverlay.values()].reduce((total, entries) => total + entries, 0);
@@ -28,18 +30,26 @@ function stateWithDepth(depth: number): Record<string, unknown> {
   return { ...(typeof state === 'object' ? state : {}), [DEPTH_KEY]: depth };
 }
 
+function isTraversing(): boolean {
+  return traversedDistance !== 0;
+}
+
 function hasLeftHome(): boolean {
   return writtenDepth > 0 && window.location.pathname !== homePath;
 }
 
+function isBetweenOverlayEntries(event: PopStateEvent): boolean {
+  return !hasLeftHome() && (writtenDepth > 0 || depthOf(event.state) > 0);
+}
+
 function notifyReleased(): void {
-  if (isTraversing || writtenDepth > wantedDepth()) return;
+  if (isTraversing() || writtenDepth > wantedDepth()) return;
   releaseWaiters.forEach((resolve) => resolve());
   releaseWaiters.clear();
 }
 
 function writeMissingEntries(): void {
-  if (isTraversing) return;
+  if (isTraversing() || isSteppingBack) return;
   const wanted = wantedDepth();
   if (writtenDepth >= wanted) return;
   homePath = window.location.pathname;
@@ -52,44 +62,54 @@ function writeMissingEntries(): void {
   }
 }
 
-function traverseBack(entries: number): void {
-  isTraversing = true;
-  window.history.go(-entries);
+function traverse(distance: number): void {
+  traversedDistance = distance;
+  window.history.go(distance);
+}
+
+function returnToHeldEntry(leftDepth: number): void {
+  const missing = Math.min(wantedDepth(), leftDepth) - writtenDepth;
+  if (missing > 0) traverse(missing);
 }
 
 function dropExtraEntries(): void {
   if (hasLeftHome()) writtenDepth = 0;
   const extra = writtenDepth - wantedDepth();
-  if (!isTraversing && extra > 0) traverseBack(extra);
+  if (!isTraversing() && extra > 0) traverse(-extra);
   notifyReleased();
 }
 
-function matchHistory(): void {
-  writeMissingEntries();
-  dropExtraEntries();
-}
-
 function stepBack(browserHasShownIt: boolean): void {
+  isSteppingBack = true;
   isShownByBrowser = browserHasShownIt;
-  flushSync(() => backHandlers.at(-1)?.());
-  isShownByBrowser = false;
+  try {
+    flushSync(() => backHandlers.at(-1)?.());
+  } finally {
+    isShownByBrowser = false;
+    isSteppingBack = false;
+  }
 }
 
 function onPopState(event: PopStateEvent): void {
+  if (isBetweenOverlayEntries(event)) overlayTraversals.add(event);
   const reachedDepth = depthOf(event.state);
+  const leftDepth = writtenDepth;
+  const ownDistance = traversedDistance;
+  traversedDistance = 0;
   if (hasLeftHome()) {
-    isTraversing = false;
     writtenDepth = 0;
     notifyReleased();
     return;
   }
-  const isOwnTraversal = isTraversing;
-  const isStepBack = reachedDepth < writtenDepth;
-  isTraversing = false;
   writtenDepth = reachedDepth;
   homePath = window.location.pathname;
-  if (!isOwnTraversal && isStepBack) stepBack(browserMayHaveAnimated(event));
-  matchHistory();
+  if (ownDistance === 0 && reachedDepth < leftDepth) {
+    stepBack(browserMayHaveAnimated(event));
+    returnToHeldEntry(leftDepth);
+  } else if (ownDistance <= 0) {
+    writeMissingEntries();
+  }
+  dropExtraEntries();
 }
 
 function listen(): void {
@@ -109,6 +129,10 @@ export function keepBackEntries(overlay: string, entries: number): () => void {
   };
 }
 
+export function isOverlayTraversal(event: PopStateEvent): boolean {
+  return overlayTraversals.has(event) || isBetweenOverlayEntries(event);
+}
+
 export function isBackShownByBrowser(): boolean {
   return isShownByBrowser;
 }
@@ -121,7 +145,7 @@ export function handleBackEntry(handler: () => void): () => void {
 }
 
 export async function whenBackEntriesAreReleased(): Promise<void> {
-  if (!isTraversing && writtenDepth <= wantedDepth()) return;
+  if (!isTraversing() && writtenDepth <= wantedDepth()) return;
   await new Promise<void>((resolve) => {
     releaseWaiters.add(resolve);
     setTimeout(resolve, RELEASE_TIMEOUT_MS);

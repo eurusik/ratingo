@@ -68,6 +68,12 @@ const expectStep = (step: number) =>
     expect(heldEntries()).toBe(step);
   });
 
+const expectQuestion = () =>
+  waitFor(() => {
+    expect(screen.getByRole('alertdialog', { name: LEAVE.title })).toBeInTheDocument();
+    expect(heldEntries()).toBe(2);
+  });
+
 const expectClosed = () =>
   waitFor(() => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -97,18 +103,34 @@ describe('a swipe back over an open sheet', () => {
     await openStep(2, 2);
 
     await swipeBack();
-    expect(await screen.findByRole('alertdialog', { name: LEAVE.title })).toBeInTheDocument();
-    expect(heldEntries()).toBe(2);
+    await expectQuestion();
 
     await swipeBack();
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     await expectStep(2);
 
     await swipeBack();
-    fireEvent.click(await screen.findByRole('button', { name: LEAVE.confirm }));
+    await expectQuestion();
+    fireEvent.click(screen.getByRole('button', { name: LEAVE.confirm }));
     await expectStep(1);
     await swipeBack();
     await expectClosed();
+  });
+
+  it('returns to the entries it has instead of adding new ones that iOS would skip', async () => {
+    await openStep(2, 2);
+    const pushState = jest.spyOn(window.history, 'pushState');
+
+    for (let swipes = 0; swipes < 3; swipes++) {
+      await swipeBack();
+      await expectQuestion();
+      await swipeBack();
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+      await expectStep(2);
+    }
+
+    expect(pushState).not.toHaveBeenCalled();
+    pushState.mockRestore();
   });
 
   it('leaves no extra entries when the sheet is closed or goes to its start by a button', async () => {

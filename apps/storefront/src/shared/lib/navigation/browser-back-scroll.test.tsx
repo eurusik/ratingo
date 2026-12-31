@@ -41,4 +41,16 @@ describe('BrowserBackScrollRestorer', () => {
 
     expect(scrollTo).toHaveBeenCalledWith(0, 900);
   });
+
+  it('leaves the page where it is when a step back only leads out of a sheet', async () => {
+    render(<BrowserBackScrollRestorer />);
+    scrollWindowTo(900);
+
+    window.dispatchEvent(new PopStateEvent('popstate', { state: { overlayDepth: 1 } }));
+    await act(async () => {
+      await jest.runAllTimersAsync();
+    });
+
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
 });
