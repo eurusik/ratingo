@@ -34,5 +34,7 @@ export const IMAGE_REQUIREMENTS: Readonly<Record<ImageKindType, ImageRequirement
 
 export const OWN_IMAGE_SIZES: Readonly<Record<ImageKindType, readonly string[]>> = {
   [ImageKind.POSTER]: ['w92', 'w154', 'w185', 'w342', 'w500', 'w780', 'original'],
-  [ImageKind.BACKDROP]: ['w300', 'w780', 'w1280', 'original'],
+  [ImageKind.BACKDROP]: ['w300', 'w780', 'w1280', 'w1920', 'original'],
 };
+
+export const SUBSTITUTE_SIZES: ReadonlyMap<string, string> = new Map([['w1920', 'original']]);

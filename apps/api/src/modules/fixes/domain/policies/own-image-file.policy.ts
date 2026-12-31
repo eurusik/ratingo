@@ -2,6 +2,7 @@ import {
   IMAGE_REQUIREMENTS,
   ImageKind,
   OWN_IMAGE_SIZES,
+  SUBSTITUTE_SIZES,
   type ImageKindType,
 } from '../constants/image.constants';
 import type { OwnImageFile } from '../entities/own-image-file.entity';
@@ -17,6 +18,11 @@ const LETTER_BY_KIND: Readonly<Record<ImageKindType, string>> = {
 export function toOwnImageFile(size: string, name: string): OwnImageFile | null {
   const kind = findKind(name);
   return kind && OWN_IMAGE_SIZES[kind].includes(size) ? { size, name } : null;
+}
+
+export function toSubstituteFile({ size, name }: OwnImageFile): OwnImageFile | null {
+  const substitute = SUBSTITUTE_SIZES.get(size);
+  return substitute ? { size: substitute, name } : null;
 }
 
 export function toOwnImagePath(kind: ImageKindType, id: string): string {

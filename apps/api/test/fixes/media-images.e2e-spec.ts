@@ -19,6 +19,7 @@ import { createE2eApp, createE2eTestingModule } from '../support/e2e-testing-mod
 
 const BASE = '/api/media-images';
 const FILE = `p${'0a'.repeat(16)}.jpg`;
+const OLD_BACKDROP = `b${'0a'.repeat(16)}.jpg`;
 const PICTURE = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00]);
 const SMALL_COMMON_LIMIT = 2;
 
@@ -31,6 +32,8 @@ describe('Media images e2e', () => {
     await mkdir(join(directory, 'media-images', 'w342'), { recursive: true });
     await mkdir(join(directory, 'media-images', 'w500', FILE), { recursive: true });
     await writeFile(join(directory, 'media-images', 'w342', FILE), PICTURE);
+    await mkdir(join(directory, 'media-images', 'original'), { recursive: true });
+    await writeFile(join(directory, 'media-images', 'original', OLD_BACKDROP), PICTURE);
     const moduleFixture = await createE2eTestingModule({
       imports: [ThrottlerModule.forRoot({ throttlers: buildThrottlerTiers(SMALL_COMMON_LIMIT) })],
       controllers: [MediaImagesController],
@@ -65,7 +68,15 @@ describe('Media images e2e', () => {
     });
   });
 
+  it('gives the largest file of a backdrop that has no wide one', async () => {
+    const { headers, body } = await read(`w1920/${OLD_BACKDROP}`).expect(200);
+
+    expect(body).toEqual(PICTURE);
+    expect(headers['cache-control']).toBe('public, max-age=31536000, immutable');
+  });
+
   it.each([
+    `w1280/${OLD_BACKDROP}`,
     `w154/${FILE}`,
     `w1280/${FILE}`,
     `w342/${FILE.replace('p', 'x')}`,

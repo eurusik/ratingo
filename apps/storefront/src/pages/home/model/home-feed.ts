@@ -47,7 +47,6 @@ export async function isCatalogFilling(
 
 export interface HeroMedia extends TrendingMedia {
   overview?: string;
-  wideBackdropUrl?: string;
 }
 
 export interface HomeHero {
@@ -73,8 +72,7 @@ const API_DATE_TIME =
 function toHeroMedia(item: HomeItem): HeroMedia {
   return {
     ...fromHomeItem(item),
-    backdropUrl: item.backdrop.medium,
-    wideBackdropUrl: item.backdrop.large,
+    backdropUrl: item.backdrop.large,
     overview: item.overview ?? undefined,
   };
 }

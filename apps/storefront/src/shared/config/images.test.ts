@@ -99,6 +99,17 @@ describe('media image urls', () => {
     expect(loadImages(undefined).tmdbPathOf(url)).toBe(path);
   });
 
+  it.each([
+    'https://img.ratingo.top/tmdb/SIZE/backdrop.jpg',
+    'https://image.tmdb.org/t/p/SIZE/backdrop.jpg',
+    'https://api.ratingo.top/api/media-images/SIZE/backdrop.jpg',
+    '/api/media-images/SIZE/backdrop.jpg',
+  ])('finds the wide file of %s', (template) => {
+    const large = template.replace('SIZE', 'w1280');
+
+    expect(loadImages(undefined).wideBackdropUrl(large)).toBe(template.replace('SIZE', 'w1920'));
+  });
+
   describe('pictures that moderators uploaded', () => {
     const FILE = `p${'0a'.repeat(16)}.jpg`;
     const OWN = 'https://api.ratingo.top/api/media-images';

@@ -72,13 +72,7 @@ export function MediaDetailsView({ view, locale, trackingState }: MediaDetailsVi
           view={heroView}
           locale={locale}
           dict={dict}
-          backdrop={
-            <PublishedBackdrop
-              mediaItemId={view.mediaItemId}
-              url={view.backdropUrl}
-              largeUrl={view.backdropLargeUrl}
-            />
-          }
+          backdrop={<PublishedBackdrop mediaItemId={view.mediaItemId} url={view.backdropUrl} />}
           actions={
             <HeroActions
               media={actionMediaOf(view, trackingState)}

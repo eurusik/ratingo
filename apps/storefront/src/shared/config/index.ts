@@ -23,6 +23,7 @@ export {
   tmdbPosterUrl,
   tmdbSrcSet,
   tmdbStillUrl,
+  wideBackdropUrl,
   type TmdbImageWidth,
   type TmdbPosterWidth,
 } from './images';

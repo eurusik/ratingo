@@ -26,7 +26,7 @@ export function BackdropPagePreview({ view, image }: BackdropPagePreviewProps) {
         view={view}
         locale={locale}
         dict={{ details: dict.details, media: dict.media, release: dict.release }}
-        backdrop={<HeroBackdrop url={image.medium} largeUrl={image.large} />}
+        backdrop={<HeroBackdrop url={image.large} />}
         actions={ACTIONS_PLACE}
       />
     </main>

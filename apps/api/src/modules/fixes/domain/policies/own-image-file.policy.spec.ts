@@ -9,6 +9,7 @@ import {
   toOwnImageFile,
   toOwnImagePath,
   toStoredSize,
+  toSubstituteFile,
 } from './own-image-file.policy';
 
 const HEX = '0123456789abcdef'.repeat(2);
@@ -46,6 +47,19 @@ describe('toOwnImageFile', () => {
         return file === null || !/[/\\]|\.\./.test(file.size + file.name);
       }),
     );
+  });
+});
+
+describe('toSubstituteFile', () => {
+  it('gives the largest file for the size that older uploads do not have', () => {
+    expect(toSubstituteFile({ size: 'w1920', name: BACKDROP })).toEqual({
+      size: 'original',
+      name: BACKDROP,
+    });
+  });
+
+  it.each(['w300', 'w780', 'w1280', 'original'])('gives nothing for %s', (size) => {
+    expect(toSubstituteFile({ size, name: BACKDROP })).toBeNull();
   });
 });
 
