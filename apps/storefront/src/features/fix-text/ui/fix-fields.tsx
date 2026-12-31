@@ -10,9 +10,10 @@ import {
   TextField,
 } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
-import type { FixField } from '@/shared/api';
+import { siteTextOf, textKindOf, textNameOf } from '@/entities/fix';
+import type { TextFixField } from '@/shared/api';
 import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
-import { textKindOf } from '../model/fix-target';
+import { sameTitle } from '@/shared/lib';
 import type { FixFormState, FixInput } from '../model/use-fix-form';
 
 const NEAR_LIMIT_SHARE = 0.8;
@@ -20,19 +21,34 @@ const NEAR_LIMIT_SHARE = 0.8;
 const TEXT_AREA =
   'min-h-36 w-full flex-1 resize-none rounded-[20px] px-4 py-3.5 text-base leading-normal wrap-anywhere sm:text-base md:min-h-40';
 
-export function fieldLabel(field: FixField, dict: Dictionary): string {
+export function fieldLabel(field: TextFixField, dict: Dictionary): string {
   return field === 'episode.overview'
     ? dict.fixText.fields.episodeOverview
-    : dict.fixText.fields[textKindOf(field)];
+    : dict.fixText.fields[textNameOf(field)];
 }
 
-function LengthCounter({ length, max }: { length: number; max: number }) {
+function fieldHint(field: TextFixField, form: FixFormState, dict: Dictionary): string | null {
+  if (field !== 'media.originalTitle' && field !== 'media.englishTitle') return null;
+  const title = siteTextOf(form.context.data, 'media.title') ?? '';
+  const original = siteTextOf(form.context.data, 'media.originalTitle') ?? '';
+  const copy =
+    dict.fixText.hints[field === 'media.originalTitle' ? 'originalTitle' : 'englishTitle'];
+  return interpolate(sameTitle(title, original) ? copy.same : copy.shown, { original });
+}
+
+function FieldNote({ hint, length, max }: { hint: string | null; length: number; max: number }) {
   const { dict } = useTranslation();
-  if (length < max * NEAR_LIMIT_SHARE) return null;
+  const isNearLimit = length >= max * NEAR_LIMIT_SHARE;
+  if (!hint && !isNearLimit) return null;
 
   return (
-    <Description className="self-end text-xs text-muted tabular-nums">
-      {interpolate(dict.fixText.counter, { count: length, max })}
+    <Description className="flex gap-3 text-[13px] leading-snug text-muted">
+      {hint ? <span className="min-w-0 wrap-anywhere">{hint}</span> : null}
+      {isNearLimit ? (
+        <span className="ms-auto shrink-0 text-xs leading-[inherit] tabular-nums">
+          {interpolate(dict.fixText.counter, { count: length, max })}
+        </span>
+      ) : null}
     </Description>
   );
 }
@@ -77,7 +93,11 @@ function FixTextField({
           className={TEXT_AREA}
         />
       )}
-      <LengthCounter length={input.value.length} max={input.maxLength} />
+      <FieldNote
+        hint={fieldHint(input.field, form, dict)}
+        length={input.value.length}
+        max={input.maxLength}
+      />
       <FieldError>
         <span role="alert">{problem ? dict.fixText.problems[problem] : null}</span>
       </FieldError>
@@ -96,7 +116,7 @@ export function FixFields({ form, autoFocus }: { form: FixFormState; autoFocus: 
   ));
 }
 
-export function FixFieldsSkeleton({ fields }: { fields: readonly FixField[] }) {
+export function FixFieldsSkeleton({ fields }: { fields: readonly TextFixField[] }) {
   const { dict } = useTranslation();
 
   return fields.map((field) => {

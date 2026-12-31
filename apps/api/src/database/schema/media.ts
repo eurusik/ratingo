@@ -17,11 +17,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { MediaType } from '@/common/enums/media-type.enum';
-import {
-  type VideoSiteEnum,
-  type VideoTypeEnum,
-  type VideoLanguageEnum,
-} from '@/common/enums/video.enum';
+import { type VideoSiteEnum, type VideoTypeEnum } from '@/common/enums/video.enum';
 import { type Credits, type WatchProvidersMap } from '@/modules/ingestion/public';
 import { MEDIA_CREDIT_KIND } from '@/modules/shared/contracts';
 
@@ -49,8 +45,8 @@ export interface Video {
   site: VideoSiteEnum;
   type: VideoTypeEnum;
   official: boolean;
-  language: VideoLanguageEnum; // iso_639_1
-  country: string; // iso_3166_1
+  language: string;
+  country?: string;
 }
 
 // --- CORE CATALOG ---
@@ -80,6 +76,7 @@ export const mediaItems = pgTable(
     posterPath: text('poster_path'),
     backdropPath: text('backdrop_path'),
     videos: jsonb('videos').$type<Video[] | null>().default(null),
+    sourceVideos: jsonb('source_videos').$type<Video[]>(),
     credits: jsonb('credits').$type<Credits>().default({ cast: [], crew: [] }),
     /**
      * Raw watch providers data from TMDB.

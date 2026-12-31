@@ -4,12 +4,28 @@ import { apiDelete, apiGet, apiPost } from '@ratingo/web-core/api';
 export type FixContext = components['schemas']['FixContextDto'];
 export type FixableText = components['schemas']['FixableTextDto'];
 export type FixField = components['schemas']['FixField'];
+export type FixablePicture = components['schemas']['FixablePictureDto'];
+export type PictureFixField = components['schemas']['PictureFixField'];
+export type TitleImage = components['schemas']['TitleImageDto'];
+export type TitleImages = components['schemas']['TitleImagesDto'];
+export type ImageUrls = components['schemas']['ImageDto'];
+export type ImageKind = components['schemas']['ImageKind'];
+export type ModeratedTrailer = components['schemas']['ModeratedTrailerDto'];
+export type TitleTrailers = components['schemas']['TitleTrailersDto'];
+export type TrailerLookup = components['schemas']['TrailerLookupDto'];
+export type TrailerFixRequest = components['schemas']['TrailerFixRequestDto'];
+export type TrailerFixResult = components['schemas']['TrailerFixResponseDto'];
+export type TextFixField = components['schemas']['TextFixField'];
 export type FixReason = components['schemas']['FixReason'];
 export type DirectFixRequest = components['schemas']['DirectFixRequestDto'];
 export type SavedFix = components['schemas']['SavedChangeDto'];
 export type Revision = components['schemas']['RevisionDto'];
 export type RevisionActor = components['schemas']['RevisionActorDto'];
 export type RevisionDetails = components['schemas']['RevisionDetailsDto'];
+export type RevisionPicture = components['schemas']['RevisionPictureDto'];
+export type RevisionTrailer = components['schemas']['RevisionTrailerDto'];
+export type TrailerChangeKind = components['schemas']['TrailerChangeKind'];
+export type LoggedTrailer = components['schemas']['LoggedTrailerDto'];
 export type RevisionPage = components['schemas']['RevisionListDto'];
 export type RevisionReason = components['schemas']['RevisionReasonDto'];
 export type TeamMember = components['schemas']['TeamMemberDto'];
@@ -34,6 +50,7 @@ interface FixContextQuery {
 
 interface RevisionsQuery {
   filter: RevisionFilter;
+  mediaItemId?: string;
   search?: string;
   cursor?: string;
 }
@@ -49,18 +66,40 @@ export const moderationApi = {
     });
   },
 
+  getTitleImages(mediaItemId: string, kind: ImageKind, signal?: AbortSignal): Promise<TitleImages> {
+    return apiGet<TitleImages>(`moderation/titles/${encodeURIComponent(mediaItemId)}/images`, {
+      searchParams: { kind },
+      signal,
+    });
+  },
+
   publish(request: DirectFixRequest): Promise<DirectFixResult> {
     return apiPost<DirectFixResult>('moderation/direct-fixes', request);
   },
 
+  getTitleTrailers(mediaItemId: string, signal?: AbortSignal): Promise<TitleTrailers> {
+    return apiGet<TitleTrailers>(`moderation/titles/${encodeURIComponent(mediaItemId)}/trailers`, {
+      signal,
+    });
+  },
+
+  lookUpTrailer(mediaItemId: string, url: string, signal?: AbortSignal): Promise<TrailerLookup> {
+    return apiPost<TrailerLookup>('moderation/trailer-lookups', { mediaItemId, url }, { signal });
+  },
+
+  publishTrailer(request: TrailerFixRequest): Promise<TrailerFixResult> {
+    return apiPost<TrailerFixResult>('moderation/trailer-fixes', request);
+  },
+
   listRevisions(
-    { filter, search, cursor }: RevisionsQuery,
+    { filter, mediaItemId, search, cursor }: RevisionsQuery,
     signal?: AbortSignal,
   ): Promise<RevisionPage> {
     return apiGet<RevisionPage>('moderation/revisions', {
       searchParams: {
         filter,
         limit: REVISIONS_PAGE_SIZE,
+        ...(mediaItemId ? { mediaItemId } : {}),
         ...(search ? { search } : {}),
         ...(cursor ? { cursor } : {}),
       },

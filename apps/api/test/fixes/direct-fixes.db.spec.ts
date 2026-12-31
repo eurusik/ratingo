@@ -80,6 +80,7 @@ describeWithDatabase('direct fixes on a migrated database', () => {
 
   const log = async (onlyReverted = false) => {
     const { revisions } = await fixes.revisionLog.list({
+      mediaItemId: null,
       onlyReverted,
       search: String(fixes.userId),
       afterId: null,
@@ -360,7 +361,7 @@ describeWithDatabase('direct fixes on a migrated database', () => {
         ],
         { address: null },
       );
-      const query = { onlyReverted: false, search: 'ведмідь', limit: 2 };
+      const query = { mediaItemId: null, onlyReverted: false, search: 'ведмідь', limit: 2 };
       const texts: (string | null)[] = [];
       let afterId: string | null = null;
       do {
@@ -379,6 +380,27 @@ describeWithDatabase('direct fixes on a migrated database', () => {
 
       await fixes.softDelete();
       await expect(log()).resolves.toEqual([]);
+    });
+
+    it('shows one title with its episodes and nothing for another title', async () => {
+      await publish(FIRST);
+      await send([{ field: MEDIA_TITLE, seen: 'Source show', value: 'Ведмідь' }], {
+        address: null,
+      });
+      const listOf = async (mediaItemId: string, limit = 50) => {
+        const { revisions } = await fixes.revisionLog.list({
+          mediaItemId,
+          onlyReverted: false,
+          search: null,
+          afterId: null,
+          limit,
+        });
+        return revisions.map(({ textAfter }) => textAfter);
+      };
+
+      await expect(listOf(fixes.mediaItemId)).resolves.toEqual(['Ведмідь', FIRST]);
+      await expect(listOf(fixes.mediaItemId, 1)).resolves.toEqual(['Ведмідь']);
+      await expect(listOf(randomUUID())).resolves.toEqual([]);
     });
   });
 });

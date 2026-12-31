@@ -4,7 +4,10 @@ import { ConfigModule } from '@nestjs/config';
 
 import { apiOnly, workerOnly } from '@/common/runtime/app-role';
 import fixesConfig from '@/config/fixes.config';
+import mediaUploadsConfig, { type MediaUploadsConfig } from '@/config/media-uploads.config';
+import youtubeConfig from '@/config/youtube.config';
 
+import { CatalogPolicyModule } from '../catalog-policy/catalog-policy.module';
 import {
   DEFAULT_INGESTION_JOB_OPTIONS,
   INGESTION_QUEUE,
@@ -12,34 +15,53 @@ import {
 } from '../shared/contracts';
 import { ModerationRolesModule } from '../shared/moderation-roles';
 import { WebPageCacheModule } from '../shared/web-page-cache';
+import { TmdbModule } from '../tmdb/tmdb.module';
 import { UserActionsModule } from '../user-actions/user-actions.module';
 
 import { ChangedPageService } from './application/services/changed-page.service';
 import { DirectFixesService } from './application/services/direct-fixes.service';
 import { OverrideDriftService } from './application/services/override-drift.service';
+import { OwnImagesService } from './application/services/own-images.service';
 import { RevisionLogService } from './application/services/revision-log.service';
+import { SourceValuesService } from './application/services/source-values.service';
 import { TeamService } from './application/services/team.service';
+import { TitleImagesService } from './application/services/title-images.service';
+import { TrailerFixesService } from './application/services/trailer-fixes.service';
+import { IMAGE_STORE_PORT } from './domain/ports/image-store.port';
 import { OVERRIDE_METRICS_PORT } from './domain/ports/override-metrics.port';
+import { TITLE_IMAGES_PORT } from './domain/ports/title-images.port';
 import { TITLE_RESYNC_PORT } from './domain/ports/title-resync.port';
+import { VIDEO_LOOKUP_PORT } from './domain/ports/video-lookup.port';
 import { FIX_REPOSITORY } from './domain/repositories/fix.repository.interface';
+import { IMAGE_REPOSITORY } from './domain/repositories/image.repository.interface';
 import { OVERRIDE_REPOSITORY } from './domain/repositories/override.repository.interface';
 import { REVISION_LOG_REPOSITORY } from './domain/repositories/revision-log.repository.interface';
 import { TEAM_REPOSITORY } from './domain/repositories/team.repository.interface';
+import { TRAILER_REPOSITORY } from './domain/repositories/trailer.repository.interface';
 import { BullMqTitleResyncAdapter } from './infrastructure/adapters/bullmq-title-resync.adapter';
 import { DrizzleSourceWritesAdapter } from './infrastructure/adapters/drizzle-source-writes.adapter';
+import { createImageStore } from './infrastructure/adapters/image-store.factory';
+import { TmdbTitleImagesAdapter } from './infrastructure/adapters/tmdb-title-images.adapter';
+import { YoutubeOembedAdapter } from './infrastructure/adapters/youtube-oembed.adapter';
 import { OtelOverrideMetricsAdapter } from './infrastructure/metrics/otel-override-metrics.adapter';
 import { OverridesGaugeObserver } from './infrastructure/metrics/overrides-gauge.observer';
 import { DrizzleFixRepository } from './infrastructure/repositories/drizzle-fix.repository';
+import { DrizzleImageRepository } from './infrastructure/repositories/drizzle-image.repository';
 import { DrizzleOverrideRepository } from './infrastructure/repositories/drizzle-override.repository';
 import { DrizzleRevisionLogRepository } from './infrastructure/repositories/drizzle-revision-log.repository';
 import { DrizzleTeamRepository } from './infrastructure/repositories/drizzle-team.repository';
+import { DrizzleTrailerRepository } from './infrastructure/repositories/drizzle-trailer.repository';
+import { MediaImagesController } from './presentation/controllers/media-images.controller';
 import { ModerationController } from './presentation/controllers/moderation.controller';
 import { TeamController } from './presentation/controllers/team.controller';
+import { TrailersController } from './presentation/controllers/trailers.controller';
 import { WelcomeController } from './presentation/controllers/welcome.controller';
 
 @Module({
   imports: [
     ConfigModule.forFeature(fixesConfig),
+    ConfigModule.forFeature(mediaUploadsConfig),
+    ConfigModule.forFeature(youtubeConfig),
     BullModule.registerQueue({
       name: INGESTION_QUEUE,
       defaultJobOptions: DEFAULT_INGESTION_JOB_OPTIONS,
@@ -47,20 +69,46 @@ import { WelcomeController } from './presentation/controllers/welcome.controller
     WebPageCacheModule,
     ModerationRolesModule,
     UserActionsModule,
+    TmdbModule,
+    CatalogPolicyModule,
   ],
-  controllers: apiOnly(ModerationController, TeamController, WelcomeController),
+  controllers: apiOnly(
+    MediaImagesController,
+    ModerationController,
+    TeamController,
+    TrailersController,
+    WelcomeController,
+  ),
   providers: [
-    ...apiOnly(ChangedPageService, DirectFixesService, RevisionLogService, TeamService),
+    ...apiOnly(
+      ChangedPageService,
+      DirectFixesService,
+      OwnImagesService,
+      RevisionLogService,
+      TeamService,
+      TitleImagesService,
+      TrailerFixesService,
+      {
+        provide: IMAGE_STORE_PORT,
+        useFactory: (config: MediaUploadsConfig) => createImageStore(config),
+        inject: [mediaUploadsConfig.KEY],
+      },
+    ),
     OverrideDriftService,
+    SourceValuesService,
     { provide: OVERRIDE_REPOSITORY, useClass: DrizzleOverrideRepository },
     { provide: FIX_REPOSITORY, useClass: DrizzleFixRepository },
     { provide: REVISION_LOG_REPOSITORY, useClass: DrizzleRevisionLogRepository },
     { provide: TEAM_REPOSITORY, useClass: DrizzleTeamRepository },
+    { provide: IMAGE_REPOSITORY, useClass: DrizzleImageRepository },
+    { provide: TRAILER_REPOSITORY, useClass: DrizzleTrailerRepository },
+    { provide: VIDEO_LOOKUP_PORT, useClass: YoutubeOembedAdapter },
+    { provide: TITLE_IMAGES_PORT, useClass: TmdbTitleImagesAdapter },
     { provide: OVERRIDE_METRICS_PORT, useClass: OtelOverrideMetricsAdapter },
     { provide: TITLE_RESYNC_PORT, useClass: BullMqTitleResyncAdapter },
     { provide: SOURCE_WRITES_PORT, useClass: DrizzleSourceWritesAdapter },
     ...workerOnly(OverridesGaugeObserver),
   ],
-  exports: [SOURCE_WRITES_PORT, OverrideDriftService],
+  exports: [SOURCE_WRITES_PORT, OverrideDriftService, SourceValuesService],
 })
 export class FixesModule {}

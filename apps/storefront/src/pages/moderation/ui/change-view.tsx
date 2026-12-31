@@ -2,11 +2,11 @@
 
 import { useState } from 'react';
 import { Button, Skeleton, buttonVariants } from '@heroui/react';
-import { Undo2 } from 'lucide-react';
+import { RotateCw, Undo2 } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
 import { UserCardTrigger } from '@/entities/user';
-import { TextCard, textKindOf } from '@/features/fix-text';
-import type { Revision, RevisionDetails, RevisionReason } from '@/shared/api';
+import { TextCard, isPictureField, isTextField, textNameOf } from '@/entities/fix';
+import type { Revision, RevisionDetails, RevisionReason, TextFixField } from '@/shared/api';
 import { MODERATION_ROUTE, mediaRoute, showSeasonRoute } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { SHARED_ART_TARGET, formatMoment, useClientNow, useCloseOnHide } from '@/shared/lib';
@@ -23,14 +23,19 @@ import {
   SectionError,
 } from '@/shared/ui';
 import { useRevision } from '../model/revision-queries';
-import { revisionAuthor } from '../model/revision-texts';
+import { isKnownField, reasonLabel, revisionAuthor } from '../model/revision-texts';
 import { useRevertRevision } from '../model/use-revert-revision';
+import { ChangePictures, RestoredPictureNote } from './change-pictures';
+import { ChangeTrailer, RestoredTrailerNote } from './change-trailer';
 import { ModerationShell } from './moderation-shell';
 import { RevertDialog } from './revert-dialog';
 
 const AVATAR_PIXELS = 40;
 
 const AUTHOR_NAME = 'block max-w-full truncate text-[15px] font-bold';
+
+const WIDE_ACTION =
+  'h-12 w-full gap-2 rounded-full text-[15px] font-bold text-foreground md:w-auto md:self-start md:px-6';
 
 const CARD_HEIGHTS = ['h-24', 'h-28'] as const;
 
@@ -139,10 +144,10 @@ function Author({ revision }: { revision: Revision }) {
   );
 }
 
-function Reason({ reason }: { reason: RevisionReason }) {
+function Reason({ reason, field }: { reason: RevisionReason; field: string }) {
   const { dict } = useTranslation();
-  const { change, revert } = dict.moderation;
-  const text = [reason.code ? revert.reasons[reason.code] : null, reason.note]
+  const { change } = dict.moderation;
+  const text = [reason.code ? reasonLabel(reason.code, field, dict.moderation) : null, reason.note]
     .filter(Boolean)
     .join('. ');
   if (!text) return null;
@@ -155,14 +160,29 @@ function Reason({ reason }: { reason: RevisionReason }) {
   );
 }
 
-function ChangeTexts({ revision }: { revision: Revision }) {
+function UnknownChange() {
+  const { dict } = useTranslation();
+  const { text, reload } = dict.moderation.change.unknown;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-[15px] leading-normal text-muted">{text}</p>
+      <Button variant="secondary" onPress={() => window.location.reload()} className={WIDE_ACTION}>
+        <RotateCw aria-hidden className="size-4.5" />
+        {reload}
+      </Button>
+    </div>
+  );
+}
+
+function ChangeTexts({ revision, field }: { revision: Revision; field: TextFixField }) {
   const { dict } = useTranslation();
   const copy = dict.moderation.change;
 
   return (
     <section aria-labelledby="changed-field" className="flex flex-col gap-3">
       <h3 id="changed-field" className="text-[15px] font-bold">
-        {copy.field[textKindOf(revision.field)]}
+        {copy.field[textNameOf(field)]}
       </h3>
       <TextCard
         label={revision.isBeforeOurs || !revision.textBefore ? copy.before : copy.beforeFromSource}
@@ -177,6 +197,14 @@ function ChangeTexts({ revision }: { revision: Revision }) {
       />
     </section>
   );
+}
+
+function ChangedValues({ revision }: { revision: Revision }) {
+  const { field, trailer } = revision;
+  if (trailer) return <ChangeTrailer trailer={trailer} />;
+  if (isTextField(field)) return <ChangeTexts revision={revision} field={field} />;
+  if (isPictureField(field)) return <ChangePictures revision={revision} field={field} />;
+  return <UnknownChange />;
 }
 
 function ChangeGone() {
@@ -233,26 +261,29 @@ function Change({ revisionId }: { revisionId: string }) {
     <Reveal className="flex flex-col gap-4 pb-6">
       <ChangedTitle revision={revision} />
       <Author revision={revision} />
-      {revision.reason ? <Reason reason={revision.reason} /> : null}
-      <ChangeTexts revision={revision} />
+      {revision.reason ? <Reason reason={revision.reason} field={revision.field} /> : null}
+      <ChangedValues revision={revision} />
       {revision.isReverted ? <RowStatus>{copy.isReverted}</RowStatus> : null}
-      {details && revert.canRevert(details) ? (
-        <Reveal>
+      {details && isKnownField(details.field) && revert.canRevert(details) ? (
+        <Reveal className="flex flex-col gap-2">
           <Button
             variant="secondary"
             isPending={revert.isPending && !isAsking}
             onPress={startRevert}
-            className="h-12 w-full gap-2 rounded-full text-[15px] font-bold text-foreground md:w-auto md:px-6"
+            className={WIDE_ACTION}
           >
             <Undo2 aria-hidden className="size-4.5" />
             {revert.isPending && !isAsking ? copy.reverting : copy.revert}
           </Button>
+          <RestoredPictureNote details={details} />
+          <RestoredTrailerNote {...details} />
         </Reveal>
       ) : null}
-      {asked ? (
+      {asked && isKnownField(asked.field) ? (
         <RevertDialog
           key={asked.headSeq}
           details={asked}
+          field={asked.field}
           isOpen={isAsking}
           isPending={revert.isPending}
           onConfirm={(reason) => revert.send({ details: asked, reason })}

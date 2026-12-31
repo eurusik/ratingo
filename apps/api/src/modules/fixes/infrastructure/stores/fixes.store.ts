@@ -29,7 +29,10 @@ export interface NewDirectFix {
   id: string;
   submissionId: string;
   clientKey: string;
-  target: Pick<StoredOverride, 'mediaItemId' | 'entityKind' | 'field' | 'address' | 'anchor'>;
+  target: Pick<
+    StoredOverride,
+    'mediaItemId' | 'entityKind' | 'field' | 'itemKey' | 'address' | 'anchor'
+  >;
   value: string | null;
   base: { value: string | null; origin: ValueOriginType };
   actorId: string;
@@ -51,7 +54,7 @@ export async function insertDirectFix(
     proposedValue: value,
     baseValue: base.value,
     baseOrigin: base.origin,
-    flags: findFixWarnings(value),
+    flags: findFixWarnings(target.field, value),
     state: initialFixState(FixReviewMode.DIRECT),
     reviewMode: FixReviewMode.DIRECT,
     decisionSeq: 1,

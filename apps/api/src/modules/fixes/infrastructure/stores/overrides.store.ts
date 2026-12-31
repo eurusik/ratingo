@@ -1,7 +1,11 @@
-import { and, eq, sql, type SQL } from 'drizzle-orm';
+import { and, eq, ne, sql, type SQL } from 'drizzle-orm';
 
 import * as schema from '@/database/schema';
-import { FIX_OPERATION, FixEntityKind } from '@/modules/fixes/domain/constants/fix.constants';
+import {
+  FIX_OPERATION,
+  FixEntityKind,
+  FixField,
+} from '@/modules/fixes/domain/constants/fix.constants';
 import {
   OverrideState,
   type DetachReasonType,
@@ -11,6 +15,7 @@ import type {
   EpisodeTextOverride,
   MediaTextOverride,
   StoredOverride,
+  TrailerOverride,
 } from '@/modules/fixes/domain/entities/stored-override.entity';
 import { FIX_FIELDS } from '@/modules/fixes/domain/policies/fix-field.registry';
 import { toTargetKey } from '@/modules/fixes/domain/utils/target-key';
@@ -27,7 +32,35 @@ export async function loadOverrides(
   tx: FixesTransaction,
   mediaItemId: string,
 ): Promise<StoredOverride[]> {
-  const rows = await tx
+  const rows = await readRows(
+    tx,
+    mediaItemId,
+    ne(schema.catalogOverrides.field, FixField.MEDIA_VIDEOS),
+  );
+  return rows.flatMap((row) => toStoredOverride(mediaItemId, row) ?? []);
+}
+
+export async function loadTrailerOverrides(
+  tx: FixesTransaction,
+  mediaItemId: string,
+): Promise<TrailerOverride[]> {
+  const rows = await readRows(
+    tx,
+    mediaItemId,
+    eq(schema.catalogOverrides.field, FixField.MEDIA_VIDEOS),
+  );
+  return rows.map((row) => ({
+    ...toContent(mediaItemId, row),
+    entityKind: FixEntityKind.MEDIA,
+    field: FixField.MEDIA_VIDEOS,
+    itemKey: row.itemKey,
+    address: null,
+    anchor: null,
+  }));
+}
+
+function readRows(tx: FixesTransaction, mediaItemId: string, ofField: SQL): Promise<OverrideRow[]> {
+  return tx
     .select()
     .from(schema.catalogOverrides)
     .where(
@@ -35,14 +68,14 @@ export async function loadOverrides(
         eq(schema.catalogOverrides.mediaItemId, mediaItemId),
         eq(schema.catalogOverrides.op, FIX_OPERATION),
         isPlacedOrDetached,
+        ofField,
       ),
     )
     .orderBy(schema.catalogOverrides.createdAt, schema.catalogOverrides.id);
-  return rows.flatMap((row) => toStoredOverride(mediaItemId, row) ?? []);
 }
 
-function toStoredOverride(mediaItemId: string, row: OverrideRow): StoredOverride | null {
-  const content = {
+function toContent(mediaItemId: string, row: OverrideRow) {
+  return {
     id: row.id,
     mediaItemId,
     state: row.state,
@@ -53,6 +86,10 @@ function toStoredOverride(mediaItemId: string, row: OverrideRow): StoredOverride
     detachedReason: row.detachedReason as DetachReasonType | null,
     headSeq: row.headSeq,
   };
+}
+
+function toStoredOverride(mediaItemId: string, row: OverrideRow): StoredOverride | null {
+  const content = toContent(mediaItemId, row);
   if (row.entityKind === FixEntityKind.MEDIA) {
     const field = row.field as MediaTextOverride['field'];
     return { ...content, entityKind: FixEntityKind.MEDIA, field, address: null, anchor: null };

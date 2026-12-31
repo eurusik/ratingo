@@ -254,11 +254,15 @@
     },
     {
       "host": "www.wikidata.org",
-      "description": "Finds the Ukrainian Wikipedia article of a person from the TMDB Wikidata id."
+      "description": "Finds a person's Ukrainian Wikipedia article."
     },
     {
       "host": "uk.wikipedia.org",
-      "description": "Ukrainian person bios (article intro) when TMDB has none; shown with attribution."
+      "description": "Ukrainian person bios when TMDB has none."
+    },
+    {
+      "host": "www.youtube.com",
+      "description": "Names of trailers added by moderators."
     }
   ]
 }

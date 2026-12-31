@@ -84,6 +84,8 @@ const sharedEnvKeys = {
   PEOPLE_STUB_CLEANUP: optionalString().valid('true', 'false').optional(),
   PEOPLE_STUB_BACKFILL_ON_START: optionalString().valid('true', 'false').optional(),
   FIXES_APPLY_ENABLED: optionalString().valid('true', 'false').optional(),
+  OWN_IMAGE_BASE_URL: optionalString().uri().optional(),
+  MEDIA_UPLOADS_DIR: optionalString().optional(),
   RATINGO_PROFILE: optionalString()
     .trim()
     .lowercase()

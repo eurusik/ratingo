@@ -1,8 +1,9 @@
 import { MediaType } from '@/common/enums/media-type.enum';
 import { utcDateFromDayId } from '@/common/utils/date.util';
 
-import { FixField, FixReviewMode } from '../constants/fix.constants';
+import { FixField, FixReason, FixReviewMode } from '../constants/fix.constants';
 import { OverrideState, RevisionOrigin } from '../constants/override.constants';
+import { TrailerChangeKind } from '../constants/trailer.constants';
 import type {
   LoggedChange,
   OverrideHistory,
@@ -25,9 +26,12 @@ function change(seq: number, over: Partial<LoggedChange> = {}): LoggedChange {
       address: null,
       title: { id: 'media', type: MediaType.SHOW, slug: 'show', title: 'Шоу', posterPath: null },
       textBefore: null,
+      pictureBefore: null,
       isBeforeOurs: false,
       textAfter: `Текст ${seq}`,
+      pictureAfter: null,
       isAfterOurs: true,
+      trailer: null,
       actor: null,
       reason: null,
       isReverted: false,
@@ -38,10 +42,68 @@ function change(seq: number, over: Partial<LoggedChange> = {}): LoggedChange {
 }
 
 function history(...changes: LoggedChange[]): OverrideHistory {
-  return { state: OverrideState.ACTIVE, headSeq: changes.length, changes };
+  return {
+    state: OverrideState.ACTIVE,
+    headSeq: changes.length,
+    sourcePicture: null,
+    sourceTrailer: null,
+    changes,
+  };
 }
 
 describe('describeRevision', () => {
+  it('shows the picture that a revert returns and the reasons for a picture', () => {
+    const picture = { path: '/ours.jpg', language: 'uk' };
+    const sourcePicture = { path: '/source.jpg', language: null };
+    const first = change(1);
+    const second = change(2);
+    first.record = { ...first.record, field: FixField.MEDIA_POSTER, pictureAfter: picture };
+    second.record = {
+      ...second.record,
+      field: FixField.MEDIA_POSTER,
+      pictureBefore: picture,
+      isBeforeOurs: true,
+    };
+    const posters = { ...history(first, second), sourcePicture };
+
+    expect(describeRevision(posters, 'revision-1', 'admin')).toMatchObject({
+      restoredPicture: sourcePicture,
+      allowedReasons: expect.arrayContaining([FixReason.WATERMARK_OR_FANMADE]),
+    });
+    expect(describeRevision(posters, 'revision-2', 'admin')).toMatchObject({
+      restoredPicture: picture,
+    });
+    expect(describeRevision(history(change(1)), 'revision-1', 'admin')).toMatchObject({
+      restoredPicture: null,
+      allowedReasons: expect.not.arrayContaining([FixReason.WATERMARK_OR_FANMADE]),
+    });
+  });
+
+  it('shows the trailer that a revert returns', () => {
+    const ours = { name: 'Офіційний трейлер', language: 'uk', isHidden: false };
+    const sourceTrailer = { name: 'Official Trailer', language: 'en', isHidden: false };
+    const toTrailerChange = (seq: number, isBeforeOurs: boolean): LoggedChange => {
+      const logged = change(seq);
+      const trailer = {
+        key: 'dQw4w9WgXcQ',
+        kind: TrailerChangeKind.EDITED,
+        before: isBeforeOurs ? ours : sourceTrailer,
+        after: ours,
+      };
+      const field = FixField.MEDIA_VIDEOS;
+      return { ...logged, record: { ...logged.record, field, isBeforeOurs, trailer } };
+    };
+    const log = history(toTrailerChange(1, false), toTrailerChange(2, true));
+
+    expect(describeRevision({ ...log, sourceTrailer }, 'revision-1', 'admin')).toMatchObject({
+      restoredTrailer: sourceTrailer,
+      restoredPicture: null,
+      allowedReasons: expect.arrayContaining([FixReason.NOT_OFFICIAL, FixReason.VIDEO_BROKEN]),
+    });
+    expect(describeRevision(log, 'revision-1', 'admin')?.restoredTrailer).toBeNull();
+    expect(describeRevision(log, 'revision-2', 'admin')?.restoredTrailer).toEqual(ours);
+  });
+
   it('lists newer texts that go away with this one', () => {
     const details = describeRevision(
       history(change(1), change(2), change(3)),

@@ -77,6 +77,16 @@ describe('CatalogPolicyService', () => {
     service = moduleRef.get<CatalogPolicyService>(CatalogPolicyService);
   });
 
+  describe('listBlockedLanguages', () => {
+    it('reads the active policy, and blocks nothing without one', async () => {
+      mockPolicyRepository.findActive.mockResolvedValue({ policy: { blockedLanguages: ['ru'] } });
+      await expect(service.listBlockedLanguages()).resolves.toEqual(['ru']);
+
+      mockPolicyRepository.findActive.mockResolvedValue(null);
+      await expect(service.listBlockedLanguages()).resolves.toEqual([]);
+    });
+  });
+
   describe('getActiveOrThrow', () => {
     it('should return active policy when exists', async () => {
       const policy = createMockPolicy();

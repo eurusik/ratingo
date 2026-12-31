@@ -42,7 +42,7 @@ export function formatDate(isoDate: string, locale: Locale): string | undefined 
 }
 
 export function watchingNowLabel(
-  dict: Dictionary,
+  dict: Pick<Dictionary, 'details' | 'media'>,
   locale: Locale,
   count: number,
   totalWatchers?: number,

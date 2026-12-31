@@ -1,7 +1,7 @@
 import { createPreloadedComponent } from '@/shared/lib';
 
-export const FixTitleDialog = createPreloadedComponent(() =>
-  import('./fix-title-dialog').then((module) => module.FixTitleDialog),
+export const FixTitleTextDialog = createPreloadedComponent(() =>
+  import('./fix-title-text-dialog').then((module) => module.FixTitleTextDialog),
 );
 
 export const FixEpisodeDialog = createPreloadedComponent(() =>

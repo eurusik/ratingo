@@ -540,6 +540,27 @@
       "when": 1798531590854,
       "tag": "0076_moderation_role_events",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1798640482056,
+      "tag": "0077_catalog_revisions_title_idx",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1798642443243,
+      "tag": "0078_catalog_images",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1798647734888,
+      "tag": "0079_media_items_source_videos",
+      "breakpoints": true
     }
   ]
 }

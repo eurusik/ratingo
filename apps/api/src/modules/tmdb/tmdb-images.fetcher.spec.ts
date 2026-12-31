@@ -1,0 +1,66 @@
+import { HttpStatus } from '@nestjs/common';
+
+import { MediaType } from '@/common/enums/media-type.enum';
+import { TmdbApiException } from '@/common/exceptions/external-api.exception';
+
+import { TmdbImagesFetcher } from './tmdb-images.fetcher';
+
+const image = (file_path: string, iso_639_1: string | null) => ({
+  file_path,
+  iso_639_1,
+  width: 2000,
+  height: 3000,
+  vote_average: 5.3,
+});
+
+describe('TmdbImagesFetcher', () => {
+  it('asks for pictures of every language', async () => {
+    const request = jest.fn().mockResolvedValue({
+      posters: [image('/uk.jpg', 'uk'), image('/plain.jpg', null), image('/xx.jpg', 'xx')],
+      backdrops: [],
+    });
+
+    const images = await new TmdbImagesFetcher(request).getImages(93405, MediaType.SHOW);
+
+    expect(request).toHaveBeenCalledWith(
+      '/tv/93405/images',
+      {},
+      expect.objectContaining({ skipLanguage: true }),
+    );
+    expect(images.posters).toEqual([
+      { path: '/uk.jpg', language: 'uk', width: 2000, height: 3000, voteAverage: 5.3 },
+      expect.objectContaining({ path: '/plain.jpg', language: null }),
+      expect.objectContaining({ path: '/xx.jpg', language: null }),
+    ]);
+    expect(images.backdrops).toEqual([]);
+  });
+
+  it.each([null, {}])('treats the answer %p as no pictures', async (answer) => {
+    const request = jest.fn().mockResolvedValue(answer);
+
+    await expect(new TmdbImagesFetcher(request).getImages(1, MediaType.MOVIE)).resolves.toEqual({
+      posters: [],
+      backdrops: [],
+    });
+    expect(request.mock.calls[0][0]).toBe('/movie/1/images');
+  });
+
+  it('has no pictures for a title TMDB does not know', async () => {
+    const request = jest
+      .fn()
+      .mockRejectedValue(new TmdbApiException('not found', HttpStatus.NOT_FOUND));
+
+    await expect(new TmdbImagesFetcher(request).getImages(1, MediaType.SHOW)).resolves.toEqual({
+      posters: [],
+      backdrops: [],
+    });
+  });
+
+  it('does not hide other failures', async () => {
+    const failure = new TmdbApiException('rate limited', HttpStatus.TOO_MANY_REQUESTS);
+
+    await expect(
+      new TmdbImagesFetcher(jest.fn().mockRejectedValue(failure)).getImages(1, MediaType.SHOW),
+    ).rejects.toBe(failure);
+  });
+});

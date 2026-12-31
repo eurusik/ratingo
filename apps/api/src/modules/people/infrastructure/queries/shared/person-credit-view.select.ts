@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import * as schema from '@/database/schema';
@@ -13,7 +13,9 @@ const personCreditViewFields = {
   character: schema.personCredits.character,
   title: schema.personCredits.title,
   originalTitle: schema.personCredits.originalTitle,
-  posterPath: schema.personCredits.posterPath,
+  posterPath: sql<
+    string | null
+  >`coalesce(${schema.mediaItems.posterPath}, ${schema.personCredits.posterPath})`,
   releaseDate: schema.personCredits.releaseDate,
   episodeCount: schema.personCredits.episodeCount,
   billingOrder: schema.personCredits.billingOrder,

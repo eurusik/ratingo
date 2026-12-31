@@ -6,8 +6,10 @@ import * as postgres from 'postgres';
 import { MediaType } from '@/common/enums/media-type.enum';
 import * as schema from '@/database/schema';
 import { CREDIT_GROUP } from '@/modules/people/domain/constants/credit-group';
+import { PERSON_CREDITS_SORT } from '@/modules/people/domain/constants/person-page.constants';
 import { computeGroupProgress } from '@/modules/people/domain/policies/person-progress.policy';
 import { personCreditKeyOf } from '@/modules/people/domain/utils/person-credit-key';
+import { PersonCreditsQuery } from '@/modules/people/infrastructure/queries/person-credits.query';
 import { PersonCatalogFactsQuery } from '@/modules/people/infrastructure/queries/person-catalog-facts.query';
 import { DrizzlePersonLibraryRepository } from '@/modules/people/infrastructure/repositories/drizzle-person-library.repository';
 
@@ -22,6 +24,7 @@ describeWithDatabase('seen titles of a person on a migrated database', () => {
   let client: postgres.Sql;
   let library: DrizzlePersonLibraryRepository;
   let facts: PersonCatalogFactsQuery;
+  let credits: PersonCreditsQuery;
   let userId: string;
   let personId: string;
   let personTmdbId: number;
@@ -63,6 +66,7 @@ describeWithDatabase('seen titles of a person on a migrated database', () => {
     client = postgres(DATABASE_URL as string, { max: 2, onnotice: () => undefined });
     const db = drizzle(client, { schema });
     library = new DrizzlePersonLibraryRepository(db);
+    credits = new PersonCreditsQuery(db);
     facts = new PersonCatalogFactsQuery(db);
   });
 
@@ -88,6 +92,23 @@ describeWithDatabase('seen titles of a person on a migrated database', () => {
 
   afterAll(async () => {
     await client.end();
+  });
+
+  it('shows the poster of the catalog, and its own one until the catalog has any', async () => {
+    const filter = {
+      group: CREDIT_GROUP.ACTING,
+      upcoming: false,
+      sort: PERSON_CREDITS_SORT.NEWEST,
+      limit: 1,
+      offset: 0,
+    } as const;
+    const posterOf = async () =>
+      (await credits.execute(personId, filter, TODAY)).items[0].credit.posterPath;
+    await client`update person_credits set poster_path = '/credit.jpg' where person_id = ${personId}`;
+    expect(await posterOf()).toBe('/credit.jpg');
+
+    await client`update media_items set poster_path = '/ours.jpg' where id = ${showId}`;
+    expect(await posterOf()).toBe('/ours.jpg');
   });
 
   it('keeps a show seen while it is being watched again', async () => {

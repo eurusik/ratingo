@@ -1,15 +1,16 @@
 export { daysFromToday } from './days-from-today';
 export { localDayKey, localMonthKey } from './local-day';
 export { initialOf } from './initial';
+export { languageName } from './language-name';
 export { formatMoment } from './moment';
 export {
   ENGLISH_LANGUAGE,
+  isUnreadableTitle,
   needsEnglishFallback,
   originalTitleLang,
   sameTitle,
   secondaryTitle,
   shownOriginalTitle,
-  type SecondaryTitle,
   type TitleNames,
 } from './original-title';
 export { capitalizeFirst } from './text';

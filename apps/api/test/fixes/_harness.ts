@@ -14,18 +14,26 @@ import { ChangedPageService } from '@/modules/fixes/application/services/changed
 import { DirectFixesService } from '@/modules/fixes/application/services/direct-fixes.service';
 import { OverrideDriftService } from '@/modules/fixes/application/services/override-drift.service';
 import { RevisionLogService } from '@/modules/fixes/application/services/revision-log.service';
+import { SourceValuesService } from '@/modules/fixes/application/services/source-values.service';
+import { TitleImagesService } from '@/modules/fixes/application/services/title-images.service';
+import { TrailerFixesService } from '@/modules/fixes/application/services/trailer-fixes.service';
 import { FixField, type FixFieldType } from '@/modules/fixes/domain/constants/fix.constants';
 import type { EpisodeAddress } from '@/modules/fixes/domain/entities/episode-address.entity';
 import type { TitleIdentity } from '@/modules/fixes/domain/entities/title-identity.entity';
 import { captureAnchor } from '@/modules/fixes/domain/policies/episode-anchor.policy';
+import type { SourceVideo } from '@/modules/fixes/domain/entities/trailer.entity';
+import type { TitleImages } from '@/modules/fixes/domain/entities/title-image.entity';
 import type { SavedChange } from '@/modules/fixes/domain/repositories/fix.repository.interface';
 import { toTargetKey } from '@/modules/fixes/domain/utils/target-key';
 import { DrizzleSourceWritesAdapter } from '@/modules/fixes/infrastructure/adapters/drizzle-source-writes.adapter';
 import { DrizzleFixRepository } from '@/modules/fixes/infrastructure/repositories/drizzle-fix.repository';
+import { DrizzleImageRepository } from '@/modules/fixes/infrastructure/repositories/drizzle-image.repository';
 import { DrizzleOverrideRepository } from '@/modules/fixes/infrastructure/repositories/drizzle-override.repository';
 import { DrizzleRevisionLogRepository } from '@/modules/fixes/infrastructure/repositories/drizzle-revision-log.repository';
+import { DrizzleTrailerRepository } from '@/modules/fixes/infrastructure/repositories/drizzle-trailer.repository';
 import { readCatalogTexts } from '@/modules/fixes/infrastructure/stores/catalog-texts.store';
 import { EpisodeDetailsBackfillRepository } from '@/modules/ingestion/infrastructure/repositories/episode-details-backfill.repository';
+import { EnglishTitlesRepository } from '@/modules/ingestion/infrastructure/repositories/english-titles.repository';
 import { EpisodeOriginalTitlesRepository } from '@/modules/ingestion/infrastructure/repositories/episode-original-titles.repository';
 import type { NormalizedMedia, RenumberedEpisode } from '@/modules/shared/contracts';
 
@@ -65,12 +73,17 @@ export class FixesDatabase {
   readonly drift: number[] = [];
   readonly resyncs: TitleIdentity[] = [];
   readonly refreshedPages: string[] = [];
+  sourceImages: TitleImages = { poster: [], backdrop: [] };
+  readonly titleImages: TitleImagesService;
+  readonly trailerFixes: TrailerFixesService;
   readonly directFixes: DirectFixesService;
   readonly revisionLog: RevisionLogService;
   readonly driftCheck: OverrideDriftService;
   readonly stubs: MediaStubUpsertQuery;
   readonly episodeDetails: EpisodeDetailsBackfillRepository;
   readonly originalTitles: EpisodeOriginalTitlesRepository;
+  readonly englishTitles: EnglishTitlesRepository;
+  readonly sourceValues: SourceValuesService;
   readonly sourceWrites: DrizzleSourceWritesAdapter;
   mediaItemId = '';
   userId = '';
@@ -86,25 +99,47 @@ export class FixesDatabase {
     this.db = drizzle(this.client, { schema });
     const clock = { now: () => NOW };
     const metrics = { recordDrift: (count: number) => void this.drift.push(count) };
-    this.sourceWrites = new DrizzleSourceWritesAdapter(this.db, this.config, clock, metrics, {
-      requestResync: (title) => Promise.resolve(void this.resyncs.push(title)),
-    });
+    const resync = {
+      requestResync: (title: TitleIdentity) => Promise.resolve(void this.resyncs.push(title)),
+    };
+    const languages = { listBlockedLanguages: () => Promise.resolve(['ru']) };
+    this.sourceWrites = new DrizzleSourceWritesAdapter(
+      this.db,
+      this.config,
+      clock,
+      metrics,
+      resync,
+    );
     const overrides = new DrizzleOverrideRepository(this.db);
     const fixes = new DrizzleFixRepository(this.db);
     const pages = new ChangedPageService({
       invalidateMediaPage: (_, slug) => Promise.resolve(void this.refreshedPages.push(slug)),
     });
-    this.directFixes = new DirectFixesService(fixes, pages, clock);
+    this.titleImages = new TitleImagesService(
+      new DrizzleImageRepository(this.db),
+      { listImages: () => Promise.resolve(this.sourceImages) },
+      languages,
+    );
+    this.trailerFixes = new TrailerFixesService(
+      new DrizzleTrailerRepository(this.db),
+      { findVideo: (key) => Promise.resolve({ name: `Video ${key}` }) },
+      languages,
+      pages,
+      clock,
+    );
+    this.directFixes = new DirectFixesService(fixes, this.titleImages, pages, clock);
     this.revisionLog = new RevisionLogService(
       new DrizzleRevisionLogRepository(this.db),
       fixes,
       pages,
       clock,
     );
-    this.driftCheck = new OverrideDriftService(overrides, metrics, this.config, clock);
+    this.driftCheck = new OverrideDriftService(overrides, metrics, resync, this.config, clock);
     this.stubs = new MediaStubUpsertQuery(this.db, this.sourceWrites);
     this.episodeDetails = new EpisodeDetailsBackfillRepository(this.db, this.sourceWrites);
     this.originalTitles = new EpisodeOriginalTitlesRepository(this.db);
+    this.englishTitles = new EnglishTitlesRepository(this.db, this.sourceWrites);
+    this.sourceValues = new SourceValuesService(overrides);
     const shows = new DrizzleShowRepository(
       this.db,
       unused,
@@ -196,8 +231,8 @@ export class FixesDatabase {
     address: EpisodeAddress | null = null,
   ): Promise<SavedChange | null> {
     const place = { mediaItemId: this.mediaItemId, address };
-    const { anchor, texts } = await this.directFixes.describe(place);
-    const seen = texts.find((text) => text.field === field)?.text ?? null;
+    const { anchor, texts, pictures } = await this.directFixes.describe(place);
+    const seen = [...texts, ...pictures].find((text) => text.field === field)?.text ?? null;
     const saved = await this.directFixes.publish({
       place,
       anchor,
@@ -295,6 +330,62 @@ export class FixesDatabase {
       .from(schema.mediaItems)
       .where(eq(schema.mediaItems.id, this.mediaItemId));
     return row;
+  }
+
+  async shownPictures(): Promise<{ poster: string | null; backdrop: string | null }> {
+    const { posterPath, backdropPath } = schema.mediaItems;
+    const [row] = await this.db
+      .select({ poster: posterPath, backdrop: backdropPath })
+      .from(schema.mediaItems)
+      .where(eq(schema.mediaItems.id, this.mediaItemId));
+    return row;
+  }
+
+  async storedVideos(): Promise<{ videos: SourceVideo[] | null; source: SourceVideo[] | null }> {
+    const { videos, sourceVideos } = schema.mediaItems;
+    const [row] = await this.db
+      .select({ videos, source: sourceVideos })
+      .from(schema.mediaItems)
+      .where(eq(schema.mediaItems.id, this.mediaItemId));
+    return row;
+  }
+
+  async writeVideosAround(videos: SourceVideo[]): Promise<void> {
+    await this.db
+      .update(schema.mediaItems)
+      .set({ videos })
+      .where(eq(schema.mediaItems.id, this.mediaItemId));
+  }
+
+  chosenImages(): Promise<(typeof schema.catalogImages.$inferSelect)[]> {
+    return this.db
+      .select()
+      .from(schema.catalogImages)
+      .where(eq(schema.catalogImages.mediaItemId, this.mediaItemId))
+      .orderBy(schema.catalogImages.path);
+  }
+
+  async showPosterAround(posterPath: string): Promise<void> {
+    await this.db
+      .update(schema.mediaItems)
+      .set({ posterPath })
+      .where(eq(schema.mediaItems.id, this.mediaItemId));
+  }
+
+  async names(): Promise<{ originalTitle: string | null; englishTitle: string | null }> {
+    const { originalTitle, englishTitle } = schema.mediaItems;
+    const [row] = await this.db
+      .select({ originalTitle, englishTitle })
+      .from(schema.mediaItems)
+      .where(eq(schema.mediaItems.id, this.mediaItemId));
+    return row;
+  }
+
+  async renameAround(originalTitle: string): Promise<void> {
+    await this.db
+      .update(schema.mediaItems)
+      .set({ originalTitle })
+      .where(eq(schema.mediaItems.id, this.mediaItemId));
   }
 
   overrides(): Promise<(typeof schema.catalogOverrides.$inferSelect)[]> {

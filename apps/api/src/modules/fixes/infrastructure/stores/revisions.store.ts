@@ -113,11 +113,12 @@ export async function listTextAuthors(
 export async function findOverrideOfRevision(
   tx: FixesTransaction,
   revisionId: string,
-): Promise<{ overrideId: string; mediaItemId: string } | null> {
+): Promise<{ overrideId: string; mediaItemId: string; field: FixFieldType } | null> {
   const rows = await tx
     .select({
       overrideId: schema.catalogRevisions.overrideId,
       mediaItemId: schema.catalogOverrides.mediaItemId,
+      field: schema.catalogOverrides.field,
     })
     .from(schema.catalogRevisions)
     .innerJoin(
@@ -126,7 +127,13 @@ export async function findOverrideOfRevision(
     )
     .where(eq(schema.catalogRevisions.id, revisionId));
   const row = rows.at(0);
-  return row?.mediaItemId ? { overrideId: row.overrideId, mediaItemId: row.mediaItemId } : null;
+  return row?.mediaItemId
+    ? {
+        overrideId: row.overrideId,
+        mediaItemId: row.mediaItemId,
+        field: row.field as FixFieldType,
+      }
+    : null;
 }
 
 export async function loadHistory(

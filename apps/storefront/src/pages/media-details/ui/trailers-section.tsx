@@ -4,10 +4,12 @@ import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { ScrollShadow } from '@heroui/react';
 import { Play } from 'lucide-react';
+import { TrailerLanguage, trailerLanguageName } from '@/entities/fix';
+import { youtubeThumbnailUrl } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { preloadWhenIdle } from '@/shared/lib';
 import { ReturningImage } from '@/shared/ui';
-import { trailerThumbnailUrl, type Trailer } from '../model/trailers';
+import type { Trailer } from '../model/trailers';
 import { DetailsSection } from './details-section';
 
 const loadTrailerPlayer = () => import('./trailer-player').then((module) => module.TrailerPlayer);
@@ -15,18 +17,21 @@ const loadTrailerPlayer = () => import('./trailer-player').then((module) => modu
 const TrailerPlayer = dynamic(loadTrailerPlayer, { ssr: false });
 
 function TrailerThumb({ trailer, onPlay }: { trailer: Trailer; onPlay: () => void }) {
-  const { dict } = useTranslation();
+  const { dict, locale } = useTranslation();
 
   return (
     <button
       type="button"
       onClick={onPlay}
-      aria-label={interpolate(dict.details.trailers.watch, { title: trailer.title })}
+      aria-label={interpolate(dict.details.trailers.watch, {
+        title: trailer.title,
+        language: trailerLanguageName(trailer.language, dict, locale),
+      })}
       className="flex w-70 flex-col gap-2 rounded-2xl text-start text-foreground transition-opacity hover:opacity-85 active:opacity-70 md:w-full"
     >
       <span className="relative block aspect-video w-full overflow-hidden rounded-[14px] bg-surface-secondary md:rounded-2xl">
         <ReturningImage
-          src={trailerThumbnailUrl(trailer.key)}
+          src={youtubeThumbnailUrl(trailer.key)}
           alt=""
           fill
           unoptimized
@@ -40,7 +45,10 @@ function TrailerThumb({ trailer, onPlay }: { trailer: Trailer; onPlay: () => voi
           <Play className="size-5.5 fill-current" />
         </span>
       </span>
-      <span className="line-clamp-2 text-sm font-semibold">{trailer.title}</span>
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="line-clamp-2 text-sm font-semibold break-words">{trailer.title}</span>
+        <TrailerLanguage language={trailer.language} className="text-[13px] text-muted" />
+      </span>
     </button>
   );
 }

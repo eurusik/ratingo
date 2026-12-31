@@ -554,6 +554,10 @@
   :root:has(.sheet__overlay:not([data-closed])) .toast-region--bottom {
     bottom: calc(var(--safe-bottom) + 1rem);
   }
+
+  :root:has(.sheet__overlay:not([data-closed]) [data-step-bar]) .toast-region--bottom {
+    bottom: calc(max(1rem, var(--safe-bottom)) + 4rem);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

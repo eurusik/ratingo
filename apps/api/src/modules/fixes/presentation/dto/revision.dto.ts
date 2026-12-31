@@ -28,6 +28,7 @@ import {
 } from '@/modules/fixes/domain/constants/override.constants';
 
 import { FIX_FIELD_VALUES } from './fix-context.dto';
+import { LoggedTrailerDto, RevisionTrailerDto } from './trailer.dto';
 
 export const RevisionFilter = { ALL: 'all', REVERTED: 'reverted' } as const;
 export type RevisionFilterType = (typeof RevisionFilter)[keyof typeof RevisionFilter];
@@ -41,6 +42,14 @@ const FILTER_VALUES = Object.values(RevisionFilter);
 const REASON_VALUES = Object.values(FixReason);
 
 export class RevisionListQueryDto {
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Only changes of this title and its episodes',
+  })
+  @IsOptional()
+  @IsUUID()
+  mediaItemId?: string;
+
   @ApiPropertyOptional({ enum: FILTER_VALUES, default: RevisionFilter.ALL })
   @IsOptional()
   @IsIn(FILTER_VALUES)
@@ -137,6 +146,19 @@ export class RevisionActorDto {
   isProfilePublic!: boolean;
 }
 
+export class RevisionPictureDto {
+  @ApiProperty({ type: ImageDto })
+  image!: ImageDto;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: 'uk',
+    description: 'ISO 639-1, zxx for a picture without words, null when it is not known',
+  })
+  language!: string | null;
+}
+
 export class RevisionDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;
@@ -164,14 +186,27 @@ export class RevisionDto {
   @ApiProperty({ type: String, nullable: true })
   textBefore!: string | null;
 
+  @ApiProperty({ type: RevisionPictureDto, nullable: true, description: 'Only for a picture' })
+  pictureBefore!: RevisionPictureDto | null;
+
   @ApiProperty({ description: 'false: the text before came from the source' })
   isBeforeOurs!: boolean;
 
   @ApiProperty({ type: String, nullable: true })
   textAfter!: string | null;
 
+  @ApiProperty({ type: RevisionPictureDto, nullable: true, description: 'Only for a picture' })
+  pictureAfter!: RevisionPictureDto | null;
+
   @ApiProperty({ description: 'false: the text of the source was returned' })
   isAfterOurs!: boolean;
+
+  @ApiProperty({
+    type: RevisionTrailerDto,
+    nullable: true,
+    description: 'Only for a trailer; both texts are null then',
+  })
+  trailer!: RevisionTrailerDto | null;
 
   @ApiProperty({
     type: RevisionActorDto,
@@ -213,4 +248,27 @@ export class RevisionDetailsDto extends RevisionDto {
 
   @ApiProperty({ description: 'A revert touches a text of another person, so it needs a reason' })
   needsReason!: boolean;
+
+  @ApiProperty({
+    enum: REASON_VALUES,
+    enumName: 'FixReason',
+    isArray: true,
+    description: 'Reasons that fit this field, in the order to offer them',
+  })
+  allowedReasons!: readonly FixReasonType[];
+
+  @ApiProperty({
+    type: RevisionPictureDto,
+    nullable: true,
+    description: 'The picture that a revert returns. null for a text or when the source has none',
+  })
+  restoredPicture!: RevisionPictureDto | null;
+
+  @ApiProperty({
+    type: LoggedTrailerDto,
+    nullable: true,
+    description:
+      'The trailer that a revert returns. null for another field or when the title had no such trailer',
+  })
+  restoredTrailer!: LoggedTrailerDto | null;
 }

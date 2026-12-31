@@ -1,12 +1,16 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, count, eq, exists, gt, isNull, sql } from 'drizzle-orm';
+import { and, count, eq, exists, gt, inArray, isNull, sql } from 'drizzle-orm';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
-import { type OverrideStateType } from '@/modules/fixes/domain/constants/override.constants';
+import type { FixFieldType } from '@/modules/fixes/domain/constants/fix.constants';
+import {
+  OverrideState,
+  type OverrideStateType,
+} from '@/modules/fixes/domain/constants/override.constants';
 import type { StoredTitle } from '@/modules/fixes/domain/entities/title-identity.entity';
 import { healDriftedTexts } from '@/modules/fixes/domain/policies/drift.policy';
 import type {
@@ -16,6 +20,7 @@ import type {
 
 import { readCatalogTexts, writeCatalogTexts } from '../stores/catalog-texts.store';
 import { loadOverrides, saveOverrides } from '../stores/overrides.store';
+import { healTrailers } from '../stores/trailers.store';
 import { lockTitle } from '../stores/transaction';
 
 @Injectable()
@@ -78,13 +83,42 @@ export class DrizzleOverrideRepository implements IOverrideRepository {
           const healed = healDriftedTexts(overrides, texts, episodes, now);
           await saveOverrides(tx, healed.overrides, now);
           await writeCatalogTexts(tx, mediaItemId, healed.written);
+          const healedTrailerIds = await healTrailers(tx, mediaItemId);
           return {
-            healedIds: healed.overrides.map(({ id }) => id),
+            healedIds: [...healed.overrides.map(({ id }) => id), ...healedTrailerIds],
             sourceChangedIds: healed.sourceChangedIds,
             leftForSync: healed.leftForSync,
+            needsResync: healedTrailerIds.length > 0,
           };
         }),
       { mediaItemId },
+    );
+  }
+
+  async findSourceValues(
+    mediaItemIds: readonly string[],
+    field: FixFieldType,
+  ): Promise<ReadonlyMap<string, string>> {
+    if (mediaItemIds.length === 0) return new Map();
+    const { mediaItemId, sourceValue, state } = schema.catalogOverrides;
+    const rows = await withDbError('find source values under our texts', this.logger, () =>
+      this.db
+        .select({ mediaItemId, sourceValue })
+        .from(schema.catalogOverrides)
+        .where(
+          and(
+            inArray(mediaItemId, [...mediaItemIds]),
+            eq(schema.catalogOverrides.field, field),
+            eq(state, OverrideState.ACTIVE),
+          ),
+        ),
+    );
+    return new Map(
+      rows.flatMap((row) =>
+        row.mediaItemId !== null && row.sourceValue !== null
+          ? [[row.mediaItemId, row.sourceValue]]
+          : [],
+      ),
     );
   }
 

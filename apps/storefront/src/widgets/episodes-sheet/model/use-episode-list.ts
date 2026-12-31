@@ -17,8 +17,7 @@ import {
   type VirtualItem,
 } from '@tanstack/react-virtual';
 import { EPISODE_ROW_HEIGHT_PX } from '@/entities/episode';
-import { motionScrollBehavior } from '@/shared/lib';
-import { pixelsOf, viewportOf } from '../lib/scroll-container';
+import { motionScrollBehavior, pixelsOf, viewportOf } from '@/shared/lib';
 import {
   centeredTop,
   pinnedTop,

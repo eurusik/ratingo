@@ -12,9 +12,14 @@ import { REFRESH_TOKENS_REPOSITORY } from '../../src/modules/auth/domain/reposit
 import { FixField } from '../../src/modules/fixes/domain/constants/fix.constants';
 import { RevisionOrigin } from '../../src/modules/fixes/domain/constants/override.constants';
 import type { RevisionRecord } from '../../src/modules/fixes/domain/entities/revision-record.entity';
+import { TITLE_IMAGES_PORT } from '../../src/modules/fixes/domain/ports/title-images.port';
 import { FIX_REPOSITORY } from '../../src/modules/fixes/domain/repositories/fix.repository.interface';
+import { IMAGE_REPOSITORY } from '../../src/modules/fixes/domain/repositories/image.repository.interface';
 import { REVISION_LOG_REPOSITORY } from '../../src/modules/fixes/domain/repositories/revision-log.repository.interface';
 import { TEAM_REPOSITORY } from '../../src/modules/fixes/domain/repositories/team.repository.interface';
+import { CATALOG_LANGUAGES_PORT } from '../../src/modules/catalog-policy/public';
+import { VIDEO_LOOKUP_PORT } from '../../src/modules/fixes/domain/ports/video-lookup.port';
+import { TRAILER_REPOSITORY } from '../../src/modules/fixes/domain/repositories/trailer.repository.interface';
 import { FixesModule } from '../../src/modules/fixes/fixes.module';
 import { MODERATION_ROLES_PORT, ModerationRole } from '../../src/modules/shared/moderation-roles';
 import { WEB_PAGE_CACHE_PORT } from '../../src/modules/shared/web-page-cache';
@@ -49,9 +54,12 @@ const RECORD: RevisionRecord = {
   field: FixField.EPISODE_TITLE,
   address: EPISODE,
   textBefore: 'Honeydew',
+  pictureBefore: null,
   isBeforeOurs: false,
   textAfter: 'Диня',
+  pictureAfter: null,
   isAfterOurs: true,
+  trailer: null,
   actor: null,
   reason: null,
   isReverted: false,
@@ -68,6 +76,11 @@ describe('Moderation e2e', () => {
   const fixes = { describePlace: jest.fn(), publishDirectly: jest.fn(), revert: jest.fn() };
   const log = { list: jest.fn(), findHistory: jest.fn() };
   const pages = { invalidateMediaPage: jest.fn() };
+  const images = { findTitle: jest.fn(), findImage: jest.fn() };
+  const imageSource = { listImages: jest.fn() };
+  const trailers = { list: jest.fn(), find: jest.fn(), publish: jest.fn() };
+  const videos = { findVideo: jest.fn() };
+  const languages = { listBlockedLanguages: jest.fn() };
   const roles = { findRole: jest.fn() };
   const team = {
     list: jest.fn(),
@@ -97,6 +110,16 @@ describe('Moderation e2e', () => {
       .useValue(fixes)
       .overrideProvider(REVISION_LOG_REPOSITORY)
       .useValue(log)
+      .overrideProvider(IMAGE_REPOSITORY)
+      .useValue(images)
+      .overrideProvider(TITLE_IMAGES_PORT)
+      .useValue(imageSource)
+      .overrideProvider(TRAILER_REPOSITORY)
+      .useValue(trailers)
+      .overrideProvider(VIDEO_LOOKUP_PORT)
+      .useValue(videos)
+      .overrideProvider(CATALOG_LANGUAGES_PORT)
+      .useValue(languages)
       .overrideProvider(MODERATION_ROLES_PORT)
       .useValue(roles)
       .overrideProvider(TEAM_REPOSITORY)
@@ -148,6 +171,10 @@ describe('Moderation e2e', () => {
   describe('who gets in', () => {
     it.each<['get' | 'post', string]>([
       ['get', `fix-context?mediaItemId=${MEDIA_ID}`],
+      ['get', `titles/${MEDIA_ID}/images?kind=poster`],
+      ['get', `titles/${MEDIA_ID}/trailers`],
+      ['post', 'trailer-lookups'],
+      ['post', 'trailer-fixes'],
       ['post', 'direct-fixes'],
       ['get', 'revisions'],
       ['get', `revisions/${REVISION_ID}`],
@@ -160,6 +187,9 @@ describe('Moderation e2e', () => {
       expect(body.error.code).toBe('MODERATION_ACCESS_REQUIRED');
       expect(fixes.publishDirectly).not.toHaveBeenCalled();
       expect(log.list).not.toHaveBeenCalled();
+      expect(imageSource.listImages).not.toHaveBeenCalled();
+      expect(trailers.publish).not.toHaveBeenCalled();
+      expect(videos.findVideo).not.toHaveBeenCalled();
     });
   });
 
@@ -349,6 +379,8 @@ describe('Moderation e2e', () => {
             changedBy: { username: 'owner', changedAt: RECORD.createdAt },
           },
         ],
+        pictures: [],
+        trailerCount: null,
       });
 
       const { body } = await send(
@@ -370,7 +402,36 @@ describe('Moderation e2e', () => {
             changedBy: { username: 'owner', changedAt: '2026-12-28T12:00:00.000Z' },
           },
         ],
+        pictures: [],
+        trailerCount: null,
       });
+    });
+
+    it('shows pictures of a title in the sizes of their kind', async () => {
+      const picture = { sourceText: null, isOurs: false, changedBy: null };
+      fixes.describePlace.mockResolvedValue({
+        anchor: null,
+        texts: [],
+        pictures: [
+          { field: FixField.MEDIA_POSTER, text: null, ...picture },
+          { field: FixField.MEDIA_BACKDROP, text: '/wide.jpg', ...picture },
+        ],
+        trailerCount: 2,
+      });
+
+      const { body } = await send('get', `fix-context?mediaItemId=${MEDIA_ID}`).expect(200);
+
+      expect(body.data.trailerCount).toBe(2);
+      expect(body.data.pictures).toEqual([
+        { field: 'media.posterPath', path: null, image: null, isOurs: false, changedBy: null },
+        {
+          field: 'media.backdropPath',
+          path: '/wide.jpg',
+          image: expect.objectContaining({ large: expect.stringMatching(/w1280\/wide\.jpg$/) }),
+          isOurs: false,
+          changedBy: null,
+        },
+      ]);
     });
 
     it.each([
@@ -381,6 +442,183 @@ describe('Moderation e2e', () => {
     ])('refuses %s', async (_, query) => {
       await send('get', `fix-context?${query}`).expect(400);
       expect(fixes.describePlace).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('GET titles/:mediaItemId/images', () => {
+    beforeEach(() => {
+      images.findTitle.mockResolvedValue({
+        type: MediaType.SHOW,
+        tmdbId: 1,
+        originalLanguage: 'en',
+        shown: { poster: '/shown.jpg', backdrop: null },
+      });
+      languages.listBlockedLanguages.mockResolvedValue(['ru']);
+    });
+
+    it('lists what can be chosen', async () => {
+      const size = { width: 2000, height: 3000, rating: 5 };
+      imageSource.listImages.mockResolvedValue({
+        poster: [
+          { path: '/en.jpg', language: 'en', ...size },
+          { path: '/ru.jpg', language: 'ru', ...size },
+          { path: '/uk.jpg', language: 'uk', ...size },
+        ],
+        backdrop: [],
+      });
+
+      const { body } = await send('get', `titles/${MEDIA_ID}/images?kind=poster`).expect(200);
+
+      expect(body.data).toEqual({
+        current: '/shown.jpg',
+        hasTmdbFailed: false,
+        tmdb: ['uk', 'en'].map((language) => ({
+          path: `/${language}.jpg`,
+          image: expect.objectContaining({
+            small: expect.stringMatching(new RegExp(`w342/${language}\\.jpg$`)),
+          }),
+          language,
+          width: 2000,
+          height: 3000,
+        })),
+      });
+    });
+
+    it('says when TMDB does not answer', async () => {
+      imageSource.listImages.mockRejectedValue(new Error('timeout'));
+
+      const { body } = await send('get', `titles/${MEDIA_ID}/images?kind=backdrop`).expect(200);
+      expect(body.data).toEqual({ current: null, tmdb: [], hasTmdbFailed: true });
+    });
+
+    it('refuses an unknown kind, a broken id and an unknown title', async () => {
+      await send('get', `titles/${MEDIA_ID}/images`).expect(400);
+      await send('get', `titles/${MEDIA_ID}/images?kind=logo`).expect(400);
+      await send('get', 'titles/the-bear/images?kind=poster').expect(400);
+      images.findTitle.mockResolvedValue(null);
+      await send('get', `titles/${MEDIA_ID}/images?kind=poster`).expect(404);
+    });
+  });
+
+  describe('trailers', () => {
+    const KEY = 'dQw4w9WgXcQ';
+    const TRAILER = {
+      key: KEY,
+      name: 'Офіційний трейлер',
+      language: 'uk',
+      isAdded: true,
+      isEdited: false,
+      headSeq: 1,
+      changedBy: { username: 'owner', changedAt: RECORD.createdAt },
+    };
+    const LISTED = { shown: [TRAILER], hidden: [], originalLanguage: 'en' };
+    const ANSWER = {
+      ...LISTED,
+      shown: [
+        { ...TRAILER, changedBy: { username: 'owner', changedAt: '2026-12-28T12:00:00.000Z' } },
+      ],
+      limit: 6,
+      blockedLanguages: ['ru'],
+    };
+    const TRAILER_FIX = {
+      clientKey: randomUUID(),
+      mediaItemId: MEDIA_ID,
+      key: KEY,
+      expectedHeadSeq: 0,
+      action: 'add',
+      name: 'Офіційний трейлер',
+      language: 'uk',
+    };
+
+    beforeEach(() => {
+      languages.listBlockedLanguages.mockResolvedValue(['ru']);
+      videos.findVideo.mockResolvedValue({ name: 'Official Trailer' });
+      trailers.list.mockResolvedValue(LISTED);
+    });
+
+    it('lists them with the rules of this server', async () => {
+      const { body } = await send('get', `titles/${MEDIA_ID}/trailers`).expect(200);
+      expect(body.data).toEqual(ANSWER);
+      await send('get', 'titles/the-bear/trailers').expect(400);
+    });
+
+    it('finds a video by its link', async () => {
+      trailers.find.mockResolvedValue({ status: 'new', text: null, headSeq: 0 });
+
+      const { body } = await send('post', 'trailer-lookups')
+        .send({ mediaItemId: MEDIA_ID, url: `https://youtu.be/${KEY}` })
+        .expect(200);
+
+      expect(body.data).toEqual({
+        key: KEY,
+        name: 'Official Trailer',
+        language: null,
+        status: 'new',
+        headSeq: 0,
+      });
+    });
+
+    it.each(['', 'https://vimeo.com/1', `https://youtu.be/${'a'.repeat(300)}`])(
+      'does not look for %p',
+      async (url) => {
+        await send('post', 'trailer-lookups').send({ mediaItemId: MEDIA_ID, url }).expect(400);
+        expect(videos.findVideo).not.toHaveBeenCalled();
+      },
+    );
+
+    it('publishes and answers with the new list', async () => {
+      trailers.publish.mockResolvedValue({
+        title: TITLE,
+        change: {
+          field: FixField.MEDIA_VIDEOS,
+          overrideId: 'row',
+          revisionId: REVISION_ID,
+          seq: 1,
+        },
+        trailers: LISTED,
+      });
+
+      const { body } = await send('post', 'trailer-fixes').send(TRAILER_FIX).expect(200);
+
+      expect(body.data).toEqual({
+        change: { field: 'media.videos', revisionId: REVISION_ID, seq: 1 },
+        trailers: ANSWER,
+      });
+      expect(trailers.publish).toHaveBeenCalledWith({
+        mediaItemId: MEDIA_ID,
+        key: KEY,
+        expectedHeadSeq: 0,
+        change: { action: 'add', text: { name: 'Офіційний трейлер', language: 'uk' } },
+        clientKey: TRAILER_FIX.clientKey,
+        actorId: adminId,
+        now: expect.any(Date),
+      });
+      expect(pages.invalidateMediaPage).toHaveBeenCalledWith('show', 'the-bear');
+    });
+
+    it.each([
+      ['an unknown action', { action: 'delete' }],
+      ['a link for a key', { key: `https://youtu.be/${KEY}` }],
+      ['a broken key', { key: `${KEY}\n` }],
+      ['no number of the latest change', { expectedHeadSeq: undefined }],
+      ['no form key', { clientKey: undefined }],
+      ['a new trailer without a language', { language: undefined }],
+    ])('refuses %s', async (_, over) => {
+      await send('post', 'trailer-fixes')
+        .send({ ...TRAILER_FIX, ...over })
+        .expect(400);
+      expect(trailers.publish).not.toHaveBeenCalled();
+    });
+
+    it('does not take a trailer among texts and pictures', async () => {
+      const { body } = await send('post', 'direct-fixes')
+        .send({
+          clientKey: randomUUID(),
+          mediaItemId: MEDIA_ID,
+          changes: [{ field: 'media.videos', seen: null, value: '{}' }],
+        })
+        .expect(400);
+      expect(body.error.details).toEqual({ field: 'media.videos', problem: 'wrong_place' });
     });
   });
 
@@ -402,6 +640,7 @@ describe('Moderation e2e', () => {
         place: { mediaItemId: MEDIA_ID, address: EPISODE },
         anchor: ANCHOR,
         changes: FIX.changes,
+        images: [],
         clientKey: FIX.clientKey,
         actorId: adminId,
         now: expect.any(Date),
@@ -447,6 +686,7 @@ describe('Moderation e2e', () => {
       ).expect(200);
 
       expect(log.list).toHaveBeenCalledWith({
+        mediaItemId: null,
         onlyReverted: true,
         search: 'ведмідь',
         afterId: null,
@@ -462,9 +702,12 @@ describe('Moderation e2e', () => {
           episodeNumber: 4,
           field: 'episode.title',
           textBefore: 'Honeydew',
+          pictureBefore: null,
           isBeforeOurs: false,
           textAfter: 'Диня',
+          pictureAfter: null,
           isAfterOurs: true,
+          trailer: null,
           actor: null,
           reason: null,
           isReverted: false,
@@ -478,6 +721,7 @@ describe('Moderation e2e', () => {
 
       await send('get', 'revisions?search=').expect(200);
       expect(log.list).toHaveBeenCalledWith({
+        mediaItemId: null,
         onlyReverted: false,
         search: null,
         afterId: null,
@@ -485,12 +729,23 @@ describe('Moderation e2e', () => {
       });
     });
 
-    it.each(['filter=mine', 'limit=0', 'limit=101', 'cursor=5', `search=${'a'.repeat(101)}`])(
-      'refuses %s',
-      async (query) => {
-        await send('get', `revisions?${query}`).expect(400);
-      },
-    );
+    it('can show only one title', async () => {
+      log.list.mockResolvedValue({ revisions: [], nextId: null });
+
+      await send('get', `revisions?mediaItemId=${MEDIA_ID}`).expect(200);
+      expect(log.list).toHaveBeenCalledWith(expect.objectContaining({ mediaItemId: MEDIA_ID }));
+    });
+
+    it.each([
+      'filter=mine',
+      'limit=0',
+      'limit=101',
+      'cursor=5',
+      'mediaItemId=the-bear',
+      `search=${'a'.repeat(101)}`,
+    ])('refuses %s', async (query) => {
+      await send('get', `revisions?${query}`).expect(400);
+    });
   });
 
   describe('a single revision', () => {

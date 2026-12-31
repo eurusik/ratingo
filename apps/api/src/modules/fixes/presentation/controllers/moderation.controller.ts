@@ -18,10 +18,12 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 
 import { CurrentUser } from '@/modules/auth/public';
 import { DirectFixesService } from '@/modules/fixes/application/services/direct-fixes.service';
 import { RevisionLogService } from '@/modules/fixes/application/services/revision-log.service';
+import { TitleImagesService } from '@/modules/fixes/application/services/title-images.service';
 
 import {
   DEFAULT_REVISIONS_LIMIT,
@@ -35,6 +37,8 @@ import {
   RevisionListDto,
   RevisionListQueryDto,
   SavedChangeDto,
+  TitleImagesDto,
+  TitleImagesQueryDto,
 } from '../dto';
 import { ModeratorJwtGuard } from '../guards/moderator-jwt.guard';
 import {
@@ -42,7 +46,10 @@ import {
   toFixPlace,
   toRevisionDetailsDto,
   toRevisionDto,
+  toTitleImagesDto,
 } from '../mappers/moderation-response.mapper';
+
+const IMAGE_LIST_LIMIT = { default: { limit: 30, ttl: 60_000 } };
 
 @ApiTags('Moderation')
 @ApiBearerAuth()
@@ -55,20 +62,33 @@ export class ModerationController {
   constructor(
     private readonly directFixes: DirectFixesService,
     private readonly revisionLog: RevisionLogService,
+    private readonly titleImages: TitleImagesService,
   ) {}
 
   @Get('fix-context')
-  @ApiOperation({ summary: 'Texts of a title or an episode that can be fixed' })
+  @ApiOperation({ summary: 'Texts and pictures of a title or an episode that can be fixed' })
   @ApiOkResponse({ type: FixContextDto })
   async describePlace(@Query() query: FixPlaceQueryDto): Promise<FixContextDto> {
     return toFixContextDto(await this.directFixes.describe(toFixPlace(query)));
   }
 
+  @Get('titles/:mediaItemId/images')
+  @Throttle(IMAGE_LIST_LIMIT)
+  @ApiOperation({ summary: 'Posters or backdrops to choose from' })
+  @ApiOkResponse({ type: TitleImagesDto })
+  async listImages(
+    @Param('mediaItemId', ParseUUIDPipe) mediaItemId: string,
+    @Query() { kind }: TitleImagesQueryDto,
+  ): Promise<TitleImagesDto> {
+    return toTitleImagesDto(kind, await this.titleImages.list(mediaItemId, kind));
+  }
+
   @Post('direct-fixes')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: 'Publish our own texts at once',
-    description: 'All changes are saved together or none of them.',
+    summary: 'Publish our own texts and pictures at once',
+    description:
+      'All changes are saved together or none of them. A picture must be one of the images of the title.',
   })
   @ApiOkResponse({ type: DirectFixResponseDto })
   @ApiConflictResponse({
@@ -94,6 +114,7 @@ export class ModerationController {
   @ApiOkResponse({ type: RevisionListDto })
   async listRevisions(@Query() query: RevisionListQueryDto): Promise<RevisionListDto> {
     const { revisions, nextId } = await this.revisionLog.list({
+      mediaItemId: query.mediaItemId ?? null,
       onlyReverted: query.filter === RevisionFilter.REVERTED,
       search: query.search || null,
       afterId: query.cursor ?? null,

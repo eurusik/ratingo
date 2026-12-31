@@ -114,7 +114,8 @@ export class TvMazeEnrichmentService {
       if (episodes.length > 0) return episodes;
     }
 
-    const namesToTry = [...new Set([show.originalTitle, show.title].filter(Boolean))] as string[];
+    const names = [show.sourceOriginalTitle, show.originalTitle, show.title];
+    const namesToTry = [...new Set(names.filter((name): name is string => !!name))];
 
     for (const name of namesToTry) {
       const episodes = await this.episodeSchedule.getEpisodesByShowName(name);

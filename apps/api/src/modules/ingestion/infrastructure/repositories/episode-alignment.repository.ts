@@ -14,7 +14,7 @@ import {
   type StoredShowAlignment,
 } from '@/modules/ingestion/domain/models/episode-alignment.model';
 import { type PlacedEpisode } from '@/modules/ingestion/domain/models/season-layout.model';
-import { type TvMazeShowLookup } from '@/modules/ingestion/domain/models/tvmaze-show-lookup.model';
+import { type StoredTvMazeShowLookup } from '@/modules/ingestion/domain/models/tvmaze-show-lookup.model';
 import { type BackfillPage } from '@/modules/ingestion/domain/repositories/backfill-page.interface';
 import {
   type EpisodeAlignmentCandidate,
@@ -46,10 +46,11 @@ export class EpisodeAlignmentRepository implements IEpisodeAlignmentRepository {
     return rows.at(0)?.showId ?? null;
   }
 
-  async findTvMazeLookup(showId: string): Promise<TvMazeShowLookup | null> {
+  async findTvMazeLookup(showId: string): Promise<StoredTvMazeShowLookup | null> {
     const rows = await withDbError('find TVMaze lookup for episode alignment', this.logger, () =>
       this.db
         .select({
+          mediaItemId: schema.mediaItems.id,
           imdbId: schema.mediaItems.imdbId,
           title: schema.mediaItems.title,
           originalTitle: schema.mediaItems.originalTitle,

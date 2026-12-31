@@ -1,4 +1,5 @@
 import { navigateForward } from './forward-navigation';
+import { navigateToTab } from './tab-navigation';
 
 jest.mock('@ratingo/ui/motion', () => ({
   NAV_FORWARD_TRANSITION: 'nav-forward',
@@ -38,6 +39,21 @@ describe('navigateForward', () => {
     sheet.remove();
     await done;
     expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores the second tap that falls through the closing sheet onto a tab', async () => {
+    const sheet = openSheet();
+    const openTab = jest.fn();
+    const done = navigateForward(jest.fn());
+    sheet.setAttribute('data-closed', '');
+
+    navigateToTab('/calendar', openTab);
+    expect(openTab).not.toHaveBeenCalled();
+
+    sheet.remove();
+    await done;
+    navigateToTab('/calendar', openTab);
+    expect(openTab).toHaveBeenCalledTimes(1);
   });
 
   it('waits until the menu with the tapped link has closed', async () => {

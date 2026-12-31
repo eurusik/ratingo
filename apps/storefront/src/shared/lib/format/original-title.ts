@@ -118,12 +118,16 @@ export function shownOriginalTitle(
   return isReadable(original, locale) ? original : undefined;
 }
 
+export function isUnreadableTitle(title: string | null | undefined, locale: Locale): boolean {
+  const text = title?.trim();
+  return !!text && !isReadable(text, locale);
+}
+
 export function needsEnglishFallback(
   { title, originalTitle }: Pick<TitleNames, 'title' | 'originalTitle'>,
   locale: Locale,
 ): boolean {
-  const original = originalTitle?.trim();
-  return !!original && !sameTitle(title, original) && !isReadable(original, locale);
+  return isUnreadableTitle(originalTitle, locale) && !sameTitle(title, originalTitle ?? '');
 }
 
 export function secondaryTitle(names: TitleNames, locale: Locale): SecondaryTitle | undefined {

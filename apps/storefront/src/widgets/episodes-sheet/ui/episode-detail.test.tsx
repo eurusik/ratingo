@@ -232,6 +232,8 @@ describe('EpisodeDetail', () => {
           sourceText('episode.title', 'Сліди на піску'),
           sourceText('episode.overview', 'Lina finds footprints.'),
         ],
+        pictures: [],
+        trailerCount: null,
       });
       jest.mocked(moderationApi.publish).mockResolvedValue({
         changes: [{ field: 'episode.overview', revisionId: 'change-1', seq: 1 }],

@@ -6,6 +6,7 @@ import { Queue } from 'bullmq';
 import { ErrorCode } from '@/common/enums/error-code.enum';
 import { ExternalApiException } from '@/common/exceptions/external-api.exception';
 import { formatUtcDayId } from '@/common/utils/date.util';
+import { SourceValuesService } from '@/modules/fixes/public';
 import {
   alignableTvMazeSchedule,
   storedSeasonNumbers,
@@ -13,6 +14,7 @@ import {
 import { EPISODE_ALIGNMENT_VERSION } from '@/modules/ingestion/domain/constants/episode-alignment.constants';
 import { realignedDetailsUpdates } from '@/modules/ingestion/domain/episode-backfill-plan';
 import { twinsForStoredEpisodes } from '@/modules/ingestion/domain/episode-twins';
+import { type ScheduledEpisode } from '@/modules/ingestion/domain/ports/episode-schedule.port';
 import {
   EPISODE_ALIGNMENT_REPOSITORY,
   type IEpisodeAlignmentRepository,
@@ -45,6 +47,7 @@ export class AlignShowEpisodesPipeline {
     private readonly queue: Queue,
     private readonly episodeAlignment: EpisodeAlignmentService,
     private readonly tvMaze: TvMazeEnrichmentService,
+    private readonly sourceValues: SourceValuesService,
     @Inject(CLOCK_PORT)
     private readonly clock: IClockPort,
   ) {}
@@ -72,8 +75,7 @@ export class AlignShowEpisodesPipeline {
   }
 
   async processItem({ showId, tmdbId }: AlignShowEpisodesJobData): Promise<void> {
-    const show = await this.alignments.findTvMazeLookup(showId);
-    const tvMazeEpisodes = show ? await this.tvMaze.findEpisodes(show) : [];
+    const tvMazeEpisodes = await this.findTvMazeEpisodes(showId);
     if (tvMazeEpisodes.length === 0) {
       await this.episodeAlignment.markUnaligned(showId);
       this.logger.debug({ message: 'Episode alignment skipped without TVMaze', showId });
@@ -110,6 +112,16 @@ export class AlignShowEpisodesPipeline {
       pairs: resolved.records.length,
       planned: updates.length,
       applied,
+    });
+  }
+
+  private async findTvMazeEpisodes(showId: string): Promise<ScheduledEpisode[]> {
+    const show = await this.alignments.findTvMazeLookup(showId);
+    if (!show) return [];
+    const sourceTitles = await this.sourceValues.findOriginalTitles([show.mediaItemId]);
+    return this.tvMaze.findEpisodes({
+      ...show,
+      sourceOriginalTitle: sourceTitles.get(show.mediaItemId),
     });
   }
 }

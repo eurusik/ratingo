@@ -18,9 +18,10 @@ export function Sheet({
   isOpen,
   onOpenChange,
   onSheetSettledOpen,
+  onSystemBack,
   title,
   size = 'content',
-  isCoveredByFullSheet = false,
+  isCovered = false,
   isHeaderless = false,
   footer,
   leading,
@@ -40,13 +41,13 @@ export function Sheet({
       <HeroSheet.Backdrop>
         <HeroSheet.Content
           className={cn(
-            (size === 'full' || isCoveredByFullSheet) && 'full-height-sheet',
-            isCoveredByFullSheet && 'invisible',
+            (size === 'full' || isCovered) && 'full-height-sheet',
+            isCovered && 'invisible',
           )}
         >
           <HeroSheet.Dialog>
-            {isCoveredByFullSheet ? null : <ViewportBottomFill tone="panel" />}
-            <DismissOnSystemBack />
+            {isCovered ? null : <ViewportBottomFill tone="panel" />}
+            <DismissOnSystemBack onBack={onSystemBack} />
             <SheetScrollUnlock closeRequests={closeRequests} onSettledOpen={onSheetSettledOpen} />
             <HeroSheet.Handle />
             {isHeaderless ? null : <HeroSheet.CloseTrigger aria-label={dict.common.close} />}

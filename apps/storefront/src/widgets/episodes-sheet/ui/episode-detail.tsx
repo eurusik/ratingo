@@ -18,12 +18,8 @@ import {
   isOverviewSpoiler,
   type Episode,
 } from '@/entities/episode';
-import {
-  FixEpisodeDialog,
-  PublishedNotice,
-  useFixSession,
-  type PublishedFix,
-} from '@/features/fix-text';
+import type { PublishedFix } from '@/entities/fix';
+import { FixEpisodeDialog, PublishedNotice, useFixSession } from '@/features/fix-text';
 import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
 import { originalTitleLang } from '@/shared/lib';
 import { ForeignText } from '@/shared/ui';

@@ -2,8 +2,9 @@
 
 import { Modal } from '@heroui/react';
 import { DismissOnSystemBack } from '@ratingo/ui/overlay';
+import { youtubeEmbedUrl } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
-import { trailerEmbedUrl, type Trailer } from '../model/trailers';
+import type { Trailer } from '../model/trailers';
 
 interface TrailerPlayerProps {
   trailer: Trailer;
@@ -25,7 +26,7 @@ export function TrailerPlayer({ trailer, isOpen, onClose }: TrailerPlayerProps) 
               <Modal.Heading>{trailer.title}</Modal.Heading>
             </Modal.Header>
             <iframe
-              src={trailerEmbedUrl(trailer.key)}
+              src={youtubeEmbedUrl(trailer.key)}
               title={trailer.title}
               allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
               allowFullScreen

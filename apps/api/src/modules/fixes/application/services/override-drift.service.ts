@@ -9,6 +9,10 @@ import {
   OVERRIDE_METRICS_PORT,
 } from '@/modules/fixes/domain/ports/override-metrics.port';
 import {
+  type ITitleResyncPort,
+  TITLE_RESYNC_PORT,
+} from '@/modules/fixes/domain/ports/title-resync.port';
+import {
   type IOverrideRepository,
   OVERRIDE_REPOSITORY,
 } from '@/modules/fixes/domain/repositories/override.repository.interface';
@@ -39,6 +43,8 @@ export class OverrideDriftService {
     private readonly overrides: IOverrideRepository,
     @Inject(OVERRIDE_METRICS_PORT)
     private readonly metrics: IOverrideMetrics,
+    @Inject(TITLE_RESYNC_PORT)
+    private readonly resync: ITitleResyncPort,
     @Inject(fixesConfig.KEY)
     private readonly config: ConfigType<typeof fixesConfig>,
     @Inject(CLOCK_PORT)
@@ -76,10 +82,8 @@ export class OverrideDriftService {
     const { mediaItemId } = title;
     summary.titles += 1;
     try {
-      const { healedIds, sourceChangedIds, leftForSync } = await this.overrides.healTitle(
-        title,
-        this.clock.now(),
-      );
+      const { healedIds, sourceChangedIds, leftForSync, needsResync } =
+        await this.overrides.healTitle(title, this.clock.now());
       summary.healed += healedIds.length;
       summary.sourceChanged += sourceChangedIds.length;
       summary.leftForSync += leftForSync;
@@ -90,6 +94,7 @@ export class OverrideDriftService {
           overrideIds: healedIds,
         });
       }
+      if (needsResync) await this.resync.requestResync(title);
     } catch (error) {
       summary.failed += 1;
       summary.lastFailure = `media ${mediaItemId}: ${errorMessage(error)}`;

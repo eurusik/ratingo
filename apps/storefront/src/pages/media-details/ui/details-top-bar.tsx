@@ -1,6 +1,6 @@
 'use client';
 
-import { usePublishedText } from '@/features/fix-text';
+import { usePublishedValue } from '@/entities/fix';
 import { GlassTopBar } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { FixHint } from './fix-hint';
@@ -15,7 +15,7 @@ interface DetailsTopBarProps {
 
 export function DetailsTopBar({ media, backHref, watchingLabel }: DetailsTopBarProps) {
   const { dict } = useTranslation();
-  const title = usePublishedText(media, 'media.title', media.title) ?? media.title;
+  const title = usePublishedValue(media, 'media.title', media.title) ?? media.title;
 
   return (
     <GlassTopBar
