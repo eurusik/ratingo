@@ -27,9 +27,14 @@ function PosterArt({ image, sizes, className }: PosterArtProps) {
   );
 }
 
+export interface CurrentPicture {
+  image: ImageUrls;
+  language: string | null;
+}
+
 interface PosterShowcaseProps {
   image: ImageUrls | null;
-  current: ImageUrls | null;
+  current: CurrentPicture | null;
   isCompact?: boolean;
   children: ReactNode;
 }
@@ -63,9 +68,19 @@ export function PosterShowcase({
         </div>
         {current ? (
           <div className="flex items-center gap-3.5 rounded-[20px] bg-surface-secondary p-3.5">
-            <PictureFrame kind="poster" image={current} sizes="40px" className="w-10 rounded-lg" />
+            <PictureFrame
+              kind="poster"
+              image={current.image}
+              sizes="40px"
+              className="w-10 rounded-lg"
+            />
             <div className="flex min-w-0 flex-col gap-0.5">
-              <p className="text-[13px] font-semibold text-muted">{onSite}</p>
+              <p className="flex flex-wrap items-center gap-x-2 text-[13px] text-muted">
+                <span className="font-semibold">{onSite}</span>
+                {current.language ? (
+                  <NamedLanguage language={current.language} use="picture" />
+                ) : null}
+              </p>
               <p className="text-[15px] leading-snug">{preview.canReturn}</p>
             </div>
           </div>
@@ -77,7 +92,7 @@ export function PosterShowcase({
 
 interface PosterPreviewProps {
   picture: TitleImage;
-  current: ImageUrls | null;
+  current: CurrentPicture | null;
 }
 
 export function PosterPreview({ picture, current }: PosterPreviewProps) {

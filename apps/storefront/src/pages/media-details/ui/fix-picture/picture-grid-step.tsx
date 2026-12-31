@@ -129,6 +129,7 @@ export function PictureGridStep({
           kind={kind}
           upload={upload ? <PictureUpload {...upload} /> : null}
           current={isCurrentInFilter ? (current ?? null) : null}
+          currentLanguage={listedCurrent?.language ?? null}
           pictures={choices}
           picked={picked}
           shown={shown}

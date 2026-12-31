@@ -72,7 +72,7 @@ A chosen path is checked before it is published:
 
 `null` returns the picture of the source, and needs no check.
 
-`catalog_images` keeps the language and size of every published picture, so the journal can name the language of a picture that TMDB has deleted since. A picture of the source is not there, and its language is `null` in the journal. In the journal a picture is in `pictureBefore` and `pictureAfter`, and both texts are `null`.
+`catalog_images` keeps the language and size of every published picture, so the journal can name the language of a picture that TMDB has deleted since. The TMDB picture that a published one replaces is kept there too. Its language comes from the same list of TMDB, or from one more request that the person waits for at most 2 seconds. A failure is only logged as `fixes.replaced_images_failed`: the edit is saved, and the language of the old picture is `null` in the journal. In the journal a picture is in `pictureBefore` and `pictureAfter`, and both texts are `null`.
 
 ## Trailers
 

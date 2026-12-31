@@ -14,7 +14,7 @@ import type {
   LocalPicture,
   OwnPicture,
 } from '@/pages/media-details/model/fix-picture/use-own-picture';
-import { PosterShowcase } from './poster-preview';
+import { PosterShowcase, type CurrentPicture } from './poster-preview';
 
 type ShownPicture = Extract<OwnPicture, { status: 'checking' | 'ready' | 'saved' }>;
 
@@ -121,7 +121,7 @@ function WrongShape({ kind, problem, picture }: WrongShapeProps) {
 interface OwnPictureViewProps {
   kind: ImageKind;
   own: OwnPicture;
-  current: ImageUrls | null;
+  current: CurrentPicture | null;
   upload: ReactNode;
   languageField: ReactNode;
   renderPagePreview: (image: ImageUrls) => ReactNode;

@@ -88,7 +88,10 @@ export function FixPictureDialog({
     field,
     context,
     onPublished,
-    onConflict: () => goForward('conflict'),
+    onConflict: () => {
+      goForward('conflict');
+      void images.refetch();
+    },
     onPictureGone: () => void images.refetch(),
     onLanguageChanged: () => toast.success(copy.own.languageChanged),
   });
@@ -97,6 +100,10 @@ export function FixPictureDialog({
   const { current, picked } = fix;
   const { data } = images;
   const pictures = useMemo(() => (data ? [...data.own, ...data.tmdb] : []), [data]);
+  const currentLanguage = pictures.find(({ path }) => path === current?.path)?.language ?? null;
+  const currentPicture = current?.image
+    ? { image: current.image, language: currentLanguage }
+    : null;
   const choices = useMemo(
     () => (data ? languageChoices(data, 'picture', dict, locale) : { frequent: [], all: [] }),
     [data, dict, locale],
@@ -254,7 +261,7 @@ export function FixPictureDialog({
           <StepScreen key="preview" label={title} motion={motion}>
             {lostAccess}
             {kind === 'poster' ? (
-              <PosterPreview picture={picked} current={current?.image ?? null} />
+              <PosterPreview picture={picked} current={currentPicture} />
             ) : (
               <>
                 <Rule>{copy.preview.pageRule}</Rule>
@@ -278,7 +285,7 @@ export function FixPictureDialog({
             <OwnPictureView
               kind={kind}
               own={own}
-              current={own.status === 'saved' && isUnchanged ? null : (current?.image ?? null)}
+              current={own.status === 'saved' && isUnchanged ? null : currentPicture}
               upload={<PictureUpload {...upload} isWide label={copy.own.pickAnother} />}
               languageField={
                 isDesktop ? (
@@ -336,6 +343,7 @@ export function FixPictureDialog({
             <PictureConflict
               kind={kind}
               current={current}
+              currentLanguage={currentLanguage}
               picked={picked}
               error={error()}
               isPublishing={fix.isPublishing}

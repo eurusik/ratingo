@@ -185,4 +185,82 @@ describe('TitleImagesService', () => {
       expect(images.findTitle).not.toHaveBeenCalled();
     });
   });
+
+  describe('the replaced picture', () => {
+    const REPLACED = {
+      kind: 'poster',
+      origin: 'tmdb',
+      path: '/shown.jpg',
+      language: 'en',
+      width: 2000,
+      height: 3000,
+    };
+
+    beforeEach(() => {
+      images.findImage.mockImplementation(({ path }) =>
+        Promise.resolve(path === OWN ? image(OWN, 'uk') : null),
+      );
+      source.listImages.mockResolvedValue({
+        poster: [image('/shown.jpg', 'en'), image('/uk.jpg', 'uk')],
+        backdrop: [],
+      });
+    });
+
+    it('is remembered with its language, by the same request to the source', async () => {
+      await expect(choose('/uk.jpg')).resolves.toEqual([
+        expect.objectContaining({ path: '/uk.jpg', language: 'uk' }),
+        REPLACED,
+      ]);
+      expect(source.listImages).toHaveBeenCalledTimes(1);
+    });
+
+    it('is remembered when an uploaded one takes its place', async () => {
+      await expect(choose(OWN, FixField.MEDIA_POSTER, 'uk')).resolves.toEqual([
+        expect.objectContaining({ path: OWN }),
+        REPLACED,
+      ]);
+    });
+
+    it('does not hold the edit back when the source fails', async () => {
+      source.listImages.mockRejectedValue(DOWN);
+
+      await expect(choose(OWN, FixField.MEDIA_POSTER, 'uk')).resolves.toHaveLength(1);
+      expect(warn).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: 'fixes.replaced_images_failed',
+          mediaItemId: MEDIA_ID,
+          reason: DOWN.message,
+        }),
+      );
+    });
+
+    it('does not hold the edit back when the source is slow', async () => {
+      jest.useFakeTimers();
+      source.listImages.mockReturnValue(new Promise(() => undefined));
+
+      const chosen = choose(OWN, FixField.MEDIA_POSTER, 'uk');
+      await jest.advanceTimersByTimeAsync(2_000);
+
+      await expect(chosen).resolves.toHaveLength(1);
+      jest.useRealTimers();
+    });
+
+    it('is left out when the source no longer has it', async () => {
+      source.listImages.mockResolvedValue({ poster: [], backdrop: [] });
+
+      await expect(choose(OWN, FixField.MEDIA_POSTER, 'uk')).resolves.toHaveLength(1);
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['is an uploaded one', OWN],
+      ['is not there', null],
+    ])('needs no request when it %s', async (_, seen) => {
+      await service.choose(MEDIA_ID, [
+        { field: FixField.MEDIA_POSTER, seen, value: OWN, language: 'de' },
+      ]);
+
+      expect(source.listImages).not.toHaveBeenCalled();
+    });
+  });
 });
