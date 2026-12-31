@@ -35,7 +35,15 @@ export function FreshNumber({ value, text, className }: FreshNumberProps) {
   if (value !== last.value) setLast({ value, direction });
 
   return (
-    <span ref={ref} className={cn(FRESH_COLOR, className, isFresh && 'text-(--header-action)')}>
+    <span
+      ref={ref}
+      className={cn(
+        FRESH_COLOR,
+        'whitespace-nowrap',
+        className,
+        isFresh && 'text-(--header-action)',
+      )}
+    >
       <RollingDigits text={text} direction={direction} />
     </span>
   );

@@ -10,7 +10,7 @@ import { getDictionary, type Locale } from '@/shared/i18n';
 import { watchingNowLabel } from '../model/details-format';
 import type { MediaDetailsView as View } from '../model/details-view';
 import { toHeroView } from '../model/hero-view';
-import { DETAILS_REVEAL } from '../model/details-reveal';
+import { MOVING_BLOCK } from '../model/refresh/moving-block';
 import { toPageSnapshot } from '../model/refresh/page-snapshot';
 import { AboutSection } from './about-section';
 import { CastSection } from './cast-section';
@@ -24,6 +24,7 @@ import { MyViewings } from './my-viewings';
 import { PageHeroProvider } from './page-hero-context';
 import { PublishedBackdrop } from './published-pictures';
 import { PageTrailers } from './page-trailers';
+import { MovingBlocks } from './refresh/moving-blocks';
 import { PageRefresh } from './refresh/page-refresh';
 
 function reviewedMediaOf({ mediaItemId, type, slug, title }: View): ReviewedMedia {
@@ -84,10 +85,7 @@ export function MediaDetailsView({ view, locale, trackingState }: MediaDetailsVi
             }
           />
         </PageHeroProvider>
-        <div
-          {...DETAILS_REVEAL}
-          className="relative flex flex-col gap-7 px-4 md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:gap-x-12 md:gap-y-12 md:px-0"
-        >
+        <MovingBlocks className="relative flex flex-col gap-7 px-4 md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:gap-x-12 md:gap-y-12 md:px-0">
           <div className="md:col-span-2">
             <RatingsPanel view={view} locale={locale} />
             <MyViewings media={reviewedMediaOf(view)} />
@@ -106,15 +104,15 @@ export function MediaDetailsView({ view, locale, trackingState }: MediaDetailsVi
               />
             ) : null}
           </div>
-          <aside className="md:self-start">
+          <aside {...MOVING_BLOCK} className="md:self-start">
             <FactsCard view={view} locale={locale} />
           </aside>
-          <div className="md:col-span-2">
+          <div {...MOVING_BLOCK} className="md:col-span-2">
             <Suspense fallback={<ReviewsBoardSkeleton label={dict.common.loading} />}>
               <MediaReviewsSection media={reviewedMediaOf(view)} community={view.community} />
             </Suspense>
           </div>
-        </div>
+        </MovingBlocks>
       </article>
     </PageRefresh>
   );
