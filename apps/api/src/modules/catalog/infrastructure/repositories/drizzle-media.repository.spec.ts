@@ -358,7 +358,7 @@ describe('DrizzleMediaRepository', () => {
 
       await repository.upsert(baseMedia);
 
-      expect(execute).toHaveBeenCalledWith(baseMedia);
+      expect(execute).toHaveBeenCalledWith(baseMedia, undefined);
     });
   });
 });

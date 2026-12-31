@@ -4,6 +4,7 @@ import { getDictionary, interpolate, type Locale } from '@/shared/i18n';
 import { formatScore } from '@/shared/lib';
 import { formatPercent } from '../model/details-format';
 import type { ExternalRating } from '../model/details-view';
+import { FreshNumber } from './refresh/fresh-text';
 
 const PERCENT_SOURCES = new Set<RatingSource>(['rtCritics', 'rtAudience', 'trakt']);
 const CAPTIONS: Partial<Record<RatingSource, 'critics' | 'audience'>> = {
@@ -38,7 +39,9 @@ export function ExternalRatingChips({
               className="h-9 gap-1.5 bg-default px-3 text-sm font-extrabold tabular-nums md:h-10 md:px-3.5 md:text-[15px]"
             >
               <RatingSourceLogo source={rating.source} />
-              <span aria-hidden>{shown}</span>
+              <span aria-hidden>
+                <FreshNumber value={rating.value} text={shown} />
+              </span>
               {caption ? (
                 <span aria-hidden className="text-xs font-semibold text-muted">
                   {dict[caption]}

@@ -1,8 +1,8 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { Dropdown, Label, type Key } from '@heroui/react';
-import { Check, Ellipsis, Pencil, Repeat, Share, Trash2, X } from 'lucide-react';
+import { Description, Dropdown, Label, Spinner, type Key } from '@heroui/react';
+import { Check, Ellipsis, Pencil, RefreshCw, Repeat, Share, Trash2, X } from 'lucide-react';
 import { useMediaState } from '@/entities/library';
 import { finishGuideStep } from '@/entities/team-role';
 import { refreshCommunity } from '@/features/community-rating';
@@ -14,6 +14,7 @@ import { interpolate, useTranslation } from '@/shared/i18n';
 import { useShareLink } from '@/shared/lib';
 import { MORE_ICON } from '@/shared/ui';
 import type { ActionMedia } from '../model/action-media';
+import { useTitleRefresh } from '../model/refresh/use-title-refresh';
 import { useTitleStatus } from '../model/use-title-status';
 import { FixHint } from './fix-hint';
 import { HERO_GLASS_BUTTON } from './hero-glass';
@@ -26,6 +27,7 @@ const MENU_KEYS = {
   plan: 'plan',
   share: 'share',
   fix: 'fix',
+  refresh: 'refresh',
   remove: 'remove',
 } as const;
 
@@ -46,6 +48,7 @@ export function MoreMenu({ media, className }: MoreMenuProps) {
   const { saved, toggle } = useSaveToggle(media);
   const { stop } = useRewatchShow(media.showId);
   const fix = useFixSession(FixTitleDialog.preload);
+  const { isRefreshing, refresh } = useTitleRefresh(media);
   const rewatch = mediaState?.rewatch;
   const label = interpolate(dict.details.more, { title: media.title });
   const status = useTitleStatus(media);
@@ -63,6 +66,7 @@ export function MoreMenu({ media, className }: MoreMenuProps) {
       void share({ href: mediaRoute(media.type, media.slug), title: media.title });
     }
     if (key === MENU_KEYS.fix) fix.open();
+    if (key === MENU_KEYS.refresh) refresh();
     if (key === MENU_KEYS.remove) {
       remove(media, { onSettled: () => refreshCommunity(queryClient, media.mediaItemId) });
     }
@@ -105,6 +109,21 @@ export function MoreMenu({ media, className }: MoreMenuProps) {
               <Dropdown.Item id={MENU_KEYS.fix} textValue={dict.fixText.action}>
                 <Pencil aria-hidden className="size-4.5" />
                 <Label>{dict.fixText.action}</Label>
+              </Dropdown.Item>
+            ) : null}
+            {fix.canFix ? (
+              <Dropdown.Item id={MENU_KEYS.refresh} textValue={dict.refreshTitle.action}>
+                {isRefreshing ? (
+                  <Spinner size="sm" color="current" className="size-4.5" />
+                ) : (
+                  <RefreshCw aria-hidden className="size-4.5" />
+                )}
+                <div className="flex flex-col">
+                  <Label>{isRefreshing ? dict.refreshTitle.busy : dict.refreshTitle.action}</Label>
+                  <Description>
+                    {isRefreshing ? dict.refreshTitle.longWait : dict.refreshTitle.hint}
+                  </Description>
+                </div>
               </Dropdown.Item>
             ) : null}
             {mediaState ? (

@@ -21,7 +21,10 @@ export {
 export { MOVIE_REPOSITORY } from '../domain/repositories/movie.repository.interface';
 export { SHOW_REPOSITORY } from '../domain/repositories/show.repository.interface';
 // Repository interfaces (type-only)
-export type { IMediaRepository } from '../domain/repositories/media.repository.interface';
+export type {
+  IMediaRepository,
+  MediaUpsertOptions,
+} from '../domain/repositories/media.repository.interface';
 export type { IMovieRepository } from '../domain/repositories/movie.repository.interface';
 export type { IShowRepository } from '../domain/repositories/show.repository.interface';
 // Domain types consumed by external modules

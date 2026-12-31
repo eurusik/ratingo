@@ -4,6 +4,7 @@ import { ProgressCircle } from '@heroui/react';
 import { VERDICT_TONES, type RatingVerdict } from '@/entities/media';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { formatScore, percentFromScore } from '@/shared/lib';
+import { FreshNumber } from './refresh/fresh-text';
 
 export function ScoreRing({ score, verdict }: { score: number; verdict: RatingVerdict }) {
   const { dict, locale } = useTranslation();
@@ -25,7 +26,7 @@ export function ScoreRing({ score, verdict }: { score: number; verdict: RatingVe
         aria-hidden
         className="absolute inset-0 flex items-center justify-center text-2xl font-extrabold tabular-nums"
       >
-        {formatScore(locale, score)}
+        <FreshNumber value={score} text={formatScore(locale, score)} />
       </span>
     </ProgressCircle>
   );

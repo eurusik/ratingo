@@ -3,6 +3,7 @@ import { formatCount, interpolate, type Locale } from '@/shared/i18n';
 import { formatRuntime } from '../model/details-format';
 import type { HeroView } from '../model/hero-view';
 import type { HeroDictionary } from '../model/hero-dictionary';
+import { FreshNumber } from './refresh/fresh-text';
 import { ShowStatusChip, UpcomingReleaseChip } from './status-chip';
 
 interface IdentityLineProps {
@@ -13,11 +14,15 @@ interface IdentityLineProps {
 
 function lengthOf({ view, locale, dict: { details: dict } }: IdentityLineProps) {
   if (view.type === 'movie') {
-    return view.runtimeMinutes === undefined ? undefined : formatRuntime(view.runtimeMinutes, dict);
+    const minutes = view.runtimeMinutes;
+    return minutes === undefined
+      ? undefined
+      : { value: minutes, text: formatRuntime(minutes, dict) };
   }
-  return view.seasonCount === undefined
+  const seasons = view.seasonCount;
+  return seasons === undefined
     ? undefined
-    : formatCount(view.seasonCount, dict.seasons, locale);
+    : { value: seasons, text: formatCount(seasons, dict.seasons, locale) };
 }
 
 function datedUpcomingLabel({ view, locale, dict }: IdentityLineProps): string | undefined {
@@ -43,15 +48,17 @@ function upcomingLabel(props: IdentityLineProps): string | undefined {
 export function IdentityLine(props: IdentityLineProps) {
   const { view, dict } = props;
   const upcoming = upcomingLabel(props);
-  const facts = [view.year, lengthOf(props)].filter(Boolean).join(' · ');
+  const length = lengthOf(props);
   const showStatus = view.type === 'show' ? view.status : undefined;
   const genres = view.genres.join(', ');
 
   return (
     <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center md:gap-x-3">
       <p className="text-[15px] leading-snug font-medium text-foreground/90 tabular-nums [text-shadow:0_0_12px_color-mix(in_oklab,var(--background)_80%,transparent)] md:text-lg">
-        {facts}
-        {facts && genres ? (
+        {view.year}
+        {view.year && length ? ' · ' : null}
+        {length ? <FreshNumber {...length} /> : null}
+        {(view.year || length) && genres ? (
           <>
             <br className="md:hidden" />
             <span className="hidden md:inline"> · </span>

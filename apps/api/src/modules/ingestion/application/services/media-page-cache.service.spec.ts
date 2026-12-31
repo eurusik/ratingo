@@ -25,6 +25,19 @@ describe('MediaPageCacheService', () => {
     expect(webPageCache.invalidateMediaPage).toHaveBeenCalledWith(MediaType.SHOW, 'ted-lasso');
   });
 
+  it('invalidates the old address too when the sync has changed the slug', async () => {
+    mediaRepository.findByTmdbId.mockResolvedValue({ id: 'm-1', slug: 'ted-lasso' });
+
+    await service.invalidateAfterSync(97546, MediaType.SHOW, 'tmdb-97546');
+    await service.invalidateAfterSync(97546, MediaType.SHOW, 'ted-lasso');
+
+    expect(webPageCache.invalidateMediaPage.mock.calls.map(([, slug]) => slug)).toEqual([
+      'ted-lasso',
+      'tmdb-97546',
+      'ted-lasso',
+    ]);
+  });
+
   it('skips and logs a reason when the media is not in the catalog', async () => {
     mediaRepository.findByTmdbId.mockResolvedValue(null);
 

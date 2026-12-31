@@ -200,6 +200,7 @@ describe('SyncMediaService', () => {
           ratingRottenTomatoes: 79,
           ratingoScore: 75,
         }),
+        undefined,
       );
       expect(mediaRepository.updateLastSyncedAt).toHaveBeenCalledWith(
         'media-item-1',
@@ -358,6 +359,7 @@ describe('SyncMediaService', () => {
           trendingScore: 9999,
           trendingRank: 1,
         }),
+        undefined,
       );
     });
 
@@ -388,6 +390,7 @@ describe('SyncMediaService', () => {
         expect.objectContaining({
           ratingoScore: 75, // Score still calculated
         }),
+        undefined,
       );
     });
 
@@ -445,6 +448,7 @@ describe('SyncMediaService', () => {
         expect.objectContaining({
           videos: mockVideos,
         }),
+        undefined,
       );
     });
   });
@@ -480,6 +484,7 @@ describe('SyncMediaService', () => {
       );
       expect(mediaRepository.upsert).toHaveBeenCalledWith(
         expect.objectContaining({ ratingImdb: 7.5, voteCountImdb: 120 }),
+        undefined,
       );
     });
 
@@ -631,6 +636,26 @@ describe('SyncMediaService', () => {
     });
   });
 
+  describe('refreshMedia', () => {
+    it('protects aired episodes and says that the title was updated', async () => {
+      tmdbAdapter.getShow.mockResolvedValue({ ...mockMedia, type: MediaType.SHOW });
+
+      await expect(service.refreshMedia(7, MediaType.SHOW, 'job-1')).resolves.toBe('updated');
+
+      expect(mediaRepository.upsert).toHaveBeenCalledWith(expect.anything(), {
+        keepsEpisodesAiredBy: expect.any(Date),
+      });
+    });
+
+    it('says when TMDB no longer has the title and writes nothing', async () => {
+      tmdbAdapter.getMovie.mockResolvedValue(null);
+
+      await expect(service.refreshMedia(7, MediaType.MOVIE)).resolves.toBe('not_on_source');
+
+      expect(mediaRepository.upsert).not.toHaveBeenCalled();
+    });
+  });
+
   describe('getTrending', () => {
     it('should fetch trending media from TMDB', async () => {
       const mockTrending = [
@@ -764,6 +789,7 @@ describe('SyncMediaService', () => {
             nextAirDate: futureDate,
           }),
         }),
+        undefined,
       );
     });
 
@@ -1172,6 +1198,7 @@ describe('SyncMediaService', () => {
             ]),
           }),
         }),
+        undefined,
       );
     });
 
@@ -1254,6 +1281,7 @@ describe('SyncMediaService', () => {
             totalEpisodes: 8,
           }),
         }),
+        undefined,
       );
     });
 
@@ -1287,6 +1315,7 @@ describe('SyncMediaService', () => {
         expect.objectContaining({
           details: expect.objectContaining({ totalEpisodes: 4 }),
         }),
+        undefined,
       );
     });
   });

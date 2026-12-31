@@ -49,6 +49,10 @@ export interface MediaScoreDataWithTmdbId extends MediaScoreData {
   type: MediaType;
 }
 
+export interface MediaUpsertOptions {
+  keepsEpisodesAiredBy?: Date;
+}
+
 /**
  * Abstract interface for Media storage.
  * Decouples the business logic from Drizzle/Postgres.
@@ -78,7 +82,7 @@ export interface IMediaRepository {
    * @param {NormalizedMedia} media - Normalized media payload
    * @returns {Promise<void>} Nothing
    */
-  upsert(media: NormalizedMedia): Promise<void>;
+  upsert(media: NormalizedMedia, options?: MediaUpsertOptions): Promise<void>;
 
   /**
    * Retrieves a media item by its external TMDB ID.

@@ -17,6 +17,7 @@ import {
   type IMediaCreditsRepository,
   MEDIA_CREDITS_REPOSITORY,
 } from '@/modules/catalog/domain/repositories/media-credits.repository.interface';
+import { type MediaUpsertOptions } from '@/modules/catalog/domain/repositories/media.repository.interface';
 import {
   type IMovieRepository,
   MOVIE_REPOSITORY,
@@ -27,7 +28,11 @@ import {
 } from '@/modules/catalog/domain/repositories/show.repository.interface';
 import { fallbackSlugsOf } from '@/modules/catalog/domain/utils/legacy-slug.utils';
 import { createRetrySlug, generateUniqueSlug } from '@/modules/catalog/domain/utils/slug.utils';
-import { toWrittenSeasons } from '@/modules/catalog/domain/utils/written-seasons.utils';
+import {
+  losesAiredEpisodes,
+  toWrittenSeasons,
+  type UnlistedEpisodesHandling,
+} from '@/modules/catalog/domain/utils/written-seasons.utils';
 import {
   EligibilityStatus,
   EvaluationReason,
@@ -43,6 +48,8 @@ import {
 import { MediaItemPersistenceMapper } from '../mappers/media-item-persistence.mapper';
 import { toDrizzleTx } from '../utils/drizzle-transaction';
 import { preserveTotalWatchers } from '../utils/stats-preservation.utils';
+
+import { listAiredEpisodePlaces } from './shared/aired-episode-places';
 
 @Injectable()
 export class MediaUpsertQuery {
@@ -72,9 +79,11 @@ export class MediaUpsertQuery {
    *
    * @throws {DatabaseException} If database transaction fails
    */
-  async execute(media: NormalizedMedia): Promise<void> {
+  async execute(media: NormalizedMedia, options: MediaUpsertOptions = {}): Promise<void> {
     let slug: string;
+    let handling: UnlistedEpisodesHandling;
     try {
+      handling = { keepsUnlisted: await this.wouldLoseAiredEpisodes(media, options) };
       slug = await this.resolveSlug(media.type, media.slug, media.externalIds.tmdbId);
     } catch (error) {
       this.handleUpsertError(error, media);
@@ -82,7 +91,7 @@ export class MediaUpsertQuery {
     }
 
     try {
-      await this.upsertWithSlug(media, slug);
+      await this.upsertWithSlug(media, slug, handling);
     } catch (error: unknown) {
       // Safety net for race conditions: another process took the slug between check and INSERT
       if (isSlugCollision(error, DB_CONSTRAINT.MEDIA_TYPE_SLUG)) {
@@ -96,13 +105,31 @@ export class MediaUpsertQuery {
         this.logger.warn(
           `Slug collision race condition for "${slug}", retrying with "${retrySlug}" (tmdbId: ${media.externalIds.tmdbId})`,
         );
-        await this.upsertWithSlug(media, retrySlug);
+        await this.upsertWithSlug(media, retrySlug, handling);
         return;
       }
 
       // Not a slug collision - handle as regular error
       this.handleUpsertError(error, media);
     }
+  }
+
+  private async wouldLoseAiredEpisodes(
+    { type, externalIds: { tmdbId }, details }: NormalizedMedia,
+    { keepsEpisodesAiredBy: asOf }: MediaUpsertOptions,
+  ): Promise<boolean> {
+    if (!asOf || type !== MediaType.SHOW || !details?.seasons?.length) return false;
+    const stored = await listAiredEpisodePlaces(this.db, tmdbId, asOf);
+    const isLosing = losesAiredEpisodes(details, stored, asOf);
+    if (isLosing) {
+      this.logger.log({
+        message: 'catalog.media_upsert.unlisted_episodes_kept',
+        tmdbId,
+        storedAired: stored.length,
+        reason: 'fewer_aired_episodes_listed',
+      });
+    }
+    return isLosing;
   }
 
   /**
@@ -138,16 +165,20 @@ export class MediaUpsertQuery {
   /**
    * Performs the actual upsert transaction with a specific slug.
    */
-  private async upsertWithSlug(media: NormalizedMedia, slug: string | undefined): Promise<void> {
+  private async upsertWithSlug(
+    media: NormalizedMedia,
+    slug: string | undefined,
+    handling: UnlistedEpisodesHandling,
+  ): Promise<void> {
     const title = {
       type: media.type,
       tmdbId: media.externalIds.tmdbId,
-      seasons: toWrittenSeasons(media.details),
+      seasons: toWrittenSeasons(media.details, handling),
     };
     await this.sourceWrites.writeTitle(title, async (sourceTx) => {
       const tx = toDrizzleTx(sourceTx);
       const mediaId = await this.upsertMediaItem(tx, media, slug);
-      await this.upsertTypeDetails(tx, mediaId, media);
+      await this.upsertTypeDetails(tx, mediaId, media, handling);
       await this.genreRepository.syncGenres(tx, mediaId, media.genres);
       if (media.fullCredits) {
         await this.mediaCreditsRepository.replace(tx, mediaId, media.fullCredits);
@@ -204,11 +235,12 @@ export class MediaUpsertQuery {
     tx: PostgresJsDatabase<typeof schema>,
     mediaId: string,
     media: NormalizedMedia,
+    handling: UnlistedEpisodesHandling,
   ): Promise<void> {
     if (media.type === MediaType.MOVIE) {
       await this.movieRepository.upsertDetails(tx, mediaId, media.details ?? {});
     } else {
-      await this.showRepository.upsertDetails(tx, mediaId, media.details ?? {});
+      await this.showRepository.upsertDetails(tx, mediaId, media.details ?? {}, handling);
     }
   }
 

@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { and, eq, inArray, isNull, notExists, notInArray, type SQL, sql } from 'drizzle-orm';
+import { type PgColumn } from 'drizzle-orm/pg-core';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { MediaType } from '@/common/enums/media-type.enum';
@@ -29,6 +30,7 @@ import {
   isSentWithEpisodes,
   listedAmong,
   placesOutlivingSync,
+  type UnlistedEpisodesHandling,
 } from '@/modules/catalog/domain/utils/written-seasons.utils';
 import {
   type NormalizedEpisode,
@@ -83,6 +85,19 @@ function keepsStoredAirDate(episodes: readonly NormalizedEpisode[]): SQL {
     : sql`true`;
 }
 
+function withoutLowering<Values extends object>(
+  update: Values,
+  columns: Readonly<Record<string, PgColumn>>,
+): Values {
+  const kept = Object.entries(columns)
+    .filter(([key]) => key in update)
+    .map(([key, column]): [string, SQL] => [
+      key,
+      sql`GREATEST(excluded.${sql.identifier(column.name)}, ${column})`,
+    ]);
+  return { ...update, ...Object.fromEntries<SQL>(kept) };
+}
+
 @Injectable()
 export class DrizzleShowRepository implements IShowRepository {
   private readonly logger = new Logger(DrizzleShowRepository.name);
@@ -106,6 +121,7 @@ export class DrizzleShowRepository implements IShowRepository {
     tx: DatabaseTransaction,
     mediaId: string,
     details: ShowDetailsPayload,
+    { keepsUnlisted }: UnlistedEpisodesHandling = { keepsUnlisted: false },
   ): Promise<void> {
     const drizzleTx = toDrizzleTx(tx);
     const [show] = await drizzleTx
@@ -113,7 +129,13 @@ export class DrizzleShowRepository implements IShowRepository {
       .values(ShowPersistenceMapper.toShowInsert(mediaId, details))
       .onConflictDoUpdate({
         target: schema.shows.mediaItemId,
-        set: ShowPersistenceMapper.toShowUpdate(details),
+        set: keepsUnlisted
+          ? withoutLowering(ShowPersistenceMapper.toShowUpdate(details), {
+              totalSeasons: schema.shows.totalSeasons,
+              totalEpisodes: schema.shows.totalEpisodes,
+              lastAirDate: schema.shows.lastAirDate,
+            })
+          : ShowPersistenceMapper.toShowUpdate(details),
       })
       .returning({ id: schema.shows.id });
 
@@ -125,8 +147,9 @@ export class DrizzleShowRepository implements IShowRepository {
         showId,
         details.seasons,
         details.renumberedEpisodes ?? [],
+        { keepsUnlisted },
       );
-      if (coversAllSeasons(details.seasons, details.totalSeasons)) {
+      if (!keepsUnlisted && coversAllSeasons(details.seasons, details.totalSeasons)) {
         await this.pruneStaleSeasons(
           drizzleTx,
           showId,
@@ -144,6 +167,7 @@ export class DrizzleShowRepository implements IShowRepository {
     showId: string,
     seasons: NormalizedSeason[],
     renumbered: readonly RenumberedEpisode[],
+    { keepsUnlisted }: UnlistedEpisodesHandling,
   ): Promise<void> {
     const seasonIds: string[] = [];
     for (const season of seasons) {
@@ -152,7 +176,11 @@ export class DrizzleShowRepository implements IShowRepository {
         .values(SeasonEpisodePersistenceMapper.toSeasonInsert(showId, season))
         .onConflictDoUpdate({
           target: [schema.seasons.showId, schema.seasons.number],
-          set: SeasonEpisodePersistenceMapper.toSeasonUpdate(season),
+          set: keepsUnlisted
+            ? withoutLowering(SeasonEpisodePersistenceMapper.toSeasonUpdate(season), {
+                episodeCount: schema.seasons.episodeCount,
+              })
+            : SeasonEpisodePersistenceMapper.toSeasonUpdate(season),
         })
         .returning({ id: schema.seasons.id });
       seasonIds.push(seasonRecord.id);
@@ -164,7 +192,7 @@ export class DrizzleShowRepository implements IShowRepository {
       const seasonId = seasonIds[index];
       await this.upsertEpisodes(drizzleTx, seasonId, showId, season.episodes);
 
-      if (isSentWithEpisodes(season)) {
+      if (!keepsUnlisted && isSentWithEpisodes(season)) {
         const pruned = await this.deletePrunableEpisodesMissingFrom(
           drizzleTx,
           seasonId,

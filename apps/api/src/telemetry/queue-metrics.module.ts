@@ -8,6 +8,7 @@ import {
   INGESTION_QUEUE,
   RATINGS_BACKFILL_QUEUE,
   TITLE_CREDITS_QUEUE,
+  TITLE_REFRESH_QUEUE,
 } from '../modules/ingestion/public';
 import { JobFailuresModule } from '../modules/job-failures/job-failures.module';
 import { MONITORING_QUEUE } from '../modules/monitoring/public';
@@ -26,6 +27,7 @@ import { QueueMetricsService } from './queue-metrics.service';
       { name: BACKFILL_QUEUE },
       { name: RATINGS_BACKFILL_QUEUE },
       { name: TITLE_CREDITS_QUEUE },
+      { name: TITLE_REFRESH_QUEUE },
       { name: CATALOG_POLICY_QUEUE },
       { name: STATS_QUEUE },
       { name: MONITORING_QUEUE },
