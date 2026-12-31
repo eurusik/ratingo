@@ -1,9 +1,11 @@
 'use client';
 
+import { useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { usePublishedPicture } from '@/entities/fix';
 import { MediaTypeIcon } from '@/entities/media';
-import { DESKTOP_MEDIA_QUERY, tmdbSrcSet } from '@/shared/config';
-import { SHARED_ART_TARGET } from '@/shared/lib';
+import { DESKTOP_MEDIA_QUERY, tmdbPathOf, tmdbSrcSet } from '@/shared/config';
+import { pendingArtImageFor, SHARED_ART_TARGET } from '@/shared/lib';
 import { ArrivingArt, DETAILS_HERO_ART, ReturningImage } from '@/shared/ui';
 import type { HeroView } from '../model/hero-view';
 import { HeroBackdrop } from './hero-backdrop';
@@ -13,13 +15,18 @@ const HERO_POSTER_WIDTHS = ['w185', 'w342', 'w500'] as const;
 interface PublishedBackdropProps {
   mediaItemId: string;
   url?: string;
-  largeUrl?: string;
 }
 
-export function PublishedBackdrop({ mediaItemId, url, largeUrl }: PublishedBackdropProps) {
-  const pictureUrl = usePublishedPicture(mediaItemId, 'media.backdropPath', url);
+export function PublishedBackdrop({ mediaItemId, url }: PublishedBackdropProps) {
+  const pathname = usePathname() ?? '';
+  const [tappedImageUrl] = useState(() => pendingArtImageFor(pathname));
+  const backdropUrl = usePublishedPicture(mediaItemId, 'media.backdropPath', url)(url, 'w1280');
+  const isSamePicture =
+    tappedImageUrl !== null && tmdbPathOf(tappedImageUrl) === tmdbPathOf(backdropUrl);
 
-  return <HeroBackdrop url={pictureUrl(url, 'w780')} largeUrl={pictureUrl(largeUrl, 'w1280')} />;
+  return (
+    <HeroBackdrop url={backdropUrl} placeholderUrl={isSamePicture ? tappedImageUrl : undefined} />
+  );
 }
 
 type HeroPosterProps = Pick<

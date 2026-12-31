@@ -233,7 +233,7 @@ A path in `poster_path` and `backdrop_path` is either a path of TMDB (`/abc.jpg`
 
 - `ImageMapper` builds addresses from `OWN_IMAGE_BASE_URL`. Without it they are relative (`/api/media-images/...`), which works where the site forwards `/api` to this API, as in the self-host image. On Railway it is the full address, because the admin site and push messages read it too. The API and the worker need the same value
 - the storefront and `web-client` build an address from a raw path on the API address they already use
-- `GET /media-images/:size/:file` is open to everyone, has a limit of its own and answers with a file that never changes. Sizes are named as in TMDB, so `srcSet` works the same way. A missing file may be remembered for a minute, a broken store (502) is never remembered
+- `GET /media-images/:size/:file` is open to everyone, has a limit of its own and answers with a file that never changes. Sizes are named as in TMDB, so `srcSet` works the same way. Backdrops uploaded before `w1920` was added don't have that file, so `original` is sent in its place. A missing file may be remembered for a minute, a broken store (502) is never remembered
 - `createImageStore` picks the store: a folder (`MEDIA_UPLOADS_DIR`), else the S3 bucket that avatars use, under `media-images/`, else none
 
 Once a picture like this is published, a version of the API or the site without this code shows it broken.

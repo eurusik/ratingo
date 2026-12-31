@@ -39,14 +39,13 @@ function homeItem(id: string, type: HomeItem['type'] = 'show'): HomeItem {
 }
 
 describe('buildHomeHero', () => {
-  it('leads with the first title, with its overview and a wide backdrop, and picks the next three', () => {
+  it('leads with the first title, with its overview and a large backdrop, and picks the next three', () => {
     const hero = buildHomeHero(['a', 'b', 'c', 'd', 'e'].map((id) => homeItem(id)));
 
     expect(hero.lead).toMatchObject({
       mediaItemId: 'a',
       overview: 'About a',
-      backdropUrl: IMAGE.medium,
-      wideBackdropUrl: IMAGE.large,
+      backdropUrl: IMAGE.large,
     });
     expect(hero.picks.map((pick) => pick.mediaItemId)).toEqual(['b', 'c', 'd']);
     expect(hero.firstPickRank).toBe(2);
