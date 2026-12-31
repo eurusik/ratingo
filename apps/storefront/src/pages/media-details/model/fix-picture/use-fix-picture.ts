@@ -17,13 +17,23 @@ import {
 import { completeFirstFix } from '@/entities/team-role';
 import type { FixContext, FixablePicture, PictureFixField, TitleImage } from '@/shared/api';
 import { useModeratorRequest } from '@/shared/auth';
+import { isOwnImagePath } from '@/shared/config';
 
 interface PictureChange {
   seen: string | null;
   image: TitleImage;
 }
 
-type PublishResult = 'published' | 'conflict' | PictureProblem;
+type PreparePicture = () => Promise<TitleImage | null>;
+
+interface PictureToPublish {
+  seen: string | null;
+  prepare: PreparePicture;
+}
+
+type PublishResult = 'published' | 'conflict' | 'refused' | PictureProblem;
+
+const GONE_PROBLEMS: readonly PictureProblem[] = ['image_unknown', 'image_not_ready'];
 
 function pictureIn(
   context: FixContext | undefined,
@@ -39,6 +49,7 @@ interface FixPictureOptions {
   onPublished: (published: PublishedFix[], isFirstEver: boolean) => void;
   onConflict: () => void;
   onPictureGone: () => void;
+  onLanguageChanged: () => void;
 }
 
 export function useFixPicture({
@@ -48,6 +59,7 @@ export function useFixPicture({
   onPublished,
   onConflict,
   onPictureGone,
+  onLanguageChanged,
 }: FixPictureOptions) {
   const { user, isAuthenticated, canModerate } = useAuth();
   const asModerator = useModeratorRequest();
@@ -59,14 +71,16 @@ export function useFixPicture({
   const finish = ({ seen, image }: PictureChange, published: PublishedFix[]) => {
     rememberPublishedValues(place, [{ field, value: image.path, replaced: [seen] }]);
     refreshSite();
+    if (seen === image.path) onLanguageChanged();
     onPublished(published, published.length > 0 && completeFirstFix(user?.id));
   };
 
-  const publish = async (change: PictureChange): Promise<PublishResult> => {
+  const publishImage = async (change: PictureChange): Promise<PublishResult> => {
     const { seen, image } = change;
+    const language = isOwnImagePath(image.path) ? (image.language ?? undefined) : undefined;
     const request = {
       mediaItemId: place.mediaItemId,
-      changes: [{ field, seen, value: image.path }],
+      changes: [{ field, seen, value: image.path, language }],
     };
     const clientKey = clientKeyFor(request);
     const outcome = await asModerator(() => publishFix({ clientKey, ...request }));
@@ -86,7 +100,7 @@ export function useFixPicture({
     }
     if (outcome.kind === 'invalid') {
       if (!isPictureProblem(outcome.problem)) throw new Error('A text problem came for a picture');
-      if (outcome.problem === 'image_unknown') onPictureGone();
+      if (GONE_PROBLEMS.includes(outcome.problem)) onPictureGone();
       return outcome.problem;
     }
 
@@ -102,6 +116,13 @@ export function useFixPicture({
     return 'conflict';
   };
 
+  const publish = async ({ seen, prepare }: PictureToPublish): Promise<PublishResult> => {
+    const image = await prepare();
+    if (!image) return 'refused';
+    setPicked(image);
+    return publishImage({ seen, image });
+  };
+
   const publishing = useMutation({ mutationFn: publish, networkMode: 'always' });
   const { data: result } = publishing;
 
@@ -112,13 +133,14 @@ export function useFixPicture({
     hasFailed: publishing.isError,
     hasLostAccess: isAuthenticated && !canModerate,
     problem: result && isPictureProblem(result) ? result : undefined,
-    pick: (image: TitleImage) => {
+    pick: (image: TitleImage | undefined) => {
       setPicked(image);
       publishing.reset();
     },
-    publish: () => {
-      if (!picked || !current || publishing.isPending) return;
-      publishing.mutate({ seen: current.path, image: picked });
+    forgetResult: publishing.reset,
+    publish: (prepare: PreparePicture = async () => picked ?? null) => {
+      if (!current || publishing.isPending) return;
+      publishing.mutate({ seen: current.path, prepare });
     },
   };
 }

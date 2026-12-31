@@ -1,3 +1,8 @@
+export {
+  isBackShownByBrowser,
+  isOverlayTraversal,
+  whenBackEntriesAreReleased,
+} from './back-entries';
 export { DismissOnSystemBack } from './dismiss-on-system-back';
 export { revealFocusedFieldWithin } from './reveal-focused-field';
 export { KeyboardInset, useKeyboardHeight } from './keyboard-inset';

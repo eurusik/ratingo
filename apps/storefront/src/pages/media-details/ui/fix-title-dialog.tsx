@@ -217,9 +217,10 @@ export interface FixTitleDialogProps {
   media: { mediaItemId: string };
   isOpen: boolean;
   onClose: () => void;
+  onFixMore: () => void;
 }
 
-export function FixTitleDialog({ media, isOpen, onClose }: FixTitleDialogProps) {
+export function FixTitleDialog({ media, isOpen, onClose, onFixMore }: FixTitleDialogProps) {
   const { dict } = useTranslation();
   const isDesktop = useMediaQuery(DESKTOP_MEDIA_QUERY);
   const hero = usePageHero();
@@ -246,7 +247,7 @@ export function FixTitleDialog({ media, isOpen, onClose }: FixTitleDialogProps) 
   };
   const closeAndOfferUndo = (published: PublishedFix[], isFirstEver: boolean) => {
     onClose();
-    offerUndo(published, isFirstEver);
+    offerUndo(published, { isFirstEver, onFixMore });
   };
 
   return (
@@ -258,6 +259,7 @@ export function FixTitleDialog({ media, isOpen, onClose }: FixTitleDialogProps) 
         }}
         isCovered={isFormOpen && (isDesktop || isFormSettled)}
         title={dict.fixText.pickTitle}
+        backSteps={1}
       >
         {context.isError && !context.data ? (
           <SectionError

@@ -21,7 +21,7 @@ function PhoneHeader({ title, hasBack, onLeave }: PhoneHeaderProps) {
   const { dict } = useTranslation();
 
   return (
-    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+    <div className="sticky -top-2 z-20 -mx-5 -my-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2 bg-overlay px-5 py-2">
       <Button
         variant="ghost"
         onPress={onLeave}
@@ -46,6 +46,7 @@ interface FixDialogProps {
   isOpen: boolean;
   isWide?: boolean;
   hasSteps?: boolean;
+  openedSteps?: number;
   isBusy: boolean;
   hasUnsaved: boolean;
   keepsUnsavedOnBack?: boolean;
@@ -62,6 +63,7 @@ export function FixDialog({
   isOpen,
   isWide,
   hasSteps = false,
+  openedSteps = 0,
   isBusy,
   hasUnsaved,
   keepsUnsavedOnBack = false,
@@ -96,6 +98,7 @@ export function FixDialog({
           if (!open) requestLeave('close');
         }}
         onSystemBack={goBack}
+        backSteps={openedSteps + 1}
         onSheetSettledOpen={onSheetSettledOpen}
         title={title}
         size="full"
@@ -119,7 +122,7 @@ export function FixDialog({
       >
         <div
           className={cn(
-            'flex h-full flex-col gap-4.5',
+            'flex min-h-full flex-col gap-4.5 md:h-full',
             footer ? 'pb-1' : 'pb-[max(1rem,var(--safe-bottom))] md:pb-1',
             hasSteps && 'md:h-[min(40rem,calc(100dvh-12rem))]',
           )}
@@ -132,7 +135,8 @@ export function FixDialog({
       </ResponsiveDialog>
       <ConfirmDialog
         copy={leaveCopy}
-        isOpen={asking !== undefined}
+        isOpen={isOpen && asking !== undefined}
+        backSteps={1}
         onKeep={() => setAsking(undefined)}
         onConfirm={() => leave(asking ?? 'close')}
       />

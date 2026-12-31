@@ -36,15 +36,21 @@ export { useFixContext, type SiteContext } from './model/use-fix-context';
 export { usePublishedPicture } from './model/use-published-picture';
 export { useRevertFix, type RevertOutcome } from './model/use-revert-fix';
 export { useUndoPublished } from './model/use-undo-published';
-export { useUndoToast } from './model/use-undo-toast';
+export { useUndoToast, type OfferUndo } from './model/use-undo-toast';
 export { ConflictActions, ConflictHeading, useSiteValueLabel } from './ui/conflict-parts';
 export { FixCard } from './ui/fix-card';
 export { FixDialog } from './ui/fix-dialog';
+export { FixRules, type RuleTopic } from './ui/fix-rules';
 export { LostAccessNotice } from './ui/lost-access-notice';
+export {
+  NO_TEXT_LANGUAGE,
+  NamedLanguage,
+  OTHER_LANGUAGE,
+  nameOfLanguage,
+  type LanguageUse,
+} from './ui/named-language';
 export { PictureFrame } from './ui/picture-frame';
-export { NO_TEXT_LANGUAGE, PictureLanguage } from './ui/picture-language';
 export { PictureCard, PicturePair } from './ui/picture-pair';
 export { TextCard } from './ui/text-card';
 export { TrailerFrame } from './ui/trailer-frame';
-export { OTHER_LANGUAGE, TrailerLanguage, trailerLanguageName } from './ui/trailer-language';
 export { TrailerVideo } from './ui/trailer-video';

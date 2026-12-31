@@ -15,6 +15,7 @@ import { FixTitleDialog } from '../fix-title-dialog';
 import { PageTrailers } from '../page-trailers';
 
 jest.mock('next/navigation', () => ({
+  usePathname: () => '/movies/matrix',
   useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
 }));
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));
@@ -88,7 +89,7 @@ describe('the trailers of a title', () => {
         }
       >
         <I18nProvider locale="uk" dictionary={getDictionary('uk')}>
-          <FixTitleDialog media={MOVIE} isOpen onClose={onClose} />
+          <FixTitleDialog media={MOVIE} isOpen onClose={onClose} onFixMore={jest.fn()} />
           <div data-testid="page">
             <PageTrailers
               mediaItemId="movie"

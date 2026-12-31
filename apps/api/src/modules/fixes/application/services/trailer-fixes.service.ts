@@ -8,7 +8,7 @@ import {
   type TrailerStatusType,
 } from '@/modules/fixes/domain/constants/trailer.constants';
 import type { TitleTrailers, TrailerText } from '@/modules/fixes/domain/entities/trailer.entity';
-import { FixValueProblem, InvalidFixValueError } from '@/modules/fixes/domain/errors/fix.errors';
+import { FixValueProblem } from '@/modules/fixes/domain/errors/fix.errors';
 import type { TrailerChange } from '@/modules/fixes/domain/policies/trailer-change.policy';
 import {
   acceptTrailerText,
@@ -29,7 +29,7 @@ import {
 } from '@/modules/fixes/domain/repositories/trailer.repository.interface';
 import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
 
-import { toInvalidValue } from '../errors/invalid-fix-value.exception';
+import { refuseBadValue, toInvalidValue } from '../errors/invalid-fix-value.exception';
 
 import { ChangedPageService } from './changed-page.service';
 
@@ -127,13 +127,4 @@ export class TrailerFixesService {
 
 function toChoice(trailers: TitleTrailers, blockedLanguages: readonly string[]): TrailerChoice {
   return { ...trailers, blockedLanguages: [...blockedLanguages] };
-}
-
-function refuseBadValue<Value>(accept: () => Value): Value {
-  try {
-    return accept();
-  } catch (error) {
-    if (error instanceof InvalidFixValueError) throw toInvalidValue(error.field, error.problem);
-    throw error;
-  }
 }

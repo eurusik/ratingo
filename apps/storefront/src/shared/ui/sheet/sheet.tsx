@@ -10,6 +10,7 @@ import {
 } from '@ratingo/ui/overlay';
 import { cn } from '@ratingo/web-core/lib';
 import { useTranslation } from '@/shared/i18n';
+import { useUnseenClosing } from '@/shared/lib';
 import { DialogHeading } from './dialog-heading';
 import type { DialogSurfaceProps } from './dialog-surface-props';
 
@@ -19,6 +20,7 @@ export function Sheet({
   onOpenChange,
   onSheetSettledOpen,
   onSystemBack,
+  backSteps,
   title,
   size = 'content',
   isCovered = false,
@@ -29,6 +31,7 @@ export function Sheet({
   children,
 }: DialogSurfaceProps) {
   const { dict } = useTranslation();
+  const { generation, dropClosing } = useUnseenClosing(isOpen);
   const [closeRequests, setCloseRequests] = useState(0);
   const changeOpen = (open: boolean) => {
     if (!open) setCloseRequests((count) => count + 1);
@@ -36,7 +39,7 @@ export function Sheet({
   };
 
   return (
-    <HeroSheet isOpen={isOpen} onOpenChange={changeOpen}>
+    <HeroSheet key={generation} isOpen={isOpen} onOpenChange={changeOpen}>
       {trigger ? <HeroSheet.Trigger>{trigger}</HeroSheet.Trigger> : null}
       <HeroSheet.Backdrop>
         <HeroSheet.Content
@@ -47,7 +50,11 @@ export function Sheet({
         >
           <HeroSheet.Dialog>
             {isCovered ? null : <ViewportBottomFill tone="panel" />}
-            <DismissOnSystemBack onBack={onSystemBack} />
+            <DismissOnSystemBack
+              onBack={onSystemBack}
+              backSteps={backSteps}
+              onClosingShown={dropClosing}
+            />
             <SheetScrollUnlock closeRequests={closeRequests} onSettledOpen={onSheetSettledOpen} />
             <HeroSheet.Handle />
             {isHeaderless ? null : <HeroSheet.CloseTrigger aria-label={dict.common.close} />}

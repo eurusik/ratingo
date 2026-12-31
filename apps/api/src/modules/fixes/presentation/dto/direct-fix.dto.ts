@@ -24,6 +24,7 @@ import type { FixFieldType } from '@/modules/fixes/domain/constants/fix.constant
 import { EpisodeAnchorDto, FIX_FIELD_VALUES, MAX_SHOWN_TEXT_LENGTH } from './fix-context.dto';
 
 const MAX_EPISODE_NUMBER = 100_000;
+const MAX_LANGUAGE_LENGTH = 3;
 
 export class FixedEpisodeDto {
   @ApiProperty()
@@ -73,6 +74,17 @@ export class DirectChangeDto {
   @IsString()
   @MaxLength(MAX_SHOWN_TEXT_LENGTH)
   value!: string | null;
+
+  @ApiPropertyOptional({
+    example: 'uk',
+    maxLength: MAX_LANGUAGE_LENGTH,
+    description:
+      'Language of an uploaded picture: ISO 639-1, zxx without words, und for another one. Required for an uploaded picture, ignored for the rest',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(MAX_LANGUAGE_LENGTH)
+  language?: string;
 }
 
 export class DirectFixRequestDto {

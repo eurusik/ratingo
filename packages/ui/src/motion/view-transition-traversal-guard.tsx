@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { browserMayHaveAnimated } from './browser-animated-traversal';
 import {
   SKIP_VIEW_TRANSITION_ATTRIBUTE,
   consumeProgrammaticBack,
@@ -9,10 +10,6 @@ import {
 import { reportNavigationStep } from './navigation-debug';
 
 const SKIP_WINDOW_MS = 1000;
-
-function browserMayHaveAnimated(event: PopStateEvent): boolean {
-  return !('hasUAVisualTransition' in event) || event.hasUAVisualTransition !== false;
-}
 
 export function ViewTransitionTraversalGuard() {
   useEffect(() => {

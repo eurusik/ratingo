@@ -3,6 +3,16 @@ import { SEGMENT_SEPARATOR } from './constants/episode-alignment.constants';
 const PARENTHESES = /\([^)]*\)|\[[^\]]*\]/g;
 const PART_MARKER =
   /(?<![\p{L}\p{N}])(?:(?:part|pt|teil|часть|частина)\.?\s*(?:\d+|one|two|three|i{1,3})|\d+\s*(?:part|часть|частина))(?![\p{L}\p{N}])/giu;
+const PART_NUMBER = new RegExp(`${PART_MARKER.source}|\\(\\d+\\)`, 'iu');
+const NUMERAL = /\d+|one|two|three|i{1,3}(?!\p{L})/iu;
+const DIGIT_OF_WORD: Readonly<Record<string, string>> = {
+  one: '1',
+  i: '1',
+  two: '2',
+  ii: '2',
+  three: '3',
+  iii: '3',
+};
 const AMPERSAND = /&/g;
 const LEADING_ARTICLE = /^\s*the\s+/;
 const NON_ALPHANUMERIC = /[^\p{L}\p{N}]/gu;
@@ -48,6 +58,19 @@ export function titleKeyOf(title: string | null | undefined): TitleKey | null {
   const key = normalizedTitle(title);
   if ([...key].length < MIN_COMPARABLE_KEY_LENGTH || PLACEHOLDER_KEY.test(key)) return null;
   return { key, latin: LATIN_LETTER.test(key), bigrams: bigramsOf(key) };
+}
+
+function partNumberOf(title: string): string | null {
+  const marker = PART_NUMBER.exec(title)?.[0] ?? '';
+  const numeral = NUMERAL.exec(marker)?.[0].toLowerCase();
+  return numeral ? (DIGIT_OF_WORD[numeral] ?? String(Number(numeral))) : null;
+}
+
+export function namesOfTitle(title: string | null | undefined): string[] {
+  const key = titleKeyOf(title)?.key;
+  if (!title || !key) return [];
+  const part = partNumberOf(title);
+  return part ? [key, `${key} ${part}`] : [key];
 }
 
 export function titleSimilarity(a: TitleKey, b: TitleKey): number {

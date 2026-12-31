@@ -2,11 +2,11 @@
 
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { useClientKey, type FixPlace } from '@/entities/fix';
+import { useClientKey, type FixPlace, type OfferUndo } from '@/entities/fix';
 import type { ModeratedTrailer, TitleTrailers, TrailerFixRequest } from '@/shared/api';
 import { useModeratorRequest } from '@/shared/auth';
 import { publishTrailer, type TrailerProblem } from './publish-trailer';
-import { useAcceptTrailers, type OfferUndo } from './use-accept-trailers';
+import { useAcceptTrailers } from './use-accept-trailers';
 import { useTrailerLookup } from './use-trailer-lookup';
 
 export const MAX_TRAILER_NAME_LENGTH = 150;

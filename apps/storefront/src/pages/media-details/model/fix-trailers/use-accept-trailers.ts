@@ -7,7 +7,7 @@ import {
   rememberPublishedValues,
   useRefreshSite,
   type FixPlace,
-  type PublishedFix,
+  type OfferUndo,
 } from '@/entities/fix';
 import { completeFirstFix } from '@/entities/team-role';
 import { MODERATION_QUERY_KEY, type TitleTrailers, type TrailerFixResult } from '@/shared/api';
@@ -19,12 +19,6 @@ export interface TrailerSwitchRequest {
   headSeq: number;
   action: TrailerSwitch;
 }
-
-export type OfferUndo = (
-  published: readonly PublishedFix[],
-  isFirstEver: boolean,
-  message?: string,
-) => void;
 
 export function trailerSwitchKey(mediaItemId: string) {
   return [...MODERATION_QUERY_KEY, 'switch-trailer', mediaItemId] as const;
@@ -66,11 +60,10 @@ export function useAcceptTrailers({ mediaItemId }: FixPlace, offerUndo: OfferUnd
     refresh(settled);
     if (!change) return;
     const { revisionId, seq } = change;
-    offerUndo(
-      [{ field: TRAILER_FIELD, revisionId, seq, valueBefore: null, valueAfter: null }],
-      completeFirstFix(user?.id),
+    offerUndo([{ field: TRAILER_FIELD, revisionId, seq, valueBefore: null, valueAfter: null }], {
+      isFirstEver: completeFirstFix(user?.id),
       message,
-    );
+    });
   };
 
   return { accept, refresh };

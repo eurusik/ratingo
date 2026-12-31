@@ -5,6 +5,7 @@ export interface ImageLayout {
   postgresDataDir: string;
   redisDataDir: string;
   backupsDir: string;
+  uploadsDir: string;
   restoreRequestFile: string;
   migrationsJournal: string;
   postgresSocketDir: string;
@@ -29,6 +30,7 @@ export const imageLayout = (env: NodeJS.ProcessEnv): ImageLayout => {
     postgresDataDir: join(dataDir, 'postgres'),
     redisDataDir: join(dataDir, 'redis'),
     backupsDir: join(dataDir, 'backups'),
+    uploadsDir: join(dataDir, 'uploads'),
     restoreRequestFile: join(dataDir, 'restore-request'),
     migrationsJournal: join(apiDir, 'drizzle_v2', 'meta', '_journal.json'),
     postgresSocketDir: '/tmp',

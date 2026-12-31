@@ -75,7 +75,7 @@ export class BackupDir implements BackupArchive {
     await Promise.all(
       names
         .filter((name) => name.endsWith(PARTIAL_SUFFIX))
-        .map((name) => rm(join(this.dir, name), { force: true })),
+        .map((name) => rm(join(this.dir, name), { recursive: true, force: true })),
     );
   }
 

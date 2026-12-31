@@ -9,7 +9,7 @@ import { FixField } from '@/modules/fixes/domain/constants/fix.constants';
 import { RoleAction, type RoleEvent } from '@/modules/fixes/domain/entities/role-event.entity';
 import type { TeamMember } from '@/modules/fixes/domain/entities/team-member.entity';
 import { DrizzleTeamRepository } from '@/modules/fixes/infrastructure/repositories/drizzle-team.repository';
-import { ModerationRole } from '@/modules/shared/moderation-roles';
+import { MODERATION_NEWS_SINCE, ModerationRole } from '@/modules/shared/moderation-roles';
 import { DrizzleModerationRolesAdapter } from '@/modules/shared/moderation-roles/drizzle-moderation-roles.adapter';
 
 import { at, FixesDatabase, sent } from './_harness';
@@ -18,6 +18,8 @@ const DATABASE_URL = process.env.REVIEWS_DATABASE_URL;
 const describeWithDatabase = DATABASE_URL ? describe : describe.skip;
 const NOW = new Date('2026-12-29T12:00:00Z');
 const LATER = new Date('2026-12-29T13:00:00Z');
+const AFTER_NEWS = new Date(MODERATION_NEWS_SINCE.getTime() + 60_000);
+const BEFORE_NEWS = new Date(MODERATION_NEWS_SINCE.getTime() - 60_000);
 
 describeWithDatabase('moderation team', () => {
   let client: postgres.Sql;
@@ -152,25 +154,46 @@ describeWithDatabase('moderation team', () => {
 
     it('greets a new moderator until it is seen, and again after a new grant', async () => {
       const { admin, adminName, person } = await appoint();
-      const greeted = { role: ModerationRole.MODERATOR, welcome: { grantedBy: adminName } };
-      const settled = { role: ModerationRole.MODERATOR, welcome: null };
+      const greeted = {
+        role: ModerationRole.MODERATOR,
+        welcome: { grantedBy: adminName },
+        hasNews: false,
+      };
+      const settled = { role: ModerationRole.MODERATOR, welcome: null, hasNews: false };
       expect(await roles.findAccess(person)).toEqual(greeted);
 
-      await team.markWelcomeSeen(person, LATER);
-      await team.markWelcomeSeen(person, LATER);
+      await team.markWelcomeSeen(person, AFTER_NEWS);
+      await team.markWelcomeSeen(person, AFTER_NEWS);
       expect(await roles.findAccess(person)).toEqual(settled);
       await team.grantModerator({ userId: person, grantedBy: admin, now: LATER });
       expect(await roles.findAccess(person)).toEqual(settled);
 
       await team.revokeModerator({ userId: person, revokedBy: admin, now: LATER });
-      expect(await roles.findAccess(person)).toEqual({ role: null, welcome: null });
+      expect(await roles.findAccess(person)).toEqual({ role: null, welcome: null, hasNews: false });
       await team.grantModerator({ userId: person, grantedBy: admin, now: LATER });
       expect(await roles.findAccess(person)).toEqual(greeted);
     });
 
+    it('tells a moderator who was welcomed before about the news, once', async () => {
+      const { person } = await appoint();
+      await team.markWelcomeSeen(person, BEFORE_NEWS);
+      expect(await roles.findAccess(person)).toEqual({
+        role: ModerationRole.MODERATOR,
+        welcome: null,
+        hasNews: true,
+      });
+
+      await team.markWelcomeSeen(person, AFTER_NEWS);
+      expect(await roles.findAccess(person)).toMatchObject({ welcome: null, hasNews: false });
+    });
+
     it('does not name an admin whose account is deleted', async () => {
       const { admin, person } = await appoint();
-      const nameless = { role: ModerationRole.MODERATOR, welcome: { grantedBy: null } };
+      const nameless = {
+        role: ModerationRole.MODERATOR,
+        welcome: { grantedBy: null },
+        hasNews: false,
+      };
 
       await db.update(schema.users).set({ deletedAt: NOW }).where(eq(schema.users.id, admin));
       expect(await roles.findAccess(person)).toEqual(nameless);
@@ -183,7 +206,11 @@ describeWithDatabase('moderation team', () => {
       const { person } = await appoint();
       await db.update(schema.users).set({ role: 'admin' }).where(eq(schema.users.id, person));
 
-      expect(await roles.findAccess(person)).toEqual({ role: ModerationRole.ADMIN, welcome: null });
+      expect(await roles.findAccess(person)).toEqual({
+        role: ModerationRole.ADMIN,
+        welcome: null,
+        hasNews: false,
+      });
     });
   });
 

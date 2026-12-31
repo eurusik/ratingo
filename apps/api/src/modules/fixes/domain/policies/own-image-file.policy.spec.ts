@@ -1,8 +1,15 @@
 import * as fc from 'fast-check';
 
-import { OWN_IMAGE_SIZES } from '../constants/image.constants';
+import { ImageKind, OWN_IMAGE_SIZES } from '../constants/image.constants';
 
-import { toOwnImageFile } from './own-image-file.policy';
+import {
+  isOwnImagePath,
+  listOwnImageFiles,
+  listRenditions,
+  toOwnImageFile,
+  toOwnImagePath,
+  toStoredSize,
+} from './own-image-file.policy';
 
 const HEX = '0123456789abcdef'.repeat(2);
 const POSTER = `p${HEX}.jpg`;
@@ -39,5 +46,49 @@ describe('toOwnImageFile', () => {
         return file === null || !/[/\\]|\.\./.test(file.size + file.name);
       }),
     );
+  });
+});
+
+describe('the path of an uploaded picture', () => {
+  const ID = '550e8400-e29b-41d4-a716-446655440000';
+
+  it.each([
+    [ImageKind.POSTER, '/own/p550e8400e29b41d4a716446655440000.jpg'],
+    [ImageKind.BACKDROP, '/own/b550e8400e29b41d4a716446655440000.jpg'],
+  ])('leads to the files of a %s', (kind, path) => {
+    expect(toOwnImagePath(kind, ID)).toBe(path);
+    expect(isOwnImagePath(path)).toBe(true);
+    const files = listOwnImageFiles(path);
+    expect(files.map(({ size }) => size)).toEqual(OWN_IMAGE_SIZES[kind]);
+    for (const { size, name } of files) expect(toOwnImageFile(size, name)).toEqual({ size, name });
+  });
+
+  it.each(['/uk.jpg', '', `/${POSTER}`, `/own/${POSTER}/x`, '/own/../secret', `/OWN/${POSTER}`])(
+    'is not %p',
+    (path) => {
+      expect(isOwnImagePath(path)).toBe(false);
+    },
+  );
+});
+
+describe('sizes of an uploaded picture', () => {
+  it('go up to the largest one we keep', () => {
+    const widthsOf = (kind: 'poster' | 'backdrop'): [size: string, maxWidth: number][] =>
+      listRenditions(kind).map(({ size, maxWidth }) => [size, maxWidth]);
+
+    expect(widthsOf(ImageKind.POSTER)).toContainEqual(['w92', 92]);
+    expect(widthsOf(ImageKind.POSTER)).toContainEqual(['original', 2000]);
+    expect(widthsOf(ImageKind.BACKDROP)).toContainEqual(['original', 3840]);
+  });
+
+  it('describe what is kept, not what was sent', () => {
+    expect(toStoredSize(ImageKind.POSTER, { width: 4000, height: 6000 })).toEqual({
+      width: 2000,
+      height: 3000,
+    });
+    expect(toStoredSize(ImageKind.POSTER, { width: 500, height: 750 })).toEqual({
+      width: 500,
+      height: 750,
+    });
   });
 });

@@ -22,8 +22,9 @@ export class WelcomeController {
   @Post('seen')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
-    summary: 'Do not greet this moderator again',
-    description: 'A repeated request changes nothing. A new grant brings the welcome back.',
+    summary: 'Do not show this moderator the welcome or the news again',
+    description:
+      'A repeated request changes nothing. A new grant brings the welcome back, a new batch of features brings the news.',
   })
   @ApiNoContentResponse()
   @ApiForbiddenResponse({

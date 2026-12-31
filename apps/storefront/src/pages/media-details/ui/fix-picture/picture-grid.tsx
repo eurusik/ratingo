@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { Skeleton } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 import type { FixablePicture, ImageKind, TitleImage } from '@/shared/api';
@@ -25,11 +26,9 @@ export function PictureGridSkeleton({ kind }: { kind: ImageKind }) {
       {Array.from({ length: SKELETON_TILES[kind] }, (_, index) => (
         <div key={index} className="flex flex-col gap-1.5">
           <Skeleton className={cn('w-full rounded-[14px]', RATIO[kind])} />
-          {kind === 'poster' ? (
-            <span className="flex h-5 items-center">
-              <Skeleton className="h-3 w-3/5 rounded-full" />
-            </span>
-          ) : null}
+          <span className="flex h-5 items-center">
+            <Skeleton className="h-3 w-3/5 rounded-full" />
+          </span>
         </div>
       ))}
     </div>
@@ -38,31 +37,43 @@ export function PictureGridSkeleton({ kind }: { kind: ImageKind }) {
 
 interface PictureGridProps {
   kind: ImageKind;
+  upload: ReactNode;
   current: FixablePicture | null;
+  currentLanguage: string | null;
   pictures: readonly TitleImage[];
   picked?: TitleImage;
   shown: number;
   onShowMore: () => void;
   onPick: (picture: TitleImage) => void;
+  onEditCurrent?: () => void;
 }
 
 export function PictureGrid({
   kind,
+  upload,
   current,
+  currentLanguage,
   pictures,
   picked,
   shown,
   onShowMore,
   onPick,
+  onEditCurrent,
 }: PictureGridProps) {
   const { dict } = useTranslation();
 
   return (
     <Reveal className="flex flex-col gap-4.5">
       <ul className={GRID[kind]}>
+        {upload ? <li>{upload}</li> : null}
         {current?.image ? (
           <li>
-            <CurrentTile kind={kind} image={current.image} />
+            <CurrentTile
+              kind={kind}
+              image={current.image}
+              language={currentLanguage}
+              onEdit={onEditCurrent}
+            />
           </li>
         ) : null}
         {pictures.slice(0, shown).map((picture, index) => (

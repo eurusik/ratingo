@@ -55,6 +55,8 @@ const CRAWLERS_NEEDING_METADATA_IN_HEAD = new RegExp(
   'i',
 );
 
+const LARGEST_PROXIED_UPLOAD_BYTES = 12 * 1024 * 1024;
+
 const nextConfig: NextConfig = {
   output: 'standalone',
   outputFileTracingRoot: path.join(__dirname, '../..'),
@@ -67,6 +69,7 @@ const nextConfig: NextConfig = {
   experimental: {
     staleTimes: { dynamic: DYNAMIC_PAGE_REUSE_SECONDS },
     isrFlushToDisk: false,
+    proxyClientMaxBodySize: LARGEST_PROXIED_UPLOAD_BYTES,
   },
   transpilePackages: ['@ratingo/web-core', '@ratingo/ui', '@ratingo/node-telemetry'],
   async redirects() {

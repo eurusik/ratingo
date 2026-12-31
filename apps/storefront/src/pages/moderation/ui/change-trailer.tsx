@@ -1,6 +1,6 @@
 'use client';
 
-import { FixCard, TrailerFrame, TrailerLanguage, TrailerVideo } from '@/entities/fix';
+import { FixCard, NamedLanguage, TrailerFrame, TrailerVideo } from '@/entities/fix';
 import type { LoggedTrailer, RevisionDetails, RevisionTrailer } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { trailerChangeOf } from '../model/trailer-changes';
@@ -13,7 +13,7 @@ function TrailerText({ name, language }: LoggedTrailer) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
       <p className="text-[15px] leading-snug font-semibold break-words">{name}</p>
-      <TrailerLanguage language={language} className="text-[13px] text-muted" />
+      <NamedLanguage use="trailer" language={language} className="text-[13px] text-muted" />
     </div>
   );
 }

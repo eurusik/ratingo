@@ -6,6 +6,7 @@ export default function ModerationRouteLayout({ children }: { children: ReactNod
     <RouteTranslationScope
       namespaces={[
         'appointModerator',
+        'fixLanguage',
         'fixPicture',
         'fixText',
         'fixTrailer',

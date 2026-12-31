@@ -23,6 +23,7 @@ import {
 } from './fix-dialogs.testing';
 
 jest.mock('next/navigation', () => ({
+  usePathname: () => '/movies/matrix',
   useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
 }));
 jest.mock('@ratingo/web-core/auth', () => ({ useAuth: jest.fn() }));

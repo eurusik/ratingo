@@ -15,7 +15,7 @@ interface LanguageFlagProps {
 
 export function LanguageFlag({ language, size = 'caption' }: LanguageFlagProps) {
   const flag = FLAGS[language];
-  const frame = cn('block shrink-0 overflow-hidden ring-1 ring-border', FLAG_SIZE[size]);
+  const frame = cn('m-0 block shrink-0 overflow-hidden ring-1 ring-border', FLAG_SIZE[size]);
 
   if (!flag) {
     return (

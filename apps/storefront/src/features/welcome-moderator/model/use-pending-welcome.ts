@@ -1,16 +1,25 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useAuth } from '@ratingo/web-core/auth';
-import { pendingWelcomeOf } from '@/entities/team-role';
+import { hasModerationNews, pendingWelcomeOf } from '@/entities/team-role';
 import { moderationApi } from '@/shared/api';
+import type { PendingContent } from './welcome-dialog-state';
+
+const NEWS: PendingContent = { kind: 'news' };
+
+function pendingContentOf(user: Parameters<typeof pendingWelcomeOf>[0]): PendingContent | null {
+  const welcome = pendingWelcomeOf(user);
+  if (welcome) return { kind: 'greeting', grantedBy: welcome.grantedBy };
+  return hasModerationNews(user) ? NEWS : null;
+}
 
 export function usePendingWelcome() {
   const { user, refreshUser } = useAuth();
   const [seenBy, setSeenBy] = useState<string>();
-  const welcome = pendingWelcomeOf(user);
-  if (seenBy !== undefined && user && !welcome) setSeenBy(undefined);
+  const pending = useMemo(() => pendingContentOf(user), [user]);
+  if (seenBy !== undefined && user && !pending) setSeenBy(undefined);
   const { mutate: saveSeen } = useMutation({
     mutationFn: () => moderationApi.markWelcomeSeen(),
     networkMode: 'always',
@@ -22,7 +31,7 @@ export function usePendingWelcome() {
   });
 
   return {
-    welcome: seenBy === user?.id ? null : welcome,
+    pending: seenBy === user?.id ? null : pending,
     markSeen: () => {
       setSeenBy(user?.id);
       saveSeen();

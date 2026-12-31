@@ -2695,27 +2695,50 @@
   },
   "moderatorWelcome": {
     "greeting": {
-      "title": "Welcome, you are a moderator now",
-      "text": "{name} added you to the Ratingo team.",
-      "textWithoutName": "You are on the Ratingo team now."
+      "title": "Welcome to the team!",
+      "text": "{name} made you a Ratingo moderator",
+      "textWithoutName": "You are a Ratingo moderator now"
     },
     "help": {
       "title": "What a moderator can do",
-      "text": "A short guide to the Moderation section."
+      "text": "What you can do now and what comes later"
+    },
+    "news": {
+      "title": "New in moderation",
+      "text": "You can fix more now. It works the same way: “…”, then “Fix”.",
+      "items": {
+        "pictures": {
+          "title": "Poster and backdrop",
+          "text": "Pick them from TMDB or upload your own"
+        },
+        "trailers": {
+          "title": "Trailers",
+          "text": "Add them from YouTube and hide the extra ones"
+        },
+        "originalTitle": {
+          "title": "Original title",
+          "text": "And the English one, if the original is in another language"
+        },
+        "changes": {
+          "title": "Changes of a movie or a show",
+          "text": "See who edited and when. Something off? Put it back."
+        }
+      },
+      "tryIt": "Try it"
     },
     "now": {
       "title": "Available now",
       "fix": {
-        "title": "Fix titles and descriptions",
-        "text": "In movies, shows and episodes."
+        "title": "Fix movies and shows",
+        "text": "Titles, descriptions, posters, backdrops and trailers. For episodes, titles and descriptions."
       },
       "publish": {
         "title": "Publish right away",
-        "text": "Your text is on the site without a review."
+        "text": "Changes go live without a review. We trust you."
       },
       "revert": {
         "title": "Put things back",
-        "text": "Every change is in the Moderation section."
+        "text": "Something off? Every change is in the Moderation section."
       }
     },
     "later": {
@@ -2825,6 +2848,60 @@
         "same": "The original is “{original}”, same as the title, so the page doesn’t show the English one."
       }
     },
+    "rules": {
+      "link": "Rules",
+      "good": "Good",
+      "bad": "Not good",
+      "topics": {
+        "title": {
+          "heading": "What makes a good title",
+          "good": [
+            "The official Ukrainian one: from cinemas, streaming or TV",
+            "If there is none, an exact translation of the original"
+          ],
+          "bad": [
+            "A Russian title or a translation of it",
+            "Year, quality, dubbing and other extras"
+          ]
+        },
+        "overview": {
+          "heading": "What makes a good description",
+          "good": [
+            "What it is about, in two or three sentences",
+            "The official Ukrainian description or your own words"
+          ],
+          "bad": ["Spoilers and the ending", "Text copied from another site", "Russian, ads, links"]
+        },
+        "poster": {
+          "heading": "What makes a good poster",
+          "good": [
+            "Official, for this very movie or show",
+            "The Ukrainian version, if there is one"
+          ],
+          "bad": [
+            "Watermarks, frames, fan-made art",
+            "Text in Russian",
+            "A blurred or cropped picture"
+          ]
+        },
+        "backdrop": {
+          "heading": "What makes a good backdrop",
+          "good": [
+            "An official still or artwork",
+            "The main part on top: on phones the title covers the bottom"
+          ],
+          "bad": ["Text, logos, watermarks", "A still that gives away the ending"]
+        },
+        "trailer": {
+          "heading": "What makes a good trailer",
+          "good": [
+            "An official trailer or teaser",
+            "From the channel of a studio, distributor or streaming service"
+          ],
+          "bad": ["Russian dubbing", "Reviews, reactions, fan edits"]
+        }
+      }
+    },
     "episodePlace": "Season {season}, episode {episode}",
     "back": "Back",
     "cancel": "Cancel",
@@ -2885,6 +2962,7 @@
     },
     "published": "Live on the site",
     "revert": "Put it back",
+    "fixMore": "Fix more",
     "undo": {
       "reverted": "Put back as it was",
       "outdated": "It has changed since. See “Changes”.",
@@ -2906,6 +2984,21 @@
       "gotIt": "Got it"
     }
   },
+  "fixLanguage": {
+    "pick": "Choose a language",
+    "search": "Find a language",
+    "frequent": "Most used",
+    "all": "All languages",
+    "other": "Other language",
+    "none": {
+      "trailer": "No words",
+      "picture": "No text"
+    },
+    "noneFound": {
+      "title": "No such language",
+      "text": "Check the spelling or choose “Other language”."
+    }
+  },
   "fixPicture": {
     "title": {
       "poster": "Poster",
@@ -2924,9 +3017,9 @@
     "filter": {
       "all": "All",
       "language": "Language",
-      "noText": "No text",
       "pickLanguage": "Poster language",
-      "anyLanguage": "All languages"
+      "anyLanguage": "All languages",
+      "own": "Uploaded"
     },
     "onSite": "On the site now",
     "size": "{width} × {height}",
@@ -2936,9 +3029,15 @@
     },
     "showMore": "Show more",
     "empty": {
-      "poster": "TMDB has no posters",
-      "backdrop": "TMDB has no backdrops",
-      "language": "TMDB has no poster in this language"
+      "title": {
+        "poster": "TMDB has no posters",
+        "backdrop": "TMDB has no backdrops",
+        "language": "TMDB has no poster in this language"
+      },
+      "text": {
+        "poster": "If you found an official one, upload it yourself.",
+        "backdrop": "If you found an official still, upload it yourself."
+      }
     },
     "loadFailed": {
       "poster": "Couldn’t load the posters from TMDB",
@@ -2947,6 +3046,7 @@
     "preview": {
       "posterFromTmdb": "Poster from TMDB",
       "inLists": "This is how it looks in lists",
+      "inListsShort": "In lists",
       "canReturn": "You can bring this poster back in “Changes”.",
       "pageRule": "This is how the page will look. If something important is cut off, choose another backdrop.",
       "onPhone": "On a phone",
@@ -2954,7 +3054,9 @@
     },
     "problems": {
       "image_unknown": "TMDB no longer has this picture. Choose another one.",
-      "language_blocked": "We don’t publish pictures in Russian. Choose another one."
+      "language_blocked": "We don’t publish pictures in Russian. Choose another one.",
+      "image_not_ready": "This picture has been removed. Upload it again.",
+      "language_required": "Choose the language of the words."
     },
     "leave": {
       "title": "Discard changes?",
@@ -2975,7 +3077,58 @@
       "none": "None",
       "pickAnother": "Choose another"
     },
-    "lostAccess": "This can’t be published any more."
+    "lostAccess": "This can’t be published any more.",
+    "own": {
+      "upload": "Upload your own",
+      "shape": {
+        "poster": "Vertical, 2:3",
+        "backdrop": "Horizontal, 16:9"
+      },
+      "drop": {
+        "poster": "2:3, drag or paste",
+        "backdrop": "16:9, drag or paste"
+      },
+      "release": "Drop to add",
+      "nothingPasted": "There’s no picture to paste",
+      "mark": "Uploaded",
+      "title": {
+        "poster": "Your poster",
+        "backdrop": "Your backdrop"
+      },
+      "checking": "Checking the picture…",
+      "sizeFits": "The size fits, {width} × {height}",
+      "sizeFitsCropped": "The size fits, the edges are cut a little",
+      "pickAnother": "Choose another",
+      "language": "What language are the words?",
+      "languageChanged": "Poster language changed",
+      "sending": "Uploading, {percent}%",
+      "cancel": "Cancel the upload",
+      "sendFailed": {
+        "poster": "Couldn’t upload the poster. Try again.",
+        "backdrop": "Couldn’t upload the backdrop. Try again."
+      },
+      "wrongFile": "This file doesn’t fit",
+      "refused": {
+        "unsupported_format": "It must be a JPG, PNG or WebP. Save the picture in one of these formats.",
+        "file_too_large": "It’s too large. The picture must be up to 10 MB.",
+        "not_image": "It doesn’t open. The picture must be a JPG, PNG or WebP."
+      },
+      "too_small": {
+        "title": "The picture is too small",
+        "text": "It needs at least {minWidth} × {minHeight} pixels, and this one is {width} × {height}. It would look blurry on the page."
+      },
+      "wrong_shape": {
+        "title": {
+          "poster": "This doesn’t look like a poster",
+          "backdrop": "This doesn’t look like a backdrop"
+        },
+        "text": {
+          "poster": "A poster must be vertical, 2:3. This picture is {width} × {height}.",
+          "backdrop": "A backdrop must be horizontal, 16:9. This picture is {width} × {height}."
+        }
+      },
+      "pickAnotherPicture": "Choose another"
+    }
   },
   "fixTrailer": {
     "title": "Trailers",
@@ -3032,18 +3185,8 @@
     },
     "languages": {
       "label": "What language do they speak?",
-      "pick": "Choose a language",
       "hint": "Trailers in the language of the site come first.",
-      "search": "Find a language",
-      "frequent": "Most used",
-      "all": "All languages",
-      "none": "No words",
-      "other": "Other language",
-      "blocked": "We don’t publish trailers in this language",
-      "noneFound": {
-        "title": "No such language",
-        "text": "Check the spelling or mark the trailer as “Other language”."
-      }
+      "blocked": "We don’t publish trailers in this language"
     },
     "leave": {
       "title": "Discard changes?",

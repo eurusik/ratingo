@@ -1,4 +1,5 @@
 import { NAV_FORWARD_TRANSITION, runNavigationTransition } from '@ratingo/ui/motion';
+import { whenBackEntriesAreReleased } from '@ratingo/ui/overlay';
 import { hasOverlayOnScreen, whenClosingOverlaysAreGone } from './closing-overlays';
 import { afterNextPaint } from './next-paint';
 import { waitForRouteCommit } from './route-commit';
@@ -42,6 +43,7 @@ export async function navigateForward(
     hasOverlay ? whenClosingOverlaysAreGone() : undefined,
     tapEffect?.then(afterNextPaint, afterNextPaint),
   ]);
+  if (hasOverlay) await whenBackEntriesAreReleased();
   isWaiting = false;
   return pushForward(navigate, keepScroll);
 }

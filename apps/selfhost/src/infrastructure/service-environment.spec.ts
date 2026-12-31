@@ -3,6 +3,8 @@ import { generateSecrets, type SelfhostSettings } from '../domain/settings';
 
 import { buildApiEnvironment, buildSiteEnvironment, databaseUrl } from './service-environment';
 
+const UPLOADS_DIR = '/data/uploads';
+
 const settings = (overrides: Partial<SelfhostSettings> = {}): SelfhostSettings => ({
   tmdbApiKey: 'tmdb',
   siteUrl: 'http://192.168.1.10:8080',
@@ -12,12 +14,13 @@ const settings = (overrides: Partial<SelfhostSettings> = {}): SelfhostSettings =
 
 describe('service environments', () => {
   it('passes optional provider keys to the API only when they are set', () => {
-    expect(buildApiEnvironment(settings())).not.toHaveProperty('TRAKT_CLIENT_ID');
-    expect(buildApiEnvironment(settings())).not.toHaveProperty('OMDB_API_KEY');
-    expect(buildApiEnvironment(settings())).not.toHaveProperty('MDBLIST_API_KEY');
+    expect(buildApiEnvironment(settings(), UPLOADS_DIR)).not.toHaveProperty('TRAKT_CLIENT_ID');
+    expect(buildApiEnvironment(settings(), UPLOADS_DIR)).not.toHaveProperty('OMDB_API_KEY');
+    expect(buildApiEnvironment(settings(), UPLOADS_DIR)).not.toHaveProperty('MDBLIST_API_KEY');
     expect(
       buildApiEnvironment(
         settings({ traktClientId: 'trakt', omdbApiKey: 'omdb', mdblistApiKey: 'mdblist' }),
+        UPLOADS_DIR,
       ),
     ).toMatchObject({
       TRAKT_CLIENT_ID: 'trakt',
@@ -27,7 +30,7 @@ describe('service environments', () => {
   });
 
   it('keeps the API on the loopback interface and shares the revalidation secret with the site', () => {
-    const api = buildApiEnvironment(settings());
+    const api = buildApiEnvironment(settings(), UPLOADS_DIR);
     const site = buildSiteEnvironment(settings());
 
     expect(api.API_LISTEN_HOST).toBe(LOOPBACK);
@@ -36,7 +39,7 @@ describe('service environments', () => {
   });
 
   it('shares a derived internal API secret between the site and the API', () => {
-    const api = buildApiEnvironment(settings());
+    const api = buildApiEnvironment(settings(), UPLOADS_DIR);
     const site = buildSiteEnvironment(settings());
 
     expect(api.INTERNAL_API_SECRET).toHaveLength(64);
@@ -45,7 +48,11 @@ describe('service environments', () => {
   });
 
   it('runs the API with the self-host profile, so cached documents stay within their budget', () => {
-    expect(buildApiEnvironment(settings()).RATINGO_PROFILE).toBe('selfhost');
+    expect(buildApiEnvironment(settings(), UPLOADS_DIR).RATINGO_PROFILE).toBe('selfhost');
+  });
+
+  it('keeps uploaded posters and backdrops on the data volume', () => {
+    expect(buildApiEnvironment(settings(), UPLOADS_DIR).MEDIA_UPLOADS_DIR).toBe(UPLOADS_DIR);
   });
 
   it('escapes the database password in the connection string', () => {

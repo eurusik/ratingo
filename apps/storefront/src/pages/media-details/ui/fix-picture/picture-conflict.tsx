@@ -13,6 +13,7 @@ import { useTranslation } from '@/shared/i18n';
 interface PictureConflictProps {
   kind: ImageKind;
   current: FixablePicture;
+  currentLanguage: string | null;
   picked: TitleImage;
   error: string | null;
   isPublishing: boolean;
@@ -25,6 +26,7 @@ interface PictureConflictProps {
 export function PictureConflict({
   kind,
   current,
+  currentLanguage,
   picked,
   error,
   isPublishing,
@@ -44,7 +46,7 @@ export function PictureConflict({
         <PictureCard
           kind={kind}
           label={siteLabel(current.changedBy)}
-          picture={current.image && { image: current.image }}
+          picture={current.image && { image: current.image, language: currentLanguage }}
           emptyText={copy.none}
         />
         <PictureCard

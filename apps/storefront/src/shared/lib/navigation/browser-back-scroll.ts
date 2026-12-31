@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
+import { isOverlayTraversal } from '@ratingo/ui/overlay';
 import { afterNextPaint } from './next-paint';
 import { waitForRouteCommit } from './route-commit';
 import { rememberWindowScroll, restoreRememberedScroll } from './scroll-memory';
@@ -30,10 +31,11 @@ export function BrowserBackScrollRestorer(): null {
     const onScroll = () => {
       if (!isReturning) rememberWindowScroll();
     };
-    const onPopState = () => {
+    const onPopState = (event: PopStateEvent) => {
+      const isSamePage = window.location.pathname === renderedPathname.current;
+      if (isSamePage && isOverlayTraversal(event)) return;
       isReturning = true;
       markReturningHere();
-      const isSamePage = window.location.pathname === renderedPathname.current;
       void (isSamePage ? afterNextPaint() : routeCommitOrTimeout()).then(() => {
         restoreRememberedScroll();
         finishReturning();

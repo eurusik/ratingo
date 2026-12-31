@@ -10,6 +10,7 @@ import { withDbError } from '@/common/utils/db-error.utils';
 import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
 import type { FixFieldType } from '@/modules/fixes/domain/constants/fix.constants';
+import { ImageOrigin } from '@/modules/fixes/domain/constants/image.constants';
 import {
   AnchorVerdict,
   OverrideState,
@@ -27,6 +28,7 @@ import type {
   PlaceTexts,
 } from '@/modules/fixes/domain/entities/fix-place.entity';
 import type { StoredOverride } from '@/modules/fixes/domain/entities/stored-override.entity';
+import type { ChosenImage } from '@/modules/fixes/domain/entities/title-image.entity';
 import { FixConflict, FixConflictError } from '@/modules/fixes/domain/errors/fix.errors';
 import { captureAnchor, checkAnchor } from '@/modules/fixes/domain/policies/episode-anchor.policy';
 import {
@@ -72,7 +74,7 @@ import {
   loadFixes,
   saveFixDecisions,
 } from '../stores/fixes.store';
-import { rememberChosenImages } from '../stores/images.store';
+import { publishUploads, rememberChosenImages } from '../stores/images.store';
 import { insertOverride, loadOverrides, saveOverrides } from '../stores/overrides.store';
 import { refuseInTransaction } from '../stores/refusal';
 import {
@@ -157,7 +159,10 @@ export class DrizzleFixRepository implements IFixRepository {
             authorId: actorId,
             targetKey: toTargetKey(place.mediaItemId, place.address),
           });
-          if (repeated.length > 0) return { title, changes: await listSavedChanges(tx, repeated) };
+          if (repeated.length > 0) {
+            const changes = await listSavedChanges(tx, repeated);
+            return { title, changes, languageChanges: [] };
+          }
 
           const opened = await openPlace(tx, place);
           if (!isSamePlace(command.anchor, opened)) {
@@ -170,14 +175,11 @@ export class DrizzleFixRepository implements IFixRepository {
               ...(await this.publishChange(tx, opened, change, { ...command, submissionId })),
             );
           }
-          if (changes.length > 0) {
-            await rememberChosenImages(tx, command.images, {
-              mediaItemId: place.mediaItemId,
-              actorId,
-              now: command.now,
-            });
-          }
-          return { title, changes };
+          const publication = { mediaItemId: place.mediaItemId, actorId, now: command.now };
+          const { uploads, others } = splitByOrigin(command.images);
+          if (changes.length > 0) await rememberChosenImages(tx, others, publication);
+          const languageChanges = await publishUploads(tx, uploads, publication);
+          return { title, changes, languageChanges };
         }),
       { ...place },
     );
@@ -340,6 +342,14 @@ export class DrizzleFixRepository implements IFixRepository {
     await saveFixDecisions(tx, decisions, { actorId, reason, now });
     return saved;
   }
+}
+
+function splitByOrigin(images: readonly ChosenImage[]) {
+  const isUpload = ({ origin }: ChosenImage) => origin === ImageOrigin.UPLOAD;
+  return {
+    uploads: images.filter(isUpload),
+    others: images.filter((image) => !isUpload(image)),
+  };
 }
 
 async function countShownTrailers(tx: FixesTransaction, mediaItemId: string): Promise<number> {

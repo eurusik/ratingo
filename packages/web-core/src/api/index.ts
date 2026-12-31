@@ -8,6 +8,7 @@ export {
   apiPatchOrNull,
   apiPut,
   apiDelete,
+  apiUpload,
   type ApiClientConfig,
   type ApiResponse,
 } from './client';
@@ -23,4 +24,5 @@ export {
   type ApiErrorDetail,
   type AuthErrorMessages,
 } from './error';
+export type { UploadOptions } from './send-file';
 export { ErrorCode } from './error-codes';

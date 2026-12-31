@@ -8,4 +8,5 @@ interface ModeratorWelcome {
 export interface ModerationAccess {
   role: ModerationRoleType | null;
   welcome: ModeratorWelcome | null;
+  hasNews: boolean;
 }

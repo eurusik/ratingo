@@ -157,9 +157,11 @@ async function buildTestModule(overrides?: {
   const usersService = overrides?.usersService ?? { getById: jest.fn() };
   const userMediaService = overrides?.userMediaService ?? { getStats: jest.fn() };
   const moderationRoles = {
-    findAccess: jest
-      .fn()
-      .mockResolvedValue({ role: ModerationRole.MODERATOR, welcome: { grantedBy: 'owner' } }),
+    findAccess: jest.fn().mockResolvedValue({
+      role: ModerationRole.MODERATOR,
+      welcome: { grantedBy: 'owner' },
+      hasNews: false,
+    }),
   };
   const googleCfg = overrides?.googleCfg ?? mockGoogleConfig;
   const facebookCfg = overrides?.facebookCfg ?? mockFacebookConfig;
@@ -407,7 +409,7 @@ describe('AuthController.me', () => {
       username: 'ratingo_fan',
       avatarUrl: null,
       role: 'user',
-      moderation: { role: 'moderator', welcome: { grantedBy: 'owner' } },
+      moderation: { role: 'moderator', welcome: { grantedBy: 'owner' }, hasNews: false },
       hasPassword: true,
       linkedProviders: [],
       profile: {

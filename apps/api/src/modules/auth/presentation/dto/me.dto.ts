@@ -80,6 +80,12 @@ class ModerationAccessDto {
     description: 'Filled only for a moderator who has not seen the welcome yet',
   })
   welcome!: ModeratorWelcomeDto | null;
+
+  @ApiProperty({
+    example: false,
+    description: 'A moderator who knows the section has not seen yet what was added to it',
+  })
+  hasNews!: boolean;
 }
 
 export class MeDto {

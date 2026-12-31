@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { Button, Description, FieldError, Input, Label, Skeleton, TextField } from '@heroui/react';
-import { TrailerVideo } from '@/entities/fix';
+import { FixRules, TrailerVideo } from '@/entities/fix';
 import { useTranslation, type Dictionary } from '@/shared/i18n';
 import { Reveal } from '@/shared/ui';
 import {
@@ -42,7 +42,10 @@ export function LinkField({ form, hasFocus }: { form: TrailerForm; hasFocus: boo
       fullWidth
       className="gap-2"
     >
-      <Label className={LABEL}>{copy.label}</Label>
+      <span className="flex items-center justify-between gap-3">
+        <Label className={LABEL}>{copy.label}</Label>
+        <FixRules topic="trailer" />
+      </span>
       <Input
         variant="secondary"
         autoComplete="off"

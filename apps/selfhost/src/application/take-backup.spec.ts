@@ -20,6 +20,29 @@ describe('takeBackup', () => {
     expect(removed).toEqual([]);
   });
 
+  it('adds the uploaded pictures to a backup made to be taken away', async () => {
+    const deps = backupDepsAt(NOW);
+    const order: string[] = [];
+    deps.database.dumpTo.mockImplementation(async () => void order.push('dump'));
+    deps.pictures.addTo.mockImplementation(async () => void order.push('pictures'));
+
+    const { backup } = await takeBackup(deps, 'manual');
+
+    expect(order).toEqual(['dump', 'pictures']);
+    expect(deps.pictures.addTo).toHaveBeenCalledWith(`${backup.path}.partial`);
+  });
+
+  it.each(['nightly', 'before-update', 'before-restore'] as const)(
+    'does not copy the pictures into a %s backup, they stay on the same disk',
+    async (reason) => {
+      const deps = backupDepsAt(NOW);
+
+      await takeBackup(deps, reason);
+
+      expect(deps.pictures.addTo).not.toHaveBeenCalled();
+    },
+  );
+
   it('removes the oldest nightly backups beyond the ones it keeps', async () => {
     const deps = backupDepsAt(NOW, 2);
     deps.archive.seed('ratingo-nightly-20261128-030000.dump');

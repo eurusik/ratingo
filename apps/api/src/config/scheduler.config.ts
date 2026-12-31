@@ -205,6 +205,14 @@ export const INGESTION_SCHEDULED_JOBS: readonly Omit<ScheduledJobConfig, 'enable
     description: 'Restores our overwritten texts.',
     data: {},
   },
+  {
+    name: 'unusedImages',
+    jobType: 'clean-unused-images',
+    pattern: '10 3 * * *',
+    jobId: 'scheduled-unused-images',
+    description: 'Deletes uploaded pictures nobody published.',
+    data: {},
+  },
 ];
 
 /**

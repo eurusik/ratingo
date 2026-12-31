@@ -1,6 +1,7 @@
 import {
   backupFileName,
   expiredBackups,
+  holdsPictures,
   isNightlyBackupDue,
   type OwnBackupReason,
   type RetentionPolicy,
@@ -10,6 +11,7 @@ import {
   type ArchivedBackup,
   type BackupArchive,
   type BackupDatabase,
+  type BackupPictures,
   type MigrationState,
   type RestoreRequests,
 } from './ports';
@@ -17,6 +19,7 @@ import {
 export interface BackupDeps {
   archive: BackupArchive;
   database: Pick<BackupDatabase, 'dumpTo'>;
+  pictures: Pick<BackupPictures, 'addTo'>;
   requests: Pick<RestoreRequests, 'read'>;
   retention: RetentionPolicy;
   now: () => Date;
@@ -45,7 +48,10 @@ export const takeBackup = async (
   deps: BackupDeps,
   reason: OwnBackupReason,
 ): Promise<TakenBackup> => {
-  const backup = await deps.archive.store(backupFileName(reason, deps.now()), deps.database.dumpTo);
+  const backup = await deps.archive.store(backupFileName(reason, deps.now()), async (path) => {
+    await deps.database.dumpTo(path);
+    if (holdsPictures(reason)) await deps.pictures.addTo(path);
+  });
   try {
     return { backup, removed: await removeExpired(deps, backup.name) };
   } catch (rotationFailure) {

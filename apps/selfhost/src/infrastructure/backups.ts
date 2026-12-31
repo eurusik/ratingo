@@ -6,6 +6,7 @@ import { type RetentionPolicy } from '../domain/backup';
 
 import { BackupDir } from './backup-dir';
 import { type ImageLayout } from './layout';
+import { PicturePack } from './picture-pack';
 import { PostgresBackupDatabase } from './postgres-backup';
 import { RestoreRequestFile } from './restore-request-file';
 import { type ServiceAccount } from './service-account';
@@ -24,6 +25,7 @@ export const backupsIn = (
   return {
     archive: new BackupDir(layout.backupsDir, account),
     database,
+    pictures: new PicturePack(layout.uploadsDir, account, onSpawn),
     migrations: database,
     requests: new RestoreRequestFile(layout.restoreRequestFile, account),
     retention,

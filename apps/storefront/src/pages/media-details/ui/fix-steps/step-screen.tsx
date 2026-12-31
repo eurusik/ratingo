@@ -10,6 +10,7 @@ const RETURN_FOCUS_SELECTOR = '[data-return-focus]';
 const MOTION = {
   forward: 'motion-safe:animate-screen-forward md:motion-safe:animate-fade-in',
   back: 'motion-safe:animate-screen-back md:motion-safe:animate-fade-in',
+  instant: '',
 } as const;
 
 interface StepScreenProps {
@@ -43,7 +44,7 @@ export function StepScreen({ label, motion, keptScroll, children }: StepScreenPr
       role="group"
       aria-label={label}
       tabIndex={-1}
-      className={`flex flex-1 flex-col gap-4.5 outline-none ${motion ? MOTION[motion] : ''}`}
+      className={`flex flex-1 flex-col gap-4.5 text-foreground outline-none ${motion ? MOTION[motion] : ''}`}
     >
       {children}
     </div>

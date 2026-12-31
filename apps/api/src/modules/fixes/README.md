@@ -2,7 +2,7 @@
 
 Our own titles, descriptions, pictures and trailers on top of what the sources send. An edit is a **fix**. A published fix leaves an **override**: the value the site shows until someone returns the text of the source.
 
-What works now: an admin or a moderator edits titles and descriptions, chooses another poster or backdrop of TMDB, adds, renames and hides trailers (API only for now), sees every change and reverts it. An admin decides who the moderators are. Our texts stay on the site through every sync and follow their episode when the source renumbers it. Viewers can't send fixes yet.
+What works now: an admin or a moderator edits titles and descriptions, chooses another poster or backdrop of TMDB or uploads one (the upload is API only for now), adds, renames and hides trailers (API only for now), sees every change and reverts it. An admin decides who the moderators are. Our texts stay on the site through every sync and follow their episode when the source renumbers it. Viewers can't send fixes yet.
 
 ## Texts of the source and ours
 
@@ -34,7 +34,8 @@ A backfill copies untranslated titles into `episodes.original_title`. It skips e
 | Endpoint                                | What it does                                                                 |
 | --------------------------------------- | ---------------------------------------------------------------------------- |
 | `GET /moderation/fix-context`           | Texts and pictures of a title or an episode, who wrote or chose ours         |
-| `GET /moderation/titles/:id/images`     | Posters or backdrops of TMDB to choose from (`kind`)                         |
+| `GET /moderation/titles/:id/images`     | Posters or backdrops to choose from (`kind`): uploaded ones and TMDB         |
+| `POST /moderation/titles/:id/images`    | Uploads a poster or a backdrop, nothing is shown yet                         |
 | `POST /moderation/direct-fixes`         | Publishes the changed fields of one form together                            |
 | `GET /moderation/titles/:id/trailers`   | Trailers of a title, shown and hidden                                        |
 | `POST /moderation/trailer-lookups`      | Finds a video on YouTube by its link before it is added                      |
@@ -61,7 +62,7 @@ After the commit the page of the title is refreshed on the storefront. The api n
 
 ## Choosing a picture
 
-`TitleImagesService` asks TMDB for the pictures of the title each time, nothing is cached. `arrangeImages` puts the site language first, then the original one, pictures without words and the rest, better rated first, at most 60 of a language and 240 in all. Languages that the active catalog policy blocks (`CATALOG_LANGUAGES_PORT`) are not offered. When TMDB doesn't answer, the list is empty and `hasTmdbFailed` is true (`fixes.title_images_failed` in the log), so the form still opens.
+`TitleImagesService` asks TMDB for the pictures of the title each time, nothing is cached. `arrangeImages` puts the posters in the site language first, then in the original one, without words and the rest; backdrops without words go first, because the title is written over them. Better rated go first, at most 60 of a language and 240 in all. Languages that the active catalog policy blocks (`CATALOG_LANGUAGES_PORT`) are not offered. When TMDB doesn't answer, the list is empty and `hasTmdbFailed` is true (`fixes.title_images_failed` in the log), so the form still opens.
 
 A chosen path is checked before it is published:
 
@@ -71,7 +72,7 @@ A chosen path is checked before it is published:
 
 `null` returns the picture of the source, and needs no check.
 
-`catalog_images` keeps the language and size of every published picture, so the journal can name the language of a picture that TMDB has deleted since. A picture of the source is not there, and its language is `null` in the journal. In the journal a picture is in `pictureBefore` and `pictureAfter`, and both texts are `null`.
+`catalog_images` keeps the language and size of every published picture, so the journal can name the language of a picture that TMDB has deleted since. The TMDB picture that a published one replaces is kept there too. Its language comes from the same list of TMDB, or from one more request that the person waits for at most 2 seconds. A failure is only logged as `fixes.replaced_images_failed`: the edit is saved, and the language of the old picture is `null` in the journal. In the journal a picture is in `pictureBefore` and `pictureAfter`, and both texts are `null`.
 
 ## Trailers
 
@@ -105,13 +106,14 @@ An admin has `users.role = 'admin'`, which only the database can give. A moderat
 | `GET /moderation/team/history`               | admin | The last 30 grants and removals                                |
 | `POST /moderation/team/moderators`           | admin | Gives the role by user id and answers with the team            |
 | `DELETE /moderation/team/moderators/:userId` | admin | Takes the role back. A second call changes nothing             |
-| `POST /moderation/welcome/seen`              | team  | Hides the welcome of a new moderator for good                  |
+| `POST /moderation/welcome/seen`              | team  | Hides the welcome of a new moderator and the news for good     |
 
 - `ModerationRolesPort.findRole` (`modules/shared/moderation-roles`) is the only place that decides who a person is. It reads both tables on every request, so a role works and stops working without a new sign-in. The role in the access token is not used here: it lives up to a day, and an admin who was removed could hand out access with it
 - `ModeratorJwtGuard` lets the team in, `TeamManagerJwtGuard` only admins
 - A person whose role is not enough gets 403 `MODERATION_ACCESS_REQUIRED`. The storefront then asks `GET /auth/me` again, keeps a text that was being written and turns publishing off
 - `moderation.role` in `auth/me` only decides what the site shows. It never replaces the guard
 - `moderation.welcome` in `auth/me` is filled for a moderator who has not seen the welcome yet and names the admin who gave the role. `moderation_roles.welcome_seen_at` keeps that it was seen, so it doesn't return on another device. A new grant brings it back. An admin is never greeted
+- `moderation.hasNews` tells a moderator who has seen the welcome before `MODERATION_NEWS_SINCE` that the section can do more now. The same request marks it seen. The welcome already names everything, so a new moderator never gets both. For the next batch move the date and change the texts in `moderatorWelcome.news` of the storefront
 - The role is given by user id, never by name, so it can't go to a namesake. The search compares names in any letter case, and `_` and `%` in it are plain characters. The exact name comes first, then names that start with the text
 - `moderation_roles` keeps who gives access now, `moderation_role_events` keeps every grant and removal. Both are written in one transaction, so a repeated request leaves no second event. An event outlives the accounts and then has no names
 - A new moderator gets a notification with the trigger `moderation` and `moderationEvent: appointed` through `ModerationNotifier` (`user-actions`). It is sent after the role is saved: if it fails, the role stays and `moderation.appointment_notice_failed` is logged
@@ -144,6 +146,10 @@ The job `check-overrides-drift` (every day at 02:40 UTC, `OverrideDriftService`)
 | `overrides.published`, `overrides.reverted`      | A person published a text or reverted a change                                         |
 | `fixes.page_refresh_failed`                      | An edit is saved, but the storefront did not refresh the page (`warn`)                 |
 | `fixes.video_lookup_failed`                      | YouTube did not answer about a video, so it could not be added (`warn`)                |
+| `images.processor_unavailable`                   | `sharp` did not load, so uploading is off (`error`)                                    |
+| `images.upload_refused`, `images.unreadable`     | A file was not taken, with the problem (`warn`)                                        |
+| `images.put_failed`, `images.read_failed`        | The store did not answer, the person gets 502 (`error`)                                |
+| `images.cleaned`                                 | One line for a nightly run: `error` when some pictures could not be deleted            |
 
 ## Fields
 
@@ -157,8 +163,8 @@ The job `check-overrides-drift` (every day at 02:40 UTC, `OverrideDriftService`)
 | `media.overview`      | 1–600           | yes                                 |
 | `episode.title`       | 1–150, one line | yes                                 |
 | `episode.overview`    | 1–300           | yes                                 |
-| `media.posterPath`    | path of TMDB    | yes                                 |
-| `media.backdropPath`  | path of TMDB    | yes                                 |
+| `media.posterPath`    | TMDB or `/own/` | yes                                 |
+| `media.backdropPath`  | TMDB or `/own/` | yes                                 |
 | `media.videos`        | name 1–150      | yes, one trailer at a time          |
 
 A new original or English title in the source never asks a moderator to look: only a new Ukrainian text is worth it, and these two are not expected in Ukrainian. A new picture doesn't ask either: TMDB changes its main picture often.
@@ -223,14 +229,36 @@ Moves of one plan depend on each other. They are written together, through tempo
 
 ## Pictures of our own
 
-A path in `poster_path` and `backdrop_path` is either a path of TMDB (`/abc.jpg`) or a picture that a moderator uploaded (`/own/p<32 hex>.jpg` for a poster, `/own/b<32 hex>.jpg` for a backdrop). Uploading comes later: for now the code can only show such pictures.
+A path in `poster_path` and `backdrop_path` is either a path of TMDB (`/abc.jpg`) or a picture that a moderator uploaded (`/own/p<32 hex>.jpg` for a poster, `/own/b<32 hex>.jpg` for a backdrop).
 
 - `ImageMapper` builds addresses from `OWN_IMAGE_BASE_URL`. Without it they are relative (`/api/media-images/...`), which works where the site forwards `/api` to this API, as in the self-host image. On Railway it is the full address, because the admin site and push messages read it too. The API and the worker need the same value
 - the storefront and `web-client` build an address from a raw path on the API address they already use
 - `GET /media-images/:size/:file` is open to everyone, has a limit of its own and answers with a file that never changes. Sizes are named as in TMDB, so `srcSet` works the same way. A missing file may be remembered for a minute, a broken store (502) is never remembered
 - `createImageStore` picks the store: a folder (`MEDIA_UPLOADS_DIR`), else the S3 bucket that avatars use, under `media-images/`, else none
 
-Once a picture like this is published, a version of the API or the site without this code shows it broken. So this part has to be in production before uploading is.
+Once a picture like this is published, a version of the API or the site without this code shows it broken.
+
+### Uploading
+
+`POST /moderation/titles/:id/images?kind=` takes one file up to 10 MB in a multipart body and answers with a path. The kind is in the address, because a field of the form may come after the file. The picture appears on the site only when the path is published through `direct-fixes`.
+
+1. The first bytes say what the file is. JPEG, PNG and WebP are taken. HEIC, AVIF, GIF, TIFF and anything animated get `unsupported_format`, the rest `not_image`. The name and the type that the browser sends are not used.
+2. `decideImageShape` wants at least 500×750 for a poster and 1280×720 for a backdrop (`too_small`). Up to 10% off the shape is cut from the edges, and `wasCropped` says so when more than 1% went. Anything further off is `wrong_shape`.
+3. The row in `catalog_images` comes first, found by the hash of the file. The same file for the same title gives the same path, also when two people send it at once.
+4. `SharpImageProcessorAdapter` turns the picture upright, puts black under transparent parts, drops all metadata, a place of shooting too, and makes the sizes of TMDB as JPEG. The original is never stored.
+5. After all sizes are stored the row gets `ready_at`. A row without it can't be published and is finished by the next try. The files are stored on every upload, so sending the same file again repairs a picture whose files are gone, as after a restore of the database alone.
+
+At most 2 uploads run at once in a process, the next one gets 429, because one picture may take 150 MB of memory. A person may send 10 a minute.
+
+`sharp` is loaded when the API starts, not on import. If it can't run on this machine, or no store is set, the API works as before: `canUpload` is false and the upload answers 422 `FEATURE_DISABLED`.
+
+A person names the language of an uploaded picture when publishing it (`language` in `direct-fixes`, `language_required` without it). Publishing the shown picture again with another language only changes the language: no revision, `images.language_changed` in the log.
+
+### Cleaning up
+
+`clean-unused-images` (every day at 03:10 UTC, `UnusedImagesService`, at most 200 a run) deletes uploaded pictures that nobody published within a day of the last upload. Under the lock of the title it marks the row with `removing_at`, only when no title, override or revision has the path, then deletes the files, then the row. A marked picture can't be published any more, and the same file uploaded again gets a new row. What a run didn't finish the next one does. A published picture is never deleted, because the journal can bring it back.
+
+The worker needs the same store as the API. Without one it logs `images.cleanup_skipped`.
 
 ## Tables
 
@@ -239,7 +267,7 @@ Schema: `src/database/schema/fixes.ts`. The code uses the first four for now.
 - `catalog_overrides`: one lasting row per field of a title or an episode. It is never deleted, because the history points to it. `active` and `released` rows hold a place, so a unique index allows one of them per `target_key`, `field` and `item_key`. `detached` and `archived` rows hold no place and may lie beside them
 - `catalog_revisions`: append-only log, numbered from 1 inside each override. The address in it is a snapshot for display, so look history up by `override_id`, never by address
 - `catalog_fixes`: what a person sent. `client_key` makes a repeated request harmless, and a person has one open fix per field
-- `catalog_images`: pictures that were chosen, one row per title, kind and path. `content_hash`, `ready_at`, `touched_at` and `removing_at` are for uploaded files, which don't exist yet
+- `catalog_images`: pictures that were chosen or uploaded, one row per title, kind and path. `content_hash`, `ready_at`, `touched_at` and `removing_at` are for uploaded files
 - `moderation_cases`, `moderation_appeals`, `catalog_reports`, `moderation_roles`: the queue, disagreements, free-form reports and granted roles
 
 Rules held by the database, not only by code:

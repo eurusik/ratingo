@@ -6,6 +6,7 @@ import { Crown, ShieldCheck } from 'lucide-react';
 import type { MeDto } from '@ratingo/web-core/auth';
 import { ADMIN_URL, MODERATION_ROUTE, SETTINGS_ROUTE } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
+import { LanguageFlag } from '@/shared/ui';
 import { COLOR_THEMES, LOCALES, useProfileActions } from '../model/profile-actions';
 import { useProfileLabel } from '../model/profile-label';
 import { AccountAvatar } from './account-avatar';
@@ -104,6 +105,7 @@ export function ProfileDropdown({ user }: { user: MeDto }) {
                 id={`${LOCALE_PREFIX}${locale}`}
                 textValue={dict.profile.languageNames[locale]}
               >
+                <LanguageFlag language={locale} />
                 <Label lang={locale}>{dict.profile.languageNames[locale]}</Label>
                 <Dropdown.ItemIndicator />
               </Dropdown.Item>

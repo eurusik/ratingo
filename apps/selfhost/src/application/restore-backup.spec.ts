@@ -47,11 +47,12 @@ describe('applyRequestedRestore', () => {
     deps.requests.requested = SAVED;
     const order: string[] = [];
     deps.database.dumpTo.mockImplementation(async () => void order.push('dump'));
+    deps.pictures.bringBackFrom.mockImplementation(async () => void order.push('pictures'));
     deps.database.replaceWith.mockImplementation(async () => void order.push('replace'));
 
     const outcome = await applyRequestedRestore(deps);
 
-    expect(order).toEqual(['dump', 'replace']);
+    expect(order).toEqual(['dump', 'pictures', 'replace']);
     expect(outcome).toMatchObject({
       status: 'restored',
       from: { name: SAVED },
@@ -59,6 +60,16 @@ describe('applyRequestedRestore', () => {
     });
     expect(deps.database.replaceWith).toHaveBeenCalledWith(`/backups/${SAVED}`);
     expect(deps.requests.requested).toBeNull();
+  });
+
+  it('leaves the data alone when the pictures cannot be unpacked', async () => {
+    const deps = backupDepsAt(NOW);
+    deps.archive.seed(SAVED);
+    deps.requests.requested = SAVED;
+    deps.pictures.bringBackFrom.mockRejectedValue(new Error('disk full'));
+
+    await expect(applyRequestedRestore(deps)).rejects.toThrow('disk full');
+    expect(deps.database.replaceWith).not.toHaveBeenCalled();
   });
 
   it('skips the safety copy on an empty database', async () => {

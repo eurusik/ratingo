@@ -4,7 +4,7 @@ import {
   FixCard,
   PictureCard,
   PictureFrame,
-  PictureLanguage,
+  NamedLanguage,
   PicturePair,
   isPictureField,
   pictureKindOf,
@@ -102,7 +102,11 @@ export function PictureLine({ kind, label, tone, picture }: PictureLineProps) {
         className={`col-start-1 row-span-2 row-start-1 ${size}`}
       />
       {picture.language ? (
-        <PictureLanguage language={picture.language} className="col-start-2 text-[15px]" />
+        <NamedLanguage
+          use="picture"
+          language={picture.language}
+          className="col-start-2 text-[15px]"
+        />
       ) : (
         <p className="col-start-2 text-[15px]">{dict.fixPicture.title[kind]}</p>
       )}

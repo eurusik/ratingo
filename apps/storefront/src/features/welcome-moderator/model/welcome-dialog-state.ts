@@ -1,9 +1,10 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import type { PendingWelcome } from '@/entities/team-role';
 
-export type WelcomeContent = { kind: 'greeting'; grantedBy: string | null } | { kind: 'help' };
+export type PendingContent = { kind: 'greeting'; grantedBy: string | null } | { kind: 'news' };
+
+export type WelcomeContent = PendingContent | { kind: 'help' };
 
 interface WelcomeDialogState {
   content: WelcomeContent | null;
@@ -32,8 +33,8 @@ export function openModeratorHelp(): void {
   publish({ content: { kind: 'help' }, isOpen: true });
 }
 
-export function greetModerator({ grantedBy }: PendingWelcome): void {
-  publish({ content: { kind: 'greeting', grantedBy }, isOpen: true });
+export function openPending(content: PendingContent): void {
+  publish({ content, isOpen: true });
 }
 
 export function closeWelcomeDialog(): void {

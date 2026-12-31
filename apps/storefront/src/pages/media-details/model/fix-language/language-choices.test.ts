@@ -3,7 +3,7 @@ import { findLanguages, languageChoices } from './language-choices';
 
 const dict = getDictionary('uk');
 const choicesFor = (originalLanguage: string | null, blockedLanguages: string[] = ['ru']) =>
-  languageChoices({ originalLanguage, blockedLanguages }, dict, 'uk');
+  languageChoices({ originalLanguage, blockedLanguages }, 'trailer', dict, 'uk');
 const codes = (choices: readonly { language: string }[]) => choices.map(({ language }) => language);
 
 describe('languageChoices', () => {
@@ -25,6 +25,16 @@ describe('languageChoices', () => {
   it('never offers a blocked language, also when it is the original one', () => {
     const { frequent, all } = choicesFor('ru');
     expect(codes([...frequent, ...all])).not.toContain('ru');
+  });
+
+  it('names a picture without words in its own way', () => {
+    const { frequent } = languageChoices(
+      { originalLanguage: 'en', blockedLanguages: [] },
+      'picture',
+      dict,
+      'uk',
+    );
+    expect(frequent.at(-1)).toEqual({ language: 'zxx', name: 'Без тексту' });
   });
 
   it('blocks nothing by itself', () => {

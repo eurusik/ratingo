@@ -3,7 +3,7 @@
 import { useMutation, useMutationState, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@heroui/react';
 import { ErrorCode, getApiErrorCode } from '@ratingo/web-core/api';
-import { useClientKey, type FixPlace } from '@/entities/fix';
+import { useClientKey, type FixPlace, type OfferUndo } from '@/entities/fix';
 import type { TitleTrailers } from '@/shared/api';
 import { useModeratorRequest } from '@/shared/auth';
 import { useTranslation } from '@/shared/i18n';
@@ -12,7 +12,6 @@ import { publishTrailer, type TrailerOutcome } from './publish-trailer';
 import {
   trailerSwitchKey,
   useAcceptTrailers,
-  type OfferUndo,
   type TrailerSwitchRequest,
 } from './use-accept-trailers';
 import { titleTrailersKey } from './use-title-trailers';
