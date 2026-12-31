@@ -295,6 +295,17 @@ describe('the list of what can be fixed about a title', () => {
       expect(screen.getAllByRole('button', { name: /^Постер \d/ })).toHaveLength(3);
     });
 
+    it('names the language of the poster of the site in the list and in the preview', async () => {
+      tmdbHas([found('/old.jpg', 'de'), found('/uk.jpg', 'uk')]);
+      siteHasPoster('/old.jpg');
+      await openPosters();
+      expect(await screen.findByText('Німецька')).toBeInTheDocument();
+      await pickUkrainian();
+
+      expect(await screen.findByText('Німецька')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Постер \d/ })).not.toBeInTheDocument();
+    });
+
     it('filters by language and by posters without text', async () => {
       siteHasPoster('/old.jpg');
       await openPosters();
@@ -385,6 +396,7 @@ describe('the list of what can be fixed about a title', () => {
         await pickUkrainian();
         refuse('VALUE_CHANGED');
         siteHasPoster('/hers.jpg', byOksana);
+        tmdbHas([...POSTERS, found('/hers.jpg', 'de')]);
         press('Опублікувати');
         await screen.findByRole('heading', { name: 'Постер уже інший' });
       };
@@ -392,6 +404,7 @@ describe('the list of what can be fixed about a title', () => {
       it('shows who did it and publishes over what the person has now seen', async () => {
         await openConflict();
         expect(screen.getByText(/Зараз на сайті, oksana/)).toBeInTheDocument();
+        expect(await screen.findByText('Німецька')).toBeInTheDocument();
         accept();
         press('Опублікувати мій');
 

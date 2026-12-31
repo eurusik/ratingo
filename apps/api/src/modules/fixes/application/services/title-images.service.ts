@@ -3,6 +3,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ErrorCode } from '@/common/enums/error-code.enum';
 import { NotFoundException } from '@/common/exceptions';
 import { errorMessage } from '@/common/utils/error.utils';
+import { withTimeout } from '@/common/utils/with-timeout.util';
 import { CATALOG_LANGUAGES_PORT, type ICatalogLanguages } from '@/modules/catalog-policy/public';
 import type { PictureFixField } from '@/modules/fixes/domain/constants/fix.constants';
 import { ImageOrigin, type ImageKindType } from '@/modules/fixes/domain/constants/image.constants';
@@ -32,6 +33,10 @@ import {
 } from '@/modules/fixes/domain/repositories/image.repository.interface';
 
 import { refuseBadValue, toInvalidValue } from '../errors/invalid-fix-value.exception';
+
+const REPLACED_IMAGES_TIMEOUT_MS = 2_000;
+
+type SourceReader = () => Promise<TitleImages>;
 
 export interface ImageChoice {
   current: string | null;
@@ -74,33 +79,73 @@ export class TitleImagesService {
   }
 
   async choose(mediaItemId: string, changes: readonly DirectChange[]): Promise<ChosenImage[]> {
+    const readSource = this.openSource(mediaItemId);
     const chosen: ChosenImage[] = [];
     for (const { field, value, language } of changes) {
       if (value === null || !isPictureField(field)) continue;
       chosen.push(
         isOwnImagePath(value)
           ? await this.chooseUpload(mediaItemId, field, { path: value, language })
-          : await this.chooseImage(mediaItemId, field, value),
+          : await this.chooseImage(mediaItemId, field, { path: value, readSource }),
       );
     }
-    return chosen;
+    return [...chosen, ...(await this.findReplaced(mediaItemId, changes, readSource))];
+  }
+
+  private openSource(mediaItemId: string): SourceReader {
+    let answer: Promise<TitleImages> | undefined;
+    const ask: SourceReader = async () => this.source.listImages(await this.findTitle(mediaItemId));
+    return () => (answer ??= ask());
+  }
+
+  private async findReplaced(
+    mediaItemId: string,
+    changes: readonly DirectChange[],
+    readSource: SourceReader,
+  ): Promise<ChosenImage[]> {
+    const unknown: Pick<ChosenImage, 'kind' | 'path'>[] = [];
+    for (const { field, seen, value } of changes) {
+      if (!isPictureField(field) || value === null || seen === null) continue;
+      if (seen === value || isOwnImagePath(seen)) continue;
+      const kind = PICTURE_FIELDS[field].imageKind;
+      const known = await this.images.findImage({ mediaItemId, kind, path: seen });
+      if (!known) unknown.push({ kind, path: seen });
+    }
+    if (unknown.length === 0) return [];
+    try {
+      const found = await withTimeout(
+        readSource(),
+        REPLACED_IMAGES_TIMEOUT_MS,
+        `no answer in ${REPLACED_IMAGES_TIMEOUT_MS} ms`,
+      );
+      return unknown.flatMap(({ kind, path }) => {
+        const image = found[kind].find((candidate) => candidate.path === path);
+        return image ? toSourceImage(kind, image) : [];
+      });
+    } catch (error) {
+      this.logger.warn({
+        message: 'fixes.replaced_images_failed',
+        mediaItemId,
+        reason: errorMessage(error),
+      });
+      return [];
+    }
   }
 
   private async chooseImage(
     mediaItemId: string,
     field: PictureFixField,
-    path: string,
+    { path, readSource }: { path: string; readSource: SourceReader },
   ): Promise<ChosenImage> {
     const kind = PICTURE_FIELDS[field].imageKind;
     const image =
       (await this.images.findImage({ mediaItemId, kind, path })) ??
-      (await this.findInSource(mediaItemId, kind, path));
+      (await readSource())[kind].find((candidate) => candidate.path === path);
     if (!image) throw toInvalidValue(field, FixValueProblem.IMAGE_UNKNOWN);
     if (isBlockedLanguage(image.language, await this.languages.listBlockedLanguages())) {
       throw toInvalidValue(field, FixValueProblem.LANGUAGE_BLOCKED);
     }
-    const { language, width, height } = image;
-    return { kind, origin: ImageOrigin.TMDB, path, language, width, height };
+    return toSourceImage(kind, image);
   }
 
   private async chooseUpload(
@@ -121,15 +166,6 @@ export class TitleImagesService {
       width,
       height,
     };
-  }
-
-  private async findInSource(
-    mediaItemId: string,
-    kind: ImageKindType,
-    path: string,
-  ): Promise<TitleImage | null> {
-    const found = await this.source.listImages(await this.findTitle(mediaItemId));
-    return found[kind].find((image) => image.path === path) ?? null;
   }
 
   private async listFromSource(
@@ -155,4 +191,11 @@ export class TitleImagesService {
     }
     return title;
   }
+}
+
+function toSourceImage(
+  kind: ImageKindType,
+  { path, language, width, height }: TitleImage,
+): ChosenImage {
+  return { kind, origin: ImageOrigin.TMDB, path, language, width, height };
 }

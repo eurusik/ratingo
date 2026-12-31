@@ -354,7 +354,9 @@ describe('an own picture of a title', () => {
     found({ own: [image(OWN_PATH, 'uk'), image(OTHER_OWN_PATH, 'en')] });
     publishes([]);
     await open('Постер');
-    fireEvent.click(await screen.findByRole('button', { name: 'Зараз на сайті. Свій постер' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Зараз на сайті. Свій постер, Українська' }),
+    );
     expect(await screen.findByText('Свій постер')).toBeInTheDocument();
     expect(publishButton()).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Вибрати інший' })).not.toBeInTheDocument();

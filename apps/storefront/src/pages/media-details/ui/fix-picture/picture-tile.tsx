@@ -24,14 +24,21 @@ const PRESSABLE_TILE = cn(
 
 const CAPTION = 'text-[13px] leading-5';
 
+function isLanguageShown(kind: ImageKind, language: string | null): language is string {
+  return language !== null && !(kind === 'backdrop' && language === NO_TEXT_LANGUAGE);
+}
+
 interface CurrentTileProps {
   kind: ImageKind;
   image: ImageUrls;
+  language: string | null;
   onEdit?: () => void;
 }
 
-export function CurrentTile({ kind, image, onEdit }: CurrentTileProps) {
-  const { onSite, own } = useTranslation().dict.fixPicture;
+export function CurrentTile({ kind, image, language, onEdit }: CurrentTileProps) {
+  const { dict, locale } = useTranslation();
+  const { onSite, own } = dict.fixPicture;
+  const named = isLanguageShown(kind, language) ? language : null;
   const content = (
     <>
       <span className="relative block rounded-[14px] outline-2 outline-offset-2 outline-accent">
@@ -48,14 +55,24 @@ export function CurrentTile({ kind, image, onEdit }: CurrentTileProps) {
           <Check className="size-3.5" strokeWidth={3} />
         </span>
       </span>
-      <span className={cn(CAPTION, 'truncate font-semibold text-accent')}>{onSite}</span>
+      <span className="flex min-w-0 flex-col">
+        <span className={cn(CAPTION, 'truncate font-semibold text-accent')}>{onSite}</span>
+        {named ? (
+          <NamedLanguage language={named} use="picture" className={cn(CAPTION, 'text-muted')} />
+        ) : null}
+      </span>
     </>
   );
 
   return onEdit ? (
     <Button
       variant="ghost"
-      aria-label={`${onSite}. ${own.title[kind]}`}
+      aria-label={[
+        `${onSite}. ${own.title[kind]}`,
+        named ? nameOfLanguage(named, 'picture', dict, locale) : null,
+      ]
+        .filter(Boolean)
+        .join(', ')}
       onPress={onEdit}
       className={PRESSABLE_TILE}
     >
@@ -84,9 +101,8 @@ function useTileLabel(kind: ImageKind, picture: TitleImage, position: number): s
 function TileCaption({ kind, picture }: { kind: ImageKind; picture: TitleImage }) {
   const { mark } = useTranslation().dict.fixPicture.own;
   const { path, language } = picture;
-  const isPlainBackdrop = kind === 'backdrop' && language === NO_TEXT_LANGUAGE;
 
-  if (language && !isPlainBackdrop) {
+  if (isLanguageShown(kind, language)) {
     return (
       <NamedLanguage language={language} use="picture" className={cn(CAPTION, 'text-muted')} />
     );

@@ -41,6 +41,7 @@ interface PictureGridProps {
   kind: ImageKind;
   upload: ReactNode;
   current: FixablePicture | null;
+  currentLanguage: string | null;
   pictures: readonly TitleImage[];
   picked?: TitleImage;
   shown: number;
@@ -53,6 +54,7 @@ export function PictureGrid({
   kind,
   upload,
   current,
+  currentLanguage,
   pictures,
   picked,
   shown,
@@ -68,7 +70,12 @@ export function PictureGrid({
         {upload ? <li>{upload}</li> : null}
         {current?.image ? (
           <li>
-            <CurrentTile kind={kind} image={current.image} onEdit={onEditCurrent} />
+            <CurrentTile
+              kind={kind}
+              image={current.image}
+              language={currentLanguage}
+              onEdit={onEditCurrent}
+            />
           </li>
         ) : null}
         {pictures.slice(0, shown).map((picture, index) => (
