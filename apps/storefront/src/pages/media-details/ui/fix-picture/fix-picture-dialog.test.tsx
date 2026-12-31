@@ -205,6 +205,18 @@ describe('an own picture of a title', () => {
     );
   });
 
+  it('names the backdrops without words as well as the rest', async () => {
+    siteHasPoster('/old.jpg');
+    found({ tmdb: [image('/b.jpg', 'zxx'), image('/plain.jpg', 'zxx'), image('/uk.jpg', 'uk')] });
+    await open('Фон');
+
+    const current = (await screen.findByText('Зараз на сайті')).parentElement;
+    expect(current).toHaveTextContent('Без тексту');
+    expect(screen.getByRole('button', { name: /^Фон \d+, Без тексту/ })).toHaveTextContent(
+      'Без тексту',
+    );
+  });
+
   it('is a backdrop without a question about its language', async () => {
     pictureIs(1920, 1080);
     await open('Фон');

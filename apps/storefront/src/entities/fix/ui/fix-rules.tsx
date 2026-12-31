@@ -38,6 +38,7 @@ export function FixRules({ topic }: { topic: RuleTopic }) {
   return (
     <ResponsiveDialog
       title={rules.heading}
+      backSteps={1}
       trigger={
         <Button
           variant="ghost"

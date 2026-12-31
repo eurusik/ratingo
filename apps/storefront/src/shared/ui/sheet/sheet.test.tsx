@@ -97,6 +97,29 @@ describe('Sheet', () => {
       expect(scroller()).not.toHaveAttribute('data-handle-dragging');
     });
 
+    it.each([
+      { swipe: 'sideways from the screen edge', from: 5, to: { x: 40, y: 2 }, isLeft: true },
+      { swipe: 'sideways from the middle', from: 200, to: { x: 240, y: 2 }, isLeft: false },
+      { swipe: 'down from the screen edge', from: 5, to: { x: 6, y: 40 }, isLeft: false },
+    ])(
+      'leaves to the system only a swipe that may go back: $swipe',
+      async ({ from, to, isLeft }) => {
+        renderControlled({});
+        const text = await screen.findByText('Текст');
+        placeSheet();
+        scroller().scrollTop = OPEN_AT;
+        const startY = 300;
+
+        fireEvent.touchStart(text, { touches: [{ clientX: from, clientY: startY }] });
+        const isUntouched = fireEvent.touchMove(text, {
+          touches: [{ clientX: to.x, clientY: startY + to.y }],
+        });
+
+        expect(isUntouched).toBe(isLeft);
+        fireEvent.touchEnd(text, { touches: [] });
+      },
+    );
+
     it('reports that it is open only when it reaches its place', async () => {
       const onSheetSettledOpen = jest.fn();
       renderControlled({ onSheetSettledOpen });

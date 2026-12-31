@@ -68,9 +68,20 @@ export function KeyboardInset() {
     const dialog = insetRef.current?.closest<HTMLElement>('.sheet__dialog');
     const body = dialog?.querySelector<HTMLElement>('.sheet__body');
     if (!isKeyboardOpen || !body) return;
-    const observer = new ResizeObserver(() => revealFocusedFieldWithin(body));
+    let frame = 0;
+    const reveal = () => revealFocusedFieldWithin(body);
+    const revealOnNextFrame = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(reveal);
+    };
+    const observer = new ResizeObserver(reveal);
     observer.observe(body);
-    return () => observer.disconnect();
+    body.addEventListener('focusin', revealOnNextFrame);
+    return () => {
+      observer.disconnect();
+      body.removeEventListener('focusin', revealOnNextFrame);
+      cancelAnimationFrame(frame);
+    };
   }, [isKeyboardOpen]);
 
   return (

@@ -19,5 +19,12 @@ export function useDialogSteps<Step extends string>(first: Step) {
   }, []);
   const goToFirst = useCallback(() => setPath({ opened: [], motion: 'back' }), []);
 
-  return { step: opened.at(-1) ?? first, motion, goForward, goBack, goToFirst };
+  return {
+    step: opened.at(-1) ?? first,
+    openedSteps: opened.length,
+    motion,
+    goForward,
+    goBack,
+    goToFirst,
+  };
 }

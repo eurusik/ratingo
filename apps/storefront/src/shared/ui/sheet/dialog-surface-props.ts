@@ -10,6 +10,7 @@ export interface DialogSurfaceProps {
   onSheetSettledOpen?: () => void;
   onOpenChange?: (isOpen: boolean) => void;
   onSystemBack?: () => void;
+  backSteps?: number;
   title: string;
   leading?: ReactNode;
   description?: ReactNode;

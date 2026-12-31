@@ -26,11 +26,9 @@ export function PictureGridSkeleton({ kind }: { kind: ImageKind }) {
       {Array.from({ length: SKELETON_TILES[kind] }, (_, index) => (
         <div key={index} className="flex flex-col gap-1.5">
           <Skeleton className={cn('w-full rounded-[14px]', RATIO[kind])} />
-          {kind === 'poster' ? (
-            <span className="flex h-5 items-center">
-              <Skeleton className="h-3 w-3/5 rounded-full" />
-            </span>
-          ) : null}
+          <span className="flex h-5 items-center">
+            <Skeleton className="h-3 w-3/5 rounded-full" />
+          </span>
         </div>
       ))}
     </div>

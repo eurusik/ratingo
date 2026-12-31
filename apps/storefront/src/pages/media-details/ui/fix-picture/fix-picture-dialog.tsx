@@ -74,6 +74,7 @@ export function FixPictureDialog({
   const images = useTitleImages(place.mediaItemId, kind, isOpen);
   const {
     step,
+    openedSteps,
     motion,
     goForward,
     goBack,
@@ -205,6 +206,7 @@ export function FixPictureDialog({
       isOpen={isOpen}
       isWide
       hasSteps
+      openedSteps={openedSteps}
       isBusy={fix.isPublishing}
       hasUnsaved={
         step === 'preview' ||

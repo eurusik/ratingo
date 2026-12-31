@@ -133,6 +133,7 @@ export {
   navigateToTab,
   staysOnPage,
   useCloseOnHide,
+  useFreshAfterHide,
   useGuardedClose,
   useContentReveal,
   rememberTabPlace,
