@@ -80,8 +80,10 @@ describe('what a refresh changed', () => {
   it('calls edits of known episodes episodes, without a number', () => {
     const [first, ...rest] = episodes(8);
     const seasons = [{ number: 1, episodes: [{ ...first!, title: 'Система' }, ...rest] }];
+    const longer = [{ number: 1, episodes: [{ ...first!, runtimeMinutes: 55 }, ...rest] }];
 
     expect(summary(show, { ...show, seasons })).toEqual({ text: 'Серії' });
+    expect(summary(show, { ...show, seasons: longer })).toEqual({ text: 'Серії' });
     expect(summary(show, { ...show, seasons: [{ number: 1, episodes: episodes(6) }] })).toEqual({
       text: 'Серії',
     });

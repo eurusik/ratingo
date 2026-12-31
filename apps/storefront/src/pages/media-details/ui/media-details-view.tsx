@@ -90,7 +90,7 @@ export function MediaDetailsView({ view, locale, trackingState }: MediaDetailsVi
             <RatingsPanel view={view} locale={locale} />
             <MyViewings media={reviewedMediaOf(view)} />
           </div>
-          <div className="flex min-w-0 flex-col gap-7 md:gap-11">
+          <div className="flex min-w-0 flex-col gap-7 md:gap-11 md:self-start">
             <AboutSection media={reviewedMediaOf(view)} overview={view.overview} />
             <PageTrailers mediaItemId={view.mediaItemId} pageTrailers={view.trailers} />
             {view.credits.cast.length > 0 ? (

@@ -9,6 +9,7 @@ jest.mock('./page-refresh', () => ({ useIsRefreshArriving: () => mockIsArriving 
 const animate = jest.fn();
 const tops: Record<string, number> = {};
 let height = 500;
+const observed: Element[] = [];
 let resize: () => void = () => {};
 let rerender: () => void = () => {};
 
@@ -54,7 +55,9 @@ describe('MovingBlocks', () => {
       constructor(callback: () => void) {
         resize = callback;
       }
-      observe() {}
+      observe(element: Element) {
+        observed.push(element);
+      }
       unobserve() {}
       disconnect() {}
     } as unknown as typeof ResizeObserver;
@@ -62,6 +65,7 @@ describe('MovingBlocks', () => {
 
   beforeEach(() => {
     animate.mockClear();
+    observed.length = 0;
     mockIsArriving = false;
     setScroll(0);
     height = 500;
@@ -80,6 +84,14 @@ describe('MovingBlocks', () => {
       { transform: 'translateY(-44px)' },
       { transform: 'none' },
     ]);
+  });
+
+  it('watches every column, because a short one can grow without the page growing', () => {
+    render(<Page blocks={['about', 'cast']} />);
+
+    expect(observed).toEqual(
+      expect.arrayContaining([screen.getByTestId('about'), screen.getByTestId('cast')]),
+    );
   });
 
   it('fades in a block that came with the refresh', () => {

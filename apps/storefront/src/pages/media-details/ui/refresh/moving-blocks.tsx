@@ -13,6 +13,12 @@ const MOVE: KeyframeAnimationOptions = {
   composite: 'add',
 };
 
+function sizesIn(element: HTMLElement): string {
+  return [element, ...element.querySelectorAll<HTMLElement>(':scope > *')]
+    .map((box) => box.offsetHeight)
+    .join();
+}
+
 interface MovingBlocksProps {
   className: string;
   children: ReactNode;
@@ -31,10 +37,10 @@ export function MovingBlocks({ className, children }: MovingBlocksProps) {
     const element = container.current;
     if (!element) return;
     let lastTops: ReadonlyMap<HTMLElement, number> | undefined;
-    let lastHeight = element.offsetHeight;
+    let lastSizes = sizesIn(element);
     let lastScroll = window.scrollY;
     const rememberScroll = () => {
-      if (element.offsetHeight === lastHeight) lastScroll = window.scrollY;
+      if (sizesIn(element) === lastSizes) lastScroll = window.scrollY;
     };
     const observer = new ResizeObserver(() => {
       const heldByBrowser = window.scrollY - lastScroll;
@@ -53,10 +59,11 @@ export function MovingBlocks({ className, children }: MovingBlocksProps) {
         block.animate([{ transform: `translateY(${-shift}px)` }, { transform: 'none' }], MOVE);
       }
       lastTops = tops;
-      lastHeight = element.offsetHeight;
+      lastSizes = sizesIn(element);
       lastScroll = window.scrollY;
     });
     observer.observe(element);
+    for (const column of element.children) observer.observe(column);
     window.addEventListener('scroll', rememberScroll, { passive: true });
     return () => {
       observer.disconnect();

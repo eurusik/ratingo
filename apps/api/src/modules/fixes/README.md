@@ -66,7 +66,7 @@ After the commit the page of the title is refreshed on the storefront. The api n
 
 «Оновити дані» runs the usual sync of one title right away. Most old films and ended shows are in no schedule, so for them this is the only way to get new data.
 
-- `POST` answers 202 with `refreshId`, and the storefront asks for the status by it: `running`, `updated`, `not_on_source` (TMDB no longer has the title, nothing was changed) or `failed`. An id older than an hour is gone and answers 404
+- `POST` answers 202 with `refreshId`, and the storefront asks for the status by it: `running`, `updated`, `not_on_source` (TMDB no longer has the title, nothing was changed) or `failed`. A finished run is kept for about an hour, after that its id answers 404
 - The job has its own queue, `title-refresh`, one at a time. In `ingestion` it would wait for a batch of tracked shows, up to five minutes
 - Two people who refresh one title share one run and one id (BullMQ `deduplication`). The next refresh after it has finished is a new run
 - There are no retries: the person sees the failure and presses again

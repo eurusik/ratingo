@@ -32,8 +32,19 @@ function shownRating({ source, value }: ExternalRating) {
   return [source, source === 'imdb' ? inTenths(value) : Math.round(value)];
 }
 
-function episodeFacts({ seasonNumber, number, title, airDate, stillPath }: Episode) {
-  return [seasonNumber, number, title, airDate, stillPath];
+function episodeFacts(episode: Episode) {
+  const { seasonNumber, number, title, originalTitle, airDate, stillPath, runtimeMinutes, rating } =
+    episode;
+  return [
+    seasonNumber,
+    number,
+    title,
+    originalTitle,
+    airDate,
+    stillPath,
+    runtimeMinutes,
+    inTenths(rating),
+  ];
 }
 
 function episodesIn(seasons: readonly Season[]): Episode[] {
