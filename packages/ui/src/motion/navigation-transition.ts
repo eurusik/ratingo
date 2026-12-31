@@ -23,11 +23,18 @@ export function markProgrammaticBack(): void {
   programmaticBackAt = Date.now();
 }
 
+export function isProgrammaticBackPending(): boolean {
+  return programmaticBackAt !== null && Date.now() - programmaticBackAt <= PROGRAMMATIC_BACK_TTL_MS;
+}
+
 export function consumeProgrammaticBack(): boolean {
-  if (programmaticBackAt === null) return false;
-  const isFresh = Date.now() - programmaticBackAt <= PROGRAMMATIC_BACK_TTL_MS;
+  const isPending = isProgrammaticBackPending();
   programmaticBackAt = null;
-  return isFresh;
+  return isPending;
+}
+
+export function allowOwnMotion(): void {
+  document.documentElement.removeAttribute(SKIP_VIEW_TRANSITION_ATTRIBUTE);
 }
 
 function canAnimateNavigation(): boolean {
@@ -67,6 +74,15 @@ export function installNavigationTransitionGuard(): void {
   }) as typeof document.startViewTransition;
 }
 
+function isNextScreenArriving(): boolean {
+  return activeNavigation !== null && runningAnimationSettled === null;
+}
+
+function giveWayToNextNavigation(): void {
+  activeNavigation = null;
+  runningAnimationSettled = null;
+}
+
 function navigateWithoutTransition(
   navigate: () => void,
   committed: () => Promise<void>,
@@ -80,18 +96,19 @@ export function runNavigationTransition(
   navigate: () => void,
   committed: () => Promise<void>,
 ): Promise<void> {
-  if (activeNavigation || !canAnimateNavigation()) {
+  if (isNextScreenArriving() || !canAnimateNavigation()) {
     reportNavigationStep('transition-skipped', {
       types,
-      isBusy: activeNavigation !== null,
+      isBusy: isNextScreenArriving(),
       canAnimate: canAnimateNavigation(),
     });
     return navigateWithoutTransition(navigate, committed);
   }
 
+  giveWayToNextNavigation();
   const start = document.startViewTransition.bind(document) as unknown as StartViewTransition;
   const root = document.documentElement;
-  root.removeAttribute(SKIP_VIEW_TRANSITION_ATTRIBUTE);
+  allowOwnMotion();
   root.setAttribute(NAV_TRANSITION_ATTRIBUTE, types.join(' '));
   let transition: ViewTransition;
   try {

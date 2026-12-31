@@ -28,19 +28,18 @@ function canReturnTo(
   return returnsOnlyToFallback ? previousRoutePath() === fallbackHref : hasPreviousRoute();
 }
 
-function returnThroughHistory(router: BackRouter): Promise<void> {
-  const leavingPath = window.location.pathname;
+export function runReturnTransition(leavingPath: string, goBack: () => void): Promise<void> {
   let returningArt: HTMLElement | null = null;
+  return runNavigationTransition([NAV_BACK_TRANSITION], goBack, async () => {
+    await waitForRouteCommit();
+    restoreRememberedScroll();
+    returningArt = nameArtLinkingTo(leavingPath);
+  }).finally(() => releaseSharedArt(returningArt));
+}
+
+function returnThroughHistory(router: BackRouter): Promise<void> {
   markProgrammaticBack();
-  return runNavigationTransition(
-    [NAV_BACK_TRANSITION],
-    () => router.back(),
-    async () => {
-      await waitForRouteCommit();
-      restoreRememberedScroll();
-      returningArt = nameArtLinkingTo(leavingPath);
-    },
-  ).finally(() => releaseSharedArt(returningArt));
+  return runReturnTransition(window.location.pathname, () => router.back());
 }
 
 async function openAtPageTop(): Promise<void> {

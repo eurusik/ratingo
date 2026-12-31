@@ -110,6 +110,7 @@ export {
 } from './pwa';
 export {
   BrowserBackScrollRestorer,
+  BrowserTraversalTransition,
   RouteCommitSignal,
   CONTENT_TRANSITION_ONLY,
   currentLocationKey,

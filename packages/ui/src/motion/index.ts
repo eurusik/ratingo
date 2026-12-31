@@ -1,6 +1,9 @@
+export { browserMayHaveAnimated } from './browser-animated-traversal';
 export {
   NAV_BACK_TRANSITION,
   NAV_FORWARD_TRANSITION,
+  allowOwnMotion,
+  isProgrammaticBackPending,
   markProgrammaticBack,
   runNavigationTransition,
   runningNavigationAnimation,

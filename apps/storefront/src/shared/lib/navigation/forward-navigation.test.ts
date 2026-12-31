@@ -3,6 +3,7 @@ import { navigateToTab } from './tab-navigation';
 
 jest.mock('@ratingo/ui/motion', () => ({
   NAV_FORWARD_TRANSITION: 'nav-forward',
+  allowOwnMotion: jest.fn(),
   reportNavigationStep: jest.fn(),
   runNavigationTransition: jest.fn((_types: string[], navigate: () => void) => {
     navigate();

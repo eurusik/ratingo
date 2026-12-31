@@ -600,6 +600,10 @@
   transition: none;
 }
 
+:root[data-skip-view-transition] [data-tab-indicator] {
+  transition: none;
+}
+
 :root[data-nav-transition] [data-content-transition-only] {
   view-transition-name: none;
 }

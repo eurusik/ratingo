@@ -5,6 +5,7 @@ import {
   RouteCommitSignal,
   arriveOnNextRouteCommit,
   hasPreviousRoute,
+  previousRoutePath,
   replaceCurrentVisit,
 } from './route-commit';
 
@@ -65,5 +66,32 @@ describe('RouteCommitSignal', () => {
     expect(document.documentElement).not.toHaveAttribute('data-tab-arrival');
     jest.useRealTimers();
     jest.restoreAllMocks();
+  });
+
+  it('tells opening the same person again from going back to them', () => {
+    const show = (path: string) => {
+      window.history.replaceState(null, '', path);
+      jest.mocked(usePathname).mockReturnValue(path);
+      rerender(<RouteCommitSignal />);
+    };
+    const goBackTo = (path: string) => {
+      window.history.replaceState(null, '', path);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      show(path);
+    };
+    jest.mocked(usePathname).mockReturnValue('/movies/dune');
+    const { rerender } = render(<RouteCommitSignal />);
+    const beforeTheChain = previousRoutePath();
+
+    show('/people/1-judy');
+    show('/movies/dune');
+    show('/people/1-judy');
+    expect(previousRoutePath()).toBe('/movies/dune');
+
+    goBackTo('/movies/dune');
+    expect(previousRoutePath()).toBe('/people/1-judy');
+    goBackTo('/people/1-judy');
+    goBackTo('/movies/dune');
+    expect(previousRoutePath()).toBe(beforeTheChain);
   });
 });
