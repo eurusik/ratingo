@@ -13,11 +13,7 @@ import {
 } from '@/shared/lib';
 import { scrollToTop } from '@/shared/ui';
 import { usePendingWelcome } from '../model/use-pending-welcome';
-import {
-  closeWelcomeDialog,
-  greetModerator,
-  useWelcomeDialog,
-} from '../model/welcome-dialog-state';
+import { closeWelcomeDialog, openPending, useWelcomeDialog } from '../model/welcome-dialog-state';
 import { ModeratorWelcomeDialog } from './preloaded-dialog';
 
 const CALM_MS_BY_ROUTE: Record<string, number> = {
@@ -30,11 +26,11 @@ export function ModeratorWelcome() {
   const router = useRouter();
   const pathname = usePathname() ?? '';
   const { user, canModerate } = useAuth();
-  const { welcome, markSeen } = usePendingWelcome();
+  const { pending, markSeen } = usePendingWelcome();
   const { content, isOpen } = useWelcomeDialog();
   const hasMounted = useMountedOnceOpened(isOpen);
   const calmMs = CALM_MS_BY_ROUTE[pathname];
-  const isWaiting = welcome !== null && calmMs !== undefined && !isOpen;
+  const isWaiting = pending !== null && calmMs !== undefined && !isOpen;
   const [isLoaded, setIsLoaded] = useState(false);
   const hasOpenOverlay = useHasOpenOverlay(isWaiting);
 
@@ -46,23 +42,23 @@ export function ModeratorWelcome() {
     );
   }, [isWaiting]);
 
-  const greet = useCallback(() => {
-    if (welcome) greetModerator(welcome);
-  }, [welcome]);
-  useOnCalmMoment(isWaiting && isLoaded && !hasOpenOverlay, calmMs ?? 0, greet);
+  const showPending = useCallback(() => {
+    if (pending) openPending(pending);
+  }, [pending]);
+  useOnCalmMoment(isWaiting && isLoaded && !hasOpenOverlay, calmMs ?? 0, showPending);
 
   if (!hasMounted || !content || !user) return null;
 
   const dismiss = () => {
     closeWelcomeDialog();
-    if (content.kind === 'help' && !welcome) return;
-    beginModeratorGuide(user.id);
+    if (!pending) return;
+    if (pending.kind === 'greeting') beginModeratorGuide(user.id);
     markSeen();
   };
 
   const showStart = () => {
     dismiss();
-    if (content.kind === 'help') repeatModeratorGuide(user.id);
+    if (content.kind !== 'greeting') repeatModeratorGuide(user.id);
     if (pathname === MODERATION_ROUTE) scrollToTop({ movesFocus: false });
     else if (isModerationPath(pathname)) router.replace(MODERATION_ROUTE);
     else void navigateForward(() => router.push(MODERATION_ROUTE));

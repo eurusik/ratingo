@@ -1,6 +1,6 @@
 import type { MeDto } from '@ratingo/web-core/auth';
 
-export type PendingWelcome = NonNullable<MeDto['moderation']['welcome']>;
+type PendingWelcome = NonNullable<MeDto['moderation']['welcome']>;
 
 export type TeamRole = NonNullable<MeDto['moderation']['role']>;
 
@@ -11,4 +11,8 @@ export function teamRoleOf(user: Pick<MeDto, 'role' | 'moderation'> | null): Tea
 
 export function pendingWelcomeOf(user: Pick<MeDto, 'moderation'> | null): PendingWelcome | null {
   return user?.moderation?.welcome ?? null;
+}
+
+export function hasModerationNews(user: Pick<MeDto, 'moderation'> | null): boolean {
+  return user?.moderation?.hasNews === true;
 }

@@ -26,8 +26,11 @@ jest.mock('@/shared/lib', () => ({
   },
 }));
 
-const GREETING = 'Вітаємо, ви тепер модератор';
+const GREETING = 'Вітаємо в команді!';
 const SHOW_START = 'Показати, з чого почати';
+
+const NEWS = 'Нове в модерації';
+const TRY_IT = 'Спробувати';
 
 const refreshUser = jest.fn();
 const signedInAs = (id: string, welcome: { grantedBy: string | null } | null, canModerate = true) =>
@@ -35,6 +38,14 @@ const signedInAs = (id: string, welcome: { grantedBy: string | null } | null, ca
     user: { id, role: 'user', moderation: { role: canModerate ? 'moderator' : null, welcome } },
     isLoading: false,
     canModerate,
+    refreshUser,
+  } as never);
+
+const signedInWithNews = (welcome: { grantedBy: string } | null = null) =>
+  jest.mocked(useAuth).mockReturnValue({
+    user: { id: 'oksana', role: 'user', moderation: { role: 'moderator', welcome, hasNews: true } },
+    isLoading: false,
+    canModerate: true,
     refreshUser,
   } as never);
 
@@ -81,7 +92,7 @@ describe('ModeratorWelcome', () => {
     signedInAs('oksana', { grantedBy: 'nadia_v' });
     renderWelcome();
 
-    expect(await findGreeting()).toHaveTextContent('nadia_v додає вас до команди Ratingo.');
+    expect(await findGreeting()).toHaveTextContent('nadia_v додає вас у модератори Ratingo');
   });
 
   it('gives focus to the window, not to a button in it', async () => {
@@ -95,7 +106,7 @@ describe('ModeratorWelcome', () => {
     signedInAs('oksana', { grantedBy: null });
     renderWelcome();
 
-    expect(await findGreeting()).toHaveTextContent('Ви тепер у команді Ratingo.');
+    expect(await findGreeting()).toHaveTextContent('Ви тепер модератор Ratingo');
   });
 
   it.each([
@@ -235,5 +246,59 @@ describe('ModeratorWelcome', () => {
     act(() => other.remove());
 
     expect(await findGreeting()).toBeInTheDocument();
+  });
+
+  describe('the news', () => {
+    const findNews = () => screen.findByRole('dialog', { name: NEWS }, { timeout: 4000 });
+
+    it('names what a moderator can do now', async () => {
+      signedInWithNews();
+      renderWelcome();
+
+      const news = await findNews();
+      ['Постер і фон', 'Трейлери', 'Оригінальна назва', 'Зміни фільму чи серіалу'].forEach((name) =>
+        expect(news).toHaveTextContent(name),
+      );
+    });
+
+    it('is saved as seen when closed and does not begin the guide of a newcomer', async () => {
+      signedInWithNews();
+      renderWelcome();
+      await findNews();
+
+      press('Закрити');
+
+      await expectClosed();
+      expect(moderationApi.markWelcomeSeen).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText('Картка є')).not.toBeInTheDocument();
+      await wait(900);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('leads to the card that shows where to start', async () => {
+      mockPathname = '/my';
+      signedInWithNews();
+      renderWelcome();
+      await findNews();
+
+      press(TRY_IT);
+
+      await expectClosed();
+      expect(mockRouter.push).toHaveBeenCalledWith('/moderation');
+      expect(moderationApi.markWelcomeSeen).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('Картка є')).toBeInTheDocument();
+    });
+
+    it('gives way to the welcome, so a newcomer sees one window', async () => {
+      signedInWithNews({ grantedBy: 'nadia_v' });
+      renderWelcome();
+
+      expect(await findGreeting()).toBeInTheDocument();
+      expect(screen.queryByText(NEWS)).not.toBeInTheDocument();
+      press('Закрити');
+      await expectClosed();
+      await wait(900);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
   });
 });

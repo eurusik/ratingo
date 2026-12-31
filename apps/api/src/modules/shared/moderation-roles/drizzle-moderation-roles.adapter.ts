@@ -9,10 +9,12 @@ import { DATABASE_CONNECTION } from '@/database/database.module';
 import * as schema from '@/database/schema';
 
 import { ModerationRole, type ModerationAccess, type ModerationRoleType } from './domain';
+import { hasUnseenModerationNews } from './moderation-news';
 import type { ModerationRolesPort } from './moderation-roles.port';
 
 const { users, moderationRoles } = schema;
 const granters = alias(users, 'granters');
+const NO_ACCESS: ModerationAccess = { role: null, welcome: null, hasNews: false };
 
 @Injectable()
 export class DrizzleModerationRolesAdapter implements ModerationRolesPort {
@@ -50,12 +52,13 @@ export class DrizzleModerationRolesAdapter implements ModerationRolesPort {
     );
     const account = rows.at(0);
     if (account?.accountRole === ModerationRole.ADMIN) {
-      return { role: ModerationRole.ADMIN, welcome: null };
+      return { role: ModerationRole.ADMIN, welcome: null, hasNews: false };
     }
-    if (account?.grantedRole !== ModerationRole.MODERATOR) return { role: null, welcome: null };
+    if (account?.grantedRole !== ModerationRole.MODERATOR) return NO_ACCESS;
     return {
       role: ModerationRole.MODERATOR,
       welcome: account.welcomeSeenAt === null ? { grantedBy: account.grantedBy } : null,
+      hasNews: hasUnseenModerationNews(account.welcomeSeenAt),
     };
   }
 }

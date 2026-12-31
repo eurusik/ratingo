@@ -1720,8 +1720,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Do not greet this moderator again
-         * @description A repeated request changes nothing. A new grant brings the welcome back.
+         * Do not show this moderator the welcome or the news again
+         * @description A repeated request changes nothing. A new grant brings the welcome back, a new batch of features brings the news.
          */
         post: operations["WelcomeController_markSeen"];
         delete?: never;
@@ -8316,6 +8316,11 @@ export interface components {
             role: components["schemas"]["ModerationRole"] | null;
             /** @description Filled only for a moderator who has not seen the welcome yet */
             welcome: components["schemas"]["ModeratorWelcomeDto"] | null;
+            /**
+             * @description A moderator who knows the section has not seen yet what was added to it
+             * @example false
+             */
+            hasNews: boolean;
         };
         PrivacyDto: {
             /** @example true */

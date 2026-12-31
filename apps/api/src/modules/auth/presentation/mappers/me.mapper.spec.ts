@@ -33,7 +33,7 @@ describe('MeMapper', () => {
 
   const sampleLinkedProviders = ['google'];
 
-  const noAccess = { role: null, welcome: null };
+  const noAccess = { role: null, welcome: null, hasNews: false };
 
   it('should map all top-level fields correctly', () => {
     const dto = MeMapper.toDto(sampleUser, sampleStats, sampleLinkedProviders, noAccess);

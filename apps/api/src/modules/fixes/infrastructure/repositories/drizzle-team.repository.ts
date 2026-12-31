@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { and, asc, desc, eq, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
@@ -20,6 +20,7 @@ import type {
   ModeratorRevocation,
   TeamAccount,
 } from '@/modules/fixes/domain/repositories/team.repository.interface';
+import { MODERATION_NEWS_SINCE } from '@/modules/shared/moderation-roles';
 import { ModerationRole, type ModerationRoleType } from '@/modules/shared/moderation-roles/domain';
 
 import type { FixesTransaction } from '../stores/transaction';
@@ -27,6 +28,10 @@ import type { FixesTransaction } from '../stores/transaction';
 const { users, moderationRoles, moderationRoleEvents, catalogRevisions, reviews } = schema;
 const actors = alias(users, 'actors');
 const isModeratorRow = eq(moderationRoles.role, ModerationRole.MODERATOR);
+const hasSomethingUnseen = or(
+  isNull(moderationRoles.welcomeSeenAt),
+  lt(moderationRoles.welcomeSeenAt, MODERATION_NEWS_SINCE),
+);
 
 function toTeamRole(
   accountRole: string | null,
@@ -202,13 +207,7 @@ export class DrizzleTeamRepository implements ITeamRepository {
         this.db
           .update(moderationRoles)
           .set({ welcomeSeenAt: now })
-          .where(
-            and(
-              eq(moderationRoles.userId, userId),
-              isModeratorRow,
-              isNull(moderationRoles.welcomeSeenAt),
-            ),
-          ),
+          .where(and(eq(moderationRoles.userId, userId), isModeratorRow, hasSomethingUnseen)),
       { userId },
     );
   }

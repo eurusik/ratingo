@@ -48,6 +48,7 @@ export { GlassTopBar } from './glass-top-bar/glass-top-bar';
 export { GlassTopBarSkeleton } from './glass-top-bar/glass-top-bar-skeleton';
 export { GrowingSlot } from './growing-slot/growing-slot';
 export { HeadingCount } from './heading-count/heading-count';
+export { HighlightList } from './highlight-list/highlight-list';
 export { HighlightedText } from './highlighted-text/highlighted-text';
 export { GLASS_BAR_PAGE_TITLE, MORE_ICON } from './glass-top-bar/glass-top-bar-layout';
 export {
