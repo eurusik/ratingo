@@ -21,6 +21,7 @@ import {
 import {
   PERSON_BIO_BLOCK,
   PERSON_FOLLOW_BLOCK,
+  PERSON_GLOW_FADE,
   PERSON_GLOW_FRAME,
   PERSON_HERO_ACTIONS_AREA,
   PERSON_HERO_BACK,
@@ -193,6 +194,7 @@ export function PersonSkeleton({ label }: { label: string }) {
       <div aria-hidden className={`${DETAILS_HERO_BLEED} ${PERSON_GLOW_FRAME}`}>
         <Skeleton className="absolute inset-0 rounded-none" />
         <div className="hero-fade absolute inset-0" />
+        <div className={PERSON_GLOW_FADE} />
       </div>
       <GlassTopBarSkeleton />
       <HeroSkeleton />
