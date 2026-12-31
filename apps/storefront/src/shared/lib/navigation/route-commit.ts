@@ -38,13 +38,21 @@ function arrive({ scrollY, fadesIn }: RouteArrival): void {
   fadeInTimer = setTimeout(() => root.removeAttribute(TAB_ARRIVAL_ATTRIBUTE), TAB_ARRIVAL_MS);
 }
 
-function recordVisit(pathname: string): void {
+function visitNumberOf(pathname: string): number {
+  if (visitedPaths.at(-1) === pathname) return visitedPaths.length;
   const isTraversal = traversedPath === pathname;
-  traversedPath = null;
-  if (visitedPaths.at(-1) === pathname) return;
   const earlierVisit = isTraversal ? visitedPaths.lastIndexOf(pathname) : -1;
-  if (earlierVisit === -1) visitedPaths.push(pathname);
-  else visitedPaths.length = earlierVisit + 1;
+  return earlierVisit === -1 ? visitedPaths.length + 1 : earlierVisit + 1;
+}
+
+function recordVisit(pathname: string): void {
+  visitedPaths.length = visitNumberOf(pathname) - 1;
+  visitedPaths.push(pathname);
+  traversedPath = null;
+}
+
+export function currentVisitNumber(): number {
+  return visitNumberOf(window.location.pathname);
 }
 
 function rememberTraversedPath(): void {

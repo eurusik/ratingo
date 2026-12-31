@@ -1,5 +1,6 @@
 import { reportNavigationStep } from '@ratingo/ui/motion';
 import { currentEntryKey } from './browser-navigation';
+import { currentVisitNumber } from './route-commit';
 
 const RAIL_MEMORY_ATTRIBUTE = 'data-rail-memory';
 
@@ -13,7 +14,7 @@ export function currentLocationKey(): string {
 }
 
 function currentVisitKey(): string {
-  return currentEntryKey() ?? currentLocationKey();
+  return currentEntryKey() ?? `${currentVisitNumber()}:${currentLocationKey()}`;
 }
 
 function railMemoryKey(place: string, railKey: string): string {
