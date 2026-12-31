@@ -56,6 +56,19 @@ describe('fromMovieDetails', () => {
     expect(view.community.averageScore).toBeCloseTo(8.633);
   });
 
+  it('takes the large backdrop, because the hero is taller than a phone is wide', () => {
+    const at = (size: string) => `https://image.tmdb.org/t/p/${size}/backdrop.jpg`;
+    const backdrop = {
+      thumb: at('w300'),
+      small: at('w300'),
+      medium: at('w780'),
+      large: at('w1280'),
+      original: at('original'),
+    };
+
+    expect(fromMovieDetails({ ...MOVIE, backdrop }).backdropUrl).toBe(backdrop.large);
+  });
+
   it('leaves the score empty when the API has none', () => {
     const unrated = fromMovieDetails({ ...MOVIE, stats: null });
     expect(unrated.score).toBeUndefined();

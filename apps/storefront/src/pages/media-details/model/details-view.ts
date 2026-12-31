@@ -28,7 +28,6 @@ interface DetailsBase extends TitleNames {
   posterUrl?: string;
   posterPlaceholderUrl?: string;
   backdropUrl?: string;
-  backdropLargeUrl?: string;
   year?: number;
   releaseDate?: string;
   genres: string[];
@@ -96,8 +95,7 @@ function toBase(media: MovieDetails | ShowDetails): DetailsBase {
     overview: media.overview?.trim() || undefined,
     posterUrl: media.poster?.medium,
     posterPlaceholderUrl: media.poster?.small,
-    backdropUrl: media.backdrop?.medium,
-    backdropLargeUrl: media.backdrop?.large,
+    backdropUrl: media.backdrop?.large,
     year: yearFromDate(media.releaseDate),
     releaseDate: media.releaseDate ?? undefined,
     genres: (media.genres ?? []).map((genre) => genre.name),

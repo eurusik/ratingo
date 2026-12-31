@@ -2,9 +2,14 @@ import { BackdropPicture, DETAILS_HERO_BLEED, DownscaledBlur } from '@/shared/ui
 import { DETAILS_REVEAL } from '../model/details-reveal';
 import { DETAILS_HERO_BLUR_MASK, DETAILS_HERO_FADE } from './details-hero-grid';
 
-const DETAILS_BACKDROP_FOCUS = 'object-top md:object-[center_25%]';
+const DETAILS_BACKDROP_FOCUS = 'bg-top object-top md:bg-[center_25%] md:object-[center_25%]';
 
-export function HeroBackdrop({ url, largeUrl }: { url?: string; largeUrl?: string }) {
+interface HeroBackdropProps {
+  url?: string;
+  placeholderUrl?: string;
+}
+
+export function HeroBackdrop({ url, placeholderUrl }: HeroBackdropProps) {
   return (
     <div {...DETAILS_REVEAL} aria-hidden className={DETAILS_HERO_BLEED}>
       {url ? (
@@ -12,7 +17,7 @@ export function HeroBackdrop({ url, largeUrl }: { url?: string; largeUrl?: strin
           <div className="absolute inset-x-0 top-0 bottom-2">
             <BackdropPicture
               url={url}
-              wideUrl={largeUrl}
+              placeholderUrl={placeholderUrl}
               className={DETAILS_BACKDROP_FOCUS}
               isPriority
             />
@@ -23,7 +28,7 @@ export function HeroBackdrop({ url, largeUrl }: { url?: string; largeUrl?: strin
             <DownscaledBlur>
               <BackdropPicture
                 url={url}
-                wideUrl={largeUrl}
+                placeholderUrl={placeholderUrl}
                 className={`scale-110 ${DETAILS_BACKDROP_FOCUS}`}
               />
             </DownscaledBlur>
