@@ -103,7 +103,11 @@ describe('profile menu', () => {
         Menu,
         isAdmin: false,
         canModerate: true,
-        user: { ...USER, role: 'user', moderation: { role: 'moderator', welcome: null } },
+        user: {
+          ...USER,
+          role: 'user',
+          moderation: { role: 'moderator', welcome: null, hasNews: false },
+        },
       });
 
       expect(await screen.findByRole(role, { name: uk.profile.moderation })).toHaveAttribute(

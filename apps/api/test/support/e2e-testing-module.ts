@@ -45,7 +45,7 @@ export const createE2eTestingModule = (
       .overrideProvider(MODERATION_ROLES_PORT)
       .useValue({
         findRole: () => Promise.resolve(null),
-        findAccess: () => Promise.resolve({ role: null, welcome: null }),
+        findAccess: () => Promise.resolve({ role: null, welcome: null, hasNews: false }),
       })
       .overrideProvider(PUSH_CANDIDATE_REPOSITORY)
       .useValue({ skipTitle: () => Promise.resolve() }),

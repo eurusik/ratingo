@@ -2695,27 +2695,50 @@
   },
   "moderatorWelcome": {
     "greeting": {
-      "title": "Welcome, you are a moderator now",
-      "text": "{name} added you to the Ratingo team.",
-      "textWithoutName": "You are on the Ratingo team now."
+      "title": "Welcome to the team!",
+      "text": "{name} made you a Ratingo moderator",
+      "textWithoutName": "You are a Ratingo moderator now"
     },
     "help": {
       "title": "What a moderator can do",
-      "text": "A short guide to the Moderation section."
+      "text": "What you can do now and what comes later"
+    },
+    "news": {
+      "title": "New in moderation",
+      "text": "You can fix more now. It works the same way: “…”, then “Fix”.",
+      "items": {
+        "pictures": {
+          "title": "Poster and backdrop",
+          "text": "Pick them from TMDB or upload your own"
+        },
+        "trailers": {
+          "title": "Trailers",
+          "text": "Add them from YouTube and hide the extra ones"
+        },
+        "originalTitle": {
+          "title": "Original title",
+          "text": "And the English one, if the original is in another language"
+        },
+        "changes": {
+          "title": "Changes of a movie or a show",
+          "text": "See who edited and when. Something off? Put it back."
+        }
+      },
+      "tryIt": "Try it"
     },
     "now": {
       "title": "Available now",
       "fix": {
         "title": "Fix movies and shows",
-        "text": "Titles, descriptions, posters, backdrops and trailers. In episodes, titles and descriptions."
+        "text": "Titles, descriptions, posters, backdrops and trailers. For episodes, titles and descriptions."
       },
       "publish": {
         "title": "Publish right away",
-        "text": "Your changes are on the site without a review."
+        "text": "Changes go live without a review. We trust you."
       },
       "revert": {
         "title": "Put things back",
-        "text": "Every change is in the Moderation section."
+        "text": "Something off? Every change is in the Moderation section."
       }
     },
     "later": {
