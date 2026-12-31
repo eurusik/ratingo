@@ -219,6 +219,10 @@
       "description": "Full cast and crew from TMDB; a backlog after the nightly sweep is normal."
     },
     {
+      "name": "title-refresh",
+      "description": "One title refreshed for a waiting moderator; normally empty."
+    },
+    {
       "name": "catalog-policy-queue",
       "description": "Decides which titles are eligible for the public catalog."
     },

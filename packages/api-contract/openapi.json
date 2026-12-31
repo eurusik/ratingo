@@ -9194,6 +9194,182 @@
         ]
       }
     },
+    "/api/moderation/titles/{mediaItemId}/refresh": {
+      "post": {
+        "description": "Our texts, pictures and trailers stay. Two requests for one title share one refresh.",
+        "operationId": "TitleRefreshesController_start",
+        "parameters": [
+          {
+            "name": "mediaItemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TitleRefreshDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more)"
+          },
+          "404": {
+            "description": "MEDIA_NOT_FOUND: no such title on the site"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Take fresh data of a title from its sources",
+        "tags": [
+          "Moderation"
+        ]
+      }
+    },
+    "/api/moderation/title-refreshes/{refreshId}": {
+      "get": {
+        "operationId": "TitleRefreshesController_describe",
+        "parameters": [
+          {
+            "name": "refreshId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "refresh_show_1396_1798718465000",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TitleRefreshDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MODERATION_ACCESS_REQUIRED when the person is not a moderator (any more)"
+          },
+          "404": {
+            "description": "RESOURCE_NOT_FOUND: finished over an hour ago or unknown"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "How a refresh is going",
+        "tags": [
+          "Moderation"
+        ]
+      }
+    },
     "/api/moderation/titles/{mediaItemId}/trailers": {
       "get": {
         "operationId": "TrailersController_list",
@@ -26842,6 +27018,37 @@
         },
         "required": [
           "userId"
+        ]
+      },
+      "TitleRefreshStatus": {
+        "type": "string",
+        "enum": [
+          "running",
+          "updated",
+          "not_on_source",
+          "failed"
+        ],
+        "description": "not_on_source: TMDB no longer has the title, so nothing was changed"
+      },
+      "TitleRefreshDto": {
+        "type": "object",
+        "properties": {
+          "refreshId": {
+            "type": "string",
+            "example": "refresh_show_1396_1798718465000"
+          },
+          "status": {
+            "description": "not_on_source: TMDB no longer has the title, so nothing was changed",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TitleRefreshStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "refreshId",
+          "status"
         ]
       },
       "ModeratedTrailerDto": {

@@ -74,6 +74,8 @@ export enum IngestionJob {
   BACKFILL_PERSON_STUBS = 'backfill-person-stubs',
   BACKFILL_PERSON_DOCS = 'backfill-person-docs',
 
+  REFRESH_TITLE = 'refresh-title',
+
   REFRESH_TITLE_CREDITS = 'refresh-title-credits',
   BACKFILL_TITLE_CREDITS_DISPATCHER = 'backfill-title-credits-dispatcher',
 
@@ -93,6 +95,23 @@ export type UpcomingMoviesRefreshScopeType =
 export interface SyncMediaJobData {
   tmdbId: number;
   userRequested?: boolean;
+}
+
+export interface RefreshTitleJobData {
+  type: MediaType;
+  tmdbId: number;
+}
+
+export const TitleRefreshOutcome = {
+  UPDATED: 'updated',
+  NOT_ON_SOURCE: 'not_on_source',
+} as const;
+
+export type TitleRefreshOutcomeType =
+  (typeof TitleRefreshOutcome)[keyof typeof TitleRefreshOutcome];
+
+export interface RefreshTitleJobResult {
+  outcome: TitleRefreshOutcomeType;
 }
 
 export interface RefreshTitleCreditsJobData {

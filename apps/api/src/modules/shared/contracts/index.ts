@@ -14,6 +14,8 @@ export {
   USER_NOTIFICATIONS_QUEUE,
   TITLE_CREDITS_QUEUE,
   TITLE_CREDITS_JOB_OPTIONS,
+  TITLE_REFRESH_QUEUE,
+  TITLE_REFRESH_JOB_OPTIONS,
   DEFAULT_INGESTION_JOB_OPTIONS,
 } from './queues';
 
@@ -22,6 +24,10 @@ export {
   type BackfillEpisodeDetailsJobData,
   type RefreshEpisodeTextsJobData,
   type RefreshTitleCreditsJobData,
+  type RefreshTitleJobData,
+  type RefreshTitleJobResult,
+  TitleRefreshOutcome,
+  type TitleRefreshOutcomeType,
   type BackfillEnglishTitleJobData,
   type BackfillEpisodeOriginalTitlesJobData,
   type SyncMediaJobData,

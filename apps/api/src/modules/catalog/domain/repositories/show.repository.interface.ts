@@ -22,6 +22,7 @@ import type {
   ScoreFilterOptions,
 } from '../types/query.types';
 import { type DatabaseTransaction } from '../types/transaction.type';
+import type { UnlistedEpisodesHandling } from '../utils/written-seasons.utils';
 
 /**
  * Options for trending shows query.
@@ -245,6 +246,7 @@ export interface IShowRepository {
       status?: string | null;
       seasons?: NormalizedSeason[];
     },
+    handling?: UnlistedEpisodesHandling,
   ): Promise<void>;
 
   /**

@@ -17,6 +17,7 @@ import {
   type MediaScoreDataWithTmdbId,
   type CorruptedWatchersItem,
   type MediaSyncItem,
+  type MediaUpsertOptions,
   type SnapshotCandidate,
 } from '@/modules/catalog/domain/repositories/media.repository.interface';
 import type { NormalizedMedia } from '@/modules/shared/contracts';
@@ -181,8 +182,8 @@ export class DrizzleMediaRepository implements IMediaRepository {
     return this.stubUpsertQuery.execute(payload);
   }
 
-  async upsert(media: NormalizedMedia): Promise<void> {
-    return this.upsertQuery.execute(media);
+  async upsert(media: NormalizedMedia, options?: MediaUpsertOptions): Promise<void> {
+    return this.upsertQuery.execute(media, options);
   }
 
   /**

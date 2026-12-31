@@ -146,6 +146,12 @@ Old links keep working through `GET /catalog/titles/resolve` (see [Title Resolut
 
 `MediaUpsertQuery` and `MediaStubUpsertQuery` write through `SOURCE_WRITES_PORT`, which takes our own texts off before the write and puts them back after it (see the fixes README). A stub without a title from TMDB is created as `TMDB #{tmdbId}`; this placeholder never replaces the title of a stored row.
 
+### Fewer Episodes Than Stored
+
+A full list of a season replaces the stored one: episodes that are not in it and that nobody has watched are deleted. The schedule relies on it to clean up after the sources. A moderator who asks for fresh data expects the page to gain, so that sync passes `keepsEpisodesAiredBy` to `IMediaRepository.upsert`.
+
+`losesAiredEpisodes` then compares the stored aired episodes with the new list. An episode is lost when its season is replaced and the list has neither its number nor a move for it (`renumberedEpisodes`). When more are lost than new aired ones came, nothing is deleted: the listed episodes are still updated, the season and episode totals don't go down, and `SOURCE_WRITES_PORT` hears that no season is complete, so our texts stay on the kept episodes. The log line is `catalog.media_upsert.unlisted_episodes_kept`. The next scheduled sync of the show works as usual.
+
 ### Stats Preservation
 
 External APIs sometimes return 0 for watchers during outages. The module detects this and preserves the existing DB value:

@@ -35,6 +35,7 @@ import { readCatalogTexts } from '@/modules/fixes/infrastructure/stores/catalog-
 import { EpisodeDetailsBackfillRepository } from '@/modules/ingestion/infrastructure/repositories/episode-details-backfill.repository';
 import { EnglishTitlesRepository } from '@/modules/ingestion/infrastructure/repositories/english-titles.repository';
 import { EpisodeOriginalTitlesRepository } from '@/modules/ingestion/infrastructure/repositories/episode-original-titles.repository';
+import type { MediaUpsertOptions } from '@/modules/catalog/public';
 import type { NormalizedMedia, RenumberedEpisode } from '@/modules/shared/contracts';
 
 const NOW = new Date('2026-12-28T12:00:00Z');
@@ -182,37 +183,66 @@ export class FixesDatabase {
     seasons: SentShow,
     over: Partial<NormalizedMedia> = {},
     renumberedEpisodes: RenumberedEpisode[] = [],
+    options?: MediaUpsertOptions,
   ): Promise<void> {
     const numbers = Object.keys(seasons).map(Number);
-    return this.media.execute({
-      type: MediaType.SHOW,
-      externalIds: { tmdbId: this.tmdbId },
-      title: 'Source show',
-      overview: 'Source overview',
-      slug: `source-show-${this.tmdbId}`,
-      rating: 0,
-      voteCount: 0,
-      popularity: 0,
-      isAdult: false,
-      genres: [],
-      credits: { cast: [], crew: [] },
-      details: {
-        totalSeasons: numbers.filter((number) => number > 0).length,
-        renumberedEpisodes,
-        seasons: numbers.map((number) => ({
-          number,
-          episodes: seasons[number].map((episode) => ({
-            number: episode.number,
-            title: episode.title ?? episode.original ?? `Episode ${episode.number}`,
-            originalTitle: episode.original,
-            overview: episode.overview,
-            airDate: episode.day ? new Date(`${episode.day}T00:00:00Z`) : null,
-            airDateDayOnly: true,
+    return this.media.execute(
+      {
+        type: MediaType.SHOW,
+        externalIds: { tmdbId: this.tmdbId },
+        title: 'Source show',
+        overview: 'Source overview',
+        slug: `source-show-${this.tmdbId}`,
+        rating: 0,
+        voteCount: 0,
+        popularity: 0,
+        isAdult: false,
+        genres: [],
+        credits: { cast: [], crew: [] },
+        details: {
+          totalSeasons: numbers.filter((number) => number > 0).length,
+          renumberedEpisodes,
+          seasons: numbers.map((number) => ({
+            number,
+            episodes: seasons[number].map((episode) => ({
+              number: episode.number,
+              title: episode.title ?? episode.original ?? `Episode ${episode.number}`,
+              originalTitle: episode.original,
+              overview: episode.overview,
+              airDate: episode.day ? new Date(`${episode.day}T00:00:00Z`) : null,
+              airDateDayOnly: true,
+            })),
           })),
-        })),
+        },
+        ...over,
       },
-      ...over,
-    });
+      options,
+    );
+  }
+
+  refresh(
+    seasons: SentShow,
+    over: Partial<NormalizedMedia> = {},
+    renumberedEpisodes: RenumberedEpisode[] = [],
+  ): Promise<void> {
+    return this.sync(seasons, over, renumberedEpisodes, { keepsEpisodesAiredBy: NOW });
+  }
+
+  async places(): Promise<string[]> {
+    const rows = await this.client<{ place: string }[]>`
+      select s.number || ':' || e.number as place from episodes e
+      join seasons s on s.id = e.season_id join shows w on w.id = e.show_id
+      where w.media_item_id = ${this.mediaItemId} order by s.number, e.number`;
+    return rows.map(({ place }) => place);
+  }
+
+  async totals(): Promise<{ seasons: number | null; episodes: number | null }> {
+    const { totalSeasons, totalEpisodes } = schema.shows;
+    const [row] = await this.db
+      .select({ seasons: totalSeasons, episodes: totalEpisodes })
+      .from(schema.shows)
+      .where(eq(schema.shows.mediaItemId, this.mediaItemId));
+    return row;
   }
 
   stub(title: string | null, slug: string): Promise<{ id: string; slug: string }> {

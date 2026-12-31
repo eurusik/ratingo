@@ -3,16 +3,12 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 
 import { IngestionStatus } from '@/common/enums/ingestion-status.enum';
 import { MediaType } from '@/common/enums/media-type.enum';
-import { ReleaseStatus } from '@/common/enums/release-status.enum';
-import { startOfUtcDay } from '@/common/utils/date.util';
 import { errorMessage, toError } from '@/common/utils/error.utils';
 import {
-  computeReleaseStatus,
   generateSlug,
   type IMediaRepository,
-  isMovieReleasingFrom,
   MEDIA_REPOSITORY,
-  type MovieReleaseDates,
+  type MediaUpsertOptions,
 } from '@/modules/catalog/public';
 import {
   type ICatalogPolicyEvaluator,
@@ -28,10 +24,16 @@ import {
 } from '@/modules/ingestion/domain/ports/aggregated-ratings.port';
 import { NormalizationService } from '@/modules/provider/public';
 import { CLOCK_PORT, type IClockPort } from '@/modules/shared/clock';
+import { TitleRefreshOutcome, type TitleRefreshOutcomeType } from '@/modules/shared/contracts';
 import { ScoreCalculatorService } from '@/modules/shared/score-calculator';
-import { isAwaitingPremiere, premiereFactsOf } from '@/modules/shared/show-premiere';
 import { TmdbAdapter } from '@/modules/tmdb/public';
 import { type TraktRatingsPort, TRAKT_RATINGS_PORT } from '@/modules/trakt/public';
+
+import {
+  isAwaitingRelease,
+  isShowAwaitingPremiere,
+  isUnreleasedMovie,
+} from '../helpers/release-timing';
 
 import { EnglishTitleService } from './english-title.service';
 import { EpisodeMergeService } from './episode-merge.service';
@@ -40,12 +42,10 @@ import { TvMazeScheduleService } from './tvmaze-schedule.service';
 // Score display multiplier (0-1 to 0-100)
 const SCORE_PERCENT_MULTIPLIER = 100;
 
-function movieReleaseDates(media: NormalizedMedia): MovieReleaseDates {
-  return {
-    releaseDate: media.releaseDate,
-    theatricalReleaseDate: media.details?.theatricalReleaseDate,
-    digitalReleaseDate: media.details?.digitalReleaseDate,
-  };
+interface SyncOptions {
+  trending?: { score: number; rank: number };
+  jobId?: string;
+  upsertOptions?: MediaUpsertOptions;
 }
 
 /**
@@ -116,7 +116,7 @@ export class SyncMediaService {
     trending?: { score: number; rank: number },
     jobId?: string,
   ): Promise<void> {
-    await this.processMedia(tmdbId, MediaType.MOVIE, trending, jobId);
+    await this.processMedia(tmdbId, MediaType.MOVIE, { trending, jobId });
   }
 
   /**
@@ -131,7 +131,18 @@ export class SyncMediaService {
     trending?: { score: number; rank: number },
     jobId?: string,
   ): Promise<void> {
-    await this.processMedia(tmdbId, MediaType.SHOW, trending, jobId);
+    await this.processMedia(tmdbId, MediaType.SHOW, { trending, jobId });
+  }
+
+  public async refreshMedia(
+    tmdbId: number,
+    type: MediaType,
+    jobId?: string,
+  ): Promise<TitleRefreshOutcomeType> {
+    return this.processMedia(tmdbId, type, {
+      jobId,
+      upsertOptions: { keepsEpisodesAiredBy: this.clock.now() },
+    });
   }
 
   /**
@@ -153,9 +164,8 @@ export class SyncMediaService {
   private async processMedia(
     tmdbId: number,
     type: MediaType,
-    trending?: { score: number; rank: number },
-    jobId?: string,
-  ): Promise<void> {
+    { trending, jobId, upsertOptions }: SyncOptions,
+  ): Promise<TitleRefreshOutcomeType> {
     const logPrefix = `[${type}:${tmdbId}${jobId ? ` job:${jobId}` : ''}]`;
     this.logger.debug(`${logPrefix} Syncing...`);
 
@@ -168,7 +178,7 @@ export class SyncMediaService {
 
       // Step 1: Fetch base metadata
       const baseMedia = await this.fetchBaseMedia(tmdbId, type, logPrefix);
-      if (!baseMedia) return;
+      if (!baseMedia) return TitleRefreshOutcome.NOT_ON_SOURCE;
 
       // Step 2: Enrich with TVMaze (shows only)
       const withTvMaze = await this.enrichWithTvMaze(baseMedia, type);
@@ -198,7 +208,7 @@ export class SyncMediaService {
       const classified = this.classifyMedia(scored);
 
       // Step 7: Persist
-      await this.mediaRepository.upsert(classified);
+      await this.mediaRepository.upsert(classified, upsertOptions);
       if (merged.alignment) await this.episodeMerge.saveAlignment(tmdbId, merged.alignment);
 
       // Fetch the persisted media item once — shared across steps 8–11 to avoid redundant DB calls
@@ -219,7 +229,7 @@ export class SyncMediaService {
 
       // Step 10: Evaluate catalog eligibility (both catalog and trending contexts if applicable)
       const isTrending = trending !== undefined && trending.score > 0;
-      const isUpcoming = this.isAwaitingRelease(classified, type);
+      const isUpcoming = isAwaitingRelease(classified, type, this.clock.now());
       await this.evaluateCatalog(mediaItem, logPrefix, { isTrending, isUpcoming });
 
       // Step 11: Emit domain event for cross-module consumers (e.g. link pending import items)
@@ -228,6 +238,7 @@ export class SyncMediaService {
       this.logger.log(
         `${logPrefix} Synced: ${classified.title} (Ratingo: ${((classified.ratingoScore ?? 0) * SCORE_PERCENT_MULTIPLIER).toFixed(1)})`,
       );
+      return TitleRefreshOutcome.UPDATED;
     } catch (error) {
       const err = toError(error);
       this.logger.error(`${logPrefix} Failed: ${err.message}`, err.stack);
@@ -347,7 +358,7 @@ export class SyncMediaService {
     tmdbId: number,
     type: MediaType,
   ): Promise<NormalizedMedia> {
-    if (type === MediaType.SHOW && this.isShowAwaitingPremiere(media)) return media;
+    if (type === MediaType.SHOW && isShowAwaitingPremiere(media, this.clock.now())) return media;
 
     const { imdbId } = media.externalIds;
 
@@ -378,18 +389,8 @@ export class SyncMediaService {
 
   private fetchTraktRatings(media: NormalizedMedia, tmdbId: number, type: MediaType) {
     if (type === MediaType.SHOW) return this.traktRatingsAdapter.getShowRatingsByTmdbId(tmdbId);
-    if (this.isUnreleasedMovie(media)) return Promise.resolve(null);
+    if (isUnreleasedMovie(media, this.clock.now())) return Promise.resolve(null);
     return this.traktRatingsAdapter.getMovieRatingsByTmdbId(tmdbId);
-  }
-
-  private isShowAwaitingPremiere(media: NormalizedMedia): boolean {
-    const now = this.clock.now();
-    return isAwaitingPremiere(premiereFactsOf(media, now), now);
-  }
-
-  private isUnreleasedMovie(media: NormalizedMedia): boolean {
-    const releaseStatus = computeReleaseStatus(movieReleaseDates(media), this.clock.now());
-    return releaseStatus === ReleaseStatus.UPCOMING;
   }
 
   /**
@@ -553,11 +554,6 @@ export class SyncMediaService {
       // Best-effort: log warning but don't fail the sync
       this.logger.warn(`${logPrefix} Provider normalization failed: ${(error as Error).message}`);
     }
-  }
-
-  private isAwaitingRelease(media: NormalizedMedia, type: MediaType): boolean {
-    if (type === MediaType.SHOW) return this.isShowAwaitingPremiere(media);
-    return isMovieReleasingFrom(movieReleaseDates(media), startOfUtcDay(this.clock.now()));
   }
 
   /** Triggers catalog eligibility evaluation if service available. */

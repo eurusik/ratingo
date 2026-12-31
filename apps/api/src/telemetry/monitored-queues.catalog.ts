@@ -4,6 +4,7 @@ import {
   INGESTION_QUEUE,
   RATINGS_BACKFILL_QUEUE,
   TITLE_CREDITS_QUEUE,
+  TITLE_REFRESH_QUEUE,
 } from '../modules/ingestion/public';
 import { MONITORING_QUEUE } from '../modules/monitoring/public';
 import { STATS_QUEUE } from '../modules/stats/public';
@@ -33,6 +34,10 @@ export const MONITORED_QUEUES: readonly MonitoredQueueEntry[] = [
   {
     name: TITLE_CREDITS_QUEUE,
     description: 'Full cast and crew from TMDB; a backlog after the nightly sweep is normal.',
+  },
+  {
+    name: TITLE_REFRESH_QUEUE,
+    description: 'One title refreshed for a waiting moderator; normally empty.',
   },
   {
     name: CATALOG_POLICY_QUEUE,

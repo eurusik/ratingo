@@ -4,6 +4,7 @@ import { ConfigModule } from '@nestjs/config';
 
 import { SECONDS_PER_DAY } from '@/common/constants';
 import { apiOnly, workerOnly } from '@/common/runtime/app-role';
+import fixesConfig from '@/config/fixes.config';
 import mdblistConfig from '@/config/mdblist.config';
 import omdbConfig from '@/config/omdb.config';
 import schedulerConfig from '@/config/scheduler.config';
@@ -38,6 +39,7 @@ import { ReleaseSignalsPipeline } from './application/pipelines/release-signals.
 import { SnapshotsPipeline } from './application/pipelines/snapshots.pipeline';
 import { TitleCreditsBackfillPipeline } from './application/pipelines/title-credits-backfill.pipeline';
 import { TitleCreditsRefreshPipeline } from './application/pipelines/title-credits-refresh.pipeline';
+import { TitleRefreshPipeline } from './application/pipelines/title-refresh.pipeline';
 import { TrackedShowsPipeline } from './application/pipelines/tracked-shows.pipeline';
 import { TrendingPipeline } from './application/pipelines/trending.pipeline';
 import { UpcomingMoviesPipeline } from './application/pipelines/upcoming-movies.pipeline';
@@ -61,6 +63,7 @@ import { BackfillWorker } from './application/workers/backfill.worker';
 import { RatingsBackfillWorker } from './application/workers/ratings-backfill.worker';
 import { SyncWorker } from './application/workers/sync.worker';
 import { TitleCreditsWorker } from './application/workers/title-credits.worker';
+import { TitleRefreshWorker } from './application/workers/title-refresh.worker';
 import { AGGREGATED_RATINGS_PORT } from './domain/ports/aggregated-ratings.port';
 import { EPISODE_ALIGNMENT_METRICS_PORT } from './domain/ports/episode-alignment-metrics.port';
 import { EPISODE_SCHEDULE_PORT } from './domain/ports/episode-schedule.port';
@@ -108,6 +111,8 @@ import {
   RATINGS_BACKFILL_QUEUE,
   TITLE_CREDITS_JOB_OPTIONS,
   TITLE_CREDITS_QUEUE,
+  TITLE_REFRESH_JOB_OPTIONS,
+  TITLE_REFRESH_QUEUE,
 } from './ingestion.constants';
 import { IngestionController } from './presentation/controllers/ingestion.controller';
 
@@ -128,6 +133,7 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
     UserActionsModule,
     UserMediaModule,
     ScoreCalculatorModule,
+    ConfigModule.forFeature(fixesConfig),
     ConfigModule.forFeature(omdbConfig),
     ConfigModule.forFeature(mdblistConfig),
     ConfigModule.forFeature(tvmazeConfig),
@@ -154,6 +160,10 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
     BullModule.registerQueue({
       name: TITLE_CREDITS_QUEUE,
       defaultJobOptions: TITLE_CREDITS_JOB_OPTIONS,
+    }),
+    BullModule.registerQueue({
+      name: TITLE_REFRESH_QUEUE,
+      defaultJobOptions: TITLE_REFRESH_JOB_OPTIONS,
     }),
   ],
   controllers: apiOnly(IngestionController),
@@ -258,6 +268,7 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
       BackfillWorker,
       RatingsBackfillWorker,
       TitleCreditsWorker,
+      TitleRefreshWorker,
       IngestionSchedulerService,
       FirstRunSeedService,
       AnticipatedShowsGaugeObserver,
@@ -282,6 +293,7 @@ import { IngestionController } from './presentation/controllers/ingestion.contro
     BackfillMdblistRatingsPipeline,
     TitleCreditsRefreshPipeline,
     TitleCreditsBackfillPipeline,
+    TitleRefreshPipeline,
   ],
   exports: [SyncMediaService, SnapshotsService],
 })

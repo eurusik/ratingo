@@ -12,6 +12,8 @@ import {
   DEFAULT_INGESTION_JOB_OPTIONS,
   INGESTION_QUEUE,
   SOURCE_WRITES_PORT,
+  TITLE_REFRESH_JOB_OPTIONS,
+  TITLE_REFRESH_QUEUE,
 } from '../shared/contracts';
 import { ModerationRolesModule } from '../shared/moderation-roles';
 import { WebPageCacheModule } from '../shared/web-page-cache';
@@ -27,12 +29,14 @@ import { RevisionLogService } from './application/services/revision-log.service'
 import { SourceValuesService } from './application/services/source-values.service';
 import { TeamService } from './application/services/team.service';
 import { TitleImagesService } from './application/services/title-images.service';
+import { TitleRefreshService } from './application/services/title-refresh.service';
 import { TrailerFixesService } from './application/services/trailer-fixes.service';
 import { UnusedImagesService } from './application/services/unused-images.service';
 import { IMAGE_PROCESSOR_PORT } from './domain/ports/image-processor.port';
 import { IMAGE_STORE_PORT } from './domain/ports/image-store.port';
 import { OVERRIDE_METRICS_PORT } from './domain/ports/override-metrics.port';
 import { TITLE_IMAGES_PORT } from './domain/ports/title-images.port';
+import { TITLE_REFRESH_PORT } from './domain/ports/title-refresh.port';
 import { TITLE_RESYNC_PORT } from './domain/ports/title-resync.port';
 import { VIDEO_LOOKUP_PORT } from './domain/ports/video-lookup.port';
 import { FIX_REPOSITORY } from './domain/repositories/fix.repository.interface';
@@ -41,7 +45,9 @@ import { IMAGE_REPOSITORY } from './domain/repositories/image.repository.interfa
 import { OVERRIDE_REPOSITORY } from './domain/repositories/override.repository.interface';
 import { REVISION_LOG_REPOSITORY } from './domain/repositories/revision-log.repository.interface';
 import { TEAM_REPOSITORY } from './domain/repositories/team.repository.interface';
+import { TITLE_REPOSITORY } from './domain/repositories/title.repository.interface';
 import { TRAILER_REPOSITORY } from './domain/repositories/trailer.repository.interface';
+import { BullMqTitleRefreshAdapter } from './infrastructure/adapters/bullmq-title-refresh.adapter';
 import { BullMqTitleResyncAdapter } from './infrastructure/adapters/bullmq-title-resync.adapter';
 import { DrizzleSourceWritesAdapter } from './infrastructure/adapters/drizzle-source-writes.adapter';
 import { createImageStore } from './infrastructure/adapters/image-store.factory';
@@ -56,11 +62,13 @@ import { DrizzleImageRepository } from './infrastructure/repositories/drizzle-im
 import { DrizzleOverrideRepository } from './infrastructure/repositories/drizzle-override.repository';
 import { DrizzleRevisionLogRepository } from './infrastructure/repositories/drizzle-revision-log.repository';
 import { DrizzleTeamRepository } from './infrastructure/repositories/drizzle-team.repository';
+import { DrizzleTitleRepository } from './infrastructure/repositories/drizzle-title.repository';
 import { DrizzleTrailerRepository } from './infrastructure/repositories/drizzle-trailer.repository';
 import { ImageUploadsController } from './presentation/controllers/image-uploads.controller';
 import { MediaImagesController } from './presentation/controllers/media-images.controller';
 import { ModerationController } from './presentation/controllers/moderation.controller';
 import { TeamController } from './presentation/controllers/team.controller';
+import { TitleRefreshesController } from './presentation/controllers/title-refreshes.controller';
 import { TrailersController } from './presentation/controllers/trailers.controller';
 import { WelcomeController } from './presentation/controllers/welcome.controller';
 
@@ -73,6 +81,10 @@ import { WelcomeController } from './presentation/controllers/welcome.controller
       name: INGESTION_QUEUE,
       defaultJobOptions: DEFAULT_INGESTION_JOB_OPTIONS,
     }),
+    BullModule.registerQueue({
+      name: TITLE_REFRESH_QUEUE,
+      defaultJobOptions: TITLE_REFRESH_JOB_OPTIONS,
+    }),
     WebPageCacheModule,
     ModerationRolesModule,
     UserActionsModule,
@@ -84,6 +96,7 @@ import { WelcomeController } from './presentation/controllers/welcome.controller
     MediaImagesController,
     ModerationController,
     TeamController,
+    TitleRefreshesController,
     TrailersController,
     WelcomeController,
   ),
@@ -96,8 +109,11 @@ import { WelcomeController } from './presentation/controllers/welcome.controller
       RevisionLogService,
       TeamService,
       TitleImagesService,
+      TitleRefreshService,
       TrailerFixesService,
       { provide: IMAGE_PROCESSOR_PORT, useClass: SharpImageProcessorAdapter },
+      { provide: TITLE_REPOSITORY, useClass: DrizzleTitleRepository },
+      { provide: TITLE_REFRESH_PORT, useClass: BullMqTitleRefreshAdapter },
     ),
     OverrideDriftService,
     SourceValuesService,

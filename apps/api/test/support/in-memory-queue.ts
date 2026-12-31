@@ -19,7 +19,7 @@ export class InMemoryQueue {
   constructor(readonly name: string) {}
 
   add(name: string, data: unknown, opts?: JobsOptions): Promise<QueuedJob> {
-    const job = { id: String(this.jobs.length + 1), name, data, opts };
+    const job = { id: opts?.jobId ?? String(this.jobs.length + 1), name, data, opts };
     this.jobs.push(job);
     return Promise.resolve(job);
   }
@@ -30,6 +30,10 @@ export class InMemoryQueue {
 
   getJob(id: string): Promise<QueuedJob | undefined> {
     return Promise.resolve(this.jobs.find((job) => job.id === id));
+  }
+
+  getJobState(id: string): Promise<string> {
+    return Promise.resolve(this.jobs.some((job) => job.id === id) ? 'waiting' : 'unknown');
   }
 
   getJobs(): Promise<QueuedJob[]> {
