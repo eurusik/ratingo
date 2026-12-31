@@ -48,7 +48,8 @@ export function FixTrailersDialog({
   const isDesktop = useMediaQuery(DESKTOP_MEDIA_QUERY);
   const list = useTitleTrailers(place.mediaItemId, isOpen && !hasLostAccess);
   const trailers = list.data;
-  const { step, motion, goForward, goBack, goToFirst } = useDialogSteps<TrailerStep>('list');
+  const { step, openedSteps, motion, goForward, goBack, goToFirst } =
+    useDialogSteps<TrailerStep>('list');
   const [lastEditedKey, setLastEditedKey] = useState<string>();
   const listScroll = useRef(0);
   const formScroll = useRef(0);
@@ -151,6 +152,7 @@ export function FixTrailersDialog({
       title={title}
       isOpen={isOpen}
       hasSteps
+      openedSteps={openedSteps}
       isBusy={form.isPublishing}
       hasUnsaved={step !== 'list' && form.hasChanges}
       keepsUnsavedOnBack={step === 'languages'}

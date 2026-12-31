@@ -46,6 +46,7 @@ interface FixDialogProps {
   isOpen: boolean;
   isWide?: boolean;
   hasSteps?: boolean;
+  openedSteps?: number;
   isBusy: boolean;
   hasUnsaved: boolean;
   keepsUnsavedOnBack?: boolean;
@@ -62,6 +63,7 @@ export function FixDialog({
   isOpen,
   isWide,
   hasSteps = false,
+  openedSteps = 0,
   isBusy,
   hasUnsaved,
   keepsUnsavedOnBack = false,
@@ -96,6 +98,7 @@ export function FixDialog({
           if (!open) requestLeave('close');
         }}
         onSystemBack={goBack}
+        backSteps={openedSteps + 1}
         onSheetSettledOpen={onSheetSettledOpen}
         title={title}
         size="full"
@@ -132,7 +135,8 @@ export function FixDialog({
       </ResponsiveDialog>
       <ConfirmDialog
         copy={leaveCopy}
-        isOpen={asking !== undefined}
+        isOpen={isOpen && asking !== undefined}
+        backSteps={1}
         onKeep={() => setAsking(undefined)}
         onConfirm={() => leave(asking ?? 'close')}
       />

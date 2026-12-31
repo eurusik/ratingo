@@ -1,8 +1,9 @@
 'use client';
 
 import { useCallback, useState } from 'react';
+import { isBackShownByBrowser } from '@ratingo/ui/overlay';
 
-type StepMotion = 'forward' | 'back';
+type StepMotion = 'forward' | 'back' | 'instant';
 
 interface StepPath<Step> {
   opened: readonly Step[];
@@ -15,9 +16,17 @@ export function useDialogSteps<Step extends string>(first: Step) {
     setPath((path) => ({ opened: [...path.opened, next], motion: 'forward' }));
   }, []);
   const goBack = useCallback(() => {
-    setPath((path) => ({ opened: path.opened.slice(0, -1), motion: 'back' }));
+    const motion = isBackShownByBrowser() ? 'instant' : 'back';
+    setPath((path) => ({ opened: path.opened.slice(0, -1), motion }));
   }, []);
   const goToFirst = useCallback(() => setPath({ opened: [], motion: 'back' }), []);
 
-  return { step: opened.at(-1) ?? first, motion, goForward, goBack, goToFirst };
+  return {
+    step: opened.at(-1) ?? first,
+    openedSteps: opened.length,
+    motion,
+    goForward,
+    goBack,
+    goToFirst,
+  };
 }

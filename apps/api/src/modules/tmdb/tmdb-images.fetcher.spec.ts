@@ -35,6 +35,17 @@ describe('TmdbImagesFetcher', () => {
     expect(images.backdrops).toEqual([]);
   });
 
+  it('counts the outdated Moldavian code as Romanian', async () => {
+    const request = jest.fn().mockResolvedValue({
+      posters: [image('/ro.jpg', 'ro'), image('/mo.jpg', 'mo')],
+      backdrops: [],
+    });
+
+    const { posters } = await new TmdbImagesFetcher(request).getImages(1, MediaType.MOVIE);
+
+    expect(posters.map(({ language }) => language)).toEqual(['ro', 'ro']);
+  });
+
   it.each([null, {}])('treats the answer %p as no pictures', async (answer) => {
     const request = jest.fn().mockResolvedValue(answer);
 

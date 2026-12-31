@@ -10,6 +10,7 @@ const RETURN_FOCUS_SELECTOR = '[data-return-focus]';
 const MOTION = {
   forward: 'motion-safe:animate-screen-forward md:motion-safe:animate-fade-in',
   back: 'motion-safe:animate-screen-back md:motion-safe:animate-fade-in',
+  instant: '',
 } as const;
 
 interface StepScreenProps {

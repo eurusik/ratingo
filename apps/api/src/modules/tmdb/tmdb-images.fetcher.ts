@@ -14,6 +14,8 @@ const TMDB_IMAGES_RETRY_CONFIG: Partial<RetryConfig> = {
   timeoutMs: 5000,
 };
 const TMDB_NO_LANGUAGE = 'xx';
+const MOLDAVIAN = 'mo';
+const ROMANIAN = 'ro';
 
 interface TmdbTitleImage {
   path: string;
@@ -51,10 +53,15 @@ export class TmdbImagesFetcher {
   }
 }
 
+function toLanguage(code: string | null): string | null {
+  if (code === TMDB_NO_LANGUAGE) return null;
+  return code === MOLDAVIAN ? ROMANIAN : code;
+}
+
 function toTitleImages(images: readonly TmdbImage[] = []): TmdbTitleImage[] {
   return images.map(({ file_path, iso_639_1, width, height, vote_average }) => ({
     path: file_path,
-    language: iso_639_1 === null || iso_639_1 === TMDB_NO_LANGUAGE ? null : iso_639_1,
+    language: toLanguage(iso_639_1),
     width,
     height,
     voteAverage: vote_average,

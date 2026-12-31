@@ -154,6 +154,7 @@ export function FixFormDialog({
       <ConfirmDialog
         copy={clearCopy(form.cleared, dict)}
         isOpen={form.isAskingToClear}
+        backSteps={1}
         onKeep={form.cancelClear}
         onConfirm={form.confirmClear}
       />

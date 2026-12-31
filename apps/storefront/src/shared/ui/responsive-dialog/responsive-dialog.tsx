@@ -6,7 +6,7 @@ import { DismissOnSystemBack, ViewportBottomFill } from '@ratingo/ui/overlay';
 import { cn } from '@ratingo/web-core/lib';
 import { useTranslation } from '@/shared/i18n';
 import { DESKTOP_MEDIA_QUERY } from '@/shared/config';
-import { useMediaQuery } from '@/shared/lib';
+import { useUnseenClosing, useMediaQuery } from '@/shared/lib';
 import { DialogHeading, Sheet, type DialogSurfaceProps } from '../sheet';
 import { SidePanel } from '../side-panel/side-panel';
 
@@ -14,6 +14,7 @@ function DesktopModal({
   isOpen,
   onOpenChange,
   onSystemBack,
+  backSteps,
   title,
   leading,
   description,
@@ -25,9 +26,11 @@ function DesktopModal({
   children,
 }: DialogSurfaceProps) {
   const { dict } = useTranslation();
+  const { generation, dropClosing } = useUnseenClosing(isOpen);
 
   return (
     <Modal.Backdrop
+      key={generation}
       isOpen={isOpen}
       onOpenChange={onOpenChange}
       variant={isOverDialog ? 'transparent' : 'opaque'}
@@ -38,7 +41,11 @@ function DesktopModal({
       >
         <Modal.Dialog className={isWide ? 'max-w-2xl' : undefined}>
           <ViewportBottomFill tone="backdrop" />
-          <DismissOnSystemBack onBack={onSystemBack} />
+          <DismissOnSystemBack
+            onBack={onSystemBack}
+            backSteps={backSteps}
+            onClosingShown={dropClosing}
+          />
           {isHeaderless ? null : <Modal.CloseTrigger aria-label={dict.common.close} />}
           <Modal.Header className={isHeaderless ? 'sr-only' : undefined}>
             <DialogHeading

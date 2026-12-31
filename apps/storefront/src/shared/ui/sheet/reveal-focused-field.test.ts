@@ -32,6 +32,16 @@ describe('revealFocusedFieldWithin', () => {
     expect(scroller.scrollTop).toBe(expected);
   });
 
+  it('lifts a field above the bar with the main button', () => {
+    const scroller = focusFieldAt(220, 268);
+    const bar = document.createElement('div');
+    bar.setAttribute('data-step-bar', '');
+    bar.getBoundingClientRect = () => rect(230, 300);
+    scroller.append(bar);
+    revealFocusedFieldWithin(scroller);
+    expect(scroller.scrollTop).toBe(550);
+  });
+
   it('leaves the scroll alone when focus is elsewhere', () => {
     const scroller = focusFieldAt(320, 368);
     (document.activeElement as HTMLElement).blur();

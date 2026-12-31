@@ -259,6 +259,7 @@ export function FixTitleDialog({ media, isOpen, onClose, onFixMore }: FixTitleDi
         }}
         isCovered={isFormOpen && (isDesktop || isFormSettled)}
         title={dict.fixText.pickTitle}
+        backSteps={1}
       >
         {context.isError && !context.data ? (
           <SectionError

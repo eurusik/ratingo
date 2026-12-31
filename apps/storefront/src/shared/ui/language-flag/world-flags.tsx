@@ -60,6 +60,13 @@ const ISRAEL = (
 
 const INDONESIA = <Rows colors={['#CE1126', '#fff']} />;
 
+const GHANA = (
+  <>
+    <Rows colors={['#CE1126', '#FCD116', '#006B3F']} />
+    <Star color="#111" y={7.7} r={2.4} />
+  </>
+);
+
 export const WORLD_FLAGS: Readonly<Record<string, ReactNode>> = {
   ja: (
     <>
@@ -129,6 +136,10 @@ export const WORLD_FLAGS: Readonly<Record<string, ReactNode>> = {
   ha: NIGERIA,
   ig: NIGERIA,
   yo: NIGERIA,
+  ak: GHANA,
+  ee: GHANA,
+  tw: GHANA,
+  bm: <Columns colors={['#14B53A', '#FCD116', '#CE1126']} />,
   am: (
     <>
       <Rows colors={['#078930', '#FCDD09', '#DA121A']} />

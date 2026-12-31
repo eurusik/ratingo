@@ -52,7 +52,7 @@ export function PictureCard({
             brokenText={brokenText}
             className="w-full rounded-[14px]"
           />
-          {kind === 'poster' ? (
+          {kind === 'poster' || picture.language ? (
             <div className="flex h-5 items-center text-[13px] text-muted">
               {picture.language ? (
                 <NamedLanguage language={picture.language} use="picture" />

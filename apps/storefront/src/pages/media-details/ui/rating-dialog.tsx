@@ -5,7 +5,7 @@ import { Skeleton } from '@heroui/react';
 import type { MediaType } from '@/shared/api';
 import { useSignedInAction } from '@/shared/auth';
 import { useTranslation } from '@/shared/i18n';
-import { createPreloadedComponent, preloadWhenIdle } from '@/shared/lib';
+import { createPreloadedComponent, preloadWhenIdle, useCloseOnHide } from '@/shared/lib';
 import { ResponsiveDialog, SheetAction } from '@/shared/ui';
 import { registerRatingOpener } from '../model/rating-request';
 import type { MediaRating } from '../model/use-rate-media';
@@ -27,6 +27,7 @@ export function RatingDialog({ mediaItemId, type, title, rating, trigger }: Rati
   const { dict } = useTranslation();
   const runSignedIn = useSignedInAction();
   const [isOpen, setIsOpen] = useState(false);
+  useCloseOnHide(setIsOpen);
   useEffect(() => preloadWhenIdle(RatingPanel.preload), []);
   useEffect(() => registerRatingOpener(mediaItemId, () => setIsOpen(true)), [mediaItemId]);
   const heading = dict.details.rate.title[type];
