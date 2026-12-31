@@ -137,8 +137,11 @@ export function SheetScrollUnlock({ closeRequests = 0, onSettledOpen }: SheetScr
       }
       if (!onHeader && (body?.scrollTop ?? 0) > 0) return;
       settleAtTop(sheet);
-      topGesture = startSheetTopGesture(sheet.scroller, onHeader ? null : body, touch, () =>
-        close?.(),
+      topGesture = startSheetTopGesture(
+        sheet.scroller,
+        onHeader ? null : body,
+        touch.clientY,
+        () => close?.(),
       );
     };
 

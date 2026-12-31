@@ -4,7 +4,7 @@ import { Drawer } from '@heroui/react';
 import { DismissOnSystemBack } from '@ratingo/ui/overlay';
 import { cn } from '@ratingo/web-core/lib';
 import { useTranslation } from '@/shared/i18n';
-import { useFreshAfterHide } from '@/shared/lib';
+import { useUnseenClosing } from '@/shared/lib';
 import type { DialogSurfaceProps } from '../sheet';
 
 export function SidePanel({
@@ -19,7 +19,7 @@ export function SidePanel({
   children,
 }: DialogSurfaceProps) {
   const { dict } = useTranslation();
-  const generation = useFreshAfterHide(isOpen);
+  const { generation, dropClosing } = useUnseenClosing(isOpen);
 
   return (
     <Drawer.Backdrop key={generation} isOpen={isOpen} onOpenChange={onOpenChange}>
@@ -30,7 +30,11 @@ export function SidePanel({
             isWide ? 'w-[66rem]' : 'w-[35rem]',
           )}
         >
-          <DismissOnSystemBack onBack={onSystemBack} backSteps={backSteps} />
+          <DismissOnSystemBack
+            onBack={onSystemBack}
+            backSteps={backSteps}
+            onClosingShown={dropClosing}
+          />
           {isHeaderless ? null : <Drawer.CloseTrigger aria-label={dict.common.close} />}
           <Drawer.Header className={isHeaderless ? 'sr-only' : 'px-5'}>
             <Drawer.Heading>{title}</Drawer.Heading>

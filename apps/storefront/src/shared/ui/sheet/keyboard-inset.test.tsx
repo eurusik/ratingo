@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react';
-import { useKeyboardHeight } from '@ratingo/ui/overlay';
+import { KeyboardInset, useKeyboardHeight } from '@ratingo/ui/overlay';
 
 const SCREEN_HEIGHT = 874;
 const KEYBOARD_HEIGHT = 300;
@@ -132,5 +132,28 @@ describe('useKeyboardHeight', () => {
     viewport.coverBottom(KEYBOARD_HEIGHT);
     render(<Screen />);
     expect(keyboardHeight()).toBe(0);
+  });
+
+  it('makes room only in the sheet with the field, not in the one under it', () => {
+    const viewport = stubViewport();
+    const { container } = render(
+      <>
+        <div className="sheet__dialog">
+          <KeyboardInset />
+        </div>
+        <div className="sheet__dialog">
+          <input aria-label="text" />
+          <KeyboardInset />
+        </div>
+      </>,
+    );
+    focus('text');
+    viewport.coverBottom(KEYBOARD_HEIGHT);
+
+    const insets = [...container.querySelectorAll<HTMLElement>('.keyboard-inset')];
+    expect(insets.map(({ style }) => style.getPropertyValue('--keyboard-height'))).toEqual([
+      '0px',
+      `${KEYBOARD_HEIGHT}px`,
+    ]);
   });
 });

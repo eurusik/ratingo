@@ -10,7 +10,7 @@ import {
 } from '@ratingo/ui/overlay';
 import { cn } from '@ratingo/web-core/lib';
 import { useTranslation } from '@/shared/i18n';
-import { useFreshAfterHide } from '@/shared/lib';
+import { useUnseenClosing } from '@/shared/lib';
 import { DialogHeading } from './dialog-heading';
 import type { DialogSurfaceProps } from './dialog-surface-props';
 
@@ -31,7 +31,7 @@ export function Sheet({
   children,
 }: DialogSurfaceProps) {
   const { dict } = useTranslation();
-  const generation = useFreshAfterHide(isOpen);
+  const { generation, dropClosing } = useUnseenClosing(isOpen);
   const [closeRequests, setCloseRequests] = useState(0);
   const changeOpen = (open: boolean) => {
     if (!open) setCloseRequests((count) => count + 1);
@@ -50,7 +50,11 @@ export function Sheet({
         >
           <HeroSheet.Dialog>
             {isCovered ? null : <ViewportBottomFill tone="panel" />}
-            <DismissOnSystemBack onBack={onSystemBack} backSteps={backSteps} />
+            <DismissOnSystemBack
+              onBack={onSystemBack}
+              backSteps={backSteps}
+              onClosingShown={dropClosing}
+            />
             <SheetScrollUnlock closeRequests={closeRequests} onSettledOpen={onSheetSettledOpen} />
             <HeroSheet.Handle />
             {isHeaderless ? null : <HeroSheet.CloseTrigger aria-label={dict.common.close} />}

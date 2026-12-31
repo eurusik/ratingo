@@ -38,4 +38,5 @@ The storefront is installed as a PWA and must feel like a native app: every tap 
 - Bars and docks use the `safe-top` / `safe-bottom` tokens; the phone header keeps one height on every page
 - Dialogs are `ResponsiveDialog` or `Sheet`: they already handle system back, the keyboard and the bottom inset
 - A dialog with steps or typed text also passes `backSteps`, the number of steps back that lead out of it. Safari has no `CloseWatcher`, so without held history entries an edge swipe leaves the whole page and drops the text
+- After an edge swipe iOS has already shown the closing under the finger, so ours must not play again: surfaces drop it with `useUnseenClosing`, steps ask `isBackShownByBrowser()`. The swipe itself works only while nobody calls `preventDefault` on its `touchmove`; `leaveEdgeSwipesToSystem` takes care of that in every open surface
 - The service worker, launch screen and standalone mode exist only in a production build or an installed app, so check them there (skill `verify`)

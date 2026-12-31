@@ -2,7 +2,8 @@
 
 import { useContext, useEffect, useEffectEvent, useId, useLayoutEffect, useState } from 'react';
 import { OverlayTriggerStateContext } from 'react-aria-components';
-import { handleBackEntry, keepBackEntries } from './back-entries';
+import { handleBackEntry, isBackShownByBrowser, keepBackEntries } from './back-entries';
+import { leaveEdgeSwipesToSystem } from './system-swipe';
 
 interface CloseWatcherInstance {
   onclose: (() => void) | null;
@@ -18,9 +19,14 @@ function findCloseWatcher(): CloseWatcherConstructor | undefined {
 interface DismissOnSystemBackProps {
   onBack?: () => void;
   backSteps?: number;
+  onClosingShown?: () => void;
 }
 
-export function DismissOnSystemBack({ onBack, backSteps = 0 }: DismissOnSystemBackProps) {
+export function DismissOnSystemBack({
+  onBack,
+  backSteps = 0,
+  onClosingShown,
+}: DismissOnSystemBackProps) {
   const overlay = useContext(OverlayTriggerStateContext);
   const isOpen = overlay?.isOpen ?? false;
   const id = useId();
@@ -43,6 +49,20 @@ export function DismissOnSystemBack({ onBack, backSteps = 0 }: DismissOnSystemBa
   useEffect(() => {
     if (!isOpen) return;
     return handleBackEntry(() => goBack());
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    return leaveEdgeSwipesToSystem();
+  }, [isOpen]);
+
+  const reportShownClosing = useEffectEvent(() => {
+    if (isBackShownByBrowser()) onClosingShown?.();
+  });
+
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    return () => reportShownClosing();
   }, [isOpen]);
 
   useLayoutEffect(() => {

@@ -1,7 +1,7 @@
 import { Activity, useEffect, useState, type ComponentProps } from 'react';
 import { act, render, screen } from '@testing-library/react';
 import { useCloseOnHide } from './close-on-hide';
-import { useFreshAfterHide } from './fresh-after-hide';
+import { useUnseenClosing } from './unseen-closing';
 
 const mounted = jest.fn();
 let changeOpen: (isOpen: boolean) => void;
@@ -13,7 +13,7 @@ function Overlay() {
 
 function Page({ closesOnHide }: { closesOnHide: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
-  const generation = useFreshAfterHide(isOpen);
+  const { generation } = useUnseenClosing(isOpen);
   useCloseOnHide(closesOnHide ? setIsOpen : ignore);
   useEffect(() => {
     changeOpen = setIsOpen;
@@ -41,7 +41,7 @@ function visitAgain({ wasOpen, closesOnHide }: { wasOpen: boolean; closesOnHide:
   return screen.getByRole('status').textContent;
 }
 
-describe('useFreshAfterHide', () => {
+describe('useUnseenClosing', () => {
   it('starts the overlay afresh when the page left while it was open', () => {
     expect(visitAgain({ wasOpen: true, closesOnHide: true })).toBe('1');
   });

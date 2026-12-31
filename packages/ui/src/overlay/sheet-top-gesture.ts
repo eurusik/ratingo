@@ -2,16 +2,6 @@ import { startManualScrollHandoff, type ManualScrollHandoff } from './manual-scr
 import { startSheetPullDown, type SheetPullDown } from './sheet-pull-down';
 
 const DIRECTION_THRESHOLD_PX = 3;
-const SCREEN_EDGE_PX = 30;
-
-interface TouchPoint {
-  clientX: number;
-  clientY: number;
-}
-
-function startsAtScreenEdge({ clientX }: TouchPoint): boolean {
-  return clientX < SCREEN_EDGE_PX || clientX > window.innerWidth - SCREEN_EDGE_PX;
-}
 
 export interface SheetTopGesture {
   move(event: TouchEvent): void;
@@ -22,24 +12,18 @@ export interface SheetTopGesture {
 export function startSheetTopGesture(
   scroller: HTMLElement,
   body: HTMLElement | null,
-  start: TouchPoint,
+  startY: number,
   onDismiss: () => void,
 ): SheetTopGesture {
-  const startY = start.clientY;
-  const mayBeSystemSwipe = startsAtScreenEdge(start);
-  let isSystemSwipe = false;
   let pullDown: SheetPullDown | null = null;
   let scroll: ManualScrollHandoff | null = null;
 
   return {
     move(event) {
       const touch = event.touches[0];
-      if (!touch || isSystemSwipe) return;
+      if (!touch) return;
       if (!pullDown && !scroll) {
         const travel = touch.clientY - startY;
-        isSystemSwipe =
-          mayBeSystemSwipe && Math.abs(touch.clientX - start.clientX) > Math.abs(travel);
-        if (isSystemSwipe) return;
         if (Math.abs(travel) < DIRECTION_THRESHOLD_PX) {
           if (event.cancelable) event.preventDefault();
           return;

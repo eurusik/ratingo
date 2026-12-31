@@ -136,6 +136,7 @@ export function FixDialog({
       <ConfirmDialog
         copy={leaveCopy}
         isOpen={isOpen && asking !== undefined}
+        backSteps={1}
         onKeep={() => setAsking(undefined)}
         onConfirm={() => leave(asking ?? 'close')}
       />

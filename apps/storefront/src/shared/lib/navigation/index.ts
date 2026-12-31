@@ -5,7 +5,7 @@ export { navigateForward } from './forward-navigation';
 export { staysOnPage } from './link-destination';
 export { navigateToTab, rememberTabPlace, tabPlace } from './tab-navigation';
 export { useCloseOnHide } from './close-on-hide';
-export { useFreshAfterHide } from './fresh-after-hide';
+export { useUnseenClosing } from './unseen-closing';
 export { useGuardedClose } from './guarded-close';
 export { useContentReveal } from './content-reveal';
 export { isPlainClick } from './plain-click';

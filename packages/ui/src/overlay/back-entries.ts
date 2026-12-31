@@ -1,4 +1,5 @@
 import { flushSync } from 'react-dom';
+import { browserMayHaveAnimated } from '../motion/browser-animated-traversal';
 
 const DEPTH_KEY = 'overlayDepth';
 const RELEASE_TIMEOUT_MS = 500;
@@ -10,6 +11,7 @@ let writtenDepth = 0;
 let homePath = '';
 let isTraversing = false;
 let isListening = false;
+let isShownByBrowser = false;
 
 function wantedDepth(): number {
   return [...wantedByOverlay.values()].reduce((total, entries) => total + entries, 0);
@@ -67,6 +69,12 @@ function matchHistory(): void {
   dropExtraEntries();
 }
 
+function stepBack(browserHasShownIt: boolean): void {
+  isShownByBrowser = browserHasShownIt;
+  flushSync(() => backHandlers.at(-1)?.());
+  isShownByBrowser = false;
+}
+
 function onPopState(event: PopStateEvent): void {
   const reachedDepth = depthOf(event.state);
   if (hasLeftHome()) {
@@ -80,7 +88,7 @@ function onPopState(event: PopStateEvent): void {
   isTraversing = false;
   writtenDepth = reachedDepth;
   homePath = window.location.pathname;
-  if (!isOwnTraversal && isStepBack) flushSync(() => backHandlers.at(-1)?.());
+  if (!isOwnTraversal && isStepBack) stepBack(browserMayHaveAnimated(event));
   matchHistory();
 }
 
@@ -99,6 +107,10 @@ export function keepBackEntries(overlay: string, entries: number): () => void {
     wantedByOverlay.delete(overlay);
     queueMicrotask(dropExtraEntries);
   };
+}
+
+export function isBackShownByBrowser(): boolean {
+  return isShownByBrowser;
 }
 
 export function handleBackEntry(handler: () => void): () => void {

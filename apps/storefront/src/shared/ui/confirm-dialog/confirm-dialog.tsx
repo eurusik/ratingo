@@ -2,6 +2,7 @@
 
 import { AlertDialog, Button } from '@heroui/react';
 import { DismissOnSystemBack, ViewportBottomFill } from '@ratingo/ui/overlay';
+import { useUnseenClosing } from '@/shared/lib';
 
 export interface ConfirmCopy {
   title: string;
@@ -13,13 +14,17 @@ export interface ConfirmCopy {
 interface ConfirmDialogProps {
   copy: ConfirmCopy;
   isOpen: boolean;
+  backSteps?: number;
   onKeep: () => void;
   onConfirm: () => void;
 }
 
-export function ConfirmDialog({ copy, isOpen, onKeep, onConfirm }: ConfirmDialogProps) {
+export function ConfirmDialog({ copy, isOpen, backSteps, onKeep, onConfirm }: ConfirmDialogProps) {
+  const { generation, dropClosing } = useUnseenClosing(isOpen);
+
   return (
     <AlertDialog.Backdrop
+      key={generation}
       isOpen={isOpen}
       onOpenChange={(open) => {
         if (!open) onKeep();
@@ -28,7 +33,7 @@ export function ConfirmDialog({ copy, isOpen, onKeep, onConfirm }: ConfirmDialog
       <AlertDialog.Container>
         <AlertDialog.Dialog className="sm:max-w-sm">
           <ViewportBottomFill tone="backdrop" />
-          <DismissOnSystemBack />
+          <DismissOnSystemBack backSteps={backSteps} onClosingShown={dropClosing} />
           <AlertDialog.Header>
             <AlertDialog.Heading>{copy.title}</AlertDialog.Heading>
           </AlertDialog.Header>
