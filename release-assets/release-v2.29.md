@@ -1,16 +1,15 @@
 ![Choosing what to fix, a new poster and trailers for Interstellar, on three phones](https://github.com/eurusik/ratingo/releases/download/v2.29.0/release-v2.29.png)
 
-**We can fix posters now.** Before, we could only fix titles and descriptions. Now we can also change the poster and the picture at the top of the page. We take another one from TMDB or upload our own.
+**Moderators now fix posters and trailers too.** Before, the admin and moderators only fixed titles and descriptions. New for them:
+- Change the poster or the picture at the top of the page. Pick another one from TMDB or upload a file.
+- Add a trailer from YouTube or hide a wrong one.
+- Fix the original title, the one under the main title.
 
-**We can add a missing trailer.** If a movie has no Ukrainian trailer, we can add it from YouTube. If a trailer is wrong, we can hide it.
+Every change can be undone.
 
-**You can see what language a trailer is in.** It's written under each trailer, with a flag.
+**Each trailer shows its language.** Look for the flag under it.
 
-**We can fix original titles too.** That's the second name, right under the main one.
-
-For now, only the admin and moderators can do all this. Moderators will see a short list of what's new when they open Ratingo. Every change can be undone.
-
-**Naruto no longer has the same episodes twice.** It had seasons 1 to 4, and then seasons 2002 to 2007 with the same episodes. We fixed this in Naruto and 15 more shows. What you marked as watched is still marked. On your own Ratingo, a show gets fixed when it updates, but shows that have ended don't update by themselves.
+**Naruto no longer has the same episodes twice.** Seasons 2002 to 2007 repeated seasons 1 to 4, so we removed them. 15 more shows had the same problem, and they're fixed too. Your watched marks are still there. On your own Ratingo, a show gets fixed when it updates, but shows that have ended don't update by themselves.
 
 **Also since v2.28**
 - When you tap a notification, "All read" no longer flashes before the page opens.
@@ -24,4 +23,4 @@ ratingo update
 ```
 
 ---
-**Коротко українською.** Раніше ми могли виправляти лише назви й описи. Тепер можемо замінити постер чи фон, додати трейлер або сховати зайвий. Поки що це роблять лише адмін і модератори. Під кожним трейлером тепер видно, якою він мовою. А в «Наруто» і ще 15 серіалах зникли зайві сезони, де ті самі серії були вдруге. Ваші позначки на місці.
+**Коротко українською.** Адмін і модератори тепер міняють постер і фон, додають трейлери з YouTube і ховають зайві. Раніше вони виправляли тільки назви й описи. Під кожним трейлером видно, якою він мовою. З «Наруто» і ще 15 серіалів зникли зайві сезони, де ті самі серії були вдруге. Ваші позначки на місці.
