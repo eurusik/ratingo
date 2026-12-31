@@ -146,6 +146,7 @@ export {
   pendingArtImageFor,
   pendingTitleFor,
   previousRoutePath,
+  replaceCurrentVisit,
   railMemoryMarker,
   releaseSharedArt,
   rememberArrivingTitle,

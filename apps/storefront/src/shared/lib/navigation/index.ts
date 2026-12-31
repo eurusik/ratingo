@@ -15,6 +15,7 @@ export {
   RouteCommitSignal,
   hasPreviousRoute,
   previousRoutePath,
+  replaceCurrentVisit,
   waitForRouteCommit,
 } from './route-commit';
 export {
