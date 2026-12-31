@@ -9,7 +9,7 @@ const OWN_IMAGE_BASE_URL = `${API_BASE_URL}/media-images`;
 const OWN_IMAGE_FILE = /\/media-images\/(?:w\d+|original)\/([^/?#]+)$/;
 
 export type TmdbPosterWidth = 'w92' | 'w154' | 'w185' | 'w342' | 'w500';
-export type TmdbBackdropWidth = 'w300' | 'w780' | 'w1280';
+export type TmdbBackdropWidth = 'w300' | 'w780' | 'w1280' | 'w1920';
 export type TmdbImageWidth = TmdbPosterWidth | TmdbBackdropWidth;
 
 const URL_ORIGIN = /^https?:\/\/[^/]+/;
@@ -66,9 +66,14 @@ export function tmdbSrcSet(
 }
 
 const LAUNCH_POSTER_WIDTH = 'w780';
+const WIDE_BACKDROP_WIDTH = 'w1920';
 
 export function launchPosterUrl(url: string | undefined): string | undefined {
   return url && urlAtWidth(url, LAUNCH_POSTER_WIDTH);
+}
+
+export function wideBackdropUrl(url: string): string {
+  return urlAtWidth(url, WIDE_BACKDROP_WIDTH);
 }
 
 function urlAtWidth(url: string, width: TmdbImageWidth): string {

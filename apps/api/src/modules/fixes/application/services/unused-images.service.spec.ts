@@ -48,7 +48,7 @@ describe('UnusedImagesService', () => {
       touchedBefore: DAY_BEFORE,
       now: NOW,
     });
-    expect(store.remove).toHaveBeenCalledTimes(7 + 4);
+    expect(store.remove).toHaveBeenCalledTimes(7 + 5);
     expect(uploads.deleteClaimed.mock.calls).toEqual([['one'], ['two']]);
     expect(logged).toHaveBeenCalledWith(
       expect.objectContaining({ message: 'images.cleaned', found: 2, removed: 2, failed: 0 }),
