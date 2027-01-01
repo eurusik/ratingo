@@ -7,21 +7,22 @@ import { type MediaType } from '@/common/enums/media-type.enum';
 import { addUtcDays, formatUtcDayId, startOfUtcDay } from '@/common/utils/date.util';
 import { buildMdblistRatingsJobId } from '@/modules/ingestion/domain/job-ids';
 import {
-  hasRottenTomatoesRatings,
-  ROTTEN_TOMATOES_RATINGS_PORT,
-  type RottenTomatoesRatingsPort,
-} from '@/modules/ingestion/domain/ports/rotten-tomatoes-ratings.port';
+  hasSupplementalRatings,
+  SUPPLEMENTAL_RATINGS_PORT,
+  type SupplementalRatingsPort,
+} from '@/modules/ingestion/domain/ports/supplemental-ratings.port';
 import {
-  ROTTEN_TOMATOES_BACKFILL_REPOSITORY,
-  type IRottenTomatoesBackfillRepository,
-  type RottenTomatoesBackfillCandidate,
-  type RottenTomatoesFetchWindow,
-} from '@/modules/ingestion/domain/repositories/rotten-tomatoes-backfill.repository.interface';
+  SUPPLEMENTAL_RATINGS_BACKFILL_REPOSITORY,
+  type ISupplementalRatingsBackfillRepository,
+  type SupplementalRatingsCandidate,
+  type SupplementalRatingsFetchWindow,
+} from '@/modules/ingestion/domain/repositories/supplemental-ratings-backfill.repository.interface';
 import {
   BACKFILL_MDBLIST_RATINGS_BATCH_SIZE,
   IngestionJob,
   MDBLIST_DAILY_BUDGET,
   MDBLIST_RATINGS_REFRESH_DAYS,
+  MDBLIST_RATINGS_SETTLE_DAYS,
   MDBLIST_RECENT_RELEASE_DAYS,
   MDBLIST_RECENT_RELEASE_REFRESH_DAYS,
   RATINGS_BACKFILL_QUEUE,
@@ -34,55 +35,21 @@ interface PendingJobsSnapshot {
   mediaItemIds: Set<string>;
 }
 
-/**
- * Pipeline for backfilling Rotten Tomatoes ratings from MDBList.
- *
- * Complements OMDb, which frequently omits RT values (especially for
- * HBO/serial content). MDBList mirrors the public Rotten Tomatoes pages
- * directly and has substantially better coverage.
- *
- * Flow:
- *  1. Dispatcher (runs on ingestion queue, once per day) scans media_items
- *     for rows with a TMDB id but no Rotten Tomatoes critics score and
- *     queues per-item jobs on the ratings-backfill queue.
- *  2. Item worker (runs on ratings-backfill queue, strictly rate-limited
- *     to 40/hour) calls MDBList and writes the two RT fields directly.
- *
- * Writes bypass the full persistence mapper — this is a targeted rating
- * update, not a full media re-sync. `updatedAt` is bumped only when rating
- * data changed, so cache invalidation keyed on it is not flooded by every
- * rtFetchedAt stamp.
- */
 @Injectable()
 export class BackfillMdblistRatingsPipeline {
   private readonly logger = new Logger(BackfillMdblistRatingsPipeline.name);
 
   constructor(
-    @Inject(ROTTEN_TOMATOES_BACKFILL_REPOSITORY)
-    private readonly backfillRepository: IRottenTomatoesBackfillRepository,
+    @Inject(SUPPLEMENTAL_RATINGS_BACKFILL_REPOSITORY)
+    private readonly backfillRepository: ISupplementalRatingsBackfillRepository,
     @InjectQueue(RATINGS_BACKFILL_QUEUE)
     private readonly queue: Queue,
-    @Inject(ROTTEN_TOMATOES_RATINGS_PORT)
-    private readonly rottenTomatoesRatings: RottenTomatoesRatingsPort,
+    @Inject(SUPPLEMENTAL_RATINGS_PORT)
+    private readonly supplementalRatings: SupplementalRatingsPort,
   ) {}
 
-  /**
-   * Dispatcher: finds items missing RT data and queues MDBList item jobs.
-   *
-   * Candidates have a TMDB id, at least one missing RT score and no fetch
-   * within the refresh window.
-   *
-   * The `rtFetchedAt` check is critical for free-tier cadence: without it,
-   * items that MDBList legitimately has no RT data for would be re-polled
-   * on every dispatcher run and silently burn the 1000/day quota. After a
-   * fetch attempt (success or empty) we stamp `rtFetchedAt` and skip the
-   * row for {@link MDBLIST_RATINGS_REFRESH_DAYS} days. A title released in
-   * the last {@link MDBLIST_RECENT_RELEASE_DAYS} days is retried every
-   * {@link MDBLIST_RECENT_RELEASE_REFRESH_DAYS} days instead, because its
-   * scores appear only after the premiere.
-   */
   async dispatch(): Promise<void> {
-    if (!this.rottenTomatoesRatings.isConfigured()) {
+    if (!this.supplementalRatings.isConfigured()) {
       this.logger.warn(
         'MDBList ratings backfill dispatcher skipped: MDBLIST_API_KEY is not configured',
       );
@@ -124,12 +91,13 @@ export class BackfillMdblistRatingsPipeline {
     this.logDispatchSummary(pending.jobCount, newlyQueued, remainingBudget);
   }
 
-  private fetchWindow(now: Date): RottenTomatoesFetchWindow {
+  private fetchWindow(now: Date): SupplementalRatingsFetchWindow {
     return {
       releasedBy: now,
       fetchedBefore: addUtcDays(now, -MDBLIST_RATINGS_REFRESH_DAYS),
       recentReleaseFrom: addUtcDays(startOfUtcDay(now), -MDBLIST_RECENT_RELEASE_DAYS),
       recentReleaseFetchedBefore: addUtcDays(now, -MDBLIST_RECENT_RELEASE_REFRESH_DAYS),
+      settlingReleaseFrom: addUtcDays(startOfUtcDay(now), -MDBLIST_RATINGS_SETTLE_DAYS),
     };
   }
 
@@ -146,7 +114,7 @@ export class BackfillMdblistRatingsPipeline {
     return { jobCount, mediaItemIds };
   }
 
-  private toItemJob(candidate: RottenTomatoesBackfillCandidate, day: string) {
+  private toItemJob(candidate: SupplementalRatingsCandidate, day: string) {
     return {
       name: IngestionJob.BACKFILL_MDBLIST_RATINGS_ITEM,
       data: {
@@ -173,25 +141,8 @@ export class BackfillMdblistRatingsPipeline {
     }
   }
 
-  /**
-   * Item job: fetches RT ratings from MDBList and saves them with the fetch stamp.
-   *
-   * Stamps `rtFetchedAt` only after a successful fetch or a genuine not-found
-   * (adapter returns null fields for 404 / no RT entries), so the dispatcher
-   * skips this row for the next refresh window and does not endlessly re-poll
-   * titles MDBList has no coverage for.
-   *
-   * Any other failure (401, 429, 5xx, network) is thrown by the adapter and
-   * propagates out of this method WITHOUT stamping, so BullMQ retries the job
-   * and the row stays eligible instead of being locked out for the refresh
-   * window with zero data. If the API key is missing nothing is stamped.
-   *
-   * Before fetching, re-checks that the row is still due under the same
-   * window the dispatcher uses. A duplicate job (admin force=true, BullMQ
-   * retries, worker restarts) would otherwise burn a quota unit.
-   */
   async processItem(data: { mediaItemId: string; tmdbId: number; type: MediaType }): Promise<void> {
-    if (!this.rottenTomatoesRatings.isConfigured()) {
+    if (!this.supplementalRatings.isConfigured()) {
       this.logger.warn(
         `MDBList item skipped for tmdbId=${data.tmdbId}: MDBLIST_API_KEY is not configured`,
       );
@@ -206,12 +157,9 @@ export class BackfillMdblistRatingsPipeline {
       return;
     }
 
-    const ratings = await this.rottenTomatoesRatings.getRottenTomatoesRatings(
-      data.tmdbId,
-      data.type,
-    );
+    const ratings = await this.supplementalRatings.getSupplementalRatings(data.tmdbId, data.type);
 
-    const wroteRatings = hasRottenTomatoesRatings(ratings);
+    const wroteRatings = hasSupplementalRatings(ratings);
     const fetchedAt = new Date();
     await this.backfillRepository.saveFetchResult(data.mediaItemId, {
       fetchedAt,
@@ -221,10 +169,10 @@ export class BackfillMdblistRatingsPipeline {
 
     if (wroteRatings) {
       this.logger.debug(
-        `Updated RT for tmdbId=${data.tmdbId}: critics=${ratings.rottenTomatoesCritics} audience=${ratings.rottenTomatoesAudience}`,
+        `Updated MDBList ratings for tmdbId=${data.tmdbId}: imdb=${ratings.imdbRating} critics=${ratings.rottenTomatoesCritics} audience=${ratings.rottenTomatoesAudience}`,
       );
     } else {
-      this.logger.debug(`No RT data from MDBList for tmdbId=${data.tmdbId}; rtFetchedAt stamped`);
+      this.logger.debug(`No ratings from MDBList for tmdbId=${data.tmdbId}; rtFetchedAt stamped`);
     }
   }
 }

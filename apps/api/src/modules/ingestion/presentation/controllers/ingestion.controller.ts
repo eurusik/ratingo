@@ -557,22 +557,17 @@ export class IngestionController {
     );
   }
 
-  /**
-   * Queues backfill job for items missing Rotten Tomatoes ratings.
-   * Fetches RT critics + audience scores from MDBList for items where
-   * OMDb returned null.
-   */
   @Post('backfill/mdblist-ratings')
   @ApiOperation({
-    summary: 'Backfill Rotten Tomatoes ratings from MDBList (admin-only)',
+    summary: 'Backfill IMDb and Rotten Tomatoes ratings from MDBList (admin-only)',
     description:
-      'Admin-only. Finds media items where either Rotten Tomatoes critics score ' +
-      'or audience score is missing, or whose last MDBList check is older than the ' +
-      'refresh window (rtFetchedAt > 90 days), and fetches critics + audience ' +
-      'ratings from MDBList. Complements OMDb, which frequently omits RT values. ' +
-      'Item jobs run on a dedicated rate-limited queue; dispatcher enforces an ' +
-      'app-side daily cap of 900 items per run to fit the MDBList free-tier ' +
-      'budget (1000 req/day; worker limiter ~40/hour).',
+      'Admin-only. Finds released media items without an IMDb rating, a Rotten Tomatoes critics ' +
+      'score or an audience score, and items released in the last year, whose last MDBList check ' +
+      '(rtFetchedAt) is older than 90 days, or 3 days for items released in the last 30 days. ' +
+      'Complements OMDb, which has no IMDb rating for many new titles and often omits Rotten ' +
+      'Tomatoes. Item jobs run on a dedicated rate-limited queue; the dispatcher enforces an ' +
+      'app-side daily cap of 900 items per run to fit the MDBList free-tier budget ' +
+      '(1000 req/day; worker limiter ~40/hour).',
   })
   @ApiForceQuery()
   @ApiOkResponse({ type: IngestionJobResponseDto, description: 'Backfill job queued' })

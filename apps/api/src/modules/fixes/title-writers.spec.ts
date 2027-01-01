@@ -27,7 +27,7 @@ const WITHOUT_TITLES_AND_OVERVIEWS = [
   'modules/catalog/infrastructure/repositories/drizzle-media.repository.ts',
   'modules/ingestion/infrastructure/repositories/episode-original-titles.repository.ts',
   'modules/ingestion/infrastructure/repositories/imdb-backfill.repository.ts',
-  'modules/ingestion/infrastructure/repositories/rotten-tomatoes-backfill.repository.ts',
+  'modules/ingestion/infrastructure/repositories/supplemental-ratings-backfill.repository.ts',
 ];
 
 function findWriters(): string[] {

@@ -121,7 +121,7 @@ export const BACKFILL_MDBLIST_RATINGS_BATCH_SIZE = 100;
 /**
  * Minimum days to wait before re-checking a media item whose MDBList
  * ratings fetch was already attempted. Without this, items for which
- * MDBList has no RT data would be re-polled on every dispatcher run
+ * MDBList has no ratings would be re-polled on every dispatcher run
  * and silently burn the daily quota.
  *
  * 90 days is long enough that MDBList genuinely may have received new
@@ -133,6 +133,8 @@ export const MDBLIST_RATINGS_REFRESH_DAYS = 90;
 export const MDBLIST_RECENT_RELEASE_DAYS = 30;
 
 export const MDBLIST_RECENT_RELEASE_REFRESH_DAYS = 3;
+
+export const MDBLIST_RATINGS_SETTLE_DAYS = 365;
 
 /**
  * Hard cap on jobs the MDBList dispatcher may enqueue per run.
