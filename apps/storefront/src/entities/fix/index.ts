@@ -1,4 +1,4 @@
-export { detailLabel, detailText, isYearOnly } from './model/detail-text';
+export { detailInputLabel, detailLabel, detailText, isYearOnly } from './model/detail-text';
 export { fixableValueIn, type FixableValue, type WrittenField } from './model/fixable-value';
 export {
   HIDDEN_STILL,

@@ -167,7 +167,7 @@ describe('the form of dates and details', () => {
   it('returns a detail to what the source says', async () => {
     movieHas({ runtime: fact('media.runtime', '166', '155') });
     await openForm();
-    press('Повернути: Тривалість, хвилин');
+    press('Повернути: Тривалість');
     publish();
 
     await waitFor(() => expect(moderationApi.publish).toHaveBeenCalled());

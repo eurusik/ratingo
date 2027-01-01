@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { Skeleton } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
-import { detailLabel } from '@/entities/fix';
+import { detailInputLabel } from '@/entities/fix';
 import { FixTextField, type FixFormState, type FormCopy } from '@/features/fix-text';
 import type { DetailFixField, MediaType } from '@/shared/api';
 import { interpolate, useTranslation } from '@/shared/i18n';
@@ -29,7 +29,7 @@ function placeOf(field: DetailFixField) {
 }
 
 function RuntimeInput(props: FactInputProps) {
-  const { input, form } = props;
+  const { input, form, copy } = props;
   const { dict } = useTranslation();
   const minutes = minutesIn(input.value);
 
@@ -37,6 +37,7 @@ function RuntimeInput(props: FactInputProps) {
     <>
       <FixTextField
         {...props}
+        copy={{ ...copy, labelOf: () => dict.fixFacts.runtimeInput }}
         hint={minutes === null ? null : formatRuntime(minutes, dict.details)}
         isNumeric
         onBlur={() => form.check(input.field)}
@@ -163,7 +164,9 @@ export function FactsSkeleton({ type }: { type: MediaType }) {
     <div className={GRID}>
       {factFieldsOf(type).map((field) => (
         <div key={field} className={placeOf(field)}>
-          <span className={cn(LABEL, 'text-foreground')}>{detailLabel(field, type, fixFacts)}</span>
+          <span className={cn(LABEL, 'text-foreground')}>
+            {detailInputLabel(field, type, fixFacts)}
+          </span>
           {field === 'media.ageRating' ? (
             <span className="flex gap-1">
               {AGE_RATINGS.map((rating) => (

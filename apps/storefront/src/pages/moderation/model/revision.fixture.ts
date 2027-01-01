@@ -1,9 +1,11 @@
 import type {
+  DetailFixField,
   FixField,
   LoggedTrailer,
   Revision,
   RevisionDetails,
   RevisionPicture,
+  RevisionStill,
   TrailerChangeKind,
 } from '@/shared/api';
 
@@ -85,4 +87,23 @@ export function trailerChange(
     textAfter: null,
     trailer: { key: 'uktrailer01', kind, before, after },
   };
+}
+
+export function stillChange(kind: RevisionStill['kind'], path = '/still.jpg'): Partial<Revision> {
+  return {
+    field: 'media.stills',
+    seasonNumber: null,
+    episodeNumber: null,
+    textBefore: null,
+    textAfter: null,
+    still: { image: revisionPicture(path).image, kind },
+  };
+}
+
+export function detailChange(
+  field: DetailFixField,
+  textBefore: string | null,
+  textAfter: string | null,
+): Partial<Revision> {
+  return { field, seasonNumber: null, episodeNumber: null, textBefore, textAfter };
 }

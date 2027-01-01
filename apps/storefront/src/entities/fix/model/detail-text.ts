@@ -20,6 +20,14 @@ export function detailLabel(
   return name === 'releaseDate' && type === 'show' ? fields.premiere : fields[name];
 }
 
+export function detailInputLabel(
+  field: DetailFixField,
+  type: MediaType,
+  copy: DetailsCopy,
+): string {
+  return detailNameOf(field) === 'runtime' ? copy.runtimeInput : detailLabel(field, type, copy);
+}
+
 export function detailText(
   field: DetailFixField,
   value: string,
