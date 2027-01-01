@@ -4,7 +4,13 @@ import type { ReactNode } from 'react';
 import { Skeleton } from '@heroui/react';
 import { cn } from '@ratingo/web-core/lib';
 import { detailInputLabel } from '@/entities/fix';
-import { FixTextField, type FixFormState, type FormCopy } from '@/features/fix-text';
+import {
+  FIELD_HINT,
+  FIELD_LABEL,
+  FixTextField,
+  type FixFormState,
+  type FormCopy,
+} from '@/features/fix-text';
 import type { DetailFixField, MediaType } from '@/shared/api';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { useClientNow } from '@/shared/lib';
@@ -20,7 +26,6 @@ import { SourceNote, differsFromSource, type FactInputProps } from './source-not
 
 const AGE_RATINGS = ['0+', '6+', '12+', '16+', '18+'];
 
-const LABEL = 'text-[15px] font-semibold';
 const GRID = 'flex flex-col gap-4.5 md:grid md:grid-cols-2 md:items-start md:gap-x-4';
 const WIDE_FIELDS: ReadonlySet<DetailFixField> = new Set(['media.ageRating', 'media.tagline']);
 
@@ -62,7 +67,7 @@ function AgeInput({ usCertification, ...props }: AgeInputProps) {
 
   return (
     <>
-      <span aria-hidden className={cn(LABEL, 'text-foreground')}>
+      <span aria-hidden className={cn(FIELD_LABEL, 'text-foreground')}>
         {label}
       </span>
       <SegmentedFilter
@@ -74,7 +79,7 @@ function AgeInput({ usCertification, ...props }: AgeInputProps) {
         className="px-0"
       />
       {input.sourceText || differsFromSource(input) ? null : (
-        <span className="text-[13px] leading-snug text-muted">{emptySourceHint}</span>
+        <span className={FIELD_HINT}>{emptySourceHint}</span>
       )}
       <SourceNote {...props} />
       {problem ? (
@@ -164,7 +169,7 @@ export function FactsSkeleton({ type }: { type: MediaType }) {
     <div className={GRID}>
       {factFieldsOf(type).map((field) => (
         <div key={field} className={placeOf(field)}>
-          <span className={cn(LABEL, 'text-foreground')}>
+          <span className={cn(FIELD_LABEL, 'text-foreground')}>
             {detailInputLabel(field, type, fixFacts)}
           </span>
           {field === 'media.ageRating' ? (

@@ -210,7 +210,7 @@ describe('the form of dates and details', () => {
   it('keeps only the year when the day is unknown', async () => {
     movieHas({ release: fact('media.releaseDate', '1937-12-21') });
     await openForm();
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Знаю лише рік' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Знаю лише рік' }));
     expect(screen.getByRole('textbox', { name: 'Рік світової премʼєри' })).toHaveValue('1937');
 
     write('Рік світової премʼєри', '193');
@@ -229,11 +229,11 @@ describe('the form of dates and details', () => {
   it('goes back to the full date when the source is restored or the year is given up', async () => {
     movieHas({ release: fact('media.releaseDate', '1937-12-21', '1938') });
     await openForm();
-    const checkbox = screen.getByRole('checkbox', { name: 'Знаю лише рік' });
-    expect(checkbox).toBeChecked();
+    const yearSwitch = screen.getByRole('switch', { name: 'Знаю лише рік' });
+    expect(yearSwitch).toBeChecked();
     press('Повернути: Світова премʼєра');
 
-    expect(checkbox).not.toBeChecked();
+    expect(yearSwitch).not.toBeChecked();
     expect(dateInput('Світова премʼєра')).toBeInTheDocument();
   });
 
@@ -241,7 +241,7 @@ describe('the form of dates and details', () => {
     movieHas({ release: fact('media.releaseDate', '2099-12-16') });
     await openForm();
 
-    expect(screen.queryByRole('checkbox', { name: 'Знаю лише рік' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: 'Знаю лише рік' })).not.toBeInTheDocument();
   });
 
   it('asks to finish a date that was written only in part', async () => {
@@ -295,9 +295,7 @@ describe('the form of dates and details', () => {
     write('Тривалість, хвилин', '150');
     publish();
 
-    expect(
-      await screen.findByText('Перевірте рік, такого не може бути'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Перевірте рік, такого не може бути')).toBeInTheDocument();
   });
 
   it('compares both versions when others changed the same details', async () => {

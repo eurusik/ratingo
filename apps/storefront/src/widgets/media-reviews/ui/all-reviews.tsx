@@ -2,11 +2,10 @@
 
 import { useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Button } from '@heroui/react';
 import type { Community } from '@/features/community-rating';
 import type { ReviewPage, ReviewSort } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
-import { SegmentedFilter } from '@/shared/ui';
+import { SectionFooterButton, SegmentedFilter } from '@/shared/ui';
 import type { ReviewedMedia } from '../model/reviewed-media';
 import {
   REVIEW_SORTS,
@@ -74,15 +73,12 @@ export function AllReviews({ media, community, initialSort, initialPage }: AllRe
                 {dict.reviews.loadMoreFailed}
               </p>
             ) : null}
-            <Button
-              variant="outline"
-              size="lg"
+            <SectionFooterButton
               isPending={pages.isFetchingNextPage}
               onPress={() => void pages.fetchNextPage()}
-              className="min-h-12 self-stretch rounded-full font-semibold md:self-start"
             >
               {dict.reviews.loadMore}
-            </Button>
+            </SectionFooterButton>
           </div>
         ) : null
       }

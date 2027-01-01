@@ -23,14 +23,13 @@ import { DESKTOP_MEDIA_QUERY } from '@/shared/config';
 import { interpolate, useTranslation, type Dictionary } from '@/shared/i18n';
 import { sameTitle, useMediaQuery } from '@/shared/lib';
 import type { FixFormState, FixInput } from '../model/use-fix-form';
+import { FIELD_HINT, FIELD_INPUT, FIELD_LABEL } from './field-styles';
 import { fieldLabel, type FormCopy } from './form-copy';
 
 const NEAR_LIMIT_SHARE = 0.8;
 
 const TEXT_AREA =
   'min-h-36 w-full flex-1 resize-none rounded-[20px] px-4 py-3.5 text-base leading-normal wrap-anywhere sm:text-base md:min-h-40';
-
-const LABEL = 'text-[15px] font-semibold';
 
 function ruleTopicOf(field: TextFixField): RuleTopic | null {
   if (field === 'media.originalTitle' || field === 'media.englishTitle') return null;
@@ -66,7 +65,7 @@ function FieldNote({ hint, length, max }: { hint: string | null; length: number;
   if (!hint && !isNearLimit) return null;
 
   return (
-    <Description className="flex gap-3 text-[13px] leading-snug text-muted">
+    <Description className={cn(FIELD_HINT, 'flex gap-3')}>
       {hint ? <span className="min-w-0 wrap-anywhere">{hint}</span> : null}
       {isNearLimit ? (
         <span className="ms-auto shrink-0 text-xs leading-[inherit] tabular-nums">
@@ -117,7 +116,7 @@ export function FixTextField<Field extends WrittenField>({
       className={cn('gap-2', isLong && 'flex-1')}
     >
       <FieldHeading topic={topic}>
-        <Label className={LABEL}>{copy.labelOf(input.field)}</Label>
+        <Label className={FIELD_LABEL}>{copy.labelOf(input.field)}</Label>
       </FieldHeading>
       {isLong ? (
         <TextArea
@@ -131,7 +130,7 @@ export function FixTextField<Field extends WrittenField>({
           variant="secondary"
           autoComplete="off"
           autoFocus={autoFocus}
-          className={cn('min-h-12 text-base sm:text-base', isNumeric && 'tabular-nums')}
+          className={cn(FIELD_INPUT, isNumeric && 'tabular-nums')}
         />
       )}
       <FieldNote hint={hint} length={input.value.length} max={maxLength} />
@@ -173,7 +172,7 @@ export function FixFieldsSkeleton({ fields }: { fields: readonly TextFixField[] 
     return (
       <div key={field} className={cn('flex flex-col gap-2', !isTitle && 'flex-1')}>
         <FieldHeading topic={ruleTopicOf(field)}>
-          <span className={LABEL}>{fieldLabel(field, dict)}</span>
+          <span className={FIELD_LABEL}>{fieldLabel(field, dict)}</span>
         </FieldHeading>
         <Skeleton
           className={cn(

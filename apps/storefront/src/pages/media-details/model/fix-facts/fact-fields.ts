@@ -4,11 +4,6 @@ import type { DetailFixField, FixContext, MediaType } from '@/shared/api';
 import type { Dictionary, Locale } from '@/shared/i18n';
 import { formatRuntime } from '../details-format';
 
-export type FactDateField = Extract<
-  DetailFixField,
-  'media.releaseDate' | 'media.theatricalReleaseDate' | 'media.digitalReleaseDate'
->;
-
 const FACT_FIELDS: Readonly<Record<MediaType, readonly DetailFixField[]>> = {
   movie: [
     'media.releaseDate',

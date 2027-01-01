@@ -11,12 +11,14 @@ import {
   railMemoryMarker,
   restoreRememberedRailScroll,
 } from '@/shared/lib';
+import { SectionFooterButton } from '@/shared/ui';
 import { isOnlyStill, type TitleStills } from '@/pages/media-details/model/stills/stills';
 import {
   hasMoreStills,
   usePrefetchGalleryStills,
   type StillsOwner,
 } from '@/pages/media-details/model/stills/use-gallery-stills';
+import { FOOTAGE_RAIL } from '../footage-layout';
 import { railSizesOf, StillThumb } from './still-thumb';
 import { preloadGallery } from './stills-gallery';
 
@@ -63,7 +65,7 @@ export function StillsShowcase({
         orientation="horizontal"
         visibility="none"
         hideScrollBar
-        className="-mx-4 snap-x snap-mandatory scroll-px-4 overscroll-x-contain md:mx-0 md:scroll-px-0"
+        className={cn(FOOTAGE_RAIL, 'md:scroll-px-0')}
       >
         <ul
           className={cn('flex gap-2.5 px-4 md:w-max md:gap-4 md:px-0', isOnly ? 'w-full' : 'w-max')}
@@ -82,15 +84,11 @@ export function StillsShowcase({
         </ul>
       </ScrollShadow>
       {hasMore ? (
-        <button
-          type="button"
-          onClick={onOpenAll}
-          className="flex min-h-12 items-center justify-center self-stretch rounded-full border border-separator px-5 text-[15px] font-semibold text-foreground transition-colors hover:bg-default active:bg-default md:self-start"
-        >
+        <SectionFooterButton onPress={onOpenAll}>
           {interpolate(pluralize(preview.total, dict.details.stills.allCount, locale), {
             count: formatCompactCount(locale, preview.total),
           })}
-        </button>
+        </SectionFooterButton>
       ) : null}
     </div>
   );

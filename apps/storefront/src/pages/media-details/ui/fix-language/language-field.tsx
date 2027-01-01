@@ -14,6 +14,7 @@ import {
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@ratingo/web-core/lib';
 import { NamedLanguage, OTHER_LANGUAGE, type LanguageUse } from '@/entities/fix';
+import { FIELD_HINT, FIELD_LABEL } from '@/features/fix-text';
 import { useTranslation } from '@/shared/i18n';
 import { LanguageFlag } from '@/shared/ui';
 import {
@@ -23,10 +24,6 @@ import {
 } from '@/pages/media-details/model/fix-language/language-choices';
 import { RETURN_FOCUS } from '../fix-steps/step-screen';
 import { NoLanguageFound } from './language-step';
-
-const LABEL = 'text-[15px] font-semibold';
-
-const HINT = 'text-[13px] leading-snug text-muted';
 
 interface LanguageFieldProps {
   use: LanguageUse;
@@ -60,7 +57,7 @@ export function LanguageStepField({
 
   return (
     <div className="flex flex-col gap-2">
-      <span id={labelId} className={LABEL}>
+      <span id={labelId} className={FIELD_LABEL}>
         {label}
       </span>
       <Button
@@ -86,7 +83,7 @@ export function LanguageStepField({
         <p
           id={noteId}
           role={error ? 'alert' : undefined}
-          className={cn(HINT, error && 'text-danger')}
+          className={cn(FIELD_HINT, error && 'text-danger')}
         >
           {note}
         </p>
@@ -142,7 +139,7 @@ export function LanguagePopoverField({
       }}
       className="gap-2"
     >
-      <Label className={LABEL}>{label}</Label>
+      <Label className={FIELD_LABEL}>{label}</Label>
       <Autocomplete.Trigger className="min-h-12 items-center">
         <Autocomplete.Value>
           {({ defaultChildren, isPlaceholder }) =>
@@ -155,7 +152,7 @@ export function LanguagePopoverField({
         </Autocomplete.Value>
         <Autocomplete.Indicator />
       </Autocomplete.Trigger>
-      {hint && !error ? <Description className={HINT}>{hint}</Description> : null}
+      {hint && !error ? <Description className={FIELD_HINT}>{hint}</Description> : null}
       <FieldError>
         <span role="alert">{error}</span>
       </FieldError>

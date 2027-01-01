@@ -4,12 +4,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { ScrollShadow } from '@heroui/react';
 import { Play } from 'lucide-react';
+import { cn } from '@ratingo/web-core/lib';
 import { NamedLanguage, nameOfLanguage } from '@/entities/fix';
 import { youtubeThumbnailUrl } from '@/shared/config';
 import { interpolate, useTranslation } from '@/shared/i18n';
 import { preloadWhenIdle } from '@/shared/lib';
 import { AppearingReveal, ReturningImage } from '@/shared/ui';
 import type { Trailer } from '../model/trailers';
+import { FOOTAGE_RAIL, FOOTAGE_THUMB } from './footage-layout';
 import { useIsRefreshArriving } from './refresh/page-refresh';
 
 const loadTrailerPlayer = () => import('./trailer-player').then((module) => module.TrailerPlayer);
@@ -27,7 +29,7 @@ function TrailerThumb({ trailer, onPlay }: { trailer: Trailer; onPlay: () => voi
         title: trailer.title,
         language: nameOfLanguage(trailer.language, 'trailer', dict, locale),
       })}
-      className="flex w-70 flex-col gap-2 rounded-2xl text-start text-foreground transition-opacity hover:opacity-85 active:opacity-70 md:w-full"
+      className={cn(FOOTAGE_THUMB, 'flex w-70 flex-col gap-2 text-start text-foreground md:w-full')}
     >
       <span className="relative block aspect-video w-full overflow-hidden rounded-[14px] bg-surface-secondary md:rounded-2xl">
         <ReturningImage
@@ -92,7 +94,7 @@ export function TrailersRail({ trailers }: { trailers: Trailer[] }) {
         orientation="horizontal"
         visibility="none"
         hideScrollBar
-        className="-mx-4 snap-x snap-mandatory scroll-px-4 overscroll-x-contain md:mx-0 md:overflow-visible"
+        className={cn(FOOTAGE_RAIL, 'md:overflow-visible')}
       >
         <ul className="flex w-max gap-2.5 px-4 md:grid md:w-full md:grid-cols-2 md:gap-4 md:px-0 xl:grid-cols-3">
           {trailers.map((trailer) => (

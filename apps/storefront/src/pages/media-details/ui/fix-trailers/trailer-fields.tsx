@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { Button, Description, FieldError, Input, Label, Skeleton, TextField } from '@heroui/react';
 import { FixRules, TrailerVideo } from '@/entities/fix';
+import { FIELD_HINT, FIELD_INPUT, FIELD_LABEL } from '@/features/fix-text';
 import { useTranslation, type Dictionary } from '@/shared/i18n';
 import { Reveal } from '@/shared/ui';
 import {
@@ -10,12 +11,6 @@ import {
   type TrailerForm,
 } from '@/pages/media-details/model/fix-trailers/use-trailer-form';
 import { RETURN_FOCUS } from '../fix-steps/step-screen';
-
-const LABEL = 'text-[15px] font-semibold';
-
-const INPUT = 'min-h-12 text-base sm:text-base';
-
-const HINT = 'text-[13px] leading-snug text-muted';
 
 const VIDEO_SIZES = '(min-width: 768px) 28rem, 100vw';
 
@@ -43,7 +38,7 @@ export function LinkField({ form, hasFocus }: { form: TrailerForm; hasFocus: boo
       className="gap-2"
     >
       <span className="flex items-center justify-between gap-3">
-        <Label className={LABEL}>{copy.label}</Label>
+        <Label className={FIELD_LABEL}>{copy.label}</Label>
         <FixRules topic="trailer" />
       </span>
       <Input
@@ -52,9 +47,9 @@ export function LinkField({ form, hasFocus }: { form: TrailerForm; hasFocus: boo
         inputMode="url"
         placeholder="https://youtu.be/…"
         {...(hasFocus ? RETURN_FOCUS : {})}
-        className={INPUT}
+        className={FIELD_INPUT}
       />
-      {error ? null : <Description className={HINT}>{copy.hint}</Description>}
+      {error ? null : <Description className={FIELD_HINT}>{copy.hint}</Description>}
       <FieldError>
         <span role="alert">{error}</span>
       </FieldError>
@@ -112,9 +107,9 @@ export function TrailerFields({ form, children }: TrailerFieldsProps) {
         fullWidth
         className="gap-2"
       >
-        <Label className={LABEL}>{copy.label}</Label>
-        <Input variant="secondary" autoComplete="off" className={INPUT} />
-        {error ? null : <Description className={HINT}>{copy.hint}</Description>}
+        <Label className={FIELD_LABEL}>{copy.label}</Label>
+        <Input variant="secondary" autoComplete="off" className={FIELD_INPUT} />
+        {error ? null : <Description className={FIELD_HINT}>{copy.hint}</Description>}
         <FieldError>
           <span role="alert">{error}</span>
         </FieldError>

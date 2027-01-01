@@ -16,7 +16,6 @@ export {
   textKindOf,
   textNameOf,
   trimmedText,
-  type DetailName,
   type FixPlace,
   type PictureName,
   type PublishedFix,
@@ -31,7 +30,6 @@ export {
   isValueProblem,
   publishFix,
   type PictureProblem,
-  type TextProblem,
   type ValueProblem,
 } from './model/publish-fix';
 export {

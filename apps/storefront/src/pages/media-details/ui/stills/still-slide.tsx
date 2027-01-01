@@ -9,6 +9,7 @@ import { useTranslation } from '@/shared/i18n';
 import { ReturningImage } from '@/shared/ui';
 import { aspectRatioOf, type TitleStill } from '@/pages/media-details/model/stills/stills';
 import { previewSourceOf } from './still-thumb';
+import { VIEWER_ACTION } from './viewer-bars';
 
 type ImageState = 'loading' | 'loaded' | 'failed';
 
@@ -87,7 +88,7 @@ function StillLayers({
         <button
           type="button"
           onClick={onRetry}
-          className="min-h-11 rounded-full bg-white/12 px-5 text-[15px] font-semibold"
+          className={cn(VIEWER_ACTION, 'min-h-tap px-5 text-[15px] font-semibold')}
         >
           {dict.common.retry}
         </button>

@@ -23,7 +23,7 @@ const FACT_PROBLEMS = [
 ] as const;
 
 export type TextProblem = (typeof TEXT_PROBLEMS)[number];
-export type FactProblem = (typeof FACT_PROBLEMS)[number];
+type FactProblem = (typeof FACT_PROBLEMS)[number];
 export type ValueProblem = TextProblem | FactProblem;
 export type PictureProblem = (typeof PICTURE_PROBLEMS)[number];
 

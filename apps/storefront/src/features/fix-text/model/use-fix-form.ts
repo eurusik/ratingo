@@ -39,7 +39,7 @@ type Drafts = Partial<Record<FixField, string>>;
 type Problems = Partial<Record<FixField, InputProblem>>;
 
 export type InputProblem = ValueProblem | 'incomplete' | 'bad_year';
-export type FindProblem = (input: FixInput) => InputProblem | null;
+type FindProblem = (input: FixInput) => InputProblem | null;
 
 function inputsOf<Field extends WrittenField>(
   context: FixContext | undefined,

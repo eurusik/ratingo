@@ -9,6 +9,7 @@ import {
   type TitleStill,
   type TitleStills,
 } from '@/pages/media-details/model/stills/stills';
+import { FOOTAGE_THUMB } from '../footage-layout';
 import { stillFrameMarker } from './still-frames';
 
 export const STILL_SIZES = {
@@ -54,10 +55,7 @@ export function StillThumb({
       aria-label={interpolate(isHidden ? dict.fixStills.openHidden : dict.details.stills.open, {
         number,
       })}
-      className={cn(
-        'block rounded-[14px] transition-opacity hover:opacity-85 active:opacity-70 md:rounded-2xl',
-        className,
-      )}
+      className={cn(FOOTAGE_THUMB, 'block', className)}
     >
       <span
         {...stillFrameMarker(still.path)}

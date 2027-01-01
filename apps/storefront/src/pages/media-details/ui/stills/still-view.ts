@@ -15,7 +15,7 @@ export interface StillView extends Point {
 }
 
 export const RESTING_VIEW: StillView = { scale: 1, x: 0, y: 0 };
-export const TAP_ZOOM = 2.5;
+const TAP_ZOOM = 2.5;
 
 const MAX_ZOOM = 4;
 const MIN_PINCH_ZOOM = 0.7;
