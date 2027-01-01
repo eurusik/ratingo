@@ -44,10 +44,6 @@ describe('toTitleStills', () => {
     ).toEqual([expect.objectContaining({ path: '/enough.jpg' })]);
   });
 
-  it('has nothing when TMDB sent no list', () => {
-    expect(toTitleStills(undefined)).toEqual([]);
-  });
-
   it('gives the same unique bounded list for any order of the same pictures', () => {
     const uniqueBackdrops = fc.uniqueArray(anyBackdrop, {
       selector: ({ file_path }) => file_path,

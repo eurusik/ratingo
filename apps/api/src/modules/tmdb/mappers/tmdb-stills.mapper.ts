@@ -14,7 +14,7 @@ function byVotesThenPath(a: TmdbImage, b: TmdbImage): number {
   return b.vote_average - a.vote_average || (a.file_path < b.file_path ? -1 : 1);
 }
 
-export function toTitleStills(backdrops: readonly TmdbImage[] = []): TitleStill[] {
+export function toTitleStills(backdrops: readonly TmdbImage[]): TitleStill[] {
   const byPath = new Map(backdrops.filter(isWorthShowing).map((image) => [image.file_path, image]));
   return [...byPath.values()]
     .sort(byVotesThenPath)

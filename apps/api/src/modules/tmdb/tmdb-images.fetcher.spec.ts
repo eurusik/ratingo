@@ -82,6 +82,22 @@ describe('TmdbImagesFetcher', () => {
     });
   });
 
+  it('has no stills for a title TMDB does not know', async () => {
+    const request = jest
+      .fn()
+      .mockRejectedValue(new TmdbApiException('not found', HttpStatus.NOT_FOUND));
+
+    await expect(new TmdbImagesFetcher(request).getStills(1, MediaType.MOVIE)).resolves.toEqual([]);
+  });
+
+  it.each([null, {}])('does not take the answer %p for a title without stills', async (answer) => {
+    const request = jest.fn().mockResolvedValue(answer);
+
+    await expect(new TmdbImagesFetcher(request).getStills(1, MediaType.MOVIE)).rejects.toThrow(
+      TmdbApiException,
+    );
+  });
+
   it('does not hide other failures', async () => {
     const failure = new TmdbApiException('rate limited', HttpStatus.TOO_MANY_REQUESTS);
 

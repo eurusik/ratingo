@@ -46,6 +46,9 @@ export class TmdbImagesFetcher {
     const { backdrops } = await this.fetchImages(tmdbId, type, {
       include_image_language: TEXTLESS_IMAGES_ONLY,
     });
+    if (!backdrops) {
+      throw new TmdbApiException('Response body without backdrops', HttpStatus.BAD_GATEWAY);
+    }
     return toTitleStills(backdrops);
   }
 
@@ -64,7 +67,7 @@ export class TmdbImagesFetcher {
       return images ?? {};
     } catch (error) {
       if (error instanceof TmdbApiException && error.upstreamStatus === HttpStatus.NOT_FOUND) {
-        return {};
+        return { posters: [], backdrops: [] };
       }
       throw error;
     }
